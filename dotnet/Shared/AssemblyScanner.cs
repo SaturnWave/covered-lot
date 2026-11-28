@@ -204,11 +204,11 @@ namespace CoveredLot.Shared
     /// it (see Flow), so a value handed on through a helper's parameter or return value, a field or a local can escape a
     /// rule that judges values (the remarks of <see cref="UnityBoundApiPolicy"/> list the known gaps). A
     /// port of the engine's AssemblyInspection (SaturnWave/puzzle-engine, tests/PuzzleCore.Tests/Support/AssemblyInspection.cs):
-    /// its catch regions, type, member and assembly references, floating-point scan and platform-API policy walk, with the
-    /// signature shapes and the stack-flow walk by which the policies judge each call. The engine's list of type mentions,
-    /// which only its bot guard uses, is left out. Seven scans of this repository's own are added: every catch block
-    /// (Core has none at all), async state machines, static fields that can be reassigned, the external types each type
-    /// declares, the members each method body names with their signatures and IL offsets, the structs set to their
+    /// its catch regions, type, member and assembly references, floating-point scan, external types each type declares
+    /// and platform-API policy walk, with the signature shapes and the stack-flow walk by which the policies judge each
+    /// call. The engine's list of type mentions, which only its bot guard uses, is left out. Six scans of this
+    /// repository's own are added: every catch block (Core has none at all), async state machines, static fields that can
+    /// be reassigned, the members each method body names with their signatures and IL offsets, the structs set to their
     /// default value (these two serve the Client's own rules, <see cref="ClientRules"/>), and the overflow-checked
     /// arithmetic, which shows that a build checked overflow where no source opens a checked context of its own.
     /// </summary>

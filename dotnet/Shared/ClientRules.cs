@@ -21,12 +21,16 @@ namespace CoveredLot.Shared
     /// <item><description>calls no UnityEngine.Color or Color32 constructor and sets neither to its default value
     /// (<c>new Color()</c> or <c>default</c>, which call no constructor).</description></item>
     /// </list>
-    /// The member bans refuse an integer's ToString, Parse and TryParse, String.Format, StringBuilder.AppendFormat and
-    /// Convert.ToString only where no provider, or a null one, is given; StringBuilder's Append, Insert and AppendJoin,
-    /// String.Concat and Join, and TextWriter's and Console's Write and WriteLine only for values; and nothing of
-    /// FormattableStringFactory. These rules refuse every such overload for the Client, which formats and parses no number
-    /// and builds no text from values at all. Like the bans they name members, so these pass both: a member outside System
-    /// that formats its arguments, such as UnityEngine's Debug.Log and Debug.LogFormat; Convert's parsing; DateTime text; a
+    /// The member bans refuse these members only in part: an integer's ToString, Parse and TryParse, String.Format,
+    /// StringBuilder.AppendFormat and Convert.ToString of a value only without a provider or with a null one (Format and
+    /// AppendFormat also when given a tuple or a pair of numbers, whatever the provider); StringBuilder's Append, Insert
+    /// and AppendJoin, String.Concat and Join, and TextWriter's and Console's Write and WriteLine only when given a number
+    /// or an object; and nothing of FormattableStringFactory. These rules go further for the Client, which formats and
+    /// parses no number and builds no text from values: they refuse every overload of a System number type's ToString,
+    /// Parse and TryParse, and of Format, AppendFormat, AppendJoin, Convert.ToString and FormattableStringFactory.Create,
+    /// whatever the provider; Append, Insert and the writers given a number; and the object overloads of Concat and the
+    /// writers. String.Join they leave to the bans. Like the bans they name members, so these pass both: a member outside
+    /// System that formats its arguments, such as UnityEngine's Debug.Log and Debug.LogFormat; Convert's parsing; DateTime text; a
     /// mention of a rules type that uses none of its members (a local, a cast, typeof); a colour that no constructor makes,
     /// such as Color's static colours (Color.red), Color.Lerp, the conversion from Color32 or ColorUtility; and the known
     /// gaps that the remarks of <see cref="UnityBoundApiPolicy"/> list.

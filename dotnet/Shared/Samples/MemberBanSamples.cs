@@ -16,9 +16,8 @@ using System.Text.Unicode;
 namespace CoveredLot.Shared.Samples
 {
     /// <summary>
-    /// One planted use of each member ban of <see cref="UnityBoundApiPolicy"/>, named after the banned member. The engine's
-    /// samples plant only some of the bans, and a ban that nothing plants can be dropped with every test green. Compiled
-    /// into the test assembly only; the policy tests expect each method to break its ban under both policies, and a
+    /// One planted use of each member ban of <see cref="UnityBoundApiPolicy"/>, named after the banned member: a ban that
+    /// nothing plants can be dropped with every test green. Compiled into the test assembly only; the policy tests expect each method to break its ban under both policies, and a
     /// planted use of every ban the policy lists.
     /// </summary>
     internal static class MemberBanSamples

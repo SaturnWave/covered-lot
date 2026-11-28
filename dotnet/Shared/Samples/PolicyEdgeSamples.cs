@@ -15,8 +15,8 @@ using System.Text;
 namespace CoveredLot.Shared.Samples
 {
     /// <summary>
-    /// Planted violations that one part of the scan alone sees, which the engine's samples leave unplanted: a set whose
-    /// type the IL walk learns from a local, a field, newobj, dup, a cast or a branch; each hash-ordered type and each
+    /// Planted violations that one part of the scan alone sees: a set whose type the IL walk learns from a local, a
+    /// field, newobj, dup, a cast or a branch; each hash-ordered type and each
     /// sequence parameter type of <see cref="UnorderedSequences"/>, and its receiver and LINQ-over-pairs rules; each member
     /// limit of the Unity-bound allowlist; a refused type that only a signature, a type argument, a field or an interface
     /// names; and a floating-point type argument. Compiled into the test assembly only; the policy tests expect each
@@ -92,6 +92,14 @@ namespace CoveredLot.Shared.Samples
             }
 
             return sum;
+        }
+
+        // A set copied out through ICollection<T>: the receiver rule sees the set behind the interface.
+        public static int[] SetCopiedThroughCollection(HashSet<int> values)
+        {
+            var copy = new int[values.Count];
+            ((ICollection<int>)values).CopyTo(copy, 0);
+            return copy;
         }
 
         // Key-value pairs of unknown order through LINQ: only the LINQ-over-pairs rule sees it.

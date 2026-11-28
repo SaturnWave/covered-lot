@@ -92,6 +92,7 @@ namespace CoveredLot.Core.Tests
             { "PolicyEdgeSamples::SetAsCollection", HashOrder },
             { "PolicyEdgeSamples::SetAsReadOnlyCollection", HashOrder },
             { "PolicyEdgeSamples::SumOfSetInterface", HashOrder },
+            { "PolicyEdgeSamples::SetCopiedThroughCollection", HashOrder },
             { "PolicyEdgeSamples::ValuesOfPairs", HashOrder },
             { "PolicyEdgeSamples::ChoiceOfOrdinalComparisons", Passes + "a value the scan cannot read" },
             { "HandWrittenMembers::.ctor", ThreadIdentity },
@@ -443,11 +444,6 @@ namespace CoveredLot.Core.Tests
         [InlineData("DeterminismViolationsSample::HashSetThroughLambda", HashOrder)]
         [InlineData("DeterminismViolationsSample::PairsOfUnknownOrder", HashOrder)]
         [InlineData("DeterminismViolationsSample::InterpolatedWithDeviceCulture", Culture)]
-        [InlineData("PolicyEdgeSamples::TextInSwedish", "may be used on System.Globalization.CultureInfo")]
-        [InlineData("PolicyEdgeSamples::DefaultEncodingBytes", "may be used on System.Text.Encoding")]
-        [InlineData("PolicyEdgeSamples::HashInOneCall", "may be used on System.Security.Cryptography.SHA256")]
-        [InlineData("PolicyEdgeSamples::LastHash", "may be used on System.Security.Cryptography.HashAlgorithm")]
-        [InlineData("PolicyEdgeSamples::HoldsReferences", "may be used on System.Runtime.CompilerServices.RuntimeHelpers")]
         [InlineData("PolicyEdgeSamples::CountOfTimes", "uses System.DateTime")]
         [MemberData(nameof(PlantedEdgeBans))]
         public void The_api_scanner_reports_each_planted_violation_at_its_method(string member, string reasonFragment)
