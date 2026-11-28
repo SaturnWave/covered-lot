@@ -6,10 +6,9 @@ This repository holds the game's Unity client. The rules engine it uses lives in
 [SaturnWave/puzzle-engine](https://github.com/SaturnWave/puzzle-engine) and is copied
 into the Unity project as DLLs.
 
-Status: pre-production. A simple, playable Unity UI is being added on the `simple-ui`
-branch: a level list, the board, the bays, the covers, the tags and the ledger, and a win
-or fail card. It has no money, offers or meta, and its look is a placeholder until the
-designs arrive.
+Status: pre-production. The client has a simple, playable UI: a level list with the rules,
+the board, the bays, the covers, the tags and the ledger, and a win or fail card. It has no
+money, offers or meta, and its look is a placeholder until the designs arrive.
 
 ## The engine and the levels
 
@@ -44,8 +43,8 @@ Unity CLI, `unity open .`, or with the editor itself: `<editor> -projectPath <re
   `Assets/Tests` holds the test assemblies (see Unity tests below), each with the same
   `csc.rsp` as the Client's.
 - `Assets/CoveredLot/UI/CoveredLot.uss` holds the whole look: every colour, font size, border
-  and spacing. `Assets/CoveredLot/Scenes/Main.unity` is the only scene. For now it opens the
-  Example, the rules board, on the play screen; the level list comes later.
+  and spacing. `Assets/CoveredLot/Scenes/Main.unity` is the only scene; it opens on the level
+  list (see Play below).
 - The engine DLLs are imported with Auto Reference off, so only an assembly whose asmdef
   names them compiles against them. Their two `.meta` files were set once by hand, and
   `tools/sync-engine.sh` never rewrites a `.meta` file. Core's and the Client's asmdefs name
@@ -73,6 +72,42 @@ on load is saved only then.
 Without the CLI, start `<editor>` with `-batchmode -quit -projectPath <repo> -logFile <log>`,
 plus the `-executeMethod` argument for the setup; from PowerShell, start it through
 `Start-Process -Wait`, because the editor is a GUI program.
+
+## Play
+
+In the editor, open `Assets/CoveredLot/Scenes/Main.unity` and press Play. The game opens on the
+level list: the title, Rules, then the Example, the rules board, and Levels 1 to 98 in the order
+`presentation.json` lists them. Rules ("How to play") opens from the list and from a level's top
+bar, and Back returns to the list or to the level as it was. A level shows the lot, the bays
+below it, the covered vehicles' counts by colour ("Still covered") and the tags; it ends with a
+win card (stars against the par, Play again, Next level and Levels) or a fail card (Retry and
+Levels) over the lot, with the full bays still in view. If the level texts do not load, a
+problem screen shows instead of the list.
+
+A development build, and Play mode in the editor, adds a grey development line at the foot of
+each screen (the slot or `example`, the par, the culture, the screen in pixels, the safe area
+and the cell size) and, on the list, a culture button that steps through tr-TR, sv-SE and the
+device's own culture. A release build shows neither.
+
+### On an Android phone
+
+`tools/build-android.sh` builds the development APK through the Unity CLI, with the editor
+closed, from the committed state (the CLI refuses uncommitted changes):
+
+    tools/build-android.sh
+
+It writes `Builds/Android/CoveredLot-dev.apk` with the CLI's provenance manifest next to it, and
+the editor's log to `artifacts/local/build/android.log`. It fails when the build fails, when the
+APK is missing, when the log shows a compiler error or warning in our code, or when the build
+changed what git sees. The first IL2CPP build compiles the engine for ARM64 and fills Unity's
+Gradle cache, which took about half an hour; later builds take minutes. Unity's Gradle and Bee
+caches follow `GRADLE_USER_HOME` and `BEE_CACHE_DIRECTORY`, so set those first to keep the caches
+off a small system drive. The APK runs on ARM64 phones with Android 7.1 (API 25) or later, in
+portrait.
+
+Install it with the Android SDK's adb, USB debugging on in the phone's developer options:
+
+    adb install -r Builds/Android/CoveredLot-dev.apk
 
 ## Checks
 
@@ -159,7 +194,7 @@ check:
   first cell of the vehicle ahead on its path, as the engine's geometry gives them. The palette
   gives the colour ids 1 to 6 the six swatches with the letters R, B, Y, G, P and O, any other id
   throws, each swatch has a USS class of its own, and no two style names are the same;
-  `CoveredLot.uss` has a rule for each of the 43 classes the style names give, and names no
+  `CoveredLot.uss` has a rule for each of the 51 classes the style names give, and names no
   other `cl-` class;
 - the HUD and the end card (`HudPicture`, `EndPicture`) and their copy. On the Example the HUD
   reads `4 bays free` and `Most bays used: 0 (par 3)` at the start, over four empty bays, with
@@ -171,10 +206,12 @@ check:
   blue vehicles made green, pink or orange it names those colours. Level 1, which has no
   covers, shows no ledger and no tags list. The winning line's card is the win card with three
   stars, `3 stars` and `Most bays used: 3 (par 3)`, and the taps 0,3,1,8 give the fail card's
-  `All bays are full.`; a win one bay over its par reads `2 stars`, two over `1 star`, and a
+  `All bays are full.` with the rule that frees bays, `Three of one colour leave the bays
+  together.`; a win one bay over its par reads `2 stars`, two over `1 star`, and a
   fail with no move left, which no loaded level reaches, `No move is possible.`. The buttons
   and the headings read as the design gives them, and each entry is titled `Example` or
-  `Level n`. Along the winning order of every shipped level and in the seeded runs, every
+  `Level n`; the rules (`How to play`) read exactly their seven lines. Along the winning order
+  of every shipped level and in the seeded runs, every
   string of the board, the HUD and the end card, found by walking the pictures, is printable
   ASCII and holds none of the banned words (`TextRules`: jam, parking, bus, tray, board and
   block, in any letter case); in the seeded runs, after every tap, the HUD's bays also hold
@@ -204,15 +241,20 @@ check:
 - the compiled Core: no catch block at all, no `System.Random` or `UnityEngine.Random`, no
   async, no static field that can be reassigned, and no reference beyond what its asmdef
   gives it in Unity;
-- the compiled Core against the engine's Unity-bound API policy: no floating point and nothing
-  the policy refuses, with each planted violation reported and the clean samples passing;
+- the compiled Core against the engine's Unity-bound API policy, ported with the engine's
+  policy-gaps rules: no floating point, nothing the policy refuses and no value that makes a
+  call depend on the device culture (a null provider or culture, or a `StringComparison` other
+  than `Ordinal` or `OrdinalIgnoreCase`). The self-tests plant a use of every ban, of every gap
+  the policy used to let through and a break of every member limit, and show each reported;
+  the clean samples and their near misses pass; and each known gap the policy's remarks list
+  still passes both policies, so a change that closes one shows;
 - that no Core source holds the word `unchecked`, so the integer arithmetic it writes stays
   overflow-checked; and that the compiled Core holds overflow-checked arithmetic (`add.ovf`
   and the like, not counting the `mul.ovf.un` the compiler writes for a `stackalloc`'s size in
   any context) while no Core source holds the word `checked`, so none opens a checked context
   of its own, which shows that the build checked overflow;
-- that no Core source names a culture-sensitive `StringComparison` value, which the policy
-  lets through;
+- that no Core source names a culture-sensitive `StringComparison` value, which the policy now
+  refuses in the compiled Core as well;
 - the game's three asmdefs and the three test asmdefs, property by property, no other asmdef
   under `Assets/CoveredLot` or `Assets/Tests`, no C# source under `Assets` outside the folders
   of those six, no asmref anywhere under `Assets`, nothing in `Packages` but the manifest and
@@ -224,6 +266,8 @@ check:
   report or log refused and the good ones passing (`dotnet/Shared/Samples`); and the content
   check of a build's PDB, on the PDB of the .NET build of Core, which records exactly the Core
   sources, with a source added, deleted or edited, or a PDB the DLL does not name, refused;
+- the member bans' one reviewed exemption (`ReviewedExemptions`): the two methods of the
+  development culture button that read the current culture, and nothing else;
 - the Unity project's files: the editor version, the Input System as the only input
   handling, the Android minimum API level 25, which Unity's own API cannot show below that
   floor, the domain reload on entering Play mode, the engine DLLs' import settings, the
@@ -282,25 +326,43 @@ tests check:
   plain level of nine vehicles and 5 bays, where, once its vehicle 3 has left, 8 tiles show,
   the bays read Y and four empty ones with `4 bays free` and `Most bays used: 1 (par 3)`, and
   no ledger, tags list, badge, covered tile, ghost or card shows; the taps 0,3,1,8 show the
-  fail card, `All bays are full.` with Retry and Levels, over the lot and filled with the page
-  colour, so nothing shows through it and a click at the centre of each of the 5 tiles left
-  reaches the card; where the fail left the bays B, B, R and Y with `0 bays free`, Retry then
+  fail card, `All bays are full.` and, on one line, `Three of one colour leave the bays
+  together.`, with Retry and Levels, over the lot alone, so the full bays stay in view under it,
+  and filled with the page colour, so nothing shows through it and a click at the centre of each
+  of the 5 tiles left reaches the card; a heading or a line wider than the card wraps inside it;
+  where the fail left the bays B, B, R and Y with `0 bays free`, Retry then
   shows four empty bays with `4 bays free` and `Most bays used: 0 (par 3)`, nine tiles, tile 3
   covered as `?v`, the ledger `R 1`, `B 1`, `Y 0`, no blocker outline and no card; a bump
   followed by Restart leaves no blocker outline and an empty status line; after the taps 0 and
   3 the ghosts of 0 and 3 show, the ghost of 3 reading `Bv` with badge 1, and the tags list
   keeps its row `1`, `not R`; an entry made from the variant text tagged
   `Not(3,R);Not(3,Y);Ahead(7,Same);Touch(7,Y,2)` shows one link, from cell 27 to cell 24,
-  and draws its arrow; in play and with each card, every button shown is at least 48 x 48 units and every label at least 14, a badge 12, with the
+  and draws its arrow; in play and with each card, every button shown is at least 48 x 48 units and every label at least 14, a badge or the development line 12, with the
   counts of buttons and labels pinned; and the title, the status line, the HUD's lines, the
   headings, the pills and the tags show the ink of `CoveredLot.uss`, not a colour of the default
   theme;
+- also on the play screen: a bump or the longest status line leaves the lot where it was; the
+  last entry's win card offers no Next level; Levels on either card returns to the list; and
+  Rules on the top bar shows the rules, and Back brings the level back as it was;
+- the screens around it, in the same kind of panel: the list shows the title, Rules, the
+  culture button and a button for each entry, the Example first, and Level 1 opens slot 0,
+  which the development line names; Levels on the top bar returns to the list, and the Example
+  opened again after a bump shows no blocker outline; Rules on the list shows the rules and
+  Back returns to the list; a catalogue that did not load shows the problem screen with a
+  development line for each problem; a release build shows no development line, culture
+  button or problem line; the culture button steps through tr-TR, sv-SE and the device's
+  culture, the development line names each, and putting the cultures back restores each of
+  four different ones to its own place; the entries' buttons centre under the title and scroll
+  under a thin bar on the right edge, whose track stays clear and whose thumb keeps its fill
+  under a pointer, and in a panel as short as a folding phone's inner screen (360 x 373 units)
+  the list's thumb keeps at least 24 units and the rules scroll under the same bar with Back in
+  view; and a button keeps its fill under the pointer and shows the pressed fill while pressed;
 - how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, and
   0 for a NaN, a negative value or zero.
 
 The PlayMode tests run the culture guard, and load the Main scene by name. Its Game object's
-UIDocument is then attached to a panel and shows the play screen of the Example alone, titled
-`Example`. Clicked through the UI Test Framework on that document, the winning line shows the
+UIDocument is then attached to a panel and shows the level list alone. Clicked through the UI
+Test Framework on that document, the Example opens from the list, its winning line shows the
 win card, and Play again brings the covers of vehicles 3 and 7 back on all nine tiles. After
 the taps 0 and 3, the document disabled and enabled again makes a new root element, and the
 play screen comes back in it with the same session: the status `Cover lifted: blue.`, seven
@@ -341,7 +403,9 @@ rather than UnityChecks alone. It checks, on Unity's own builds:
   engine DLLs; and overflow-checked arithmetic (`add.ovf` and the like, not counting a
   `stackalloc`'s size check), which shows that Unity applied the `-checked+` of Core's
   `csc.rsp`, since no Core source holds the word `checked`;
-- the Client and the Editor: none of the members that policy bans;
+- the Client and the Editor: none of the members that policy bans and no value it refuses,
+  but for its one reviewed exemption (`ReviewedExemptions`), whose exact reads in Unity's build
+  of `DevCultureSwitch` the checks pin;
 - the Client: no member of the rules engine's types, no `ToString`, `Parse` or `TryParse` of a
   number type, no number type handed as the value to `StringBuilder`'s `Append` or `Insert` or
   to `TextWriter`'s or `Console`'s `Write` and `WriteLine`, no `String.Format`, no
