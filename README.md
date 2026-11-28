@@ -21,15 +21,17 @@ from one engine commit:
 - `Resources/Levels/`: one canonical level text per campaign level, as the engine's `gen`
   writes it, the pack's `presentation.json`, and `six-by-six.txt`, the rules Example;
 - `engine-sync.txt`, which records the engine commit, the SDK and the gen command, and
-  `engine-sync.sha256`, the checksums of every file above.
+  `engine-sync.sha256`, the checksums of the DLLs and of everything in `Resources/Levels/`.
 
 To take a newer engine commit, close the Unity editor and run, with your own engine
 checkout in place of `<engine-dir>`:
 
     tools/sync-engine.sh <engine-dir> <commit>
 
-The commit must already be on the engine's `origin/master`. To prove that the committed
-files are exactly what that commit builds, run `tools/sync-engine.sh <engine-dir> --check`.
+The commit must already be on the engine's `origin/master`. The script builds the engine, so it
+also needs the .NET SDK the engine's `global.json` pins. To check the committed files against a
+rebuild of the commit `engine-sync.txt` names, run `tools/sync-engine.sh <engine-dir> --check`.
+It does not notice a file added beside them; the .NET checks do.
 
 ## Unity project
 
@@ -42,14 +44,17 @@ Unity CLI, `unity open .`, or with the editor itself: `<editor> -projectPath <re
   its own `csc.rsp`: warnings are errors and nullable is on, and Core also checks overflow.
   `Assets/Tests` holds the test assemblies (see Unity tests below), each with the same
   `csc.rsp` as the Client's.
-- `Assets/CoveredLot/UI/CoveredLot.uss` holds the whole look: every colour, font size, border
-  and spacing. `Assets/CoveredLot/Scenes/Main.unity` is the only scene; it opens on the level
-  list (see Play below).
+- `Assets/CoveredLot/UI/CoveredLot.uss` holds the look: every colour, font size, border and
+  spacing of the screens, but for the 2-unit gap between the lot's cells, which Core's
+  `BoardGeometry` sets; `ProjectSetup` repeats the page colour for the camera.
+  `Assets/CoveredLot/Scenes/Main.unity` is the only scene; it opens on the level list (see Play
+  below).
 - The engine DLLs are imported with Auto Reference off, so only an assembly whose asmdef
   names them compiles against them. Their two `.meta` files were set once by hand, and
   `tools/sync-engine.sh` never rewrites a `.meta` file. Core's and the Client's asmdefs name
-  them, and the Editor's names no DLL at all; none of the three takes the package DLLs, such
-  as NUnit, that Unity otherwise hands every assembly.
+  them, and the Editor's names no DLL at all. So Core and the Client take none of the package
+  DLLs, such as NUnit, that Unity otherwise hands every assembly; the Editor, as every editor
+  assembly, still gets the Test Framework's assemblies and their NUnit.
 
 A fresh clone has no `Library/`, so the first open imports the whole project, which takes
 several minutes. To import in batch mode, run this from the repository root in Git Bash,
@@ -75,31 +80,37 @@ plus the `-executeMethod` argument for the setup; from PowerShell, start it thro
 
 ## Play
 
-In the editor, open `Assets/CoveredLot/Scenes/Main.unity` and press Play. The game opens on the
-level list: the title, Rules, then the Example, the rules board, and Levels 1 to 98 in the order
-`presentation.json` lists them. Rules ("How to play") opens from the list and from a level's top
-bar, and Back returns to the list or to the level as it was. A level shows the lot, the bays
-below it, the covered vehicles' counts by colour ("Still covered") and the tags; it ends with a
-win card (stars against the par, Play again, Next level and Levels) or a fail card (Retry and
-Levels) over the lot, with the full bays still in view. If the level texts do not load, a
-problem screen shows instead of the list.
+In the editor, open `Assets/CoveredLot/Scenes/Main.unity`, give the Game view a portrait size,
+such as 1080x2400, and press Play: the panel is matched on the width, so a landscape view leaves
+the lot little or no room. The game opens on the level list: the title, Rules, then the Example
+(a covered 6x6 board) and Levels 1 to 98 in the order `presentation.json` lists them. Rules
+("How to play") opens from the list and from a level's top bar, and Back returns to the list or
+to the level as it was. A level shows the lot and the bays below it, and a covered level (the
+Example is one, Level 1 is not) also the covered vehicles' counts by colour ("Still covered")
+and the tags. It ends with a win card (stars against the par, Play again, Next level unless it
+is the last one, and Levels) or a fail card (Retry and Levels) over the status line and the
+lot, with the full bays still in view. If the level texts do not load, a problem screen shows
+instead of the list.
 
 A development build, and Play mode in the editor, adds a grey development line at the foot of
-each screen (the slot or `example`, the par, the culture, the screen in pixels, the safe area
-and the cell size) and, on the list, a culture button that steps through tr-TR, sv-SE and the
-device's own culture. A release build shows neither.
+each screen: the culture, the screen in pixels and the safe area, and in a level, before them,
+the slot (or `example`) and the par and, after them, the cell size in panel units once the lot
+is laid out. It also adds, on the list, a culture button that steps through tr-TR, sv-SE and the
+device's own culture, and, on the problem screen, a line for each problem. A release build shows
+none of these.
 
 ### On an Android phone
 
 `tools/build-android.sh` builds the development APK through the Unity CLI, with the editor
-closed, from the committed state (the CLI refuses uncommitted changes):
+closed, from the committed state (the CLI refuses uncommitted changes). The editor needs its
+Android Build Support module, with the SDK, NDK and OpenJDK:
 
     tools/build-android.sh
 
 It writes `Builds/Android/CoveredLot-dev.apk` with the CLI's provenance manifest next to it, and
 the editor's log to `artifacts/local/build/android.log`. It fails when the build fails, when the
 APK is missing, when the log shows a compiler error or warning in our code, or when the build
-changed what git sees. The first IL2CPP build compiles the engine for ARM64 and fills Unity's
+changed what git sees. The first IL2CPP build compiles the C# for ARM64 and fills Unity's
 Gradle cache, which took about half an hour; later builds take minutes. Unity's Gradle and Bee
 caches follow `GRADLE_USER_HOME` and `BEE_CACHE_DIRECTORY`, so set those first to keep the caches
 off a small system drive. The APK runs on ARM64 phones with Android 7.1 (API 25) or later, in
@@ -113,7 +124,8 @@ Install it with the Android SDK's adb, USB debugging on in the phone's developer
 
 Run these from the repository root in Git Bash:
 
-- `tools/check.sh` runs every check, Unity's included, and reports each step:
+- `tools/check.sh` runs the repository, .NET and Unity checks, but not the push scan or its
+  self-test (both below), and reports each step:
   `tools/check-repo.sh`, `tools/check-dotnet.sh`, the Unity tests in EditMode and in PlayMode,
   each under tr-TR and under sv-SE, and then `dotnet/CoveredLot.UnityChecks` under both
   cultures. It needs the Unity CLI (`unity`) and the .NET SDK, and the Unity editor closed: it
@@ -133,9 +145,16 @@ Run these from the repository root in Git Bash:
 - `tools/check-repo.sh` checks the ignore and line-ending rules against a fixed table, and
   that every script is executable and fixes its locale, and that `.editorconfig` leaves the
   bytes of the level texts and of Unity's own files alone.
-- `tools/scan-before-push.sh` runs before every push. The repository is public, so it
-  refuses to pass any secret, personal path, user name or non-noreply email in the commits
-  a push would publish. `tools/scan-self-test.sh` proves it catches each kind.
+- Run `tools/scan-before-push.sh` before every push, with the branch you push checked out; no
+  hook runs it for you. The repository is public, so it refuses the secrets it knows by their
+  form (private keys, GitHub, Slack, AWS, Google and Stripe live keys or tokens, password
+  assignments, keystore, signing and `.env` files), drive-letter paths, user, cloud-drive and
+  app-data folders, the home folder and user name of whoever runs it and any non-noreply email,
+  in HEAD and in the commits HEAD has that the remote does not. It does not read author or
+  committer names.
+- `tools/scan-self-test.sh` proves six of these catches (a private key header, a GitHub token, a
+  drive-letter path, the user name, an outside author email and a signing file's name) and that
+  a clean repository passes; it plants none of the others.
 
 ## .NET checks
 
@@ -153,9 +172,9 @@ check:
   `presentation.json` lists them, each with the slot and the par that file gives and the level
   its own text loads to; over fakes, a listed level's par is its entry's `peakPar` (not its
   bays less `minFreeCapacity`, which every shipped level matches), and an Example whose par
-  takes all its bays and 5,256 nodes gets that par; and it gives the first problem of each
-  source that has one, in a fixed order (the presentation file, the Example, then the listed
-  levels), and every broken text as a problem without throwing, a broken text for every
+  takes all its bays and more than 1,000 nodes gets that par; and it gives the first problem of
+  each source that has one, in a fixed order (the presentation file, the Example, then the
+  listed levels), and every broken text as a problem without throwing, a broken text for every
   `LoadProblem` and for every `LotTextProblem` the engine's reader returns among them;
 - the catalogue's copy: the problem screen's sentence and the exact development line of each
   kind of problem (`slot 0003: line 1, wrong header`), with words for every `LotTextProblem`
@@ -229,22 +248,24 @@ check:
   each tile's rectangle spans exactly its vehicle's cells; in the phone frame the square lots
   get cells of 67, 55, 47 and 41 units. On a 1080x2400 screen a safe area 63 pixels up and
   2247 high pads the 360x800 panel 30 units at the top and 21 at the bottom, part of a unit
-  takes the whole unit, and a safe area past the screen's edge, or a screen with no pixels,
-  pads nothing. In Level 25 the development line reads, exactly, `slot 0024 | par 4 | tr-TR |
+  takes the whole unit, a safe area past a screen edge pads nothing on that side, and a screen
+  with no pixels pads nothing at all. In Level 25 the development line reads, exactly,
+  `slot 0024 | par 4 | tr-TR |
   1080x2400 | safe 0 63 1080 2247 | cell 47`, and the culture button cycles the device's
   culture, tr-TR and sv-SE;
-- the closed sets Core switches over or makes, now or in the pieces to come, pinned case by
-  case: the values of the engine's `LotTextProblem`, `LoadProblem`, `FailKind`,
-  `InvalidReason`, `Facing` and `AheadRelation`, the cases of its `LotTextResult`,
-  `LoadResult`, `PresentationReadResult`, `PeakParResult`, `StepResult<ExitRejection>`,
-  `ExitRejection`, `Blocker`, `Outcome`, `PuzzleEvent` and `LotClue`, and Core's own;
+- the closed sets Core switches over or makes, pinned case by case: the values of the engine's
+  `LotTextProblem`, `LoadProblem`, `FailKind`, `InvalidReason`, `Facing` and `AheadRelation`,
+  the cases of its `LotTextResult`, `LoadResult`, `PresentationReadResult`, `PeakParResult`,
+  `StepResult<ExitRejection>`, `ExitRejection`, `Blocker`, `Outcome`, `PuzzleEvent` and
+  `LotClue`, and Core's own variant classes and its `TileMark`, `Swatch` and `DevCulture` enums
+  (not `IgnoredTap` or `StarRating`);
 - the compiled Core: no catch block at all, no `System.Random` or `UnityEngine.Random`, no
   async, no static field that can be reassigned, and no reference beyond what its asmdef
   gives it in Unity;
 - the compiled Core against the engine's Unity-bound API policy, ported with the engine's
-  policy-gaps rules: no floating point, nothing the policy refuses and no value that makes a
-  call depend on the device culture (a null provider or culture, or a `StringComparison` other
-  than `Ordinal` or `OrdinalIgnoreCase`). The self-tests plant a use of every ban, of every gap
+  policy-gaps rules: no floating point, nothing the policy refuses, and no null provider or
+  culture and no `StringComparison` but a constant `Ordinal` or `OrdinalIgnoreCase` that its IL
+  walk can see at the call. The self-tests plant a use of every ban, of every gap
   the policy used to let through and a break of every member limit, and show each reported;
   the clean samples and their near misses pass; and each known gap the policy's remarks list
   still passes both policies, so a change that closes one shows;
@@ -274,14 +295,16 @@ check:
   URP asset saved in the pinned URP's form, the package manifest, and that every `Assets/`
   path a project setting names exists;
 - what the public repository must not hold: a Unity Cloud link, a keystore of its own, a
-  package policy other than the reviewed default, or a drive-letter path or user folder in
-  any text file of the project (`MachinePathsTests` proves the two path patterns);
+  package policy other than the reviewed default, or a drive-letter path, network share or
+  user folder in a text file under `Assets/`, `Packages/` or `ProjectSettings/`
+  (`MachinePathsTests` proves the two path patterns);
 - `Assets/Generated` against its checksums and record, and every shipped level text.
 
 The script fails if either run fails, runs no test or skips one, and writes TRX results to
 `artifacts/local/dotnet/<culture>/`. To run the tests by hand, run
 `dotnet test CoveredLot.Core.Tests -c Release` from `dotnet/`, so that its `global.json`
-picks the SDK, with `PUZZLE_TEST_CULTURE` set to `tr-TR` or `sv-SE`; without it they fail.
+picks the SDK, with `PUZZLE_TEST_CULTURE` set to `tr-TR` or `sv-SE`; without it the run fails,
+as the culture guard fails and names the variable.
 
 ## Unity tests
 
@@ -327,9 +350,10 @@ tests check:
   the bays read Y and four empty ones with `4 bays free` and `Most bays used: 1 (par 3)`, and
   no ledger, tags list, badge, covered tile, ghost or card shows; the taps 0,3,1,8 show the
   fail card, `All bays are full.` and, on one line, `Three of one colour leave the bays
-  together.`, with Retry and Levels, over the lot alone, so the full bays stay in view under it,
-  and filled with the page colour, so nothing shows through it and a click at the centre of each
-  of the 5 tiles left reaches the card; a heading or a line wider than the card wraps inside it;
+  together.`, with Retry and Levels, over the status line and the lot alone, so the full bays
+  stay in view under it, and filled with the page colour, so nothing shows through it and a
+  click at the centre of each of the 5 tiles left reaches the card; a heading or a line wider
+  than the card wraps inside it;
   where the fail left the bays B, B, R and Y with `0 bays free`, Retry then
   shows four empty bays with `4 bays free` and `Most bays used: 0 (par 3)`, nine tiles, tile 3
   covered as `?v`, the ledger `R 1`, `B 1`, `Y 0`, no blocker outline and no card; a bump
@@ -337,7 +361,8 @@ tests check:
   3 the ghosts of 0 and 3 show, the ghost of 3 reading `Bv` with badge 1, and the tags list
   keeps its row `1`, `not R`; an entry made from the variant text tagged
   `Not(3,R);Not(3,Y);Ahead(7,Same);Touch(7,Y,2)` shows one link, from cell 27 to cell 24,
-  and draws its arrow; in play and with each card, every button shown is at least 48 x 48 units and every label at least 14, a badge or the development line 12, with the
+  and draws its arrow; in play and with each card, every button shown is at least 48 x 48 units
+  and every label's font at least 14, a badge's or the development line's at least 12, with the
   counts of buttons and labels pinned; and the title, the status line, the HUD's lines, the
   headings, the pills and the tags show the ink of `CoveredLot.uss`, not a colour of the default
   theme;
@@ -357,13 +382,13 @@ tests check:
   under a pointer, and in a panel as short as a folding phone's inner screen (360 x 373 units)
   the list's thumb keeps at least 24 units and the rules scroll under the same bar with Back in
   view; and a button keeps its fill under the pointer and shows the pressed fill while pressed;
-- how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, and
-  0 for a NaN, a negative value or zero.
+- how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, 0
+  for a NaN, a negative value or zero, and the largest int for a value beyond it.
 
 The PlayMode tests run the culture guard, and load the Main scene by name. Its Game object's
 UIDocument is then attached to a panel and shows the level list alone. Clicked through the UI
 Test Framework on that document, the Example opens from the list, its winning line shows the
-win card, and Play again brings the covers of vehicles 3 and 7 back on all nine tiles. After
+win card, and Play again brings back all nine tiles, with vehicles 3 and 7 covered again. After
 the taps 0 and 3, the document disabled and enabled again makes a new root element, and the
 play screen comes back in it with the same session: the status `Cover lifted: blue.`, seven
 tiles, and the ghosts of 0 and 3. The editor's batch-mode screen is 640 x 480 pixels, a panel
@@ -384,7 +409,8 @@ before starting the editor.
 
 `dotnet/CoveredLot.UnityChecks` reads what the four Unity runs leave, and only
 `tools/check.sh` runs it. It fails when a CoveredLot DLL, its PDB, a report or a log is
-missing, when a DLL is older than the newest source of its assembly, when a DLL was not built
+missing, when Unity built a `CoveredLot*.dll` that no asmdef names, when a DLL is older than the
+newest `.cs`, asmdef or `csc.rsp` file of its assembly, when a DLL was not built
 from exactly the `.cs` files its assembly's folder holds now, with their present content (the
 PDB Unity writes with each DLL records every source it compiled with the SHA-256 of its bytes,
 so a source added, moved, deleted or edited after the build is refused whatever its time), or
@@ -403,10 +429,13 @@ rather than UnityChecks alone. It checks, on Unity's own builds:
   engine DLLs; and overflow-checked arithmetic (`add.ovf` and the like, not counting a
   `stackalloc`'s size check), which shows that Unity applied the `-checked+` of Core's
   `csc.rsp`, since no Core source holds the word `checked`;
-- the Client and the Editor: none of the members that policy bans and no value it refuses,
-  but for its one reviewed exemption (`ReviewedExemptions`), whose exact reads in Unity's build
-  of `DevCultureSwitch` the checks pin;
-- the Client: no member of the rules engine's types, no `ToString`, `Parse` or `TryParse` of a
+- the Client and the Editor: none of the members that policy bans, no value it refuses and no
+  enumeration in hash order, but for its one reviewed exemption (`ReviewedExemptions`), whose
+  exact reads in Unity's build of `DevCultureSwitch` the checks pin; and no native-sized integer
+  and no native call;
+- the Client: no member of the engine's `JamRules`, `Attempt`, `LotLoader`, `LotText`,
+  `LotSolver`, `LotPackBuilder` or `LotClues` (Core drives the engine; the Client does use other
+  engine types, such as `PieceId` and `Option`), no `ToString`, `Parse` or `TryParse` of a
   number type, no number type handed as the value to `StringBuilder`'s `Append` or `Insert` or
   to `TextWriter`'s or `Console`'s `Write` and `WriteLine`, no `String.Format`, no
   `StringBuilder.AppendFormat` or `AppendJoin` (with or without a provider), no
