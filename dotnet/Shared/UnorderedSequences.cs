@@ -11,11 +11,13 @@ namespace CoveredLot.Shared
     /// tests/PuzzleCore.Tests/Support/UnorderedSequences.cs). Three shapes, judged on the static types the IL walk of
     /// <see cref="AssemblyScanner"/> knows for a call's receiver and arguments: a dictionary, set or key collection handed
     /// to a parameter that enumerates it (hashSet.ToList(), string.Join(",", hashSet), list.AddRange(dictionary.Keys...));
-    /// a dictionary or set interface enumerated as a sequence (foreach over an IReadOnlyDictionary); and key-value pairs
-    /// enumerated from a source not known to be ordered (foreach or LINQ over an IEnumerable&lt;KeyValuePair&lt;K, V&gt;&gt;).
-    /// Members whose result does not depend on the order they see the elements in (Count, Any, Contains, set operations,
-    /// building another set or dictionary) and the sorts that put them in order (OrderBy) stay allowed: sorting is the
-    /// explicit order the rule asks for.
+    /// a dictionary or set behind an interface that enumerates or copies it (foreach over an IReadOnlyDictionary,
+    /// ICollection&lt;T&gt;.CopyTo on a set); and key-value pairs enumerated from a source not known to be ordered (foreach
+    /// or LINQ over an IEnumerable&lt;KeyValuePair&lt;K, V&gt;&gt;). Members whose result does not depend on the order they
+    /// see the elements in (Count, Any, Contains, set operations, building another set or dictionary) and the sorts that
+    /// put them in order (OrderBy) stay allowed: sorting is the explicit order the rule asks for. A set handed on through a
+    /// helper's return value or an interface-typed local is no longer seen as one (the remarks of
+    /// <see cref="UnityBoundApiPolicy"/> list it as a known gap).
     /// </summary>
     internal static class UnorderedSequences
     {

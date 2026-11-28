@@ -18,7 +18,7 @@ namespace CoveredLot.Shared.Samples
     /// Planted violations that one part of the scan alone sees, which the engine's samples leave unplanted: a set whose
     /// type the IL walk learns from a local, a field, newobj, dup, a cast or a branch; each hash-ordered type and each
     /// sequence parameter type of <see cref="UnorderedSequences"/>, and its receiver and LINQ-over-pairs rules; each member
-    /// limit of the Unity-bound allowlist; a refused type that only a signature names, and one that only a type argument
+    /// limit of the Unity-bound allowlist; a refused type that only a signature, a type argument, a field or an interface
     /// names; and a floating-point type argument. Compiled into the test assembly only; the policy tests expect each
     /// violation at its member.
     /// </summary>
@@ -97,6 +97,10 @@ namespace CoveredLot.Shared.Samples
         // Key-value pairs of unknown order through LINQ: only the LINQ-over-pairs rule sees it.
         public static List<int> ValuesOfPairs(IEnumerable<KeyValuePair<string, int>> pairs) => pairs.Select(pair => pair.Value).ToList();
 
+        // Two constants that meet where control merges: the walk keeps neither, so the comparison is a value it cannot read.
+        public static bool ChoiceOfOrdinalComparisons(string first, string second, bool ignoreCase) =>
+            first.Equals(second, ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+
         // Each member limit of the allowlist, broken by a member left out of it.
         public static string TextInSwedish(int value) => value.ToString(CultureInfo.GetCultureInfo("sv-SE"));
 
@@ -146,5 +150,19 @@ namespace CoveredLot.Shared.Samples
 
         // A GetHashCode override may call the hashing members, and no other banned member: this one formats an integer.
         public override int GetHashCode() => _row.ToString().Length;
+    }
+
+    /// <summary>A refused type that only a field names: no method body reads or writes the field, and no other declaration of this type names TimeOnly.</summary>
+    internal static class FieldOnlyDeclaration
+    {
+#pragma warning disable CS0649 // Never assigned on purpose: only the field's declaration names the type.
+        public static TimeOnly Moment;
+#pragma warning restore CS0649
+    }
+
+    /// <summary>A refused type that only an interface implementation names: Clone's signature names Object alone.</summary>
+    internal sealed class InterfaceOnlyDeclaration : ICloneable
+    {
+        public object Clone() => this;
     }
 }

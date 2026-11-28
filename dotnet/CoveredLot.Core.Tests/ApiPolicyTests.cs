@@ -11,15 +11,18 @@ namespace CoveredLot.Core.Tests
     /// DeterminismGuardTests. The same actions must give the same results on every device and on .NET, Mono and IL2CPP,
     /// so Core may hold no floating point and may use only the platform types and members the policy allows: no
     /// randomness, clock, time zone, environment, thread identity, native call or native-sized integer, no System.Type
-    /// member beyond what typeof comparisons and records compile to (Object.GetType stays allowed), and none of the
-    /// members it bans for culture-dependent text or text order, the platform newline, randomized hashing, enumeration in
-    /// hash order or unstable sorts. The bans do not see every way to that behaviour: the policy's remarks list the known
-    /// gaps, and HygieneTests checks Core's sources for one of them, a culture-sensitive StringComparison. Unity does not
-    /// run the .NET analyzers, so for code that only Unity builds an IL scan like this is the only guard; this class
-    /// scans the .NET build of Core alone. The self-tests prove that the scanners report each planted violation at its
-    /// member, among them a planted use of every member ban (but two that match no member, which a test of their own
-    /// shows), and stay silent on the clean samples, whose declared types the allowlist all allows; and that the member
-    /// bans alone (<see cref="MemberBansPolicy"/>) report the planted bans but refuse no type.
+    /// member beyond what typeof comparisons and records compile to (Object.GetType stays allowed), none of the members it
+    /// bans for culture-dependent text or text order, the platform newline, randomized hashing, enumeration in hash order
+    /// or unstable sorts, and no value that makes a call depend on the device culture (a null provider or culture, or a
+    /// StringComparison other than Ordinal or OrdinalIgnoreCase). The bans do not see every way to that behaviour: the
+    /// policy's remarks list the known gaps. Unity does not run the .NET analyzers, so for code that only Unity builds an
+    /// IL scan like this is the only guard; this class scans the .NET build of Core alone. The self-tests prove that the
+    /// scanners report each planted violation at its member, among them a planted use of every member ban, each planted
+    /// gap the policy let through before, every shape of overload of the members that format a value by its own ToString
+    /// inside the platform, and a planted break of every member limit of the allowlist; that they stay silent on the clean
+    /// samples, the near misses of the gaps among them, whose declared types the allowlist all allows; that the member
+    /// bans alone (<see cref="MemberBansPolicy"/>) report the planted bans but refuse no type; and that each known gap the
+    /// policy's remarks list still passes.
     /// </summary>
     public sealed class ApiPolicyTests
     {
@@ -29,32 +32,29 @@ namespace CoveredLot.Core.Tests
         private const string Constructor = ".ctor";
 
         private const string Culture = "depends on the device culture";
+        private const string NullCulture = "a null provider or culture stands for it";
         private const string TextOrder = "orders text by the device culture";
         private const string RandomizedHash = "hash codes are randomized per process";
         private const string HashOrder = "enumeration order is an implementation detail";
         private const string UnstableSort = "unstable sort";
         private const string ThreadIdentity = "thread identity must not influence results";
         private const string Newline = "Environment.NewLine differs";
+        private const string WriterCulture = "a writer formats a value by its FormatProvider";
+        private const string TupleText = "a provider does not reach a tuple or a pair";
+
+        /// <summary>Begins the reason of a StringComparison the rule refuses; the value the call passes follows.</summary>
+        private const string Passes = "unless the comparison is StringComparison.Ordinal or OrdinalIgnoreCase, written at the call; this call passes ";
 
         /// <summary>
         /// Code that keeps every rule these scans check: realistic integer-only code, records whose compiler-written members
         /// must pass (one of them only through the record exemption), a GetHashCode override that passes only through the
-        /// hash-code exemption, and the hygiene tests' clean sample of a specific catch, an iterator, a using and a cached
-        /// lambda.
+        /// hash-code exemption, the hygiene tests' clean sample of a specific catch, an iterator, a using and a cached
+        /// lambda, and the near misses of the planted gaps.
         /// </summary>
         private static readonly string[] CleanSamples =
         {
             Samples + "CleanIntegerOnlySample", Samples + "CleanCell", Samples + "CleanSample",
-            Samples + "CleanNamedCell", Samples + "CleanHashedName",
-        };
-
-        /// <summary>
-        /// The bans that no code can break, as Type::Member: the engine bans these getters of System.Collections.Comparer,
-        /// but Default and DefaultInvariant are static fields (see the comparer test below).
-        /// </summary>
-        private static readonly string[] UnmatchableBans =
-        {
-            "System.Collections.Comparer::get_Default", "System.Collections.Comparer::get_DefaultInvariant",
+            Samples + "CleanNamedCell", Samples + "CleanHashedName", Samples + "CleanNearMissSample",
         };
 
         /// <summary>The scans of this test assembly, made once for the whole run: the assembly cannot change while its own tests run.</summary>
@@ -63,7 +63,8 @@ namespace CoveredLot.Core.Tests
         /// <summary>
         /// The planted bans of dotnet/Shared/Samples/PolicyEdgeSamples.cs, for both policies: a set whose type the walk learns
         /// from one kind of instruction each, each hash-ordered type and sequence parameter type, the receiver and
-        /// LINQ-over-pairs rules, and hand-written members that carry the names of the members the compiler writes.
+        /// LINQ-over-pairs rules, two comparison constants that meet at a branch, and hand-written members that carry the
+        /// names of the members the compiler writes.
         /// </summary>
         public static TheoryData<string, string> PlantedEdgeBans => new()
         {
@@ -92,15 +93,131 @@ namespace CoveredLot.Core.Tests
             { "PolicyEdgeSamples::SetAsReadOnlyCollection", HashOrder },
             { "PolicyEdgeSamples::SumOfSetInterface", HashOrder },
             { "PolicyEdgeSamples::ValuesOfPairs", HashOrder },
+            { "PolicyEdgeSamples::ChoiceOfOrdinalComparisons", Passes + "a value the scan cannot read" },
             { "HandWrittenMembers::.ctor", ThreadIdentity },
             { "HandWrittenMembers::ToString", Culture },
             { "HandWrittenMembers::GetHashCode", Culture },
         };
 
         /// <summary>
-        /// One planted use of each member ban but the two unmatchable ones (dotnet/Shared/Samples/MemberBanSamples.cs): the
-        /// sample member, the banned member it uses, as Type::Member without generic arguments, and a fragment of the ban's
-        /// reason.
+        /// The planted gaps of dotnet/Shared/Samples/PolicyGapSamples.cs, which both policies let through before: the sample
+        /// member, the member the violation names, as Type::Member without generic arguments, and a fragment of the reason.
+        /// </summary>
+        public static TheoryData<string, string, string> PlantedGaps => new()
+        {
+            { "PolicyGapSamples::BoxedNumber", "System.Object::ToString", Culture },
+            { "PolicyGapSamples::NullableNumber", "System.Object::ToString", Culture },
+            { "PolicyGapSamples::TupleOfNumbers", "System.Object::ToString", Culture },
+            { "PolicyGapSamples::PairOfNumber", "System.Object::ToString", Culture },
+            { "PolicyGapSamples::GenericValue", "System.Object::ToString", Culture },
+            { "PolicyGapSamples::GenericBoxed", "System.Object::ToString", Culture },
+            { "PolicyGapSamples::GenericConcatenated", "System.Object::ToString", Culture },
+            { "PolicyGapSamples::NumberToStringDelegate", "System.Object::ToString", Culture },
+            { "GenericHolderSample`1::Text", "System.Object::ToString", Culture },
+            { "PolicyGapSamples::NullProviderToString", "System.Int32::ToString", NullCulture },
+            { "PolicyGapSamples::NullProviderWithFormat", "System.Int32::ToString", NullCulture },
+            { "PolicyGapSamples::NullProviderParse", "System.Int32::Parse", NullCulture },
+            { "PolicyGapSamples::NullProviderFormat", "System.String::Format", NullCulture },
+            { "PolicyGapSamples::NullProviderAppendFormat", "System.Text.StringBuilder::AppendFormat", NullCulture },
+            { "PolicyGapSamples::DefaultProviderTryFormat", "System.Int32::TryFormat", NullCulture },
+            { "PolicyGapSamples::DefaultProviderSpanParse", "System.Int32::Parse", NullCulture },
+            { "PolicyGapSamples::NullCultureToUpper", "System.String::ToUpper", NullCulture },
+            { "PolicyGapSamples::OrderByNullComparer", "System.Linq.Enumerable::OrderBy", TextOrder },
+            { "PolicyGapSamples::SortedSetNullComparer", "System.Collections.Generic.SortedSet`1::.ctor", TextOrder },
+            { "PolicyGapSamples::EqualsCurrentCulture", "System.String::Equals", Passes + "StringComparison.CurrentCulture" },
+            { "PolicyGapSamples::StaticEqualsInvariantCulture", "System.String::Equals", Passes + "StringComparison.InvariantCulture" },
+            { "PolicyGapSamples::CompareCurrentCulture", "System.String::Compare", Passes + "StringComparison.CurrentCulture" },
+            { "PolicyGapSamples::StartsWithCurrentCultureIgnoreCase", "System.String::StartsWith", Passes + "StringComparison.CurrentCultureIgnoreCase" },
+            { "PolicyGapSamples::EndsWithInvariantCultureIgnoreCase", "System.String::EndsWith", Passes + "StringComparison.InvariantCultureIgnoreCase" },
+            { "PolicyGapSamples::IndexOfCurrentCulture", "System.String::IndexOf", Passes + "StringComparison.CurrentCulture" },
+            { "PolicyGapSamples::LastIndexOfCurrentCulture", "System.String::LastIndexOf", Passes + "StringComparison.CurrentCulture" },
+            { "PolicyGapSamples::ContainsCurrentCulture", "System.String::Contains", Passes + "StringComparison.CurrentCulture" },
+            { "PolicyGapSamples::SpanEqualsCurrentCulture", "System.MemoryExtensions::Equals", Passes + "StringComparison.CurrentCulture" },
+            { "PolicyGapSamples::ComparisonFromParameter", "System.String::Equals", Passes + "a value the scan cannot read" },
+            { "PolicyGapSamples::ComparisonFromLocal", "System.String::Equals", Passes + "a value the scan cannot read" },
+            { "PolicyGapSamples::ComparisonMinusOne", "System.String::Equals", Passes + "the number -1" },
+            { "PolicyGapSamples::ComparisonSix", "System.String::Equals", Passes + "the number 6" },
+            { "PolicyGapSamples::ComparisonSeven", "System.String::Equals", Passes + "the number 7" },
+            { "PolicyGapSamples::ComparisonEight", "System.String::Equals", Passes + "the number 8" },
+            { "PolicyGapSamples::ComparisonOneHundred", "System.String::Equals", Passes + "the number 100" },
+            { "PolicyGapSamples::ComparisonOneThousand", "System.String::Equals", Passes + "the number 1000" },
+            { "PolicyGapSamples::ComparisonMinusOneHundred", "System.String::Equals", Passes + "the number -100" },
+            { "PolicyGapSamples::ArrayBinarySearchOfObjects", "System.Array::BinarySearch", TextOrder },
+            { "PolicyGapSamples::ArrayBinarySearchNullComparer", "System.Array::BinarySearch", TextOrder },
+            { "PolicyGapSamples::ListBinarySearchNullComparer", "System.Collections.Generic.List`1::BinarySearch", TextOrder },
+            { "PolicyGapSamples::SpanBinarySearchComparable", "System.MemoryExtensions::BinarySearch", TextOrder },
+            { "PolicyGapSamples::CompareThroughGenericInterfaceLocal", "System.IComparable`1::CompareTo", TextOrder },
+            { "PolicyGapSamples::CompareThroughUnknownComparable", "System.IComparable::CompareTo", TextOrder },
+            { "PolicyGapSamples::CompareElementOfComparables", "System.IComparable::CompareTo", TextOrder },
+            { "PolicyGapSamples::JoinSetOfDictionary", "System.String::Join", HashOrder },
+            { "PolicyGapSamples::ElementSetToList", "System.Linq.Enumerable::ToList", HashOrder },
+            { "PolicyGapSamples::FirstSetToList", "System.Linq.Enumerable::ToList", HashOrder },
+            { "PolicyGapSamples::TupleFieldSetToList", "System.Linq.Enumerable::ToList", HashOrder },
+            { "PolicyGapSamples::CompareElementOfTextList", "System.IComparable::CompareTo", TextOrder },
+            { "PolicyGapSamples::ElementOfGenericList", "System.Object::ToString", Culture },
+            { "PolicyGapSamples::AnonymousNumber", "System.Object::ToString", Culture },
+        };
+
+        /// <summary>
+        /// The members that format a value by its own ToString inside the platform (dotnet/Shared/Samples/ValueFormattingSamples.cs),
+        /// beyond the one use each ban plants: every shape of overload of StringBuilder.AppendJoin, string.Join and Concat,
+        /// StringBuilder.Append, Insert and AppendFormat, string.Format, TextWriter, Console and Convert that takes a value; a
+        /// FormattableString's and an IFormattable's ToString(); and a tuple or a pair given to a format with a provider.
+        /// The sample member, the member the violation names, and a fragment of the reason.
+        /// </summary>
+        public static TheoryData<string, string, string> PlantedValueFormatting => new()
+        {
+            { "ValueFormattingSamples::AppendJoinObjects", "System.Text.StringBuilder::AppendJoin", Culture },
+            { "ValueFormattingSamples::AppendJoinObjectsWithChar", "System.Text.StringBuilder::AppendJoin", Culture },
+            { "ValueFormattingSamples::AppendJoinNumbersWithChar", "System.Text.StringBuilder::AppendJoin", Culture },
+            { "ValueFormattingSamples::AppendJoinObjectSpan", "System.Text.StringBuilder::AppendJoin", Culture },
+            { "ValueFormattingSamples::AppendJoinObjectSpanWithChar", "System.Text.StringBuilder::AppendJoin", Culture },
+            { "ValueFormattingSamples::AppendJoinNumberArguments", "System.Text.StringBuilder::AppendJoin", Culture },
+            { "ValueFormattingSamples::AppendJoinGeneric", "System.Text.StringBuilder::AppendJoin", Culture },
+            { "ValueFormattingSamples::JoinObjects", "System.String::Join", Culture },
+            { "ValueFormattingSamples::JoinObjectsWithChar", "System.String::Join", Culture },
+            { "ValueFormattingSamples::JoinNumbersWithChar", "System.String::Join", Culture },
+            { "ValueFormattingSamples::JoinObjectSpan", "System.String::Join", Culture },
+            { "ValueFormattingSamples::JoinNumberArguments", "System.String::Join", Culture },
+            { "ValueFormattingSamples::ConcatObject", "System.String::Concat", Culture },
+            { "ValueFormattingSamples::ConcatThreeObjects", "System.String::Concat", Culture },
+            { "ValueFormattingSamples::ConcatObjects", "System.String::Concat", Culture },
+            { "ValueFormattingSamples::ConcatNumberArguments", "System.String::Concat", Culture },
+            { "ValueFormattingSamples::ConcatNumbers", "System.String::Concat", Culture },
+            { "ValueFormattingSamples::AppendObject", "System.Text.StringBuilder::Append", Culture },
+            { "ValueFormattingSamples::InsertObject", "System.Text.StringBuilder::Insert", Culture },
+            { "ValueFormattingSamples::AppendFormatTwoValues", "System.Text.StringBuilder::AppendFormat", Culture },
+            { "ValueFormattingSamples::AppendFormatArray", "System.Text.StringBuilder::AppendFormat", Culture },
+            { "ValueFormattingSamples::AppendFormatNumberArguments", "System.Text.StringBuilder::AppendFormat", Culture },
+            { "ValueFormattingSamples::FormatTwoValues", "System.String::Format", Culture },
+            { "ValueFormattingSamples::FormatArray", "System.String::Format", Culture },
+            { "ValueFormattingSamples::FormatNumberArguments", "System.String::Format", Culture },
+            { "ValueFormattingSamples::FormattableStringToString", "System.Object::ToString", Culture },
+            { "ValueFormattingSamples::CreatedFormattableStringToString", "System.Object::ToString", Culture },
+            { "ValueFormattingSamples::FormattableToString", "System.Object::ToString", Culture },
+            { "ValueFormattingSamples::FormattableNumberToString", "System.Object::ToString", Culture },
+            { "ValueFormattingSamples::WriteObject", "System.IO.TextWriter::Write", WriterCulture },
+            { "ValueFormattingSamples::WriteFormat", "System.IO.TextWriter::Write", WriterCulture },
+            { "ValueFormattingSamples::WriteFormatArray", "System.IO.TextWriter::Write", WriterCulture },
+            { "ValueFormattingSamples::WriteNumberArguments", "System.IO.TextWriter::Write", WriterCulture },
+            { "ValueFormattingSamples::StreamWriterWrite", "System.IO.TextWriter::Write", WriterCulture },
+            { "ValueFormattingSamples::WriteLineNumber", "System.IO.TextWriter::WriteLine", WriterCulture },
+            { "ValueFormattingSamples::WriteLineFormat", "System.IO.TextWriter::WriteLine", WriterCulture },
+            { "ValueFormattingSamples::ConsoleWriteObject", "System.Console::Write", WriterCulture },
+            { "ValueFormattingSamples::ConsoleWriteFormat", "System.Console::Write", WriterCulture },
+            { "ValueFormattingSamples::ConsoleWriteLineNumber", "System.Console::WriteLine", WriterCulture },
+            { "ValueFormattingSamples::ConsoleOutWrite", "System.IO.TextWriter::Write", WriterCulture },
+            { "ValueFormattingSamples::ConvertObject", "System.Convert::ToString", Culture },
+            { "ValueFormattingSamples::FormatTupleWithProvider", "System.String::Format", TupleText },
+            { "ValueFormattingSamples::FormatPairWithProvider", "System.String::Format", TupleText },
+            { "ValueFormattingSamples::FormatTupleWithCompositeFormat", "System.String::Format", TupleText },
+            { "ValueFormattingSamples::AppendFormatTupleWithProvider", "System.Text.StringBuilder::AppendFormat", TupleText },
+            { "ValueFormattingSamples::InterpolatedTupleOfGeneric", "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler::AppendFormatted", TupleText },
+        };
+
+        /// <summary>
+        /// One planted use of each member ban (dotnet/Shared/Samples/MemberBanSamples.cs): the sample member, the banned member
+        /// it uses, as Type::Member without generic arguments, and a fragment of the ban's reason.
         /// </summary>
         public static TheoryData<string, string, string> PlantedBans => new()
         {
@@ -144,9 +261,23 @@ namespace CoveredLot.Core.Tests
             { "MemberBanSamples::StringBuilderAppend", "System.Text.StringBuilder::Append", Culture },
             { "MemberBanSamples::StringBuilderInsert", "System.Text.StringBuilder::Insert", Culture },
             { "MemberBanSamples::StringBuilderAppendFormat", "System.Text.StringBuilder::AppendFormat", Culture },
+            { "MemberBanSamples::StringBuilderAppendJoin", "System.Text.StringBuilder::AppendJoin", Culture },
             { "MemberBanSamples::StringBuilderAppendLine", "System.Text.StringBuilder::AppendLine", Newline },
             { "MemberBanSamples::InterpolatedString", "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler::.ctor", Culture },
             { "MemberBanSamples::InterpolatedAppend", "System.Text.StringBuilder+AppendInterpolatedStringHandler::.ctor", Culture },
+            { "MemberBanSamples::InterpolatedSpanWrite", "System.MemoryExtensions+TryWriteInterpolatedStringHandler::.ctor", Culture },
+            { "MemberBanSamples::InterpolatedUtf8Write", "System.Text.Unicode.Utf8+TryWriteInterpolatedStringHandler::.ctor", Culture },
+            { "MemberBanSamples::InterpolatedTuple", "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler::AppendFormatted", TupleText },
+            { "MemberBanSamples::InterpolatedAppendTuple", "System.Text.StringBuilder+AppendInterpolatedStringHandler::AppendFormatted", TupleText },
+            { "MemberBanSamples::InterpolatedSpanWriteTuple", "System.MemoryExtensions+TryWriteInterpolatedStringHandler::AppendFormatted", TupleText },
+            { "MemberBanSamples::InterpolatedUtf8WriteTuple", "System.Text.Unicode.Utf8+TryWriteInterpolatedStringHandler::AppendFormatted", TupleText },
+            { "MemberBanSamples::ObjectToString", "System.Object::ToString", Culture },
+            { "MemberBanSamples::FormattableStringCurrentCulture", "System.FormattableString::CurrentCulture", Culture },
+            { "MemberBanSamples::ConvertToString", "System.Convert::ToString", Culture },
+            { "MemberBanSamples::TextWriterWrite", "System.IO.TextWriter::Write", WriterCulture },
+            { "MemberBanSamples::TextWriterWriteLine", "System.IO.TextWriter::WriteLine", WriterCulture },
+            { "MemberBanSamples::ConsoleWrite", "System.Console::Write", WriterCulture },
+            { "MemberBanSamples::ConsoleWriteLine", "System.Console::WriteLine", WriterCulture },
             { "MemberBanSamples::CurrentCulture", "System.Globalization.CultureInfo::get_CurrentCulture", Culture },
             { "MemberBanSamples::CurrentUICulture", "System.Globalization.CultureInfo::get_CurrentUICulture", Culture },
             { "MemberBanSamples::CurrentCultureComparer", "System.StringComparer::get_CurrentCulture", TextOrder },
@@ -155,6 +286,8 @@ namespace CoveredLot.Core.Tests
             { "MemberBanSamples::InvariantCultureIgnoreCaseComparer", "System.StringComparer::get_InvariantCultureIgnoreCase", TextOrder },
             { "MemberBanSamples::CreatedComparer", "System.StringComparer::Create", TextOrder },
             { "MemberBanSamples::ComparerFromComparison", "System.StringComparer::FromComparison", TextOrder },
+            { "MemberBanSamples::NonGenericDefaultComparer", "System.Collections.Comparer::Default", TextOrder },
+            { "MemberBanSamples::NonGenericDefaultInvariantComparer", "System.Collections.Comparer::DefaultInvariant", TextOrder },
             { "MemberBanSamples::DefaultTextComparer", "System.Collections.Generic.Comparer`1::get_Default", TextOrder },
             { "MemberBanSamples::SortedDictionaryOfText", "System.Collections.Generic.SortedDictionary`2::.ctor", TextOrder },
             { "MemberBanSamples::SortedSetOfText", "System.Collections.Generic.SortedSet`1::.ctor", TextOrder },
@@ -169,6 +302,19 @@ namespace CoveredLot.Core.Tests
             { "MemberBanSamples::MaxText", "System.Linq.Enumerable::Max", TextOrder },
             { "MemberBanSamples::MinByText", "System.Linq.Enumerable::MinBy", TextOrder },
             { "MemberBanSamples::MaxByText", "System.Linq.Enumerable::MaxBy", TextOrder },
+            { "MemberBanSamples::ListBinarySearchText", "System.Collections.Generic.List`1::BinarySearch", TextOrder },
+            { "MemberBanSamples::ArrayBinarySearchText", "System.Array::BinarySearch", TextOrder },
+            { "MemberBanSamples::SpanBinarySearchText", "System.MemoryExtensions::BinarySearch", TextOrder },
+            { "MemberBanSamples::ImmutableArrayBinarySearchText", "System.Collections.Immutable.ImmutableArray::BinarySearch", TextOrder },
+            { "MemberBanSamples::ImmutableListBinarySearchText", "System.Collections.Immutable.ImmutableList`1::BinarySearch", TextOrder },
+            { "MemberBanSamples::ImmutableListBuilderBinarySearchText", "System.Collections.Immutable.ImmutableList`1+Builder::BinarySearch", TextOrder },
+            { "MemberBanSamples::ComparableCompareTo", "System.IComparable::CompareTo", TextOrder },
+            { "MemberBanSamples::GenericComparableCompareTo", "System.IComparable`1::CompareTo", TextOrder },
+            { "MemberBanSamples::StringReplaceWithCulture", "System.String::Replace", TextOrder },
+            { "MemberBanSamples::ValueTuple2CompareTo", "System.ValueTuple`2::CompareTo", TextOrder },
+            { "MemberBanSamples::ValueTuple3CompareTo", "System.ValueTuple`3::CompareTo", TextOrder },
+            { "MemberBanSamples::ValueTuple4CompareTo", "System.ValueTuple`4::CompareTo", TextOrder },
+            { "MemberBanSamples::CreateOrderedEnumerableText", "System.Linq.IOrderedEnumerable`1::CreateOrderedEnumerable", TextOrder },
             { "MemberBanSamples::ObjectGetHashCode", "System.Object::GetHashCode", RandomizedHash },
             { "ValueTypeHashSample::BaseHash", "System.ValueType::GetHashCode", RandomizedHash },
             { "MemberBanSamples::StringGetHashCode", "System.String::GetHashCode", RandomizedHash },
@@ -181,6 +327,11 @@ namespace CoveredLot.Core.Tests
             { "MemberBanSamples::DictionaryKeys", "System.Collections.Generic.Dictionary`2::get_Keys", HashOrder },
             { "MemberBanSamples::DictionaryValues", "System.Collections.Generic.Dictionary`2::get_Values", HashOrder },
             { "MemberBanSamples::HashSetGetEnumerator", "System.Collections.Generic.HashSet`1::GetEnumerator", HashOrder },
+            { "MemberBanSamples::HashSetCopyTo", "System.Collections.Generic.HashSet`1::CopyTo", HashOrder },
+            { "MemberBanSamples::KeyCollectionCopyTo", "System.Collections.Generic.Dictionary`2+KeyCollection::CopyTo", HashOrder },
+            { "MemberBanSamples::KeyCollectionGetEnumerator", "System.Collections.Generic.Dictionary`2+KeyCollection::GetEnumerator", HashOrder },
+            { "MemberBanSamples::ValueCollectionCopyTo", "System.Collections.Generic.Dictionary`2+ValueCollection::CopyTo", HashOrder },
+            { "MemberBanSamples::ValueCollectionGetEnumerator", "System.Collections.Generic.Dictionary`2+ValueCollection::GetEnumerator", HashOrder },
             { "MemberBanSamples::ReadOnlyDictionaryKeys", "System.Collections.Generic.IReadOnlyDictionary`2::get_Keys", HashOrder },
             { "MemberBanSamples::ReadOnlyDictionaryValues", "System.Collections.Generic.IReadOnlyDictionary`2::get_Values", HashOrder },
             { "MemberBanSamples::DictionaryInterfaceKeys", "System.Collections.Generic.IDictionary`2::get_Keys", HashOrder },
@@ -192,6 +343,18 @@ namespace CoveredLot.Core.Tests
             { "MemberBanSamples::ImmutableArrayBuilderSort", "System.Collections.Immutable.ImmutableArray`1+Builder::Sort", UnstableSort },
             { "MemberBanSamples::ImmutableListSort", "System.Collections.Immutable.ImmutableList`1::Sort", UnstableSort },
             { "MemberBanSamples::ImmutableListBuilderSort", "System.Collections.Immutable.ImmutableList`1+Builder::Sort", UnstableSort },
+        };
+
+        /// <summary>One planted break of each member limit of the allowlist: the sample member and the type whose limit it breaks.</summary>
+        public static TheoryData<string, string> PlantedLimitBreaks => new()
+        {
+            { "PolicyEdgeSamples::TextInSwedish", "System.Globalization.CultureInfo" },
+            { "PolicyEdgeSamples::DefaultEncodingBytes", "System.Text.Encoding" },
+            { "PolicyEdgeSamples::HashInOneCall", "System.Security.Cryptography.SHA256" },
+            { "PolicyEdgeSamples::LastHash", "System.Security.Cryptography.HashAlgorithm" },
+            { "PolicyEdgeSamples::HoldsReferences", "System.Runtime.CompilerServices.RuntimeHelpers" },
+            { "DeterminismViolationsSample::TypeByName", "System.Type" },
+            { "DeterminismViolationsSample::ProcessorCount", "System.Environment" },
         };
 
         [Fact]
@@ -334,14 +497,21 @@ namespace CoveredLot.Core.Tests
         [MemberData(nameof(PlantedBans))]
         public void Each_member_ban_reports_its_planted_use_under_both_policies(string member, string bannedMember, string reasonFragment)
         {
-            string at = Samples + member;
-            bool Reports(IReadOnlyList<Violation> violations) => violations.Any(violation => IsAt(violation, at)
-                && BannedMemberOf(violation) == bannedMember && violation.Reason.Contains(reasonFragment, StringComparison.Ordinal));
+            AssertReportedUnderBothPolicies(new PlantedUse { Member = Samples + member, UsedMember = bannedMember, ReasonFragment = reasonFragment });
+        }
 
-            Assert.True(Reports(Scans.Value.UnityBound),
-                "The Unity-bound policy reports no " + bannedMember + " ban ('" + reasonFragment + "') at " + at + ". " + FoundAt(at, Scans.Value.UnityBound));
-            Assert.True(Reports(Scans.Value.MemberBans),
-                "The member bans alone report no " + bannedMember + " ban ('" + reasonFragment + "') at " + at + ". " + FoundAt(at, Scans.Value.MemberBans));
+        [Theory]
+        [MemberData(nameof(PlantedGaps))]
+        public void Each_planted_gap_is_reported_under_both_policies(string member, string usedMember, string reasonFragment)
+        {
+            AssertReportedUnderBothPolicies(new PlantedUse { Member = Samples + member, UsedMember = usedMember, ReasonFragment = reasonFragment });
+        }
+
+        [Theory]
+        [MemberData(nameof(PlantedValueFormatting))]
+        public void Each_planted_value_formatting_is_reported_under_both_policies(string member, string usedMember, string reasonFragment)
+        {
+            AssertReportedUnderBothPolicies(new PlantedUse { Member = Samples + member, UsedMember = usedMember, ReasonFragment = reasonFragment });
         }
 
         [Fact]
@@ -350,35 +520,33 @@ namespace CoveredLot.Core.Tests
             IReadOnlyList<string> banned = UnityBoundApiPolicy.Default.BannedMembers;
             var planted = new HashSet<string>(PlantedBans.Select(row => row[1]).OfType<string>(), StringComparer.Ordinal);
 
-            IReadOnlyList<string> unplanted = banned
-                .Where(member => !planted.Contains(member) && !UnmatchableBans.Contains(member, StringComparer.Ordinal))
+            IReadOnlyList<string> unplanted = banned.Where(member => !planted.Contains(member)).ToList();
+            IReadOnlyList<string> plantedButNotBanned = planted.Where(member => !banned.Contains(member, StringComparer.Ordinal))
+                .OrderBy(member => member, StringComparer.Ordinal)
                 .ToList();
 
             Assert.NotEmpty(banned);
-            // The unmatchable bans are still the policy's: once they name members that exist, they need planted uses too.
-            Assert.All(UnmatchableBans, member => Assert.Contains(member, banned));
             Assert.True(unplanted.Count == 0, "No sample in MemberBanSamples plants a use of " + string.Join(", ", unplanted) + ".");
+            Assert.True(plantedButNotBanned.Count == 0, "These planted uses name no ban of the policy: " + string.Join(", ", plantedButNotBanned) + ".");
         }
 
-        /// <summary>
-        /// The engine bans the getters get_Default and get_DefaultInvariant of System.Collections.Comparer, whose defaults
-        /// order text by the device culture or the platform's collation tables, but Default and DefaultInvariant are static
-        /// fields: a read of either names the field, and no ban matches it. The allowlist refuses the type all the same;
-        /// the member bans alone let both reads through.
-        /// </summary>
         [Theory]
-        [InlineData("MemberBanSamples::NonGenericDefaultComparer", "Default")]
-        [InlineData("MemberBanSamples::NonGenericDefaultInvariantComparer", "DefaultInvariant")]
-        public void A_read_of_a_comparer_default_breaks_no_ban_as_it_reads_a_field(string member, string field)
+        [MemberData(nameof(PlantedLimitBreaks))]
+        public void Each_member_limit_of_the_allowlist_reports_its_planted_break(string member, string limitedType)
         {
-            string at = Samples + member;
-            SampleScans scans = Scans.Value;
+            AssertReported(Scans.Value.UnityBound, new PlantedViolation { Member = Samples + member, ReasonFragment = "may be used on " + limitedType });
+        }
 
-            Assert.Contains(scans.MemberReferences, site => site.CallerType + "::" + site.CallerMethod == at
-                && site.DeclaringType == "System.Collections.Comparer" && site.MemberName == field);
-            Assert.Contains(scans.UnityBound, violation => IsAt(violation, at)
-                && violation.Reason == "uses System.Collections.Comparer, which " + UnityBoundApiPolicy.Default.RefusedTypeReason);
-            Assert.DoesNotContain(scans.MemberBans, violation => IsAt(violation, at));
+        [Fact]
+        public void Every_member_limit_of_the_allowlist_has_a_planted_break()
+        {
+            IReadOnlyList<string> limited = UnityBoundApiPolicy.Default.TypesWithMemberLimits;
+            var broken = new HashSet<string>(PlantedLimitBreaks.Select(row => row[1]).OfType<string>(), StringComparer.Ordinal);
+
+            IReadOnlyList<string> unbroken = limited.Where(type => !broken.Contains(type)).ToList();
+
+            Assert.NotEmpty(limited);
+            Assert.True(unbroken.Count == 0, "No sample breaks the member limit of " + string.Join(", ", unbroken) + ".");
         }
 
         /// <summary>Methods whose only fault is a type, or a member of an allowed type, outside the Unity-bound allowlist.</summary>
@@ -396,6 +564,14 @@ namespace CoveredLot.Core.Tests
         [InlineData("PolicyEdgeSamples::LastHash")]
         [InlineData("PolicyEdgeSamples::HoldsReferences")]
         [InlineData("PolicyEdgeSamples::CountOfTimes")]
+        // Known gaps of the member bans alone (the policy's remarks): only the allowlist keeps these out.
+        [InlineData("KnownGapSamples::FloatingPointText")]
+        [InlineData("KnownGapSamples::NullProviderOfInterpolation")]
+        [InlineData("KnownGapSamples::TupleInAFormattableString")]
+        [InlineData("KnownGapSamples::PlatformNewlineThroughWriter")]
+        [InlineData("KnownGapSamples::PlatformNewlineThroughConsole")]
+        [InlineData("KnownGapSamples::PlatformNewline")]
+        [InlineData("KnownGapSamples::ConcurrentDictionaryOrder")]
         public void The_member_bans_alone_pass_a_method_that_the_allowlist_refuses(string member)
         {
             string at = Samples + member;
@@ -407,6 +583,58 @@ namespace CoveredLot.Core.Tests
             Assert.True(refused.All(violation => IsRefusal(violation, UnityBoundApiPolicy.Default)),
                 Report("The Unity-bound policy reports more than an allowlist refusal at " + at, refused));
             Assert.True(banned.Count == 0, Report("The member bans alone report " + at + ", which only the allowlist refuses", banned));
+        }
+
+        /// <summary>
+        /// The known gaps that the policy's remarks list and both policies let through, each planted: a change that closes
+        /// one fails here, and the remarks and this list change with it.
+        /// </summary>
+        [Theory]
+        [InlineData("KnownGapSamples::SetHandedOnThroughLocal")]
+        [InlineData("KnownGapSamples::SetHandedOnThroughHelper")]
+        [InlineData("KnownGapSamples::NumberBoxedIntoLocal")]
+        [InlineData("KnownGapSamples::NullProviderInLocal")]
+        [InlineData("KnownGapSamples::NumberInAnObjectArray")]
+        [InlineData("KnownGapSamples::ComparisonThroughDelegate")]
+        [InlineData("KnownGapSamples::EnumValueOutsideItsMembers")]
+        [InlineData("KnownGapSamples::TupleInAnArgumentArray")]
+        [InlineData("KnownGapSamples::EnumNumberOfAMember")]
+        [InlineData("KnownGapSamples::RecordText")]
+        [InlineData("KnownGapSamples::GenericCompareTo")]
+        [InlineData("KnownGapSamples::TextOfObject")]
+        [InlineData("KnownGapSamples::TextOfObjectField")]
+        [InlineData("KnownGapSamples::TextOfObjectElement")]
+        [InlineData("KnownGapSamples::NullCultureFromField")]
+        [InlineData("KnownGapSamples::NullProviderAtBranch")]
+        [InlineData("KnownGapSamples::ProviderThroughDelegate")]
+        public void The_known_gaps_in_the_policy_remarks_pass_both_policies(string member)
+        {
+            string at = Samples + member;
+
+            IReadOnlyList<Violation> reported = Scans.Value.UnityBound.Concat(Scans.Value.MemberBans).Where(violation => IsAt(violation, at)).ToList();
+
+            Assert.True(Scans.Value.MemberReferences.Any(site => site.CallerType + "::" + site.CallerMethod == at), "No member use was read in " + at + ".");
+            Assert.True(reported.Count == 0, Report("The scans report " + at + ", a known gap: update the policy's remarks and this list", reported));
+        }
+
+        [Fact]
+        public void The_member_bans_alone_pass_their_near_misses_outside_the_allowlist()
+        {
+            const string Sample = Samples + "MemberBansNearMissSample";
+
+            IReadOnlyList<Violation> banned = Scans.Value.MemberBans.Where(violation => IsIn(violation, Sample)).ToList();
+
+            Assert.Contains(Scans.Value.MemberReferences, site => IsIn(site, Sample));
+            Assert.True(banned.Count == 0, Report("The member bans alone report their near misses", banned));
+        }
+
+        [Fact]
+        public void A_field_use_is_named_without_a_parameter_list()
+        {
+            const string Member = Samples + "MemberBanSamples::NonGenericDefaultComparer";
+
+            Assert.Contains(Scans.Value.MemberBans, violation => IsAt(violation, Member)
+                && violation.Reason.StartsWith("System.Collections.Comparer::Default: ", StringComparison.Ordinal));
         }
 
         [Fact]
@@ -434,6 +662,33 @@ namespace CoveredLot.Core.Tests
             Assert.Contains(scans.DeclaredTypes, use => use.DeclaringType == Samples + "PolicyEdgeSamples" && use.ExternalType == TimeOnly);
             Assert.Contains(scans.UnityBound, violation => violation.Location == "type reference " + TimeOnly
                 && violation.Reason == "type " + UnityBoundApiPolicy.Default.RefusedTypeReason);
+        }
+
+        [Theory]
+        [InlineData("FieldOnlyDeclaration", "System.TimeOnly")]
+        [InlineData("InterfaceOnlyDeclaration", "System.ICloneable")]
+        public void The_declared_types_show_a_refused_type_that_only_a_field_or_an_interface_names(string type, string external)
+        {
+            SampleScans scans = Scans.Value;
+
+            Assert.DoesNotContain(scans.UnityBound, violation => IsIn(violation, Samples + type));
+            Assert.Contains(scans.DeclaredTypes, use => use.DeclaringType == Samples + type && use.ExternalType == external);
+            Assert.Contains(scans.UnityBound, violation => violation.Location == "type reference " + external);
+        }
+
+        [Fact]
+        public void The_members_the_compiler_writes_for_an_anonymous_type_pass_both_policies()
+        {
+            const string AnonymousType = "<>f__AnonymousType";
+            SampleScans scans = Scans.Value;
+
+            IReadOnlyList<Violation> reported = scans.UnityBound.Concat(scans.MemberBans)
+                .Where(violation => violation.Location.StartsWith(AnonymousType, StringComparison.Ordinal))
+                .ToList();
+
+            // CleanIntegerOnlySample's query with two from clauses makes one, so there is always such a ToString to read.
+            Assert.Contains(scans.MemberReferences, site => site.CallerType.StartsWith(AnonymousType, StringComparison.Ordinal) && site.CallerMethod == "ToString");
+            Assert.True(reported.Count == 0, Report("The scans report members the compiler wrote for an anonymous type", reported));
         }
 
         [Fact]
@@ -480,6 +735,18 @@ namespace CoveredLot.Core.Tests
             };
         }
 
+        /// <summary>Asserts that both policies report, at the planted member, a use of its used member for a reason containing its fragment.</summary>
+        private static void AssertReportedUnderBothPolicies(PlantedUse planted)
+        {
+            bool Reports(IReadOnlyList<Violation> violations) => violations.Any(violation => IsAt(violation, planted.Member)
+                && BannedMemberOf(violation) == planted.UsedMember && violation.Reason.Contains(planted.ReasonFragment, StringComparison.Ordinal));
+
+            Assert.True(Reports(Scans.Value.UnityBound), "The Unity-bound policy reports no use of " + planted.UsedMember + " ('"
+                + planted.ReasonFragment + "') at " + planted.Member + ". " + FoundAt(planted.Member, Scans.Value.UnityBound));
+            Assert.True(Reports(Scans.Value.MemberBans), "The member bans alone report no use of " + planted.UsedMember + " ('"
+                + planted.ReasonFragment + "') at " + planted.Member + ". " + FoundAt(planted.Member, Scans.Value.MemberBans));
+        }
+
         private static void AssertReported(IReadOnlyList<Violation> violations, PlantedViolation planted)
         {
             Assert.True(
@@ -491,18 +758,19 @@ namespace CoveredLot.Core.Tests
         private static bool IsAt(Violation violation, string member) =>
             violation.Location == member || violation.Location.StartsWith(member + "+IL_", StringComparison.Ordinal);
 
-        /// <summary>Whether the violation lies in the type or in a type nested in it (a closure, a state machine).</summary>
+        /// <summary>Whether a location (Type::Member...) lies in the type or in a type nested in it (a closure, a state machine).</summary>
         private static bool IsIn(Violation violation, string type) =>
-            violation.Location.StartsWith(type + "::", StringComparison.Ordinal)
-            || violation.Location.StartsWith(type + "+", StringComparison.Ordinal);
+            violation.Location.StartsWith(type + "::", StringComparison.Ordinal) || violation.Location.StartsWith(type + "+", StringComparison.Ordinal);
 
         /// <summary>Whether the member use was read in the type or in a type nested in it.</summary>
-        private static bool IsIn(MemberReferenceSite site, string type) =>
-            site.CallerType == type || site.CallerType.StartsWith(type + "+", StringComparison.Ordinal);
+        private static bool IsIn(MemberReferenceSite site, string type) => IsTypeOrNestedIn(site.CallerType, type);
 
         /// <summary>Whether the type or a type nested in it declares the external type.</summary>
-        private static bool IsIn(DeclaredTypeUse use, string type) =>
-            use.DeclaringType == type || use.DeclaringType.StartsWith(type + "+", StringComparison.Ordinal);
+        private static bool IsIn(DeclaredTypeUse use, string type) => IsTypeOrNestedIn(use.DeclaringType, type);
+
+        /// <summary>Whether a type name is the type or a type nested in it.</summary>
+        private static bool IsTypeOrNestedIn(string typeName, string type) =>
+            typeName == type || typeName.StartsWith(type + "+", StringComparison.Ordinal);
 
         /// <summary>
         /// The member a member-use violation names ("Display: reason"), as Type::Member with the type's generic arguments
@@ -512,15 +780,17 @@ namespace CoveredLot.Core.Tests
         {
             string reason = violation.Reason;
             int separator = reason.IndexOf("::", StringComparison.Ordinal);
-            int parameters = separator < 0 ? -1 : reason.IndexOf('(', separator);
-            if (parameters < 0)
+            int displayEnd = reason.IndexOf(": ", StringComparison.Ordinal);
+            if (separator < 0 || displayEnd < separator)
             {
                 return null;
             }
 
-            string type = reason[..separator];
+            string display = reason[..displayEnd];
+            int parameters = display.IndexOf('(', separator);
+            string type = display[..separator];
             int generic = type.IndexOf('<', StringComparison.Ordinal);
-            return (generic < 0 ? type : type[..generic]) + reason[separator..parameters];
+            return (generic < 0 ? type : type[..generic]) + (parameters < 0 ? display[separator..] : display[separator..parameters]);
         }
 
         /// <summary>A type the policy refuses ("type ..." or "uses T, which ..."), or a member of an allowed type its allowlist leaves out.</summary>
@@ -552,6 +822,16 @@ namespace CoveredLot.Core.Tests
         private sealed record PlantedViolation
         {
             public required string Member { get; init; }
+
+            public required string ReasonFragment { get; init; }
+        }
+
+        /// <summary>A planted use that a policy refuses: the sample member, the member it uses (Type::Member) and a fragment of the reason.</summary>
+        private sealed record PlantedUse
+        {
+            public required string Member { get; init; }
+
+            public required string UsedMember { get; init; }
 
             public required string ReasonFragment { get; init; }
         }

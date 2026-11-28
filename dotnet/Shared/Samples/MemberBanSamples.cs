@@ -3,9 +3,11 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.Unicode;
 
 // Every member below makes one banned call on purpose, so the policy tests can prove that each member ban reports its use.
 // The analyzers would (rightly) reject several of them, hence the local suppressions.
@@ -17,7 +19,7 @@ namespace CoveredLot.Shared.Samples
     /// One planted use of each member ban of <see cref="UnityBoundApiPolicy"/>, named after the banned member. The engine's
     /// samples plant only some of the bans, and a ban that nothing plants can be dropped with every test green. Compiled
     /// into the test assembly only; the policy tests expect each method to break its ban under both policies, and a
-    /// planted use of every ban the policy lists but the two that match no member.
+    /// planted use of every ban the policy lists.
     /// </summary>
     internal static class MemberBanSamples
     {
@@ -103,11 +105,44 @@ namespace CoveredLot.Shared.Samples
 
         public static StringBuilder StringBuilderAppendFormat(StringBuilder builder, int pieces) => builder.AppendFormat("{0} pieces", pieces);
 
+        public static StringBuilder StringBuilderAppendJoin(StringBuilder builder, List<int> values) => builder.AppendJoin(", ", values);
+
         public static StringBuilder StringBuilderAppendLine(StringBuilder builder) => builder.AppendLine();
 
         public static string InterpolatedString(int pieces) => $"{pieces} pieces";
 
         public static StringBuilder InterpolatedAppend(StringBuilder builder, int pieces) => builder.Append($"{pieces} pieces");
+
+        public static bool InterpolatedSpanWrite(Span<char> destination, int pieces) => destination.TryWrite($"{pieces} pieces", out _);
+
+        public static bool InterpolatedUtf8Write(Span<byte> destination, int pieces) => Utf8.TryWrite(destination, $"{pieces} pieces", out _);
+
+        // A tuple through an interpolation with a provider: the provider does not reach the numbers it holds.
+        public static string InterpolatedTuple(int first, int second) => string.Create(CultureInfo.InvariantCulture, $"{(first, second)}");
+
+        public static StringBuilder InterpolatedAppendTuple(StringBuilder builder, int first, int second) =>
+            builder.Append(CultureInfo.InvariantCulture, $"{(first, second)}");
+
+        public static bool InterpolatedSpanWriteTuple(Span<char> destination, int first, int second) =>
+            destination.TryWrite(CultureInfo.InvariantCulture, $"{(first, second)}", out _);
+
+        public static bool InterpolatedUtf8WriteTuple(Span<byte> destination, int first, int second) =>
+            Utf8.TryWrite(destination, CultureInfo.InvariantCulture, $"{(first, second)}", out _);
+
+        public static string ObjectToString(long value) => ((object)value).ToString()!;
+
+        public static string FormattableStringCurrentCulture(int pieces) => FormattableString.CurrentCulture($"{pieces} pieces");
+
+        public static string ConvertToString(int value) => Convert.ToString(value);
+
+        // A writer formats a value by its FormatProvider; Console writes through Console.Out.
+        public static void TextWriterWrite(TextWriter writer, int value) => writer.Write(value);
+
+        public static void TextWriterWriteLine(TextWriter writer, object value) => writer.WriteLine(value);
+
+        public static void ConsoleWrite(long value) => Console.Write(value);
+
+        public static void ConsoleWriteLine(int pieces) => Console.WriteLine("{0} pieces", pieces);
 
         public static CultureInfo CurrentCulture() => CultureInfo.CurrentCulture;
 
@@ -126,8 +161,7 @@ namespace CoveredLot.Shared.Samples
 
         public static StringComparer ComparerFromComparison() => StringComparer.FromComparison(StringComparison.Ordinal);
 
-        // The policy bans get_Default and get_DefaultInvariant, but Default and DefaultInvariant are static fields: these two
-        // read the fields, and no ban matches them (see the remarks of UnityBoundApiPolicy).
+        // Default and DefaultInvariant of System.Collections.Comparer are static fields, read with ldsfld.
         public static IComparer NonGenericDefaultComparer() => Comparer.Default;
 
         public static IComparer NonGenericDefaultInvariantComparer() => Comparer.DefaultInvariant;
@@ -162,6 +196,33 @@ namespace CoveredLot.Shared.Samples
 
         public static (string Name, int Rank) MaxByText(IEnumerable<(string Name, int Rank)> entries) => entries.MaxBy(entry => entry.Name);
 
+        public static int ListBinarySearchText(List<string> names) => names.BinarySearch("gold");
+
+        public static int ArrayBinarySearchText(string[] names) => Array.BinarySearch(names, "gold");
+
+        public static int SpanBinarySearchText(string[] names) => names.AsSpan().BinarySearch("gold");
+
+        public static int ImmutableArrayBinarySearchText(ImmutableArray<string> names) => names.BinarySearch("gold");
+
+        public static int ImmutableListBinarySearchText(ImmutableList<string> names) => names.BinarySearch("gold");
+
+        public static int ImmutableListBuilderBinarySearchText(ImmutableList<string>.Builder names) => names.BinarySearch("gold");
+
+        public static int ComparableCompareTo(string first, string second) => ((IComparable)first).CompareTo(second);
+
+        public static int GenericComparableCompareTo(string first, string second) => ((IComparable<string>)first).CompareTo(second);
+
+        public static string StringReplaceWithCulture(string text) => text.Replace("a", "b", true, CultureInfo.InvariantCulture);
+
+        public static int ValueTuple2CompareTo((string Name, int Rank) first, (string Name, int Rank) second) => first.CompareTo(second);
+
+        public static int ValueTuple3CompareTo((string, int, int) first, (string, int, int) second) => first.CompareTo(second);
+
+        public static int ValueTuple4CompareTo((string, int, int, int) first, (string, int, int, int) second) => first.CompareTo(second);
+
+        public static List<string> CreateOrderedEnumerableText(IEnumerable<string> names) =>
+            names.OrderBy(name => name.Length).CreateOrderedEnumerable(name => name, null, false).ToList();
+
         // Hash codes, which are randomized per process.
         public static int ObjectGetHashCode(object value) => value.GetHashCode();
 
@@ -195,6 +256,49 @@ namespace CoveredLot.Shared.Samples
         public static int DictionaryValues(Dictionary<int, int> table) => table.Values.Count;
 
         public static int HashSetGetEnumerator(HashSet<int> values)
+        {
+            int sum = 0;
+            foreach (int value in values)
+            {
+                sum += value;
+            }
+
+            return sum;
+        }
+
+        public static int[] HashSetCopyTo(HashSet<int> values)
+        {
+            var copy = new int[values.Count];
+            values.CopyTo(copy);
+            return copy;
+        }
+
+        public static string[] KeyCollectionCopyTo(Dictionary<string, int>.KeyCollection keys)
+        {
+            var copy = new string[keys.Count];
+            keys.CopyTo(copy, 0);
+            return copy;
+        }
+
+        public static int KeyCollectionGetEnumerator(Dictionary<int, int>.KeyCollection keys)
+        {
+            int sum = 0;
+            foreach (int key in keys)
+            {
+                sum += key;
+            }
+
+            return sum;
+        }
+
+        public static int[] ValueCollectionCopyTo(Dictionary<string, int>.ValueCollection values)
+        {
+            var copy = new int[values.Count];
+            values.CopyTo(copy, 0);
+            return copy;
+        }
+
+        public static int ValueCollectionGetEnumerator(Dictionary<string, int>.ValueCollection values)
         {
             int sum = 0;
             foreach (int value in values)

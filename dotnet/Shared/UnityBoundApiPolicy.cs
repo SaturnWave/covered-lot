@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 
 namespace CoveredLot.Shared
@@ -7,32 +8,56 @@ namespace CoveredLot.Shared
     /// <summary>
     /// The platform APIs that Unity-bound code may use, ported from the engine's policy for its own Unity-bound assemblies
     /// (SaturnWave/puzzle-engine, tests/PuzzleCore.Tests/Support/UnityBoundApiPolicy.cs). The rule it serves: the same
-    /// actions give the same results on every device and on .NET, Mono and IL2CPP alike. It is an ALLOWLIST: a type that
-    /// is not listed is rejected, so a new type that reads the clock, draws randomness, depends on the device culture,
-    /// platform or time zone, or does floating-point math cannot slip in unnoticed. Within allowed types, member bans
-    /// remove the culture-, platform- and process-dependent members they name; the remarks list the uses of allowed
-    /// members that they do not see. Adding a type or lifting a ban is a reviewed change with a reason in the comment
-    /// next to it. Members the compiler synthesizes for records (ToString, PrintMembers, Equals, GetHashCode...) are
-    /// exempt, on the rule that no result is ever built from their output.
+    /// actions give the same results on every device and on .NET, Mono and IL2CPP alike. It is an ALLOWLIST: a type that is
+    /// not listed is rejected, so a new way to read the clock, draw randomness, depend on the device culture, platform or
+    /// time zone, or do floating-point math cannot slip in unnoticed. Member bans remove the culture-, platform- and
+    /// process-dependent members they name: of allowed types, and of types left out that the member bans alone
+    /// (<see cref="MemberBansPolicy"/>) must still refuse, such as a TextWriter's formatting. Rules over every call refuse
+    /// the values that make a call depend on the device culture: a null provider or culture, and a StringComparison other
+    /// than a constant Ordinal or OrdinalIgnoreCase. A null comparer counts as none in the bans that judge a comparer (the
+    /// sorted collections' constructors, the orderings and BinarySearch). The remarks list the known uses they do not see.
+    /// Adding a type or lifting a ban is a reviewed change with a reason in the comment next to it. The members the
+    /// compiler writes for records (ToString, PrintMembers, Equals, GetHashCode...) and for anonymous types are exempt, on
+    /// the rule that no result is ever built from their output; hand-written code that formats or orders an anonymous
+    /// type's value is judged as for a tuple.
     /// </summary>
     /// <remarks>
-    /// Known gaps, which the engine's policy has too. Each of these passes this policy and <see cref="MemberBansPolicy"/>:
+    /// Known gaps, which the engine's policy has too. Each of these passes this policy and <see cref="MemberBansPolicy"/>,
+    /// and the policy tests plant each one (Samples/KnownGapSamples.cs), so a change that closes one shows there:
     /// <list type="bullet">
-    /// <item><description>A number formatted through System.Object.ToString: boxed, held in a Nullable, a ValueTuple or a
-    /// KeyValuePair, or passed as a generic T. The call then names no number type.</description></item>
-    /// <item><description>A null IFormatProvider, passed to an overload that takes one.</description></item>
-    /// <item><description>A culture-sensitive StringComparison, passed to a string member that takes one (Equals, Compare,
-    /// StartsWith, EndsWith, IndexOf, LastIndexOf and others): the walk does not read the constant. For Core, the hygiene
-    /// tests refuse the four culture-sensitive names in its sources instead.</description></item>
-    /// <item><description>BinarySearch over text without a comparer (List&lt;T&gt;, Array), and CompareTo called through
-    /// IComparable or IComparable&lt;T&gt;.</description></item>
-    /// <item><description>HashSet&lt;T&gt;.CopyTo, which copies the elements in hash order.</description></item>
     /// <item><description>A dictionary or set handed on as an IEnumerable&lt;T&gt; through a helper's return value or an
-    /// interface-typed local (see <see cref="AssemblyScanner"/>).</description></item>
+    /// interface-typed local. What the IL walk knows of a value ends at a call it does not follow and at a local (see
+    /// <see cref="AssemblyScanner"/>): tracking across methods would close the helper case, and keeping what a local
+    /// holds the local case.</description></item>
+    /// <item><description>For the same reason, other values known only by their declared type: an integer boxed into an
+    /// object local, parameter or field, or held in a collection of object, before its ToString; and a null provider or
+    /// culture kept in a local or a field, or merged at a branch with a culture. A StringComparison the walk cannot read
+    /// is refused all the same.</description></item>
+    /// <item><description>A receiver the walk does not know, such as an element of an object array, which may be a boxed
+    /// integer: an unknown receiver of Object.ToString counts as none.</description></item>
+    /// <item><description>A StringComparison or a provider passed through a delegate (Func&lt;string, StringComparison,
+    /// bool&gt;.Invoke, Func&lt;IFormatProvider?, string&gt;.Invoke), whose parameter is a generic placeholder.</description></item>
+    /// <item><description>An enum value printed as its number: ToString("D") or Enum.Format with "D" for any value, and
+    /// ToString() for a value outside the enum's members. A negative number gets the device culture's minus sign.</description></item>
+    /// <item><description>A record's ToString called from hand-written code, directly or through a concatenation or a
+    /// format: the record exemption trusts that no result is built from it, and that ToString formats an integer member
+    /// by the device culture.</description></item>
+    /// <item><description>Ordering or comparing through a generic T (Comparer&lt;T&gt;.Default, CompareTo on a T that is
+    /// IComparable&lt;T&gt;, OrderBy over T): a T counts as no text, so a caller that fills it with string orders text
+    /// by the device culture.</description></item>
+    /// <item><description>A tuple or a pair that holds an integer, given to a format with a provider where the walk does
+    /// not see it: in an argument array (string.Format(provider, format, new object[] { pair }); likewise the array that
+    /// FormattableString.Invariant($"{pair}") formats, whose types the allowlist refuses), or as a generic value. Its own
+    /// ToString formats the integer by the device culture, which no provider reaches. A generic value passes on purpose,
+    /// as a generic number does reach the provider: string.Format(CultureInfo.InvariantCulture, "{0}", value) is a near
+    /// miss in CleanNearMissSample.</description></item>
     /// </list>
-    /// One more passes <see cref="MemberBansPolicy"/> only: System.Collections.Comparer.Default and DefaultInvariant, which
-    /// order text by the device culture or the platform's collation tables. The bans name get_Default and
-    /// get_DefaultInvariant, but both are static fields, so the bans never match; the allowlist refuses the type.
+    /// <see cref="MemberBansPolicy"/> lets more through, as it refuses no type and keeps no member limit: number text,
+    /// text order and the platform newline through the members of types this allowlist leaves out or beyond an allowed
+    /// type's member limit, which the bans do not name. For example double.ToString(), NumberFormatInfo.CurrentInfo,
+    /// CultureInfo.InstalledUICulture and DefaultThreadCurrentCulture, string.Create(null, $"...") (the interpolation
+    /// handler keeps the provider in a local), TextWriter.WriteLine, Console.WriteLine and Environment.NewLine (the
+    /// platform newline), and enumerating a ConcurrentDictionary through its own GetEnumerator.
     /// </remarks>
     internal sealed class UnityBoundApiPolicy : IPlatformApiPolicy
     {
@@ -42,10 +67,31 @@ namespace CoveredLot.Shared
         private const string UnorderedEnumeration = "enumeration order is an implementation detail that may differ between .NET and Unity; keep a sorted or explicit order";
         private const string UnstableSort = "unstable sort: equal keys may come out in a different order on Mono/IL2CPP and .NET; use OrderBy";
         private const string LinguisticOrder = "orders text by the device culture or by the platform's collation tables (ICU, NLS and Mono differ); use StringComparer.Ordinal";
+        private const string NullCulture = "depends on the device culture: a null provider or culture stands for it; pass CultureInfo.InvariantCulture";
+        private const string CultureComparison = "depends on the device culture or on the platform's collation tables unless the comparison is StringComparison.Ordinal or OrdinalIgnoreCase, written at the call; this call passes ";
+        private const string ValueText = "depends on the device culture: the value's own ToString formats a number by it; format the value with CultureInfo.InvariantCulture (string.Format(CultureInfo.InvariantCulture, \"{0}\", value), or each item of a tuple or a pair)";
+        private const string WriterCulture = "depends on the device culture: a writer formats a value by its FormatProvider, the device culture unless the writer was made with another; write text formatted with CultureInfo.InvariantCulture";
+        private const string TupleText = "depends on the device culture: a provider does not reach a tuple or a pair, whose own ToString formats the numbers it holds by the device culture; format the items with CultureInfo.InvariantCulture";
+
+        /// <summary>The only StringComparison values that compare text the same on every device: Ordinal and OrdinalIgnoreCase.</summary>
+        private static readonly int[] OrdinalComparisons = { (int)StringComparison.Ordinal, (int)StringComparison.OrdinalIgnoreCase };
+
+        /// <summary>Parameter types through which a call takes the culture it formats, parses or compares by.</summary>
+        private static readonly string[] CultureParameterTypes = { "System.IFormatProvider", "System.Globalization.CultureInfo" };
+
+        /// <summary>Parameter types through which a call takes the comparer it orders by (an array's non-generic overloads take the untyped one).</summary>
+        private static readonly string[] ComparerParameterTypes = { "System.Collections.Generic.IComparer`1", "System.Collections.IComparer" };
 
         private static readonly string[] IntegerTypes =
         {
             "System.Byte", "System.SByte", "System.Int16", "System.UInt16", "System.Int32", "System.UInt32", "System.Int64", "System.UInt64",
+        };
+
+        /// <summary>The platform's handlers for an interpolated string ($"..."), each of which formats the holes it is given.</summary>
+        private static readonly string[] InterpolationHandlers =
+        {
+            "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler", "System.Text.StringBuilder+AppendInterpolatedStringHandler",
+            "System.MemoryExtensions+TryWriteInterpolatedStringHandler", "System.Text.Unicode.Utf8+TryWriteInterpolatedStringHandler",
         };
 
         public static UnityBoundApiPolicy Default { get; } = new UnityBoundApiPolicy(DefaultTypes(), DefaultBans());
@@ -60,6 +106,15 @@ namespace CoveredLot.Shared
         }
 
         public string RefusedTypeReason => "is not on the Unity-bound allowlist";
+
+        /// <summary>Every banned member as Type::Member (the type without generic arguments), each once; the self-tests plant a use of each.</summary>
+        public IReadOnlyList<string> BannedMembers => _bans.Select(ban => ban.TypeName + "::" + ban.MemberName).Distinct(StringComparer.Ordinal).ToList();
+
+        /// <summary>The allowed types of which only some members may be used, in ordinal order; the self-tests plant a use of a member each leaves out.</summary>
+        public IReadOnlyList<string> TypesWithMemberLimits => _types.Values.OfType<OnlyMembers>()
+            .Select(rule => rule.TypeName)
+            .OrderBy(name => name, StringComparer.Ordinal)
+            .ToList();
 
         public bool IsTypeAllowed(string typeName) => _types.ContainsKey(typeName);
 
@@ -77,21 +132,19 @@ namespace CoveredLot.Shared
             }
         }
 
-        /// <summary>Every banned member as Type::Member (the type without generic arguments), each once; the self-tests plant a use of each.</summary>
-        public IReadOnlyList<string> BannedMembers => _bans.Select(ban => ban.TypeName + "::" + ban.MemberName).Distinct(StringComparer.Ordinal).ToList();
-
         /// <summary>
-        /// The member bans alone, without the allowlist: the members DefaultBans names for culture-dependent text and text
-        /// order, the platform newline, randomized hashing, Environment.CurrentManagedThreadId, enumeration in hash order
-        /// and unstable sorts, and the hash-order rules of <see cref="UnorderedSequences"/>. <see cref="MemberBansPolicy"/>
-        /// applies them to code that may use every platform type.
+        /// The member bans alone, without the allowlist: the members <see cref="DefaultBans"/> names for culture-dependent
+        /// text and text order, the platform newline, randomized hashing, thread identity, enumeration in hash order and
+        /// unstable sorts; the values that make any call depend on the device culture (<see cref="CultureDependentArguments"/>);
+        /// and the hash-order rules of <see cref="UnorderedSequences"/>. <see cref="MemberBansPolicy"/> applies them to
+        /// code that may use every platform type.
         /// </summary>
         public IEnumerable<string> BannedMemberUses(MemberUse use, CallerContext caller)
         {
             string typeName = use.DeclaringType.DefinitionName;
             foreach (MemberBan ban in _bans.Where(ban => ban.TypeName == typeName && ban.MemberName == use.MemberName))
             {
-                bool isExempt = caller.IsSynthesizedRecordMember
+                bool isExempt = caller.IsCompilerWrittenMember
                     || (ban.ExemptInHashCodeOverrides && caller.MethodName == "GetHashCode")
                     || (ban.ExemptInIteratorPlumbing && caller.IsIteratorPlumbing);
                 if (!isExempt && ban.AppliesTo(use))
@@ -100,11 +153,64 @@ namespace CoveredLot.Shared
                 }
             }
 
-            if (!caller.IsSynthesizedRecordMember && UnorderedSequences.EnumeratesInHashOrder(use))
+            if (caller.IsCompilerWrittenMember)
+            {
+                yield break;
+            }
+
+            foreach (string reason in CultureDependentArguments(use))
+            {
+                yield return reason;
+            }
+
+            if (UnorderedSequences.EnumeratesInHashOrder(use))
             {
                 yield return UnorderedEnumeration;
             }
         }
+
+        /// <summary>
+        /// Why the values a call passes make it depend on the device culture, whatever member it calls: null given for a
+        /// provider or a culture stands for the device culture, and of the StringComparison values only a constant Ordinal
+        /// or OrdinalIgnoreCase compares text the same on every device. The bans on the overloads without a provider or a
+        /// comparison cannot see either, as the overload takes one; nor can they see an optional provider left out, which
+        /// C# passes as null. A comparison the walk cannot read (a parameter, a local, a field, two constants that meet at
+        /// a branch) is refused, as it may be any value.
+        /// </summary>
+        private static IEnumerable<string> CultureDependentArguments(MemberUse use)
+        {
+            bool passesNullCulture = PassedValues(use)
+                .Any(passed => CultureParameterTypes.Contains(passed.Parameter.DefinitionName) && passed.Argument is { IsNullReference: true });
+            if (passesNullCulture)
+            {
+                yield return NullCulture;
+            }
+
+            IEnumerable<int?> comparisons = PassedValues(use)
+                .Where(passed => passed.Parameter.DefinitionName == "System.StringComparison")
+                .Select(passed => passed.Argument?.Constant);
+            foreach (int? comparison in comparisons.Where(comparison => comparison is not int value || !OrdinalComparisons.Contains(value)))
+            {
+                yield return CultureComparison + DescribeComparison(comparison);
+            }
+        }
+
+        /// <summary>A StringComparison as a call passes it, for a reason: its member's name, a number outside the enum, or a value the scan cannot read.</summary>
+        private static string DescribeComparison(int? comparison)
+        {
+            if (comparison is not int value)
+            {
+                return "a value the scan cannot read";
+            }
+
+            return Enum.GetName((StringComparison)value) is string name
+                ? "StringComparison." + name
+                : "the number " + value.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Each parameter of a call with what the walk knows of the value passed to it; for a field or token use, nothing.</summary>
+        private static IEnumerable<(TypeShape Parameter, TypeShape? Argument)> PassedValues(MemberUse use) =>
+            use.Parameters.Zip(use.Arguments, (parameter, argument) => (parameter, argument));
 
         private static IEnumerable<TypeRule> DefaultTypes()
         {
@@ -222,8 +328,6 @@ namespace CoveredLot.Shared
         {
             var bans = new List<MemberBan>();
 
-            // An overload that takes an IFormatProvider passes whatever provider it is given, a null one included, which
-            // formats with the device culture (see the remarks).
             foreach (string type in IntegerTypes)
             {
                 bans.Add(new MemberBan { TypeName = type, MemberName = "ToString", Reason = Culture,
@@ -238,47 +342,88 @@ namespace CoveredLot.Shared
                 AppliesTo = WithParameters(parameters => parameters.Count == 0) });
             bans.Add(new MemberBan { TypeName = "System.String", MemberName = "ToLower", Reason = Culture,
                 AppliesTo = WithParameters(parameters => parameters.Count == 0) });
-            // Compare and the four searches let through an overload with a StringComparison parameter, whatever value it is
-            // given: the walk does not read the constant, so StringComparison.CurrentCulture passes too (see the remarks).
             bans.Add(new MemberBan { TypeName = "System.String", MemberName = "Compare", Reason = Culture,
                 AppliesTo = WithParameters(parameters => !parameters.Contains("System.StringComparison")) });
             bans.Add(new MemberBan { TypeName = "System.String", MemberName = "CompareTo", Reason = Culture, AppliesTo = _ => true });
+            bans.Add(new MemberBan { TypeName = "System.String", MemberName = "Replace", Reason = LinguisticOrder,
+                AppliesTo = WithParameters(parameters => parameters.Contains("System.Globalization.CultureInfo")) });
             foreach (string search in new[] { "StartsWith", "EndsWith", "IndexOf", "LastIndexOf" })
             {
                 bans.Add(new MemberBan { TypeName = "System.String", MemberName = search, Reason = Culture,
                     AppliesTo = WithParameters(parameters => parameters.Count > 0 && parameters[0] == "System.String" && !parameters.Contains("System.StringComparison")) });
             }
 
-            // Format and AppendFormat let through an overload that takes a provider first, a null provider included.
             bans.Add(new MemberBan { TypeName = "System.String", MemberName = "Format", Reason = Culture,
                 AppliesTo = WithParameters(parameters => parameters.Count == 0 || parameters[0] != "System.IFormatProvider") });
-            // Concat<T> and Join<T> call T.ToString(); with T = string that is the text itself.
-            bans.Add(new MemberBan { TypeName = "System.String", MemberName = "Concat", Reason = Culture,
-                AppliesTo = use => use.Parameters.Any(parameter => IsObjectOrGeneric(parameter.Display)) && !JoinsOnlyText(use) });
-            bans.Add(new MemberBan { TypeName = "System.String", MemberName = "Join", Reason = Culture,
-                AppliesTo = use => use.Parameters.Skip(1).Any(parameter => IsObjectOrGeneric(parameter.Display)) && !JoinsOnlyText(use) });
+            // Concat<T>, Join<T> and AppendJoin<T> call T.ToString(); with T = string that is the text itself.
+            bans.Add(new MemberBan { TypeName = "System.String", MemberName = "Concat", Reason = Culture, AppliesTo = JoinsValues });
+            bans.Add(new MemberBan { TypeName = "System.String", MemberName = "Join", Reason = Culture, AppliesTo = JoinsValues });
             bans.Add(new MemberBan { TypeName = "System.Char", MemberName = "ToUpper", Reason = Culture,
                 AppliesTo = WithParameters(parameters => parameters.Count == 1) });
             bans.Add(new MemberBan { TypeName = "System.Char", MemberName = "ToLower", Reason = Culture,
                 AppliesTo = WithParameters(parameters => parameters.Count == 1) });
 
             bans.Add(new MemberBan { TypeName = "System.Text.StringBuilder", MemberName = "Append", Reason = Culture,
-                AppliesTo = WithParameters(parameters => parameters.Count == 1 && (IntegerTypes.Contains(parameters[0]) || IsObjectOrGeneric(parameters[0]))) });
+                AppliesTo = WithParameters(FormatsAValue) });
+            // Insert's first parameter is the index it inserts at.
             bans.Add(new MemberBan { TypeName = "System.Text.StringBuilder", MemberName = "Insert", Reason = Culture,
-                AppliesTo = WithParameters(parameters => parameters.Count == 2 && (IntegerTypes.Contains(parameters[1]) || IsObjectOrGeneric(parameters[1]))) });
+                AppliesTo = WithParameters(parameters => FormatsAValue(parameters.Skip(1).ToList())) });
             bans.Add(new MemberBan { TypeName = "System.Text.StringBuilder", MemberName = "AppendFormat", Reason = Culture,
                 AppliesTo = WithParameters(parameters => parameters.Count == 0 || parameters[0] != "System.IFormatProvider") });
+            bans.Add(new MemberBan { TypeName = "System.Text.StringBuilder", MemberName = "AppendJoin", Reason = Culture, AppliesTo = JoinsValues });
             bans.Add(new MemberBan { TypeName = "System.Text.StringBuilder", MemberName = "AppendLine", Reason = Newline, AppliesTo = _ => true });
+
+            // A writer formats a number or an object by its FormatProvider, which is the device culture unless the writer was
+            // made with another, and the walk cannot see which; Console writes through Console.Out, which formats so.
+            foreach (string writer in new[] { "System.IO.TextWriter", "System.Console" })
+            {
+                bans.Add(new MemberBan { TypeName = writer, MemberName = "Write", Reason = WriterCulture,
+                    AppliesTo = WithParameters(FormatsAValue) });
+                bans.Add(new MemberBan { TypeName = writer, MemberName = "WriteLine", Reason = WriterCulture,
+                    AppliesTo = WithParameters(FormatsAValue) });
+            }
+
+            // Convert.ToString(value, toBase) writes the digits in a number base, which no culture changes.
+            bans.Add(new MemberBan { TypeName = "System.Convert", MemberName = "ToString", Reason = Culture,
+                AppliesTo = WithParameters(parameters => !parameters.Contains("System.IFormatProvider") && FormatsAValue(parameters)) });
 
             // C# 10 and later compile $"...{n}" to these handlers; without a provider they format with the device culture, and
             // CA1305 does not see it (string.Create(CultureInfo.InvariantCulture, $"...") passes one). C# 9 compiles $"..." to
             // string.Format, banned above.
-            bans.Add(new MemberBan { TypeName = "System.Runtime.CompilerServices.DefaultInterpolatedStringHandler", MemberName = ".ctor", Reason = Culture,
-                AppliesTo = WithParameters(parameters => !parameters.Contains("System.IFormatProvider")) });
-            bans.Add(new MemberBan { TypeName = "System.Text.StringBuilder+AppendInterpolatedStringHandler", MemberName = ".ctor", Reason = Culture,
-                AppliesTo = WithParameters(parameters => !parameters.Contains("System.IFormatProvider")) });
-            bans.Add(new MemberBan { TypeName = "System.Globalization.CultureInfo", MemberName = "get_CurrentCulture", Reason = Culture, AppliesTo = _ => true });
-            bans.Add(new MemberBan { TypeName = "System.Globalization.CultureInfo", MemberName = "get_CurrentUICulture", Reason = Culture, AppliesTo = _ => true });
+            foreach (string handler in InterpolationHandlers)
+            {
+                bans.Add(new MemberBan { TypeName = handler, MemberName = ".ctor", Reason = Culture,
+                    AppliesTo = WithParameters(parameters => !parameters.Contains("System.IFormatProvider")) });
+            }
+
+            // A provider reaches only a value that formats itself with one (an IFormattable). A tuple or a pair is none: it
+            // formats what it holds by its own ToString, so a number inside prints by the device culture whatever the
+            // provider. The walk sees such a value where it is passed alone; the remarks list where it does not.
+            bans.Add(new MemberBan { TypeName = "System.String", MemberName = "Format", Reason = TupleText, AppliesTo = PassesATupleOfNumbers });
+            bans.Add(new MemberBan { TypeName = "System.Text.StringBuilder", MemberName = "AppendFormat", Reason = TupleText,
+                AppliesTo = PassesATupleOfNumbers });
+            foreach (string handler in InterpolationHandlers)
+            {
+                bans.Add(new MemberBan { TypeName = handler, MemberName = "AppendFormatted", Reason = TupleText, AppliesTo = PassesATupleOfNumbers });
+            }
+
+            bans.Add(new MemberBan { TypeName = "System.Globalization.CultureInfo", MemberName = "get_CurrentCulture", Reason = Culture,
+                AppliesTo = _ => true });
+            bans.Add(new MemberBan { TypeName = "System.Globalization.CultureInfo", MemberName = "get_CurrentUICulture", Reason = Culture,
+                AppliesTo = _ => true });
+
+            // ToString called through System.Object names no integer type: a boxed integer, a nullable, pair or tuple that
+            // holds one, and a generic T all reach it, so the ban judges the receiver the walk knows (box and the
+            // constrained. prefix keep the value's own type). The ToString() of a FormattableString or an IFormattable
+            // formats by the device culture as well. System.ValueType.ToString needs no ban: C# names it only for
+            // base.ToString() in a struct, whose receiver is that struct, and it prints the struct's type name.
+            bans.Add(new MemberBan { TypeName = "System.Object", MemberName = "ToString", Reason = ValueText,
+                AppliesTo = use => ToStringFormatsByCulture(use.Instance) });
+
+            // FormattableStringFactory.Create only keeps a format and its values. What formats them is the FormattableString's
+            // ToString() (above), its ToString(provider) given null (the rule over every call) or CurrentCulture;
+            // FormattableString.Invariant formats them with the invariant culture.
+            bans.Add(new MemberBan { TypeName = "System.FormattableString", MemberName = "CurrentCulture", Reason = Culture, AppliesTo = _ => true });
 
             // Text order: only an ordinal comparison orders strings the same on every device and runtime. A comparer-less
             // sort, sorted collection or Comparer<T>.Default over text compares by the device culture.
@@ -287,14 +432,15 @@ namespace CoveredLot.Shared
                 "get_CurrentCulture", "get_CurrentCultureIgnoreCase", "get_InvariantCulture", "get_InvariantCultureIgnoreCase", "Create", "FromComparison",
             })
             {
-                bans.Add(new MemberBan { TypeName = "System.StringComparer", MemberName = comparer, Reason = LinguisticOrder, AppliesTo = _ => true });
+                bans.Add(new MemberBan { TypeName = "System.StringComparer", MemberName = comparer, Reason = LinguisticOrder,
+                    AppliesTo = _ => true });
             }
 
-            // These two bans, the engine's, name property getters, but Comparer.Default and DefaultInvariant are static fields
-            // (IL reads them with ldsfld), so neither ban ever matches. The allowlist refuses the type, which keeps both out
-            // of Unity-bound code; the member bans alone let them through (see the remarks).
-            bans.Add(new MemberBan { TypeName = "System.Collections.Comparer", MemberName = "get_Default", Reason = LinguisticOrder, AppliesTo = _ => true });
-            bans.Add(new MemberBan { TypeName = "System.Collections.Comparer", MemberName = "get_DefaultInvariant", Reason = LinguisticOrder, AppliesTo = _ => true });
+            // Default and DefaultInvariant of System.Collections.Comparer are static fields (ldsfld), not properties.
+            bans.Add(new MemberBan { TypeName = "System.Collections.Comparer", MemberName = "Default", Reason = LinguisticOrder,
+                AppliesTo = _ => true });
+            bans.Add(new MemberBan { TypeName = "System.Collections.Comparer", MemberName = "DefaultInvariant", Reason = LinguisticOrder,
+                AppliesTo = _ => true });
             bans.Add(new MemberBan { TypeName = "System.Collections.Generic.Comparer`1", MemberName = "get_Default", Reason = LinguisticOrder,
                 AppliesTo = use => OrdersText(TypeArgument(use.DeclaringType, 0)) });
             foreach (string sorted in new[] { "System.Collections.Generic.SortedDictionary`2", "System.Collections.Generic.SortedSet`1", "System.Collections.Generic.SortedList`2" })
@@ -309,6 +455,44 @@ namespace CoveredLot.Shared
                     AppliesTo = use => !TakesComparer(use) && OrdersText(SortKey(use)) });
             }
 
+            bans.Add(new MemberBan { TypeName = "System.Linq.IOrderedEnumerable`1", MemberName = "CreateOrderedEnumerable", Reason = LinguisticOrder,
+                AppliesTo = use => !TakesComparer(use) && OrdersText(SortKey(use)) });
+
+            // A tuple's own CompareTo compares its items by their default comparers, a string's by the device culture.
+            foreach (string tuple in new[] { "System.ValueTuple`2", "System.ValueTuple`3", "System.ValueTuple`4" })
+            {
+                bans.Add(new MemberBan { TypeName = tuple, MemberName = "CompareTo", Reason = LinguisticOrder,
+                    AppliesTo = use => OrdersText(use.DeclaringType) });
+            }
+
+            // BinarySearch without a comparer searches by the default comparer, which compares text by the device culture:
+            // on lists, arrays, spans and the immutable collections, as the sorts below. An array's non-generic overloads
+            // compare objects, which compares text so. A span's BinarySearch searches with its last type argument: either
+            // the comparable it is given (TComparable, or T for the overload that takes an IComparable<T>), and a string
+            // compares by the device culture, or the comparer, which is never text.
+            foreach (string list in new[] { "System.Collections.Generic.List`1", "System.Collections.Immutable.ImmutableList`1", "System.Collections.Immutable.ImmutableList`1+Builder" })
+            {
+                bans.Add(new MemberBan { TypeName = list, MemberName = "BinarySearch", Reason = LinguisticOrder,
+                    AppliesTo = use => !TakesComparer(use) && OrdersText(TypeArgument(use.DeclaringType, 0)) });
+            }
+
+            foreach (string array in new[] { "System.Array", "System.Collections.Immutable.ImmutableArray" })
+            {
+                bans.Add(new MemberBan { TypeName = array, MemberName = "BinarySearch", Reason = LinguisticOrder,
+                    AppliesTo = use => !TakesComparer(use) && (use.MethodTypeArguments.Count == 0 || OrdersText(use.MethodTypeArguments[0])) });
+            }
+
+            bans.Add(new MemberBan { TypeName = "System.MemoryExtensions", MemberName = "BinarySearch", Reason = LinguisticOrder,
+                AppliesTo = use => use.MethodTypeArguments.Count > 0 && OrdersText(use.MethodTypeArguments[^1]) });
+
+            // CompareTo through IComparable<T> or IComparable compares as the value's own CompareTo does, a string's by the
+            // device culture. The untyped interface hides what it compares, so only a receiver the walk knows is no text
+            // (a boxed int) passes it.
+            bans.Add(new MemberBan { TypeName = "System.IComparable`1", MemberName = "CompareTo", Reason = LinguisticOrder,
+                AppliesTo = use => OrdersText(TypeArgument(use.DeclaringType, 0)) });
+            bans.Add(new MemberBan { TypeName = "System.IComparable", MemberName = "CompareTo", Reason = LinguisticOrder,
+                AppliesTo = use => MayCompareText(use.Instance) });
+
             foreach (string type in new[]
             {
                 "System.Object", "System.ValueType", "System.String", "System.StringComparer",
@@ -316,18 +500,32 @@ namespace CoveredLot.Shared
                 "System.Runtime.CompilerServices.RuntimeHelpers",
             })
             {
-                bans.Add(new MemberBan { TypeName = type, MemberName = "GetHashCode", Reason = RandomizedHash, AppliesTo = _ => true, ExemptInHashCodeOverrides = true });
+                bans.Add(new MemberBan { TypeName = type, MemberName = "GetHashCode", Reason = RandomizedHash,
+                    AppliesTo = _ => true, ExemptInHashCodeOverrides = true });
             }
 
             bans.Add(new MemberBan { TypeName = "System.Environment", MemberName = "get_CurrentManagedThreadId", Reason = "thread identity must not influence results",
                 AppliesTo = _ => true, ExemptInIteratorPlumbing = true });
 
-            bans.Add(new MemberBan { TypeName = "System.Collections.Generic.Dictionary`2", MemberName = "GetEnumerator", Reason = UnorderedEnumeration, AppliesTo = _ => true });
-            bans.Add(new MemberBan { TypeName = "System.Collections.Generic.Dictionary`2", MemberName = "get_Keys", Reason = UnorderedEnumeration, AppliesTo = _ => true });
-            bans.Add(new MemberBan { TypeName = "System.Collections.Generic.Dictionary`2", MemberName = "get_Values", Reason = UnorderedEnumeration, AppliesTo = _ => true });
-            bans.Add(new MemberBan { TypeName = "System.Collections.Generic.HashSet`1", MemberName = "GetEnumerator", Reason = UnorderedEnumeration, AppliesTo = _ => true });
+            bans.Add(new MemberBan { TypeName = "System.Collections.Generic.Dictionary`2", MemberName = "GetEnumerator", Reason = UnorderedEnumeration,
+                AppliesTo = _ => true });
+            bans.Add(new MemberBan { TypeName = "System.Collections.Generic.Dictionary`2", MemberName = "get_Keys", Reason = UnorderedEnumeration,
+                AppliesTo = _ => true });
+            bans.Add(new MemberBan { TypeName = "System.Collections.Generic.Dictionary`2", MemberName = "get_Values", Reason = UnorderedEnumeration,
+                AppliesTo = _ => true });
+            bans.Add(new MemberBan { TypeName = "System.Collections.Generic.HashSet`1", MemberName = "GetEnumerator", Reason = UnorderedEnumeration,
+                AppliesTo = _ => true });
+            // CopyTo copies a set's or a dictionary view's elements in the order enumerating them gives.
+            bans.Add(new MemberBan { TypeName = "System.Collections.Generic.HashSet`1", MemberName = "CopyTo", Reason = UnorderedEnumeration,
+                AppliesTo = _ => true });
+            foreach (string view in new[] { "System.Collections.Generic.Dictionary`2+KeyCollection", "System.Collections.Generic.Dictionary`2+ValueCollection" })
+            {
+                bans.Add(new MemberBan { TypeName = view, MemberName = "GetEnumerator", Reason = UnorderedEnumeration, AppliesTo = _ => true });
+                bans.Add(new MemberBan { TypeName = view, MemberName = "CopyTo", Reason = UnorderedEnumeration, AppliesTo = _ => true });
+            }
+
             // Through an interface the dictionary behind it is unknown, and most are hash tables. Enumerating one as a
-            // sequence (foreach, LINQ) is UnorderedSequences' part.
+            // sequence (foreach, LINQ) or copying it out (ICollection<T>.CopyTo) is UnorderedSequences' part.
             foreach (string view in new[] { "System.Collections.Generic.IReadOnlyDictionary`2", "System.Collections.Generic.IDictionary`2" })
             {
                 bans.Add(new MemberBan { TypeName = view, MemberName = "get_Keys", Reason = UnorderedEnumeration, AppliesTo = _ => true });
@@ -336,7 +534,8 @@ namespace CoveredLot.Shared
 
             // List<T>.Sort, Array.Sort and the span and immutable sorts are introsorts: not stable, and the order of equal keys
             // depends on the runtime's implementation. Enumerable.OrderBy is a stable sort, so it orders equal keys the same everywhere.
-            bans.Add(new MemberBan { TypeName = "System.Collections.Generic.List`1", MemberName = "Sort", Reason = UnstableSort, AppliesTo = _ => true });
+            bans.Add(new MemberBan { TypeName = "System.Collections.Generic.List`1", MemberName = "Sort", Reason = UnstableSort,
+                AppliesTo = _ => true });
             bans.Add(new MemberBan { TypeName = "System.Array", MemberName = "Sort", Reason = UnstableSort, AppliesTo = _ => true });
             bans.Add(new MemberBan { TypeName = "System.MemoryExtensions", MemberName = "Sort", Reason = UnstableSort, AppliesTo = _ => true });
             foreach (string immutable in new[]
@@ -359,12 +558,46 @@ namespace CoveredLot.Shared
             || parameter.StartsWith("System.Collections.Generic.IEnumerable`1<!", StringComparison.Ordinal)
             || parameter.StartsWith("System.ReadOnlySpan`1<System.Object>", StringComparison.Ordinal);
 
-        /// <summary>A generic Concat or Join over strings only, such as string.Join&lt;string&gt;(", ", names).</summary>
+        /// <summary>
+        /// A generic Concat, Join or AppendJoin over strings only, such as builder.AppendJoin(", ", names) with a
+        /// List&lt;string&gt;, for which StringBuilder has no overload of its own.
+        /// </summary>
         private static bool JoinsOnlyText(MemberUse use) =>
             use.MethodTypeArguments.Count > 0 && use.MethodTypeArguments.All(argument => argument.DefinitionName == "System.String");
 
+        /// <summary>
+        /// Whether a Concat, Join or AppendJoin is given values to join (an object, an object array or span, or a sequence
+        /// of T), each of which it formats by the value's own ToString; a generic one over strings only joins text. No
+        /// separator is an object.
+        /// </summary>
+        private static bool JoinsValues(MemberUse use) =>
+            use.Parameters.Any(parameter => IsObjectOrGeneric(parameter.Display)) && !JoinsOnlyText(use);
+
+        /// <summary>
+        /// Whether an overload formats a value it is given instead of copying text: a lone integer (Append(long),
+        /// Write(int)), or an object or a generic value (Append(object), Write(string, object), Write(string, params
+        /// object[])). Text, a char and a bool print the same on every device, and a char array with its index and count
+        /// is text.
+        /// </summary>
+        private static bool FormatsAValue(IReadOnlyList<string> parameters) =>
+            (parameters.Count == 1 && IntegerTypes.Contains(parameters[0])) || parameters.Any(IsObjectOrGeneric);
+
+        /// <summary>
+        /// Whether a call is given a tuple or a pair that holds an integer, as far as the walk knows the values it passes.
+        /// Neither is IFormattable, so the call formats it by its own ToString, which formats what it holds by the device
+        /// culture.
+        /// </summary>
+        private static bool PassesATupleOfNumbers(MemberUse use) =>
+            use.Arguments.Any(argument => argument is not null && IsTupleLike(argument.DefinitionName)
+                && argument.TypeArguments.Any(item => FormatsAnInteger(item)));
+
+        /// <summary>
+        /// Whether the call passes a comparer: a comparer parameter given anything but null, which stands for the default
+        /// comparer. A value the walk does not know counts as a comparer.
+        /// </summary>
         private static bool TakesComparer(MemberUse use) =>
-            use.Parameters.Any(parameter => parameter.DefinitionName == "System.Collections.Generic.IComparer`1");
+            use.Parameters.Select((parameter, index) => (Parameter: parameter, Argument: index < use.Arguments.Count ? use.Arguments[index] : null))
+                .Any(passed => ComparerParameterTypes.Contains(passed.Parameter.DefinitionName) && passed.Argument is not { IsNullReference: true });
 
         private static TypeShape? TypeArgument(TypeShape type, int index) => index < type.TypeArguments.Length ? type.TypeArguments[index] : null;
 
@@ -392,9 +625,36 @@ namespace CoveredLot.Shared
             && (key.DefinitionName is "System.String" or "System.Object"
                 || (IsTupleLike(key.DefinitionName) && key.TypeArguments.Any(argument => OrdersText(argument))));
 
+        /// <summary>
+        /// Whether a receiver of IComparable.CompareTo may compare text: text as <see cref="OrdersText"/> has it, the
+        /// interface itself (which a string may be), or a value the walk does not know. A generic parameter counts as no
+        /// text, as everywhere else.
+        /// </summary>
+        private static bool MayCompareText(TypeShape? receiver) =>
+            receiver is null || OrdersText(receiver) || receiver.DefinitionName == "System.IComparable";
+
+        /// <summary>A tuple, a pair or an anonymous type, which formats and compares the values it holds by their own members.</summary>
         private static bool IsTupleLike(string definitionName) =>
             definitionName.StartsWith("System.ValueTuple`", StringComparison.Ordinal) || definitionName.StartsWith("System.Tuple`", StringComparison.Ordinal)
-            || definitionName == "System.Collections.Generic.KeyValuePair`2";
+            || definitionName == "System.Collections.Generic.KeyValuePair`2" || definitionName.StartsWith("<>f__AnonymousType", StringComparison.Ordinal);
+
+        /// <summary>
+        /// Whether a value's ToString formats an integer by the device culture: an integer, a generic parameter that may be
+        /// one, or a nullable, pair or tuple that holds one, whose ToString formats what it holds. An unknown value (null)
+        /// counts as none.
+        /// </summary>
+        private static bool FormatsAnInteger(TypeShape? value) =>
+            value is not null
+            && (IntegerTypes.Contains(value.DefinitionName) || value.IsGenericParameter
+                || ((value.DefinitionName == "System.Nullable`1" || IsTupleLike(value.DefinitionName)) && value.TypeArguments.Any(argument => FormatsAnInteger(argument))));
+
+        /// <summary>
+        /// Whether a receiver's ToString() formats by the device culture: a value that formats an integer
+        /// (<see cref="FormatsAnInteger"/>), or a FormattableString or an IFormattable, whose ToString() formats with the
+        /// current culture. An unknown receiver counts as none.
+        /// </summary>
+        private static bool ToStringFormatsByCulture(TypeShape? receiver) =>
+            FormatsAnInteger(receiver) || receiver?.DefinitionName is "System.FormattableString" or "System.IFormattable";
 
         private abstract record TypeRule(string TypeName);
 

@@ -21,14 +21,15 @@ namespace CoveredLot.Shared
     /// <item><description>calls no UnityEngine.Color or Color32 constructor and sets neither to its default value
     /// (<c>new Color()</c> or <c>default</c>, which call no constructor).</description></item>
     /// </list>
-    /// The member bans cover the ToString, Parse and TryParse of the integer types only, StringBuilder's Append and Insert of
-    /// an integer or an object only, refuse String.Format and AppendFormat only without a provider, and refuse nothing of
-    /// AppendJoin, FormattableStringFactory, Convert, TextWriter or Console; these rules close those gaps for the Client. Like
-    /// the bans they name members, so these pass them: a number formatted through Object.ToString (boxed, in a Nullable, a
-    /// ValueTuple or a KeyValuePair, or as a generic T); a member outside System that formats its arguments, such as
-    /// UnityEngine's Debug.Log and Debug.LogFormat; a culture-sensitive StringComparison value; Convert's parsing; DateTime
-    /// text; a mention of a rules type that uses none of its members (a local, a cast, typeof); and a colour that no
-    /// constructor makes, such as Color's static colours (Color.red), Color.Lerp, the conversion from Color32 or ColorUtility.
+    /// The member bans refuse an integer's ToString, Parse and TryParse, String.Format, StringBuilder.AppendFormat and
+    /// Convert.ToString only where no provider, or a null one, is given; StringBuilder's Append, Insert and AppendJoin,
+    /// String.Concat and Join, and TextWriter's and Console's Write and WriteLine only for values; and nothing of
+    /// FormattableStringFactory. These rules refuse every such overload for the Client, which formats and parses no number
+    /// and builds no text from values at all. Like the bans they name members, so these pass both: a member outside System
+    /// that formats its arguments, such as UnityEngine's Debug.Log and Debug.LogFormat; Convert's parsing; DateTime text; a
+    /// mention of a rules type that uses none of its members (a local, a cast, typeof); a colour that no constructor makes,
+    /// such as Color's static colours (Color.red), Color.Lerp, the conversion from Color32 or ColorUtility; and the known
+    /// gaps that the remarks of <see cref="UnityBoundApiPolicy"/> list.
     /// Each rule is shown on planted samples (dotnet/Shared/Samples/ClientRuleSamples.cs) by ClientRulesTests.
     /// </summary>
     internal static class ClientRules

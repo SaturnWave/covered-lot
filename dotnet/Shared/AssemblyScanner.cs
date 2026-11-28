@@ -27,10 +27,30 @@ namespace CoveredLot.Shared
     /// <summary>
     /// A type as it appears in a signature: a readable name, the name of its definition (generic arguments stripped),
     /// the external types it mentions and two flags. Every member is set by name, so two of the same type cannot change
-    /// places unseen.
+    /// places unseen. The IL walk also gives each value on the stack one: its static type, or <see cref="NullReference"/>.
     /// </summary>
     internal sealed record TypeShape
     {
+        /// <summary>The null reference that ldnull pushes, a value of no type; a policy refuses it where null stands for the device culture.</summary>
+        public static TypeShape NullReference { get; } = new()
+        {
+            Display = "null",
+            DefinitionName = "null",
+            ExternalTypes = ImmutableArray<string>.Empty,
+            UsesFloatingPoint = false,
+            UsesNativeInteger = false,
+            IsNullReference = true,
+        };
+
+        /// <summary>Whether this is <see cref="NullReference"/>; false for every type.</summary>
+        public bool IsNullReference { get; private init; }
+
+        /// <summary>
+        /// The value of an Int32 constant that the IL walk saw pushed (ldc.i4), such as 4 for StringComparison.Ordinal;
+        /// null for a type read from a signature and for every other value.
+        /// </summary>
+        public int? Constant { get; init; }
+
         /// <summary>The name with generic arguments and array ranks, for example System.Collections.Generic.List`1&lt;System.Int32&gt;.</summary>
         public required string Display { get; init; }
 
@@ -55,6 +75,9 @@ namespace CoveredLot.Shared
         /// <summary>The index of a placeholder for the declaring type's generic parameter: 1 for "!1"; null for any other type, "!!1" included.</summary>
         public int? TypeParameterIndex => Display.StartsWith("!!", StringComparison.Ordinal) ? null : IndexAfter("!");
 
+        /// <summary>Whether this is a generic parameter placeholder, the declaring type's (!n) or the method's (!!n), which any type may fill.</summary>
+        public bool IsGenericParameter => MethodParameterIndex is not null || TypeParameterIndex is not null;
+
         private int? IndexAfter(string prefix) =>
             Display.StartsWith(prefix, StringComparison.Ordinal)
             && int.TryParse(Display.AsSpan(prefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out int index) ? index : null;
@@ -76,8 +99,12 @@ namespace CoveredLot.Shared
         /// <summary>The static types of the values passed, one per parameter; null where the walk cannot tell. Empty for a field or token.</summary>
         public IReadOnlyList<TypeShape?> Arguments { get; init; } = Array.Empty<TypeShape?>();
 
+        /// <summary>Whether the member is a field (read, written or named by a token), which has no parameters; a method otherwise.</summary>
+        public bool IsField { get; init; }
+
+        /// <summary>Type::Member, with the parameter list of a method, for example System.Int32::ToString(System.IFormatProvider).</summary>
         public string Display => DeclaringType.Display + "::" + MemberName
-            + "(" + string.Join(", ", Parameters.Select(parameter => parameter.Display)) + ")";
+            + (IsField ? string.Empty : "(" + string.Join(", ", Parameters.Select(parameter => parameter.Display)) + ")");
 
         /// <summary>The type with the declaring type's (!n) and the method's (!!n) generic parameters replaced by their arguments, where known.</summary>
         public TypeShape Resolve(TypeShape type)
@@ -173,10 +200,9 @@ namespace CoveredLot.Shared
     /// <summary>
     /// Reads a compiled assembly's metadata and IL without loading it, to prove rules the compiler cannot enforce.
     /// Everything is checked on the compiled output, so var hides nothing, and a helper method hides no call it makes:
-    /// every method body is scanned, whoever calls it. What a rule sees of a value, though, is the static type the IL
-    /// walk knows (see Flow):
-    /// an integer formatted as a generic T or after boxing reaches System.Object.ToString, and a set handed on as an
-    /// IEnumerable&lt;T&gt; through a helper's return value or an interface-typed local is no longer seen as a set. A
+    /// every method body is scanned, whoever calls it. What a rule sees of a value, though, is what the IL walk knows of
+    /// it (see Flow), so a value handed on through a helper's parameter or return value, a field or a local can escape a
+    /// rule that judges values (the remarks of <see cref="UnityBoundApiPolicy"/> list the known gaps). A
     /// port of the engine's AssemblyInspection (SaturnWave/puzzle-engine, tests/PuzzleCore.Tests/Support/AssemblyInspection.cs):
     /// its catch regions, type, member and assembly references, floating-point scan and platform-API policy walk, with the
     /// signature shapes and the stack-flow walk by which the policies judge each call. The engine's list of type mentions,
@@ -251,6 +277,13 @@ namespace CoveredLot.Shared
         {
             OpCodes.Ldarg_0.Value, OpCodes.Ldarg_1.Value, OpCodes.Ldarg_2.Value, OpCodes.Ldarg_3.Value,
             OpCodes.Ldloc_0.Value, OpCodes.Ldloc_1.Value, OpCodes.Ldloc_2.Value, OpCodes.Ldloc_3.Value,
+        };
+
+        /// <summary>ldc.i4.m1 to ldc.i4.8, each at the index one above the value it pushes.</summary>
+        private static readonly short[] ImpliedConstantOpCodes =
+        {
+            OpCodes.Ldc_I4_M1.Value, OpCodes.Ldc_I4_0.Value, OpCodes.Ldc_I4_1.Value, OpCodes.Ldc_I4_2.Value, OpCodes.Ldc_I4_3.Value,
+            OpCodes.Ldc_I4_4.Value, OpCodes.Ldc_I4_5.Value, OpCodes.Ldc_I4_6.Value, OpCodes.Ldc_I4_7.Value, OpCodes.Ldc_I4_8.Value,
         };
 
         private readonly PEReader _peReader;
@@ -381,7 +414,8 @@ namespace CoveredLot.Shared
                 var caller = new CallerContext
                 {
                     MethodName = methodName,
-                    IsSynthesizedRecordMember = RecordSynthesizedMemberNames.Contains(methodName) && IsCompilerGenerated(method),
+                    IsCompilerWrittenMember = (RecordSynthesizedMemberNames.Contains(methodName) && IsCompilerGenerated(method))
+                        || IsAnonymousTypeMember(method),
                     IsIteratorPlumbing = IsIteratorPlumbing(method, methodName),
                 };
                 foreach (FlowStep step in Flow(methodHandle))
@@ -755,7 +789,10 @@ namespace CoveredLot.Shared
                 case HandleKind.FieldDefinition:
                     FieldDefinition field = _reader.GetFieldDefinition((FieldDefinitionHandle)operand);
                     return new MemberUse(ShapeOfDefinition(field.GetDeclaringType()), _reader.GetString(field.Name),
-                        Array.Empty<TypeShape>(), field.DecodeSignature(_shapes, null).UsesFloatingPoint);
+                        Array.Empty<TypeShape>(), field.DecodeSignature(_shapes, null).UsesFloatingPoint)
+                    {
+                        IsField = true,
+                    };
                 default:
                     return null;
             }
@@ -769,7 +806,10 @@ namespace CoveredLot.Shared
             if (member.GetKind() == MemberReferenceKind.Field)
             {
                 TypeShape fieldType = member.DecodeFieldSignature(_shapes, null);
-                return new MemberUse(parent, name, Array.Empty<TypeShape>(), parent.UsesFloatingPoint || fieldType.UsesFloatingPoint);
+                return new MemberUse(parent, name, Array.Empty<TypeShape>(), parent.UsesFloatingPoint || fieldType.UsesFloatingPoint)
+                {
+                    IsField = true,
+                };
             }
 
             MethodSignature<TypeShape> signature = member.DecodeMethodSignature(_shapes, null);
@@ -890,6 +930,17 @@ namespace CoveredLot.Shared
         private bool IsCompilerGenerated(MethodDefinition method) => HasCompilerGeneratedAttribute(method.GetCustomAttributes());
 
         /// <summary>
+        /// A member of an anonymous type, which the compiler writes whole: the type is named &lt;&gt;f__AnonymousTypeN and
+        /// carries [CompilerGenerated] (its methods do not), and its ToString formats each member with a null provider.
+        /// </summary>
+        private bool IsAnonymousTypeMember(MethodDefinition method)
+        {
+            TypeDefinition type = _reader.GetTypeDefinition(method.GetDeclaringType());
+            return _reader.GetString(type.Name).StartsWith("<>f__AnonymousType", StringComparison.Ordinal)
+                && HasCompilerGeneratedAttribute(type.GetCustomAttributes());
+        }
+
+        /// <summary>
         /// The constructor or GetEnumerator of a compiler-written iterator state machine
         /// (a type named &lt;Method&gt;d__N marked [CompilerGenerated]). Lambda closures
         /// (&lt;&gt;c, &lt;&gt;c__DisplayClass) and local functions do not match.
@@ -956,6 +1007,7 @@ namespace CoveredLot.Shared
                 {
                     Variable = VariableIndex(opCode, il, operandStart),
                     Targets = BranchTargets(opCode.OperandType, il, operandStart),
+                    Constant = Int32Constant(opCode, il, operandStart),
                 };
             }
         }
@@ -979,6 +1031,23 @@ namespace CoveredLot.Shared
                 OperandType.InlineVar => BinaryPrimitives.ReadUInt16LittleEndian(il.AsSpan(operandStart)),
                 _ => null,
             };
+        }
+
+        /// <summary>The Int32 an ldc.i4 pushes, implied by ldc.i4.m1 to ldc.i4.8 or read from its operand; null for any other instruction.</summary>
+        private static int? Int32Constant(OpCode opCode, byte[] il, int operandStart)
+        {
+            int implied = Array.IndexOf(ImpliedConstantOpCodes, opCode.Value);
+            if (implied >= 0)
+            {
+                return implied - 1;
+            }
+
+            if (opCode == OpCodes.Ldc_I4_S)
+            {
+                return unchecked((sbyte)il[operandStart]);
+            }
+
+            return opCode == OpCodes.Ldc_I4 ? BinaryPrimitives.ReadInt32LittleEndian(il.AsSpan(operandStart)) : null;
         }
 
         /// <summary>
@@ -1059,12 +1128,18 @@ namespace CoveredLot.Shared
 
         /// <summary>
         /// Every instruction of the method in order, each call, callvirt and newobj with the static types of the values it
-        /// takes. One forward walk tracks the evaluation stack: a value loaded from an argument, a local or a field, returned
-        /// by a call, made by newobj or cast keeps its declared type; every other value is unknown (null). Where control
-        /// merges, a slot keeps its type only when every path that reached it so far agrees. After an unconditional jump the
-        /// walk resumes with the stack a forward branch recorded for the target, else with an empty stack (C# leaves the stack
-        /// empty at statement boundaries such as loop heads). A value stored into a local of another type loses its own
-        /// type, so the checks built on this see a value only where it is passed straight on.
+        /// takes, and each ldvirtftn with the object it takes. One forward walk tracks the evaluation stack: a value loaded
+        /// from an argument, a local or a field, returned by a call, made by newobj or cast keeps its declared type, the
+        /// generic parameters of a field's or a call's type filled with the type arguments it is used with (an element of
+        /// a List&lt;Piece&gt; is a Piece); box keeps the type of the value it boxes; a callvirt after the constrained.
+        /// prefix takes a receiver of the prefix's type; ldnull pushes <see cref="TypeShape.NullReference"/>; ldc.i4 pushes
+        /// an Int32 with its <see cref="TypeShape.Constant"/>; every other value is unknown (null). Where control merges, a
+        /// slot keeps its type only when every path that reached it so far agrees, and its constant only when they all
+        /// carry the same one (OrdinalIgnoreCase on one path and Ordinal on the other leave an Int32 of no known value).
+        /// After an unconditional jump the walk resumes with the stack a forward branch recorded for the target, else with
+        /// an empty stack (C# leaves the stack empty at statement boundaries such as loop heads). A value stored into a
+        /// local loses what the walk knew of it: loaded again, it has the local's declared type. So the checks built on
+        /// this see a value only where it is passed straight on.
         /// </summary>
         private IEnumerable<FlowStep> Flow(MethodDefinitionHandle methodHandle)
         {
@@ -1098,6 +1173,7 @@ namespace CoveredLot.Shared
 
             var stack = new List<TypeShape?>();
             bool fallsThrough = true;
+            TypeShape? constraint = null;
             byte[] il = body.GetILBytes() ?? Array.Empty<byte>();
             foreach (Instruction instruction in DecodeInstructions(il, Range.All, Describe(methodHandle)))
             {
@@ -1110,7 +1186,11 @@ namespace CoveredLot.Shared
                     stack.Clear();
                 }
 
-                yield return Step(instruction, stack, variables);
+                yield return Step(instruction, stack, variables, constraint);
+
+                // constrained. T comes right before a callvirt, whose receiver it gives: a reference to a T, which a type
+                // parameter or a value type such as Nullable<int> fills.
+                constraint = instruction.OpCode == OpCodes.Constrained ? ShapeOf(instruction.Operand) : null;
 
                 bool isLeave = instruction.OpCode == OpCodes.Leave || instruction.OpCode == OpCodes.Leave_S;
                 foreach (int target in instruction.Targets)
@@ -1122,14 +1202,17 @@ namespace CoveredLot.Shared
             }
         }
 
-        /// <summary>Applies one instruction to the stack and returns what a call, callvirt or newobj took from it.</summary>
-        private FlowStep Step(Instruction instruction, List<TypeShape?> stack, VariableTypes variables)
+        /// <summary>
+        /// Applies one instruction to the stack and returns what a call, callvirt or newobj took from it, or the object an
+        /// ldvirtftn took. <paramref name="constraint"/> is the type a constrained. prefix named right before the instruction.
+        /// </summary>
+        private FlowStep Step(Instruction instruction, List<TypeShape?> stack, VariableTypes variables, TypeShape? constraint)
         {
             OpCode opCode = instruction.OpCode;
             bool isCall = opCode == OpCodes.Call || opCode == OpCodes.Callvirt || opCode == OpCodes.Newobj;
             if (isCall)
             {
-                MethodSignature<TypeShape> called = CallSignature(instruction.Operand)
+                MethodSignature<TypeShape> called = CallSignature(instruction.Operand, GenericArguments.Of(MemberUseOf(instruction.Operand)))
                     ?? throw new InvalidDataException("A call names no method: " + instruction.Operand.Kind.ToString());
                 bool takesInstance = called.Header.IsInstance && opCode != OpCodes.Newobj;
                 IReadOnlyList<TypeShape?> taken = Pop(stack, called.ParameterTypes.Length + (takesInstance ? 1 : 0));
@@ -1142,7 +1225,8 @@ namespace CoveredLot.Shared
                     stack.Add(called.ReturnType);
                 }
 
-                return new FlowStep(instruction, takesInstance ? taken[0] : null, takesInstance ? taken.Skip(1).ToList() : taken);
+                TypeShape? instance = takesInstance ? (constraint ?? taken[0]) : null;
+                return new FlowStep(instruction, instance, takesInstance ? taken.Skip(1).ToList() : taken);
             }
 
             if (opCode == OpCodes.Calli)
@@ -1167,14 +1251,16 @@ namespace CoveredLot.Shared
 
             // Read before the pops: dup (Pop1, Push1_push1) pushes the value it pops twice.
             TypeShape? pushed = PushedType(instruction, stack, variables);
-            Pop(stack, PopCount(opCode.StackBehaviourPop));
+            IReadOnlyList<TypeShape?> popped = Pop(stack, PopCount(opCode.StackBehaviourPop));
             int pushes = PushCount(opCode.StackBehaviourPush);
             for (int push = 0; push < pushes; push++)
             {
                 stack.Add(pushed);
             }
 
-            return new FlowStep(instruction, null, Array.Empty<TypeShape?>());
+            // ldvirtftn takes the object whose method a delegate will call: the receiver of that later call.
+            TypeShape? receiver = opCode == OpCodes.Ldvirtftn ? popped[0] : null;
+            return new FlowStep(instruction, receiver, Array.Empty<TypeShape?>());
         }
 
         /// <summary>The declared type an instruction other than a call pushes, given the stack before it pops; null when unknown.</summary>
@@ -1198,20 +1284,34 @@ namespace CoveredLot.Shared
 
             if (opCode == OpCodes.Ldfld || opCode == OpCodes.Ldsfld)
             {
-                return FieldType(instruction.Operand);
+                return FieldType(instruction.Operand, GenericArguments.Of(MemberUseOf(instruction.Operand)));
             }
 
-            bool castsTo = opCode == OpCodes.Castclass || opCode == OpCodes.Isinst || opCode == OpCodes.Unbox_Any;
-            return castsTo ? ShapeOf(instruction.Operand) : null;
+            if (opCode == OpCodes.Ldnull)
+            {
+                return TypeShape.NullReference;
+            }
+
+            if (instruction.Constant is int constant)
+            {
+                return _shapes.GetPrimitiveType(PrimitiveTypeCode.Int32) with { Constant = constant };
+            }
+
+            // box keeps the type of the value it boxes (an int stays an int), so a call on the object still shows it.
+            bool keepsOperandType = opCode == OpCodes.Castclass || opCode == OpCodes.Isinst || opCode == OpCodes.Unbox_Any || opCode == OpCodes.Box;
+            return keepsOperandType ? ShapeOf(instruction.Operand) : null;
         }
 
-        /// <summary>The signature of the method a call, callvirt or newobj names (generic parameters as placeholders); null for another operand.</summary>
-        private MethodSignature<TypeShape>? CallSignature(EntityHandle operand) => operand.Kind switch
+        /// <summary>
+        /// The signature of the method a call, callvirt or newobj names, its generic parameters filled with the arguments
+        /// the call uses where known (placeholders otherwise); null for another operand.
+        /// </summary>
+        private MethodSignature<TypeShape>? CallSignature(EntityHandle operand, GenericArguments? arguments) => operand.Kind switch
         {
-            HandleKind.MethodDefinition => _reader.GetMethodDefinition((MethodDefinitionHandle)operand).DecodeSignature(_shapes, null),
+            HandleKind.MethodDefinition => _reader.GetMethodDefinition((MethodDefinitionHandle)operand).DecodeSignature(_shapes, arguments),
             HandleKind.MemberReference when _reader.GetMemberReference((MemberReferenceHandle)operand).GetKind() == MemberReferenceKind.Method =>
-                _reader.GetMemberReference((MemberReferenceHandle)operand).DecodeMethodSignature(_shapes, null),
-            HandleKind.MethodSpecification => CallSignature(_reader.GetMethodSpecification((MethodSpecificationHandle)operand).Method),
+                _reader.GetMemberReference((MemberReferenceHandle)operand).DecodeMethodSignature(_shapes, arguments),
+            HandleKind.MethodSpecification => CallSignature(_reader.GetMethodSpecification((MethodSpecificationHandle)operand).Method, arguments),
             _ => null,
         };
 
@@ -1224,13 +1324,31 @@ namespace CoveredLot.Shared
             _ => throw new InvalidDataException("Not a method handle: " + operand.Kind.ToString()),
         };
 
-        private TypeShape? FieldType(EntityHandle operand) => operand.Kind switch
+        /// <summary>The type of the field an ldfld or ldsfld names, its generic parameters filled as <see cref="CallSignature"/> fills them.</summary>
+        private TypeShape? FieldType(EntityHandle operand, GenericArguments? arguments) => operand.Kind switch
         {
-            HandleKind.FieldDefinition => _reader.GetFieldDefinition((FieldDefinitionHandle)operand).DecodeSignature(_shapes, null),
+            HandleKind.FieldDefinition => _reader.GetFieldDefinition((FieldDefinitionHandle)operand).DecodeSignature(_shapes, arguments),
             HandleKind.MemberReference when _reader.GetMemberReference((MemberReferenceHandle)operand).GetKind() == MemberReferenceKind.Field =>
-                _reader.GetMemberReference((MemberReferenceHandle)operand).DecodeFieldSignature(_shapes, null),
+                _reader.GetMemberReference((MemberReferenceHandle)operand).DecodeFieldSignature(_shapes, arguments),
             _ => null,
         };
+
+        /// <summary>
+        /// The type arguments that fill a member's generic parameters where it is used: its type's (!n) and its method's
+        /// (!!n). A signature decoded with them names the caller's types.
+        /// </summary>
+        private sealed record GenericArguments
+        {
+            /// <summary>The declaring type's arguments, for its generic parameters (!n).</summary>
+            public required ImmutableArray<TypeShape> OfType { get; init; }
+
+            /// <summary>The method's own arguments, for its generic parameters (!!n).</summary>
+            public required IReadOnlyList<TypeShape> OfMethod { get; init; }
+
+            /// <summary>The arguments a member use fills in; null for no member, which leaves every placeholder as it is.</summary>
+            public static GenericArguments? Of(MemberUse? use) =>
+                use is null ? null : new GenericArguments { OfType = use.DeclaringType.TypeArguments, OfMethod = use.MethodTypeArguments };
+        }
 
         /// <summary>Removes and returns the top <paramref name="count"/> values, deepest first; values the walk lost track of are null.</summary>
         private static IReadOnlyList<TypeShape?> Pop(List<TypeShape?> stack, int count)
@@ -1245,11 +1363,22 @@ namespace CoveredLot.Shared
         private static void Record(Dictionary<int, IReadOnlyList<TypeShape?>> recorded, int target, IReadOnlyList<TypeShape?> stack) =>
             recorded[target] = recorded.TryGetValue(target, out IReadOnlyList<TypeShape?>? earlier) ? Merge(earlier, stack) : stack;
 
-        /// <summary>The stack where two paths meet: a slot keeps its type when both agree; stacks of different depth (never in valid IL) become unknown.</summary>
+        /// <summary>The stack where two paths meet, slot by slot (<see cref="MergeSlot"/>); stacks of different depth (never in valid IL) become unknown.</summary>
         private static IReadOnlyList<TypeShape?> Merge(IReadOnlyList<TypeShape?> first, IReadOnlyList<TypeShape?> second) =>
             first.Count != second.Count
                 ? Enumerable.Repeat<TypeShape?>(null, second.Count).ToList()
-                : first.Zip(second, (one, other) => one is not null && other is not null && one.Display == other.Display ? one : null).ToList();
+                : first.Zip(second, MergeSlot).ToList();
+
+        /// <summary>One slot where two paths meet: it keeps its type when both agree, and its constant when both carry the same one.</summary>
+        private static TypeShape? MergeSlot(TypeShape? one, TypeShape? other)
+        {
+            if (one is null || other is null || one.Display != other.Display)
+            {
+                return null;
+            }
+
+            return one.Constant == other.Constant ? one : one with { Constant = null };
+        }
 
         private static int PopCount(StackBehaviour behaviour) => behaviour switch
         {
@@ -1277,9 +1406,15 @@ namespace CoveredLot.Shared
 
             /// <summary>Where a branch or switch may jump; empty otherwise.</summary>
             public ImmutableArray<int> Targets { get; init; }
+
+            /// <summary>The Int32 an ldc.i4 pushes, in any of its forms; null for any other instruction.</summary>
+            public int? Constant { get; init; }
         }
 
-        /// <summary>One instruction with the static types of the receiver and arguments it takes, when it is a call, callvirt or newobj.</summary>
+        /// <summary>
+        /// One instruction with the static types of the receiver and arguments it takes, when it is a call, callvirt or
+        /// newobj, or of the object a delegate will call, when it is an ldvirtftn.
+        /// </summary>
         private readonly record struct FlowStep(Instruction Instruction, TypeShape? Instance, IReadOnlyList<TypeShape?> Arguments);
 
         /// <summary>The declared types of a method's arguments (this first, for an instance method) and of its locals.</summary>
@@ -1374,10 +1509,14 @@ namespace CoveredLot.Shared
             };
 
             public TypeShape GetGenericMethodParameter(object? genericContext, int index) =>
-                Plain("!!" + index.ToString(CultureInfo.InvariantCulture));
+                genericContext is GenericArguments arguments && index < arguments.OfMethod.Count
+                    ? arguments.OfMethod[index]
+                    : Plain("!!" + index.ToString(CultureInfo.InvariantCulture));
 
             public TypeShape GetGenericTypeParameter(object? genericContext, int index) =>
-                Plain("!" + index.ToString(CultureInfo.InvariantCulture));
+                genericContext is GenericArguments arguments && index < arguments.OfType.Length
+                    ? arguments.OfType[index]
+                    : Plain("!" + index.ToString(CultureInfo.InvariantCulture));
 
             public TypeShape GetFunctionPointerType(MethodSignature<TypeShape> signature) => new()
             {
@@ -1397,12 +1536,15 @@ namespace CoveredLot.Shared
         }
     }
 
-    /// <summary>The calling method, needed by bans that exempt GetHashCode overrides, record members the compiler writes and iterator plumbing.</summary>
+    /// <summary>
+    /// The calling method, needed by bans that exempt GetHashCode overrides, the members the compiler writes for records
+    /// and anonymous types, and iterator plumbing.
+    /// </summary>
     internal sealed record CallerContext
     {
         public required string MethodName { get; init; }
 
-        public required bool IsSynthesizedRecordMember { get; init; }
+        public required bool IsCompilerWrittenMember { get; init; }
 
         public required bool IsIteratorPlumbing { get; init; }
     }
