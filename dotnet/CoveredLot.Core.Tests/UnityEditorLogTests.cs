@@ -89,6 +89,36 @@ namespace CoveredLot.Core.Tests
         }
 
         /// <summary>
+        /// The shared client package, which tools/sync-engine.sh stages under Assets/Generated/SharedClient, has no csc.rsp,
+        /// so this rule is what keeps a warning in its files out of Unity's build (P11); other files under Assets/Generated
+        /// are not compiled, and a package that Unity's Package Manager holds is not ours.
+        /// </summary>
+        [Fact]
+        public void A_warning_in_the_staged_shared_client_package_counts_as_ours()
+        {
+            IReadOnlyList<string> lines = new[]
+            {
+                "Built from '6000.3/staging' branch; Version is '6000.3.29f1 (0123456789ab) revision 1234567'",
+                "[574/722    2s] Csc Library/Bee/artifacts/0123abcd.dag/Shared.Client.dll (+2 others)",
+                "Assets/Generated/SharedClient/Runtime/PlayCounters.cs(40,13): warning CS0168: The variable 'unused' is declared but never used",
+                @"Assets\Generated\SharedClient\Tests\Editor\TestCulture.cs(20,29): warning CS8632: The annotation for nullable reference types should only be used in code within a '#nullable' annotations context.",
+                "Assets/Generated/Resources/Golden/notes.cs(1,1): warning CS0168: The variable 'unused' is declared but never used",
+                "Library/PackageCache/com.unity.purchasing@0123456789ab/Runtime/Example.cs(42,13): warning CS0168: The variable 'unused' is declared but never used",
+                "Test run completed. Exiting with code 0 (Ok). Run completed.",
+            };
+
+            IReadOnlyList<string> found = UnityEditorLog.OwnCompilerWarnings(lines);
+
+            Assert.Equal(
+                new[]
+                {
+                    "line 3: Assets/Generated/SharedClient/Runtime/PlayCounters.cs warning CS0168",
+                    @"line 4: Assets\Generated\SharedClient\Tests\Editor\TestCulture.cs warning CS8632",
+                },
+                found);
+        }
+
+        /// <summary>
         /// The support assembly's warning comes from a compile that Bee repeats after its first pass ran on an out-of-date
         /// build graph, so it does not count; the client's comes from its only compile, and counts.
         /// </summary>

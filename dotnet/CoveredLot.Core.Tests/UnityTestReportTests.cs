@@ -23,9 +23,16 @@ namespace CoveredLot.Core.Tests
         private const string Guard = "CoveredLot.Tests.EditMode.CultureGuardTests.";
         private const string NameTest = Guard + "The_tests_run_under_the_culture_that_PUZZLE_TEST_CULTURE_names";
         private const string HostilityTest = Guard + "The_culture_breaks_at_least_one_invariant_assumption";
+        private const string PackageNameTest = "SharedClient.Tests.CultureGuardTests.The_tests_run_under_the_culture_that_PUZZLE_TEST_CULTURE_names";
 
         /// <summary>The run every doctored report was written for.</summary>
         private static readonly ExpectedTestRun EditModeUnderTurkish = new() { TestAssembly = "CoveredLot.Tests.EditMode", Culture = "tr-TR" };
+
+        /// <summary>The EditMode run under tr-TR as UnityChecks expects it since P11, with the shared client package's tests.</summary>
+        private static readonly ExpectedTestRun EditModeWithThePackage = EditModeUnderTurkish with
+        {
+            PackageAssemblies = new[] { new ExpectedTestAssembly { Name = "Shared.Client.Tests", CultureGuardFixture = "SharedClient.Tests.CultureGuardTests" } },
+        };
 
         /// <summary>Each doctored report that proves no run, with a fragment of the problem it must be refused for.</summary>
         public static TheoryData<string, string> RefusedReports => new()
@@ -127,6 +134,49 @@ namespace CoveredLot.Core.Tests
             Assert.Contains("holds no test of the test assembly CoveredLot.Tests.PlayMode.dll", problems);
             Assert.Contains(problems, problem => problem.StartsWith("runs tests of another assembly, CoveredLot.Tests.EditMode.dll", StringComparison.Ordinal));
             Assert.Contains("holds no test CoveredLot.Tests.PlayMode.CultureGuardTests.The_tests_run_under_the_culture_that_PUZZLE_TEST_CULTURE_names of the culture guard", problems);
+        }
+
+        /// <summary>The EditMode runs hold the shared client package's tests too, with a culture guard of their own (P11).</summary>
+        [Fact]
+        public void A_report_with_the_packages_tests_and_both_guards_under_the_culture_asked_for_has_no_problem()
+        {
+            IReadOnlyList<string> problems = UnityTestReport.Problems(Text("passed-with-package.xml"), EditModeWithThePackage);
+
+            Assert.True(problems.Count == 0, "passed-with-package.xml is refused: " + string.Join("; ", problems));
+        }
+
+        [Fact]
+        public void A_run_that_expects_the_packages_tests_refuses_a_report_without_them()
+        {
+            IReadOnlyList<string> problems = UnityTestReport.Problems(Text("passed.xml"), EditModeWithThePackage);
+
+            Assert.Equal(new[]
+            {
+                "holds no test of the test assembly Shared.Client.Tests.dll",
+                "holds no test " + PackageNameTest + " of the culture guard",
+                "holds no test SharedClient.Tests.CultureGuardTests.The_culture_breaks_at_least_one_invariant_assumption of the culture guard",
+            }, problems);
+        }
+
+        [Fact]
+        public void A_run_that_does_not_expect_the_packages_tests_refuses_them_as_another_assemblys()
+        {
+            IReadOnlyList<string> problems = UnityTestReport.Problems(Text("passed-with-package.xml"), EditModeUnderTurkish);
+
+            Assert.Single(problems);
+            Assert.StartsWith("runs tests of another assembly, Shared.Client.Tests.dll", problems[0], StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void The_packages_guard_must_name_the_culture_asked_for_too()
+        {
+            string report = Text("passed-with-package.xml");
+            int last = report.LastIndexOf("culture under test: tr-TR", StringComparison.Ordinal);
+            string packageUnderSwedish = report[..last] + "culture under test: sv-SE" + report[(last + "culture under test: tr-TR".Length)..];
+
+            IReadOnlyList<string> problems = UnityTestReport.Problems(packageUnderSwedish, EditModeWithThePackage);
+
+            Assert.Equal(new[] { "the culture guard's " + PackageNameTest + " ran under sv-SE, not under tr-TR" }, problems);
         }
 
         private static string Text(string report) => File.ReadAllText(RepositoryLayout.FullPath(Reports + report));
