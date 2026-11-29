@@ -59,6 +59,9 @@ must_be_tracked=(
   Assets/CoveredLot/Logs/Probe.cs
   Assets/Generated/PuzzleCore/PuzzleCore.dll
   Assets/Generated/Resources/Levels/campaign-jam-0000.txt
+  Assets/Generated/Resources/Golden/six-by-six-win.pc-record.json
+  Assets/Generated/SharedClient/Runtime/PlayCounters.cs
+  Assets/Generated/SharedClient/Tests/Editor/Shared.Client.Tests.asmdef
   Assets/Generated/engine-sync.txt
   tools/check.sh
   .gitattributes

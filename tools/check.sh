@@ -6,8 +6,9 @@
 #      the editor and never passes -quit. Each run writes its NUnit report and editor log to
 #      artifacts/local/unity/<mode>-<culture>.xml and .log. This script first deletes:
 #      - the old reports and logs, so one of an earlier run can never stand in for a run that wrote none;
-#      - Unity's build of the CoveredLot assemblies: the DLLs and PDBs in Library/ScriptAssemblies, and Bee's own
-#        copies of them in Library/Bee/artifacts, so the first run compiles every CoveredLot assembly from the current
+#      - Unity's build of the CoveredLot assemblies and of the shared client package's (Shared.Client and its tests,
+#        which tools/sync-engine.sh stages): the DLLs and PDBs in Library/ScriptAssemblies, and Bee's own
+#        copies of them in Library/Bee/artifacts, so the first run compiles every one of them from the current
 #        sources and its log holds the compiler's output, which UnityChecks reads. If only the ScriptAssemblies copies
 #        were deleted, Unity would copy Bee's earlier build back, each file with the time of the copy, and compile
 #        nothing, so no log would show a compile. If neither were deleted, a source whose time changed but whose content
@@ -184,8 +185,10 @@ for mode in "${MODES[@]}"; do
   done
 done
 rm -f "$SCRIPT_ASSEMBLIES_DIR"/CoveredLot*.dll "$SCRIPT_ASSEMBLIES_DIR"/CoveredLot*.pdb \
+  "$SCRIPT_ASSEMBLIES_DIR"/Shared.Client*.dll "$SCRIPT_ASSEMBLIES_DIR"/Shared.Client*.pdb \
   "$SCRIPT_ASSEMBLIES_DIR"/Assembly-CSharp*.dll "$SCRIPT_ASSEMBLIES_DIR"/Assembly-CSharp*.pdb \
-  "$BEE_ARTIFACTS_DIR"/*.dag/CoveredLot.*.dll "$BEE_ARTIFACTS_DIR"/*.dag/CoveredLot.*.pdb
+  "$BEE_ARTIFACTS_DIR"/*.dag/CoveredLot.*.dll "$BEE_ARTIFACTS_DIR"/*.dag/CoveredLot.*.pdb \
+  "$BEE_ARTIFACTS_DIR"/*.dag/Shared.Client*.dll "$BEE_ARTIFACTS_DIR"/*.dag/Shared.Client*.pdb
 timeout_seconds=$UNITY_FIRST_RUN_TIMEOUT_SECONDS
 for mode in "${MODES[@]}"; do
   for culture in "${CULTURES[@]}"; do

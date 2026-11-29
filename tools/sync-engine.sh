@@ -4,7 +4,9 @@
 #   - the Release builds of PuzzleCore.dll and PuzzleCore.Jam.dll (no PDBs);
 #   - the canonical level texts and the presentation file that the engine's own gen writes
 #     for the campaign pack;
-#   - the brief's covered 6x6 board, the Example.
+#   - the brief's covered 6x6 board, the Example;
+#   - the engine's golden records, which EngineSmokeTest replays (P11);
+#   - the shared client package's Runtime and Tests/Editor folders, which Unity compiles (P11).
 # It also writes a provenance record (engine-sync.txt) and sha256sum-format checksums of
 # every staged file (engine-sync.sha256). Nothing is generated on the phone.
 #
@@ -23,6 +25,8 @@ readonly ENGINE_REPOSITORY=https://github.com/SaturnWave/puzzle-engine
 readonly PACK=campaign-jam
 readonly SLOTS=100
 readonly EXAMPLE=packs/jam/golden/six-by-six.pc-lot
+readonly GOLDEN=packs/jam/golden
+readonly SHARED_CLIENT=unity/shared-client
 
 usage() {
   echo "usage: tools/sync-engine.sh <engine-dir> <commit> | tools/sync-engine.sh <engine-dir> --check" >&2
@@ -63,7 +67,7 @@ work=artifacts/local/engine-sync
 archive="$work/$commit"
 stage="$work/$commit-stage"
 rm -rf "$archive" "$stage"
-mkdir -p "$archive" "$stage/gen" "$stage/out/PuzzleCore" "$stage/out/Resources/Levels"
+mkdir -p "$archive" "$stage/gen" "$stage/out/PuzzleCore" "$stage/out/Resources/Levels" "$stage/out/Resources/Golden" "$stage/out/SharedClient/Tests"
 trap 'rm -rf "$archive" "$stage"' EXIT
 
 # 2. Unpack the commit. The archive is read from stdin: GNU tar would take a "D:" file
@@ -113,6 +117,17 @@ for id in "${level_ids[@]}"; do
 done
 cp "$presentation" "$out/Resources/Levels/presentation.json"
 cp "$archive/$EXAMPLE" "$out/Resources/Levels/six-by-six.txt"
+golden_records=0
+for record in "$archive/$GOLDEN"/*.pc-record.json; do
+  [ -f "$record" ] || continue
+  cp "$record" "$out/Resources/Golden/"
+  golden_records=$((golden_records + 1))
+done
+[ "$golden_records" -gt 0 ] || fail "the engine commit has no golden record in $GOLDEN"
+[ -d "$archive/$SHARED_CLIENT/Runtime" ] && [ -d "$archive/$SHARED_CLIENT/Tests/Editor" ] ||
+  fail "the engine commit has no shared client package in $SHARED_CLIENT"
+cp -R "$archive/$SHARED_CLIENT/Runtime" "$out/SharedClient/Runtime"
+cp -R "$archive/$SHARED_CLIENT/Tests/Editor" "$out/SharedClient/Tests/Editor"
 
 # 6. The provenance record: no time and no local path, so a re-sync is a no-op.
 printf '%s\n' \
@@ -122,7 +137,9 @@ printf '%s\n' \
   "configuration Release" \
   "gen $PACK $SLOTS" \
   "example $EXAMPLE" \
-  "levels ${#level_ids[@]}" > "$out/engine-sync.txt"
+  "levels ${#level_ids[@]}" \
+  "golden $GOLDEN $golden_records" \
+  "shared-client $SHARED_CLIENT" > "$out/engine-sync.txt"
 
 # 7. One sha256sum line per staged file, sorted by path, relative to Assets/Generated.
 #    Checked with: cd Assets/Generated && sha256sum -c engine-sync.sha256

@@ -1,0 +1,38 @@
+# The game repository's Unity-free checks on every push and pull request (the plan's Q87): the repository's ignore,
+# attribute, script and .editorconfig rules, and the .NET tests of Core under tr-TR and under sv-SE. The Unity checks
+# need a Unity licence on the runner, so they stay local (tools/check.sh). The actions are pinned to the commits of
+# their release tags.
+name: .NET checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dotnet-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Repository rules and .NET tests
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up the SDK that dotnet/global.json pins
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: dotnet/global.json
+      - name: Repository rules
+        shell: bash
+        run: tools/check-repo.sh
+      - name: .NET tests under tr-TR and sv-SE
+        shell: bash
+        run: tools/check-dotnet.sh

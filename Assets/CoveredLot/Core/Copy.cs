@@ -92,6 +92,9 @@ namespace CoveredLot.Core
         /// <summary>What stands between the parts of the development line, as in "slot 0024 | par 4".</summary>
         private const string DevLineSeparator = " | ";
 
+        /// <summary>What stands between the parts of the smoke line, as in "...pins them; six-by-six-win: the verdict differs".</summary>
+        private const string SmokeSeparator = "; ";
+
         /// <summary>
         /// The rules, one line each, in the simple UI's interim words (piece 13, on the user's word of 2026-11-28): the goal,
         /// the tap, the bays, the set of three, the fail, the covers with the ledger and the tags, and the stars. P10 settles
@@ -211,6 +214,45 @@ namespace CoveredLot.Core
         /// <summary>The level list's culture button in development builds, naming the culture set now: "Culture: device", "Culture: tr-TR", "Culture: sv-SE".</summary>
         public static string CultureButton(DevCulture culture) =>
             "Culture: " + (DevCultures.NameOf(culture).TryGet(out string? name) ? name : "device");
+
+        /// <summary>
+        /// The line a development build logs once it has replayed the engine's golden records at start (EngineSmoke): how
+        /// many replayed as the engine pins them, as in "EngineSmokeTest: 3 of 3 golden records replay as the engine pins
+        /// them", then, for each that did not, its name and the first difference found, as in "six-by-six-win: the verdict
+        /// differs", the parts joined by "; ".
+        /// </summary>
+        public static string EngineSmokeLine(ReadOnlyArray<EngineSmokeCheck> checks)
+        {
+            var failures = new List<string>();
+            int passed = 0;
+            foreach (EngineSmokeCheck check in checks)
+            {
+                if (check.Failure.TryGet(out SmokeFailure failure))
+                {
+                    failures.Add(check.Record.Name + ": " + Of(failure));
+                }
+                else
+                {
+                    passed++;
+                }
+            }
+
+            failures.Insert(0, "EngineSmokeTest: " + Number(passed) + " of " + Number(checks.Count) + " golden records replay as the engine pins them");
+            return string.Join(SmokeSeparator, failures);
+        }
+
+        /// <summary>What the smoke line says for each way a golden record can fail; never the enum's own name.</summary>
+        public static string Of(SmokeFailure failure) => failure switch
+        {
+            SmokeFailure.ExampleNotLoaded => "the example did not load",
+            SmokeFailure.RecordMissing => "no text for the record",
+            SmokeFailure.RecordUnreadable => "the record does not read",
+            SmokeFailure.OtherLevel => "the record names another level",
+            SmokeFailure.VerdictDiffers => "the verdict differs",
+            SmokeFailure.EventsDiffer => "the number of events differs",
+            SmokeFailure.FinalStateDiffers => "the final state differs",
+            _ => throw new ArgumentOutOfRangeException(nameof(failure), "Copy has no words for this kind of smoke failure."),
+        };
 
         /// <summary>What a development line says for each way the engine finds a pc-lot text malformed; never the enum's own name.</summary>
         public static string Of(LotTextProblem problem) => problem switch

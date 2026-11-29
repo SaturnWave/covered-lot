@@ -20,8 +20,15 @@ from one engine commit:
   builds;
 - `Resources/Levels/`: one canonical level text per campaign level, as the engine's `gen`
   writes it, the pack's `presentation.json`, and `six-by-six.txt`, the rules Example;
-- `engine-sync.txt`, which records the engine commit, the SDK and the gen command, and
-  `engine-sync.sha256`, the checksums of the DLLs and of everything in `Resources/Levels/`.
+- `Resources/Golden/`: the engine's golden records (`packs/jam/golden/*.pc-record.json`), which
+  EngineSmokeTest replays (see Play and Unity tests below);
+- `SharedClient/`: the shared client package's `Runtime/` and `Tests/Editor/` folders, as the engine
+  holds them in `unity/shared-client`. Unity compiles them into `Shared.Client` (namespace
+  `SharedClient`: today the game-session and UTC-day counters the fail offer reads) and its tests,
+  `Shared.Client.Tests`. The package carries no `csc.rsp`; the engine builds and tests the same files
+  under its own rules, and the log rule below keeps warnings in them out of Unity's build too;
+- `engine-sync.txt`, which records the engine commit, the SDK, the gen command and the folders of the
+  golden records and the package, and `engine-sync.sha256`, the checksums of every staged file.
 
 To take a newer engine commit, close the Unity editor and run, with your own engine
 checkout in place of `<engine-dir>`:
@@ -92,6 +99,11 @@ is the last one, and Levels) or a fail card (Retry and Levels) over the status l
 lot, with the full bays still in view. If the level texts do not load, a problem screen shows
 instead of the list.
 
+A development build, and Play mode in the editor, replays the engine's golden records once at start
+(EngineSmokeTest) and logs one line, `EngineSmokeTest: 3 of 3 golden records replay as the engine pins them`, or an error
+naming each record that did not and the first difference found; on a phone, adb's logcat shows it
+under the Unity tag. A release build does not run it.
+
 A development build, and Play mode in the editor, adds a grey development line at the foot of
 each screen: the culture, the screen in pixels and the safe area, and in a level, before them,
 the slot (or `example`) and the par and, after them, the cell size in panel units once the lot
@@ -114,11 +126,15 @@ changed what git sees. The first IL2CPP build compiles the C# for ARM64 and fill
 Gradle cache, which took about half an hour; later builds take minutes. Unity's Gradle and Bee
 caches follow `GRADLE_USER_HOME` and `BEE_CACHE_DIRECTORY`, so set those first to keep the caches
 off a small system drive. The APK runs on ARM64 phones with Android 7.1 (API 25) or later, in
-portrait.
+portrait, and targets API 36. Its application id is `com.saturnwave.deduce.dev`: the game's
+package name, `com.saturnwave.deduce`, with `.dev`, so a development build installs beside the
+build Google Play delivers; only the release build takes the package name itself.
 
-Install it with the Android SDK's adb, USB debugging on in the phone's developer options:
+Install it with the Android SDK's adb, USB debugging on in the phone's developer options, start it,
+and read EngineSmokeTest's line:
 
     adb install -r Builds/Android/CoveredLot-dev.apk
+    adb logcat -d -s Unity | grep EngineSmokeTest
 
 ## Checks
 
@@ -136,9 +152,9 @@ Run these from the repository root in Git Bash:
   after half an hour; a run stopped so is reported as one that reached its timeout, which only
   the CLI's own output (`artifacts/local/unity/<run>.cli.txt`) records, not the editor's log.
   Before the Unity runs it deletes their old reports and logs in
-  `artifacts/local/unity/`, Unity's build of the CoveredLot assemblies (in
-  `Library/ScriptAssemblies/` and Bee's copies in `Library/Bee/artifacts/`) and any
-  `Assembly-CSharp` DLL, so the first run compiles every CoveredLot assembly and everything
+  `artifacts/local/unity/`, Unity's build of the CoveredLot assemblies and of the shared client
+  package's two (in `Library/ScriptAssemblies/` and Bee's copies in `Library/Bee/artifacts/`) and
+  any `Assembly-CSharp` DLL, so the first run compiles every one of those assemblies and everything
   UnityChecks reads comes from this run. After them it fails if a `.meta` file is untracked,
   or if the runs changed git status, the diff against HEAD or an untracked file; while it runs
   it keeps what it compares in `artifacts/local/check/`. It exits 1 when any step failed.
@@ -155,6 +171,10 @@ Run these from the repository root in Git Bash:
 - `tools/scan-self-test.sh` proves six of these catches (a private key header, a GitHub token, a
   drive-letter path, the user name, an outside author email and a signing file's name) and that
   a clean repository passes; it plants none of the others.
+
+GitHub Actions runs `tools/check-repo.sh` and `tools/check-dotnet.sh` on every push
+(`.github/workflows/dotnet-checks.yml`, on Windows, with the SDK `dotnet/global.json` pins). The
+Unity checks need a Unity licence on the runner, so they stay local.
 
 ## .NET checks
 
@@ -253,12 +273,21 @@ check:
   `slot 0024 | par 4 | tr-TR |
   1080x2400 | safe 0 63 1080 2247 | cell 47`, and the culture button cycles the device's
   culture, tr-TR and sv-SE;
+- EngineSmokeTest's replay (`EngineSmoke`, P11): the three golden records ship unchanged in
+  `Resources/Golden` and each lists the verdict the engine's golden replay tests pin (won in 9
+  moves with no spare, twice, and the across-reveal rescue refused at its fifth action with
+  `RewindOutOfRange`), with its number of events (15, 19 and 6) and its final state; over the
+  shipped files every record replays so and the line reads `EngineSmokeTest: 3 of 3 golden records
+  replay as the engine pins them`; and each way a record can fail is its first failure, in the
+  order the replay checks: an Example that does not load fails every record, then a missing or
+  unreadable record, a record of another pack, level or level text, another verdict, another
+  number of events and another final state, each with its own words in the line;
 - the closed sets Core switches over or makes, pinned case by case: the values of the engine's
   `LotTextProblem`, `LoadProblem`, `FailKind`, `InvalidReason`, `Facing` and `AheadRelation`,
   the cases of its `LotTextResult`, `LoadResult`, `PresentationReadResult`, `PeakParResult`,
   `StepResult<ExitRejection>`, `ExitRejection`, `Blocker`, `Outcome`, `PuzzleEvent` and
-  `LotClue`, and Core's own variant classes and its `TileMark`, `Swatch` and `DevCulture` enums
-  (not `IgnoredTap` or `StarRating`);
+  `LotClue`, and Core's own variant classes and its `TileMark`, `Swatch`, `DevCulture` and
+  `SmokeFailure` enums (not `IgnoredTap` or `StarRating`);
 - the compiled Core: no catch block at all, no `System.Random` or `UnityEngine.Random`, no
   async, no static field that can be reassigned, and no reference beyond what its asmdef
   gives it in Unity;
@@ -278,7 +307,8 @@ check:
   refuses in the compiled Core as well;
 - the game's three asmdefs and the three test asmdefs, property by property, no other asmdef
   under `Assets/CoveredLot` or `Assets/Tests`, no C# source under `Assets` outside the folders
-  of those six, no asmref anywhere under `Assets`, nothing in `Packages` but the manifest and
+  of those six and of the shared client package's two staged asmdefs, no asmref anywhere under
+  `Assets`, nothing in `Packages` but the manifest and
   its lock file, no DLL under `Assets` but the two engine DLLs, the `csc.rsp` rules, and that
   Unity and .NET compile the same files into Core; a file's extension counts in any letter
   case, as MSBuild on Windows compiles `Copy.CS` too;
@@ -335,11 +365,16 @@ tests check:
   win and after the fail, a tap is ignored as the level is over and leaves the state, the peak
   and the outcome as they were;
 - the settings that Unity reads through its own APIs: portrait, the product name
-  `Covered Lot`, which is also the title the game shows, the Android application id, IL2CPP,
+  `Covered Lot`, which is also the title the game shows, the Android application id
+  (`com.saturnwave.deduce.dev`), IL2CPP,
   ARM64 only, API level 25 (Unity reads a lower saved level as 25, so the .NET checks pin the
   saved value), the Game category, .NET Standard 2.1, minimal stripping, editor 6000.3.29f1,
   and Main as the only scene in the build;
 - that every fixture of the test assemblies carries `[HostileCulture]`;
+- EngineSmokeTest: the engine's golden records, read through the Client's hosts from Resources as
+  a development build reads them at start, each replay to the verdict, the number of events and
+  the final state the engine pins, and the line reads `EngineSmokeTest: 3 of 3 golden records
+  replay as the engine pins them`;
 - the play screen, clicked as a player clicks it, in a panel of the UI Test Framework that no
   window shows, 360 x 800 units with the game's own theme (Unity's default runtime theme, then
   `CoveredLot.uss`), over the catalogue `ResourcesLevelTexts` loads, with the Example open:
@@ -397,6 +432,13 @@ runtime panel drops a click below its bottom edge; so these click tests give the
 copy of its panel settings matched on the height, a panel 800 units high, and give it its own
 back afterwards.
 
+The EditMode runs also hold the shared client package's own tests, `Shared.Client.Tests`, staged
+from the engine under `Assets/Generated/SharedClient/Tests/Editor`: the game-session and UTC-day
+counters inside Unity, under the run's culture, which the package's own `[SetUpFixture]` applies
+from `PUZZLE_TEST_CULTURE` (failing every test of the package when it names neither tr-TR nor
+sv-SE), with a culture guard of its own, `SharedClient.Tests.CultureGuardTests`, that has the two
+tests of the game's guard and writes the same line.
+
 To run one mode by hand, with the editor closed:
 
     PUZZLE_TEST_CULTURE=tr-TR unity test . --mode EditMode --output "$(pwd -W)/artifacts/local/unity/EditMode-tr-TR.xml" --no-banner -- -logFile "$(pwd -W)/artifacts/local/unity/EditMode-tr-TR.log"
@@ -408,8 +450,9 @@ before starting the editor.
 ## Checks of Unity's builds
 
 `dotnet/CoveredLot.UnityChecks` reads what the four Unity runs leave, and only
-`tools/check.sh` runs it. It fails when a CoveredLot DLL, its PDB, a report or a log is
-missing, when Unity built a `CoveredLot*.dll` that no asmdef names, when a DLL is older than the
+`tools/check.sh` runs it. Its assemblies are the CoveredLot assemblies and the shared client
+package's two, `Shared.Client` and `Shared.Client.Tests`. It fails when one of their DLLs or PDBs,
+a report or a log is missing, when Unity built a `CoveredLot*.dll` that no asmdef names, when a DLL is older than the
 newest `.cs`, asmdef or `csc.rsp` file of its assembly, when a DLL was not built
 from exactly the `.cs` files its assembly's folder holds now, with their present content (the
 PDB Unity writes with each DLL records every source it compiled with the SHA-256 of its bytes,
@@ -418,7 +461,7 @@ when a report or a log is older than the newest DLL. Unity compiles by content, 
 touch or a checkout that changed no content, or after an editor session, run `tools/check.sh`
 rather than UnityChecks alone. It checks, on Unity's own builds:
 
-- every CoveredLot assembly, the tests' included: no generic or bare catch block, with or
+- every one of these assemblies, the tests' included: no generic or bare catch block, with or
   without a when-filter, no empty catch block, and no type reference to `System.Random` or
   `UnityEngine.Random`;
 - that Unity built no `Assembly-CSharp` DLL, which it builds from a script outside the asmdef
@@ -445,15 +488,18 @@ rather than UnityChecks alone. It checks, on Unity's own builds:
 - each run's report: at least one test, every test passed, none skipped, the run's own result
   Passed and no suite failed outside its tests (Unity records a failed one-time tear-down on its
   fixture alone, so the counts stay whole and the editor still exits 0), every test from that
-  mode's test assembly, and both tests of the culture guard, which wrote that it ran under the
-  run's culture and no other;
+  mode's test assembly or, in EditMode, from the shared client package's, tests of each of them,
+  and both tests of each one's culture guard, which wrote that it ran under the run's culture and
+  no other;
 - each run's log: a finished log of the editor the project pins, with no compiler warning
-  about a file under `Assets/CoveredLot` or `Assets/Tests` (a compile that the same log shows
-  Bee repeating does not count); and the four logs together show Unity compiling every
-  CoveredLot assembly. A log holds compiler output only for what Unity compiled during the
-  run, which is why `tools/check.sh` deletes Unity's build first. The `-warnaserror+` in each
-  assembly's `csc.rsp` is what keeps warnings out of our code; the log rule is a second line
-  of defence.
+  about a file under `Assets/CoveredLot`, `Assets/Tests` or `Assets/Generated/SharedClient` (a
+  compile that the same log shows Bee repeating does not count); and the four logs together show
+  Unity compiling every one of these assemblies. A log holds compiler output only for what Unity
+  compiled during the run, which is why `tools/check.sh` deletes Unity's build first. The
+  `-warnaserror+` in each CoveredLot assembly's `csc.rsp` is what keeps warnings out of our code,
+  and the log rule is a second line of defence; for the shared client package, which has no
+  `csc.rsp`, the log rule is the line in Unity, and the engine's own build of the same files the
+  first.
 
 These rules name types and members, so they show that the code uses none of those, not that it
 makes no culture-dependent text: the comments of `UnityBoundApiPolicy` and `ClientRules` in

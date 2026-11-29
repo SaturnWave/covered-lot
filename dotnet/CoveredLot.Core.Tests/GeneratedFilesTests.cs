@@ -14,8 +14,8 @@ namespace CoveredLot.Core.Tests
     /// Assets/Generated holds exactly what tools/sync-engine.sh staged from one engine commit (design section 4):
     /// every file matches its line in engine-sync.sha256; nothing Unity imports is there besides those files, Unity's
     /// .meta files and the two records; the level texts are exactly the listed levels and the Example; and the
-    /// provenance record is the seven lines the script writes, with the full commit and the level count, and holds
-    /// nothing that depends on the machine or the clock.
+    /// provenance record is the nine lines the script writes, with the full commit, the level count and the folders of
+    /// the golden records and the shared client package, and holds nothing that depends on the machine or the clock.
     /// </summary>
     public sealed class GeneratedFilesTests
     {
@@ -41,6 +41,10 @@ namespace CoveredLot.Core.Tests
             // A path inside the engine repository: no drive, no leading '/' or '~', no backslash.
             new(@"^example [A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)*$", RegexOptions.CultureInvariant),
             new("^levels [0-9]+$", RegexOptions.CultureInvariant),
+            // The engine's folder of golden records and how many the script staged from it (P11).
+            new(@"^golden [A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)* [0-9]+$", RegexOptions.CultureInvariant),
+            // The engine's folder of the shared client package (P11).
+            new(@"^shared-client [A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)*$", RegexOptions.CultureInvariant),
         };
 
         /// <summary>A date (2026-11-26, 26.11.2026), a clock time (05:57), or Unix seconds (ten digits) or milliseconds (thirteen).</summary>

@@ -31,8 +31,11 @@ namespace CoveredLot.UnityChecks.Support
         private const string ProjectVersionFile = "ProjectSettings/ProjectVersion.txt";
         private const string EditorVersionKey = "m_EditorVersion: ";
 
-        /// <summary>The folders whose asmdefs make the CoveredLot assemblies: the game's and its tests'.</summary>
-        private static readonly string[] AssemblyFolders = { "Assets/CoveredLot", "Assets/Tests" };
+        /// <summary>
+        /// The folders whose asmdefs make the assemblies these checks read: the game's and its tests', and the shared client
+        /// package's, which tools/sync-engine.sh stages from the engine (P11).
+        /// </summary>
+        private static readonly string[] AssemblyFolders = { "Assets/CoveredLot", "Assets/Tests", "Assets/Generated/SharedClient" };
 
         private static readonly UnityTestMode[] Modes = { UnityTestMode.EditMode, UnityTestMode.PlayMode };
 
@@ -184,7 +187,18 @@ namespace CoveredLot.UnityChecks.Support
 
         public string LogRelativePath => UnityOutputs.RunsFolder + "/" + Name + ".log";
 
-        /// <summary>What the run's report has to show: the tests of this mode's assembly, run under this culture.</summary>
-        public ExpectedTestRun Expected => new() { TestAssembly = "CoveredLot.Tests." + ModeName, Culture = Culture.Name };
+        /// <summary>
+        /// What the run's report has to show: the tests of this mode's assembly and, in EditMode, of the shared client
+        /// package's (P11), each with its culture guard, run under this culture.
+        /// </summary>
+        public ExpectedTestRun Expected => new()
+        {
+            TestAssembly = "CoveredLot.Tests." + ModeName,
+            Culture = Culture.Name,
+            PackageAssemblies = Mode == UnityTestMode.EditMode ? new[] { SharedClientTests } : Array.Empty<ExpectedTestAssembly>(),
+        };
+
+        /// <summary>The shared client package's EditMode tests and their culture guard.</summary>
+        private static ExpectedTestAssembly SharedClientTests => new() { Name = "Shared.Client.Tests", CultureGuardFixture = "SharedClient.Tests.CultureGuardTests" };
     }
 }

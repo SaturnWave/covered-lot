@@ -1,4 +1,6 @@
+using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using PuzzleCore;
@@ -12,7 +14,8 @@ namespace CoveredLot.Client
     /// object next to the UIDocument and finds that document itself, so it has no serialized reference fields. In Awake it
     /// loads the catalogue once, through ResourcesLevelTexts, makes the navigator, which starts on the level list (or on
     /// the problem screen when the catalogue did not load), and builds the screens once, with the development line and the
-    /// culture button only in a development build (Debug.isDebugBuild). It keeps them in the document's root, its
+    /// culture button only in a development build (Debug.isDebugBuild), which also replays the engine's golden records once
+    /// and logs the result (<see cref="LogEngineSmoke"/>). It keeps them in the document's root, its
     /// safe-area padding current, the development line told of each change of the display, and the screen awake while a
     /// level is open (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back.
     /// </summary>
@@ -34,6 +37,29 @@ namespace CoveredLot.Client
 
             BuildKind build = Debug.isDebugBuild ? BuildKind.Development : BuildKind.Release;
             _screens = new DocumentScreens(document, new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts())), build);
+            if (build == BuildKind.Development)
+            {
+                LogEngineSmoke();
+            }
+        }
+
+        /// <summary>
+        /// EngineSmokeTest on the device (P11): a development build replays the engine's golden records once at start, on
+        /// the runtime it was built for (IL2CPP on a phone), and logs the result, an error when a record did not replay as
+        /// the engine pins it. adb's logcat shows the line under the Unity tag.
+        /// </summary>
+        private void LogEngineSmoke()
+        {
+            ReadOnlyArray<EngineSmokeCheck> checks = EngineSmoke.Run(new ResourcesLevelTexts(), new ResourcesGoldenTexts());
+            string line = Copy.EngineSmokeLine(checks);
+            if (EngineSmoke.AllPassed(checks))
+            {
+                Debug.Log(line, this);
+            }
+            else
+            {
+                Debug.LogError(line, this);
+            }
         }
 
         /// <summary>

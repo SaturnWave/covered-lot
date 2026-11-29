@@ -23,8 +23,9 @@ namespace CoveredLot.Core.Tests
     /// Assets root would apply to every package as well. Unity and the .NET build compile the same files into Core: the
     /// .NET build takes every .cs under Assets/CoveredLot/Core, so no other asmdef or asmref may move files in or out of
     /// Core in Unity, and no source may sit where Unity does not import it. Every C# source under Assets lies in the
-    /// folder of one of the six asmdefs, and no asmref sits anywhere under Assets, so Unity compiles each source into one
-    /// of the six assemblies: none into Assembly-CSharp, and none into a package's assembly. Nor does Unity find code
+    /// folder of one of the six asmdefs or of the shared client package's two, which tools/sync-engine.sh stages from the
+    /// engine under Assets/Generated (P11), and no asmref sits anywhere under Assets, so Unity compiles each source into
+    /// one of those eight assemblies: none into Assembly-CSharp, and none into a package's assembly. Nor does Unity find code
     /// anywhere else: the Packages folder holds only the manifest and its lock file, so no embedded package is compiled,
     /// and no DLL lies under Assets but the two engine DLLs. Every walk compares extensions in any letter case, as MSBuild
     /// on Windows takes Copy.CS for a C# source.
@@ -40,6 +41,11 @@ namespace CoveredLot.Core.Tests
         private const string SupportAsmdef = TestsFolder + "/Support/CoveredLot.Tests.Support.asmdef";
         private const string EditModeAsmdef = TestsFolder + "/EditMode/CoveredLot.Tests.EditMode.asmdef";
         private const string PlayModeAsmdef = TestsFolder + "/PlayMode/CoveredLot.Tests.PlayMode.asmdef";
+
+        /// <summary>The shared client package as tools/sync-engine.sh stages it from the engine, whose checksums pin its bytes (P11).</summary>
+        private const string SharedClientFolder = "Assets/Generated/SharedClient";
+        private const string SharedClientAsmdef = SharedClientFolder + "/Runtime/Shared.Client.asmdef";
+        private const string SharedClientTestsAsmdef = SharedClientFolder + "/Tests/Editor/Shared.Client.Tests.asmdef";
         private const string CoreAssembly = "CoveredLot.Core";
         private const string PackagesFolder = "Packages";
 
@@ -230,12 +236,13 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>
         /// Unity compiles a script outside every asmdef folder into Assembly-CSharp or Assembly-CSharp-Editor. Those carry no
-        /// csc.rsp of ours, FixtureGuardTests does not look at them, and a test in them runs without [HostileCulture].
+        /// csc.rsp of ours, FixtureGuardTests does not look at them, and a test in them runs without [HostileCulture]. Besides
+        /// the game's six, the shared client package's two asmdefs hold sources: the engine's, staged unchanged (P11).
         /// </summary>
         [Fact]
-        public void Every_source_under_Assets_lies_in_the_folder_of_one_of_the_six_asmdefs()
+        public void Every_source_under_Assets_lies_in_the_folder_of_one_of_the_six_asmdefs_or_the_shared_client_packages_two()
         {
-            IReadOnlyList<string> folders = new[] { CoreAsmdef, ClientAsmdef, EditorAsmdef, SupportAsmdef, EditModeAsmdef, PlayModeAsmdef }
+            IReadOnlyList<string> folders = new[] { CoreAsmdef, ClientAsmdef, EditorAsmdef, SupportAsmdef, EditModeAsmdef, PlayModeAsmdef, SharedClientAsmdef, SharedClientTestsAsmdef }
                 .Select(asmdef => asmdef[..(asmdef.LastIndexOf('/') + 1)])
                 .ToList();
             IReadOnlyList<string> sources = RepositoryLayout.FilesWithExtension("Assets", FileExtension.CSharp).Select(path => RepositoryLayout.Relative(path)).ToList();

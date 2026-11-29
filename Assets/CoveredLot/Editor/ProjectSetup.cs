@@ -24,8 +24,12 @@ namespace CoveredLot.EditorTools
     /// </summary>
     public static class ProjectSetup
     {
-        /// <summary>A temporary id that Google Play cannot accept, so no build can ship by mistake; P11 picks the real one.</summary>
-        private const string AndroidApplicationId = "com.example.coveredlot.dev";
+        /// <summary>
+        /// The development build's id: the package name chosen in P11 (com.saturnwave.deduce, the plan's Q85) with ".dev",
+        /// so a development build installs beside the build Google Play delivers instead of replacing it. Only the release
+        /// build, which P12 makes for its first upload, takes the package name itself.
+        /// </summary>
+        private const string AndroidApplicationId = "com.saturnwave.deduce.dev";
 
         /// <summary>PlayerSettings.Android.appCategory parses this name, ignoring case, into Unity's Game category.</summary>
         private const string GameCategory = "game";

@@ -21,8 +21,8 @@ namespace CoveredLot.Core.Tests
     /// adds at a later sync fails here, by name, instead of reaching a discard arm on a phone: the engine's results and
     /// events that the catalogue, the session and the pictures switch over, the values their cases carry (FailKind,
     /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue), and Core's own.
-    /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Swatch
-    /// and DevCulture too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
+    /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Swatch,
+    /// DevCulture and SmokeFailure too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
     /// through its generic definition; Core's own hierarchies also by their private constructors, which keep any other
     /// assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
     /// </summary>
@@ -37,11 +37,11 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void InvalidReason_has_exactly_these_eight_values_in_this_order()
+        public void InvalidReason_has_exactly_these_nine_values_in_this_order()
         {
             AssertValues<InvalidReason>(
                 "IllegalMove", "SpareOutsideFail", "SecondSpare", "RewindOutsideFail", "RewindOutOfRange", "BoosterInCompetitiveMode",
-                "InsightLimit", "ActionAfterEnd");
+                "InsightLimit", "ActionAfterEnd", "InsightUnavailable");
         }
 
         [Fact]
@@ -205,6 +205,12 @@ namespace CoveredLot.Core.Tests
         public void DevCulture_has_exactly_the_values_Device_Turkish_and_Swedish_in_this_order()
         {
             AssertValues<DevCulture>("Device", "Turkish", "Swedish");
+        }
+
+        [Fact]
+        public void SmokeFailure_has_exactly_these_seven_values_in_the_order_EngineSmoke_checks()
+        {
+            AssertValues<SmokeFailure>("ExampleNotLoaded", "RecordMissing", "RecordUnreadable", "OtherLevel", "VerdictDiffers", "EventsDiffer", "FinalStateDiffers");
         }
 
         /// <summary>The swatches follow the colour ids 1 to 6, so each value is its colour id less one.</summary>

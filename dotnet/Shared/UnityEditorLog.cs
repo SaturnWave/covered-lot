@@ -13,8 +13,8 @@ namespace CoveredLot.Shared
     /// ("Version is '6000.3.29f1 ..."), and the Test Framework wrote that the test run completed ("Test run completed.").
     /// An empty log, a log of another editor and a log cut short by a crash or a timeout prove nothing;</description></item>
     /// <item><description>no line reports a C# compiler warning ("warning CS" and its number) about a file under
-    /// Assets/CoveredLot or Assets/Tests, written with forward or back slashes. Warnings in packages and other folders do
-    /// not count, and neither does the output of a compile that the same log shows again later for the same assembly:
+    /// Assets/CoveredLot, Assets/Tests or Assets/Generated/SharedClient (the shared client package, staged from the engine),
+    /// written with forward or back slashes. Warnings in Unity's packages and other folders do not count, and neither does the output of a compile that the same log shows again later for the same assembly:
     /// Bee repeats a compile when its first pass ran on an out-of-date build graph ("Tundra requires additional run",
     /// after a change of an asmdef or a csc.rsp), and what Unity loads is what the last compile wrote.</description></item>
     /// </list>
@@ -34,8 +34,12 @@ namespace CoveredLot.Shared
 
         private static readonly Regex WarningCode = new(@"\bwarning CS[0-9]+", RegexOptions.CultureInvariant);
 
-        /// <summary>A path into our assemblies' folders, from Assets to the first space, colon or parenthesis.</summary>
-        private static readonly Regex OwnSource = new(@"\bAssets[\\/](?:CoveredLot|Tests)[\\/][^\s:(]*", RegexOptions.CultureInvariant);
+        /// <summary>
+        /// A path into our assemblies' folders, the shared client package's that tools/sync-engine.sh stages included, from
+        /// Assets to the first space, colon or parenthesis. The package has no csc.rsp, so this rule is what keeps its
+        /// warnings out (P11).
+        /// </summary>
+        private static readonly Regex OwnSource = new(@"\bAssets[\\/](?:CoveredLot|Tests|Generated[\\/]SharedClient)[\\/][^\s:(]*", RegexOptions.CultureInvariant);
 
         /// <summary>
         /// Bee's line for one finished compile, which its output follows: "[571/722    2s] Csc Library/Bee/artifacts/1900b0aE.dag/CoveredLot.Client.dll

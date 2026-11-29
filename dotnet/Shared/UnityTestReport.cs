@@ -21,6 +21,26 @@ namespace CoveredLot.Shared
 
         /// <summary>The culture guard's fixture in the test assembly, which starts the full name of each of its tests.</summary>
         public string CultureGuardFixture => TestAssembly + ".CultureGuardTests";
+
+        /// <summary>
+        /// The test assemblies of packages that the run holds too, each with a culture guard of its own: in EditMode, the
+        /// shared client package's (P11). None by default.
+        /// </summary>
+        public IReadOnlyList<ExpectedTestAssembly> PackageAssemblies { get; init; } = Array.Empty<ExpectedTestAssembly>();
+
+        /// <summary>Every test assembly the run must hold and may hold: its own first, then the packages'.</summary>
+        public IReadOnlyList<ExpectedTestAssembly> Assemblies =>
+            new[] { new ExpectedTestAssembly { Name = TestAssembly, CultureGuardFixture = CultureGuardFixture } }.Concat(PackageAssemblies).ToList();
+    }
+
+    /// <summary>A test assembly that a run holds, and the fixture of its culture guard, which starts the full name of each of the guard's tests.</summary>
+    internal sealed record ExpectedTestAssembly
+    {
+        /// <summary>The assembly's name, as its asmdef names it, without ".dll".</summary>
+        public required string Name { get; init; }
+
+        /// <summary>The guard's fixture, for example SharedClient.Tests.CultureGuardTests.</summary>
+        public required string CultureGuardFixture { get; init; }
     }
 
     /// <summary>
@@ -37,17 +57,18 @@ namespace CoveredLot.Shared
     /// the first line of its message; a suite that failed only through its children (site Child) or its parent (site
     /// Parent) is not, since the test or suite that failed is. An Assembly suite is named by its name, because its full
     /// name is the DLL's path on the machine that ran it;</description></item>
-    /// <item><description>every test in it belongs to the expected test assembly: a test compiled into any other assembly
+    /// <item><description>every test in it belongs to an expected test assembly, and each expected one has tests in it: the
+    /// mode's own and, in EditMode, the shared client package's (P11). A test compiled into any other assembly
     /// (Assembly-CSharp-Editor, say, from a script outside the asmdef folders) carries neither [HostileCulture] nor our
     /// csc.rsp, and FixtureGuardTests never sees it;</description></item>
-    /// <item><description>both tests of the culture guard are in it and passed, and the guard's name test wrote the culture
-    /// it ran under (a line "culture under test: tr-TR", which CultureGuardFixture writes), the expected one and no other.
-    /// Nothing else in a report shows the culture: the reports of a tr-TR run and an sv-SE run differ only in their times,
-    /// ids and seeds.</description></item>
+    /// <item><description>both tests of each expected assembly's culture guard are in it and passed, and each guard's name
+    /// test wrote the culture it ran under (a line "culture under test: tr-TR", which CultureGuardFixture writes, and the
+    /// package's guard alike), the expected one and no other. Nothing else in a report shows the culture: the reports of a
+    /// tr-TR run and an sv-SE run differ only in their times, ids and seeds.</description></item>
     /// </list>
-    /// The guard's tests are found by their full name, which starts with the fixture that runs them; their classname names
-    /// the class that declares them, the shared base class CoveredLot.Tests.Support.CultureGuardFixture. UnityTestReportTests
-    /// shows each problem on a doctored report (dotnet/Shared/Samples/UnityReports).
+    /// The guard's tests are found by their full name, which starts with the fixture that runs them; the game's name the
+    /// class that declares them, the shared base class CoveredLot.Tests.Support.CultureGuardFixture, as their classname.
+    /// UnityTestReportTests shows each problem on a doctored report (dotnet/Shared/Samples/UnityReports).
     /// </summary>
     internal static class UnityTestReport
     {
@@ -179,28 +200,31 @@ namespace CoveredLot.Shared
                 .FirstOrDefault(line => line.Length > 0)
             ?? "it gives no message";
 
-        /// <summary>The report's test assemblies, as NUnit's Assembly suites name them, must be the expected one alone.</summary>
+        /// <summary>The report's test assemblies, as NUnit's Assembly suites name them, must be the expected ones, each of them, and no other.</summary>
         private static IEnumerable<string> AssemblyProblems(XElement run, ExpectedTestRun expected)
         {
-            string expectedSuite = expected.TestAssembly + ".dll";
+            IReadOnlyList<string> expectedSuites = expected.Assemblies.Select(assembly => assembly.Name + ".dll").ToList();
             IReadOnlyList<XElement> suites = run.Descendants("test-suite").Where(suite => (string?)suite.Attribute("type") == AssemblySuite).ToList();
-            if (!suites.Any(suite => NameOf(suite) == expectedSuite))
+            foreach (string expectedSuite in expectedSuites.Where(name => !suites.Any(suite => NameOf(suite) == name)))
             {
                 yield return "holds no test of the test assembly " + expectedSuite;
             }
 
-            foreach (XElement other in suites.Where(suite => NameOf(suite) != expectedSuite))
+            foreach (XElement other in suites.Where(suite => !expectedSuites.Contains(NameOf(suite))))
             {
                 yield return "runs tests of another assembly, " + NameOf(other) + ", which carry neither [HostileCulture] nor our csc.rsp: "
                     + Names(other.Descendants("test-case").ToList());
             }
         }
 
-        private static IEnumerable<string> CultureGuardProblems(IReadOnlyList<XElement> cases, ExpectedTestRun expected)
+        private static IEnumerable<string> CultureGuardProblems(IReadOnlyList<XElement> cases, ExpectedTestRun expected) =>
+            expected.Assemblies.SelectMany(assembly => CultureGuardProblems(cases, assembly.CultureGuardFixture, expected.Culture));
+
+        private static IEnumerable<string> CultureGuardProblems(IReadOnlyList<XElement> cases, string guardFixture, string expectedCulture)
         {
             foreach (string test in GuardTests)
             {
-                string fullName = expected.CultureGuardFixture + "." + test;
+                string fullName = guardFixture + "." + test;
                 XElement? guard = cases.FirstOrDefault(testCase => (string?)testCase.Attribute("fullname") == fullName);
                 if (guard is null)
                 {
@@ -210,7 +234,7 @@ namespace CoveredLot.Shared
                 {
                     yield return "the culture guard's " + fullName + " reported " + ((string?)guard.Attribute("result") ?? "no result");
                 }
-                else if (test == CultureNameTest && CultureProblem(guard, expected.Culture) is string problem)
+                else if (test == CultureNameTest && CultureProblem(guard, expectedCulture) is string problem)
                 {
                     yield return "the culture guard's " + fullName + " " + problem;
                 }

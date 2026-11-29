@@ -38,11 +38,11 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Copy.GameTitle, Is.EqualTo(PlayerSettings.productName), "Copy.GameTitle, the title the game shows");
         }
 
-        /// <summary>A temporary id that Google Play cannot accept, so no build can ship by mistake; P11 picks the real one.</summary>
+        /// <summary>The package name chosen in P11 (Q85) with ".dev": a development build installs beside the build Google Play delivers.</summary>
         [Test]
-        public void The_android_application_id_is_the_temporary_development_id()
+        public void The_android_application_id_is_the_development_id_of_the_chosen_package_name()
         {
-            Assert.That(PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android), Is.EqualTo("com.example.coveredlot.dev"),
+            Assert.That(PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android), Is.EqualTo("com.saturnwave.deduce.dev"),
                 "PlayerSettings.GetApplicationIdentifier(Android)");
         }
 
