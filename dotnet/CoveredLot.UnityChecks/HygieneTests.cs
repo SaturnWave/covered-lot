@@ -7,7 +7,8 @@ using Xunit;
 namespace CoveredLot.UnityChecks
 {
     /// <summary>
-    /// The code-standard rules of design section 10.4 on what Unity built: no assembly of the game or its tests has a
+    /// The code-standard rules of design section 10.4 on what Unity built: no assembly of the game, its tests or the
+    /// shared client package has a
     /// generic or bare catch block, with or without a when-filter, an empty catch block, or a type reference to
     /// System.Random or UnityEngine.Random; Core, the Client and the Editor have no async state machine, which holds a
     /// compiler-written generic catch; and Core has no catch block at all and no static field that can be reassigned. A

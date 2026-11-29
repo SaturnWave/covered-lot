@@ -151,5 +151,20 @@ namespace CoveredLot.Core.Tests
             Assert.All(words, line => Assert.Empty(CopyRules.BrokenBy(line)));
             Assert.Throws<ArgumentOutOfRangeException>(() => Copy.Of((SmokeFailure)7));
         }
+
+        [Fact]
+        public void The_smoke_lines_keep_the_text_rules_whatever_fails()
+        {
+            IReadOnlyList<string> lines = new[]
+            {
+                Copy.EngineSmokeStarting,
+                Copy.EngineSmokeLine(EngineSmoke.Run(new DiskLevelTexts(), GoldenTexts.Shipped)),
+                Copy.EngineSmokeLine(EngineSmoke.Run(FakeLevelTexts.Nothing, GoldenTexts.Shipped)),
+                Copy.EngineSmokeLine(EngineSmoke.Run(new DiskLevelTexts(), GoldenTexts.Shipped.Without(GoldenRecord.Win).With(GoldenRecord.Rescue, "{}"))),
+            };
+
+            Assert.All(lines, line => Assert.Empty(CopyRules.BrokenBy(line)));
+            Assert.Equal("EngineSmokeTest: replaying the engine's golden records", Copy.EngineSmokeStarting);
+        }
     }
 }

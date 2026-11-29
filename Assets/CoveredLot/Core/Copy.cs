@@ -215,6 +215,9 @@ namespace CoveredLot.Core
         public static string CultureButton(DevCulture culture) =>
             "Culture: " + (DevCultures.NameOf(culture).TryGet(out string? name) ? name : "device");
 
+        /// <summary>The line a development build logs before it replays the engine's golden records at start (EngineSmoke).</summary>
+        public const string EngineSmokeStarting = "EngineSmokeTest: replaying the engine's golden records";
+
         /// <summary>
         /// The line a development build logs once it has replayed the engine's golden records at start (EngineSmoke): how
         /// many replayed as the engine pins them, as in "EngineSmokeTest: 3 of 3 golden records replay as the engine pins

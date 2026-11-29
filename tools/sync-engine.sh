@@ -126,6 +126,11 @@ done
 [ "$golden_records" -gt 0 ] || fail "the engine commit has no golden record in $GOLDEN"
 [ -d "$archive/$SHARED_CLIENT/Runtime" ] && [ -d "$archive/$SHARED_CLIENT/Tests/Editor" ] ||
   fail "the engine commit has no shared client package in $SHARED_CLIENT"
+# The game stages the package's Runtime and Tests/Editor; anything else the engine adds to it (a PlayMode Tests/Runtime,
+# say) needs this script's decision first, so it stops instead of dropping the file unseen.
+unstaged="$(cd "$archive/$SHARED_CLIENT" && find . -type f ! -path './Runtime/*' ! -path './Tests/Editor/*' \
+  ! -path ./package.json ! -path ./README.md | sed 's#^\./##' | LC_ALL=C sort | tr '\n' ' ')"
+[ -z "$unstaged" ] || fail "the shared client package holds files this script does not stage: $unstaged"
 cp -R "$archive/$SHARED_CLIENT/Runtime" "$out/SharedClient/Runtime"
 cp -R "$archive/$SHARED_CLIENT/Tests/Editor" "$out/SharedClient/Tests/Editor"
 
@@ -182,6 +187,17 @@ while IFS= read -r -d '' existing; do
     echo "removed $relative"
   fi
 done < <(find "$GENERATED" -type f -print0)
+# A folder this script no longer ships (one the engine dropped from the package) goes too, with its .meta, once only
+# .meta files are left in it: Unity would delete such a folder's .meta on import, and so change what git sees. The
+# deepest folders come first, so a parent left empty by its children goes as well.
+while IFS= read -r -d '' folder; do
+  relative="${folder#"$GENERATED"/}"
+  if [ ! -d "$out/$relative" ] && [ -z "$(find "$folder" -type f ! -name '*.meta' -print -quit)" ]; then
+    rm -rf "$folder"
+    rm -f "$folder.meta"
+    echo "removed $relative/"
+  fi
+done < <(find "$GENERATED" -mindepth 1 -type d -print0 | LC_ALL=C sort -z -r)
 
 copied=0
 while IFS= read -r -d '' staged; do

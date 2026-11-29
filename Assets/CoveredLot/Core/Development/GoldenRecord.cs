@@ -8,9 +8,9 @@ namespace CoveredLot.Core.Development
     /// <summary>
     /// One of the engine's golden records, which <see cref="EngineSmoke"/> replays on the device (P11; the shared design's
     /// golden replays). tools/sync-engine.sh stages them, unchanged, in Assets/Generated/Resources/Golden. The files carry
-    /// no verdict, so each record here lists what the engine's own golden replay tests and its replay command give for
-    /// it: the verdict, the number of events and the final state. Every record plays the Example, the brief's covered 6x6
-    /// board. Closed: the engine pins these three.
+    /// no verdict, so each record here lists the verdict the engine's golden replay tests pin for it, and the number of
+    /// events and the final state that the engine's replay command gives for it at the synced commit. Every record plays
+    /// the Example, the brief's covered 6x6 board. Closed: the engine pins these three.
     /// </summary>
     public sealed class GoldenRecord
     {

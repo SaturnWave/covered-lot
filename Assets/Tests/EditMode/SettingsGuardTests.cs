@@ -69,6 +69,13 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(PlayerSettings.Android.minSdkVersion, Is.EqualTo(AndroidSdkVersions.AndroidApiLevel25), "PlayerSettings.Android.minSdkVersion");
         }
 
+        /// <summary>Google Play's target level for new apps and updates since 2026-08-31, pinned rather than the highest SDK installed.</summary>
+        [Test]
+        public void The_android_build_targets_api_level_36()
+        {
+            Assert.That(PlayerSettings.Android.targetSdkVersion, Is.EqualTo((AndroidSdkVersions)36), "PlayerSettings.Android.targetSdkVersion");
+        }
+
         /// <summary>The setter parses the category's name ignoring case (ProjectSetup writes "game"), so the guard reads it so.</summary>
         [Test]
         public void The_android_app_category_is_game()

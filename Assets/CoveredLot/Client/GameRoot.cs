@@ -45,11 +45,13 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// EngineSmokeTest on the device (P11): a development build replays the engine's golden records once at start, on
-        /// the runtime it was built for (IL2CPP on a phone), and logs the result, an error when a record did not replay as
-        /// the engine pins it. adb's logcat shows the line under the Unity tag.
+        /// the runtime it was built for (IL2CPP on a phone), and logs a line before and the result after, an error when a
+        /// record did not replay as the engine pins it. A replay that throws leaves the first line alone, followed by
+        /// Unity's log of the exception. adb's logcat shows the lines under the Unity tag.
         /// </summary>
         private void LogEngineSmoke()
         {
+            Debug.Log(Copy.EngineSmokeStarting, this);
             ReadOnlyArray<EngineSmokeCheck> checks = EngineSmoke.Run(new ResourcesLevelTexts(), new ResourcesGoldenTexts());
             string line = Copy.EngineSmokeLine(checks);
             if (EngineSmoke.AllPassed(checks))

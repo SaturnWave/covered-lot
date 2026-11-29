@@ -38,7 +38,9 @@ checkout in place of `<engine-dir>`:
 The commit must already be on the engine's `origin/master`. The script builds the engine, so it
 also needs the .NET SDK the engine's `global.json` pins. To check the committed files against a
 rebuild of the commit `engine-sync.txt` names, run `tools/sync-engine.sh <engine-dir> --check`.
-It does not notice a file added beside them; the .NET checks do.
+It does not notice a file added beside them; the .NET checks do. A sync deletes each file or
+folder it no longer ships, with its `.meta`, and stops when the engine's shared client package holds
+a file outside `Runtime/`, `Tests/Editor/`, `package.json` and `README.md`, which it does not stage.
 
 ## Unity project
 
@@ -126,12 +128,16 @@ changed what git sees. The first IL2CPP build compiles the C# for ARM64 and fill
 Gradle cache, which took about half an hour; later builds take minutes. Unity's Gradle and Bee
 caches follow `GRADLE_USER_HOME` and `BEE_CACHE_DIRECTORY`, so set those first to keep the caches
 off a small system drive. The APK runs on ARM64 phones with Android 7.1 (API 25) or later, in
-portrait, and targets API 36. Its application id is `com.saturnwave.deduce.dev`: the game's
-package name, `com.saturnwave.deduce`, with `.dev`, so a development build installs beside the
-build Google Play delivers; only the release build takes the package name itself.
+portrait, and targets API 36, Google Play's requirement since 2026-08-31, which `ProjectSetup`
+pins. Its application id is `com.saturnwave.deduce.dev`: the game's package name,
+`com.saturnwave.deduce`, with `.dev`, so a development build installs beside the build Google Play
+delivers; the release build, which P12 adds for the first upload, will take the package name
+itself.
 
 Install it with the Android SDK's adb, USB debugging on in the phone's developer options, start it,
-and read EngineSmokeTest's line:
+and read EngineSmokeTest's lines: `EngineSmokeTest: replaying the engine's golden records`, then
+the result; a replay that throws leaves the first line alone, with Unity's log of the exception
+after it:
 
     adb install -r Builds/Android/CoveredLot-dev.apk
     adb logcat -d -s Unity | grep EngineSmokeTest

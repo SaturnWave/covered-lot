@@ -9,10 +9,10 @@ namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
     /// EngineSmokeTest in the editor (P11): the engine's golden records, which Resources holds as the game ships them,
-    /// replayed through the engine DLLs on Unity's own runtime, under the culture the run names. Each gives the verdict, the
-    /// number of events and the final state the engine's golden replay tests pin, read through the Client's hosts as a
-    /// development build reads them at start; a development build on the phone repeats it under IL2CPP and logs the line
-    /// this test checks too.
+    /// replayed through the engine DLLs on Unity's own runtime, under the culture the run names. Each gives the verdict the
+    /// engine's golden replay tests pin and the number of events and final state its replay command gives, read through
+    /// the Client's hosts as a development build reads them at start; a development build on the phone repeats it under
+    /// IL2CPP and logs the line this test checks too.
     /// </summary>
     [HostileCulture]
     public sealed class EngineSmokeTest

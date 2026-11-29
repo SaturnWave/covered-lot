@@ -20,7 +20,8 @@
 #      untracked files are as they were before the runs (a session that does not quit at once saves the upgrades that
 #      packages make on load);
 #   5. dotnet/CoveredLot.UnityChecks, under tr-TR and under sv-SE: the IL rules over Unity's build of the CoveredLot
-#      assemblies, the sources their PDBs record, and the reports and logs of the four runs.
+#      assemblies and the shared client package's, the sources their PDBs record, and the reports and logs of the four
+#      runs.
 # It needs the Unity CLI (`unity`) and the .NET SDK that dotnet/global.json pins, and the Unity editor closed: it
 # refuses to start while Temp/UnityLockfile exists. Once the project is imported, a full run takes two to four minutes,
 # most of it the four Unity runs; in a fresh clone the first run imports the whole project first, which can take half an

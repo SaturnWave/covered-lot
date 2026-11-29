@@ -10,15 +10,16 @@ namespace CoveredLot.Core.Development
 {
     /// <summary>
     /// EngineSmokeTest's replay (P11): the engine's golden records replayed through the engine the game ships, on whatever
-    /// runs it, each compared with what the engine's own golden replay tests pin (<see cref="GoldenRecord"/>). The
+    /// runs it, each compared with the verdict the engine's golden replay tests pin and the number of events and final
+    /// state the engine's replay command gives (<see cref="GoldenRecord"/>). The
     /// editor's EditMode test runs it on Unity's Mono, and a development build runs it once at start on the phone, under
     /// IL2CPP, so a difference between the runtimes shows before any level is played. It reads the Example, the board
     /// every golden record plays, through the level host, and the records through the golden host.
     /// </summary>
     public static class EngineSmoke
     {
-        private static readonly PackId GoldenPack = PackId.Parse("golden-jam").Or(default);
-        private static readonly LevelId GoldenLevel = LevelId.Parse("six-by-six").Or(default);
+        private const string GoldenPack = "golden-jam";
+        private const string GoldenLevel = "six-by-six";
 
         /// <summary>One check for each golden record, in the order of <see cref="GoldenRecord.All"/>.</summary>
         public static ReadOnlyArray<EngineSmokeCheck> Run(ILevelTexts levels, IGoldenTexts goldens)
@@ -90,17 +91,23 @@ namespace CoveredLot.Core.Development
             return Compare(record, Replay.Run(rules, rules.Start, read.Record.Mode, read.Record.Actions));
         }
 
-        /// <summary>The Example as the engine reads and loads it, with the reference a golden record names it by; None when it does not load.</summary>
+        /// <summary>
+        /// The Example as the engine reads and loads it, with the reference a golden record names it by: the golden pack's
+        /// and the board's ids as the engine parses them, and the fingerprint of the Example's text. None when any of
+        /// them fails, so the failure shows as the Example's.
+        /// </summary>
         private static Option<Example> LoadExample(ILevelTexts levels)
         {
             if (!levels.Read(new LevelTextName.Example()).TryGet(out string? text)
                 || !(LotText.Read(text) is LotTextResult.Read read)
-                || !(LotLoader.Load(read.Definition) is LoadResult.Loaded loaded))
+                || !(LotLoader.Load(read.Definition) is LoadResult.Loaded loaded)
+                || !PackId.Parse(GoldenPack).TryGet(out PackId pack)
+                || !LevelId.Parse(GoldenLevel).TryGet(out LevelId level))
             {
                 return Option.None<Example>();
             }
 
-            return Option.Some(new Example(loaded.Level, new LevelRef(GoldenPack, GoldenLevel, LevelFingerprint.OfText(text))));
+            return Option.Some(new Example(loaded.Level, new LevelRef(pack, level, LevelFingerprint.OfText(text))));
         }
 
         /// <summary>The Example's level and the reference of its pack, level id and text, which the golden records name.</summary>

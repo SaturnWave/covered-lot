@@ -25,8 +25,8 @@ namespace CoveredLot.Core.Tests
     /// </summary>
     public sealed class CopyTests
     {
-        /// <summary>Copy's public string constants: the game's title, the problem screen's sentence, seven buttons and four headings.</summary>
-        private const int PublicStringConstants = 13;
+        /// <summary>Copy's public string constants: the game's title, the problem screen's sentence, seven buttons, four headings and the smoke test's first line.</summary>
+        private const int PublicStringConstants = 14;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {

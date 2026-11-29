@@ -100,7 +100,7 @@ if [ ! -f "$LOG" ]; then
 else
   # Unity writes compiler paths with backslashes or with slashes. -a reads the log as text even if it holds a NUL byte,
   # which would make grep print only "Binary file matches".
-  compiler_lines="$(grep -a -E '(error|warning) CS[0-9]+' "$LOG" | grep -a -E 'Assets[\\/]CoveredLot[\\/]' || true)"
+  compiler_lines="$(grep -a -E '(error|warning) CS[0-9]+' "$LOG" | grep -a -E 'Assets[\\/](CoveredLot|Generated[\\/]SharedClient)[\\/]' || true)"
   if [ -n "$compiler_lines" ]; then
     echo "build-android: the compiler reported on our code:" >&2
     echo "$compiler_lines" >&2

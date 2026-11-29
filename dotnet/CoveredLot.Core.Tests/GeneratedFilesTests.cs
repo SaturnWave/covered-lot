@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using CoveredLot.Core.Development;
 using CoveredLot.Core.Tests.Support;
 using Xunit;
 
@@ -101,6 +102,16 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Sorted(listedIds.Append(ShippedLevels.ExampleName)), Sorted(texts));
             Assert.Equal(LevelsKey + listedIds.Count.ToString(CultureInfo.InvariantCulture),
                 Assert.Single(RecordLines(), line => line.StartsWith(LevelsKey, StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public void The_record_counts_the_golden_records_that_ship_and_the_smoke_test_replays()
+        {
+            int shipped = Directory.EnumerateFiles(RepositoryLayout.FullPath(Generated + "/Resources/Golden"), "*.pc-record.json").Count();
+
+            Assert.Equal(GoldenRecord.All.Count, shipped);
+            Assert.Equal("golden packs/jam/golden " + shipped.ToString(CultureInfo.InvariantCulture),
+                Assert.Single(RecordLines(), line => line.StartsWith("golden ", StringComparison.Ordinal)));
         }
 
         [Fact]

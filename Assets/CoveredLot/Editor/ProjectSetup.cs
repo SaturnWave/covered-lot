@@ -31,6 +31,12 @@ namespace CoveredLot.EditorTools
         /// </summary>
         private const string AndroidApplicationId = "com.saturnwave.deduce.dev";
 
+        /// <summary>
+        /// The Android API level the build targets: Google Play's requirement for new apps and updates since 2026-08-31
+        /// (API 36, Android 16), pinned so a newer SDK on the machine does not change it unnoticed.
+        /// </summary>
+        private const AndroidSdkVersions AndroidTargetApi = (AndroidSdkVersions)36;
+
         /// <summary>PlayerSettings.Android.appCategory parses this name, ignoring case, into Unity's Game category.</summary>
         private const string GameCategory = "game";
 
@@ -72,7 +78,7 @@ namespace CoveredLot.EditorTools
 
         /// <summary>
         /// A portrait game named after the title; the Android development build uses IL2CPP for ARM64 only, from API 25,
-        /// in the Game category, strips no user code (Minimal, so no link.xml is needed), and is signed with the debug
+        /// targets API 36, sits in the Game category, strips no user code (Minimal, so no link.xml is needed), and is signed with the debug
         /// keystore.
         /// </summary>
         private static void ApplyPlayerSettings()
@@ -83,6 +89,7 @@ namespace CoveredLot.EditorTools
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel25;
+            PlayerSettings.Android.targetSdkVersion = AndroidTargetApi;
             PlayerSettings.Android.appCategory = GameCategory;
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Minimal);
             PlayerSettings.Android.useCustomKeystore = false;

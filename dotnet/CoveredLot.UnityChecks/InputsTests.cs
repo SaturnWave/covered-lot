@@ -12,16 +12,17 @@ namespace CoveredLot.UnityChecks
 {
     /// <summary>
     /// The inputs of every other check here are present and current (design section 10.4): Unity built one assembly per
-    /// CoveredLot asmdef, none older than the newest source of its assembly (.cs, .asmdef, csc.rsp), each from exactly the
+    /// asmdef of <see cref="UnityOutputs.Assemblies"/> (the CoveredLot ones and, since P11, the shared client package's
+    /// two), none older than the newest source of its assembly (.cs, .asmdef, csc.rsp), each from exactly the
     /// .cs files its folder holds now with the content they hold now, and each holds code the scans read; it built no
     /// assembly from a script outside the asmdef folders; and each of the four test runs left its report and its log, both
-    /// written after the newest CoveredLot DLL. A DLL built from other sources would let the IL checks pass on code that is
+    /// written after the newest of those DLLs. A DLL built from other sources would let the IL checks pass on code that is
     /// no longer there, and a report or log older than the DLLs would judge code that is no longer the code they scan. The
     /// times alone miss a source that keeps an older time, as a copy, an unpacked archive or git mv keeps it, a deleted
     /// source, and an edit given its old time back; the portable PDB Unity writes with each DLL records every source it
     /// compiled with the SHA-256 of its bytes, which <see cref="CompiledSources"/> compares with the folder. Only the
-    /// times show a change to the asmdef or csc.rsp. tools/check.sh deletes the reports, the logs and Unity's build of the
-    /// CoveredLot assemblies before its Unity runs, so its first run compiles the assemblies and every report and log comes
+    /// times show a change to the asmdef or csc.rsp. tools/check.sh deletes the reports, the logs and Unity's build of
+    /// these assemblies before its Unity runs, so its first run compiles the assemblies and every report and log comes
     /// after them. Unity compiles by content, so after a source's time changes without its content (a touch, a checkout)
     /// its DLL stays older than it, and a run of these checks alone fails until tools/check.sh builds the DLL again.
     /// </summary>
@@ -84,7 +85,7 @@ namespace CoveredLot.UnityChecks
         {
             IReadOnlyList<string> expected = UnityOutputs.Assemblies().Select(assembly => assembly.Name).ToList();
 
-            IReadOnlyList<string> built = new[] { "CoveredLot*.dll", "Shared.Client*.dll" }
+            IReadOnlyList<string> built = UnityOutputs.DllPatterns
                 .SelectMany(pattern => Directory.EnumerateFiles(ExistingScriptAssembliesFolder(), pattern))
                 .Select(dll => Path.GetFileNameWithoutExtension(dll))
                 .OrderBy(dll => dll, StringComparer.Ordinal)
@@ -130,7 +131,7 @@ namespace CoveredLot.UnityChecks
         public void The_runs_report_and_log_were_written_after_every_dll_the_checks_scan(string name)
         {
             TestRun run = UnityOutputs.Run(name);
-            IReadOnlyList<string> dlls = new[] { "CoveredLot*.dll", "Shared.Client*.dll" }
+            IReadOnlyList<string> dlls = UnityOutputs.DllPatterns
                 .SelectMany(pattern => Directory.EnumerateFiles(ExistingScriptAssembliesFolder(), pattern))
                 .ToList();
 

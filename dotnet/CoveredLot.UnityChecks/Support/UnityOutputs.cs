@@ -19,13 +19,16 @@ namespace CoveredLot.UnityChecks.Support
     }
 
     /// <summary>
-    /// What Unity leaves for these checks: the assemblies it compiled from every asmdef under Assets/CoveredLot and
-    /// Assets/Tests, in Library/ScriptAssemblies, and the NUnit report and editor log of each of the four test runs, in
+    /// What Unity leaves for these checks: the assemblies it compiled from every asmdef under Assets/CoveredLot,
+    /// Assets/Tests and Assets/Generated/SharedClient (the shared client package, P11), in Library/ScriptAssemblies, and the NUnit report and editor log of each of the four test runs, in
     /// artifacts/local/unity under the names tools/check.sh gives them (EditMode-tr-TR.xml, EditMode-tr-TR.log, ...).
     /// </summary>
     internal static class UnityOutputs
     {
         public const string ScriptAssembliesFolder = "Library/ScriptAssemblies";
+
+        /// <summary>The file names of the DLLs Unity builds from the assembly folders: the game's and the shared client package's.</summary>
+        public static IReadOnlyList<string> DllPatterns { get; } = new[] { "CoveredLot*.dll", "Shared.Client*.dll" };
         public const string RunsFolder = "artifacts/local/unity";
 
         private const string ProjectVersionFile = "ProjectSettings/ProjectVersion.txt";
@@ -107,7 +110,7 @@ namespace CoveredLot.UnityChecks.Support
         }
     }
 
-    /// <summary>A CoveredLot assembly: its name, and the folder of its asmdef, from the repository root with '/' separators.</summary>
+    /// <summary>An assembly these checks read, the game's or the shared client package's: its name, and the folder of its asmdef, from the repository root with '/' separators.</summary>
     internal sealed record UnityAssembly
     {
         public required string Name { get; init; }
@@ -195,7 +198,12 @@ namespace CoveredLot.UnityChecks.Support
         {
             TestAssembly = "CoveredLot.Tests." + ModeName,
             Culture = Culture.Name,
-            PackageAssemblies = Mode == UnityTestMode.EditMode ? new[] { SharedClientTests } : Array.Empty<ExpectedTestAssembly>(),
+            PackageAssemblies = Mode switch
+            {
+                UnityTestMode.EditMode => new[] { SharedClientTests },
+                UnityTestMode.PlayMode => Array.Empty<ExpectedTestAssembly>(),
+                _ => throw new ArgumentOutOfRangeException(nameof(Mode), Mode, "Not a Unity test mode."),
+            },
         };
 
         /// <summary>The shared client package's EditMode tests and their culture guard.</summary>

@@ -13,7 +13,7 @@ namespace CoveredLot.Shared
     /// </summary>
     internal sealed record ExpectedTestRun
     {
-        /// <summary>The test assembly, for example CoveredLot.Tests.EditMode: the report may run its tests and no others.</summary>
+        /// <summary>The mode's test assembly, for example CoveredLot.Tests.EditMode: the report may run its tests and the packages' (<see cref="PackageAssemblies"/>), and no others.</summary>
         public required string TestAssembly { get; init; }
 
         /// <summary>The culture the run was asked to use, for example tr-TR.</summary>
