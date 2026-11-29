@@ -452,7 +452,7 @@ before starting the editor.
 `dotnet/CoveredLot.UnityChecks` reads what the four Unity runs leave, and only
 `tools/check.sh` runs it. Its assemblies are the CoveredLot assemblies and the shared client
 package's two, `Shared.Client` and `Shared.Client.Tests`. It fails when one of their DLLs or PDBs,
-a report or a log is missing, when Unity built a `CoveredLot*.dll` that no asmdef names, when a DLL is older than the
+a report or a log is missing, when Unity built a `CoveredLot*.dll` or `Shared.Client*.dll` that no asmdef names, when a DLL is older than the
 newest `.cs`, asmdef or `csc.rsp` file of its assembly, when a DLL was not built
 from exactly the `.cs` files its assembly's folder holds now, with their present content (the
 PDB Unity writes with each DLL records every source it compiled with the SHA-256 of its bytes,

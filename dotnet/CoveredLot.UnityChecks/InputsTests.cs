@@ -78,12 +78,14 @@ namespace CoveredLot.UnityChecks
             Assert.True(scanner.MemberReferences().Count > 0, UnityOutputs.Assembly(name).DllRelativePath + " names no member in any method body.");
         }
 
+        /// <summary>The game's assemblies and the shared client package's two (P11): no other DLL of either name.</summary>
         [Fact]
-        public void Unity_built_no_CoveredLot_assembly_that_no_asmdef_names()
+        public void Unity_built_no_CoveredLot_or_shared_client_assembly_that_no_asmdef_names()
         {
             IReadOnlyList<string> expected = UnityOutputs.Assemblies().Select(assembly => assembly.Name).ToList();
 
-            IReadOnlyList<string> built = Directory.EnumerateFiles(ExistingScriptAssembliesFolder(), "CoveredLot*.dll")
+            IReadOnlyList<string> built = new[] { "CoveredLot*.dll", "Shared.Client*.dll" }
+                .SelectMany(pattern => Directory.EnumerateFiles(ExistingScriptAssembliesFolder(), pattern))
                 .Select(dll => Path.GetFileNameWithoutExtension(dll))
                 .OrderBy(dll => dll, StringComparer.Ordinal)
                 .ToList();
@@ -120,15 +122,17 @@ namespace CoveredLot.UnityChecks
         }
 
         /// <summary>
-        /// A report or a log written before the newest CoveredLot DLL, as after an editor session that rebuilt the DLLs,
-        /// judges code that the other checks no longer scan.
+        /// A report or a log written before the newest DLL of these checks' assemblies, the game's and the shared client
+        /// package's, as after an editor session that rebuilt the DLLs, judges code that the other checks no longer scan.
         /// </summary>
         [Theory]
         [MemberData(nameof(RunNames))]
-        public void The_runs_report_and_log_were_written_after_every_CoveredLot_dll(string name)
+        public void The_runs_report_and_log_were_written_after_every_dll_the_checks_scan(string name)
         {
             TestRun run = UnityOutputs.Run(name);
-            IReadOnlyList<string> dlls = Directory.EnumerateFiles(ExistingScriptAssembliesFolder(), "CoveredLot*.dll").ToList();
+            IReadOnlyList<string> dlls = new[] { "CoveredLot*.dll", "Shared.Client*.dll" }
+                .SelectMany(pattern => Directory.EnumerateFiles(ExistingScriptAssembliesFolder(), pattern))
+                .ToList();
 
             Assert.NotEmpty(dlls);
             (string newestDll, DateTime built) = Newest(dlls);
