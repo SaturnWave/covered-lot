@@ -32,7 +32,7 @@ namespace CoveredLot.Shared.Samples
 
         public static int PeakOf(LotLevel level, IReadOnlyList<Exit> path) => LotSolver.PeakOf(level, path);
 
-        public static BuildResult BuildOf(PackId pack, LevelIndex index) => LotPackBuilder.Build(pack, index);
+        public static BuildResult BuildOf(PackId pack, LevelIndex index, LotContentPlan plan) => LotPackBuilder.Build(pack, index, plan);
 
         public static IReadOnlyList<PieceId> NeighboursOf(LotLevel level, PieceId piece) => LotClues.Neighbours(level, piece);
 
