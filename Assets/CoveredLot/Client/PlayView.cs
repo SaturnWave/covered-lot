@@ -21,7 +21,9 @@ namespace CoveredLot.Client
     /// returns to the list, each through the navigator, after which the screen host repaints. A tester (P12), who plays the
     /// levels in order, has no Play again, and once the level is won no Restart either (the navigator's CanPlayAgain shows
     /// both); Home in place of each Levels button goes to the home screen. Rules shows the rules over the screens and leaves
-    /// the session as it is. A tap on a tile taps the session, and the screen repaints. Every
+    /// the session as it is. A tap on a tile taps the session, and the screen repaints. A long press on a covered tile opens
+    /// the pencil-mark wheel over the play field, opaque as a card is: a button for each colour of the level, which marks
+    /// it on the cover or takes the mark off, and Done, which closes it; a new session closes it too (P12 item 4). Every
     /// repaint sets every text, class and display from the session's pictures, so nothing a picture no longer shows
     /// survives it. Every string comes from Copy or a picture.
     /// </summary>
@@ -56,6 +58,22 @@ namespace CoveredLot.Client
         private readonly Label _failSentence = Classed.Label(StyleNames.CardHeading);
         private readonly Label _failHint = Classed.Label(StyleNames.CardLine);
 
+        private readonly VisualElement _wheel = Classed.Element(StyleNames.PencilWheel);
+        private readonly VisualElement _wheelOptions = Classed.Element(StyleNames.WheelOptions);
+        private readonly List<Button> _wheelButtons = new List<Button>();
+
+        /// <summary>The colour each of the wheel's buttons marks, by the button's place in the row, as the wheel was last painted.</summary>
+        private readonly List<ColourId> _wheelColours = new List<ColourId>();
+
+        /// <summary>The covered vehicle whose pencil marks the wheel shows; None while the wheel is closed.</summary>
+        private Option<PieceId> _wheelPiece;
+
+        /// <summary>The button that picks a cover for the level's Insight, under the ledger; it reads Cancel while picking.</summary>
+        private readonly Button _insight;
+
+        /// <summary>Whether a cover is being picked for Insight: the next tap on a covered tile uses it.</summary>
+        private bool _picking;
+
         /// <summary>The session the screen shows; null until the first is shown.</summary>
         private GameSession? _session;
 
@@ -67,9 +85,11 @@ namespace CoveredLot.Client
         {
             _navigator = navigator;
             _screenChanged = screenChanged;
-            _board = new BoardView(Tap, boardLaidOut);
+            _board = new BoardView(Tap, OpenWheel, boardLaidOut);
             _restart = Classed.Button(Copy.Restart, Again);
             _playAgain = Classed.Button(Copy.PlayAgain, Again);
+            _insight = Classed.Button(Copy.InsightButton, TogglePicking);
+            _insight.AddToClassList(StyleNames.Insight);
             _nextLevel = Classed.Button(Copy.NextLevel, Next);
             _leaves = new[] { Classed.Button(Copy.Levels, BackToList), Classed.Button(Copy.Levels, BackToList), Classed.Button(Copy.Levels, BackToList) };
             AddToClassList(StyleNames.Play);
@@ -100,33 +120,43 @@ namespace CoveredLot.Client
             _failCard.Add(_failHint);
             _failCard.Add(Classed.Button(Copy.Retry, Again));
             _failCard.Add(_leaves[2]);
+            Label wheelHeading = Classed.Label(StyleNames.CardHeading);
+            wheelHeading.text = Copy.PencilWheelHeading;
+            _wheel.Add(wheelHeading);
+            _wheel.Add(_wheelOptions);
+            _wheel.Add(Classed.Button(Copy.Done, CloseWheel));
 
             _field.Add(_status);
             _field.Add(_board);
             _field.Add(_winCard);
             _field.Add(_failCard);
+            _field.Add(_wheel);
             VisualElement area = Classed.Element(StyleNames.PlayArea);
             area.Add(_field);
             area.Add(_bays);
             area.Add(_baysFree);
             area.Add(_peak);
             area.Add(_ledger);
+            area.Add(_insight);
             area.Add(_tags);
             Add(area);
             ShowIf(_winCard, false);
             ShowIf(_failCard, false);
+            ShowIf(_wheel, false);
         }
 
         /// <summary>The lot of the level in play.</summary>
         public BoardView Board => _board;
 
         /// <summary>
-        /// Shows the session as it is now; the board makes fresh elements for a session it has not shown before. The
-        /// buttons that leave the level read Home for a tester and Levels otherwise.
+        /// Shows the session as it is now, with the pencil-mark wheel closed; the board makes fresh elements for a session
+        /// it has not shown before. The buttons that leave the level read Home for a tester and Levels otherwise.
         /// </summary>
         public void Show(GameSession session)
         {
             _session = session;
+            _wheelPiece = Option.None<PieceId>();
+            _picking = false;
             string leave = _navigator.PlaysInOrder ? Copy.Home : Copy.Levels;
             foreach (Button button in _leaves)
             {
@@ -147,8 +177,27 @@ namespace CoveredLot.Client
                 return;
             }
 
-            _session.Tap(piece);
+            if (_picking)
+            {
+                // While a cover is picked for Insight, a tap drives nothing out: on a cover it uses the Insight.
+                _picking = !_navigator.UseInsight(piece);
+            }
+            else
+            {
+                _session.Tap(piece);
+            }
+
             Paint(_session);
+        }
+
+        /// <summary>Starts picking a cover for Insight, or stops it.</summary>
+        private void TogglePicking()
+        {
+            _picking = !_picking;
+            if (_session is not null)
+            {
+                Paint(_session);
+            }
         }
 
         private void Again()
@@ -173,8 +222,9 @@ namespace CoveredLot.Client
         private void Paint(GameSession session)
         {
             HudPicture hud = HudPicture.Of(session);
+            PaintInsight(session);
             _title.text = hud.Title;
-            _status.text = hud.StatusLine;
+            _status.text = _picking ? Copy.PickACover : hud.StatusLine;
             _board.Show(session);
             PaintBays(hud.Bays);
             _baysFree.text = hud.BaysFreeLine;
@@ -186,6 +236,89 @@ namespace CoveredLot.Client
             // A tap can win the level, after which a tester may not play it again.
             ShowIf(_restart, _navigator.CanPlayAgain);
             ShowIf(_playAgain, _navigator.CanPlayAgain);
+            PaintWheel(session);
+        }
+
+        /// <summary>
+        /// The Insight button: shown to a player who has Insight on a covered level, for the whole level, so the lot never
+        /// moves when it is spent; enabled while the level can still use its Insight, when it reads Insight, or Cancel while
+        /// a cover is being picked. Picking stops once the level can no longer use its Insight.
+        /// </summary>
+        private void PaintInsight(GameSession session)
+        {
+            _picking = _picking && _navigator.CanUseInsight;
+            _insight.text = _picking ? Copy.Cancel : Copy.InsightButton;
+            ShowIf(_insight, _navigator.HasInsight && session.Entry.Level.IsCoveredLevel);
+            _insight.SetEnabled(_navigator.CanUseInsight);
+        }
+
+        /// <summary>
+        /// Opens the pencil-mark wheel on the vehicle, which a long press on its tile asks for: only while the level is in
+        /// play and the session shows the vehicle covered. Says whether it opened.
+        /// </summary>
+        private bool OpenWheel(PieceId piece)
+        {
+            if (_session is null || !PencilWheelPicture.Of(_session, piece).HasValue)
+            {
+                return false;
+            }
+
+            _wheelPiece = Option.Some(piece);
+            PaintWheel(_session);
+            return true;
+        }
+
+        private void CloseWheel()
+        {
+            _wheelPiece = Option.None<PieceId>();
+            ShowIf(_wheel, false);
+        }
+
+        /// <summary>
+        /// Shows the wheel of the vehicle it is open on, with the marks the session holds now: a button for each colour of
+        /// the level, in its swatch, filled while marked. A wheel whose vehicle the session no longer shows covered closes.
+        /// </summary>
+        private void PaintWheel(GameSession session)
+        {
+            if (!_wheelPiece.TryGet(out PieceId piece) || !PencilWheelPicture.Of(session, piece).TryGet(out PencilWheelPicture? wheel))
+            {
+                CloseWheel();
+                return;
+            }
+
+            Classed.Resize(_wheelButtons, _wheelOptions, wheel.Options.Count, NewWheelButton);
+            _wheelColours.Clear();
+            for (int index = 0; index < wheel.Options.Count; index++)
+            {
+                WheelOption option = wheel.Options[index];
+                _wheelColours.Add(option.Colour);
+                _wheelButtons[index].text = option.Letter;
+                SwatchClasses.Paint(_wheelButtons[index], Option.Some(option.Swatch));
+                _wheelButtons[index].EnableInClassList(StyleNames.Marked, option.Marked);
+            }
+
+            ShowIf(_wheel, true);
+        }
+
+        /// <summary>A button of the wheel, made for the next place in its row, which marks the colour painted on that place.</summary>
+        private Button NewWheelButton()
+        {
+            int place = _wheelButtons.Count;
+            Button button = Classed.Button(string.Empty, () => ToggleMark(place));
+            button.AddToClassList(StyleNames.WheelOption);
+            return button;
+        }
+
+        /// <summary>Marks the colour of the wheel's button at the place on the vehicle the wheel is open on, or takes the mark off, and repaints.</summary>
+        private void ToggleMark(int place)
+        {
+            if (_session is null || !_wheelPiece.TryGet(out PieceId piece))
+            {
+                return;
+            }
+
+            _ = _session.ToggleMark(piece, _wheelColours[place]);
+            Paint(_session);
         }
 
         private void PaintBays(ReadOnlyArray<BayPicture> bays)

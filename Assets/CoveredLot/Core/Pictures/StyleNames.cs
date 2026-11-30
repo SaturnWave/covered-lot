@@ -81,6 +81,27 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The number of a tagged vehicle, on its tile, on its ghost and on its row of the tags list.</summary>
         public const string Badge = "cl-badge";
 
+        /// <summary>The pencil marks on a covered tile, by their letters, small along its foot (P12 item 4).</summary>
+        public const string PencilMarks = "cl-pencil-marks";
+
+        /// <summary>The tick on a ghost whose pencil marks held the colour its cover lifted on.</summary>
+        public const string Confirmed = "cl-confirmed";
+
+        /// <summary>The pencil-mark wheel: opaque over the play field, as an end card is, with its heading, its colours and Done.</summary>
+        public const string PencilWheel = "cl-pencil-wheel";
+
+        /// <summary>The row of the wheel's colours.</summary>
+        public const string WheelOptions = "cl-wheel-options";
+
+        /// <summary>One colour of the wheel: its swatch's outline and its letter, filled in its swatch while it is marked.</summary>
+        public const string WheelOption = "cl-wheel-option";
+
+        /// <summary>A colour of the wheel that the cover carries the mark of.</summary>
+        public const string Marked = "cl-marked";
+
+        /// <summary>The Insight button under the ledger, centred, greyed while the level's Insight is spent.</summary>
+        public const string Insight = "cl-insight";
+
         /// <summary>The layer that draws the Ahead links, in the colour, the line width and the arrowhead size the USS gives it.</summary>
         public const string AheadLinks = "cl-ahead-links";
 

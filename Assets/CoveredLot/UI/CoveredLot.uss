@@ -26,6 +26,7 @@
   --cl-blocker: #FFD400;
   --cl-link: #FFFFFF;
   --cl-badge: #1D1D1D;
+  --cl-tick: #1E7B34;
   --cl-red: #D55E00;
   --cl-blue: #0072B2;
   --cl-yellow: #F0E442;
@@ -262,6 +263,32 @@
   top: 2px;
 }
 
+/* The pencil marks on a covered tile (P12 item 4): the marked colours' letters, small, along the tile's foot. */
+.cl-pencil-marks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  -unity-text-align: lower-center;
+  color: var(--cl-light-ink);
+}
+
+/* A ghost's tick: its cover lifted on a colour its pencil marks held (#71). A short and a long stroke, turned 45 degrees. */
+.cl-confirmed {
+  position: absolute;
+  right: 5px;
+  top: 2px;
+  width: 6px;
+  height: 11px;
+  border-right-width: 3px;
+  border-bottom-width: 3px;
+  border-color: var(--cl-tick);
+  rotate: 45deg;
+}
+
 /* The Ahead links: the lines and arrowheads take the layer's text colour; the two custom properties are in panel units. */
 .cl-ahead-links {
   color: var(--cl-link);
@@ -389,6 +416,16 @@
 }
 
 /* The tags list: "Tags:" and one row per tagged vehicle, its badge, then its tags. */
+/* The Insight button under the ledger (P12 item 4): centred, and greyed once the level's Insight is spent. */
+.cl-insight {
+  align-self: center;
+  min-width: 120px;
+}
+
+.cl-insight:disabled {
+  opacity: 0.4;
+}
+
 .cl-tags {
   margin: 4px 8px;
 }
@@ -439,6 +476,96 @@
 .cl-card > .cl-button {
   min-width: 180px;
   margin-top: 8px;
+}
+
+/* The pencil-mark wheel (P12 item 4): opaque over the play field, as an end card is, until Done closes it. */
+.cl-pencil-wheel {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--cl-page);
+}
+
+.cl-pencil-wheel > .cl-button {
+  min-width: 180px;
+  margin-top: 8px;
+}
+
+.cl-wheel-options {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin: 8px;
+}
+
+/* One colour of the wheel: a 48-unit button outlined in its swatch with its letter, filled in the swatch while marked. */
+.cl-wheel-option {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-width: 3px;
+  border-radius: 8px;
+}
+
+.cl-wheel-option.cl-swatch-red {
+  border-color: var(--cl-red);
+}
+
+.cl-wheel-option.cl-swatch-blue {
+  border-color: var(--cl-blue);
+}
+
+.cl-wheel-option.cl-swatch-yellow {
+  border-color: var(--cl-yellow);
+}
+
+.cl-wheel-option.cl-swatch-green {
+  border-color: var(--cl-green);
+}
+
+.cl-wheel-option.cl-swatch-pink {
+  border-color: var(--cl-pink);
+}
+
+.cl-wheel-option.cl-swatch-orange {
+  border-color: var(--cl-orange);
+}
+
+.cl-wheel-option.cl-marked.cl-swatch-red,
+.cl-wheel-option.cl-marked.cl-swatch-red:hover:enabled {
+  background-color: var(--cl-red);
+  color: var(--cl-light-ink);
+}
+
+.cl-wheel-option.cl-marked.cl-swatch-blue,
+.cl-wheel-option.cl-marked.cl-swatch-blue:hover:enabled {
+  background-color: var(--cl-blue);
+  color: var(--cl-light-ink);
+}
+
+.cl-wheel-option.cl-marked.cl-swatch-yellow,
+.cl-wheel-option.cl-marked.cl-swatch-yellow:hover:enabled {
+  background-color: var(--cl-yellow);
+}
+
+.cl-wheel-option.cl-marked.cl-swatch-green,
+.cl-wheel-option.cl-marked.cl-swatch-green:hover:enabled {
+  background-color: var(--cl-green);
+  color: var(--cl-light-ink);
+}
+
+.cl-wheel-option.cl-marked.cl-swatch-pink,
+.cl-wheel-option.cl-marked.cl-swatch-pink:hover:enabled {
+  background-color: var(--cl-pink);
+}
+
+.cl-wheel-option.cl-marked.cl-swatch-orange,
+.cl-wheel-option.cl-marked.cl-swatch-orange:hover:enabled {
+  background-color: var(--cl-orange);
 }
 
 /* The level list: the title, the Rules button and the culture button at the top, then the entries' buttons, which scroll. */

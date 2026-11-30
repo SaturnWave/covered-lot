@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
@@ -23,9 +24,11 @@ namespace CoveredLot.Core.Navigation
     /// (the win card's Play again, the fail card's Retry and the top bar's Restart) and BackToList; the owner also switches
     /// between the forms, and the save keeps a form only once its catalogue has loaded.</description></item>
     /// </list>
-    /// Every level it opens, the same one again included, gets a new session: a fresh attempt with nothing seen, so every
-    /// cover comes back, the peak starts at no bays and the last tap at None. Leaving a level discards its attempt. An
-    /// action that does not apply to the screen shown, or to the player, changes nothing.
+    /// Every level it opens, the same one again included, gets a new session: a fresh attempt with nothing seen but the
+    /// level's Insight cover, if it has used its Insight (once per level, Q28, carried over to every new session, Q42;
+    /// only a player who does not play in order has Insight in the greybox, Q93), so every other cover comes back, the
+    /// pencil marks are gone, the peak starts at no bays and the last tap at None. Leaving a level discards its attempt.
+    /// An action that does not apply to the screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed class Navigator
     {
@@ -40,6 +43,12 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>The next level a tester plays, from the save; the owner's is kept but not used.</summary>
         private LevelNumber _next = new(1);
+
+        /// <summary>
+        /// The cover each level's Insight showed, by the level's index in the list, for as long as the navigator lives: once
+        /// per level (Q28), and carried over to the level's every new session (Q42). At most one for each entry.
+        /// </summary>
+        private readonly Dictionary<int, PieceId> _insights = new Dictionary<int, PieceId>();
 
         /// <summary>The game's navigator: from the install's save, or on the first launch's code screen without one.</summary>
         public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner)
@@ -83,6 +92,39 @@ namespace CoveredLot.Core.Navigation
         /// The win card's Play again and the top bar's Restart show only then.
         /// </summary>
         public bool CanPlayAgain => Screen is AppScreen.Playing playing && !(PlaysInOrder && IsWon(playing));
+
+        /// <summary>
+        /// Whether the player has Insight at all (P12 item 4): in the greybox only a player who does not play in order, the
+        /// owner, as the debug grant, and a navigator made over a catalogue; testers get none (Q93).
+        /// </summary>
+        public bool HasInsight => !PlaysInOrder;
+
+        /// <summary>
+        /// Whether the level in play can still use its Insight: the player has Insight (<see cref="HasInsight"/>); once per
+        /// level (Q28); and only while the level is in play with a vehicle shown covered.
+        /// </summary>
+        public bool CanUseInsight =>
+            Screen is AppScreen.Playing playing
+            && HasInsight
+            && !_insights.ContainsKey(playing.Index)
+            && playing.Session.Outcome is Outcome.InPlay
+            && AnyShownCovered(playing.Session);
+
+        /// <summary>
+        /// Uses the level's Insight on the vehicle when <see cref="CanUseInsight"/> and the engine shows its colour; the
+        /// level then keeps that cover for its every new session. Otherwise nothing changes. Returns whether the colour was
+        /// shown.
+        /// </summary>
+        public bool UseInsight(PieceId piece)
+        {
+            if (!CanUseInsight || !(Screen is AppScreen.Playing playing) || !playing.Session.UseInsight(piece))
+            {
+                return false;
+            }
+
+            _insights[playing.Index] = piece;
+            return true;
+        }
 
         /// <summary>The open catalogue's entries: the Example, then Level 1 to N; none before one is open, and for one that did not load.</summary>
         private ReadOnlyArray<CatalogueEntry> Entries =>
@@ -257,7 +299,32 @@ namespace CoveredLot.Core.Navigation
 
         private bool IsEntry(int index) => index >= 0 && index < Entries.Count;
 
-        private AppScreen.Playing PlayingAt(int index) => new AppScreen.Playing(index, new GameSession(Entries[index], won: () => Won(index)));
+        /// <summary>A new session of the entry at the index, with the level's Insight shown again when it has used one (Q42).</summary>
+        private AppScreen.Playing PlayingAt(int index)
+        {
+            var session = new GameSession(Entries[index], won: () => Won(index));
+            if (_insights.TryGetValue(index, out PieceId cover))
+            {
+                // The level's Insight carries over to its every new session; a fresh attempt always allows it.
+                _ = session.UseInsight(cover);
+            }
+
+            return new AppScreen.Playing(index, session);
+        }
+
+        private static bool AnyShownCovered(GameSession session)
+        {
+            for (int index = 0; index < session.Entry.Level.VehicleCount; index++)
+            {
+                var piece = new PieceId((byte)index);
+                if (!session.State.HasExited(piece) && session.IsShownCovered(piece))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>What the game's navigator was made with: where the save is kept, how a form's catalogue loads, and the owner's code.</summary>
         private sealed class Install

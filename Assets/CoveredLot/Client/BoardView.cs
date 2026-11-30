@@ -16,7 +16,9 @@ namespace CoveredLot.Client
     /// <item><description>A session's first picture makes the elements, so a level that opens, the same one again included,
     /// starts with fresh ones. That picture shows every vehicle of the level, so the tile layer holds a tile for each, in
     /// PieceId order, and the ghost layer a ghost for each, in the same order, hidden until its vehicle leaves a covered
-    /// level. A click on a tile taps its vehicle.</description></item>
+    /// level. A click on a tile taps its vehicle; a long press on it goes to the play screen, which opens the pencil-mark
+    /// wheel on a cover (P12 item 4). A covered tile shows its pencil marks, and a ghost whose marks held its colour a
+    /// tick.</description></item>
     /// <item><description>Every later picture of the session repaints the elements by their display, text and classes, so
     /// no element is removed while it handles its own click, and nothing a picture no longer shows survives it: a tile
     /// whose vehicle has left is hidden, and the blocker mark stays only on what the last tap bumped into.</description></item>
@@ -30,6 +32,7 @@ namespace CoveredLot.Client
     public sealed class BoardView : VisualElement
     {
         private readonly Action<PieceId> _tapped;
+        private readonly Func<PieceId, bool> _pressedLong;
         private readonly Action _laidOut;
 
         /// <summary>Everything the geometry places, which is hidden while there is no geometry.</summary>
@@ -57,10 +60,15 @@ namespace CoveredLot.Client
         private Option<BoardGeometry> _geometry;
 
         /// <param name="tapped">What a click on a vehicle's tile does: tap that vehicle.</param>
+        /// <param name="pressedLong">
+        /// What a long press on a vehicle's tile does: open the pencil-mark wheel when the vehicle is shown covered. It says
+        /// whether it took the press; the click that ends a press it took taps nothing.
+        /// </param>
         /// <param name="laidOut">What the board does after each layout, with or without a geometry.</param>
-        public BoardView(Action<PieceId> tapped, Action laidOut)
+        public BoardView(Action<PieceId> tapped, Func<PieceId, bool> pressedLong, Action laidOut)
         {
             _tapped = tapped;
+            _pressedLong = pressedLong;
             _laidOut = laidOut;
             AddToClassList(StyleNames.LotFrame);
             _content.Add(_lot);
@@ -157,7 +165,7 @@ namespace CoveredLot.Client
                 }
             }
 
-            var newTile = new TileSlot(piece, box, _tapped);
+            var newTile = new TileSlot(piece, box, _tapped, _pressedLong);
             var newGhost = new GhostSlot(piece, box);
             _tiles.Add(newTile);
             _ghosts.Add(newGhost);
@@ -296,23 +304,44 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// A vehicle's tile: its slot, which the geometry places over the vehicle's box, holding the tile itself a little
-        /// inside the box's edges, with its label and its badge. A click on the tile taps the vehicle.
+        /// inside the box's edges, with its label, its badge and its pencil marks. A click on the tile taps the vehicle; a
+        /// press held for <see cref="LongPressMs"/> is a long press (P12 item 4), and when the board takes it, the click
+        /// that ends it taps nothing.
         /// </summary>
         private sealed class TileSlot : VisualElement
         {
+            /// <summary>How long a press on a tile is held before it is a long press, as on Android (its long-press timeout is 400 to 500 ms).</summary>
+            private const long LongPressMs = 500;
+
             private readonly VisualElement _tile = Classed.Element(StyleNames.Tile);
             private readonly Label _label = Classed.Label(StyleNames.TileLabel, PickingMode.Ignore);
             private readonly BadgeLabel _badge = new BadgeLabel();
+            private readonly Label _pencil = Classed.Label(StyleNames.PencilMarks, PickingMode.Ignore);
+            private readonly Action<PieceId> _tapped;
+            private readonly Func<PieceId, bool> _pressedLong;
 
-            public TileSlot(PieceId piece, GridBox box, Action<PieceId> tapped)
+            /// <summary>The long press waiting to come while the tile is pressed; null while it is not.</summary>
+            private IVisualElementScheduledItem? _press;
+
+            /// <summary>Whether the board took the long press of the press now ending, so that its click taps nothing.</summary>
+            private bool _tookLongPress;
+
+            public TileSlot(PieceId piece, GridBox box, Action<PieceId> tapped, Func<PieceId, bool> pressedLong)
             {
                 Piece = piece;
                 Box = box;
+                _tapped = tapped;
+                _pressedLong = pressedLong;
                 AddToClassList(StyleNames.Slot);
                 pickingMode = PickingMode.Ignore;
-                _tile.RegisterCallback<ClickEvent>(_ => tapped(piece));
+                _tile.RegisterCallback<PointerDownEvent>(_ => StartPress());
+                _tile.RegisterCallback<PointerUpEvent>(_ => StopPress());
+                _tile.RegisterCallback<PointerLeaveEvent>(_ => StopPress());
+                _tile.RegisterCallback<PointerCancelEvent>(_ => StopPress());
+                _tile.RegisterCallback<ClickEvent>(_ => Click());
                 _tile.Add(_label);
                 _tile.Add(_badge);
+                _tile.Add(_pencil);
                 Add(_tile);
             }
 
@@ -334,6 +363,35 @@ namespace CoveredLot.Client
                 _tile.EnableInClassList(StyleNames.Blocker, tile.Mark == TileMark.Blocker);
                 _label.text = tile.Label;
                 _badge.Show(tile.Badge);
+                _pencil.text = tile.PencilMarks;
+                _pencil.style.display = tile.PencilMarks.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            /// <summary>Starts waiting for a long press, dropping one a press before left waiting.</summary>
+            private void StartPress()
+            {
+                StopPress();
+                _tookLongPress = false;
+                _press = _tile.schedule.Execute(() => _tookLongPress = _pressedLong(Piece)).StartingIn(LongPressMs);
+            }
+
+            /// <summary>Stops waiting for a long press: the press ended, left the tile or was cancelled before it came.</summary>
+            private void StopPress()
+            {
+                _press?.Pause();
+                _press = null;
+            }
+
+            /// <summary>Taps the vehicle, unless the click ends a long press the board took.</summary>
+            private void Click()
+            {
+                if (_tookLongPress)
+                {
+                    _tookLongPress = false;
+                    return;
+                }
+
+                _tapped(Piece);
             }
 
             private void PaintFace(TileFace face)
@@ -356,13 +414,15 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// A vehicle's ghost: its slot, which the geometry places over the vehicle's start box, holding the outline in the
-        /// vehicle's swatch with its true label and its badge. It takes no pointer events.
+        /// vehicle's swatch with its true label, its badge and, when its pencil marks held its colour, a tick. It takes no
+        /// pointer events.
         /// </summary>
         private sealed class GhostSlot : VisualElement
         {
             private readonly VisualElement _ghost = Classed.Element(StyleNames.Ghost, PickingMode.Ignore);
             private readonly Label _label = Classed.Label(StyleNames.TileLabel, PickingMode.Ignore);
             private readonly BadgeLabel _badge = new BadgeLabel();
+            private readonly VisualElement _tick = Classed.Element(StyleNames.Confirmed, PickingMode.Ignore);
 
             public GhostSlot(PieceId piece, GridBox box)
             {
@@ -372,6 +432,7 @@ namespace CoveredLot.Client
                 pickingMode = PickingMode.Ignore;
                 _ghost.Add(_label);
                 _ghost.Add(_badge);
+                _ghost.Add(_tick);
                 Add(_ghost);
                 style.display = DisplayStyle.None;
             }
@@ -393,6 +454,7 @@ namespace CoveredLot.Client
                 SwatchClasses.Paint(_ghost, Option.Some(ghost.Swatch));
                 _label.text = ghost.Label;
                 _badge.Show(ghost.Badge);
+                _tick.style.display = ghost.MarkConfirmed ? DisplayStyle.Flex : DisplayStyle.None;
             }
         }
     }

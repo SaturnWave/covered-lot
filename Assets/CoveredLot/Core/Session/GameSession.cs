@@ -12,9 +12,10 @@ namespace CoveredLot.Core.Session
     /// One attempt at the level of a catalogue entry (design section 8.2): the engine's Attempt over JamRules, in Campaign
     /// mode. A tap goes to the engine, which decides whether the vehicle leaves, what blocks it, which bay it takes, which
     /// sets clear, which covers lift and whether the level is won or failed. The session keeps only what the screen shows of
-    /// the attempt: the last tap's feedback, the peak of bays in use, the outcome and which vehicles are shown covered.
-    /// It has no retry: Again, Retry and Restart each make a new session, with a fresh attempt and nothing seen yet, so
-    /// every cover comes back (design section 7).
+    /// the attempt: the last tap's feedback, the peak of bays in use, the outcome and which vehicles are shown covered,
+    /// and the player's pencil marks on the covers, which the engine never sees. It has no retry: Again, Retry and Restart
+    /// each make a new session, with a fresh attempt, nothing seen yet and no marks, so every cover comes back (design
+    /// section 7; Q42).
     /// </summary>
     public sealed class GameSession
     {
@@ -23,6 +24,9 @@ namespace CoveredLot.Core.Session
 
         /// <summary>What the session does once, when the tap that wins the level has been played (P12: a tester's progress).</summary>
         private readonly Action _won;
+
+        /// <summary>The pencil marks on each vehicle's cover, by its PieceId; none in a new session (P12 item 4).</summary>
+        private readonly MarkedColours[] _marks;
 
         public GameSession(CatalogueEntry entry)
             : this(entry, won: () => { })
@@ -39,6 +43,7 @@ namespace CoveredLot.Core.Session
             _attempt = new Attempt<LotState, Exit, ExitRejection>(_rules, _rules.Start, PlayMode.Campaign);
             Outcome = _attempt.Outcome;
             LastTap = new TapFeedback.None();
+            _marks = new MarkedColours[entry.Level.VehicleCount];
         }
 
         /// <summary>The catalogue entry this session plays: its title, its slot, its level and its par.</summary>
@@ -104,6 +109,51 @@ namespace CoveredLot.Core.Session
         /// </summary>
         public bool IsShownCovered(PieceId piece) =>
             _rules.IsCovered(State, piece) && !_attempt.Seen.Contains(new HiddenCell(piece.Value));
+
+        /// <summary>The pencil marks on the vehicle's cover, which stay once it has left; none until the player marks one. The vehicle must be one of the level's.</summary>
+        public MarkedColours MarksOn(PieceId piece) => _marks[piece.Value];
+
+        /// <summary>Whether this attempt's Insight is spent: the engine allows one per attempt (Q28).</summary>
+        public bool InsightUsed => _attempt.InsightUsed;
+
+        /// <summary>
+        /// Shows the vehicle's colour through its cover with the attempt's one Insight (CoveredLot.md, "Insight"; P12 item
+        /// 4). The engine allows it while the level is in play, on a vehicle still under a cover not yet seen, once per
+        /// attempt, and refuses any other without spending it. The rules do not change: the vehicle keeps its cover, and the
+        /// screen shows its tile in its colour. Returns whether the colour was shown. The vehicle must be one of the level's.
+        /// </summary>
+        public bool UseInsight(PieceId piece) =>
+            _attempt.UseInsight(new HiddenCell(piece.Value)) is StepResult<ExitRejection>.Done;
+
+        /// <summary>
+        /// Marks the colour on the vehicle's cover with the pencil, or takes the mark off when it is there (P12 item 4): only
+        /// while the level is in play and the screen shows the vehicle covered, and only for a colour of the level's
+        /// vehicles. Otherwise the marks stay as they are. Returns whether they changed. Marks never reach the engine: they
+        /// are free and change no rule.
+        /// </summary>
+        public bool ToggleMark(PieceId piece, ColourId colour)
+        {
+            bool canMark = Outcome is Outcome.InPlay && IsShownCovered(piece) && IsAColourOfTheLevel(colour);
+            if (canMark)
+            {
+                _marks[piece.Value] = _marks[piece.Value].Toggled(colour);
+            }
+
+            return canMark;
+        }
+
+        private bool IsAColourOfTheLevel(ColourId colour)
+        {
+            foreach (Vehicle vehicle in Entry.Level.Vehicles)
+            {
+                if (vehicle.Colour == colour)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>
         /// The peak after a move with these events: the vehicle that exited parked in the bay its Exited event names, and

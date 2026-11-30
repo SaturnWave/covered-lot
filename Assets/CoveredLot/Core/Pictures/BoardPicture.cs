@@ -58,11 +58,11 @@ namespace CoveredLot.Core.Pictures
                 var piece = new PieceId((byte)index);
                 if (!state.HasExited(piece))
                 {
-                    tiles.Add(new TilePicture(level, piece, FaceOf(session, piece), tags.BadgeOf(piece), marks.OfTile(piece)));
+                    tiles.Add(new TilePicture(level, piece, FaceOf(session, piece), tags.BadgeOf(piece), marks.OfTile(piece), session.MarksOn(piece)));
                 }
                 else if (level.IsCoveredLevel)
                 {
-                    ghosts.Add(new GhostPicture(level, piece, tags.BadgeOf(piece)));
+                    ghosts.Add(new GhostPicture(level, piece, tags.BadgeOf(piece), session.MarksOn(piece)));
                 }
             }
 

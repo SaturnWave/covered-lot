@@ -413,12 +413,14 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>
         /// The screen in play, with the win card and with the fail card, so every button of both cards is measured. What
-        /// shows (design section 9) adds up to these counts on the Example: in play, the 3 buttons of the top bar and 27
+        /// shows (design section 9) adds up to these counts on the Example: in play, the 3 buttons of the top bar and the
+        /// Insight button under the ledger (P12 item 4: a navigator over a catalogue plays as the owner does), and 27
         /// labels (the title, the status line, the pillar's glyph, 9 tile labels and tile 3's badge, 4 bay letters, the 2
-        /// HUD lines, the ledger's heading and 3 pills, the tags list's heading, badge and line, and the development line);
-        /// with the win card, 6 buttons and 30 labels (the 9 ghosts' labels and ghost 3's badge in place of the tiles', and
-        /// the card's 3 lines); with the fail card, 5 buttons and 29 labels (5 tiles left, without a badge, the 4 ghosts of
-        /// the vehicles gone, with ghost 3's badge, and the card's 2 lines).
+        /// HUD lines, the ledger's heading and 3 pills, the tags list's heading, badge and line, and the development line;
+        /// the tiles' pencil marks, which are empty, are hidden); with the win card, 7 buttons and 30 labels (the 9 ghosts'
+        /// labels and ghost 3's badge in place of the tiles', and the card's 3 lines); with the fail card, 6 buttons and 29
+        /// labels (5 tiles left, without a badge, the 4 ghosts of the vehicles gone, with ghost 3's badge, and the card's 2
+        /// lines).
         /// </summary>
         [Test]
         public void Each_button_is_at_least_48_by_48_and_each_label_at_least_14_or_12_for_a_badge_or_the_dev_line_in_play_and_on_both_cards()
@@ -431,7 +433,7 @@ namespace CoveredLot.Tests.EditMode
             ClickAll(host, FailingLine);
             Measured onTheFailCard = Measure(host);
 
-            Assert.That(new[] { inPlay.Buttons, onTheWinCard.Buttons, onTheFailCard.Buttons }, Is.EqualTo(new[] { 3, 6, 5 }), "the buttons shown in play, with the win card and with the fail card");
+            Assert.That(new[] { inPlay.Buttons, onTheWinCard.Buttons, onTheFailCard.Buttons }, Is.EqualTo(new[] { 4, 7, 6 }), "the buttons shown in play, with the win card and with the fail card");
             Assert.That(new[] { inPlay.Labels, onTheWinCard.Labels, onTheFailCard.Labels }, Is.EqualTo(new[] { 27, 30, 29 }), "the labels shown in play, with the win card and with the fail card");
             Assert.That(inPlay.TooSmall, Is.Empty, "what is too small in play");
             Assert.That(onTheWinCard.TooSmall, Is.Empty, "what is too small with the win card");

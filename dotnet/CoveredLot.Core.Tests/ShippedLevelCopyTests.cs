@@ -67,10 +67,12 @@ namespace CoveredLot.Core.Tests
 
             var expected = new[]
             {
-                // The board: each tile's label, each open tile's letter, the badge of tile 3 and the pillar's glyph.
+                // The board: each tile's label, each open tile's letter, the badge of tile 3 and the pillar's glyph, and
+                // each tile's pencil marks, none yet.
                 "B^", "R>", "Y>", "?v", "B>", "Y^", "R^", "?<", "Y>",
                 "B", "R", "Y", "B", "Y", "R", "Y",
                 "1", "#",
+                string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
                 // The HUD: the title, the free bays, the peak and the empty status, the ledger's pills, and the tags list's
                 // row: its badge, its one tag and its line. The empty bays and the card hold no string.
                 "Example", "4 bays free", "Most bays used: 0 (par 3)", string.Empty,

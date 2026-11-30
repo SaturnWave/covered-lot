@@ -1,4 +1,5 @@
 using System;
+using CoveredLot.Core.Session;
 using PuzzleCore;
 using PuzzleCore.Jam;
 
@@ -7,12 +8,13 @@ namespace CoveredLot.Core.Pictures
     /// <summary>
     /// A vehicle still in the lot, as the board shows it (design section 9): its box, its face, its facing, its label (its
     /// colour's letter, or "?" while it is shown covered, then the glyph of its facing: "B^", "?v"), the badge of its tags,
-    /// if it carries any, and its mark. Tapping the tile taps its vehicle.
+    /// if it carries any, its mark, and on a covered tile the player's pencil marks. Tapping the tile taps its vehicle.
     /// </summary>
     public sealed class TilePicture
     {
-        internal TilePicture(LotLevel level, PieceId piece, TileFace face, Option<ClueNumber> badge, TileMark mark)
+        internal TilePicture(LotLevel level, PieceId piece, TileFace face, Option<ClueNumber> badge, TileMark mark, MarkedColours pencil)
         {
+            PencilMarks = face is TileFace.Covered ? Copy.PencilMarksText(pencil) : string.Empty;
             Vehicle vehicle = level.VehicleOf(piece);
             Piece = piece;
             Box = new GridBox(level.FootprintOf(piece), level.Size);
@@ -39,6 +41,9 @@ namespace CoveredLot.Core.Pictures
         public Option<ClueNumber> Badge { get; }
 
         public TileMark Mark { get; }
+
+        /// <summary>The colours the player has marked on a covered tile with the pencil, by their letters: "R B"; empty on an open tile or a cover without marks (P12 item 4).</summary>
+        public string PencilMarks { get; }
 
         private static string LetterShownOn(TileFace face) => face switch
         {

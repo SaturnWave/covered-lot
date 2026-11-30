@@ -53,6 +53,21 @@ namespace CoveredLot.Core
         /// <summary>The fail card's button that starts the level again.</summary>
         public const string Retry = "Retry";
 
+        /// <summary>The heading of the pencil-mark wheel, which a long press on a covered tile opens (P12 item 4).</summary>
+        public const string PencilWheelHeading = "Mark the colours it could be.";
+
+        /// <summary>The pencil-mark wheel's button that closes it.</summary>
+        public const string Done = "Done";
+
+        /// <summary>The button under the HUD that picks a cover for the level's Insight, while it can (P12 item 4: the owner's alone in the greybox).</summary>
+        public const string InsightButton = "Insight";
+
+        /// <summary>The Insight button while a cover is being picked, which stops picking.</summary>
+        public const string Cancel = "Cancel";
+
+        /// <summary>What the status line says while a cover is being picked for Insight.</summary>
+        public const string PickACover = "Pick a cover to lift.";
+
         /// <summary>The button that opens the rules: on the level list, and on the play screen's top bar.</summary>
         public const string RulesButton = "Rules";
 
@@ -170,7 +185,8 @@ namespace CoveredLot.Core
         /// The status line after the last tap (design section 9). It is empty before the first tap and after an ignored one,
         /// and reads "Something is in its way." after a bump. After a move it says what the move's events say, in the
         /// engine's order and joined by a space: "Cover lifted: blue." when a covered vehicle left, "Three blue cleared."
-        /// when a set left the bays, both when one move did both, and nothing when it did neither.
+        /// when a set left the bays, both when one move did both, and nothing when it did neither. A lift that confirms the
+        /// pencil marks shows as a tick on the ghost, not here, so the longest line still fits on one line.
         /// </summary>
         internal static string StatusLine(TapFeedback lastTap) => lastTap switch
         {
@@ -179,6 +195,18 @@ namespace CoveredLot.Core
             TapFeedback.Bumped => SomethingInTheWay,
             _ => throw new ArgumentOutOfRangeException(nameof(lastTap), "Copy has no status line for this kind of tap feedback."),
         };
+
+        /// <summary>The pencil marks on a cover, by their letters in ascending order of the colours' ids, joined by a space: "R B"; empty for none.</summary>
+        internal static string PencilMarksText(MarkedColours marks)
+        {
+            var letters = new List<string>();
+            foreach (ColourId colour in marks.Colours)
+            {
+                letters.Add(Palette.LetterOf(colour));
+            }
+
+            return string.Join(" ", letters);
+        }
 
         /// <summary>
         /// What the tags list says for one tag (design section 9): "not R" for a Not tag, "same as ahead" or "differs from
