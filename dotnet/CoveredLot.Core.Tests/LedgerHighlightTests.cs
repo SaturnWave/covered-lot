@@ -12,7 +12,9 @@ namespace CoveredLot.Core.Tests
     /// The ledger highlight (P12 item 4) on the Example, whose covered vehicles are the blue 3 and the red 7 and whose
     /// ledger lists red, blue and yellow: the ledger's pills carry their colours; blue marks both covers, and yellow, of
     /// which no vehicle is covered, none; once the blue 3 is seen, shown by Insight or lifted, blue marks none and red the
-    /// red 7 alone; and the board marks the tiles of the covers the highlight gives, and no tile without one.
+    /// red 7 alone; a cover whose pencil marks leave the colour out is not marked for it (the provisional rule by pencil
+    /// marks, until the user chooses); and the board marks the tiles of the covers the highlight gives, and no tile
+    /// without one.
     /// </summary>
     public sealed class LedgerHighlightTests
     {
@@ -59,6 +61,20 @@ namespace CoveredLot.Core.Tests
 
             Assert.Empty(LedgerHighlight.CoversOf(session, Blue));
             Assert.Equal(new[] { CoveredRed }, LedgerHighlight.CoversOf(session, Red));
+        }
+
+        [Fact]
+        public void A_cover_whose_pencil_marks_leave_the_colour_out_is_not_marked_for_it()
+        {
+            var session = new GameSession(ShippedCatalogue.Example());
+            Assert.True(session.ToggleMark(CoveredBlue, Red));
+
+            Assert.Equal(new[] { CoveredRed }, LedgerHighlight.CoversOf(session, Blue));
+            Assert.Equal(new[] { CoveredBlue, CoveredRed }, LedgerHighlight.CoversOf(session, Red));
+
+            Assert.True(session.ToggleMark(CoveredRed, Yellow));
+            Assert.Empty(LedgerHighlight.CoversOf(session, Blue));
+            Assert.Equal(new[] { CoveredBlue }, LedgerHighlight.CoversOf(session, Red));
         }
 
         [Fact]

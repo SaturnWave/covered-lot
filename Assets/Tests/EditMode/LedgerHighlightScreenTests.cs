@@ -16,7 +16,8 @@ namespace CoveredLot.Tests.EditMode
     /// The ledger highlight on the play screen (P12 item 4), clicked as a player clicks it, in a 360 x 800 panel with the
     /// game's theme, on the Example of form A, whose covers are the blue 3 and the red 7: a click on the blue pill fills
     /// it and outlines both covers, a second click clears both; the yellow pill, of which no vehicle is covered, outlines
-    /// none; Restart clears the highlight; and every pill is a 48-unit target.
+    /// none; Restart clears the highlight; the blue 3 marked red alone on the pencil-mark wheel is not outlined for blue
+    /// (the provisional rule by pencil marks); and every pill is a 48-unit target.
     /// </summary>
     [HostileCulture]
     public sealed class LedgerHighlightScreenTests : UITestFixture
@@ -25,6 +26,9 @@ namespace CoveredLot.Tests.EditMode
         private const int UpdatesToSettle = 3;
 
         private const float SmallestTarget = 48f;
+
+        /// <summary>Longer than the 500 ms a press is held for a long press, which opens the pencil-mark wheel.</summary>
+        private const long HeldPressMs = 600;
 
         private static readonly Vector2 PhonePanel = new Vector2(360, 800);
 
@@ -61,6 +65,23 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(OutlinedTiles(host), Is.Empty, "the tiles outlined after Restart");
             Assert.That(SelectedPills(host), Is.Empty, "the pills filled after Restart");
+        }
+
+        [Test]
+        public void A_cover_marked_red_alone_is_not_outlined_for_blue()
+        {
+            ScreenHost host = ShowExample();
+            VisualElement tile = host.Query(className: StyleNames.Tile).ToList()[3];
+            simulate.MouseDown(tile);
+            simulate.FrameUpdateMs(HeldPressMs);
+            simulate.MouseUp(tile);
+            Settle();
+            ClickButton(host, "R");
+            ClickButton(host, Copy.Done);
+
+            ClickPill(host, "B 1");
+
+            Assert.That(OutlinedTiles(host), Is.EqualTo(new[] { 7 }), "the tiles outlined for blue once the blue 3 is marked red alone");
         }
 
         [Test]
