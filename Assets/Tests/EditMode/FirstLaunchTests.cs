@@ -17,8 +17,8 @@ namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
     /// The first launch in Unity's UI (P12): without a save the screens show the code screen, a code that is not one
-    /// brings the wrong-code line and keeps the screen, and a tester's code keeps the save and shows the code's form's
-    /// level list. The save file (FileTestSaves) writes and reads back a save, replaces it, and gives none for a missing
+    /// brings the wrong-code line and keeps the screen, and a tester's code keeps the save and shows the home screen at
+    /// the first level of the code's form. The save file (FileTestSaves) writes and reads back a save, replaces it, and gives none for a missing
     /// file or one that does not read. The owner's code is a test's own, as the game's is kept off the repository.
     /// </summary>
     [HostileCulture]
@@ -35,6 +35,9 @@ namespace CoveredLot.Tests.EditMode
         private static readonly OwnerCode TestOwner = new OwnerCode(OwnerCode.Sha256Of("TESTOWNER2345678"));
 
         private string _folder = string.Empty;
+
+        [OneTimeSetUp]
+        public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
 
         [SetUp]
         public void UseAPhonesPanelAndAFolderOfItsOwn()
@@ -71,7 +74,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void A_tester_s_code_keeps_the_save_and_shows_the_code_s_form_s_level_list()
+        public void A_tester_s_code_keeps_the_save_and_shows_the_home_screen_at_the_first_level_of_the_code_s_form()
         {
             var saves = new MemorySaves();
             ScreenHost host = Show(saves);
@@ -80,9 +83,10 @@ namespace CoveredLot.Tests.EditMode
             ClickStart(host);
 
             Assert.That(ShownElements.WithClass(host, StyleNames.FirstLaunch), Is.Empty, "the code screens shown after the code");
-            List<VisualElement> lists = ShownElements.WithClass(host, StyleNames.LevelList);
-            Assert.That(lists.Count, Is.EqualTo(1), "the level lists shown");
-            Assert.That(ShownElements.WithClass(lists[0], StyleNames.LevelButton).Count, Is.EqualTo(92), "form B's entries: the Example and its 91 levels");
+            Assert.That(ShownElements.WithClass(host, StyleNames.LevelList), Is.Empty, "the level lists shown, which a tester has none of");
+            List<VisualElement> homes = ShownElements.WithClass(host, StyleNames.Home);
+            Assert.That(homes.Count, Is.EqualTo(1), "the home screens shown");
+            Assert.That(ShownElements.LabelTexts(homes[0]), Is.EqualTo(new[] { Copy.GameTitle, "Level 1 of 91" }), "the home screen's lines: form B's 91 levels");
             Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
             Assert.That(TestSaveText.Write(saves.Written[0]), Is.EqualTo("covered-lot-greybox-save 1\ntester " + FormBCode + "\nnext 1\n"), "the save");
         }
@@ -153,22 +157,6 @@ namespace CoveredLot.Tests.EditMode
             }
 
             return texts;
-        }
-
-        /// <summary>A save kept in memory, with every save written in order.</summary>
-        private sealed class MemorySaves : ITestSaves
-        {
-            private Option<TestSave> _kept;
-
-            public List<TestSave> Written { get; } = new List<TestSave>();
-
-            public Option<TestSave> Read() => _kept;
-
-            public void Write(TestSave save)
-            {
-                Written.Add(save);
-                _kept = Option.Some(save);
-            }
         }
     }
 }

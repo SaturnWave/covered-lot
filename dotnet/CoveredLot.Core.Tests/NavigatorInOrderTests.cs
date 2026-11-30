@@ -1,0 +1,151 @@
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Testing;
+using CoveredLot.Core.Tests.Support;
+using PuzzleCore;
+using PuzzleCore.Jam;
+using PuzzleCore.Rules;
+using Xunit;
+
+namespace CoveredLot.Core.Tests
+{
+    /// <summary>
+    /// A tester plays the form's levels in order (P12, Q88): the home screen's Play opens the next level, winning it keeps
+    /// the one after in the save at once and opens it with Next, the level in play starts again only until it is won, and
+    /// leaving goes home; after the last level the home screen says the test is over. The owner switches forms, which the
+    /// save keeps. A session tells its owner once, at the tap that wins.
+    /// </summary>
+    public sealed class NavigatorInOrderTests
+    {
+        private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
+
+        /// <summary>K is in place 17 of the alphabet, so this code picks form B.</summary>
+        private static readonly TesterCode FormBCode = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? code) ? code : throw new Xunit.Sdk.XunitException("no code");
+
+        [Fact]
+        public void Play_opens_the_next_level_and_leaving_goes_home_without_a_level_list()
+        {
+            Navigator navigator = TesterAt(5, out MemorySaves saves);
+
+            navigator.Play();
+            var playing = Assert.IsType<AppScreen.Playing>(navigator.Screen);
+            navigator.BackToList();
+            navigator.Open(1);
+
+            Assert.Equal(5, playing.Index);
+            Assert.Equal("Level 5", CatalogueDescriptions.Entry(playing.Session.Entry).Split(',')[0]);
+            Assert.Equal(Option.Some(new LevelNumber(5)), Assert.IsType<AppScreen.Home>(navigator.Screen).Next);
+            Assert.Empty(saves.Written);
+        }
+
+        [Fact]
+        public void Winning_the_next_level_keeps_the_one_after_at_once_and_Next_opens_it()
+        {
+            Navigator navigator = TesterAt(5, out MemorySaves saves);
+            navigator.Play();
+            AppScreen.Playing playing = Assert.IsType<AppScreen.Playing>(navigator.Screen);
+
+            Assert.False(navigator.HasNext);
+            Assert.False(navigator.Next().HasValue);
+            Win(playing.Session);
+
+            Assert.Equal(new TestSave(new TestPlayer.Tester(FormBCode), new LevelNumber(6)), Assert.Single(saves.Written));
+            Assert.True(navigator.HasNext);
+            navigator.Again();
+            Assert.Same(playing, navigator.Screen);
+            Assert.Equal(6, Assert.IsType<AppScreen.Playing>(navigator.Next().Or(playing)).Index);
+        }
+
+        [Fact]
+        public void A_level_in_play_starts_again_until_it_is_won()
+        {
+            Navigator navigator = TesterAt(5, out _);
+            navigator.Play();
+            AppScreen.Playing first = Assert.IsType<AppScreen.Playing>(navigator.Screen);
+            first.Session.Tap(new PieceId(0));
+
+            navigator.Again();
+
+            AppScreen.Playing again = Assert.IsType<AppScreen.Playing>(navigator.Screen);
+            Assert.NotSame(first, again);
+            Assert.Equal(5, again.Index);
+            Assert.IsType<TapFeedback.None>(again.Session.LastTap);
+        }
+
+        [Fact]
+        public void After_the_last_level_the_home_screen_says_the_test_is_over_and_Play_opens_nothing()
+        {
+            Navigator navigator = TesterAt(ShippedCatalogue.ListedLevelCount, out MemorySaves saves);
+            navigator.Play();
+            Win(Assert.IsType<AppScreen.Playing>(navigator.Screen).Session);
+
+            Assert.False(navigator.HasNext);
+            navigator.BackToList();
+            navigator.Play();
+
+            Assert.Equal(ShippedCatalogue.ListedLevelCount + 1, Assert.Single(saves.Written).Next.Value);
+            var home = Assert.IsType<AppScreen.Home>(navigator.Screen);
+            Assert.False(home.Next.HasValue);
+            Assert.Equal(ShippedCatalogue.ListedLevelCount, home.Levels);
+        }
+
+        [Fact]
+        public void The_owner_switches_forms_and_the_save_keeps_the_form_but_a_tester_cannot()
+        {
+            var ownerSaves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
+            var catalogues = new RecordingCatalogues();
+            var owner = new Navigator(ownerSaves, catalogues.Load, TestOwner);
+            Navigator tester = TesterAt(5, out MemorySaves testerSaves);
+
+            owner.SwitchForm();
+            tester.SwitchForm();
+
+            Assert.Equal(new TestSave(new TestPlayer.Owner(TestForm.B), new LevelNumber(1)), Assert.Single(ownerSaves.Written));
+            Assert.Equal(new[] { TestForm.A, TestForm.B }, catalogues.Loaded);
+            Assert.IsType<AppScreen.LevelList>(owner.Screen);
+            Assert.Empty(testerSaves.Written);
+            Assert.IsType<AppScreen.Home>(tester.Screen);
+        }
+
+        [Fact]
+        public void A_session_tells_its_owner_once_at_the_tap_that_wins()
+        {
+            CatalogueEntry levelOne = ShippedCatalogue.Entries()[1];
+            int told = 0;
+            var session = new GameSession(levelOne, won: () => told++);
+            PeakParResult.Found found = Assert.IsType<PeakParResult.Found>(LotSolver.PeakPar(levelOne.Level, levelOne.Level.Bays.AsCapacity, new NodeBudget(200_000)));
+
+            for (int tap = 0; tap < found.Path.Count; tap++)
+            {
+                Assert.Equal(0, told);
+                session.Tap(found.Path[tap].Piece);
+            }
+
+            session.Tap(found.Path[0].Piece);
+
+            Assert.IsType<Outcome.Won>(session.Outcome);
+            Assert.Equal(1, told);
+        }
+
+        /// <summary>A tester's navigator of form B, whose save has this level next, on its home screen.</summary>
+        private static Navigator TesterAt(int next, out MemorySaves saves)
+        {
+            saves = new MemorySaves(new TestSave(new TestPlayer.Tester(FormBCode), new LevelNumber(next)));
+            return new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
+        }
+
+        /// <summary>Wins the session's level along the winning order the engine's par search finds.</summary>
+        private static void Win(GameSession session)
+        {
+            PeakParResult.Found found = Assert.IsType<PeakParResult.Found>(
+                LotSolver.PeakPar(session.Entry.Level, session.Entry.Level.Bays.AsCapacity, new NodeBudget(200_000)));
+            foreach (Exit exit in found.Path)
+            {
+                session.Tap(exit.Piece);
+            }
+
+            Assert.IsType<Outcome.Won>(session.Outcome);
+        }
+    }
+}

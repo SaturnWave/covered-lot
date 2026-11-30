@@ -1,3 +1,4 @@
+using System;
 using CoveredLot.Core.Catalogue;
 using PuzzleCore;
 using PuzzleCore.Jam;
@@ -20,9 +21,20 @@ namespace CoveredLot.Core.Session
         private readonly JamRules _rules;
         private readonly Attempt<LotState, Exit, ExitRejection> _attempt;
 
+        /// <summary>What the session does once, when the tap that wins the level has been played (P12: a tester's progress).</summary>
+        private readonly Action _won;
+
         public GameSession(CatalogueEntry entry)
+            : this(entry, won: () => { })
+        {
+        }
+
+        /// <param name="entry">The entry the session plays.</param>
+        /// <param name="won">What to do once, right after the tap that wins the level.</param>
+        public GameSession(CatalogueEntry entry, Action won)
         {
             Entry = entry;
+            _won = won;
             _rules = new JamRules(entry.Level);
             _attempt = new Attempt<LotState, Exit, ExitRejection>(_rules, _rules.Start, PlayMode.Campaign);
             Outcome = _attempt.Outcome;
@@ -76,7 +88,13 @@ namespace CoveredLot.Core.Session
                 Peak = PeakAfter(Peak, moved.Events);
             }
 
+            bool wasWon = Outcome is Outcome.Won;
             Outcome = _attempt.Outcome;
+            if (!wasWon && Outcome is Outcome.Won)
+            {
+                _won();
+            }
+
             return LastTap;
         }
 

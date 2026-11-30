@@ -71,6 +71,15 @@ namespace CoveredLot.Core
         /// <summary>The first launch's line after a code that is not one.</summary>
         public const string NotATesterCode = "That is not a tester code. Check it and try again.";
 
+        /// <summary>A tester's button that leaves a level for the home screen, where the owner's reads Levels (P12).</summary>
+        public const string Home = "Home";
+
+        /// <summary>The home screen's button that plays the next level.</summary>
+        public const string Play = "Play";
+
+        /// <summary>The home screen's line once every level of the form is done.</summary>
+        public const string TestDone = "You have played every level. Thank you for testing!";
+
         /// <summary>What a covered vehicle's label shows in place of its colour's letter, as in "?v".</summary>
         internal const string HiddenColourGlyph = "?";
 
@@ -125,6 +134,17 @@ namespace CoveredLot.Core
             EntryTitle.Example => "Example",
             EntryTitle.Numbered numbered => "Level " + Number(numbered.Number.Value),
             _ => throw new ArgumentOutOfRangeException(nameof(title), "Copy has no title for this kind of entry."),
+        };
+
+        /// <summary>A tester's home screen line (P12): "Level 12 of 91".</summary>
+        public static string HomeLine(LevelNumber next, int levels) => "Level " + Number(next.Value) + " of " + Number(levels);
+
+        /// <summary>The owner's form button on the level list (P12): "Form: A", naming the form played now.</summary>
+        public static string FormButton(TestForm form) => form switch
+        {
+            TestForm.A => "Form: A",
+            TestForm.B => "Form: B",
+            _ => throw new ArgumentOutOfRangeException(nameof(form), form, "Copy has no name for this form."),
         };
 
         /// <summary>The HUD's line of the bays that are free now (BRIEF:408): "4 bays free", and "1 bay free" for one.</summary>

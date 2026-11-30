@@ -3,27 +3,42 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
+using PuzzleCore.Rules;
 
 namespace CoveredLot.Core.Navigation
 {
     /// <summary>
-    /// The game's screen flow (design section 7; P12). The game's navigator starts from the install's save: with one, on
-    /// the catalogue of the form its player plays; without one, on the first launch's code screen, where
-    /// <see cref="EnterCode"/> takes the typed code, keeps the new save and opens the code's form (a tester's code picks
-    /// it; the owner's code opens form A). A catalogue that loaded shows the level list, and one that did not the problem
-    /// screen, which no action leaves. Open plays an entry of the list, Next the entry after the one in play, Again the one
-    /// in play once more (the win card's Play again, the fail card's Retry and the top bar's Restart), and BackToList
-    /// returns to the list. Every level it opens, the same one again included, gets a new session: a fresh attempt with
-    /// nothing seen, so every cover comes back, the peak starts at no bays and the last tap at None. Leaving a level
-    /// discards its attempt. An action that does not apply to the screen shown changes nothing.
+    /// The game's screen flow (design section 7; P12).
+    /// <list type="bullet">
+    /// <item><description>Launch: the game's navigator starts from the install's save: with one, on the catalogue of the
+    /// form its player plays; without one, on the first launch's code screen, where <see cref="EnterCode"/> takes the typed
+    /// code, keeps the new save and opens the code's form (a tester's code picks it; the owner's code opens form A). A
+    /// catalogue that did not load shows the problem screen, which no action leaves.</description></item>
+    /// <item><description>A tester plays the form's levels in order (Q88): the home screen shows the next level, Play opens
+    /// it, and winning it opens the one after: the save keeps the new next level at once, and the win card's Next level
+    /// plays it. A tester has no level list and no Play again: Retry and Restart start the level in play again until it is
+    /// won, and leaving a level goes home.</description></item>
+    /// <item><description>The owner, and a navigator made over a catalogue, play freely: the level list, Open, Next, Again
+    /// (the win card's Play again, the fail card's Retry and the top bar's Restart) and BackToList; the owner also switches
+    /// between the forms, which the save keeps.</description></item>
+    /// </list>
+    /// Every level it opens, the same one again included, gets a new session: a fresh attempt with nothing seen, so every
+    /// cover comes back, the peak starts at no bays and the last tap at None. Leaving a level discards its attempt. An
+    /// action that does not apply to the screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed class Navigator
     {
         /// <summary>How the game's navigator keeps the save and loads a form's catalogue; None for one made over a catalogue.</summary>
         private readonly Option<Install> _install;
 
-        /// <summary>The level list; None before a form's catalogue is open, and for a catalogue that did not load, which has none.</summary>
+        /// <summary>The level list of the catalogue open; None before a form's catalogue is open, and for one that did not load.</summary>
         private Option<AppScreen.LevelList> _list;
+
+        /// <summary>Who plays; None for a navigator made over a catalogue, and on the code screen.</summary>
+        private Option<TestPlayer> _player;
+
+        /// <summary>The next level a tester plays, from the save; the owner's is kept but not used.</summary>
+        private LevelNumber _next = new(1);
 
         /// <summary>The game's navigator: from the install's save, or on the first launch's code screen without one.</summary>
         public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner)
@@ -31,7 +46,7 @@ namespace CoveredLot.Core.Navigation
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? save))
             {
-                Screen = Opened(catalogueOf(save.Player.Form));
+                Screen = Begin(save.Player, save.Next, catalogueOf);
             }
             else
             {
@@ -49,10 +64,19 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The screen shown now.</summary>
         public AppScreen Screen { get; private set; }
 
-        /// <summary>Whether Next would play an entry: a level is in play and another entry follows it. The win card offers Next level only then.</summary>
-        public bool HasNext => Screen is AppScreen.Playing playing && IsEntry(playing.Index + 1);
+        /// <summary>Who plays: None for a navigator made over a catalogue, and on the code screen.</summary>
+        public Option<TestPlayer> Player => _player;
 
-        /// <summary>The catalogue's entries; none for a catalogue that did not load or before one is open.</summary>
+        /// <summary>Whether the levels are played in order: a tester's, who has a home screen and no list or Play again.</summary>
+        public bool PlaysInOrder => _player.TryGet(out TestPlayer? player) && player is TestPlayer.Tester;
+
+        /// <summary>
+        /// Whether Next would play an entry: a level is in play and another entry follows it; for a tester, only once the
+        /// level in play is won. The win card offers Next level only then.
+        /// </summary>
+        public bool HasNext => Screen is AppScreen.Playing playing && IsEntry(playing.Index + 1) && (!PlaysInOrder || IsWon(playing));
+
+        /// <summary>The open catalogue's entries: the Example, then Level 1 to N; none before one is open, and for one that did not load.</summary>
         private ReadOnlyArray<CatalogueEntry> Entries =>
             _list.TryGet(out AppScreen.LevelList? list) ? list.Entries : ReadOnlyArray.Empty<CatalogueEntry>();
 
@@ -81,17 +105,27 @@ namespace CoveredLot.Core.Navigation
                 return;
             }
 
-            install.Saves.Write(TestSave.Start(who));
-            Screen = Opened(install.CatalogueOf(who.Form));
+            TestSave save = TestSave.Start(who);
+            install.Saves.Write(save);
+            Screen = Begin(save.Player, save.Next, install.CatalogueOf);
+        }
+
+        /// <summary>On a tester's home screen, plays the next level with a new session; once every level is done, or elsewhere, it changes nothing.</summary>
+        public void Play()
+        {
+            if (Screen is AppScreen.Home home && home.Next.TryGet(out LevelNumber next))
+            {
+                Screen = PlayingAt(next.Value);
+            }
         }
 
         /// <summary>
         /// Plays the entry at this index of the level list, from any screen of a catalogue that loaded, with a new session.
-        /// An index outside the list changes nothing, and so does any index on the problem or code screen.
+        /// An index outside the list changes nothing, and so does any index on the problem or code screen, or a tester's.
         /// </summary>
         public void Open(int index)
         {
-            if (IsEntry(index))
+            if (!PlaysInOrder && IsEntry(index))
             {
                 Screen = PlayingAt(index);
             }
@@ -99,11 +133,11 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Plays the entry after the one in play, with a new session, and returns its screen. None, with nothing changed,
-        /// after the last entry and when no level is in play.
+        /// after the last entry and when no level is in play; for a tester, also before the level in play is won.
         /// </summary>
         public Option<AppScreen.Playing> Next()
         {
-            if (Screen is AppScreen.Playing playing && IsEntry(playing.Index + 1))
+            if (HasNext && Screen is AppScreen.Playing playing)
             {
                 AppScreen.Playing next = PlayingAt(playing.Index + 1);
                 Screen = next;
@@ -113,25 +147,55 @@ namespace CoveredLot.Core.Navigation
             return Option.None<AppScreen.Playing>();
         }
 
-        /// <summary>Plays the entry in play once more, with a new session. Off a level it changes nothing.</summary>
+        /// <summary>Plays the entry in play once more, with a new session; for a tester, only while it is not won. Off a level it changes nothing.</summary>
         public void Again()
         {
-            if (Screen is AppScreen.Playing playing)
+            if (Screen is AppScreen.Playing playing && !(PlaysInOrder && IsWon(playing)))
             {
                 Screen = PlayingAt(playing.Index);
             }
         }
 
-        /// <summary>Shows the level list. On the problem or code screen it changes nothing: neither has a list to go back to.</summary>
+        /// <summary>
+        /// Leaves the level: a tester's home screen, with the next level as the save keeps it, or the level list. On the
+        /// problem or code screen it changes nothing: neither has a place to go back to.
+        /// </summary>
         public void BackToList()
         {
-            if (_list.TryGet(out AppScreen.LevelList? list))
+            if (Screen is AppScreen.Problems || Screen is AppScreen.FirstLaunch || !_list.TryGet(out AppScreen.LevelList? list))
             {
-                Screen = list;
+                return;
             }
+
+            Screen = PlaysInOrder ? HomeScreen() : list;
         }
 
-        /// <summary>The first screen of a form's catalogue: its level list, or the problem screen when it did not load.</summary>
+        /// <summary>
+        /// The owner's switch between the forms: the save keeps the other form, whose level list shows. For a tester, or a
+        /// navigator made over a catalogue, it changes nothing.
+        /// </summary>
+        public void SwitchForm()
+        {
+            if (!_player.TryGet(out TestPlayer? player) || !(player is TestPlayer.Owner owner) || !_install.TryGet(out Install? install))
+            {
+                return;
+            }
+
+            var other = new TestPlayer.Owner(owner.Form == TestForm.A ? TestForm.B : TestForm.A);
+            install.Saves.Write(new TestSave(other, _next));
+            Screen = Begin(other, _next, install.CatalogueOf);
+        }
+
+        /// <summary>The first screen of the player's form: a tester's home screen, or the level list; the problem screen when the catalogue did not load.</summary>
+        private AppScreen Begin(TestPlayer player, LevelNumber next, Func<TestForm, CatalogueResult> catalogueOf)
+        {
+            _player = Option.Some(player);
+            _next = next;
+            AppScreen opened = Opened(catalogueOf(player.Form));
+            return opened is AppScreen.LevelList && PlaysInOrder ? HomeScreen() : opened;
+        }
+
+        /// <summary>The catalogue's first screen: its level list, or the problem screen when it did not load, which has no list.</summary>
         private AppScreen Opened(CatalogueResult catalogue)
         {
             AppScreen screen = catalogue switch
@@ -144,9 +208,34 @@ namespace CoveredLot.Core.Navigation
             return screen;
         }
 
+        /// <summary>A tester's home screen: the next level, or None once it is past the last.</summary>
+        private AppScreen.Home HomeScreen()
+        {
+            int levels = Entries.Count - 1;
+            Option<LevelNumber> next = _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
+            return new AppScreen.Home(next, levels);
+        }
+
+        /// <summary>
+        /// A tester's win of the level at this index: when it is the next level, the next level is the one after, and the
+        /// save keeps it at once.
+        /// </summary>
+        private void Won(int index)
+        {
+            if (!PlaysInOrder || index != _next.Value || !_player.TryGet(out TestPlayer? player) || !_install.TryGet(out Install? install))
+            {
+                return;
+            }
+
+            _next = new LevelNumber(index + 1);
+            install.Saves.Write(new TestSave(player, _next));
+        }
+
+        private static bool IsWon(AppScreen.Playing playing) => playing.Session.Outcome is Outcome.Won;
+
         private bool IsEntry(int index) => index >= 0 && index < Entries.Count;
 
-        private AppScreen.Playing PlayingAt(int index) => new AppScreen.Playing(index, new GameSession(Entries[index]));
+        private AppScreen.Playing PlayingAt(int index) => new AppScreen.Playing(index, new GameSession(Entries[index], won: () => Won(index)));
 
         /// <summary>What the game's navigator was made with: where the save is kept, how a form's catalogue loads, and the owner's code.</summary>
         private sealed class Install

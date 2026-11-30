@@ -199,9 +199,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void AppScreen_is_closed_with_exactly_the_cases_FirstLaunch_Problems_LevelList_and_Playing()
+        public void AppScreen_is_closed_with_exactly_the_cases_FirstLaunch_Home_Problems_LevelList_and_Playing()
         {
-            AssertCoreCases(typeof(AppScreen), "FirstLaunch", "LevelList", "Playing", "Problems");
+            AssertCoreCases(typeof(AppScreen), "FirstLaunch", "Home", "LevelList", "Playing", "Problems");
         }
 
         [Fact]

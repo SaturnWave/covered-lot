@@ -8,7 +8,6 @@ using CoveredLot.Core.Pictures;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
@@ -27,7 +26,6 @@ namespace CoveredLot.Tests.EditMode
     [HostileCulture]
     public sealed class PlayScreenTests : UITestFixture
     {
-        private const string ThemePath = "Assets/CoveredLot/UI/CoveredLotTheme.tss";
         private const string ExampleAsset = "Levels/six-by-six";
 
         /// <summary>The Example's last line, its tags line, which has no newline after it.</summary>
@@ -77,18 +75,8 @@ namespace CoveredLot.Tests.EditMode
             StyleNames.Title, StyleNames.Status, StyleNames.HudLine, StyleNames.Heading, StyleNames.Pill, StyleNames.TagLine,
         };
 
-        /// <summary>Loading the theme is no culture-sensitive work, so it may run here, outside [HostileCulture].</summary>
         [OneTimeSetUp]
-        public void UseTheGamesTheme()
-        {
-            ThemeStyleSheet? theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
-            if (theme == null)
-            {
-                throw new AssertionException("There is no theme at " + ThemePath + ".");
-            }
-
-            themeStyleSheet = theme;
-        }
+        public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
 
         [SetUp]
         public void UseAPhonesPanel() => panelSize = PhonePanel;

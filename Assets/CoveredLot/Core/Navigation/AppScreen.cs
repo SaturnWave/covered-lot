@@ -6,7 +6,7 @@ namespace CoveredLot.Core.Navigation
 {
     /// <summary>
     /// The screen the game shows (design section 7): the first launch's code screen (P12), the problem screen when the
-    /// catalogue did not load, the level list, or a level in play. The end card is no screen of its own: the play screen
+    /// catalogue did not load, a tester's home screen (P12), the level list, or a level in play. The end card is no screen of its own: the play screen
     /// shows it whenever its session's outcome is not InPlay. Closed; only the navigator makes screens.
     /// </summary>
     public abstract class AppScreen
@@ -25,6 +25,25 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>Whether the code typed last was not a code, which the screen says.</summary>
             public bool AfterAWrongCode { get; }
+        }
+
+        /// <summary>
+        /// A tester's home screen (P12): the number of the next level of the form's levels, and Play, which opens it; once
+        /// every level is done, the line that the test is over in their place. Testers have no level list.
+        /// </summary>
+        public sealed class Home : AppScreen
+        {
+            internal Home(Option<LevelNumber> next, int levels)
+            {
+                Next = next;
+                Levels = levels;
+            }
+
+            /// <summary>The level Play opens; None once every level is done.</summary>
+            public Option<LevelNumber> Next { get; }
+
+            /// <summary>How many levels the form holds.</summary>
+            public int Levels { get; }
         }
 
         /// <summary>The problem screen of a catalogue that did not load: one sentence, and a line for each problem in development builds.</summary>

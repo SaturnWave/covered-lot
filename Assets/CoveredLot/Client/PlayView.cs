@@ -18,7 +18,8 @@ namespace CoveredLot.Client
     /// card shows "Cleared!", the stars and the peak, with Play again, Next level (only when another entry follows) and
     /// Levels; the fail card shows the fail's sentence, and for full bays the rule that frees them, with Retry and Levels.
     /// Restart, Play again and Retry play the level again with a new session, Next level plays the next entry and Levels
-    /// returns to the list, each through the navigator, after which the screen host repaints; Rules shows the rules over
+    /// returns to the list, each through the navigator, after which the screen host repaints. A tester (P12), who plays the
+    /// levels in order, has no Play again, and Home in place of each Levels button goes to the home screen; Rules shows the rules over
     /// the screens and leaves the session as it is. A tap on a tile taps the session, and the screen repaints. Every
     /// repaint sets every text, class and display from the session's pictures, so nothing a picture no longer shows
     /// survives it. Every string comes from Copy or a picture.
@@ -44,7 +45,11 @@ namespace CoveredLot.Client
         private readonly VisualElement _winCard = Classed.Element(StyleNames.Card);
         private readonly Label _winStars = Classed.Label(StyleNames.CardLine);
         private readonly Label _winPeak = Classed.Label(StyleNames.CardLine);
+        private readonly Button _playAgain;
         private readonly Button _nextLevel;
+
+        /// <summary>The buttons that leave the level: the top bar's, the win card's and the fail card's, read Levels or, for a tester, Home.</summary>
+        private readonly Button[] _leaves;
         private readonly VisualElement _failCard = Classed.Element(StyleNames.Card);
         private readonly Label _failSentence = Classed.Label(StyleNames.CardHeading);
         private readonly Label _failHint = Classed.Label(StyleNames.CardLine);
@@ -61,11 +66,13 @@ namespace CoveredLot.Client
             _navigator = navigator;
             _screenChanged = screenChanged;
             _board = new BoardView(Tap, boardLaidOut);
+            _playAgain = Classed.Button(Copy.PlayAgain, Again);
             _nextLevel = Classed.Button(Copy.NextLevel, Next);
+            _leaves = new[] { Classed.Button(Copy.Levels, BackToList), Classed.Button(Copy.Levels, BackToList), Classed.Button(Copy.Levels, BackToList) };
             AddToClassList(StyleNames.Play);
 
             VisualElement topBar = Classed.Element(StyleNames.TopBar);
-            topBar.Add(Classed.Button(Copy.Levels, BackToList));
+            topBar.Add(_leaves[0]);
             topBar.Add(Classed.Button(Copy.RulesButton, showRules));
             topBar.Add(_title);
             topBar.Add(Classed.Button(Copy.Restart, Again));
@@ -83,13 +90,13 @@ namespace CoveredLot.Client
             _winCard.Add(cleared);
             _winCard.Add(_winStars);
             _winCard.Add(_winPeak);
-            _winCard.Add(Classed.Button(Copy.PlayAgain, Again));
+            _winCard.Add(_playAgain);
             _winCard.Add(_nextLevel);
-            _winCard.Add(Classed.Button(Copy.Levels, BackToList));
+            _winCard.Add(_leaves[1]);
             _failCard.Add(_failSentence);
             _failCard.Add(_failHint);
             _failCard.Add(Classed.Button(Copy.Retry, Again));
-            _failCard.Add(Classed.Button(Copy.Levels, BackToList));
+            _failCard.Add(_leaves[2]);
 
             _field.Add(_status);
             _field.Add(_board);
@@ -110,10 +117,21 @@ namespace CoveredLot.Client
         /// <summary>The lot of the level in play.</summary>
         public BoardView Board => _board;
 
-        /// <summary>Shows the session as it is now; the board makes fresh elements for a session it has not shown before.</summary>
+        /// <summary>
+        /// Shows the session as it is now; the board makes fresh elements for a session it has not shown before. The
+        /// buttons that leave the level read Home for a tester and Levels otherwise, and only a player who is not a tester
+        /// gets Play again.
+        /// </summary>
         public void Show(GameSession session)
         {
             _session = session;
+            string leave = _navigator.PlaysInOrder ? Copy.Home : Copy.Levels;
+            foreach (Button button in _leaves)
+            {
+                button.text = leave;
+            }
+
+            ShowIf(_playAgain, !_navigator.PlaysInOrder);
             Paint(session);
         }
 

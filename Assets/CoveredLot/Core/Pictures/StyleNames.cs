@@ -147,6 +147,9 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The first launch's field for the tester code.</summary>
         public const string CodeField = "cl-code-field";
 
+        /// <summary>A tester's home screen (P12): the game's title, the next level's line, Play and the Rules button.</summary>
+        public const string Home = "cl-home";
+
         /// <summary>The problem screen, which a catalogue that did not load shows.</summary>
         public const string Problems = "cl-problems";
 

@@ -52,7 +52,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_tester_s_code_keeps_a_save_with_Level_1_next_and_opens_the_code_s_form()
+        public void A_tester_s_code_keeps_a_save_with_Level_1_next_and_opens_the_home_screen_of_the_code_s_form()
         {
             var saves = new MemorySaves();
             var catalogues = new RecordingCatalogues();
@@ -64,7 +64,9 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(FormBCode, Assert.IsType<TestPlayer.Tester>(save.Player).Code.Text);
             Assert.Equal(1, save.Next.Value);
             Assert.Equal(new[] { TestForm.B }, catalogues.Loaded);
-            Assert.Equal(ShippedCatalogue.ListedLevelCount + 1, Assert.IsType<AppScreen.LevelList>(navigator.Screen).Entries.Count);
+            var home = Assert.IsType<AppScreen.Home>(navigator.Screen);
+            Assert.Equal((Option.Some(new LevelNumber(1)), ShippedCatalogue.ListedLevelCount), (home.Next, home.Levels));
+            Assert.True(navigator.PlaysInOrder);
         }
 
         [Fact]
@@ -79,10 +81,11 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new TestSave(new TestPlayer.Owner(TestForm.A), new LevelNumber(1)), Assert.Single(saves.Written));
             Assert.Equal(new[] { TestForm.A }, catalogues.Loaded);
             Assert.IsType<AppScreen.LevelList>(navigator.Screen);
+            Assert.False(navigator.PlaysInOrder);
         }
 
         [Fact]
-        public void With_a_save_the_game_opens_its_form_at_once_and_the_code_screen_is_gone()
+        public void With_a_tester_s_save_the_game_opens_the_home_screen_at_the_save_s_level_and_the_code_screen_is_gone()
         {
             var saves = new MemorySaves(new TestSave(new TestPlayer.Tester(Code(FormBCode)), new LevelNumber(5)));
             var catalogues = new RecordingCatalogues();
@@ -90,9 +93,20 @@ namespace CoveredLot.Core.Tests
 
             navigator.EnterCode("testowner2345678");
 
-            Assert.IsType<AppScreen.LevelList>(navigator.Screen);
+            Assert.Equal(Option.Some(new LevelNumber(5)), Assert.IsType<AppScreen.Home>(navigator.Screen).Next);
             Assert.Equal(new[] { TestForm.B }, catalogues.Loaded);
             Assert.Empty(saves.Written);
+        }
+
+        [Fact]
+        public void With_the_owner_s_save_the_game_opens_the_level_list_of_its_form()
+        {
+            var saves = new MemorySaves(new TestSave(new TestPlayer.Owner(TestForm.B), new LevelNumber(1)));
+            var catalogues = new RecordingCatalogues();
+            var navigator = new Navigator(saves, catalogues.Load, TestOwner);
+
+            Assert.IsType<AppScreen.LevelList>(navigator.Screen);
+            Assert.Equal(new[] { TestForm.B }, catalogues.Loaded);
         }
 
         [Fact]
@@ -110,39 +124,5 @@ namespace CoveredLot.Core.Tests
 
         private static TesterCode Code(string text) =>
             TesterCode.Parse(text).TryGet(out TesterCode? code) ? code : throw new Xunit.Sdk.XunitException(text + " is no code.");
-
-        /// <summary>A save kept in memory, with every save written in order.</summary>
-        private sealed class MemorySaves : ITestSaves
-        {
-            private Option<TestSave> _kept;
-
-            public MemorySaves()
-            {
-            }
-
-            public MemorySaves(TestSave kept) => _kept = Option.Some(kept);
-
-            public List<TestSave> Written { get; } = new();
-
-            public Option<TestSave> Read() => _kept;
-
-            public void Write(TestSave save)
-            {
-                Written.Add(save);
-                _kept = Option.Some(save);
-            }
-        }
-
-        /// <summary>The shipped catalogues, with each form the navigator asked for in order.</summary>
-        private sealed class RecordingCatalogues
-        {
-            public List<TestForm> Loaded { get; } = new();
-
-            public CatalogueResult Load(TestForm form)
-            {
-                Loaded.Add(form);
-                return LevelCatalogue.Load(new DiskLevelTexts(), form);
-            }
-        }
     }
 }

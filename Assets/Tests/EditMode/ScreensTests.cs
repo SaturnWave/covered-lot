@@ -8,7 +8,6 @@ using CoveredLot.Core.Pictures;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
@@ -26,8 +25,6 @@ namespace CoveredLot.Tests.EditMode
     [HostileCulture]
     public sealed class ScreensTests : UITestFixture
     {
-        private const string ThemePath = "Assets/CoveredLot/UI/CoveredLotTheme.tss";
-
         /// <summary>The levels engine-sync.txt records for the synced commit, listed after the Example; a sync that changes the count changes this.</summary>
         private const int ListedLevelCount = 91;
 
@@ -62,18 +59,8 @@ namespace CoveredLot.Tests.EditMode
 
         private static readonly Color32 PressedButtonFill = new Color32(0xCF, 0xC8, 0xB8, 0xFF);
 
-        /// <summary>Loading the theme is no culture-sensitive work, so it may run here, outside [HostileCulture].</summary>
         [OneTimeSetUp]
-        public void UseTheGamesTheme()
-        {
-            ThemeStyleSheet? theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
-            if (theme == null)
-            {
-                throw new AssertionException("There is no theme at " + ThemePath + ".");
-            }
-
-            themeStyleSheet = theme;
-        }
+        public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
 
         [SetUp]
         public void UseAPhonesPanel() => panelSize = PhonePanel;

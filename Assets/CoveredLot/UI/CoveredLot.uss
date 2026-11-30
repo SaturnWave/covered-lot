@@ -579,6 +579,28 @@
   margin-top: 8px;
 }
 
+/* A tester's home screen (P12): the title, the next level's line, Play and Rules, centred near the top. */
+.cl-home {
+  flex-grow: 1;
+  align-items: center;
+  padding: 32px 8px;
+}
+
+.cl-home > .cl-title {
+  flex-grow: 0;
+  margin: 0 8px 16px 8px;
+}
+
+.cl-home > .cl-message {
+  margin: 8px 16px;
+  white-space: normal;
+}
+
+.cl-home > .cl-button {
+  min-width: 180px;
+  margin-top: 8px;
+}
+
 /* The problem screen: its sentence centred on the page, and in development builds a small grey line per problem. */
 .cl-problems {
   flex-grow: 1;
