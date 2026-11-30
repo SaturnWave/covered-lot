@@ -24,9 +24,9 @@ trim_trailing_whitespace = false
 insert_final_newline = unset
 trim_trailing_whitespace = false
 
-# The level texts and their presentation file must stay byte-identical to the engine's
-# canonical output, which has no final newline.
-[Assets/Generated/Resources/Levels/*.{txt,json}]
+# The level texts and the forms' presentation files must stay byte-identical to the engine's
+# canonical output, which has no final newline. ** reaches the forms' folders, which * does not.
+[Assets/Generated/Resources/Levels/**.{txt,json}]
 insert_final_newline = false
 
 # Written by Unity, which leaves a space after an empty value ("userData: ") and ends some

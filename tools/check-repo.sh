@@ -58,7 +58,8 @@ must_be_tracked=(
   Assets/CoveredLot/Editor/Build/Probe.cs
   Assets/CoveredLot/Logs/Probe.cs
   Assets/Generated/PuzzleCore/PuzzleCore.dll
-  Assets/Generated/Resources/Levels/campaign-jam-0000.txt
+  Assets/Generated/Resources/Levels/greybox-jam-1-a/greybox-jam-1-a-0000.txt
+  Assets/Generated/Resources/Levels/greybox-jam-1-b/presentation.json
   Assets/Generated/Resources/Golden/six-by-six-win.pc-record.json
   Assets/Generated/SharedClient/Runtime/PlayCounters.cs
   Assets/Generated/SharedClient/Tests/Editor/Shared.Client.Tests.asmdef
@@ -131,10 +132,11 @@ section_sets() {
   done
 }
 # Editors must leave Assets/Generated as the sync script and Unity wrote it, with no line
-# trimmed and no final newline added or removed; the level texts, which stay byte-identical to
-# the engine's output, keep having none.
+# trimmed and no final newline added or removed; the level texts and the forms' presentation
+# files, which stay byte-identical to the engine's output, keep having none, in the forms'
+# folders too (** reaches them, * does not).
 section_sets "[Assets/Generated/**]" "insert_final_newline = unset" "trim_trailing_whitespace = false"
-section_sets "[Assets/Generated/Resources/Levels/*.{txt,json}]" "insert_final_newline = false"
+section_sets "[Assets/Generated/Resources/Levels/**.{txt,json}]" "insert_final_newline = false"
 # Unity's own files keep the trailing spaces and the missing final newlines Unity writes, so an
 # editor that saves one leaves nothing for the next Unity run to write back.
 section_sets "[{Assets/**.meta,Assets/**.asset,Assets/**.unity,Assets/**.inputactions,ProjectSettings/**,Packages/packages-lock.json}]" \

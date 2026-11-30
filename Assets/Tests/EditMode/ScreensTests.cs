@@ -18,9 +18,9 @@ namespace CoveredLot.Tests.EditMode
     /// The level list, the problem screen, the rules opened from the list, and the development line with its culture
     /// button (design sections 7, 9 and 10.3; simple UI piece 13), clicked in a 360 x 800 panel of the UI Test Framework
     /// (one test's is 360 x 373, as short as piece 12's phone's inner screen) with the game's own theme, under the culture
-    /// the run names. The screens start where GameRoot starts them: on the
-    /// level list of the catalogue that ResourcesLevelTexts loads, or on the problem screen of a catalogue that did not
-    /// load. The panel updates after every click. The counts are asserted, so no check passes on an empty list.
+    /// the run names. The screens start where a navigator made over a catalogue starts them, as the owner plays: on the
+    /// level list of form A's catalogue that ResourcesLevelTexts loads, or on the problem screen of a catalogue that did
+    /// not load. The panel updates after every click. The counts are asserted, so no check passes on an empty list.
     /// </summary>
     [HostileCulture]
     public sealed class ScreensTests : UITestFixture
@@ -518,7 +518,7 @@ namespace CoveredLot.Tests.EditMode
 
         private ScreenHost ShowShippedCatalogue(BuildKind build) => Show(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A), build);
 
-        /// <summary>The screens over the catalogue, where GameRoot starts them, in the panel, laid out.</summary>
+        /// <summary>The screens over the catalogue, where a navigator made over it starts them, in the panel, laid out.</summary>
         private ScreenHost Show(CatalogueResult catalogue, BuildKind build)
         {
             var host = new ScreenHost(new Navigator(catalogue), build);

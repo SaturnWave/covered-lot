@@ -6,9 +6,11 @@ This repository holds the game's Unity client. The rules engine it uses lives in
 [SaturnWave/puzzle-engine](https://github.com/SaturnWave/puzzle-engine) and is copied
 into the Unity project as DLLs.
 
-Status: pre-production. The client has a simple, playable UI: a level list with the rules,
-the board, the bays, the covers, the tags and the ledger, and a win or fail card. It has no
-money, offers or meta, and its look is a placeholder until the designs arrive.
+Status: pre-production. The client has a simple, playable UI for P12's greybox test: a code
+screen at the first launch, a tester's home screen that plays the levels of the tester's form
+in order, the owner's level list of either form, the rules, the board, the bays, the covers,
+the tags and the ledger, and a win or fail card. It has no money, offers or meta, and its look
+is a placeholder until the designs arrive.
 
 ## The engine and the levels
 
@@ -18,8 +20,11 @@ from one engine commit:
 
 - `PuzzleCore/PuzzleCore.dll` and `PuzzleCore/PuzzleCore.Jam.dll`, the engine's Release
   builds;
-- `Resources/Levels/`: one canonical level text per campaign level, as the engine's `gen`
-  writes it, the pack's `presentation.json`, and `six-by-six.txt`, the rules Example;
+- `Resources/Levels/`: the greybox test's two forms (P12), each a pack of its own in a folder
+  named by its pack id, `greybox-jam-1-a/` for form A and `greybox-jam-1-b/` for form B, which
+  holds the form's `presentation.json` and one canonical level text per level that file lists,
+  `<levelId>.txt`, 91 in each form, as the engine's `greybox` command writes them; and
+  `six-by-six.txt`, the rules Example, beside the two folders;
 - `Resources/Golden/`: the engine's golden records (`packs/jam/golden/*.pc-record.json`), which
   EngineSmokeTest replays (see Play and Unity tests below);
 - `SharedClient/`: the shared client package's `Runtime/` and `Tests/Editor/` folders, as the engine
@@ -27,8 +32,9 @@ from one engine commit:
   `SharedClient`: today the game-session and UTC-day counters the fail offer reads) and its tests,
   `Shared.Client.Tests`. The package carries no `csc.rsp`; the engine builds and tests the same files
   under its own rules, and the log rule below keeps warnings in them out of Unity's build too;
-- `engine-sync.txt`, which records the engine commit, the SDK, the gen command and the folders of the
-  golden records and the package, and `engine-sync.sha256`, the checksums of every staged file.
+- `engine-sync.txt`, which records the engine commit, the SDK, the greybox build and its plan, each
+  form's level count and the folders of the golden records and the package, and
+  `engine-sync.sha256`, the checksums of every staged file.
 
 To take a newer engine commit, close the Unity editor and run, with your own engine
 checkout in place of `<engine-dir>`:
@@ -41,6 +47,10 @@ rebuild of the commit `engine-sync.txt` names, run `tools/sync-engine.sh <engine
 It does not notice a file added beside them; the .NET checks do. A sync deletes each file or
 folder it no longer ships, with its `.meta`, and stops when the engine's shared client package holds
 a file outside `Runtime/`, `Tests/Editor/`, `package.json` and `README.md`, which it does not stage.
+A sync builds the two forms with the engine's own `greybox` command, from the engine's plan
+`packs/jam/greybox/greybox-jam.plan.json`, and stops unless each form's pack file and
+presentation file are byte for byte the ones the engine commits in `packs/jam/greybox`, so the
+game ships exactly the forms the engine pins.
 
 ## Unity project
 
@@ -56,8 +66,8 @@ Unity CLI, `unity open .`, or with the editor itself: `<editor> -projectPath <re
 - `Assets/CoveredLot/UI/CoveredLot.uss` holds the look: every colour, font size, border and
   spacing of the screens, but for the 2-unit gap between the lot's cells, which Core's
   `BoardGeometry` sets; `ProjectSetup` repeats the page colour for the camera.
-  `Assets/CoveredLot/Scenes/Main.unity` is the only scene; it opens on the level list (see Play
-  below).
+  `Assets/CoveredLot/Scenes/Main.unity` is the only scene; it opens on the first launch's code
+  screen, or with a save on the save's form (see Play below).
 - The engine DLLs are imported with Auto Reference off, so only an assembly whose asmdef
   names them compiles against them. Their two `.meta` files were set once by hand, and
   `tools/sync-engine.sh` never rewrites a `.meta` file. Core's and the Client's asmdefs name
@@ -91,15 +101,49 @@ plus the `-executeMethod` argument for the setup; from PowerShell, start it thro
 
 In the editor, open `Assets/CoveredLot/Scenes/Main.unity`, give the Game view a portrait size,
 such as 1080x2400, and press Play: the panel is matched on the width, so a landscape view leaves
-the lot little or no room. The game opens on the level list: the title, Rules, then the Example
-(a covered 6x6 board) and Levels 1 to 98 in the order `presentation.json` lists them. Rules
-("How to play") opens from the list and from a level's top bar, and Back returns to the list or
-to the level as it was. A level shows the lot and the bays below it, and a covered level (the
-Example is one, Level 1 is not) also the covered vehicles' counts by colour ("Still covered")
-and the tags. It ends with a win card (stars against the par, Play again, Next level unless it
-is the last one, and Levels) or a fail card (Retry and Levels) over the status line and the
-lot, with the full bays still in view. If the level texts do not load, a problem screen shows
-instead of the list.
+the lot little or no room. The game ships the two forms of P12's greybox test, and at its first
+launch, with no save, it opens on the code screen: the title, "Type the tester code from your
+invitation.", a field and Start. A tester's code is six characters of
+`23456789ABCDEFGHJKMNPQRSTUVWXYZ`, the last a check character that catches any one wrong
+character and any swap of two neighbours; it reads in any case, without the spaces, dashes and
+invisible characters typed or pasted with it, and the place of its first character in that
+alphabet picks the tester's form, A when even and B when odd. The owner's code, of which the
+repository holds only the SHA-256 (`OwnerCode`), opens form A. Anything else shows "That is not
+a tester code. Check it and try again." under Start and asks again. A code keeps the install's
+save and opens its form.
+
+A tester plays the form's levels in order and has no level list. The home screen shows the
+title, the next level ("Level 12 of 91"), Play, which opens that level, and Rules. Winning the
+level makes the one after it the next, which the save keeps at once and the win card's Next
+level opens; a tester's win card has no Play again, and Restart, on the top bar, hides once the
+level is won. Retry and Restart start the level again until it is won, and Home, in place of
+each Levels button, goes back to the home screen. After the last level the home screen reads
+"You have played every level. Thank you for testing!" and offers no Play.
+
+The owner plays freely: the level list shows the title, Rules, the form button, which names the
+form played now ("Form: A") and switches to the other form, then the Example (a covered 6x6
+board) and Levels 1 to 91 in the order the form's `presentation.json` lists them. The save
+keeps the other form only once its levels have loaded.
+
+Rules ("How to play") opens from the list, the home screen and a level's top bar, and Back
+returns to the list, the home screen or the level as it was. A level shows the lot and the bays
+below it, and a covered level (the Example is one, Level 1 is not) also the covered vehicles'
+counts by colour ("Still covered") and the tags. It ends with a win card (stars against the par,
+Play again, Next level unless it is the last one, and Levels) or a fail card (Retry and Levels)
+over the status line and the lot, with the full bays still in view; a tester's cards differ as
+above. If a form's level texts do not load, a problem screen shows instead of its list or home
+screen.
+
+The save (`TestSave`, which the Client's `FileTestSaves` keeps) is `greybox-save.txt` in
+Unity's `Application.persistentDataPath`: four lines, the format (`covered-lot-greybox-save 1`),
+the player (`tester K7Q2MU`, or `owner A`), the pack whose levels it counts
+(`pack greybox-jam-1-b`) and the next level (`next 12`), in UTF-8 without a byte-order mark,
+written beside the file and put in its place once it has reached the disk. At each later launch
+the game opens the save's form at once: a tester's home screen at the next level, or the
+owner's level list. A save of a pack the game no longer ships starts its player again from
+Level 1 of the shipped one, kept at once. A file that does not read as a save is logged as a
+warning and one that cannot be read as an error, and the game starts on the code screen; a save
+that cannot be written is logged as an error, and the game goes on without it.
 
 A development build, and Play mode in the editor, replays the engine's golden records once at start
 (EngineSmokeTest) and logs one line, `EngineSmokeTest: 3 of 3 golden records replay as the engine pins them`, or an error
@@ -193,18 +237,23 @@ check:
 - the culture guard;
 - the build guard (`dotnet/Directory.Build.targets`) with its analyzer settings, and that no
   other MSBuild or analyzer config file can override it;
-- the level catalogue (`LevelCatalogue.Load`): over the shipped texts on disk it gives the
-  Example first, with the par the engine's solver finds, then Level 1 to N in the order
-  `presentation.json` lists them, each with the slot and the par that file gives and the level
-  its own text loads to; over fakes, a listed level's par is its entry's `peakPar` (not its
-  bays less `minFreeCapacity`, which every shipped level matches), and an Example whose par
-  takes all its bays and more than 1,000 nodes gets that par; and it gives the first problem of
-  each source that has one, in a fixed order (the presentation file, the Example, then the
-  listed levels), and every broken text as a problem without throwing, a broken text for every
-  `LoadProblem` and for every `LotTextProblem` the engine's reader returns among them;
+- the level catalogue (`LevelCatalogue.Load(texts, form)`), which loads a form from the form's
+  folder: over form A's shipped texts on disk it gives the Example first, with the par the
+  engine's solver finds, then Level 1 to N in the order the form's `presentation.json` lists
+  them, each with the slot and the par that file gives and the level its own text loads to,
+  Level n in slot n - 1, as a greybox form leaves no slot out; form B gives as many entries,
+  the same Example and then its own folder's texts; over fakes, a listed level's par is its
+  entry's `peakPar` (not its bays less `minFreeCapacity`, which every shipped level matches),
+  an Example whose par takes all its bays and more than 1,000 nodes gets that par (a fixed
+  level, the calibration pack's slot 83, since no greybox level's par takes all its bays), and
+  form A's folder holding form B's presentation file gives `AnotherPack`; and it gives the first
+  problem of each source that has one, in a fixed order (the presentation file, the Example,
+  then the listed levels), and every broken text as a problem without throwing, a broken text
+  for every `LoadProblem` and for every `LotTextProblem` the engine's reader returns among them;
 - the catalogue's copy: the problem screen's sentence and the exact development line of each
-  kind of problem (`slot 0003: line 1, wrong header`), with words for every `LotTextProblem`
-  and `LoadProblem` value the engine declares, all printable ASCII without a banned word;
+  kind of problem (`slot 0003: line 1, wrong header`, `presentation: another form's pack`), with
+  words for every `LotTextProblem` and `LoadProblem` value the engine declares, all printable
+  ASCII without a banned word;
 - the play session (`GameSession`), one attempt at a level through the engine. On the Example
   it gives the known answers: a new session shows vehicles 3 and 7 covered, with a peak of 0
   and no tap yet; tapping vehicle 5 first bumps it into vehicle 4 and leaves the state, the
@@ -212,14 +261,16 @@ check:
   leave every bay empty; the taps 0,3,4,2,8,5,1,6,7 win with a peak of 3 for three stars; and
   the taps 0,3,1,8 fail with the bays full. After the win and after the fail, a tap is ignored
   as the level is over and leaves the state, the peak and the outcome as they were. On each of
-  the 98 levels `presentation.json` lists, the engine's par search with the level's own bays
-  and 200,000 nodes finds the `peakPar` the file gives, and the winning order it finds wins
-  through a session with three stars. Three seeded runs of taps per level, on any of its
-  vehicles, keep the peak equal to `LotSolver.PeakOf` over the exits played after every tap,
-  give each bump the first blocker the engine's level names, ignore a tap only on a vehicle
-  that has left the lot (`NotInLot`), and win no level below its par. The star rule
-  (`Stars.For`) gives three stars when the peak is at most the par, two at one bay more, and
-  one for any other win;
+  the 182 levels the two forms' `presentation.json` files list, 91 each, the engine's par search
+  with the level's own bays and 200,000 nodes finds the `peakPar` the file gives, and the
+  winning order it finds wins through a session with three stars. Twelve seeded runs of taps
+  per level (random taps seldom win a greybox level), on any of its vehicles, keep the peak
+  equal to `LotSolver.PeakOf` over the exits played after every tap, give each bump the first
+  blocker the engine's level names, ignore a tap only on a vehicle that has left the lot
+  (`NotInLot`), and win no level below its par. A session made with a `won` callback calls it
+  once, right after the tap that wins (Level 1 along the par search's winning order), and not at
+  a tap after the win. The star rule (`Stars.For`) gives three stars when the peak is at most
+  the par, two at one bay more, and one for any other win;
 - the board and tag pictures (`BoardPicture`, `CluePicture`), what the board and the tags list
   show of a session. On the Example they give the known answers: each vehicle's box and label,
   from `0 (0,1,2x1) B^` to `8 (5,3,1x2) Y>`, and the pillar at (0,4); vehicles 3 and 7 shown
@@ -239,7 +290,7 @@ check:
   first cell of the vehicle ahead on its path, as the engine's geometry gives them. The palette
   gives the colour ids 1 to 6 the six swatches with the letters R, B, Y, G, P and O, any other id
   throws, each swatch has a USS class of its own, and no two style names are the same;
-  `CoveredLot.uss` has a rule for each of the 51 classes the style names give, and names no
+  `CoveredLot.uss` has a rule for each of the 54 classes the style names give, and names no
   other `cl-` class;
 - the HUD and the end card (`HudPicture`, `EndPicture`) and their copy. On the Example the HUD
   reads `4 bays free` and `Most bays used: 0 (par 3)` at the start, over four empty bays, with
@@ -262,9 +313,13 @@ check:
   block, in any letter case); in the seeded runs, after every tap, the HUD's bays also hold
   what the state's bays hold, its ledger counts the vehicles the engine's rules call covered,
   and each tile lies over exactly its vehicle's footprint;
+- the greybox test's own words (`Copy.HomeLine`, `Copy.FormButton`, P12): the home screen's line
+  reads `Level 1 of 91`, `Level 12 of 91` and `Level 1234 of 5678`, and the owner's form button
+  `Form: A` and `Form: B`, while any other form throws;
 - the screen flow, the board's geometry, the safe area and the development line
-  (`Navigator`, `BoardGeometry`, `SafeInsets`, `DevFacts`). A catalogue that loads starts on
-  the level list, and a broken one on the problem screen, which no action leaves; `Open` plays
+  (`Navigator`, `BoardGeometry`, `SafeInsets`, `DevFacts`). A navigator made over a catalogue
+  that loads starts on the level list, and one over a broken catalogue on the problem screen,
+  which no action leaves; `Open` plays
   the entry at its index with a new session, and an index outside the list changes nothing;
   `Next` from the Example plays Level 1, and after the last entry it is None and changes
   nothing; `Again` plays the level once more with a fresh session, at peak 0 with its covers
@@ -275,10 +330,61 @@ check:
   get cells of 67, 55, 47 and 41 units. On a 1080x2400 screen a safe area 63 pixels up and
   2247 high pads the 360x800 panel 30 units at the top and 21 at the bottom, part of a unit
   takes the whole unit, a safe area past a screen edge pads nothing on that side, and a screen
-  with no pixels pads nothing at all. In Level 25 the development line reads, exactly,
-  `slot 0024 | par 4 | tr-TR |
+  with no pixels pads nothing at all. In Level 13 the development line reads, exactly,
+  `slot 0012 | par 4 | tr-TR |
   1080x2400 | safe 0 63 1080 2247 | cell 47`, and the culture button cycles the device's
   culture, tr-TR and sv-SE;
+- the game's navigator over the install's save (`Navigator(saves, catalogueOf, owner)`, P12),
+  with a save kept in memory, the forms' shipped catalogues and an owner code of the tests' own.
+  Without a save it starts on the code screen, which `Open`, `Next`, `Again` and `BackToList`
+  do not leave, with no catalogue loaded and no save written; a wrong code (`K7Q2MV`) asks again
+  and keeps nothing; a tester's code typed as `k7q2-mu` keeps a save of `K7Q2MU` with Level 1
+  next, loads form B alone and shows its home screen at Level 1 of 91; the owner's code, typed
+  in lower case, keeps an owner's save of form A and shows form A's level list; and a tester's
+  code whose form does not load keeps its save and shows the problem screen. With a tester's
+  save at Level 5 it shows form B's home screen at Level 5 at once, where a code changes
+  nothing; with a save of a pack the game no longer ships (`greybox-jam-0-b`, Level 40) the
+  tester starts again from Level 1 of the shipped pack, kept at once; and with the owner's save
+  of form B it shows form B's level list;
+- a tester's play in order: Play opens the save's next level, Level 5, and leaving it goes home,
+  where `Open` changes nothing; until the level is won there is no `Next`, and `Again` starts it
+  again with a fresh session, a failed one too (Level 1 after the taps 0, 5, 6, 8 and 3 fill its
+  five bays), with no save written; winning it keeps Level 6 in the save at once, after which
+  `Next` opens Level 6 and `Again` changes nothing; and after the last level the save keeps
+  Level 92 next and the home screen has no next level, so Play opens nothing. The owner's wins
+  keep no save, and a won level plays again; the owner's form switch, back and forth, keeps
+  each form in the save, while a tester's changes nothing; and a switch to a form that does not
+  load shows the problem screen and leaves the form before in the save, which the next launch
+  opens;
+- the codes (`TesterCode`, `CodeEntry`, `OwnerCode`, P12): a tester's code is six characters of
+  a 31-character alphabet of digits and capitals without 0, 1, I, L and O, the last the check
+  character: the alphabet's character at the sum, modulo 31, of the first five characters'
+  places, each times its position, 1 to 5 (`23456` gives `B`, `K7Q2M` gives `U`), which takes
+  five characters of the alphabet and nothing else. Every one-character slip and every swap of
+  two different neighbours of `23456B`, `K7Q2MU` and `ZZZZZ` with its check fails to parse, as do
+  the empty text, five or seven characters, and a code with 0, O, I, L, `!` or `_` in it; a code
+  parses in capitals from any case, with spaces and hyphens around and inside it (`k7q2-mu`
+  between spaces, `K7-Q2 MU`), or pasted with an en dash, a no-break hyphen, a no-break space, a
+  tab, a line end, a zero-width space or a soft hyphen, but not with a full stop, an underscore
+  or a slash inside it; the first character's place picks the form, A when even (`23456B`) and
+  B when odd (`K7Q2MU`), for each character of the alphabet; and codes are equal by their text.
+  As typed at the first launch, an owner code of the tests' own reads as the owner in any case,
+  with spaces and hyphens, and pasted with an en dash, a no-break space and a line end;
+  `k7q2-mu` reads as the tester `K7Q2MU` of form B; and the empty text, `K7Q2MV` and the owner
+  code less its last character are no code. Against the shipped owner code, `K7Q2MU` stays a
+  tester's code and the tests' owner code is no code. `OwnerCode.Sha256Of` gives the known
+  digests of the empty text and of `abc`, and an owner code takes only 64 lower-case hex digits;
+- the save (`TestSave`, `TestSaveText`, P12): a tester's save with Level 12 next writes exactly
+  the four lines `covered-lot-greybox-save 1`, `tester K7Q2MU`, `pack greybox-jam-1-b` and
+  `next 12`, each ending with LF, and reads back the same, as an owner's save does with
+  `owner A` and `pack greybox-jam-1-a` or `owner B` and `pack greybox-jam-1-b`; a new save has
+  Level 1 of the shipped pack of the player's form next; a save of another pack
+  (`pack greybox-jam-0-b`, `next 40`) reads back with that pack and does not count the shipped
+  pack's levels, nor does one of form A's pack for a tester of form B; 22 other texts read as no
+  save, among them the four lines without the last LF, with more after it or with CRLF line
+  ends, format 2, a code with a wrong check character or in lower case, `owner C`, no pack line,
+  a pack id in capitals, the pack line after the next one, and `next 0`, `next 012`,
+  `next 12345`, `next -1` and an empty `next`; and saves and players are equal by what they hold;
 - EngineSmokeTest's replay (`EngineSmoke`, P11): the three golden records ship unchanged in
   `Resources/Golden` and each lists the verdict the engine's golden replay tests pin (won in 9
   moves with no spare, twice, and the across-reveal rescue refused at its fifth action with
@@ -292,8 +398,11 @@ check:
   `LotTextProblem`, `LoadProblem`, `FailKind`, `InvalidReason`, `Facing` and `AheadRelation`,
   the cases of its `LotTextResult`, `LoadResult`, `PresentationReadResult`, `PeakParResult`,
   `StepResult<ExitRejection>`, `ExitRejection`, `Blocker`, `Outcome`, `PuzzleEvent` and
-  `LotClue`, and Core's own variant classes and its `TileMark`, `Swatch`, `DevCulture` and
-  `SmokeFailure` enums (not `IgnoredTap` or `StarRating`);
+  `LotClue`, and Core's own variant classes, `CatalogueProblem` with `AnotherPack`, `AppScreen`
+  with `FirstLaunch` and `Home`, `CodeEntry` and `TestPlayer` among them, and its `TileMark`,
+  `Swatch`, `DevCulture`, `SmokeFailure` and `TestForm` enums (not `IgnoredTap` or
+  `StarRating`), `TestForm` with exactly A and B, whose pack ids `TestForms.PackOf` gives as
+  `greybox-jam-1-a` and `greybox-jam-1-b`, throwing for any other value;
 - the compiled Core: no catch block at all, no `System.Random` or `UnityEngine.Random`, no
   async, no static field that can be reassigned, and no reference beyond what its asmdef
   gives it in Unity;
@@ -359,8 +468,9 @@ tests check:
 - `[HostileCulture]` itself, driven on a fresh instance: it applies the culture to all four
   and puts back each of the four it found;
 - Core's level catalogue and play session inside Unity: fed the texts Resources holds by the
-  Client's host, `ResourcesLevelTexts`, the catalogue loads the Example first with par 3, then the 98 levels
-  `presentation.json` lists as Level 1 to 98, each with the slot and par that file gives; each
+  Client's host, `ResourcesLevelTexts`, form A's catalogue loads the Example first with par 3,
+  then the 91 levels form A's `presentation.json` lists as Level 1 to 91, each with the slot and
+  par that file gives; each
   level it loaded writes back to its asset text, and each listed level has its presentation
   fingerprint; a level text that Resources lacks gives its development line; and on the
   catalogue's Example, `GameSession` gives the known answers the .NET tests pin: a new session
@@ -383,11 +493,12 @@ tests check:
   replay as the engine pins them`;
 - the play screen, clicked as a player clicks it, in a panel of the UI Test Framework that no
   window shows, 360 x 800 units with the game's own theme (Unity's default runtime theme, then
-  `CoveredLot.uss`), over the catalogue `ResourcesLevelTexts` loads, with the Example open:
+  `CoveredLot.uss`; each EditMode fixture that shows screens loads it through `GameTheme`),
+  over form A's catalogue as `ResourcesLevelTexts` loads it, with the Example open:
   clicking tile 5 outlines tile 4 alone and the status reads `Something is in its way.` until
   the next tap; the winning line shows the win card with `Cleared!`, `3 stars` and `Most bays
   used: 3 (par 3)`, and Play again, Next level and Levels; Next level then opens Level 1, a
-  plain level of nine vehicles and 5 bays, where, once its vehicle 3 has left, 8 tiles show,
+  plain level of nine vehicles and 5 bays, where, once its vehicle 8 has left, 8 tiles show,
   the bays read Y and four empty ones with `4 bays free` and `Most bays used: 1 (par 3)`, and
   no ledger, tags list, badge, covered tile, ghost or card shows; the taps 0,3,1,8 show the
   fail card, `All bays are full.` and, on one line, `Three of one colour leave the bays
@@ -410,7 +521,7 @@ tests check:
 - also on the play screen: a bump or the longest status line leaves the lot where it was; the
   last entry's win card offers no Next level; Levels on either card returns to the list; and
   Rules on the top bar shows the rules, and Back brings the level back as it was;
-- the screens around it, in the same kind of panel: the list shows the title, Rules, the
+- the screens around it, in the same kind of panel: form A's list shows the title, Rules, the
   culture button and a button for each entry, the Example first, and Level 1 opens slot 0,
   which the development line names; Levels on the top bar returns to the list, and the Example
   opened again after a bump shows no blocker outline; Rules on the list shows the rules and
@@ -423,12 +534,44 @@ tests check:
   under a pointer, and in a panel as short as a folding phone's inner screen (360 x 373 units)
   the list's thumb keeps at least 24 units and the rules scroll under the same bar with Back in
   view; and a button keeps its fill under the pointer and shows the pressed fill while pressed;
+- the first launch (P12), in the same kind of panel, with the screens of a release build over a
+  save kept in memory (`MemorySaves`, which the EditMode tests share), the forms' catalogues as
+  `ResourcesLevelTexts` loads them and an owner code of the test's own: without a save the code
+  screen shows alone, without the wrong-code line; `K7Q2MV` and Start keep the code screen, show
+  `That is not a tester code. Check it and try again.` and write no save; and `k7q2-mu` and
+  Start write one save, `covered-lot-greybox-save 1`, `tester K7Q2MU`, `pack greybox-jam-1-b`
+  and `next 1`, and show the home screen alone, with no code screen or level list, its lines the
+  title and `Level 1 of 91`, form B's 91 levels;
+- the save file (`FileTestSaves`), in a folder of the test's own: it gives no save before one is
+  written, reads back the save it wrote and then the one that replaced it, holds that save's text
+  in UTF-8 without a byte-order mark, and leaves no other file in the folder; a file that does
+  not read as a save gives no save and a warning, one held shut by another stream gives no save
+  and an error, and a save written to a folder that does not exist is logged as an error, and
+  the folder is not made;
+- a tester's screens (P12), in the same kind of panel, over a tester's save of `K7Q2MU`, whose
+  form is B: at Level 5 the home screen shows alone, its lines the title and `Level 5 of 91`
+  and its buttons Play and Rules, and Play opens Level 5 with Home in place of Levels; Level 5
+  won by clicks along the par search's winning order shows the win card with Next level and
+  Home alone and no Restart, and Next level opens Level 6, with Restart back; on Level 1 the
+  taps 0, 5, 6, 8 and 3 fill its five bays and show the fail card with Retry and Home, Restart
+  still shown and no button reading Levels, and Retry plays Level 1 again with no card; with
+  Level 92 next, past the last level, the home screen's lines are the title and
+  `You have played every level. Thank you for testing!`, with Rules its only button; and over
+  the owner's save of form A the list shows the form button `Form: A`, which switches to
+  `Form: B` and writes one save;
 - how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, 0
   for a NaN, a negative value or zero, and the largest int for a value beyond it.
 
-The PlayMode tests run the culture guard, and load the Main scene by name. Its Game object's
-UIDocument is then attached to a panel and shows the level list alone. Clicked through the UI
-Test Framework on that document, the Example opens from the list, its winning line shows the
+The PlayMode tests run the culture guard, and load the Main scene by name, each test with
+GameRoot's save in a folder of the test's own under the system's temporary folder, which it
+deletes afterwards (`GameRoot.SaveFolderForTests`, which the Client opens to the PlayMode tests
+alone), so that no test touches a save of the editor's own play. Its Game object's UIDocument
+is then attached to a panel. Without a save it shows the code screen alone, with the title and
+one code field; with the owner's save of form A, form A's level list alone, with the title, a
+button for the Example and one for each of the form's 91 levels, and the form button `Form: A`;
+and with a tester's save of `K7Q2MU` with Level 3 next, the home screen alone, whose line reads
+`Level 3 of 91`. Clicked through the UI Test Framework on that document, over the owner's save
+of form A, the Example opens from the list, its winning line shows the
 win card, and Play again brings back all nine tiles, with vehicles 3 and 7 covered again. After
 the taps 0 and 3, the document disabled and enabled again makes a new root element, and the
 play screen comes back in it with the same session: the status `Cover lifted: blue.`, seven
