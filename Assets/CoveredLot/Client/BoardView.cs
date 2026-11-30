@@ -88,12 +88,13 @@ namespace CoveredLot.Client
         public Option<BoardGeometry> Geometry => _geometry;
 
         /// <summary>
-        /// Shows the session's board as it is now. A session other than the one shown before gets fresh elements; the same
-        /// one has its elements repainted.
+        /// Shows the session's board as it is now, with the covers that could still be the colour marked when the ledger
+        /// highlight picks one. A session other than the one shown before gets fresh elements; the same one has its
+        /// elements repainted.
         /// </summary>
-        public void Show(GameSession session)
+        public void Show(GameSession session, Option<ColourId> highlight)
         {
-            BoardPicture picture = BoardPicture.Of(session);
+            BoardPicture picture = BoardPicture.Of(session, highlight);
             if (session != _session)
             {
                 MakeElements(picture);
@@ -361,6 +362,7 @@ namespace CoveredLot.Client
                 style.display = DisplayStyle.Flex;
                 PaintFace(tile.Face);
                 _tile.EnableInClassList(StyleNames.Blocker, tile.Mark == TileMark.Blocker);
+                _tile.EnableInClassList(StyleNames.Highlighted, tile.Highlighted);
                 _label.text = tile.Label;
                 _badge.Show(tile.Badge);
                 _pencil.text = tile.PencilMarks;

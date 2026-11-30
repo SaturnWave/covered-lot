@@ -27,6 +27,7 @@
   --cl-link: #FFFFFF;
   --cl-badge: #1D1D1D;
   --cl-tick: #1E7B34;
+  --cl-highlight: #FFFFFF;
   --cl-red: #D55E00;
   --cl-blue: #0072B2;
   --cl-yellow: #F0E442;
@@ -193,6 +194,12 @@
 .cl-blocker {
   border-width: 3px;
   border-color: var(--cl-blocker);
+}
+
+/* A cover the ledger highlight marks as one that could still be the picked colour (P12 item 4): a white outline. */
+.cl-tile.cl-highlighted {
+  border-width: 3px;
+  border-color: var(--cl-highlight);
 }
 
 /* A tile's or a ghost's label: white, and dark ink on the light swatches yellow, pink and orange. */
@@ -381,14 +388,23 @@
   color: var(--cl-ink);
 }
 
+/* A pill is tapped to pick its colour for the ledger highlight (P12 item 4), so it is a 48-unit target, as a button is. */
 .cl-pill {
+  min-width: 48px;
+  min-height: 48px;
   margin: 2px 3px;
   padding: 2px 8px;
   font-size: 14px;
+  -unity-text-align: middle-center;
   color: var(--cl-ink);
   border-width: 2px;
   border-radius: 12px;
   border-color: var(--cl-outline);
+}
+
+.cl-pill.cl-selected {
+  background-color: var(--cl-button-pressed);
+  -unity-font-style: bold;
 }
 
 .cl-pill.cl-swatch-red {

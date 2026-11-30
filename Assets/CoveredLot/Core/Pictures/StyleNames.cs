@@ -102,6 +102,12 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The Insight button under the ledger, centred, greyed while the level's Insight is spent.</summary>
         public const string Insight = "cl-insight";
 
+        /// <summary>A cover the ledger highlight marks, as one that could still be the colour picked: outlined.</summary>
+        public const string Highlighted = "cl-highlighted";
+
+        /// <summary>The ledger's pill whose colour the highlight picked, filled until a second tap clears it.</summary>
+        public const string Selected = "cl-selected";
+
         /// <summary>The layer that draws the Ahead links, in the colour, the line width and the arrowhead size the USS gives it.</summary>
         public const string AheadLinks = "cl-ahead-links";
 

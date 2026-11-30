@@ -74,6 +74,12 @@ namespace CoveredLot.Client
         /// <summary>Whether a cover is being picked for Insight: the next tap on a covered tile uses it.</summary>
         private bool _picking;
 
+        /// <summary>The colour each of the ledger's pills picks, by the pill's place in the row, as the ledger was last painted.</summary>
+        private readonly List<ColourId> _pillColours = new List<ColourId>();
+
+        /// <summary>The colour the ledger highlight picked, whose possible covers the board marks; None while no pill is picked.</summary>
+        private Option<ColourId> _highlight;
+
         /// <summary>The session the screen shows; null until the first is shown.</summary>
         private GameSession? _session;
 
@@ -157,6 +163,7 @@ namespace CoveredLot.Client
             _session = session;
             _wheelPiece = Option.None<PieceId>();
             _picking = false;
+            _highlight = Option.None<ColourId>();
             string leave = _navigator.PlaysInOrder ? Copy.Home : Copy.Levels;
             foreach (Button button in _leaves)
             {
@@ -225,7 +232,7 @@ namespace CoveredLot.Client
             PaintInsight(session);
             _title.text = hud.Title;
             _status.text = _picking ? Copy.PickACover : hud.StatusLine;
-            _board.Show(session);
+            _board.Show(session, _highlight);
             PaintBays(hud.Bays);
             _baysFree.text = hud.BaysFreeLine;
             _peak.text = hud.PeakLine;
@@ -330,17 +337,47 @@ namespace CoveredLot.Client
             }
         }
 
-        /// <summary>The ledger's pills, on a covered level; a level without covers has none, and no ledger.</summary>
+        /// <summary>
+        /// The ledger's pills, on a covered level; a level without covers has none, and no ledger. A tap on a pill picks its
+        /// colour for the ledger highlight, or clears it when it is the one picked; the picked pill is filled.
+        /// </summary>
         private void PaintLedger(ReadOnlyArray<LedgerPill> pills)
         {
             ShowIf(_ledger, !pills.IsEmpty);
-            Classed.Resize(_pills, _ledger, pills.Count, () => Classed.Label(StyleNames.Pill));
+            Classed.Resize(_pills, _ledger, pills.Count, NewPill);
+            _pillColours.Clear();
             for (int index = 0; index < pills.Count; index++)
             {
+                _pillColours.Add(pills[index].Colour);
                 _pills[index].text = pills[index].Text;
                 SwatchClasses.Paint(_pills[index], Option.Some(pills[index].Swatch));
+                _pills[index].EnableInClassList(StyleNames.Selected, IsHighlighted(pills[index].Colour));
             }
         }
+
+        /// <summary>A pill of the ledger, made for the next place in its row, which picks the colour painted on that place.</summary>
+        private Label NewPill()
+        {
+            int place = _pills.Count;
+            Label pill = Classed.Label(StyleNames.Pill);
+            pill.RegisterCallback<ClickEvent>(_ => PickPill(place));
+            return pill;
+        }
+
+        /// <summary>Picks the colour of the pill at the place for the ledger highlight, or clears the highlight when it is that colour, and repaints.</summary>
+        private void PickPill(int place)
+        {
+            if (_session is null)
+            {
+                return;
+            }
+
+            ColourId colour = _pillColours[place];
+            _highlight = IsHighlighted(colour) ? Option.None<ColourId>() : Option.Some(colour);
+            Paint(_session);
+        }
+
+        private bool IsHighlighted(ColourId colour) => _highlight.TryGet(out ColourId picked) && picked == colour;
 
         /// <summary>The tags list's rows, on a covered level with tags; any other level has no tags list.</summary>
         private void PaintTags(Option<CluePicture> tags)

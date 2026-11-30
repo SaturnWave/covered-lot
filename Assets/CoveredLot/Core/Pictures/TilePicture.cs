@@ -12,9 +12,10 @@ namespace CoveredLot.Core.Pictures
     /// </summary>
     public sealed class TilePicture
     {
-        internal TilePicture(LotLevel level, PieceId piece, TileFace face, Option<ClueNumber> badge, TileMark mark, MarkedColours pencil)
+        internal TilePicture(LotLevel level, PieceId piece, TileFace face, Option<ClueNumber> badge, TileMark mark, MarkedColours pencil, bool highlighted)
         {
             PencilMarks = face is TileFace.Covered ? Copy.PencilMarksText(pencil) : string.Empty;
+            Highlighted = highlighted;
             Vehicle vehicle = level.VehicleOf(piece);
             Piece = piece;
             Box = new GridBox(level.FootprintOf(piece), level.Size);
@@ -44,6 +45,9 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>The colours the player has marked on a covered tile with the pencil, by their letters: "R B"; empty on an open tile or a cover without marks (P12 item 4).</summary>
         public string PencilMarks { get; }
+
+        /// <summary>Whether the ledger highlight marks the tile: it is a cover that could still be the colour the ledger's pill picked (P12 item 4).</summary>
+        public bool Highlighted { get; }
 
         private static string LetterShownOn(TileFace face) => face switch
         {

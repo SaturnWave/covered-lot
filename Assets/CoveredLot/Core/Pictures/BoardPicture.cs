@@ -45,12 +45,24 @@ namespace CoveredLot.Core.Pictures
         /// <summary>One arrow for each Ahead tag, in the level's order of its tags.</summary>
         public ReadOnlyArray<AheadLinkPicture> AheadLinks { get; }
 
-        public static BoardPicture Of(GameSession session)
+        public static BoardPicture Of(GameSession session) => Of(session, Option.None<ColourId>());
+
+        /// <summary>The board of the session, with the covers that could still be the colour marked, when the ledger highlight picks one (P12 item 4).</summary>
+        public static BoardPicture Of(GameSession session, Option<ColourId> highlight)
         {
             LotLevel level = session.Entry.Level;
             LotState state = session.State;
             CluePicture tags = CluePicture.Of(level);
             var marks = new BumpMarks(session.LastTap);
+            var lit = new bool[level.VehicleCount];
+            if (highlight.TryGet(out ColourId colour))
+            {
+                foreach (PieceId cover in LedgerHighlight.CoversOf(session, colour))
+                {
+                    lit[cover.Value] = true;
+                }
+            }
+
             var tiles = new List<TilePicture>();
             var ghosts = new List<GhostPicture>();
             for (int index = 0; index < level.VehicleCount; index++)
@@ -58,7 +70,7 @@ namespace CoveredLot.Core.Pictures
                 var piece = new PieceId((byte)index);
                 if (!state.HasExited(piece))
                 {
-                    tiles.Add(new TilePicture(level, piece, FaceOf(session, piece), tags.BadgeOf(piece), marks.OfTile(piece), session.MarksOn(piece)));
+                    tiles.Add(new TilePicture(level, piece, FaceOf(session, piece), tags.BadgeOf(piece), marks.OfTile(piece), session.MarksOn(piece), lit[index]));
                 }
                 else if (level.IsCoveredLevel)
                 {

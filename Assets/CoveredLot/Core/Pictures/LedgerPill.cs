@@ -11,9 +11,13 @@ namespace CoveredLot.Core.Pictures
     {
         internal LedgerPill(ColourId colour, int covered)
         {
+            Colour = colour;
             Swatch = Palette.SwatchOf(colour);
             Text = Copy.PillText(colour, covered);
         }
+
+        /// <summary>The pill's colour, which a tap on the pill picks for the ledger highlight (P12 item 4).</summary>
+        public ColourId Colour { get; }
 
         public Swatch Swatch { get; }
 
