@@ -1,0 +1,8 @@
+pc-lot
+r=1
+size=8x8
+bays=6
+pillars=23,29,34
+vehicles=R:1:2:S;G:4:2:E;G:6:2:E;B:8:2:S;B:10:3:N;G:11:3:N;B:13:3:E;R:20:2:W;B:22:2:N;G:24:3:S;P:33:2:S;G:37:2:S;R:38:2:E;P:47:2:S;B:48:2:W;P:50:2:E;G:52:2:S;Y:53:2:S;Y:54:2:S;Y:56:2:W;B:58:2:W
+covers=8,9,19
+clues=Not(9,B);Not(19,B);Not(19,G)

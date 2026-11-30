@@ -69,7 +69,7 @@ namespace CoveredLot.Core.Tests.Support
         public static CatalogueEntry Entry(LotSize size)
         {
             FakeLevelTexts texts = FakeLevelTexts.Nothing.WithPresentation(FakePresentations.EmptyJamPack).WithExample(Text(size));
-            ReadOnlyArray<CatalogueEntry> entries = CatalogueDescriptions.EntriesOf(LevelCatalogue.Load(texts));
+            ReadOnlyArray<CatalogueEntry> entries = CatalogueDescriptions.EntriesOf(LevelCatalogue.Load(texts, ShippedLevels.Form));
             return entries.Count == 1 && entries[0].Title is EntryTitle.Example
                 ? entries[0]
                 : throw new XunitException("The catalogue gave " + Number(entries.Count) + " entries for the one level of " + size.ToString() + ".");

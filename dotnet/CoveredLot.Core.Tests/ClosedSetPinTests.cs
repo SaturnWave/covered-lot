@@ -146,11 +146,20 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void CatalogueProblem_is_closed_with_exactly_its_seven_cases()
+        public void CatalogueProblem_is_closed_with_exactly_its_eight_cases()
         {
             AssertCoreCases(typeof(CatalogueProblem),
-                "ExamplePeakParNotFound", "LevelRejected", "LevelTextMalformed", "LevelTextMissing", "NotAJamPack", "PeakParMissing",
-                "PresentationUnreadable");
+                "AnotherPack", "ExamplePeakParNotFound", "LevelRejected", "LevelTextMalformed", "LevelTextMissing", "NotAJamPack",
+                "PeakParMissing", "PresentationUnreadable");
+        }
+
+        [Fact]
+        public void TestForm_has_exactly_A_and_B_with_their_pack_ids()
+        {
+            Assert.Equal(new[] { "A", "B" }, Enum.GetNames<TestForm>());
+            Assert.Equal(new[] { TestForm.A, TestForm.B }, TestForms.All);
+            Assert.Equal(new[] { "greybox-jam-1-a", "greybox-jam-1-b" }, TestForms.All.Select(form => TestForms.PackOf(form).Value));
+            Assert.Throws<ArgumentOutOfRangeException>(() => TestForms.PackOf((TestForm)2));
         }
 
         [Fact]

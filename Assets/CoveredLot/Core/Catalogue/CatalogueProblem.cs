@@ -32,6 +32,14 @@ namespace CoveredLot.Core.Catalogue
             }
         }
 
+        /// <summary>The presentation file reads and is a Jam pack's, but not the form's whose folder holds it (P12).</summary>
+        public sealed class AnotherPack : CatalogueProblem
+        {
+            internal AnotherPack()
+            {
+            }
+        }
+
         /// <summary>The host holds no text for the level.</summary>
         public sealed class LevelTextMissing : CatalogueProblem
         {

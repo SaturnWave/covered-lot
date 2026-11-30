@@ -37,7 +37,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void Along_each_shipped_level_s_par_path_a_tile_shown_covered_never_carries_a_colour()
         {
-            ReadOnlyArray<CatalogueEntry> entries = ShippedCatalogue.Entries();
+            IReadOnlyList<CatalogueEntry> entries = ShippedCatalogue.EntriesInEveryForm();
 
             var tally = new WalkTally();
             foreach (CatalogueEntry entry in entries)
@@ -45,7 +45,7 @@ namespace CoveredLot.Core.Tests
                 new ParPathWalk(entry, tally).Walk();
             }
 
-            Assert.Equal(ShippedCatalogue.ListedLevelCount + 1, entries.Count);
+            Assert.Equal(1 + (TestForms.All.Count * ShippedCatalogue.ListedLevelCount), entries.Count);
             Assert.Equal(entries.Count, tally.Levels);
             Assert.Equal(entries.Count(entry => entry.Level.IsCoveredLevel), tally.CoveredLevels);
             // Every vehicle leaves once in a winning order, so the orders tap each vehicle of each level once.
@@ -62,7 +62,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void Each_Ahead_tag_of_the_shipped_levels_links_its_vehicle_s_front_cell_to_the_first_cell_of_the_vehicle_ahead()
         {
-            ReadOnlyArray<CatalogueEntry> entries = ShippedCatalogue.Entries();
+            IReadOnlyList<CatalogueEntry> entries = ShippedCatalogue.EntriesInEveryForm();
 
             var wrong = new List<string>();
             var facings = new List<Facing>();
@@ -90,7 +90,7 @@ namespace CoveredLot.Core.Tests
                 }
             }
 
-            Assert.Equal(ShippedCatalogue.ListedLevelCount + 1, entries.Count);
+            Assert.Equal(1 + (TestForms.All.Count * ShippedCatalogue.ListedLevelCount), entries.Count);
             Assert.NotEmpty(facings);
             Assert.Equal(facings.Count, links);
             // The premise, from the engine: the shipped tags are on vehicles facing each way the front-cell rule tells apart,

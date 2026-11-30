@@ -2,8 +2,9 @@
 # Copies the rules engine into the Unity project, from one commit of the engine repository
 # (SaturnWave/puzzle-engine):
 #   - the Release builds of PuzzleCore.dll and PuzzleCore.Jam.dll (no PDBs);
-#   - the canonical level texts and the presentation file that the engine's own gen writes
-#     for the campaign pack;
+#   - the greybox test's two forms (P12): the canonical level texts and the presentation file
+#     of each, as the engine's own greybox command writes them from the engine's greybox plan,
+#     checked byte for byte against the forms the engine commits and pins;
 #   - the brief's covered 6x6 board, the Example;
 #   - the engine's golden records, which EngineSmokeTest replays (P11);
 #   - the shared client package's Runtime and Tests/Editor folders, which Unity compiles (P11).
@@ -22,8 +23,10 @@ export LC_ALL=C LANG=C
 set -euo pipefail
 
 readonly ENGINE_REPOSITORY=https://github.com/SaturnWave/puzzle-engine
-readonly PACK=campaign-jam
-readonly SLOTS=100
+readonly GREYBOX=greybox-jam-1
+readonly GREYBOX_FOLDER=packs/jam/greybox
+readonly GREYBOX_PLAN=packs/jam/greybox/greybox-jam.plan.json
+readonly FORMS=("$GREYBOX-a" "$GREYBOX-b")
 readonly EXAMPLE=packs/jam/golden/six-by-six.pc-lot
 readonly GOLDEN=packs/jam/golden
 readonly SHARED_CLIENT=unity/shared-client
@@ -82,40 +85,51 @@ if ! (cd "$archive" && dotnet build src/PuzzleCore.Cli/PuzzleCore.Cli.csproj -c 
 fi
 sdk_version="$(cd "$archive" && dotnet --version)"
 
-# 4. Generate the campaign with the engine's own gen. The CLI is already built, so exit
-#    code 1 can only mean rejected slots, which gen leaves out of the pack.
+# 4. Build the greybox forms with the engine's own greybox command (P12). Each form's pack and
+#    presentation file must be the engine's committed one byte for byte, which the engine pins,
+#    so the game ships exactly the forms testers play and validate judges.
 gen_dir="$repo_root/$stage/gen"
-set +e
-(cd "$archive" && dotnet src/PuzzleCore.Cli/bin/Release/net10.0/PuzzleCore.Cli.dll gen "$PACK" "$SLOTS" "$gen_dir") > "$stage/gen.log" 2>&1
-gen_status=$?
-set -e
-if [ "$gen_status" -ne 0 ] && [ "$gen_status" -ne 1 ]; then
-  tail -n 20 "$stage/gen.log" >&2
-  fail "gen exited with $gen_status"
+if ! (cd "$archive" && dotnet src/PuzzleCore.Cli/bin/Release/net10.0/PuzzleCore.Cli.dll greybox "$GREYBOX" "$gen_dir" --plan "$GREYBOX_PLAN") > "$stage/greybox.log" 2>&1; then
+  tail -n 20 "$stage/greybox.log" >&2
+  fail "the engine's greybox command failed"
 fi
 
-presentation="$stage/gen/$PACK.presentation.json"
-[ -f "$presentation" ] || fail "gen wrote no $PACK.presentation.json"
-level_ids=()
-while IFS= read -r id; do
-  level_ids+=("$id")
-done < <(grep -o -E '"levelId"[[:space:]]*:[[:space:]]*"[^"]+"' "$presentation" | sed -E 's/.*"([^"]+)"$/\1/')
-[ "${#level_ids[@]}" -gt 0 ] || fail "the presentation file lists no level"
-for id in "${level_ids[@]}"; do
-  [[ "$id" =~ ^[a-z0-9-]+$ ]] || fail "unexpected level id in the presentation file"
-  [ -f "$stage/gen/$id.pc-lot" ] || fail "gen wrote no level file for $id"
+# level_ids_of <form>: the level ids the form's presentation file lists, in its order.
+level_ids_of() {
+  grep -o -E '"levelId"[[:space:]]*:[[:space:]]*"[^"]+"' "$stage/gen/$1.presentation.json" | sed -E 's/.*"([^"]+)"$/\1/'
+}
+level_counts=()
+written=0
+for form in "${FORMS[@]}"; do
+  for file in "$form.pack.json" "$form.presentation.json"; do
+    [ -f "$stage/gen/$file" ] || fail "greybox wrote no $file"
+    cmp -s "$stage/gen/$file" "$archive/$GREYBOX_FOLDER/$file" || fail "greybox wrote a $file other than the engine's committed one"
+  done
+  count=0
+  while IFS= read -r id; do
+    [[ "$id" =~ ^$form-[0-9]{4}$ ]] || fail "unexpected level id in $form's presentation file"
+    [ -f "$stage/gen/$id.pc-lot" ] || fail "greybox wrote no level file for $id"
+    count=$((count + 1))
+  done < <(level_ids_of "$form")
+  [ "$count" -gt 0 ] || fail "$form's presentation file lists no level"
+  level_counts+=("$count")
+  written=$((written + count))
 done
-written="$(find "$stage/gen" -maxdepth 1 -name '*.pc-lot' | wc -l)"
-[ "$written" -eq "${#level_ids[@]}" ] || fail "gen wrote $written level files for ${#level_ids[@]} listed levels"
+on_disk="$(find "$stage/gen" -maxdepth 1 -name '*.pc-lot' | wc -l)"
+[ "$on_disk" -eq "$written" ] || fail "greybox wrote $on_disk level files for $written listed levels"
 
-# 5. Stage exactly the files the game ships, with their bytes unchanged.
+# 5. Stage exactly the files the game ships, with their bytes unchanged: each form in a folder
+#    named by its pack id.
 out="$stage/out"
 cp "$archive/src/PuzzleCore/bin/Release/netstandard2.1/PuzzleCore.dll" "$out/PuzzleCore/"
 cp "$archive/src/PuzzleCore.Jam/bin/Release/netstandard2.1/PuzzleCore.Jam.dll" "$out/PuzzleCore/"
-for id in "${level_ids[@]}"; do
-  cp "$stage/gen/$id.pc-lot" "$out/Resources/Levels/$id.txt"
+for form in "${FORMS[@]}"; do
+  mkdir -p "$out/Resources/Levels/$form"
+  while IFS= read -r id; do
+    cp "$stage/gen/$id.pc-lot" "$out/Resources/Levels/$form/$id.txt"
+  done < <(level_ids_of "$form")
+  cp "$stage/gen/$form.presentation.json" "$out/Resources/Levels/$form/presentation.json"
 done
-cp "$presentation" "$out/Resources/Levels/presentation.json"
 cp "$archive/$EXAMPLE" "$out/Resources/Levels/six-by-six.txt"
 golden_records=0
 for record in "$archive/$GOLDEN"/*.pc-record.json; do
@@ -140,9 +154,10 @@ printf '%s\n' \
   "engine-commit $commit" \
   "dotnet-sdk $sdk_version" \
   "configuration Release" \
-  "gen $PACK $SLOTS" \
+  "greybox $GREYBOX $GREYBOX_PLAN" \
   "example $EXAMPLE" \
-  "levels ${#level_ids[@]}" \
+  "levels ${FORMS[0]} ${level_counts[0]}" \
+  "levels ${FORMS[1]} ${level_counts[1]}" \
   "golden $GOLDEN $golden_records" \
   "shared-client $SHARED_CLIENT" > "$out/engine-sync.txt"
 
@@ -169,7 +184,7 @@ if [ "$mode" = check ]; then
     different=1
   fi
   [ "$different" -eq 0 ] || exit 1
-  echo "sync-engine: $GENERATED matches a rebuild at $commit (${#level_ids[@]} levels)"
+  echo "sync-engine: $GENERATED matches a rebuild at $commit ($written levels)"
   exit 0
 fi
 
@@ -211,4 +226,4 @@ while IFS= read -r -d '' staged; do
 done < <(find "$out" -type f -print0)
 
 (cd "$GENERATED" && sha256sum -c --quiet engine-sync.sha256) || fail "the copied files do not match their checksums"
-echo "sync-engine: $GENERATED holds engine $commit with ${#level_ids[@]} levels ($copied file(s) changed)"
+echo "sync-engine: $GENERATED holds engine $commit with $written levels ($copied file(s) changed)"

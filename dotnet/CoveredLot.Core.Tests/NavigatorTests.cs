@@ -22,7 +22,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_catalogue_that_loads_starts_on_the_level_list_of_all_its_entries()
         {
-            CatalogueResult catalogue = LevelCatalogue.Load(new DiskLevelTexts());
+            CatalogueResult catalogue = LevelCatalogue.Load(new DiskLevelTexts(), ShippedLevels.Form);
 
             var navigator = new Navigator(catalogue);
 
@@ -34,7 +34,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_broken_catalogue_goes_to_the_problem_screen_with_its_problems_and_no_action_leaves_it()
         {
-            CatalogueResult catalogue = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithoutExample());
+            CatalogueResult catalogue = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithoutExample(), ShippedLevels.Form);
             CatalogueResult.Broken broken = Assert.IsType<CatalogueResult.Broken>(catalogue);
             var navigator = new Navigator(catalogue);
             AppScreen.Problems problems = Assert.IsType<AppScreen.Problems>(navigator.Screen);
@@ -112,7 +112,7 @@ namespace CoveredLot.Core.Tests
 
             Option<AppScreen.Playing> next = navigator.Next();
 
-            Assert.Equal("Level 98, slot 99, par 4", CatalogueDescriptions.Entry(last.Session.Entry));
+            Assert.Equal("Level 91, slot 90, par 3", CatalogueDescriptions.Entry(last.Session.Entry));
             Assert.False(hasNext);
             Assert.False(next.HasValue, "Next after the last entry played a level.");
             Assert.Same(last, navigator.Screen);
@@ -170,6 +170,6 @@ namespace CoveredLot.Core.Tests
             Assert.Same(list, navigator.Screen);
         }
 
-        private static Navigator ShippedNavigator() => new(LevelCatalogue.Load(new DiskLevelTexts()));
+        private static Navigator ShippedNavigator() => new(LevelCatalogue.Load(new DiskLevelTexts(), ShippedLevels.Form));
     }
 }

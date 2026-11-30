@@ -33,9 +33,10 @@ namespace CoveredLot.Core.Tests
             ["an unreadable presentation"] = () => Case(FakeLevelTexts.Shipped().WithPresentation("{\"format\":"), "presentation: missing or unreadable"),
             ["no presentation"] = () => Case(FakeLevelTexts.Shipped().WithoutPresentation(), "presentation: missing or unreadable"),
             ["a pack of another game"] = () => Case(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.EmptySortPack), "presentation: a pack of another game"),
+            ["another form's pack"] = () => Case(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.EmptyJamPackOfFormB), "presentation: another form's pack"),
             ["no Example"] = () => Case(FakeLevelTexts.Shipped().WithoutExample(), "example: text missing"),
-            ["no text for slot 3"] = () => Case(FakeLevelTexts.Shipped().WithoutLevel(FakeLevelTexts.Id("campaign-jam-0003")), "slot 0003: text missing"),
-            ["no text for slot 71"] = () => Case(FakeLevelTexts.Shipped().WithoutLevel(FakeLevelTexts.Id("campaign-jam-0071")), "slot 0071: text missing"),
+            ["no text for slot 3"] = () => Case(FakeLevelTexts.Shipped().WithoutLevel(FakeLevelTexts.Id("greybox-jam-1-a-0003")), "slot 0003: text missing"),
+            ["no text for slot 71"] = () => Case(FakeLevelTexts.Shipped().WithoutLevel(FakeLevelTexts.Id("greybox-jam-1-a-0071")), "slot 0071: text missing"),
             ["slots of four and five digits"] = () => Case(
                 FakeLevelTexts.Shipped().WithPresentation(FakePresentations.SortPackOfLongSlots),
                 "presentation: a pack of another game", "slot 1234: text missing", "slot 12345: text missing"),
@@ -44,7 +45,7 @@ namespace CoveredLot.Core.Tests
             ["a colour total of the Example"] = () => Case(
                 WithExample(text => text.Replace("vehicles=B:1:2:N", "vehicles=R:1:2:N", StringComparison.Ordinal)), "example: colour total not a multiple of three"),
             ["overlapping pieces in slot 3"] = () => Case(
-                FakeLevelTexts.Shipped().WithLevel(FakeLevelTexts.Id("campaign-jam-0003"), BrokenLevelTexts.ByCase["overlapping vehicles"].Text),
+                FakeLevelTexts.Shipped().WithLevel(FakeLevelTexts.Id("greybox-jam-1-a-0003"), BrokenLevelTexts.ByCase["overlapping vehicles"].Text),
                 "slot 0003: pieces overlap (piece 8)"),
             ["a level of another game without a par"] = () => Case(
                 FakeLevelTexts.Shipped()
@@ -145,7 +146,7 @@ namespace CoveredLot.Core.Tests
         {
             LineCase expected = LineCases[lineCase]();
 
-            IEnumerable<string> lines = ProblemsOf(LevelCatalogue.Load(expected.Texts)).Select(Copy.ProblemLine);
+            IEnumerable<string> lines = ProblemsOf(LevelCatalogue.Load(expected.Texts, ShippedLevels.Form)).Select(Copy.ProblemLine);
 
             Assert.Equal(expected.Lines, lines);
         }
@@ -156,7 +157,7 @@ namespace CoveredLot.Core.Tests
             var kinds = new SortedSet<string>(StringComparer.Ordinal);
             foreach (Func<LineCase> lineCase in LineCases.Values)
             {
-                foreach (CatalogueProblem problem in ProblemsOf(LevelCatalogue.Load(lineCase().Texts)))
+                foreach (CatalogueProblem problem in ProblemsOf(LevelCatalogue.Load(lineCase().Texts, ShippedLevels.Form)))
                 {
                     kinds.Add(problem.GetType().Name);
                 }
@@ -288,7 +289,7 @@ namespace CoveredLot.Core.Tests
 
             foreach (FakeLevelTexts fake in BrokenFakes())
             {
-                foreach (CatalogueProblem problem in ProblemsOf(LevelCatalogue.Load(fake)))
+                foreach (CatalogueProblem problem in ProblemsOf(LevelCatalogue.Load(fake, ShippedLevels.Form)))
                 {
                     lines.Add(Copy.ProblemLine(problem));
                 }
@@ -309,7 +310,7 @@ namespace CoveredLot.Core.Tests
             FakeLevelTexts shipped = FakeLevelTexts.Shipped();
             foreach (BrokenLevelText broken in BrokenLevelTexts.ByCase.Values)
             {
-                fakes.Add(shipped.WithLevel(FakeLevelTexts.Id("campaign-jam-0003"), broken.Text));
+                fakes.Add(shipped.WithLevel(FakeLevelTexts.Id("greybox-jam-1-a-0003"), broken.Text));
                 fakes.Add(shipped.WithExample(broken.Text));
             }
 
@@ -332,7 +333,7 @@ namespace CoveredLot.Core.Tests
         private static FakeLevelTexts WithLevel3(Func<string, string> change)
         {
             FakeLevelTexts shipped = FakeLevelTexts.Shipped();
-            PuzzleCore.Records.LevelId level = FakeLevelTexts.Id("campaign-jam-0003");
+            PuzzleCore.Records.LevelId level = FakeLevelTexts.Id("greybox-jam-1-a-0003");
             return shipped.WithLevel(level, change(shipped.LevelText(level)));
         }
 

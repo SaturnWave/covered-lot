@@ -37,7 +37,7 @@ namespace CoveredLot.Tests.EditMode
         private const string VariantTagsLine = "clues=Not(3,R);Not(3,Y);Ahead(7,Same);Touch(7,Y,2)";
 
         /// <summary>A Jam pack that lists no level, so the catalogue holds the Example alone.</summary>
-        private const string EmptyJamPack = "{\"format\":\"pc-presentation\",\"formatVersion\":1,\"game\":\"Jam\",\"levels\":[],\"packId\":\"campaign-jam\"}";
+        private const string EmptyJamPack = "{\"format\":\"pc-presentation\",\"formatVersion\":1,\"game\":\"Jam\",\"levels\":[],\"packId\":\"greybox-jam-1-a\"}";
 
         /// <summary>The Example's vehicles, ids 0 to 8.</summary>
         private const int ExampleVehicles = 9;
@@ -288,7 +288,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void The_win_card_of_the_last_entry_offers_no_Next_level()
         {
-            ScreenHost host = Show(LevelCatalogue.Load(new VariantTexts(ShippedExampleText())));
+            ScreenHost host = Show(LevelCatalogue.Load(new VariantTexts(ShippedExampleText()), TestForm.A));
 
             ClickAll(host, WinningLine);
 
@@ -411,7 +411,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void An_entry_made_from_the_variant_text_shows_one_link_from_cell_27_to_cell_24_and_draws_its_arrow()
         {
-            ScreenHost host = Show(LevelCatalogue.Load(new VariantTexts(VariantText())));
+            ScreenHost host = Show(LevelCatalogue.Load(new VariantTexts(VariantText()), TestForm.A));
 
             AheadLinksElement links = host.Play.Board.Links;
             ReadOnlyArray<AheadLinkPicture> shown = links.Links;
@@ -548,7 +548,7 @@ namespace CoveredLot.Tests.EditMode
             return shipped.Substring(0, shipped.Length - ExampleTagsLine.Length) + VariantTagsLine;
         }
 
-        private ScreenHost ShowExample() => Show(LevelCatalogue.Load(new ResourcesLevelTexts()));
+        private ScreenHost ShowExample() => Show(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
 
         /// <summary>The screens of a development build over the catalogue, with its first entry open, in the panel, laid out.</summary>
         private ScreenHost Show(CatalogueResult catalogue)

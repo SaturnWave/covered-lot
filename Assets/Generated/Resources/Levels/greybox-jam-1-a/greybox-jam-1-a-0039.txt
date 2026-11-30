@@ -1,0 +1,8 @@
+pc-lot
+r=1
+size=8x8
+bays=6
+pillars=14,34,40
+vehicles=G:0:3:W;Y:3:3:N;P:5:2:E;R:7:2:N;B:8:2:N;Y:12:2:S;P:17:2:W;Y:21:2:N;G:22:2:E;P:25:3:N;Y:27:2:W;G:30:2:E;B:35:2:E;Y:37:3:N;R:38:2:E;P:48:3:W;B:52:2:S;Y:54:2:E;P:56:2:W;R:58:2:W;P:61:3:E
+covers=4,5,6,12
+clues=Touch(4,B,0);Not(5,B);Not(6,Y)

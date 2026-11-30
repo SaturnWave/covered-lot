@@ -4,46 +4,48 @@ using System.Linq;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Packs;
+using PuzzleCore.Randomness;
 using PuzzleCore.Records;
 
 namespace CoveredLot.Core.Catalogue
 {
     /// <summary>
-    /// Loads every level the game offers, once, at boot (design section 5): the pack's presentation file, the Example and
-    /// each level that file lists, read and loaded by the engine. All or nothing: Ready when every source loads, and Broken
-    /// otherwise, which the game shows as its problem screen. Each problem is a value, never an exception: the only throws
-    /// here are the discard arms below, which no text reaches, and the tests feed it a varied set of broken texts, each of
-    /// which comes back as its problem.
+    /// Loads every level a form of the greybox test offers (design section 5; P12): the form's presentation file, the
+    /// Example and each level that file lists, read and loaded by the engine. All or nothing: Ready when every source loads,
+    /// and Broken otherwise, which the game shows as its problem screen. Each problem is a value, never an exception: the
+    /// only throws here are the discard arms below, which no text reaches, and the tests feed it a varied set of broken
+    /// texts, each of which comes back as its problem.
     /// </summary>
     /// <remarks>
     /// <list type="number">
-    /// <item><description>The presentation file is read with the engine's strict PresentationJson.Read, and its game must be
-    /// Jam.</description></item>
+    /// <item><description>The presentation file in the form's folder is read with the engine's strict PresentationJson.Read;
+    /// its game must be Jam, and its pack the form's.</description></item>
     /// <item><description>The Example is read with LotText.Read and loaded with LotLoader.Load. Its par is the one the
     /// engine's solver finds, LotSolver.PeakPar with the Example's own bays and 1,000,000 nodes, which must find
     /// one.</description></item>
-    /// <item><description>Each level the presentation file lists, in the file's order, is read by its id and read and loaded
-    /// in the same way, and its par is its presentation entry's Grade.Plan.PeakPar. Level n is the n-th, whatever its
-    /// slot.</description></item>
+    /// <item><description>Each level the presentation file lists, in the file's order, is read by its id from the form's
+    /// folder and read and loaded in the same way, and its par is its presentation entry's Grade.Plan.PeakPar. Level n is
+    /// the n-th, whatever its slot.</description></item>
     /// </list>
     /// A source gives its first problem only: a missing text, a malformed text, a level the loader refuses or a missing par,
     /// in that order. The listed levels are tried whenever the presentation file reads, also when its pack is of another
-    /// game, so that each source names its own problem; a file that does not read lists no level to try. The discard arm
-    /// of each switch over an engine result throws UnknownEngineCaseException: it stands for a case a later engine may add,
-    /// which the pin tests catch at the next sync, and no text reaches it.
+    /// game or another pack, so that each source names its own problem; a file that does not read lists no level to try.
+    /// The discard arm of each switch over an engine result throws UnknownEngineCaseException: it stands for a case a later
+    /// engine may add, which the pin tests catch at the next sync, and no text reaches it.
     /// </remarks>
     public static class LevelCatalogue
     {
         /// <summary>The node budget of the Example's par search, which is the playtest's (PlaytestLevels in the engine).</summary>
         private const int ExampleParNodes = 1_000_000;
 
-        public static CatalogueResult Load(ILevelTexts texts)
+        public static CatalogueResult Load(ILevelTexts texts, TestForm form)
         {
-            PresentationRead presentation = ReadPresentation(texts);
+            PackId pack = TestForms.PackOf(form);
+            PresentationRead presentation = ReadPresentation(texts, pack);
             var sources = new List<SourceResult> { LoadExample(texts) };
             for (int position = 0; position < presentation.Levels.Count; position++)
             {
-                sources.Add(LoadListed(texts, presentation.Levels[position], new LevelNumber(position + 1)));
+                sources.Add(LoadListed(texts, pack, presentation.Levels[position], new LevelNumber(position + 1)));
             }
 
             var problems = new List<CatalogueProblem>();
@@ -58,16 +60,16 @@ namespace CoveredLot.Core.Catalogue
                 : new CatalogueResult.Broken(ReadOnlyArray.CopyOf(problems));
         }
 
-        private static PresentationRead ReadPresentation(ILevelTexts texts)
+        private static PresentationRead ReadPresentation(ILevelTexts texts, PackId pack)
         {
-            if (!texts.Read(new LevelTextName.Presentation()).TryGet(out string? text))
+            if (!texts.Read(new LevelTextName.Presentation(pack)).TryGet(out string? text))
             {
                 return PresentationRead.Unreadable();
             }
 
             return PresentationJson.Read(text) switch
             {
-                PresentationReadResult.Read read => PresentationRead.Of(read.File),
+                PresentationReadResult.Read read => PresentationRead.Of(read.File, pack),
                 PresentationReadResult.UnsupportedVersion or PresentationReadResult.Invalid => PresentationRead.Unreadable(),
                 var other => throw new UnknownEngineCaseException(other),
             };
@@ -84,10 +86,10 @@ namespace CoveredLot.Core.Catalogue
                 var other => throw new UnknownEngineCaseException(other),
             };
 
-        private static SourceResult LoadListed(ILevelTexts texts, PresentationLevel listed, LevelNumber number)
+        private static SourceResult LoadListed(ILevelTexts texts, PackId pack, PresentationLevel listed, LevelNumber number)
         {
             var source = new LevelSource.Listed(listed);
-            return LoadLevel(texts, new LevelTextName.Level(listed.Level), source, level => ListedEntry(listed, number, level, source));
+            return LoadLevel(texts, new LevelTextName.Level(pack, listed.Level), source, level => ListedEntry(listed, number, level, source));
         }
 
         private static SourceResult ListedEntry(PresentationLevel listed, LevelNumber number, LotLevel level, LevelSource.Listed source) =>
@@ -138,10 +140,18 @@ namespace CoveredLot.Core.Catalogue
             public static PresentationRead Unreadable() =>
                 new PresentationRead(ReadOnlyArray.Empty<PresentationLevel>(), Option.Some<CatalogueProblem>(new CatalogueProblem.PresentationUnreadable()));
 
-            public static PresentationRead Of(PresentationFile file) =>
-                new PresentationRead(file.Levels, file.Game == GameKind.Jam
+            /// <summary>The file's levels, and its problem when its pack is of another game or is not the form's.</summary>
+            public static PresentationRead Of(PresentationFile file, PackId pack)
+            {
+                if (file.Game != GameKind.Jam)
+                {
+                    return new PresentationRead(file.Levels, Option.Some<CatalogueProblem>(new CatalogueProblem.NotAJamPack()));
+                }
+
+                return new PresentationRead(file.Levels, file.Pack == pack
                     ? Option.None<CatalogueProblem>()
-                    : Option.Some<CatalogueProblem>(new CatalogueProblem.NotAJamPack()));
+                    : Option.Some<CatalogueProblem>(new CatalogueProblem.AnotherPack()));
+            }
         }
 
         /// <summary>What one level source gave: its entry, or its first problem.</summary>

@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Tests.Support;
 using Xunit;
@@ -14,9 +15,10 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// Assets/Generated holds exactly what tools/sync-engine.sh staged from one engine commit (design section 4):
     /// every file matches its line in engine-sync.sha256; nothing Unity imports is there besides those files, Unity's
-    /// .meta files and the two records; the level texts are exactly the listed levels and the Example; and the
-    /// provenance record is the nine lines the script writes, with the full commit, the level count and the folders of
-    /// the golden records and the shared client package, and holds nothing that depends on the machine or the clock.
+    /// .meta files and the two records; the level texts are exactly each greybox form's listed levels, in the form's
+    /// folder, and the Example; and the provenance record is the ten lines the script writes, with the full commit, the
+    /// greybox build and plan, each form's level count and the folders of the golden records and the shared client
+    /// package, and holds nothing that depends on the machine or the clock.
     /// </summary>
     public sealed class GeneratedFilesTests
     {
@@ -38,10 +40,12 @@ namespace CoveredLot.Core.Tests
             new("^engine-commit [0-9a-f]{40}$", RegexOptions.CultureInvariant),
             new(@"^dotnet-sdk [0-9]+\.[0-9]+\.[0-9]+$", RegexOptions.CultureInvariant),
             new("^configuration Release$", RegexOptions.CultureInvariant),
-            new("^gen campaign-jam [0-9]+$", RegexOptions.CultureInvariant),
+            // The greybox build the forms come from and the engine's greybox plan (P12).
+            new(@"^greybox greybox-jam-1 packs/jam/greybox/greybox-jam\.plan\.json$", RegexOptions.CultureInvariant),
             // A path inside the engine repository: no drive, no leading '/' or '~', no backslash.
             new(@"^example [A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)*$", RegexOptions.CultureInvariant),
-            new("^levels [0-9]+$", RegexOptions.CultureInvariant),
+            new("^levels greybox-jam-1-a [0-9]+$", RegexOptions.CultureInvariant),
+            new("^levels greybox-jam-1-b [0-9]+$", RegexOptions.CultureInvariant),
             // The engine's folder of golden records and how many the script staged from it (P11).
             new(@"^golden [A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)* [0-9]+$", RegexOptions.CultureInvariant),
             // The engine's folder of the shared client package (P11).
@@ -91,17 +95,26 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_level_texts_are_the_listed_levels_and_the_example_and_the_record_counts_the_listed_ones()
+        public void The_level_texts_are_each_form_s_listed_levels_in_its_folder_and_the_example()
         {
-            IReadOnlyList<string> listedIds = ShippedLevels.Listed().Select(level => level.Level.Value).ToList();
+            IEnumerable<string> expected = TestForms.All
+                .SelectMany(form => ShippedLevels.Listed(form).Select(level => TestForms.PackOf(form).Value + "/" + level.Level.Value + ".txt"))
+                .Append(ShippedLevels.ExampleName + ".txt");
 
-            IEnumerable<string> texts = Directory.EnumerateFiles(RepositoryLayout.FullPath(ShippedLevels.Folder))
-                .Where(path => string.Equals(Path.GetExtension(path), ".txt", StringComparison.Ordinal) && !UnityAssets.IsHidden(Path.GetFileName(path)))
-                .Select(path => Path.GetFileNameWithoutExtension(path));
+            IEnumerable<string> texts = Directory.EnumerateFiles(RepositoryLayout.FullPath(ShippedLevels.Folder), "*.txt", SearchOption.AllDirectories)
+                .Where(path => !UnityAssets.IsHidden(Path.GetFileName(path)))
+                .Select(path => RepositoryLayout.Relative(path)[(ShippedLevels.Folder.Length + 1)..]);
 
-            Assert.Equal(Sorted(listedIds.Append(ShippedLevels.ExampleName)), Sorted(texts));
-            Assert.Equal(LevelsKey + listedIds.Count.ToString(CultureInfo.InvariantCulture),
-                Assert.Single(RecordLines(), line => line.StartsWith(LevelsKey, StringComparison.Ordinal)));
+            Assert.Equal(Sorted(expected), Sorted(texts));
+        }
+
+        [Fact]
+        public void The_record_counts_each_form_s_listed_levels()
+        {
+            IEnumerable<string> expected = TestForms.All.Select(form =>
+                LevelsKey + TestForms.PackOf(form).Value + " " + ShippedLevels.Listed(form).Count.ToString(CultureInfo.InvariantCulture));
+
+            Assert.Equal(expected, RecordLines().Where(line => line.StartsWith(LevelsKey, StringComparison.Ordinal)));
         }
 
         [Fact]

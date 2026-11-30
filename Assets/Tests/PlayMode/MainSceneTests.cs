@@ -25,8 +25,8 @@ namespace CoveredLot.Tests.PlayMode
         private const string MainScene = "Main";
         private const string GameObjectName = "Game";
 
-        /// <summary>The Example and the levels engine-sync.txt records for the synced commit; a sync that changes the count changes this.</summary>
-        private const int Entries = 99;
+        /// <summary>The Example and the levels engine-sync.txt records for form A, which the game plays until the tester code picks a form; a sync that changes the count changes this.</summary>
+        private const int Entries = 92;
 
         [UnitySetUp]
         public IEnumerator LoadMain()

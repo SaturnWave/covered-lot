@@ -13,9 +13,9 @@ using Xunit.Sdk;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// Every level text the game ships (each level that presentation.json lists, and six-by-six.txt, the Example) is
-    /// the engine's canonical text of a valid level (design section 5): it reads and loads with the engine DLLs the
-    /// game ships, writing the level back gives the file byte for byte, a listed level has its presentation
+    /// Every level text the game ships (each level that a greybox form's presentation.json lists, and six-by-six.txt, the
+    /// Example) is the engine's canonical text of a valid level (design section 5): it reads and loads with the engine DLLs
+    /// the game ships, writing the level back gives the file byte for byte, a listed level has its presentation
     /// fingerprint, its colours are the six that pc-lot r=1 names, and the file is printable ASCII with LF line ends,
     /// no byte-order mark and no trailing newline, which LotText.Read requires.
     /// </summary>
@@ -23,10 +23,11 @@ namespace CoveredLot.Core.Tests
     {
         private const int ColourCount = 6;
 
-        /// <summary>The level id of every listed level, then the Example's name.</summary>
-        public static TheoryData<string> ShippedTexts => new(ShippedLevels.Listed().Select(level => level.Level.Value).Append(ShippedLevels.ExampleName));
+        /// <summary>The level id of every form's listed levels, then the Example's name.</summary>
+        public static TheoryData<string> ShippedTexts =>
+            new(ShippedLevels.ListedInEveryForm().Select(level => level.Level.Value).Append(ShippedLevels.ExampleName));
 
-        public static TheoryData<string> ListedLevelIds => new(ShippedLevels.Listed().Select(level => level.Level.Value));
+        public static TheoryData<string> ListedLevelIds => new(ShippedLevels.ListedInEveryForm().Select(level => level.Level.Value));
 
         [Theory]
         [MemberData(nameof(ShippedTexts))]
@@ -48,7 +49,7 @@ namespace CoveredLot.Core.Tests
         [MemberData(nameof(ListedLevelIds))]
         public void A_listed_level_has_the_fingerprint_its_presentation_entry_gives(string levelId)
         {
-            PresentationLevel entry = Assert.Single(ShippedLevels.Listed(), level => level.Level.Value == levelId);
+            PresentationLevel entry = Assert.Single(ShippedLevels.ListedInEveryForm(), level => level.Level.Value == levelId);
 
             Assert.Equal(entry.Fingerprint.Hex, LotText.Fingerprint(LoadedLevel(levelId)));
         }

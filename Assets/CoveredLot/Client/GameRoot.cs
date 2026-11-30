@@ -36,7 +36,8 @@ namespace CoveredLot.Client
             }
 
             BuildKind build = Debug.isDebugBuild ? BuildKind.Development : BuildKind.Release;
-            _screens = new DocumentScreens(document, new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts())), build);
+            // Form A until the tester code picks the form (P12 item 3's next step).
+            _screens = new DocumentScreens(document, new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A)), build);
             if (build == BuildKind.Development)
             {
                 LogEngineSmoke();

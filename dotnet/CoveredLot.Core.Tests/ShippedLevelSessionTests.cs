@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Tests.Support;
@@ -34,7 +35,11 @@ namespace CoveredLot.Core.Tests
         /// <summary>The node budget of the par search: every shipped level needs far fewer (piece 4 found at most 5,256).</summary>
         private const int ParSearchNodes = 200_000;
 
-        private const int RunsPerLevel = 3;
+        /// <summary>
+        /// Random taps seldom win a greybox level, whose bot gates keep greedy play from winning easily: with 3 runs a level
+        /// none of the 546 runs won (P12), so each level gets 12, and the test asks that some win.
+        /// </summary>
+        private const int RunsPerLevel = 12;
 
         /// <summary>A run ends when the level is over, or after this many taps for each of the level's vehicles.</summary>
         private const int TapsPerVehicle = 3;
@@ -48,7 +53,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void The_par_search_with_each_level_s_own_bays_and_200000_nodes_finds_the_peakPar_its_file_gives()
         {
-            IReadOnlyList<ListedLevel> levels = ShippedCatalogue.Listed();
+            IReadOnlyList<ListedLevel> levels = ShippedCatalogue.ListedInEveryForm();
 
             var wrong = new List<string>();
             foreach (ListedLevel level in levels)
@@ -61,14 +66,14 @@ namespace CoveredLot.Core.Tests
                 }
             }
 
-            Assert.Equal(ShippedCatalogue.ListedLevelCount, levels.Count);
+            Assert.Equal(TestForms.All.Count * ShippedCatalogue.ListedLevelCount, levels.Count);
             Assert.True(wrong.Count == 0, "The par search disagrees with presentation.json:\n" + string.Join("\n", wrong));
         }
 
         [Fact]
         public void The_winning_order_the_par_search_finds_wins_each_level_through_a_session_at_the_search_s_peak_with_three_stars()
         {
-            IReadOnlyList<ListedLevel> levels = ShippedCatalogue.Listed();
+            IReadOnlyList<ListedLevel> levels = ShippedCatalogue.ListedInEveryForm();
 
             var wrong = new List<string>();
             int taps = 0;
@@ -103,7 +108,7 @@ namespace CoveredLot.Core.Tests
             }
 
             // Every vehicle leaves once in a winning order, so the orders tap each vehicle of each level once.
-            Assert.Equal(ShippedCatalogue.ListedLevelCount, levels.Count);
+            Assert.Equal(TestForms.All.Count * ShippedCatalogue.ListedLevelCount, levels.Count);
             Assert.Equal(levels.Sum(level => level.Entry.Level.VehicleCount), taps);
             Assert.True(wrong.Count == 0, "These winning orders do not win at the search's peak with three stars through a session:\n" + string.Join("\n", wrong));
         }
@@ -111,7 +116,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void Seeded_runs_of_taps_keep_the_peak_each_bump_each_ignored_tap_and_the_pictures_true_to_the_engine_and_win_no_level_below_its_par()
         {
-            IReadOnlyList<ListedLevel> levels = ShippedCatalogue.Listed();
+            IReadOnlyList<ListedLevel> levels = ShippedCatalogue.ListedInEveryForm();
 
             var tally = new RunTally();
             foreach (ListedLevel level in levels)
@@ -122,7 +127,7 @@ namespace CoveredLot.Core.Tests
                 }
             }
 
-            Assert.Equal(ShippedCatalogue.ListedLevelCount, levels.Count);
+            Assert.Equal(TestForms.All.Count * ShippedCatalogue.ListedLevelCount, levels.Count);
             Assert.Equal(levels.Count * RunsPerLevel, tally.Runs);
             Assert.Equal(0, tally.RunsWithoutTaps);
             Assert.Equal(tally.Taps, tally.PeakChecks);

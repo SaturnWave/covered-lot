@@ -2,8 +2,9 @@ engine-repository https://github.com/SaturnWave/puzzle-engine
 engine-commit 8e8557b41db35d7948bded8c720e731d0224eca0
 dotnet-sdk 10.0.400
 configuration Release
-gen campaign-jam 100
+greybox greybox-jam-1 packs/jam/greybox/greybox-jam.plan.json
 example packs/jam/golden/six-by-six.pc-lot
-levels 98
+levels greybox-jam-1-a 91
+levels greybox-jam-1-b 91
 golden packs/jam/golden 3
 shared-client unity/shared-client

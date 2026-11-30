@@ -10,7 +10,7 @@ namespace CoveredLot.Core.Tests.Support
 {
     /// <summary>
     /// The catalogue's results written out as plain lines in the tests' own words, apart from Copy: each problem with its
-    /// kind, its source and what the engine said ("LevelTextMalformed(Listed(campaign-jam-0003, slot 3), 1, WrongHeader)"),
+    /// kind, its source and what the engine said ("LevelTextMalformed(Listed(greybox-jam-1-a-0003, slot 3), 1, WrongHeader)"),
     /// and each entry with its title, slot and par ("Level 1, slot 0, par 3"). A test compares lists of them, so a failure
     /// shows every line that differs.
     /// </summary>
@@ -38,6 +38,7 @@ namespace CoveredLot.Core.Tests.Support
         {
             CatalogueProblem.PresentationUnreadable => "PresentationUnreadable",
             CatalogueProblem.NotAJamPack => "NotAJamPack",
+            CatalogueProblem.AnotherPack => "AnotherPack",
             CatalogueProblem.LevelTextMissing missing => "LevelTextMissing(" + Source(missing.Source) + ")",
             CatalogueProblem.LevelTextMalformed malformed =>
                 "LevelTextMalformed(" + Source(malformed.Source) + ", " + Number(malformed.Line) + ", " + malformed.Problem.ToString() + ")",
@@ -48,7 +49,7 @@ namespace CoveredLot.Core.Tests.Support
             _ => throw new ArgumentOutOfRangeException(nameof(problem), "No description for " + problem.GetType().Name + "."),
         };
 
-        /// <summary>"Example", or "Listed(campaign-jam-0003, slot 3)".</summary>
+        /// <summary>"Example", or "Listed(greybox-jam-1-a-0003, slot 3)".</summary>
         public static string Source(LevelSource source) => source switch
         {
             LevelSource.Example => "Example",

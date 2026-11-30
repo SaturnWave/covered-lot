@@ -1,13 +1,14 @@
+using PuzzleCore.Randomness;
 using PuzzleCore.Records;
 
 namespace CoveredLot.Core.Catalogue
 {
     /// <summary>
-    /// A level text the catalogue asks the host for (design section 5): a level the presentation file lists, named by its
-    /// level id; the presentation file; or the Example. Each carries both names a host may need: its path for
-    /// Resources.Load, which takes no extension ("Levels/campaign-jam-0000"), and its file name in
-    /// Assets/Generated/Resources/Levels, where tools/sync-engine.sh writes it ("campaign-jam-0000.txt"). Closed: only the
-    /// catalogue names texts.
+    /// A level text the catalogue asks the host for (design section 5): a form's presentation file or a level it lists,
+    /// both in the form's folder, named by its pack id (P12); or the Example. Each carries both names a host may need: its
+    /// path for Resources.Load, which takes no extension ("Levels/greybox-jam-1-a/greybox-jam-1-a-0000"), and its path in
+    /// Assets/Generated/Resources/Levels, where tools/sync-engine.sh writes it ("greybox-jam-1-a/greybox-jam-1-a-0000.txt").
+    /// Closed: only the catalogue names texts.
     /// </summary>
     public abstract class LevelTextName
     {
@@ -15,35 +16,44 @@ namespace CoveredLot.Core.Catalogue
         private const string TextExtension = ".txt";
         private const string JsonExtension = ".json";
 
-        /// <summary>The text's name in the Levels folder, without its extension: a level id, "presentation" or "six-by-six".</summary>
+        /// <summary>
+        /// The text's path in the Levels folder, without its extension: a form's folder and a level id or "presentation", or
+        /// "six-by-six".
+        /// </summary>
         private readonly string _assetName;
 
         private LevelTextName(string assetName) => _assetName = assetName;
 
-        /// <summary>The path Resources.Load takes for the text: the Levels folder and the text's name, without an extension.</summary>
+        /// <summary>The path Resources.Load takes for the text: the Levels folder and the text's path in it, without an extension.</summary>
         public string ResourcesPath => ResourcesFolder + _assetName;
 
-        /// <summary>The text's file name in Assets/Generated/Resources/Levels, with its extension.</summary>
+        /// <summary>The text's path in Assets/Generated/Resources/Levels, with its extension.</summary>
         public abstract string FileName { get; }
 
-        /// <summary>The text of a level the presentation file lists, which tools/sync-engine.sh names by the level's id.</summary>
+        /// <summary>A level a form's presentation file lists, which tools/sync-engine.sh names by the level's id in the form's folder.</summary>
         public sealed class Level : LevelTextName
         {
-            internal Level(LevelId id)
-                : base(id.Value) => Id = id;
+            internal Level(PackId pack, LevelId id)
+                : base(pack.Value + "/" + id.Value)
+            {
+                Pack = pack;
+                Id = id;
+            }
+
+            public PackId Pack { get; }
 
             public LevelId Id { get; }
 
             public override string FileName => _assetName + TextExtension;
         }
 
-        /// <summary>The pack's presentation file: the index of its levels, with each level's slot, fingerprint and grades.</summary>
+        /// <summary>A form's presentation file: the index of its levels, with each level's slot, fingerprint and grades.</summary>
         public sealed class Presentation : LevelTextName
         {
-            internal Presentation()
-                : base("presentation")
-            {
-            }
+            internal Presentation(PackId pack)
+                : base(pack.Value + "/presentation") => Pack = pack;
+
+            public PackId Pack { get; }
 
             public override string FileName => _assetName + JsonExtension;
         }

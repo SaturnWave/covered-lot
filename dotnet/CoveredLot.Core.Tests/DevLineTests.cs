@@ -13,8 +13,8 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The development line and the culture button (design section 9), exact, on a 1080x2400 screen whose safe area starts
-    /// 63 pixels up and is 2247 high, with the board fitted to the phone frame, 344x420. In Level 25, slot 24 with a par of
-    /// 4 on a 7x7 lot, it reads "slot 0024 | par 4 | tr-TR | 1080x2400 | safe 0 63 1080 2247 | cell 47"; the Example names
+    /// 63 pixels up and is 2247 high, with the board fitted to the phone frame, 344x420. In Level 13, slot 12 with a par of
+    /// 4 on a 7x7 lot, it reads "slot 0012 | par 4 | tr-TR | 1080x2400 | safe 0 63 1080 2247 | cell 47"; the Example names
     /// itself "example"; on the level list the line starts at the culture, before the board's first layout it has no cell,
     /// and an empty culture name, the invariant culture's, reads "invariant". The button cycles the device's culture, tr-TR
     /// and sv-SE, and names each. The tests run under tr-TR and under sv-SE, and the lines are the same under both.
@@ -28,16 +28,16 @@ namespace CoveredLot.Core.Tests
         private static readonly PanelSize PhoneFrame = new(Across(344), Down(420));
 
         [Fact]
-        public void In_Level_25_the_line_reads_its_slot_its_par_the_culture_the_screen_the_safe_area_and_the_cell()
+        public void In_Level_13_the_line_reads_its_slot_its_par_the_culture_the_screen_the_safe_area_and_the_cell()
         {
-            AppScreen.Playing level = Opened(25);
+            AppScreen.Playing level = Opened(13);
             CatalogueEntry entry = level.Session.Entry;
 
             string line = Copy.DevLine(new DevFacts(level, BoardGeometry.Fit(PhoneFrame, entry.Level.Size), "tr-TR", Screen1080x2400, SafeArea));
 
-            Assert.Equal("Level 25, slot 24, par 4", CatalogueDescriptions.Entry(entry));
+            Assert.Equal("Level 13, slot 12, par 4", CatalogueDescriptions.Entry(entry));
             Assert.Equal("7x7", entry.Level.Size.ToString());
-            Assert.Equal("slot 0024 | par 4 | tr-TR | 1080x2400 | safe 0 63 1080 2247 | cell 47", line);
+            Assert.Equal("slot 0012 | par 4 | tr-TR | 1080x2400 | safe 0 63 1080 2247 | cell 47", line);
         }
 
         [Fact]
@@ -55,7 +55,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void On_the_level_list_the_line_starts_at_the_culture()
         {
-            var navigator = new Navigator(LevelCatalogue.Load(new DiskLevelTexts()));
+            var navigator = new Navigator(LevelCatalogue.Load(new DiskLevelTexts(), ShippedLevels.Form));
 
             string line = Copy.DevLine(new DevFacts(navigator.Screen, Option.None<BoardGeometry>(), "tr-TR", Screen1080x2400, SafeArea));
 
@@ -98,7 +98,7 @@ namespace CoveredLot.Core.Tests
         /// <summary>The level at this index of the shipped catalogue's list, opened by the navigator as the list opens it.</summary>
         private static AppScreen.Playing Opened(int index)
         {
-            var navigator = new Navigator(LevelCatalogue.Load(new DiskLevelTexts()));
+            var navigator = new Navigator(LevelCatalogue.Load(new DiskLevelTexts(), ShippedLevels.Form));
             navigator.Open(index);
             return Assert.IsType<AppScreen.Playing>(navigator.Screen);
         }

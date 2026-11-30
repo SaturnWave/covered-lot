@@ -24,10 +24,9 @@ namespace CoveredLot.Core.Tests
     /// </summary>
     public sealed class LevelCatalogueTests
     {
-        private const string Level0003 = "campaign-jam-0003";
-        private const string Level0071 = "campaign-jam-0071";
-        private const string Level0083 = "campaign-jam-0083";
-        private const string Listed0003 = "Listed(campaign-jam-0003, slot 3)";
+        private const string Level0003 = "greybox-jam-1-a-0003";
+        private const string Level0071 = "greybox-jam-1-a-0071";
+        private const string Listed0003 = "Listed(greybox-jam-1-a-0003, slot 3)";
 
         /// <summary>The par of the Example that the engine's solver finds for the brief's 6x6 board (design section 7).</summary>
         private const int ExamplePeakPar = 3;
@@ -41,17 +40,17 @@ namespace CoveredLot.Core.Tests
         {
             IReadOnlyList<FileLevel> file = PresentationFileLevels();
 
-            ReadOnlyArray<CatalogueEntry> entries = EntriesOf(LevelCatalogue.Load(new DiskLevelTexts()));
+            ReadOnlyArray<CatalogueEntry> entries = EntriesOf(LevelCatalogue.Load(new DiskLevelTexts(), ShippedLevels.Form));
 
             IEnumerable<string> expected = new[] { "Example, no slot, par " + Number(ExamplePeakPar) }
                 .Concat(file.Select((level, position) => "Level " + Number(position + 1) + ", slot " + Number(level.Slot) + ", par " + Number(level.PeakPar)));
             Assert.NotEmpty(file);
             Assert.Equal(file.Count + 1, entries.Count);
             Assert.Equal(expected, entries.Select(Entry));
-            // The file lists its levels in strictly ascending slots, so its order is slot order; and it skips slots (the
-            // engine's gen rejected some), so a level's number, its position, differs from its slot after the first gap.
+            // The file lists its levels in strictly ascending slots, so its order is slot order; a greybox form leaves no
+            // slot out, so Level n is slot n - 1 (a catalogue numbers by position all the same: the fakes with gaps show it).
             Assert.True(file.Zip(file.Skip(1)).All(pair => pair.First.Slot < pair.Second.Slot), "presentation.json lists its slots out of order.");
-            Assert.Contains(file.Select((level, position) => level.Slot != position), differs => differs);
+            Assert.All(file.Select((level, position) => (level.Slot, position)), pair => Assert.Equal(pair.position, pair.Slot));
         }
 
         [Fact]
@@ -60,7 +59,7 @@ namespace CoveredLot.Core.Tests
             IReadOnlyList<FileLevel> file = PresentationFileLevels();
             IReadOnlyList<string> textNames = new[] { ShippedLevels.ExampleName }.Concat(file.Select(level => level.Id)).ToList();
 
-            ReadOnlyArray<CatalogueEntry> entries = EntriesOf(LevelCatalogue.Load(new DiskLevelTexts()));
+            ReadOnlyArray<CatalogueEntry> entries = EntriesOf(LevelCatalogue.Load(new DiskLevelTexts(), ShippedLevels.Form));
 
             Assert.NotEmpty(file);
             Assert.Equal(textNames.Count, entries.Count);
@@ -78,17 +77,17 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>
         /// A listed level's par is the peakPar its presentation entry gives. Every shipped level's peakPar is also its bays less
-        /// its plan's minFreeCapacity, so the shipped texts cannot tell the two apart; this pack gives campaign-jam-0000 a
+        /// its plan's minFreeCapacity, so the shipped texts cannot tell the two apart; this pack gives greybox-jam-1-a-0000 a
         /// peakPar of 4 where those give 3, which the engine's reader does not cross-check.
         /// </summary>
         [Fact]
         public void A_listed_level_s_par_is_the_peakPar_of_its_presentation_entry()
         {
-            LotLevel level0000 = Loaded(ShippedLevels.Text("campaign-jam-0000"));
+            LotLevel level0000 = Loaded(ShippedLevels.Text("greybox-jam-1-a-0000"));
             PresentationLevel listed = Assert.Single(
                 Assert.IsType<PresentationReadResult.Read>(PresentationJson.Read(FakePresentations.JamPackOfLevel0000WithPeakPar4)).File.Levels);
 
-            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.JamPackOfLevel0000WithPeakPar4));
+            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.JamPackOfLevel0000WithPeakPar4), ShippedLevels.Form);
 
             // The premise, from the engine: the level's bays less its entry's minFreeCapacity give 3, not the 4 its peakPar gives.
             Assert.Equal(3, level0000.Bays.AsCapacity.Value - listed.Grade.Plan.MinFreeCapacity.Value);
@@ -109,13 +108,13 @@ namespace CoveredLot.Core.Tests
             IReadOnlyList<FileLevel> file = PresentationFileLevels();
             var texts = new RecordingLevelTexts(new DiskLevelTexts());
 
-            EntriesOf(LevelCatalogue.Load(texts));
+            EntriesOf(LevelCatalogue.Load(texts, ShippedLevels.Form));
 
             IEnumerable<string> expected = new[]
             {
-                "Presentation: Levels/presentation, presentation.json",
+                "Presentation: Levels/greybox-jam-1-a/presentation, greybox-jam-1-a/presentation.json",
                 "Example: Levels/six-by-six, six-by-six.txt",
-            }.Concat(file.Select(level => "Level " + level.Id + ": Levels/" + level.Id + ", " + level.Id + ".txt"));
+            }.Concat(file.Select(level => "Level " + level.Id + ": Levels/greybox-jam-1-a/" + level.Id + ", greybox-jam-1-a/" + level.Id + ".txt"));
             Assert.NotEmpty(file);
             Assert.Equal(expected, texts.Asked.Select(Asked));
         }
@@ -123,7 +122,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_missing_level_text_gives_Broken_naming_that_level_and_its_slot()
         {
-            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithoutLevel(FakeLevelTexts.Id(Level0003)));
+            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithoutLevel(FakeLevelTexts.Id(Level0003)), ShippedLevels.Form);
 
             Assert.Equal(new[] { "LevelTextMissing(" + Listed0003 + ")" }, ProblemsOf(result));
         }
@@ -134,7 +133,7 @@ namespace CoveredLot.Core.Tests
             FakeLevelTexts shipped = FakeLevelTexts.Shipped();
             LevelId level = FakeLevelTexts.Id(Level0003);
 
-            CatalogueResult result = LevelCatalogue.Load(shipped.WithLevel(level, shipped.LevelText(level).Replace("\n", "\r\n", StringComparison.Ordinal)));
+            CatalogueResult result = LevelCatalogue.Load(shipped.WithLevel(level, shipped.LevelText(level).Replace("\n", "\r\n", StringComparison.Ordinal)), ShippedLevels.Form);
 
             Assert.Equal(new[] { "LevelTextMalformed(" + Listed0003 + ", 1, WrongHeader)" }, ProblemsOf(result));
         }
@@ -145,7 +144,7 @@ namespace CoveredLot.Core.Tests
             FakeLevelTexts shipped = FakeLevelTexts.Shipped();
             LevelId level = FakeLevelTexts.Id(Level0003);
 
-            CatalogueResult result = LevelCatalogue.Load(shipped.WithLevel(level, shipped.LevelText(level) + "\n"));
+            CatalogueResult result = LevelCatalogue.Load(shipped.WithLevel(level, shipped.LevelText(level) + "\n"), ShippedLevels.Form);
 
             Assert.Equal(new[] { "LevelTextMalformed(" + Listed0003 + ", 9, TrailingText)" }, ProblemsOf(result));
         }
@@ -156,7 +155,7 @@ namespace CoveredLot.Core.Tests
             FakeLevelTexts shipped = FakeLevelTexts.Shipped();
             LevelId level = FakeLevelTexts.Id(Level0003);
 
-            CatalogueResult result = LevelCatalogue.Load(shipped.WithLevel(level, WithFirstVehicleRecoloured(shipped.LevelText(level))));
+            CatalogueResult result = LevelCatalogue.Load(shipped.WithLevel(level, WithFirstVehicleRecoloured(shipped.LevelText(level))), ShippedLevels.Form);
 
             Assert.Equal(new[] { "LevelRejected(" + Listed0003 + ", ColourTotalNotMultipleOfThree, no piece)" }, ProblemsOf(result));
         }
@@ -166,16 +165,18 @@ namespace CoveredLot.Core.Tests
         {
             var texts = new RecordingLevelTexts(FakeLevelTexts.Shipped().WithPresentation("{\"format\":"));
 
-            CatalogueResult result = LevelCatalogue.Load(texts);
+            CatalogueResult result = LevelCatalogue.Load(texts, ShippedLevels.Form);
 
             Assert.Equal(new[] { "PresentationUnreadable" }, ProblemsOf(result));
-            Assert.Equal(new[] { "Presentation: Levels/presentation, presentation.json", "Example: Levels/six-by-six, six-by-six.txt" }, texts.Asked.Select(Asked));
+            Assert.Equal(
+                new[] { "Presentation: Levels/greybox-jam-1-a/presentation, greybox-jam-1-a/presentation.json", "Example: Levels/six-by-six, six-by-six.txt" },
+                texts.Asked.Select(Asked));
         }
 
         [Fact]
         public void A_missing_presentation_gives_PresentationUnreadable()
         {
-            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithoutPresentation());
+            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithoutPresentation(), ShippedLevels.Form);
 
             Assert.Equal(new[] { "PresentationUnreadable" }, ProblemsOf(result));
         }
@@ -183,9 +184,33 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_pack_of_another_game_gives_NotAJamPack()
         {
-            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.EmptySortPack));
+            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.EmptySortPack), ShippedLevels.Form);
 
             Assert.Equal(new[] { "NotAJamPack" }, ProblemsOf(result));
+        }
+
+        [Fact]
+        public void A_form_s_folder_holding_another_form_s_presentation_gives_AnotherPack()
+        {
+            CatalogueResult emptyOtherForm = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.EmptyJamPackOfFormB), TestForm.A);
+            CatalogueResult ownForm = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.EmptyJamPack), TestForm.A);
+
+            Assert.Equal(new[] { "AnotherPack" }, ProblemsOf(emptyOtherForm));
+            Assert.Equal(new[] { "Example, no slot, par " + Number(ExamplePeakPar) }, EntriesOf(ownForm).Select(Entry));
+        }
+
+        [Fact]
+        public void Each_form_loads_from_its_own_folder_with_the_same_example()
+        {
+            ReadOnlyArray<CatalogueEntry> formA = EntriesOf(LevelCatalogue.Load(new DiskLevelTexts(), TestForm.A));
+            ReadOnlyArray<CatalogueEntry> formB = EntriesOf(LevelCatalogue.Load(new DiskLevelTexts(), TestForm.B));
+
+            Assert.Equal(ShippedCatalogue.ListedLevelCount + 1, formA.Count);
+            Assert.Equal(ShippedCatalogue.ListedLevelCount + 1, formB.Count);
+            Assert.Equal(LotText.Write(formA[0].Level), LotText.Write(formB[0].Level));
+            Assert.Equal(
+                ShippedLevels.Listed(TestForm.B).Select(level => ShippedLevels.Text(level.Level.Value)),
+                formB.Skip(1).Select(entry => LotText.Write(entry.Level)));
         }
 
         /// <summary>
@@ -199,7 +224,7 @@ namespace CoveredLot.Core.Tests
                 .WithPresentation(FakePresentations.SortPackOfOneLevel)
                 .WithLevel(FakeLevelTexts.Id("campaign-sort-0000"), ShippedLevels.Text(ShippedLevels.ExampleName));
 
-            CatalogueResult result = LevelCatalogue.Load(texts);
+            CatalogueResult result = LevelCatalogue.Load(texts, ShippedLevels.Form);
 
             Assert.Equal(new[] { "NotAJamPack", "PeakParMissing(Listed(campaign-sort-0000, slot 0))" }, ProblemsOf(result));
         }
@@ -207,7 +232,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_Jam_level_without_a_par_makes_the_presentation_unreadable_as_the_engine_refuses_it()
         {
-            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.JamPackWithALevelWithoutPar));
+            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.JamPackWithALevelWithoutPar), ShippedLevels.Form);
 
             Assert.Equal(new[] { "PresentationUnreadable" }, ProblemsOf(result));
         }
@@ -220,10 +245,10 @@ namespace CoveredLot.Core.Tests
 
             CatalogueResult result = LevelCatalogue.Load(shipped
                 .WithLevel(later, shipped.LevelText(later) + "\n")
-                .WithoutLevel(FakeLevelTexts.Id(Level0003)));
+                .WithoutLevel(FakeLevelTexts.Id(Level0003)), ShippedLevels.Form);
 
             Assert.Equal(
-                new[] { "LevelTextMissing(" + Listed0003 + ")", "LevelTextMalformed(Listed(campaign-jam-0071, slot 71), 9, TrailingText)" },
+                new[] { "LevelTextMissing(" + Listed0003 + ")", "LevelTextMalformed(Listed(greybox-jam-1-a-0071, slot 71), 9, TrailingText)" },
                 ProblemsOf(result));
         }
 
@@ -234,7 +259,7 @@ namespace CoveredLot.Core.Tests
                 .WithPresentation(FakePresentations.SortPackOfOneLevel)
                 .WithExample(ShippedLevels.Text(ShippedLevels.ExampleName) + "\n");
 
-            CatalogueResult result = LevelCatalogue.Load(texts);
+            CatalogueResult result = LevelCatalogue.Load(texts, ShippedLevels.Form);
 
             Assert.Equal(
                 new[] { "NotAJamPack", "LevelTextMalformed(Example, 9, TrailingText)", "LevelTextMissing(Listed(campaign-sort-0000, slot 0))" },
@@ -244,7 +269,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_missing_Example_gives_LevelTextMissing_for_the_Example_after_an_unreadable_presentation()
         {
-            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithoutPresentation().WithoutExample());
+            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithoutPresentation().WithoutExample(), ShippedLevels.Form);
 
             Assert.Equal(new[] { "PresentationUnreadable", "LevelTextMissing(Example)" }, ProblemsOf(result));
         }
@@ -254,7 +279,7 @@ namespace CoveredLot.Core.Tests
         {
             LotLevel unwinnable = Loaded(FakeLevels.Unwinnable);
 
-            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithExample(FakeLevels.Unwinnable));
+            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithExample(FakeLevels.Unwinnable), ShippedLevels.Form);
 
             // The premise, from the engine itself: the text loads, and with its own bays no order wins.
             Assert.IsType<PeakParResult.Unsolvable>(LotSolver.PeakPar(unwinnable, unwinnable.Bays.AsCapacity, new NodeBudget(1_000_000)));
@@ -262,29 +287,29 @@ namespace CoveredLot.Core.Tests
         }
 
         /// <summary>
-        /// The Example's par is searched with all its bays and a budget of many nodes. A shipped level as the Example whose
-        /// par takes all five of its bays and 5,256 nodes gets that par (the brief's 6x6 board takes three of its four bays and
-        /// 14 nodes, so it cannot show either). This pins a budget of at least 5,256 nodes, not the 1,000,000 itself: no
-        /// shipped level needs more than 10,000.
+        /// The Example's par is searched with all its bays and a budget of many nodes. A level as the Example whose par takes
+        /// all five of its bays and 5,256 nodes gets that par (the brief's 6x6 board takes three of its four bays and 14 nodes,
+        /// so it cannot show either). This pins a budget of at least 5,256 nodes, not the 1,000,000 itself. The level is the
+        /// calibration pack's slot 83, which the game shipped before the greybox forms (FakeLevels.ParTakesAllBays).
         /// </summary>
         [Fact]
         public void An_Example_whose_par_takes_all_its_bays_and_thousands_of_nodes_gets_that_par()
         {
-            LotLevel level0083 = Loaded(ShippedLevels.Text(Level0083));
+            LotLevel level = Loaded(FakeLevels.ParTakesAllBays);
 
-            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithExample(ShippedLevels.Text(Level0083)));
+            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithExample(FakeLevels.ParTakesAllBays), ShippedLevels.Form);
 
             // The premises, from the engine itself: one bay fewer wins no order, and 1,000 nodes are too few.
-            Assert.Equal(5, level0083.Bays.AsCapacity.Value);
-            Assert.IsType<PeakParResult.Unsolvable>(LotSolver.PeakPar(level0083, new CapacityCount(4), new NodeBudget(1_000_000)));
-            Assert.IsType<PeakParResult.BudgetExceeded>(LotSolver.PeakPar(level0083, level0083.Bays.AsCapacity, new NodeBudget(1_000)));
+            Assert.Equal(5, level.Bays.AsCapacity.Value);
+            Assert.IsType<PeakParResult.Unsolvable>(LotSolver.PeakPar(level, new CapacityCount(4), new NodeBudget(1_000_000)));
+            Assert.IsType<PeakParResult.BudgetExceeded>(LotSolver.PeakPar(level, level.Bays.AsCapacity, new NodeBudget(1_000)));
             Assert.Equal("Example, no slot, par 5", Entry(EntriesOf(result)[0]));
         }
 
         [Fact]
         public void A_Jam_pack_that_lists_no_level_gives_the_Example_alone()
         {
-            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.EmptyJamPack));
+            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(FakePresentations.EmptyJamPack), ShippedLevels.Form);
 
             Assert.Equal(new[] { "Example, no slot, par " + Number(ExamplePeakPar) }, EntriesOf(result).Select(Entry));
         }
@@ -292,7 +317,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void No_text_at_all_gives_PresentationUnreadable_and_LevelTextMissing_for_the_Example()
         {
-            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Nothing);
+            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Nothing, ShippedLevels.Form);
 
             Assert.Equal(new[] { "PresentationUnreadable", "LevelTextMissing(Example)" }, ProblemsOf(result));
         }
@@ -303,8 +328,8 @@ namespace CoveredLot.Core.Tests
         {
             BrokenLevelText broken = BrokenLevelTexts.ByCase[brokenCase];
 
-            CatalogueResult asListed = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithLevel(FakeLevelTexts.Id(Level0003), broken.Text));
-            CatalogueResult asExample = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithExample(broken.Text));
+            CatalogueResult asListed = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithLevel(FakeLevelTexts.Id(Level0003), broken.Text), ShippedLevels.Form);
+            CatalogueResult asExample = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithExample(broken.Text), ShippedLevels.Form);
 
             Assert.Equal(new[] { broken.Problem.DescribedAt(Listed0003) }, ProblemsOf(asListed));
             Assert.Equal(new[] { broken.Problem.DescribedAt("Example") }, ProblemsOf(asExample));
@@ -326,12 +351,12 @@ namespace CoveredLot.Core.Tests
         [MemberData(nameof(BrokenPresentationCases))]
         public void A_broken_presentation_gives_PresentationUnreadable_without_throwing(string brokenCase)
         {
-            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(BrokenPresentations.ByCase[brokenCase]));
+            CatalogueResult result = LevelCatalogue.Load(FakeLevelTexts.Shipped().WithPresentation(BrokenPresentations.ByCase[brokenCase]), ShippedLevels.Form);
 
             Assert.Equal(new[] { "PresentationUnreadable" }, ProblemsOf(result));
         }
 
-        /// <summary>"Level campaign-jam-0003: Levels/campaign-jam-0003, campaign-jam-0003.txt": the kind of text, its Resources path and its file name.</summary>
+        /// <summary>"Level greybox-jam-1-a-0003: Levels/greybox-jam-1-a-0003, greybox-jam-1-a-0003.txt": the kind of text, its Resources path and its file name.</summary>
         private static string Asked(LevelTextName name) => name switch
         {
             LevelTextName.Level level => "Level " + level.Id.Value + ": " + level.ResourcesPath + ", " + level.FileName,

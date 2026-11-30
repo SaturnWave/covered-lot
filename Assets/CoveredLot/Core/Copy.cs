@@ -172,6 +172,7 @@ namespace CoveredLot.Core
         {
             CatalogueProblem.PresentationUnreadable => PresentationLabel + ": missing or unreadable",
             CatalogueProblem.NotAJamPack => PresentationLabel + ": a pack of another game",
+            CatalogueProblem.AnotherPack => PresentationLabel + ": another form's pack",
             CatalogueProblem.LevelTextMissing missing => LabelOf(missing.Source) + ": text missing",
             CatalogueProblem.LevelTextMalformed malformed =>
                 LabelOf(malformed.Source) + ": line " + Number(malformed.Line) + ", " + Of(malformed.Problem),

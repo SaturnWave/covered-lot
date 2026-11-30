@@ -37,7 +37,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void Along_each_shipped_level_s_par_path_every_string_of_the_pictures_is_printable_ascii_and_holds_no_banned_word()
         {
-            ReadOnlyArray<CatalogueEntry> entries = ShippedCatalogue.Entries();
+            IReadOnlyList<CatalogueEntry> entries = ShippedCatalogue.EntriesInEveryForm();
 
             var tally = new CopyTally();
             foreach (CatalogueEntry entry in entries)
@@ -45,7 +45,7 @@ namespace CoveredLot.Core.Tests
                 WalkParPath(entry, tally);
             }
 
-            Assert.Equal(ShippedCatalogue.ListedLevelCount + 1, entries.Count);
+            Assert.Equal(1 + (TestForms.All.Count * ShippedCatalogue.ListedLevelCount), entries.Count);
             // Every vehicle leaves once in a winning order, so the orders tap each vehicle of each level once.
             Assert.Equal(entries.Sum(entry => entry.Level.VehicleCount), tally.Taps);
             Assert.Equal(entries.Count + tally.Taps, tally.Moments);

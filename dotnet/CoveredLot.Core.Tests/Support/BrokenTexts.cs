@@ -132,6 +132,16 @@ namespace CoveredLot.Core.Tests.Support
         public const string Unwinnable = "pc-lot\nr=1\nsize=8x8\nbays=4\npillars=\n"
             + "vehicles=R:0:2:W;B:2:2:W;Y:4:2:W;G:6:2:W;R:12:2:E;R:14:2:N;B:15:2:N;B:20:2:E;Y:30:2:N;Y:31:2:N;G:46:2:N;G:47:2:N\n"
             + "covers=\nclues=";
+
+        /// <summary>
+        /// A valid 8x8 level with 5 bays whose par takes all five, which the solver finds only with thousands of nodes: the
+        /// calibration pack's slot 83 (campaign-jam-0083), which the game shipped until P12 put the greybox forms in its
+        /// place. No greybox level has a par that takes all its bays, as every greybox slot keeps at least one bay of slack.
+        /// </summary>
+        public const string ParTakesAllBays = "pc-lot\nr=1\nsize=8x8\nbays=5\npillars=1,9,50\n"
+            + "vehicles=P:0:2:N;R:2:2:N;G:4:2:E;R:7:3:N;Y:11:2:S;B:14:3:N;Y:16:2:E;G:18:2:N;Y:21:2:S;P:24:2:W;B:27:3:S;G:31:3:S;"
+            + "P:32:3:W;Y:40:3:W;B:44:3:E;B:48:2:N;Y:49:2:S;B:51:2:S;B:53:2:E;R:55:2:S;Y:61:2:E\n"
+            + "covers=\nclues=";
     }
 
     /// <summary>
@@ -164,7 +174,7 @@ namespace CoveredLot.Core.Tests.Support
                 ["an unknown game"] = shipped.Replace("\"game\":\"Jam\"", "\"game\":\"Chess\"", StringComparison.Ordinal),
                 ["an unknown field"] = shipped.Replace("{\"format\":", "{\"extra\":1,\"format\":", StringComparison.Ordinal),
                 ["two levels in one slot"] = shipped.Replace(",\"slot\":1}", ",\"slot\":0}", StringComparison.Ordinal),
-                ["a level id that is not its slot's"] = shipped.Replace("\"levelId\":\"campaign-jam-0001\"", "\"levelId\":\"campaign-jam-0099\"", StringComparison.Ordinal),
+                ["a level id that is not its slot's"] = shipped.Replace("\"levelId\":\"greybox-jam-1-a-0001\"", "\"levelId\":\"greybox-jam-1-a-0099\"", StringComparison.Ordinal),
                 ["a slot beyond int"] = shipped.Replace(",\"slot\":1}", ",\"slot\":99999999999}", StringComparison.Ordinal),
                 ["a Jam level without a par"] = FakePresentations.JamPackWithALevelWithoutPar,
             };

@@ -20,9 +20,9 @@ namespace CoveredLot.Tests.EditMode
     /// Core's level catalogue and play session inside Unity's runtime (design section 10.3), under the culture the run
     /// names, as the .NET tests check them on .NET. The Client's host, ResourcesLevelTexts, gives LevelCatalogue.Load the
     /// texts that Resources holds, each loaded as a TextAsset by its Resources path and unloaded after reading, as the game
-    /// loads them, and the catalogue gives Ready:
-    /// the Example first with par 3, then Level 1 to 98 in the order presentation.json lists them, each with the slot and
-    /// the par that file gives. Each level it loaded writes back to its asset's text, and each listed level has its
+    /// loads them, and the catalogue of greybox form A gives Ready:
+    /// the Example first with par 3, then Level 1 to 91 in the order the form's presentation.json lists them, each with the
+    /// slot and the par that file gives. Each level it loaded writes back to its asset's text, and each listed level has its
     /// presentation fingerprint. A level text that Resources lacks gives Broken with Copy's development line for it. On the
     /// catalogue's Example, GameSession gives the known answers that the .NET tests pin: a new session shows vehicles 3
     /// and 7 covered with a peak of 0 and no tap yet; vehicle 5 bumps into vehicle 4 and leaves the state, the vehicles
@@ -36,11 +36,14 @@ namespace CoveredLot.Tests.EditMode
     {
         /// <summary>The folder under Resources that holds the level texts (Assets/Generated/Resources/Levels).</summary>
         private const string LevelsFolder = "Levels";
-        private const string PresentationAsset = "presentation";
+
+        /// <summary>Form A's folder in it, named by its pack id, which holds its presentation file and level texts (P12).</summary>
+        private const string FormFolder = "greybox-jam-1-a";
+        private const string PresentationAsset = FormFolder + "/presentation";
         private const string ExampleAsset = "six-by-six";
 
-        /// <summary>The levels engine-sync.txt records for the synced commit; a sync that changes the count changes this.</summary>
-        private const int ListedLevelCount = 98;
+        /// <summary>The levels engine-sync.txt records for form A of the synced commit; a sync that changes the count changes this.</summary>
+        private const int ListedLevelCount = 91;
 
         /// <summary>The par the engine's solver finds for the Example, the brief's 6x6 board, as the .NET tests pin it.</summary>
         private const int ExamplePeakPar = 3;
@@ -53,7 +56,7 @@ namespace CoveredLot.Tests.EditMode
         {
             IReadOnlyList<PresentationLevel> listed = ListedLevels();
 
-            IReadOnlyList<CatalogueEntry> entries = EntriesOf(LevelCatalogue.Load(new ResourcesLevelTexts()));
+            IReadOnlyList<CatalogueEntry> entries = EntriesOf(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
 
             var expected = new List<string> { "Example, no slot, par " + Number(ExamplePeakPar) };
             for (int position = 0; position < listed.Count; position++)
@@ -69,9 +72,9 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void Each_level_of_the_catalogue_writes_back_to_its_asset_text()
         {
-            IReadOnlyList<string> assets = new[] { ExampleAsset }.Concat(ListedLevels().Select(level => level.Level.Value)).ToList();
+            IReadOnlyList<string> assets = new[] { ExampleAsset }.Concat(ListedLevels().Select(level => FormFolder + "/" + level.Level.Value)).ToList();
 
-            IReadOnlyList<CatalogueEntry> entries = EntriesOf(LevelCatalogue.Load(new ResourcesLevelTexts()));
+            IReadOnlyList<CatalogueEntry> entries = EntriesOf(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
 
             Assert.That(entries.Count, Is.EqualTo(ListedLevelCount + 1), "the catalogue's entries: the Example and the listed levels");
             Assert.That(assets.Count, Is.EqualTo(entries.Count), "the asset texts to compare");
@@ -92,7 +95,7 @@ namespace CoveredLot.Tests.EditMode
         {
             IReadOnlyList<PresentationLevel> listed = ListedLevels();
 
-            IReadOnlyList<CatalogueEntry> entries = EntriesOf(LevelCatalogue.Load(new ResourcesLevelTexts()));
+            IReadOnlyList<CatalogueEntry> entries = EntriesOf(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
 
             Assert.That(listed.Count, Is.EqualTo(ListedLevelCount), "the levels presentation.json lists");
             Assert.That(entries.Count, Is.EqualTo(listed.Count + 1), "the catalogue's entries: the Example and the listed levels");
@@ -113,7 +116,7 @@ namespace CoveredLot.Tests.EditMode
         {
             PresentationLevel hidden = ListedLevels()[3];
 
-            CatalogueResult result = LevelCatalogue.Load(new ResourcesTextsWithout(hidden.Level));
+            CatalogueResult result = LevelCatalogue.Load(new ResourcesTextsWithout(hidden.Level), TestForm.A);
 
             Assert.That(hidden.Slot.Value, Is.EqualTo(3), "the slot of the fourth level presentation.json lists");
             if (!(result is CatalogueResult.Broken broken))
@@ -305,7 +308,7 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>The catalogue's first entry, which must be the Example.</summary>
         private static CatalogueEntry ExampleEntry()
         {
-            CatalogueEntry first = EntriesOf(LevelCatalogue.Load(new ResourcesLevelTexts()))[0];
+            CatalogueEntry first = EntriesOf(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A))[0];
             Assert.That(first.Title, Is.InstanceOf<EntryTitle.Example>(), "the title of the catalogue's first entry");
             return first;
         }

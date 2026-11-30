@@ -29,7 +29,7 @@ namespace CoveredLot.Tests.EditMode
         private const string ThemePath = "Assets/CoveredLot/UI/CoveredLotTheme.tss";
 
         /// <summary>The levels engine-sync.txt records for the synced commit, listed after the Example; a sync that changes the count changes this.</summary>
-        private const int ListedLevelCount = 98;
+        private const int ListedLevelCount = 91;
 
         /// <summary>The panel updates a click needs: the repaint's styles, the layout, and the layout a geometry change makes.</summary>
         private const int UpdatesToSettle = 3;
@@ -141,7 +141,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void A_catalogue_that_did_not_load_shows_the_problem_screen_with_a_development_line_for_each_problem()
         {
-            ScreenHost host = Show(LevelCatalogue.Load(new NoLevelTexts()), BuildKind.Development);
+            ScreenHost host = Show(LevelCatalogue.Load(new NoLevelTexts(), TestForm.A), BuildKind.Development);
 
             Assert.That(ShownElements.WithClass(host, StyleNames.Problems).Count, Is.EqualTo(1), "the problem screens shown");
             Assert.That(ShownElements.WithClass(host, StyleNames.LevelList), Is.Empty, "the level lists shown");
@@ -158,7 +158,7 @@ namespace CoveredLot.Tests.EditMode
             List<VisualElement> listDevLines = ShownElements.WithClass(list, StyleNames.DevLine);
             list.RemoveFromHierarchy();
 
-            ScreenHost problems = Show(LevelCatalogue.Load(new NoLevelTexts()), BuildKind.Release);
+            ScreenHost problems = Show(LevelCatalogue.Load(new NoLevelTexts(), TestForm.A), BuildKind.Release);
 
             Assert.That(listButtons, Is.EqualTo(new[] { Copy.RulesButton }), "the list's buttons other than the entries' in a release build");
             Assert.That(listDevLines, Is.Empty, "the development lines on the list of a release build");
@@ -291,7 +291,7 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>
         /// Piece 13's review: the thumb's length is the share of the entries in view, so on a display as short as the inner
-        /// screen the 99 entries alone would leave a thumb about 6 units long, and more levels a shorter one. It keeps at
+        /// screen the 99 entries it had then alone would leave a thumb about 6 units long, and more levels a shorter one. It keeps at
         /// least 24 units.
         /// </summary>
         [Test]
@@ -529,7 +529,7 @@ namespace CoveredLot.Tests.EditMode
             return texts;
         }
 
-        private ScreenHost ShowShippedCatalogue(BuildKind build) => Show(LevelCatalogue.Load(new ResourcesLevelTexts()), build);
+        private ScreenHost ShowShippedCatalogue(BuildKind build) => Show(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A), build);
 
         /// <summary>The screens over the catalogue, where GameRoot starts them, in the panel, laid out.</summary>
         private ScreenHost Show(CatalogueResult catalogue, BuildKind build)
