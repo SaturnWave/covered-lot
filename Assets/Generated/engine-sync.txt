@@ -1,5 +1,5 @@
 engine-repository https://github.com/SaturnWave/puzzle-engine
-engine-commit a8d3d52ebd4a72f13c14020d1eacb457e515b1aa
+engine-commit 8e8557b41db35d7948bded8c720e731d0224eca0
 dotnet-sdk 10.0.400
 configuration Release
 gen campaign-jam 100
