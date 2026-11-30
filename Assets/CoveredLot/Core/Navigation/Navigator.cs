@@ -4,6 +4,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
+using PuzzleCore.Jam;
 using PuzzleCore.Rules;
 
 namespace CoveredLot.Core.Navigation
@@ -45,8 +46,9 @@ namespace CoveredLot.Core.Navigation
         private LevelNumber _next = new(1);
 
         /// <summary>
-        /// The cover each level's Insight showed, by the level's index in the list, for as long as the navigator lives: once
-        /// per level (Q28), and carried over to the level's every new session (Q42). At most one for each entry.
+        /// The cover each level's Insight showed, by the level's index in the list of the catalogue open: once per level
+        /// (Q28), and carried over to the level's every new session (Q42). At most one for each entry; a new catalogue
+        /// starts with none.
         /// </summary>
         private readonly Dictionary<int, PieceId> _insights = new Dictionary<int, PieceId>();
 
@@ -259,9 +261,14 @@ namespace CoveredLot.Core.Navigation
             return save;
         }
 
-        /// <summary>The catalogue's first screen: its level list, or the problem screen when it did not load, which has no list.</summary>
+        /// <summary>
+        /// The catalogue's first screen: its level list, or the problem screen when it did not load, which has no list. The
+        /// levels' Insight covers go: they are kept by index, and a new catalogue's indices name other levels (the owner's
+        /// form switch), so its levels start with their Insight unused.
+        /// </summary>
         private AppScreen Opened(CatalogueResult catalogue)
         {
+            _insights.Clear();
             AppScreen screen = catalogue switch
             {
                 CatalogueResult.Ready ready => new AppScreen.LevelList(ready.Entries),
@@ -312,12 +319,12 @@ namespace CoveredLot.Core.Navigation
             return new AppScreen.Playing(index, session);
         }
 
+        /// <summary>Whether the screen shows some vehicle of the level covered; a vehicle that has left is under no cover.</summary>
         private static bool AnyShownCovered(GameSession session)
         {
-            for (int index = 0; index < session.Entry.Level.VehicleCount; index++)
+            foreach (Vehicle vehicle in session.Entry.Level.Vehicles)
             {
-                var piece = new PieceId((byte)index);
-                if (!session.State.HasExited(piece) && session.IsShownCovered(piece))
+                if (session.IsShownCovered(vehicle.Id))
                 {
                     return true;
                 }

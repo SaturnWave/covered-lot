@@ -59,7 +59,7 @@ namespace CoveredLot.Core
         /// <summary>The pencil-mark wheel's button that closes it.</summary>
         public const string Done = "Done";
 
-        /// <summary>The button under the HUD that picks a cover for the level's Insight, while it can (P12 item 4: the owner's alone in the greybox).</summary>
+        /// <summary>The button under the ledger that picks a cover for the level's Insight, shown for the whole of a covered level to a player who has Insight (P12 item 4: the owner's alone in the greybox), greyed once it is spent.</summary>
         public const string InsightButton = "Insight";
 
         /// <summary>The Insight button while a cover is being picked, which stops picking.</summary>

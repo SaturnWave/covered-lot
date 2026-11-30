@@ -25,21 +25,19 @@ namespace CoveredLot.Core.Pictures
         /// </summary>
         public static ReadOnlyArray<PieceId> CoversOf(GameSession session, ColourId colour)
         {
-            LotLevel level = session.Entry.Level;
             var covers = new List<PieceId>();
             bool aCoverHasTheColour = false;
-            for (int index = 0; index < level.VehicleCount; index++)
+            foreach (Vehicle vehicle in session.Entry.Level.Vehicles)
             {
-                var piece = new PieceId((byte)index);
-                if (!session.IsShownCovered(piece))
+                if (!session.IsShownCovered(vehicle.Id))
                 {
                     continue;
                 }
 
-                aCoverHasTheColour |= level.VehicleOf(piece).Colour == colour;
-                if (LeavesOpen(session, piece, colour))
+                aCoverHasTheColour |= vehicle.Colour == colour;
+                if (LeavesOpen(session, vehicle.Id, colour))
                 {
-                    covers.Add(piece);
+                    covers.Add(vehicle.Id);
                 }
             }
 

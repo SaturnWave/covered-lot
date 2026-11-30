@@ -19,8 +19,8 @@ namespace CoveredLot.Tests.EditMode
     /// game's theme. On the Example of form A, as the owner plays it: Insight turns picking on, with "Pick a cover to
     /// lift." in the status line and Cancel, which turns it off again, so a click on the blue 3 drives it out as usual;
     /// while picking, a click on an open tile drives nothing out, and a click on the covered blue 3 shows it open as Bv,
-    /// ends picking and greys the button, which stays in view; Restart keeps the cover shown. Level 1, which has no covers, shows no Insight button, nor does a tester's
-    /// covered level.
+    /// ends picking and greys the button, which stays in view; Restart keeps the cover shown, and stops picking when it is
+    /// on. Level 1, which has no covers, shows no Insight button, nor does a tester's covered level.
     /// </summary>
     [HostileCulture]
     public sealed class InsightScreenTests : UITestFixture
@@ -79,6 +79,18 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(ShownElements.WithClass(host, StyleNames.Tile).Count, Is.EqualTo(ExampleVehicles - 1), "the tiles shown once the blue 3 has driven out");
             Assert.That(ShownTexts(host, StyleNames.Status), Is.EqualTo(new[] { "Cover lifted: blue." }), "the status line");
             Assert.That(TheInsightButton(host).enabledSelf, Is.True, "whether Insight can still be used, on the covered red 7");
+        }
+
+        [Test]
+        public void Restart_stops_picking()
+        {
+            ScreenHost host = ShowEntry(0);
+            ClickButton(host, Copy.InsightButton);
+
+            ClickButton(host, Copy.Restart);
+
+            Assert.That(ShownTexts(host, StyleNames.Status), Is.EqualTo(new[] { string.Empty }), "the status line after Restart");
+            Assert.That(TheInsightButton(host).text, Is.EqualTo(Copy.InsightButton), "the Insight button after Restart");
         }
 
         [Test]

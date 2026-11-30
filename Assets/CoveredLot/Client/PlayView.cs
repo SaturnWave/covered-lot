@@ -21,9 +21,12 @@ namespace CoveredLot.Client
     /// returns to the list, each through the navigator, after which the screen host repaints. A tester (P12), who plays the
     /// levels in order, has no Play again, and once the level is won no Restart either (the navigator's CanPlayAgain shows
     /// both); Home in place of each Levels button goes to the home screen. Rules shows the rules over the screens and leaves
-    /// the session as it is. A tap on a tile taps the session, and the screen repaints. A long press on a covered tile opens
-    /// the pencil-mark wheel over the play field, opaque as a card is: a button for each colour of the level, which marks
-    /// it on the cover or takes the mark off, and Done, which closes it; a new session closes it too (P12 item 4). Every
+    /// the session as it is. A tap on a tile taps the session, and the screen repaints. The covers' aids (P12 item 4): a long
+    /// press on a covered tile opens the pencil-mark wheel over the play field, opaque as a card is, with a button for each
+    /// colour of the level, which marks it on the cover or takes the mark off, and Done, which closes it; a tap on a pill
+    /// of the ledger picks its colour for the ledger highlight, and a second tap clears it; and for a player who has
+    /// Insight, the Insight button under the ledger turns picking on, so that the next tap on a cover shows its colour. A
+    /// new session closes the wheel, stops picking and clears the highlight; the rules leave all three as they were. Every
     /// repaint sets every text, class and display from the session's pictures, so nothing a picture no longer shows
     /// survives it. Every string comes from Copy or a picture.
     /// </summary>
@@ -155,15 +158,21 @@ namespace CoveredLot.Client
         public BoardView Board => _board;
 
         /// <summary>
-        /// Shows the session as it is now, with the pencil-mark wheel closed; the board makes fresh elements for a session
-        /// it has not shown before. The buttons that leave the level read Home for a tester and Levels otherwise.
+        /// Shows the session as it is now. A session it has not shown before starts with the pencil-mark wheel closed, no
+        /// cover being picked for Insight and no ledger highlight, and the board makes fresh elements for it; the same
+        /// session shown again, as Back from the rules shows it, keeps all three. The buttons that leave the level read
+        /// Home for a tester and Levels otherwise.
         /// </summary>
         public void Show(GameSession session)
         {
+            if (session != _session)
+            {
+                _wheelPiece = Option.None<PieceId>();
+                _picking = false;
+                _highlight = Option.None<ColourId>();
+            }
+
             _session = session;
-            _wheelPiece = Option.None<PieceId>();
-            _picking = false;
-            _highlight = Option.None<ColourId>();
             string leave = _navigator.PlaysInOrder ? Copy.Home : Copy.Levels;
             foreach (Button button in _leaves)
             {

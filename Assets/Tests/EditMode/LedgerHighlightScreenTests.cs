@@ -16,8 +16,9 @@ namespace CoveredLot.Tests.EditMode
     /// The ledger highlight on the play screen (P12 item 4), clicked as a player clicks it, in a 360 x 800 panel with the
     /// game's theme, on the Example of form A, whose covers are the blue 3 and the red 7: a click on the blue pill fills
     /// it and outlines both covers, a second click clears both; the yellow pill, of which no vehicle is covered, outlines
-    /// none; Restart clears the highlight; the blue 3 marked red alone on the pencil-mark wheel is not outlined for blue
-    /// (the provisional rule by pencil marks); and every pill is a 48-unit target.
+    /// none; Restart clears the highlight, while the rules and Back keep it; a bump's blocker keeps its yellow outline on a
+    /// highlighted cover; the blue 3 marked red alone on the pencil-mark wheel is not outlined for blue (the provisional
+    /// rule by pencil marks); and every pill is a 48-unit target.
     /// </summary>
     [HostileCulture]
     public sealed class LedgerHighlightScreenTests : UITestFixture
@@ -31,6 +32,9 @@ namespace CoveredLot.Tests.EditMode
         private const long HeldPressMs = 600;
 
         private static readonly Vector2 PhonePanel = new Vector2(360, 800);
+
+        /// <summary>The blocker's outline, CoveredLot.uss's --cl-blocker, #FFD400.</summary>
+        private static readonly Color32 BlockerColour = new Color32(0xFF, 0xD4, 0x00, 0xFF);
 
         [OneTimeSetUp]
         public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
@@ -82,6 +86,34 @@ namespace CoveredLot.Tests.EditMode
             ClickPill(host, "B 1");
 
             Assert.That(OutlinedTiles(host), Is.EqualTo(new[] { 7 }), "the tiles outlined for blue once the blue 3 is marked red alone");
+        }
+
+        [Test]
+        public void A_bump_s_blocker_keeps_its_yellow_outline_on_a_highlighted_cover()
+        {
+            ScreenHost host = ShowExample();
+            ClickPill(host, "B 1");
+
+            // The yellow 2 drives east into the covered blue 3 first.
+            simulate.Click(host.Query(className: StyleNames.Tile).ToList()[2]);
+            Settle();
+
+            VisualElement blocker = host.Query(className: StyleNames.Tile).ToList()[3];
+            Assert.That(blocker.ClassListContains(StyleNames.Highlighted) && blocker.ClassListContains(StyleNames.Blocker), Is.True, "whether tile 3 is both highlighted and the blocker");
+            Assert.That((Color32)blocker.resolvedStyle.borderTopColor, Is.EqualTo(BlockerColour), "tile 3's outline: the blocker's yellow, --cl-blocker");
+        }
+
+        [Test]
+        public void The_rules_and_Back_keep_the_highlight()
+        {
+            ScreenHost host = ShowExample();
+            ClickPill(host, "B 1");
+
+            ClickButton(host, Copy.RulesButton);
+            ClickButton(host, Copy.Back);
+
+            Assert.That(OutlinedTiles(host), Is.EqualTo(new[] { 3, 7 }), "the tiles outlined after the rules");
+            Assert.That(SelectedPills(host), Is.EqualTo(new[] { "B 1" }), "the pills filled after the rules");
         }
 
         [Test]

@@ -91,6 +91,24 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void The_owner_s_form_switch_starts_the_new_form_s_entries_with_their_Insight_unused()
+        {
+            // The Example is entry 0 of both forms, so an Insight kept by index across the switch would show up on it.
+            var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
+            var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
+            navigator.Open(0);
+            Assert.True(navigator.UseInsight(CoveredBlue));
+
+            navigator.SwitchForm();
+            navigator.Open(0);
+
+            GameSession formB = Playing(navigator).Session;
+            Assert.False(formB.InsightUsed);
+            Assert.True(formB.IsShownCovered(CoveredBlue));
+            Assert.True(navigator.CanUseInsight);
+        }
+
+        [Fact]
         public void A_tester_has_no_Insight()
         {
             TesterCode code = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? parsed) ? parsed : throw new Xunit.Sdk.XunitException("no code");

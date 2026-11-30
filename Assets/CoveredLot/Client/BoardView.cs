@@ -307,7 +307,7 @@ namespace CoveredLot.Client
         /// A vehicle's tile: its slot, which the geometry places over the vehicle's box, holding the tile itself a little
         /// inside the box's edges, with its label, its badge and its pencil marks. A click on the tile taps the vehicle; a
         /// press held for <see cref="LongPressMs"/> is a long press (P12 item 4), and when the board takes it, the click
-        /// that ends it taps nothing.
+        /// that ends it taps nothing, nor does one that ends a press that left the tile or was cancelled, as on Android.
         /// </summary>
         private sealed class TileSlot : VisualElement
         {
@@ -324,8 +324,11 @@ namespace CoveredLot.Client
             /// <summary>The long press waiting to come while the tile is pressed; null while it is not.</summary>
             private IVisualElementScheduledItem? _press;
 
-            /// <summary>Whether the board took the long press of the press now ending, so that its click taps nothing.</summary>
-            private bool _tookLongPress;
+            /// <summary>
+            /// Whether the press now ending still counts as a tap: it began on the tile and has neither left it, been
+            /// cancelled, nor been taken as a long press, as Android counts a press.
+            /// </summary>
+            private bool _pressIsATap;
 
             public TileSlot(PieceId piece, GridBox box, Action<PieceId> tapped, Func<PieceId, bool> pressedLong)
             {
@@ -336,9 +339,9 @@ namespace CoveredLot.Client
                 AddToClassList(StyleNames.Slot);
                 pickingMode = PickingMode.Ignore;
                 _tile.RegisterCallback<PointerDownEvent>(_ => StartPress());
-                _tile.RegisterCallback<PointerUpEvent>(_ => StopPress());
-                _tile.RegisterCallback<PointerLeaveEvent>(_ => StopPress());
-                _tile.RegisterCallback<PointerCancelEvent>(_ => StopPress());
+                _tile.RegisterCallback<PointerUpEvent>(_ => StopWaiting());
+                _tile.RegisterCallback<PointerLeaveEvent>(_ => AbandonPress());
+                _tile.RegisterCallback<PointerCancelEvent>(_ => AbandonPress());
                 _tile.RegisterCallback<ClickEvent>(_ => Click());
                 _tile.Add(_label);
                 _tile.Add(_badge);
@@ -369,30 +372,46 @@ namespace CoveredLot.Client
                 _pencil.style.display = tile.PencilMarks.Length > 0 ? DisplayStyle.Flex : DisplayStyle.None;
             }
 
-            /// <summary>Starts waiting for a long press, dropping one a press before left waiting.</summary>
+            /// <summary>Starts a press that counts as a tap, and waits for its long press, dropping any wait a press before left.</summary>
             private void StartPress()
             {
-                StopPress();
-                _tookLongPress = false;
-                _press = _tile.schedule.Execute(() => _tookLongPress = _pressedLong(Piece)).StartingIn(LongPressMs);
+                StopWaiting();
+                _pressIsATap = true;
+                _press = _tile.schedule.Execute(TakeLongPress).StartingIn(LongPressMs);
             }
 
-            /// <summary>Stops waiting for a long press: the press ended, left the tile or was cancelled before it came.</summary>
-            private void StopPress()
+            /// <summary>The press has lasted a long press: the board may take it, after which it is no tap.</summary>
+            private void TakeLongPress()
+            {
+                if (_pressedLong(Piece))
+                {
+                    _pressIsATap = false;
+                }
+            }
+
+            /// <summary>Stops waiting for a long press: the press ended before it came.</summary>
+            private void StopWaiting()
             {
                 _press?.Pause();
                 _press = null;
             }
 
-            /// <summary>Taps the vehicle, unless the click ends a long press the board took.</summary>
+            /// <summary>The press left the tile or was cancelled: it is neither a long press nor a tap any more.</summary>
+            private void AbandonPress()
+            {
+                StopWaiting();
+                _pressIsATap = false;
+            }
+
+            /// <summary>Taps the vehicle when the click ends a press that still counts as a tap.</summary>
             private void Click()
             {
-                if (_tookLongPress)
+                if (!_pressIsATap)
                 {
-                    _tookLongPress = false;
                     return;
                 }
 
+                _pressIsATap = false;
                 _tapped(Piece);
             }
 
@@ -434,8 +453,10 @@ namespace CoveredLot.Client
                 pickingMode = PickingMode.Ignore;
                 _ghost.Add(_label);
                 _ghost.Add(_badge);
-                _ghost.Add(_tick);
                 Add(_ghost);
+
+                // Beside the ghost, not in it, so that the ghost's low opacity does not dim the tick.
+                Add(_tick);
                 style.display = DisplayStyle.None;
             }
 

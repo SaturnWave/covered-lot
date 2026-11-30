@@ -44,6 +44,12 @@ namespace CoveredLot.Core.Tests
             Assert.False(marks.Contains(Yellow));
             Assert.Equal(MarkedColours.None.Toggled(Blue).Toggled(Red), marks);
             Assert.NotEqual(MarkedColours.None, marks);
+            Assert.True(marks == MarkedColours.None.Toggled(Blue).Toggled(Red));
+            Assert.False(marks != MarkedColours.None.Toggled(Blue).Toggled(Red));
+            Assert.True(marks != MarkedColours.None);
+            Assert.True(marks.Equals((object)MarkedColours.None.Toggled(Red).Toggled(Blue)));
+            Assert.False(marks.Equals((object)MarkedColours.None));
+            Assert.False(marks.Equals(Red));
             Assert.Equal(new[] { new ColourId(ColourId.MaxValue) }, MarkedColours.None.Toggled(new ColourId(ColourId.MaxValue)).Colours);
         }
 
@@ -136,7 +142,25 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { "R", "B", "Y" }, wheel.Options.Select(option => option.Letter));
             Assert.Equal(new[] { Swatch.Red, Swatch.Blue, Swatch.Yellow }, wheel.Options.Select(option => option.Swatch));
             Assert.Equal(new[] { false, false, true }, wheel.Options.Select(option => option.Marked));
+            Assert.True(PencilWheelPicture.Of(session, CoveredBlue).TryGet(out PencilWheelPicture? unmarked));
+            Assert.All(unmarked!.Options, option => Assert.False(option.Marked));
             Assert.False(PencilWheelPicture.Of(session, OpenBlue).HasValue);
+        }
+
+        [Fact]
+        public void A_cover_Insight_has_shown_is_drawn_open_without_its_marks()
+        {
+            var navigator = new Navigator(LevelCatalogue.Load(new DiskLevelTexts(), ShippedLevels.Form));
+            navigator.Open(0);
+            GameSession session = Assert.IsType<AppScreen.Playing>(navigator.Screen).Session;
+            Assert.True(session.ToggleMark(CoveredBlue, Red));
+
+            Assert.True(navigator.UseInsight(CoveredBlue));
+
+            TilePicture tile = BoardPicture.Of(session).Tiles.Single(each => each.Piece == CoveredBlue);
+            Assert.IsType<TileFace.Open>(tile.Face);
+            Assert.Equal(string.Empty, tile.PencilMarks);
+            Assert.Equal(new[] { Red }, session.MarksOn(CoveredBlue).Colours);
         }
 
         [Fact]

@@ -134,6 +134,21 @@ over the status line and the lot, with the full bays still in view; a tester's c
 above. If a form's level texts do not load, a problem screen shows instead of its list or home
 screen.
 
+On a covered level the player has aids for the covers (P12 item 4). A press held for half a second
+on a covered tile (a press that slips off the tile counts for nothing) opens the pencil-mark wheel
+over the lot: "Mark the colours it could be.", a
+button for each colour of the level, which marks it on the cover or takes the mark off, and Done.
+A covered tile shows its marks' letters along its foot, and when a cover lifts on a colour its
+marks held, its outline shows a tick. Marks are free, and a retry clears them. A tap on a pill of
+the ledger, a 48-unit target, fills it and outlines in white the covers that could still be its
+colour, until a second tap: while some unseen cover has that colour, every cover with no pencil
+marks or marked with that colour. This rule by pencil marks is provisional, until the user
+chooses between it, the cover's own tags and no narrowing, before P12 item 9's first upload. The
+owner alone also has Insight: the Insight button under the ledger ("Pick a cover to lift.", and
+Cancel) and then a tap on a cover show that cover's colour, once per level; the cover stays shown
+whenever the level is played again (a form switch starts the other form's levels afresh), and the
+button stays in view, greyed, once it is spent, so the lot never moves. Testers have no Insight.
+
 The save (`TestSave`, which the Client's `FileTestSaves` keeps) is `greybox-save.txt` in
 Unity's `Application.persistentDataPath`: four lines, the format (`covered-lot-greybox-save 1`),
 the player (`tester K7Q2MU`, or `owner A`), the pack whose levels it counts
@@ -290,7 +305,7 @@ check:
   first cell of the vehicle ahead on its path, as the engine's geometry gives them. The palette
   gives the colour ids 1 to 6 the six swatches with the letters R, B, Y, G, P and O, any other id
   throws, each swatch has a USS class of its own, and no two style names are the same;
-  `CoveredLot.uss` has a rule for each of the 54 classes the style names give, and names no
+  `CoveredLot.uss` has a rule for each of the 63 classes the style names give, and names no
   other `cl-` class;
 - the HUD and the end card (`HudPicture`, `EndPicture`) and their copy. On the Example the HUD
   reads `4 bays free` and `Most bays used: 0 (par 3)` at the start, over four empty bays, with
@@ -385,6 +400,30 @@ check:
   ends, format 2, a code with a wrong check character or in lower case, `owner C`, no pack line,
   a pack id in capitals, the pack line after the next one, and `next 0`, `next 012`,
   `next 12345`, `next -1` and an empty `next`; and saves and players are equal by what they hold;
+- the pencil marks (`MarkedColours`, `GameSession.ToggleMark`, `PencilWheelPicture`, P12 item 4),
+  on the Example: marks toggle and list in ascending order of the colours' ids, up to colour 15; a
+  cover takes the level's colours while it is shown covered in play, and neither an open vehicle
+  nor a colour the level lacks (green) takes one; a cover that has left keeps its marks and takes
+  no more, and once the level is failed no cover takes one and no wheel opens; a covered tile
+  shows its marks' letters (`R B`, and `R B Y` whatever order they were marked in) and no other
+  tile any; the ghost of the blue 3 shows the tick when its marks held blue, alone or with red,
+  and not otherwise, nor does an open vehicle's ghost; the wheel offers R, B and Y in that order,
+  with the cover's marks, and opens on covers alone; a cover Insight has shown is drawn open
+  without its marks, which it keeps; marks compare equal by their colours alone; and Again's
+  session has no marks;
+- the level's Insight (`Navigator.HasInsight`, `CanUseInsight`, `UseInsight`, P12 item 4), over
+  form A as the owner plays it: on the Example a try on the open vehicle 0 spends nothing, and the
+  Insight on the blue 3 then shows it open in blue, after which no other cover can be shown; Again
+  and the Example opened again keep the cover shown, while Level 12, also covered, still has its
+  own; Level 1, which has no covers, and the Example once failed have none to use; after the
+  owner's switch to form B, the Example, entry 0 of both forms, opens with its Insight unused; and
+  a tester on form B's covered Level 13 has none at all;
+- the ledger highlight (`LedgerHighlight`, P12 item 4), on the Example: the pills carry the
+  colours R, B and Y; blue outlines both covers and yellow none; once Insight has shown the blue
+  3, or it has lifted, blue outlines none and red the red 7 alone; with the blue 3 marked red, blue
+  outlines the red 7 alone and red both, and with the red 7 marked yellow too, blue none and red
+  the blue 3 alone (the provisional rule by pencil marks); and the board marks the tiles the
+  highlight gives, and none without one;
 - EngineSmokeTest's replay (`EngineSmoke`, P11): the three golden records ship unchanged in
   `Resources/Golden` and each lists the verdict the engine's golden replay tests pin (won in 9
   moves with no spare, twice, and the across-reveal rescue refused at its fifth action with
@@ -559,6 +598,28 @@ tests check:
   `You have played every level. Thank you for testing!`, with Rules its only button; and over
   the owner's save of form A the list shows the form button `Form: A`, which switches to
   `Form: B` and writes one save;
+- the pencil marks (P12 item 4), in the same kind of panel, on the Example of form A: a press held
+  600 ms on the covered tile 3 opens the wheel alone, `Mark the colours it could be.` with R, B, Y,
+  none marked, and Done; B, then Y twice, leave B marked; Done closes it, and tile 3 shows `B`, all
+  nine tiles stay and the status line is empty, as the press drove nothing out; a press held on
+  the open tile 0 opens nothing and drives vehicle 0 out; a click on the blocked red 7 bumps it
+  and opens no wheel later; a press on tile 3 that slips off to tile 0 and back opens nothing and
+  drives nothing out; Restart closes the wheel; and with the blue 3 marked blue, its ghost shows
+  the tick once the taps 0 and 3 have lifted it, with `Cover lifted: blue.`: the tick sits beside
+  the ghost, nothing above it dims it, and it is drawn in `--cl-tick`, #8CE99A;
+- Insight (P12 item 4), on the Example as the owner plays it: the Insight button reads Insight;
+  clicked, the status line reads `Pick a cover to lift.` and the button Cancel; a click on the
+  open tile 0 then drives nothing out, and one on tile 3 shows it as `Bv`, tile 7 still `?<`, the
+  button greyed and the status line empty; after Restart tile 3 still reads `Bv` and the button
+  stays greyed; Restart while picking stops it; Cancel stops picking, so tile 3 then drives out
+  with `Cover lifted: blue.` and
+  Insight stays usable on the red 7; and Level 1 and a tester's covered Level 13 of form B show no
+  Insight button;
+- the ledger highlight (P12 item 4), on the Example: a click on `B 1` fills it and outlines tiles 3
+  and 7, and a second click clears both; `Y 0` outlines none; Restart clears the highlight, while
+  Rules and Back keep it; a bump of the yellow 2 into the highlighted blue 3 outlines tile 3 in the
+  blocker's yellow; the blue 3 marked red alone on the wheel is not outlined for blue; and each of
+  the three pills is at least 48 x 48 units;
 - how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, 0
   for a NaN, a negative value or zero, and the largest int for a value beyond it.
 

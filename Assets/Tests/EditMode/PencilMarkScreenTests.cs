@@ -15,9 +15,11 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// The pencil marks on the play screen (P12 item 4), pressed and clicked as a player does, in a 360 x 800 panel with
     /// the game's theme, on the Example, whose vehicles 3 (blue) and 7 (red) start covered: a press held on a covered
-    /// tile opens the wheel with the level's colours and Done, a colour clicked marks the tile, Done closes the wheel and
-    /// the press taps nothing; a press held on an open tile opens nothing and taps its vehicle as a click does; and the
-    /// ghost of a cover marked with its colour shows the tick once the cover lifts.
+    /// tile opens the wheel with the level's colours, none marked yet, and Done, a colour clicked marks the tile, Done
+    /// closes the wheel and the press taps nothing; a press held on an open tile opens nothing and taps its vehicle as a
+    /// click does; a click on the blocked red 7 bumps it and opens no wheel later; a press that slips off the tile and
+    /// back opens nothing and taps nothing; Restart closes the wheel; and the ghost of a cover marked with its colour shows
+    /// the tick once the cover lifts, beside the ghost, undimmed, in its own light green.
     /// </summary>
     [HostileCulture]
     public sealed class PencilMarkScreenTests : UITestFixture
@@ -32,6 +34,9 @@ namespace CoveredLot.Tests.EditMode
         private const int ExampleVehicles = 9;
 
         private static readonly Vector2 PhonePanel = new Vector2(360, 800);
+
+        /// <summary>The tick's colour, CoveredLot.uss's --cl-tick, #8CE99A.</summary>
+        private static readonly Color32 TickColour = new Color32(0x8C, 0xE9, 0x9A, 0xFF);
 
         [OneTimeSetUp]
         public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
@@ -49,6 +54,7 @@ namespace CoveredLot.Tests.EditMode
             VisualElement wheel = TheShownWheel(host);
             Assert.That(ShownElements.LabelTexts(wheel), Is.EqualTo(new[] { Copy.PencilWheelHeading }), "the wheel's lines");
             Assert.That(ShownElements.ButtonTexts(wheel), Is.EqualTo(new[] { "R", "B", "Y", Copy.Done }), "the wheel's buttons");
+            Assert.That(MarkedOptions(wheel), Is.Empty, "the wheel's marked colours before any mark");
             ClickButtonIn(wheel, "B");
             ClickButtonIn(wheel, "Y");
             ClickButtonIn(wheel, "Y");
@@ -86,8 +92,56 @@ namespace CoveredLot.Tests.EditMode
 
             List<VisualElement> ticks = ShownElements.WithClass(host, StyleNames.Confirmed);
             Assert.That(ticks.Count, Is.EqualTo(1), "the ticks shown once the blue cover has lifted");
-            Assert.That(ticks[0].parent.ClassListContains(StyleNames.Ghost), Is.True, "whether the tick sits on a ghost");
+            Assert.That(ticks[0].parent.Q(className: StyleNames.Ghost), Is.Not.Null, "the ghost beside the tick, in the same slot");
+            for (VisualElement? each = ticks[0]; each is not null; each = each.parent)
+            {
+                Assert.That(each.resolvedStyle.opacity, Is.EqualTo(1f), "the opacity of the tick and of each element above it, so nothing dims it");
+            }
+
+            Assert.That((Color32)ticks[0].resolvedStyle.borderBottomColor, Is.EqualTo(TickColour), "the tick's colour, CoveredLot.uss's --cl-tick");
             Assert.That(ShownTexts(host, StyleNames.Status), Is.EqualTo(new[] { "Cover lifted: blue." }), "the status line");
+        }
+
+        [Test]
+        public void A_click_on_a_blocked_cover_bumps_it_and_opens_no_wheel_later()
+        {
+            ScreenHost host = ShowExample();
+
+            ClickTile(host, 7);
+            Settle();
+
+            Assert.That(ShownElements.WithClass(host, StyleNames.PencilWheel), Is.Empty, "the wheels shown after a click on the blocked red 7");
+            Assert.That(ShownTexts(host, StyleNames.Status), Is.EqualTo(new[] { "Something is in its way." }), "the status line");
+        }
+
+        [Test]
+        public void A_press_that_slips_off_the_tile_and_back_opens_no_wheel_and_taps_nothing()
+        {
+            ScreenHost host = ShowExample();
+            VisualElement tile = TileOf(host, 3);
+
+            simulate.MouseDown(tile);
+            simulate.MouseMove(TileOf(host, 0));
+            simulate.FrameUpdateMs(HeldPressMs);
+            simulate.MouseMove(tile);
+            simulate.MouseUp(tile);
+            Settle();
+
+            Assert.That(ShownElements.WithClass(host, StyleNames.PencilWheel), Is.Empty, "the wheels shown");
+            Assert.That(ShownElements.WithClass(host, StyleNames.Tile).Count, Is.EqualTo(ExampleVehicles), "the tiles shown: the press drove nothing out");
+            Assert.That(ShownTexts(host, StyleNames.Status), Is.EqualTo(new[] { string.Empty }), "the status line");
+        }
+
+        [Test]
+        public void Restart_closes_the_wheel()
+        {
+            ScreenHost host = ShowExample();
+            HoldPress(host, 3);
+            TheShownWheel(host);
+
+            ClickButtonIn(host, Copy.Restart);
+
+            Assert.That(ShownElements.WithClass(host, StyleNames.PencilWheel), Is.Empty, "the wheels shown after Restart");
         }
 
         /// <summary>The screens of a release build over form A's catalogue, with its first entry, the Example, open, in the panel, laid out.</summary>
