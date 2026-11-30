@@ -43,13 +43,13 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>A code copied from a formatted invitation: an en dash, a no-break hyphen, a no-break space, a tab, a line end, a zero-width space and a soft hyphen.</summary>
         [Theory]
-        [InlineData("K7Q2–MU")]
-        [InlineData("K7Q2‑MU")]
-        [InlineData("K7Q2 MU")]
+        [InlineData("K7Q2\u2013MU")]
+        [InlineData("K7Q2\u2011MU")]
+        [InlineData("K7Q2\u00A0MU")]
         [InlineData("K7Q2MU\t")]
         [InlineData("K7Q2MU\r\n")]
-        [InlineData("​K7Q2MU")]
-        [InlineData("K7Q­2MU")]
+        [InlineData("\u200BK7Q2MU")]
+        [InlineData("K7Q\u00AD2MU")]
         public void A_code_pasted_with_other_spaces_dashes_or_invisible_characters_parses(string pasted)
         {
             Assert.Equal("K7Q2MU", Parsed(pasted).Text);

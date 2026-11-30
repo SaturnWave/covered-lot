@@ -89,8 +89,8 @@ namespace CoveredLot.Core.Testing
         /// </summary>
         private static bool IsDashOrInvisible(char character) => character switch
         {
-            '-' or '‐' or '‑' or '‒' or '–' or '—' or '―' or '−' => true,
-            '­' or '​' or '‌' or '‍' or '‎' or '‏' or '⁠' or '﻿' => true,
+            '-' or '\u2010' or '\u2011' or '\u2012' or '\u2013' or '\u2014' or '\u2015' or '\u2212' => true,
+            '\u00AD' or '\u200B' or '\u200C' or '\u200D' or '\u200E' or '\u200F' or '\u2060' or '\uFEFF' => true,
             _ => false,
         };
 

@@ -62,7 +62,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void The_owner_s_code_pasted_with_other_spaces_and_dashes_reads_as_the_owner()
         {
-            Assert.IsType<CodeEntry.Owner>(CodeEntry.Read("TESTOWNER–2345 678\n", TestOwner));
+            Assert.IsType<CodeEntry.Owner>(CodeEntry.Read("TESTOWNER\u20132345\u00A0678\n", TestOwner));
         }
     }
 }
