@@ -12,9 +12,10 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// A tester plays the form's levels in order (P12, Q88): the home screen's Play opens the next level, winning it keeps
-    /// the one after in the save at once and opens it with Next, the level in play starts again only until it is won, and
-    /// leaving goes home; after the last level the home screen says the test is over. The owner switches forms, which the
-    /// save keeps. A session tells its owner once, at the tap that wins.
+    /// the one after in the save at once and opens it with Next, the level in play starts again only until it is won (a
+    /// failed one too), and leaving goes home; after the last level the home screen says the test is over. The owner's wins
+    /// keep no save and a won level plays again; the owner switches forms, which the save keeps once the form has loaded. A
+    /// session tells its owner once, at the tap that wins.
     /// </summary>
     public sealed class NavigatorInOrderTests
     {
@@ -22,6 +23,12 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>K is in place 17 of the alphabet, so this code picks form B.</summary>
         private static readonly TesterCode FormBCode = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? code) ? code : throw new Xunit.Sdk.XunitException("no code");
+
+        /// <summary>
+        /// A losing order of Level 1 (the warm-up's first, the same in both forms; five bays): the blue 0, the reds 5 and 6,
+        /// the yellow 8, then the yellow 3, which the two before it have freed, fill the five bays with no three of a colour.
+        /// </summary>
+        private static readonly byte[] LevelOneLosingOrder = { 0, 5, 6, 8, 3 };
 
         [Fact]
         public void Play_opens_the_next_level_and_leaving_goes_home_without_a_level_list()
@@ -48,10 +55,12 @@ namespace CoveredLot.Core.Tests
 
             Assert.False(navigator.HasNext);
             Assert.False(navigator.Next().HasValue);
+            Assert.True(navigator.CanPlayAgain);
             Win(playing.Session);
 
-            Assert.Equal(new TestSave(new TestPlayer.Tester(FormBCode), new LevelNumber(6)), Assert.Single(saves.Written));
+            Assert.Equal(TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(6)), Assert.Single(saves.Written));
             Assert.True(navigator.HasNext);
+            Assert.False(navigator.CanPlayAgain);
             navigator.Again();
             Assert.Same(playing, navigator.Screen);
             Assert.Equal(6, Assert.IsType<AppScreen.Playing>(navigator.Next().Or(playing)).Index);
@@ -91,7 +100,28 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_owner_switches_forms_and_the_save_keeps_the_form_but_a_tester_cannot()
+        public void A_tester_s_failed_level_starts_again_and_keeps_no_save()
+        {
+            Navigator navigator = TesterAt(1, out MemorySaves saves);
+            navigator.Play();
+            AppScreen.Playing playing = Assert.IsType<AppScreen.Playing>(navigator.Screen);
+
+            foreach (byte piece in LevelOneLosingOrder)
+            {
+                playing.Session.Tap(new PieceId(piece));
+            }
+
+            Assert.IsType<Outcome.Failed>(playing.Session.Outcome);
+            Assert.False(navigator.HasNext);
+            Assert.True(navigator.CanPlayAgain);
+            navigator.Again();
+            Assert.NotSame(playing, navigator.Screen);
+            Assert.Equal(1, Assert.IsType<AppScreen.Playing>(navigator.Screen).Index);
+            Assert.Empty(saves.Written);
+        }
+
+        [Fact]
+        public void The_owner_switches_forms_back_and_forth_and_the_save_keeps_each_form_but_a_tester_cannot()
         {
             var ownerSaves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
             var catalogues = new RecordingCatalogues();
@@ -99,13 +129,48 @@ namespace CoveredLot.Core.Tests
             Navigator tester = TesterAt(5, out MemorySaves testerSaves);
 
             owner.SwitchForm();
+            owner.SwitchForm();
             tester.SwitchForm();
 
-            Assert.Equal(new TestSave(new TestPlayer.Owner(TestForm.B), new LevelNumber(1)), Assert.Single(ownerSaves.Written));
-            Assert.Equal(new[] { TestForm.A, TestForm.B }, catalogues.Loaded);
+            Assert.Equal(new[] { TestSave.Start(new TestPlayer.Owner(TestForm.B)), TestSave.Start(new TestPlayer.Owner(TestForm.A)) }, ownerSaves.Written);
+            Assert.Equal(new[] { TestForm.A, TestForm.B, TestForm.A }, catalogues.Loaded);
             Assert.IsType<AppScreen.LevelList>(owner.Screen);
             Assert.Empty(testerSaves.Written);
             Assert.IsType<AppScreen.Home>(tester.Screen);
+        }
+
+        [Fact]
+        public void The_owner_s_switch_to_a_form_that_did_not_load_shows_the_problems_and_the_save_keeps_the_form_before()
+        {
+            var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
+            var catalogues = new RecordingCatalogues();
+            CatalogueResult FormBBroken(TestForm form) =>
+                form == TestForm.A ? catalogues.Load(form) : LevelCatalogue.Load(FakeLevelTexts.Nothing, TestForm.B);
+            var navigator = new Navigator(saves, FormBBroken, TestOwner);
+
+            navigator.SwitchForm();
+
+            Assert.IsType<AppScreen.Problems>(navigator.Screen);
+            Assert.Empty(saves.Written);
+            Assert.IsType<AppScreen.LevelList>(new Navigator(saves, FormBBroken, TestOwner).Screen);
+        }
+
+        [Fact]
+        public void The_owner_s_wins_keep_no_save_and_the_owner_plays_a_won_level_again()
+        {
+            var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
+            var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
+            navigator.Open(1);
+            AppScreen.Playing playing = Assert.IsType<AppScreen.Playing>(navigator.Screen);
+
+            Win(playing.Session);
+
+            Assert.Empty(saves.Written);
+            Assert.True(navigator.CanPlayAgain);
+            navigator.Again();
+            AppScreen.Playing again = Assert.IsType<AppScreen.Playing>(navigator.Screen);
+            Assert.NotSame(playing, again);
+            Assert.Equal(1, again.Index);
         }
 
         [Fact]
@@ -131,7 +196,7 @@ namespace CoveredLot.Core.Tests
         /// <summary>A tester's navigator of form B, whose save has this level next, on its home screen.</summary>
         private static Navigator TesterAt(int next, out MemorySaves saves)
         {
-            saves = new MemorySaves(new TestSave(new TestPlayer.Tester(FormBCode), new LevelNumber(next)));
+            saves = new MemorySaves(TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(next)));
             return new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
         }
 

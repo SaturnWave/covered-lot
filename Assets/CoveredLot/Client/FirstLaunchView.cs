@@ -14,7 +14,7 @@ namespace CoveredLot.Client
     /// </summary>
     public sealed class FirstLaunchView : VisualElement
     {
-        /// <summary>The most characters the field takes: the owner's 16, with room for spaces and hyphens typed between.</summary>
+        /// <summary>The most characters the field takes: the owner's 16, with room for spaces and dashes typed or pasted with it.</summary>
         private const int MostTypedCharacters = 24;
 
         private readonly Navigator _navigator;

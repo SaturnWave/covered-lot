@@ -17,8 +17,9 @@ namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
     /// A tester's screens in Unity's UI (P12): the home screen shows the next level of the form's levels and Play, which
-    /// opens it with Home in place of Levels; the win card has no Play again; after the last level the home screen says
-    /// the test is over, without Play. The owner's level list shows the form button, which switches forms.
+    /// opens it with Home in place of Levels; the win card has no Play again and the top bar no Restart once the level is
+    /// won; the fail card has Retry and Home; after the last level the home screen says the test is over, without Play. The
+    /// owner's level list shows the form button, which switches forms.
     /// </summary>
     [HostileCulture]
     public sealed class InOrderScreensTests : UITestFixture
@@ -32,6 +33,12 @@ namespace CoveredLot.Tests.EditMode
         private static readonly Vector2 PhonePanel = new Vector2(360, 800);
 
         private static readonly OwnerCode TestOwner = new OwnerCode(OwnerCode.Sha256Of("TESTOWNER2345678"));
+
+        /// <summary>
+        /// A losing order of Level 1 (the warm-up's first, the same in both forms; five bays): the blue 0, the reds 5 and 6,
+        /// the yellow 8, then the yellow 3, which the two before it have freed, fill the five bays with no three of a colour.
+        /// </summary>
+        private static readonly int[] LevelOneLosingOrder = { 0, 5, 6, 8, 3 };
 
         /// <summary>The navigator of the screens shown last.</summary>
         private Navigator? _navigator;
@@ -69,8 +76,30 @@ namespace CoveredLot.Tests.EditMode
 
             VisualElement card = TheShownCard(host);
             Assert.That(ShownElements.ButtonTexts(card), Is.EqualTo(new[] { Copy.NextLevel, Copy.Home }), "the win card's buttons");
+            Assert.That(ShownButtonTexts(host), Does.Not.Contain(Copy.Restart), "the buttons after a tester's win, which has no Restart");
             ClickButton(host, Copy.NextLevel);
             Assert.That(ShownTexts(host, StyleNames.Title), Is.EqualTo(new[] { "Level 6" }), "the title after Next level");
+            Assert.That(ShownButtonTexts(host), Does.Contain(Copy.Restart), "the top bar's buttons on the next level");
+        }
+
+        [Test]
+        public void A_tester_s_fail_card_has_Retry_and_Home_and_Retry_plays_the_level_again()
+        {
+            ScreenHost host = Show(TesterSave(1));
+            ClickButton(host, Copy.Play);
+
+            foreach (int piece in LevelOneLosingOrder)
+            {
+                ClickTile(host, piece);
+            }
+
+            VisualElement card = TheShownCard(host);
+            Assert.That(ShownElements.ButtonTexts(card), Is.EqualTo(new[] { Copy.Retry, Copy.Home }), "the fail card's buttons");
+            Assert.That(ShownButtonTexts(host), Does.Contain(Copy.Restart), "the top bar's buttons after a fail");
+            Assert.That(ShownButtonTexts(host), Does.Not.Contain(Copy.Levels), "the buttons after a fail, where Home stands for Levels");
+            ClickButton(host, Copy.Retry);
+            Assert.That(ShownElements.WithClass(host, StyleNames.Card), Is.Empty, "the end cards shown after Retry");
+            Assert.That(ShownTexts(host, StyleNames.Title), Is.EqualTo(new[] { "Level 1" }), "the title after Retry");
         }
 
         [Test]
@@ -100,7 +129,7 @@ namespace CoveredLot.Tests.EditMode
         private static MemorySaves TesterSave(int next)
         {
             TesterCode code = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? parsed) ? parsed : throw new AssertionException("no code");
-            return new MemorySaves(new TestSave(new TestPlayer.Tester(code), new LevelNumber(next)));
+            return new MemorySaves(TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(next)));
         }
 
         private ScreenHost Show(ITestSaves saves)
@@ -126,17 +155,22 @@ namespace CoveredLot.Tests.EditMode
                 throw new AssertionException("The par search found no winning order.");
             }
 
+            Assert.That(host.Query(className: StyleNames.Tile).ToList().Count, Is.EqualTo(level.VehicleCount), "the tiles the tile layer holds, one for each vehicle");
             foreach (Exit exit in found.Path)
             {
-                // The tile layer holds one tile for each vehicle, in PieceId order.
-                List<VisualElement> tiles = host.Query(className: StyleNames.Tile).ToList();
-                Assert.That(tiles.Count, Is.EqualTo(level.VehicleCount), "the tiles the tile layer holds, one for each vehicle");
-                Assert.That(ShownElements.IsShown(tiles[exit.Piece.Value]), Is.True, "whether the tile of the next vehicle of the winning order is shown to be clicked");
-                simulate.Click(tiles[exit.Piece.Value]);
-                Settle();
+                ClickTile(host, exit.Piece.Value);
             }
 
             Assert.That(playing.Session.Outcome, Is.InstanceOf<PuzzleCore.Rules.Outcome.Won>(), "the outcome after the winning order");
+        }
+
+        /// <summary>Clicks the tile of the vehicle: the tile layer holds one tile for each vehicle, in PieceId order.</summary>
+        private void ClickTile(ScreenHost host, int piece)
+        {
+            VisualElement tile = host.Query(className: StyleNames.Tile).ToList()[piece];
+            Assert.That(ShownElements.IsShown(tile), Is.True, "whether the tile of vehicle " + piece.ToString(System.Globalization.CultureInfo.InvariantCulture) + " is shown to be clicked");
+            simulate.Click(tile);
+            Settle();
         }
 
         private void ClickButton(ScreenHost host, string text)

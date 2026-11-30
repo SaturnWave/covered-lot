@@ -15,8 +15,8 @@ namespace CoveredLot.Client
     /// object next to the UIDocument and finds that document itself, so it has no serialized reference fields. In Awake it
     /// makes the navigator over the install's save (<see cref="FileTestSaves"/>, in Application.persistentDataPath), the
     /// forms' catalogues, loaded through ResourcesLevelTexts when the navigator asks, and the owner's code: it starts on the
-    /// first launch's code screen without a save (P12), and on the save's form's level list otherwise (or on the problem
-    /// screen when that catalogue did not load). It builds the screens once, with the development line and the
+    /// first launch's code screen without a save (P12); with one, on a tester's home screen or on the owner's level list of
+    /// the save's form (or on the problem screen when that catalogue did not load). It builds the screens once, with the development line and the
     /// culture button only in a development build (Debug.isDebugBuild), which also replays the engine's golden records once
     /// and logs the result (<see cref="LogEngineSmoke"/>). It keeps them in the document's root, its
     /// safe-area padding current, the development line told of each change of the display, and the screen awake while a

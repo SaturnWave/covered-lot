@@ -30,8 +30,8 @@ namespace CoveredLot.Core.Testing
         public TestForm Form => PlaceOf(Text[0]) % 2 == 0 ? TestForm.A : TestForm.B;
 
         /// <summary>
-        /// The code a tester typed, in capitals, with spaces and hyphens taken out; None unless that is six characters of the
-        /// alphabet whose last is the check character of the five before it.
+        /// The code a tester typed or pasted, in capitals, with the spaces, dashes and invisible characters of formatted text
+        /// taken out; None unless that is six characters of the alphabet whose last is the check character of the five before it.
         /// </summary>
         public static Option<TesterCode> Parse(string typed)
         {
@@ -62,13 +62,17 @@ namespace CoveredLot.Core.Testing
             return Alphabet[sum % Alphabet.Length];
         }
 
-        /// <summary>The typed text in capitals (the invariant culture's, so no culture's dotted I applies), without spaces and hyphens.</summary>
+        /// <summary>
+        /// The typed text in capitals (the invariant culture's, so no culture's dotted I applies), without the characters a
+        /// code copied from an invitation may carry around or inside it: white space of any kind (no-break spaces, tabs and
+        /// line ends too), dashes and the invisible characters of formatted text.
+        /// </summary>
         internal static string Normalized(string typed)
         {
             var text = new StringBuilder(typed.Length);
             foreach (char character in typed.ToUpperInvariant())
             {
-                if (character != ' ' && character != '-')
+                if (!char.IsWhiteSpace(character) && !IsDashOrInvisible(character))
                 {
                     text.Append(character);
                 }
@@ -76,6 +80,19 @@ namespace CoveredLot.Core.Testing
 
             return text.ToString();
         }
+
+        /// <summary>
+        /// The hyphen-minus, the hyphens (U+2010, and the no-break U+2011), the figure, en and em dashes and the horizontal
+        /// bar (U+2012 to U+2015), the minus sign (U+2212); the soft hyphen (U+00AD), the zero-width space, non-joiner and
+        /// joiner, the left-to-right and right-to-left marks (U+200B to U+200F), the word joiner (U+2060) and the byte-order
+        /// mark (U+FEFF).
+        /// </summary>
+        private static bool IsDashOrInvisible(char character) => character switch
+        {
+            '-' or '‐' or '‑' or '‒' or '–' or '—' or '―' or '−' => true,
+            '­' or '​' or '‌' or '‍' or '‎' or '‏' or '⁠' or '﻿' => true,
+            _ => false,
+        };
 
         public bool Equals(TesterCode? other) => other is not null && string.Equals(Text, other.Text, StringComparison.Ordinal);
 

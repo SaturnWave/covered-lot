@@ -19,8 +19,9 @@ namespace CoveredLot.Client
     /// Levels; the fail card shows the fail's sentence, and for full bays the rule that frees them, with Retry and Levels.
     /// Restart, Play again and Retry play the level again with a new session, Next level plays the next entry and Levels
     /// returns to the list, each through the navigator, after which the screen host repaints. A tester (P12), who plays the
-    /// levels in order, has no Play again, and Home in place of each Levels button goes to the home screen; Rules shows the rules over
-    /// the screens and leaves the session as it is. A tap on a tile taps the session, and the screen repaints. Every
+    /// levels in order, has no Play again, and once the level is won no Restart either (the navigator's CanPlayAgain shows
+    /// both); Home in place of each Levels button goes to the home screen. Rules shows the rules over the screens and leaves
+    /// the session as it is. A tap on a tile taps the session, and the screen repaints. Every
     /// repaint sets every text, class and display from the session's pictures, so nothing a picture no longer shows
     /// survives it. Every string comes from Copy or a picture.
     /// </summary>
@@ -30,6 +31,7 @@ namespace CoveredLot.Client
         private readonly Action _screenChanged;
 
         private readonly Label _title = Classed.Label(StyleNames.Title);
+        private readonly Button _restart;
         private readonly VisualElement _field = Classed.Element(StyleNames.PlayField);
         private readonly Label _status = Classed.Label(StyleNames.Status);
         private readonly BoardView _board;
@@ -66,6 +68,7 @@ namespace CoveredLot.Client
             _navigator = navigator;
             _screenChanged = screenChanged;
             _board = new BoardView(Tap, boardLaidOut);
+            _restart = Classed.Button(Copy.Restart, Again);
             _playAgain = Classed.Button(Copy.PlayAgain, Again);
             _nextLevel = Classed.Button(Copy.NextLevel, Next);
             _leaves = new[] { Classed.Button(Copy.Levels, BackToList), Classed.Button(Copy.Levels, BackToList), Classed.Button(Copy.Levels, BackToList) };
@@ -75,7 +78,7 @@ namespace CoveredLot.Client
             topBar.Add(_leaves[0]);
             topBar.Add(Classed.Button(Copy.RulesButton, showRules));
             topBar.Add(_title);
-            topBar.Add(Classed.Button(Copy.Restart, Again));
+            topBar.Add(_restart);
             Add(topBar);
 
             Label stillCovered = Classed.Label(StyleNames.Heading);
@@ -119,8 +122,7 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Shows the session as it is now; the board makes fresh elements for a session it has not shown before. The
-        /// buttons that leave the level read Home for a tester and Levels otherwise, and only a player who is not a tester
-        /// gets Play again.
+        /// buttons that leave the level read Home for a tester and Levels otherwise.
         /// </summary>
         public void Show(GameSession session)
         {
@@ -131,7 +133,6 @@ namespace CoveredLot.Client
                 button.text = leave;
             }
 
-            ShowIf(_playAgain, !_navigator.PlaysInOrder);
             Paint(session);
         }
 
@@ -181,6 +182,10 @@ namespace CoveredLot.Client
             PaintLedger(hud.Ledger);
             PaintTags(hud.Tags);
             PaintCard(EndPicture.Of(session));
+
+            // A tap can win the level, after which a tester may not play it again.
+            ShowIf(_restart, _navigator.CanPlayAgain);
+            ShowIf(_playAgain, _navigator.CanPlayAgain);
         }
 
         private void PaintBays(ReadOnlyArray<BayPicture> bays)

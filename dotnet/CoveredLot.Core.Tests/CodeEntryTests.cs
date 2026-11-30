@@ -7,7 +7,7 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The code typed at first launch (P12): the owner's code when it matches the owner's SHA-256 (typed in any case, with
-    /// spaces and hyphens), a tester's code when it parses as one, and NotACode otherwise. The tests use an owner code of
+    /// spaces and dashes), a tester's code when it parses as one, and NotACode otherwise. The tests use an owner code of
     /// their own, as the game's is kept off the repository.
     /// </summary>
     public sealed class CodeEntryTests
@@ -54,7 +54,15 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", OwnerCode.Sha256Of(string.Empty));
             Assert.Equal("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", OwnerCode.Sha256Of("abc"));
             Assert.Throws<ArgumentException>("sha256", () => new OwnerCode("ABC"));
+            Assert.Throws<ArgumentException>("sha256", () => new OwnerCode("abc"));
+            Assert.Throws<ArgumentException>("sha256", () => new OwnerCode(new string('g', 64)));
             Assert.Throws<ArgumentException>("sha256", () => new OwnerCode(OwnerCode.Sha256Of("abc").ToUpperInvariant()));
+        }
+
+        [Fact]
+        public void The_owner_s_code_pasted_with_other_spaces_and_dashes_reads_as_the_owner()
+        {
+            Assert.IsType<CodeEntry.Owner>(CodeEntry.Read("TESTOWNER–2345 678\n", TestOwner));
         }
     }
 }

@@ -20,7 +20,7 @@ namespace CoveredLot.Tests.PlayMode
     /// once it has loaded and run a frame, the Game object's UIDocument is attached to a panel, which it is only with its
     /// panel settings. Without a save it shows the first launch's code screen alone; with the owner's save of form A it
     /// shows that form's level list alone, titled with the game's title, with a button for the Example and one for each of
-    /// the form's levels; with a tester's save it shows the home screen alone, at the save's next level. Each test points GameRoot's save at a folder of its own, so no test touches a save of the
+    /// the form's levels, and the form button naming form A; with a tester's save it shows the home screen alone, at the save's next level. Each test points GameRoot's save at a folder of its own, so no test touches a save of the
     /// editor's own play. The scene loads inside [HostileCulture], so GameRoot runs under the test culture as well.
     /// </summary>
     [HostileCulture]
@@ -81,6 +81,7 @@ namespace CoveredLot.Tests.PlayMode
             Assert.That(lists.Count, Is.EqualTo(1), "the level lists shown");
             Assert.That(TitlesOf(lists[0]), Is.EqualTo(new[] { Copy.GameTitle }), "the titles the level list shows");
             Assert.That(ShownElements.WithClass(lists[0], StyleNames.LevelButton).Count, Is.EqualTo(FormAEntries), "the entries' buttons the level list shows");
+            Assert.That(ShownElements.ButtonTexts(root), Does.Contain(Copy.FormButton(TestForm.A)), "the buttons shown, which name the save's form");
             Assert.That(ShownElements.WithClass(root, StyleNames.FirstLaunch), Is.Empty, "the code screens shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.Play), Is.Empty, "the play screens shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.Problems), Is.Empty, "the problem screens shown");
@@ -90,7 +91,7 @@ namespace CoveredLot.Tests.PlayMode
         public IEnumerator With_a_tester_s_save_the_game_shows_the_home_screen_alone()
         {
             // K7Q2MU is a tester's code that picks form B.
-            File.WriteAllText(Path.Combine(_saveFolder, FileTestSaves.FileName), "covered-lot-greybox-save 1\ntester K7Q2MU\nnext 3\n");
+            File.WriteAllText(Path.Combine(_saveFolder, FileTestSaves.FileName), "covered-lot-greybox-save 1\ntester K7Q2MU\npack greybox-jam-1-b\nnext 3\n");
             yield return LoadMain();
 
             VisualElement root = ShownRoot();

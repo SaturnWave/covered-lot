@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
 using CoveredLot.Client;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
@@ -10,6 +12,7 @@ using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
 
@@ -18,8 +21,9 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// The first launch in Unity's UI (P12): without a save the screens show the code screen, a code that is not one
     /// brings the wrong-code line and keeps the screen, and a tester's code keeps the save and shows the home screen at
-    /// the first level of the code's form. The save file (FileTestSaves) writes and reads back a save, replaces it, and gives none for a missing
-    /// file or one that does not read. The owner's code is a test's own, as the game's is kept off the repository.
+    /// the first level of the code's form. The save file (FileTestSaves) writes and reads back a save in UTF-8 without a
+    /// byte-order mark, replaces it, and gives none for a missing file; a file that does not read gives none and a warning,
+    /// and a file that cannot be read or written is logged as an error. The owner's code is a test's own, as the game's is kept off the repository.
     /// </summary>
     [HostileCulture]
     public sealed class FirstLaunchTests : UITestFixture
@@ -33,6 +37,8 @@ namespace CoveredLot.Tests.EditMode
         private static readonly Vector2 PhonePanel = new Vector2(360, 800);
 
         private static readonly OwnerCode TestOwner = new OwnerCode(OwnerCode.Sha256Of("TESTOWNER2345678"));
+
+        private static readonly Encoding Utf8WithoutMark = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
         private string _folder = string.Empty;
 
@@ -88,7 +94,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(homes.Count, Is.EqualTo(1), "the home screens shown");
             Assert.That(ShownElements.LabelTexts(homes[0]), Is.EqualTo(new[] { Copy.GameTitle, "Level 1 of 91" }), "the home screen's lines: form B's 91 levels");
             Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
-            Assert.That(TestSaveText.Write(saves.Written[0]), Is.EqualTo("covered-lot-greybox-save 1\ntester " + FormBCode + "\nnext 1\n"), "the save");
+            Assert.That(TestSaveText.Write(saves.Written[0]), Is.EqualTo("covered-lot-greybox-save 1\ntester " + FormBCode + "\npack greybox-jam-1-b\nnext 1\n"), "the save");
         }
 
         [Test]
@@ -96,7 +102,7 @@ namespace CoveredLot.Tests.EditMode
         {
             var file = new FileTestSaves(_folder);
             TestSave first = TestSave.Start(new TestPlayer.Owner(TestForm.B));
-            var second = new TestSave(new TestPlayer.Owner(TestForm.A), new LevelNumber(7));
+            TestSave second = TestSave.Of(new TestPlayer.Owner(TestForm.A), new LevelNumber(7));
 
             Assert.That(file.Read().HasValue, Is.False, "a save before any is written");
             file.Write(first);
@@ -104,17 +110,43 @@ namespace CoveredLot.Tests.EditMode
             file.Write(second);
 
             Assert.That(file.Read(), Is.EqualTo(Option.Some(second)), "the save read back after another");
-            Assert.That(File.ReadAllText(Path.Combine(_folder, FileTestSaves.FileName)), Is.EqualTo(TestSaveText.Write(second)), "the file's text");
+            Assert.That(File.ReadAllBytes(SavePath), Is.EqualTo(Utf8WithoutMark.GetBytes(TestSaveText.Write(second))), "the file's bytes: the text in UTF-8, without a byte-order mark");
             Assert.That(Directory.GetFiles(_folder).Length, Is.EqualTo(1), "the files in the folder: the save alone");
         }
 
         [Test]
-        public void A_save_file_that_does_not_read_gives_no_save()
+        public void A_save_file_that_does_not_read_gives_no_save_and_a_warning()
         {
-            File.WriteAllText(Path.Combine(_folder, FileTestSaves.FileName), "not a save");
+            File.WriteAllText(SavePath, "not a save");
 
+            LogAssert.Expect(LogType.Warning, new Regex("does not read as a save"));
             Assert.That(new FileTestSaves(_folder).Read().HasValue, Is.False, "the save of a file that does not read");
         }
+
+        [Test]
+        public void A_save_file_that_cannot_be_read_gives_no_save_and_an_error()
+        {
+            File.WriteAllText(SavePath, TestSaveText.Write(TestSave.Start(new TestPlayer.Owner(TestForm.A))));
+
+            LogAssert.Expect(LogType.Error, new Regex("could not be read"));
+            using (new FileStream(SavePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                Assert.That(new FileTestSaves(_folder).Read().HasValue, Is.False, "the save of a file held shut by another stream");
+            }
+        }
+
+        [Test]
+        public void A_save_that_cannot_be_written_is_logged_as_an_error_and_the_game_goes_on()
+        {
+            string missing = Path.Combine(_folder, "missing");
+
+            LogAssert.Expect(LogType.Error, new Regex("could not be written"));
+            new FileTestSaves(missing).Write(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
+
+            Assert.That(Directory.Exists(missing), Is.False, "the missing folder, which the write does not make");
+        }
+
+        private string SavePath => Path.Combine(_folder, FileTestSaves.FileName);
 
         private ScreenHost Show(ITestSaves saves)
         {

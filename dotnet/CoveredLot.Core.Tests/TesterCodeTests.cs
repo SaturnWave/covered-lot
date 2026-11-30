@@ -9,8 +9,8 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// A tester's code (P12): six characters of the 31-character alphabet, the last a check character that catches any one
-    /// wrong character and any two neighbours swapped; typed in any case, with spaces and hyphens; and its first
-    /// character's place picks the form, A when even.
+    /// wrong character and any two neighbours swapped; typed or pasted in any case, with spaces, dashes and invisible format
+    /// characters of any kind; and its first character's place picks the form, A when even.
     /// </summary>
     public sealed class TesterCodeTests
     {
@@ -39,6 +39,29 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("K7Q2MU", Parsed("k7q2mu").Text);
             Assert.Equal("K7Q2MU", Parsed(" k7q2-mu ").Text);
             Assert.Equal("K7Q2MU", Parsed("K7-Q2 MU").Text);
+        }
+
+        /// <summary>A code copied from a formatted invitation: an en dash, a no-break hyphen, a no-break space, a tab, a line end, a zero-width space and a soft hyphen.</summary>
+        [Theory]
+        [InlineData("K7Q2–MU")]
+        [InlineData("K7Q2‑MU")]
+        [InlineData("K7Q2 MU")]
+        [InlineData("K7Q2MU\t")]
+        [InlineData("K7Q2MU\r\n")]
+        [InlineData("​K7Q2MU")]
+        [InlineData("K7Q­2MU")]
+        public void A_code_pasted_with_other_spaces_dashes_or_invisible_characters_parses(string pasted)
+        {
+            Assert.Equal("K7Q2MU", Parsed(pasted).Text);
+        }
+
+        [Theory]
+        [InlineData("K7Q2.MU")]
+        [InlineData("K7Q2_MU")]
+        [InlineData("K7Q2/MU")]
+        public void Other_punctuation_inside_a_code_is_not_taken_out(string typed)
+        {
+            Assert.False(TesterCode.Parse(typed).HasValue);
         }
 
         [Fact]
