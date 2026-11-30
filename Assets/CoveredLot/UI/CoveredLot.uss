@@ -550,6 +550,35 @@
   background-color: var(--cl-scroll-thumb);
 }
 
+/* The first launch's screen (P12): the title, the prompt, the code's field and Start, centred near the top, so the
+   phone's keyboard leaves them in view, then the wrong-code line. */
+.cl-first-launch {
+  flex-grow: 1;
+  align-items: center;
+  padding: 32px 8px;
+}
+
+.cl-first-launch > .cl-title {
+  flex-grow: 0;
+  margin: 0 8px 16px 8px;
+}
+
+.cl-first-launch > .cl-message {
+  margin: 8px 16px;
+  white-space: normal;
+}
+
+.cl-code-field {
+  min-width: 200px;
+  margin: 8px;
+  font-size: 20px;
+}
+
+.cl-first-launch > .cl-button {
+  min-width: 180px;
+  margin-top: 8px;
+}
+
 /* The problem screen: its sentence centred on the page, and in development builds a small grey line per problem. */
 .cl-problems {
   flex-grow: 1;

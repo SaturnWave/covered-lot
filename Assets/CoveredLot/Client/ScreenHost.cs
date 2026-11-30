@@ -11,7 +11,8 @@ namespace CoveredLot.Client
 {
     /// <summary>
     /// The root of the views (design section 8.5). It holds one view of each screen and shows the one the navigator's
-    /// screen names, hiding the others: the play view for a level in play, the level list, or the problem view. Every
+    /// screen names, hiding the others: the play view for a level in play, the level list, the problem view, or the first
+    /// launch's code screen (P12). Every
     /// button that changes the screen repaints the host, which shows the new view and repaints it from the navigator. A
     /// Rules button shows the rules in place of the view, inside the same safe-area padding, and their Back button brings
     /// the navigator's screen back: the navigator never sees the rules, so a level left for them is just as it was. A
@@ -27,6 +28,7 @@ namespace CoveredLot.Client
         private readonly PlayView _play;
         private readonly LevelListView _list;
         private readonly ProblemView _problems;
+        private readonly FirstLaunchView _firstLaunch;
         private readonly RulesView _rules;
         private readonly VisualElement[] _views;
         private readonly Label _devLine = Classed.Label(StyleNames.DevLine, PickingMode.Ignore);
@@ -48,8 +50,9 @@ namespace CoveredLot.Client
             _play = new PlayView(navigator, screenChanged: Repaint, showRules: ShowRules, boardLaidOut: RefreshDevLine);
             _list = new LevelListView(navigator, screenChanged: Repaint, showRules: ShowRules, nextCulture: NextCulture, build: build);
             _problems = new ProblemView(build);
+            _firstLaunch = new FirstLaunchView(navigator, screenChanged: Repaint);
             _rules = new RulesView(back: HideRules);
-            _views = new VisualElement[] { _play, _list, _problems, _rules };
+            _views = new VisualElement[] { _play, _list, _problems, _firstLaunch, _rules };
             AddToClassList(StyleNames.Screen);
             foreach (VisualElement view in _views)
             {
@@ -63,6 +66,9 @@ namespace CoveredLot.Client
 
         /// <summary>The play view, which shows the level in play.</summary>
         public PlayView Play => _play;
+
+        /// <summary>The first launch's view, which takes the tester code.</summary>
+        public FirstLaunchView FirstLaunch => _firstLaunch;
 
         private bool IsDevelopmentBuild => _build == BuildKind.Development;
 
@@ -89,6 +95,10 @@ namespace CoveredLot.Client
                 case AppScreen.Problems problems:
                     ShowOnly(_problems);
                     _problems.Show(problems);
+                    break;
+                case AppScreen.FirstLaunch firstLaunch:
+                    ShowOnly(_firstLaunch);
+                    _firstLaunch.Show(firstLaunch);
                     break;
                 default:
                     throw new InvalidOperationException("The screen host has no view for this kind of app screen.");

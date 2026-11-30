@@ -199,9 +199,23 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void AppScreen_is_closed_with_exactly_the_cases_Problems_LevelList_and_Playing()
+        public void AppScreen_is_closed_with_exactly_the_cases_FirstLaunch_Problems_LevelList_and_Playing()
         {
-            AssertCoreCases(typeof(AppScreen), "LevelList", "Playing", "Problems");
+            AssertCoreCases(typeof(AppScreen), "FirstLaunch", "LevelList", "Playing", "Problems");
+        }
+
+        [Fact]
+        public void CodeEntry_is_closed_with_exactly_its_cases()
+        {
+            AssertCoreCases(typeof(CoveredLot.Core.Testing.CodeEntry), "NotACode", "Owner", "Tester");
+        }
+
+        /// <summary>A player is a value anyone may make (a save names one), so only its cases are pinned, not who makes them.</summary>
+        [Fact]
+        public void TestPlayer_is_closed_with_exactly_the_cases_Owner_and_Tester()
+        {
+            AssertEngineCases(typeof(CoveredLot.Core.Testing.TestPlayer), "Owner", "Tester");
+            Assert.All(typeof(CoveredLot.Core.Testing.TestPlayer).GetConstructors(AnyInstanceConstructor), constructor => Assert.True(constructor.IsPrivate));
         }
 
         [Fact]

@@ -141,6 +141,12 @@ namespace CoveredLot.Core.Pictures
         /// <summary>A line of the rules.</summary>
         public const string RulesLine = "cl-rules-line";
 
+        /// <summary>The first launch's screen (P12): the game's title, the prompt, the tester code's field, Start and the wrong-code line.</summary>
+        public const string FirstLaunch = "cl-first-launch";
+
+        /// <summary>The first launch's field for the tester code.</summary>
+        public const string CodeField = "cl-code-field";
+
         /// <summary>The problem screen, which a catalogue that did not load shows.</summary>
         public const string Problems = "cl-problems";
 

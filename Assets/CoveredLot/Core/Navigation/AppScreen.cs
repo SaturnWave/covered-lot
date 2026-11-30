@@ -5,14 +5,26 @@ using PuzzleCore;
 namespace CoveredLot.Core.Navigation
 {
     /// <summary>
-    /// The screen the game shows (design section 7): the problem screen when the catalogue did not load, the level list, or
-    /// a level in play. The end card is no screen of its own: the play screen shows it whenever its session's outcome is not
-    /// InPlay. Closed; only the navigator makes screens.
+    /// The screen the game shows (design section 7): the first launch's code screen (P12), the problem screen when the
+    /// catalogue did not load, the level list, or a level in play. The end card is no screen of its own: the play screen
+    /// shows it whenever its session's outcome is not InPlay. Closed; only the navigator makes screens.
     /// </summary>
     public abstract class AppScreen
     {
         private AppScreen()
         {
+        }
+
+        /// <summary>
+        /// The first launch's screen (P12): a field for the tester code from the invitation, and Start. After a code that is
+        /// not one, it also asks for the code again.
+        /// </summary>
+        public sealed class FirstLaunch : AppScreen
+        {
+            internal FirstLaunch(bool afterAWrongCode) => AfterAWrongCode = afterAWrongCode;
+
+            /// <summary>Whether the code typed last was not a code, which the screen says.</summary>
+            public bool AfterAWrongCode { get; }
         }
 
         /// <summary>The problem screen of a catalogue that did not load: one sentence, and a line for each problem in development builds.</summary>

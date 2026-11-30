@@ -1,8 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using CoveredLot.Client;
 using CoveredLot.Core;
+using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using UnityEngine;
@@ -16,8 +20,8 @@ namespace CoveredLot.Tests.PlayMode
     /// <summary>
     /// The Example played by clicks in the Main scene in Play mode (design section 10.3), through the UI Test Framework's
     /// RuntimeUITestFixture on the Game object's own UIDocument (SetUIContent), under the culture the run names: the scene
-    /// loads in [UnitySetUp], GameRoot starts on the level list, as at boot, and each test opens the Example with the
-    /// list's button, as a player does. The Example's tiles stand in PieceId order in the tile layer, so tile n is vehicle
+    /// loads in [UnitySetUp] over the owner's save of form A in a folder of the test's own, GameRoot starts on the level
+    /// list, as it does for the owner, and each test opens the Example with the list's button, as the owner does. The Example's tiles stand in PieceId order in the tile layer, so tile n is vehicle
     /// n's.
     /// <para>
     /// The editor's batch-mode screen is 640 x 480 pixels, which the game's panel settings, matched on the width, make a
@@ -58,6 +62,9 @@ namespace CoveredLot.Tests.PlayMode
         /// <summary>The copy matched on the height, while a test runs.</summary>
         private PanelSettings? _tallPanel;
 
+        /// <summary>The folder of the test's own save, while a test runs.</summary>
+        private string _saveFolder = string.Empty;
+
         /// <summary>
         /// The fixture's one-time set-up makes a UIDocument of its own before any scene of the test loads, and takes the
         /// first theme it finds loaded, which a run of this fixture alone may not have; SetUIContent puts Main's document
@@ -82,6 +89,13 @@ namespace CoveredLot.Tests.PlayMode
         [UnitySetUp]
         public IEnumerator LoadMainOnATallPanel()
         {
+            // The owner's save of form A in a folder of the test's own, written as the save's text (the PlayMode tests
+            // reference no engine DLL), so that GameRoot starts on the level list, as it does for the owner, and no test
+            // touches a save of the editor's own play.
+            _saveFolder = Path.Combine(Path.GetTempPath(), "covered-lot-playmode-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_saveFolder);
+            File.WriteAllText(Path.Combine(_saveFolder, FileTestSaves.FileName), TestSaveText.Write(TestSave.Start(new TestPlayer.Owner(TestForm.A))));
+            GameRoot.SaveFolderForTests = _saveFolder;
             yield return SceneManager.LoadSceneAsync(MainScene, LoadSceneMode.Single);
             UIDocument document = GameDocument();
             PanelSettings own = document.panelSettings;
@@ -110,6 +124,12 @@ namespace CoveredLot.Tests.PlayMode
             _document = null;
             _ownPanel = null;
             _tallPanel = null;
+            GameRoot.SaveFolderForTests = null;
+            if (Directory.Exists(_saveFolder))
+            {
+                Directory.Delete(_saveFolder, recursive: true);
+            }
+
             yield break;
         }
 

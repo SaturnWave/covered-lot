@@ -63,8 +63,8 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>A sentence about three times as wide as the end card, which no fail writes.</summary>
         private const string WiderThanTheCard = "Three of one colour leave the bays together. Three of one colour leave the bays together. Three of one colour leave the bays together.";
 
-        /// <summary>Level 1's vehicle 3, the yellow one at the left end of row 2, which faces west and drives straight out.</summary>
-        private const int LevelOneLeaver = 3;
+        /// <summary>Level 1's vehicle 8, the yellow one in the bottom row, which faces east and drives straight out (greybox form A, P12).</summary>
+        private const int LevelOneLeaver = 8;
 
         private static readonly Vector2 PhonePanel = new Vector2(360, 800);
         private static readonly int[] WinningLine = { 0, 3, 4, 2, 8, 5, 1, 6, 7 };
@@ -126,7 +126,7 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>
         /// Level 1, which the win card's Next level opens, is a plain level: a 5x5 lot of nine vehicles with 5 bays, no
         /// covers and no tags. The play screen grows its bays row from the Example's 4 to 5 and shows no ledger, no tags
-        /// list, no badge and no covered tile; vehicle 3, which leaves first, leaves no ghost behind.
+        /// list, no badge and no covered tile; vehicle 8, which can leave first, leaves no ghost behind.
         /// </summary>
         [Test]
         public void Next_level_after_the_win_opens_Level_1_a_plain_level_with_5_bays_and_no_ledger_tags_badge_cover_or_ghost()
@@ -141,14 +141,14 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(title, Is.EqualTo(new[] { "Level 1" }), "the title after Next level");
             Assert.That(tilesAtTheStart, Is.EqualTo(9), "the tiles shown at Level 1's start");
-            Assert.That(ShownTiles(host).Count, Is.EqualTo(8), "the tiles shown after vehicle 3 has left");
-            Assert.That(BaysOf(host), Is.EqualTo(new[] { Filled("Y", Swatch.Yellow), EmptyBay, EmptyBay, EmptyBay, EmptyBay }), "Level 1's bays after vehicle 3 has left");
-            Assert.That(ShownTexts(host, StyleNames.HudLine), Is.EqualTo(new[] { "4 bays free", "Most bays used: 1 (par 3)" }), "Level 1's HUD lines after vehicle 3 has left");
+            Assert.That(ShownTiles(host).Count, Is.EqualTo(8), "the tiles shown after vehicle 8 has left");
+            Assert.That(BaysOf(host), Is.EqualTo(new[] { Filled("Y", Swatch.Yellow), EmptyBay, EmptyBay, EmptyBay, EmptyBay }), "Level 1's bays after vehicle 8 has left");
+            Assert.That(ShownTexts(host, StyleNames.HudLine), Is.EqualTo(new[] { "4 bays free", "Most bays used: 1 (par 3)" }), "Level 1's HUD lines after vehicle 8 has left");
             Assert.That(ShownElements.WithClass(host, StyleNames.Ledger), Is.Empty, "the ledgers shown on a plain level");
             Assert.That(ShownElements.WithClass(host, StyleNames.Tags), Is.Empty, "the tags lists shown on a plain level");
             Assert.That(ShownElements.WithClass(host, StyleNames.Badge), Is.Empty, "the badges shown on a plain level");
             Assert.That(Everything(host, StyleNames.Covered), Is.Empty, "the covered tiles on a plain level, shown or not");
-            Assert.That(ShownElements.WithClass(host, StyleNames.Ghost), Is.Empty, "the ghosts shown on a plain level after vehicle 3 has left");
+            Assert.That(ShownElements.WithClass(host, StyleNames.Ghost), Is.Empty, "the ghosts shown on a plain level after vehicle 8 has left");
             Assert.That(ShownElements.WithClass(host, StyleNames.Card), Is.Empty, "the end cards shown after Next level");
         }
 

@@ -3,6 +3,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Testing;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -12,8 +13,10 @@ namespace CoveredLot.Client
     /// <summary>
     /// The game's one MonoBehaviour and its composition root (design sections 6 and 8.5). It sits on the Main scene's Game
     /// object next to the UIDocument and finds that document itself, so it has no serialized reference fields. In Awake it
-    /// loads the catalogue once, through ResourcesLevelTexts, makes the navigator, which starts on the level list (or on
-    /// the problem screen when the catalogue did not load), and builds the screens once, with the development line and the
+    /// makes the navigator over the install's save (<see cref="FileTestSaves"/>, in Application.persistentDataPath), the
+    /// forms' catalogues, loaded through ResourcesLevelTexts when the navigator asks, and the owner's code: it starts on the
+    /// first launch's code screen without a save (P12), and on the save's form's level list otherwise (or on the problem
+    /// screen when that catalogue did not load). It builds the screens once, with the development line and the
     /// culture button only in a development build (Debug.isDebugBuild), which also replays the engine's golden records once
     /// and logs the result (<see cref="LogEngineSmoke"/>). It keeps them in the document's root, its
     /// safe-area padding current, the development line told of each change of the display, and the screen awake while a
@@ -23,6 +26,12 @@ namespace CoveredLot.Client
     {
         /// <summary>The screens in the document; null when Awake found no UIDocument, and this component disabled itself.</summary>
         private DocumentScreens? _screens;
+
+        /// <summary>
+        /// The folder of the install's save in place of Application.persistentDataPath, which the PlayMode tests set to a
+        /// folder of their own so that they never touch a save of the editor's own play; null in the game.
+        /// </summary>
+        internal static string? SaveFolderForTests { get; set; }
 
         /// <summary>UIDocument runs at execution order -100, so its root element exists by the time this Awake runs.</summary>
         private void Awake()
@@ -36,8 +45,11 @@ namespace CoveredLot.Client
             }
 
             BuildKind build = Debug.isDebugBuild ? BuildKind.Development : BuildKind.Release;
-            // Form A until the tester code picks the form (P12 item 3's next step).
-            _screens = new DocumentScreens(document, new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A)), build);
+            var navigator = new Navigator(
+                new FileTestSaves(SaveFolderForTests ?? Application.persistentDataPath),
+                form => LevelCatalogue.Load(new ResourcesLevelTexts(), form),
+                OwnerCode.Shipped);
+            _screens = new DocumentScreens(document, navigator, build);
             if (build == BuildKind.Development)
             {
                 LogEngineSmoke();

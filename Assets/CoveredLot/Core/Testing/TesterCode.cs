@@ -1,0 +1,104 @@
+using System;
+using System.Text;
+using CoveredLot.Core.Catalogue;
+using PuzzleCore;
+
+namespace CoveredLot.Core.Testing
+{
+    /// <summary>
+    /// A tester's code (P12, Q88): the short code each invitation carries, which the tester types at first launch. It is the
+    /// tester's pseudonymous id in the data, and it picks the tester's form, so a reinstall with the same code brings the
+    /// same form back. Six characters of <see cref="Alphabet"/>: five drawn at random and a check character, which catches
+    /// any one wrong character and any two neighbours swapped, as the alphabet's size, 31, is prime. The form is the parity
+    /// of the first character's place in the alphabet, which testers cannot see, since the notice does not describe the
+    /// forms. Codes are handed out with the forms alternating.
+    /// </summary>
+    public sealed class TesterCode : IEquatable<TesterCode>
+    {
+        /// <summary>The characters of a code: digits and capital letters, without 0, 1, I, L and O, which readers confuse.</summary>
+        public const string Alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
+        /// <summary>A code's length, its check character included.</summary>
+        public const int Length = 6;
+
+        private TesterCode(string text) => Text = text;
+
+        /// <summary>The code in capitals, as it is written down and logged.</summary>
+        public string Text { get; }
+
+        /// <summary>The form the code picks: A when its first character's place in the alphabet is even, B when it is odd.</summary>
+        public TestForm Form => PlaceOf(Text[0]) % 2 == 0 ? TestForm.A : TestForm.B;
+
+        /// <summary>
+        /// The code a tester typed, in capitals, with spaces and hyphens taken out; None unless that is six characters of the
+        /// alphabet whose last is the check character of the five before it.
+        /// </summary>
+        public static Option<TesterCode> Parse(string typed)
+        {
+            string text = Normalized(typed);
+            bool isWellFormed = text.Length == Length
+                && IsOfTheAlphabet(text)
+                && text[Length - 1] == CheckCharacterOf(text.Substring(0, Length - 1));
+            return isWellFormed ? Option.Some(new TesterCode(text)) : Option.None<TesterCode>();
+        }
+
+        /// <summary>
+        /// The check character of a code's first five characters: the alphabet's character at the sum of each one's place in
+        /// the alphabet times its position (1 to 5), modulo 31. The payload must be five characters of the alphabet.
+        /// </summary>
+        public static char CheckCharacterOf(string payload)
+        {
+            if (payload.Length != Length - 1 || !IsOfTheAlphabet(payload))
+            {
+                throw new ArgumentException("A code's payload is five characters of the alphabet.", nameof(payload));
+            }
+
+            int sum = 0;
+            for (int position = 0; position < payload.Length; position++)
+            {
+                sum += (position + 1) * PlaceOf(payload[position]);
+            }
+
+            return Alphabet[sum % Alphabet.Length];
+        }
+
+        /// <summary>The typed text in capitals (the invariant culture's, so no culture's dotted I applies), without spaces and hyphens.</summary>
+        internal static string Normalized(string typed)
+        {
+            var text = new StringBuilder(typed.Length);
+            foreach (char character in typed.ToUpperInvariant())
+            {
+                if (character != ' ' && character != '-')
+                {
+                    text.Append(character);
+                }
+            }
+
+            return text.ToString();
+        }
+
+        public bool Equals(TesterCode? other) => other is not null && string.Equals(Text, other.Text, StringComparison.Ordinal);
+
+        public override bool Equals(object? obj) => Equals(obj as TesterCode);
+
+        public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Text);
+
+        public override string ToString() => Text;
+
+        private static bool IsOfTheAlphabet(string text)
+        {
+            foreach (char character in text)
+            {
+                if (PlaceOf(character) < 0)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>The character's place in the alphabet, from 0; -1 for a character outside it.</summary>
+        private static int PlaceOf(char character) => Alphabet.IndexOf(character, StringComparison.Ordinal);
+    }
+}

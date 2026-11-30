@@ -62,6 +62,15 @@ namespace CoveredLot.Core
         /// <summary>The rules' button that closes them and shows again the screen they cover.</summary>
         public const string Back = "Back";
 
+        /// <summary>The first launch's prompt over the tester code's field (P12).</summary>
+        public const string TesterCodePrompt = "Type the tester code from your invitation.";
+
+        /// <summary>The first launch's button that takes the typed code.</summary>
+        public const string Start = "Start";
+
+        /// <summary>The first launch's line after a code that is not one.</summary>
+        public const string NotATesterCode = "That is not a tester code. Check it and try again.";
+
         /// <summary>What a covered vehicle's label shows in place of its colour's letter, as in "?v".</summary>
         internal const string HiddenColourGlyph = "?";
 
