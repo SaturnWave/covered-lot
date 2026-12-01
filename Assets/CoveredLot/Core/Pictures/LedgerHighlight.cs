@@ -13,9 +13,9 @@ namespace CoveredLot.Core.Pictures
     /// hold the colour.
     /// </summary>
     /// <remarks>
-    /// The rule by pencil marks is provisional: the user has yet to choose between the cover's pencil marks, its own tags
-    /// and no narrowing at all, and the choice must be settled before P12 item 9's first upload. <see cref="LeavesOpen"/>
-    /// is the one place the choice changes.
+    /// The rule by pencil marks is the user's choice (P12 item 4), over the cover's own tags and no narrowing at all: it
+    /// shows nothing the player has not worked out, so the board's outlines follow the player's own marks.
+    /// <see cref="LeavesOpen"/> is where the rule reads them.
     /// </remarks>
     public static class LedgerHighlight
     {

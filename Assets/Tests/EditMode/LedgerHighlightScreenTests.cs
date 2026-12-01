@@ -17,8 +17,8 @@ namespace CoveredLot.Tests.EditMode
     /// game's theme, on the Example of form A, whose covers are the blue 3 and the red 7: a click on the blue pill fills
     /// it and outlines both covers, a second click clears both; the yellow pill, of which no vehicle is covered, outlines
     /// none; Restart clears the highlight, while the rules and Back keep it; a bump's blocker keeps its yellow outline on a
-    /// highlighted cover; the blue 3 marked red alone on the pencil-mark wheel is not outlined for blue (the provisional
-    /// rule by pencil marks); and every pill is a 48-unit target.
+    /// highlighted cover; the blue 3 marked red alone on the pencil-mark wheel is not outlined for blue (the rule by
+    /// pencil marks, the user's choice); and every pill is a 48-unit target.
     /// </summary>
     [HostileCulture]
     public sealed class LedgerHighlightScreenTests : UITestFixture

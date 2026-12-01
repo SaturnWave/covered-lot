@@ -142,9 +142,9 @@ A covered tile shows its marks' letters along its foot, and when a cover lifts o
 marks held, its outline shows a tick. Marks are free, and a retry clears them. A tap on a pill of
 the ledger, a 48-unit target, fills it and outlines in white the covers that could still be its
 colour, until a second tap: while some unseen cover has that colour, every cover with no pencil
-marks or marked with that colour. This rule by pencil marks is provisional, until the user
-chooses between it, the cover's own tags and no narrowing, before P12 item 9's first upload. The
-owner alone also has Insight: the Insight button under the ledger ("Pick a cover to lift.", and
+marks or marked with that colour. This rule by pencil marks is the user's choice, over the
+cover's own tags and no narrowing: it shows nothing the player has not worked out. The owner
+alone also has Insight: the Insight button under the ledger ("Pick a cover to lift.", and
 Cancel) and then a tap on a cover show that cover's colour, once per level; the cover stays shown
 whenever the level is played again (a form switch starts the other form's levels afresh), and the
 button stays in view, greyed, once it is spent, so the lot never moves. Testers have no Insight.
@@ -422,7 +422,7 @@ check:
   colours R, B and Y; blue outlines both covers and yellow none; once Insight has shown the blue
   3, or it has lifted, blue outlines none and red the red 7 alone; with the blue 3 marked red, blue
   outlines the red 7 alone and red both, and with the red 7 marked yellow too, blue none and red
-  the blue 3 alone (the provisional rule by pencil marks); and the board marks the tiles the
+  the blue 3 alone (the rule by pencil marks); and the board marks the tiles the
   highlight gives, and none without one;
 - EngineSmokeTest's replay (`EngineSmoke`, P11): the three golden records ship unchanged in
   `Resources/Golden` and each lists the verdict the engine's golden replay tests pin (won in 9

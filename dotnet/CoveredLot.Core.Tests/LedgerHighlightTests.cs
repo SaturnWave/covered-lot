@@ -12,9 +12,8 @@ namespace CoveredLot.Core.Tests
     /// The ledger highlight (P12 item 4) on the Example, whose covered vehicles are the blue 3 and the red 7 and whose
     /// ledger lists red, blue and yellow: the ledger's pills carry their colours; blue marks both covers, and yellow, of
     /// which no vehicle is covered, none; once the blue 3 is seen, shown by Insight or lifted, blue marks none and red the
-    /// red 7 alone; a cover whose pencil marks leave the colour out is not marked for it (the provisional rule by pencil
-    /// marks, until the user chooses); and the board marks the tiles of the covers the highlight gives, and no tile
-    /// without one.
+    /// red 7 alone; a cover whose pencil marks leave the colour out is not marked for it (the rule by pencil marks, the
+    /// user's choice); and the board marks the tiles of the covers the highlight gives, and no tile without one.
     /// </summary>
     public sealed class LedgerHighlightTests
     {
