@@ -138,10 +138,13 @@ On a covered level the player has aids for the covers (P12 item 4). A press held
 on a covered tile (a press that slips off the tile counts for nothing) opens the pencil-mark wheel
 over the lot: "Mark the colours it could be.", a
 button for each colour of the level, which marks it on the cover or takes the mark off, and Done.
-A covered tile shows its marks' letters along its foot, or beside its label on a tile lying
-across, where two lines of text do not fit an 8x8 lot's cells; and when a cover lifts on a colour
-its marks held, its outline shows a tick. The wheel's colours keep their swatch outlines when
-tapped, as neither the theme's focus nor its hover style replaces them. Marks are free, and a retry clears them. A tap on a pill of
+A covered tile shows its marks' letters along its foot. On a tile lying across, where an 8x8
+lot's cells are too short for two lines of text, the tag's badge, the label and the marks share
+one row instead: the label keeps the width of its text beside the badge, and marks that do not
+fit end in an ellipsis rather than cover it. When a cover lifts on a colour its marks held, its
+outline shows a tick. The wheel's colours keep their swatch outlines when tapped: they take no
+focus, whose blue outline the theme would draw, and their outline holds under the pointer, where
+the theme's hover would turn it grey. Marks are free, and a retry clears them. A tap on a pill of
 the ledger, a 48-unit target, fills it and outlines in white the covers that could still be its
 colour, until a second tap: while some unseen cover has that colour, every cover with no pencil
 marks or marked with that colour. This rule by pencil marks is the user's choice, over the
@@ -610,9 +613,12 @@ tests check:
   drives nothing out; Restart closes the wheel; and with the blue 3 marked blue, its ghost shows
   the tick once the taps 0 and 3 have lifted it, with `Cover lifted: blue.`: the tick sits beside
   the ghost, nothing above it dims it, and it is drawn in `--cl-tick`, #8CE99A; a click on R in
-  the wheel marks it and leaves its outline in `--cl-red`, #D55E00; and with the red 7, which
-  lies across, marked R and B and the upright blue 3 marked B, the red 7's marks `R B` sit right
-  of its label, within its tile, while the blue 3's span its tile's width along its foot;
+  the wheel marks it and leaves its outline in `--cl-red`, #D55E00, under the pointer and once the
+  pointer has moved to the heading; with the red 7, which lies across, marked R and B and the
+  upright blue 3 marked B, the red 7's marks `R B` sit right of its label, within its tile, while
+  the blue 3's span its tile's width along its foot; and on form A's Level 32, whose covered blue 7
+  lies across with a tag, the blue 7 marked R, B and Y shows its badge, then its label at the
+  full width of its text, then its marks within the tile;
 - Insight (P12 item 4), on the Example as the owner plays it: the Insight button reads Insight;
   clicked, the status line reads `Pick a cover to lift.` and the button Cancel; a click on the
   open tile 0 then drives nothing out, and one on tile 3 shows it as `Bv`, tile 7 still `?<`, the

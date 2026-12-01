@@ -141,7 +141,7 @@ namespace CoveredLot.Core
             "Three of one colour in the bays leave together and free their bays.",
             "If every bay is full, the level is lost.",
             "Grey pieces hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.",
-            "Press and hold a grey piece to mark the colours it could be. Tap a colour under \"Still covered\" to outline the grey pieces that could be that colour.",
+            "Press and hold a grey piece to mark the colours it could be. Tap a colour beside \"Still covered\" to outline the grey pieces with no marks or marked with that colour.",
             "\"Most bays used\" counts the most bays full at once. Match the par for 3 stars.");
 
         /// <summary>What the level list and the top bar call an entry: "Example", or "Level 12" for the twelfth listed level.</summary>

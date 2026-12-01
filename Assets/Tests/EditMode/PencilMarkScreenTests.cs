@@ -20,9 +20,11 @@ namespace CoveredLot.Tests.EditMode
     /// click does; a click on the blocked red 7 bumps it and opens no wheel later; a press that slips off the tile and
     /// back opens nothing and taps nothing; Restart closes the wheel; the ghost of a cover marked with its colour shows
     /// the tick once the cover lifts, beside the ghost, undimmed, in its own light green; a colour clicked on the wheel
-    /// keeps the outline of its swatch, which neither the theme's focus nor its hover replaces (the phone check of item
-    /// 4 saw a blue ring on the pink option); and the marks sit beside the label on a cover lying across, as the red 7
-    /// does, and along the foot of an upright one, as the blue 3, so they never cover the label on a short tile.
+    /// keeps the outline of its swatch, under the pointer and once the pointer has left, so neither the theme's hover nor
+    /// its focus replaces it (the phone check of item 4 saw a blue ring on the pink option); the marks sit beside the
+    /// label on a cover lying across, as the red 7 does, and along the foot of an upright one, as the blue 3; and on form
+    /// A's Level 32, an 8x8 lot whose covered blue 7 lies across with a tag, the badge, the label and three marks share
+    /// the tile's row in that order, the label keeps the width of its text, and the marks stay within the tile.
     /// </summary>
     [HostileCulture]
     public sealed class PencilMarkScreenTests : UITestFixture
@@ -35,6 +37,12 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>The Example's vehicles, ids 0 to 8.</summary>
         private const int ExampleVehicles = 9;
+
+        /// <summary>Form A's Level 32 (slot 31), an 8x8 lot, and its place in the level list after the Example.</summary>
+        private const int LevelThirtyTwo = 32;
+
+        /// <summary>Level 32's vehicles, ids 0 to 20; its blue 7 starts covered, lies across and carries the level's one tag.</summary>
+        private const int LevelThirtyTwoVehicles = 21;
 
         /// <summary>How far apart two edges of the layout may stand and still meet, in panel units.</summary>
         private const float EdgesMeet = 0.5f;
@@ -161,9 +169,13 @@ namespace CoveredLot.Tests.EditMode
             VisualElement wheel = TheShownWheel(host);
 
             ClickButtonIn(wheel, "R");
+            Color32 underThePointer = ButtonIn(wheel, "R").resolvedStyle.borderTopColor;
+            simulate.MouseMove(wheel.Q<Label>());
+            Settle();
 
             Assert.That(MarkedOptions(wheel), Is.EqualTo(new[] { "R" }), "the wheel's marked colours");
-            Assert.That((Color32)ButtonIn(wheel, "R").resolvedStyle.borderTopColor, Is.EqualTo(RedSwatch), "the outline of the red option once clicked, CoveredLot.uss's --cl-red");
+            Assert.That(underThePointer, Is.EqualTo(RedSwatch), "the outline of the red option under the pointer once clicked, CoveredLot.uss's --cl-red");
+            Assert.That((Color32)ButtonIn(wheel, "R").resolvedStyle.borderTopColor, Is.EqualTo(RedSwatch), "the outline of the red option once the pointer has left it for the heading");
         }
 
         [Test]
@@ -193,21 +205,52 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(uprightMarks.yMax, Is.EqualTo(upright.yMax).Within(2f), "the foot of the blue 3's marks, against its tile's");
         }
 
+        [Test]
+        public void On_a_tagged_cover_lying_across_the_badge_the_label_and_the_marks_share_the_row_and_the_label_keeps_its_width()
+        {
+            ScreenHost host = ShowEntry(LevelThirtyTwo);
+            HoldPress(host, 7, LevelThirtyTwoVehicles);
+            ClickButtonIn(TheShownWheel(host), "R");
+            ClickButtonIn(TheShownWheel(host), "B");
+            ClickButtonIn(TheShownWheel(host), "Y");
+            ClickButtonIn(TheShownWheel(host), Copy.Done);
+
+            VisualElement tile = TileOf(host, 7, LevelThirtyTwoVehicles);
+            VisualElement badge = tile.Q(className: StyleNames.Badge);
+            Label label = tile.Q<Label>(className: StyleNames.TileLabel);
+            Label marks = tile.Q<Label>(className: StyleNames.PencilMarks);
+            Vector2 text = label.MeasureTextSize(label.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+            Assert.That(tile.ClassListContains(StyleNames.Covered), Is.True, "whether the blue 7 is shown covered");
+            Assert.That(tile.worldBound.width, Is.GreaterThan(tile.worldBound.height), "whether the blue 7 lies across");
+            Assert.That(ShownElements.IsShown(badge), Is.True, "whether the blue 7 shows its tag's badge");
+            Assert.That(marks.text, Is.EqualTo("R B Y"), "the blue 7's marks");
+            Assert.That(label.worldBound.xMin, Is.GreaterThanOrEqualTo(badge.worldBound.xMax - EdgesMeet), "the left edge of the blue 7's label, against the right edge of its badge");
+            Assert.That(label.contentRect.width, Is.GreaterThanOrEqualTo(text.x - EdgesMeet), "the width of the blue 7's label, against its text's");
+            Assert.That(marks.worldBound.xMin, Is.GreaterThanOrEqualTo(label.worldBound.xMax - EdgesMeet), "the left edge of the blue 7's marks, against the right edge of its label");
+            Assert.That(marks.worldBound.xMax, Is.LessThanOrEqualTo(tile.worldBound.xMax + EdgesMeet), "the right edge of the blue 7's marks, against its tile's");
+        }
+
         /// <summary>The screens of a release build over form A's catalogue, with its first entry, the Example, open, in the panel, laid out.</summary>
-        private ScreenHost ShowExample()
+        private ScreenHost ShowExample() => ShowEntry(0);
+
+        /// <summary>The screens of a release build over form A's catalogue, with the entry at this place of the level list open, in the panel, laid out.</summary>
+        private ScreenHost ShowEntry(int index)
         {
             var navigator = new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
-            navigator.Open(0);
+            navigator.Open(index);
             var host = new ScreenHost(navigator, BuildKind.Release);
             rootVisualElement.Add(host);
             Settle();
             return host;
         }
 
-        /// <summary>Presses the vehicle's tile, holds the press past a long press, and lets go.</summary>
-        private void HoldPress(ScreenHost host, int piece)
+        /// <summary>Presses the vehicle's tile on the Example, holds the press past a long press, and lets go.</summary>
+        private void HoldPress(ScreenHost host, int piece) => HoldPress(host, piece, ExampleVehicles);
+
+        /// <summary>Presses the vehicle's tile on a level with this many vehicles, holds the press past a long press, and lets go.</summary>
+        private void HoldPress(ScreenHost host, int piece, int vehicles)
         {
-            VisualElement tile = TileOf(host, piece);
+            VisualElement tile = TileOf(host, piece, vehicles);
             Assert.That(ShownElements.IsShown(tile), Is.True, "whether the tile is shown to be pressed");
             simulate.MouseDown(tile);
             simulate.FrameUpdateMs(HeldPressMs);
@@ -251,11 +294,14 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        /// <summary>The tile of the vehicle: the tile layer holds one for each of the Example's vehicles, in PieceId order.</summary>
-        private static VisualElement TileOf(ScreenHost host, int piece)
+        /// <summary>The tile of the vehicle on the Example: the tile layer holds one for each of its vehicles, in PieceId order.</summary>
+        private static VisualElement TileOf(ScreenHost host, int piece) => TileOf(host, piece, ExampleVehicles);
+
+        /// <summary>The tile of the vehicle on a level with this many vehicles: the tile layer holds one for each, in PieceId order.</summary>
+        private static VisualElement TileOf(ScreenHost host, int piece, int vehicles)
         {
             List<VisualElement> tiles = host.Query(className: StyleNames.Tile).ToList();
-            Assert.That(tiles.Count, Is.EqualTo(ExampleVehicles), "the tiles the tile layer holds, one for each vehicle");
+            Assert.That(tiles.Count, Is.EqualTo(vehicles), "the tiles the tile layer holds, one for each vehicle");
             return tiles[piece];
         }
 

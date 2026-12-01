@@ -84,7 +84,7 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The pencil marks on a covered tile, by their letters, small along its foot, or beside its label on a tile lying across (P12 item 4).</summary>
         public const string PencilMarks = "cl-pencil-marks";
 
-        /// <summary>A tile lying across, wider than tall: its pencil marks sit beside its label, as an 8x8 lot's cells are too short for the two one above the other.</summary>
+        /// <summary>A tile lying across, wider than tall: its tag's badge, its label and its pencil marks share one row, as an 8x8 lot's cells are too short for the label and the marks one above the other.</summary>
         public const string Across = "cl-across";
 
         /// <summary>The tick on a ghost whose pencil marks held the colour its cover lifted on.</summary>

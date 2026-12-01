@@ -344,8 +344,10 @@ namespace CoveredLot.Client
                 _tile.RegisterCallback<PointerLeaveEvent>(_ => AbandonPress());
                 _tile.RegisterCallback<PointerCancelEvent>(_ => AbandonPress());
                 _tile.RegisterCallback<ClickEvent>(_ => Click());
-                _tile.Add(_label);
+
+                // The badge comes first: on a tile lying across it leads the row the label and the marks share.
                 _tile.Add(_badge);
+                _tile.Add(_label);
                 _tile.Add(_pencil);
                 Add(_tile);
             }

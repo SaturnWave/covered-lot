@@ -288,17 +288,35 @@
   color: var(--cl-light-ink);
 }
 
-/* On a tile lying across, the marks sit beside the label, at the tile's right end: an 8x8 lot's cells (26 units on the
-   phone check of P12 item 4) are too short for the label and a line of marks one above the other. The label keeps the
-   rest of the tile and stays centred in it. */
+/* On a tile lying across, the tag's badge, the label and the marks share one row: an 8x8 lot's cells (26 units on the
+   phone check of P12 item 4) are too short for the label and a line of marks one above the other, and an absolute
+   badge would cover a label pushed aside by the marks. The badge (the tile's first child) and the label keep their
+   widths; the label is centred in the room between the badge and the marks; marks that do not fit end in an
+   ellipsis, so they never cover the label. */
 .cl-tile.cl-across {
   flex-direction: row;
+}
+
+.cl-tile.cl-across > .cl-badge {
+  position: relative;
+  left: 0;
+  top: 0;
+  margin: 2px 0 0 2px;
+  align-self: flex-start;
+  flex-shrink: 0;
+}
+
+.cl-tile.cl-across > .cl-tile-label {
+  flex-shrink: 0;
 }
 
 .cl-tile.cl-across > .cl-pencil-marks {
   position: relative;
   bottom: 0;
   padding: 0 3px 0 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   -unity-text-align: middle-right;
 }
 

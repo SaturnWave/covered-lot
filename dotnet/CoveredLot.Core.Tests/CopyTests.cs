@@ -18,7 +18,7 @@ namespace CoveredLot.Core.Tests
     /// from explicit maps, never an enum's name, which cover every value the engine declares, found by reflection, so a
     /// new value fails here (and in the pins) at the next sync. The buttons and the headings read exactly as the design
     /// gives them, and each entry of the shipped catalogue is titled "Example" or "Level n" by its place. The rules read
-    /// exactly their seven lines. Every line of the catalogue's copy, every public string constant of Copy and every line
+    /// exactly their eight lines. Every line of the catalogue's copy, every public string constant of Copy and every line
     /// of the rules is printable ASCII and holds none of the banned words; the text rules (TextRules) ban exactly jam,
     /// parking, bus, tray, board and block, and are shown to catch each planted break. The tests run under tr-TR and under
     /// sv-SE, and the exact lines are the same under both.
@@ -90,7 +90,7 @@ namespace CoveredLot.Core.Tests
                 "Three of one colour in the bays leave together and free their bays.",
                 "If every bay is full, the level is lost.",
                 "Grey pieces hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.",
-                "Press and hold a grey piece to mark the colours it could be. Tap a colour under \"Still covered\" to outline the grey pieces that could be that colour.",
+                "Press and hold a grey piece to mark the colours it could be. Tap a colour beside \"Still covered\" to outline the grey pieces with no marks or marked with that colour.",
                 "\"Most bays used\" counts the most bays full at once. Match the par for 3 stars.",
             };
 
