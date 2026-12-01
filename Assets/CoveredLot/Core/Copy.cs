@@ -130,9 +130,9 @@ namespace CoveredLot.Core
 
         /// <summary>
         /// The rules, one line each, in the simple UI's interim words (piece 13, on the user's word of 2026-11-28): the goal,
-        /// the tap, the bays, the set of three, the fail, the covers with the ledger and the tags, and the stars. P10 settles
-        /// the game's own goal text and the theme's words; until then these lines keep the text rules, as every string the
-        /// game shows does.
+        /// the tap, the bays, the set of three, the fail, the covers with the ledger and the tags, marking a cover and the
+        /// ledger's tap (P12 item 4's phone check: a tester has no other way to find them), and the stars. The theme's words
+        /// come with P15 item 0; until then these lines keep the text rules, as every string the game shows does.
         /// </summary>
         public static ReadOnlyArray<string> RulesLines { get; } = ReadOnlyArray.Of(
             "Get every piece out to win.",
@@ -141,6 +141,7 @@ namespace CoveredLot.Core
             "Three of one colour in the bays leave together and free their bays.",
             "If every bay is full, the level is lost.",
             "Grey pieces hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.",
+            "Press and hold a grey piece to mark the colours it could be. Tap a colour under \"Still covered\" to outline the grey pieces that could be that colour.",
             "\"Most bays used\" counts the most bays full at once. Match the par for 3 stars.");
 
         /// <summary>What the level list and the top bar call an entry: "Example", or "Level 12" for the twelfth listed level.</summary>

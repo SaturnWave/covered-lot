@@ -288,6 +288,20 @@
   color: var(--cl-light-ink);
 }
 
+/* On a tile lying across, the marks sit beside the label, at the tile's right end: an 8x8 lot's cells (26 units on the
+   phone check of P12 item 4) are too short for the label and a line of marks one above the other. The label keeps the
+   rest of the tile and stays centred in it. */
+.cl-tile.cl-across {
+  flex-direction: row;
+}
+
+.cl-tile.cl-across > .cl-pencil-marks {
+  position: relative;
+  bottom: 0;
+  padding: 0 3px 0 0;
+  -unity-text-align: middle-right;
+}
+
 /* A ghost's tick: its cover lifted on a colour its pencil marks held (#71). A short and a long stroke, turned 45 degrees,
    in a light green that stands out from the dark lot (about 5.6 to 1 against a cell), beside the ghost so that the
    ghost's low opacity does not dim it. */
@@ -526,7 +540,9 @@
   margin: 8px;
 }
 
-/* One colour of the wheel: a 48-unit button outlined in its swatch with its letter, filled in the swatch while marked. */
+/* One colour of the wheel: a 48-unit button outlined in its swatch with its letter, filled in the swatch while marked.
+   The outline keeps its swatch under the pointer too, where the theme's hover style would turn it grey (the button
+   takes no focus, whose blue outline the phone check of P12 item 4 saw). */
 .cl-wheel-option {
   width: 48px;
   height: 48px;
@@ -535,27 +551,33 @@
   border-radius: 8px;
 }
 
-.cl-wheel-option.cl-swatch-red {
+.cl-wheel-option.cl-swatch-red,
+.cl-wheel-option.cl-swatch-red:hover:enabled {
   border-color: var(--cl-red);
 }
 
-.cl-wheel-option.cl-swatch-blue {
+.cl-wheel-option.cl-swatch-blue,
+.cl-wheel-option.cl-swatch-blue:hover:enabled {
   border-color: var(--cl-blue);
 }
 
-.cl-wheel-option.cl-swatch-yellow {
+.cl-wheel-option.cl-swatch-yellow,
+.cl-wheel-option.cl-swatch-yellow:hover:enabled {
   border-color: var(--cl-yellow);
 }
 
-.cl-wheel-option.cl-swatch-green {
+.cl-wheel-option.cl-swatch-green,
+.cl-wheel-option.cl-swatch-green:hover:enabled {
   border-color: var(--cl-green);
 }
 
-.cl-wheel-option.cl-swatch-pink {
+.cl-wheel-option.cl-swatch-pink,
+.cl-wheel-option.cl-swatch-pink:hover:enabled {
   border-color: var(--cl-pink);
 }
 
-.cl-wheel-option.cl-swatch-orange {
+.cl-wheel-option.cl-swatch-orange,
+.cl-wheel-option.cl-swatch-orange:hover:enabled {
   border-color: var(--cl-orange);
 }
 

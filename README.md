@@ -138,8 +138,10 @@ On a covered level the player has aids for the covers (P12 item 4). A press held
 on a covered tile (a press that slips off the tile counts for nothing) opens the pencil-mark wheel
 over the lot: "Mark the colours it could be.", a
 button for each colour of the level, which marks it on the cover or takes the mark off, and Done.
-A covered tile shows its marks' letters along its foot, and when a cover lifts on a colour its
-marks held, its outline shows a tick. Marks are free, and a retry clears them. A tap on a pill of
+A covered tile shows its marks' letters along its foot, or beside its label on a tile lying
+across, where two lines of text do not fit an 8x8 lot's cells; and when a cover lifts on a colour
+its marks held, its outline shows a tick. The wheel's colours keep their swatch outlines when
+tapped, as neither the theme's focus nor its hover style replaces them. Marks are free, and a retry clears them. A tap on a pill of
 the ledger, a 48-unit target, fills it and outlines in white the covers that could still be its
 colour, until a second tap: while some unseen cover has that colour, every cover with no pencil
 marks or marked with that colour. This rule by pencil marks is the user's choice, over the
@@ -321,7 +323,8 @@ check:
   together.`; a win one bay over its par reads `2 stars`, two over `1 star`, and a
   fail with no move left, which no loaded level reaches, `No move is possible.`. The buttons
   and the headings read as the design gives them, and each entry is titled `Example` or
-  `Level n`; the rules (`How to play`) read exactly their seven lines. Along the winning order
+  `Level n`; the rules (`How to play`) read exactly their eight lines, one of which tells how to
+  mark a cover and what a tap on the ledger does. Along the winning order
   of every shipped level and in the seeded runs, every
   string of the board, the HUD and the end card, found by walking the pictures, is printable
   ASCII and holds none of the banned words (`TextRules`: jam, parking, bus, tray, board and
@@ -606,7 +609,10 @@ tests check:
   and opens no wheel later; a press on tile 3 that slips off to tile 0 and back opens nothing and
   drives nothing out; Restart closes the wheel; and with the blue 3 marked blue, its ghost shows
   the tick once the taps 0 and 3 have lifted it, with `Cover lifted: blue.`: the tick sits beside
-  the ghost, nothing above it dims it, and it is drawn in `--cl-tick`, #8CE99A;
+  the ghost, nothing above it dims it, and it is drawn in `--cl-tick`, #8CE99A; a click on R in
+  the wheel marks it and leaves its outline in `--cl-red`, #D55E00; and with the red 7, which
+  lies across, marked R and B and the upright blue 3 marked B, the red 7's marks `R B` sit right
+  of its label, within its tile, while the blue 3's span its tile's width along its foot;
 - Insight (P12 item 4), on the Example as the owner plays it: the Insight button reads Insight;
   clicked, the status line reads `Pick a cover to lift.` and the button Cancel; a click on the
   open tile 0 then drives nothing out, and one on tile 3 shows it as `Bv`, tile 7 still `?<`, the

@@ -18,8 +18,11 @@ namespace CoveredLot.Tests.EditMode
     /// tile opens the wheel with the level's colours, none marked yet, and Done, a colour clicked marks the tile, Done
     /// closes the wheel and the press taps nothing; a press held on an open tile opens nothing and taps its vehicle as a
     /// click does; a click on the blocked red 7 bumps it and opens no wheel later; a press that slips off the tile and
-    /// back opens nothing and taps nothing; Restart closes the wheel; and the ghost of a cover marked with its colour shows
-    /// the tick once the cover lifts, beside the ghost, undimmed, in its own light green.
+    /// back opens nothing and taps nothing; Restart closes the wheel; the ghost of a cover marked with its colour shows
+    /// the tick once the cover lifts, beside the ghost, undimmed, in its own light green; a colour clicked on the wheel
+    /// keeps the outline of its swatch, which neither the theme's focus nor its hover replaces (the phone check of item
+    /// 4 saw a blue ring on the pink option); and the marks sit beside the label on a cover lying across, as the red 7
+    /// does, and along the foot of an upright one, as the blue 3, so they never cover the label on a short tile.
     /// </summary>
     [HostileCulture]
     public sealed class PencilMarkScreenTests : UITestFixture
@@ -33,10 +36,16 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>The Example's vehicles, ids 0 to 8.</summary>
         private const int ExampleVehicles = 9;
 
+        /// <summary>How far apart two edges of the layout may stand and still meet, in panel units.</summary>
+        private const float EdgesMeet = 0.5f;
+
         private static readonly Vector2 PhonePanel = new Vector2(360, 800);
 
         /// <summary>The tick's colour, CoveredLot.uss's --cl-tick, #8CE99A.</summary>
         private static readonly Color32 TickColour = new Color32(0x8C, 0xE9, 0x9A, 0xFF);
+
+        /// <summary>The red swatch, CoveredLot.uss's --cl-red, #D55E00.</summary>
+        private static readonly Color32 RedSwatch = new Color32(0xD5, 0x5E, 0x00, 0xFF);
 
         [OneTimeSetUp]
         public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
@@ -144,6 +153,46 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(ShownElements.WithClass(host, StyleNames.PencilWheel), Is.Empty, "the wheels shown after Restart");
         }
 
+        [Test]
+        public void A_colour_clicked_on_the_wheel_keeps_the_outline_of_its_swatch()
+        {
+            ScreenHost host = ShowExample();
+            HoldPress(host, 3);
+            VisualElement wheel = TheShownWheel(host);
+
+            ClickButtonIn(wheel, "R");
+
+            Assert.That(MarkedOptions(wheel), Is.EqualTo(new[] { "R" }), "the wheel's marked colours");
+            Assert.That((Color32)ButtonIn(wheel, "R").resolvedStyle.borderTopColor, Is.EqualTo(RedSwatch), "the outline of the red option once clicked, CoveredLot.uss's --cl-red");
+        }
+
+        [Test]
+        public void The_marks_sit_beside_the_label_on_a_cover_lying_across_and_along_the_foot_of_an_upright_one()
+        {
+            ScreenHost host = ShowExample();
+            HoldPress(host, 7);
+            ClickButtonIn(TheShownWheel(host), "R");
+            ClickButtonIn(TheShownWheel(host), "B");
+            ClickButtonIn(TheShownWheel(host), Copy.Done);
+            HoldPress(host, 3);
+            ClickButtonIn(TheShownWheel(host), "B");
+            ClickButtonIn(TheShownWheel(host), Copy.Done);
+
+            Rect across = TileOf(host, 7).worldBound;
+            Rect acrossLabel = TileOf(host, 7).Q<Label>(className: StyleNames.TileLabel).worldBound;
+            Rect acrossMarks = TileOf(host, 7).Q<Label>(className: StyleNames.PencilMarks).worldBound;
+            Rect upright = TileOf(host, 3).worldBound;
+            Rect uprightMarks = TileOf(host, 3).Q<Label>(className: StyleNames.PencilMarks).worldBound;
+            Assert.That(ShownPencilMarks(host), Is.EqualTo(new[] { "B", "R B" }), "the pencil marks the tiles show, in tile order");
+            Assert.That(across.width, Is.GreaterThan(across.height), "whether the red 7 lies across");
+            Assert.That(acrossMarks.xMin, Is.GreaterThanOrEqualTo(acrossLabel.xMax - EdgesMeet), "the left edge of the red 7's marks, against the right edge of its label");
+            Assert.That(acrossMarks.xMax, Is.LessThanOrEqualTo(across.xMax + EdgesMeet), "the right edge of the red 7's marks, against its tile's");
+            Assert.That(acrossMarks.width, Is.GreaterThan(0f), "the width of the red 7's marks");
+            Assert.That(upright.height, Is.GreaterThan(upright.width), "whether the blue 3 stands upright");
+            Assert.That(uprightMarks.width, Is.EqualTo(upright.width).Within(EdgesMeet), "the width of the blue 3's marks, against its tile's");
+            Assert.That(uprightMarks.yMax, Is.EqualTo(upright.yMax).Within(2f), "the foot of the blue 3's marks, against its tile's");
+        }
+
         /// <summary>The screens of a release build over form A's catalogue, with its first entry, the Example, open, in the panel, laid out.</summary>
         private ScreenHost ShowExample()
         {
@@ -176,13 +225,18 @@ namespace CoveredLot.Tests.EditMode
 
         private void ClickButtonIn(VisualElement root, string text)
         {
+            simulate.Click(ButtonIn(root, text));
+            Settle();
+        }
+
+        /// <summary>The shown button under the root that reads the text.</summary>
+        private static Button ButtonIn(VisualElement root, string text)
+        {
             foreach (Button button in ShownElements.OfType<Button>(root))
             {
                 if (button.text == text)
                 {
-                    simulate.Click(button);
-                    Settle();
-                    return;
+                    return button;
                 }
             }
 

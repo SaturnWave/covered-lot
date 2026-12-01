@@ -75,9 +75,12 @@ namespace CoveredLot.Core.Tests
                 });
         }
 
-        /// <summary>The rules' words are the user's interim ones (piece 13); P10 settles the game's own goal text.</summary>
+        /// <summary>
+        /// The rules' words are the user's interim ones (piece 13), with an eighth line on marking a cover and on the ledger's
+        /// tap (P12 item 4's phone check); the simple UI's words stay until P15 item 0 brings the theme's.
+        /// </summary>
         [Fact]
-        public void The_rules_read_exactly_their_seven_lines_and_each_keeps_the_text_rules()
+        public void The_rules_read_exactly_their_eight_lines_and_each_keeps_the_text_rules()
         {
             var expected = new[]
             {
@@ -87,6 +90,7 @@ namespace CoveredLot.Core.Tests
                 "Three of one colour in the bays leave together and free their bays.",
                 "If every bay is full, the level is lost.",
                 "Grey pieces hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.",
+                "Press and hold a grey piece to mark the colours it could be. Tap a colour under \"Still covered\" to outline the grey pieces that could be that colour.",
                 "\"Most bays used\" counts the most bays full at once. Match the par for 3 stars.",
             };
 

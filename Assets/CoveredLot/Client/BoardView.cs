@@ -338,6 +338,7 @@ namespace CoveredLot.Client
                 _pressedLong = pressedLong;
                 AddToClassList(StyleNames.Slot);
                 pickingMode = PickingMode.Ignore;
+                _tile.EnableInClassList(StyleNames.Across, box.Columns > box.Rows);
                 _tile.RegisterCallback<PointerDownEvent>(_ => StartPress());
                 _tile.RegisterCallback<PointerUpEvent>(_ => StopWaiting());
                 _tile.RegisterCallback<PointerLeaveEvent>(_ => AbandonPress());

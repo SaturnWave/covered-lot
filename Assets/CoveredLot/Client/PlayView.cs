@@ -316,12 +316,16 @@ namespace CoveredLot.Client
             ShowIf(_wheel, true);
         }
 
-        /// <summary>A button of the wheel, made for the next place in its row, which marks the colour painted on that place.</summary>
+        /// <summary>
+        /// A button of the wheel, made for the next place in its row, which marks the colour painted on that place. It takes
+        /// no focus: the theme outlines a focused button in its own blue, which on the wheel would stand for another colour.
+        /// </summary>
         private Button NewWheelButton()
         {
             int place = _wheelButtons.Count;
             Button button = Classed.Button(string.Empty, () => ToggleMark(place));
             button.AddToClassList(StyleNames.WheelOption);
+            button.focusable = false;
             return button;
         }
 

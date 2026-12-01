@@ -81,8 +81,11 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The number of a tagged vehicle, on its tile, on its ghost and on its row of the tags list.</summary>
         public const string Badge = "cl-badge";
 
-        /// <summary>The pencil marks on a covered tile, by their letters, small along its foot (P12 item 4).</summary>
+        /// <summary>The pencil marks on a covered tile, by their letters, small along its foot, or beside its label on a tile lying across (P12 item 4).</summary>
         public const string PencilMarks = "cl-pencil-marks";
+
+        /// <summary>A tile lying across, wider than tall: its pencil marks sit beside its label, as an 8x8 lot's cells are too short for the two one above the other.</summary>
+        public const string Across = "cl-across";
 
         /// <summary>The tick on a ghost whose pencil marks held the colour its cover lifted on.</summary>
         public const string Confirmed = "cl-confirmed";
