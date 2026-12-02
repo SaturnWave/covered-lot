@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using CoveredLot.Client;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
@@ -25,8 +26,8 @@ namespace CoveredLot.Tests.EditMode
     /// label on a cover lying across, as the red 7 does, and along the foot of an upright one, as the blue 3; and on form
     /// A's Level 40, the 8x8 lot with three tags of the phone check, whose covered pink 6 lies across with tag 3, marked
     /// with all five colours, more than the row has room for, the badge, the label and the marks share the tile's row in
-    /// that order, the label keeps the width of its text, and the marks give up the room they lack and stay within the
-    /// tile.
+    /// that order, the label keeps the width of its text, and the marks, on one line, give up the room they lack, end in
+    /// an ellipsis and stay within the tile.
     /// </summary>
     [HostileCulture]
     public sealed class PencilMarkScreenTests : UITestFixture
@@ -226,17 +227,38 @@ namespace CoveredLot.Tests.EditMode
             VisualElement badge = tile.Q(className: StyleNames.Badge);
             Label label = tile.Q<Label>(className: StyleNames.TileLabel);
             Label marks = tile.Q<Label>(className: StyleNames.PencilMarks);
-            Vector2 text = NaturalSize(label);
+            float labelText = NaturalSize(label).x;
+            float marksText = NaturalSize(marks).x;
+            float rowNeeds = badge.resolvedStyle.marginLeft + badge.worldBound.width + labelText + marks.resolvedStyle.paddingRight + marksText;
             Assert.That(tile.ClassListContains(StyleNames.Covered), Is.True, "whether the pink 6 is shown covered");
             Assert.That(tile.worldBound.width, Is.GreaterThan(tile.worldBound.height), "whether the pink 6 lies across");
             Assert.That(ShownElements.IsShown(badge), Is.True, "whether the pink 6 shows its tag's badge");
             Assert.That(marks.text, Is.EqualTo("R B Y G P"), "the pink 6's marks");
-            Assert.That(marks.contentRect.width, Is.LessThan(NaturalSize(marks).x - EdgesMeet), "the width of the pink 6's marks, against their text's: the row has no room for all of them");
-            Assert.That(label.worldBound.xMin, Is.GreaterThanOrEqualTo(badge.worldBound.xMax - EdgesMeet), "the left edge of the pink 6's label, against the right edge of its badge");
-            Assert.That(label.contentRect.width, Is.GreaterThanOrEqualTo(text.x - EdgesMeet), "the width of the pink 6's label, against its text's");
-            Assert.That(marks.worldBound.xMin, Is.GreaterThanOrEqualTo(label.worldBound.xMax - EdgesMeet), "the left edge of the pink 6's marks, against the right edge of its label");
-            Assert.That(marks.worldBound.xMax, Is.LessThanOrEqualTo(tile.worldBound.xMax + EdgesMeet), "the right edge of the pink 6's marks, against its tile's");
+            Assert.That(rowNeeds, Is.GreaterThan(tile.contentRect.width), "what the badge, the label and the marks need at their texts' widths, against the pink 6's tile: the row is too short for all five marks");
+
+            // Every check of the row runs, so a failure names each part that broke, not only the first.
+            var broken = new List<string>();
+            Expect(broken, label.worldBound.xMin >= badge.worldBound.xMax - EdgesMeet, "the label starts at " + Units(label.worldBound.xMin) + ", left of the badge's end at " + Units(badge.worldBound.xMax));
+            Expect(broken, label.contentRect.width >= labelText - EdgesMeet, "the label is " + Units(label.contentRect.width) + " wide, narrower than its text's " + Units(labelText));
+            Expect(broken, marks.worldBound.xMin >= label.worldBound.xMax - EdgesMeet, "the marks start at " + Units(marks.worldBound.xMin) + ", left of the label's end at " + Units(label.worldBound.xMax));
+            Expect(broken, marks.worldBound.xMax <= tile.worldBound.xMax + EdgesMeet, "the marks end at " + Units(marks.worldBound.xMax) + ", past the tile's end at " + Units(tile.worldBound.xMax));
+            Expect(broken, marks.contentRect.width < marksText - EdgesMeet, "the marks kept " + Units(marks.contentRect.width) + " of their text's " + Units(marksText) + ": they did not give way");
+            Expect(broken, marks.resolvedStyle.whiteSpace == WhiteSpace.NoWrap, "the marks may wrap: " + marks.resolvedStyle.whiteSpace);
+            Expect(broken, marks.resolvedStyle.textOverflow == TextOverflow.Ellipsis, "the marks end cut short with " + marks.resolvedStyle.textOverflow + ", not an ellipsis");
+            Assert.That(broken, Is.Empty, "what broke in the pink 6's row");
         }
+
+        /// <summary>Adds what broke to the list when the check does not hold.</summary>
+        private static void Expect(List<string> broken, bool holds, string whatBroke)
+        {
+            if (!holds)
+            {
+                broken.Add(whatBroke);
+            }
+        }
+
+        /// <summary>A layout measure, in panel units with at most one decimal, the same in every culture.</summary>
+        private static string Units(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
         /// <summary>The size a label's text takes on one line with no width given, as the layout measures it.</summary>
         private static Vector2 NaturalSize(Label label) =>

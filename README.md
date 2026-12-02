@@ -619,7 +619,8 @@ tests check:
   the blue 3's span its tile's width along its foot; and on form A's Level 40, the phone check's
   8x8 lot with three tags, whose covered pink 6 lies across with tag 3, the pink 6 marked with all
   five colours, more than its row has room for, shows its badge, then its label at the full width
-  of its text, then its marks, narrower than their text and within the tile;
+  of its text, then its marks on one line, narrower than their text, ending in an ellipsis within
+  the tile;
 - Insight (P12 item 4), on the Example as the owner plays it: the Insight button reads Insight;
   clicked, the status line reads `Pick a cover to lift.` and the button Cancel; a click on the
   open tile 0 then drives nothing out, and one on tile 3 shows it as `Bv`, tile 7 still `?<`, the
