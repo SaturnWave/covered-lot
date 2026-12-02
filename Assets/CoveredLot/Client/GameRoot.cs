@@ -1,3 +1,4 @@
+using System;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
@@ -18,7 +19,8 @@ namespace CoveredLot.Client
     /// first launch's code screen without a save (P12); with one, on a tester's home screen or on the owner's level list of
     /// the save's form (or on the problem screen when that catalogue did not load). It builds the screens once, with the development line and the
     /// culture button only in a development build (Debug.isDebugBuild), which also replays the engine's golden records once
-    /// and logs the result (<see cref="LogEngineSmoke"/>). It keeps them in the document's root, its
+    /// and logs the result (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
+    /// (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the document's root, its
     /// safe-area padding current, the development line told of each change of the display, and the screen awake while a
     /// level is open (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back.
     /// </summary>
@@ -53,6 +55,10 @@ namespace CoveredLot.Client
             if (build == BuildKind.Development)
             {
                 LogEngineSmoke();
+                if (LaunchRequest.RequestedRun().TryGet(out DevRun run))
+                {
+                    Run(run);
+                }
             }
         }
 
@@ -74,6 +80,33 @@ namespace CoveredLot.Client
             else
             {
                 Debug.LogError(line, this);
+            }
+        }
+
+        /// <summary>
+        /// A development run the launch named, made at start after EngineSmoke on the main thread, so the first screen waits
+        /// for it. The par-path replay (P12's gate) logs a line before and its result after, an error when a level failed or
+        /// a form's levels did not load; adb's logcat shows both under the Unity tag.
+        /// </summary>
+        private void Run(DevRun run)
+        {
+            switch (run)
+            {
+                case DevRun.ParPaths:
+                    Debug.Log(Copy.ParPathStarting, this);
+                    ParPathReport report = ParPathReplay.Run(new ResourcesLevelTexts());
+                    if (report.AllPassed)
+                    {
+                        Debug.Log(Copy.ParPathLine(report), this);
+                    }
+                    else
+                    {
+                        Debug.LogError(Copy.ParPathLine(report), this);
+                    }
+
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(run), "The game has no development run of this kind.");
             }
         }
 

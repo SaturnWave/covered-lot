@@ -170,6 +170,15 @@ A development build, and Play mode in the editor, replays the engine's golden re
 naming each record that did not and the first difference found; on a phone, adb's logcat shows it
 under the Unity tag. A release build does not run it.
 
+A development build also makes, after it, the development run its launch names, if any (P12's
+gate): `par-paths` replays every listed level of both forms (182, not the Example) along the par
+path the engine's peak-par search finds, tap by tap through the game's session, and logs
+`ParPathReplay: replaying every listed level of both forms along its par path`, then
+`ParPathReplay: 182 of 182 levels won at their par along their par paths`, or an error naming
+each form whose levels did not load and each level that failed, with how. On Android the launch
+intent's extra `covered-lot-run` names the run; elsewhere the command line's `-covered-lot-run
+par-paths`. It runs at start on the main thread, so the first screen waits for it.
+
 A development build, and Play mode in the editor, adds a grey development line at the foot of
 each screen: the culture, the screen in pixels and the safe area, and in a level, before them,
 the slot (or `example`) and the par and, after them, the cell size in panel units once the lot
@@ -205,6 +214,14 @@ after it:
 
     adb install -r Builds/Android/CoveredLot-dev.apk
     adb logcat -d -s Unity | grep EngineSmokeTest
+
+To replay every level's par path on the phone, start the game with the run named; `-S` stops the
+game first, as one already running only comes to the front and makes no new start. Android keeps
+the extra on the task, so starting it again from Recents after it stopped makes the run again;
+start it from the home screen to play without it:
+
+    adb shell am start -S -W -n com.saturnwave.deduce.dev/com.unity3d.player.UnityPlayerGameActivity -e covered-lot-run par-paths
+    adb logcat -d -s Unity | grep ParPathReplay
 
 ## Checks
 
@@ -439,13 +456,24 @@ check:
   order the replay checks: an Example that does not load fails every record, then a missing or
   unreadable record, a record of another pack, level or level text, another verdict, another
   number of events and another final state, each with its own words in the line;
+- the par-path replay (`ParPathReplay`, P12's gate): over the shipped files, the 91 listed levels
+  of form A and then of form B, each in list order, are won at their par along the par path the
+  peak-par search finds, and the line reads `ParPathReplay: 182 of 182 levels won at their par
+  along their par paths`; form A's Level 1 is not won along its path cut short of the last exit,
+  is won with other than its par against a par one bay lower or higher, and gets no path from a
+  search of one node; a form whose levels do not load is named and none of its levels checked; a
+  replay of no level does not pass; and the line names each failed level by its form and title,
+  in the failure's words;
+- the development runs a launch names (`DevRuns`): `par-paths` under the key `covered-lot-run`,
+  and no run for any other name; on a command line, the argument after the first
+  `-covered-lot-run`, and none when nothing follows it or the flag is missing;
 - the closed sets Core switches over or makes, pinned case by case: the values of the engine's
   `LotTextProblem`, `LoadProblem`, `FailKind`, `InvalidReason`, `Facing` and `AheadRelation`,
   the cases of its `LotTextResult`, `LoadResult`, `PresentationReadResult`, `PeakParResult`,
   `StepResult<ExitRejection>`, `ExitRejection`, `Blocker`, `Outcome`, `PuzzleEvent` and
   `LotClue`, and Core's own variant classes, `CatalogueProblem` with `AnotherPack`, `AppScreen`
   with `FirstLaunch` and `Home`, `CodeEntry` and `TestPlayer` among them, and its `TileMark`,
-  `Swatch`, `DevCulture`, `SmokeFailure` and `TestForm` enums (not `IgnoredTap` or
+  `Swatch`, `DevCulture`, `SmokeFailure`, `DevRun`, `ParPathFailure` and `TestForm` enums (not `IgnoredTap` or
   `StarRating`), `TestForm` with exactly A and B, whose pack ids `TestForms.PackOf` gives as
   `greybox-jam-1-a` and `greybox-jam-1-b`, throwing for any other value;
 - the compiled Core: no catch block at all, no `System.Random` or `UnityEngine.Random`, no
@@ -536,6 +564,10 @@ tests check:
   a development build reads them at start, each replay to the verdict, the number of events and
   the final state the engine pins, and the line reads `EngineSmokeTest: 3 of 3 golden records
   replay as the engine pins them`;
+- the par-path replay in the editor: every listed level of both forms, read through the Client's
+  level host from Resources as a development build reads it, is won at its par along its par path
+  on Unity's runtime, and the line reads `ParPathReplay: 182 of 182 levels won at their par along
+  their par paths`;
 - the play screen, clicked as a player clicks it, in a panel of the UI Test Framework that no
   window shows, 360 x 800 units with the game's own theme (Unity's default runtime theme, then
   `CoveredLot.uss`; each EditMode fixture that shows screens loads it through `GameTheme`),

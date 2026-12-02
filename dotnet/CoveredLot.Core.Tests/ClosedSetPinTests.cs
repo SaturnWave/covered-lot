@@ -22,7 +22,7 @@ namespace CoveredLot.Core.Tests
     /// events that the catalogue, the session and the pictures switch over, the values their cases carry (FailKind,
     /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue), and Core's own.
     /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Swatch,
-    /// DevCulture and SmokeFailure too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
+    /// DevCulture, SmokeFailure, DevRun and ParPathFailure too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
     /// through its generic definition; Core's own hierarchies also by their private constructors, which keep any other
     /// assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
     /// </summary>
@@ -234,6 +234,18 @@ namespace CoveredLot.Core.Tests
         public void SmokeFailure_has_exactly_these_seven_values_in_the_order_EngineSmoke_checks()
         {
             AssertValues<SmokeFailure>("ExampleNotLoaded", "RecordMissing", "RecordUnreadable", "OtherLevel", "VerdictDiffers", "EventsDiffer", "FinalStateDiffers");
+        }
+
+        [Fact]
+        public void DevRun_has_exactly_the_value_ParPaths()
+        {
+            AssertValues<DevRun>("ParPaths");
+        }
+
+        [Fact]
+        public void ParPathFailure_has_exactly_these_three_values_in_the_order_the_replay_finds_them()
+        {
+            AssertValues<ParPathFailure>("NoParPath", "NotWon", "PeakDiffers");
         }
 
         /// <summary>The swatches follow the colour ids 1 to 6, so each value is its colour id less one.</summary>

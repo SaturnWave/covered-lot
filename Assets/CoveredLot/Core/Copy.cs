@@ -316,6 +316,49 @@ namespace CoveredLot.Core
             _ => throw new ArgumentOutOfRangeException(nameof(failure), "Copy has no words for this kind of smoke failure."),
         };
 
+        /// <summary>The line a development build logs before it replays every listed level's par path, when its launch asks (P12's gate).</summary>
+        public const string ParPathStarting = "ParPathReplay: replaying every listed level of both forms along its par path";
+
+        /// <summary>
+        /// The line a development build logs once it has replayed every listed level's par path (ParPathReplay): how many
+        /// levels the path won at their par, as in "ParPathReplay: 182 of 182 levels won at their par along their par
+        /// paths", then each form whose levels did not load, as in "form B: the levels did not load", and each level that
+        /// failed, as in "form A Level 40: not won", the parts joined by "; ".
+        /// </summary>
+        public static string ParPathLine(ParPathReport report)
+        {
+            var parts = new List<string>();
+            int passed = 0;
+            foreach (TestForm form in report.UnloadedForms)
+            {
+                parts.Add("form " + form + ": the levels did not load");
+            }
+
+            foreach (ParPathCheck check in report.Checks)
+            {
+                if (check.Failure.TryGet(out ParPathFailure failure))
+                {
+                    parts.Add("form " + check.Form + " " + TitleOf(new EntryTitle.Numbered(check.Level)) + ": " + Of(failure));
+                }
+                else
+                {
+                    passed++;
+                }
+            }
+
+            parts.Insert(0, "ParPathReplay: " + Number(passed) + " of " + Number(report.Checks.Count) + " levels won at their par along their par paths");
+            return string.Join(SmokeSeparator, parts);
+        }
+
+        /// <summary>What the par-path line says for each way a level can fail the replay; never the enum's own name.</summary>
+        public static string Of(ParPathFailure failure) => failure switch
+        {
+            ParPathFailure.NoParPath => "no par path: unwinnable, or the search ran out of its budget",
+            ParPathFailure.NotWon => "not won",
+            ParPathFailure.PeakDiffers => "won with other than its par of bays at once",
+            _ => throw new ArgumentOutOfRangeException(nameof(failure), "Copy has no words for this kind of par-path failure."),
+        };
+
         /// <summary>What a development line says for each way the engine finds a pc-lot text malformed; never the enum's own name.</summary>
         public static string Of(LotTextProblem problem) => problem switch
         {
