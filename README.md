@@ -616,9 +616,10 @@ tests check:
   the wheel marks it and leaves its outline in `--cl-red`, #D55E00, under the pointer and once the
   pointer has moved to the heading; with the red 7, which lies across, marked R and B and the
   upright blue 3 marked B, the red 7's marks `R B` sit right of its label, within its tile, while
-  the blue 3's span its tile's width along its foot; and on form A's Level 32, whose covered blue 7
-  lies across with a tag, the blue 7 marked R, B and Y shows its badge, then its label at the
-  full width of its text, then its marks within the tile;
+  the blue 3's span its tile's width along its foot; and on form A's Level 40, the phone check's
+  8x8 lot with three tags, whose covered pink 6 lies across with tag 3, the pink 6 marked with all
+  five colours, more than its row has room for, shows its badge, then its label at the full width
+  of its text, then its marks, narrower than their text and within the tile;
 - Insight (P12 item 4), on the Example as the owner plays it: the Insight button reads Insight;
   clicked, the status line reads `Pick a cover to lift.` and the button Cancel; a click on the
   open tile 0 then drives nothing out, and one on tile 3 shows it as `Bv`, tile 7 still `?<`, the

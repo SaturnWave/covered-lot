@@ -23,8 +23,10 @@ namespace CoveredLot.Tests.EditMode
     /// keeps the outline of its swatch, under the pointer and once the pointer has left, so neither the theme's hover nor
     /// its focus replaces it (the phone check of item 4 saw a blue ring on the pink option); the marks sit beside the
     /// label on a cover lying across, as the red 7 does, and along the foot of an upright one, as the blue 3; and on form
-    /// A's Level 32, an 8x8 lot whose covered blue 7 lies across with a tag, the badge, the label and three marks share
-    /// the tile's row in that order, the label keeps the width of its text, and the marks stay within the tile.
+    /// A's Level 40, the 8x8 lot with three tags of the phone check, whose covered pink 6 lies across with tag 3, marked
+    /// with all five colours, more than the row has room for, the badge, the label and the marks share the tile's row in
+    /// that order, the label keeps the width of its text, and the marks give up the room they lack and stay within the
+    /// tile.
     /// </summary>
     [HostileCulture]
     public sealed class PencilMarkScreenTests : UITestFixture
@@ -38,11 +40,14 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>The Example's vehicles, ids 0 to 8.</summary>
         private const int ExampleVehicles = 9;
 
-        /// <summary>Form A's Level 32 (slot 31), an 8x8 lot, and its place in the level list after the Example.</summary>
-        private const int LevelThirtyTwo = 32;
+        /// <summary>Form A's Level 40 (slot 39), an 8x8 lot with three tags, and its place in the level list after the Example.</summary>
+        private const int LevelForty = 40;
 
-        /// <summary>Level 32's vehicles, ids 0 to 20; its blue 7 starts covered, lies across and carries the level's one tag.</summary>
-        private const int LevelThirtyTwoVehicles = 21;
+        /// <summary>Level 40's vehicles, ids 0 to 20; its pink 6 starts covered, lies across and carries tag 3, "not Y".</summary>
+        private const int LevelFortyVehicles = 21;
+
+        /// <summary>Level 40's pink 6, the tagged cover lying across.</summary>
+        private const int TaggedCoverAcross = 6;
 
         /// <summary>How far apart two edges of the layout may stand and still meet, in panel units.</summary>
         private const float EdgesMeet = 0.5f;
@@ -206,29 +211,36 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void On_a_tagged_cover_lying_across_the_badge_the_label_and_the_marks_share_the_row_and_the_label_keeps_its_width()
+        public void On_a_tagged_cover_lying_across_with_more_marks_than_fit_the_label_keeps_its_width_beside_the_badge()
         {
-            ScreenHost host = ShowEntry(LevelThirtyTwo);
-            HoldPress(host, 7, LevelThirtyTwoVehicles);
-            ClickButtonIn(TheShownWheel(host), "R");
-            ClickButtonIn(TheShownWheel(host), "B");
-            ClickButtonIn(TheShownWheel(host), "Y");
+            ScreenHost host = ShowEntry(LevelForty);
+            HoldPress(host, TaggedCoverAcross, LevelFortyVehicles);
+            foreach (string letter in new[] { "R", "B", "Y", "G", "P" })
+            {
+                ClickButtonIn(TheShownWheel(host), letter);
+            }
+
             ClickButtonIn(TheShownWheel(host), Copy.Done);
 
-            VisualElement tile = TileOf(host, 7, LevelThirtyTwoVehicles);
+            VisualElement tile = TileOf(host, TaggedCoverAcross, LevelFortyVehicles);
             VisualElement badge = tile.Q(className: StyleNames.Badge);
             Label label = tile.Q<Label>(className: StyleNames.TileLabel);
             Label marks = tile.Q<Label>(className: StyleNames.PencilMarks);
-            Vector2 text = label.MeasureTextSize(label.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
-            Assert.That(tile.ClassListContains(StyleNames.Covered), Is.True, "whether the blue 7 is shown covered");
-            Assert.That(tile.worldBound.width, Is.GreaterThan(tile.worldBound.height), "whether the blue 7 lies across");
-            Assert.That(ShownElements.IsShown(badge), Is.True, "whether the blue 7 shows its tag's badge");
-            Assert.That(marks.text, Is.EqualTo("R B Y"), "the blue 7's marks");
-            Assert.That(label.worldBound.xMin, Is.GreaterThanOrEqualTo(badge.worldBound.xMax - EdgesMeet), "the left edge of the blue 7's label, against the right edge of its badge");
-            Assert.That(label.contentRect.width, Is.GreaterThanOrEqualTo(text.x - EdgesMeet), "the width of the blue 7's label, against its text's");
-            Assert.That(marks.worldBound.xMin, Is.GreaterThanOrEqualTo(label.worldBound.xMax - EdgesMeet), "the left edge of the blue 7's marks, against the right edge of its label");
-            Assert.That(marks.worldBound.xMax, Is.LessThanOrEqualTo(tile.worldBound.xMax + EdgesMeet), "the right edge of the blue 7's marks, against its tile's");
+            Vector2 text = NaturalSize(label);
+            Assert.That(tile.ClassListContains(StyleNames.Covered), Is.True, "whether the pink 6 is shown covered");
+            Assert.That(tile.worldBound.width, Is.GreaterThan(tile.worldBound.height), "whether the pink 6 lies across");
+            Assert.That(ShownElements.IsShown(badge), Is.True, "whether the pink 6 shows its tag's badge");
+            Assert.That(marks.text, Is.EqualTo("R B Y G P"), "the pink 6's marks");
+            Assert.That(marks.contentRect.width, Is.LessThan(NaturalSize(marks).x - EdgesMeet), "the width of the pink 6's marks, against their text's: the row has no room for all of them");
+            Assert.That(label.worldBound.xMin, Is.GreaterThanOrEqualTo(badge.worldBound.xMax - EdgesMeet), "the left edge of the pink 6's label, against the right edge of its badge");
+            Assert.That(label.contentRect.width, Is.GreaterThanOrEqualTo(text.x - EdgesMeet), "the width of the pink 6's label, against its text's");
+            Assert.That(marks.worldBound.xMin, Is.GreaterThanOrEqualTo(label.worldBound.xMax - EdgesMeet), "the left edge of the pink 6's marks, against the right edge of its label");
+            Assert.That(marks.worldBound.xMax, Is.LessThanOrEqualTo(tile.worldBound.xMax + EdgesMeet), "the right edge of the pink 6's marks, against its tile's");
         }
+
+        /// <summary>The size a label's text takes on one line with no width given, as the layout measures it.</summary>
+        private static Vector2 NaturalSize(Label label) =>
+            label.MeasureTextSize(label.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
 
         /// <summary>The screens of a release build over form A's catalogue, with its first entry, the Example, open, in the panel, laid out.</summary>
         private ScreenHost ShowExample() => ShowEntry(0);

@@ -291,8 +291,9 @@
 /* On a tile lying across, the tag's badge, the label and the marks share one row: an 8x8 lot's cells (26 units on the
    phone check of P12 item 4) are too short for the label and a line of marks one above the other, and an absolute
    badge would cover a label pushed aside by the marks. The badge (the tile's first child) and the label keep their
-   widths; the label is centred in the room between the badge and the marks; marks that do not fit end in an
-   ellipsis, so they never cover the label. */
+   widths; the label is centred in the room between the badge and the marks. The marks alone give way: without
+   flex-shrink and a zero minimum width they kept their text's width and ran past the tile's end (57 units of marks
+   in a 70-unit tile on Level 40), so marks that do not fit now shrink and end in an ellipsis inside the tile. */
 .cl-tile.cl-across {
   flex-direction: row;
 }
@@ -313,6 +314,8 @@
 .cl-tile.cl-across > .cl-pencil-marks {
   position: relative;
   bottom: 0;
+  flex-shrink: 1;
+  min-width: 0;
   padding: 0 3px 0 0;
   overflow: hidden;
   white-space: nowrap;
