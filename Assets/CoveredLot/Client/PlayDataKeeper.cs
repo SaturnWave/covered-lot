@@ -109,8 +109,13 @@ namespace CoveredLot.Client
             return new PlayDataKeeper(folder, build, clock, new PhoneFolderSink(System.IO.Path.Combine(folder, SinkFolderName)), PhoneNow);
         }
 
+        /// <summary>
+        /// An attempt starts at the player's tap, so the game has the focus: a focus regained without Unity telling it (the
+        /// Android keyboard can swallow the event) starts the play clock again here.
+        /// </summary>
         public void Started(GameSession session)
         {
+            Clock.Focused(true);
             UtcInstant at = _now();
             BeginWhenAwaited(at);
             _inPlay = session;
@@ -133,13 +138,14 @@ namespace CoveredLot.Client
             if (_inPlay is GameSession session && _stalls.IsUntold(session))
             {
                 _stalls.Told(session);
-                Change(Data.Stalled(_now()));
+                Change(Data.Stalled(session.Entry, _now()));
             }
         }
 
         /// <summary>
         /// The app went to the background, paused, or came back: the play clock stops or runs again, the counts follow,
-        /// and going to the background sends the pending batches.
+        /// and going to the background sends the pending batches. Back in the foreground, no new write starts until the
+        /// next time, though a write still out is reported.
         /// </summary>
         public void Paused(bool paused)
         {
@@ -152,6 +158,7 @@ namespace CoveredLot.Client
             }
             else
             {
+                _sending = false;
                 Change(Data.Foregrounded(at));
             }
         }
@@ -163,9 +170,12 @@ namespace CoveredLot.Client
         private static UtcInstant PhoneNow() => new UtcInstant(Math.Max(0L, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
 
         /// <summary>The value a kept file reads as: None for no file, and for one that does not read, which is logged as a warning.</summary>
-        private static Option<T> Parsed<T>(KeptFile file, Func<string, Option<T>> read)
+        private static Option<T> Parsed<T>(KeptFile file, Func<string, Option<T>> read) => ParsedText(file, file.Read(), read);
+
+        /// <summary>The value the file's text reads as: None for no text, and for text that does not read, which is logged as a warning.</summary>
+        private static Option<T> ParsedText<T>(KeptFile file, Option<string> kept, Func<string, Option<T>> read)
         {
-            if (!file.Read().TryGet(out string? text))
+            if (!kept.TryGet(out string? text))
             {
                 return Option.None<T>();
             }
@@ -179,7 +189,14 @@ namespace CoveredLot.Client
             return value;
         }
 
-        /// <summary>The log begins when the player chose to send and has none yet, once the save names who plays.</summary>
+        /// <summary>The attempt counts the file's text holds: none for no text, and for text that does not read, which is logged as a warning.</summary>
+        private AttemptCounts KeptAttempts(Option<string> kept) => ParsedText(_attempts, kept, AttemptCounts.Read).Or(AttemptCounts.None);
+
+        /// <summary>
+        /// The log begins when the player chose to send and has none yet, once the save names who plays. While the
+        /// outbox's or the attempt counts' file is there but cannot be read, it waits for the next attempt, so a file
+        /// held shut for a moment is never written over.
+        /// </summary>
         private void BeginWhenAwaited(UtcInstant at)
         {
             if (!(Data.AwaitsLog && _build.TryGet(out BuildName build) && _saves.Read().TryGet(out TestSave? save)))
@@ -187,14 +204,20 @@ namespace CoveredLot.Client
                 return;
             }
 
-            AttemptCounts attempts = Parsed(_attempts, AttemptCounts.Read).Or(AttemptCounts.None);
-            Change(Data.Begun(build, PlayData.TesterIdOf(save.Player), KeptOutbox(), attempts, at));
+            Option<string> outbox = _outbox.Read();
+            Option<string> attempts = _attempts.Read();
+            if ((_outbox.Exists && !outbox.HasValue) || (_attempts.Exists && !attempts.HasValue))
+            {
+                return;
+            }
+
+            Change(Data.Begun(build, PlayData.TesterIdOf(save.Player), KeptOutbox(outbox), KeptAttempts(attempts), at));
         }
 
-        /// <summary>The outbox the file kept: empty for no file, and for one that does not read, which is logged as a warning.</summary>
-        private Outbox KeptOutbox()
+        /// <summary>The outbox the file's text holds: empty for no text, and for one that does not read, which is logged as a warning.</summary>
+        private Outbox KeptOutbox(Option<string> kept)
         {
-            if (!_outbox.Read().TryGet(out string? text))
+            if (!kept.TryGet(out string? text))
             {
                 return Outbox.Empty;
             }

@@ -7,7 +7,8 @@ namespace CoveredLot.Core.Session
     /// The game's play clock (P12 item 8): the time a steady clock, which the Client reads, has run while the game was in
     /// front, focused and not paused. So the times a record keeps and the idle time a stall counts are the player's own:
     /// the clock stands still in the background and under the notification shade (the P13 rehearsal's note on stalls). It
-    /// runs from the moment it is made, the game being in front then. A steady reading that goes back counts as no time.
+    /// runs from the moment it is made, the game being in front then. The steady clock must only go forward, as Stopwatch
+    /// does, for the play time never to go back; a reading before the run began counts as no time.
     /// </summary>
     public sealed class FrontPlayClock : IPlayClock
     {

@@ -40,7 +40,10 @@ namespace CoveredLot.Core.Data
         /// <summary>The log; None unless the player chose to send and the save named who plays.</summary>
         public Option<PlayLog> Log { get; }
 
-        /// <summary>The game session that ended last while the app ran, with the moment play in it stopped; None before any.</summary>
+        /// <summary>
+        /// The game session whose end this run of the app learned last, at its launch or at a return to the foreground, with
+        /// the moment play in it stopped; None before any.
+        /// </summary>
         public Option<SessionEnd> LastEnd { get; }
 
         /// <summary>Whether the player chose to send and no log has begun yet: one begins once the save names who plays.</summary>
@@ -85,7 +88,7 @@ namespace CoveredLot.Core.Data
         /// </summary>
         public PlayData Begun(BuildName build, TesterId tester, Outbox outbox, AttemptCounts attempts, UtcInstant at)
         {
-            if (!(Consent.TryGet(out PlayDataConsent? consent) && consent is PlayDataConsent.Sending sending) || Log.HasValue)
+            if (!(Consent.TryGet(out PlayDataConsent? consent) && consent is PlayDataConsent.Sending sending) || Log.HasValue || IsAtTheLastSessions(outbox))
             {
                 return this;
             }
@@ -116,7 +119,7 @@ namespace CoveredLot.Core.Data
 
         public PlayData AttemptEnded(GameSession session, EndedBy endedBy, UtcInstant at) => Played(at, log => log.AttemptEnded(session, endedBy, at));
 
-        public PlayData Stalled(UtcInstant at) => Played(at, log => log.Stalled(at));
+        public PlayData Stalled(CatalogueEntry entry, UtcInstant at) => Played(at, log => log.Stalled(entry, at));
 
         /// <summary>The data with the log's outbox the sink's work left, or the one a write started; without a log, as it is.</summary>
         public PlayData WithOutbox(Outbox outbox) =>
@@ -135,6 +138,13 @@ namespace CoveredLot.Core.Data
             Option<PlayLog> log = Log.TryGet(out PlayLog? kept) ? Option.Some(logged(kept)) : Log;
             return new PlayData(counters, Consent, log, LastEnd);
         }
+
+        /// <summary>
+        /// Whether the outbox's last batch is of a session so late that no two more could follow it, which only a damaged
+        /// file holds: no log begins over it, as the game sessions could not move past it.
+        /// </summary>
+        private static bool IsAtTheLastSessions(Outbox outbox) =>
+            outbox.Batches.Count > 0 && outbox.Batches[outbox.Batches.Count - 1].Session.Value >= PlayCountersText.MostSessions;
 
         /// <summary>The counts, or, when the outbox is past their session, the counts of a new session after the outbox's last.</summary>
         private PlayCounters PastTheOutbox(Outbox outbox, UtcInstant at)

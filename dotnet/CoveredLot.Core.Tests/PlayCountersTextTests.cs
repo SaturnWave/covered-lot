@@ -33,6 +33,17 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void The_latest_session_the_text_holds_leaves_a_number_for_the_next()
+        {
+            string latest = "covered-lot-greybox-counters 1\nsession 2147483646\nbackground 1796000030\nlast-event 1796000030\nfail-screens 1\nads-session 1\nads-day 20787 1\n";
+
+            PlayCounters read = Parsed(PlayCountersText.Read(latest));
+
+            Assert.Equal(int.MaxValue - 1, PlayCountersText.MostSessions);
+            Assert.Equal(int.MaxValue, read.Session.Next.Value);
+        }
+
+        [Fact]
         public void Counts_in_the_foreground_have_no_background_moment()
         {
             PlayCounters counters = PlayCounters.FirstLaunch(At(0)).Backgrounded(At(10)).Foregrounded(At(4_000));
@@ -50,6 +61,7 @@ namespace CoveredLot.Core.Tests
         [InlineData("covered-lot-greybox-counters 1\nsession 0\nbackground 1796000030\nlast-event 1796000030\nfail-screens 1\nads-session 1\nads-day 20787 1\n")]
         [InlineData("covered-lot-greybox-counters 1\nsession 01\nbackground 1796000030\nlast-event 1796000030\nfail-screens 1\nads-session 1\nads-day 20787 1\n")]
         [InlineData("covered-lot-greybox-counters 1\nsession 2147483648\nbackground 1796000030\nlast-event 1796000030\nfail-screens 1\nads-session 1\nads-day 20787 1\n")]
+        [InlineData("covered-lot-greybox-counters 1\nsession 2147483647\nbackground 1796000030\nlast-event 1796000030\nfail-screens 1\nads-session 1\nads-day 20787 1\n")]
         [InlineData("covered-lot-greybox-counters 1\nsession 1\nbackground None\nlast-event 1796000030\nfail-screens 1\nads-session 1\nads-day 20787 1\n")]
         [InlineData("covered-lot-greybox-counters 1\nsession 1\nbackground -5\nlast-event 1796000030\nfail-screens 1\nads-session 1\nads-day 20787 1\n")]
         [InlineData("covered-lot-greybox-counters 1\nsession 1\nbackground\nlast-event 1796000030\nfail-screens 1\nads-session 1\nads-day 20787 1\n")]

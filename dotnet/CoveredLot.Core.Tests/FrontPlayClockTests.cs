@@ -42,6 +42,24 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void Each_run_adds_to_the_play_time()
+        {
+            var clock = new FrontPlayClock(() => _steady);
+
+            _steady = 1_100;
+            clock.Paused(true);
+            _steady = 2_000;
+            clock.Paused(false);
+            _steady = 2_200;
+            clock.Focused(false);
+            _steady = 3_000;
+            clock.Focused(true);
+            _steady = 3_300;
+
+            Assert.Equal(600L, clock.Elapsed.Value);
+        }
+
+        [Fact]
         public void Being_told_what_it_already_knows_loses_no_time()
         {
             var clock = new FrontPlayClock(() => _steady);

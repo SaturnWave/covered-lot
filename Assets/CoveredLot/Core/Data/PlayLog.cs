@@ -115,8 +115,9 @@ namespace CoveredLot.Core.Data
             return WithOutbox(outbox);
         }
 
-        /// <summary>The player has been idle over 20 seconds with legal moves left (§5): stall.</summary>
-        public PlayLog Stalled(UtcInstant at) => WithOutbox(Outbox.WithEvent(AnalyticsEvents.Stall(at)));
+        /// <summary>The player has been idle over 20 seconds with legal moves left at the entry's level (§5): stall; none at the Example.</summary>
+        public PlayLog Stalled(CatalogueEntry entry, UtcInstant at) =>
+            entry.Listing.HasValue ? WithOutbox(Outbox.WithEvent(AnalyticsEvents.Stall(at))) : this;
 
         /// <summary>The log with the outbox the sink's work left, or the one a write started.</summary>
         public PlayLog WithOutbox(Outbox outbox) => new PlayLog(Header, outbox, Attempts);

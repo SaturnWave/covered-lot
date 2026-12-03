@@ -162,7 +162,7 @@ namespace CoveredLot.Core.Tests
             ListedLevel level = ShippedCatalogue.Listed()[0];
             var session = new GameSession(level.Entry, new ManualClock(0), ended: _ => { });
 
-            PlayData data = Begun().AttemptStarted(level.Entry, At(10)).Stalled(At(40)).AttemptEnded(session, EndedBy.Quit, At(70));
+            PlayData data = Begun().AttemptStarted(level.Entry, At(10)).Stalled(level.Entry, At(40)).AttemptEnded(session, EndedBy.Quit, At(70));
 
             Assert.Equal(new[] { "session_start", "level_start", "stall", "level_end", "pencil_marks", "insight_used" }, Names(Log(data).Outbox.Batches.Single()));
             Assert.Single(Log(data).Outbox.Batches.Single().Records);
@@ -176,7 +176,7 @@ namespace CoveredLot.Core.Tests
             ListedLevel level = ShippedCatalogue.Listed()[0];
             PlayData data = PlayData.Launched(Option.None<PlayCounters>(), Option.None<PlayDataConsent>(), At(0));
 
-            PlayData after = data.AttemptStarted(level.Entry, At(10)).Stalled(At(40));
+            PlayData after = data.AttemptStarted(level.Entry, At(10)).Stalled(level.Entry, At(40));
 
             Assert.False(after.Log.HasValue);
             Assert.Equal(At(40), after.Counters.LastEventAt);
@@ -186,10 +186,33 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void Play_told_in_the_background_leaves_the_time_away_as_it_was()
         {
-            PlayData data = Begun().Backgrounded(At(100)).Stalled(At(900));
+            PlayData data = Begun().Backgrounded(At(100)).Stalled(ShippedCatalogue.Listed()[0].Entry, At(900));
 
             Assert.Equal(At(100), Parsed(data.Counters.BackgroundSince));
             Assert.Equal(At(100), data.Counters.LastEventAt);
+        }
+
+        [Fact]
+        public void An_attempt_in_play_when_a_new_session_starts_ends_in_the_new_sessions_batch()
+        {
+            ListedLevel level = ShippedCatalogue.Listed()[0];
+            var session = new GameSession(level.Entry, new ManualClock(0), ended: _ => { });
+
+            PlayData data = Begun().AttemptStarted(level.Entry, At(10)).Backgrounded(At(20)).Foregrounded(At(20 + HalfAnHour)).AttemptEnded(session, EndedBy.Quit, At(3_000));
+            Outbox outbox = Log(data).Outbox;
+
+            Assert.Equal(new[] { "session_start", "level_start", "session_end" }, Names(outbox.Batches[0]));
+            Assert.Equal(new[] { "session_start", "level_end", "pencil_marks", "insight_used" }, Names(outbox.Batches[1]));
+            Assert.Single(outbox.Batches[1].Records);
+        }
+
+        [Fact]
+        public void No_log_begins_over_an_outbox_at_the_last_session_numbers()
+        {
+            Outbox last = Log(Begun()).InSession(new GameSessionNumber(PlayCountersText.MostSessions), Option.None<SessionEnd>(), At(50)).Outbox;
+            PlayData launched = SendingLaunch(Option.None<PlayCounters>(), At(100));
+
+            Assert.Same(launched, launched.Begun(Build, Tester, last, AttemptCounts.None, At(100)));
         }
 
         [Fact]

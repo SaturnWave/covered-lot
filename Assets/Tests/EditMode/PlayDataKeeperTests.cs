@@ -25,10 +25,12 @@ namespace CoveredLot.Tests.EditMode
     /// with a sink that writes down what it is given. Before the player chooses to send, only the game-session counts are
     /// kept. Once the player sends and the save names who plays, the outbox's file holds each attempt's events and record
     /// at once; going to the background sends every pending batch; a return after half an hour ends the session in the
-    /// log; a write not done keeps its batch for the next time; a stall is logged once for each idle spell, on a play
-    /// clock that stands still in the background; the counts outlive the app; and a version that names no build logs
-    /// nothing. The sink tied to no destination keeps each batch under its key, a later write in place of the earlier, and
-    /// deletes everything.
+    /// log; a write not done keeps its batch for the next time; at most twenty writes start on a UTC day; a stall is
+    /// logged once for each idle spell, on a play clock that stands still in the background, and an attempt left is
+    /// watched no more; an attempt starts the play clock that a lost focus left standing; an outbox file that cannot be
+    /// read is never written over; the counts outlive the app; and a version that names no build logs nothing. The sink
+    /// tied to no destination keeps each batch under its key, a later write in place of the earlier, and deletes
+    /// everything.
     /// </summary>
     [HostileCulture]
     public sealed class PlayDataKeeperTests
@@ -36,6 +38,9 @@ namespace CoveredLot.Tests.EditMode
         private const long Start = 1_796_000_000;
         private const long HalfAnHour = 30 * 60;
         private const string Code = "K7Q2MU";
+
+        /// <summary>Form A's Level 1, once a test has loaded it.</summary>
+        private static CatalogueEntry? _levelOne;
 
         private string _folder = string.Empty;
         private long _steadyMs;
@@ -189,6 +194,82 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        public void At_most_twenty_writes_start_on_a_UTC_day()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+
+            for (int round = 0; round < 21; round++)
+            {
+                keeper.Ended(Play(keeper), EndedBy.Quit);
+                keeper.Paused(true);
+                keeper.Paused(false);
+            }
+
+            int writesOnTheDay = _sink.Written.Count;
+            bool pendingAtTheEnd = KeptOutbox().Batches.Single().IsWritePending;
+            _seconds += 24 * 60 * 60;
+            keeper.Paused(true);
+
+            Assert.That(writesOnTheDay, Is.EqualTo(PlayData.WritesPerDay.Value), "the writes started on the first day");
+            Assert.That(pendingAtTheEnd, Is.True, "whether the last round's changes wait for the next day");
+            Assert.That(_sink.Written.Count, Is.EqualTo(PlayData.WritesPerDay.Value + 1), "the writes once the next day came");
+        }
+
+        [Test]
+        public void An_attempt_left_for_the_list_is_watched_no_more()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+
+            keeper.Ended(Play(keeper), EndedBy.Quit);
+            _steadyMs = GameSession.StallAfterMs + 1;
+            keeper.WatchForStalls();
+
+            Assert.That(Stalls(), Is.EqualTo(0), "the stalls logged");
+        }
+
+        [Test]
+        public void An_attempt_starts_the_play_clock_that_a_lost_focus_left_standing()
+        {
+            KeepTheSave();
+            PlayDataKeeper keeper = Open();
+
+            keeper.Focused(false);
+            _steadyMs = 5_000;
+            _ = Play(keeper);
+            _steadyMs = 7_000;
+
+            Assert.That(keeper.Clock.Elapsed.Value, Is.EqualTo(2_000), "the play time since the attempt started");
+        }
+
+        [Test]
+        public void An_outbox_file_that_cannot_be_read_is_not_written_over_and_the_log_begins_once_it_can_be()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            Open().Paused(true);
+            string kept = File.ReadAllText(PathOf(PlayDataKeeper.OutboxFileName));
+            PlayDataKeeper again;
+
+            using (new FileStream(PathOf(PlayDataKeeper.OutboxFileName), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+            {
+                LogAssert.Expect(LogType.Error, new Regex("could not be read"));
+                again = Open();
+            }
+
+            bool awaitedWhileShut = again.Data.AwaitsLog;
+            string afterTheLaunch = File.ReadAllText(PathOf(PlayDataKeeper.OutboxFileName));
+            _ = Play(again);
+
+            Assert.That(awaitedWhileShut, Is.True, "whether the log waited while the file was shut");
+            Assert.That(afterTheLaunch, Is.EqualTo(kept), "the outbox's file after the launch");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept once the log began");
+        }
+
+        [Test]
         public void The_counts_outlive_the_app_and_a_launch_after_half_an_hour_ends_the_last_session()
         {
             KeepTheSave();
@@ -273,11 +354,21 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>An attempt at form A's Level 1, on the keeper's play clock, which the keeper is told has started.</summary>
         private static GameSession Play(PlayDataKeeper keeper)
         {
-            CatalogueResult catalogue = LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A);
-            CatalogueEntry levelOne = catalogue is CatalogueResult.Ready ready ? ready.Entries[1] : throw new AssertionException("Form A did not load.");
-            var session = new GameSession(levelOne, keeper.Clock, ended: _ => { });
+            var session = new GameSession(LevelOne(), keeper.Clock, ended: _ => { });
             keeper.Started(session);
             return session;
+        }
+
+        /// <summary>Form A's Level 1, loaded once.</summary>
+        private static CatalogueEntry LevelOne()
+        {
+            if (_levelOne is null)
+            {
+                CatalogueResult catalogue = LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A);
+                _levelOne = catalogue is CatalogueResult.Ready ready ? ready.Entries[1] : throw new AssertionException("Form A did not load.");
+            }
+
+            return _levelOne;
         }
 
         private void KeepTheSave() => new FileTestSaves(_folder).Write(TestSave.Start(new TestPlayer.Tester(Parsed(TesterCode.Parse(Code)))));

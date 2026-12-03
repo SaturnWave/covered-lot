@@ -28,6 +28,9 @@ namespace CoveredLot.Client
 
         public string Path { get; }
 
+        /// <summary>Whether the file is there, read or not.</summary>
+        public bool Exists => File.Exists(Path);
+
         /// <summary>The file's text; None when there is no file, or when it could not be read, which is logged as an error.</summary>
         public Option<string> Read()
         {

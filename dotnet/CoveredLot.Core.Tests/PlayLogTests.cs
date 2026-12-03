@@ -255,11 +255,16 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_stall_is_logged()
+        public void A_stall_at_a_listed_level_is_logged_and_one_at_the_Example_is_not()
         {
-            PlayLog log = NewLog().Stalled(At(25));
+            CatalogueEntry example = Assert.IsType<CatalogueResult.Ready>(LevelCatalogue.Load(new DiskLevelTexts(), TestForm.A)).Entries[0];
+            PlayLog log = NewLog();
 
-            Assert.Equal(new[] { "session_start", "stall" }, Names(log.Outbox.Batches[0]));
+            PlayLog stalled = log.Stalled(ShippedCatalogue.Listed()[0].Entry, At(25));
+
+            Assert.Equal(new[] { "session_start", "stall" }, Names(stalled.Outbox.Batches[0]));
+            Assert.False(example.Listing.HasValue);
+            Assert.Same(log, log.Stalled(example, At(25)));
         }
 
         [Fact]

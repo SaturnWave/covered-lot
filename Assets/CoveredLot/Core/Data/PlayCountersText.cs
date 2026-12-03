@@ -26,6 +26,9 @@ namespace CoveredLot.Core.Data
         /// <summary>The format line and the six counts' lines, and the empty part after the last LF.</summary>
         private const int Parts = 8;
 
+        /// <summary>The latest game session the text holds: one short of an int's end, so the next session has a number.</summary>
+        public const int MostSessions = int.MaxValue - 1;
+
         public static string Write(PlayCounters counters)
         {
             string background = counters.BackgroundSince.TryGet(out UtcInstant since) ? PlainDigits.Write(since.UnixSeconds) : NoMoment;
@@ -45,7 +48,7 @@ namespace CoveredLot.Core.Data
         {
             string[] lines = text.Split('\n');
             if (!(lines.Length == Parts && lines[0] == FormatLine && lines[Parts - 1].Length == 0
-                && Number(lines[1], Session, int.MaxValue).TryGet(out long session) && session >= 1
+                && Number(lines[1], Session, MostSessions).TryGet(out long session) && session >= 1
                 && TryBackground(lines[2], out Option<UtcInstant> background)
                 && Number(lines[3], LastEvent, long.MaxValue).TryGet(out long lastEvent)
                 && Number(lines[4], FailScreens, int.MaxValue).TryGet(out long failScreens)

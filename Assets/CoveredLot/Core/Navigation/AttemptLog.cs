@@ -7,8 +7,9 @@ namespace CoveredLot.Core.Navigation
     /// What the navigator tells about attempts (P12 item 8): each attempt it starts, and how each one ends, so the Client can
     /// log them with the moment it reads from the clock. Telling changes nothing the navigator shows: it tells once its
     /// screen has changed, and a log must not throw, as a tap or a button would fail with it. An attempt left in the app
-    /// (the app sent to the background and stopped there) never ends here; its level_start with no level_end tells the
-    /// analysis so.
+    /// (the app sent to the background and stopped there) never ends here; its level_start with no level_end before the
+    /// next level_start tells the analysis so. An attempt still in play when a new game session starts goes on, and its
+    /// level_end goes into the new session's batch: the analysis reads a tester's batches in the order of their sessions.
     /// </summary>
     public interface IAttemptLog
     {
