@@ -15,7 +15,8 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// Stalls (P12 item 8; shared-design.md §5: idle over 20 s with legal moves left): an attempt in play left untouched
     /// for more than 20 s of play time is stalled; a tap, a bump, a pencil mark and the Insight each touch the level,
-    /// changed or not, and a carried Insight does not; a level over never stalls; and the watch tells each idle spell once.
+    /// changed or not, and so does any other touch the view tells, while a carried Insight does not; a sheet over the
+    /// board keeps its time out of the idle time; a level over never stalls; and the watch tells each idle spell once.
     /// </summary>
     public sealed class StallTests
     {
@@ -59,6 +60,46 @@ namespace CoveredLot.Core.Tests
             clock.Ms = 120_000;
             _ = session.Tap(ParPathOf(entry)[0].Piece);
             Assert.Equal(new ElapsedMs(120_000), session.LastTouch);
+        }
+
+        [Fact]
+        public void Any_other_touch_the_view_tells_keeps_the_player_from_a_stall()
+        {
+            var clock = new ManualClock(0);
+            var session = new GameSession(Plain(), clock, ended: _ => { });
+
+            clock.Ms = 15_000;
+            session.Touched();
+            clock.Ms = 30_000;
+            bool stalledAfterTheTouch = session.IsStalled;
+            clock.Ms = 35_001;
+
+            Assert.Equal(new ElapsedMs(15_000), session.LastTouch);
+            Assert.False(stalledAfterTheTouch);
+            Assert.True(session.IsStalled);
+            Assert.Equal(new Outcome.InPlay(), session.Outcome);
+            Assert.Equal(0, session.MovesMade.Value);
+        }
+
+        [Fact]
+        public void A_sheet_over_the_board_keeps_its_time_out_of_the_idle_time()
+        {
+            long steady = 0;
+            var clock = new FrontPlayClock(() => steady);
+            var session = new GameSession(Plain(), clock, ended: _ => { });
+
+            steady = 10_000;
+            clock.BoardCovered(true);
+            steady = 70_000;
+            bool stalledUnderTheSheet = session.IsStalled;
+            clock.BoardCovered(false);
+            steady = 80_000;
+            bool stalledAtTwentyAfter = session.IsStalled;
+            steady = 80_001;
+
+            Assert.False(stalledUnderTheSheet);
+            Assert.False(stalledAtTwentyAfter);
+            Assert.True(session.IsStalled);
         }
 
         [Fact]

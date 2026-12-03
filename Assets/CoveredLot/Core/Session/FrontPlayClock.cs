@@ -5,10 +5,12 @@ namespace CoveredLot.Core.Session
 {
     /// <summary>
     /// The game's play clock (P12 item 8): the time a steady clock, which the Client reads, has run while the game was in
-    /// front, focused and not paused. So the times a record keeps and the idle time a stall counts are the player's own:
-    /// the clock stands still in the background and under the notification shade (the P13 rehearsal's note on stalls). It
-    /// runs from the moment it is made, the game being in front then. The steady clock must only go forward, as Stopwatch
-    /// does, for the play time never to go back; a reading before the run began counts as no time.
+    /// front, focused and not paused, with the board in view. So the times a record keeps and the idle time a stall counts
+    /// are the player's own: the clock stands still in the background, under the notification shade (the P13 rehearsal's
+    /// note on stalls), and while the Rules view or any other sheet covers the board, which the screens tell
+    /// (<see cref="BoardCovered"/>). It runs from the moment it is made, the game being in front then. The steady clock
+    /// must only go forward, as Stopwatch does, for the play time never to go back; a reading before the run began counts
+    /// as no time.
     /// </summary>
     public sealed class FrontPlayClock : IPlayClock
     {
@@ -25,6 +27,8 @@ namespace CoveredLot.Core.Session
 
         private bool _paused;
 
+        private bool _covered;
+
         /// <param name="steadyMs">Reads the steady clock in milliseconds.</param>
         public FrontPlayClock(Func<long> steadyMs)
         {
@@ -35,14 +39,20 @@ namespace CoveredLot.Core.Session
         public ElapsedMs Elapsed => new ElapsedMs(IsRunning ? _banked + SinceStart(_steadyMs()) : _banked);
 
         /// <summary>The game gained or lost the focus: while it has none, the clock stands still.</summary>
-        public void Focused(bool focused) => Follow(focused, _paused);
+        public void Focused(bool focused) => Follow(focused, _paused, _covered);
 
         /// <summary>The game was paused, in the background, or came back: while it is paused, the clock stands still.</summary>
-        public void Paused(bool paused) => Follow(_focused, paused);
+        public void Paused(bool paused) => Follow(_focused, paused, _covered);
 
-        private bool IsRunning => _focused && !_paused;
+        /// <summary>
+        /// A sheet, such as the Rules view, came over the board, or every sheet over it closed: while the board is covered,
+        /// the clock stands still. The screens tell it whenever that changes.
+        /// </summary>
+        public void BoardCovered(bool covered) => Follow(_focused, _paused, covered);
 
-        private void Follow(bool focused, bool paused)
+        private bool IsRunning => _focused && !_paused && !_covered;
+
+        private void Follow(bool focused, bool paused, bool covered)
         {
             long now = _steadyMs();
             if (IsRunning)
@@ -52,6 +62,7 @@ namespace CoveredLot.Core.Session
 
             _focused = focused;
             _paused = paused;
+            _covered = covered;
             if (IsRunning)
             {
                 _runningSince = now;

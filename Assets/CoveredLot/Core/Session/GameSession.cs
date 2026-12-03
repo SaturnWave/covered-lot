@@ -109,15 +109,16 @@ namespace CoveredLot.Core.Session
 
         /// <summary>
         /// The play clock's reading at the player's last touch of the level: a tap, a pencil mark or the Insight, whether
-        /// or not it changed anything; the session's start before the first. An Insight carried over from an earlier
-        /// attempt is no touch.
+        /// or not it changed anything, or any other touch of the play screen its view tells (<see cref="Touched"/>); the
+        /// session's start before the first. An Insight carried over from an earlier attempt is no touch.
         /// </summary>
         public ElapsedMs LastTouch { get; private set; }
 
         /// <summary>
         /// Whether the player is stalled now: the level is in play, so a legal move is left (the engine fails a level
         /// with none), and it has gone untouched for more than <see cref="StallAfterMs"/> of play time. The play clock
-        /// stands still while the game is not in front, so time away never counts as idle.
+        /// stands still while the game is not in front and while a sheet covers the board, so neither time away nor time
+        /// spent reading the rules counts as idle.
         /// </summary>
         public bool IsStalled => Outcome is Outcome.InPlay && _clock.Elapsed.Value - LastTouch.Value > StallAfterMs;
 
@@ -248,6 +249,13 @@ namespace CoveredLot.Core.Session
         /// Insight of this attempt. Returns whether the colour was shown.
         /// </summary>
         public bool CarryInsight(PieceId piece) => ShowThroughCover(piece, _clock.Elapsed);
+
+        /// <summary>
+        /// A touch of the play screen that is no move, pencil mark or Insight, which the view tells: the pencil wheel opened
+        /// or closed, a ledger pill tapped, the Insight's picking switched on or off. It changes nothing in the attempt; it
+        /// only tells the session that the player is not idle, so no stall is told while they think with the screen's tools.
+        /// </summary>
+        public void Touched() => LastTouch = _clock.Elapsed;
 
         /// <summary>
         /// Marks the colour on the vehicle's cover with the pencil, or takes the mark off when it is there (P12 item 4): only
