@@ -79,6 +79,7 @@ namespace CoveredLot.Core.Tests
         {
             "Assets/Generated/PuzzleCore/PuzzleCore.dll.meta",
             "Assets/Generated/PuzzleCore/PuzzleCore.Jam.dll.meta",
+            "Assets/Generated/PuzzleCore/PuzzleMeta.dll.meta",
         };
 
         public static TheoryData<string, string> PinnedPackages => new()

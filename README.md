@@ -18,8 +18,9 @@ is a placeholder until the designs arrive.
 Unity adds (see the Unity project section); never edit its other files by hand. It holds,
 from one engine commit:
 
-- `PuzzleCore/PuzzleCore.dll` and `PuzzleCore/PuzzleCore.Jam.dll`, the engine's Release
-  builds;
+- `PuzzleCore/PuzzleCore.dll`, `PuzzleCore/PuzzleCore.Jam.dll` and `PuzzleCore/PuzzleMeta.dll`,
+  the engine's Release builds (the game's assemblies name the first two; the shared client
+  package also names PuzzleMeta, for the gold and money its analytics events carry);
 - `Resources/Levels/`: the greybox test's two forms (P12), each a pack of its own in a folder
   named by its pack id, `greybox-jam-1-a/` for form A and `greybox-jam-1-b/` for form B, which
   holds the form's `presentation.json` and one canonical level text per level that file lists,

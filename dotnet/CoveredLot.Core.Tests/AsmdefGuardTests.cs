@@ -55,8 +55,16 @@ namespace CoveredLot.Core.Tests
         /// <summary>The only entries of the Packages folder: the manifest Unity resolves packages from, and its lock file.</summary>
         private static readonly string[] PackagesFolderEntries = { PackagesFolder + "/manifest.json", PackagesFolder + "/packages-lock.json" };
 
-        /// <summary>The only DLLs under Assets: the engine's two, which tools/sync-engine.sh stages and Assets/Generated's checksums pin.</summary>
-        private static readonly string[] EngineDlls = { "Assets/Generated/PuzzleCore/PuzzleCore.dll", "Assets/Generated/PuzzleCore/PuzzleCore.Jam.dll" };
+        /// <summary>
+        /// The only DLLs under Assets: the engine's three, which tools/sync-engine.sh stages and Assets/Generated's checksums
+        /// pin. The game's assemblies name PuzzleCore and PuzzleCore.Jam; the shared client package also names PuzzleMeta.
+        /// </summary>
+        private static readonly string[] EngineDlls =
+        {
+            "Assets/Generated/PuzzleCore/PuzzleCore.dll",
+            "Assets/Generated/PuzzleCore/PuzzleCore.Jam.dll",
+            "Assets/Generated/PuzzleCore/PuzzleMeta.dll",
+        };
 
         /// <summary>Core's asmdef, property by property, each value in compact JSON.</summary>
         private static readonly IReadOnlyDictionary<string, string> ExpectedCoreAsmdef = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -332,10 +340,10 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>
         /// Unity loads every DLL under Assets as a plug-in that any assembly may be given, and no check reads its code; so no
-        /// build output may land there, and the engine's two DLLs are the only ones.
+        /// build output may land there, and the engine's three DLLs are the only ones.
         /// </summary>
         [Fact]
-        public void No_dll_lies_under_Assets_but_the_two_engine_dlls()
+        public void No_dll_lies_under_Assets_but_the_engine_dlls()
         {
             IReadOnlyList<string> dlls = Sorted(RepositoryLayout.FilesWithExtension("Assets", FileExtension.Dll).Select(path => RepositoryLayout.Relative(path)));
 
