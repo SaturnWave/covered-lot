@@ -384,6 +384,12 @@ namespace CoveredLot.Client.Stage
     /// </summary>
     public sealed class LaneFigure : StageLayer
     {
+        /// <summary>The dark case's width under the cream line.</summary>
+        private const float CaseWidth = 5f;
+
+        /// <summary>A lane shorter than this is drawn as its round caps alone: a dot.</summary>
+        private const float ShortestStroke = 0.01f;
+
         private Vector2 _from;
         private Vector2 _to;
         private Vector2 _direction;
@@ -421,15 +427,33 @@ namespace CoveredLot.Client.Stage
                 return;
             }
 
+            float line = _armed ? 3f : 2.5f;
+            if (Vector2.Distance(_from, _to) < ShortestStroke)
+            {
+                // A piece on the lot's edge has a lane of no length, which the painter strokes as nothing: the prototype's
+                // round caps leave a cream dot on its dark case there, the lane's start.
+                Shapes.FillCircle(painter, _from, CaseWidth / 2f, Ink.Shadow35);
+                Shapes.FillCircle(painter, _from, line / 2f, Ink.Cream);
+            }
+            else
+            {
+                DrawLine(painter, line);
+            }
+
+            DrawGate(painter);
+        }
+
+        private void DrawLine(Painter2D painter, float line)
+        {
             painter.lineCap = LineCap.Round;
             painter.strokeColor = Ink.Shadow35;
-            painter.lineWidth = 5f;
+            painter.lineWidth = CaseWidth;
             painter.BeginPath();
             painter.MoveTo(_from);
             painter.LineTo(_to);
             painter.Stroke();
             painter.strokeColor = Ink.Cream;
-            painter.lineWidth = _armed ? 3f : 2.5f;
+            painter.lineWidth = line;
             if (_armed)
             {
                 painter.BeginPath();
@@ -442,6 +466,12 @@ namespace CoveredLot.Client.Stage
                 Shapes.StrokeDashedLine(painter, _from, _to, 1f, 7f);
             }
 
+            painter.lineCap = LineCap.Butt;
+        }
+
+        /// <summary>The two chevrons past the lot's edge, cream at half strength, red once the slide is armed.</summary>
+        private void DrawGate(Painter2D painter)
+        {
             const float arm = 6f;
             Vector2 tip = _to + (_direction * 6f);
             var across = new Vector2(-_direction.y, _direction.x);
@@ -453,6 +483,7 @@ namespace CoveredLot.Client.Stage
 
             painter.strokeColor = gate;
             painter.lineWidth = 3f;
+            painter.lineCap = LineCap.Round;
             painter.lineJoin = LineJoin.Round;
             painter.BeginPath();
             for (int chevron = 0; chevron < 2; chevron++)

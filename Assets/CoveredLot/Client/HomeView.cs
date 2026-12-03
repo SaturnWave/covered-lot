@@ -44,7 +44,7 @@ namespace CoveredLot.Client
         private readonly Label _levelsLine = Classed.Label(StyleNames.LevelsHead, PickingMode.Ignore);
         private readonly List<LevelCellButton> _cells = new();
         private readonly PlateButton _play;
-        private readonly Label _done = Classed.Label(StyleNames.DoneNote, PickingMode.Ignore);
+        private readonly Paragraph _done = new(Copy.TestDone);
         private readonly Dictionary<int, StarRating> _stars = new();
 
         private Option<CatalogueEntry> _attractEntry;
@@ -120,7 +120,7 @@ namespace CoveredLot.Client
             playLabel.text = Copy.Caps(Copy.Play);
             _play.Face.Add(playLabel);
             levels.Add(_play);
-            _done.text = Copy.TestDone;
+            _done.AddToClassList(StyleNames.DoneNote);
             levels.Add(_done);
             content.Add(levels);
 
@@ -255,7 +255,7 @@ namespace CoveredLot.Client
                 yield return _clock.Wait(1300);
                 _scene.Autoplay(ReadOnlyOrder(order), 640f);
                 float waited = 0f;
-                while (!_scene.Ended && waited < 24000f && run == _attractRun)
+                while (!_scene.Finished && waited < 24000f && run == _attractRun)
                 {
                     yield return _clock.Wait(100);
                     waited += 100f;

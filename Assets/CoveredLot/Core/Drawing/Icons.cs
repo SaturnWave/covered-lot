@@ -22,7 +22,9 @@ namespace CoveredLot.Core.Drawing
     /// The outlines of the design's icons, as the prototype's inline SVG gives them on a 24-unit square: Lucide's house,
     /// circle-help's mark, rotate-ccw, eye, pencil, arrow-left, arrow-right, play and check, and the design's own star.
     /// Each of Lucide's separate paths starts with an absolute move here, as a relative one would count from the path
-    /// before it. The Client strokes or fills them at the widths the design sets at each place.
+    /// before it, and the eye's outline, which ends where it starts, is closed: left open, its two round ends overlap
+    /// there, which shows as a brighter dot where Unity fades the icon (Insight with none left). The Client strokes or
+    /// fills them at the widths the design sets at each place.
     /// </summary>
     public static class Icons
     {
@@ -32,7 +34,7 @@ namespace CoveredLot.Core.Drawing
         private const string HomeData = "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8 M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z";
         private const string HelpData = "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3 M12 17h.01";
         private const string RestartData = "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8 M3 3v5h5";
-        private const string EyeData = "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0 M15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12z";
+        private const string EyeData = "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0z M15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12z";
         private const string PencilData = "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z M15 5l4 4";
         private const string BackData = "m12 19-7-7 7-7 M19 12H5";
         private const string NextData = "M5 12h14 M12 5l7 7-7 7";

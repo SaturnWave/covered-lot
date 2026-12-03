@@ -53,8 +53,8 @@ namespace CoveredLot.Client
                 card.Face.pickingMode = PickingMode.Ignore;
                 Label number = Classed.Label(StyleNames.RuleNumber, PickingMode.Ignore);
                 number.text = numbers[index];
-                Label text = Classed.Label(StyleNames.RuleText, PickingMode.Ignore);
-                text.text = Copy.RulesLines[index];
+                var text = new Paragraph(Copy.RulesLines[index]);
+                text.AddToClassList(StyleNames.RuleText);
                 card.Face.Add(number);
                 card.Face.Add(text);
                 scroll.Add(card);

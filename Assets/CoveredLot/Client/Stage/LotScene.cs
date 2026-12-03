@@ -48,7 +48,10 @@ namespace CoveredLot.Client.Stage
         /// <summary>A tap while Insight picks asks to lift a tarp.</summary>
         void PickWanted(PieceId piece);
 
-        /// <summary>The level's end played out: the win's replay or the fail's flash.</summary>
+        /// <summary>
+        /// The level's end is told, as the prototype's stage tells it: a win once the lot's marks have faded, before its
+        /// replay, which plays on under the win card; a fail after its flash and the lot's dimming.
+        /// </summary>
         void Ended(bool won);
     }
 
@@ -220,6 +223,7 @@ namespace CoveredLot.Client.Stage
 
             _ending = true;
             Ended = true;
+            Finished = true;
             if (_session.Outcome is Outcome.Failed)
             {
                 foreach (VisualElement layer in FailDimmed)
@@ -298,8 +302,7 @@ namespace CoveredLot.Client.Stage
                 }
 
                 bool lit = candidates.Contains(piece.Id.Value);
-                piece.Figure.Opacity = colour.HasValue && !lit ? 0.35f : 1f;
-                piece.Figure.Move();
+                piece.Figure.Faded = colour.HasValue && !lit;
                 if (lit)
                 {
                     boxes.Add(new Rect(piece.Rest.x - 5f, piece.Rest.y - 5f, piece.Rest.width + 10f, piece.Rest.height + Depth + 10f));
@@ -366,8 +369,11 @@ namespace CoveredLot.Client.Stage
         /// <summary>Plays the pieces out in this order, one every gap, as the home screen's attract lot does (the prototype's autoplay).</summary>
         public Routine Autoplay(IReadOnlyList<PieceId> order, float gap) => _clock.Start(AutoplayRoutine(order, gap));
 
-        /// <summary>Whether the level's end has played out: the stage has nothing left to show.</summary>
+        /// <summary>Whether the level's end has been told (<see cref="IStageEvents.Ended"/>); a win's replay may still be playing.</summary>
         public bool Ended { get; private set; }
+
+        /// <summary>Whether the level's end has played out, a win's replay included: the stage has nothing left to show (the prototype's finish).</summary>
+        public bool Finished { get; private set; }
 
         private float Depth => _geometry.TryGet(out LotGeometry? geometry) ? geometry.Depth : 6f;
 
@@ -397,6 +403,7 @@ namespace CoveredLot.Client.Stage
             PickMode = false;
             MarkMode = false;
             Ended = false;
+            Finished = false;
             _highlight.Show(Array.Empty<Rect>());
             _selection.Show(Array.Empty<Rect>());
             _pick.Show(Array.Empty<Rect>());
@@ -1157,8 +1164,7 @@ namespace CoveredLot.Client.Stage
             if (_highlighted.HasValue)
             {
                 Highlight(_highlighted);
-                figure.Opacity = 1f;
-                figure.Move();
+                figure.Faded = false;
             }
 
             bool covered = piece.Covered;
@@ -1466,6 +1472,7 @@ namespace CoveredLot.Client.Stage
                 },
                 Curve.Standard);
             Ended = true;
+            Finished = true;
             _events.Ended(won: false);
         }
 
@@ -1493,6 +1500,9 @@ namespace CoveredLot.Client.Stage
                 layer.style.opacity = 1f;
             }
 
+            // The prototype's stage tells the win here, so its card slides up while the pieces drop back in below it.
+            Ended = true;
+            _events.Ended(won: true);
             var made = new List<PieceFigure>();
             foreach (PieceId id in _moves)
             {
@@ -1529,8 +1539,7 @@ namespace CoveredLot.Client.Stage
             }
 
             yield return _clock.Wait(500);
-            Ended = true;
-            _events.Ended(won: true);
+            Finished = true;
         }
 
         private IEnumerator<Cue> BurstAfter(float delay, Vector2 at, List<PieceFigure> made)

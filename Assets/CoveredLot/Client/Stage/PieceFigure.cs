@@ -19,14 +19,18 @@ namespace CoveredLot.Client.Stage
     /// </summary>
     public sealed class PieceFigure : VisualElement
     {
+        /// <summary>How much of a tarp the ledger's pill does not light shows over the lot's floor (the prototype's 0.35).</summary>
+        private const float UnlitStrength = 0.35f;
+
         private readonly Ink _ink;
         private readonly Vector2[] _points = new Vector2[6];
         private readonly Vector2[] _stitch = new Vector2[6];
         private readonly Gradient _bevel = new();
         private readonly Vector2 _made;
         private readonly Label _tagNumber = new();
-        private readonly VisualElement _tag;
+        private readonly TagFigure _tag;
         private readonly TapeFigure _tape;
+        private GroundFade _fade = GroundFade.None;
 
         public PieceFigure(Ink ink, float x, float y, float w, float h, Facing facing, float k, Option<Swatch> colour, float mx, float my, float ms)
         {
@@ -115,6 +119,30 @@ namespace CoveredLot.Client.Stage
         public float NudgeY { get; set; }
 
         public float Opacity { get; set; } = 1f;
+
+        /// <summary>
+        /// Whether the piece, with its tag and tape, is faded as one layer over the lot's floor, as the prototype fades a
+        /// tarp the ledger's pill does not light: every colour it draws is mixed toward the floor's (<see cref="GroundFade"/>),
+        /// so that its shadow, side, stitches, tag and marks keep their contrast, where Unity's fade of each shape would let
+        /// every shape show through the one above it. The class marks the state; the colours do the fade.
+        /// </summary>
+        public bool Faded
+        {
+            get => ClassListContains(StyleNames.Faded);
+            set
+            {
+                if (value == Faded)
+                {
+                    return;
+                }
+
+                EnableInClassList(StyleNames.Faded, value);
+                _fade = value ? new GroundFade(_ink.SlabTop, UnlitStrength) : GroundFade.None;
+                _tag.Fade(_fade);
+                _tape.Fade(_fade);
+                MarkDirtyRepaint();
+            }
+        }
 
         /// <summary>The depth of the side face at rest (the prototype's baseD).</summary>
         public float Depth { get; set; } = 6f;
@@ -228,13 +256,13 @@ namespace CoveredLot.Client.Stage
             var centre = new Vector2(resolvedStyle.width / 2f, resolvedStyle.height / 2f);
             bool tarp = !Colour.HasValue;
             Swatch swatch = Colour.TryGet(out Swatch painted) ? painted : Swatch.Red;
-            Color top = FlashTop.TryGet(out Color flashTop) ? flashTop : tarp ? _ink.Tarp : _ink.TopOf(swatch);
-            Color side = FlashSide.TryGet(out Color flashSide) ? flashSide : tarp ? _ink.TarpSide : _ink.SideOf(swatch);
+            Color top = _fade.Of(FlashTop.TryGet(out Color flashTop) ? flashTop : tarp ? _ink.Tarp : _ink.TopOf(swatch));
+            Color side = _fade.Of(FlashSide.TryGet(out Color flashSide) ? flashSide : tarp ? _ink.TarpSide : _ink.SideOf(swatch));
             float lift = Mathf.Max(0f, Lift);
             Shapes.Nose(_points, W, H, Facing, K);
             if (HasSide)
             {
-                Color shadow = _ink.Shadow40;
+                Color shadow = _fade.Of(_ink.Shadow40);
                 shadow.a = Mathf.Max(0.1f, 0.4f - (lift * 0.014f));
                 Shapes.FillPolygon(painter, _points, 6, centre + new Vector2(2f + (lift * 0.45f), Depth + 3f + Lift + (lift * 0.5f)), shadow);
                 Shapes.FillPolygon(painter, _points, 6, centre + new Vector2(0f, Depth + Lift), side);
@@ -249,14 +277,14 @@ namespace CoveredLot.Client.Stage
             if (tarp || Peeked)
             {
                 Shapes.Nose(_stitch, Mathf.Max(2f, W - 8f), Mathf.Max(2f, H - 8f), Facing, Mathf.Max(0f, K - 2.5f));
-                painter.strokeColor = Peeked ? _ink.White : _ink.TarpStitch;
+                painter.strokeColor = _fade.Of(Peeked ? _ink.White : _ink.TarpStitch);
                 painter.lineWidth = 1f;
                 Shapes.StrokeDashedPolygon(painter, _stitch, 6, centre, 3f, 2.5f);
             }
 
             if (!tarp)
             {
-                Shapes.FillMark(painter, Palette.MarkOf(swatch), MarkScale, centre + new Vector2(MarkX, MarkY), _ink.Mark);
+                Shapes.FillMark(painter, Palette.MarkOf(swatch), MarkScale, centre + new Vector2(MarkX, MarkY), _fade.Of(_ink.Mark));
             }
 
             DrawBevel(painter, centre);
@@ -276,7 +304,7 @@ namespace CoveredLot.Client.Stage
         {
             float w = W;
             float h = H;
-            painter.strokeColor = _ink.TarpFold;
+            painter.strokeColor = _fade.Of(_ink.TarpFold);
             painter.lineWidth = 1.6f;
             painter.lineCap = LineCap.Round;
             painter.BeginPath();
@@ -303,7 +331,7 @@ namespace CoveredLot.Client.Stage
         private void DrawBevel(Painter2D painter, Vector2 centre)
         {
             _bevel.SetKeys(
-                new[] { new GradientColorKey(_ink.BevelTop, 0f), new GradientColorKey(_ink.BevelClear, 0.34f), new GradientColorKey(_ink.BevelBottom, 1f) },
+                new[] { new GradientColorKey(_fade.Of(_ink.BevelTop), 0f), new GradientColorKey(_fade.Of(_ink.BevelClear), 0.34f), new GradientColorKey(_fade.Of(_ink.BevelBottom), 1f) },
                 new[] { new GradientAlphaKey(_ink.BevelTop.a, 0f), new GradientAlphaKey(_ink.BevelClear.a, 0.34f), new GradientAlphaKey(_ink.BevelBottom.a, 1f) });
             painter.strokeFillGradient = FillGradient.MakeLinearGradient(_bevel, centre + new Vector2(0f, -H / 2f), centre + new Vector2(0f, H / 2f), AddressMode.Clamp);
             painter.lineWidth = 1.6f;
@@ -320,8 +348,8 @@ namespace CoveredLot.Client.Stage
             float z = Mathf.Round(Inner * 0.32f);
             float bx = centre.x + MarkX + (Inner / 2f) - 3f - z;
             float by = centre.y + MarkY - (Inner / 2f) + 3f;
-            Shapes.FillRect(painter, bx, by, z, z, _ink.Tarp);
-            painter.strokeColor = _ink.TarpFold;
+            Shapes.FillRect(painter, bx, by, z, z, _fade.Of(_ink.Tarp));
+            painter.strokeColor = _fade.Of(_ink.TarpFold);
             painter.lineWidth = 1.3f;
             painter.BeginPath();
             painter.MoveTo(new Vector2(bx, by + (z * 0.55f)));
@@ -329,20 +357,26 @@ namespace CoveredLot.Client.Stage
             painter.Stroke();
         }
 
-        /// <summary>Insight's eye badge in the top's corner: a dark plate with an eye in cream.</summary>
+        /// <summary>
+        /// Insight's eye badge in the top's corner: a dark plate with an eye in cream. The eye's outline ends where it starts
+        /// and is left open there, its round caps closing the corner: closed with ClosePath, the painter strokes a closing
+        /// segment of no length, whose join it cannot point, and draws a hairline from the eye to the figure's corner.
+        /// </summary>
         private void DrawEye(Painter2D painter, Vector2 centre)
         {
             var at = new Vector2(centre.x + MarkX + (Inner / 2f) - 11f, centre.y + MarkY - (Inner / 2f) + 10f);
-            Shapes.FillRect(painter, at.x - 8f, at.y - 6f, 16f, 12f, _ink.Mark);
-            painter.strokeColor = _ink.Cream;
+            Shapes.FillRect(painter, at.x - 8f, at.y - 6f, 16f, 12f, _fade.Of(_ink.Mark));
+            painter.strokeColor = _fade.Of(_ink.Cream);
             painter.lineWidth = 1.3f;
+            painter.lineJoin = LineJoin.Miter;
+            painter.lineCap = LineCap.Round;
             painter.BeginPath();
             painter.MoveTo(at + new Vector2(-5.5f, 0f));
             painter.QuadraticCurveTo(at + new Vector2(0f, -5f), at + new Vector2(5.5f, 0f));
             painter.QuadraticCurveTo(at + new Vector2(0f, 5f), at + new Vector2(-5.5f, 0f));
-            painter.ClosePath();
             painter.Stroke();
-            Shapes.FillCircle(painter, at, 1.6f, _ink.Cream);
+            painter.lineCap = LineCap.Butt;
+            Shapes.FillCircle(painter, at, 1.6f, _fade.Of(_ink.Cream));
         }
     }
 
@@ -353,11 +387,14 @@ namespace CoveredLot.Client.Stage
     public sealed class TagFigure : VisualElement
     {
         private readonly Ink _ink;
+        private readonly Label _number;
         private readonly Vector2[] _points = new Vector2[6];
+        private GroundFade _fade = GroundFade.None;
 
         public TagFigure(Ink ink, Label number)
         {
             _ink = ink;
+            _number = number;
             AddToClassList(StyleNames.Badge);
             pickingMode = PickingMode.Ignore;
             style.position = Position.Absolute;
@@ -371,6 +408,22 @@ namespace CoveredLot.Client.Stage
             generateVisualContent += Draw;
         }
 
+        /// <summary>Fades the tag with the piece that wears it, its number too; <see cref="GroundFade.None"/> shows it as it is.</summary>
+        public void Fade(GroundFade fade)
+        {
+            _fade = fade;
+            if (fade.IsFaded)
+            {
+                _number.style.color = fade.Of(_ink.Mark);
+            }
+            else
+            {
+                _number.style.color = StyleKeyword.Null;
+            }
+
+            MarkDirtyRepaint();
+        }
+
         private void Draw(MeshGenerationContext context)
         {
             if (!_ink.IsResolved)
@@ -380,10 +433,10 @@ namespace CoveredLot.Client.Stage
 
             Painter2D painter = context.painter2D;
             Set(1f, 4.5f, 4.5f, 1f, 19f, 1f, 19f, 16f, 4.5f, 16f, 1f, 12.5f);
-            Shapes.FillPolygon(painter, _points, 6, new Vector2(0.8f, 1.6f), _ink.Shadow28);
+            Shapes.FillPolygon(painter, _points, 6, new Vector2(0.8f, 1.6f), _fade.Of(_ink.Shadow28));
             Set(0f, 3.5f, 3.5f, 0f, 18f, 0f, 18f, 15f, 3.5f, 15f, 0f, 11.5f);
-            Shapes.FillPolygon(painter, _points, 6, Vector2.zero, _ink.White);
-            Shapes.FillCircle(painter, new Vector2(3.6f, 7.5f), 1.4f, _ink.TarpSide);
+            Shapes.FillPolygon(painter, _points, 6, Vector2.zero, _fade.Of(_ink.White));
+            Shapes.FillCircle(painter, new Vector2(3.6f, 7.5f), 1.4f, _fade.Of(_ink.TarpSide));
         }
 
         private void Set(float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, float x4, float y4, float x5, float y5)
@@ -406,6 +459,7 @@ namespace CoveredLot.Client.Stage
         private readonly Ink _ink;
         private readonly List<Swatch> _marks = new();
         private float _size;
+        private GroundFade _fade = GroundFade.None;
 
         public TapeFigure(Ink ink)
         {
@@ -432,6 +486,13 @@ namespace CoveredLot.Client.Stage
             MarkDirtyRepaint();
         }
 
+        /// <summary>Fades the tape with the piece that wears it; <see cref="GroundFade.None"/> shows it as it is.</summary>
+        public void Fade(GroundFade fade)
+        {
+            _fade = fade;
+            MarkDirtyRepaint();
+        }
+
         public void CopyFrom(TapeFigure other)
         {
             _marks.Clear();
@@ -451,13 +512,13 @@ namespace CoveredLot.Client.Stage
             }
 
             Painter2D painter = context.painter2D;
-            Shapes.FillRect(painter, 0f, 0f, resolvedStyle.width, resolvedStyle.height, _ink.Tape);
+            Shapes.FillRect(painter, 0f, 0f, resolvedStyle.width, resolvedStyle.height, _fade.Of(_ink.Tape));
             for (int index = 0; index < _marks.Count; index++)
             {
                 var centre = new Vector2(4f + (index * (_size + 3f)) + (_size / 2f), 3f + (_size / 2f));
                 MarkShape shape = Palette.MarkOf(_marks[index]);
-                Shapes.FillMark(painter, shape, _size / 2.1f, centre, _ink.TopOf(_marks[index]));
-                Shapes.StrokeMark(painter, shape, _size / 2.1f, centre, _ink.Mark, 1f);
+                Shapes.FillMark(painter, shape, _size / 2.1f, centre, _fade.Of(_ink.TopOf(_marks[index])));
+                Shapes.StrokeMark(painter, shape, _size / 2.1f, centre, _fade.Of(_ink.Mark), 1f);
             }
         }
     }

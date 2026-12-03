@@ -30,7 +30,7 @@ namespace CoveredLot.Client
         private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
         private readonly TextField _code = new();
         private readonly List<CodeCell> _cells = new();
-        private readonly Label _notACode = Classed.Label(StyleNames.CodeError, PickingMode.Ignore);
+        private readonly Paragraph _notACode = new(Copy.NotATesterCode);
 
         public FirstLaunchView(Navigator navigator, Ink ink, Action screenChanged)
         {
@@ -64,8 +64,8 @@ namespace CoveredLot.Client
             head.Add(number);
             ticket.Face.Add(head);
             ticket.Face.Add(new DashedRule(ink));
-            Label prompt = Classed.Label(StyleNames.TicketPrompt, PickingMode.Ignore);
-            prompt.text = Copy.TesterCodePrompt;
+            var prompt = new Paragraph(Copy.TesterCodePrompt);
+            prompt.AddToClassList(StyleNames.TicketPrompt);
             ticket.Face.Add(prompt);
             VisualElement cells = Classed.Element(StyleNames.CodeCells, PickingMode.Position);
             for (int index = 0; index < 6; index++)
@@ -81,7 +81,7 @@ namespace CoveredLot.Client
             _code.RegisterValueChangedCallback(_ => PaintCells());
             cells.Add(_code);
             ticket.Face.Add(cells);
-            _notACode.text = Copy.NotATesterCode;
+            _notACode.AddToClassList(StyleNames.CodeError);
             ticket.Face.Add(_notACode);
             _column.Add(ticket);
 
@@ -128,13 +128,20 @@ namespace CoveredLot.Client
             _screenChanged();
         }
 
-        /// <summary>One cell of the code: a dark chamfered cell with the character in cream, and a red bar at its foot while it is next.</summary>
+        /// <summary>
+        /// One cell of the code: a dark chamfered cell with the character in cream, and while it is next a red bar along its
+        /// foot, the cell's chamfers cutting its ends, as the prototype's inset shadow is cut by the cell's clip.
+        /// </summary>
         private sealed class CodeCell : VisualElement
         {
+            private const float Chamfer = 5f;
+            private const float CaretHeight = 4f;
+
             private readonly Ink _ink;
             private readonly Label _character = Classed.Label(StyleNames.CodeCell, PickingMode.Ignore);
             private readonly Vector2[] _corners = new Vector2[8];
-            private bool _caret;
+            private readonly Vector2[] _caret = new Vector2[4];
+            private bool _caretShown;
 
             public CodeCell(Ink ink)
             {
@@ -148,7 +155,7 @@ namespace CoveredLot.Client
             public void Paint(string character, bool caret)
             {
                 _character.text = character;
-                _caret = caret;
+                _caretShown = caret;
                 MarkDirtyRepaint();
             }
 
@@ -161,18 +168,28 @@ namespace CoveredLot.Client
 
                 float w = resolvedStyle.width;
                 float h = resolvedStyle.height;
-                Shapes.Octagon(_corners, 0f, 0f, w, h, 5f);
+                Shapes.Octagon(_corners, 0f, 0f, w, h, Chamfer);
                 Shapes.FillPolygon(context.painter2D, _corners, 8, Vector2.zero, _ink.CodeCell);
-                if (_caret)
+                if (_caretShown)
                 {
-                    Shapes.FillRect(context.painter2D, 1f, h - 4f, w - 2f, 4f, _ink.Accent);
+                    float cut = Chamfer - CaretHeight;
+                    _caret[0] = new Vector2(cut, h - CaretHeight);
+                    _caret[1] = new Vector2(w - cut, h - CaretHeight);
+                    _caret[2] = new Vector2(w - Chamfer, h);
+                    _caret[3] = new Vector2(Chamfer, h);
+                    Shapes.FillPolygon(context.painter2D, _caret, 4, Vector2.zero, _ink.Accent);
                 }
             }
         }
 
-        /// <summary>The ticket's dashed line, from edge to edge.</summary>
+        /// <summary>
+        /// The ticket's dashed line, from edge to edge, dashed as the browser dashes a 2-unit border: 6-unit dashes, a dash
+        /// at each end, and gaps as near 4 units as a whole number of dashes allows (Shapes.StrokeBorderDashes).
+        /// </summary>
         private sealed class DashedRule : VisualElement
         {
+            private const float Thickness = 2f;
+
             private readonly Ink _ink;
 
             public DashedRule(Ink ink)
@@ -188,8 +205,8 @@ namespace CoveredLot.Client
                     }
 
                     context.painter2D.strokeColor = _ink.TicketDash;
-                    context.painter2D.lineWidth = 2f;
-                    Shapes.StrokeDashedLine(context.painter2D, new Vector2(0f, 1f), new Vector2(resolvedStyle.width, 1f), 6f, 6f);
+                    context.painter2D.lineWidth = Thickness;
+                    Shapes.StrokeBorderDashes(context.painter2D, new Vector2(0f, Thickness / 2f), new Vector2(resolvedStyle.width, Thickness / 2f), Thickness);
                 };
             }
         }

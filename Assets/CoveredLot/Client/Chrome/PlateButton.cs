@@ -127,6 +127,9 @@ namespace CoveredLot.Client.Chrome
         private static readonly CustomStyleProperty<float> GleamDepthProperty = new("--cl-gleam-depth");
         private static readonly CustomStyleProperty<Color> RingProperty = new("--cl-ring");
 
+        /// <summary>How wide the ring inside a picked colour's edge is (the prototype's inset 0 0 0 3px).</summary>
+        private const float RingWidth = 3f;
+
         private readonly Vector2[] _corners = new Vector2[8];
         private readonly Vector2[] _band = new Vector2[4];
         private readonly int _chamfer;
@@ -187,14 +190,32 @@ namespace CoveredLot.Client.Chrome
 
             if (_ring.a > 0f)
             {
-                PlateButton.Plate(_corners, 1.5f, 1.5f, width - 3f, height - 3f, Mathf.Max(0f, _chamfer - 1f), _squareBottom);
-                painter.strokeColor = _ring;
-                painter.lineWidth = 3f;
-                painter.lineJoin = LineJoin.Miter;
-                painter.BeginPath();
-                Shapes.Polygon(painter, _corners, 8, origin);
-                painter.Stroke();
+                DrawRing(painter, width, height);
             }
+        }
+
+        /// <summary>
+        /// The ring inside the face's edge, as the prototype's inset box shadow draws it under the plate's clip: a band
+        /// along each straight edge, its ends cut along the chamfers, so that the cut corners show no ring.
+        /// </summary>
+        private void DrawRing(Painter2D painter, float w, float h)
+        {
+            const float r = RingWidth;
+            float top = _chamfer;
+            float bottom = _squareBottom ? 0f : _chamfer;
+            Band(painter, new Vector2(top, 0f), new Vector2(w - top, 0f), new Vector2(w - top + r, r), new Vector2(top - r, r));
+            Band(painter, new Vector2(Mathf.Max(0f, bottom - r), h - r), new Vector2(Mathf.Min(w, w - bottom + r), h - r), new Vector2(w - bottom, h), new Vector2(bottom, h));
+            Band(painter, new Vector2(0f, top), new Vector2(r, top - r), new Vector2(r, Mathf.Min(h, h - bottom + r)), new Vector2(0f, h - bottom));
+            Band(painter, new Vector2(w - r, top - r), new Vector2(w, top), new Vector2(w, h - bottom), new Vector2(w - r, Mathf.Min(h, h - bottom + r)));
+        }
+
+        private void Band(Painter2D painter, Vector2 a, Vector2 b, Vector2 c, Vector2 d)
+        {
+            _band[0] = a;
+            _band[1] = b;
+            _band[2] = c;
+            _band[3] = d;
+            Shapes.FillPolygon(painter, _band, 4, Vector2.zero, _ring);
         }
     }
 }

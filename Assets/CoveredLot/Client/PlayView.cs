@@ -68,8 +68,8 @@ namespace CoveredLot.Client
         private readonly Toast _toast;
         private readonly VisualElement _dim = Classed.Element(StyleNames.Dim, PickingMode.Ignore);
         private readonly PlateButton _failCard = new(12, 0, null);
-        private readonly Label _failTitle = Classed.Label(StyleNames.CardTitle, PickingMode.Ignore);
-        private readonly Label _failLine = Classed.Label(StyleNames.CardLine, PickingMode.Ignore);
+        private readonly Paragraph _failTitle = new(string.Empty);
+        private readonly Paragraph _failLine = new(string.Empty);
         private readonly Label _failLeaveLabel;
         private readonly PlateButton _winCard = new(14, 0, null);
         private readonly Label _winKicker = Classed.Label(StyleNames.WinKicker, PickingMode.Ignore);
@@ -163,8 +163,8 @@ namespace CoveredLot.Client
             hud.Add(line);
             _column.Add(hud);
 
-            Label ledgerCaption = Classed.Label(StyleNames.LedgerCaption, PickingMode.Ignore);
-            ledgerCaption.text = Copy.StillCoveredCaption;
+            var ledgerCaption = new Paragraph(Copy.StillCoveredCaption);
+            ledgerCaption.AddToClassList(StyleNames.LedgerCaption);
             _ledger.Add(ledgerCaption);
             _column.Add(_ledger);
             _column.Add(Classed.Element(StyleNames.Spacer, PickingMode.Ignore));
@@ -194,6 +194,8 @@ namespace CoveredLot.Client
             _failCard.SetTone(StyleNames.TonePanel);
             _failCard.AddToClassList(StyleNames.Card);
             _failCard.AddToClassList(StyleNames.FailCard);
+            _failTitle.AddToClassList(StyleNames.CardTitle);
+            _failLine.AddToClassList(StyleNames.CardLine);
             _failCard.Face.Add(_failTitle);
             _failCard.Face.Add(_failLine);
             VisualElement failButtons = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
@@ -240,8 +242,8 @@ namespace CoveredLot.Client
             _column.Add(_winCard);
 
             VisualElement sheetHead = Classed.Element(StyleNames.TopBar, PickingMode.Ignore);
-            Label sheetTitle = Classed.Label(StyleNames.SheetTitle, PickingMode.Ignore);
-            sheetTitle.text = Copy.PencilWheelHeading;
+            var sheetTitle = new Paragraph(Copy.PencilWheelHeading);
+            sheetTitle.AddToClassList(StyleNames.SheetTitle);
             sheetHead.Add(sheetTitle);
             VisualElement chip = Classed.Element(StyleNames.SheetChip, PickingMode.Ignore);
             chip.Add(_sheetFirst);
@@ -450,7 +452,7 @@ namespace CoveredLot.Client
             _insightColumn.style.visibility = _navigator.HasInsight ? Visibility.Visible : Visibility.Hidden;
             _picking = _picking && _navigator.CanUseInsight;
             _insight.SetTone(_picking ? StyleNames.ToneOn : StyleNames.ToneDark);
-            _insight.style.opacity = !_picking && !_navigator.CanUseInsight ? 0.4f : 1f;
+            _insightColumn.EnableInClassList(StyleNames.Faded, !_picking && !_navigator.CanUseInsight);
             _insightCount.text = Copy.InsightCount(_navigator.CanUseInsight);
             _insightCaption.text = _picking ? Copy.CancelCaption : Copy.InsightCaption;
             _mark.SetTone(_scene.MarkMode ? StyleNames.ToneOn : StyleNames.ToneDark);
@@ -572,11 +574,7 @@ namespace CoveredLot.Client
                 plate.AddToClassList(StyleNames.TagRow);
                 plate.Face.pickingMode = PickingMode.Ignore;
                 VisualElement line = plate.Face;
-                VisualElement badge = Classed.Element(StyleNames.TagBadge, PickingMode.Ignore);
-                Label number = Classed.Label(StyleNames.BadgeNumber, PickingMode.Ignore);
-                number.text = row.Badge.Text;
-                badge.Add(number);
-                line.Add(badge);
+                line.Add(new TagBadge(_ink, row.Badge.Text));
                 VisualElement words = Classed.Element(StyleNames.TagWords, PickingMode.Ignore);
                 foreach (TagPart part in row.Parts)
                 {
@@ -913,8 +911,8 @@ namespace CoveredLot.Client
 
         private void ShowFailCard(string title, Option<string> line)
         {
-            _failTitle.text = title;
-            _failLine.text = line.TryGet(out string? text) ? text : string.Empty;
+            _failTitle.Text = title;
+            _failLine.Text = line.TryGet(out string? text) ? text : string.Empty;
             ShowIf(_failLine, line.HasValue);
             ShowIf(_failCard, true);
             _failCard.style.opacity = 0f;
@@ -1055,7 +1053,10 @@ namespace CoveredLot.Client
         private static void ShowIf(VisualElement element, bool shown) =>
             element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
 
-        /// <summary>A pill of the ledger: the colour's swatch and how many are still covered, dimmed at none, cream when picked.</summary>
+        /// <summary>
+        /// A pill of the ledger: the colour's swatch and how many are still covered, on a plate a shade darker than the HUD,
+        /// cream when picked, and faded as one layer at none.
+        /// </summary>
         private sealed class Pill : PlateButton
         {
             private readonly SwatchToken _token;
@@ -1074,8 +1075,52 @@ namespace CoveredLot.Client
             {
                 _token.Show(pill.Swatch);
                 _count.text = pill.Count;
-                SetTone(on ? StyleNames.ToneOn : StyleNames.ToneDark);
-                style.opacity = pill.IsEmpty && !on ? 0.42f : 1f;
+                SetTone(on ? StyleNames.ToneOn : StyleNames.TonePanel);
+                EnableInClassList(StyleNames.Faded, pill.IsEmpty && !on);
+            }
+        }
+
+        /// <summary>
+        /// The clue badge that starts a tag row (the prototype's badge span): a white luggage tag, its left corners cut by 4
+        /// units, with a grey hole before the clue's number.
+        /// </summary>
+        private sealed class TagBadge : VisualElement
+        {
+            private const float Cut = 4f;
+            private const float HoleX = 4.5f;
+            private const float HoleRadius = 1.5f;
+
+            private readonly Ink _ink;
+            private readonly Vector2[] _outline = new Vector2[6];
+
+            public TagBadge(Ink ink, string number)
+            {
+                _ink = ink;
+                AddToClassList(StyleNames.TagBadge);
+                pickingMode = PickingMode.Ignore;
+                Label label = Classed.Label(StyleNames.BadgeNumber, PickingMode.Ignore);
+                label.text = number;
+                Add(label);
+                generateVisualContent += Draw;
+            }
+
+            private void Draw(MeshGenerationContext context)
+            {
+                float w = resolvedStyle.width;
+                float h = resolvedStyle.height;
+                if (!_ink.IsResolved || !(w > 0f) || !(h > 0f))
+                {
+                    return;
+                }
+
+                _outline[0] = new Vector2(Cut, 0f);
+                _outline[1] = new Vector2(w, 0f);
+                _outline[2] = new Vector2(w, h);
+                _outline[3] = new Vector2(Cut, h);
+                _outline[4] = new Vector2(0f, h - Cut);
+                _outline[5] = new Vector2(0f, Cut);
+                Shapes.FillPolygon(context.painter2D, _outline, 6, Vector2.zero, _ink.White);
+                Shapes.FillCircle(context.painter2D, new Vector2(HoleX, h / 2f), HoleRadius, _ink.TarpSide);
             }
         }
 
@@ -1093,6 +1138,7 @@ namespace CoveredLot.Client
                 AddToClassList(StyleNames.Press4);
                 _token = new SwatchToken(ink, 26f, 1.6f);
                 Face.Add(_token);
+                _tick.style.marginLeft = 4f;
                 VisualElement row = Classed.Element(StyleNames.HudStars, PickingMode.Ignore);
                 row.Add(_letter);
                 row.Add(_tick);

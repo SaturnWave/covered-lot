@@ -119,13 +119,14 @@ namespace CoveredLot.Client.Chrome
 
             Painter2D painter = context.painter2D;
             var centre = new Vector2(11f * scale, 11f * scale);
-            Shapes.FillRect(painter, scale, scale, 20f * scale, 20f * scale, _ink.TopOf(_swatch));
+            MarkShape mark = Palette.MarkOf(_swatch);
+            Shapes.FillRectAroundMark(painter, scale, scale, 20f * scale, 20f * scale, mark, 5.6f * scale, centre, _ink.TopOf(_swatch));
             if (_outline > 0f)
             {
                 Shapes.StrokeRect(painter, scale, scale, 20f * scale, 20f * scale, _ink.Mark, _outline * scale);
             }
 
-            Shapes.FillMark(painter, Palette.MarkOf(_swatch), 5.6f * scale, centre, _ink.Mark);
+            Shapes.FillMark(painter, mark, 5.6f * scale, centre, _ink.Mark);
         }
     }
 

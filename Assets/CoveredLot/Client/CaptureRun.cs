@@ -156,7 +156,8 @@ namespace CoveredLot.Client
                 yield return Wait(0.45f);
             }
 
-            yield return Wait(2.2f);
+            yield return Told(scene);
+            yield return Wait(0.3f);
             yield return shot.Take("40-win-sequence");
             yield return Wait(2.5f);
             yield return Still(owner);
@@ -274,6 +275,19 @@ namespace CoveredLot.Client
         /// at most 100 ms a frame, so in a slow batch-mode editor they fall behind the real time the waits count. Six
         /// seconds at most, for a screen that never stills.
         /// </summary>
+        /// <summary>
+        /// Waits until the scene has told the level's end (6 s at most): the prototype's capture of the win shows its card
+        /// 0.3 s after that, up, its stars still to come, the pieces still dropping back in.
+        /// </summary>
+        private static IEnumerator Told(Stage.LotScene scene)
+        {
+            float started = Time.realtimeSinceStartup;
+            while (!scene.Ended && Time.realtimeSinceStartup - started < 6f)
+            {
+                yield return null;
+            }
+        }
+
         private static IEnumerator Still(ScreenHost host)
         {
             float started = Time.realtimeSinceStartup;

@@ -54,6 +54,16 @@ namespace CoveredLot.Core.Pictures
         public const string Separator = "cl-separator";
         public const string ButtonLabel = "cl-button-label";
 
+        /// <summary>A paragraph set line by line as the design's browser sets it, and each of its lines, as high as the design's line-height.</summary>
+        public const string Paragraph = "cl-paragraph";
+        public const string Line = "cl-line";
+
+        /// <summary>
+        /// A faded group: a ledger pill at none and Insight with none left, which the sheet fades, and a tarp the ledger's
+        /// pill does not light, which its colours fade.
+        /// </summary>
+        public const string Faded = "cl-faded";
+
         public const string TopBar = "cl-top-bar";
         public const string LevelPlate = "cl-level-plate";
         public const string PlateKicker = "cl-plate-kicker";

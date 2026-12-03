@@ -96,6 +96,24 @@ namespace CoveredLot.Client.Drawing
             painter.Fill();
         }
 
+        /// <summary>
+        /// Fills a rectangle in one colour, leaving a colour's mark open in it (the even-odd rule), so that the mark, filled
+        /// after, lies on what is under the rectangle rather than on it: faded, as the ledger's pill at none is, the mark
+        /// then fades over the pill as the prototype's fades.
+        /// </summary>
+        public static void FillRectAroundMark(Painter2D painter, float x, float y, float w, float h, MarkShape shape, float u, Vector2 centre, Color colour)
+        {
+            painter.fillColor = colour;
+            painter.BeginPath();
+            painter.MoveTo(new Vector2(x, y));
+            painter.LineTo(new Vector2(x + w, y));
+            painter.LineTo(new Vector2(x + w, y + h));
+            painter.LineTo(new Vector2(x, y + h));
+            painter.ClosePath();
+            AddMark(painter, shape, u, centre);
+            painter.Fill(FillRule.OddEven);
+        }
+
         /// <summary>Strokes a rectangle's outline.</summary>
         public static void StrokeRect(Painter2D painter, float x, float y, float w, float h, Color colour, float width)
         {
@@ -264,6 +282,35 @@ namespace CoveredLot.Client.Drawing
             }
 
             painter.Stroke();
+        }
+
+        /// <summary>
+        /// Strokes a straight line dashed as the browser dashes a border this thick (Chromium's StrokeData): under 3 units
+        /// thick, dashes three times the thickness long and gaps first twice it (both the thickness from 3 units on); the
+        /// gaps are then evened so that a whole number of dashes fills the line, with a dash at each end, taking the count of
+        /// dashes whose gap comes nearer the first one. A line no longer than two dashes is drawn whole. The painter's width
+        /// and colour are the caller's; the ends are cut square, as a border's dashes are.
+        /// </summary>
+        public static void StrokeBorderDashes(Painter2D painter, Vector2 a, Vector2 b, float thickness)
+        {
+            float length = Vector2.Distance(a, b);
+            float dash = thickness * (thickness >= 3f ? 1f : 3f);
+            float gap = thickness * (thickness >= 3f ? 1f : 2f);
+            painter.lineCap = LineCap.Butt;
+            if (length <= dash * 2f)
+            {
+                painter.BeginPath();
+                painter.MoveTo(a);
+                painter.LineTo(b);
+                painter.Stroke();
+                return;
+            }
+
+            float fewer = Mathf.Floor((length + gap) / (dash + gap));
+            float fewerGap = (length - (fewer * dash)) / (fewer - 1f);
+            float moreGap = (length - ((fewer + 1f) * dash)) / fewer;
+            float evened = moreGap <= 0f || Mathf.Abs(fewerGap - gap) < Mathf.Abs(moreGap - gap) ? fewerGap : moreGap;
+            StrokeDashedLine(painter, a, b, dash, evened);
         }
 
         /// <summary>Strokes the dashes of one straight line, dash then gap from its start.</summary>

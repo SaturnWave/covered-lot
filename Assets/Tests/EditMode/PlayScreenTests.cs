@@ -275,7 +275,7 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(keptAfterBack, Is.True, "whether the blue pill shows picked after Rules and Back");
             Assert.That(Plates(host.Play, StyleNames.Pill)[1].ClassListContains(StyleNames.ToneOn), Is.False, "whether the blue pill shows picked after Restart");
-            Assert.That(TileOf(host, 7).resolvedStyle.opacity, Is.EqualTo(1f).Within(0.01f), "piece 7's opacity after Restart");
+            Assert.That(TileOf(host, 7).Faded, Is.False, "whether piece 7 is faded after Restart");
         }
 
         [Test]
@@ -335,8 +335,8 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(host.Play.Scene.Geometry.TryGet(out var after) ? after.Cell : 0, Is.LessThan(cellBefore), "the cell once the top took 100 units: the lot was laid out again");
             Assert.That(Plates(host.Play, StyleNames.Pill)[0].ClassListContains(StyleNames.ToneOn), Is.True, "whether the red pill still shows picked");
-            Assert.That(TileOf(host, 3).Opacity, Is.LessThan(0.5f), "piece 3's opacity: marked blue only, so still dimmed for red");
-            Assert.That(TileOf(host, 7).Opacity, Is.EqualTo(1f).Within(0.01f), "piece 7's opacity: unmarked, so still lit for red");
+            Assert.That(TileOf(host, 3).Faded, Is.True, "whether piece 3 is faded: marked blue only, so still not red");
+            Assert.That(TileOf(host, 7).Faded, Is.False, "whether piece 7 is faded: unmarked, so still lit for red");
         }
 
         /// <summary>A finger drifts a few units, under the move threshold, before the long press fires; the tarp goes back to rest.</summary>
@@ -382,14 +382,15 @@ namespace CoveredLot.Tests.EditMode
 
             Click(simulate, host, host.Play, StyleNames.Pill, 0);
             bool redOn = Plates(host.Play, StyleNames.Pill)[0].ClassListContains(StyleNames.ToneOn);
-            float three = TileOf(host, 3).resolvedStyle.opacity;
-            float seven = TileOf(host, 7).resolvedStyle.opacity;
+            bool three = TileOf(host, 3).Faded;
+            bool seven = TileOf(host, 7).Faded;
             Click(simulate, host, host.Play, StyleNames.Pill, 0);
 
             Assert.That(redOn, Is.True, "whether the red pill shows picked");
-            Assert.That(three, Is.LessThan(0.5f), "piece 3's opacity: marked blue only, so not red");
-            Assert.That(seven, Is.EqualTo(1f).Within(0.01f), "piece 7's opacity: unmarked, so it could be red");
+            Assert.That(three, Is.True, "whether piece 3 is faded, as one layer: marked blue only, so not red");
+            Assert.That(seven, Is.False, "whether piece 7 is faded: unmarked, so it could be red");
             Assert.That(Plates(host.Play, StyleNames.Pill)[0].ClassListContains(StyleNames.ToneOn), Is.False, "whether the red pill shows picked after a second tap");
+            Assert.That(TileOf(host, 3).Faded, Is.False, "whether piece 3 is faded once the highlight is off");
             Assert.That(TileOf(host, 3).resolvedStyle.opacity, Is.EqualTo(1f).Within(0.01f), "piece 3's opacity once the highlight is off");
         }
 

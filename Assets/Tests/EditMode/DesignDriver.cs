@@ -102,9 +102,24 @@ namespace CoveredLot.Tests.EditMode
             Settle(simulate, host);
         }
 
-        /// <summary>The shown texts of the labels of the class, in the order of the tree.</summary>
+        /// <summary>
+        /// The shown texts of the labels and paragraphs of the class, in the order of the tree: a paragraph's text whole,
+        /// however its lines break (<see cref="Lines"/> reads them).
+        /// </summary>
         public static List<string> Texts(VisualElement within, string className) =>
-            within.Query<Label>(className: className).ToList().Where(ShownElements.IsShown).Select(label => label.text).ToList();
+            within.Query(className: className).ToList().Where(ShownElements.IsShown)
+                .SelectMany(element => element switch
+                {
+                    Label label => new[] { label.text },
+                    Paragraph paragraph => new[] { paragraph.Text },
+                    _ => System.Array.Empty<string>(),
+                })
+                .ToList();
+
+        /// <summary>The lines of the shown paragraph of the class, as it is set now.</summary>
+        public static List<string> Lines(VisualElement within, string className, int place = 0) =>
+            within.Query<Paragraph>(className: className).ToList().Where(ShownElements.IsShown).ElementAt(place)
+                .Query<Label>(className: StyleNames.Line).ToList().Select(line => line.text).ToList();
 
         /// <summary>
         /// What each shown row of the tags says after its badge, as a player reads it: its runs' words in order, a run that

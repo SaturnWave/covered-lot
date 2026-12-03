@@ -227,6 +227,30 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Shows(host, StyleNames.Rules), Is.False, "whether the rules show after Back");
         }
 
+        /// <summary>
+        /// The rules set as the prototype sets them (the fidelity review's issues 2, 11 and 23): rule 2's and rule 7's lines
+        /// break as Chrome's text-wrap: pretty breaks them, with no lone word on a last line; each rule's lines stand 21.3
+        /// units apart, the design's 15 units at a line-height of 1.42 (the panel rounds each line to whole units); and a
+        /// one-line card is 54 units high, the badge's 3-unit shade outside its row as the prototype's shadow is.
+        /// </summary>
+        [Test]
+        public void The_rules_break_and_space_their_lines_as_the_prototype_does_and_a_one_line_card_is_54_units_high()
+        {
+            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
+
+            Click(simulate, host, List(host), StyleNames.Press4, 0);
+            VisualElement rules = RulesView(host);
+            List<Paragraph> texts = rules.Query<Paragraph>(className: StyleNames.RuleText).ToList();
+
+            Assert.That(Lines(rules, StyleNames.RuleText, 1), Is.EqualTo(new[] { "Drag a piece out the way its nose", "points. It goes only if nothing is in", "its way." }), "rule 2's lines");
+            Assert.That(
+                Lines(rules, StyleNames.RuleText, 6),
+                Is.EqualTo(new[] { "Press and hold a tarp to mark the", "colours it could be. Tap a colour", "under \"Still covered\" to outline the", "tarps with no marks or marked with", "that colour." }),
+                "rule 7's lines");
+            Assert.That(texts[6].layout.height, Is.EqualTo(5 * 21.3f).Within(0.5f), "rule 7's height, five lines of 21.3 units");
+            Assert.That(Plates(rules, StyleNames.RuleCard)[0].layout.height, Is.EqualTo(54f).Within(0.01f), "rule 1's card, one line");
+        }
+
         /// <summary>On a display this short the rules need more height than they have: their cards scroll, and Back stays in view above them.</summary>
         [Test]
         public void On_a_short_display_the_rules_scroll_and_Back_stays_in_view()
