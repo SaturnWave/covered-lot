@@ -42,7 +42,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(report.Timed.Count, Is.EqualTo(232), "the positions timed");
             Assert.That(report.NotFailed, Is.EqualTo(0), "the positions that did not fail");
             Assert.That(lines.Length, Is.EqualTo(234), "the CSV's lines: a header, a row for each position, and the empty part after the last LF");
-            Assert.That(report.Line, Does.StartWith("fail timing: 232 positions timed, 0 not failed; screen p50 "), "the summary");
+            Assert.That(report.Line, Does.StartWith("fail timing: 232 positions timed, 0 not failed; cold screen p50 "), "the summary");
         }
     }
 }

@@ -11,10 +11,11 @@ namespace CoveredLot.Core.Development
     /// <summary>
     /// P13's timing run (non-design item 15): each fail position replayed on a fresh attempt to its fail, then the fail
     /// screen's two solves, the near miss and the rewind reach under LotBudgets, and the fail cause after them, each timed
-    /// with the ticks the Client reads (Core reads no clock), with the garbage collections counted around them. A first
-    /// pass over every position warms the code and the caches up; the second is the one timed, each position once, as a
-    /// player meets a fail. A record that does not end in a fail, or holds an action the run does not replay (anything
-    /// but moves and the Insight), gives a row that says so.
+    /// with the ticks the Client reads (Core reads no clock), with the garbage collections counted in each of the two
+    /// windows; a collection's pause shows in the time of the window it falls in. Two passes over the positions are timed
+    /// and both kept: the cold one, as the first fails after a launch meet the code (first calls, pages read in, the heap
+    /// growing for the solver's tables), and the warm one after it, as later fails do. A record that does not end in a
+    /// fail, or holds an action the run does not replay (anything but moves and the Insight), gives a row that says so.
     /// </summary>
     public static class FailTiming
     {
@@ -29,15 +30,20 @@ namespace CoveredLot.Core.Development
                 throw new ArgumentOutOfRangeException(nameof(ticksPerSecond), ticksPerSecond, "A clock has ticks.");
             }
 
+            var cold = new List<Option<FailMeasure>>();
             foreach (FailPosition position in positions)
             {
-                _ = Time(position, ticks, ticksPerSecond, collections);
+                cold.Add(Measure(position, ticks, ticksPerSecond, collections));
             }
 
             var rows = new List<FailTimingRow>();
-            foreach (FailPosition position in positions)
+            for (int index = 0; index < positions.Count; index++)
             {
-                rows.Add(Time(position, ticks, ticksPerSecond, collections));
+                FailPosition position = positions[index];
+                Option<FailMeasure> warm = Measure(position, ticks, ticksPerSecond, collections);
+                rows.Add(cold[index].TryGet(out FailMeasure? first) && warm.TryGet(out FailMeasure? second)
+                    ? new FailTimingRow.Timed(position.Id, first, second)
+                    : new FailTimingRow.NotFailed(position.Id));
             }
 
             return new FailTimingReport(ReadOnlyArray.CopyOf(rows));
@@ -72,29 +78,32 @@ namespace CoveredLot.Core.Development
             return attempt.Outcome is Outcome.Failed ? Option.Some(attempt) : Option.None<Attempt<LotState, Exit, ExitRejection>>();
         }
 
-        private static FailTimingRow Time(FailPosition position, Func<long> ticks, long ticksPerSecond, Func<int> collections)
+        /// <summary>One position's fail screen and cause, timed once; None when its record does not end in a fail.</summary>
+        private static Option<FailMeasure> Measure(FailPosition position, Func<long> ticks, long ticksPerSecond, Func<int> collections)
         {
             if (!Failed(position).TryGet(out Attempt<LotState, Exit, ExitRejection>? attempt))
             {
-                return new FailTimingRow.NotFailed(position.Id);
+                return Option.None<FailMeasure>();
             }
 
             var solver = new LotPositionSolver(position.Level);
-            int collectionsBefore = collections();
+            int atStart = collections();
             long start = ticks();
             NearMiss nearMiss = FailAnalysis.NearMissOf(attempt, solver, LotBudgets.NearMiss);
             RewindReach reach = FailAnalysis.RewindReachOf(attempt, solver, LotBudgets.RewindReach);
             long screen = ticks();
+            int atScreen = collections();
             FailCause cause = FailAnalysis.CauseOf(attempt, solver, new LotHiddenMoveCheck(position.Level), LotBudgets.FailCausePerEntry);
             long end = ticks();
-            return new FailTimingRow.Timed(
-                position.Id,
+            int atEnd = collections();
+            return Option.Some(new FailMeasure(
                 MicrosecondsOf(screen - start, ticksPerSecond),
                 MicrosecondsOf(end - screen, ticksPerSecond),
-                Math.Max(0, collections() - collectionsBefore),
+                Math.Max(0, atScreen - atStart),
+                Math.Max(0, atEnd - atScreen),
                 nearMiss,
                 reach,
-                cause);
+                cause));
         }
 
         /// <summary>Whole microseconds, rounded down; a clock that went back counts as none.</summary>
