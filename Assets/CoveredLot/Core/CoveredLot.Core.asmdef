@@ -1,14 +1,17 @@
 {
     "name": "CoveredLot.Core",
     "rootNamespace": "CoveredLot.Core",
-    "references": [],
+    "references": [
+        "Shared.Client"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": true,
     "precompiledReferences": [
         "PuzzleCore.dll",
-        "PuzzleCore.Jam.dll"
+        "PuzzleCore.Jam.dll",
+        "PuzzleMeta.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [],

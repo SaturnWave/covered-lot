@@ -94,7 +94,7 @@ namespace CoveredLot.Core.Catalogue
 
         private static SourceResult ListedEntry(PackId pack, PresentationLevel listed, LevelNumber number, LotLevel level, LevelSource.Listed source) =>
             listed.Grade.Plan.PeakPar.TryGet(out CapacityCount peakPar)
-                ? new SourceResult.Loaded(CatalogueEntry.ForListed(number, listed.Slot, level, new PeakPar(peakPar), new LevelRef(pack, listed.Level, listed.Fingerprint), listed.Grade))
+                ? new SourceResult.Loaded(CatalogueEntry.ForListed(number, listed.Slot, level, new PeakPar(peakPar), new LevelListing(new LevelRef(pack, listed.Level, listed.Fingerprint), listed.Grade)))
                 : new SourceResult.Failed(new CatalogueProblem.PeakParMissing(source));
 
         /// <summary>

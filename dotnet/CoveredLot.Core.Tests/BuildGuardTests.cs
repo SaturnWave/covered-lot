@@ -101,17 +101,18 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>
         /// The build checks netstandard2.1, C# 9 and the absence of packages only for the projects this condition names,
-        /// so one left out would lose those checks without any error.
+        /// so one left out would lose those checks without any error: Core, and the shared client package Unity compiles
+        /// beside it (P12 item 8).
         /// </summary>
         [Fact]
-        public void The_build_marks_exactly_CoveredLot_Core_as_unity_bound()
+        public void The_build_marks_exactly_CoveredLot_Core_and_Shared_Client_as_unity_bound()
         {
             string targets = File.ReadAllText(RepositoryLayout.FullPath(BuildTargets));
 
             Match condition = Assert.Single(UnityBoundCondition.Matches(targets));
             IEnumerable<string> named = ProjectNameTest.Matches(condition.Groups[1].Value).Select(match => match.Groups[1].Value);
 
-            Assert.Equal(new[] { CoreAssembly }, named);
+            Assert.Equal(new[] { CoreAssembly, "Shared.Client" }, named);
         }
 
         [Fact]

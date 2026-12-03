@@ -268,7 +268,9 @@ Unity checks need a Unity licence on the runner, so they stay local.
 
 `tools/check-dotnet.sh` needs the .NET SDK that `dotnet/global.json` pins, and no Unity
 editor. It builds `dotnet/CoveredLot.Core`, the .NET build of the files Unity compiles from
-`Assets/CoveredLot/Core`, against the engine DLLs in `Assets/Generated`, and runs
+`Assets/CoveredLot/Core`, against the engine DLLs in `Assets/Generated` and against
+`dotnet/Shared.Client`, the shared client package's staged sources built as their own assembly
+as Unity builds them (so Core sees the package's public types only), and runs
 `dotnet/CoveredLot.Core.Tests` in Release twice: under tr-TR, then under sv-SE. The tests
 check:
 
@@ -467,13 +469,29 @@ check:
   in the failure's words;
 - the attempt's record a session keeps (`GameSession.Record`, P12 item 8): each vehicle that
   left, as a move, and the Insight, with the play time since the action before, from the play
-  clock the session was made with (`IPlayClock`; Core reads no clock), and a clock read earlier
-  counts no time; a bump or an ignored tap is never recorded; the level is named by its form's
-  pack, its id and the fingerprint of its text, with the grades its presentation entry gives; a
-  won attempt's record, written and read back with the engine's `RecordJson`, is the same record
-  and replays in the engine to the same win, and one with the Insight replays as valid; the
-  Example makes none; and the navigator gives each session its play clock, a navigator over a
-  catalogue a stopped one;
+  clock the session was made with (`IPlayClock`; Core reads no clock, and reads it before the
+  engine acts), a clock read earlier counting no time and the next action counting from that
+  reading, and a gap over a day recorded as a day (`LongestGapMs`), the most the engine's
+  `RecordJson` reads; a bump, an ignored tap or a refused Insight is never recorded and moves no
+  time mark; the level is named by its form's pack, its id and the fingerprint of its text, with
+  the grades its presentation entry gives (`LevelListing`); a won attempt's record, written and
+  read back, is the same record and replays in the engine to the same win, a failed one to the
+  same fail with the move that failed it, and one with the Insight between moves replays as
+  valid; the Insight a level carries over starts the next attempt's record; the Example makes
+  none; and the navigator gives each session its play clock, a navigator over a catalogue a
+  stopped one;
+- the play data (`Core/Data`, P12 item 8): the consent's answer (`PlayDataConsent`: sending or
+  not sending, with the notice's version and the moment, or withdrawn) written as two lines and
+  read back strictly, anything else read as no answer; the attempts at each level
+  (`AttemptCounts`), from 1 per level, written in the order of the ids and read back strictly; and
+  the play log (`PlayLog`) over the shared client's outbox: a game session's start once and its
+  end, each attempt's `level_start` (its index, plain or clue, its grades) and, at its end,
+  `level_end` (its moves, play time and stars), `pencil_marks` (marks placed, one taken off
+  still counted), `insight_used` (the player's, not one carried over) and its record; a stall;
+  and nothing for the Example;
+- the navigator's attempt log (`IAttemptLog`): it hears each attempt start and how each ends, a
+  win or a fail at the tap, a Retry or Restart as `retry`, and the level left for the list,
+  home or the next level as `quit`, each attempt once;
 - the development runs a launch names (`DevRuns`): `par-paths` under the key `covered-lot-run`,
   and no run for any other name; on a command line, the argument after the first
   `-covered-lot-run`, and none when nothing follows it or the flag is missing;
@@ -507,7 +525,7 @@ check:
   under `Assets/CoveredLot` or `Assets/Tests`, no C# source under `Assets` outside the folders
   of those six and of the shared client package's two staged asmdefs, no asmref anywhere under
   `Assets`, nothing in `Packages` but the manifest and
-  its lock file, no DLL under `Assets` but the two engine DLLs, the `csc.rsp` rules, and that
+  its lock file, no DLL under `Assets` but the three engine DLLs, the `csc.rsp` rules, and that
   Unity and .NET compile the same files into Core; a file's extension counts in any letter
   case, as MSBuild on Windows compiles `Copy.CS` too;
 - the rules UnityChecks applies to Unity's builds: the Client's own rules, each planted use

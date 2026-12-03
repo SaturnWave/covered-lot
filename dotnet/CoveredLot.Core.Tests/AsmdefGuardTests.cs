@@ -27,7 +27,7 @@ namespace CoveredLot.Core.Tests
     /// engine under Assets/Generated (P11), and no asmref sits anywhere under Assets, so Unity compiles each source into
     /// one of those eight assemblies: none into Assembly-CSharp, and none into a package's assembly. Nor does Unity find code
     /// anywhere else: the Packages folder holds only the manifest and its lock file, so no embedded package is compiled,
-    /// and no DLL lies under Assets but the two engine DLLs. Every walk compares extensions in any letter case, as MSBuild
+    /// and no DLL lies under Assets but the three engine DLLs. Every walk compares extensions in any letter case, as MSBuild
     /// on Windows takes Copy.CS for a C# source.
     /// </summary>
     public sealed class AsmdefGuardTests
@@ -71,12 +71,12 @@ namespace CoveredLot.Core.Tests
         {
             ["name"] = "\"CoveredLot.Core\"",
             ["rootNamespace"] = "\"CoveredLot.Core\"",
-            ["references"] = "[]",
+            ["references"] = "[\"Shared.Client\"]",
             ["includePlatforms"] = "[]",
             ["excludePlatforms"] = "[]",
             ["allowUnsafeCode"] = "false",
             ["overrideReferences"] = "true",
-            ["precompiledReferences"] = "[\"PuzzleCore.dll\",\"PuzzleCore.Jam.dll\"]",
+            ["precompiledReferences"] = "[\"PuzzleCore.dll\",\"PuzzleCore.Jam.dll\",\"PuzzleMeta.dll\"]",
             ["autoReferenced"] = "false",
             ["defineConstraints"] = "[]",
             ["versionDefines"] = "[]",
@@ -190,7 +190,7 @@ namespace CoveredLot.Core.Tests
         private static readonly char[] OptionSeparators = { ' ', '\t', '\r', '\n' };
 
         [Fact]
-        public void The_core_asmdef_is_unity_free_and_sees_only_the_two_engine_dlls()
+        public void The_core_asmdef_is_unity_free_and_sees_only_the_engine_dlls_and_the_shared_client()
         {
             AssertAsmdefHolds(CoreAsmdef, ExpectedCoreAsmdef);
         }
@@ -268,10 +268,11 @@ namespace CoveredLot.Core.Tests
         /// uses, so this is a subset, not an equality.
         /// </summary>
         [Fact]
-        public void The_dotnet_build_of_Core_references_only_netstandard_and_the_dlls_its_asmdef_names()
+        public void The_dotnet_build_of_Core_references_only_netstandard_and_what_its_asmdef_names()
         {
             ISet<string> allowed = PrecompiledReferences()
                 .Select(dll => Path.GetFileNameWithoutExtension(dll))
+                .Concat(AsmdefReferences())
                 .Append(NetStandard)
                 .ToHashSet(StringComparer.Ordinal);
             using var core = new AssemblyScanner(typeof(UnknownEngineCaseException).Assembly.Location);
@@ -416,10 +417,15 @@ namespace CoveredLot.Core.Tests
         private static IEnumerable<string> ApprovedOptions(string assembly) =>
             assembly == CoreAssembly ? OptionsOfEveryAssembly.Append(CoreOnlyOption) : OptionsOfEveryAssembly;
 
-        private static IReadOnlyList<string> PrecompiledReferences()
+        private static IReadOnlyList<string> PrecompiledReferences() => CoreAsmdefStrings("precompiledReferences");
+
+        /// <summary>The assemblies Core's asmdef names by their asmdef: the shared client package's (P12 item 8).</summary>
+        private static IReadOnlyList<string> AsmdefReferences() => CoreAsmdefStrings("references");
+
+        private static IReadOnlyList<string> CoreAsmdefStrings(string property)
         {
             using JsonDocument document = JsonDocument.Parse(File.ReadAllText(RepositoryLayout.FullPath(CoreAsmdef), Encoding.UTF8));
-            return document.RootElement.GetProperty("precompiledReferences").EnumerateArray()
+            return document.RootElement.GetProperty(property).EnumerateArray()
                 .Select(reference => reference.GetString())
                 .OfType<string>()
                 .ToList();

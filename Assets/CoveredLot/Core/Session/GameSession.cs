@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Catalogue;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Play;
 using PuzzleCore.Records;
 using PuzzleCore.Rules;
+using SharedClient.Analytics;
 
 namespace CoveredLot.Core.Session
 {
@@ -28,30 +30,40 @@ namespace CoveredLot.Core.Session
         /// <summary>The actions the attempt applied, in order: the record's (illegal taps are never recorded).</summary>
         private readonly List<RecordAction<Exit>> _actions = new List<RecordAction<Exit>>();
 
+        /// <summary>The play clock's reading when the session began.</summary>
+        private readonly ElapsedMs _began;
+
         /// <summary>The play clock's reading at the last recorded action, or at the session's start before the first.</summary>
         private ElapsedMs _lastAction;
 
-        /// <summary>What the session does once, when the tap that wins the level has been played (P12: a tester's progress).</summary>
-        private readonly Action _won;
+        /// <summary>The pencil marks put on covers in this attempt; one taken off again still counts.</summary>
+        private int _marksPlaced;
+
+        /// <summary>
+        /// What the session does once, when the tap that wins or fails the level has been played, with the outcome (P12: a
+        /// tester's progress; item 8: the attempt's end).
+        /// </summary>
+        private readonly Action<Outcome> _ended;
 
         /// <summary>The pencil marks on each vehicle's cover, by its PieceId; none in a new session (P12 item 4).</summary>
         private readonly MarkedColours[] _marks;
 
-        /// <summary>A session on a stopped play clock that does nothing on a win: the par-path replay's and the tests'.</summary>
+        /// <summary>A session on a stopped play clock that does nothing when the level ends: the par-path replay's and the tests'.</summary>
         public GameSession(CatalogueEntry entry)
-            : this(entry, StoppedClock.Instance, won: () => { })
+            : this(entry, StoppedClock.Instance, ended: _ => { })
         {
         }
 
         /// <param name="entry">The entry the session plays.</param>
         /// <param name="clock">The play clock the record's times come from, read once now and once at each recorded action.</param>
-        /// <param name="won">What to do once, right after the tap that wins the level.</param>
-        public GameSession(CatalogueEntry entry, IPlayClock clock, Action won)
+        /// <param name="ended">What to do once, right after the tap that wins or fails the level, with the outcome.</param>
+        public GameSession(CatalogueEntry entry, IPlayClock clock, Action<Outcome> ended)
         {
             Entry = entry;
-            _won = won;
+            _ended = ended;
             _clock = clock;
-            _lastAction = clock.Elapsed;
+            _began = clock.Elapsed;
+            _lastAction = _began;
             _rules = new JamRules(entry.Level);
             _attempt = new Attempt<LotState, Exit, ExitRejection>(_rules, _rules.Start, PlayMode.Campaign);
             Outcome = _attempt.Outcome;
@@ -78,14 +90,33 @@ namespace CoveredLot.Core.Session
         public TapFeedback LastTap { get; private set; }
 
         /// <summary>
+        /// The longest gap a recorded action keeps since the one before: a day, the most the engine's record reader accepts
+        /// (RecordJson keeps its limit private, so a test pins this one against the reader). A longer gap, a phone left on
+        /// the play screen, is recorded as a day.
+        /// </summary>
+        public const long LongestGapMs = 86_400_000L;
+
+        /// <summary>The play time since the session began, by its play clock; never below zero.</summary>
+        public ElapsedMs PlayTime => new ElapsedMs(Math.Max(0, _clock.Elapsed.Value - _began.Value));
+
+        /// <summary>The vehicles the player has sent out in this attempt: one for each move the record holds.</summary>
+        public MoveCount MovesMade => new MoveCount(_actions.Count(action => action is RecordAction<Exit>.Move));
+
+        /// <summary>The pencil marks the player has put on covers in this attempt; a mark taken off again still counts.</summary>
+        public MarkCount MarksPlaced => new MarkCount(_marksPlaced);
+
+        /// <summary>Whether the player used the level's Insight in this attempt, not counting one carried over from an earlier attempt.</summary>
+        public bool InsightUsedByPlayer { get; private set; }
+
+        /// <summary>
         /// The attempt so far as the pc-record contract (format 1) records it: Jam, Campaign, the level's reference, the
         /// rules version of the level texts, and each action the attempt applied, a move for each vehicle that left and the
-        /// Insight, with the play time since the action before it, the first since the session began. None for the Example,
-        /// which belongs to no pack.
+        /// Insight, with the play time since the action before it, the first since the session began, at most
+        /// <see cref="LongestGapMs"/>. None for the Example, which belongs to no pack.
         /// </summary>
         public Option<ActionRecord<Exit>> Record =>
-            Entry.Reference.TryGet(out LevelRef? level)
-                ? Option.Some(new ActionRecord<Exit>(GameKind.Jam, PlayMode.Campaign, level, LotText.RulesVersion, ReadOnlyArray.CopyOf(_actions)))
+            Entry.Listing.TryGet(out LevelListing? listing)
+                ? Option.Some(new ActionRecord<Exit>(GameKind.Jam, PlayMode.Campaign, listing.Reference, LotText.RulesVersion, ReadOnlyArray.CopyOf(_actions)))
                 : Option.None<ActionRecord<Exit>>();
 
         /// <summary>
@@ -103,7 +134,16 @@ namespace CoveredLot.Core.Session
         /// </remarks>
         public TapFeedback Tap(PieceId piece)
         {
-            LastTap = _attempt.Move(new Exit(piece)) switch
+            // The clock is read before the engine moves, and the move recorded before anything else can throw, so the record
+            // never misses a move the attempt made.
+            ElapsedMs now = _clock.Elapsed;
+            StepResult<ExitRejection> step = _attempt.Move(new Exit(piece));
+            if (step is StepResult<ExitRejection>.Done)
+            {
+                _actions.Add(new RecordAction<Exit>.Move(new Exit(piece), SinceLastAction(now)));
+            }
+
+            LastTap = step switch
             {
                 StepResult<ExitRejection>.Done done => new TapFeedback.Moved(piece, done.Events),
                 StepResult<ExitRejection>.Illegal { Reason: ExitRejection.Blocked blocked } => new TapFeedback.Bumped(piece, blocked.By),
@@ -115,14 +155,13 @@ namespace CoveredLot.Core.Session
             if (LastTap is TapFeedback.Moved moved)
             {
                 Peak = PeakAfter(Peak, moved.Events);
-                _actions.Add(new RecordAction<Exit>.Move(new Exit(piece), SinceLastAction()));
             }
 
-            bool wasWon = Outcome is Outcome.Won;
+            bool wasInPlay = Outcome is Outcome.InPlay;
             Outcome = _attempt.Outcome;
-            if (!wasWon && Outcome is Outcome.Won)
+            if (wasInPlay && !(Outcome is Outcome.InPlay))
             {
-                _won();
+                _ended(Outcome);
             }
 
             return LastTap;
@@ -149,15 +188,17 @@ namespace CoveredLot.Core.Session
         /// </summary>
         public bool UseInsight(PieceId piece)
         {
-            var cover = new HiddenCell(piece.Value);
-            bool shown = _attempt.UseInsight(cover) is StepResult<ExitRejection>.Done;
-            if (shown)
-            {
-                _actions.Add(new RecordAction<Exit>.UseInsight(cover, SinceLastAction()));
-            }
-
+            bool shown = ShowThroughCover(piece);
+            InsightUsedByPlayer |= shown;
             return shown;
         }
+
+        /// <summary>
+        /// Shows the vehicle's colour through its cover with the Insight the level used in an earlier attempt (Q42), as
+        /// <see cref="UseInsight"/> does: the record keeps it, since the engine replays it, but it is not the player's
+        /// Insight of this attempt. Returns whether the colour was shown.
+        /// </summary>
+        public bool CarryInsight(PieceId piece) => ShowThroughCover(piece);
 
         /// <summary>
         /// Marks the colour on the vehicle's cover with the pencil, or takes the mark off when it is there (P12 item 4): only
@@ -171,16 +212,33 @@ namespace CoveredLot.Core.Session
             if (canMark)
             {
                 _marks[piece.Value] = _marks[piece.Value].Toggled(colour);
+                _marksPlaced = _marks[piece.Value].Contains(colour) ? _marksPlaced + 1 : _marksPlaced;
             }
 
             return canMark;
         }
 
-        /// <summary>The play time since the last recorded action, which this action now becomes; never below zero.</summary>
-        private ElapsedMs SinceLastAction()
+        /// <summary>Shows the vehicle's colour through its cover with the attempt's Insight, and records it when the engine allows it.</summary>
+        private bool ShowThroughCover(PieceId piece)
         {
             ElapsedMs now = _clock.Elapsed;
-            var since = new ElapsedMs(Math.Max(0, now.Value - _lastAction.Value));
+            var cover = new HiddenCell(piece.Value);
+            bool shown = _attempt.UseInsight(cover) is StepResult<ExitRejection>.Done;
+            if (shown)
+            {
+                _actions.Add(new RecordAction<Exit>.UseInsight(cover, SinceLastAction(now)));
+            }
+
+            return shown;
+        }
+
+        /// <summary>
+        /// The play time from the last recorded action to <paramref name="now"/>, when this action is recorded and becomes the
+        /// last: never below zero, and at most <see cref="LongestGapMs"/>.
+        /// </summary>
+        private ElapsedMs SinceLastAction(ElapsedMs now)
+        {
+            var since = new ElapsedMs(Math.Min(LongestGapMs, Math.Max(0, now.Value - _lastAction.Value)));
             _lastAction = now;
             return since;
         }

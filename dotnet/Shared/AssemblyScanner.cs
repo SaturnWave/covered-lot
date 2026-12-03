@@ -250,14 +250,15 @@ namespace CoveredLot.Shared
         };
 
         /// <summary>
-        /// The assemblies whose types are no platform APIs: the Unity-free Core and the two engine DLLs it is built against.
-        /// Each is checked on its own: Core's .NET build by the API policy tests and Unity's build of it by UnityChecks, the
-        /// engine's DLLs by the engine's own guard tests at the commit they were synced from. The engine reads its list from
-        /// its project table; this one is written out.
+        /// The assemblies whose types are no platform APIs: the Unity-free Core, the engine DLLs it is built against, and the
+        /// shared client package it references (P12 item 8). Each is checked on its own: Core's .NET build by the API policy
+        /// tests and Unity's build of it by UnityChecks, the engine's DLLs and the package by the engine's own guard tests at
+        /// the commit they were synced from, and Unity's build of the package by UnityChecks too. The engine reads its list
+        /// from its project table; this one is written out.
         /// </summary>
         private static readonly IReadOnlySet<string> SiblingAssemblyNames = new HashSet<string>(StringComparer.Ordinal)
         {
-            "CoveredLot.Core", "PuzzleCore", "PuzzleCore.Jam",
+            "CoveredLot.Core", "PuzzleCore", "PuzzleCore.Jam", "PuzzleMeta", "Shared.Client",
         };
 
         /// <summary>The integer additions, subtractions and multiplications that throw on overflow, signed and unsigned.</summary>

@@ -26,8 +26,8 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <!-- Unity 6.3 compiles the same Core sources with C# 9, so the .NET build accepts nothing newer. -->
-  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'CoveredLot.Core'">
+  <!-- Unity 6.3 compiles the same Core and shared client sources with C# 9, so the .NET build accepts nothing newer. -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'CoveredLot.Core' or '$(MSBuildProjectName)' == 'Shared.Client'">
     <LangVersion>9.0</LangVersion>
   </PropertyGroup>
 </Project>
