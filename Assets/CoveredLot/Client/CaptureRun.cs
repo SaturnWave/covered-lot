@@ -53,6 +53,7 @@ namespace CoveredLot.Client
             tester.FirstLaunch.Code.value = "K7Q2MU";
             Press(tester.FirstLaunch, StyleNames.PlayButton);
             yield return Wait(1.6f);
+            yield return AtRest(tester.Home, StyleNames.PlayButton);
             yield return shot.Take("02-home");
             Press(tester.Home, StyleNames.PlayButton);
             yield return Wait(1.8f);
@@ -271,11 +272,6 @@ namespace CoveredLot.Client
         private static WaitForSecondsRealtime Wait(float seconds) => new(seconds);
 
         /// <summary>
-        /// Waits until every motion of the host's screens has played out, for a capture of a settled screen: the clocks step
-        /// at most 100 ms a frame, so in a slow batch-mode editor they fall behind the real time the waits count. Six
-        /// seconds at most, for a screen that never stills.
-        /// </summary>
-        /// <summary>
         /// Waits until the scene has told the level's end (6 s at most): the prototype's capture of the win shows its card
         /// 0.3 s after that, up, its stars still to come, the pieces still dropping back in.
         /// </summary>
@@ -288,6 +284,26 @@ namespace CoveredLot.Client
             }
         }
 
+        /// <summary>
+        /// Waits until the pulsing plate of the class stands at rest, its scale back to 100% (2.5 s at most): PLAY grows to
+        /// 103% and back over 1.7 s, and the prototype's capture of the home screen caught it at rest.
+        /// </summary>
+        private static IEnumerator AtRest(VisualElement view, string className)
+        {
+            float started = Time.realtimeSinceStartup;
+            while (view.Q<PlateButton>(className: className) is { } plate
+                && Mathf.Abs(plate.resolvedStyle.scale.value.x - 1f) > 0.0008f
+                && Time.realtimeSinceStartup - started < 2.5f)
+            {
+                yield return null;
+            }
+        }
+
+        /// <summary>
+        /// Waits until every motion of the host's screens has played out, for a capture of a settled screen: the clocks step
+        /// at most 100 ms a frame, so in a slow batch-mode editor they fall behind the real time the waits count. Six
+        /// seconds at most, for a screen that never stills.
+        /// </summary>
         private static IEnumerator Still(ScreenHost host)
         {
             float started = Time.realtimeSinceStartup;

@@ -226,10 +226,7 @@ namespace CoveredLot.Client.Stage
             Finished = true;
             if (_session.Outcome is Outcome.Failed)
             {
-                foreach (VisualElement layer in FailDimmed)
-                {
-                    layer.style.opacity = FailDim;
-                }
+                FadeLayers(FailDim);
             }
 
             if (!ended)
@@ -377,8 +374,27 @@ namespace CoveredLot.Client.Stage
 
         private float Depth => _geometry.TryGet(out LotGeometry? geometry) ? geometry.Depth : 6f;
 
-        /// <summary>The layers a lost level dims under its card, to <see cref="FailDim"/>.</summary>
-        private VisualElement[] FailDimmed => new VisualElement[] { _pieces, _ghosts, _links, _pillars, _marks };
+        /// <summary>
+        /// Fades the layers a lost level dims under its card (the prototype's pieces, ghosts, links, pillars and marks), each
+        /// as one layer over the lot's floor: the pieces and the pillars, whose shapes lie on one another, by their colours,
+        /// so that a piece's dot and a pillar's stripes stay as clear as the face they are on; the ghosts, the links and the
+        /// marks, each shape of one colour, by the layer's opacity.
+        /// </summary>
+        private void FadeLayers(float shows)
+        {
+            foreach (VisualElement child in _pieces.Children())
+            {
+                if (child is PieceFigure figure)
+                {
+                    figure.LayerShows = shows;
+                }
+            }
+
+            _pillars.Shows = shows;
+            _ghosts.style.opacity = shows;
+            _links.style.opacity = shows;
+            _marks.style.opacity = shows;
+        }
 
         private void Build(PanelRect lotBand, PanelRect baysBand)
         {
@@ -392,6 +408,8 @@ namespace CoveredLot.Client.Stage
             {
                 layer.style.opacity = 1f;
             }
+
+            _pillars.Shows = 1f;
 
             _root.style.translate = new Translate(0, 0);
             _all.Clear();
@@ -1461,16 +1479,7 @@ namespace CoveredLot.Client.Stage
             int full = _slots.Count;
             Shake(5f, 340f);
             yield return _clock.Run(520, (_, raw) => _rail.Flash(full, 0.5f + (0.5f * Mathf.Cos(Mathf.PI * 4f * raw))), Curve.Linear);
-            yield return _clock.Run(
-                300,
-                (t, _) =>
-                {
-                    foreach (VisualElement layer in FailDimmed)
-                    {
-                        layer.style.opacity = 1f - ((1f - FailDim) * t);
-                    }
-                },
-                Curve.Standard);
+            yield return _clock.Run(300, (t, _) => FadeLayers(1f - ((1f - FailDim) * t)), Curve.Standard);
             Ended = true;
             Finished = true;
             _events.Ended(won: false);

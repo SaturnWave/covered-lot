@@ -7,9 +7,10 @@ namespace CoveredLot.Client.Drawing
     /// tarp it does not light to 35% over the lot's floor): each colour of the group comes out as the ground mixed with it
     /// at the fade's strength, keeping its own alpha, so that the group's shapes, drawn in their faded colours at full
     /// opacity, cover one another as they do unfaded and look as the faded layer does. Unity fades each shape of a faded
-    /// element on its own, which lets every shape show through the one above it, and its filters, which fade a group as one
-    /// layer, hung the GPU of the development machine. The colours are the sheet's, through the ink; the fade only mixes
-    /// two of them.
+    /// element on its own, which lets every shape show through the one above it, and its filter: opacity(), which fades a
+    /// group as one layer, throws in Painter2D's stroke of a gradient (a piece's bevel) under it. The colours are the
+    /// sheet's, through the ink; the fade only mixes two of them. Where the ground is the backdrop, not a flat colour, a
+    /// <see cref="Veil"/> fades the group instead.
     /// </summary>
     public readonly struct GroundFade
     {

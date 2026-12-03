@@ -48,10 +48,11 @@ namespace CoveredLot.Client
         private readonly Label _plateKicker = Classed.Label(StyleNames.PlateKicker, PickingMode.Ignore);
         private readonly Label _plateNumber = Classed.Label(StyleNames.PlateNumber, PickingMode.Ignore);
         private readonly Label _plateName = Classed.Label(StyleNames.PlateName, PickingMode.Ignore);
-        private readonly StarFigure[] _hudStars = { new(26f, 1.8f), new(26f, 1.8f), new(26f, 1.8f) };
+        private readonly StarFigure[] _hudStars = { new(26f, 1.8f, LineJoin.Round), new(26f, 1.8f, LineJoin.Round), new(26f, 1.8f, LineJoin.Round) };
         private readonly Label _peakCaption = Classed.Label(StyleNames.HudLine, PickingMode.Ignore);
         private readonly Label _parCaption = Classed.Label(StyleNames.HudLine, PickingMode.Ignore);
         private readonly VisualElement _ledger = Classed.Element(StyleNames.Ledger, PickingMode.Ignore);
+        private readonly Paragraph _ledgerCaption = new(Copy.StillCoveredCaption);
         private readonly List<Pill> _pills = new();
         private readonly VisualElement _lotBand = Classed.Element(StyleNames.LotBand, PickingMode.Ignore);
         private readonly VisualElement _tags = Classed.Element(StyleNames.Tags, PickingMode.Ignore);
@@ -61,6 +62,7 @@ namespace CoveredLot.Client
         private readonly PlateButton _insight;
         private readonly Label _insightCount = Classed.Label(StyleNames.BoosterCount, PickingMode.Ignore);
         private readonly Label _insightCaption = Classed.Label(StyleNames.BoosterCaption, PickingMode.Ignore);
+        private readonly Veil _insightVeil;
         private readonly PlateButton _mark;
         private readonly Label _freeLine = Classed.Label(StyleNames.FreeLine, PickingMode.Ignore);
         private readonly VisualElement _baysBand = Classed.Element(StyleNames.BaysBand, PickingMode.Ignore);
@@ -73,7 +75,7 @@ namespace CoveredLot.Client
         private readonly Label _failLeaveLabel;
         private readonly PlateButton _winCard = new(14, 0, null);
         private readonly Label _winKicker = Classed.Label(StyleNames.WinKicker, PickingMode.Ignore);
-        private readonly StarFigure[] _winStars = { new(36f, 1.8f), new(36f, 1.8f), new(36f, 1.8f) };
+        private readonly StarFigure[] _winStars = { new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round) };
         private readonly Label _winStarsLine = Classed.Label(StyleNames.CardLine, PickingMode.Ignore);
         private readonly Label _winPeakLine = Classed.Label(StyleNames.CardLine, PickingMode.Ignore);
         private readonly PlateButton _next;
@@ -81,6 +83,7 @@ namespace CoveredLot.Client
         private readonly IconFigure _nextArrow = new(Icon.Next, 19f, 2.6f, IconStroke.Round);
         private readonly PlateButton _playAgain;
         private readonly PlateButton _sheet = new(16, 0, null, squareBottom: true);
+        private readonly SheetShade _sheetShade = new();
         private readonly Label _sheetFirst = Classed.Label(StyleNames.SheetChip, PickingMode.Ignore);
         private readonly Label _sheetLast = Classed.Label(StyleNames.SheetChip, PickingMode.Ignore);
         private readonly VisualElement _sheetColours = Classed.Element(StyleNames.SheetColours, PickingMode.Ignore);
@@ -163,9 +166,10 @@ namespace CoveredLot.Client
             hud.Add(line);
             _column.Add(hud);
 
-            var ledgerCaption = new Paragraph(Copy.StillCoveredCaption);
-            ledgerCaption.AddToClassList(StyleNames.LedgerCaption);
-            _ledger.Add(ledgerCaption);
+            _ledgerCaption.AddToClassList(StyleNames.LedgerCaption);
+            _ledger.Add(_ledgerCaption);
+            _ledgerCaption.RegisterCallback<GeometryChangedEvent>(_ => HangLedgerCaption());
+            _ledger.RegisterCallback<GeometryChangedEvent>(_ => HangLedgerCaption());
             _column.Add(_ledger);
             _column.Add(Classed.Element(StyleNames.Spacer, PickingMode.Ignore));
             _column.Add(_lotBand);
@@ -176,6 +180,7 @@ namespace CoveredLot.Client
             _insight.Add(_insightCount);
             _insightColumn.Add(_insight);
             _insightColumn.Add(_insightCaption);
+            _insightVeil = new Veil(_backdrop, _insightColumn);
             _mark = Booster(Icon.Pencil, ToggleMarkMode);
             _markColumn.Add(_mark);
             Label markCaption = Classed.Label(StyleNames.BoosterCaption, PickingMode.Ignore);
@@ -255,6 +260,7 @@ namespace CoveredLot.Client
             _sheet.Face.Add(sheetHead);
             _sheet.Face.Add(_sheetColours);
             _sheet.Face.Add(Wide(StyleNames.ToneAccent, Copy.Caps(Copy.Done), CloseSheet, out _));
+            _column.Add(_sheetShade);
             _column.Add(_sheet);
 
             Add(_backdrop);
@@ -505,7 +511,7 @@ namespace CoveredLot.Client
             while (_pills.Count < pills.Count)
             {
                 int place = _pills.Count;
-                var pill = new Pill(_ink, () => PickPill(place));
+                var pill = new Pill(_ink, _backdrop, () => PickPill(place));
                 _pills.Add(pill);
                 _ledger.Add(pill);
             }
@@ -736,6 +742,12 @@ namespace CoveredLot.Client
             }
 
             LoadWhenLaidOut();
+            _insightVeil.MarkDirtyRepaint();
+            foreach (Pill pill in _pills)
+            {
+                pill.Veil.MarkDirtyRepaint();
+            }
+
             _laidOut();
         }
 
@@ -906,6 +918,7 @@ namespace CoveredLot.Client
             ShowIf(_failCard, false);
             ShowIf(_winCard, false);
             ShowIf(_sheet, false);
+            ShowIf(_sheetShade, true);
             _dim.style.opacity = 0f;
         }
 
@@ -969,9 +982,14 @@ namespace CoveredLot.Client
                 Curve.Bezier(0.2f, 1.8f, 0.35f, 1f));
         }
 
+        /// <summary>
+        /// Slides the sheet up from under the screen's foot, where it lies closed (110% of its height down, as the
+        /// prototype's), or back down; while it is shown its own shadow stands for the closed sheet's.
+        /// </summary>
         private void Slide(VisualElement sheet, bool open)
         {
             ShowIf(sheet, true);
+            ShowIf(_sheetShade, false);
             float from = open ? 110f : 0f;
             float to = open ? 0f : 110f;
             _ui.Start(SlideRoutine(sheet, from, to, open));
@@ -982,8 +1000,40 @@ namespace CoveredLot.Client
             yield return _ui.Run(420, (t, _) => sheet.style.translate = new Translate(0, Length.Percent(from + ((to - from) * t))), Curve.Bezier(0.2f, 1.15f, 0.35f, 1f));
             if (!open && !_sheetPiece.HasValue)
             {
+                if (sheet.layout.height > 0f)
+                {
+                    _sheetShade.style.height = sheet.layout.height;
+                }
+
                 ShowIf(sheet, false);
+                ShowIf(_sheetShade, true);
             }
+        }
+
+        /// <summary>
+        /// Moves STILL COVERED left only as far as its widest line, COVERED, needs to end where the first pill starts: the
+        /// caption keeps the prototype's 50-unit box, so the pills stand where the prototype's stand, but the prototype lets
+        /// the letter-spaced word run 8 units out of the box and under the first pill, where here it shows whole.
+        /// </summary>
+        private void HangLedgerCaption()
+        {
+            VisualElement? first = null;
+            foreach (Pill pill in _pills)
+            {
+                if (pill.resolvedStyle.display != DisplayStyle.None)
+                {
+                    first = pill;
+                    break;
+                }
+            }
+
+            if (first is null || !(_ledgerCaption.WidestLine > 0f) || float.IsNaN(first.layout.x) || float.IsNaN(_ledgerCaption.layout.x))
+            {
+                return;
+            }
+
+            float room = first.layout.x - _ledgerCaption.layout.x;
+            _ledgerCaption.style.translate = new Translate(-Mathf.Max(0f, _ledgerCaption.WidestLine - room), 0f);
         }
 
         private void ShowToast(string text, ToastKind kind, Option<Swatch> swatch, bool stays = false)
@@ -1062,14 +1112,18 @@ namespace CoveredLot.Client
             private readonly SwatchToken _token;
             private readonly Label _count = Classed.Label(StyleNames.PillCount, PickingMode.Ignore);
 
-            public Pill(Ink ink, Action clicked)
+            public Pill(Ink ink, Backdrop backdrop, Action clicked)
                 : base(5, 0, clicked)
             {
                 AddToClassList(StyleNames.Pill);
                 _token = new SwatchToken(ink, 18f, 0f);
                 Face.Add(_token);
                 Face.Add(_count);
+                Veil = new Veil(backdrop, this);
             }
+
+            /// <summary>The veil that fades the pill at none as one layer.</summary>
+            public Veil Veil { get; }
 
             public void Paint(LedgerPill pill, bool on)
             {
@@ -1121,6 +1175,47 @@ namespace CoveredLot.Client
                 _outline[5] = new Vector2(0f, Cut);
                 Shapes.FillPolygon(context.painter2D, _outline, 6, Vector2.zero, _ink.White);
                 Shapes.FillCircle(context.painter2D, new Vector2(HoleX, h / 2f), HoleRadius, _ink.TarpSide);
+            }
+        }
+
+        /// <summary>
+        /// The closed mark sheet's soft shadow: the prototype's sheet, closed, lies 110% of its height down, under the screen's
+        /// foot, and its drop shadow reaches up over the foot (the bays and their tokens darken toward the bottom). The
+        /// shadow alone stands where the sheet would lie, from the same --cl-drop properties as a plate's.
+        /// </summary>
+        private sealed class SheetShade : VisualElement
+        {
+            private static readonly CustomStyleProperty<Color> DropProperty = new("--cl-drop");
+            private static readonly CustomStyleProperty<float> DropYProperty = new("--cl-drop-y");
+            private static readonly CustomStyleProperty<float> DropBlurProperty = new("--cl-drop-blur");
+
+            private Color _drop;
+            private float _dropY;
+            private float _dropBlur;
+
+            public SheetShade()
+            {
+                AddToClassList(StyleNames.SheetShade);
+                pickingMode = PickingMode.Ignore;
+                generateVisualContent += Draw;
+                RegisterCallback<CustomStyleResolvedEvent>(resolved =>
+                {
+                    ICustomStyle custom = resolved.customStyle;
+                    _drop = custom.TryGetValue(DropProperty, out Color drop) ? drop : Color.clear;
+                    _dropY = custom.TryGetValue(DropYProperty, out float dropY) ? dropY : 0f;
+                    _dropBlur = custom.TryGetValue(DropBlurProperty, out float dropBlur) ? dropBlur : 0f;
+                    MarkDirtyRepaint();
+                });
+            }
+
+            private void Draw(MeshGenerationContext context)
+            {
+                float width = layout.width;
+                float height = layout.height;
+                if (width > 0f && height > 0f)
+                {
+                    SoftShadow.Draw(context, new Rect(0f, 0f, width, height), new Vector2(0f, _dropY), _dropBlur, _drop);
+                }
             }
         }
 

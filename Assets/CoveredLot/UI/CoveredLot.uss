@@ -12,6 +12,9 @@
     margin: 0;
 }
 
+/* Every text is drawn a little bolder than Unity's text draws it: an outline 0.15 units wide in its own colour, which every
+   rule that sets a text's colour sets with it. The browser's text, set by Chrome, has about a tenth more ink than Unity's
+   at the same colour (the strokes' edges come out greyer), and the outline brings it within a few hundredths. */
 .cl-screen {
     position: absolute;
     left: 0;
@@ -20,6 +23,8 @@
     bottom: 0;
     background-color: #141211;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-text-outline-width: 0.15px;
     -unity-font-definition: url("Fonts/Archivo-900.ttf");
     font-size: 14px;
     --cl-red: #ec3013;
@@ -141,7 +146,9 @@
     padding-right: 24px;
 }
 
-/* Plates: a chamfered face on its base; a tone gives the colours, a press class how far the face sinks. */
+/* Plates: a chamfered face on its base; a tone gives the colours, a press class how far the face sinks. A plate's soft
+   shadow is the design's drop-shadow: --cl-drop-y its offset and --cl-drop-blur its blur as the design writes it, which a
+   drop-shadow takes as the Gaussian's deviation (Client/Drawing/SoftShadow). */
 
 .cl-plate {
     flex-shrink: 0;
@@ -264,6 +271,7 @@
     font-size: 17px;
     letter-spacing: 6px;
     color: #ffffff;
+    -unity-text-outline-color: #ffffff;
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/Archivo-900.ttf");
 }
@@ -279,20 +287,38 @@
     -unity-text-align: middle-left;
 }
 
-/* Faded, as the prototype fades a pill at none and Insight with none left. Unity fades each shape of the group on its
-   own, not the group as one layer as the browser does; the pill's swatch leaves its mark's shape open, so the mark
-   fades over the pill as the prototype's does, and the rest overlaps too little to show the difference (a few levels).
-   A tarp the ledger's pill does not light is faded by its colours instead (Client/Drawing/GroundFade.cs). */
-.cl-pill.cl-faded {
-    opacity: 0.42;
+/* A faded group's veil (Client/Drawing/Veil.cs): the backdrop drawn again over the group, so that the group fades as one
+   layer, as the prototype fades a pill at none to 42% and Insight with none left to 40% (--cl-shows: how much of the
+   group shows). A tarp the ledger's pill does not light is faded by its colours instead (Client/Drawing/GroundFade.cs). */
+.cl-veil {
+    position: absolute;
+    display: none;
 }
 
-.cl-booster.cl-faded {
-    opacity: 0.4;
+.cl-faded > .cl-veil {
+    display: flex;
+}
+
+.cl-pill > .cl-veil {
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    --cl-shows: 0.42;
+}
+
+/* Past the column's box, over the count's badge, which stands 7 units out of the button's corner. */
+.cl-booster > .cl-veil {
+    left: -4px;
+    top: -10px;
+    right: -10px;
+    bottom: -4px;
+    --cl-shows: 0.4;
 }
 
 .cl-tone-raised .cl-button-label {
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     font-size: 16px;
 }
 
@@ -342,6 +368,7 @@
     font-size: 10px;
     letter-spacing: 18px;
     color: rgba(243, 242, 242, 0.55);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.55);
     margin-bottom: 3px;
     -unity-text-align: middle-center;
 }
@@ -389,6 +416,7 @@
     font-size: 10px;
     letter-spacing: 14px;
     color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
     -unity-font-definition: url("Fonts/Archivo-900-Tabular.ttf");
     white-space: nowrap;
 }
@@ -407,14 +435,16 @@
     flex-shrink: 0;
 }
 
-/* As wide as COVERED's letters, which the prototype lets run 8 units out of its 50-unit box and under the first pill:
-   here the word shows whole, the design's 2-unit margin and 4-unit gap after it. */
+/* The prototype's 50-unit box, so that the pills stand where the prototype's do. The prototype lets COVERED's tracked
+   letters run 8 units out of it and under the first pill; here the play screen moves the caption left only as far as
+   the word needs to show whole (PlayView.HangLedgerCaption). */
 .cl-ledger-caption {
-    width: 58px;
+    width: 50px;
     margin-right: 2px;
     font-size: 9.5px;
     letter-spacing: 12px;
     color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
 }
 
 /* The prototype's line-height of 1.2. */
@@ -438,11 +468,13 @@
     margin-left: 6px;
     font-size: 18px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     -unity-font-definition: url("Fonts/Archivo-900-Tabular.ttf");
 }
 
 .cl-tone-on .cl-pill-count {
     color: #201e1d;
+    -unity-text-outline-color: #201e1d;
 }
 
 .cl-spacer {
@@ -516,6 +548,7 @@
     height: 11.5px;
     font-size: 11.5px;
     color: #1a1817;
+    -unity-text-outline-color: #1a1817;
     -unity-text-align: middle-left;
 }
 
@@ -527,6 +560,7 @@
     align-items: center;
     font-size: 13px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     -unity-font-definition: url("Fonts/Archivo-700.ttf");
     white-space: nowrap;
 }
@@ -584,6 +618,7 @@
     font-size: 9.5px;
     letter-spacing: 14px;
     color: rgba(243, 242, 242, 0.65);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.65);
 }
 
 .cl-booster-count {
@@ -599,6 +634,7 @@
     border-bottom-color: #8f1c08;
     font-size: 12px;
     color: #ffffff;
+    -unity-text-outline-color: #ffffff;
     -unity-text-align: middle-center;
 }
 
@@ -610,6 +646,7 @@
     font-size: 11px;
     letter-spacing: 14px;
     color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/Archivo-900-Tabular.ttf");
 }
@@ -650,17 +687,20 @@
     font-size: 14px;
     letter-spacing: 1px;
     color: #201e1d;
+    -unity-text-outline-color: #201e1d;
     white-space: nowrap;
 }
 
 .cl-toast-text.cl-toast-bad {
     margin-left: 0;
     color: #ffffff;
+    -unity-text-outline-color: #ffffff;
 }
 
 .cl-toast-text.cl-toast-hint {
     margin-left: 0;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
 }
 
 .cl-dim {
@@ -696,6 +736,7 @@
     font-size: 27px;
     letter-spacing: -1px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     -unity-font-definition: url("Fonts/Archivo-900-W108.ttf");
 }
 
@@ -708,6 +749,7 @@
     margin-top: 8px;
     font-size: 15px;
     color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
     -unity-font-definition: url("Fonts/Archivo-600.ttf");
 }
 
@@ -765,6 +807,7 @@
     font-size: 11px;
     letter-spacing: 18px;
     color: #ffffff;
+    -unity-text-outline-color: #ffffff;
 }
 
 /* The prototype's line-height of 0.9: the letters stand out of their line above and below, as the browser's do. */
@@ -775,6 +818,7 @@
     font-size: 40px;
     letter-spacing: -3px;
     color: #ffffff;
+    -unity-text-outline-color: #ffffff;
     -unity-font-definition: url("Fonts/Archivo-900-W118.ttf");
 }
 
@@ -804,6 +848,7 @@
     -unity-text-align: middle-left;
     font-size: 13px;
     color: rgba(243, 242, 242, 0.8);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.8);
     -unity-font-definition: url("Fonts/Archivo-800-Tabular.ttf");
 }
 
@@ -833,6 +878,21 @@
     --cl-drop-blur: 24;
 }
 
+/* The closed sheet's shadow: the prototype's closed sheet lies 110% of its height down, under the screen's foot, and its
+   soft shadow reaches up over the foot (the bays, their tokens). As high as the sheet was when it last closed; before
+   it ever opened, as the prototype's closed sheet, its title's two lines, one row of colours and Done: 262 units. */
+.cl-sheet-shade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 262px;
+    translate: 0 110%;
+    --cl-drop: rgba(0, 0, 0, 0.5);
+    --cl-drop-y: -12;
+    --cl-drop-blur: 24;
+}
+
 .cl-sheet > .cl-plate-face {
     flex-direction: column;
     align-items: stretch;
@@ -851,6 +911,7 @@
     flex-shrink: 1;
     font-size: 18px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
 }
 
 /* The prototype's line-height of 1.2. */
@@ -858,14 +919,17 @@
     height: 21.6px;
 }
 
+/* The right padding is the design's 8 and the 1.4 units of tracking the browser sets after the last letter, which Unity's
+   text leaves out. */
 .cl-sheet-chip {
     flex-direction: row;
     align-items: center;
-    padding: 6px 8px;
+    padding: 6px 9.4px 6px 8px;
     background-color: rgba(243, 242, 242, 0.08);
     font-size: 10px;
     letter-spacing: 14px;
     color: rgba(243, 242, 242, 0.7);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.7);
 }
 
 /* As high as its font, the prototype's line-height of 1. */
@@ -911,10 +975,12 @@ Label.cl-sheet-colour {
     -unity-text-align: middle-center;
     font-size: 13px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
 }
 
 .cl-tone-on Label.cl-sheet-colour {
     color: #201e1d;
+    -unity-text-outline-color: #201e1d;
 }
 
 .cl-sheet > .cl-plate-face > .cl-plate {
@@ -955,6 +1021,7 @@ Label.cl-sheet-colour {
     height: 15px;
     font-size: 11.5px;
     color: #1a1817;
+    -unity-text-outline-color: #1a1817;
     -unity-text-align: middle-center;
 }
 
@@ -966,6 +1033,7 @@ Label.cl-sheet-colour {
     font-size: 11px;
     letter-spacing: 4px;
     color: #ffffff;
+    -unity-text-outline-color: #ffffff;
 }
 
 /* The home screen. */
@@ -1011,6 +1079,7 @@ Label.cl-tester-tag {
     font-size: 10px;
     letter-spacing: 14px;
     color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
     -unity-font-definition: url("Fonts/Archivo-800.ttf");
 }
 
@@ -1027,6 +1096,7 @@ Label.cl-tester-tag {
     font-size: 28px;
     letter-spacing: -1.5px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     -unity-font-definition: url("Fonts/Archivo-900-W125.ttf");
 }
 
@@ -1038,17 +1108,12 @@ Label.cl-tester-tag {
     align-items: center;
 }
 
+/* The disc, then the 9-unit gap after which the plate draws LOT from its letters' outlines (HomeView's LotPlate). */
 .cl-title-lot > .cl-token {
     width: 12px;
     height: 12px;
     margin-right: 9px;
-}
-
-.cl-title-lot > .cl-title-lot {
-    font-size: 37px;
-    letter-spacing: -2px;
-    color: #ffffff;
-    -unity-font-definition: url("Fonts/Archivo-900-W125.ttf");
+    flex-shrink: 0;
 }
 
 .cl-attract {
@@ -1072,6 +1137,7 @@ Label.cl-tester-tag {
     font-size: 11px;
     letter-spacing: 16px;
     color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
 }
 
 /* As high as its font, the prototype's line-height of 1. */
@@ -1108,11 +1174,13 @@ Label.cl-levels-head {
     -unity-text-align: middle-center;
     font-size: 24px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     -unity-font-definition: url("Fonts/Archivo-900-W112.ttf");
 }
 
 .cl-tone-on .cl-cell-number {
     color: #201e1d;
+    -unity-text-outline-color: #201e1d;
 }
 
 .cl-cell-stars {
@@ -1166,6 +1234,7 @@ Label.cl-levels-head {
     background-color: rgba(243, 242, 242, 0.08);
     font-size: 16px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     -unity-font-definition: url("Fonts/Archivo-800.ttf");
 }
 
@@ -1197,6 +1266,7 @@ Label.cl-levels-head {
     font-size: 24px;
     letter-spacing: 1px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     -unity-font-definition: url("Fonts/Archivo-900-W115.ttf");
 }
 
@@ -1239,6 +1309,7 @@ Label.cl-levels-head {
     border-bottom-color: #8f1c08;
     font-size: 13px;
     color: #ffffff;
+    -unity-text-outline-color: #ffffff;
     -unity-text-align: middle-center;
 }
 
@@ -1249,6 +1320,7 @@ Label.cl-levels-head {
     margin-left: 12px;
     font-size: 15px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     -unity-font-definition: url("Fonts/Archivo-600.ttf");
 }
 
@@ -1265,6 +1337,7 @@ Label.cl-levels-head {
     font-size: 26px;
     letter-spacing: 2px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     -unity-font-definition: url("Fonts/Archivo-900-W125.ttf");
 }
 
@@ -1278,6 +1351,7 @@ Label.cl-levels-head {
 .cl-code-title > .cl-title-lot {
     margin-left: 9px;
     color: #ec3013;
+    -unity-text-outline-color: #ec3013;
 }
 
 .cl-plate.cl-ticket {
@@ -1302,6 +1376,7 @@ Label.cl-levels-head {
     font-size: 11px;
     letter-spacing: 16px;
     color: #ec3013;
+    -unity-text-outline-color: #ec3013;
 }
 
 /* The heading and number are as high as their font, the prototype's line-height of 1. */
@@ -1309,12 +1384,14 @@ Label.cl-levels-head {
     height: 11px;
     -unity-text-align: middle-left;
     color: #ec3013;
+    -unity-text-outline-color: #ec3013;
 }
 
 .cl-ticket-number {
     height: 11px;
     -unity-text-align: middle-left;
     color: #9b9797;
+    -unity-text-outline-color: #9b9797;
 }
 
 .cl-ticket-rule {
@@ -1326,6 +1403,7 @@ Label.cl-levels-head {
     margin-bottom: 16px;
     font-size: 18px;
     color: #201e1d;
+    -unity-text-outline-color: #201e1d;
     -unity-font-definition: url("Fonts/Archivo-800.ttf");
 }
 
@@ -1354,6 +1432,7 @@ Label.cl-code-cell {
     margin: 0;
     font-size: 26px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     -unity-text-align: middle-center;
 }
 
@@ -1370,6 +1449,7 @@ Label.cl-code-cell {
     margin-top: 12px;
     font-size: 14px;
     color: #ae1800;
+    -unity-text-outline-color: #ae1800;
     -unity-font-definition: url("Fonts/Archivo-700.ttf");
 }
 
@@ -1385,6 +1465,11 @@ Label.cl-code-cell {
     --cl-drop: rgba(0, 0, 0, 0.4);
     --cl-drop-y: 10;
     --cl-drop-blur: 12;
+}
+
+/* START's gleam is the prototype's 2 units (PLAY's, on the home screen, is 3). */
+.cl-first-launch .cl-play-button > .cl-plate-face {
+    --cl-gleam-depth: 2;
 }
 
 .cl-first-launch .cl-play-button .cl-button-label {
@@ -1449,6 +1534,7 @@ Label.cl-code-cell {
 .cl-message {
     font-size: 16px;
     color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
     -unity-text-align: middle-center;
     white-space: normal;
 }
@@ -1457,6 +1543,7 @@ Label.cl-code-cell {
     margin-top: 6px;
     font-size: 11px;
     color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
     white-space: normal;
 }
 
@@ -1467,6 +1554,7 @@ Label.cl-code-cell {
     bottom: 2px;
     font-size: 9px;
     color: rgba(243, 242, 242, 0.45);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.45);
     white-space: normal;
 }
 

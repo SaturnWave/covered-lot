@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Pictures;
@@ -120,7 +122,7 @@ namespace CoveredLot.Client.Chrome
             Painter2D painter = context.painter2D;
             var centre = new Vector2(11f * scale, 11f * scale);
             MarkShape mark = Palette.MarkOf(_swatch);
-            Shapes.FillRectAroundMark(painter, scale, scale, 20f * scale, 20f * scale, mark, 5.6f * scale, centre, _ink.TopOf(_swatch));
+            Shapes.FillRect(painter, scale, scale, 20f * scale, 20f * scale, _ink.TopOf(_swatch));
             if (_outline > 0f)
             {
                 Shapes.StrokeRect(painter, scale, scale, 20f * scale, 20f * scale, _ink.Mark, _outline * scale);
@@ -132,21 +134,32 @@ namespace CoveredLot.Client.Chrome
 
     /// <summary>
     /// The design's star, filled or outlined: its fill and stroke come from the --cl-star-fill and --cl-star-stroke
-    /// properties, which CoveredLot.uss sets for a won star and an empty one at each place.
+    /// properties, which CoveredLot.uss sets for a won star and an empty one at each place. The outline is filled as one
+    /// ring (<see cref="Shapes.FillStroke"/>), so that a translucent outline shows no brighter points where a stroke's joins
+    /// would overlap; its corners turn as the design's SVG turns them: mitred in the level cells (SVG's default), round in
+    /// the HUD and on the win card.
     /// </summary>
     public sealed class StarFigure : VisualElement
     {
         private static readonly CustomStyleProperty<Color> FillProperty = new("--cl-star-fill");
         private static readonly CustomStyleProperty<Color> StrokeProperty = new("--cl-star-stroke");
 
-        private readonly ReadOnlyArray<PathCommand> _path = Icons.PathOf(Icon.Star);
+        /// <summary>The star's corners on its 24-unit square, from Core's path.</summary>
+        private static readonly Vector2[] Corners = CornersOf(Icons.PathOf(Icon.Star));
+
+        private readonly Vector2[] _corners = new Vector2[Corners.Length];
         private readonly float _strokeWidth;
+        private readonly LineJoin _join;
         private Color _fill;
         private Color _stroke;
 
-        public StarFigure(float size, float strokeWidth)
+        /// <param name="size">The star's side, in units.</param>
+        /// <param name="strokeWidth">The outline's width on the 24-unit square, as the design's SVG gives it.</param>
+        /// <param name="join">How the outline turns at the corners, as the design's SVG at that place turns it.</param>
+        public StarFigure(float size, float strokeWidth, LineJoin join)
         {
             _strokeWidth = strokeWidth;
+            _join = join;
             AddToClassList(StyleNames.Star);
             pickingMode = PickingMode.Ignore;
             style.width = size;
@@ -172,24 +185,45 @@ namespace CoveredLot.Client.Chrome
                 return;
             }
 
+            for (int index = 0; index < Corners.Length; index++)
+            {
+                _corners[index] = Corners[index] * scale;
+            }
+
             Painter2D painter = context.painter2D;
             if (_fill.a > 0f)
             {
-                painter.fillColor = _fill;
-                painter.BeginPath();
-                Shapes.AddPath(painter, _path, Vector2.zero, scale);
-                painter.Fill();
+                Shapes.FillPolygon(painter, _corners, _corners.Length, Vector2.zero, _fill);
             }
 
             if (_stroke.a > 0f)
             {
-                painter.strokeColor = _stroke;
-                painter.lineWidth = _strokeWidth * scale;
-                painter.lineJoin = LineJoin.Round;
-                painter.BeginPath();
-                Shapes.AddPath(painter, _path, Vector2.zero, scale);
-                painter.Stroke();
+                Shapes.FillStroke(painter, _corners, _corners.Length, _strokeWidth * scale, _join, _stroke);
             }
+        }
+
+        /// <summary>The corners of a path of straight lines: its move's point and each line's.</summary>
+        private static Vector2[] CornersOf(ReadOnlyArray<PathCommand> path)
+        {
+            var corners = new List<Vector2>();
+            foreach (PathCommand command in path)
+            {
+                switch (command)
+                {
+                    case PathCommand.MoveTo move:
+                        corners.Add(new Vector2(move.X.Thousandths / 1000f, move.Y.Thousandths / 1000f));
+                        break;
+                    case PathCommand.LineTo line:
+                        corners.Add(new Vector2(line.X.Thousandths / 1000f, line.Y.Thousandths / 1000f));
+                        break;
+                    case PathCommand.Close:
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(path), "The star's outline is straight lines only.");
+                }
+            }
+
+            return corners.ToArray();
         }
     }
 

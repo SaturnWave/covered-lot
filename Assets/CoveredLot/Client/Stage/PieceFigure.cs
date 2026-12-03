@@ -31,6 +31,7 @@ namespace CoveredLot.Client.Stage
         private readonly TagFigure _tag;
         private readonly TapeFigure _tape;
         private GroundFade _fade = GroundFade.None;
+        private float _layerShows = 1f;
 
         public PieceFigure(Ink ink, float x, float y, float w, float h, Facing facing, float k, Option<Swatch> colour, float mx, float my, float ms)
         {
@@ -54,7 +55,7 @@ namespace CoveredLot.Client.Stage
             style.width = w;
             style.height = h;
             pickingMode = PickingMode.Ignore;
-            _tag = new TagFigure(ink, _tagNumber);
+            _tag = new TagFigure(ink, _tagNumber, castsShadow: true);
             _tape = new TapeFigure(ink);
             Add(_tag);
             Add(_tape);
@@ -137,10 +138,27 @@ namespace CoveredLot.Client.Stage
                 }
 
                 EnableInClassList(StyleNames.Faded, value);
-                _fade = value ? new GroundFade(_ink.SlabTop, UnlitStrength) : GroundFade.None;
-                _tag.Fade(_fade);
-                _tape.Fade(_fade);
-                MarkDirtyRepaint();
+                Refade();
+            }
+        }
+
+        /// <summary>
+        /// How much of the piece shows as the pieces' layer fades over the lot's floor, 1 for all of it: a lost level fades
+        /// the layer to 30% (the prototype's fail), and the piece fades as one layer with it, by its colours, as
+        /// <see cref="Faded"/> does; a tarp the ledger does not light fades the more.
+        /// </summary>
+        public float LayerShows
+        {
+            get => _layerShows;
+            set
+            {
+                if (Mathf.Approximately(value, _layerShows))
+                {
+                    return;
+                }
+
+                _layerShows = value;
+                Refade();
             }
         }
 
@@ -244,6 +262,16 @@ namespace CoveredLot.Client.Stage
         /// <summary>Whether a point of the element's own space lies on the piece's top as it rests.</summary>
         public override bool ContainsPoint(Vector2 localPoint) =>
             localPoint.x >= 0f && localPoint.y >= 0f && localPoint.x <= resolvedStyle.width && localPoint.y <= resolvedStyle.height;
+
+        /// <summary>Fades the piece, its tag and tape too, by how much of it shows: the layer's share, less for an unlit tarp.</summary>
+        private void Refade()
+        {
+            float shows = (Faded ? UnlitStrength : 1f) * _layerShows;
+            _fade = shows < 1f ? new GroundFade(_ink.SlabTop, shows) : GroundFade.None;
+            _tag.Fade(_fade);
+            _tape.Fade(_fade);
+            MarkDirtyRepaint();
+        }
 
         private void Draw(MeshGenerationContext context)
         {
@@ -382,19 +410,25 @@ namespace CoveredLot.Client.Stage
 
     /// <summary>
     /// The luggage tag a covered piece and its ghost wear for their clue number (the prototype's tag): a white tag with a cut
-    /// corner and a hole, its shadow, and the number in the mark colour, turned 7 degrees.
+    /// corner and a hole, its shadow on the lot (the rules' picture draws it without), and the number in the mark colour,
+    /// turned 7 degrees.
     /// </summary>
     public sealed class TagFigure : VisualElement
     {
         private readonly Ink _ink;
         private readonly Label _number;
         private readonly Vector2[] _points = new Vector2[6];
+        private readonly bool _castsShadow;
         private GroundFade _fade = GroundFade.None;
 
-        public TagFigure(Ink ink, Label number)
+        /// <param name="ink">The shared ink.</param>
+        /// <param name="number">The label of the clue's number.</param>
+        /// <param name="castsShadow">Whether the tag casts its small shadow on the tarp, as the lot's tags do; the rules' picture draws its tag without one.</param>
+        public TagFigure(Ink ink, Label number, bool castsShadow)
         {
             _ink = ink;
             _number = number;
+            _castsShadow = castsShadow;
             AddToClassList(StyleNames.Badge);
             pickingMode = PickingMode.Ignore;
             style.position = Position.Absolute;
@@ -414,11 +448,14 @@ namespace CoveredLot.Client.Stage
             _fade = fade;
             if (fade.IsFaded)
             {
-                _number.style.color = fade.Of(_ink.Mark);
+                Color number = fade.Of(_ink.Mark);
+                _number.style.color = number;
+                _number.style.unityTextOutlineColor = number;
             }
             else
             {
                 _number.style.color = StyleKeyword.Null;
+                _number.style.unityTextOutlineColor = StyleKeyword.Null;
             }
 
             MarkDirtyRepaint();
@@ -432,8 +469,12 @@ namespace CoveredLot.Client.Stage
             }
 
             Painter2D painter = context.painter2D;
-            Set(1f, 4.5f, 4.5f, 1f, 19f, 1f, 19f, 16f, 4.5f, 16f, 1f, 12.5f);
-            Shapes.FillPolygon(painter, _points, 6, new Vector2(0.8f, 1.6f), _fade.Of(_ink.Shadow28));
+            if (_castsShadow)
+            {
+                Set(1f, 4.5f, 4.5f, 1f, 19f, 1f, 19f, 16f, 4.5f, 16f, 1f, 12.5f);
+                Shapes.FillPolygon(painter, _points, 6, new Vector2(0.8f, 1.6f), _fade.Of(_ink.Shadow28));
+            }
+
             Set(0f, 3.5f, 3.5f, 0f, 18f, 0f, 18f, 15f, 3.5f, 15f, 0f, 11.5f);
             Shapes.FillPolygon(painter, _points, 6, Vector2.zero, _fade.Of(_ink.White));
             Shapes.FillCircle(painter, new Vector2(3.6f, 7.5f), 1.4f, _fade.Of(_ink.TarpSide));

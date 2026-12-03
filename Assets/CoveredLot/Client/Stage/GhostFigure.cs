@@ -55,7 +55,7 @@ namespace CoveredLot.Client.Stage
             if (badge.TryGet(out string? number))
             {
                 var label = new Label { text = number };
-                var tag = new TagFigure(ink, label);
+                var tag = new TagFigure(ink, label, castsShadow: true);
                 tag.style.left = (rest.width / 2f) + back.x - (inner / 2f) + 3f;
                 tag.style.top = (rest.height / 2f) + back.y - (inner / 2f) + 4f;
                 Add(tag);

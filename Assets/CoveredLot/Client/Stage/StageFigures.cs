@@ -109,10 +109,33 @@ namespace CoveredLot.Client.Stage
         private readonly Gradient _bevel = new();
         private float _side;
         private float _depth;
+        private GroundFade _fade = GroundFade.None;
+        private float _shows = 1f;
 
         public PillarsFigure(Ink ink)
             : base(ink)
         {
+        }
+
+        /// <summary>
+        /// How much of the pillars shows as their layer fades over the lot's floor, 1 for all of it (a lost level fades it to
+        /// 30%, the prototype's fail): their colours are mixed toward the floor's, so that the layer fades as one, its hazard
+        /// stripes and ring kept as clear as the pillar they are painted on.
+        /// </summary>
+        public float Shows
+        {
+            get => _shows;
+            set
+            {
+                if (Mathf.Approximately(value, _shows))
+                {
+                    return;
+                }
+
+                _shows = value;
+                _fade = value < 1f ? new GroundFade(Ink.SlabTop, value) : GroundFade.None;
+                MarkDirtyRepaint();
+            }
         }
 
         public void Show(LotGeometry geometry, IEnumerable<GridCell> cells)
@@ -135,13 +158,16 @@ namespace CoveredLot.Client.Stage
             float d = _depth;
             foreach (Vector2 c in _centres)
             {
-                Shapes.FillRect(painter, c.x - (s / 2f) + 2f, c.y - (s / 2f) + d + 3f, s, s, Ink.Shadow35);
-                Shapes.FillRect(painter, c.x - (s / 2f), c.y - (s / 2f) + d - 1f, s, s, Ink.PillarSide);
+                Shapes.FillRect(painter, c.x - (s / 2f) + 2f, c.y - (s / 2f) + d + 3f, s, s, _fade.Of(Ink.Shadow35));
+                Shapes.FillRect(painter, c.x - (s / 2f), c.y - (s / 2f) + d - 1f, s, s, _fade.Of(Ink.PillarSide));
                 DrawHazard(painter, c.x - (s / 2f), c.y + (s / 2f) - 1f, s, d, c);
-                Shapes.FillRect(painter, c.x - (s / 2f), c.y - (s / 2f), s, s, Ink.PillarTop);
+                Shapes.FillRect(painter, c.x - (s / 2f), c.y - (s / 2f), s, s, _fade.Of(Ink.PillarTop));
+                Color bevelTop = _fade.Of(Ink.BevelTop);
+                Color bevelClear = _fade.Of(Ink.BevelClear);
+                Color bevelBottom = _fade.Of(Ink.BevelBottom);
                 _bevel.SetKeys(
-                    new[] { new GradientColorKey(Ink.BevelTop, 0f), new GradientColorKey(Ink.BevelClear, 0.34f), new GradientColorKey(Ink.BevelBottom, 1f) },
-                    new[] { new GradientAlphaKey(Ink.BevelTop.a, 0f), new GradientAlphaKey(Ink.BevelClear.a, 0.34f), new GradientAlphaKey(Ink.BevelBottom.a, 1f) });
+                    new[] { new GradientColorKey(bevelTop, 0f), new GradientColorKey(bevelClear, 0.34f), new GradientColorKey(bevelBottom, 1f) },
+                    new[] { new GradientAlphaKey(bevelTop.a, 0f), new GradientAlphaKey(bevelClear.a, 0.34f), new GradientAlphaKey(bevelBottom.a, 1f) });
                 painter.strokeFillGradient = FillGradient.MakeLinearGradient(_bevel, new Vector2(c.x, c.y - (s / 2f)), new Vector2(c.x, c.y + (s / 2f)), AddressMode.Clamp);
                 painter.lineWidth = 1.6f;
                 painter.BeginPath();
@@ -152,14 +178,14 @@ namespace CoveredLot.Client.Stage
                 painter.ClosePath();
                 painter.Stroke();
                 painter.strokeFillGradient = default;
-                Shapes.StrokeRect(painter, c.x - (s / 2f) + (s * 0.22f), c.y - (s / 2f) + (s * 0.22f), s * 0.56f, s * 0.56f, Ink.PillarRing, 1.5f);
+                Shapes.StrokeRect(painter, c.x - (s / 2f) + (s * 0.22f), c.y - (s / 2f) + (s * 0.22f), s * 0.56f, s * 0.56f, _fade.Of(Ink.PillarRing), 1.5f);
             }
         }
 
         /// <summary>The foot's hazard stripes: the prototype's 8-unit pattern turned 45 degrees about the pillar's centre, 4 dark, 4 light.</summary>
         private void DrawHazard(Painter2D painter, float x, float y, float w, float h, Vector2 origin)
         {
-            Shapes.FillRect(painter, x, y, w, h, Ink.Hazard);
+            Shapes.FillRect(painter, x, y, w, h, _fade.Of(Ink.Hazard));
             painter.BeginPath();
             painter.MoveTo(new Vector2(x, y));
             painter.LineTo(new Vector2(x + w, y));
@@ -180,7 +206,7 @@ namespace CoveredLot.Client.Stage
                 _stripe[1] = new Vector2(b - top, top) + origin;
                 _stripe[2] = new Vector2(b - bottom, bottom) + origin;
                 _stripe[3] = new Vector2(a - bottom, bottom) + origin;
-                Shapes.FillPolygon(painter, _stripe, 4, Vector2.zero, Ink.Mark);
+                Shapes.FillPolygon(painter, _stripe, 4, Vector2.zero, _fade.Of(Ink.Mark));
             }
 
             painter.PopClip();

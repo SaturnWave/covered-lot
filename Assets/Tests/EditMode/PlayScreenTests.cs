@@ -161,6 +161,8 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Texts(card, StyleNames.CardLine), Is.EqualTo(new[] { "Three of one colour leave the bays together." }), "the fail card's rule");
             Assert.That(Texts(card, StyleNames.ButtonLabel), Is.EqualTo(new[] { "RETRY", "LEVELS" }), "the fail card's buttons, for the owner");
             Assert.That(host.Play.Q(className: StyleNames.Dim).resolvedStyle.opacity, Is.EqualTo(1f).Within(0.01f), "the dim's opacity");
+            Assert.That(TileOf(host, 6).LayerShows, Is.EqualTo(0.3f).Within(0.001f), "how much of piece 6, still in the lot, shows under the card");
+            Assert.That(TileOf(host, 6).resolvedStyle.opacity, Is.EqualTo(1f).Within(0.01f), "piece 6's opacity under the card: its colours fade it, as one layer");
         }
 
         [Test]
@@ -238,6 +240,24 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(TileOf(host, 7).Colour.HasValue, Is.True, "whether piece 7 shows its colour");
             Assert.That(Tiles(host), Has.Member(7), "the pieces after the peek: piece 7 stays");
             Assert.That(Texts(host.Play, StyleNames.BoosterCount), Is.EqualTo(new[] { "0" }), "the Insight's count once spent");
+            VisualElement column = Plates(host.Play, StyleNames.Booster)[0].parent;
+            Assert.That(ShownElements.IsShown(column.Q(className: StyleNames.Veil)), Is.True, "whether the spent Insight's column shows its veil, which fades it as one layer");
+        }
+
+        [Test]
+        public void STILL_COVERED_keeps_the_prototype_s_box_and_moves_left_only_as_far_as_COVERED_needs_to_end_at_the_first_pill()
+        {
+            ScreenHost host = ShowExample();
+
+            Paragraph caption = host.Play.Q<Paragraph>(className: StyleNames.LedgerCaption);
+            PlateButton first = Plates(host.Play, StyleNames.Pill)[0];
+            float wordEnds = caption.layout.x + caption.resolvedStyle.translate.x + caption.WidestLine;
+
+            Assert.That(caption.layout.width, Is.EqualTo(50f).Within(0.01f), "the caption's box, the prototype's");
+            Assert.That(caption.WidestLine, Is.GreaterThan(first.layout.x - caption.layout.x), "COVERED's width against the room before the first pill: wider, so the caption moves");
+            Assert.That(wordEnds, Is.EqualTo(first.layout.x).Within(0.01f), "where COVERED ends, against where the first pill starts");
+            Assert.That(ShownElements.IsShown(Plates(host.Play, StyleNames.Pill)[2].Q(className: StyleNames.Veil)), Is.True, "whether the yellow pill, at none, shows its veil");
+            Assert.That(ShownElements.IsShown(first.Q(className: StyleNames.Veil)), Is.False, "whether the red pill, at one, shows a veil");
         }
 
         [Test]

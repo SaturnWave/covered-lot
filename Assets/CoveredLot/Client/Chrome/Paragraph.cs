@@ -33,6 +33,9 @@ namespace CoveredLot.Client.Chrome
             RegisterCallback<GeometryChangedEvent>(_ => BreakSoon());
         }
 
+        /// <summary>The width of the paragraph's widest line, in units, as its last break measured it; 0 before its first break.</summary>
+        public float WidestLine { get; private set; }
+
         /// <summary>The paragraph's words, with a space between two, as its lines show them.</summary>
         public string Text
         {
@@ -74,16 +77,25 @@ namespace CoveredLot.Client.Chrome
 
             _brokenAt = width;
             string[] words = _text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            ReadOnlyArray<int> breaks = LineBreaks.Pretty(new MeasuredRuns(_lines[0], words), MeasuredRuns.Sixtyfourths(width));
+            var runs = new MeasuredRuns(_lines[0], words);
+            ReadOnlyArray<int> breaks = LineBreaks.Pretty(runs, MeasuredRuns.Sixtyfourths(width));
             int line = 0;
             int start = 0;
+            int widest = 0;
             foreach (int end in breaks)
             {
                 LineAt(line++).text = string.Join(" ", words, start, end - start);
+                widest = Math.Max(widest, runs.RunWidth(start, end - start).SixtyFourths);
                 start = end;
             }
 
             LineAt(line++).text = string.Join(" ", words, start, words.Length - start);
+            if (words.Length > start)
+            {
+                widest = Math.Max(widest, runs.RunWidth(start, words.Length - start).SixtyFourths);
+            }
+
+            WidestLine = widest / (float)TextWidth.PerUnit;
             while (_lines.Count > line)
             {
                 _lines[_lines.Count - 1].RemoveFromHierarchy();

@@ -321,11 +321,17 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The red LOT plate of the title: a red piece whose right corners are cut, on its dark base 4 units below, with a
-        /// gleam along its top, the mark colour's disc and "LOT".
+        /// gleam along its top, the mark colour's disc and LOT. The word is drawn from its letters' outlines (Core's
+        /// <see cref="LotWord"/>), cut by the plate's outline as the prototype's clip-path cuts it: its T runs past the cut
+        /// corner. It starts after the disc and its margin, as the prototype's flex row sets it, on the baseline of a line as
+        /// high as its size, centred on the plate.
         /// </summary>
         private sealed class LotPlate : VisualElement
         {
+            private const float Cut = 15f;
+
             private readonly Ink _ink;
+            private readonly VisualElement _disc = Classed.Element(StyleNames.Token, PickingMode.Ignore);
             private readonly Vector2[] _points = new Vector2[6];
 
             public LotPlate(Ink ink)
@@ -334,19 +340,16 @@ namespace CoveredLot.Client
                 AddToClassList(StyleNames.TitleLot);
                 pickingMode = PickingMode.Ignore;
                 usageHints = UsageHints.DynamicTransform;
-                VisualElement disc = Classed.Element(StyleNames.Token, PickingMode.Ignore);
-                disc.generateVisualContent += context =>
+                _disc.generateVisualContent += context =>
                 {
                     if (_ink.IsResolved)
                     {
                         Shapes.FillCircle(context.painter2D, new Vector2(6f, 6f), 6f, _ink.Mark);
                     }
                 };
-                Add(disc);
-                Label lot = Classed.Label(StyleNames.TitleLot, PickingMode.Ignore);
-                lot.text = Copy.TitleLot;
-                Add(lot);
+                Add(_disc);
                 generateVisualContent += Draw;
+                _disc.RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
             }
 
             private void Draw(MeshGenerationContext context)
@@ -356,26 +359,62 @@ namespace CoveredLot.Client
                     return;
                 }
 
+                Painter2D painter = context.painter2D;
                 float w = resolvedStyle.width;
                 float h = resolvedStyle.height;
-                const float cut = 15f;
-                SetPlate(w, h, cut);
-                Shapes.FillPolygon(context.painter2D, _points, 6, new Vector2(0f, 4f), _ink.AccentBase);
-                Shapes.FillPolygon(context.painter2D, _points, 6, Vector2.zero, _ink.Accent);
+                SetPlate(w, h);
+                Shapes.FillPolygon(painter, _points, 6, new Vector2(0f, 4f), _ink.AccentBase);
+                Shapes.FillPolygon(painter, _points, 6, Vector2.zero, _ink.Accent);
                 _points[0] = new Vector2(0f, 0f);
-                _points[1] = new Vector2(w - cut, 0f);
-                _points[2] = new Vector2(w - cut + 2f, 2f);
+                _points[1] = new Vector2(w - Cut, 0f);
+                _points[2] = new Vector2(w - Cut + 2f, 2f);
                 _points[3] = new Vector2(0f, 2f);
-                Shapes.FillPolygon(context.painter2D, _points, 4, Vector2.zero, _ink.Gleam30);
+                Shapes.FillPolygon(painter, _points, 4, Vector2.zero, _ink.Gleam30);
+                DrawWord(painter, w, h);
             }
 
-            private void SetPlate(float w, float h, float cut)
+            /// <summary>LOT in white; a letter that reaches the cut corner is clipped by the plate's outline.</summary>
+            private void DrawWord(Painter2D painter, float w, float h)
+            {
+                float start = _disc.layout.xMax + _disc.resolvedStyle.marginRight;
+                if (float.IsNaN(start))
+                {
+                    return;
+                }
+
+                const float scale = (float)LotWord.Size / LotWord.EmUnits;
+                float lineTop = (h - LotWord.Size) / 2f;
+                float baseline = lineTop + ((LotWord.Size - ((LotWord.Ascent + LotWord.Descent) * scale)) / 2f) + (LotWord.Ascent * scale);
+                SetPlate(w, h);
+                painter.fillColor = _ink.White;
+                for (int index = 0; index < LotWord.Letters.Count; index++)
+                {
+                    float origin = start + (LotWord.Origins[index] * scale);
+                    bool reachesCut = origin + (LotWord.Advances[index] * scale) > w - Cut;
+                    if (reachesCut)
+                    {
+                        painter.BeginPath();
+                        Shapes.Polygon(painter, _points, 6, Vector2.zero);
+                        painter.PushClip();
+                    }
+
+                    painter.BeginPath();
+                    Shapes.AddPath(painter, LotWord.Letters[index], new Vector2(origin, baseline), scale);
+                    painter.Fill(FillRule.NonZero);
+                    if (reachesCut)
+                    {
+                        painter.PopClip();
+                    }
+                }
+            }
+
+            private void SetPlate(float w, float h)
             {
                 _points[0] = new Vector2(0f, 0f);
-                _points[1] = new Vector2(w - cut, 0f);
-                _points[2] = new Vector2(w, cut);
-                _points[3] = new Vector2(w, h - cut);
-                _points[4] = new Vector2(w - cut, h);
+                _points[1] = new Vector2(w - Cut, 0f);
+                _points[2] = new Vector2(w, Cut);
+                _points[3] = new Vector2(w, h - Cut);
+                _points[4] = new Vector2(w - Cut, h);
                 _points[5] = new Vector2(0f, h);
             }
         }
@@ -387,7 +426,7 @@ namespace CoveredLot.Client
         private sealed class LevelCellButton : PlateButton
         {
             private readonly Label _number = Classed.Label(StyleNames.CellNumber, PickingMode.Ignore);
-            private readonly StarFigure[] _stars = { new(11f, 2.4f), new(11f, 2.4f), new(11f, 2.4f) };
+            private readonly StarFigure[] _stars = { new(11f, 2.4f, LineJoin.Miter), new(11f, 2.4f, LineJoin.Miter), new(11f, 2.4f, LineJoin.Miter) };
 
             public LevelCellButton(Action open)
                 : base(7, 5, open)

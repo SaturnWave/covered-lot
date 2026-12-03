@@ -59,10 +59,13 @@ namespace CoveredLot.Core.Pictures
         public const string Line = "cl-line";
 
         /// <summary>
-        /// A faded group: a ledger pill at none and Insight with none left, which the sheet fades, and a tarp the ledger's
+        /// A faded group: a ledger pill at none and Insight with none left, which their veils fade, and a tarp the ledger's
         /// pill does not light, which its colours fade.
         /// </summary>
         public const string Faded = "cl-faded";
+
+        /// <summary>A faded group's veil: the backdrop drawn again over the group, at the share the fade takes away.</summary>
+        public const string Veil = "cl-veil";
 
         public const string TopBar = "cl-top-bar";
         public const string LevelPlate = "cl-level-plate";
@@ -112,6 +115,9 @@ namespace CoveredLot.Core.Pictures
         public const string SheetChip = "cl-sheet-chip";
         public const string SheetColours = "cl-sheet-colours";
         public const string SheetColour = "cl-sheet-colour";
+
+        /// <summary>The closed mark sheet's soft shadow, which it casts up over the screen's foot from below it.</summary>
+        public const string SheetShade = "cl-sheet-shade";
 
         public const string Stage = "cl-stage";
         public const string Piece = "cl-piece";

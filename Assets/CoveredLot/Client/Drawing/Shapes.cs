@@ -18,6 +18,12 @@ namespace CoveredLot.Client.Drawing
         /// <summary>The handle length that makes four cubic curves a circle.</summary>
         private const float CircleHandle = 0.5522848f;
 
+        /// <summary>SVG's default stroke-miterlimit: a mitre at most four half-widths from its corner.</summary>
+        private const float MitreLimit = 4f;
+
+        /// <summary>The straight pieces of a round join's arc.</summary>
+        private const int JoinArcSteps = 6;
+
         /// <summary>
         /// The six corners of a piece's top, centred on (0,0): a w x h box whose two front corners are cut by k (the
         /// prototype's nose), k held to half of the shorter side.
@@ -97,21 +103,91 @@ namespace CoveredLot.Client.Drawing
         }
 
         /// <summary>
-        /// Fills a rectangle in one colour, leaving a colour's mark open in it (the even-odd rule), so that the mark, filled
-        /// after, lies on what is under the rectangle rather than on it: faded, as the ledger's pill at none is, the mark
-        /// then fades over the pill as the prototype's fades.
+        /// Strokes a closed polygon as SVG strokes it, as one filled ring: the outline moved out by half the width and in by
+        /// half the width, each side joined as the stroke's joins (a mitre, or an arc for round joins) at every corner that
+        /// turns away from it and cut where a corner turns toward it, filled by the even-odd rule. Every pixel of the stroke
+        /// is covered once, so a translucent stroke shows no brighter spots where Unity's stroke lays its joins over its
+        /// segments (a star's points). A mitre longer than SVG's limit of four half-widths is cut as a bevel. The polygon's
+        /// turns must leave the inner side clear of itself, as a star's do under its strokes.
         /// </summary>
-        public static void FillRectAroundMark(Painter2D painter, float x, float y, float w, float h, MarkShape shape, float u, Vector2 centre, Color colour)
+        public static void FillStroke(Painter2D painter, Vector2[] points, int count, float width, LineJoin join, Color colour)
         {
+            if (count < 3 || width <= 0f)
+            {
+                return;
+            }
+
+            float area = 0f;
+            for (int index = 0; index < count; index++)
+            {
+                Vector2 a = points[index];
+                Vector2 b = points[(index + 1) % count];
+                area += (a.x * b.y) - (b.x * a.y);
+            }
+
+            float clockwise = area >= 0f ? 1f : -1f;
             painter.fillColor = colour;
             painter.BeginPath();
-            painter.MoveTo(new Vector2(x, y));
-            painter.LineTo(new Vector2(x + w, y));
-            painter.LineTo(new Vector2(x + w, y + h));
-            painter.LineTo(new Vector2(x, y + h));
-            painter.ClosePath();
-            AddMark(painter, shape, u, centre);
+            StrokeSide(painter, points, count, width / 2f, clockwise, join);
+            StrokeSide(painter, points, count, -width / 2f, clockwise, join);
             painter.Fill(FillRule.OddEven);
+        }
+
+        /// <summary>
+        /// One side of a stroke: the outline moved out (a positive distance) or in (a negative one), joined at each corner
+        /// whose turn takes it away from that side (outside at a convex corner, inside at a concave one), and cut where the
+        /// two moved edges meet at the others. The polygon turns clockwise on the screen when clockwise is 1.
+        /// </summary>
+        private static void StrokeSide(Painter2D painter, Vector2[] points, int count, float distance, float clockwise, LineJoin join)
+        {
+            float half = Mathf.Abs(distance);
+            float side = Mathf.Sign(distance) * clockwise;
+            bool first = true;
+            for (int index = 0; index < count; index++)
+            {
+                Vector2 here = points[index];
+                Vector2 into = (here - points[(index + count - 1) % count]).normalized;
+                Vector2 onward = (points[(index + 1) % count] - here).normalized;
+                var a = new Vector2(into.y * side, -into.x * side);
+                var b = new Vector2(onward.y * side, -onward.x * side);
+                bool convex = (((into.x * onward.y) - (into.y * onward.x)) * clockwise) > 0f;
+                bool joined = convex == (distance > 0f);
+                Vector2 mitre = here + ((a + b) * (half / Mathf.Max(0.0001f, 1f + Vector2.Dot(a, b))));
+                if (!joined || (join == LineJoin.Miter && Vector2.Distance(mitre, here) <= MitreLimit * half))
+                {
+                    StrokeTo(painter, ref first, mitre);
+                }
+                else if (join == LineJoin.Round)
+                {
+                    float from = Mathf.Atan2(a.y, a.x);
+                    float span = Mathf.DeltaAngle(from * Mathf.Rad2Deg, Mathf.Atan2(b.y, b.x) * Mathf.Rad2Deg) * Mathf.Deg2Rad;
+                    for (int step = 0; step <= JoinArcSteps; step++)
+                    {
+                        float angle = from + (span * step / JoinArcSteps);
+                        StrokeTo(painter, ref first, here + (new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * half));
+                    }
+                }
+                else
+                {
+                    StrokeTo(painter, ref first, here + (a * half));
+                    StrokeTo(painter, ref first, here + (b * half));
+                }
+            }
+
+            painter.ClosePath();
+        }
+
+        private static void StrokeTo(Painter2D painter, ref bool first, Vector2 point)
+        {
+            if (first)
+            {
+                painter.MoveTo(point);
+                first = false;
+            }
+            else
+            {
+                painter.LineTo(point);
+            }
         }
 
         /// <summary>Strokes a rectangle's outline.</summary>

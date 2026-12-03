@@ -91,8 +91,7 @@ namespace CoveredLot.Client.Chrome
 
             if (_drop.a > 0f && _dropBlur > 0f)
             {
-                Plate(_corners, 0f, 0f, width, height + _depth, _chamfer, _squareBottom);
-                SoftShadow.Draw(context, _corners, 8, new Vector2(0f, _dropY), _dropBlur, _drop);
+                SoftShadow.Draw(context, new Rect(0f, 0f, width, height + _depth), new Vector2(0f, _dropY), _dropBlur, _drop);
             }
 
             if (_base.a > 0f && _depth > 0)

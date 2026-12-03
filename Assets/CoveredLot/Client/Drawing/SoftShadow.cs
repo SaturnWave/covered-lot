@@ -4,122 +4,134 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client.Drawing
 {
     /// <summary>
-    /// The design's soft shadows (CSS drop-shadow) as one mesh each, without an offscreen blur: the shape's convex outline,
-    /// moved by the shadow's offset, is drawn in the shadow's colour from the blur's width inside its edge, where it is
-    /// full, to the blur's width outside, where it is clear. A linear fall across twice the blur stands for the Gaussian
-    /// fall of a CSS blur of that radius, which is half strength at the edge too.
+    /// The design's soft shadows (CSS filter: drop-shadow) as one mesh each, without an offscreen blur. A drop-shadow blurs
+    /// the element's shape with a Gaussian whose standard deviation is the shadow's blur length, as Chrome draws it (a
+    /// box-shadow's blur is twice its deviation; a drop-shadow's is the deviation itself, so it reaches about twice as far).
+    /// The plates that cast one are rectangles whose small chamfers the blur all but hides, so the shadow is the blurred
+    /// rectangle: its strength at a point is the product of the two axes' falls, each the share of a Gaussian that lies
+    /// across the rectangle's span on that axis. The mesh is a grid whose lines stand half a deviation apart through each
+    /// edge's fall, out to three deviations, where the shadow is gone; between its points the strength runs straight,
+    /// within a hundredth of the Gaussian's.
     /// </summary>
     public static class SoftShadow
     {
-        /// <summary>The most corners a shadow's outline may have.</summary>
-        public const int MostCorners = 16;
+        /// <summary>How far the fall is followed each side of an edge, in deviations: three, beyond which a Gaussian leaves less than 0.2%.</summary>
+        private const float Reach = 3f;
 
-        private static readonly Vector2[] Inner = new Vector2[MostCorners];
-        private static readonly Vector2[] Outer = new Vector2[MostCorners];
+        /// <summary>The grid's step through a fall, in deviations.</summary>
+        private const float Step = 0.5f;
+
+        /// <summary>The grid lines through one edge's fall: from three deviations outside to three inside.</summary>
+        private const int LinesPerEdge = (int)(2f * Reach / Step) + 1;
+
+        private static readonly float[] Xs = new float[2 * LinesPerEdge];
+        private static readonly float[] Ys = new float[2 * LinesPerEdge];
+        private static readonly float[] Across = new float[2 * LinesPerEdge];
+        private static readonly float[] Down = new float[2 * LinesPerEdge];
 
         /// <summary>
-        /// Draws the shadow of a convex outline (corners clockwise on the screen) moved by the offset, blurred by the radius,
-        /// in the colour, whose alpha is the shadow's strength.
+        /// Draws the shadow of the rectangle moved by the offset and blurred by the deviation, in the colour, whose alpha is
+        /// the shadow's strength.
         /// </summary>
-        public static void Draw(MeshGenerationContext context, Vector2[] corners, int count, Vector2 offset, float blur, Color colour)
+        public static void Draw(MeshGenerationContext context, Rect shape, Vector2 offset, float deviation, Color colour)
         {
-            if (count < 3 || count > MostCorners || colour.a <= 0f)
+            if (colour.a <= 0f || deviation <= 0f || shape.width <= 0f || shape.height <= 0f)
             {
                 return;
             }
 
-            Vector2 centre = Vector2.zero;
-            for (int index = 0; index < count; index++)
+            float left = shape.xMin + offset.x;
+            float right = shape.xMax + offset.x;
+            float top = shape.yMin + offset.y;
+            float bottom = shape.yMax + offset.y;
+            int columns = Lines(Xs, left, right, deviation);
+            int rows = Lines(Ys, top, bottom, deviation);
+            for (int column = 0; column < columns; column++)
             {
-                centre += corners[index];
+                Across[column] = Spread(Xs[column], left, right, deviation);
             }
 
-            centre /= count;
-            for (int index = 0; index < count; index++)
+            for (int row = 0; row < rows; row++)
             {
-                Vector2 previous = corners[(index + count - 1) % count];
-                Vector2 here = corners[index];
-                Vector2 next = corners[(index + 1) % count];
-                Vector2 outward = Outward(previous, here, next, centre);
-                float inset = Mathf.Min(blur, Vector2.Distance(here, centre) * 0.9f);
-                Inner[index] = here + offset - (outward * inset);
-                Outer[index] = here + offset + (outward * blur);
+                Down[row] = Spread(Ys[row], top, bottom, deviation);
             }
 
-            Color clear = colour;
-            clear.a = 0f;
-            MeshWriteData mesh = context.Allocate(1 + (2 * count), (3 * count) + (6 * count));
-            mesh.SetNextVertex(Vertex(centre + offset, colour));
-            for (int index = 0; index < count; index++)
+            MeshWriteData mesh = context.Allocate(columns * rows, (columns - 1) * (rows - 1) * 6);
+            for (int row = 0; row < rows; row++)
             {
-                mesh.SetNextVertex(Vertex(Inner[index], colour));
+                for (int column = 0; column < columns; column++)
+                {
+                    Color tint = colour;
+                    tint.a = colour.a * Across[column] * Down[row];
+                    mesh.SetNextVertex(new Vertex
+                    {
+                        position = new Vector3(Xs[column], Ys[row], Vertex.nearZ),
+                        tint = tint,
+                    });
+                }
             }
 
-            for (int index = 0; index < count; index++)
+            for (int row = 0; row < rows - 1; row++)
             {
-                mesh.SetNextVertex(Vertex(Outer[index], clear));
-            }
-
-            for (int index = 0; index < count; index++)
-            {
-                ushort a = (ushort)(1 + index);
-                ushort b = (ushort)(1 + ((index + 1) % count));
-                mesh.SetNextIndex(0);
-                mesh.SetNextIndex(a);
-                mesh.SetNextIndex(b);
-            }
-
-            for (int index = 0; index < count; index++)
-            {
-                ushort innerA = (ushort)(1 + index);
-                ushort innerB = (ushort)(1 + ((index + 1) % count));
-                ushort outerA = (ushort)(1 + count + index);
-                ushort outerB = (ushort)(1 + count + ((index + 1) % count));
-                mesh.SetNextIndex(innerA);
-                mesh.SetNextIndex(outerA);
-                mesh.SetNextIndex(outerB);
-                mesh.SetNextIndex(innerA);
-                mesh.SetNextIndex(outerB);
-                mesh.SetNextIndex(innerB);
+                for (int column = 0; column < columns - 1; column++)
+                {
+                    ushort topLeft = (ushort)((row * columns) + column);
+                    ushort topRight = (ushort)(topLeft + 1);
+                    ushort bottomLeft = (ushort)(topLeft + columns);
+                    ushort bottomRight = (ushort)(bottomLeft + 1);
+                    mesh.SetNextIndex(topLeft);
+                    mesh.SetNextIndex(topRight);
+                    mesh.SetNextIndex(bottomRight);
+                    mesh.SetNextIndex(topLeft);
+                    mesh.SetNextIndex(bottomRight);
+                    mesh.SetNextIndex(bottomLeft);
+                }
             }
         }
 
-        /// <summary>The corner's outward direction, scaled so that both of its edges move by one unit (a mitre).</summary>
-        private static Vector2 Outward(Vector2 previous, Vector2 here, Vector2 next, Vector2 centre)
+        /// <summary>
+        /// The grid lines on one axis, in order: through each edge's fall, half a deviation apart, from three deviations
+        /// outside to three inside. Where the two falls overlap (a span under six deviations), the far edge's lines go on
+        /// from where the near edge's stop.
+        /// </summary>
+        private static int Lines(float[] into, float from, float to, float deviation)
         {
-            Vector2 normalIn = Normal(previous, here, centre);
-            Vector2 normalOut = Normal(here, next, centre);
-            Vector2 sum = normalIn + normalOut;
-            float length = sum.magnitude;
-            if (length < 0.0001f)
-            {
-                return normalIn;
-            }
-
-            Vector2 direction = sum / length;
-            float cosine = Vector2.Dot(direction, normalIn);
-            return direction / Mathf.Max(0.25f, cosine);
+            int count = Fall(into, 0, from, to, deviation);
+            return Fall(into, count, to, to, deviation);
         }
 
-        /// <summary>The unit normal of an edge that points away from the centre.</summary>
-        private static Vector2 Normal(Vector2 a, Vector2 b, Vector2 centre)
+        /// <summary>Adds the lines through one edge's fall that lie beyond the lines already there and within the span's reach.</summary>
+        private static int Fall(float[] into, int count, float edge, float to, float deviation)
         {
-            Vector2 edge = b - a;
-            var normal = new Vector2(edge.y, -edge.x);
-            float length = normal.magnitude;
-            if (length < 0.0001f)
+            float last = count > 0 ? into[count - 1] : float.NegativeInfinity;
+            for (int index = 0; index < LinesPerEdge; index++)
             {
-                return Vector2.zero;
+                float at = edge + (((index * Step) - Reach) * deviation);
+                if (at > last + (0.01f * deviation) && at <= to + (Reach * deviation))
+                {
+                    into[count++] = at;
+                    last = at;
+                }
             }
 
-            normal /= length;
-            return Vector2.Dot(normal, ((a + b) / 2f) - centre) < 0f ? -normal : normal;
+            return count;
         }
 
-        private static Vertex Vertex(Vector2 position, Color colour) => new()
+        /// <summary>The share of a Gaussian of the deviation, centred at the point, that lies between the span's two edges.</summary>
+        private static float Spread(float at, float from, float to, float deviation) =>
+            Mathf.Clamp01(Cumulative((to - at) / deviation) - Cumulative((from - at) / deviation));
+
+        /// <summary>The standard normal distribution's share below z, through erf (Abramowitz and Stegun 7.1.26, within 1.5e-7).</summary>
+        private static float Cumulative(float z)
         {
-            position = new Vector3(position.x, position.y, UnityEngine.UIElements.Vertex.nearZ),
-            tint = colour,
-        };
+            float x = Mathf.Abs(z) / Mathf.Sqrt(2f);
+            float t = 1f / (1f + (0.3275911f * x));
+            float sum = (1.061405429f * t) - 1.453152027f;
+            sum = (sum * t) + 1.421413741f;
+            sum = (sum * t) - 0.284496736f;
+            sum = (sum * t) + 0.254829592f;
+            float erf = 1f - (sum * t * Mathf.Exp(-x * x));
+            return z >= 0f ? 0.5f * (1f + erf) : 0.5f * (1f - erf);
+        }
     }
 }

@@ -80,7 +80,7 @@ namespace CoveredLot.Client
                 _ink = ink;
                 AddToClassList(StyleNames.RulesArt);
                 pickingMode = PickingMode.Ignore;
-                var tag = new Stage.TagFigure(ink, new Label { text = Copy.RulesArtTag });
+                var tag = new Stage.TagFigure(ink, new Label { text = Copy.RulesArtTag }, castsShadow: false);
                 tag.style.left = 124f;
                 tag.style.top = 25f;
                 Add(tag);
