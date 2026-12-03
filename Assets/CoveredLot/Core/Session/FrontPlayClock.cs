@@ -45,8 +45,10 @@ namespace CoveredLot.Core.Session
         public void Paused(bool paused) => Follow(_focused, paused, _covered);
 
         /// <summary>
-        /// A sheet, such as the Rules view, came over the board, or every sheet over it closed: while the board is covered,
-        /// the clock stands still. The screens tell it whenever that changes.
+        /// A sheet came over the board, the Rules view or another that hides it, or every sheet over it closed: while the
+        /// board is covered, the clock stands still. The pencil wheel is a tool of play, not a sheet. It is one flag for all
+        /// the sheets, not a count: the screens tell it whether any sheet covers the board whenever that changes, so one
+        /// sheet closing under another does not start the clock.
         /// </summary>
         public void BoardCovered(bool covered) => Follow(_focused, _paused, covered);
 

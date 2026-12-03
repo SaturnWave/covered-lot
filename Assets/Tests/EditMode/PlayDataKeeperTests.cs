@@ -233,12 +233,13 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void An_attempt_starts_the_play_clock_that_a_lost_focus_left_standing()
+        public void An_attempt_starts_the_play_clock_that_a_lost_focus_or_a_forgotten_cover_left_standing()
         {
             KeepTheSave();
             PlayDataKeeper keeper = Open();
 
             keeper.Focused(false);
+            keeper.Clock.BoardCovered(true);
             _steadyMs = 5_000;
             _ = Play(keeper);
             _steadyMs = 7_000;

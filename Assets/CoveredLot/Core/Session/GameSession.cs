@@ -252,8 +252,9 @@ namespace CoveredLot.Core.Session
 
         /// <summary>
         /// A touch of the play screen that is no move, pencil mark or Insight, which the view tells: the pencil wheel opened
-        /// or closed, a ledger pill tapped, the Insight's picking switched on or off. It changes nothing in the attempt; it
-        /// only tells the session that the player is not idle, so no stall is told while they think with the screen's tools.
+        /// or closed, a ledger pill tapped, the Insight's picking switched on or off, the Rules sheet opened or closed. It
+        /// changes nothing in the attempt or its record; like a tap, it shows the player active at that moment, and the idle
+        /// time runs again from it. The pencil wheel is a tool of play, not a sheet: the play clock runs while it is open.
         /// </summary>
         public void Touched() => LastTouch = _clock.Elapsed;
 

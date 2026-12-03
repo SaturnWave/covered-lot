@@ -73,12 +73,13 @@ namespace CoveredLot.Core.Tests
             clock.Ms = 30_000;
             bool stalledAfterTheTouch = session.IsStalled;
             clock.Ms = 35_001;
+            bool stalledLater = session.IsStalled;
+            _ = session.Tap(ParPathOf(session.Entry)[0].Piece);
 
-            Assert.Equal(new ElapsedMs(15_000), session.LastTouch);
+            Assert.Equal(new ElapsedMs(35_001), session.LastTouch);
             Assert.False(stalledAfterTheTouch);
-            Assert.True(session.IsStalled);
-            Assert.Equal(new Outcome.InPlay(), session.Outcome);
-            Assert.Equal(0, session.MovesMade.Value);
+            Assert.True(stalledLater);
+            Assert.Equal(new ElapsedMs(35_001), session.Record.TryGet(out ActionRecord<Exit>? record) ? record.Actions[0].SincePrevious : default);
         }
 
         [Fact]

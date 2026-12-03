@@ -112,7 +112,7 @@ namespace CoveredLot.Client
             BeginWhenAwaited(at);
         }
 
-        /// <summary>The play clock the navigator's sessions read: it runs only while the game is in front.</summary>
+        /// <summary>The play clock the navigator's sessions read: it runs only while the game is in front with the board in view.</summary>
         public FrontPlayClock Clock { get; }
 
         /// <summary>The play data as it stands.</summary>
@@ -137,12 +137,14 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// An attempt starts at the player's tap, so the game has the focus: a focus regained without Unity telling it (the
-        /// Android keyboard can swallow the event) starts the play clock again here.
+        /// An attempt starts at the player's tap with the board in view, so the game has the focus and no sheet covers the
+        /// board: a focus regained without Unity telling it (the Android keyboard can swallow the event), or a cover a
+        /// screen left without telling its end, no longer holds the play clock from here.
         /// </summary>
         public void Started(GameSession session)
         {
             Clock.Focused(true);
+            Clock.BoardCovered(false);
             UtcInstant at = _now();
             BeginWhenAwaited(at);
             _inPlay = session;
