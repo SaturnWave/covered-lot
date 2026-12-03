@@ -65,6 +65,9 @@ namespace CoveredLot.Client.Stage
     public sealed class LotScene : VisualElement
     {
         private const float ArmDistance = 20f;
+
+        /// <summary>How far a lost level's pieces fade under its card: to 30% (the prototype's fail).</summary>
+        private const float FailDim = 0.3f;
         private const float MoveThreshold = 6f;
         private const long LongPressMs = 500;
 
@@ -108,6 +111,9 @@ namespace CoveredLot.Client.Stage
         private Option<ColourId> _highlighted;
         private Drag? _drag;
         private int _pickPulse;
+
+        /// <summary>The tarp whose marks are open, outlined in red (<see cref="Select"/>).</summary>
+        private Option<PieceId> _selected;
 
         /// <param name="ink">The shared ink.</param>
         /// <param name="clock">The clock the stage's motions run on.</param>
@@ -166,6 +172,7 @@ namespace CoveredLot.Client.Stage
             _session = session;
             _stageKind = stage;
             _ending = false;
+            _selected = Option.None<PieceId>();
             _moves.Clear();
             Build(lotBand, baysBand);
             if (intro && _geometry.HasValue)
@@ -174,7 +181,12 @@ namespace CoveredLot.Client.Stage
             }
         }
 
-        /// <summary>Lays the lot out again in new bands, as it now stands, with no motion: a change of the screen's size.</summary>
+        /// <summary>
+        /// Lays the lot out again in new bands, as it now stands, with no motion: a change of the screen's size. What the
+        /// screen has turned on stays on (Insight's pick, Mark, the ledger highlight, the open sheet's outline). A level
+        /// that is over stays ended, dimmed when it was lost; one whose end had not played out yet ends at once, so the
+        /// screen still shows its card.
+        /// </summary>
         public void Relayout(PanelRect lotBand, PanelRect baysBand)
         {
             if (_session is null)
@@ -182,11 +194,43 @@ namespace CoveredLot.Client.Stage
                 return;
             }
 
+            bool picking = PickMode;
+            bool marking = MarkMode;
+            bool ended = Ended;
+            Option<ColourId> highlighted = _highlighted;
+            Option<PieceId> selected = _selected;
             StopAll();
             Build(lotBand, baysBand);
-            if (_session.Outcome is Outcome.Won || _session.Outcome is Outcome.Failed)
+            MarkMode = marking;
+            if (picking)
             {
-                _ending = true;
+                SetPick(true);
+            }
+
+            if (highlighted.HasValue)
+            {
+                Highlight(highlighted);
+            }
+
+            Select(selected);
+            if (_session.Outcome is Outcome.InPlay)
+            {
+                return;
+            }
+
+            _ending = true;
+            Ended = true;
+            if (_session.Outcome is Outcome.Failed)
+            {
+                foreach (VisualElement layer in FailDimmed)
+                {
+                    layer.style.opacity = FailDim;
+                }
+            }
+
+            if (!ended)
+            {
+                _events.Ended(won: _session.Outcome is Outcome.Won);
             }
         }
 
@@ -270,6 +314,7 @@ namespace CoveredLot.Client.Stage
         /// <summary>Outlines in red the tarp whose marks are open, or none.</summary>
         public void Select(Option<PieceId> piece)
         {
+            _selected = piece;
             if (piece.TryGet(out PieceId id) && Find(id) is { } selected)
             {
                 Rect rest = selected.Rest;
@@ -325,6 +370,9 @@ namespace CoveredLot.Client.Stage
         public bool Ended { get; private set; }
 
         private float Depth => _geometry.TryGet(out LotGeometry? geometry) ? geometry.Depth : 6f;
+
+        /// <summary>The layers a lost level dims under its card, to <see cref="FailDim"/>.</summary>
+        private VisualElement[] FailDimmed => new VisualElement[] { _pieces, _ghosts, _links, _pillars, _marks };
 
         private void Build(PanelRect lotBand, PanelRect baysBand)
         {
@@ -643,6 +691,7 @@ namespace CoveredLot.Client.Stage
 
             drag.LongFired = true;
             drag.LongPress = null;
+            SetOff(drag.Piece, 0f);
             Press(drag.Piece, false);
             _events.MarkWanted(drag.Piece.Id);
         }
@@ -1108,6 +1157,8 @@ namespace CoveredLot.Client.Stage
             if (_highlighted.HasValue)
             {
                 Highlight(_highlighted);
+                figure.Opacity = 1f;
+                figure.Move();
             }
 
             bool covered = piece.Covered;
@@ -1404,14 +1455,13 @@ namespace CoveredLot.Client.Stage
             int full = _slots.Count;
             Shake(5f, 340f);
             yield return _clock.Run(520, (_, raw) => _rail.Flash(full, 0.5f + (0.5f * Mathf.Cos(Mathf.PI * 4f * raw))), Curve.Linear);
-            var dimmed = new VisualElement[] { _pieces, _ghosts, _links, _pillars, _marks };
             yield return _clock.Run(
                 300,
                 (t, _) =>
                 {
-                    foreach (VisualElement layer in dimmed)
+                    foreach (VisualElement layer in FailDimmed)
                     {
-                        layer.style.opacity = 1f - (0.7f * t);
+                        layer.style.opacity = 1f - ((1f - FailDim) * t);
                     }
                 },
                 Curve.Standard);
@@ -1690,7 +1740,7 @@ namespace CoveredLot.Client.Stage
                 }
             }
 
-            return bays - used;
+            return Math.Max(0, bays - used);
         }
 
         private Piece? Find(PieceId id)

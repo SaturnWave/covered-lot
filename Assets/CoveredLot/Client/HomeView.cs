@@ -52,7 +52,12 @@ namespace CoveredLot.Client
         private int _attractRun;
         private bool _active;
 
-        public HomeView(Navigator navigator, Ink ink, MotionClock clock, Action screenChanged, Action showRules)
+        /// <param name="clock">The clock of the home screen's own loops: the attract lot's turns, the LOT plate's nudge and PLAY's pulse.</param>
+        /// <param name="attractClock">
+        /// The attract lot's stage's clock, apart from <paramref name="clock"/>: loading the lot stops every motion of its
+        /// clock, which must not stop the loops that load it.
+        /// </param>
+        public HomeView(Navigator navigator, Ink ink, MotionClock clock, MotionClock attractClock, Action screenChanged, Action showRules)
         {
             _navigator = navigator;
             _ink = ink;
@@ -86,7 +91,7 @@ namespace CoveredLot.Client
             titleRow.Add(_lotPlate);
             content.Add(titleRow);
 
-            _scene = new LotScene(ink, clock, this, interactive: false);
+            _scene = new LotScene(ink, attractClock, this, interactive: false);
             _attract.Add(_scene);
             content.Add(_attract);
 

@@ -88,6 +88,17 @@ namespace CoveredLot.Client
 
         private GameSession? _session;
         private StarRating _shownRating = StarRating.Three;
+
+        /// <summary>The lot band's height for the session's lot in the room the column leaves, once worked out.</summary>
+        private Option<int> _fittedBand;
+
+        /// <summary>Whether a layout check waits for the panel's next update (<see cref="CheckLayoutSoon"/>).</summary>
+        private bool _layoutCheckQueued;
+
+        /// <summary>The bands the lot was last laid out in, by a load or a relayout.</summary>
+        private Option<PanelRect> _laidLot;
+
+        private Option<PanelRect> _laidBays;
         private Option<PieceId> _sheetPiece;
         private Option<ColourId> _highlight;
         private bool _picking;
@@ -247,11 +258,10 @@ namespace CoveredLot.Client
             Add(_backdrop);
             Add(_column);
             HideOverlays();
-            _lotBand.RegisterCallback<GeometryChangedEvent>(_ => Measure());
-            _baysBand.RegisterCallback<GeometryChangedEvent>(_ => Measure());
-            _column.RegisterCallback<GeometryChangedEvent>(_ => FitLotBand());
-            _tags.RegisterCallback<GeometryChangedEvent>(_ => FitLotBand());
-            _boosters.RegisterCallback<GeometryChangedEvent>(_ => FitLotBand());
+            foreach (VisualElement reporter in new VisualElement[] { _lotBand, _baysBand, _column, _tags, _boosters })
+            {
+                reporter.RegisterCallback<GeometryChangedEvent>(_ => CheckLayoutSoon());
+            }
         }
 
         /// <summary>The lot, with its geometry once laid out.</summary>
@@ -297,11 +307,11 @@ namespace CoveredLot.Client
                 _lastLift = Option.None<ColourId>();
                 _shownRating = StarRating.Three;
                 _loaded = false;
+                _fittedBand = Option.None<int>();
                 HideOverlays();
                 _toast.Hide(at: false);
                 BuildTags(session);
-                FitLotBand();
-                LoadWhenLaidOut();
+                CheckLayoutSoon();
             }
 
             Paint(session);
@@ -587,7 +597,7 @@ namespace CoveredLot.Client
         private void WrapIfWide(PlateButton plate, VisualElement words)
         {
             float room = _tags.contentRect.width - plate.resolvedStyle.marginLeft - plate.resolvedStyle.marginRight;
-            if (plate.layout.width > room)
+            if (room > 0f && plate.layout.width > room)
             {
                 words.AddToClassList(StyleNames.TagWrap);
             }
@@ -627,19 +637,20 @@ namespace CoveredLot.Client
         /// <summary>
         /// The lot band takes the largest cells that fit the column's width and the room the rest of the column leaves at
         /// its design sizes (Core's PlayBandHeight), so the lot fills the width on a phone and shrinks only when the tags
-        /// need the room.
+        /// need the room. Says whether it gave the band a new height, which the panel lays out with this frame.
         /// </summary>
-        private void FitLotBand()
+        private bool FitLotBand()
         {
             if (_session is null)
             {
-                return;
+                return false;
             }
 
             float height = _column.contentRect.height;
-            if (height <= 0f)
+            if (!(height > 0f))
             {
-                return;
+                // Not laid out yet: an element's size is NaN before its first layout.
+                return false;
             }
 
             float others = 0f;
@@ -657,24 +668,71 @@ namespace CoveredLot.Client
             int room = Mathf.Max(0, Mathf.FloorToInt(height - others));
             int width = Mathf.Max(0, Mathf.FloorToInt(_lotBand.layout.width > 0f ? _lotBand.layout.width : 348f));
             VerticalPanelUnits band = LotGeometry.PlayBandHeight(new HorizontalPanelUnits(width), new VerticalPanelUnits(room), _session.Entry.Level.Size);
-            if (!Mathf.Approximately(_lotBand.resolvedStyle.height, band.Value))
+            _fittedBand = Option.Some(band.Value);
+            StyleLength given = _lotBand.style.height;
+            if (given.keyword == StyleKeyword.Undefined && Mathf.Approximately(given.value.value, band.Value))
             {
-                _lotBand.style.height = band.Value;
+                return false;
             }
+
+            _lotBand.style.height = band.Value;
+            return true;
         }
 
+        /// <summary>
+        /// Checks the layout once the current one is done, at the panel's next update: the lot's band height, then the
+        /// bands, the overlays and the lot's load or relayout. The bands, the column, the tags and the boosters each report
+        /// a layout; one check answers them all, and making it after the layout, not inside it, keeps what it changes from
+        /// feeding back into the same layout.
+        /// </summary>
+        private void CheckLayoutSoon()
+        {
+            if (_layoutCheckQueued)
+            {
+                return;
+            }
+
+            _layoutCheckQueued = true;
+            schedule.Execute(CheckLayout);
+        }
+
+        /// <summary>
+        /// The layout check: a band given a new height is looked at again at the next update, once the panel has laid it
+        /// out, as its size then is the panel's rounding of it to whole pixels, which no comparison can tell from a height
+        /// still to come; otherwise the bands are read.
+        /// </summary>
+        private void CheckLayout()
+        {
+            _layoutCheckQueued = false;
+            if (FitLotBand())
+            {
+                CheckLayoutSoon();
+                return;
+            }
+
+            Measure();
+        }
+
+        /// <summary>
+        /// Reads the bands after a layout: the overlays follow them, and the lot is laid out again only when a band has
+        /// moved or changed size since the lot was last laid out in it. Both bands report each layout, and a band hidden
+        /// with its screen reports none at all, so a relayout for every report would stop the lot dropping in, and every
+        /// motion with it, for nothing.
+        /// </summary>
         private void Measure()
         {
             _lotRect = RectOf(_lotBand);
             _baysRect = RectOf(_baysBand);
             if (_lotRect.TryGet(out PanelRect lot) && _baysRect.TryGet(out PanelRect bays))
             {
-                PlayOverlays overlays = PlayOverlays.For(lot, bays, new VerticalPanelUnits(Mathf.FloorToInt(_column.layout.height)));
+                PlayOverlays overlays = PlayOverlays.For(lot, bays, new VerticalPanelUnits(Mathf.Max(0, Mathf.FloorToInt(_column.layout.height))));
                 _toast.style.top = overlays.ToastTop.Value;
                 _failCard.style.top = overlays.FailCardTop.Value;
                 _dim.style.bottom = overlays.DimBottom.Value;
-                if (_loaded && _session is not null)
+                if (_loaded && _session is not null && !(Same(_laidLot, lot) && Same(_laidBays, bays)))
                 {
+                    _laidLot = Option.Some(lot);
+                    _laidBays = Option.Some(bays);
                     _scene.Relayout(lot, bays);
                 }
             }
@@ -683,14 +741,28 @@ namespace CoveredLot.Client
             _laidOut();
         }
 
+        /// <summary>Whether the lot was laid out in a band at exactly this place and size.</summary>
+        private static bool Same(Option<PanelRect> laid, PanelRect band) =>
+            laid.TryGet(out PanelRect was)
+            && was.X.Value == band.X.Value && was.Y.Value == band.Y.Value
+            && was.Size.Width.Value == band.Size.Width.Value && was.Size.Height.Value == band.Size.Height.Value;
+
+        /// <summary>
+        /// Loads the session's lot, with its pieces dropping in, once both bands are laid out and the lot's band has been
+        /// given the height worked out for this lot (a band still at an earlier height would change in the next layout, and
+        /// the relayout that follows would stop the drop).
+        /// </summary>
         private void LoadWhenLaidOut()
         {
-            if (_loaded || _session is null || !_lotRect.TryGet(out PanelRect lot) || !_baysRect.TryGet(out PanelRect bays))
+            if (_loaded || _session is null || !_lotRect.TryGet(out PanelRect lot) || !_baysRect.TryGet(out PanelRect bays)
+                || !_fittedBand.HasValue)
             {
                 return;
             }
 
             _loaded = true;
+            _laidLot = Option.Some(lot);
+            _laidBays = Option.Some(bays);
             _scene.Load(_session, lot, bays, LotStage.Play, intro: true);
             Paint(_session);
         }
@@ -698,8 +770,9 @@ namespace CoveredLot.Client
         private Option<PanelRect> RectOf(VisualElement band)
         {
             Rect rect = band.layout;
-            if (rect.width <= 0f || rect.height <= 0f)
+            if (!(rect.width > 0f && rect.height > 0f) || float.IsNaN(rect.x) || float.IsNaN(rect.y))
             {
+                // Not laid out yet, or hidden: an element's layout is NaN before its first layout.
                 return Option.None<PanelRect>();
             }
 

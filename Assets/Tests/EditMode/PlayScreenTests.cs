@@ -5,6 +5,7 @@ using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Stage;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Tests.Support;
@@ -293,6 +294,71 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(ghostsAfterRed, Is.GreaterThan(0), "the premise: the ghosts after the slides of 0 and 3");
             Assert.That(tickedAfterRed, Is.EqualTo(0), "the ghosts with a tick after the blue 3 left marked red alone");
             Assert.That(Ghosts(host).Count(ghost => ghost.Confirmed), Is.EqualTo(1), "the ghosts with a tick after the blue 3 left marked blue");
+        }
+
+        /// <summary>Both bands report the first layout; a relayout for the second would stop the drop before it began.</summary>
+        [Test]
+        public void Opening_the_Example_drops_its_pieces_in()
+        {
+            var navigator = new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
+            navigator.Open(0);
+            var host = new ScreenHost(navigator, BuildKind.Development);
+            rootVisualElement.Add(host);
+
+            for (int frame = 0; frame < 3; frame++)
+            {
+                simulate.FrameUpdate();
+            }
+
+            List<int> pieces = Tiles(host);
+            Assert.That(pieces.Count, Is.EqualTo(ExampleVehicles), "the pieces in the lot once it is laid out");
+            Assert.That(pieces.Any(piece => TileOf(host, piece).Lift > 0f), Is.True, "whether a piece is still dropping in, a few frames into the level");
+        }
+
+        /// <summary>
+        /// A change of the display (the Fold unfolding, a new safe area: here 100 units taken off the top) lays the lot out
+        /// again, with what the player has turned on still on.
+        /// </summary>
+        [Test]
+        public void A_new_safe_area_lays_the_lot_out_again_and_keeps_the_ledger_highlight()
+        {
+            ScreenHost host = ShowExample();
+            MarkPieceThree(host, place: 1);
+            Click(simulate, host, host.Play, StyleNames.Pill, 0);
+            int cellBefore = host.Play.Scene.Geometry.TryGet(out var before) ? before.Cell : 0;
+
+            host.Pad(SafeInsets.ToPanel(
+                new PixelSize(new HorizontalPixels(360), new VerticalPixels(800)),
+                new PixelRect(new HorizontalPixels(0), new VerticalPixels(0), new PixelSize(new HorizontalPixels(360), new VerticalPixels(700))),
+                new PanelSize(new HorizontalPanelUnits(360), new VerticalPanelUnits(800))));
+            Settle(simulate, host);
+
+            Assert.That(host.Play.Scene.Geometry.TryGet(out var after) ? after.Cell : 0, Is.LessThan(cellBefore), "the cell once the top took 100 units: the lot was laid out again");
+            Assert.That(Plates(host.Play, StyleNames.Pill)[0].ClassListContains(StyleNames.ToneOn), Is.True, "whether the red pill still shows picked");
+            Assert.That(TileOf(host, 3).Opacity, Is.LessThan(0.5f), "piece 3's opacity: marked blue only, so still dimmed for red");
+            Assert.That(TileOf(host, 7).Opacity, Is.EqualTo(1f).Within(0.01f), "piece 7's opacity: unmarked, so still lit for red");
+        }
+
+        /// <summary>A finger drifts a few units, under the move threshold, before the long press fires; the tarp goes back to rest.</summary>
+        [Test]
+        public void A_long_press_that_drifts_a_little_leaves_the_tarp_at_rest()
+        {
+            ScreenHost host = ShowExample();
+            PieceFigure tarp = TileOf(host, 3);
+            var rest = new Vector2(tarp.X, tarp.Y);
+
+            host.Play.Scene.ScriptDown(new PieceId(3));
+            host.Play.Scene.ScriptMoveBy(new Vector2(0f, 4f));
+            for (int step = 0; step < 12; step++)
+            {
+                simulate.FrameUpdate(0.05);
+            }
+
+            host.Play.Scene.ScriptUp();
+            Settle(simulate, host);
+
+            Assert.That(Shows(host.Play, StyleNames.Sheet), Is.True, "whether the long press opened the sheet");
+            Assert.That(new Vector2(tarp.X, tarp.Y), Is.EqualTo(rest), "piece 3's place after the long press, against its rest");
         }
 
         [Test]

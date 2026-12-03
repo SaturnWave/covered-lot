@@ -35,6 +35,7 @@ namespace CoveredLot.Client
         private readonly MotionClock _sceneClock = new();
         private readonly MotionClock _uiClock = new();
         private readonly MotionClock _homeClock = new();
+        private readonly MotionClock _attractClock = new();
         private readonly MotionClock _screenClock = new();
         private readonly PlayView _play;
         private readonly LevelListView _list;
@@ -60,7 +61,7 @@ namespace CoveredLot.Client
             _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build);
             _problems = new ProblemView(_ink, build);
             _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
-            _home = new HomeView(navigator, _ink, _homeClock, Repaint, ShowRules);
+            _home = new HomeView(navigator, _ink, _homeClock, _attractClock, Repaint, ShowRules);
             _rules = new RulesView(_ink, HideRules);
             _views = new VisualElement[] { _firstLaunch, _home, _list, _problems, _play, _rules };
             AddToClassList(StyleNames.Screen);
@@ -179,6 +180,7 @@ namespace CoveredLot.Client
             _sceneClock.Advance(milliseconds);
             _uiClock.Advance(milliseconds);
             _homeClock.Advance(milliseconds);
+            _attractClock.Advance(milliseconds);
             _screenClock.Advance(milliseconds);
         }
 

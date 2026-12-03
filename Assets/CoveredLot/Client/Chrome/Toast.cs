@@ -78,9 +78,20 @@ namespace CoveredLot.Client.Chrome
             _clock.Start(Pop(show));
         }
 
-        /// <summary>Hides the toast: with its motion when at is true, at once otherwise.</summary>
+        /// <summary>
+        /// Hides the toast: with its motion when at is true, at once otherwise, which also takes away a toast still fading
+        /// out, as a stopped clock leaves its fade where it was.
+        /// </summary>
         public void Hide(bool at)
         {
+            if (!at)
+            {
+                _shown = false;
+                ++_shows;
+                style.opacity = 0f;
+                return;
+            }
+
             if (!_shown)
             {
                 return;
@@ -88,12 +99,6 @@ namespace CoveredLot.Client.Chrome
 
             _shown = false;
             int show = ++_shows;
-            if (!at)
-            {
-                style.opacity = 0f;
-                return;
-            }
-
             _clock.Start(Go(show));
         }
 

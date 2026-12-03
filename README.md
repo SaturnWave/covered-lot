@@ -614,7 +614,8 @@ tests check:
   holds it, clicks a plate, and lets every motion of the screen host's clocks play out before a
   test reads the screen: the Example opens with its nine pieces, 3 and 7 under tarps, its plate
   `EXAMPLE`, `MOST BAYS USED 0` and `PAR 3`, `4 BAYS FREE`, the ledger's counts 1, 1 and 0, the tag
-  row `not R` and cells of 55 units; a tap on piece 5 rings piece 4 as its blocker and toasts
+  row `not R` and cells of 55 units, its pieces dropping in a few frames after it opens; a new safe
+  area lays the lot out again with smaller cells and the ledger highlight kept; a tap on piece 5 rings piece 4 as its blocker and toasts
   `Something is in its way.` until the next slide; a tap on a piece that could leave toasts `Drag it
   out the way its nose points.` and leaves it in the lot, while with the Tap setting a tap sends it
   out; the slides 0 and 3 toast `Cover lifted: blue.`, and 4 then `Three blue cleared.`, freeing the
@@ -624,7 +625,9 @@ tests check:
   fail card, `All bays are full.`, `Three of one colour leave the bays together.`, RETRY and LEVELS,
   and RETRY plays the Example again with every piece back under its tarp; Rules and Back bring the
   level back as it was; a long press on a tarp opens the mark sheet for its cells (C3 to C4), whose
-  colours mark it, and DONE closes it, while one on a piece without a tarp opens nothing; Mark turns
+  colours mark it, and DONE closes it, a long press that drifts 4 units first leaves the tarp at
+  rest, and one on a piece without a tarp opens nothing; a tarp whose marks held its colour leaves a
+  ghost with the tick, one whose marks missed none; Mark turns
   a tap on a tarp into its sheet; the owner's Insight picks a tarp, which then shows its colour, and
   is spent, while CANCEL, or Restart, stops its picking and leaves it unspent; a ledger pill outlines
   the tarps that could be its colour by their marks, dimming the others, a second tap clears it,
@@ -655,12 +658,14 @@ tests check:
   and an error, and a save written to a folder that does not exist is logged as an error, and
   the folder is not made;
 - a tester's screens (P12), in the same kind of panel, over a tester's save of `K7Q2MU`, whose
-  form is B: at Level 5 the home screen shows `LEVELS` and `LEVEL 5 OF 91`, the cells 4 to 7, of
-  which 5 is the cream one and the only one a press reaches, and PLAY opens Level 5 with Home, Rules
+  form is B: the home screen's attract lot plays, pieces leaving it within five seconds; at Level 5
+  the home screen shows `LEVELS` and `LEVEL 5 OF 91`, the cells 4 to 7, of which 5 is the cream one
+  and the only one a press reaches, and PLAY opens Level 5 with Home, Rules
   and Restart on its top bar; Level 5 won along the par search's winning order shows the win card
   with NEXT LEVEL alone and no Restart, and NEXT LEVEL opens Level 6, with Restart back; on Level 1
   the slides 0, 5, 6, 8 and 3 fill its five bays and show the fail card with RETRY and HOME, and
-  RETRY plays Level 1 again with no card; past the last level the home screen shows `You have played
+  RETRY plays Level 1 again with no card; a covered level shows a tester Mark and leaves Insight's
+  place empty; past the last level the home screen shows `You have played
   every level. Thank you for testing!` and `ALL 91 PLAYED`, without PLAY; and over the owner's save
   of form A the list shows the form plate `FORM: A`, which switches to `FORM: B` and writes one save;
 - how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, 0

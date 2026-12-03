@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Stage;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
@@ -259,6 +260,27 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Plates(TopBar(host), StyleNames.Press4).Count, Is.EqualTo(3), "the top bar's plates: Home, Rules and Restart");
         }
 
+        /// <summary>The attract lot's own motions run apart from the home screen's loops, which load it.</summary>
+        [Test]
+        public void The_tester_s_home_screen_plays_its_attract_lot()
+        {
+            var host = new ScreenHost(TesterNavigator(5, out _), BuildKind.Release);
+            rootVisualElement.Add(host);
+            for (int frame = 0; frame < 3; frame++)
+            {
+                simulate.FrameUpdate();
+            }
+
+            int before = PiecesIn(host.Home.Scene);
+            for (int step = 0; step < 20; step++)
+            {
+                host.Advance(250f);
+            }
+
+            Assert.That(before, Is.GreaterThan(0), "the premise: the pieces in the attract lot once it is laid out");
+            Assert.That(PiecesIn(host.Home.Scene), Is.LessThan(before), "the pieces left in the attract lot five seconds on");
+        }
+
         [Test]
         public void Only_the_next_level_s_cell_takes_a_press_on_the_home_screen()
         {
@@ -349,6 +371,9 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>A culture's name, or "none" for a default-thread culture that is unset.</summary>
         private static string NameOf(CultureInfo? culture) => culture is null ? "none" : culture.Name;
+
+        /// <summary>The pieces standing in a stage's lot: the figures of lot pieces, which a piece's flight takes away when it lands.</summary>
+        private static int PiecesIn(VisualElement scene) => scene.Query<PieceFigure>().ToList().Count(figure => figure.Id.HasValue);
 
         private static LevelListView List(ScreenHost host) => host.Q<LevelListView>() ?? throw new AssertionException("The host holds no level list.");
 
