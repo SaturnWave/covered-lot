@@ -132,13 +132,17 @@ namespace CoveredLot.Core
         /// <summary>
         /// The six cells of the code ticket for what has been typed (Covered Lot v2: the first launch's code cells): the
         /// typed code as the game reads it, in capitals and without spaces, dashes or invisible characters, one character a
-        /// cell, the cells past it empty. The game reads the code from all of what was typed; the cells show its first six.
+        /// cell, the cells past it empty. The game reads the code from all of what was typed, and the field takes more than
+        /// six characters, as the owner's code is longer; past six the cells show the last six, as a one-line field scrolls
+        /// to keep what was typed last in view, so a seventh character, a key pressed twice or a full stop pasted with the
+        /// code, shows and the first Backspace visibly takes it off.
         /// </summary>
         public static ReadOnlyArray<string> CodeCells(string typed)
         {
             string code = TesterCode.Normalized(typed);
+            int first = Math.Max(0, code.Length - TesterCode.Length);
             var cells = new List<string>();
-            for (int index = 0; index < TesterCode.Length; index++)
+            for (int index = first; index < first + TesterCode.Length; index++)
             {
                 cells.Add(index < code.Length ? code.Substring(index, 1) : string.Empty);
             }
@@ -146,7 +150,7 @@ namespace CoveredLot.Core
             return ReadOnlyArray.CopyOf(cells);
         }
 
-        /// <summary>Where the code ticket's caret stands: under the first empty cell, or none (-1) once all six are typed.</summary>
+        /// <summary>Where the code ticket's caret stands: under the first empty cell, or none (-1) once six or more are typed.</summary>
         public static int CodeCaret(string typed)
         {
             int length = TesterCode.Normalized(typed).Length;

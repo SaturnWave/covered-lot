@@ -38,7 +38,7 @@ namespace CoveredLot.Client.Chrome
             _clock = clock;
             AddToClassList(StyleNames.Toast);
             pickingMode = PickingMode.Ignore;
-            _plate = new PlateButton(7, 0, null) { pickingMode = PickingMode.Ignore };
+            _plate = new PlateButton(chamfer: 7, depth: 0, null) { pickingMode = PickingMode.Ignore };
             _plate.Face.pickingMode = PickingMode.Ignore;
             _token = new SwatchToken(ink, 17f, 2f);
             _text.AddToClassList(StyleNames.ToastText);

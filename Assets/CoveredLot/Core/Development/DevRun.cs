@@ -31,7 +31,7 @@ namespace CoveredLot.Core.Development
         /// <summary>The key a launch gives a development run's name under.</summary>
         public const string Key = "covered-lot-run";
 
-        /// <summary>The run of this name: "par-paths"; None for any other name.</summary>
+        /// <summary>The run of this name: "par-paths" or "captures"; None for any other name.</summary>
         public static Option<DevRun> Named(string name) => name switch
         {
             "par-paths" => Option.Some(DevRun.ParPaths),

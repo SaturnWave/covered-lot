@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CoveredLot.Core.Pictures;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -104,47 +105,11 @@ namespace CoveredLot.Client.Drawing
 
         public Color Shadow40 { get; private set; }
 
-        public Color Shadow50 { get; private set; }
-
-        public Color Shadow60 { get; private set; }
-
         public Color Dust { get; private set; }
 
         public Color GhostLine { get; private set; }
 
-        public Color CreamFaint { get; private set; }
-
-        public Color Plate { get; private set; }
-
-        public Color PlateHover { get; private set; }
-
-        public Color PlateBase { get; private set; }
-
-        public Color PlatePressedBase { get; private set; }
-
-        public Color Panel { get; private set; }
-
-        public Color PanelRaised { get; private set; }
-
-        public Color PanelRaisedHover { get; private set; }
-
-        public Color AccentHover { get; private set; }
-
-        public Color Gleam10 { get; private set; }
-
-        public Color Gleam12 { get; private set; }
-
-        public Color Gleam14 { get; private set; }
-
-        public Color Gleam16 { get; private set; }
-
-        public Color Gleam28 { get; private set; }
-
         public Color Gleam30 { get; private set; }
-
-        public Color Dim { get; private set; }
-
-        public Color Ticket { get; private set; }
 
         public Color TicketDash { get; private set; }
 
@@ -158,8 +123,6 @@ namespace CoveredLot.Client.Drawing
 
         public Color PlayGlow { get; private set; }
 
-        public Color OutlineStar { get; private set; }
-
         public Color RulesBlueSide { get; private set; }
 
         public Color RulesGreenSide { get; private set; }
@@ -170,94 +133,84 @@ namespace CoveredLot.Client.Drawing
         /// <summary>The colour of a piece's side face: its top's colour 42% darker, as the prototype's shade(hex, -0.42).</summary>
         public Color SideOf(Swatch swatch) => _sides[IndexOf(swatch)];
 
-        /// <summary>Reads every colour from the element's resolved custom properties; says whether all of them were there.</summary>
-        public bool Resolve(ICustomStyle style)
+        /// <summary>
+        /// Reads every colour from the element's resolved custom properties, and gives the names of those the sheet lacks:
+        /// none once the ink is resolved. While one is missing the ink stays unresolved and every drawn shape draws nothing,
+        /// so the screen host logs the names.
+        /// </summary>
+        public IReadOnlyList<string> Resolve(ICustomStyle style)
         {
-            bool all = true;
+            var missing = new List<string>();
             for (int index = 0; index < SwatchTops.Length; index++)
             {
-                all &= Read(style, SwatchTops[index], out _tops[index]);
-                all &= Read(style, SwatchSides[index], out _sides[index]);
+                _tops[index] = Get(style, SwatchTops[index], missing);
+                _sides[index] = Get(style, SwatchSides[index], missing);
             }
 
-            Cream = Get(style, "cream", ref all);
-            Accent = Get(style, "accent", ref all);
-            AccentBase = Get(style, "accent-base", ref all);
-            AccentHover = Get(style, "accent-hover", ref all);
-            Mark = Get(style, "mark", ref all);
-            Ink900 = Get(style, "ink", ref all);
-            White = Get(style, "white", ref all);
-            Tarp = Get(style, "tarp", ref all);
-            TarpSide = Get(style, "tarp-side", ref all);
-            TarpFold = Get(style, "tarp-fold", ref all);
-            TarpStitch = Get(style, "tarp-stitch", ref all);
-            Tape = Get(style, "tape", ref all);
-            SlabTop = Get(style, "slab-top", ref all);
-            SlabFace = Get(style, "slab-face", ref all);
-            SlabRim = Get(style, "slab-rim", ref all);
-            SlabLip = Get(style, "slab-lip", ref all);
-            SlabLine = Get(style, "slab-line", ref all);
-            SlabDash = Get(style, "slab-dash", ref all);
-            PillarTop = Get(style, "pillar-top", ref all);
-            PillarSide = Get(style, "pillar-side", ref all);
-            PillarRing = Get(style, "pillar-ring", ref all);
-            Hazard = Get(style, "hazard", ref all);
-            RailFace = Get(style, "rail-face", ref all);
-            RailTop = Get(style, "rail-top", ref all);
-            RailRim = Get(style, "rail-rim", ref all);
-            Well = Get(style, "well", ref all);
-            WellShade = Get(style, "well-shade", ref all);
-            WellLip = Get(style, "well-lip", ref all);
-            FlashSide = Get(style, "flash-side", ref all);
-            BevelTop = Get(style, "bevel-top", ref all);
-            BevelClear = Get(style, "bevel-clear", ref all);
-            BevelBottom = Get(style, "bevel-bottom", ref all);
-            Shadow22 = Get(style, "shadow-22", ref all);
-            Shadow28 = Get(style, "shadow-28", ref all);
-            Shadow32 = Get(style, "shadow-32", ref all);
-            Shadow35 = Get(style, "shadow-35", ref all);
-            Shadow38 = Get(style, "shadow-38", ref all);
-            Shadow40 = Get(style, "shadow-40", ref all);
-            Shadow50 = Get(style, "shadow-50", ref all);
-            Shadow60 = Get(style, "shadow-60", ref all);
-            Dust = Get(style, "dust", ref all);
-            GhostLine = Get(style, "ghost-line", ref all);
-            CreamFaint = Get(style, "cream-faint", ref all);
-            Plate = Get(style, "plate", ref all);
-            PlateHover = Get(style, "plate-hover", ref all);
-            PlateBase = Get(style, "plate-base", ref all);
-            PlatePressedBase = Get(style, "plate-on-base", ref all);
-            Panel = Get(style, "panel", ref all);
-            PanelRaised = Get(style, "panel-raised", ref all);
-            PanelRaisedHover = Get(style, "panel-raised-hover", ref all);
-            Gleam10 = Get(style, "gleam-10", ref all);
-            Gleam12 = Get(style, "gleam-12", ref all);
-            Gleam14 = Get(style, "gleam-14", ref all);
-            Gleam16 = Get(style, "gleam-16", ref all);
-            Gleam28 = Get(style, "gleam-28", ref all);
-            Gleam30 = Get(style, "gleam-30", ref all);
-            Dim = Get(style, "dim", ref all);
-            Ticket = Get(style, "ticket", ref all);
-            TicketDash = Get(style, "ticket-dash", ref all);
-            CodeCell = Get(style, "code-cell", ref all);
-            BackdropGlow = Get(style, "backdrop-glow", ref all);
-            BackdropMid = Get(style, "backdrop-mid", ref all);
-            BackdropEdge = Get(style, "backdrop-edge", ref all);
-            PlayGlow = Get(style, "play-glow", ref all);
-            OutlineStar = Get(style, "outline-star", ref all);
-            RulesBlueSide = Get(style, "rules-blue-side", ref all);
-            RulesGreenSide = Get(style, "rules-green-side", ref all);
-            IsResolved = all;
-            return all;
+            Cream = Get(style, "cream", missing);
+            Accent = Get(style, "accent", missing);
+            AccentBase = Get(style, "accent-base", missing);
+            Mark = Get(style, "mark", missing);
+            Ink900 = Get(style, "ink", missing);
+            White = Get(style, "white", missing);
+            Tarp = Get(style, "tarp", missing);
+            TarpSide = Get(style, "tarp-side", missing);
+            TarpFold = Get(style, "tarp-fold", missing);
+            TarpStitch = Get(style, "tarp-stitch", missing);
+            Tape = Get(style, "tape", missing);
+            SlabTop = Get(style, "slab-top", missing);
+            SlabFace = Get(style, "slab-face", missing);
+            SlabRim = Get(style, "slab-rim", missing);
+            SlabLip = Get(style, "slab-lip", missing);
+            SlabLine = Get(style, "slab-line", missing);
+            SlabDash = Get(style, "slab-dash", missing);
+            PillarTop = Get(style, "pillar-top", missing);
+            PillarSide = Get(style, "pillar-side", missing);
+            PillarRing = Get(style, "pillar-ring", missing);
+            Hazard = Get(style, "hazard", missing);
+            RailFace = Get(style, "rail-face", missing);
+            RailTop = Get(style, "rail-top", missing);
+            RailRim = Get(style, "rail-rim", missing);
+            Well = Get(style, "well", missing);
+            WellShade = Get(style, "well-shade", missing);
+            WellLip = Get(style, "well-lip", missing);
+            FlashSide = Get(style, "flash-side", missing);
+            BevelTop = Get(style, "bevel-top", missing);
+            BevelClear = Get(style, "bevel-clear", missing);
+            BevelBottom = Get(style, "bevel-bottom", missing);
+            Shadow22 = Get(style, "shadow-22", missing);
+            Shadow28 = Get(style, "shadow-28", missing);
+            Shadow32 = Get(style, "shadow-32", missing);
+            Shadow35 = Get(style, "shadow-35", missing);
+            Shadow38 = Get(style, "shadow-38", missing);
+            Shadow40 = Get(style, "shadow-40", missing);
+            Dust = Get(style, "dust", missing);
+            GhostLine = Get(style, "ghost-line", missing);
+            Gleam30 = Get(style, "gleam-30", missing);
+            TicketDash = Get(style, "ticket-dash", missing);
+            CodeCell = Get(style, "code-cell", missing);
+            BackdropGlow = Get(style, "backdrop-glow", missing);
+            BackdropMid = Get(style, "backdrop-mid", missing);
+            BackdropEdge = Get(style, "backdrop-edge", missing);
+            PlayGlow = Get(style, "play-glow", missing);
+            RulesBlueSide = Get(style, "rules-blue-side", missing);
+            RulesGreenSide = Get(style, "rules-green-side", missing);
+            IsResolved = missing.Count == 0;
+            return missing;
         }
 
         private static CustomStyleProperty<Color> Property(string name) => new("--cl-" + name);
 
-        private static bool Read(ICustomStyle style, CustomStyleProperty<Color> property, out Color colour) => style.TryGetValue(property, out colour);
+        private static Color Get(ICustomStyle style, string name, List<string> missing) => Get(style, Property(name), missing);
 
-        private static Color Get(ICustomStyle style, string name, ref bool all)
+        /// <summary>The colour the property gives, or clear, its name then noted as missing.</summary>
+        private static Color Get(ICustomStyle style, CustomStyleProperty<Color> property, List<string> missing)
         {
-            all &= style.TryGetValue(Property(name), out Color colour);
+            if (!style.TryGetValue(property, out Color colour))
+            {
+                missing.Add(property.name);
+            }
+
             return colour;
         }
 

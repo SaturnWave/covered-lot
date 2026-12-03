@@ -56,8 +56,8 @@ namespace CoveredLot.Client
             title.Add(lot);
             bar.Add(title);
             bar.Add(Classed.Element(StyleNames.Spacer, PickingMode.Ignore));
-            var rules = new PlateButton(6, 5, showRules);
-            rules.SetTone(StyleNames.ToneDark);
+            var rules = new PlateButton(chamfer: 6, depth: 5, showRules);
+            rules.SetTone(PlateTone.Dark);
             rules.AddToClassList(StyleNames.Press4);
             rules.AddToClassList(StyleNames.HomeBar);
             rules.Face.Add(new IconFigure(Icon.Help, 20f, 2.4f, IconStroke.Round));
@@ -106,8 +106,8 @@ namespace CoveredLot.Client
             for (int index = 0; index < list.Entries.Count; index++)
             {
                 int entry = index;
-                var cell = new PlateButton(7, 5, () => Open(entry));
-                cell.SetTone(StyleNames.ToneDark);
+                var cell = new PlateButton(chamfer: 7, depth: 5, () => Open(entry));
+                cell.SetTone(PlateTone.Dark);
                 cell.AddToClassList(StyleNames.LevelCell);
                 cell.AddToClassList(StyleNames.Press4);
                 Label number = Classed.Label(StyleNames.CellNumber, PickingMode.Ignore);
@@ -131,8 +131,8 @@ namespace CoveredLot.Client
 
         private static PlateButton Wide(Action clicked, out Label label)
         {
-            var button = new PlateButton(7, 5, clicked);
-            button.SetTone(StyleNames.ToneRaised);
+            var button = new PlateButton(chamfer: 7, depth: 5, clicked);
+            button.SetTone(PlateTone.Raised);
             button.AddToClassList(StyleNames.Press4);
             label = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
             button.Face.Add(label);

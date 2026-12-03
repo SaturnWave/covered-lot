@@ -3,10 +3,13 @@ using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Stage;
+using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
+using PuzzleCore.Jam;
+using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
 
@@ -15,7 +18,9 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// Drives the user's design (Covered Lot v2) in a test panel as a player does: a piece is slid out toward its nose or
     /// tapped, a plate is clicked, and the screens settle: the panel updates and every motion of the screen host's clocks
-    /// plays out, so a test reads the screen as it stands once the lot has stopped moving.
+    /// plays out, so a test reads the screen as it stands once the lot has stopped moving. A piece is driven through the
+    /// stage's scripted presses (a pointer no device has), or, with the Pointer helpers, through the panel's own pointer
+    /// events, which pick the piece, and which it holds until they let go.
     /// </summary>
     internal static class DesignDriver
     {
@@ -65,6 +70,70 @@ namespace CoveredLot.Tests.EditMode
             host.Play.Scene.ScriptUp();
             Settle(simulate, host);
         }
+
+        /// <summary>
+        /// Taps the piece through the panel's own pointer events, as a finger does: a pointer pressed at the piece's centre,
+        /// which must pick the piece, and let go there, the piece holding the pointer between.
+        /// </summary>
+        public static void PointerTap(PanelSimulator simulate, ScreenHost host, int piece)
+        {
+            Vector2 centre = PickedCentre(simulate, host, piece);
+            simulate.MouseDown(centre);
+            simulate.MouseUp(centre);
+            Settle(simulate, host);
+        }
+
+        /// <summary>Presses the piece through the panel's pointer events and holds it past the long press, frames of 50 ms, then lets it go.</summary>
+        public static void PointerHold(PanelSimulator simulate, ScreenHost host, int piece)
+        {
+            Vector2 centre = PickedCentre(simulate, host, piece);
+            simulate.MouseDown(centre);
+            for (int step = 0; step < 12; step++)
+            {
+                simulate.FrameUpdate(0.05);
+            }
+
+            simulate.MouseUp(centre);
+            Settle(simulate, host);
+        }
+
+        /// <summary>Slides the piece out through the panel's pointer events: pressed at its centre, dragged 40 units toward its nose, let go.</summary>
+        public static void PointerSlide(PanelSimulator simulate, ScreenHost host, int piece)
+        {
+            Vector2 centre = PickedCentre(simulate, host, piece);
+            Vector2 to = centre + (NoseOf(host, piece) * 40f);
+            simulate.MouseDown(centre);
+            simulate.MouseMove(centre, to);
+            simulate.MouseUp(to);
+            Settle(simulate, host);
+        }
+
+        /// <summary>The way the piece's nose points, in the panel's units, whose y grows down the screen.</summary>
+        public static Vector2 NoseOf(ScreenHost host, int piece) => FacingOf(host, piece) switch
+        {
+            Facing.North => new Vector2(0f, -1f),
+            Facing.South => new Vector2(0f, 1f),
+            Facing.East => new Vector2(1f, 0f),
+            _ => new Vector2(-1f, 0f),
+        };
+
+        /// <summary>The centre of the piece, which a pointer there must pick: the piece itself or what it holds, nothing over it.</summary>
+        public static Vector2 PickedCentre(PanelSimulator simulate, ScreenHost host, int piece)
+        {
+            PieceFigure figure = TileOf(host, piece);
+            Vector2 centre = figure.worldBound.center;
+            VisualElement? picked = figure.panel.Pick(centre);
+            Assert.That(picked is not null && (picked == figure || figure.Contains(picked)), Is.True,
+                "whether a pointer at piece " + piece.ToString(System.Globalization.CultureInfo.InvariantCulture) + "'s centre picks it: it picks "
+                + (picked is null ? "nothing" : picked.GetType().Name + " " + string.Join(" ", picked.GetClasses())));
+            return centre;
+        }
+
+        /// <summary>The way the level in play has the piece face.</summary>
+        private static Facing FacingOf(ScreenHost host, int piece) =>
+            host.Navigator.Screen is AppScreen.Playing playing
+                ? playing.Session.Entry.Level.VehicleOf(new PieceId((byte)piece)).Facing
+                : throw new AssertionException("No level is in play.");
 
         /// <summary>Clicks the shown plate of the class at this place, as a player does.</summary>
         public static void Click(PanelSimulator simulate, ScreenHost host, VisualElement within, string className, int place = 0)

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using CoveredLot.Core.Tests.Support;
 using CoveredLot.Shared;
 using CoveredLot.UnityChecks.Support;
@@ -40,7 +41,7 @@ namespace CoveredLot.UnityChecks
         public void The_runs_log_is_a_finished_log_of_the_pinned_editor_with_no_compiler_warning_about_our_code(string name)
         {
             TestRun run = UnityOutputs.Run(name);
-            IReadOnlyList<string> lines = File.ReadAllLines(Existing(run.LogRelativePath));
+            IReadOnlyList<string> lines = LogLines(run.LogRelativePath);
 
             IReadOnlyList<string> problems = UnityEditorLog.FinishedRunProblems(lines, UnityOutputs.PinnedEditorVersion())
                 .Concat(UnityEditorLog.OwnCompilerWarnings(lines).Select(warning => "reports a compiler warning about our code, " + warning))
@@ -61,7 +62,7 @@ namespace CoveredLot.UnityChecks
             var logs = new List<IReadOnlyList<string>>();
             foreach (TestRun run in UnityOutputs.Runs())
             {
-                logs.Add(File.ReadAllLines(Existing(run.LogRelativePath)));
+                logs.Add(LogLines(run.LogRelativePath));
             }
 
             IReadOnlyList<string> uncompiled = UnityEditorLog.UncompiledAssemblies(logs, assemblies);
@@ -69,6 +70,24 @@ namespace CoveredLot.UnityChecks
             Assert.NotEmpty(assemblies);
             Assert.True(uncompiled.Count == 0, "No run's log shows Unity compiling " + string.Join(", ", uncompiled)
                 + ", so no log holds their compiler output; run tools/check.sh, which deletes Unity's build of them before its runs.");
+        }
+
+        /// <summary>
+        /// The lines of a run's editor log. A process the editor started may hold the log open for writing after the editor
+        /// has exited (Unity's licensing client, started by whichever editor finds none running, inherits that editor's
+        /// handles and outlives it), so the log is read sharing both reading and writing, as a reader of a log must.
+        /// </summary>
+        private static IReadOnlyList<string> LogLines(string relativePath)
+        {
+            using var log = new FileStream(Existing(relativePath), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var reader = new StreamReader(log, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+            var lines = new List<string>();
+            for (string? line = reader.ReadLine(); line is not null; line = reader.ReadLine())
+            {
+                lines.Add(line);
+            }
+
+            return lines;
         }
 
         /// <summary>The full path of a run's file; fails, naming it from the repository root, when the run left none.</summary>

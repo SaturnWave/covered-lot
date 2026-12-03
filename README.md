@@ -104,23 +104,25 @@ plus the `-executeMethod` argument for the setup; from PowerShell, start it thro
 
 In the editor, open `Assets/CoveredLot/Scenes/Main.unity`, give the Game view a portrait size,
 such as 1080x2424 (the Pixel 9 Pro Fold's cover screen), and press Play. Every screen is the
-user's design, Covered Lot v2: each is a column 360 units wide, laid out from the design's
-360 x 800 phone and drawn with UI Toolkit's vector API (plates, pieces, tarps, the slab, the
-bays) in the Archivo font (OFL, `Assets/CoveredLot/UI/Fonts`, static cuts of the design's
-variable font); its colours live in `CoveredLot.uss` alone. The panel scales with the screen in
-Expand mode from that 360 x 800 reference, so the column always fits whole and a longer or wider
-display adds room around it: the lot takes the largest cells that fit the column's width and the
-room the rest of the play screen leaves (`LotGeometry`), on a phone the full width. The game
-ships the two forms of P12's greybox test, and at its first launch, with no save, it opens on the
-code screen: COVERED LOT, a ticket ("Type the tester code from your invitation.") whose six cells
-show the code as it is typed, and START. A tester's code is six characters of
-`23456789ABCDEFGHJKMNPQRSTUVWXYZ`, the last a check character that catches any one wrong
-character and any swap of two neighbours; it reads in any case, without the spaces, dashes and
-invisible characters typed or pasted with it, and the place of its first character in that
+user's design, Covered Lot v2: each is a column 360 units wide, laid out from the design's 360 x
+800 phone and drawn with UI Toolkit's vector API (plates, pieces, tarps, the slab, the bays) in
+the Archivo font (OFL, `Assets/CoveredLot/UI/Fonts`, static cuts of the design's variable font,
+whose licence text every build carries as a file of its own,
+`StreamingAssets/Licences/Archivo-OFL.txt`); its colours live in `CoveredLot.uss` alone. The panel
+scales with the screen in Expand mode from that 360 x 800 reference, so the column always fits
+whole and a longer or wider display adds room around it: the lot takes the largest cells that fit
+the column's width and the room the rest of the play screen leaves (`LotGeometry`), on a phone the
+full width. The game ships the two forms of P12's greybox test, and at its first launch, with no
+save, it opens on the code screen: COVERED LOT, a ticket ("Type the tester code from your
+invitation.") whose six cells show the code as it is typed, and START. A tester's code is six
+characters of `23456789ABCDEFGHJKMNPQRSTUVWXYZ`, the last a check character that catches any one
+wrong character and any swap of two neighbours; it reads in any case, without the spaces, dashes
+and invisible characters typed or pasted with it, and the place of its first character in that
 alphabet picks the tester's form, A when even and B when odd. The owner's code, of which the
-repository holds only the SHA-256 (`OwnerCode`), opens form A. Anything else shows "That is not
-a tester code. Check it and try again." on the ticket and asks again. A code keeps the install's
-save and opens its form.
+repository holds only the SHA-256 (`OwnerCode`), opens form A. Anything else shows "That is not a
+tester code. Check it and try again." on the ticket and asks again, until the code is edited. The
+field takes more than six characters, as the owner's code is longer: past six the cells show the
+last six, so a key pressed twice shows. A code keeps the install's save and opens its form.
 
 A tester plays the form's levels in order and has no level list. The home screen shows the
 tester's code and form, COVERED beside the red LOT plate, which nudges forward every few
@@ -485,6 +487,14 @@ check:
   outlines the red 7 alone and red both, and with the red 7 marked yellow too, blue none and red
   the blue 3 alone (the rule by pencil marks); and the board marks the tiles the
   highlight gives, and none without one;
+- what Core adds for the user's design (`DesignPicturesTests`): the code ticket's six cells show
+  the code as the game reads it, the caret under the next, and past six characters the last six
+  (`K7Q2MUU` shows `7Q2MUU`); the swatches wear a disc, a bar, a ring, a diamond, a square and a
+  plus, red to orange, each shape once; a tag row's parts are a Not tag's words `not ` and its
+  colour, an Ahead tag's `same as ahead` or `differs from ahead`, a Touch tag's `touches 0 ` and
+  its colour, two tags on a row parted by `, ` (form A's Levels 16, 20 and 30), and on every
+  shipped level they read as the row's line; and each Ahead link of the shipped levels carries
+  the sign its tag says, the same on Level 16, struck through on Level 20;
 - EngineSmokeTest's replay (`EngineSmoke`, P11): the three golden records ship unchanged in
   `Resources/Golden` and each lists the verdict the engine's golden replay tests pin (won in 9
   moves with no spare, twice, and the across-reveal rescue refused at its fifth action with
@@ -502,9 +512,9 @@ check:
   search of one node; a form whose levels do not load is named and none of its levels checked; a
   replay of no level does not pass; and the line names each failed level by its form and title,
   in the failure's words;
-- the development runs a launch names (`DevRuns`): `par-paths` under the key `covered-lot-run`,
-  and no run for any other name; on a command line, the argument after the first
-  `-covered-lot-run`, and none when nothing follows it or the flag is missing;
+- the development runs a launch names (`DevRuns`): `par-paths` and `captures` under the key
+  `covered-lot-run`, and no run for any other name; on a command line, the argument after the
+  first `-covered-lot-run`, and none when nothing follows it or the flag is missing;
 - the closed sets Core switches over or makes, pinned case by case: the values of the engine's
   `LotTextProblem`, `LoadProblem`, `FailKind`, `InvalidReason`, `Facing` and `AheadRelation`,
   the cases of its `LotTextResult`, `LoadResult`, `PresentationReadResult`, `PeakParResult`,
@@ -554,6 +564,9 @@ check:
   package policy other than the reviewed default, or a drive-letter path, network share or
   user folder in a text file under `Assets/`, `Packages/` or `ProjectSettings/`
   (`MachinePathsTests` proves the two path patterns);
+- the fonts' licence (`FontLicenceTests`): every font under `Assets/` is a cut of Archivo, and
+  the build carries the OFL text, `Assets/StreamingAssets/Licences/Archivo-OFL.txt`, byte for
+  byte the one beside the fonts, which names Archivo's authors;
 - `Assets/Generated` against its checksums and record, and every shipped level text.
 
 The script fails if either run fails, runs no test or skips one, and writes TRX results to
@@ -614,7 +627,8 @@ tests check:
   holds it, clicks a plate, and lets every motion of the screen host's clocks play out before a
   test reads the screen: the Example opens with its nine pieces, 3 and 7 under tarps, its plate
   `EXAMPLE`, `MOST BAYS USED 0` and `PAR 3`, `4 BAYS FREE`, the ledger's counts 1, 1 and 0, the tag
-  row `not R` and cells of 55 units, its pieces dropping in a few frames after it opens; a new safe
+  row `not R` and cells of 55 units, its pieces dropping in from the top left a few frames after it
+  opens; a new safe
   area lays the lot out again with smaller cells and the ledger highlight kept; a tap on piece 5 rings piece 4 as its blocker and toasts
   `Something is in its way.` until the next slide; a tap on a piece that could leave toasts `Drag it
   out the way its nose points.` and leaves it in the lot, while with the Tap setting a tap sends it
@@ -623,8 +637,15 @@ tests check:
   3)`, NEXT LEVEL and PLAY AGAIN, and NEXT LEVEL opens Level 1, a plain level of five bays with no
   ledger, tags, Insight, Mark or ghost; the failing line 0, 3, 1, 8 dims the screen and drops the
   fail card, `All bays are full.`, `Three of one colour leave the bays together.`, RETRY and LEVELS,
-  and RETRY plays the Example again with every piece back under its tarp; Rules and Back bring the
-  level back as it was; a long press on a tarp opens the mark sheet for its cells (C3 to C4), whose
+  and RETRY plays the Example again with every piece back under its tarp and its bays and free line
+  emptied, while LEVELS returns to the list; on a panel 772 units wide the fail dim covers the
+  whole width; in a catalogue of the Example alone the win card's first plate reads LEVELS, with no
+  arrow, and leaves to the list; Rules and Back bring the level back as it was; the bump's ring
+  stands round the blocker, piece 4, and the Example's pillar stands centred in its cell; once
+  the tagged 3 has left, its ghost wears the badge 1 and the tags still read `not R`; form A's
+  Levels 16 and 20 draw their Ahead link between the cells' centres, with the equals sign, struck
+  through on Level 20; the yellow pill, at none, outlines no tarp and dims both; a long press on
+  a tarp opens the mark sheet for its cells (C3 to C4), whose
   colours mark it, and DONE closes it, a long press that drifts 4 units first leaves the tarp at
   rest, and one on a piece without a tarp opens nothing; a tarp whose marks held its colour leaves a
   ghost with the tick, one whose marks missed none; Mark turns
@@ -633,6 +654,25 @@ tests check:
   the tarps that could be its colour by their marks, dimming the others, a second tap clears it,
   Rules and Back keep it and Restart clears it; and the development line names the Example, its par
   and its cell;
+- the pencil marks (`PencilMarkScreenTests`), on the Example: the sheet offers exactly R, B and
+  Y, none marked; a colour pressed marks the tarp, whose tape on the lot shows it, and pressed
+  again takes it off; a tap on the blocked tarp 7 bumps it and opens no sheet; a press that slips
+  off a tarp and back, through the panel's pointer events, opens nothing and taps nothing; and
+  Restart closes an open sheet;
+- the owner's Insight (`InsightScreenTests`), on the Example: while it picks, a press on an open
+  piece does nothing; a peek leaves the other tarp covered; the level's Insight carries over
+  Restart, the tarp still in its colour and the booster spent; and a tarp seen through the carried
+  Insight still comes off its piece with its toast, and the ledger highlight dims it as after the
+  peek;
+- the play screen's touches (`PlayTouchTests`): taps, a long press and a slide through the panel's
+  own pointer events; a cancelled press sends its piece back unsent, even once armed, while another
+  pointer's cancel leaves the press going; every press on a piece in play is told once as a touch
+  (`PlayView.PlayTouched`, for the stall clock after the merge), whatever it does, and so are Mark
+  and Insight's picking switched, a ledger pill, the sheet opened and closed with Done, none once
+  the level is lost; and the top bar's Rules plate shows the rules, the host telling the level
+  covered, then uncovered by Back (`ScreenHost.PlayCovered`);
+- the drawing kit (`DrawingTests`): the ink names each colour a sheet lacks and stays unresolved
+  until none is missing; and a path's arc is drawn only when it is circular and unturned;
 - the screens around it, in the same kind of panel: the owner's list, built from the design's
   parts, shows COVERED LOT, the culture plate and a cell for each entry, the Example's two wide;
   Level 1's cell opens slot 0, which the development line names; Home on the top bar returns to the
@@ -642,13 +682,17 @@ tests check:
   did not load shows the problem screen with a development line for each problem; a release build
   shows no development line, culture plate or problem line; the culture plate steps through tr-TR,
   sv-SE and the device's culture, the development line names each, and putting the cultures back
-  restores each of four different ones to its own place;
+  restores each of four different ones to its own place; while the list fades out under a level
+  it has opened it takes no touch; the rules opened from the list tell no level covered; and the
+  screens read every colour of their ink from the game's sheet;
 - the first launch (P12), in the same kind of panel, with the screens of a release build over a
   save kept in memory (`MemorySaves`, which the EditMode tests share), the forms' catalogues as
   `ResourcesLevelTexts` loads them and an owner code of the test's own: without a save the code
   screen shows, titled COVERED LOT, without the wrong-code line; its six cells show what is typed,
   in capitals and without its dash; `K7Q2MV` and START keep the code screen, show `That is not a
-  tester code. Check it and try again.` and write no save; and `k7q2-mu` and START write one save,
+  tester code. Check it and try again.` and write no save, and an edit takes that line away;
+  `K7Q2MUU`, a key pressed twice, shows `7Q2MUU` in the cells and START finds no code, and the
+  first Backspace brings `K7Q2MU` back; and `k7q2-mu` and START write one save,
   `covered-lot-greybox-save 1`, `tester K7Q2MU`, `pack greybox-jam-1-b` and `next 1`, and show the
   home screen, with `LEVELS` and `LEVEL 1 OF 91`, form B's 91 levels;
 - the save file (`FileTestSaves`), in a folder of the test's own: it gives no save before one is
@@ -658,13 +702,16 @@ tests check:
   and an error, and a save written to a folder that does not exist is logged as an error, and
   the folder is not made;
 - a tester's screens (P12), in the same kind of panel, over a tester's save of `K7Q2MU`, whose
-  form is B: the home screen's attract lot plays, pieces leaving it within five seconds; at Level 5
+  form is B: the home screen's attract lot plays, pieces leaving it within five seconds, and at a
+  launch onto the home screen its first cycle plays the lot once; at Level 5
   the home screen shows `LEVELS` and `LEVEL 5 OF 91`, the cells 4 to 7, of which 5 is the cream one
   and the only one a press reaches, and PLAY opens Level 5 with Home, Rules
   and Restart on its top bar; Level 5 won along the par search's winning order shows the win card
   with NEXT LEVEL alone and no Restart, and NEXT LEVEL opens Level 6, with Restart back; on Level 1
-  the slides 0, 5, 6, 8 and 3 fill its five bays and show the fail card with RETRY and HOME, and
-  RETRY plays Level 1 again with no card; a covered level shows a tester Mark and leaves Insight's
+  the slides 0, 5, 6, 8 and 3 fill its five bays and show the fail card with RETRY and HOME, the
+  top bar keeping Restart, RETRY plays Level 1 again with no card, and HOME returns home; the last
+  level won shows HOME, with no arrow, which leaves to the home screen; a covered level shows a
+  tester Mark and leaves Insight's
   place empty; past the last level the home screen shows `You have played
   every level. Thank you for testing!` and `ALL 91 PLAYED`, without PLAY; and over the owner's save
   of form A the list shows the form plate `FORM: A`, which switches to `FORM: B` and writes one save;

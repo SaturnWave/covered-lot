@@ -17,7 +17,9 @@ namespace CoveredLot.Client
     /// cream ticket turned a little, with its heading and number, a dashed line, "Type the tester code from your
     /// invitation.", six dark cells that show the code as the game reads it, a red caret under the next one, and the wrong
     /// code's line; and START. The code is typed into a field laid over the cells, invisible, so the device's keyboard types
-    /// into it; Start hands what was typed to the navigator, as before.
+    /// into it; Start hands what was typed to the navigator, as before. The field takes up to 24 characters, room for the
+    /// owner's 16-character code with its spaces or dashes; past six the cells show the last six (Copy.CodeCells), so no
+    /// character typed hides. Every edit takes the wrong-code line away, as the prototype's does.
     /// </summary>
     public sealed class FirstLaunchView : VisualElement
     {
@@ -51,8 +53,8 @@ namespace CoveredLot.Client
             title.Add(lot);
             _column.Add(title);
 
-            var ticket = new PlateButton(14, 0, null);
-            ticket.SetTone(StyleNames.ToneOn);
+            var ticket = new PlateButton(chamfer: 14, depth: 0, null);
+            ticket.SetTone(PlateTone.On);
             ticket.AddToClassList(StyleNames.Ticket);
             ticket.pickingMode = PickingMode.Ignore;
             VisualElement head = Classed.Element(StyleNames.TicketHead, PickingMode.Ignore);
@@ -78,15 +80,15 @@ namespace CoveredLot.Client
             _code.AddToClassList(StyleNames.CodeField);
             _code.maxLength = MostTypedCharacters;
             _code.keyboardType = TouchScreenKeyboardType.ASCIICapable;
-            _code.RegisterValueChangedCallback(_ => PaintCells());
+            _code.RegisterValueChangedCallback(_ => Edited());
             cells.Add(_code);
             ticket.Face.Add(cells);
             _notACode.AddToClassList(StyleNames.CodeError);
             ticket.Face.Add(_notACode);
             _column.Add(ticket);
 
-            var start = new PlateButton(8, 6, Submit);
-            start.SetTone(StyleNames.ToneAccent);
+            var start = new PlateButton(chamfer: 8, depth: 6, Submit);
+            start.SetTone(PlateTone.Accent);
             start.AddToClassList(StyleNames.PlayButton);
             start.AddToClassList(StyleNames.Press5);
             Label startLabel = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
@@ -108,9 +110,18 @@ namespace CoveredLot.Client
 
         public void Show(AppScreen.FirstLaunch screen)
         {
-            _notACode.style.display = screen.AfterAWrongCode ? DisplayStyle.Flex : DisplayStyle.None;
+            ShowWrongCode(screen.AfterAWrongCode);
             PaintCells();
         }
+
+        /// <summary>An edit of the code: the wrong-code line goes, as the prototype clears it on every change, and the cells show the code as it now reads.</summary>
+        private void Edited()
+        {
+            ShowWrongCode(false);
+            PaintCells();
+        }
+
+        private void ShowWrongCode(bool shown) => _notACode.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
 
         private void PaintCells()
         {

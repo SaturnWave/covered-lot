@@ -69,11 +69,11 @@ namespace CoveredLot.Client
         private readonly LotScene _scene;
         private readonly Toast _toast;
         private readonly VisualElement _dim = Classed.Element(StyleNames.Dim, PickingMode.Ignore);
-        private readonly PlateButton _failCard = new(12, 0, null);
+        private readonly PlateButton _failCard = new(chamfer: 12, depth: 0, null);
         private readonly Paragraph _failTitle = new(string.Empty);
         private readonly Paragraph _failLine = new(string.Empty);
         private readonly Label _failLeaveLabel;
-        private readonly PlateButton _winCard = new(14, 0, null);
+        private readonly PlateButton _winCard = new(chamfer: 14, depth: 0, null);
         private readonly Label _winKicker = Classed.Label(StyleNames.WinKicker, PickingMode.Ignore);
         private readonly StarFigure[] _winStars = { new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round) };
         private readonly Label _winStarsLine = Classed.Label(StyleNames.CardLine, PickingMode.Ignore);
@@ -82,7 +82,7 @@ namespace CoveredLot.Client
         private readonly Label _nextLabel;
         private readonly IconFigure _nextArrow = new(Icon.Next, 19f, 2.6f, IconStroke.Round);
         private readonly PlateButton _playAgain;
-        private readonly PlateButton _sheet = new(16, 0, null, squareBottom: true);
+        private readonly PlateButton _sheet = new(chamfer: 16, depth: 0, null, squareBottom: true);
         private readonly SheetShade _sheetShade = new();
         private readonly Label _sheetFirst = Classed.Label(StyleNames.SheetChip, PickingMode.Ignore);
         private readonly Label _sheetLast = Classed.Label(StyleNames.SheetChip, PickingMode.Ignore);
@@ -136,8 +136,8 @@ namespace CoveredLot.Client
 
             _home = Square(Icon.Home, 21f, 2.2f, BackToList);
             _restart = Square(Icon.Restart, 20f, 2.4f, Again);
-            _plate = new PlateButton(8, 5, null);
-            _plate.SetTone(StyleNames.TonePanel);
+            _plate = new PlateButton(chamfer: 8, depth: 5, null);
+            _plate.SetTone(PlateTone.Panel);
             _plate.AddToClassList(StyleNames.LevelPlate);
             _plate.Face.Add(_plateKicker);
             _plate.Face.Add(_plateNumber);
@@ -196,7 +196,7 @@ namespace CoveredLot.Client
             _column.Add(_toast);
             _column.Add(_dim);
 
-            _failCard.SetTone(StyleNames.TonePanel);
+            _failCard.SetTone(PlateTone.Panel);
             _failCard.AddToClassList(StyleNames.Card);
             _failCard.AddToClassList(StyleNames.FailCard);
             _failTitle.AddToClassList(StyleNames.CardTitle);
@@ -204,20 +204,20 @@ namespace CoveredLot.Client
             _failCard.Face.Add(_failTitle);
             _failCard.Face.Add(_failLine);
             VisualElement failButtons = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
-            PlateButton retry = Wide(StyleNames.ToneAccent, Copy.Caps(Copy.Retry), Again, out _);
+            PlateButton retry = Wide(PlateTone.Accent, Copy.Caps(Copy.Retry), Again, out _);
             var retryIcon = new IconFigure(Icon.Restart, 19f, 2.6f, IconStroke.Round);
             retryIcon.style.marginRight = 10f;
             retry.Face.Insert(0, retryIcon);
             failButtons.Add(retry);
-            failButtons.Add(Wide(StyleNames.ToneRaised, Copy.Caps(Copy.Home), BackToList, out _failLeaveLabel));
+            failButtons.Add(Wide(PlateTone.Raised, Copy.Caps(Copy.Home), BackToList, out _failLeaveLabel));
             _failCard.Face.Add(failButtons);
             _column.Add(_failCard);
 
-            _winCard.SetTone(StyleNames.TonePanel);
+            _winCard.SetTone(PlateTone.Panel);
             _winCard.AddToClassList(StyleNames.Card);
             _winCard.AddToClassList(StyleNames.WinCard);
-            var head = new PlateButton(14, 0, null, squareBottom: true) { pickingMode = PickingMode.Ignore };
-            head.SetTone(StyleNames.ToneAccent);
+            var head = new PlateButton(chamfer: 14, depth: 0, null, squareBottom: true) { pickingMode = PickingMode.Ignore };
+            head.SetTone(PlateTone.Accent);
             head.AddToClassList(StyleNames.WinHead);
             head.Face.pickingMode = PickingMode.Ignore;
             head.Face.Add(_winKicker);
@@ -237,10 +237,10 @@ namespace CoveredLot.Client
             lines.Add(_winPeakLine);
             _winCard.Face.Add(lines);
             VisualElement winButtons = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
-            _next = Wide(StyleNames.ToneAccent, Copy.Caps(Copy.NextLevel), NextOrLeave, out _nextLabel);
+            _next = Wide(PlateTone.Accent, Copy.Caps(Copy.NextLevel), NextOrLeave, out _nextLabel);
             _nextArrow.style.marginLeft = 10f;
             _next.Face.Add(_nextArrow);
-            _playAgain = Wide(StyleNames.ToneRaised, Copy.Caps(Copy.PlayAgain), Again, out _);
+            _playAgain = Wide(PlateTone.Raised, Copy.Caps(Copy.PlayAgain), Again, out _);
             winButtons.Add(_next);
             winButtons.Add(_playAgain);
             _winCard.Face.Add(winButtons);
@@ -255,11 +255,11 @@ namespace CoveredLot.Client
             chip.Add(new SeparatorFigure(dash: true, 8f, 10f));
             chip.Add(_sheetLast);
             sheetHead.Add(chip);
-            _sheet.SetTone(StyleNames.TonePanel);
+            _sheet.SetTone(PlateTone.Panel);
             _sheet.AddToClassList(StyleNames.Sheet);
             _sheet.Face.Add(sheetHead);
             _sheet.Face.Add(_sheetColours);
-            _sheet.Face.Add(Wide(StyleNames.ToneAccent, Copy.Caps(Copy.Done), CloseSheet, out _));
+            _sheet.Face.Add(Wide(PlateTone.Accent, Copy.Caps(Copy.Done), Done, out _));
             _column.Add(_sheetShade);
             _column.Add(_sheet);
 
@@ -274,6 +274,15 @@ namespace CoveredLot.Client
 
         /// <summary>The lot, with its geometry once laid out.</summary>
         public LotScene Scene => _scene;
+
+        /// <summary>
+        /// A touch of the play screen while a level is in play, as GameSession.Touched takes it on master: every press on a
+        /// piece (the stage's <see cref="IStageEvents.Touched"/>, whatever the press then does), Insight's picking or Mark
+        /// switched on or off, a ledger pill, the mark sheet opened or closed with DONE. A move, a mark and an Insight touch
+        /// the session themselves. After the merge with master it is pointed at the session's Touched, so the stall clock
+        /// counts every touch; the Rules view is the screen host's (<see cref="ScreenHost.PlayCovered"/>).
+        /// </summary>
+        public event Action? PlayTouched;
 
         /// <summary>The settings the scene plays by (U18): how pieces are sent out.</summary>
         public SlideBy SlideBy
@@ -334,6 +343,8 @@ namespace CoveredLot.Client
             return feedback;
         }
 
+        public void Touched() => PlayTouched?.Invoke();
+
         public void FreeChanged(int free) => _freeLine.text = Copy.Caps(Copy.BaysFreeLine(free));
 
         public void Lifted(PieceId piece, ColourId colour)
@@ -373,6 +384,7 @@ namespace CoveredLot.Client
             _toast.Hide(at: true);
             Paint(_session);
             Slide(_sheet, open: true);
+            Touched();
         }
 
         public void PickWanted(PieceId piece)
@@ -457,11 +469,11 @@ namespace CoveredLot.Client
             ShowIf(_markColumn, covered);
             _insightColumn.style.visibility = _navigator.HasInsight ? Visibility.Visible : Visibility.Hidden;
             _picking = _picking && _navigator.CanUseInsight;
-            _insight.SetTone(_picking ? StyleNames.ToneOn : StyleNames.ToneDark);
+            _insight.SetTone(_picking ? PlateTone.On : PlateTone.Dark);
             _insightColumn.EnableInClassList(StyleNames.Faded, !_picking && !_navigator.CanUseInsight);
             _insightCount.text = Copy.InsightCount(_navigator.CanUseInsight);
             _insightCaption.text = _picking ? Copy.CancelCaption : Copy.InsightCaption;
-            _mark.SetTone(_scene.MarkMode ? StyleNames.ToneOn : StyleNames.ToneDark);
+            _mark.SetTone(_scene.MarkMode ? PlateTone.On : PlateTone.Dark);
             PaintSheet(session);
         }
 
@@ -575,8 +587,8 @@ namespace CoveredLot.Client
 
             foreach (ClueRow row in picture.Rows)
             {
-                var plate = new PlateButton(5, 0, null) { pickingMode = PickingMode.Ignore };
-                plate.SetTone(StyleNames.TonePanel);
+                var plate = new PlateButton(chamfer: 5, depth: 0, null) { pickingMode = PickingMode.Ignore };
+                plate.SetTone(PlateTone.Panel);
                 plate.AddToClassList(StyleNames.TagRow);
                 plate.Face.pickingMode = PickingMode.Ignore;
                 VisualElement line = plate.Face;
@@ -733,6 +745,13 @@ namespace CoveredLot.Client
                 _toast.style.top = overlays.ToastTop.Value;
                 _failCard.style.top = overlays.FailCardTop.Value;
                 _dim.style.bottom = overlays.DimBottom.Value;
+                if (layout.width > 0f)
+                {
+                    // The dim covers the screen's whole width above the bays, as the prototype's covers its screen: on a
+                    // panel wider than the column (the Fold's inner screen, a 16:9 phone) it reaches past the column's sides.
+                    _dim.style.left = -_column.layout.x;
+                    _dim.style.right = -(layout.width - _column.layout.xMax);
+                }
                 if (_loaded && _session is not null && !(Same(_laidLot, lot) && Same(_laidBays, bays)))
                 {
                     _laidLot = Option.Some(lot);
@@ -827,6 +846,7 @@ namespace CoveredLot.Client
                 return;
             }
 
+            Touched();
             if (_picking)
             {
                 _picking = false;
@@ -852,6 +872,7 @@ namespace CoveredLot.Client
                 return;
             }
 
+            Touched();
             bool on = !_scene.MarkMode;
             _picking = false;
             _scene.SetPick(false);
@@ -881,6 +902,11 @@ namespace CoveredLot.Client
                 return;
             }
 
+            if (_session.Outcome is PuzzleCore.Rules.Outcome.InPlay)
+            {
+                Touched();
+            }
+
             ColourId colour = pills[place].Colour;
             _highlight = _highlight.TryGet(out ColourId picked) && picked == colour ? Option.None<ColourId>() : Option.Some(colour);
             _scene.Highlight(_highlight);
@@ -897,6 +923,13 @@ namespace CoveredLot.Client
             _ = _session.ToggleMark(piece, wheel.Options[place].Colour);
             _scene.RefreshCover(piece);
             Paint(_session);
+        }
+
+        /// <summary>The sheet's DONE: a touch of the screen, and the sheet closes. A lift, the level's end or Insight's picking close it with no touch.</summary>
+        private void Done()
+        {
+            Touched();
+            CloseSheet();
         }
 
         private void CloseSheet()
@@ -1064,8 +1097,8 @@ namespace CoveredLot.Client
 
         private static PlateButton Square(Icon icon, float size, float stroke, Action clicked)
         {
-            var button = new PlateButton(6, 5, clicked);
-            button.SetTone(StyleNames.ToneDark);
+            var button = new PlateButton(chamfer: 6, depth: 5, clicked);
+            button.SetTone(PlateTone.Dark);
             button.AddToClassList(StyleNames.Press4);
             button.Face.Add(new IconFigure(icon, size, stroke, IconStroke.Round));
             return button;
@@ -1073,17 +1106,17 @@ namespace CoveredLot.Client
 
         private static PlateButton Booster(Icon icon, Action clicked)
         {
-            var button = new PlateButton(7, 5, clicked);
-            button.SetTone(StyleNames.ToneDark);
+            var button = new PlateButton(chamfer: 7, depth: 5, clicked);
+            button.SetTone(PlateTone.Dark);
             button.AddToClassList(StyleNames.Press4);
             button.AddToClassList(StyleNames.Booster);
             button.Face.Add(new IconFigure(icon, 24f, 2.2f, IconStroke.Round));
             return button;
         }
 
-        private static PlateButton Wide(string tone, string text, Action clicked, out Label label)
+        private static PlateButton Wide(PlateTone tone, string text, Action clicked, out Label label)
         {
-            var button = new PlateButton(8, 6, clicked);
+            var button = new PlateButton(chamfer: 8, depth: 6, clicked);
             button.SetTone(tone);
             button.AddToClassList(StyleNames.Press5);
             label = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
@@ -1113,7 +1146,7 @@ namespace CoveredLot.Client
             private readonly Label _count = Classed.Label(StyleNames.PillCount, PickingMode.Ignore);
 
             public Pill(Ink ink, Backdrop backdrop, Action clicked)
-                : base(5, 0, clicked)
+                : base(chamfer: 5, depth: 0, clicked)
             {
                 AddToClassList(StyleNames.Pill);
                 _token = new SwatchToken(ink, 18f, 0f);
@@ -1129,7 +1162,7 @@ namespace CoveredLot.Client
             {
                 _token.Show(pill.Swatch);
                 _count.text = pill.Count;
-                SetTone(on ? StyleNames.ToneOn : StyleNames.TonePanel);
+                SetTone(on ? PlateTone.On : PlateTone.Panel);
                 EnableInClassList(StyleNames.Faded, pill.IsEmpty && !on);
             }
         }
@@ -1227,7 +1260,7 @@ namespace CoveredLot.Client
             private readonly IconFigure _tick = new(Icon.Check, 13f, 3.4f, IconStroke.Square);
 
             public SheetColour(Ink ink, Action clicked)
-                : base(7, 5, clicked)
+                : base(chamfer: 7, depth: 5, clicked)
             {
                 AddToClassList(StyleNames.SheetColour);
                 AddToClassList(StyleNames.Press4);
@@ -1245,7 +1278,7 @@ namespace CoveredLot.Client
                 _token.Show(option.Swatch);
                 _letter.text = option.Letter;
                 _tick.style.display = option.Marked ? DisplayStyle.Flex : DisplayStyle.None;
-                SetTone(option.Marked ? StyleNames.ToneOn : StyleNames.ToneDark);
+                SetTone(option.Marked ? PlateTone.On : PlateTone.Dark);
                 foreach (Swatch swatch in (Swatch[])Enum.GetValues(typeof(Swatch)))
                 {
                     EnableInClassList(StyleNames.Of(swatch), swatch == option.Swatch);

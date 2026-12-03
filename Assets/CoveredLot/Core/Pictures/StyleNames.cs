@@ -176,10 +176,10 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The plates' tones, each a class, one at a time on a plate.</summary>
         public static ReadOnlyArray<string> Tones { get; } = ReadOnlyArray.Of(ToneDark, ToneAccent, ToneOn, ToneRaised, TonePanel);
 
-        /// <summary>The class of a swatch, for what shows a colour by its class.</summary>
         /// <summary>The element name of the figure of the lot's piece with this number, "piece-3", by which a test that references no engine finds it.</summary>
         public static string PieceElement(int piece) => "piece-" + piece.ToString(CultureInfo.InvariantCulture);
 
+        /// <summary>The class of a swatch, for what shows a colour by its class.</summary>
         public static string Of(Swatch swatch) => swatch switch
         {
             Swatch.Red => "cl-swatch-red",

@@ -36,6 +36,15 @@ namespace CoveredLot.Client.Stage
         /// <summary>Three of a colour left the bays.</summary>
         void Cleared(ColourId colour);
 
+        /// <summary>
+        /// A press on a piece while the level is in play, whatever the press then does: a slide or a tap that sends the
+        /// piece out, a bump, the slide's hint, a long press, a press let go before its slide armed or held too long, a
+        /// press that Insight's pick or Mark cannot take, a second finger's. The player is at the board: after the merge
+        /// with master the screen tells the session (GameSession.Touched), so the stall clock counts every touch of the
+        /// board, not only the moves.
+        /// </summary>
+        void Touched();
+
         /// <summary>A piece ran into what stands in its way.</summary>
         void Bumped();
 
@@ -450,10 +459,13 @@ namespace CoveredLot.Client.Stage
             foreach (TilePicture tile in board.Tiles)
             {
                 Piece piece = MakePiece(tile.Piece, tile.Box, tile.Facing, tile.Badge, geometry, startsCovered: StartsCovered(session, tile.Piece));
-                piece.Covered = tile.Face is TileFace.Covered;
-                piece.Peeked = piece.StartsCovered && !piece.Covered;
+
+                // A piece in the lot still wears its tarp, which comes off only as the piece leaves (the engine's Park); an
+                // Insight, this attempt's or one carried over from an earlier attempt, shows its colour through it, as Peek does.
+                piece.Covered = piece.StartsCovered;
+                piece.Peeked = piece.StartsCovered && tile.Face is TileFace.Open;
                 piece.Swatch = tile.Face is TileFace.Open open ? Option.Some(open.Swatch) : Option.None<Swatch>();
-                piece.Figure.Paint(piece.Covered ? Option.None<Swatch>() : piece.Swatch, peeked: piece.Peeked);
+                piece.Figure.Paint(piece.Covered && !piece.Peeked ? Option.None<Swatch>() : piece.Swatch, peeked: piece.Peeked);
                 CoverExtras(piece);
                 _pieces.Add(piece.Figure);
                 if (_interactive)
@@ -605,8 +617,8 @@ namespace CoveredLot.Client.Stage
             figure.AddToClassList(StyleNames.Tile);
             figure.RegisterCallback<PointerDownEvent>(down => Down(down, piece));
             figure.RegisterCallback<PointerMoveEvent>(move => Moved(move));
-            figure.RegisterCallback<PointerUpEvent>(up => Up(up));
-            figure.RegisterCallback<PointerCancelEvent>(cancel => Up(null));
+            figure.RegisterCallback<PointerUpEvent>(up => Release(up.pointerId));
+            figure.RegisterCallback<PointerCancelEvent>(cancel => Cancel(cancel.pointerId));
         }
 
         // ----- input (the prototype's down, onMove, onUp) -----
@@ -619,10 +631,20 @@ namespace CoveredLot.Client.Stage
             }
         }
 
-        /// <summary>A press on a piece at this point of the stage (the prototype's down); says whether the press was taken.</summary>
+        /// <summary>
+        /// A press on a piece at this point of the stage (the prototype's down); says whether the press was taken. Every press
+        /// on a piece while the level is in play is told as a touch first (<see cref="IStageEvents.Touched"/>), whatever it
+        /// then does.
+        /// </summary>
         private bool Begin(Piece piece, Vector2 at, int pointerId)
         {
-            if (!_interactive || _session is null || piece.Gone || piece.Busy || !(_session.Outcome is Outcome.InPlay) || _ending || _auto)
+            if (!_interactive || _session is null || piece.Gone || !(_session.Outcome is Outcome.InPlay) || _ending || _auto)
+            {
+                return false;
+            }
+
+            _events.Touched();
+            if (piece.Busy)
             {
                 return false;
             }
@@ -693,6 +715,27 @@ namespace CoveredLot.Client.Stage
 
         /// <summary>The captures run's release of its press.</summary>
         internal void ScriptUp() => Release(ScriptPointer);
+
+        /// <summary>The Ahead tags' links the lot draws now, for the tests' reads.</summary>
+        internal IReadOnlyList<(Vector2 From, Vector2 To, bool Same)> LinksShown => _links.Shown;
+
+        /// <summary>The pillars the lot draws now, their centres and their side, for the tests' reads.</summary>
+        internal PillarsFigure PillarsShown => _pillars;
+
+        /// <summary>The colours of the tokens standing in the bays, from the first bay on, as the bays show them: for the tests' reads.</summary>
+        internal List<Swatch> BayColours()
+        {
+            var colours = new List<Swatch>();
+            foreach (PieceFigure token in _tokens.Children().OfType<PieceFigure>().OrderBy(token => token.X))
+            {
+                if (token.Colour.TryGet(out Swatch swatch))
+                {
+                    colours.Add(swatch);
+                }
+            }
+
+            return colours;
+        }
 
         /// <summary>A test's slide of the piece: a press at its centre, a drag toward its nose past the slide's arming, and the release.</summary>
         internal void ScriptSlide(PieceId id)
@@ -777,11 +820,25 @@ namespace CoveredLot.Client.Stage
             }
         }
 
-        private void Up(PointerUpEvent? up)
+        /// <summary>
+        /// The press cancelled, as a system gesture may take a touch: no move and no tap, and the piece goes back to its
+        /// place. Only the cancelled pointer's own press ends; another finger's cancel leaves it. (Today's input path reports
+        /// a cancelled touch as a release, so this guards a later one that tells them apart.)
+        /// </summary>
+        private void Cancel(int pointerId)
         {
-            if (_drag is { } drag)
+            Drag? drag = _drag;
+            if (drag is null || pointerId != drag.PointerId)
             {
-                Release(up is null ? drag.PointerId : up.pointerId);
+                return;
+            }
+
+            EndDrag();
+            _lane.Hide();
+            ArmWell(false);
+            if (!drag.LongFired)
+            {
+                _clock.Start(ReturnHome(drag.Piece));
             }
         }
 
@@ -1083,18 +1140,14 @@ namespace CoveredLot.Client.Stage
             return (_scatter >> 8) / 16777216f;
         }
 
+        /// <summary>
+        /// The pieces drop in from the top left (the prototype's intro): ordered by their top-left cell's row plus column, a
+        /// tie kept in the order of their ids, as the prototype's stable sort keeps it, one every 30 ms.
+        /// </summary>
         private IEnumerator<Cue> Intro()
         {
-            var pieces = new List<Piece>();
-            foreach (Piece piece in _all)
-            {
-                if (!piece.Gone)
-                {
-                    pieces.Add(piece);
-                }
-            }
-
-            foreach (Piece piece in pieces.OrderBy(standing => standing.Box.Row.Value + standing.Box.Column.Value))
+            List<Piece> pieces = _all.Where(piece => !piece.Gone).OrderBy(piece => piece.Box.Row.Value + piece.Box.Column.Value).ToList();
+            foreach (Piece piece in pieces)
             {
                 piece.Figure.Opacity = 0f;
                 piece.Figure.Lift = 22f;

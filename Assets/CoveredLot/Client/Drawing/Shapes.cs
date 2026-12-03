@@ -299,7 +299,9 @@ namespace CoveredLot.Client.Drawing
 
         /// <summary>
         /// Adds path data to the painter's path, scaled and moved: each point p is drawn at origin + p x scale. Arcs become
-        /// cubic curves of at most a quarter turn each, from SVG's endpoint form; an arc with no length is left out.
+        /// cubic curves of at most a quarter turn each, from SVG's endpoint form; an arc with no length is left out. Only
+        /// circular arcs are drawn, as every icon's are: an arc whose two radii differ, or that is turned, throws, as any
+        /// command the painter cannot draw does.
         /// </summary>
         public static void AddPath(Painter2D painter, ReadOnlyArray<PathCommand> path, Vector2 origin, float scale)
         {
@@ -327,6 +329,11 @@ namespace CoveredLot.Client.Drawing
                         painter.QuadraticCurveTo(Point(quad.X1, quad.Y1, origin, scale), current);
                         break;
                     case PathCommand.ArcTo arc:
+                        if (arc.RadiusX.Thousandths != arc.RadiusY.Thousandths || arc.Rotation.Thousandths != 0)
+                        {
+                            throw new ArgumentOutOfRangeException(nameof(path), "The painter draws circular arcs only: this arc's two radii differ, or it is turned.");
+                        }
+
                         Vector2 end = Point(arc.X, arc.Y, origin, scale);
                         AddArc(painter, current, end, Units(arc.RadiusX) * scale, arc.LargeArc, arc.Sweep);
                         current = end;

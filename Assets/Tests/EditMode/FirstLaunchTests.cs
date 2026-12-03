@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -19,8 +20,9 @@ namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
     /// The first launch in the user's design (Covered Lot v2: the code ticket): without a save the screens show the code
-    /// screen, whose six cells show the code as it is typed; a code that is not one brings the wrong-code line and keeps
-    /// the screen, and a tester's code keeps the save and shows the home screen at the first level of the code's form. Every
+    /// screen, whose six cells show the code as it is typed, past six the last six; a code that is not one brings the
+    /// wrong-code line, which an edit takes away, and keeps the screen; and a tester's code keeps the save and shows the
+    /// home screen at the first level of the code's form. Every
     /// motion plays out before a test reads the screen. The save file (FileTestSaves) writes and reads back a save in UTF-8 without a
     /// byte-order mark, replaces it, and gives none for a missing file; a file that does not read gives none and a warning,
     /// and a file that cannot be read or written is logged as an error. The owner's code is a test's own, as the game's is kept off the repository.
@@ -87,6 +89,49 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(Texts(host.FirstLaunch, StyleNames.CodeCell), Is.EqualTo(new[] { "K", "7", "Q", "2", string.Empty, string.Empty }), "the code's cells");
             Assert.That(Texts(host.FirstLaunch, StyleNames.ButtonLabel), Is.EqualTo(new[] { "START" }), "the code screen's plates");
+        }
+
+        /// <summary>
+        /// A key pressed twice: the seventh character shows, as the cells move on to the last six, and START finds no code;
+        /// the first Backspace brings the six back, which START takes. The field keeps room for the owner's longer code.
+        /// </summary>
+        [Test]
+        public void A_seventh_character_shows_in_the_cells_and_the_first_Backspace_takes_it_off()
+        {
+            var saves = new MemorySaves();
+            ScreenHost host = Show(saves);
+
+            host.FirstLaunch.Code.value = "K7Q2MUU";
+            Settle(simulate, host);
+            List<string> seven = Texts(host.FirstLaunch, StyleNames.CodeCell);
+            Click(simulate, host, host.FirstLaunch, StyleNames.PlayButton);
+            bool wrong = Shows(host.FirstLaunch, StyleNames.CodeError);
+            host.FirstLaunch.Code.value = "K7Q2MU";
+            Settle(simulate, host);
+            List<string> six = Texts(host.FirstLaunch, StyleNames.CodeCell);
+            Click(simulate, host, host.FirstLaunch, StyleNames.PlayButton);
+
+            Assert.That(seven, Is.EqualTo(new[] { "7", "Q", "2", "M", "U", "U" }), "the cells with seven characters typed: the last six");
+            Assert.That(wrong, Is.True, "whether START with seven characters shows the wrong-code line");
+            Assert.That(six, Is.EqualTo(new[] { "K", "7", "Q", "2", "M", "U" }), "the cells after the first Backspace");
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether START with the six shows the home screen");
+            Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
+            Assert.That(host.FirstLaunch.Code.maxLength, Is.GreaterThanOrEqualTo(16), "the characters the field takes: room for the owner's code");
+        }
+
+        [Test]
+        public void An_edit_after_a_wrong_code_takes_the_wrong_code_line_away()
+        {
+            ScreenHost host = Show(new MemorySaves());
+            host.FirstLaunch.Code.value = "K7Q2MV";
+            Click(simulate, host, host.FirstLaunch, StyleNames.PlayButton);
+            bool shown = Shows(host.FirstLaunch, StyleNames.CodeError);
+
+            host.FirstLaunch.Code.value = "K7Q2M";
+            Settle(simulate, host);
+
+            Assert.That(shown, Is.True, "the premise: whether the wrong-code line showed after START");
+            Assert.That(Shows(host.FirstLaunch, StyleNames.CodeError), Is.False, "whether the wrong-code line shows after an edit");
         }
 
         [Test]

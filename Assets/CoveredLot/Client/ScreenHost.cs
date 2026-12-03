@@ -19,8 +19,9 @@ namespace CoveredLot.Client
     /// The root of the screens in the user's design (Covered Lot v2). It holds one view of each screen and shows the one the
     /// navigator's screen names, changing screens as the prototype does: the new screen fades in over 260 ms and grows or
     /// shrinks into place over 420 ms while the old one fades out the other way (the code screen, then home or the list,
-    /// then play, then the rules). Rules shows the rules over the screens, and Back brings the navigator's screen back as
-    /// it was. It reads the design's colours from the sheet once (the ink) and hands them to every drawn element, runs the
+    /// then play, then the rules), taking no more touches from the moment it starts to leave. Rules shows the rules over
+    /// the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both
+    /// (<see cref="PlayCovered"/>). It reads the design's colours from the sheet once (the ink) and hands them to every drawn element, runs the
     /// motion clocks from the panel's scheduler each frame, keeps every screen's column inside the display's safe area
     /// while their backgrounds stay full-bleed, and in a development build shows the development line at the foot.
     /// </summary>
@@ -45,8 +46,17 @@ namespace CoveredLot.Client
         private readonly RulesView _rules;
         private readonly VisualElement[] _views;
         private readonly Label _devLine = Classed.Label(StyleNames.DevLine, PickingMode.Ignore);
+
+        /// <summary>
+        /// Stands over the view that is leaving while it fades out, under the view coming in, and takes the touches that
+        /// would reach the leaving one through an empty spot of the new screen: the prototype takes pointer events from
+        /// every screen but the current one. Hidden once the change has played out.
+        /// </summary>
+        private readonly VisualElement _curtain = new() { pickingMode = PickingMode.Position };
+
         private readonly Option<DevCultureSwitch> _cultures;
         private bool _rulesShown;
+        private bool _inkMissingLogged;
         private VisualElement? _shown;
         private long _lastTick = -1;
 
@@ -72,6 +82,13 @@ namespace CoveredLot.Client
                 Add(view);
             }
 
+            _curtain.style.position = Position.Absolute;
+            _curtain.style.left = 0;
+            _curtain.style.top = 0;
+            _curtain.style.right = 0;
+            _curtain.style.bottom = 0;
+            _curtain.style.display = DisplayStyle.None;
+            Add(_curtain);
             _devLine.style.display = IsDevelopmentBuild ? DisplayStyle.Flex : DisplayStyle.None;
             Add(_devLine);
             RegisterCallback<CustomStyleResolvedEvent>(ReadInk);
@@ -96,6 +113,14 @@ namespace CoveredLot.Client
 
         /// <summary>Whether every motion of every screen has played out.</summary>
         public bool IsIdle => _sceneClock.IsIdle && _uiClock.IsIdle && _screenClock.IsIdle;
+
+        /// <summary>
+        /// The Rules view covered a level in play (true), or uncovered it as Back took the rules away (false): told only while
+        /// the navigator's screen is a level in play, so the rules opened from the list or home tell nothing. After the merge
+        /// with master the play clock holds while the rules cover the board (FrontPlayClock.BoardCovered), and the opening
+        /// and closing are touches of the screen (GameSession.Touched).
+        /// </summary>
+        public event Action<bool>? PlayCovered;
 
         private bool IsDevelopmentBuild => _build == BuildKind.Development;
 
@@ -218,13 +243,18 @@ namespace CoveredLot.Client
             }
 
             next.style.display = DisplayStyle.Flex;
-            next.BringToFront();
-            _devLine.BringToFront();
             if (before is null)
             {
+                next.BringToFront();
+                _devLine.BringToFront();
                 Settle(next, 1f, 1f);
                 return;
             }
+
+            _curtain.style.display = DisplayStyle.Flex;
+            _curtain.BringToFront();
+            next.BringToFront();
+            _devLine.BringToFront();
 
             float into = OrderOf(next) > OrderOf(before) ? 1.06f : 0.94f;
             float outOf = OrderOf(next) > OrderOf(before) ? 0.94f : 1.06f;
@@ -244,6 +274,7 @@ namespace CoveredLot.Client
                 },
                 Curve.Standard);
             old.style.display = DisplayStyle.None;
+            _curtain.style.display = DisplayStyle.None;
             Settle(old, 1f, 1f);
             Settle(next, 1f, 1f);
         }
@@ -265,10 +296,26 @@ namespace CoveredLot.Client
             }
         }
 
+        /// <summary>
+        /// Reads the ink from the screens' root once its style is computed. A sheet that lacks one of the ink's colours leaves
+        /// every drawn shape blank, so the names it lacks are logged as an error, once.
+        /// </summary>
         private void ReadInk(CustomStyleResolvedEvent resolved)
         {
-            if (_ink.IsResolved || !_ink.Resolve(resolved.customStyle))
+            if (_ink.IsResolved)
             {
+                return;
+            }
+
+            IReadOnlyList<string> missing = _ink.Resolve(resolved.customStyle);
+            if (missing.Count > 0)
+            {
+                if (!_inkMissingLogged)
+                {
+                    _inkMissingLogged = true;
+                    Debug.LogError("The screens draw no shapes: the style sheet gives the screens' root no " + string.Join(", ", missing) + ".");
+                }
+
                 return;
             }
 
@@ -293,12 +340,22 @@ namespace CoveredLot.Client
         {
             _rulesShown = true;
             Repaint();
+            TellPlayCovered(true);
         }
 
         private void HideRules()
         {
             _rulesShown = false;
             Repaint();
+            TellPlayCovered(false);
+        }
+
+        private void TellPlayCovered(bool covered)
+        {
+            if (_navigator.Screen is AppScreen.Playing)
+            {
+                PlayCovered?.Invoke(covered);
+            }
         }
 
         /// <summary>Sets the next culture of the cycle, names it on the culture button and on the development line.</summary>

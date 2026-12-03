@@ -7,6 +7,28 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client.Chrome
 {
     /// <summary>
+    /// A plate's tone: the colours of its face, its gleam and its base, each a class of CoveredLot.uss (StyleNames' tones).
+    /// Closed set.
+    /// </summary>
+    public enum PlateTone
+    {
+        /// <summary>The dark plates: the top bar's squares, the boosters, the level cells, a colour of the sheet unmarked.</summary>
+        Dark,
+
+        /// <summary>The red of PLAY, START, Retry, Next level and Done.</summary>
+        Accent,
+
+        /// <summary>Cream: a picked pill, a marked colour, the next level's cell, a booster switched on, the code ticket.</summary>
+        On,
+
+        /// <summary>The raised panel of the second button on a card.</summary>
+        Raised,
+
+        /// <summary>The panels: the level's plate, the cards, the sheet, the tags' rows, the ledger's pills.</summary>
+        Panel,
+    }
+
+    /// <summary>
     /// The design's pressable plate (Covered Lot v2): a chamfered face on a darker base of the same shape that shows a few
     /// units below it, a thin gleam inside its top edge, and, for some, a soft drop shadow under the whole. Pressed, the
     /// face sinks toward the base, as the prototype's `:active { transform: translateY(..) }` sinks its button. Its tone (a
@@ -35,6 +57,7 @@ namespace CoveredLot.Client.Chrome
         /// <param name="depth">How far the base shows below the face, in units.</param>
         /// <param name="clicked">What a press and release on the plate does; none for a plate that is not pressable.</param>
         /// <param name="squareBottom">Whether only the top corners are cut, as the mark sheet's and the win card's head are.</param>
+        /// <remarks>Every call names the chamfer and the depth (chamfer: 8, depth: 6), as two whole numbers side by side would swap unseen.</remarks>
         public PlateButton(int chamfer, int depth, Action? clicked, bool squareBottom = false)
         {
             _chamfer = chamfer;
@@ -62,13 +85,24 @@ namespace CoveredLot.Client.Chrome
         internal void ScriptPress() => _clicked?.Invoke();
 
         /// <summary>Sets the plate's tone (its colours), taking any other tone off.</summary>
-        public void SetTone(string toneClass)
+        public void SetTone(PlateTone tone)
         {
-            foreach (string tone in StyleNames.Tones)
+            string toneClass = ClassOf(tone);
+            foreach (string each in StyleNames.Tones)
             {
-                EnableInClassList(tone, tone == toneClass);
+                EnableInClassList(each, each == toneClass);
             }
         }
+
+        private static string ClassOf(PlateTone tone) => tone switch
+        {
+            PlateTone.Dark => StyleNames.ToneDark,
+            PlateTone.Accent => StyleNames.ToneAccent,
+            PlateTone.On => StyleNames.ToneOn,
+            PlateTone.Raised => StyleNames.ToneRaised,
+            PlateTone.Panel => StyleNames.TonePanel,
+            _ => throw new ArgumentOutOfRangeException(nameof(tone), "A plate has no class for this tone."),
+        };
 
         private void ReadStyle(CustomStyleResolvedEvent resolved)
         {
@@ -131,6 +165,7 @@ namespace CoveredLot.Client.Chrome
 
         private readonly Vector2[] _corners = new Vector2[8];
         private readonly Vector2[] _band = new Vector2[4];
+        private readonly Vector2[] _deepGleam = new Vector2[6];
         private readonly int _chamfer;
         private readonly bool _squareBottom;
         private Color _face;
@@ -172,17 +207,25 @@ namespace CoveredLot.Client.Chrome
             Shapes.FillPolygon(painter, _corners, 8, origin, _face);
             if (_gleam.a > 0f && _gleamDepth > 0f)
             {
-                float d = Mathf.Min(_gleamDepth, _chamfer);
-                _band[0] = new Vector2(_chamfer, 0f);
-                _band[1] = new Vector2(width - _chamfer, 0f);
-                _band[2] = new Vector2(width - _chamfer + d, d);
-                _band[3] = new Vector2(_chamfer - d, d);
                 if (_gleamDepth > _chamfer)
                 {
-                    Shapes.FillRect(painter, origin.x, origin.y, width, _gleamDepth, _gleam);
+                    // Deeper than the chamfer: the face's own outline down to the gleam's depth, so the cut corners stay clear.
+                    float d = Mathf.Min(_gleamDepth, height);
+                    _deepGleam[0] = new Vector2(_chamfer, 0f);
+                    _deepGleam[1] = new Vector2(width - _chamfer, 0f);
+                    _deepGleam[2] = new Vector2(width, _chamfer);
+                    _deepGleam[3] = new Vector2(width, d);
+                    _deepGleam[4] = new Vector2(0f, d);
+                    _deepGleam[5] = new Vector2(0f, _chamfer);
+                    Shapes.FillPolygon(painter, _deepGleam, 6, origin, _gleam);
                 }
                 else
                 {
+                    float d = _gleamDepth;
+                    _band[0] = new Vector2(_chamfer, 0f);
+                    _band[1] = new Vector2(width - _chamfer, 0f);
+                    _band[2] = new Vector2(width - _chamfer + d, d);
+                    _band[3] = new Vector2(_chamfer - d, d);
                     Shapes.FillPolygon(painter, _band, 4, origin, _gleam);
                 }
             }

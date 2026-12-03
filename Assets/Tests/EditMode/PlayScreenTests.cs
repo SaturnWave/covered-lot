@@ -8,6 +8,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Session;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
@@ -316,9 +317,13 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Ghosts(host).Count(ghost => ghost.Confirmed), Is.EqualTo(1), "the ghosts with a tick after the blue 3 left marked blue");
         }
 
-        /// <summary>Both bands report the first layout; a relayout for the second would stop the drop before it began.</summary>
+        /// <summary>
+        /// Both bands report the first layout; a relayout for the second would stop the drop before it began. The pieces
+        /// drop from the top left, as the prototype's intro sorts them, by their top-left cell's row plus column, a tie in
+        /// the order of their ids: a few frames and 120 ms in, each piece shows at least as much as every piece after it.
+        /// </summary>
         [Test]
-        public void Opening_the_Example_drops_its_pieces_in()
+        public void Opening_the_Example_drops_its_pieces_in_from_the_top_left()
         {
             var navigator = new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
             navigator.Open(0);
@@ -330,9 +335,170 @@ namespace CoveredLot.Tests.EditMode
                 simulate.FrameUpdate();
             }
 
+            host.Advance(120f);
             List<int> pieces = Tiles(host);
+            List<int> order = BoardPicture.Of(Session(host)).Tiles
+                .OrderBy(tile => tile.Box.Row.Value + tile.Box.Column.Value)
+                .Select(tile => (int)tile.Piece.Value)
+                .ToList();
+            List<float> shown = order.Select(piece => TileOf(host, piece).Opacity).ToList();
             Assert.That(pieces.Count, Is.EqualTo(ExampleVehicles), "the pieces in the lot once it is laid out");
             Assert.That(pieces.Any(piece => TileOf(host, piece).Lift > 0f), Is.True, "whether a piece is still dropping in, a few frames into the level");
+            Assert.That(shown[0], Is.GreaterThan(shown[shown.Count - 1]), "the premise: how much the first piece of the sweep shows, against the last");
+            for (int place = 1; place < shown.Count; place++)
+            {
+                Assert.That(shown[place], Is.LessThanOrEqualTo(shown[place - 1] + 0.0001f), "how much piece " + order[place].ToString(System.Globalization.CultureInfo.InvariantCulture) + " shows, against piece "
+                    + order[place - 1].ToString(System.Globalization.CultureInfo.InvariantCulture) + " before it in the sweep");
+            }
+        }
+
+        /// <summary>On the Fold's inner screen the panel is 772 units wide: the dim of a lost level covers all of it, as the prototype's covers its screen.</summary>
+        [Test]
+        public void On_a_panel_wider_than_the_column_the_fail_dim_covers_the_whole_width()
+        {
+            panelSize = new Vector2(772, 800);
+            ScreenHost host = ShowExample();
+
+            SlideAll(simulate, host, FailingLine);
+
+            Rect dim = host.Play.Q(className: StyleNames.Dim).worldBound;
+            Assert.That(dim.xMin, Is.EqualTo(host.worldBound.xMin).Within(0.5f), "the dim's left edge, against the panel's");
+            Assert.That(dim.xMax, Is.EqualTo(host.worldBound.xMax).Within(0.5f), "the dim's right edge, against the panel's");
+        }
+
+        /// <summary>The win card offers Next level only while another entry follows: in a catalogue of the Example alone its first plate reads LEVELS, with no arrow, and leaves to the list.</summary>
+        [Test]
+        public void The_win_card_of_the_last_entry_offers_no_next_level_and_its_Levels_plate_leaves_to_the_list()
+        {
+            ScreenHost host = Show(LevelCatalogue.Load(new ExampleAloneTexts(), TestForm.A));
+
+            SlideAll(simulate, host, WinningLine);
+            List<string> labels = Texts(Plates(host.Play, StyleNames.WinCard)[0], StyleNames.ButtonLabel);
+            bool arrow = Plates(host.Play, StyleNames.WinCard)[0].Query<IconFigure>().ToList().Any(ShownElements.IsShown);
+            ClickReading(simulate, host, host.Play, "LEVELS");
+
+            Assert.That(labels, Is.EqualTo(new[] { "LEVELS", "PLAY AGAIN" }), "the win card's plates when no entry follows");
+            Assert.That(arrow, Is.False, "whether the win card's first plate shows its arrow");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after LEVELS");
+            Assert.That(Shows(host, StyleNames.Play), Is.False, "whether the play screen shows after LEVELS");
+        }
+
+        [Test]
+        public void Levels_on_the_fail_card_returns_to_the_list()
+        {
+            ScreenHost host = ShowExample();
+            SlideAll(simulate, host, FailingLine);
+
+            ClickReading(simulate, host, Plates(host.Play, StyleNames.FailCard)[0], "LEVELS");
+
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after the fail card's LEVELS");
+            Assert.That(Shows(host, StyleNames.Play), Is.False, "whether the play screen shows after it");
+        }
+
+        /// <summary>The play screen keeps its bays from one session to the next and lays them out again: a fail's full bays must not outlive it (a real stale-bays bug of the simple UI).</summary>
+        [Test]
+        public void Retry_empties_the_bays_and_the_free_line()
+        {
+            ScreenHost host = ShowExample();
+            SlideAll(simulate, host, FailingLine);
+            List<Swatch> before = host.Play.Scene.BayColours();
+            List<string> freeBefore = Texts(host.Play, StyleNames.FreeLine);
+
+            Click(simulate, host, Plates(host.Play, StyleNames.FailCard)[0], StyleNames.ToneAccent);
+
+            Assert.That(before, Is.EqualTo(new[] { Swatch.Blue, Swatch.Blue, Swatch.Red, Swatch.Yellow }), "the bays' tokens before Retry");
+            Assert.That(freeBefore, Is.EqualTo(new[] { "0 BAYS FREE" }), "the bays free before Retry");
+            Assert.That(host.Play.Scene.BayColours(), Is.Empty, "the bays' tokens after Retry");
+            Assert.That(Texts(host.Play, StyleNames.FreeLine), Is.EqualTo(new[] { "4 BAYS FREE" }), "the bays free after Retry");
+        }
+
+        /// <summary>The ring stands on what blocks the slide, piece 4, round its top and side, not on piece 5, which was tapped.</summary>
+        [Test]
+        public void The_bump_s_ring_stands_round_the_blocker_not_round_the_tapped_piece()
+        {
+            ScreenHost host = ShowExample();
+            PieceFigure four = TileOf(host, 4);
+            PieceFigure five = TileOf(host, 5);
+            int depth = host.Play.Scene.Geometry.TryGet(out LotGeometry? lot) ? lot.Depth : 0;
+
+            Tap(simulate, host, 5);
+
+            Rect ring = host.Play.Scene.Q(className: StyleNames.Blocker).layout;
+            Assert.That(ring.center.x, Is.EqualTo(four.X).Within(0.01f), "the ring's centre across, against piece 4's");
+            Assert.That(ring.xMin, Is.EqualTo(four.X - (four.W / 2f) - 4f).Within(0.01f), "the ring's left, 4 units outside piece 4's");
+            Assert.That(ring.yMin, Is.EqualTo(four.Y - (four.H / 2f) - 4f).Within(0.01f), "the ring's top, 4 units over piece 4's");
+            Assert.That(ring.height, Is.EqualTo(four.H + depth + 8f).Within(0.01f), "the ring's height: piece 4's top and side, and 4 units each way");
+            Assert.That(Mathf.Abs(ring.center.x - five.X), Is.GreaterThan(1f), "how far the ring's centre lies from piece 5's");
+        }
+
+        /// <summary>
+        /// The Example's pillar, in cell 4 of its level text (row 0, column 4), stands centred in its cell, its side the
+        /// geometry's, as the simple UI's geometry tests pinned it. (A pillar never stands on a piece's way out in a level
+        /// that can be won, as the piece could never leave, so no shipped level bumps a piece into one.)
+        /// </summary>
+        [Test]
+        public void The_Example_s_pillar_stands_centred_in_its_cell()
+        {
+            ScreenHost host = ShowExample();
+            LotGeometry lot = host.Play.Scene.Geometry.TryGet(out LotGeometry? fitted) ? fitted : throw new AssertionException("No lot is laid out.");
+
+            GridCell cell = BoardPicture.Of(Session(host)).Pillars.Single().Cell;
+            PillarsFigure pillars = host.Play.Scene.PillarsShown;
+
+            Assert.That(((int)cell.Row.Value, (int)cell.Column.Value), Is.EqualTo((0, 4)), "the premise: the pillar's cell, row and column");
+            Assert.That(pillars.Centres, Is.EqualTo(new[] { CentreOf(lot, cell) }), "the centres of the pillars drawn");
+            Assert.That(pillars.Side, Is.EqualTo((float)lot.PillarSide), "the side of the pillar drawn");
+        }
+
+        /// <summary>Piece 3 carries the Example's tag: once it has left, its ghost wears the tag's badge, and the tags still read "not R" under badge 1.</summary>
+        [Test]
+        public void After_the_tagged_tarp_leaves_its_ghost_wears_the_badge_and_the_tag_row_still_reads()
+        {
+            ScreenHost host = ShowExample();
+
+            SlideAll(simulate, host, 0, 3);
+
+            List<List<string>> badges = Ghosts(host).Select(ghost => ghost.Query<Label>().ToList().Select(label => label.text).ToList()).ToList();
+            Assert.That(badges.Count, Is.EqualTo(2), "the ghosts: pieces 0 and 3 have left");
+            Assert.That(badges.Count(labels => labels.SequenceEqual(new[] { "1" })), Is.EqualTo(1), "the ghosts whose tag reads 1");
+            Assert.That(badges.Count(labels => labels.Count == 0), Is.EqualTo(1), "the ghosts with no tag");
+            Assert.That(TagLines(host.Play), Is.EqualTo(new[] { "not R" }), "the tag row's words");
+            Assert.That(Texts(host.Play.Q(className: StyleNames.Tags), StyleNames.BadgeNumber), Is.EqualTo(new[] { "1" }), "the tag row's badge");
+        }
+
+        /// <summary>
+        /// Form A's Level 16 has an Ahead tag that says the colour is the same as ahead, Level 20 one that says it differs:
+        /// the lot draws each link from the centre of the tagged piece's front cell to the centre of the cell ahead, with
+        /// the equals sign, struck through on Level 20's.
+        /// </summary>
+        [TestCase(16, true)]
+        [TestCase(20, false)]
+        public void The_lot_draws_an_Ahead_tag_s_link_between_the_cells_centres_with_its_sign(int level, bool same)
+        {
+            ScreenHost host = ShowEntry(level);
+            LotGeometry lot = host.Play.Scene.Geometry.TryGet(out LotGeometry? fitted) ? fitted : throw new AssertionException("No lot is laid out.");
+            AheadLinkPicture picture = BoardPicture.Of(Session(host)).AheadLinks.Single();
+
+            (Vector2 from, Vector2 to, bool drawnSame) = host.Play.Scene.LinksShown.Single();
+
+            Assert.That(drawnSame, Is.EqualTo(same), "whether the link's sign says the same colour");
+            Assert.That(from, Is.EqualTo(CentreOf(lot, picture.From)), "where the link starts: the centre of the tagged piece's front cell");
+            Assert.That(to, Is.EqualTo(CentreOf(lot, picture.To)), "where the link ends: the centre of the cell ahead");
+            Assert.That(ShownElements.IsShown(host.Play.Scene), Is.True, "whether the lot shows");
+        }
+
+        /// <summary>The yellow pill counts no tarp on the Example: tapped, it lights no tarp and dims none, as the ledger highlight's rule says.</summary>
+        [Test]
+        public void A_pill_at_none_lights_no_tarp()
+        {
+            ScreenHost host = ShowExample();
+
+            Click(simulate, host, host.Play, StyleNames.Pill, 2);
+
+            Assert.That(Texts(host.Play, StyleNames.PillCount)[2], Is.EqualTo("0"), "the premise: the yellow pill's count");
+            Assert.That(Plates(host.Play, StyleNames.Pill)[2].ClassListContains(StyleNames.ToneOn), Is.True, "whether the yellow pill shows picked");
+            Assert.That(TileOf(host, 3).Faded && TileOf(host, 7).Faded, Is.True, "whether both tarps are dimmed: neither could be yellow");
+            Assert.That(host.Play.Scene.Query<BracketsFigure>().ToList().Sum(brackets => brackets.Boxes), Is.EqualTo(0), "the tarps the highlight outlines");
         }
 
         /// <summary>
@@ -429,6 +595,17 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>The ghosts in the lot: what each piece that has left a covered level leaves behind.</summary>
         private static List<GhostFigure> Ghosts(ScreenHost host) => host.Play.Scene.Query<GhostFigure>().ToList();
 
+        /// <summary>The session in play.</summary>
+        private static GameSession Session(ScreenHost host) =>
+            host.Navigator.Screen is AppScreen.Playing playing ? playing.Session : throw new AssertionException("No level is in play.");
+
+        /// <summary>The centre of the cell in the laid-out lot.</summary>
+        private static Vector2 CentreOf(LotGeometry lot, GridCell cell)
+        {
+            PanelRect rect = lot.CellRect(cell);
+            return new Vector2(rect.X.Value + (lot.Cell / 2f), rect.Y.Value + (lot.Cell / 2f));
+        }
+
         /// <summary>Marks piece 3's tarp with the sheet's colour at this place alone (0 red, 1 blue, 2 yellow) and closes the sheet.</summary>
         private void MarkPieceThree(ScreenHost host, int place)
         {
@@ -455,14 +632,33 @@ namespace CoveredLot.Tests.EditMode
             throw new AssertionException("No shown plate reads " + label + ".");
         }
 
-        private ScreenHost ShowExample()
+        private ScreenHost ShowExample() => ShowEntry(0);
+
+        /// <summary>The screens over form A's shipped catalogue with its entry at this place open: the Example at 0, Level n at n.</summary>
+        private ScreenHost ShowEntry(int index) => Show(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A), index);
+
+        /// <summary>The screens of a development build over the catalogue, with its entry at this place open, every motion played out.</summary>
+        private ScreenHost Show(CatalogueResult catalogue, int index = 0)
         {
-            var navigator = new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
-            navigator.Open(0);
+            var navigator = new Navigator(catalogue);
+            navigator.Open(index);
             var host = new ScreenHost(navigator, BuildKind.Development);
             rootVisualElement.Add(host);
             Settle(simulate, host);
             return host;
+        }
+
+        /// <summary>The shipped Example alone: the presentation file lists no level, so the catalogue's one entry is the Example.</summary>
+        private sealed class ExampleAloneTexts : ILevelTexts
+        {
+            private const string NoLevels = "{\"format\":\"pc-presentation\",\"formatVersion\":1,\"game\":\"Jam\",\"levels\":[],\"packId\":\"greybox-jam-1-a\"}";
+
+            public Option<string> Read(LevelTextName name) => name switch
+            {
+                LevelTextName.Presentation => Option.Some(NoLevels),
+                LevelTextName.Example => new ResourcesLevelTexts().Read(name),
+                _ => Option.None<string>(),
+            };
         }
     }
 

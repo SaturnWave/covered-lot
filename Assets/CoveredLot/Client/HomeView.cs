@@ -75,8 +75,8 @@ namespace CoveredLot.Client
             _testerTag.Add(_testerForm);
             bar.Add(_testerTag);
             bar.Add(Classed.Element(StyleNames.Spacer, PickingMode.Ignore));
-            var rules = new PlateButton(6, 5, showRules);
-            rules.SetTone(StyleNames.ToneDark);
+            var rules = new PlateButton(chamfer: 6, depth: 5, showRules);
+            rules.SetTone(PlateTone.Dark);
             rules.AddToClassList(StyleNames.Press4);
             rules.AddToClassList(StyleNames.HomeBar);
             rules.Face.Add(new IconFigure(Icon.Help, 20f, 2.4f, IconStroke.Round));
@@ -111,8 +111,8 @@ namespace CoveredLot.Client
             }
 
             levels.Add(cells);
-            _play = new PlateButton(10, 7, Play);
-            _play.SetTone(StyleNames.ToneAccent);
+            _play = new PlateButton(chamfer: 10, depth: 7, Play);
+            _play.SetTone(PlateTone.Accent);
             _play.AddToClassList(StyleNames.PlayButton);
             _play.AddToClassList(StyleNames.Press6);
             _play.Face.Add(new IconFigure(Icon.Play, 22f, 0f, IconStroke.Filled));
@@ -207,6 +207,10 @@ namespace CoveredLot.Client
         {
         }
 
+        public void Touched()
+        {
+        }
+
         public void Bumped()
         {
         }
@@ -227,9 +231,13 @@ namespace CoveredLot.Client
         {
         }
 
+        /// <summary>
+        /// Starts the attract lot's run once the lot is laid out: a width that is not yet a number (NaN, before the first
+        /// layout) waits for the layout's geometry change, which starts it, so a launch onto the home screen starts one run.
+        /// </summary>
         private void StartAttract()
         {
-            if (!_active || !_attractEntry.HasValue || _attract.layout.width <= 0f)
+            if (!_active || !_attractEntry.HasValue || !(_attract.layout.width > 0f))
             {
                 return;
             }
@@ -238,7 +246,10 @@ namespace CoveredLot.Client
             _clock.Start(Attract(run));
         }
 
-        /// <summary>The prototype's attract: load, wait 1.3 s, play the par order a piece every 640 ms, wait for the end (24 s at most), wait 2.6 s, again.</summary>
+        /// <summary>
+        /// The prototype's attract: load, wait 1.3 s, play the par order a piece every 640 ms, wait for the end (24 s at most),
+        /// wait 2.6 s, again. A run that a later one has replaced stops after its wait, as the prototype's checks its run.
+        /// </summary>
         private IEnumerator<Cue> Attract(int run)
         {
             if (!_attractEntry.TryGet(out CatalogueEntry? entry) || !AttractPlay.OrderOf(entry).TryGet(out ReadOnlyArray<PieceId> order))
@@ -253,6 +264,11 @@ namespace CoveredLot.Client
                 _attractSession = new GameSession(entry);
                 _scene.Load(_attractSession, lot, bays, LotStage.Home, intro: true);
                 yield return _clock.Wait(1300);
+                if (run != _attractRun)
+                {
+                    yield break;
+                }
+
                 _scene.Autoplay(ReadOnlyOrder(order), 640f);
                 float waited = 0f;
                 while (!_scene.Finished && waited < 24000f && run == _attractRun)
@@ -429,7 +445,7 @@ namespace CoveredLot.Client
             private readonly StarFigure[] _stars = { new(11f, 2.4f, LineJoin.Miter), new(11f, 2.4f, LineJoin.Miter), new(11f, 2.4f, LineJoin.Miter) };
 
             public LevelCellButton(Action open)
-                : base(7, 5, open)
+                : base(chamfer: 7, depth: 5, open)
             {
                 AddToClassList(StyleNames.LevelCell);
                 AddToClassList(StyleNames.Press4);
@@ -446,7 +462,7 @@ namespace CoveredLot.Client
             public void Paint(string number, bool current, Option<StarRating> stars)
             {
                 _number.text = number;
-                SetTone(current ? StyleNames.ToneOn : StyleNames.ToneDark);
+                SetTone(current ? PlateTone.On : PlateTone.Dark);
                 pickingMode = current ? PickingMode.Position : PickingMode.Ignore;
                 Face.pickingMode = pickingMode;
                 int won = stars.TryGet(out StarRating rating) ? rating switch

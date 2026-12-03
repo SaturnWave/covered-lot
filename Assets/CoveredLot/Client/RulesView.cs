@@ -29,8 +29,8 @@ namespace CoveredLot.Client
             AddToClassList(StyleNames.Rules);
             pickingMode = PickingMode.Ignore;
             VisualElement bar = Classed.Element(StyleNames.RulesBar, PickingMode.Ignore);
-            var backButton = new PlateButton(6, 5, back);
-            backButton.SetTone(StyleNames.ToneDark);
+            var backButton = new PlateButton(chamfer: 6, depth: 5, back);
+            backButton.SetTone(PlateTone.Dark);
             backButton.AddToClassList(StyleNames.Press4);
             backButton.Face.Add(new IconFigure(Icon.Back, 21f, 2.4f, IconStroke.Round));
             bar.Add(backButton);
@@ -46,8 +46,8 @@ namespace CoveredLot.Client
             ReadOnlyArray<string> numbers = Copy.RuleNumbers;
             for (int index = 0; index < Copy.RulesLines.Count; index++)
             {
-                var card = new PlateButton(7, 0, null);
-                card.SetTone(StyleNames.TonePanel);
+                var card = new PlateButton(chamfer: 7, depth: 0, null);
+                card.SetTone(PlateTone.Panel);
                 card.AddToClassList(StyleNames.RuleCard);
                 card.pickingMode = PickingMode.Ignore;
                 card.Face.pickingMode = PickingMode.Ignore;

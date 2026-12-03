@@ -117,6 +117,12 @@ namespace CoveredLot.Client.Stage
         {
         }
 
+        /// <summary>The centres of the pillars drawn now, each its cell's centre.</summary>
+        public IReadOnlyList<Vector2> Centres => _centres;
+
+        /// <summary>The side of each pillar's square column, in units.</summary>
+        public float Side => _side;
+
         /// <summary>
         /// How much of the pillars shows as their layer fades over the lot's floor, 1 for all of it (a lost level fades it to
         /// 30%, the prototype's fail): their colours are mixed toward the floor's, so that the layer fades as one, its hazard
@@ -348,6 +354,9 @@ namespace CoveredLot.Client.Stage
         {
         }
 
+        /// <summary>The links drawn now: each from the centre of the tagged piece's front cell to the centre of the cell ahead, and whether its sign says the same colour.</summary>
+        public IReadOnlyList<(Vector2 From, Vector2 To, bool Same)> Shown => _links;
+
         public void Show(LotGeometry geometry, ReadOnlyArray<AheadLinkPicture> links)
         {
             _links.Clear();
@@ -575,6 +584,9 @@ namespace CoveredLot.Client.Stage
             style.bottom = 0;
             generateVisualContent += Draw;
         }
+
+        /// <summary>How many boxes the brackets stand round now.</summary>
+        public int Boxes => _boxes.Count;
 
         public void Show(IEnumerable<Rect> boxes)
         {

@@ -219,6 +219,9 @@ namespace CoveredLot.Client.Stage
             _tape.style.top = (H / 2f) + bottom - _tape.Height + 3f;
         }
 
+        /// <summary>The colours the tape shows, in its order; none while no tape shows.</summary>
+        public IReadOnlyList<Swatch> TapeMarks => _tape.style.display == DisplayStyle.Flex ? _tape.Marks : System.Array.Empty<Swatch>();
+
         /// <summary>Hides the tag and the tape, as a piece with no extras has none.</summary>
         public void ClearExtras()
         {
@@ -512,6 +515,9 @@ namespace CoveredLot.Client.Stage
 
         /// <summary>The tape's height, its marks' size and 6 units.</summary>
         public float Height => _size + 6f;
+
+        /// <summary>The colours of the marks the tape carries, in their order.</summary>
+        public IReadOnlyList<Swatch> Marks => _marks;
 
         /// <summary>Shows the colours, each a mark sized so the row fits the piece's inner side, at most 11 units.</summary>
         public void Show(IReadOnlyList<Swatch> marks, float inner)

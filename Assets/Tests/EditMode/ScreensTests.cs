@@ -341,6 +341,7 @@ namespace CoveredLot.Tests.EditMode
             SlideAll(simulate, host, LevelOneLosingOrder);
 
             Assert.That(Texts(Plates(host.Play, StyleNames.FailCard)[0], StyleNames.ButtonLabel), Is.EqualTo(new[] { "RETRY", "HOME" }), "the fail card's plates");
+            Assert.That(Plates(TopBar(host), StyleNames.Press4).Count, Is.EqualTo(3), "the top bar's plates after a tester's fail: Home, Rules and Restart");
             ClickReading(simulate, host, host.Play, "RETRY");
             Assert.That(Shows(host.Play, StyleNames.Card), Is.False, "whether an end card shows after Retry");
             Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "1" }), "the plate's number after Retry");
@@ -385,6 +386,111 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(before, Is.EqualTo(new[] { "FORM: A" }), "the list's plates with a label");
             Assert.That(Texts(List(host), StyleNames.ButtonLabel), Is.EqualTo(new[] { "FORM: B" }), "the list's plates after the switch");
             Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
+        }
+
+        [Test]
+        public void HOME_on_a_tester_s_fail_card_returns_to_the_home_screen()
+        {
+            ScreenHost host = Show(TesterNavigator(1, out _), BuildKind.Release);
+            Click(simulate, host, host.Home, StyleNames.PlayButton);
+            SlideAll(simulate, host, LevelOneLosingOrder);
+
+            ClickReading(simulate, host, Plates(host.Play, StyleNames.FailCard)[0], "HOME");
+
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after the fail card's HOME");
+            Assert.That(Shows(host, StyleNames.Play), Is.False, "whether the play screen shows after it");
+        }
+
+        /// <summary>A tester's last level: once it is won no level follows, so the win card's first plate reads HOME, with no arrow, and leaves to the home screen, which says the test is over.</summary>
+        [Test]
+        public void A_tester_s_win_of_the_last_level_offers_HOME_which_leaves_to_the_home_screen()
+        {
+            ScreenHost host = Show(TesterNavigator(ListedLevelCount, out Navigator navigator), BuildKind.Release);
+            Click(simulate, host, host.Home, StyleNames.PlayButton);
+
+            WinTheLevelInPlay(host, navigator);
+            PlateButton card = Plates(host.Play, StyleNames.WinCard)[0];
+            List<string> labels = Texts(card, StyleNames.ButtonLabel);
+            bool arrow = card.Query<IconFigure>().ToList().Any(ShownElements.IsShown);
+            ClickReading(simulate, host, card, "HOME");
+
+            Assert.That(labels, Is.EqualTo(new[] { "HOME" }), "the win card's plates after the last level");
+            Assert.That(arrow, Is.False, "whether HOME shows the next level's arrow");
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after HOME");
+            Assert.That(Texts(host.Home, StyleNames.DoneNote), Is.EqualTo(new[] { Copy.TestDone }), "the note that the test is over");
+        }
+
+        /// <summary>
+        /// The list fades out under the play screen for 420 ms once a cell opens a level: through the empty spots of the new
+        /// screen it takes no touch, so a second tap where another cell stood opens nothing else.
+        /// </summary>
+        [Test]
+        public void The_screen_that_is_leaving_takes_no_touch_while_it_fades_out()
+        {
+            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
+            List<PlateButton> cells = Plates(List(host), StyleNames.LevelCell);
+
+            simulate.Click(cells[1]);
+            simulate.FrameUpdate();
+            bool fading = List(host).resolvedStyle.display == DisplayStyle.Flex;
+            List<VisualElement?> picked = cells.Skip(2).Select(cell => (VisualElement?)host.panel.Pick(cell.worldBound.center)).ToList();
+            List<PlateButton> underEmptySpots = cells.Skip(2).Where((cell, place) => picked[place] is null || !host.Play.Contains(picked[place]!)).ToList();
+            simulate.Click(underEmptySpots[0].worldBound.center);
+            Settle(simulate, host);
+
+            Assert.That(fading, Is.True, "the premise: whether the list still showed, fading out, a frame into the 420 ms change");
+            Assert.That(underEmptySpots.Count, Is.GreaterThan(0), "the premise: the list's cells under an empty spot of the play screen");
+            Assert.That(picked.Count(element => element is not null && List(host).Contains(element)), Is.EqualTo(0), "the list's elements a pointer picks while it fades out");
+            Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "1" }), "the level in play: Level 1, whose cell was clicked first");
+        }
+
+        [Test]
+        public void The_rules_opened_from_the_list_tell_no_level_covered()
+        {
+            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
+            var told = new List<bool>();
+            host.PlayCovered += covered => told.Add(covered);
+
+            Click(simulate, host, List(host), StyleNames.Press4, 0);
+            Click(simulate, host, RulesView(host), StyleNames.Press4, 0);
+
+            Assert.That(told, Is.Empty, "what the host told of a level covered, with no level in play");
+        }
+
+        /// <summary>
+        /// The game launched straight onto a tester's home makes its screens before any layout; the layout starts the attract
+        /// lot's run, and its first cycle plays the lot once, one touch ring at a time, as every later cycle does.
+        /// </summary>
+        [Test]
+        public void At_a_launch_onto_the_home_screen_the_first_attract_cycle_plays_the_lot_once()
+        {
+            var host = new ScreenHost(TesterNavigator(5, out _), BuildKind.Release);
+            rootVisualElement.Add(host);
+            for (int frame = 0; frame < 3; frame++)
+            {
+                simulate.FrameUpdate();
+            }
+
+            int most = 0;
+            int seen = 0;
+            for (int step = 0; step < 40; step++)
+            {
+                host.Advance(100f);
+                int rings = host.Home.Scene.Query<FlashFigure>().ToList().Count;
+                most = System.Math.Max(most, rings);
+                seen += rings > 0 ? 1 : 0;
+            }
+
+            Assert.That(seen, Is.GreaterThan(0), "the premise: the steps in the first four seconds with a touch ring");
+            Assert.That(most, Is.EqualTo(1), "the most touch rings the attract lot showed at once");
+        }
+
+        [Test]
+        public void The_screens_read_every_colour_of_their_ink_from_the_game_s_sheet()
+        {
+            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
+
+            Assert.That(host.Ink.IsResolved, Is.True, "whether the screens' ink is read from the sheet");
         }
 
         private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
