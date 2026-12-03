@@ -484,14 +484,18 @@ check:
   not sending, with the notice's version and the moment, or withdrawn) written as two lines and
   read back strictly, anything else read as no answer; the attempts at each level
   (`AttemptCounts`), from 1 per level, written in the order of the ids and read back strictly; and
-  the play log (`PlayLog`) over the shared client's outbox: a game session's start once and its
-  end, each attempt's `level_start` (its index, plain or clue, its grades) and, at its end,
+  the play log (`PlayLog`) over the shared client's outbox, begun only from the choice to send
+  (`PlayLog.Begin`, whose header carries that choice's notice and moment) with its game session
+  open from the start, so no event finds no batch: a game session's start once and its end, each
+  attempt's `level_start` (its index, plain or clue, its kind, mode, seed and grades) and, at its end,
   `level_end` (its moves, play time and stars), `pencil_marks` (marks placed, one taken off
   still counted), `insight_used` (the player's, not one carried over) and its record; a stall;
   and nothing for the Example;
 - the navigator's attempt log (`IAttemptLog`): it hears each attempt start and how each ends, a
   win or a fail at the tap, a Retry or Restart as `retry`, and the level left for the list,
-  home or the next level as `quit`, each attempt once;
+  home, the next level, another level or the other form as `quit`, each attempt once and after
+  the screen has changed; a session the screen has left is no longer logged; a tester's in-order
+  play is logged from level to level;
 - the development runs a launch names (`DevRuns`): `par-paths` under the key `covered-lot-run`,
   and no run for any other name; on a command line, the argument after the first
   `-covered-lot-run`, and none when nothing follows it or the flag is missing;

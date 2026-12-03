@@ -15,16 +15,37 @@ namespace CoveredLot.Core.Data
     /// The play data kept while the player sends it (P12 item 8, Q91): the outbox of events and records, under the header
     /// every batch is sent with, and the attempts started at each level. Each happening of the game gives the log after
     /// it, with the events the shared schema gives it (shared-design.md §5); the Client reads the clock and passes the
-    /// moments, keeps the log in its files and sends the outbox's batches through its sink. The Example, which belongs to
-    /// no pack, is never logged. Immutable.
+    /// moments, keeps the log in its files and sends the outbox's batches through its sink. A log exists only for a player
+    /// who chose to send (<see cref="Begin"/>), and always has a game session's batch open, so no happening finds none. The
+    /// Example, which belongs to no pack, is never logged. Immutable.
     /// </summary>
     public sealed class PlayLog
     {
-        public PlayLog(EnvelopeHeader header, Outbox outbox, AttemptCounts attempts)
+        private PlayLog(EnvelopeHeader header, Outbox outbox, AttemptCounts attempts)
         {
             Header = header;
             Outbox = outbox;
             Attempts = attempts;
+        }
+
+        /// <summary>
+        /// The log of a player who chose "Send my play data" (<paramref name="consent"/>): its batches are sent under the
+        /// header the choice, the build and the tester make, it goes on from the outbox and the attempt counts the files
+        /// kept, and game session <paramref name="session"/> is under way (<see cref="SessionStarted"/>). The outbox's
+        /// sessions are never later than <paramref name="session"/>, as the Client keeps the counters and the outbox
+        /// together; a later one is refused with an ArgumentException.
+        /// </summary>
+        public static PlayLog Begin(
+            PlayDataConsent.Sending consent,
+            BuildName build,
+            TesterId tester,
+            Outbox outbox,
+            AttemptCounts attempts,
+            GameSessionNumber session,
+            UtcInstant at)
+        {
+            var header = new EnvelopeHeader(GameKind.Jam, build, tester, consent.Notice, consent.At);
+            return new PlayLog(header, outbox, attempts).SessionStarted(session, at);
         }
 
         public EnvelopeHeader Header { get; }

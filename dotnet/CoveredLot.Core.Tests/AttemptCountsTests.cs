@@ -59,9 +59,24 @@ namespace CoveredLot.Core.Tests
         [InlineData("covered-lot-greybox-attempts 1\nGreybox-jam-1-a-0003 1\n")]
         [InlineData("covered-lot-greybox-attempts 1\ngreybox-jam-1-a-0003  1\n")]
         [InlineData("covered-lot-greybox-attempts 1\n\n")]
+        [InlineData("covered-lot-greybox-attempts 1\ngreybox-jam-1-a-0012 2\ngreybox-jam-1-a-0003 1\n")]
+        [InlineData("covered-lot-greybox-attempts 1\ngreybox-jam-1-a-0003 1000001\n")]
         public void Anything_else_reads_as_none(string text)
         {
             Assert.False(AttemptCounts.Read(text).HasValue);
+        }
+
+        [Fact]
+        public void A_levels_count_stops_at_the_most_attempts()
+        {
+            AttemptCounts most = AttemptCounts.Read("covered-lot-greybox-attempts 1\ngreybox-jam-1-a-0003 1000000\n").TryGet(out AttemptCounts? read) ? read : throw new XunitException("Did not read.");
+
+            AttemptCounts after = most.WithOneMore(Three, out AttemptIndex index);
+
+            Assert.Equal(1_000_000, AttemptCounts.MostAttempts);
+            Assert.Equal(AttemptCounts.MostAttempts, index.Value);
+            Assert.Equal(AttemptCounts.MostAttempts, after.StartedAt(Three));
+            Assert.True(AttemptCounts.Read(after.ToText()).HasValue);
         }
 
         [Fact]

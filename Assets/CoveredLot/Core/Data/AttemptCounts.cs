@@ -17,8 +17,11 @@ namespace CoveredLot.Core.Data
     {
         private const string FormatLine = "covered-lot-greybox-attempts 1";
 
-        /// <summary>The most digits a count may have: int.MaxValue's.</summary>
-        private const int MostCountDigits = 10;
+        /// <summary>The most attempts a level counts: far more than any player makes, and far from an int's end.</summary>
+        public const int MostAttempts = 1_000_000;
+
+        /// <summary>The most digits a count may have: <see cref="MostAttempts"/>'s.</summary>
+        private const int MostCountDigits = 7;
 
         /// <summary>The attempts at each level started so far, by the level id's text; never changed once made.</summary>
         private readonly SortedDictionary<string, int> _started;
@@ -31,7 +34,7 @@ namespace CoveredLot.Core.Data
         /// <summary>The attempts at <paramref name="level"/> started so far: 0 before the first.</summary>
         public int StartedAt(LevelId level) => _started.TryGetValue(level.Value, out int count) ? count : 0;
 
-        /// <summary>The counts with one more attempt at <paramref name="level"/>, and that attempt's index.</summary>
+        /// <summary>The counts with one more attempt at <paramref name="level"/>, and that attempt's index; at most <see cref="MostAttempts"/>.</summary>
         public AttemptCounts WithOneMore(LevelId level, out AttemptIndex index)
         {
             if (level == default)
@@ -39,7 +42,7 @@ namespace CoveredLot.Core.Data
                 throw new ArgumentException("An attempt is at a level with an id.", nameof(level));
             }
 
-            int count = StartedAt(level) + 1;
+            int count = Math.Min(MostAttempts, StartedAt(level) + 1);
             index = new AttemptIndex(count);
             return new AttemptCounts(new SortedDictionary<string, int>(_started, StringComparer.Ordinal) { [level.Value] = count });
         }
@@ -60,8 +63,8 @@ namespace CoveredLot.Core.Data
         }
 
         /// <summary>
-        /// The counts the text holds; None for anything but the form <see cref="ToText"/> writes: a level twice, a count of
-        /// 0, a leading zero or a sign included.
+        /// The counts the text holds; None for anything but the form <see cref="ToText"/> writes: levels out of the ordinal
+        /// order of their ids or twice, a count of 0 or over <see cref="MostAttempts"/>, a leading zero or a sign included.
         /// </summary>
         public static Option<AttemptCounts> Read(string text)
         {
@@ -76,7 +79,8 @@ namespace CoveredLot.Core.Data
             for (int index = 1; index < lines.Length - 1; index++)
             {
                 string[] words = lines[index].Split(' ');
-                if (!(words.Length == 2 && LevelId.Parse(words[0]).HasValue && !started.ContainsKey(words[0]) && CountOf(words[1]).TryGet(out int count)))
+                bool isInOrder = index == 1 || string.CompareOrdinal(lines[index - 1].Split(' ')[0], words[0]) < 0;
+                if (!(words.Length == 2 && isInOrder && LevelId.Parse(words[0]).HasValue && CountOf(words[1]).TryGet(out int count)))
                 {
                     return Option.None<AttemptCounts>();
                 }
@@ -96,7 +100,7 @@ namespace CoveredLot.Core.Data
                 isPlain &= digit >= '0' && digit <= '9';
             }
 
-            return isPlain && int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int count)
+            return isPlain && int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int count) && count <= MostAttempts
                 ? Option.Some(count)
                 : Option.None<int>();
         }

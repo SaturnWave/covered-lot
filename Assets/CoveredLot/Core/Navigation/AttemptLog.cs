@@ -5,7 +5,10 @@ namespace CoveredLot.Core.Navigation
 {
     /// <summary>
     /// What the navigator tells about attempts (P12 item 8): each attempt it starts, and how each one ends, so the Client can
-    /// log them with the moment it reads from the clock. Telling changes nothing the navigator shows.
+    /// log them with the moment it reads from the clock. Telling changes nothing the navigator shows: it tells once its
+    /// screen has changed, and a log must not throw, as a tap or a button would fail with it. An attempt left in the app
+    /// (the app sent to the background and stopped there) never ends here; its level_start with no level_end tells the
+    /// analysis so.
     /// </summary>
     public interface IAttemptLog
     {
@@ -14,8 +17,8 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The session's attempt has ended: won or failed at a tap, or left in play (Retry or Restart, or the level left for
-        /// the list, the home screen or another level). Each attempt ends at most once; one still in play when the app
-        /// stops never does.
+        /// the list, the home screen, another level or the other form). Each attempt ends at most once; one still in play
+        /// when the app stops never does.
         /// </summary>
         void Ended(GameSession session, EndedBy endedBy);
     }

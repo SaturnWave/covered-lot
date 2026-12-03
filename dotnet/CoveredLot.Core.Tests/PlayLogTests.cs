@@ -33,7 +33,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_session_opens_its_batch_with_its_start_once_and_its_end_closes_before_the_next()
         {
-            PlayLog log = NewLog().SessionStarted(new GameSessionNumber(1), At(0));
+            PlayLog log = NewLog();
 
             Assert.Same(log, log.SessionStarted(new GameSessionNumber(1), At(60)));
             PlayLog next = log.SessionEnded(At(100), goldEarned: new Gold(0), goldSpent: new Gold(0)).SessionStarted(new GameSessionNumber(2), At(5_000));
@@ -49,7 +49,7 @@ namespace CoveredLot.Core.Tests
             ListedLevel levelOne = ShippedCatalogue.Listed().First(level => !level.Entry.Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
             var clock = new ManualClock(1_000);
             var session = new GameSession(levelOne.Entry, clock, ended: _ => { });
-            PlayLog log = NewLog().SessionStarted(new GameSessionNumber(1), At(0)).AttemptStarted(levelOne.Entry, At(1));
+            PlayLog log = NewLog().AttemptStarted(levelOne.Entry, At(1));
             foreach (Exit exit in ParPathOf(levelOne.Entry))
             {
                 clock.Ms += 2_000;
@@ -77,7 +77,7 @@ namespace CoveredLot.Core.Tests
         public void A_covered_level_is_logged_as_a_clue_level_and_its_attempts_are_counted()
         {
             ListedLevel covered = ShippedCatalogue.Listed().First(level => level.Entry.Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
-            PlayLog log = NewLog().SessionStarted(new GameSessionNumber(1), At(0)).AttemptStarted(covered.Entry, At(1)).AttemptStarted(covered.Entry, At(2));
+            PlayLog log = NewLog().AttemptStarted(covered.Entry, At(1)).AttemptStarted(covered.Entry, At(2));
 
             Assert.Equal("\"clue\"", Field(log.Outbox.Batches[0].Events[1], "set"));
             Assert.Equal("2", Field(log.Outbox.Batches[0].Events[2], "attempt_index"));
@@ -99,7 +99,7 @@ namespace CoveredLot.Core.Tests
             Assert.True(mine.ToggleMark(other, colour));
             Assert.True(mine.UseInsight(cover));
             Assert.True(carried.CarryInsight(cover));
-            PlayLog log = NewLog().SessionStarted(new GameSessionNumber(1), At(0)).AttemptEnded(mine, EndedBy.Quit, At(5)).AttemptEnded(carried, EndedBy.Retry, At(6));
+            PlayLog log = NewLog().AttemptEnded(mine, EndedBy.Quit, At(5)).AttemptEnded(carried, EndedBy.Retry, At(6));
             IReadOnlyList<JsonObject> events = log.Outbox.Batches[0].Events;
 
             Assert.Equal(2, mine.MarksPlaced.Value);
@@ -116,16 +116,117 @@ namespace CoveredLot.Core.Tests
         public void The_Example_is_never_logged()
         {
             CatalogueEntry example = ShippedCatalogue.Example();
-            PlayLog log = NewLog().SessionStarted(new GameSessionNumber(1), At(0));
+            PlayLog log = NewLog();
 
             Assert.Same(log, log.AttemptStarted(example, At(1)));
             Assert.Same(log, log.AttemptEnded(new GameSession(example), EndedBy.Quit, At(2)));
         }
 
         [Fact]
+        public void A_log_begins_only_from_the_choice_to_send_with_its_session_open_and_the_choice_in_its_header()
+        {
+            var sending = new PlayDataConsent.Sending(Parsed(NoticeVersion.Parse("greybox-1")), At(-100));
+            PlayLog log = PlayLog.Begin(sending, Parsed(BuildName.Parse("0.12.0")), Parsed(TesterId.Parse("owner")), Outbox.Empty, AttemptCounts.None, new GameSessionNumber(3), At(0));
+            Outbox later = log.Outbox.Opened(new GameSessionNumber(5), log.Header, At(9_000));
+
+            Assert.Equal(new[] { "session_start" }, Names(log.Outbox.Batches[0]));
+            Assert.Equal(new GameSessionNumber(3), log.Outbox.Batches[0].Session);
+            Assert.Equal(sending.Notice, log.Header.Notice);
+            Assert.Equal(sending.At, log.Header.ConsentGivenAt);
+            Assert.Equal("owner", log.Header.Tester.Text);
+            Assert.Equal(GameKind.Jam, log.Header.Game);
+            Assert.Throws<ArgumentException>(() => PlayLog.Begin(sending, Parsed(BuildName.Parse("0.12.0")), Parsed(TesterId.Parse("owner")), later, AttemptCounts.None, new GameSessionNumber(4), At(9_001)));
+        }
+
+        [Fact]
+        public void A_think_level_start_gives_its_kind_its_grades_its_mode_and_its_packs_seed()
+        {
+            ListedLevel think = ShippedCatalogue.Listed().First(level => level.Presentation.Grade.Kind == PuzzleCore.Search.LevelKind.Think);
+            PlayLog log = NewLog().AttemptStarted(think.Entry, At(1));
+            JsonObject start = log.Outbox.Batches[0].Events[1];
+
+            Assert.Equal("\"think\"", Field(start, "kind"));
+            Assert.Equal("\"campaign\"", Field(start, "mode"));
+            Assert.Equal("\"jam\"", Field(start, "game"));
+            Assert.Equal("\"clue\"", Field(start, "set"));
+            Assert.Equal("\"" + PuzzleCore.Randomness.Seed.ForPack(TestForms.PackOf(TestForm.A)).ToString() + "\"", Field(start, "seed"));
+            Assert.StartsWith("{\"rung\":\"D", Field(start, "deduction_grade"), StringComparison.Ordinal);
+            Assert.Contains("\"peak_par\":", Field(start, "plan_grade"), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void A_refused_insight_is_not_the_players()
+        {
+            ListedLevel covered = ShippedCatalogue.Listed().First(level => level.Entry.Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
+            var session = new GameSession(covered.Entry, new ManualClock(0), ended: _ => { });
+            PieceId open = covered.Entry.Level.Vehicles.First(vehicle => !vehicle.StartsCovered).Id;
+
+            Assert.False(session.UseInsight(open));
+            Assert.False(session.InsightUsedByPlayer);
+            Assert.Equal("0", Field(NewLog().AttemptEnded(session, EndedBy.Quit, At(1)).Outbox.Batches[0].Events[3], "count"));
+        }
+
+        [Fact]
+        public void Opening_another_level_or_switching_forms_from_play_ends_the_attempt_as_quit()
+        {
+            var attempts = new RecordingLog();
+            var navigator = new Navigator(new MemorySaves(TestSave.Of(new TestPlayer.Owner(TestForm.A), new LevelNumber(1))), form => LevelCatalogue.Load(new DiskLevelTexts(), form), TestOwner, StoppedClock.Instance, attempts);
+
+            navigator.Open(1);
+            GameSession first = Playing(navigator);
+            navigator.Open(2);
+            GameSession second = Playing(navigator);
+            navigator.SwitchForm();
+
+            Assert.Equal(new[] { "start " + Id(first), "end " + Id(first) + " quit", "start " + Id(second), "end " + Id(second) + " quit" }, attempts.Told);
+            Assert.IsType<AppScreen.LevelList>(navigator.Screen);
+        }
+
+        [Fact]
+        public void A_session_the_screen_has_left_is_no_longer_logged()
+        {
+            var attempts = new RecordingLog();
+            var navigator = new Navigator(new MemorySaves(TestSave.Of(new TestPlayer.Owner(TestForm.A), new LevelNumber(1))), form => LevelCatalogue.Load(new DiskLevelTexts(), form), TestOwner, StoppedClock.Instance, attempts);
+            navigator.Open(1);
+            GameSession left = Playing(navigator);
+            navigator.Again();
+            GameSession shown = Playing(navigator);
+
+            foreach (Exit exit in ParPathOf(left.Entry))
+            {
+                _ = left.Tap(exit.Piece);
+            }
+
+            Assert.Equal(new Outcome.Won(), left.Outcome);
+            Assert.Equal(new[] { "start " + Id(left), "end " + Id(left) + " retry", "start " + Id(shown) }, attempts.Told);
+        }
+
+        [Fact]
+        public void A_testers_in_order_play_is_logged_from_level_to_level()
+        {
+            var attempts = new RecordingLog();
+            TesterCode code = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? parsed) ? parsed : throw new XunitException("no code");
+            var navigator = new Navigator(new MemorySaves(TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(1))), form => LevelCatalogue.Load(new DiskLevelTexts(), form), TestOwner, StoppedClock.Instance, attempts);
+
+            navigator.Play();
+            GameSession one = Playing(navigator);
+            foreach (Exit exit in ParPathOf(one.Entry))
+            {
+                _ = one.Tap(exit.Piece);
+            }
+
+            _ = navigator.Next();
+            GameSession two = Playing(navigator);
+            navigator.BackToList();
+
+            Assert.Equal(new[] { "start " + Id(one), "end " + Id(one) + " won", "start " + Id(two), "end " + Id(two) + " quit" }, attempts.Told);
+            Assert.IsType<AppScreen.Home>(navigator.Screen);
+        }
+
+        [Fact]
         public void A_stall_is_logged()
         {
-            PlayLog log = NewLog().SessionStarted(new GameSessionNumber(1), At(0)).Stalled(At(25));
+            PlayLog log = NewLog().Stalled(At(25));
 
             Assert.Equal(new[] { "session_start", "stall" }, Names(log.Outbox.Batches[0]));
         }
@@ -175,11 +276,16 @@ namespace CoveredLot.Core.Tests
         /// <summary>A losing order of Level 1: the blue 0, the reds 5 and 6, the yellow 8, then the yellow 3 fill the five bays.</summary>
         private static readonly byte[] LevelOneLosingOrder = { 0, 5, 6, 8, 3 };
 
+        /// <summary>A log begun for tester K7Q2MU, who chose to send, with game session 1 open since <see cref="Start"/>.</summary>
         private static PlayLog NewLog() =>
-            new PlayLog(
-                new EnvelopeHeader(GameKind.Jam, Parsed(BuildName.Parse("0.12.0")), Parsed(TesterId.Parse("K7Q2MU")), Parsed(NoticeVersion.Parse("greybox-1")), At(-100)),
+            PlayLog.Begin(
+                new PlayDataConsent.Sending(Parsed(NoticeVersion.Parse("greybox-1")), At(-100)),
+                Parsed(BuildName.Parse("0.12.0")),
+                Parsed(TesterId.Parse("K7Q2MU")),
                 Outbox.Empty,
-                AttemptCounts.None);
+                AttemptCounts.None,
+                new GameSessionNumber(1),
+                At(0));
 
         private static UtcInstant At(long seconds) => new UtcInstant(checked(Start + seconds));
 

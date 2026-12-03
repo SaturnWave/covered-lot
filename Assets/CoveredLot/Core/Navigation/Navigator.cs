@@ -188,7 +188,7 @@ namespace CoveredLot.Core.Navigation
         {
             if (Screen is AppScreen.Home home && home.Next.TryGet(out LevelNumber next))
             {
-                Screen = PlayingAt(next.Value);
+                Show(PlayingAt(next.Value), EndedBy.Quit);
             }
         }
 
@@ -200,7 +200,7 @@ namespace CoveredLot.Core.Navigation
         {
             if (!PlaysInOrder && IsEntry(index))
             {
-                Screen = PlayingAt(index);
+                Show(PlayingAt(index), EndedBy.Quit);
             }
         }
 
@@ -212,9 +212,8 @@ namespace CoveredLot.Core.Navigation
         {
             if (HasNext && Screen is AppScreen.Playing playing)
             {
-                LeftInPlay(playing, EndedBy.Quit);
                 AppScreen.Playing next = PlayingAt(playing.Index + 1);
-                Screen = next;
+                Show(next, EndedBy.Quit);
                 return Option.Some(next);
             }
 
@@ -226,8 +225,7 @@ namespace CoveredLot.Core.Navigation
         {
             if (CanPlayAgain && Screen is AppScreen.Playing playing)
             {
-                LeftInPlay(playing, EndedBy.Retry);
-                Screen = PlayingAt(playing.Index);
+                Show(PlayingAt(playing.Index), EndedBy.Retry);
             }
         }
 
@@ -242,12 +240,7 @@ namespace CoveredLot.Core.Navigation
                 return;
             }
 
-            if (Screen is AppScreen.Playing playing)
-            {
-                LeftInPlay(playing, EndedBy.Quit);
-            }
-
-            Screen = PlaysInOrder ? HomeScreen() : list;
+            Show(PlaysInOrder ? HomeScreen() : list, EndedBy.Quit);
         }
 
         /// <summary>
@@ -269,7 +262,7 @@ namespace CoveredLot.Core.Navigation
                 install.Saves.Write(TestSave.Of(other, _next));
             }
 
-            Screen = Begin(other, _next, catalogue);
+            Show(Begin(other, _next, catalogue), EndedBy.Quit);
         }
 
         /// <summary>The first screen of the player's form: a tester's home screen, or the level list; the problem screen when the catalogue did not load.</summary>
@@ -331,28 +324,39 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// The attempt at this index ended at a tap: a win moves a tester's next level on, and the log hears how it ended.
-        /// The session is the one on screen, as only its taps end an attempt.
+        /// The session's attempt at this index ended at a tap: a win moves a tester's next level on, and the log hears how it
+        /// ended, while the session is the one on screen; a session the screen has left is no longer the log's.
         /// </summary>
-        private void Ended(int index, Outcome outcome)
+        private void Ended(int index, GameSession? session, Outcome outcome)
         {
             if (outcome is Outcome.Won)
             {
                 Won(index);
             }
 
-            if (Screen is AppScreen.Playing playing && playing.Index == index)
+            if (Screen is AppScreen.Playing playing && ReferenceEquals(playing.Session, session))
             {
                 _attempts.Ended(playing.Session, EndedByOf(outcome));
             }
         }
 
-        /// <summary>The level in play is left while its attempt is still in play: the log hears the attempt end as given.</summary>
-        private void LeftInPlay(AppScreen.Playing playing, EndedBy endedBy)
+        /// <summary>
+        /// Shows <paramref name="next"/>, then tells the log: the attempt of the level left ends as <paramref name="leftAs"/>
+        /// when it is still in play, and the attempt of a level shown starts. The screen changes first, so the navigator is
+        /// never caught between two screens.
+        /// </summary>
+        private void Show(AppScreen next, EndedBy leftAs)
         {
-            if (playing.Session.Outcome is Outcome.InPlay)
+            AppScreen before = Screen;
+            Screen = next;
+            if (before is AppScreen.Playing left && left.Session.Outcome is Outcome.InPlay)
             {
-                _attempts.Ended(playing.Session, endedBy);
+                _attempts.Ended(left.Session, leftAs);
+            }
+
+            if (next is AppScreen.Playing playing)
+            {
+                _attempts.Started(playing.Session);
             }
         }
 
@@ -369,20 +373,18 @@ namespace CoveredLot.Core.Navigation
 
         private bool IsEntry(int index) => index >= 0 && index < Entries.Count;
 
-        /// <summary>
-        /// A new session of the entry at the index, with the level's Insight shown again when it has used one (Q42); the log
-        /// hears the attempt start.
-        /// </summary>
+        /// <summary>A new session of the entry at the index, with the level's Insight shown again when it has used one (Q42).</summary>
         private AppScreen.Playing PlayingAt(int index)
         {
-            var session = new GameSession(Entries[index], _clock, ended: outcome => Ended(index, outcome));
+            GameSession? made = null;
+            var session = new GameSession(Entries[index], _clock, ended: outcome => Ended(index, made, outcome));
+            made = session;
             if (_insights.TryGetValue(index, out PieceId cover))
             {
                 // The level's Insight carries over to its every new session; a fresh attempt always allows it.
                 _ = session.CarryInsight(cover);
             }
 
-            _attempts.Started(session);
             return new AppScreen.Playing(index, session);
         }
 
