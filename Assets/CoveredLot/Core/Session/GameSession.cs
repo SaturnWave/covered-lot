@@ -204,6 +204,28 @@ namespace CoveredLot.Core.Session
         public bool InsightUsed => _attempt.InsightUsed;
 
         /// <summary>
+        /// What the engine's fail analysis finds for this attempt once the level is failed (P12 item 8, shared §5's
+        /// fail_detail); None while it is in play or won. Each call solves positions under Covered Lot's budgets
+        /// (LotBudgets): on a phone ten times slower than the PC, P9's bench timed the fail screen's two solves with the
+        /// fail cause after them at 2.8 ms for 99 fails in 100, and both solves run out at 57 ms.
+        /// </summary>
+        public Option<FailFacts> AnalyseFail()
+        {
+            if (!(Outcome is Outcome.Failed failed))
+            {
+                return Option.None<FailFacts>();
+            }
+
+            var solver = new LotPositionSolver(Entry.Level);
+            return Option.Some(new FailFacts(
+                FailAnalysis.NearMissOf(_attempt, solver, LotBudgets.NearMiss),
+                FailAnalysis.RewindReachOf(_attempt, solver, LotBudgets.RewindReach),
+                failed.Kind,
+                FailAnalysis.CauseOf(_attempt, solver, new LotHiddenMoveCheck(Entry.Level), LotBudgets.FailCausePerEntry),
+                LotProgress.Cleared(Entry.Level, State)));
+        }
+
+        /// <summary>
         /// Shows the vehicle's colour through its cover with the attempt's one Insight (CoveredLot.md, "Insight"; P12 item
         /// 4). The engine allows it while the level is in play, on a vehicle still under a cover not yet seen, once per
         /// attempt, and refuses any other without spending it. The rules do not change: the vehicle keeps its cover, and the

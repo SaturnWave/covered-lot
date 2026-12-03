@@ -96,8 +96,10 @@ namespace CoveredLot.Core.Data
 
         /// <summary>
         /// The session's attempt ended as <paramref name="endedBy"/> says: level_end (its moves, its play time, its stars on
-        /// a win, no spare and no gold until the greybox has them), then pencil_marks, insight_used and the attempt's
-        /// record, the exact text RecordJson writes.
+        /// a win, no spare and no gold until the greybox has them); on a fail, fail_detail, as the engine's fail analysis
+        /// finds it at the end, the fail cause included, as no fail screen has answered yet in the greybox (item 5 moves
+        /// the cause after its answer); then pencil_marks, insight_used and the attempt's record, the exact text RecordJson
+        /// writes.
         /// </summary>
         public PlayLog AttemptEnded(GameSession session, EndedBy endedBy, UtcInstant at)
         {
@@ -107,8 +109,8 @@ namespace CoveredLot.Core.Data
             }
 
             var stars = new ParStars(endedBy == EndedBy.Won ? (int)Stars.For(session.Peak, session.Entry.PeakPar) : 0);
-            Outbox outbox = Outbox
-                .WithEvent(AnalyticsEvents.LevelEnd(at, endedBy, session.MovesMade, session.PlayTime, stars, SpareUse.Unused, new Gold(0)))
+            Outbox ended = Outbox.WithEvent(AnalyticsEvents.LevelEnd(at, endedBy, session.MovesMade, session.PlayTime, stars, SpareUse.Unused, new Gold(0)));
+            Outbox outbox = (session.AnalyseFail().TryGet(out FailFacts? fail) ? ended.WithEvent(FailDetail(fail, at)) : ended)
                 .WithEvent(AnalyticsEvents.PencilMarks(at, session.MarksPlaced))
                 .WithEvent(AnalyticsEvents.InsightUsed(at, session.InsightUsedByPlayer ? InsightUse.Used : InsightUse.NotUsed))
                 .WithRecord(RecordJson.Write(record, ExitJson.Instance));
@@ -121,6 +123,10 @@ namespace CoveredLot.Core.Data
 
         /// <summary>The log with the outbox the sink's work left, or the one a write started.</summary>
         public PlayLog WithOutbox(Outbox outbox) => new PlayLog(Header, outbox, Attempts);
+
+        /// <summary>The fail_detail event of the fail the facts tell of: the game always works its cause out.</summary>
+        private static AnalyticsEvent FailDetail(FailFacts fail, UtcInstant at) =>
+            AnalyticsEvents.FailDetail(at, fail.NearMiss, fail.RewindReach, fail.Kind, Option.Some(fail.Cause), fail.Cleared);
 
         /// <summary>Whether the outbox's open batch, which only the newest can be, is the session's.</summary>
         private bool IsOpen(GameSessionNumber session) =>
