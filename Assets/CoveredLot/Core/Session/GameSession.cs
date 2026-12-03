@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CoveredLot.Core.Catalogue;
 using PuzzleCore;
 using PuzzleCore.Jam;
@@ -15,12 +16,20 @@ namespace CoveredLot.Core.Session
     /// the attempt: the last tap's feedback, the peak of bays in use, the outcome and which vehicles are shown covered,
     /// and the player's pencil marks on the covers, which the engine never sees. It has no retry: Again, Retry and Restart
     /// each make a new session, with a fresh attempt, nothing seen yet and no marks, so every cover comes back (design
-    /// section 7; Q42).
+    /// section 7; Q42). It keeps the attempt's record too (P12 item 8): each action the attempt applied, with the play
+    /// time since the one before, which the play clock the session was made with gives.
     /// </summary>
     public sealed class GameSession
     {
         private readonly JamRules _rules;
         private readonly Attempt<LotState, Exit, ExitRejection> _attempt;
+        private readonly IPlayClock _clock;
+
+        /// <summary>The actions the attempt applied, in order: the record's (illegal taps are never recorded).</summary>
+        private readonly List<RecordAction<Exit>> _actions = new List<RecordAction<Exit>>();
+
+        /// <summary>The play clock's reading at the last recorded action, or at the session's start before the first.</summary>
+        private ElapsedMs _lastAction;
 
         /// <summary>What the session does once, when the tap that wins the level has been played (P12: a tester's progress).</summary>
         private readonly Action _won;
@@ -28,17 +37,21 @@ namespace CoveredLot.Core.Session
         /// <summary>The pencil marks on each vehicle's cover, by its PieceId; none in a new session (P12 item 4).</summary>
         private readonly MarkedColours[] _marks;
 
+        /// <summary>A session on a stopped play clock that does nothing on a win: the par-path replay's and the tests'.</summary>
         public GameSession(CatalogueEntry entry)
-            : this(entry, won: () => { })
+            : this(entry, StoppedClock.Instance, won: () => { })
         {
         }
 
         /// <param name="entry">The entry the session plays.</param>
+        /// <param name="clock">The play clock the record's times come from, read once now and once at each recorded action.</param>
         /// <param name="won">What to do once, right after the tap that wins the level.</param>
-        public GameSession(CatalogueEntry entry, Action won)
+        public GameSession(CatalogueEntry entry, IPlayClock clock, Action won)
         {
             Entry = entry;
             _won = won;
+            _clock = clock;
+            _lastAction = clock.Elapsed;
             _rules = new JamRules(entry.Level);
             _attempt = new Attempt<LotState, Exit, ExitRejection>(_rules, _rules.Start, PlayMode.Campaign);
             Outcome = _attempt.Outcome;
@@ -63,6 +76,17 @@ namespace CoveredLot.Core.Session
 
         /// <summary>What the last tap did; None before the first tap.</summary>
         public TapFeedback LastTap { get; private set; }
+
+        /// <summary>
+        /// The attempt so far as the pc-record contract (format 1) records it: Jam, Campaign, the level's reference, the
+        /// rules version of the level texts, and each action the attempt applied, a move for each vehicle that left and the
+        /// Insight, with the play time since the action before it, the first since the session began. None for the Example,
+        /// which belongs to no pack.
+        /// </summary>
+        public Option<ActionRecord<Exit>> Record =>
+            Entry.Reference.TryGet(out LevelRef? level)
+                ? Option.Some(new ActionRecord<Exit>(GameKind.Jam, PlayMode.Campaign, level, LotText.RulesVersion, ReadOnlyArray.CopyOf(_actions)))
+                : Option.None<ActionRecord<Exit>>();
 
         /// <summary>
         /// Taps the vehicle, and the engine's attempt tries to drive it out. A vehicle that leaves gives Moved, with the
@@ -91,6 +115,7 @@ namespace CoveredLot.Core.Session
             if (LastTap is TapFeedback.Moved moved)
             {
                 Peak = PeakAfter(Peak, moved.Events);
+                _actions.Add(new RecordAction<Exit>.Move(new Exit(piece), SinceLastAction()));
             }
 
             bool wasWon = Outcome is Outcome.Won;
@@ -122,8 +147,17 @@ namespace CoveredLot.Core.Session
         /// attempt, and refuses any other without spending it. The rules do not change: the vehicle keeps its cover, and the
         /// screen shows its tile in its colour. Returns whether the colour was shown. The vehicle must be one of the level's.
         /// </summary>
-        public bool UseInsight(PieceId piece) =>
-            _attempt.UseInsight(new HiddenCell(piece.Value)) is StepResult<ExitRejection>.Done;
+        public bool UseInsight(PieceId piece)
+        {
+            var cover = new HiddenCell(piece.Value);
+            bool shown = _attempt.UseInsight(cover) is StepResult<ExitRejection>.Done;
+            if (shown)
+            {
+                _actions.Add(new RecordAction<Exit>.UseInsight(cover, SinceLastAction()));
+            }
+
+            return shown;
+        }
 
         /// <summary>
         /// Marks the colour on the vehicle's cover with the pencil, or takes the mark off when it is there (P12 item 4): only
@@ -140,6 +174,15 @@ namespace CoveredLot.Core.Session
             }
 
             return canMark;
+        }
+
+        /// <summary>The play time since the last recorded action, which this action now becomes; never below zero.</summary>
+        private ElapsedMs SinceLastAction()
+        {
+            ElapsedMs now = _clock.Elapsed;
+            var since = new ElapsedMs(Math.Max(0, now.Value - _lastAction.Value));
+            _lastAction = now;
+            return since;
         }
 
         private bool IsAColourOfTheLevel(ColourId colour)

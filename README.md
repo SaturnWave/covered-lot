@@ -465,6 +465,15 @@ check:
   search of one node; a form whose levels do not load is named and none of its levels checked; a
   replay of no level does not pass; and the line names each failed level by its form and title,
   in the failure's words;
+- the attempt's record a session keeps (`GameSession.Record`, P12 item 8): each vehicle that
+  left, as a move, and the Insight, with the play time since the action before, from the play
+  clock the session was made with (`IPlayClock`; Core reads no clock), and a clock read earlier
+  counts no time; a bump or an ignored tap is never recorded; the level is named by its form's
+  pack, its id and the fingerprint of its text, with the grades its presentation entry gives; a
+  won attempt's record, written and read back with the engine's `RecordJson`, is the same record
+  and replays in the engine to the same win, and one with the Insight replays as valid; the
+  Example makes none; and the navigator gives each session its play clock, a navigator over a
+  catalogue a stopped one;
 - the development runs a launch names (`DevRuns`): `par-paths` under the key `covered-lot-run`,
   and no run for any other name; on a command line, the argument after the first
   `-covered-lot-run`, and none when nothing follows it or the flag is missing;

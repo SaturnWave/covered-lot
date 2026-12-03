@@ -52,9 +52,22 @@ namespace CoveredLot.Core.Navigation
         /// </summary>
         private readonly Dictionary<int, PieceId> _insights = new Dictionary<int, PieceId>();
 
-        /// <summary>The game's navigator: from the install's save, or on the first launch's code screen without one.</summary>
+        /// <summary>The play clock every session's record takes its times from (P12 item 8).</summary>
+        private readonly IPlayClock _clock;
+
+        /// <summary>The game's navigator on a stopped play clock: its sessions' records keep no time.</summary>
         public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner)
+            : this(saves, catalogueOf, owner, StoppedClock.Instance)
         {
+        }
+
+        /// <summary>
+        /// The game's navigator: from the install's save, or on the first launch's code screen without one. Its sessions'
+        /// records take their times from <paramref name="clock"/>.
+        /// </summary>
+        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock)
+        {
+            _clock = clock;
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? kept))
             {
@@ -67,9 +80,10 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>A navigator over a catalogue already loaded, played freely, with no save and no code screen.</summary>
+        /// <summary>A navigator over a catalogue already loaded, played freely, with no save, no code screen and a stopped play clock.</summary>
         public Navigator(CatalogueResult catalogue)
         {
+            _clock = StoppedClock.Instance;
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }
@@ -309,7 +323,7 @@ namespace CoveredLot.Core.Navigation
         /// <summary>A new session of the entry at the index, with the level's Insight shown again when it has used one (Q42).</summary>
         private AppScreen.Playing PlayingAt(int index)
         {
-            var session = new GameSession(Entries[index], won: () => Won(index));
+            var session = new GameSession(Entries[index], _clock, won: () => Won(index));
             if (_insights.TryGetValue(index, out PieceId cover))
             {
                 // The level's Insight carries over to its every new session; a fresh attempt always allows it.
