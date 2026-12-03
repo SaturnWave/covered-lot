@@ -240,6 +240,28 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void The_play_time_runs_while_the_level_is_in_play_and_stops_at_the_tap_that_ends_it()
+        {
+            var clock = new ManualClock(1_000);
+            var session = new GameSession(ShippedCatalogue.Listed()[0].Entry, clock, ended: _ => { });
+            clock.Ms = 4_000;
+            ElapsedMs inPlay = session.PlayTime;
+            foreach (byte piece in LevelOneLosingOrder)
+            {
+                clock.Ms += 500;
+                _ = session.Tap(new PieceId(piece));
+            }
+
+            ElapsedMs atTheEnd = session.PlayTime;
+            clock.Ms += 60_000;
+
+            Assert.IsType<Outcome.Failed>(session.Outcome);
+            Assert.Equal(new ElapsedMs(3_000), inPlay);
+            Assert.Equal(new ElapsedMs(3_000 + (500 * LevelOneLosingOrder.Length)), atTheEnd);
+            Assert.Equal(atTheEnd, session.PlayTime);
+        }
+
+        [Fact]
         public void A_failed_attempt_records_the_move_that_failed_it_and_replays_to_the_same_fail()
         {
             CatalogueEntry levelOne = ShippedCatalogue.Listed()[0].Entry;

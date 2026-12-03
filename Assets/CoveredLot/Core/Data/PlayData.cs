@@ -29,7 +29,7 @@ namespace CoveredLot.Core.Data
             LastEnd = lastEnd;
         }
 
-        /// <summary>The most writes the outbox starts on a UTC day (Q91): 20, provisional until the user confirms it.</summary>
+        /// <summary>The most writes the outbox starts on a UTC day (Q91): 20, as the user approved.</summary>
         public static DailyWriteCap WritesPerDay => new DailyWriteCap(20);
 
         public PlayCounters Counters { get; }
@@ -120,7 +120,16 @@ namespace CoveredLot.Core.Data
 
         public PlayData AttemptStarted(CatalogueEntry entry, UtcInstant at) => Played(at, log => log.AttemptStarted(entry, at));
 
-        public PlayData AttemptEnded(GameSession session, EndedBy endedBy, UtcInstant at) => Played(at, log => log.AttemptEnded(session, endedBy, at));
+        /// <summary>
+        /// The session's attempt ended (<see cref="PlayLog.AttemptEnded"/>): a fail the log tells of comes with the facts of
+        /// its analysis (<see cref="FailToLog"/>), and every other end with none.
+        /// </summary>
+        public PlayData AttemptEnded(GameSession session, EndedBy endedBy, Option<FailFacts> fail, UtcInstant at) =>
+            Played(at, log => log.AttemptEnded(session, endedBy, fail, at));
+
+        /// <summary>The fail whose facts the log takes at this end (<see cref="PlayLog.FailToLog"/>); None without a log.</summary>
+        public Option<FailedAttempt> FailToLog(GameSession session, EndedBy endedBy) =>
+            Log.HasValue ? PlayLog.FailToLog(session, endedBy) : Option.None<FailedAttempt>();
 
         public PlayData Stalled(CatalogueEntry entry, UtcInstant at) => Played(at, log => log.Stalled(entry, at));
 

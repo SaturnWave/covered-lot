@@ -15,7 +15,7 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// Stalls (P12 item 8; shared-design.md §5: idle over 20 s with legal moves left): an attempt in play left untouched
     /// for more than 20 s of play time is stalled; a tap, a bump, a pencil mark and the Insight each touch the level,
-    /// changed or not, and so does any other touch the view tells, while a carried Insight does not; a sheet over the
+    /// changed or not, and so does any other touch the view tells, while a carried Insight does not; a view over the
     /// board keeps its time out of the idle time; a level over never stalls; and the watch tells each idle spell once.
     /// </summary>
     public sealed class StallTests
@@ -83,7 +83,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_sheet_over_the_board_keeps_its_time_out_of_the_idle_time()
+        public void A_view_over_the_board_keeps_its_time_out_of_the_idle_time()
         {
             long steady = 0;
             var clock = new FrontPlayClock(() => steady);
@@ -92,13 +92,13 @@ namespace CoveredLot.Core.Tests
             steady = 10_000;
             clock.BoardCovered(true);
             steady = 70_000;
-            bool stalledUnderTheSheet = session.IsStalled;
+            bool stalledUnderTheView = session.IsStalled;
             clock.BoardCovered(false);
             steady = 80_000;
             bool stalledAtTwentyAfter = session.IsStalled;
             steady = 80_001;
 
-            Assert.False(stalledUnderTheSheet);
+            Assert.False(stalledUnderTheView);
             Assert.False(stalledAtTwentyAfter);
             Assert.True(session.IsStalled);
         }

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CoveredLot.Core.Session;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Play;
@@ -15,7 +16,7 @@ namespace CoveredLot.Core.Development
     /// windows; a collection's pause shows in the time of the window it falls in. Two passes over the positions are timed
     /// and both kept: the cold one, as the first fails after a launch meet the code (first calls, pages read in, the heap
     /// growing for the solver's tables), and the warm one after it, as later fails do. A record that does not end in a
-    /// fail, or holds an action the run does not replay (anything but moves and the Insight), gives a row that says so.
+    /// fail, or that the engine refuses, gives a row that says so.
     /// </summary>
     public static class FailTiming
     {
@@ -49,34 +50,12 @@ namespace CoveredLot.Core.Development
             return new FailTimingReport(ReadOnlyArray.CopyOf(rows));
         }
 
-        /// <summary>The attempt the record's actions lose; None when they do not end in a fail, or hold an action the run does not replay.</summary>
-        public static Option<Attempt<LotState, Exit, ExitRejection>> Failed(FailPosition position)
-        {
-            var rules = new JamRules(position.Level);
-            var attempt = new Attempt<LotState, Exit, ExitRejection>(rules, rules.Start, position.Record.Mode);
-            foreach (RecordAction<Exit> action in position.Record.Actions)
-            {
-                StepResult<ExitRejection> step;
-                switch (action)
-                {
-                    case RecordAction<Exit>.Move move:
-                        step = attempt.Move(move.Played);
-                        break;
-                    case RecordAction<Exit>.UseInsight insight:
-                        step = attempt.UseInsight(insight.Cell);
-                        break;
-                    default:
-                        return Option.None<Attempt<LotState, Exit, ExitRejection>>();
-                }
-
-                if (!(step is StepResult<ExitRejection>.Done))
-                {
-                    return Option.None<Attempt<LotState, Exit, ExitRejection>>();
-                }
-            }
-
-            return attempt.Outcome is Outcome.Failed ? Option.Some(attempt) : Option.None<Attempt<LotState, Exit, ExitRejection>>();
-        }
+        /// <summary>The attempt the record's actions lose; None when they do not end in a fail, or the engine refuses one of them.</summary>
+        public static Option<Attempt<LotState, Exit, ExitRejection>> Failed(FailPosition position) =>
+            FailedAttempt.AttemptAfter(position.Level, position.Record.Mode, position.Record.Actions).TryGet(out Attempt<LotState, Exit, ExitRejection>? attempt)
+            && attempt.Outcome is Outcome.Failed
+                ? Option.Some(attempt)
+                : Option.None<Attempt<LotState, Exit, ExitRejection>>();
 
         /// <summary>One position's fail screen and cause, timed once; None when its record does not end in a fail.</summary>
         private static Option<FailMeasure> Measure(FailPosition position, Func<long> ticks, long ticksPerSecond, Func<int> collections)

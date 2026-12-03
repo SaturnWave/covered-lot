@@ -20,7 +20,9 @@ namespace CoveredLot.Core.Session
     /// each make a new session, with a fresh attempt, nothing seen yet and no marks, so every cover comes back (design
     /// section 7; Q42). It keeps the attempt's record too (P12 item 8): each action the attempt applied, with the play
     /// time since the one before, which the play clock the session was made with gives; and the player's last touch of
-    /// the level, from which a stall is told.
+    /// the level, from which a stall is told. Once the level is won or failed, nothing the play log reads of the attempt
+    /// changes: the engine and the session refuse every later move, mark and Insight, and the play time stops at the tap
+    /// that ended it, so the log may write the end once the fail analysis has run (<see cref="FailToAnalyse"/>).
     /// </summary>
     public sealed class GameSession
     {
@@ -36,6 +38,9 @@ namespace CoveredLot.Core.Session
 
         /// <summary>The play clock's reading at the last recorded action, or at the session's start before the first.</summary>
         private ElapsedMs _lastAction;
+
+        /// <summary>The play clock's reading at the tap that won or failed the level; None while it is in play.</summary>
+        private Option<ElapsedMs> _endedAt;
 
         /// <summary>The pencil marks put on covers in this attempt; one taken off again still counts.</summary>
         private int _marksPlaced;
@@ -98,8 +103,11 @@ namespace CoveredLot.Core.Session
         /// </summary>
         public const long LongestGapMs = 86_400_000L;
 
-        /// <summary>The play time since the session began, by its play clock; never below zero.</summary>
-        public ElapsedMs PlayTime => new ElapsedMs(Math.Max(0, _clock.Elapsed.Value - _began.Value));
+        /// <summary>
+        /// The play time since the session began, by its play clock, until the tap that won or failed the level, after
+        /// which it no longer changes; never below zero.
+        /// </summary>
+        public ElapsedMs PlayTime => new ElapsedMs(Math.Max(0, (_endedAt.TryGet(out ElapsedMs end) ? end : _clock.Elapsed).Value - _began.Value));
 
         /// <summary>
         /// How long the level in play may go untouched before the player is stalled, in play time: the schema's stall is
@@ -117,8 +125,8 @@ namespace CoveredLot.Core.Session
         /// <summary>
         /// Whether the player is stalled now: the level is in play, so a legal move is left (the engine fails a level
         /// with none), and it has gone untouched for more than <see cref="StallAfterMs"/> of play time. The play clock
-        /// stands still while the game is not in front and while a sheet covers the board, so neither time away nor time
-        /// spent reading the rules counts as idle.
+        /// stands still while the game is not in front and while a view such as the Rules view covers the board, so
+        /// neither time away nor time spent reading the rules counts as idle.
         /// </summary>
         public bool IsStalled => Outcome is Outcome.InPlay && _clock.Elapsed.Value - LastTouch.Value > StallAfterMs;
 
@@ -185,6 +193,7 @@ namespace CoveredLot.Core.Session
             Outcome = _attempt.Outcome;
             if (wasInPlay && !(Outcome is Outcome.InPlay))
             {
+                _endedAt = Option.Some(now);
                 _ended(Outcome);
             }
 
@@ -205,28 +214,11 @@ namespace CoveredLot.Core.Session
         public bool InsightUsed => _attempt.InsightUsed;
 
         /// <summary>
-        /// What the engine's fail analysis finds for this attempt once the level is failed (P12 item 8, shared §5's
-        /// fail_detail); None while it is in play or won, as the attempt itself tells, not the outcome last read. Each call
-        /// solves positions under Covered Lot's budgets (LotBudgets): on a phone ten times slower than the PC, P9's bench
-        /// timed the fail screen's two solves with the fail cause after them at 2.8 ms for 99 fails in 100. At most, when
-        /// every solve runs out of its budget, the two solves take 36 to 97 ms there and the cause about 240 ms more, and
-        /// each solve sets up a table of about 256 KB: P13's timing run measures it on the reference phone.
+        /// The attempt as it failed, kept apart for the engine's fail analysis (P12 item 8, shared §5's fail_detail;
+        /// <see cref="FailedAttempt"/>), which may then run on another thread: the engine replays the actions the attempt
+        /// applied to the same state. None while the level is in play or won, as that replay tells.
         /// </summary>
-        public Option<FailFacts> AnalyseFail()
-        {
-            if (!(_attempt.Outcome is Outcome.Failed failed))
-            {
-                return Option.None<FailFacts>();
-            }
-
-            var solver = new LotPositionSolver(Entry.Level);
-            return Option.Some(new FailFacts(
-                FailAnalysis.NearMissOf(_attempt, solver, LotBudgets.NearMiss),
-                FailAnalysis.RewindReachOf(_attempt, solver, LotBudgets.RewindReach),
-                failed.Kind,
-                FailAnalysis.CauseOf(_attempt, solver, new LotHiddenMoveCheck(Entry.Level), LotBudgets.FailCausePerEntry),
-                LotProgress.Cleared(Entry.Level, State)));
-        }
+        public Option<FailedAttempt> FailToAnalyse() => FailedAttempt.Replayed(Entry.Level, PlayMode.Campaign, ReadOnlyArray.CopyOf(_actions));
 
         /// <summary>
         /// Shows the vehicle's colour through its cover with the attempt's one Insight (CoveredLot.md, "Insight"; P12 item
@@ -251,10 +243,15 @@ namespace CoveredLot.Core.Session
         public bool CarryInsight(PieceId piece) => ShowThroughCover(piece, _clock.Elapsed);
 
         /// <summary>
-        /// A touch of the play screen that is no move, pencil mark or Insight, which the view tells: the pencil wheel opened
-        /// or closed, a ledger pill tapped, the Insight's picking switched on or off, the Rules sheet opened or closed. It
-        /// changes nothing in the attempt or its record; like a tap, it shows the player active at that moment, and the idle
-        /// time runs again from it. The pencil wheel is a tool of play, not a sheet: the play clock runs while it is open.
+        /// A touch of the play screen that is no move, pencil mark or Insight, which the views tell (the design's surfaces,
+        /// as HANDOFF's merge to-do lists them): every press on a piece while the level is in play, which the stage tells,
+        /// so that the presses that end in no tap count too (a press that only shows the hint, a slide into its blocker and
+        /// back home, a release before the slide arms or after it is held too long, a press in Tap mode that moved, a press
+        /// on a piece that the Insight's picking or the Mark mode cannot take, a second finger); the Insight's picking or
+        /// the Mark mode switched on or off; a ledger pill; the mark sheet opened at a piece, or closed with its DONE; and
+        /// the Rules view opened or closed over a level in play. It changes nothing in the attempt or its record; like a
+        /// tap, it shows the player active at that moment, and the idle time runs again from it. The mark sheet is the
+        /// pencil wheel, a tool of play: the play clock runs while it is open.
         /// </summary>
         public void Touched() => LastTouch = _clock.Elapsed;
 

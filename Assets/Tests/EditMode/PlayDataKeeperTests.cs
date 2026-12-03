@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using CoveredLot.Client;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Data;
@@ -13,6 +15,7 @@ using NUnit.Framework;
 using PuzzleCore;
 using PuzzleCore.Json;
 using PuzzleCore.Records;
+using PuzzleCore.Rules;
 using SharedClient;
 using SharedClient.Analytics;
 using UnityEngine;
@@ -28,9 +31,12 @@ namespace CoveredLot.Tests.EditMode
     /// log; a write not done keeps its batch for the next time; at most twenty writes start on a UTC day; a stall is
     /// logged once for each idle spell, on a play clock that stands still in the background, and an attempt left is
     /// watched no more; an attempt starts the play clock that a lost focus left standing; an outbox file that cannot be
-    /// read is never written over; the counts outlive the app; and a version that names no build logs nothing. Choosing
-    /// to send during a run begins the log at once; withdrawal deletes the play data on the phone and asks the sink to
-    /// delete everything, once no write is out, and again at each launch. The sink tied to no destination keeps each batch
+    /// read is never written over; the counts outlive the app; and a version that names no build logs nothing. A fail is
+    /// logged once its analysis is done, with its detail after its end, or at the failing tap when it is done by then;
+    /// an attempt's start or end, the app going to the background or the player's answer, while the analysis runs, waits
+    /// for it and comes after the fail; and an analysis that threw leaves its end unlogged and rethrows at the next frame,
+    /// while play goes on. Choosing to send during a run begins the log at once; withdrawal deletes the play data on the
+    /// phone and asks the sink to delete everything, once no write is out, and again at each launch. The sink tied to no destination keeps each batch
     /// under its key, a later write in place of the earlier, and deletes everything.
     /// </summary>
     [HostileCulture]
@@ -173,8 +179,8 @@ namespace CoveredLot.Tests.EditMode
             GameSession session = Play(keeper);
 
             _steadyMs = GameSession.StallAfterMs + 1;
-            keeper.WatchForStalls();
-            keeper.WatchForStalls();
+            keeper.EachFrame();
+            keeper.EachFrame();
             int stallsAfterTheFirstSpell = Stalls();
             keeper.Paused(true);
             _steadyMs += 500_000;
@@ -183,15 +189,151 @@ namespace CoveredLot.Tests.EditMode
             keeper.Focused(false);
             _steadyMs += 500_000;
             keeper.Focused(true);
-            keeper.WatchForStalls();
+            keeper.EachFrame();
             _ = session.ToggleMark(session.Entry.Level.Vehicles[0].Id, session.Entry.Level.Vehicles[0].Colour);
             _steadyMs += GameSession.StallAfterMs + 1;
-            keeper.WatchForStalls();
+            keeper.EachFrame();
 
             Assert.That(stallsAfterTheFirstSpell, Is.EqualTo(1), "the stalls logged in the first idle spell");
             Assert.That(playTimeAfterTheBackground, Is.EqualTo(GameSession.StallAfterMs + 1), "the play time after the background");
             Assert.That(keeper.Clock.Elapsed.Value, Is.EqualTo((2 * GameSession.StallAfterMs) + 2), "the play time at the end");
             Assert.That(Stalls(), Is.EqualTo(2), "the stalls logged after a touch and another spell");
+        }
+
+        [Test]
+        public void A_fail_is_logged_once_its_analysis_is_done_with_its_detail_after_its_end()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            var analysis = new TaskCompletionSource<FailFacts>();
+            FailedAttempt? given = null;
+            PlayDataKeeper keeper = Open(failed =>
+            {
+                given = failed;
+                return analysis.Task;
+            });
+
+            keeper.Ended(PlayToAFail(keeper), EndedBy.SlotsFull);
+            IReadOnlyList<string> atTheTap = Names(KeptOutbox().Batches.Single());
+            keeper.EachFrame();
+            IReadOnlyList<string> whileItRuns = Names(KeptOutbox().Batches.Single());
+            analysis.SetResult(AnalysisOf(given));
+            keeper.EachFrame();
+
+            Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
+            Assert.That(whileItRuns, Is.EqualTo(atTheTap), "the events kept while the analysis runs");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events kept once it is done");
+        }
+
+        [Test]
+        public void A_fail_analysed_at_once_is_logged_at_the_failing_tap()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+
+            keeper.Ended(PlayToAFail(keeper), EndedBy.SlotsFull);
+
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events kept at the failing tap");
+        }
+
+        [Test]
+        public void An_end_told_while_a_fail_is_in_analysis_is_logged_after_it()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open(AnalyseAfterAWhile);
+
+            keeper.Ended(PlayToAFail(keeper), EndedBy.SlotsFull);
+            IReadOnlyList<string> atTheTap = Names(KeptOutbox().Batches.Single());
+            keeper.Ended(new GameSession(LevelOne(), keeper.Clock, ended: _ => { }), EndedBy.Quit);
+
+            Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used", "level_end", "pencil_marks", "insight_used" }), "the events kept");
+        }
+
+        [Test]
+        public void An_answer_given_while_a_fail_is_in_analysis_comes_after_its_end_in_the_outbox()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open(AnalyseAfterAWhile);
+
+            keeper.Ended(PlayToAFail(keeper), EndedBy.SlotsFull);
+            IReadOnlyList<string> atTheTap = Names(KeptOutbox().Batches.Single());
+            keeper.Answered(new PlayDataConsent.NotSending(Parsed(NoticeVersion.Parse("greybox-1")), new UtcInstant(_seconds)));
+
+            Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
+            Assert.That(keeper.Data.Log.HasValue, Is.False, "whether a log is kept after the answer");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events the outbox's file kept");
+        }
+
+        [Test]
+        public void An_attempt_started_while_a_fail_is_in_analysis_waits_for_it_and_logs_it_first()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open(AnalyseAfterAWhile);
+
+            keeper.Ended(PlayToAFail(keeper), EndedBy.SlotsFull);
+            IReadOnlyList<string> atTheTap = Names(KeptOutbox().Batches.Single());
+            _ = Play(keeper);
+
+            Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used", "level_start" }), "the events kept once the next attempt started");
+        }
+
+        [Test]
+        public void Going_to_the_background_while_a_fail_is_in_analysis_sends_its_end()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open(AnalyseAfterAWhile);
+
+            keeper.Ended(PlayToAFail(keeper), EndedBy.SlotsFull);
+            IReadOnlyList<string> atTheTap = Names(KeptOutbox().Batches.Single());
+            keeper.Paused(true);
+
+            Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
+            Assert.That(_sink.Written.Count, Is.EqualTo(1), "the writes");
+            Assert.That(_sink.Written[0].Body, Does.Contain("\"fail_detail\""), "the batch written");
+        }
+
+        [Test]
+        public void An_analysis_that_threw_rethrows_at_the_next_frame_its_end_unlogged_and_play_goes_on()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            var analysis = new TaskCompletionSource<FailFacts>();
+            PlayDataKeeper keeper = Open(_ => analysis.Task);
+
+            keeper.Ended(PlayToAFail(keeper), EndedBy.SlotsFull);
+            analysis.SetException(new InvalidOperationException("The analysis broke."));
+            InvalidOperationException? thrown = Assert.Throws<InvalidOperationException>(keeper.EachFrame);
+            keeper.EachFrame();
+            _ = Play(keeper);
+
+            Assert.That(thrown?.Message, Is.EqualTo("The analysis broke."), "the exception rethrown");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_start" }), "the events kept");
+        }
+
+        [Test]
+        public void An_analysis_that_threw_while_an_attempt_started_lets_it_start_and_rethrows_at_the_next_frame()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            var analysis = new TaskCompletionSource<FailFacts>();
+            PlayDataKeeper keeper = Open(_ => analysis.Task);
+
+            keeper.Ended(PlayToAFail(keeper), EndedBy.SlotsFull);
+            analysis.SetException(new InvalidOperationException("The analysis broke."));
+            _ = Play(keeper);
+            IReadOnlyList<string> started = Names(KeptOutbox().Batches.Single());
+            InvalidOperationException? thrown = Assert.Throws<InvalidOperationException>(keeper.EachFrame);
+            keeper.EachFrame();
+
+            Assert.That(started, Is.EqualTo(new[] { "session_start", "level_start", "level_start" }), "the events kept once the next attempt started");
+            Assert.That(thrown?.Message, Is.EqualTo("The analysis broke."), "the exception rethrown");
         }
 
         [Test]
@@ -227,7 +369,7 @@ namespace CoveredLot.Tests.EditMode
 
             keeper.Ended(Play(keeper), EndedBy.Quit);
             _steadyMs = GameSession.StallAfterMs + 1;
-            keeper.WatchForStalls();
+            keeper.EachFrame();
 
             Assert.That(Stalls(), Is.EqualTo(0), "the stalls logged");
         }
@@ -427,7 +569,7 @@ namespace CoveredLot.Tests.EditMode
             KeepTheSave();
             KeepTheChoiceToSend();
             string folder = Path.Combine(_folder, PlayDataKeeper.SinkFolderName);
-            var keeper = new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), new PhoneFolderSink(folder), () => new UtcInstant(_seconds));
+            var keeper = new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), new PhoneFolderSink(folder), () => new UtcInstant(_seconds), AnalyseAtOnce);
             keeper.Paused(true);
             int keptBefore = Directory.GetFiles(folder).Length;
 
@@ -442,7 +584,7 @@ namespace CoveredLot.Tests.EditMode
         {
             KeepTheSave();
             KeepTheChoiceToSend();
-            var keeper = new PlayDataKeeper(_folder, Option.None<BuildName>(), new FrontPlayClock(() => _steadyMs), _sink, () => new UtcInstant(_seconds));
+            var keeper = new PlayDataKeeper(_folder, Option.None<BuildName>(), new FrontPlayClock(() => _steadyMs), _sink, () => new UtcInstant(_seconds), AnalyseAtOnce);
 
             keeper.Ended(Play(keeper), EndedBy.Quit);
 
@@ -498,15 +640,49 @@ namespace CoveredLot.Tests.EditMode
 
         private static T Parsed<T>(Option<T> option) => option.TryGet(out T? value) ? value : throw new AssertionException("Nothing to read.");
 
-        /// <summary>A keeper of the test's folder, on the test's clocks and sink, under build 0.12.0.</summary>
-        private PlayDataKeeper Open() =>
-            new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), _sink, () => new UtcInstant(_seconds));
+        /// <summary>The engine's fail analysis, done before the keeper is given it.</summary>
+        private static Task<FailFacts> AnalyseAtOnce(FailedAttempt failed) => Task.FromResult(failed.Analyse());
+
+        /// <summary>
+        /// The engine's fail analysis on a worker thread that first waits half a second, so the analysis still runs when
+        /// the keeper is next told anything.
+        /// </summary>
+        private static Task<FailFacts> AnalyseAfterAWhile(FailedAttempt failed) =>
+            Task.Run(() =>
+            {
+                Thread.Sleep(500);
+                return failed.Analyse();
+            });
+
+        /// <summary>The facts of the fail the keeper gave to analyse.</summary>
+        private static FailFacts AnalysisOf(FailedAttempt? failed) =>
+            failed is null ? throw new AssertionException("No fail was given to analyse.") : failed.Analyse();
+
+        /// <summary>A keeper of the test's folder, on the test's clocks and sink, under build 0.12.0, that has each fail analysed at once.</summary>
+        private PlayDataKeeper Open() => Open(AnalyseAtOnce);
+
+        /// <summary>A keeper of the test's folder, on the test's clocks and sink, under build 0.12.0, with the fail analysis given.</summary>
+        private PlayDataKeeper Open(Func<FailedAttempt, Task<FailFacts>> analyse) =>
+            new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), _sink, () => new UtcInstant(_seconds), analyse);
 
         /// <summary>An attempt at form A's Level 1, on the keeper's play clock, which the keeper is told has started.</summary>
         private static GameSession Play(PlayDataKeeper keeper)
         {
             var session = new GameSession(LevelOne(), keeper.Clock, ended: _ => { });
             keeper.Started(session);
+            return session;
+        }
+
+        /// <summary>An attempt at form A's Level 1, which the keeper is told has started, lost to taps that fill its five bays.</summary>
+        private static GameSession PlayToAFail(PlayDataKeeper keeper)
+        {
+            GameSession session = Play(keeper);
+            foreach (byte piece in new byte[] { 0, 5, 6, 8, 3 })
+            {
+                _ = session.Tap(new PieceId(piece));
+            }
+
+            Assert.That(session.Outcome, Is.InstanceOf<Outcome.Failed>(), "the attempt's outcome");
             return session;
         }
 

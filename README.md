@@ -205,8 +205,7 @@ off a small system drive. The APK runs on ARM64 phones with Android 7.1 (API 25)
 portrait, and targets API 36, Google Play's requirement since 2026-08-31, which `ProjectSetup`
 pins. Its application id is `com.saturnwave.deduce.dev`: the game's package name,
 `com.saturnwave.deduce`, with `.dev`, so a development build installs beside the build Google Play
-delivers; the release build, which P12 adds for the first upload, will take the package name
-itself.
+delivers; the release build (below) takes the package name itself.
 
 Install it with the Android SDK's adb, USB debugging on in the phone's developer options, start it,
 and read EngineSmokeTest's lines: `EngineSmokeTest: replaying the engine's golden records`, then
@@ -223,6 +222,66 @@ start it from the home screen to play without it:
 
     adb shell am start -S -W -n com.saturnwave.deduce.dev/com.unity3d.player.UnityPlayerGameActivity -e covered-lot-run par-paths
     adb logcat -d -s Unity | grep ParPathReplay
+
+### The release build
+
+`tools/build-release.sh` builds the Android App Bundle for Google Play's internal testing track
+(P12 item 9): package `com.saturnwave.deduce`, IL2CPP, ARM64 alone, API 25 to 36, with no
+development player. Unity builds it signed with the debug key, through `ReleaseBuild` in the Editor
+assembly, which puts the release's package and version in place for its own run and the
+development build's back afterwards, so `ProjectSettings.asset` never keeps them. The script then
+checks the bundle with the bundletool Unity ships (the package, the version's name and code, no
+debuggable flag), checks that its native libraries are for arm64-v8a alone with each load segment
+aligned to 16 KB, takes the debug key's signature off (`tools/StripSignature.java`) and signs the
+bundle with the upload key through `jarsigner`, which asks for the passwords itself, in the
+terminal: they pass through neither the script, Unity, a file nor a log. The upload keystore lives
+outside every repository and synced folder; the script refuses one inside a git work tree and
+never makes one. `--check` builds and checks a bundle that keeps the debug key's signature, which
+Play refuses, to try the pipeline without the key:
+
+    tools/build-release.sh 0.12.1 1 --check
+    tools/build-release.sh 0.12.1 1 --keystore <path> --alias <alias>
+
+The version name is the build the play data is sent under, and the version code must be higher
+than that of every bundle uploaded before. The bundle comes from a commit: Unity's CLI refuses
+uncommitted changes. The editor's log and the CLI's output stay in the ignored
+`artifacts/local/build/`, as they hold the CLI's access token, and the script never prints them.
+
+### Play data beside the save
+
+The game keeps its play data (P12 item 8) in files beside the save, in
+`Application.persistentDataPath`, through the Client's `PlayDataKeeper`, which GameRoot opens first
+at the launch:
+
+- `greybox-counters.txt`: the game-session counts, kept whatever the player chose; a game session
+  runs from the app coming to the front until it has been 30 minutes in the background;
+- `greybox-consent.txt`: the player's answer on the consent screen, which comes with the design:
+  sending or not, under the notice's version, or withdrawn;
+- `greybox-outbox.json` and `greybox-attempts.txt`: the outbox of the log's events and records,
+  a batch for each game session, and the attempts started at each level, only while the player
+  sends;
+- `greybox-erase.txt`: there while an erase is owed, from a withdrawal until the sink reports that
+  everything it was sent is deleted; each launch asks for an erase still owed;
+- `play-data/`: the sink tied to no destination, which keeps each batch's envelope as
+  `<key>.json`, the key being `<tester>-<session>-<opening second>`, until the Cloud Save sink takes
+  its place. Nothing leaves the phone yet; adb can pull the folder off a development build.
+
+The log begins once the player has chosen to send and the save names who plays: the tester's code,
+or `owner` for the owner. Going to the background sends the pending batches, oldest first, one
+write at a time and at most 20 writes a UTC day; a batch not written waits in the outbox for the
+next time. A withdrawal is final on the install: it deletes the play data on the phone and asks the
+sink to delete everything it was sent. The navigator's sessions read the keeper's play clock
+(`FrontPlayClock`), which runs only while the game is in front and focused with the board in view.
+A level in play left untouched for more than 20 seconds of that time logs one `stall` for each idle
+spell. The views tell the session of each touch of the play screen that is no move
+(`GameSession.Touched`) and the clock whether a view such as the Rules view covers the board
+(`FrontPlayClock.BoardCovered`); those calls come with the design's merge. A failed attempt's
+`level_end` is followed by `fail_detail`, what the engine's fail analysis finds: the near miss, the
+rewind reach, the cause and the share of vehicles out. On a slow phone the analysis can take a few
+hundred milliseconds, so it runs on a worker thread while the fail plays out: the end is logged on
+the first frame after it is done, and any later happening of the log waits for it first. An analysis
+that throws leaves its end unlogged and rethrows at the next frame, so no tap or button fails with
+the log.
 
 ## Checks
 
@@ -478,8 +537,9 @@ check:
   read back, is the same record and replays in the engine to the same win, a failed one to the
   same fail with the move that failed it, and one with the Insight between moves replays as
   valid; the Insight a level carries over starts the next attempt's record; the Example makes
-  none; and the navigator gives each session its play clock, a navigator over a catalogue a
-  stopped one;
+  none; the navigator gives each session its play clock, a navigator over a catalogue a stopped
+  one; and the session's play time runs while the level is in play and stops at the tap that ends
+  it;
 - the play data (`Core/Data`, P12 item 8): the consent's answer (`PlayDataConsent`: sending or
   not sending, with the notice's version and the moment, or withdrawn) written as two lines and
   read back strictly, anything else read as no answer; the attempts at each level
@@ -491,6 +551,27 @@ check:
   `level_end` (its moves, play time and stars), `pencil_marks` (marks placed, one taken off
   still counted), `insight_used` (the player's, not one carried over) and its record; a stall;
   and nothing for the Example;
+- the rest of P12's play data in Core: the game-session counts written in their lines and read
+  back strictly, anything else read as none (`PlayCountersText`); `PlayData` at a launch, as the
+  app goes to the background and back, and over the outbox the files kept, a new game session
+  ending the last one in the log at the moment play in it stopped, counts that were lost moved
+  past the outbox, and a fail taken for the log only while there is one; the play clock
+  (`FrontPlayClock`), which runs from its making while the game is in front, focused and the board
+  in view, and counts a steady reading that goes back as no time; stalls (`StallTests`): an
+  attempt in play left untouched for more than 20 s of play time, every tap, bump, mark, Insight
+  and other touch the view tells counting as a touch, a carried Insight not, a view over the board
+  keeping its time out, a level over never stalled, and each idle spell told once; and the fail's
+  facts (`FailFactsTests`): a failed attempt kept apart and replayed to the same fail with the
+  player's Insight in it, its analysis what the engine finds for the same actions, and the log's
+  `fail_detail` right after the attempt's `level_end`, a fail's end refused without its facts and
+  any other end with them, and none for the Example;
+- P13's timing run (`FailTimingTests`): the staged positions file reads, all 232 positions (182
+  greybox first fails and 50 bench fails), each replaying to a fail; its reader refuses another
+  format, an unknown member, a record that does not read, a level whose fingerprint is not the
+  record's, an id that is not plain or comes twice, and another rules version; the run times the
+  fail screen's two solves and the cause with the ticks given, in a cold pass and a warm one,
+  counting the garbage collections in each window; and the report's percentiles, in milliseconds
+  rounded up, and its CSV;
 - the navigator's attempt log (`IAttemptLog`): it hears each attempt start and how each ends, a
   win or a fail at the tap, a Retry or Restart as `retry`, and the level left for the list,
   home, the next level, another level or the other form as `quit`, each attempt once and after
@@ -596,6 +677,28 @@ tests check:
   a development build reads them at start, each replay to the verdict, the number of events and
   the final state the engine pins, and the line reads `EngineSmokeTest: 3 of 3 golden records
   replay as the engine pins them`;
+- the play data on the phone (`PlayDataKeeperTests`, P12 item 8), in a folder of each test's own,
+  on clocks the tests set and with a sink that writes down what it is given: before the player
+  chooses to send, only the counts are kept; once the player sends and the save names who plays,
+  the outbox's file holds each attempt's events and record at once; going to the background sends
+  every pending batch, and a return after half an hour ends the session; a write not done keeps
+  its batch for the next time; at most twenty writes start on a UTC day; a stall is logged once for
+  each idle spell, on a play clock that stands still in the background; a fail is logged once its
+  analysis is done, with `fail_detail` after its end, and an attempt started, or the app going to
+  the background, while the analysis runs waits for it; an analysis that threw rethrows at the
+  next frame, its end unlogged, and play goes on; an outbox file that cannot be read is never
+  written over; the counts outlive the app; choosing to send during a run begins the log at once;
+  withdrawal deletes the play data on the phone and asks the sink to delete everything, once no
+  write is out and again at each launch while it is owed, and is final; and the sink tied to no
+  destination keeps each batch under its key, a later write in place of the earlier;
+- the release build's request (`ReleaseRequestTests`, P12 item 9): the bundle's path and the
+  version's name and code that `tools/build-release.sh` passes to the editor, and no key or
+  password; a path that is no `.aab`, a version name or code out of form, or one missing is a
+  problem;
+- P13's timing run in Unity's runtime (`FailTimingRunTests`): the 232 staged fail positions read
+  from Resources with the shipped forms' level texts, every one timed and none failing to fail,
+  and a CSV row for each under a header; the times are the editor's, and the reference phone gives
+  P13's once a development build runs it there;
 - the par-path replay in the editor: every listed level of both forms, read through the Client's
   level host from Resources as a development build reads it, is won at its par along its par path
   on Unity's runtime, and the line reads `ParPathReplay: 182 of 182 levels won at their par along
@@ -726,6 +829,13 @@ counters inside Unity, under the run's culture, which the package's own `[SetUpF
 from `PUZZLE_TEST_CULTURE` (failing every test of the package when it names neither tr-TR nor
 sv-SE), with a culture guard of its own, `SharedClient.Tests.CultureGuardTests`, that has the two
 tests of the game's guard and writes the same line.
+
+The PlayMode runs also check the play data in the Main scene (`PlayDataInMainTests`): GameRoot
+opens it beside the save, in the folder each test points it at. With the owner's save and the
+choice to send kept there, the launch begins the log, whose outbox holds the session's start under
+the owner's id, and going to the background sends the batch to the sink tied to no destination,
+which keeps it in `play-data/` under the batch's key; without the choice, only the game-session
+counts are kept.
 
 To run one mode by hand, with the editor closed:
 

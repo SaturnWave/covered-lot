@@ -1,0 +1,74 @@
+using PuzzleCore;
+using PuzzleCore.Jam;
+using PuzzleCore.Play;
+using PuzzleCore.Records;
+using PuzzleCore.Rules;
+
+namespace CoveredLot.Core.Session
+{
+    /// <summary>
+    /// A failed attempt kept apart for the engine's fail analysis (P12 item 8): the level, and an attempt of its own that
+    /// replays the actions the failed one applied. It shares only the level with the session it came from, and nothing
+    /// changes a level, so the analysis can run on another thread while the session and its screen go on. The Client runs
+    /// it away from the main thread: when its solves run out of their budgets it takes a few hundred milliseconds on a slow
+    /// phone, and its cause already took over a frame in the editor for one fail in a hundred (P13's timing run), while
+    /// the tap that failed the level starts its motion at once. Nothing changes it once made; <see cref="Analyse"/> only
+    /// reads it.
+    /// </summary>
+    public sealed class FailedAttempt
+    {
+        private readonly Attempt<LotState, Exit, ExitRejection> _attempt;
+        private readonly FailKind _kind;
+
+        private FailedAttempt(LotLevel level, Attempt<LotState, Exit, ExitRejection> attempt, FailKind kind)
+        {
+            Level = level;
+            _attempt = attempt;
+            _kind = kind;
+        }
+
+        /// <summary>The level the attempt failed.</summary>
+        public LotLevel Level { get; }
+
+        /// <summary>
+        /// The attempt the actions lose on the level, replayed in the mode on an attempt of its own; None when they do not
+        /// end in a fail, or the engine refuses one of them.
+        /// </summary>
+        public static Option<FailedAttempt> Replayed(LotLevel level, PlayMode mode, ReadOnlyArray<RecordAction<Exit>> actions) =>
+            AttemptAfter(level, mode, actions).TryGet(out Attempt<LotState, Exit, ExitRejection>? attempt) && attempt.Outcome is Outcome.Failed failed
+                ? Option.Some(new FailedAttempt(level, attempt, failed.Kind))
+                : Option.None<FailedAttempt>();
+
+        /// <summary>
+        /// What the engine's fail analysis finds for the attempt (shared §5's fail_detail), solving its positions under
+        /// Covered Lot's budgets (LotBudgets): on a phone ten times slower than the PC, P9's bench timed the fail screen's
+        /// two solves with the fail cause after them at 2.8 ms for 99 fails in 100. At most, when every solve runs out of
+        /// its budget, the two solves take 36 to 97 ms there and the cause about 240 ms more, and each solve sets up a table
+        /// of about 256 KB: P13's timing run measures it on the reference phone.
+        /// </summary>
+        public FailFacts Analyse()
+        {
+            var solver = new LotPositionSolver(Level);
+            return new FailFacts(
+                FailAnalysis.NearMissOf(_attempt, solver, LotBudgets.NearMiss),
+                FailAnalysis.RewindReachOf(_attempt, solver, LotBudgets.RewindReach),
+                _kind,
+                FailAnalysis.CauseOf(_attempt, solver, new LotHiddenMoveCheck(Level), LotBudgets.FailCausePerEntry),
+                LotProgress.Cleared(Level, _attempt.Current));
+        }
+
+        /// <summary>
+        /// The attempt the actions make on the level in the mode, replayed on a fresh one by the engine's Replay, which
+        /// takes every kind of recorded action (a move, the Insight, the spare, a rewind, a concession); None when the engine
+        /// refuses one of them. P13's timing run replays its fail positions with it too.
+        /// </summary>
+        internal static Option<Attempt<LotState, Exit, ExitRejection>> AttemptAfter(LotLevel level, PlayMode mode, ReadOnlyArray<RecordAction<Exit>> actions)
+        {
+            var rules = new JamRules(level);
+            var attempt = new Attempt<LotState, Exit, ExitRejection>(rules, rules.Start, mode);
+            return Replay.Run(attempt, actions).Verdict is ReplayVerdict.Valid
+                ? Option.Some(attempt)
+                : Option.None<Attempt<LotState, Exit, ExitRejection>>();
+        }
+    }
+}

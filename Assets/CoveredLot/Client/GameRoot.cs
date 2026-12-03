@@ -24,8 +24,8 @@ namespace CoveredLot.Client
     /// safe-area padding current, the development line told of each change of the display, and the screen awake while a
     /// level is open (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back. The play data
     /// (P12 item 8, <see cref="PlayDataKeeper"/>) opens first, beside the save; the navigator takes its play clock and
-    /// tells it each attempt, and this object tells it when the app goes to the background and back, and each frame to
-    /// watch for a stall.
+    /// tells it each attempt, and this object tells it when the app goes to the background and back, and calls it each
+    /// frame, to log a fail once its analysis is done and to watch for a stall.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
@@ -143,7 +143,7 @@ namespace CoveredLot.Client
                 _screens.KeepAwakeWhileALevelIsOpen();
             }
 
-            _playData?.WatchForStalls();
+            _playData?.EachFrame();
         }
 
         /// <summary>No level shows while this component is disabled, so the screen may sleep as the device's settings say.</summary>

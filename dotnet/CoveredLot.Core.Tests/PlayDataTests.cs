@@ -162,7 +162,7 @@ namespace CoveredLot.Core.Tests
             ListedLevel level = ShippedCatalogue.Listed()[0];
             var session = new GameSession(level.Entry, new ManualClock(0), ended: _ => { });
 
-            PlayData data = Begun().AttemptStarted(level.Entry, At(10)).Stalled(level.Entry, At(40)).AttemptEnded(session, EndedBy.Quit, At(70));
+            PlayData data = Begun().AttemptStarted(level.Entry, At(10)).Stalled(level.Entry, At(40)).AttemptEnded(session, EndedBy.Quit, NoFail, At(70));
 
             Assert.Equal(new[] { "session_start", "level_start", "stall", "level_end", "pencil_marks", "insight_used" }, Names(Log(data).Outbox.Batches.Single()));
             Assert.Single(Log(data).Outbox.Batches.Single().Records);
@@ -198,7 +198,7 @@ namespace CoveredLot.Core.Tests
             ListedLevel level = ShippedCatalogue.Listed()[0];
             var session = new GameSession(level.Entry, new ManualClock(0), ended: _ => { });
 
-            PlayData data = Begun().AttemptStarted(level.Entry, At(10)).Backgrounded(At(20)).Foregrounded(At(20 + HalfAnHour)).AttemptEnded(session, EndedBy.Quit, At(3_000));
+            PlayData data = Begun().AttemptStarted(level.Entry, At(10)).Backgrounded(At(20)).Foregrounded(At(20 + HalfAnHour)).AttemptEnded(session, EndedBy.Quit, NoFail, At(3_000));
             Outbox outbox = Log(data).Outbox;
 
             Assert.Equal(new[] { "session_start", "level_start", "session_end" }, Names(outbox.Batches[0]));
@@ -262,6 +262,23 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("owner", PlayData.TesterIdOf(new TestPlayer.Owner(TestForm.B)).Text);
             Assert.Equal("K7Q2MU", PlayData.TesterIdOf(new TestPlayer.Tester(code)).Text);
             Assert.Equal(20, PlayData.WritesPerDay.Value);
+        }
+
+        [Fact]
+        public void A_fail_is_taken_for_the_log_only_while_there_is_one()
+        {
+            var session = new GameSession(ShippedCatalogue.Listed()[0].Entry, new ManualClock(0), ended: _ => { });
+            foreach (byte piece in new byte[] { 0, 5, 6, 8, 3 })
+            {
+                _ = session.Tap(new PieceId(piece));
+            }
+
+            PlayData unasked = PlayData.Launched(Option.None<PlayCounters>(), Option.None<PlayDataConsent>(), At(0));
+
+            Assert.IsType<PuzzleCore.Rules.Outcome.Failed>(session.Outcome);
+            Assert.False(unasked.FailToLog(session, EndedBy.SlotsFull).HasValue);
+            Assert.True(Begun().FailToLog(session, EndedBy.SlotsFull).HasValue);
+            Assert.False(Begun().FailToLog(session, EndedBy.Quit).HasValue);
         }
 
         /// <summary>The data of a launch with the counts given, by a player who chose to send.</summary>

@@ -60,7 +60,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void It_stands_still_while_a_sheet_covers_the_board_and_runs_on_once_it_is_gone()
+        public void It_stands_still_while_a_view_covers_the_board_and_runs_on_once_it_is_gone()
         {
             var clock = new FrontPlayClock(() => _steady);
 
@@ -75,11 +75,11 @@ namespace CoveredLot.Core.Tests
             clock.Paused(true);
             clock.BoardCovered(false);
             _steady = 40_000;
-            long pausedAfterTheSheet = clock.Elapsed.Value;
+            long pausedAfterTheView = clock.Elapsed.Value;
             clock.Paused(false);
             _steady = 40_300;
 
-            Assert.Equal(new[] { 200L, 200L, 500L }, new[] { whileCovered, pausedAfterTheSheet, clock.Elapsed.Value });
+            Assert.Equal(new[] { 200L, 200L, 500L }, new[] { whileCovered, pausedAfterTheView, clock.Elapsed.Value });
         }
 
         [Fact]

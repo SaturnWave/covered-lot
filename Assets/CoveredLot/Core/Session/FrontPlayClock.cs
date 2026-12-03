@@ -7,10 +7,10 @@ namespace CoveredLot.Core.Session
     /// The game's play clock (P12 item 8): the time a steady clock, which the Client reads, has run while the game was in
     /// front, focused and not paused, with the board in view. So the times a record keeps and the idle time a stall counts
     /// are the player's own: the clock stands still in the background, under the notification shade (the P13 rehearsal's
-    /// note on stalls), and while the Rules view or any other sheet covers the board, which the screens tell
-    /// (<see cref="BoardCovered"/>). It runs from the moment it is made, the game being in front then. The steady clock
-    /// must only go forward, as Stopwatch does, for the play time never to go back; a reading before the run began counts
-    /// as no time.
+    /// note on stalls), and while a view that hides the board covers it, such as the Rules view over a level in play,
+    /// which the screens tell (<see cref="BoardCovered"/>). It runs from the moment it is made, the game being in front
+    /// then. The steady clock must only go forward, as Stopwatch does, for the play time never to go back; a reading
+    /// before the run began counts as no time.
     /// </summary>
     public sealed class FrontPlayClock : IPlayClock
     {
@@ -45,10 +45,10 @@ namespace CoveredLot.Core.Session
         public void Paused(bool paused) => Follow(_focused, paused, _covered);
 
         /// <summary>
-        /// A sheet came over the board, the Rules view or another that hides it, or every sheet over it closed: while the
-        /// board is covered, the clock stands still. The pencil wheel is a tool of play, not a sheet. It is one flag for all
-        /// the sheets, not a count: the screens tell it whether any sheet covers the board whenever that changes, so one
-        /// sheet closing under another does not start the clock.
+        /// A view that hides the board came over it, the Rules view over a level in play, or every such view over it
+        /// closed: while the board is covered, the clock stands still. The design's mark sheet is the pencil wheel, a tool
+        /// of play that covers nothing in this sense. It is one flag for all those views, not a count: the screens tell it
+        /// whether any covers the board whenever that changes, so one closing under another does not start the clock.
         /// </summary>
         public void BoardCovered(bool covered) => Follow(_focused, _paused, covered);
 

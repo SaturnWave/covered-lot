@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using CoveredLot.Core;
 using CoveredLot.Core.Data;
 using CoveredLot.Core.Navigation;
@@ -18,7 +19,15 @@ namespace CoveredLot.Client
     /// <list type="bullet">
     /// <item><description>It gives the navigator its play clock, which stands still while the game is not in front, and is
     /// its attempt log. GameRoot tells it when the app goes to the background and back (<see cref="Paused"/>,
-    /// <see cref="Focused"/>) and asks it every frame to watch the attempt in play for a stall.</description></item>
+    /// <see cref="Focused"/>) and calls it every frame (<see cref="EachFrame"/>).</description></item>
+    /// <item><description>A fail the log tells of waits for the engine's fail analysis, which runs on a worker thread
+    /// (<see cref="FailedAttempt"/>), so the tap that failed the level starts its motion at once: the end is logged on the
+    /// first frame after the analysis is done, and any later happening of the log (an attempt's start or end, the app
+    /// going to the background or back, the consent's answer) waits for it first, so the log keeps the order of play. A
+    /// happening that comes while the analysis runs waits for the rest of it, so a Retry tapped during a slow analysis
+    /// waits as long; and a garbage collection the worker sets off still pauses the main thread, which the reference
+    /// phone's check of frame times across fails measures (P13). An analysis that throws leaves its end unlogged and
+    /// rethrows at the next frame, so no tap or button fails with the log.</description></item>
     /// <item><description>The log begins once the player has chosen to send and the save names who plays: at the launch,
     /// or at the first attempt after the code screen. Nothing is logged, kept or sent before; the counts are kept
     /// whatever the player chose, as the fail offer reads them.</description></item>
@@ -63,10 +72,19 @@ namespace CoveredLot.Client
         /// <summary>Reads the phone's clock, as a UTC moment.</summary>
         private readonly Func<UtcInstant> _now;
 
+        /// <summary>Starts the engine's fail analysis of a failed attempt, which gives its facts when done.</summary>
+        private readonly Func<FailedAttempt, Task<FailFacts>> _analyse;
+
         private readonly StallWatch _stalls = new StallWatch();
 
         /// <summary>The session whose attempt is under way; null while none is.</summary>
         private GameSession? _inPlay;
+
+        /// <summary>The failed end that waits for its fail analysis before the log tells of it; null while none waits.</summary>
+        private FailInAnalysis? _failInAnalysis;
+
+        /// <summary>An analysis that threw, whose exception the next frame rethrows; null while none waits to.</summary>
+        private Task<FailFacts>? _brokenAnalysis;
 
         /// <summary>Whether the pending batches are being sent: a write done starts the next.</summary>
         private bool _sending;
@@ -85,7 +103,8 @@ namespace CoveredLot.Client
         /// <param name="clock">The play clock the navigator's sessions read.</param>
         /// <param name="sink">Where the outbox's batches go.</param>
         /// <param name="now">Reads the phone's clock.</param>
-        public PlayDataKeeper(string folder, Option<BuildName> build, FrontPlayClock clock, IAnalyticsSink sink, Func<UtcInstant> now)
+        /// <param name="analyse">Starts the engine's fail analysis of a failed attempt, which gives its facts when done.</param>
+        public PlayDataKeeper(string folder, Option<BuildName> build, FrontPlayClock clock, IAnalyticsSink sink, Func<UtcInstant> now, Func<FailedAttempt, Task<FailFacts>> analyse)
         {
             _counters = new KeptFile(folder, CountersFileName, "game-session counts");
             _consent = new KeptFile(folder, ConsentFileName, "consent's answer");
@@ -96,6 +115,7 @@ namespace CoveredLot.Client
             _build = build;
             _sink = sink;
             _now = now;
+            _analyse = analyse;
             Clock = clock;
 
             UtcInstant at = now();
@@ -121,7 +141,7 @@ namespace CoveredLot.Client
         /// <summary>
         /// The game's play data, in the save's folder (Application.persistentDataPath), under the build the app's version
         /// names, on the phone's steady clock and its UTC clock, with the sink tied to no destination in
-        /// <see cref="SinkFolderName"/>.
+        /// <see cref="SinkFolderName"/>, and each fail analysed on a worker thread of the thread pool.
         /// </summary>
         public static PlayDataKeeper Open(string folder, string version)
         {
@@ -133,16 +153,17 @@ namespace CoveredLot.Client
 
             var steady = System.Diagnostics.Stopwatch.StartNew();
             var clock = new FrontPlayClock(() => steady.ElapsedMilliseconds);
-            return new PlayDataKeeper(folder, build, clock, new PhoneFolderSink(System.IO.Path.Combine(folder, SinkFolderName)), PhoneNow);
+            return new PlayDataKeeper(folder, build, clock, new PhoneFolderSink(System.IO.Path.Combine(folder, SinkFolderName)), PhoneNow, AnalyseOnAWorker);
         }
 
         /// <summary>
-        /// An attempt starts at the player's tap with the board in view, so the game has the focus and no sheet covers the
+        /// An attempt starts at the player's tap with the board in view, so the game has the focus and no view covers the
         /// board: a focus regained without Unity telling it (the Android keyboard can swallow the event), or a cover a
         /// screen left without telling its end, no longer holds the play clock from here.
         /// </summary>
         public void Started(GameSession session)
         {
+            WaitForTheFailInAnalysis();
             Clock.Focused(true);
             Clock.BoardCovered(false);
             UtcInstant at = _now();
@@ -151,19 +172,37 @@ namespace CoveredLot.Client
             Change(Data.AttemptStarted(session.Entry, at));
         }
 
+        /// <summary>
+        /// The attempt ended: it is logged at once, but for a fail the log tells of, whose end waits for its analysis on a
+        /// worker thread (<see cref="EachFrame"/>).
+        /// </summary>
         public void Ended(GameSession session, EndedBy endedBy)
         {
+            WaitForTheFailInAnalysis();
             if (ReferenceEquals(_inPlay, session))
             {
                 _inPlay = null;
             }
 
-            Change(Data.AttemptEnded(session, endedBy, _now()));
+            UtcInstant at = _now();
+            if (Data.FailToLog(session, endedBy).TryGet(out FailedAttempt? failed))
+            {
+                _failInAnalysis = new FailInAnalysis(session, endedBy, at, _analyse(failed));
+                SettleTheFail();
+                return;
+            }
+
+            Change(Data.AttemptEnded(session, endedBy, Option.None<FailFacts>(), at));
         }
 
-        /// <summary>Logs a stall when the attempt in play has one not yet told (<see cref="StallWatch"/>).</summary>
-        public void WatchForStalls()
+        /// <summary>
+        /// Each frame: a fail whose analysis is done is logged, an analysis that threw rethrows its own exception here once,
+        /// its end unlogged, and a stall is logged when the attempt in play has one not yet told (<see cref="StallWatch"/>).
+        /// </summary>
+        public void EachFrame()
         {
+            SettleTheFail();
+            RethrowABrokenAnalysis();
             if (_inPlay is GameSession session && _stalls.IsUntold(session))
             {
                 _stalls.Told(session);
@@ -178,6 +217,7 @@ namespace CoveredLot.Client
         /// </summary>
         public void Paused(bool paused)
         {
+            WaitForTheFailInAnalysis();
             Clock.Paused(paused);
             UtcInstant at = _now();
             if (paused)
@@ -210,6 +250,7 @@ namespace CoveredLot.Client
                 return;
             }
 
+            WaitForTheFailInAnalysis();
             if (!_consent.Write(PlayDataConsentText.Write(answer)))
             {
                 _ = _consent.Delete();
@@ -231,6 +272,9 @@ namespace CoveredLot.Client
 
         /// <summary>The phone's clock as a UTC moment, never before 1970.</summary>
         private static UtcInstant PhoneNow() => new UtcInstant(Math.Max(0L, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+
+        /// <summary>The engine's fail analysis of the attempt, on a worker thread of the thread pool.</summary>
+        private static Task<FailFacts> AnalyseOnAWorker(FailedAttempt failed) => Task.Run(() => failed.Analyse());
 
         /// <summary>The value a kept file reads as: None for no file, and for one that does not read, which is logged as a warning.</summary>
         private static Option<T> Parsed<T>(KeptFile file, Func<string, Option<T>> read) => ParsedText(file, file.Read(), read);
@@ -328,6 +372,52 @@ namespace CoveredLot.Client
         private void KeepCounters() => _ = _counters.Write(PlayCountersText.Write(Data.Counters));
 
         /// <summary>
+        /// Waits for the analysis of the fail in analysis, if any, to be done, without throwing, and settles the fail
+        /// (<see cref="SettleTheFail"/>), so a happening after it is logged after it.
+        /// </summary>
+        private void WaitForTheFailInAnalysis()
+        {
+            if (_failInAnalysis is FailInAnalysis fail)
+            {
+                _ = Task.WaitAny(fail.Analysis);
+                SettleTheFail();
+            }
+        }
+
+        /// <summary>
+        /// Once the fail in analysis has its analysis done, its end is logged with the facts found; an analysis that threw
+        /// leaves the end unlogged and its exception for the next frame to rethrow (<see cref="EachFrame"/>), so no tap or
+        /// button fails with the log. One still running goes on.
+        /// </summary>
+        private void SettleTheFail()
+        {
+            if (!(_failInAnalysis is FailInAnalysis fail) || !fail.Analysis.IsCompleted)
+            {
+                return;
+            }
+
+            _failInAnalysis = null;
+            if (fail.Analysis.Status == TaskStatus.RanToCompletion)
+            {
+                Change(Data.AttemptEnded(fail.Session, fail.EndedBy, Option.Some(fail.Analysis.Result), fail.At));
+            }
+            else
+            {
+                _brokenAnalysis = fail.Analysis;
+            }
+        }
+
+        /// <summary>Rethrows, once, the exception of an analysis that threw, as its own: Unity logs it, and play goes on.</summary>
+        private void RethrowABrokenAnalysis()
+        {
+            if (_brokenAnalysis is Task<FailFacts> broken)
+            {
+                _brokenAnalysis = null;
+                _ = broken.GetAwaiter().GetResult();
+            }
+        }
+
+        /// <summary>
         /// Asks the sink to delete everything it was sent when an erase is owed and nothing is out: no write, whose report
         /// asks again, and no erase.
         /// </summary>
@@ -414,6 +504,26 @@ namespace CoveredLot.Client
             {
                 _sending = false;
             }
+        }
+
+        /// <summary>A failed end that waits for the engine's fail analysis: the session, how and when it ended, and the analysis.</summary>
+        private sealed class FailInAnalysis
+        {
+            public FailInAnalysis(GameSession session, EndedBy endedBy, UtcInstant at, Task<FailFacts> analysis)
+            {
+                Session = session;
+                EndedBy = endedBy;
+                At = at;
+                Analysis = analysis;
+            }
+
+            public GameSession Session { get; }
+
+            public EndedBy EndedBy { get; }
+
+            public UtcInstant At { get; }
+
+            public Task<FailFacts> Analysis { get; }
         }
     }
 }
