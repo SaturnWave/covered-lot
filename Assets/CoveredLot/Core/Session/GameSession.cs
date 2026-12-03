@@ -205,13 +205,15 @@ namespace CoveredLot.Core.Session
 
         /// <summary>
         /// What the engine's fail analysis finds for this attempt once the level is failed (P12 item 8, shared §5's
-        /// fail_detail); None while it is in play or won. Each call solves positions under Covered Lot's budgets
-        /// (LotBudgets): on a phone ten times slower than the PC, P9's bench timed the fail screen's two solves with the
-        /// fail cause after them at 2.8 ms for 99 fails in 100, and both solves run out at 57 ms.
+        /// fail_detail); None while it is in play or won, as the attempt itself tells, not the outcome last read. Each call
+        /// solves positions under Covered Lot's budgets (LotBudgets): on a phone ten times slower than the PC, P9's bench
+        /// timed the fail screen's two solves with the fail cause after them at 2.8 ms for 99 fails in 100. At most, when
+        /// every solve runs out of its budget, the two solves take 36 to 97 ms there and the cause about 240 ms more, and
+        /// each solve sets up a table of about 256 KB: P13's timing run measures it on the reference phone.
         /// </summary>
         public Option<FailFacts> AnalyseFail()
         {
-            if (!(Outcome is Outcome.Failed failed))
+            if (!(_attempt.Outcome is Outcome.Failed failed))
             {
                 return Option.None<FailFacts>();
             }

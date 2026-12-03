@@ -110,7 +110,8 @@ namespace CoveredLot.Core.Data
 
             var stars = new ParStars(endedBy == EndedBy.Won ? (int)Stars.For(session.Peak, session.Entry.PeakPar) : 0);
             Outbox ended = Outbox.WithEvent(AnalyticsEvents.LevelEnd(at, endedBy, session.MovesMade, session.PlayTime, stars, SpareUse.Unused, new Gold(0)));
-            Outbox outbox = (session.AnalyseFail().TryGet(out FailFacts? fail) ? ended.WithEvent(FailDetail(fail, at)) : ended)
+            bool failed = endedBy == EndedBy.NoLegalMove || endedBy == EndedBy.SlotsFull;
+            Outbox outbox = (failed && session.AnalyseFail().TryGet(out FailFacts? fail) ? ended.WithEvent(FailDetail(fail, at)) : ended)
                 .WithEvent(AnalyticsEvents.PencilMarks(at, session.MarksPlaced))
                 .WithEvent(AnalyticsEvents.InsightUsed(at, session.InsightUsedByPlayer ? InsightUse.Used : InsightUse.NotUsed))
                 .WithRecord(RecordJson.Write(record, ExitJson.Instance));

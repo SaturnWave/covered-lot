@@ -6,8 +6,9 @@ namespace CoveredLot.Core.Session
 {
     /// <summary>
     /// What the engine's fail analysis finds for a failed attempt (P12 item 8; shared-design.md §5's fail_detail and §2's
-    /// fail cause): whether one more bay could still win (the near miss), whether a rewind of up to five moves could (the
-    /// rewind reach), how the level was lost, why, and the share of its vehicles out.
+    /// fail cause): whether one more bay could still win (the near miss), whether the longest rewind the fence allows
+    /// could, up to five moves and none when the last move lifted a cover (the rewind reach), how the level was lost, why,
+    /// and the share of its vehicles out.
     /// </summary>
     public sealed class FailFacts
     {

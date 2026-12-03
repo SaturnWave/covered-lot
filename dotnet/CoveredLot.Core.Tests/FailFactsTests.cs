@@ -58,6 +58,30 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_fail_lost_on_a_cover_not_yet_seen_is_a_deduction_as_the_engine_finds_it()
+        {
+            (GameSession session, FailFacts expected) = FirstDeductionFail();
+
+            FailFacts facts = session.AnalyseFail().TryGet(out FailFacts? found) ? found : throw new XunitException("No fail to analyse.");
+
+            Assert.IsType<FailCause.Deduction>(expected.Cause);
+            Assert.Equal(expected.Cause, facts.Cause);
+            Assert.Equal(expected.NearMiss, facts.NearMiss);
+            Assert.Equal(expected.RewindReach, facts.RewindReach);
+            Assert.Equal(expected.Cleared, facts.Cleared);
+        }
+
+        [Fact]
+        public void An_end_that_is_no_fail_gets_no_fail_detail()
+        {
+            (GameSession session, FailFacts _) = FailedLevelOne();
+
+            OutboxBatch batch = SessionLog().AttemptEnded(session, EndedBy.Quit, At(9)).Outbox.Batches[0];
+
+            Assert.Equal(new[] { "session_start", "level_end", "pencil_marks", "insight_used" }, Names(batch));
+        }
+
+        [Fact]
         public void The_log_puts_a_fails_detail_right_after_its_end()
         {
             (GameSession session, FailFacts expected) = FailedLevelOne();
@@ -91,6 +115,58 @@ namespace CoveredLot.Core.Tests
                 LotProgress.Cleared(levelOne.Level, attempt.Current));
             Assert.IsType<Outcome.Failed>(session.Outcome);
             return (session, expected);
+        }
+
+        /// <summary>
+        /// The first covered level of form A, in catalogue order, lost to taps in id order (each round tapping every vehicle
+        /// still in the lot, lowest id first), or in the reverse order, whose fail the engine puts down to a deduction; and
+        /// the facts the engine finds for those moves on an attempt of its own.
+        /// </summary>
+        private static (GameSession Session, FailFacts Expected) FirstDeductionFail()
+        {
+            foreach (CatalogueEntry entry in Assert.IsType<CatalogueResult.Ready>(LevelCatalogue.Load(new DiskLevelTexts(), TestForm.A)).Entries)
+            {
+                if (!entry.Listing.HasValue || !System.Linq.Enumerable.Any(entry.Level.Vehicles, vehicle => vehicle.StartsCovered))
+                {
+                    continue;
+                }
+
+                foreach (bool lowestFirst in new[] { true, false })
+                {
+                    var session = new GameSession(entry, new ManualClock(0), ended: _ => { });
+                    var rules = new JamRules(entry.Level);
+                    var attempt = new Attempt<LotState, Exit, ExitRejection>(rules, rules.Start, PlayMode.Campaign);
+                    for (int round = 0; round < entry.Level.VehicleCount && session.Outcome is Outcome.InPlay; round++)
+                    {
+                        for (int index = 0; index < entry.Level.VehicleCount && session.Outcome is Outcome.InPlay; index++)
+                        {
+                            var piece = new PieceId((byte)(lowestFirst ? index : entry.Level.VehicleCount - 1 - index));
+                            if (session.Tap(piece) is TapFeedback.Moved)
+                            {
+                                _ = attempt.Move(new Exit(piece));
+                            }
+                        }
+                    }
+
+                    if (session.Outcome is Outcome.Failed failed)
+                    {
+                        var solver = new LotPositionSolver(entry.Level);
+                        FailCause cause = FailAnalysis.CauseOf(attempt, solver, new LotHiddenMoveCheck(entry.Level), LotBudgets.FailCausePerEntry);
+                        if (cause is FailCause.Deduction)
+                        {
+                            var expected = new FailFacts(
+                                FailAnalysis.NearMissOf(attempt, solver, LotBudgets.NearMiss),
+                                FailAnalysis.RewindReachOf(attempt, solver, LotBudgets.RewindReach),
+                                failed.Kind,
+                                cause,
+                                LotProgress.Cleared(entry.Level, attempt.Current));
+                            return (session, expected);
+                        }
+                    }
+                }
+            }
+
+            throw new XunitException("No covered level of form A was lost to a deduction by either order.");
         }
 
         private static CatalogueEntry LevelOne() => Assert.IsType<CatalogueResult.Ready>(LevelCatalogue.Load(new DiskLevelTexts(), TestForm.A)).Entries[1];
