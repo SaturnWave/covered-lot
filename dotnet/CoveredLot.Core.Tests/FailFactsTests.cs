@@ -105,6 +105,7 @@ namespace CoveredLot.Core.Tests
             Assert.True(FailedAttempt.Replayed(levelOne.Level, PlayMode.Campaign, losing).HasValue);
             Assert.False(FailedAttempt.Replayed(levelOne.Level, PlayMode.Campaign, Moves(LevelOneLosingOrder.Take(4))).HasValue);
             Assert.False(FailedAttempt.Replayed(levelOne.Level, PlayMode.Campaign, Moves(new byte[] { 0, 0, 5, 6, 8, 3 })).HasValue);
+            Assert.False(FailedAttempt.Replayed(levelOne.Level, PlayMode.Campaign, Moves(LevelOneLosingOrder.Append((byte)1))).HasValue);
         }
 
         [Fact]
