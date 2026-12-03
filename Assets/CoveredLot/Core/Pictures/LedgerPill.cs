@@ -14,6 +14,8 @@ namespace CoveredLot.Core.Pictures
             Colour = colour;
             Swatch = Palette.SwatchOf(colour);
             Text = Copy.PillText(colour, covered);
+            Count = Copy.CoveredCount(covered);
+            IsEmpty = covered == 0;
         }
 
         /// <summary>The pill's colour, which a tap on the pill picks for the ledger highlight (P12 item 4).</summary>
@@ -23,5 +25,11 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>"R 1".</summary>
         public string Text { get; }
+
+        /// <summary>The count alone, as the design's pill shows it beside the colour's swatch: "1".</summary>
+        public string Count { get; }
+
+        /// <summary>Whether no piece of the colour is still covered: the design dims such a pill while it is not picked.</summary>
+        public bool IsEmpty { get; }
     }
 }

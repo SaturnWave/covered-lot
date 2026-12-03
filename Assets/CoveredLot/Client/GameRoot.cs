@@ -46,7 +46,16 @@ namespace CoveredLot.Client
                 return;
             }
 
+            // The design's motions run on the frames the device draws (design-v2 Unity plan, section 4): 60 a second, not
+            // the 30 a mobile build gets by default.
+            Application.targetFrameRate = 60;
             BuildKind build = Debug.isDebugBuild ? BuildKind.Development : BuildKind.Release;
+            if (build == BuildKind.Development && LaunchRequest.RequestedRun().TryGet(out DevRun captures) && captures == DevRun.Captures)
+            {
+                StartCoroutine(CaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "captures")));
+                return;
+            }
+
             var navigator = new Navigator(
                 new FileTestSaves(SaveFolderForTests ?? Application.persistentDataPath),
                 form => LevelCatalogue.Load(new ResourcesLevelTexts(), form),
@@ -92,6 +101,8 @@ namespace CoveredLot.Client
         {
             switch (run)
             {
+                case DevRun.Captures:
+                    break;
                 case DevRun.ParPaths:
                     Debug.Log(Copy.ParPathStarting, this);
                     ParPathReport report = ParPathReplay.Run(new ResourcesLevelTexts());
@@ -243,7 +254,7 @@ namespace CoveredLot.Client
                 _sleepTimeout = Option.None<int>();
             }
 
-            /// <summary>The panel's size in its own units, as its root's layout gives it: 360 units wide on every phone.</summary>
+            /// <summary>The panel's size in its own units, as its root's layout gives it: at least 360 wide and 800 high.</summary>
             private static PanelSize PanelSizeOf(IPanel panel)
             {
                 Rect layout = panel.visualTree.layout;

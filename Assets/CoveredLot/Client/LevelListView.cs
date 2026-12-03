@@ -1,8 +1,12 @@
 using System;
 using System.Collections.Generic;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Drawing;
 using CoveredLot.Core;
-using CoveredLot.Core.Development;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Development;
+using CoveredLot.Core.Drawing;
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Testing;
@@ -12,45 +16,75 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// The level list (design sections 7 and 9), the screen the owner and a navigator over a catalogue start on: the game's
-    /// title, the Rules button, and a scrolling column of buttons, the Example's first and then Level 1 to N, each of which
-    /// plays its entry with a new session. For the owner it also shows the form button, which switches to the other greybox
-    /// form (P12); development builds also show the culture button, which steps the culture the game runs in. The entries'
-    /// buttons are made when the list is first shown, and made again only for a list of another length.
+    /// The owner's level list, which the design does not draw (Covered Lot v2 has only a tester's home): built from the
+    /// home screen's parts, it shows Rules, "COVERED LOT" as the code screen sets it, the form button, a development build's
+    /// culture button, and a scrolling grid of the home screen's level cells, the Example first in a cell two wide that
+    /// holds its name, each opening its entry, as the list always has.
     /// </summary>
     public sealed class LevelListView : VisualElement
     {
         private readonly Navigator _navigator;
+        private readonly Ink _ink;
         private readonly Action _screenChanged;
-        private readonly Button _form;
-        private readonly Button _culture;
-        private readonly ScrollView _entries = new ScrollView(ScrollViewMode.Vertical);
-        private readonly List<Button> _entryButtons = new List<Button>();
+        private readonly Backdrop _backdrop = new(Drawing.Light.High);
+        private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
+        private readonly PlateButton _form;
+        private readonly Label _formLabel;
+        private readonly PlateButton _culture;
+        private readonly Label _cultureLabel;
+        private readonly ScrollView _entries = new(ScrollViewMode.Vertical);
+        private readonly VisualElement _grid = Classed.Element(StyleNames.LevelCells, PickingMode.Ignore);
+        private readonly List<PlateButton> _entryButtons = new();
 
-        /// <param name="navigator">The game's screen flow, which the entries' buttons drive.</param>
-        /// <param name="screenChanged">What an entry's button does after the navigator has opened its level: repaint the screens.</param>
-        /// <param name="showRules">What the Rules button does: show the rules over the screens.</param>
-        /// <param name="nextCulture">What the culture button does: set the next culture, then show it with <see cref="ShowCulture"/>.</param>
-        /// <param name="build">The kind of build: only a development build shows the culture button.</param>
-        public LevelListView(Navigator navigator, Action screenChanged, Action showRules, Action nextCulture, BuildKind build)
+        public LevelListView(Navigator navigator, Ink ink, Action screenChanged, Action showRules, Action nextCulture, BuildKind build)
         {
             _navigator = navigator;
+            _ink = ink;
             _screenChanged = screenChanged;
+            AddToClassList(StyleNames.View);
             AddToClassList(StyleNames.LevelList);
-            Label title = Classed.Label(StyleNames.Title);
-            title.text = Copy.GameTitle;
-            Add(title);
-            Add(Classed.Button(Copy.RulesButton, showRules));
-            _form = Classed.Button(string.Empty, SwitchForm);
-            Add(_form);
-            _culture = Classed.Button(Copy.CultureButton(DevCulture.Device), nextCulture);
+            pickingMode = PickingMode.Ignore;
+
+            VisualElement bar = Classed.Element(StyleNames.ListBar, PickingMode.Ignore);
+            VisualElement title = Classed.Element(StyleNames.CodeTitle, PickingMode.Ignore);
+            Label covered = Classed.Label(StyleNames.CodeTitle, PickingMode.Ignore);
+            covered.text = Copy.TitleCovered;
+            Label lot = Classed.Label(StyleNames.CodeTitle, PickingMode.Ignore);
+            lot.text = Copy.TitleLot;
+            lot.AddToClassList(StyleNames.TitleLot);
+            title.Add(covered);
+            title.Add(lot);
+            bar.Add(title);
+            bar.Add(Classed.Element(StyleNames.Spacer, PickingMode.Ignore));
+            var rules = new PlateButton(6, 5, showRules);
+            rules.SetTone(StyleNames.ToneDark);
+            rules.AddToClassList(StyleNames.Press4);
+            rules.AddToClassList(StyleNames.HomeBar);
+            rules.Face.Add(new IconFigure(Icon.Help, 20f, 2.4f, IconStroke.Round));
+            bar.Add(rules);
+            _column.Add(bar);
+
+            VisualElement switches = Classed.Element(StyleNames.ListBar, PickingMode.Ignore);
+            _form = Wide(SwitchForm, out _formLabel);
+            _culture = Wide(nextCulture, out _cultureLabel);
+            _cultureLabel.text = Copy.Caps(Copy.CultureButton(DevCulture.Device));
             _culture.style.display = build == BuildKind.Development ? DisplayStyle.Flex : DisplayStyle.None;
-            Add(_culture);
+            switches.Add(_form);
+            switches.Add(_culture);
+            _column.Add(switches);
+
             _entries.AddToClassList(StyleNames.LevelScroll);
-            Add(_entries);
+            _entries.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            _entries.Add(_grid);
+            _column.Add(_entries);
+            Add(_backdrop);
+            Add(_column);
         }
 
-        /// <summary>Shows the owner's form button, named by the form played now, and the list's entries, each button titled with its entry's title.</summary>
+        public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);
+
+        public void InkResolved() => _backdrop.Paint(_ink);
+
         public void Show(AppScreen.LevelList list)
         {
             Option<TestForm> ownersForm = _navigator.Player.TryGet(out TestPlayer? player) && player is TestPlayer.Owner owner
@@ -59,7 +93,7 @@ namespace CoveredLot.Client
             _form.style.display = ownersForm.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             if (ownersForm.TryGet(out TestForm form))
             {
-                _form.text = Copy.FormButton(form);
+                _formLabel.text = Copy.Caps(Copy.FormButton(form));
             }
 
             if (_entryButtons.Count == list.Entries.Count)
@@ -67,20 +101,43 @@ namespace CoveredLot.Client
                 return;
             }
 
-            _entries.Clear();
+            _grid.Clear();
             _entryButtons.Clear();
             for (int index = 0; index < list.Entries.Count; index++)
             {
                 int entry = index;
-                Button button = Classed.Button(Copy.TitleOf(list.Entries[entry].Title), () => Open(entry));
-                button.AddToClassList(StyleNames.LevelButton);
-                _entryButtons.Add(button);
-                _entries.Add(button);
+                var cell = new PlateButton(7, 5, () => Open(entry));
+                cell.SetTone(StyleNames.ToneDark);
+                cell.AddToClassList(StyleNames.LevelCell);
+                cell.AddToClassList(StyleNames.Press4);
+                Label number = Classed.Label(StyleNames.CellNumber, PickingMode.Ignore);
+                if (list.Entries[entry].Title is EntryTitle.Numbered numbered)
+                {
+                    number.text = Copy.LevelNumberText(numbered.Number);
+                }
+                else
+                {
+                    number.text = Copy.Caps(Copy.TitleOf(list.Entries[entry].Title));
+                    cell.AddToClassList(StyleNames.CellWide);
+                }
+
+                cell.Face.Add(number);
+                _entryButtons.Add(cell);
+                _grid.Add(cell);
             }
         }
 
-        /// <summary>Names the culture set now on the culture button: "Culture: device", "Culture: tr-TR" or "Culture: sv-SE".</summary>
-        public void ShowCulture(DevCulture culture) => _culture.text = Copy.CultureButton(culture);
+        public void ShowCulture(DevCulture culture) => _cultureLabel.text = Copy.Caps(Copy.CultureButton(culture));
+
+        private static PlateButton Wide(Action clicked, out Label label)
+        {
+            var button = new PlateButton(7, 5, clicked);
+            button.SetTone(StyleNames.ToneRaised);
+            button.AddToClassList(StyleNames.Press4);
+            label = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
+            button.Face.Add(label);
+            return button;
+        }
 
         private void Open(int index)
         {

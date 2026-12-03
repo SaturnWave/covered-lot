@@ -27,6 +27,18 @@ namespace CoveredLot.Core.Pictures
             _ => throw new ArgumentOutOfRangeException(nameof(colour), "The palette has swatches for the colour ids 1 to 6 only."),
         };
 
+        /// <summary>The shape a swatch wears in the design: red a disc, blue a bar, yellow a ring, green a diamond, pink a square, orange a plus.</summary>
+        public static MarkShape MarkOf(Swatch swatch) => swatch switch
+        {
+            Swatch.Red => MarkShape.Disc,
+            Swatch.Blue => MarkShape.Bar,
+            Swatch.Yellow => MarkShape.Ring,
+            Swatch.Green => MarkShape.Diamond,
+            Swatch.Pink => MarkShape.Square,
+            Swatch.Orange => MarkShape.Plus,
+            _ => throw new ArgumentOutOfRangeException(nameof(swatch), "The palette has no mark for this swatch."),
+        };
+
         /// <summary>The letter of a level colour, as the level texts and the screen write it: "R" for colour id 1.</summary>
         /// <exception cref="ArgumentOutOfRangeException">The colour id is not 1 to 6.</exception>
         public static string LetterOf(ColourId colour)

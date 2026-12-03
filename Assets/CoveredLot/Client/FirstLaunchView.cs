@@ -1,60 +1,197 @@
 using System;
+using System.Collections.Generic;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Drawing;
 using CoveredLot.Core;
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// The first launch's screen (P12): the game's title, the prompt, a field for the tester code from the invitation,
-    /// Start, and after a code that is not one, a line asking for it again. Start hands the typed text to the navigator,
-    /// which reads it; the screen host then shows whatever screen the navigator shows.
+    /// The first launch's code screen in the user's design (Covered Lot v2: the prototype's first launch): "COVERED LOT", a
+    /// cream ticket turned a little, with its heading and number, a dashed line, "Type the tester code from your
+    /// invitation.", six dark cells that show the code as the game reads it, a red caret under the next one, and the wrong
+    /// code's line; and START. The code is typed into a field laid over the cells, invisible, so the device's keyboard types
+    /// into it; Start hands what was typed to the navigator, as before.
     /// </summary>
     public sealed class FirstLaunchView : VisualElement
     {
-        /// <summary>The most characters the field takes: the owner's 16, with room for spaces and dashes typed or pasted with it.</summary>
         private const int MostTypedCharacters = 24;
 
         private readonly Navigator _navigator;
+        private readonly Ink _ink;
         private readonly Action _screenChanged;
+        private readonly Backdrop _backdrop = new(Drawing.Light.High);
+        private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
         private readonly TextField _code = new();
-        private readonly Label _notACode = Classed.Label(StyleNames.Message);
+        private readonly List<CodeCell> _cells = new();
+        private readonly Label _notACode = Classed.Label(StyleNames.CodeError, PickingMode.Ignore);
 
-        /// <param name="navigator">The game's screen flow, which takes the typed code.</param>
-        /// <param name="screenChanged">What to do after Start: repaint the screen the navigator shows now.</param>
-        public FirstLaunchView(Navigator navigator, Action screenChanged)
+        public FirstLaunchView(Navigator navigator, Ink ink, Action screenChanged)
         {
             _navigator = navigator;
+            _ink = ink;
             _screenChanged = screenChanged;
+            AddToClassList(StyleNames.View);
             AddToClassList(StyleNames.FirstLaunch);
-            Label title = Classed.Label(StyleNames.Title);
-            title.text = Copy.GameTitle;
-            Add(title);
-            Label prompt = Classed.Label(StyleNames.Message);
+            pickingMode = PickingMode.Ignore;
+
+            VisualElement title = Classed.Element(StyleNames.CodeTitle, PickingMode.Ignore);
+            Label covered = Classed.Label(StyleNames.CodeTitle, PickingMode.Ignore);
+            covered.text = Copy.TitleCovered;
+            Label lot = Classed.Label(StyleNames.CodeTitle, PickingMode.Ignore);
+            lot.text = Copy.TitleLot;
+            lot.AddToClassList(StyleNames.TitleLot);
+            title.Add(covered);
+            title.Add(lot);
+            _column.Add(title);
+
+            var ticket = new PlateButton(14, 0, null);
+            ticket.SetTone(StyleNames.ToneOn);
+            ticket.AddToClassList(StyleNames.Ticket);
+            ticket.pickingMode = PickingMode.Ignore;
+            VisualElement head = Classed.Element(StyleNames.TicketHead, PickingMode.Ignore);
+            Label name = Classed.Label(StyleNames.TicketHead, PickingMode.Ignore);
+            name.text = Copy.TicketHeading;
+            Label number = Classed.Label(StyleNames.TicketNumber, PickingMode.Ignore);
+            number.text = Copy.TicketNumber;
+            head.Add(name);
+            head.Add(number);
+            ticket.Face.Add(head);
+            ticket.Face.Add(new DashedRule(ink));
+            Label prompt = Classed.Label(StyleNames.TicketPrompt, PickingMode.Ignore);
             prompt.text = Copy.TesterCodePrompt;
-            Add(prompt);
+            ticket.Face.Add(prompt);
+            VisualElement cells = Classed.Element(StyleNames.CodeCells, PickingMode.Position);
+            for (int index = 0; index < 6; index++)
+            {
+                var cell = new CodeCell(ink);
+                _cells.Add(cell);
+                cells.Add(cell);
+            }
+
             _code.AddToClassList(StyleNames.CodeField);
             _code.maxLength = MostTypedCharacters;
             _code.keyboardType = TouchScreenKeyboardType.ASCIICapable;
-            Add(_code);
-            Add(Classed.Button(Copy.Start, Submit));
+            _code.RegisterValueChangedCallback(_ => PaintCells());
+            cells.Add(_code);
+            ticket.Face.Add(cells);
             _notACode.text = Copy.NotATesterCode;
-            Add(_notACode);
+            ticket.Face.Add(_notACode);
+            _column.Add(ticket);
+
+            var start = new PlateButton(8, 6, Submit);
+            start.SetTone(StyleNames.ToneAccent);
+            start.AddToClassList(StyleNames.PlayButton);
+            start.AddToClassList(StyleNames.Press5);
+            Label startLabel = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
+            startLabel.text = Copy.Caps(Copy.Start);
+            start.Face.Add(startLabel);
+            _column.Add(start);
+
+            Add(_backdrop);
+            Add(_column);
+            PaintCells();
         }
 
-        /// <summary>The field for the tester code.</summary>
+        /// <summary>The field the code is typed into.</summary>
         public TextField Code => _code;
 
-        /// <summary>Shows the wrong-code line only after a code that was not one.</summary>
-        public void Show(AppScreen.FirstLaunch screen) =>
+        public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);
+
+        public void InkResolved() => _backdrop.Paint(_ink);
+
+        public void Show(AppScreen.FirstLaunch screen)
+        {
             _notACode.style.display = screen.AfterAWrongCode ? DisplayStyle.Flex : DisplayStyle.None;
+            PaintCells();
+        }
+
+        private void PaintCells()
+        {
+            ReadOnlyArray<string> shown = Copy.CodeCells(_code.value ?? string.Empty);
+            int caret = Copy.CodeCaret(_code.value ?? string.Empty);
+            for (int index = 0; index < _cells.Count; index++)
+            {
+                _cells[index].Paint(shown[index], index == caret);
+            }
+        }
 
         private void Submit()
         {
             _navigator.EnterCode(_code.value);
             _screenChanged();
+        }
+
+        /// <summary>One cell of the code: a dark chamfered cell with the character in cream, and a red bar at its foot while it is next.</summary>
+        private sealed class CodeCell : VisualElement
+        {
+            private readonly Ink _ink;
+            private readonly Label _character = Classed.Label(StyleNames.CodeCell, PickingMode.Ignore);
+            private readonly Vector2[] _corners = new Vector2[8];
+            private bool _caret;
+
+            public CodeCell(Ink ink)
+            {
+                _ink = ink;
+                AddToClassList(StyleNames.CodeCell);
+                pickingMode = PickingMode.Ignore;
+                Add(_character);
+                generateVisualContent += Draw;
+            }
+
+            public void Paint(string character, bool caret)
+            {
+                _character.text = character;
+                _caret = caret;
+                MarkDirtyRepaint();
+            }
+
+            private void Draw(MeshGenerationContext context)
+            {
+                if (!_ink.IsResolved)
+                {
+                    return;
+                }
+
+                float w = resolvedStyle.width;
+                float h = resolvedStyle.height;
+                Shapes.Octagon(_corners, 0f, 0f, w, h, 5f);
+                Shapes.FillPolygon(context.painter2D, _corners, 8, Vector2.zero, _ink.CodeCell);
+                if (_caret)
+                {
+                    Shapes.FillRect(context.painter2D, 1f, h - 4f, w - 2f, 4f, _ink.Accent);
+                }
+            }
+        }
+
+        /// <summary>The ticket's dashed line, from edge to edge.</summary>
+        private sealed class DashedRule : VisualElement
+        {
+            private readonly Ink _ink;
+
+            public DashedRule(Ink ink)
+            {
+                _ink = ink;
+                AddToClassList(StyleNames.TicketRule);
+                pickingMode = PickingMode.Ignore;
+                generateVisualContent += context =>
+                {
+                    if (!_ink.IsResolved)
+                    {
+                        return;
+                    }
+
+                    context.painter2D.strokeColor = _ink.TicketDash;
+                    context.painter2D.lineWidth = 2f;
+                    Shapes.StrokeDashedLine(context.painter2D, new Vector2(0f, 1f), new Vector2(resolvedStyle.width, 1f), 6f, 6f);
+                };
+            }
         }
     }
 }

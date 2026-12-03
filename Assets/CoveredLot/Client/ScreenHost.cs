@@ -1,30 +1,41 @@
 using System;
+using System.Collections.Generic;
+using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Stage;
 using CoveredLot.Core;
+using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Session;
 using PuzzleCore;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// The root of the views (design section 8.5). It holds one view of each screen and shows the one the navigator's
-    /// screen names, hiding the others: the play view for a level in play, the level list, the problem view, the first
-    /// launch's code screen or a tester's home screen (P12). Every
-    /// button that changes the screen repaints the host, which shows the new view and repaints it from the navigator. A
-    /// Rules button shows the rules in place of the view, inside the same safe-area padding, and their Back button brings
-    /// the navigator's screen back: the navigator never sees the rules, so a level left for them is just as it was. A
-    /// development build also shows the development line at the foot of the views, written again whenever what it names
-    /// may have changed: the screen, the board's layout, the culture, or the display (which GameRoot reports); a release
-    /// build has neither the line nor the culture switch. The host also takes the padding that keeps the views inside the
-    /// display's safe area, and puts the device's cultures back when the game ends.
+    /// The root of the screens in the user's design (Covered Lot v2). It holds one view of each screen and shows the one the
+    /// navigator's screen names, changing screens as the prototype does: the new screen fades in over 260 ms and grows or
+    /// shrinks into place over 420 ms while the old one fades out the other way (the code screen, then home or the list,
+    /// then play, then the rules). Rules shows the rules over the screens, and Back brings the navigator's screen back as
+    /// it was. It reads the design's colours from the sheet once (the ink) and hands them to every drawn element, runs the
+    /// motion clocks from the panel's scheduler each frame, keeps every screen's column inside the display's safe area
+    /// while their backgrounds stay full-bleed, and in a development build shows the development line at the foot.
     /// </summary>
     public sealed class ScreenHost : VisualElement
     {
+        private const float FadeMs = 260f;
+        private const float GrowMs = 420f;
+
         private readonly Navigator _navigator;
         private readonly BuildKind _build;
+        private readonly Ink _ink = new();
+        private readonly MotionClock _sceneClock = new();
+        private readonly MotionClock _uiClock = new();
+        private readonly MotionClock _homeClock = new();
+        private readonly MotionClock _screenClock = new();
         private readonly PlayView _play;
         private readonly LevelListView _list;
         private readonly ProblemView _problems;
@@ -33,14 +44,11 @@ namespace CoveredLot.Client
         private readonly RulesView _rules;
         private readonly VisualElement[] _views;
         private readonly Label _devLine = Classed.Label(StyleNames.DevLine, PickingMode.Ignore);
-
-        /// <summary>The culture switch of a development build; None in a release build, which shows no culture button.</summary>
         private readonly Option<DevCultureSwitch> _cultures;
-
-        /// <summary>Whether the rules show in place of the navigator's screen.</summary>
         private bool _rulesShown;
+        private VisualElement? _shown;
+        private long _lastTick = -1;
 
-        /// <summary>Builds the views and shows the one for the navigator's screen now.</summary>
         /// <param name="navigator">The game's screen flow.</param>
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
         public ScreenHost(Navigator navigator, BuildKind build)
@@ -48,21 +56,25 @@ namespace CoveredLot.Client
             _navigator = navigator;
             _build = build;
             _cultures = build == BuildKind.Development ? Option.Some(new DevCultureSwitch()) : Option.None<DevCultureSwitch>();
-            _play = new PlayView(navigator, screenChanged: Repaint, showRules: ShowRules, boardLaidOut: RefreshDevLine);
-            _list = new LevelListView(navigator, screenChanged: Repaint, showRules: ShowRules, nextCulture: NextCulture, build: build);
-            _problems = new ProblemView(build);
-            _firstLaunch = new FirstLaunchView(navigator, screenChanged: Repaint);
-            _home = new HomeView(navigator, screenChanged: Repaint, showRules: ShowRules);
-            _rules = new RulesView(back: HideRules);
-            _views = new VisualElement[] { _play, _list, _problems, _firstLaunch, _home, _rules };
+            _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine, LevelWon);
+            _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build);
+            _problems = new ProblemView(_ink, build);
+            _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
+            _home = new HomeView(navigator, _ink, _homeClock, Repaint, ShowRules);
+            _rules = new RulesView(_ink, HideRules);
+            _views = new VisualElement[] { _firstLaunch, _home, _list, _problems, _play, _rules };
             AddToClassList(StyleNames.Screen);
+            pickingMode = PickingMode.Ignore;
             foreach (VisualElement view in _views)
             {
+                view.style.display = DisplayStyle.None;
                 Add(view);
             }
 
             _devLine.style.display = IsDevelopmentBuild ? DisplayStyle.Flex : DisplayStyle.None;
             Add(_devLine);
+            RegisterCallback<CustomStyleResolvedEvent>(ReadInk);
+            schedule.Execute(Tick).Every(0);
             Repaint();
         }
 
@@ -72,58 +84,65 @@ namespace CoveredLot.Client
         /// <summary>The first launch's view, which takes the tester code.</summary>
         public FirstLaunchView FirstLaunch => _firstLaunch;
 
+        /// <summary>The game's screen flow, which the development builds' captures run drives.</summary>
+        internal Navigator Navigator => _navigator;
+
+        /// <summary>A tester's home screen.</summary>
+        public HomeView Home => _home;
+
+        /// <summary>The colours of the drawn shapes, once read from the sheet.</summary>
+        public Ink Ink => _ink;
+
+        /// <summary>Whether every motion of every screen has played out.</summary>
+        public bool IsIdle => _sceneClock.IsIdle && _uiClock.IsIdle && _screenClock.IsIdle;
+
         private bool IsDevelopmentBuild => _build == BuildKind.Development;
 
-        /// <summary>Shows the rules while they are open, and otherwise the view for the navigator's screen now, repainted; hides the others.</summary>
+        /// <summary>Shows the rules while they are open, and otherwise the view for the navigator's screen now, repainted.</summary>
         public void Repaint()
         {
-            if (_rulesShown)
-            {
-                ShowOnly(_rules);
-                RefreshDevLine();
-                return;
-            }
-
+            VisualElement next = _rulesShown ? _rules : ViewOf(_navigator.Screen);
             switch (_navigator.Screen)
             {
-                case AppScreen.Playing playing:
-                    ShowOnly(_play);
+                case AppScreen.Playing playing when !_rulesShown:
                     _play.Show(playing.Session);
                     break;
-                case AppScreen.LevelList list:
-                    ShowOnly(_list);
+                case AppScreen.LevelList list when !_rulesShown:
                     _list.Show(list);
                     break;
-                case AppScreen.Problems problems:
-                    ShowOnly(_problems);
+                case AppScreen.Problems problems when !_rulesShown:
                     _problems.Show(problems);
                     break;
-                case AppScreen.FirstLaunch firstLaunch:
-                    ShowOnly(_firstLaunch);
+                case AppScreen.FirstLaunch firstLaunch when !_rulesShown:
                     _firstLaunch.Show(firstLaunch);
                     break;
-                case AppScreen.Home home:
-                    ShowOnly(_home);
+                case AppScreen.Home home when !_rulesShown:
                     _home.Show(home);
                     break;
-                default:
-                    throw new InvalidOperationException("The screen host has no view for this kind of app screen.");
             }
 
+            if (next != _home)
+            {
+                _home.Leave();
+            }
+
+            Change(next);
             RefreshDevLine();
         }
 
-        /// <summary>Pads the views so that none reaches outside the display's safe area.</summary>
+        /// <summary>Pads every screen's column so that nothing reaches outside the display's safe area; the backgrounds stay full-bleed.</summary>
         public void Pad(SafeInsets insets)
         {
-            style.paddingTop = insets.Top.Value;
-            style.paddingLeft = insets.Left.Value;
-            style.paddingBottom = insets.Bottom.Value;
-            style.paddingRight = insets.Right.Value;
+            _play.Pad(insets);
+            _list.Pad(insets);
+            _problems.Pad(insets);
+            _firstLaunch.Pad(insets);
+            _home.Pad(insets);
+            _rules.Pad(insets);
         }
 
         /// <summary>
-        /// Writes the development line from what holds now: the screen, the board's geometry while a level is in play, the
+        /// Writes the development line from what holds now: the screen, the lot's geometry while a level is in play, the
         /// culture's name, and the display. A release build has no line, so this writes nothing.
         /// </summary>
         public void RefreshDevLine()
@@ -133,9 +152,9 @@ namespace CoveredLot.Client
                 return;
             }
 
-            Option<BoardGeometry> board = _navigator.Screen is AppScreen.Playing ? _play.Board.Geometry : Option.None<BoardGeometry>();
+            Option<LotGeometry> lot = _navigator.Screen is AppScreen.Playing ? _play.Scene.Geometry : Option.None<LotGeometry>();
             DisplayFacts display = DisplayFacts.Now();
-            _devLine.text = Copy.DevLine(new DevFacts(_navigator.Screen, board, DevCultureSwitch.CurrentName(), display.Size, display.SafeArea));
+            _devLine.text = Copy.DevLine(new DevFacts(_navigator.Screen, lot, DevCultureSwitch.CurrentName(), display.Size, display.SafeArea));
         }
 
         /// <summary>Puts back the cultures the device had when the views were made; a release build never changed them.</summary>
@@ -148,11 +167,123 @@ namespace CoveredLot.Client
             }
         }
 
-        private void ShowOnly(VisualElement shown)
+        /// <summary>Shows the rules, as Rules does: the development builds' captures run opens them.</summary>
+        internal void ScriptShowRules() => ShowRules();
+
+        /// <summary>Hides the rules, as Back does: the development builds' captures run closes them.</summary>
+        internal void ScriptHideRules() => HideRules();
+
+        /// <summary>Steps every motion on by this many milliseconds at once, as frames would: the tests' way to let the screens settle.</summary>
+        internal void Advance(float milliseconds)
         {
+            _sceneClock.Advance(milliseconds);
+            _uiClock.Advance(milliseconds);
+            _homeClock.Advance(milliseconds);
+            _screenClock.Advance(milliseconds);
+        }
+
+        private VisualElement ViewOf(AppScreen screen) => screen switch
+        {
+            AppScreen.Playing => _play,
+            AppScreen.LevelList => _list,
+            AppScreen.Problems => _problems,
+            AppScreen.FirstLaunch => _firstLaunch,
+            AppScreen.Home => _home,
+            _ => throw new InvalidOperationException("The screen host has no view for this kind of app screen."),
+        };
+
+        /// <summary>The prototype's order of the screens: one later in it grows in from smaller, one earlier from larger.</summary>
+        private int OrderOf(VisualElement view) =>
+            view == _firstLaunch ? 0 : view == _home || view == _list || view == _problems ? 1 : view == _play ? 2 : 3;
+
+        private void Change(VisualElement next)
+        {
+            VisualElement? before = _shown;
+            if (before == next)
+            {
+                next.style.display = DisplayStyle.Flex;
+                return;
+            }
+
+            _shown = next;
+            _screenClock.StopAll();
             foreach (VisualElement view in _views)
             {
-                view.style.display = view == shown ? DisplayStyle.Flex : DisplayStyle.None;
+                if (view != next && view != before)
+                {
+                    view.style.display = DisplayStyle.None;
+                }
+            }
+
+            next.style.display = DisplayStyle.Flex;
+            next.BringToFront();
+            _devLine.BringToFront();
+            if (before is null)
+            {
+                Settle(next, 1f, 1f);
+                return;
+            }
+
+            float into = OrderOf(next) > OrderOf(before) ? 1.06f : 0.94f;
+            float outOf = OrderOf(next) > OrderOf(before) ? 0.94f : 1.06f;
+            VisualElement old = before;
+            _screenClock.Start(Fade(next, old, into, outOf));
+        }
+
+        private IEnumerator<Cue> Fade(VisualElement next, VisualElement old, float into, float outOf)
+        {
+            _screenClock.Run(FadeMs, (t, _) => { next.style.opacity = t; old.style.opacity = 1f - t; }, Curve.Linear);
+            yield return _screenClock.Run(
+                GrowMs,
+                (t, _) =>
+                {
+                    next.style.scale = new Scale(Vector2.one * (into + ((1f - into) * t)));
+                    old.style.scale = new Scale(Vector2.one * (1f + ((outOf - 1f) * t)));
+                },
+                Curve.Standard);
+            old.style.display = DisplayStyle.None;
+            Settle(old, 1f, 1f);
+            Settle(next, 1f, 1f);
+        }
+
+        private static void Settle(VisualElement view, float opacity, float scale)
+        {
+            view.style.opacity = opacity;
+            view.style.scale = new Scale(Vector2.one * scale);
+        }
+
+        private void Tick(TimerState state)
+        {
+            long now = state.now;
+            float milliseconds = _lastTick < 0 ? 0f : now - _lastTick;
+            _lastTick = now;
+            if (milliseconds > 0f)
+            {
+                Advance(Mathf.Min(milliseconds, 100f));
+            }
+        }
+
+        private void ReadInk(CustomStyleResolvedEvent resolved)
+        {
+            if (_ink.IsResolved || !_ink.Resolve(resolved.customStyle))
+            {
+                return;
+            }
+
+            _play.InkResolved();
+            _list.InkResolved();
+            _problems.InkResolved();
+            _firstLaunch.InkResolved();
+            _home.InkResolved();
+            _rules.InkResolved();
+            this.Query<VisualElement>().ForEach(element => element.MarkDirtyRepaint());
+        }
+
+        private void LevelWon(CatalogueEntry entry, StarRating rating)
+        {
+            if (entry.Title is EntryTitle.Numbered numbered)
+            {
+                _home.Won(numbered.Number, rating);
             }
         }
 

@@ -112,7 +112,7 @@ namespace CoveredLot.Core.Pictures
             var links = new List<AheadLinkPicture>();
             foreach (LotClue clue in level.Clues)
             {
-                if (IsAhead(clue) && AheadLinkPicture.Of(level, clue.On).TryGet(out AheadLinkPicture? link))
+                if (AheadRelationOf(clue).TryGet(out AheadRelation relation) && AheadLinkPicture.Of(level, clue.On, relation).TryGet(out AheadLinkPicture? link))
                 {
                     links.Add(link);
                 }
@@ -121,11 +121,11 @@ namespace CoveredLot.Core.Pictures
             return ReadOnlyArray.CopyOf(links);
         }
 
-        /// <summary>Whether the tag is an Ahead tag. Every kind of tag is named, so that a kind a later engine adds reaches the discard arm.</summary>
-        private static bool IsAhead(LotClue clue) => clue switch
+        /// <summary>An Ahead tag's relation, or None for any other tag. Every kind of tag is named, so that a kind a later engine adds reaches the discard arm.</summary>
+        private static Option<AheadRelation> AheadRelationOf(LotClue clue) => clue switch
         {
-            LotClue.Ahead => true,
-            LotClue.Not or LotClue.Touch => false,
+            LotClue.Ahead ahead => Option.Some(ahead.Relation),
+            LotClue.Not or LotClue.Touch => Option.None<AheadRelation>(),
             var other => throw new UnknownEngineCaseException(other),
         };
 

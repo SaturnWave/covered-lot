@@ -27,14 +27,6 @@ namespace CoveredLot.Client
             return label;
         }
 
-        /// <summary>A button of the screens (StyleNames.Button) with its text, from Copy, that runs the action when clicked.</summary>
-        public static Button Button(string text, Action clicked)
-        {
-            var button = new Button(clicked) { text = text };
-            button.AddToClassList(StyleNames.Button);
-            return button;
-        }
-
         /// <summary>
         /// Makes the list, and the container after the children it already holds, have exactly this many elements: new
         /// ones are made at the end, and the last ones are dropped.

@@ -279,12 +279,13 @@ namespace CoveredLot.Core.Navigation
             return screen;
         }
 
-        /// <summary>A tester's home screen: the next level, or None once it is past the last.</summary>
+        /// <summary>A tester's home screen: the next level, or None once it is past the last, and Level 1 for its attract lot.</summary>
         private AppScreen.Home HomeScreen()
         {
             int levels = Entries.Count - 1;
             Option<LevelNumber> next = _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
-            return new AppScreen.Home(next, levels);
+            Option<CatalogueEntry> attract = levels >= 1 ? Option.Some(Entries[1]) : Option.None<CatalogueEntry>();
+            return new AppScreen.Home(next, levels, attract);
         }
 
         /// <summary>

@@ -21,7 +21,7 @@ namespace CoveredLot.Core
     /// line and its culture button. The pictures hold every string they show, so the members that only the pictures use are
     /// internal, and the public ones are what the screens show by themselves.
     /// </summary>
-    public static class Copy
+    public static partial class Copy
     {
         /// <summary>The game's name: the title the first screen shows, and the product name of the builds.</summary>
         public const string GameTitle = "Covered Lot";
@@ -102,7 +102,7 @@ namespace CoveredLot.Core
         internal const string PillarGlyph = "#";
 
         /// <summary>The status line after a bump, whatever stands first on the vehicle's path.</summary>
-        internal const string SomethingInTheWay = "Something is in its way.";
+        public const string SomethingInTheWay = "Something is in its way.";
 
         /// <summary>The fail card's sentence when every bay is full, Failed(SlotsFull).</summary>
         internal const string AllBaysFull = "All bays are full.";
@@ -129,19 +129,18 @@ namespace CoveredLot.Core
         private const string SmokeSeparator = "; ";
 
         /// <summary>
-        /// The rules, one line each, in the simple UI's interim words (piece 13, on the user's word of 2026-11-28): the goal,
-        /// the tap, the bays, the set of three, the fail, the covers with the ledger and the tags, marking a cover and the
-        /// ledger's tap (P12 item 4's phone check: a tester has no other way to find them), and the stars. The theme's words
-        /// come with P15 item 0; until then these lines keep the text rules, as every string the game shows does.
+        /// The rules, one line each, in the words of the user's design (Covered Lot v2, U19): the goal, the slide, the bays,
+        /// the set of three, the fail, the tarps with the ledger and the tags, marking a tarp and the ledger's tap, and the
+        /// stars.
         /// </summary>
         public static ReadOnlyArray<string> RulesLines { get; } = ReadOnlyArray.Of(
             "Get every piece out to win.",
-            "Tap a piece to send it out the way its arrow points (^ > v <). It goes only if nothing is in its way.",
+            "Drag a piece out the way its nose points. It goes only if nothing is in its way.",
             "Each piece that leaves waits in one of the bays below.",
             "Three of one colour in the bays leave together and free their bays.",
             "If every bay is full, the level is lost.",
-            "Grey pieces hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.",
-            "Press and hold a grey piece to mark the colours it could be. Tap a colour beside \"Still covered\" to outline the grey pieces with no marks or marked with that colour.",
+            "Pieces under a tarp hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.",
+            "Press and hold a tarp to mark the colours it could be. Tap a colour under \"Still covered\" to outline the tarps with no marks or marked with that colour.",
             "\"Most bays used\" counts the most bays full at once. Match the par for 3 stars.");
 
         /// <summary>What the level list and the top bar call an entry: "Example", or "Level 12" for the twelfth listed level.</summary>
@@ -164,7 +163,7 @@ namespace CoveredLot.Core
         };
 
         /// <summary>The HUD's line of the bays that are free now (BRIEF:408): "4 bays free", and "1 bay free" for one.</summary>
-        internal static string BaysFreeLine(int freeBays) => freeBays == 1 ? "1 bay free" : Number(freeBays) + " bays free";
+        public static string BaysFreeLine(int freeBays) => freeBays == 1 ? "1 bay free" : Number(freeBays) + " bays free";
 
         /// <summary>The peak against the par, on the HUD and on the win card (BRIEF:74): "Most bays used: 3 (par 3)".</summary>
         internal static string PeakLine(Peak peak, PeakPar par) =>
@@ -262,9 +261,9 @@ namespace CoveredLot.Core
             parts.Add(Number(facts.Screen.Width.Value) + "x" + Number(facts.Screen.Height.Value));
             parts.Add("safe " + Number(safeArea.X.Value) + " " + Number(safeArea.Y.Value) + " "
                 + Number(safeArea.Size.Width.Value) + " " + Number(safeArea.Size.Height.Value));
-            if (facts.Board.TryGet(out BoardGeometry? board))
+            if (facts.Board.TryGet(out LotGeometry? board))
             {
-                parts.Add("cell " + Number(board.CellSide));
+                parts.Add("cell " + Number(board.Cell));
             }
 
             return string.Join(DevLineSeparator, parts);
@@ -442,8 +441,8 @@ namespace CoveredLot.Core
         /// </summary>
         private static Option<string> StatusPartOf(PuzzleEvent item) => item switch
         {
-            PuzzleEvent.CoverLifted lifted => Option.Some("Cover lifted: " + NameOf(lifted.Colour) + "."),
-            PuzzleEvent.SetCleared cleared => Option.Some("Three " + NameOf(cleared.Colour) + " cleared."),
+            PuzzleEvent.CoverLifted lifted => Option.Some(CoverLiftedLine(lifted.Colour)),
+            PuzzleEvent.SetCleared cleared => Option.Some(SetClearedLine(cleared.Colour)),
             PuzzleEvent.Exited or PuzzleEvent.Won or PuzzleEvent.Failed or PuzzleEvent.SpareAdded or PuzzleEvent.Rewound => Option.None<string>(),
             _ => throw new UnknownEngineCaseException(item),
         };

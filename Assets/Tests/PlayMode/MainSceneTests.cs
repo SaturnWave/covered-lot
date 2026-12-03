@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using CoveredLot.Client;
-using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Testing;
@@ -16,12 +15,14 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Tests.PlayMode
 {
     /// <summary>
-    /// The Main scene in Play mode (design section 10.3; P12): it loads by name, as Main is the one scene in the build, and
-    /// once it has loaded and run a frame, the Game object's UIDocument is attached to a panel, which it is only with its
-    /// panel settings. Without a save it shows the first launch's code screen alone; with the owner's save of form A it
-    /// shows that form's level list alone, titled with the game's title, with a button for the Example and one for each of
-    /// the form's levels, and the form button naming form A; with a tester's save it shows the home screen alone, at the save's next level. Each test points GameRoot's save at a folder of its own, so no test touches a save of the
-    /// editor's own play. The scene loads inside [HostileCulture], so GameRoot runs under the test culture as well.
+    /// The Main scene in Play mode (design section 10.3; P12; Covered Lot v2's screens): it loads by name, as Main is the one
+    /// scene in the build, and once it has loaded and run a frame, the Game object's UIDocument is attached to a panel,
+    /// which it is only with its panel settings. Without a save it shows the first launch's code screen alone, titled
+    /// "COVERED LOT"; with the owner's save of form A it shows that form's level list alone, with the same title, a cell for
+    /// the Example and one for each of the form's levels, and the form plate naming form A; with a tester's save it shows
+    /// the home screen alone, at the save's next level. Each test points GameRoot's save at a folder of its own, so no test
+    /// touches a save of the editor's own play. The scene loads inside [HostileCulture], so GameRoot runs under the test
+    /// culture as well.
     /// </summary>
     [HostileCulture]
     public sealed class MainSceneTests
@@ -31,6 +32,8 @@ namespace CoveredLot.Tests.PlayMode
 
         /// <summary>The Example and the levels engine-sync.txt records for form A; a sync that changes the count changes this.</summary>
         private const int FormAEntries = 92;
+
+        private static readonly string[] Title = { "COVERED", "LOT" };
 
         private string _saveFolder = string.Empty;
 
@@ -61,7 +64,7 @@ namespace CoveredLot.Tests.PlayMode
             List<VisualElement> screens = ShownElements.WithClass(root, StyleNames.FirstLaunch);
 
             Assert.That(screens.Count, Is.EqualTo(1), "the code screens shown");
-            Assert.That(TitlesOf(screens[0]), Is.EqualTo(new[] { Copy.GameTitle }), "the titles the code screen shows");
+            Assert.That(LabelsOf(screens[0], StyleNames.CodeTitle), Is.EqualTo(Title), "the code screen's title");
             Assert.That(ShownElements.WithClass(screens[0], StyleNames.CodeField).Count, Is.EqualTo(1), "the code fields shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.LevelList), Is.Empty, "the level lists shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.Play), Is.Empty, "the play screens shown");
@@ -79,9 +82,9 @@ namespace CoveredLot.Tests.PlayMode
             List<VisualElement> lists = ShownElements.WithClass(root, StyleNames.LevelList);
 
             Assert.That(lists.Count, Is.EqualTo(1), "the level lists shown");
-            Assert.That(TitlesOf(lists[0]), Is.EqualTo(new[] { Copy.GameTitle }), "the titles the level list shows");
-            Assert.That(ShownElements.WithClass(lists[0], StyleNames.LevelButton).Count, Is.EqualTo(FormAEntries), "the entries' buttons the level list shows");
-            Assert.That(ShownElements.ButtonTexts(root), Does.Contain(Copy.FormButton(TestForm.A)), "the buttons shown, which name the save's form");
+            Assert.That(LabelsOf(lists[0], StyleNames.CodeTitle), Is.EqualTo(Title), "the level list's title");
+            Assert.That(ShownElements.WithClass(lists[0], StyleNames.LevelCell).Count, Is.EqualTo(FormAEntries), "the entries' cells the level list shows");
+            Assert.That(LabelsOf(root, StyleNames.ButtonLabel), Does.Contain("FORM: A"), "the plates' labels shown, which name the save's form");
             Assert.That(ShownElements.WithClass(root, StyleNames.FirstLaunch), Is.Empty, "the code screens shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.Play), Is.Empty, "the play screens shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.Problems), Is.Empty, "the problem screens shown");
@@ -98,8 +101,8 @@ namespace CoveredLot.Tests.PlayMode
             List<VisualElement> homes = ShownElements.WithClass(root, StyleNames.Home);
 
             Assert.That(homes.Count, Is.EqualTo(1), "the home screens shown");
-            Assert.That(ShownElements.WithClass(homes[0], StyleNames.Message).Count, Is.EqualTo(1), "the home screen's lines");
-            Assert.That(((Label)ShownElements.WithClass(homes[0], StyleNames.Message)[0]).text, Is.EqualTo("Level 3 of 91"), "the home screen's line");
+            Assert.That(LabelsOf(homes[0], StyleNames.LevelsHead), Is.EqualTo(new[] { "LEVELS", "LEVEL 3 OF 91" }), "the home screen's levels head");
+            Assert.That(ShownElements.WithClass(homes[0], StyleNames.PlayButton).Count, Is.EqualTo(1), "the PLAY plates shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.LevelList), Is.Empty, "the level lists shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.FirstLaunch), Is.Empty, "the code screens shown");
         }
@@ -131,15 +134,19 @@ namespace CoveredLot.Tests.PlayMode
             return root;
         }
 
-        private static List<string> TitlesOf(VisualElement screen)
+        /// <summary>The texts of the shown labels with the class under the root, in the tree's order.</summary>
+        private static List<string> LabelsOf(VisualElement root, string className)
         {
-            var titles = new List<string>();
-            foreach (VisualElement title in ShownElements.WithClass(screen, StyleNames.Title))
+            var texts = new List<string>();
+            foreach (Label label in ShownElements.OfType<Label>(root))
             {
-                titles.Add(title is Label label ? label.text : title.GetType().Name);
+                if (label.ClassListContains(className))
+                {
+                    texts.Add(label.text);
+                }
             }
 
-            return titles;
+            return texts;
         }
     }
 }

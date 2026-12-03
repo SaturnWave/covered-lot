@@ -24,6 +24,10 @@ namespace CoveredLot.Core.Pictures
             BaysFreeLine = Copy.BaysFreeLine(state.FreeSlots);
             PeakLine = Copy.PeakLine(session.Peak, entry.PeakPar);
             StatusLine = Copy.StatusLine(session.LastTap);
+            Rating = Stars.For(session.Peak, entry.PeakPar);
+            PeakCaption = Copy.PeakCaption(session.Peak);
+            ParCaption = Copy.ParCaption(entry.PeakPar);
+            Plate = LevelPlate.Of(entry.Title);
             Bays = BaysOf(state);
             Ledger = level.IsCoveredLevel ? LedgerOf(level, state) : ReadOnlyArray.Empty<LedgerPill>();
             Tags = level.IsCoveredLevel ? Option.Some(CluePicture.Of(level)) : Option.None<CluePicture>();
@@ -44,6 +48,21 @@ namespace CoveredLot.Core.Pictures
         /// after an ignored tap.
         /// </summary>
         public string StatusLine { get; }
+
+        /// <summary>
+        /// The stars the HUD shows of the peak so far against the par (Covered Lot v2: three while the peak is at most the
+        /// par, and one falls for each bay over it, as a win's stars are counted).
+        /// </summary>
+        public StarRating Rating { get; }
+
+        /// <summary>The design's HUD line before its dot: "MOST BAYS USED 2".</summary>
+        public string PeakCaption { get; }
+
+        /// <summary>The design's HUD line after its dot: "PAR 3".</summary>
+        public string ParCaption { get; }
+
+        /// <summary>The top bar's plate: the level's number under "LEVEL", or the Example's name.</summary>
+        public LevelPlate Plate { get; }
 
         /// <summary>A picture of each bay the state has, bay 0 on the left.</summary>
         public ReadOnlyArray<BayPicture> Bays { get; }

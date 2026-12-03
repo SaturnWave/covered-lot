@@ -53,14 +53,15 @@ namespace CoveredLot.EditorTools
         /// <summary>Unity's default runtime theme, then the game's style sheet, which sits in the same folder.</summary>
         private const string ThemeText = "@import url(\"unity-theme://default\");\n@import url(\"CoveredLot.uss\");\nVisualElement {}\n";
 
-        /// <summary>Matched on the width (0), not the height (1), so the panel is always 360 units wide.</summary>
-        private const float MatchWidth = 0f;
-
-        /// <summary>A 360dp-wide portrait phone, so one panel unit is about one dp (design section 6).</summary>
+        /// <summary>
+        /// The design's 360 x 800 phone (Covered Lot v2), so one panel unit is one of the prototype's pixels; the panel is
+        /// scaled in Expand mode, so it is at least 360 units wide and 800 high on every screen and the whole design fits
+        /// (design-v2 Unity plan, section 3).
+        /// </summary>
         private static readonly Vector2Int ReferenceResolution = new Vector2Int(360, 800);
 
-        /// <summary>The page colour of CoveredLot.uss (#F4F1EA): the camera clears to the colour the panel draws.</summary>
-        private static readonly Color32 PageColour = new Color32(0xF4, 0xF1, 0xEA, 0xFF);
+        /// <summary>The design's darkest backdrop colour in CoveredLot.uss (#141211): the camera clears to it, under the screens.</summary>
+        private static readonly Color32 PageColour = new Color32(0x14, 0x12, 0x11, 0xFF);
 
         private static readonly UTF8Encoding Utf8WithoutBom = new UTF8Encoding(false);
 
@@ -148,14 +149,13 @@ namespace CoveredLot.EditorTools
             Debug.Log("ProjectSetup: updated " + PanelPath);
         }
 
-        /// <summary>A screen-space overlay that scales with the screen from the reference size, matched on the width, in the theme.</summary>
+        /// <summary>A screen-space overlay that scales with the screen from the reference size, expanding to fit it, in the theme.</summary>
         private static void Configure(PanelSettings panel, ThemeStyleSheet theme)
         {
             panel.renderMode = PanelRenderMode.ScreenSpaceOverlay;
             panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
             panel.referenceResolution = ReferenceResolution;
-            panel.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-            panel.match = MatchWidth;
+            panel.screenMatchMode = PanelScreenMatchMode.Expand;
             panel.themeStyleSheet = theme;
         }
 
@@ -163,8 +163,7 @@ namespace CoveredLot.EditorTools
             panel.renderMode == PanelRenderMode.ScreenSpaceOverlay
             && panel.scaleMode == PanelScaleMode.ScaleWithScreenSize
             && panel.referenceResolution == ReferenceResolution
-            && panel.screenMatchMode == PanelScreenMatchMode.MatchWidthOrHeight
-            && panel.match == MatchWidth
+            && panel.screenMatchMode == PanelScreenMatchMode.Expand
             && panel.themeStyleSheet == theme;
 
         /// <summary>

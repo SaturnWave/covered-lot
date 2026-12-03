@@ -1,4 +1,5 @@
 using System;
+using PuzzleCore;
 using PuzzleCore.Jam;
 
 namespace CoveredLot.Core.Pictures
@@ -13,6 +14,9 @@ namespace CoveredLot.Core.Pictures
     {
         /// <summary>The bounding box of the cells of the mask that lie in the lot.</summary>
         /// <exception cref="ArgumentOutOfRangeException">No cell of the mask lies in the lot.</exception>
+        /// <summary>The box of a vehicle of the level: the cells of its footprint.</summary>
+        public static GridBox Of(LotLevel level, PieceId piece) => new GridBox(level.FootprintOf(piece), level.Size);
+
         internal GridBox(ulong cells, LotSize size)
         {
             int top = int.MaxValue;

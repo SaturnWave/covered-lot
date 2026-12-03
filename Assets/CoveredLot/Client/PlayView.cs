@@ -1,231 +1,719 @@
 using System;
 using System.Collections.Generic;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Stage;
 using CoveredLot.Core;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Drawing;
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using PuzzleCore;
+using PuzzleCore.Jam;
+using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// The play screen of a level (design sections 7 and 9): a top bar with the Levels button, the Rules button, the
-    /// entry's title and the Restart button; under it the play field, which holds the status line and the lot; then the
-    /// bays row, the line of the bays that are free and the line of the peak against the par; and on a covered level the
-    /// ledger and the tags list. Once the level is over, an opaque end card covers the play field and takes every tap
-    /// there, while the bays and the lines under it stay in view, so a fail shows the full bays that ended it. The win
-    /// card shows "Cleared!", the stars and the peak, with Play again, Next level (only when another entry follows) and
-    /// Levels; the fail card shows the fail's sentence, and for full bays the rule that frees them, with Retry and Levels.
-    /// Restart, Play again and Retry play the level again with a new session, Next level plays the next entry and Levels
-    /// returns to the list, each through the navigator, after which the screen host repaints. A tester (P12), who plays the
-    /// levels in order, has no Play again, and once the level is won no Restart either (the navigator's CanPlayAgain shows
-    /// both); Home in place of each Levels button goes to the home screen. Rules shows the rules over the screens and leaves
-    /// the session as it is. A tap on a tile taps the session, and the screen repaints. The covers' aids (P12 item 4): a long
-    /// press on a covered tile opens the pencil-mark wheel over the play field, opaque as a card is, with a button for each
-    /// colour of the level, which marks it on the cover or takes the mark off, and Done, which closes it; a tap on a pill
-    /// of the ledger picks its colour for the ledger highlight, and a second tap clears it; and for a player who has
-    /// Insight, the Insight button under the ledger turns picking on, so that the next tap on a cover shows its colour. A
-    /// new session closes the wheel, stops picking and clears the highlight; the rules leave all three as they were. Every
-    /// repaint sets every text, class and display from the session's pictures, so nothing a picture no longer shows
-    /// survives it. Every string comes from Copy or a picture.
+    /// The play screen in the user's design (Covered Lot v2: the prototype's play screen): the top bar with Home (Levels for
+    /// the owner), the level's plate, Rules and Restart; the HUD's three stars that fall as the peak passes the par, and
+    /// "MOST BAYS USED 0" and "PAR 3" with a dot between; on a covered level the ledger ("STILL COVERED" and a pill per
+    /// colour, which outlines the tarps that could be it); the lot on its slab and, under it, the tags; the bays free, with
+    /// Insight (the owner's) and Mark beside it on a covered level; and the exit dock. Toasts say what a move did; a fail
+    /// dims the screen above the bays and drops the fail card; a win slides up the win card; a long press or Mark opens the
+    /// mark sheet. The lot itself, with every motion, is the <see cref="LotScene"/>. The session is tapped at once through
+    /// the navigator's session, as the game always has; the screen follows what the scene plays. Restart, Play again,
+    /// Retry, Next level and Home go through the navigator, after which the screen host repaints. A tester has no Play
+    /// again and, once the level is won, no Restart.
     /// </summary>
-    public sealed class PlayView : VisualElement
+    public sealed class PlayView : VisualElement, IStageEvents
     {
+        private const float ToastShows = 1500f;
+        private const float LiftAndClearTogether = 1600f;
+
         private readonly Navigator _navigator;
+        private readonly Ink _ink;
+        private readonly MotionClock _ui;
         private readonly Action _screenChanged;
+        private readonly Action _laidOut;
+        private readonly Action<CatalogueEntry, StarRating> _levelWon;
+        private readonly Backdrop _backdrop = new(Drawing.Light.Play);
+        private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
+        private readonly PlateButton _home;
+        private readonly PlateButton _restart;
+        private readonly PlateButton _plate;
+        private readonly Label _plateKicker = Classed.Label(StyleNames.PlateKicker, PickingMode.Ignore);
+        private readonly Label _plateNumber = Classed.Label(StyleNames.PlateNumber, PickingMode.Ignore);
+        private readonly Label _plateName = Classed.Label(StyleNames.PlateName, PickingMode.Ignore);
+        private readonly StarFigure[] _hudStars = { new(26f, 1.8f), new(26f, 1.8f), new(26f, 1.8f) };
+        private readonly Label _peakCaption = Classed.Label(StyleNames.HudLine, PickingMode.Ignore);
+        private readonly Label _parCaption = Classed.Label(StyleNames.HudLine, PickingMode.Ignore);
+        private readonly VisualElement _ledger = Classed.Element(StyleNames.Ledger, PickingMode.Ignore);
+        private readonly List<Pill> _pills = new();
+        private readonly VisualElement _lotBand = Classed.Element(StyleNames.LotBand, PickingMode.Ignore);
+        private readonly VisualElement _tags = Classed.Element(StyleNames.Tags, PickingMode.Ignore);
+        private readonly VisualElement _boosters = Classed.Element(StyleNames.Boosters, PickingMode.Ignore);
+        private readonly VisualElement _insightColumn = Classed.Element(StyleNames.Booster, PickingMode.Ignore);
+        private readonly VisualElement _markColumn = Classed.Element(StyleNames.Booster, PickingMode.Ignore);
+        private readonly PlateButton _insight;
+        private readonly Label _insightCount = Classed.Label(StyleNames.BoosterCount, PickingMode.Ignore);
+        private readonly Label _insightCaption = Classed.Label(StyleNames.BoosterCaption, PickingMode.Ignore);
+        private readonly PlateButton _mark;
+        private readonly Label _freeLine = Classed.Label(StyleNames.FreeLine, PickingMode.Ignore);
+        private readonly VisualElement _baysBand = Classed.Element(StyleNames.BaysBand, PickingMode.Ignore);
+        private readonly LotScene _scene;
+        private readonly Toast _toast;
+        private readonly VisualElement _dim = Classed.Element(StyleNames.Dim, PickingMode.Ignore);
+        private readonly PlateButton _failCard = new(12, 0, null);
+        private readonly Label _failTitle = Classed.Label(StyleNames.CardTitle, PickingMode.Ignore);
+        private readonly Label _failLine = Classed.Label(StyleNames.CardLine, PickingMode.Ignore);
+        private readonly Label _failLeaveLabel;
+        private readonly PlateButton _winCard = new(14, 0, null);
+        private readonly Label _winKicker = Classed.Label(StyleNames.WinKicker, PickingMode.Ignore);
+        private readonly StarFigure[] _winStars = { new(36f, 1.8f), new(36f, 1.8f), new(36f, 1.8f) };
+        private readonly Label _winStarsLine = Classed.Label(StyleNames.CardLine, PickingMode.Ignore);
+        private readonly Label _winPeakLine = Classed.Label(StyleNames.CardLine, PickingMode.Ignore);
+        private readonly PlateButton _next;
+        private readonly Label _nextLabel;
+        private readonly IconFigure _nextArrow = new(Icon.Next, 19f, 2.6f, IconStroke.Round);
+        private readonly PlateButton _playAgain;
+        private readonly PlateButton _sheet = new(16, 0, null, squareBottom: true);
+        private readonly Label _sheetFirst = Classed.Label(StyleNames.SheetChip, PickingMode.Ignore);
+        private readonly Label _sheetLast = Classed.Label(StyleNames.SheetChip, PickingMode.Ignore);
+        private readonly VisualElement _sheetColours = Classed.Element(StyleNames.SheetColours, PickingMode.Ignore);
+        private readonly List<SheetColour> _sheetButtons = new();
 
-        private readonly Label _title = Classed.Label(StyleNames.Title);
-        private readonly Button _restart;
-        private readonly VisualElement _field = Classed.Element(StyleNames.PlayField);
-        private readonly Label _status = Classed.Label(StyleNames.Status);
-        private readonly BoardView _board;
-        private readonly VisualElement _bays = Classed.Element(StyleNames.Bays);
-        private readonly List<BayBox> _bayBoxes = new List<BayBox>();
-        private readonly Label _baysFree = Classed.Label(StyleNames.HudLine);
-        private readonly Label _peak = Classed.Label(StyleNames.HudLine);
-        private readonly VisualElement _ledger = Classed.Element(StyleNames.Ledger);
-        private readonly List<Label> _pills = new List<Label>();
-        private readonly VisualElement _tags = Classed.Element(StyleNames.Tags);
-        private readonly List<TagRow> _tagRows = new List<TagRow>();
-
-        private readonly VisualElement _winCard = Classed.Element(StyleNames.Card);
-        private readonly Label _winStars = Classed.Label(StyleNames.CardLine);
-        private readonly Label _winPeak = Classed.Label(StyleNames.CardLine);
-        private readonly Button _playAgain;
-        private readonly Button _nextLevel;
-
-        /// <summary>The buttons that leave the level: the top bar's, the win card's and the fail card's, read Levels or, for a tester, Home.</summary>
-        private readonly Button[] _leaves;
-        private readonly VisualElement _failCard = Classed.Element(StyleNames.Card);
-        private readonly Label _failSentence = Classed.Label(StyleNames.CardHeading);
-        private readonly Label _failHint = Classed.Label(StyleNames.CardLine);
-
-        private readonly VisualElement _wheel = Classed.Element(StyleNames.PencilWheel);
-        private readonly VisualElement _wheelOptions = Classed.Element(StyleNames.WheelOptions);
-        private readonly List<Button> _wheelButtons = new List<Button>();
-
-        /// <summary>The colour each of the wheel's buttons marks, by the button's place in the row, as the wheel was last painted.</summary>
-        private readonly List<ColourId> _wheelColours = new List<ColourId>();
-
-        /// <summary>The covered vehicle whose pencil marks the wheel shows; None while the wheel is closed.</summary>
-        private Option<PieceId> _wheelPiece;
-
-        /// <summary>The button that picks a cover for the level's Insight, under the ledger; it reads Cancel while picking.</summary>
-        private readonly Button _insight;
-
-        /// <summary>Whether a cover is being picked for Insight: the next tap on a covered tile uses it.</summary>
-        private bool _picking;
-
-        /// <summary>The colour each of the ledger's pills picks, by the pill's place in the row, as the ledger was last painted.</summary>
-        private readonly List<ColourId> _pillColours = new List<ColourId>();
-
-        /// <summary>The colour the ledger highlight picked, whose possible covers the board marks; None while no pill is picked.</summary>
-        private Option<ColourId> _highlight;
-
-        /// <summary>The session the screen shows; null until the first is shown.</summary>
         private GameSession? _session;
+        private StarRating _shownRating = StarRating.Three;
+        private Option<PieceId> _sheetPiece;
+        private Option<ColourId> _highlight;
+        private bool _picking;
+        private bool _loaded;
+        private Option<PanelRect> _lotRect;
+        private Option<PanelRect> _baysRect;
+        private Option<ColourId> _lastLift;
+        private float _lastLiftAt;
+        private int _toastShow;
 
         /// <param name="navigator">The game's screen flow, which the buttons drive.</param>
+        /// <param name="ink">The shared ink.</param>
+        /// <param name="sceneClock">The clock of the lot's motions.</param>
+        /// <param name="uiClock">The clock of the chrome's motions: toasts, cards, the sheet, the HUD's stars.</param>
         /// <param name="screenChanged">What the buttons do after the navigator has changed the screen: repaint the screens.</param>
-        /// <param name="showRules">What the Rules button does: show the rules over the screens.</param>
-        /// <param name="boardLaidOut">What the board does after each layout: let the development line name its cells.</param>
-        public PlayView(Navigator navigator, Action screenChanged, Action showRules, Action boardLaidOut)
+        /// <param name="showRules">What Rules does: show the rules over the screens.</param>
+        /// <param name="laidOut">What the lot does after each layout: let the development line name its cells.</param>
+        /// <param name="levelWon">What a win's card tells: the entry won and its stars, which the home screen's cells show.</param>
+        public PlayView(Navigator navigator, Ink ink, MotionClock sceneClock, MotionClock uiClock, Action screenChanged, Action showRules, Action laidOut, Action<CatalogueEntry, StarRating> levelWon)
         {
+            _levelWon = levelWon;
             _navigator = navigator;
+            _ink = ink;
+            _ui = uiClock;
             _screenChanged = screenChanged;
-            _board = new BoardView(Tap, OpenWheel, boardLaidOut);
-            _restart = Classed.Button(Copy.Restart, Again);
-            _playAgain = Classed.Button(Copy.PlayAgain, Again);
-            _insight = Classed.Button(Copy.InsightButton, TogglePicking);
-            _insight.AddToClassList(StyleNames.Insight);
-            _nextLevel = Classed.Button(Copy.NextLevel, Next);
-            _leaves = new[] { Classed.Button(Copy.Levels, BackToList), Classed.Button(Copy.Levels, BackToList), Classed.Button(Copy.Levels, BackToList) };
+            _laidOut = laidOut;
+            AddToClassList(StyleNames.View);
             AddToClassList(StyleNames.Play);
+            pickingMode = PickingMode.Ignore;
+            _scene = new LotScene(ink, sceneClock, this, interactive: true);
+            _toast = new Toast(ink, uiClock);
 
-            VisualElement topBar = Classed.Element(StyleNames.TopBar);
-            topBar.Add(_leaves[0]);
-            topBar.Add(Classed.Button(Copy.RulesButton, showRules));
-            topBar.Add(_title);
-            topBar.Add(_restart);
-            Add(topBar);
+            _home = Square(Icon.Home, 21f, 2.2f, BackToList);
+            _restart = Square(Icon.Restart, 20f, 2.4f, Again);
+            _plate = new PlateButton(8, 5, null);
+            _plate.SetTone(StyleNames.TonePanel);
+            _plate.AddToClassList(StyleNames.LevelPlate);
+            _plate.Face.Add(_plateKicker);
+            _plate.Face.Add(_plateNumber);
+            _plate.Face.Add(_plateName);
+            VisualElement topBar = Classed.Element(StyleNames.TopBar, PickingMode.Ignore);
+            topBar.Add(_home);
+            topBar.Add(_plate);
+            VisualElement right = Classed.Element(StyleNames.TopBar, PickingMode.Ignore);
+            right.Add(Square(Icon.Help, 20f, 2.4f, showRules));
+            right.Add(_restart);
+            topBar.Add(right);
+            _column.Add(topBar);
 
-            Label stillCovered = Classed.Label(StyleNames.Heading);
-            stillCovered.text = Copy.StillCoveredHeading;
-            _ledger.Add(stillCovered);
-            Label tagsHeading = Classed.Label(StyleNames.Heading);
-            tagsHeading.text = Copy.TagsHeading;
-            _tags.Add(tagsHeading);
+            VisualElement hud = Classed.Element(StyleNames.Hud, PickingMode.Ignore);
+            VisualElement stars = Classed.Element(StyleNames.HudStars, PickingMode.Ignore);
+            foreach (StarFigure star in _hudStars)
+            {
+                stars.Add(star);
+            }
 
-            Label cleared = Classed.Label(StyleNames.CardHeading);
-            cleared.text = Copy.ClearedHeading;
-            _winCard.Add(cleared);
-            _winCard.Add(_winStars);
-            _winCard.Add(_winPeak);
-            _winCard.Add(_playAgain);
-            _winCard.Add(_nextLevel);
-            _winCard.Add(_leaves[1]);
-            _failCard.Add(_failSentence);
-            _failCard.Add(_failHint);
-            _failCard.Add(Classed.Button(Copy.Retry, Again));
-            _failCard.Add(_leaves[2]);
-            Label wheelHeading = Classed.Label(StyleNames.CardHeading);
-            wheelHeading.text = Copy.PencilWheelHeading;
-            _wheel.Add(wheelHeading);
-            _wheel.Add(_wheelOptions);
-            _wheel.Add(Classed.Button(Copy.Done, CloseWheel));
+            VisualElement line = Classed.Element(StyleNames.HudStars, PickingMode.Ignore);
+            line.Add(_peakCaption);
+            line.Add(new SeparatorFigure(dash: false, 12f, 10f));
+            line.Add(_parCaption);
+            hud.Add(stars);
+            hud.Add(line);
+            _column.Add(hud);
 
-            _field.Add(_status);
-            _field.Add(_board);
-            _field.Add(_winCard);
-            _field.Add(_failCard);
-            _field.Add(_wheel);
-            VisualElement area = Classed.Element(StyleNames.PlayArea);
-            area.Add(_field);
-            area.Add(_bays);
-            area.Add(_baysFree);
-            area.Add(_peak);
-            area.Add(_ledger);
-            area.Add(_insight);
-            area.Add(_tags);
-            Add(area);
-            ShowIf(_winCard, false);
-            ShowIf(_failCard, false);
-            ShowIf(_wheel, false);
+            Label ledgerCaption = Classed.Label(StyleNames.LedgerCaption, PickingMode.Ignore);
+            ledgerCaption.text = Copy.StillCoveredCaption;
+            _ledger.Add(ledgerCaption);
+            _column.Add(_ledger);
+            _column.Add(Classed.Element(StyleNames.Spacer, PickingMode.Ignore));
+            _column.Add(_lotBand);
+            _column.Add(_tags);
+            _column.Add(Classed.Element(StyleNames.TagsSpacer, PickingMode.Ignore));
+
+            _insight = Booster(Icon.Eye, TogglePicking);
+            _insight.Add(_insightCount);
+            _insightColumn.Add(_insight);
+            _insightColumn.Add(_insightCaption);
+            _mark = Booster(Icon.Pencil, ToggleMarkMode);
+            _markColumn.Add(_mark);
+            Label markCaption = Classed.Label(StyleNames.BoosterCaption, PickingMode.Ignore);
+            markCaption.text = Copy.MarkCaption;
+            _markColumn.Add(markCaption);
+            _boosters.Add(_insightColumn);
+            _boosters.Add(_freeLine);
+            _boosters.Add(_markColumn);
+            _column.Add(_boosters);
+            _column.Add(_baysBand);
+
+            _column.Add(_scene);
+            _column.Add(_toast);
+            _column.Add(_dim);
+
+            _failCard.SetTone(StyleNames.TonePanel);
+            _failCard.AddToClassList(StyleNames.Card);
+            _failCard.AddToClassList(StyleNames.FailCard);
+            _failCard.Face.Add(_failTitle);
+            _failCard.Face.Add(_failLine);
+            VisualElement failButtons = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
+            PlateButton retry = Wide(StyleNames.ToneAccent, Copy.Caps(Copy.Retry), Again, out _);
+            var retryIcon = new IconFigure(Icon.Restart, 19f, 2.6f, IconStroke.Round);
+            retryIcon.style.marginRight = 10f;
+            retry.Face.Insert(0, retryIcon);
+            failButtons.Add(retry);
+            failButtons.Add(Wide(StyleNames.ToneRaised, Copy.Caps(Copy.Home), BackToList, out _failLeaveLabel));
+            _failCard.Face.Add(failButtons);
+            _column.Add(_failCard);
+
+            _winCard.SetTone(StyleNames.TonePanel);
+            _winCard.AddToClassList(StyleNames.Card);
+            _winCard.AddToClassList(StyleNames.WinCard);
+            var head = new PlateButton(14, 0, null, squareBottom: true) { pickingMode = PickingMode.Ignore };
+            head.SetTone(StyleNames.ToneAccent);
+            head.AddToClassList(StyleNames.WinHead);
+            head.Face.pickingMode = PickingMode.Ignore;
+            head.Face.Add(_winKicker);
+            Label cleared = Classed.Label(StyleNames.CardTitle, PickingMode.Ignore);
+            cleared.text = Copy.Caps(Copy.ClearedHeading);
+            head.Face.Add(cleared);
+            VisualElement winStars = Classed.Element(StyleNames.WinStars, PickingMode.Ignore);
+            foreach (StarFigure star in _winStars)
+            {
+                winStars.Add(star);
+            }
+
+            head.Face.Add(winStars);
+            _winCard.Face.Add(head);
+            VisualElement lines = Classed.Element(StyleNames.WinLines, PickingMode.Ignore);
+            lines.Add(_winStarsLine);
+            lines.Add(_winPeakLine);
+            _winCard.Face.Add(lines);
+            VisualElement winButtons = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
+            _next = Wide(StyleNames.ToneAccent, Copy.Caps(Copy.NextLevel), NextOrLeave, out _nextLabel);
+            _nextArrow.style.marginLeft = 10f;
+            _next.Face.Add(_nextArrow);
+            _playAgain = Wide(StyleNames.ToneRaised, Copy.Caps(Copy.PlayAgain), Again, out _);
+            winButtons.Add(_next);
+            winButtons.Add(_playAgain);
+            _winCard.Face.Add(winButtons);
+            _column.Add(_winCard);
+
+            VisualElement sheetHead = Classed.Element(StyleNames.TopBar, PickingMode.Ignore);
+            Label sheetTitle = Classed.Label(StyleNames.SheetTitle, PickingMode.Ignore);
+            sheetTitle.text = Copy.PencilWheelHeading;
+            sheetHead.Add(sheetTitle);
+            VisualElement chip = Classed.Element(StyleNames.SheetChip, PickingMode.Ignore);
+            chip.Add(_sheetFirst);
+            chip.Add(new SeparatorFigure(dash: true, 8f, 10f));
+            chip.Add(_sheetLast);
+            sheetHead.Add(chip);
+            _sheet.SetTone(StyleNames.TonePanel);
+            _sheet.AddToClassList(StyleNames.Sheet);
+            _sheet.Face.Add(sheetHead);
+            _sheet.Face.Add(_sheetColours);
+            _sheet.Face.Add(Wide(StyleNames.ToneAccent, Copy.Caps(Copy.Done), CloseSheet, out _));
+            _column.Add(_sheet);
+
+            Add(_backdrop);
+            Add(_column);
+            HideOverlays();
+            _lotBand.RegisterCallback<GeometryChangedEvent>(_ => Measure());
+            _baysBand.RegisterCallback<GeometryChangedEvent>(_ => Measure());
+            _column.RegisterCallback<GeometryChangedEvent>(_ => FitLotBand());
+            _tags.RegisterCallback<GeometryChangedEvent>(_ => FitLotBand());
+            _boosters.RegisterCallback<GeometryChangedEvent>(_ => FitLotBand());
         }
 
-        /// <summary>The lot of the level in play.</summary>
-        public BoardView Board => _board;
+        /// <summary>The lot, with its geometry once laid out.</summary>
+        public LotScene Scene => _scene;
+
+        /// <summary>The settings the scene plays by (U18): how pieces are sent out.</summary>
+        public SlideBy SlideBy
+        {
+            get => _scene.SlideBy;
+            set => _scene.SlideBy = value;
+        }
+
+        /// <summary>Pads the column so that nothing reaches into the display's cutouts, the backdrop staying full-bleed.</summary>
+        public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);
+
+        /// <summary>Paints what is drawn from the ink, once it is resolved.</summary>
+        public void InkResolved() => _backdrop.Paint(_ink);
 
         /// <summary>
-        /// Shows the session as it is now. A session it has not shown before starts with the pencil-mark wheel closed, no
-        /// cover being picked for Insight and no ledger highlight, and the board makes fresh elements for it; the same
-        /// session shown again, as Back from the rules shows it, keeps all three. The buttons that leave the level read
-        /// Home for a tester and Levels otherwise.
+        /// Shows the session. A session it has not shown before starts with the sheet closed, no picking, no highlight, no
+        /// card and its three stars upright, every motion of the session before it stopped, and its lot drops in once the
+        /// bands are laid out; the same session shown again, as Back from the rules shows it, keeps all of it. Home reads
+        /// Levels for the owner.
         /// </summary>
         public void Show(GameSession session)
         {
-            if (session != _session)
+            bool fresh = session != _session;
+            _session = session;
+            string leave = Copy.Caps(_navigator.PlaysInOrder ? Copy.Home : Copy.Levels);
+            _failLeaveLabel.text = leave;
+            if (fresh)
             {
-                _wheelPiece = Option.None<PieceId>();
+                _ui.StopAll();
+                foreach (StarFigure star in _hudStars)
+                {
+                    star.style.translate = StyleKeyword.Null;
+                    star.style.rotate = StyleKeyword.Null;
+                }
+
+                _sheetPiece = Option.None<PieceId>();
                 _picking = false;
                 _highlight = Option.None<ColourId>();
-            }
-
-            _session = session;
-            string leave = _navigator.PlaysInOrder ? Copy.Home : Copy.Levels;
-            foreach (Button button in _leaves)
-            {
-                button.text = leave;
+                _lastLift = Option.None<ColourId>();
+                _shownRating = StarRating.Three;
+                _loaded = false;
+                HideOverlays();
+                _toast.Hide(at: false);
+                BuildTags(session);
+                FitLotBand();
+                LoadWhenLaidOut();
             }
 
             Paint(session);
         }
 
-        private static void ShowIf(VisualElement element, bool shown) =>
-            element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+        // ----- IStageEvents -----
 
-        private void Tap(PieceId piece)
+        public TapFeedback Tap(PieceId piece)
         {
-            // A tile exists only once a session is shown, so a click always finds one.
+            TapFeedback feedback = _session!.Tap(piece);
+            Paint(_session);
+            return feedback;
+        }
+
+        public void FreeChanged(int free) => _freeLine.text = Copy.Caps(Copy.BaysFreeLine(free));
+
+        public void Lifted(PieceId piece, ColourId colour)
+        {
+            _lastLift = Option.Some(colour);
+            _lastLiftAt = _ui.Now;
+            ShowToast(Copy.CoverLiftedLine(colour), ToastKind.Light, Option.Some(Palette.SwatchOf(colour)));
+            if (_sheetPiece.TryGet(out PieceId open) && open == piece)
+            {
+                CloseSheet();
+            }
+
+            Paint(_session!);
+        }
+
+        public void Cleared(ColourId colour)
+        {
+            bool together = _lastLift.TryGet(out ColourId lifted) && lifted == colour && _ui.Now - _lastLiftAt < LiftAndClearTogether;
+            ShowToast(together ? Copy.LiftedAndClearedLine(colour) : Copy.SetClearedLine(colour), ToastKind.Light, Option.Some(Palette.SwatchOf(colour)));
+            _lastLift = Option.None<ColourId>();
+        }
+
+        public void Bumped() => ShowToast(Copy.SomethingInTheWay, ToastKind.Bad, Option.None<Swatch>());
+
+        public void Hinted() => ShowToast(Copy.DragHint, ToastKind.Hint, Option.None<Swatch>());
+
+        public void MarkWanted(PieceId piece)
+        {
+            if (_session is null || !PencilWheelPicture.Of(_session, piece).HasValue)
+            {
+                return;
+            }
+
+            _scene.MarkMode = false;
+            _sheetPiece = Option.Some(piece);
+            _scene.Select(_sheetPiece);
+            _toast.Hide(at: true);
+            Paint(_session);
+            Slide(_sheet, open: true);
+        }
+
+        public void PickWanted(PieceId piece)
+        {
+            if (_session is null || !_picking)
+            {
+                return;
+            }
+
+            if (_navigator.UseInsight(piece))
+            {
+                _picking = false;
+                _scene.SetPick(false);
+                _scene.Peek(piece);
+                _toast.Hide(at: true);
+                Paint(_session);
+            }
+        }
+
+        public void Ended(bool won)
+        {
             if (_session is null)
             {
                 return;
             }
 
-            if (_picking)
+            _toast.Hide(at: true);
+            CloseSheet();
+            EndPicture end = EndPicture.Of(_session);
+            switch (end)
             {
-                // While a cover is picked for Insight, a tap drives nothing out: on a cover it uses the Insight.
-                _picking = !_navigator.UseInsight(piece);
-            }
-            else
-            {
-                _session.Tap(piece);
+                case EndPicture.Cleared cleared:
+                    _levelWon(_session.Entry, cleared.Rating);
+                    ShowWinCard(cleared);
+                    break;
+                case EndPicture.BaysFull full:
+                    ShowFailCard(full.Text, Option.Some(full.Hint));
+                    break;
+                case EndPicture.NoMoveLeft stuck:
+                    ShowFailCard(stuck.Text, Option.None<string>());
+                    break;
+                case EndPicture.Playing:
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(won), "The play screen has no card for this kind of end picture.");
             }
 
             Paint(_session);
         }
 
-        /// <summary>Starts picking a cover for Insight, or stops it.</summary>
-        private void TogglePicking()
+        // ----- painting -----
+
+        private void Paint(GameSession session)
         {
-            _picking = !_picking;
-            if (_session is not null)
+            HudPicture hud = HudPicture.Of(session);
+            switch (hud.Plate)
             {
-                Paint(_session);
+                case LevelPlate.Numbered numbered:
+                    _plateKicker.text = numbered.Kicker;
+                    _plateNumber.text = numbered.Number;
+                    ShowIf(_plateKicker, true);
+                    ShowIf(_plateNumber, true);
+                    ShowIf(_plateName, false);
+                    break;
+                case LevelPlate.Named named:
+                    _plateName.text = named.Name;
+                    ShowIf(_plateKicker, false);
+                    ShowIf(_plateNumber, false);
+                    ShowIf(_plateName, true);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(session), "The play screen has no plate for this kind of level plate.");
+            }
+
+            _peakCaption.text = hud.PeakCaption;
+            _parCaption.text = hud.ParCaption;
+            PaintStars(hud.Rating);
+            PaintLedger(hud.Ledger);
+            ShowIf(_restart, _navigator.CanPlayAgain);
+            bool covered = session.Entry.Level.IsCoveredLevel;
+            ShowIf(_insightColumn, covered);
+            ShowIf(_markColumn, covered);
+            _insightColumn.style.visibility = _navigator.HasInsight ? Visibility.Visible : Visibility.Hidden;
+            _picking = _picking && _navigator.CanUseInsight;
+            _insight.SetTone(_picking ? StyleNames.ToneOn : StyleNames.ToneDark);
+            _insight.style.opacity = !_picking && !_navigator.CanUseInsight ? 0.4f : 1f;
+            _insightCount.text = Copy.InsightCount(_navigator.CanUseInsight);
+            _insightCaption.text = _picking ? Copy.CancelCaption : Copy.InsightCaption;
+            _mark.SetTone(_scene.MarkMode ? StyleNames.ToneOn : StyleNames.ToneDark);
+            PaintSheet(session);
+        }
+
+        private void PaintStars(StarRating rating)
+        {
+            int won = Count(rating);
+            for (int index = 0; index < _hudStars.Length; index++)
+            {
+                _hudStars[index].Show(index < won);
+            }
+
+            if (rating == _shownRating)
+            {
+                return;
+            }
+
+            int before = Count(_shownRating);
+            _shownRating = rating;
+            for (int index = 0; index < _hudStars.Length; index++)
+            {
+                StarFigure star = _hudStars[index];
+                bool wasWon = index < before;
+                bool isWon = index < won;
+                if (wasWon == isWon)
+                {
+                    continue;
+                }
+
+                float fromY = wasWon ? 0f : 5f;
+                float toY = isWon ? 0f : 5f;
+                float fromTurn = wasWon ? 0f : -18f;
+                float toTurn = isWon ? 0f : -18f;
+                _ui.Run(
+                    520,
+                    (t, _) =>
+                    {
+                        star.style.translate = new Translate(0, fromY + ((toY - fromY) * t));
+                        star.style.rotate = new Rotate(Angle.Degrees(fromTurn + ((toTurn - fromTurn) * t)));
+                    },
+                    Curve.Bezier(0.3f, 1.6f, 0.4f, 1f));
             }
         }
+
+        private void PaintLedger(ReadOnlyArray<LedgerPill> pills)
+        {
+            ShowIf(_ledger, !pills.IsEmpty);
+            while (_pills.Count < pills.Count)
+            {
+                int place = _pills.Count;
+                var pill = new Pill(_ink, () => PickPill(place));
+                _pills.Add(pill);
+                _ledger.Add(pill);
+            }
+
+            for (int index = 0; index < _pills.Count; index++)
+            {
+                Pill pill = _pills[index];
+                bool shown = index < pills.Count;
+                ShowIf(pill, shown);
+                if (shown)
+                {
+                    LedgerPill picture = pills[index];
+                    bool on = _highlight.TryGet(out ColourId picked) && picked == picture.Colour;
+                    pill.Paint(picture, on);
+                }
+            }
+        }
+
+        private void PaintSheet(GameSession session)
+        {
+            if (!_sheetPiece.TryGet(out PieceId piece) || !PencilWheelPicture.Of(session, piece).TryGet(out PencilWheelPicture? wheel))
+            {
+                if (_sheetPiece.HasValue)
+                {
+                    CloseSheet();
+                }
+
+                return;
+            }
+
+            _sheetFirst.text = wheel.FirstCell;
+            _sheetLast.text = wheel.LastCell;
+            while (_sheetButtons.Count < wheel.Options.Count)
+            {
+                int place = _sheetButtons.Count;
+                var button = new SheetColour(_ink, () => ToggleMark(place));
+                _sheetButtons.Add(button);
+                _sheetColours.Add(button);
+            }
+
+            for (int index = 0; index < _sheetButtons.Count; index++)
+            {
+                bool shown = index < wheel.Options.Count;
+                ShowIf(_sheetButtons[index], shown);
+                if (shown)
+                {
+                    _sheetButtons[index].Paint(wheel.Options[index]);
+                }
+            }
+        }
+
+        private void BuildTags(GameSession session)
+        {
+            _tags.Clear();
+            HudPicture hud = HudPicture.Of(session);
+            ShowIf(_tags, hud.Tags.TryGet(out CluePicture? clues) && !clues.Rows.IsEmpty);
+            if (!hud.Tags.TryGet(out CluePicture? picture))
+            {
+                return;
+            }
+
+            foreach (ClueRow row in picture.Rows)
+            {
+                var plate = new PlateButton(5, 0, null) { pickingMode = PickingMode.Ignore };
+                plate.SetTone(StyleNames.TonePanel);
+                plate.AddToClassList(StyleNames.TagRow);
+                plate.Face.pickingMode = PickingMode.Ignore;
+                VisualElement line = plate.Face;
+                VisualElement badge = Classed.Element(StyleNames.TagBadge, PickingMode.Ignore);
+                Label number = Classed.Label(StyleNames.BadgeNumber, PickingMode.Ignore);
+                number.text = row.Badge.Text;
+                badge.Add(number);
+                line.Add(badge);
+                VisualElement words = Classed.Element(StyleNames.TagWords, PickingMode.Ignore);
+                foreach (TagPart part in row.Parts)
+                {
+                    words.Add(TagRunOf(part));
+                }
+
+                line.Add(words);
+                _tags.Add(plate);
+                plate.RegisterCallback<GeometryChangedEvent>(_ => WrapIfWide(plate, words));
+            }
+        }
+
+        /// <summary>
+        /// Lets a tag row break its words onto more lines once it is seen to be wider than the list, as the prototype's rows
+        /// wrap; a row lies on one line until then, since Unity's layout can break a wrapping row that fits by a fraction of
+        /// a unit. A row that wraps keeps wrapping, so the check settles.
+        /// </summary>
+        private void WrapIfWide(PlateButton plate, VisualElement words)
+        {
+            float room = _tags.contentRect.width - plate.resolvedStyle.marginLeft - plate.resolvedStyle.marginRight;
+            if (plate.layout.width > room)
+            {
+                words.AddToClassList(StyleNames.TagWrap);
+            }
+        }
+
+        /// <summary>
+        /// One run of a tag's words, as the prototype sets each part in a span of its own: its words, or a colour's token
+        /// and letter, so a long row breaks its line only between runs. A space the run ends with ("not ") is a margin of a
+        /// space's width, so that the run measures the same however much room its line has.
+        /// </summary>
+        private VisualElement TagRunOf(TagPart part)
+        {
+            VisualElement run = Classed.Element(StyleNames.TagRun, PickingMode.Ignore);
+            string text;
+            switch (part)
+            {
+                case TagPart.Words words:
+                    text = words.Text;
+                    break;
+                case TagPart.Colour colour:
+                    var token = new SwatchToken(_ink, 13f, 0f);
+                    token.Show(colour.Swatch);
+                    run.Add(token);
+                    text = colour.Letter;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(part), "The tags have no look for this kind of part.");
+            }
+
+            run.Add(new Label(text.TrimEnd(' ')) { pickingMode = PickingMode.Ignore });
+            run.EnableInClassList(StyleNames.TagSpace, text.EndsWith(' '));
+            return run;
+        }
+
+        // ----- layout -----
+
+        /// <summary>
+        /// The lot band takes the largest cells that fit the column's width and the room the rest of the column leaves at
+        /// its design sizes (Core's PlayBandHeight), so the lot fills the width on a phone and shrinks only when the tags
+        /// need the room.
+        /// </summary>
+        private void FitLotBand()
+        {
+            if (_session is null)
+            {
+                return;
+            }
+
+            float height = _column.contentRect.height;
+            if (height <= 0f)
+            {
+                return;
+            }
+
+            float others = 0f;
+            foreach (VisualElement child in _column.Children())
+            {
+                if (child == _lotBand || child.resolvedStyle.position == Position.Absolute || child.resolvedStyle.display == DisplayStyle.None)
+                {
+                    continue;
+                }
+
+                bool spacer = child.ClassListContains(StyleNames.Spacer) || child.ClassListContains(StyleNames.TagsSpacer);
+                others += spacer ? child.resolvedStyle.minHeight.value : child.layout.height + child.resolvedStyle.marginTop + child.resolvedStyle.marginBottom;
+            }
+
+            int room = Mathf.Max(0, Mathf.FloorToInt(height - others));
+            int width = Mathf.Max(0, Mathf.FloorToInt(_lotBand.layout.width > 0f ? _lotBand.layout.width : 348f));
+            VerticalPanelUnits band = LotGeometry.PlayBandHeight(new HorizontalPanelUnits(width), new VerticalPanelUnits(room), _session.Entry.Level.Size);
+            if (!Mathf.Approximately(_lotBand.resolvedStyle.height, band.Value))
+            {
+                _lotBand.style.height = band.Value;
+            }
+        }
+
+        private void Measure()
+        {
+            _lotRect = RectOf(_lotBand);
+            _baysRect = RectOf(_baysBand);
+            if (_lotRect.TryGet(out PanelRect lot) && _baysRect.TryGet(out PanelRect bays))
+            {
+                PlayOverlays overlays = PlayOverlays.For(lot, bays, new VerticalPanelUnits(Mathf.FloorToInt(_column.layout.height)));
+                _toast.style.top = overlays.ToastTop.Value;
+                _failCard.style.top = overlays.FailCardTop.Value;
+                _dim.style.bottom = overlays.DimBottom.Value;
+                if (_loaded && _session is not null)
+                {
+                    _scene.Relayout(lot, bays);
+                }
+            }
+
+            LoadWhenLaidOut();
+            _laidOut();
+        }
+
+        private void LoadWhenLaidOut()
+        {
+            if (_loaded || _session is null || !_lotRect.TryGet(out PanelRect lot) || !_baysRect.TryGet(out PanelRect bays))
+            {
+                return;
+            }
+
+            _loaded = true;
+            _scene.Load(_session, lot, bays, LotStage.Play, intro: true);
+            Paint(_session);
+        }
+
+        private Option<PanelRect> RectOf(VisualElement band)
+        {
+            Rect rect = band.layout;
+            if (rect.width <= 0f || rect.height <= 0f)
+            {
+                return Option.None<PanelRect>();
+            }
+
+            return Option.Some(new PanelRect(
+                new HorizontalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(rect.x))),
+                new VerticalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(rect.y))),
+                new PanelSize(new HorizontalPanelUnits(Mathf.RoundToInt(rect.width)), new VerticalPanelUnits(Mathf.RoundToInt(rect.height)))));
+        }
+
+        // ----- buttons -----
 
         private void Again()
         {
             _navigator.Again();
-            _screenChanged();
-        }
-
-        /// <summary>Plays the next entry. The button shows only while one follows, so the navigator always opens it.</summary>
-        private void Next()
-        {
-            _ = _navigator.Next();
             _screenChanged();
         }
 
@@ -235,149 +723,68 @@ namespace CoveredLot.Client
             _screenChanged();
         }
 
-        private void Paint(GameSession session)
+        private void NextOrLeave()
         {
-            HudPicture hud = HudPicture.Of(session);
-            PaintInsight(session);
-            _title.text = hud.Title;
-            _status.text = _picking ? Copy.PickACover : hud.StatusLine;
-            _board.Show(session, _highlight);
-            PaintBays(hud.Bays);
-            _baysFree.text = hud.BaysFreeLine;
-            _peak.text = hud.PeakLine;
-            PaintLedger(hud.Ledger);
-            PaintTags(hud.Tags);
-            PaintCard(EndPicture.Of(session));
-
-            // A tap can win the level, after which a tester may not play it again.
-            ShowIf(_restart, _navigator.CanPlayAgain);
-            ShowIf(_playAgain, _navigator.CanPlayAgain);
-            PaintWheel(session);
-        }
-
-        /// <summary>
-        /// The Insight button: shown to a player who has Insight on a covered level, for the whole level, so the lot never
-        /// moves when it is spent; enabled while the level can still use its Insight, when it reads Insight, or Cancel while
-        /// a cover is being picked. Picking stops once the level can no longer use its Insight.
-        /// </summary>
-        private void PaintInsight(GameSession session)
-        {
-            _picking = _picking && _navigator.CanUseInsight;
-            _insight.text = _picking ? Copy.Cancel : Copy.InsightButton;
-            ShowIf(_insight, _navigator.HasInsight && session.Entry.Level.IsCoveredLevel);
-            _insight.SetEnabled(_navigator.CanUseInsight);
-        }
-
-        /// <summary>
-        /// Opens the pencil-mark wheel on the vehicle, which a long press on its tile asks for: only while the level is in
-        /// play and the session shows the vehicle covered. Says whether it opened.
-        /// </summary>
-        private bool OpenWheel(PieceId piece)
-        {
-            if (_session is null || !PencilWheelPicture.Of(_session, piece).HasValue)
+            if (_navigator.HasNext)
             {
-                return false;
+                _ = _navigator.Next();
+            }
+            else
+            {
+                _navigator.BackToList();
             }
 
-            _wheelPiece = Option.Some(piece);
-            PaintWheel(_session);
-            return true;
+            _screenChanged();
         }
 
-        private void CloseWheel()
+        private void TogglePicking()
         {
-            _wheelPiece = Option.None<PieceId>();
-            ShowIf(_wheel, false);
-        }
-
-        /// <summary>
-        /// Shows the wheel of the vehicle it is open on, with the marks the session holds now: a button for each colour of
-        /// the level, in its swatch, filled while marked. A wheel whose vehicle the session no longer shows covered closes.
-        /// </summary>
-        private void PaintWheel(GameSession session)
-        {
-            if (!_wheelPiece.TryGet(out PieceId piece) || !PencilWheelPicture.Of(session, piece).TryGet(out PencilWheelPicture? wheel))
-            {
-                CloseWheel();
-                return;
-            }
-
-            Classed.Resize(_wheelButtons, _wheelOptions, wheel.Options.Count, NewWheelButton);
-            _wheelColours.Clear();
-            for (int index = 0; index < wheel.Options.Count; index++)
-            {
-                WheelOption option = wheel.Options[index];
-                _wheelColours.Add(option.Colour);
-                _wheelButtons[index].text = option.Letter;
-                SwatchClasses.Paint(_wheelButtons[index], Option.Some(option.Swatch));
-                _wheelButtons[index].EnableInClassList(StyleNames.Marked, option.Marked);
-            }
-
-            ShowIf(_wheel, true);
-        }
-
-        /// <summary>
-        /// A button of the wheel, made for the next place in its row, which marks the colour painted on that place. It takes
-        /// no focus: the theme outlines a focused button in its own blue, which on the wheel would stand for another colour.
-        /// </summary>
-        private Button NewWheelButton()
-        {
-            int place = _wheelButtons.Count;
-            Button button = Classed.Button(string.Empty, () => ToggleMark(place));
-            button.AddToClassList(StyleNames.WheelOption);
-            button.focusable = false;
-            return button;
-        }
-
-        /// <summary>Marks the colour of the wheel's button at the place on the vehicle the wheel is open on, or takes the mark off, and repaints.</summary>
-        private void ToggleMark(int place)
-        {
-            if (_session is null || !_wheelPiece.TryGet(out PieceId piece))
+            if (_session is null || !(_session.Outcome is PuzzleCore.Rules.Outcome.InPlay))
             {
                 return;
             }
 
-            _ = _session.ToggleMark(piece, _wheelColours[place]);
+            if (_picking)
+            {
+                _picking = false;
+                _scene.SetPick(false);
+                _toast.Hide(at: true);
+            }
+            else if (_navigator.CanUseInsight)
+            {
+                CloseSheet();
+                _scene.MarkMode = false;
+                _picking = true;
+                _scene.SetPick(true);
+                ShowToast(Copy.PickACover, ToastKind.Hint, Option.None<Swatch>(), stays: true);
+            }
+
             Paint(_session);
         }
 
-        private void PaintBays(ReadOnlyArray<BayPicture> bays)
+        private void ToggleMarkMode()
         {
-            Classed.Resize(_bayBoxes, _bays, bays.Count, () => new BayBox());
-            for (int index = 0; index < bays.Count; index++)
+            if (_session is null || !(_session.Outcome is PuzzleCore.Rules.Outcome.InPlay))
             {
-                _bayBoxes[index].Paint(bays[index]);
+                return;
             }
-        }
 
-        /// <summary>
-        /// The ledger's pills, on a covered level; a level without covers has none, and no ledger. A tap on a pill picks its
-        /// colour for the ledger highlight, or clears it when it is the one picked; the picked pill is filled.
-        /// </summary>
-        private void PaintLedger(ReadOnlyArray<LedgerPill> pills)
-        {
-            ShowIf(_ledger, !pills.IsEmpty);
-            Classed.Resize(_pills, _ledger, pills.Count, NewPill);
-            _pillColours.Clear();
-            for (int index = 0; index < pills.Count; index++)
+            bool on = !_scene.MarkMode;
+            _picking = false;
+            _scene.SetPick(false);
+            _scene.MarkMode = on;
+            if (on)
             {
-                _pillColours.Add(pills[index].Colour);
-                _pills[index].text = pills[index].Text;
-                SwatchClasses.Paint(_pills[index], Option.Some(pills[index].Swatch));
-                _pills[index].EnableInClassList(StyleNames.Selected, IsHighlighted(pills[index].Colour));
+                ShowToast(Copy.PickACoverToMark, ToastKind.Hint, Option.None<Swatch>(), stays: true);
             }
+            else
+            {
+                _toast.Hide(at: true);
+            }
+
+            Paint(_session);
         }
 
-        /// <summary>A pill of the ledger, made for the next place in its row, which picks the colour painted on that place.</summary>
-        private Label NewPill()
-        {
-            int place = _pills.Count;
-            Label pill = Classed.Label(StyleNames.Pill);
-            pill.RegisterCallback<ClickEvent>(_ => PickPill(place));
-            return pill;
-        }
-
-        /// <summary>Picks the colour of the pill at the place for the ledger highlight, or clears the highlight when it is that colour, and repaints.</summary>
         private void PickPill(int place)
         {
             if (_session is null)
@@ -385,108 +792,250 @@ namespace CoveredLot.Client
                 return;
             }
 
-            ColourId colour = _pillColours[place];
-            _highlight = IsHighlighted(colour) ? Option.None<ColourId>() : Option.Some(colour);
+            ReadOnlyArray<LedgerPill> pills = HudPicture.Of(_session).Ledger;
+            if (place >= pills.Count)
+            {
+                return;
+            }
+
+            ColourId colour = pills[place].Colour;
+            _highlight = _highlight.TryGet(out ColourId picked) && picked == colour ? Option.None<ColourId>() : Option.Some(colour);
+            _scene.Highlight(_highlight);
             Paint(_session);
         }
 
-        private bool IsHighlighted(ColourId colour) => _highlight.TryGet(out ColourId picked) && picked == colour;
-
-        /// <summary>The tags list's rows, on a covered level with tags; any other level has no tags list.</summary>
-        private void PaintTags(Option<CluePicture> tags)
+        private void ToggleMark(int place)
         {
-            ReadOnlyArray<ClueRow> rows = tags.TryGet(out CluePicture? picture) ? picture.Rows : ReadOnlyArray.Empty<ClueRow>();
-            ShowIf(_tags, !rows.IsEmpty);
-            Classed.Resize(_tagRows, _tags, rows.Count, () => new TagRow());
-            for (int index = 0; index < rows.Count; index++)
+            if (_session is null || !_sheetPiece.TryGet(out PieceId piece) || !PencilWheelPicture.Of(_session, piece).TryGet(out PencilWheelPicture? wheel))
             {
-                _tagRows[index].Paint(rows[index]);
+                return;
             }
+
+            _ = _session.ToggleMark(piece, wheel.Options[place].Colour);
+            _scene.RefreshCover(piece);
+            Paint(_session);
         }
 
-        private void PaintCard(EndPicture end)
+        private void CloseSheet()
         {
-            switch (end)
+            if (!_sheetPiece.HasValue)
             {
-                case EndPicture.Playing:
-                    ShowIf(_winCard, false);
-                    ShowIf(_failCard, false);
-                    break;
-                case EndPicture.Cleared cleared:
-                    _winStars.text = cleared.StarsLine;
-                    _winPeak.text = cleared.PeakLine;
-                    ShowIf(_nextLevel, _navigator.HasNext);
-                    ShowIf(_winCard, true);
-                    ShowIf(_failCard, false);
-                    break;
-                case EndPicture.BaysFull full:
-                    ShowFailCard(full.Text, Option.Some(full.Hint));
-                    break;
-                case EndPicture.NoMoveLeft stuck:
-                    ShowFailCard(stuck.Text, Option.None<string>());
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(end), "The play screen has no card for this kind of end picture.");
+                return;
             }
+
+            _sheetPiece = Option.None<PieceId>();
+            _scene.Select(Option.None<PieceId>());
+            Slide(_sheet, open: false);
         }
 
-        /// <summary>The fail card with the fail's sentence, and under it the hint when the fail has one.</summary>
-        private void ShowFailCard(string sentence, Option<string> hint)
+        // ----- overlays -----
+
+        private void HideOverlays()
         {
-            _failSentence.text = sentence;
-            _failHint.text = hint.TryGet(out string? line) ? line : string.Empty;
-            ShowIf(_failHint, hint.HasValue);
+            ShowIf(_failCard, false);
             ShowIf(_winCard, false);
+            ShowIf(_sheet, false);
+            _dim.style.opacity = 0f;
+        }
+
+        private void ShowFailCard(string title, Option<string> line)
+        {
+            _failTitle.text = title;
+            _failLine.text = line.TryGet(out string? text) ? text : string.Empty;
+            ShowIf(_failLine, line.HasValue);
             ShowIf(_failCard, true);
-        }
-
-        /// <summary>One bay of the bays row: a light outline while empty, and the swatch and letter of the colour waiting in it.</summary>
-        private sealed class BayBox : VisualElement
-        {
-            private readonly Label _letter = Classed.Label(StyleNames.BayLetter, PickingMode.Ignore);
-
-            public BayBox()
-            {
-                AddToClassList(StyleNames.Bay);
-                pickingMode = PickingMode.Ignore;
-                Add(_letter);
-            }
-
-            public void Paint(BayPicture bay)
-            {
-                switch (bay)
+            _failCard.style.opacity = 0f;
+            _ui.Run(320, (t, _) => _dim.style.opacity = t, Curve.Linear);
+            _ui.Run(200, (t, _) => _failCard.style.opacity = t, Curve.Linear);
+            _ui.Run(
+                480,
+                (t, _) =>
                 {
-                    case BayPicture.Empty:
-                        SwatchClasses.Paint(this, Option.None<Swatch>());
-                        _letter.text = string.Empty;
-                        break;
-                    case BayPicture.Filled filled:
-                        SwatchClasses.Paint(this, Option.Some(filled.Swatch));
-                        _letter.text = filled.Letter;
-                        break;
-                    default:
-                        throw new ArgumentOutOfRangeException(nameof(bay), "The bays row has no look for this kind of bay.");
-                }
+                    _failCard.style.translate = new Translate(0, -28f * (1f - t));
+                    _failCard.style.scale = new Scale(Vector2.one * (0.9f + (0.1f * t)));
+                },
+                Curve.Bezier(0.2f, 1.35f, 0.4f, 1f));
+        }
+
+        private void ShowWinCard(EndPicture.Cleared cleared)
+        {
+            _winKicker.text = Copy.Caps(HudPicture.Of(_session!).Title);
+            _winStarsLine.text = cleared.StarsLine;
+            _winPeakLine.text = cleared.PeakLine;
+            bool hasNext = _navigator.HasNext;
+            _nextLabel.text = Copy.Caps(hasNext ? Copy.NextLevel : _navigator.PlaysInOrder ? Copy.Home : Copy.Levels);
+            ShowIf(_nextArrow, hasNext);
+            ShowIf(_playAgain, _navigator.CanPlayAgain);
+            int won = Count(cleared.Rating);
+            for (int index = 0; index < _winStars.Length; index++)
+            {
+                StarFigure star = _winStars[index];
+                star.Show(index < won);
+                star.style.opacity = 0f;
+                star.style.scale = new Scale(Vector2.one * 0.2f);
+                star.style.rotate = new Rotate(Angle.Degrees(-60f));
+            }
+
+            ShowIf(_winCard, true);
+            _ui.Run(640, (t, _) => _winCard.style.translate = new Translate(0, Length.Percent(130f * (1f - t))), Curve.Bezier(0.2f, 1.2f, 0.35f, 1f));
+            for (int index = 0; index < _winStars.Length; index++)
+            {
+                _ui.Start(StarIn(_winStars[index], 380f + (index * 190f)));
             }
         }
 
-        /// <summary>One row of the tags list: the vehicle's badge, then its tags.</summary>
-        private sealed class TagRow : VisualElement
+        private IEnumerator<Cue> StarIn(StarFigure star, float delay)
         {
-            private readonly BadgeLabel _badge = new BadgeLabel();
-            private readonly Label _line = Classed.Label(StyleNames.TagLine);
+            yield return _ui.Wait(delay);
+            _ui.Run(120, (t, _) => star.style.opacity = t, Curve.Linear);
+            yield return _ui.Run(
+                560,
+                (t, _) =>
+                {
+                    star.style.scale = new Scale(Vector2.one * (0.2f + (0.8f * t)));
+                    star.style.rotate = new Rotate(Angle.Degrees(-60f * (1f - t)));
+                },
+                Curve.Bezier(0.2f, 1.8f, 0.35f, 1f));
+        }
 
-            public TagRow()
+        private void Slide(VisualElement sheet, bool open)
+        {
+            ShowIf(sheet, true);
+            float from = open ? 110f : 0f;
+            float to = open ? 0f : 110f;
+            _ui.Start(SlideRoutine(sheet, from, to, open));
+        }
+
+        private IEnumerator<Cue> SlideRoutine(VisualElement sheet, float from, float to, bool open)
+        {
+            yield return _ui.Run(420, (t, _) => sheet.style.translate = new Translate(0, Length.Percent(from + ((to - from) * t))), Curve.Bezier(0.2f, 1.15f, 0.35f, 1f));
+            if (!open && !_sheetPiece.HasValue)
             {
-                AddToClassList(StyleNames.TagRow);
-                Add(_badge);
-                Add(_line);
+                ShowIf(sheet, false);
+            }
+        }
+
+        private void ShowToast(string text, ToastKind kind, Option<Swatch> swatch, bool stays = false)
+        {
+            if (text.Length == 0)
+            {
+                return;
             }
 
-            public void Paint(ClueRow row)
+            int show = ++_toastShow;
+            _toast.Show(text, kind, swatch);
+            if (!stays)
             {
-                _badge.Show(Option.Some(row.Badge));
-                _line.text = row.Line;
+                _ui.Start(HideToastAfter(show));
+            }
+        }
+
+        private IEnumerator<Cue> HideToastAfter(int show)
+        {
+            yield return _ui.Wait(ToastShows);
+            if (show == _toastShow)
+            {
+                _toast.Hide(at: true);
+            }
+        }
+
+        // ----- parts -----
+
+        private static PlateButton Square(Icon icon, float size, float stroke, Action clicked)
+        {
+            var button = new PlateButton(6, 5, clicked);
+            button.SetTone(StyleNames.ToneDark);
+            button.AddToClassList(StyleNames.Press4);
+            button.Face.Add(new IconFigure(icon, size, stroke, IconStroke.Round));
+            return button;
+        }
+
+        private static PlateButton Booster(Icon icon, Action clicked)
+        {
+            var button = new PlateButton(7, 5, clicked);
+            button.SetTone(StyleNames.ToneDark);
+            button.AddToClassList(StyleNames.Press4);
+            button.AddToClassList(StyleNames.Booster);
+            button.Face.Add(new IconFigure(icon, 24f, 2.2f, IconStroke.Round));
+            return button;
+        }
+
+        private static PlateButton Wide(string tone, string text, Action clicked, out Label label)
+        {
+            var button = new PlateButton(8, 6, clicked);
+            button.SetTone(tone);
+            button.AddToClassList(StyleNames.Press5);
+            label = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
+            label.text = text;
+            button.Face.Add(label);
+            return button;
+        }
+
+        private static int Count(StarRating rating) => rating switch
+        {
+            StarRating.One => 1,
+            StarRating.Two => 2,
+            StarRating.Three => 3,
+            _ => throw new ArgumentOutOfRangeException(nameof(rating), "The HUD has no stars for this rating."),
+        };
+
+        private static void ShowIf(VisualElement element, bool shown) =>
+            element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+
+        /// <summary>A pill of the ledger: the colour's swatch and how many are still covered, dimmed at none, cream when picked.</summary>
+        private sealed class Pill : PlateButton
+        {
+            private readonly SwatchToken _token;
+            private readonly Label _count = Classed.Label(StyleNames.PillCount, PickingMode.Ignore);
+
+            public Pill(Ink ink, Action clicked)
+                : base(5, 0, clicked)
+            {
+                AddToClassList(StyleNames.Pill);
+                _token = new SwatchToken(ink, 18f, 0f);
+                Face.Add(_token);
+                Face.Add(_count);
+            }
+
+            public void Paint(LedgerPill pill, bool on)
+            {
+                _token.Show(pill.Swatch);
+                _count.text = pill.Count;
+                SetTone(on ? StyleNames.ToneOn : StyleNames.ToneDark);
+                style.opacity = pill.IsEmpty && !on ? 0.42f : 1f;
+            }
+        }
+
+        /// <summary>A colour of the mark sheet: its swatch and letter, cream with a red ring and a tick while marked.</summary>
+        private sealed class SheetColour : PlateButton
+        {
+            private readonly SwatchToken _token;
+            private readonly Label _letter = Classed.Label(StyleNames.SheetColour, PickingMode.Ignore);
+            private readonly IconFigure _tick = new(Icon.Check, 13f, 3.4f, IconStroke.Square);
+
+            public SheetColour(Ink ink, Action clicked)
+                : base(7, 5, clicked)
+            {
+                AddToClassList(StyleNames.SheetColour);
+                AddToClassList(StyleNames.Press4);
+                _token = new SwatchToken(ink, 26f, 1.6f);
+                Face.Add(_token);
+                VisualElement row = Classed.Element(StyleNames.HudStars, PickingMode.Ignore);
+                row.Add(_letter);
+                row.Add(_tick);
+                Face.Add(row);
+            }
+
+            public void Paint(WheelOption option)
+            {
+                _token.Show(option.Swatch);
+                _letter.text = option.Letter;
+                _tick.style.display = option.Marked ? DisplayStyle.Flex : DisplayStyle.None;
+                SetTone(option.Marked ? StyleNames.ToneOn : StyleNames.ToneDark);
+                foreach (Swatch swatch in (Swatch[])Enum.GetValues(typeof(Swatch)))
+                {
+                    EnableInClassList(StyleNames.Of(swatch), swatch == option.Swatch);
+                }
             }
         }
     }

@@ -25,8 +25,15 @@ namespace CoveredLot.Core.Tests
     /// </summary>
     public sealed class CopyTests
     {
-        /// <summary>Copy's public string constants: the game's title, the problem screen's sentence, thirteen buttons, five headings, the smoke test's first line, the par-path replay's first line, the first launch's prompt and wrong-code line, the home screen's line once the test is done, and the status line while a cover is picked for Insight.</summary>
-        private const int PublicStringConstants = 26;
+        /// <summary>
+        /// Copy's public string constants: the game's title, the problem screen's sentence, thirteen buttons, five headings, the
+        /// smoke test's first line, the par-path replay's first line, the first launch's prompt and wrong-code line, the home
+        /// screen's line once the test is done, and the status line while a cover is picked for Insight; and the design's
+        /// fourteen words (Covered Lot v2): the title's two words, the ticket's heading and number, the levels' heading, the
+        /// plate's kicker, the ledger's caption, the three booster captions, the Mark button's name, the PAR flag, the drag
+        /// hint and the prompt while Mark is on, the bump's toast (once internal) and the tag of the rules' picture.
+        /// </summary>
+        private const int PublicStringConstants = 42;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {
@@ -76,8 +83,8 @@ namespace CoveredLot.Core.Tests
         }
 
         /// <summary>
-        /// The rules' words are the user's interim ones (piece 13), with an eighth line on marking a cover and on the ledger's
-        /// tap (P12 item 4's phone check); the simple UI's words stay until P15 item 0 brings the theme's.
+        /// The rules' words are the user's design's (Covered Lot v2, U19): a piece leaves by a slide toward its nose, and the
+        /// covers are tarps; the eighth line still tells how to mark a tarp and what the ledger's tap does.
         /// </summary>
         [Fact]
         public void The_rules_read_exactly_their_eight_lines_and_each_keeps_the_text_rules()
@@ -85,12 +92,12 @@ namespace CoveredLot.Core.Tests
             var expected = new[]
             {
                 "Get every piece out to win.",
-                "Tap a piece to send it out the way its arrow points (^ > v <). It goes only if nothing is in its way.",
+                "Drag a piece out the way its nose points. It goes only if nothing is in its way.",
                 "Each piece that leaves waits in one of the bays below.",
                 "Three of one colour in the bays leave together and free their bays.",
                 "If every bay is full, the level is lost.",
-                "Grey pieces hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.",
-                "Press and hold a grey piece to mark the colours it could be. Tap a colour beside \"Still covered\" to outline the grey pieces with no marks or marked with that colour.",
+                "Pieces under a tarp hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.",
+                "Press and hold a tarp to mark the colours it could be. Tap a colour under \"Still covered\" to outline the tarps with no marks or marked with that colour.",
                 "\"Most bays used\" counts the most bays full at once. Match the par for 3 stars.",
             };
 

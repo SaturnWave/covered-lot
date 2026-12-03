@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Drawing;
 using CoveredLot.Core;
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using UnityEngine.UIElements;
@@ -7,30 +10,39 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// The problem screen (design sections 7 and 9), which a catalogue that did not load shows and no action leaves: the
-    /// one sentence players see, Copy.LevelsNotLoaded, and in development builds a line for each of the catalogue's
-    /// problems, in its order, as Copy.ProblemLine writes it.
+    /// The problem screen, which the design does not draw: on the design's backdrop, its one sentence for players and, in a
+    /// development build, a line for each problem of the catalogue. No action leaves it.
     /// </summary>
     public sealed class ProblemView : VisualElement
     {
         private readonly BuildKind _build;
-        private readonly List<Label> _lines = new List<Label>();
+        private readonly Ink _ink;
+        private readonly Backdrop _backdrop = new(Drawing.Light.High);
+        private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
+        private readonly List<Label> _lines = new();
 
-        /// <param name="build">The kind of build: only a development build shows the problems' lines.</param>
-        public ProblemView(BuildKind build)
+        public ProblemView(Ink ink, BuildKind build)
         {
+            _ink = ink;
             _build = build;
+            AddToClassList(StyleNames.View);
             AddToClassList(StyleNames.Problems);
+            pickingMode = PickingMode.Ignore;
             Label message = Classed.Label(StyleNames.Message);
             message.text = Copy.LevelsNotLoaded;
-            Add(message);
+            _column.Add(message);
+            Add(_backdrop);
+            Add(_column);
         }
 
-        /// <summary>Shows a line for each problem in development builds; a release build shows the sentence alone.</summary>
+        public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);
+
+        public void InkResolved() => _backdrop.Paint(_ink);
+
         public void Show(AppScreen.Problems problems)
         {
             int shown = _build == BuildKind.Development ? problems.List.Count : 0;
-            Classed.Resize(_lines, this, shown, () => Classed.Label(StyleNames.ProblemLine));
+            Classed.Resize(_lines, _column, shown, () => Classed.Label(StyleNames.ProblemLine));
             for (int index = 0; index < shown; index++)
             {
                 _lines[index].text = Copy.ProblemLine(problems.List[index]);

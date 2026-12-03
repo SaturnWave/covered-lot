@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -13,24 +12,22 @@ using NUnit.Framework;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.TestTools;
-using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
+using static CoveredLot.Tests.EditMode.DesignDriver;
 
 namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
-    /// The first launch in Unity's UI (P12): without a save the screens show the code screen, a code that is not one
-    /// brings the wrong-code line and keeps the screen, and a tester's code keeps the save and shows the home screen at
-    /// the first level of the code's form. The save file (FileTestSaves) writes and reads back a save in UTF-8 without a
+    /// The first launch in the user's design (Covered Lot v2: the code ticket): without a save the screens show the code
+    /// screen, whose six cells show the code as it is typed; a code that is not one brings the wrong-code line and keeps
+    /// the screen, and a tester's code keeps the save and shows the home screen at the first level of the code's form. Every
+    /// motion plays out before a test reads the screen. The save file (FileTestSaves) writes and reads back a save in UTF-8 without a
     /// byte-order mark, replaces it, and gives none for a missing file; a file that does not read gives none and a warning,
     /// and a file that cannot be read or written is logged as an error. The owner's code is a test's own, as the game's is kept off the repository.
     /// </summary>
     [HostileCulture]
     public sealed class FirstLaunchTests : UITestFixture
     {
-        /// <summary>The panel updates a click needs: the repaint's styles, the layout, and the layout a geometry change makes.</summary>
-        private const int UpdatesToSettle = 3;
-
         /// <summary>K is in place 17 of the alphabet, so this code picks form B.</summary>
         private const string FormBCode = "K7Q2MU";
 
@@ -68,15 +65,28 @@ namespace CoveredLot.Tests.EditMode
             var saves = new MemorySaves();
             ScreenHost host = Show(saves);
 
-            Assert.That(ShownElements.WithClass(host, StyleNames.FirstLaunch).Count, Is.EqualTo(1), "the code screens shown");
-            Assert.That(ShownTexts(host), Does.Not.Contain(Copy.NotATesterCode), "the wrong-code line before a code");
+            Assert.That(Shows(host, StyleNames.FirstLaunch), Is.True, "whether the code screen shows");
+            Assert.That(Texts(host.FirstLaunch, StyleNames.CodeTitle), Is.EqualTo(new[] { "COVERED", "LOT" }), "the code screen's title");
+            Assert.That(Shows(host.FirstLaunch, StyleNames.CodeError), Is.False, "whether the wrong-code line shows before a code");
 
             host.FirstLaunch.Code.value = "K7Q2MV";
-            ClickStart(host);
+            Click(simulate, host, host.FirstLaunch, StyleNames.PlayButton);
 
-            Assert.That(ShownElements.WithClass(host, StyleNames.FirstLaunch).Count, Is.EqualTo(1), "the code screens shown after a wrong code");
-            Assert.That(ShownTexts(host), Does.Contain(Copy.NotATesterCode), "the wrong-code line after a wrong code");
+            Assert.That(Shows(host, StyleNames.FirstLaunch), Is.True, "whether the code screen shows after a wrong code");
+            Assert.That(Texts(host.FirstLaunch, StyleNames.CodeError), Is.EqualTo(new[] { Copy.NotATesterCode }), "the wrong-code line after a wrong code");
             Assert.That(saves.Written, Is.Empty, "the saves written");
+        }
+
+        [Test]
+        public void The_code_s_cells_show_what_is_typed_in_capitals_without_its_dash()
+        {
+            ScreenHost host = Show(new MemorySaves());
+
+            host.FirstLaunch.Code.value = "k7-q2";
+            Settle(simulate, host);
+
+            Assert.That(Texts(host.FirstLaunch, StyleNames.CodeCell), Is.EqualTo(new[] { "K", "7", "Q", "2", string.Empty, string.Empty }), "the code's cells");
+            Assert.That(Texts(host.FirstLaunch, StyleNames.ButtonLabel), Is.EqualTo(new[] { "START" }), "the code screen's plates");
         }
 
         [Test]
@@ -86,13 +96,12 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = Show(saves);
 
             host.FirstLaunch.Code.value = "k7q2-mu";
-            ClickStart(host);
+            Click(simulate, host, host.FirstLaunch, StyleNames.PlayButton);
 
-            Assert.That(ShownElements.WithClass(host, StyleNames.FirstLaunch), Is.Empty, "the code screens shown after the code");
-            Assert.That(ShownElements.WithClass(host, StyleNames.LevelList), Is.Empty, "the level lists shown, which a tester has none of");
-            List<VisualElement> homes = ShownElements.WithClass(host, StyleNames.Home);
-            Assert.That(homes.Count, Is.EqualTo(1), "the home screens shown");
-            Assert.That(ShownElements.LabelTexts(homes[0]), Is.EqualTo(new[] { Copy.GameTitle, "Level 1 of 91" }), "the home screen's lines: form B's 91 levels");
+            Assert.That(Shows(host, StyleNames.FirstLaunch), Is.False, "whether the code screen shows after the code");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.False, "whether a level list shows, which a tester has none of");
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows");
+            Assert.That(Texts(host.Home, StyleNames.LevelsHead), Is.EqualTo(new[] { "LEVELS", "LEVEL 1 OF 91" }), "the home screen's levels head: form B's 91 levels");
             Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
             Assert.That(TestSaveText.Write(saves.Written[0]), Is.EqualTo("covered-lot-greybox-save 1\ntester " + FormBCode + "\npack greybox-jam-1-b\nnext 1\n"), "the save");
         }
@@ -153,42 +162,8 @@ namespace CoveredLot.Tests.EditMode
             var navigator = new Navigator(saves, form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
             var host = new ScreenHost(navigator, BuildKind.Release);
             rootVisualElement.Add(host);
-            Settle();
+            Settle(simulate, host);
             return host;
-        }
-
-        private void ClickStart(ScreenHost host)
-        {
-            foreach (Button button in ShownElements.OfType<Button>(host))
-            {
-                if (button.text == Copy.Start)
-                {
-                    simulate.Click(button);
-                    Settle();
-                    return;
-                }
-            }
-
-            throw new AssertionException("No shown button reads " + Copy.Start + ".");
-        }
-
-        private void Settle()
-        {
-            for (int update = 0; update < UpdatesToSettle; update++)
-            {
-                simulate.FrameUpdate();
-            }
-        }
-
-        private static List<string> ShownTexts(VisualElement root)
-        {
-            var texts = new List<string>();
-            foreach (Label label in ShownElements.OfType<Label>(root))
-            {
-                texts.Add(label.text);
-            }
-
-            return texts;
         }
     }
 }

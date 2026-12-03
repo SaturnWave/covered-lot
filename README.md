@@ -63,9 +63,12 @@ Unity CLI, `unity open .`, or with the editor itself: `<editor> -projectPath <re
   its own `csc.rsp`: warnings are errors and nullable is on, and Core also checks overflow.
   `Assets/Tests` holds the test assemblies (see Unity tests below), each with the same
   `csc.rsp` as the Client's.
-- `Assets/CoveredLot/UI/CoveredLot.uss` holds the look: every colour, font size, border and
-  spacing of the screens, but for the 2-unit gap between the lot's cells, which Core's
-  `BoardGeometry` sets; `ProjectSetup` repeats the page colour for the camera.
+- `Assets/CoveredLot/UI/CoveredLot.uss` holds the look: every colour, as custom properties
+  (`--cl-*`) that the drawn figures read, and every font, font size and spacing of the
+  screens; the lot's geometry (its cells, gaps, noses and depths) and the dock's rail come from
+  Core's `LotGeometry` and `BayRailGeometry`, which follow the design's rules, and each plate's
+  chamfer and depth from the code that makes it. `ProjectSetup` repeats the page colour for the
+  camera.
   `Assets/CoveredLot/Scenes/Main.unity` is the only scene; it opens on the first launch's code
   screen, or with a save on the save's form (see Play below).
 - The engine DLLs are imported with Auto Reference off, so only an assembly whose asmdef
@@ -100,59 +103,78 @@ plus the `-executeMethod` argument for the setup; from PowerShell, start it thro
 ## Play
 
 In the editor, open `Assets/CoveredLot/Scenes/Main.unity`, give the Game view a portrait size,
-such as 1080x2400, and press Play: the panel is matched on the width, so a landscape view leaves
-the lot little or no room. The game ships the two forms of P12's greybox test, and at its first
-launch, with no save, it opens on the code screen: the title, "Type the tester code from your
-invitation.", a field and Start. A tester's code is six characters of
+such as 1080x2424 (the Pixel 9 Pro Fold's cover screen), and press Play. Every screen is the
+user's design, Covered Lot v2: each is a column 360 units wide, laid out from the design's
+360 x 800 phone and drawn with UI Toolkit's vector API (plates, pieces, tarps, the slab, the
+bays) in the Archivo font (OFL, `Assets/CoveredLot/UI/Fonts`, static cuts of the design's
+variable font); its colours live in `CoveredLot.uss` alone. The panel scales with the screen in
+Expand mode from that 360 x 800 reference, so the column always fits whole and a longer or wider
+display adds room around it: the lot takes the largest cells that fit the column's width and the
+room the rest of the play screen leaves (`LotGeometry`), on a phone the full width. The game
+ships the two forms of P12's greybox test, and at its first launch, with no save, it opens on the
+code screen: COVERED LOT, a ticket ("Type the tester code from your invitation.") whose six cells
+show the code as it is typed, and START. A tester's code is six characters of
 `23456789ABCDEFGHJKMNPQRSTUVWXYZ`, the last a check character that catches any one wrong
 character and any swap of two neighbours; it reads in any case, without the spaces, dashes and
 invisible characters typed or pasted with it, and the place of its first character in that
 alphabet picks the tester's form, A when even and B when odd. The owner's code, of which the
 repository holds only the SHA-256 (`OwnerCode`), opens form A. Anything else shows "That is not
-a tester code. Check it and try again." under Start and asks again. A code keeps the install's
+a tester code. Check it and try again." on the ticket and asks again. A code keeps the install's
 save and opens its form.
 
 A tester plays the form's levels in order and has no level list. The home screen shows the
-title, the next level ("Level 12 of 91"), Play, which opens that level, and Rules. Winning the
-level makes the one after it the next, which the save keeps at once and the win card's Next
-level opens; a tester's win card has no Play again, and Restart, on the top bar, hides once the
-level is won. Retry and Restart start the level again until it is won, and Home, in place of
-each Levels button, goes back to the home screen. After the last level the home screen reads
-"You have played every level. Thank you for testing!" and offers no Play.
+tester's code and form, COVERED beside the red LOT plate, which nudges forward every few
+seconds, a lot that plays the form's Level 1 along its par order again and again, LEVELS with the
+next level's line ("LEVEL 12 OF 91"), four level cells around the next level, which is the cream
+cell and the only one a press reaches, and PLAY, which pulses and opens that level, as the cream
+cell does. Winning the level makes the one after it the next, which the save keeps at once and
+the win card's NEXT LEVEL opens; a tester's win card has no PLAY AGAIN, and Restart, on the top
+bar, hides once the level is won. RETRY and Restart start the level again until it is won, and
+Home, on the top bar and the fail card, goes back to the home screen. After the last level the
+home screen reads "You have played every level. Thank you for testing!" in PLAY's place.
 
-The owner plays freely: the level list shows the title, Rules, the form button, which names the
-form played now ("Form: A") and switches to the other form, then the Example (a covered 6x6
-board) and Levels 1 to 91 in the order the form's `presentation.json` lists them. The save
-keeps the other form only once its levels have loaded.
+The owner plays freely: the level list, which the design does not draw, is built from its parts:
+COVERED LOT, Rules, the form plate, which names the form played now ("FORM: A") and switches to
+the other form, then a grid of level cells, the Example's (a covered 6x6 lot) two wide, then
+Levels 1 to 91 in the order the form's `presentation.json` lists them. The save keeps the other
+form only once its levels have loaded.
 
-Rules ("How to play") opens from the list, the home screen and a level's top bar, and Back
-returns to the list, the home screen or the level as it was. A level shows the lot and the bays
-below it, and a covered level (the Example is one, Level 1 is not) also the covered vehicles'
-counts by colour ("Still covered") and the tags. It ends with a win card (stars against the par,
-Play again, Next level unless it is the last one, and Levels) or a fail card (Retry and Levels)
-over the status line and the lot, with the full bays still in view; a tester's cards differ as
-above. If a form's level texts do not load, a problem screen shows instead of its list or home
-screen.
+Rules ("HOW TO PLAY": a drawing of a lot and eight numbered cards) opens from the list, the home
+screen and a level's top bar, and Back returns to the list, the home screen or the level as it
+was. A level shows its top bar (Home, which is Levels for the owner, the level's plate, Rules and
+Restart), three stars that fall as the most bays used passes the par ("MOST BAYS USED 2", "PAR
+3"), the lot on its slab, with its pillars, and the dock of bays under it, the par's flag on its
+rail, with the bays free above it. A covered level (the Example is one, Level 1 is not) also
+shows the ledger ("STILL COVERED" and a pill per colour with its count), the tags under the lot
+(a badge and its clues, "not R"), and Mark, with the owner's Insight. A piece leaves when it is
+dragged toward its nose past the slide's arming (U18's default): the lane lights and the bay it
+will take glows, and let go it flies to that bay; three of a colour jump out together and free
+their bays. A tap teaches the slide in a toast, and a piece in the way is ringed and the moving
+piece bumps. The Tap setting (`LotScene.SlideBy`) sends a piece out on a tap instead, and the
+motion clocks take a speed and reduce motion (U18); no screen sets them yet. Toasts say what a
+move did ("Cover lifted: blue.", "Three blue cleared."). A level ends with the win card, which
+slides up after the win's sequence (CLEARED!, its stars, the most bays used against the par,
+NEXT LEVEL unless it is the last one, and PLAY AGAIN), or, once every bay is full, a flash, the
+screen dimmed above the bays and the fail card (its sentence, the rule, RETRY and LEVELS), with
+the full bays still in view; a tester's cards differ as above. If a form's level texts do not
+load, a problem screen shows instead of its list or home screen.
 
-On a covered level the player has aids for the covers (P12 item 4). A press held for half a second
-on a covered tile (a press that slips off the tile counts for nothing) opens the pencil-mark wheel
-over the lot: "Mark the colours it could be.", a
-button for each colour of the level, which marks it on the cover or takes the mark off, and Done.
-A covered tile shows its marks' letters along its foot. On a tile lying across, where an 8x8
-lot's cells are too short for two lines of text, the tag's badge, the label and the marks share
-one row instead: the label keeps the width of its text beside the badge, and marks that do not
-fit end in an ellipsis rather than cover it. When a cover lifts on a colour its marks held, its
-outline shows a tick. The wheel's colours keep their swatch outlines when tapped: they take no
-focus, whose blue outline the theme would draw, and their outline holds under the pointer, where
-the theme's hover would turn it grey. Marks are free, and a retry clears them. A tap on a pill of
-the ledger, a 48-unit target, fills it and outlines in white the covers that could still be its
-colour, until a second tap: while some unseen cover has that colour, every cover with no pencil
-marks or marked with that colour. This rule by pencil marks is the user's choice, over the
-cover's own tags and no narrowing: it shows nothing the player has not worked out. The owner
-alone also has Insight: the Insight button under the ledger ("Pick a cover to lift.", and
-Cancel) and then a tap on a cover show that cover's colour, once per level; the cover stays shown
-whenever the level is played again (a form switch starts the other form's levels afresh), and the
-button stays in view, greyed, once it is spent, so the lot never moves. Testers have no Insight.
+On a covered level the player has aids for the covers (P12 item 4). Each covered piece wears a
+stitched tarp with a luggage tag for its clue number. A press held for half a second on a tarp (a
+press that moves first counts for nothing), or a tap on one while Mark is on, slides up the mark
+sheet: "Mark the colours it could be.", the piece's cells ("C3" to "C4"), a button for each
+colour of the level, which marks it on the tarp or takes the mark off, and DONE. A tarp shows its
+marks on a strip of masking tape. When a piece leaves, its tarp is yanked off and the colour
+appears; where it stood, a dashed outline stays, with the colour's mark, its tag, and a tick when
+its marks held that colour. Marks are free, and a retry clears them. A tap on a pill of the ledger
+raises it and outlines with white corners the tarps that could still be its colour, dimming the
+others, until a second tap: while some unseen piece has that colour, every tarp with no marks or
+marked with that colour. This rule by marks is the user's choice, over the tarp's own tags and no narrowing: it
+shows nothing the player has not worked out. The owner alone also has Insight, with its count:
+Insight ("Pick a cover to lift.", and CANCEL) and then a tap on a tarp show that piece's colour
+through it, once per level; the piece stays shown whenever the level is played again (a form
+switch starts the other form's levels afresh), and Insight stays in view, greyed, once it is
+spent, so the lot never moves. Testers have no Insight.
 
 The save (`TestSave`, which the Client's `FileTestSaves` keeps) is `greybox-save.txt` in
 Unity's `Application.persistentDataPath`: four lines, the format (`covered-lot-greybox-save 1`),
@@ -182,9 +204,20 @@ par-paths`. It runs at start on the main thread, so the first screen waits for i
 A development build, and Play mode in the editor, adds a grey development line at the foot of
 each screen: the culture, the screen in pixels and the safe area, and in a level, before them,
 the slot (or `example`) and the par and, after them, the cell size in panel units once the lot
-is laid out. It also adds, on the list, a culture button that steps through tr-TR, sv-SE and the
+is laid out. It also adds, on the list, a culture plate that steps through tr-TR, sv-SE and the
 device's own culture, and, on the problem screen, a line for each problem. A release build shows
 none of these.
+
+A development build also has the design's captures run (`captures`): it drives the screens
+through the states the design's prototype shows (the first launch, the home screen, four levels,
+the rules, and on the Example a tap's hint, a bump, a slide armed, a flight, a landing, a tarp
+yanked, a clear, a fail, the mark sheet, the ledger's highlight, Insight, Mark and a win) and
+saves each, rendered at the Fold's cover screen's 1080 x 2424 pixels, as a PNG in the app's data
+folder, under `captures`, playing from saves of its own, so the install's save is never touched.
+In the editor, `CaptureLauncher` makes it from the command line; leave out `-nographics`, so the
+panel renders:
+
+    Unity.exe -batchmode -projectPath . -covered-lot-run captures -logFile captures.log
 
 ### On an Android phone
 
@@ -354,23 +387,28 @@ check:
 - the greybox test's own words (`Copy.HomeLine`, `Copy.FormButton`, P12): the home screen's line
   reads `Level 1 of 91`, `Level 12 of 91` and `Level 1234 of 5678`, and the owner's form button
   `Form: A` and `Form: B`, while any other form throws;
-- the screen flow, the board's geometry, the safe area and the development line
-  (`Navigator`, `BoardGeometry`, `SafeInsets`, `DevFacts`). A navigator made over a catalogue
+- the screen flow, the lot's and the dock's geometry, the safe area and the development line
+  (`Navigator`, `LotGeometry`, `BayRailGeometry`, `SafeInsets`, `DevFacts`). A navigator made over a catalogue
   that loads starts on the level list, and one over a broken catalogue on the problem screen,
   which no action leaves; `Open` plays
   the entry at its index with a new session, and an index outside the list changes nothing;
   `Next` from the Example plays Level 1, and after the last entry it is None and changes
   nothing; `Again` plays the level once more with a fresh session, at peak 0 with its covers
-  back; and `BackToList` shows the list again. For each of the 16 lot sizes, 5x5 to 8x8, in a
-  phone's frame of 344x420 units, a short one of 344x300 and a wide one of 760x600, the cells
-  are square, 2 units apart and the largest that fit, the board is centred in the frame, and
-  each tile's rectangle spans exactly its vehicle's cells; in the phone frame the square lots
-  get cells of 67, 55, 47 and 41 units. On a 1080x2400 screen a safe area 63 pixels up and
+  back; and `BackToList` shows the list again. The lot follows the design's prototype, whose own
+  JavaScript worked out the pinned numbers: for each of the 16 lot sizes, 5x5 to 8x8, in a
+  phone's band, a short one and a wide one, the cells are square, touch and are the largest
+  that fit with the slab's pad and the pieces' face, the lot is centred across the band, each
+  piece's rectangle is its cells inset by the gap, and the gap, nose, depth and pillar round
+  half up from the cell, as JavaScript's Math.round does; on the play screen of a 360-unit
+  panel the square lots get cells of 66, 55, 47 and 41 units, and the home screen's attract lot
+  cells of 59. The dock's wells are square, 6 units apart and up to 50 units, and the PAR flag
+  stands after the par's last well; the toast, the fail card and the dim stand where the
+  prototype puts them. The design's icons read as path data. On a 1080x2400 screen a safe area 63 pixels up and
   2247 high pads the 360x800 panel 30 units at the top and 21 at the bottom, part of a unit
   takes the whole unit, a safe area past a screen edge pads nothing on that side, and a screen
   with no pixels pads nothing at all. In Level 13 the development line reads, exactly,
   `slot 0012 | par 4 | tr-TR |
-  1080x2400 | safe 0 63 1080 2247 | cell 47`, and the culture button cycles the device's
+  1080x2400 | safe 0 63 1080 2247 | cell 47`, and the culture plate cycles the device's
   culture, tr-TR and sv-SE;
 - the game's navigator over the install's save (`Navigator(saves, catalogueOf, owner)`, P12),
   with a save kept in memory, the forms' shipped catalogues and an owner code of the tests' own.
@@ -568,57 +606,48 @@ tests check:
   level host from Resources as a development build reads it, is won at its par along its par path
   on Unity's runtime, and the line reads `ParPathReplay: 182 of 182 levels won at their par along
   their par paths`;
-- the play screen, clicked as a player clicks it, in a panel of the UI Test Framework that no
-  window shows, 360 x 800 units with the game's own theme (Unity's default runtime theme, then
-  `CoveredLot.uss`; each EditMode fixture that shows screens loads it through `GameTheme`),
-  over form A's catalogue as `ResourcesLevelTexts` loads it, with the Example open:
-  clicking tile 5 outlines tile 4 alone and the status reads `Something is in its way.` until
-  the next tap; the winning line shows the win card with `Cleared!`, `3 stars` and `Most bays
-  used: 3 (par 3)`, and Play again, Next level and Levels; Next level then opens Level 1, a
-  plain level of nine vehicles and 5 bays, where, once its vehicle 8 has left, 8 tiles show,
-  the bays read Y and four empty ones with `4 bays free` and `Most bays used: 1 (par 3)`, and
-  no ledger, tags list, badge, covered tile, ghost or card shows; the taps 0,3,1,8 show the
-  fail card, `All bays are full.` and, on one line, `Three of one colour leave the bays
-  together.`, with Retry and Levels, over the status line and the lot alone, so the full bays
-  stay in view under it, and filled with the page colour, so nothing shows through it and a
-  click at the centre of each of the 5 tiles left reaches the card; a heading or a line wider
-  than the card wraps inside it;
-  where the fail left the bays B, B, R and Y with `0 bays free`, Retry then
-  shows four empty bays with `4 bays free` and `Most bays used: 0 (par 3)`, nine tiles, tile 3
-  covered as `?v`, the ledger `R 1`, `B 1`, `Y 0`, no blocker outline and no card; a bump
-  followed by Restart leaves no blocker outline and an empty status line; after the taps 0 and
-  3 the ghosts of 0 and 3 show, the ghost of 3 reading `Bv` with badge 1, and the tags list
-  keeps its row `1`, `not R`; an entry made from the variant text tagged
-  `Not(3,R);Not(3,Y);Ahead(7,Same);Touch(7,Y,2)` shows one link, from cell 27 to cell 24,
-  and draws its arrow; in play and with each card, every button shown is at least 48 x 48 units
-  and every label's font at least 14, a badge's or the development line's at least 12, with the
-  counts of buttons and labels pinned; and the title, the status line, the HUD's lines, the
-  headings, the pills and the tags show the ink of `CoveredLot.uss`, not a colour of the default
-  theme;
-- also on the play screen: a bump or the longest status line leaves the lot where it was; the
-  last entry's win card offers no Next level; Levels on either card returns to the list; and
-  Rules on the top bar shows the rules, and Back brings the level back as it was;
-- the screens around it, in the same kind of panel: form A's list shows the title, Rules, the
-  culture button and a button for each entry, the Example first, and Level 1 opens slot 0,
-  which the development line names; Levels on the top bar returns to the list, and the Example
-  opened again after a bump shows no blocker outline; Rules on the list shows the rules and
-  Back returns to the list; a catalogue that did not load shows the problem screen with a
-  development line for each problem; a release build shows no development line, culture
-  button or problem line; the culture button steps through tr-TR, sv-SE and the device's
-  culture, the development line names each, and putting the cultures back restores each of
-  four different ones to its own place; the entries' buttons centre under the title and scroll
-  under a thin bar on the right edge, whose track stays clear and whose thumb keeps its fill
-  under a pointer, and in a panel as short as a folding phone's inner screen (360 x 373 units)
-  the list's thumb keeps at least 24 units and the rules scroll under the same bar with Back in
-  view; and a button keeps its fill under the pointer and shows the pressed fill while pressed;
+- the play screen in the user's design, driven as a player drives it, in a panel of the UI Test
+  Framework that no window shows, 360 x 800 units (the design's phone) with the game's own theme
+  (Unity's default runtime theme, then `CoveredLot.uss`; each EditMode fixture that shows screens
+  loads it through `GameTheme`), over form A's catalogue as `ResourcesLevelTexts` loads it, with the
+  Example open. `DesignDriver` slides a piece out toward its nose (`LotScene.ScriptSlide`), taps or
+  holds it, clicks a plate, and lets every motion of the screen host's clocks play out before a
+  test reads the screen: the Example opens with its nine pieces, 3 and 7 under tarps, its plate
+  `EXAMPLE`, `MOST BAYS USED 0` and `PAR 3`, `4 BAYS FREE`, the ledger's counts 1, 1 and 0, the tag
+  row `not R` and cells of 55 units; a tap on piece 5 rings piece 4 as its blocker and toasts
+  `Something is in its way.` until the next slide; a tap on a piece that could leave toasts `Drag it
+  out the way its nose points.` and leaves it in the lot, while with the Tap setting a tap sends it
+  out; the slides 0 and 3 toast `Cover lifted: blue.`, and 4 then `Three blue cleared.`, freeing the
+  bays; the winning line slides up the win card with `CLEARED!`, `3 stars`, `Most bays used: 3 (par
+  3)`, NEXT LEVEL and PLAY AGAIN, and NEXT LEVEL opens Level 1, a plain level of five bays with no
+  ledger, tags, Insight, Mark or ghost; the failing line 0, 3, 1, 8 dims the screen and drops the
+  fail card, `All bays are full.`, `Three of one colour leave the bays together.`, RETRY and LEVELS,
+  and RETRY plays the Example again with every piece back under its tarp; Rules and Back bring the
+  level back as it was; a long press on a tarp opens the mark sheet for its cells (C3 to C4), whose
+  colours mark it, and DONE closes it, while one on a piece without a tarp opens nothing; Mark turns
+  a tap on a tarp into its sheet; the owner's Insight picks a tarp, which then shows its colour, and
+  is spent, while CANCEL, or Restart, stops its picking and leaves it unspent; a ledger pill outlines
+  the tarps that could be its colour by their marks, dimming the others, a second tap clears it,
+  Rules and Back keep it and Restart clears it; and the development line names the Example, its par
+  and its cell;
+- the screens around it, in the same kind of panel: the owner's list, built from the design's
+  parts, shows COVERED LOT, the culture plate and a cell for each entry, the Example's two wide;
+  Level 1's cell opens slot 0, which the development line names; Home on the top bar returns to the
+  list, and the Example opened again after a bump shows no blocker ring; Rules on the list shows
+  the eight cards and Back returns to the list, and on a display 360 x 373 units, as short as a
+  folding phone's inner screen held sideways, the cards scroll with Back in view; a catalogue that
+  did not load shows the problem screen with a development line for each problem; a release build
+  shows no development line, culture plate or problem line; the culture plate steps through tr-TR,
+  sv-SE and the device's culture, the development line names each, and putting the cultures back
+  restores each of four different ones to its own place;
 - the first launch (P12), in the same kind of panel, with the screens of a release build over a
   save kept in memory (`MemorySaves`, which the EditMode tests share), the forms' catalogues as
   `ResourcesLevelTexts` loads them and an owner code of the test's own: without a save the code
-  screen shows alone, without the wrong-code line; `K7Q2MV` and Start keep the code screen, show
-  `That is not a tester code. Check it and try again.` and write no save; and `k7q2-mu` and
-  Start write one save, `covered-lot-greybox-save 1`, `tester K7Q2MU`, `pack greybox-jam-1-b`
-  and `next 1`, and show the home screen alone, with no code screen or level list, its lines the
-  title and `Level 1 of 91`, form B's 91 levels;
+  screen shows, titled COVERED LOT, without the wrong-code line; its six cells show what is typed,
+  in capitals and without its dash; `K7Q2MV` and START keep the code screen, show `That is not a
+  tester code. Check it and try again.` and write no save; and `k7q2-mu` and START write one save,
+  `covered-lot-greybox-save 1`, `tester K7Q2MU`, `pack greybox-jam-1-b` and `next 1`, and show the
+  home screen, with `LEVELS` and `LEVEL 1 OF 91`, form B's 91 levels;
 - the save file (`FileTestSaves`), in a folder of the test's own: it gives no save before one is
   written, reads back the save it wrote and then the one that replaced it, holds that save's text
   in UTF-8 without a byte-order mark, and leaves no other file in the folder; a file that does
@@ -626,46 +655,14 @@ tests check:
   and an error, and a save written to a folder that does not exist is logged as an error, and
   the folder is not made;
 - a tester's screens (P12), in the same kind of panel, over a tester's save of `K7Q2MU`, whose
-  form is B: at Level 5 the home screen shows alone, its lines the title and `Level 5 of 91`
-  and its buttons Play and Rules, and Play opens Level 5 with Home in place of Levels; Level 5
-  won by clicks along the par search's winning order shows the win card with Next level and
-  Home alone and no Restart, and Next level opens Level 6, with Restart back; on Level 1 the
-  taps 0, 5, 6, 8 and 3 fill its five bays and show the fail card with Retry and Home, Restart
-  still shown and no button reading Levels, and Retry plays Level 1 again with no card; with
-  Level 92 next, past the last level, the home screen's lines are the title and
-  `You have played every level. Thank you for testing!`, with Rules its only button; and over
-  the owner's save of form A the list shows the form button `Form: A`, which switches to
-  `Form: B` and writes one save;
-- the pencil marks (P12 item 4), in the same kind of panel, on the Example of form A: a press held
-  600 ms on the covered tile 3 opens the wheel alone, `Mark the colours it could be.` with R, B, Y,
-  none marked, and Done; B, then Y twice, leave B marked; Done closes it, and tile 3 shows `B`, all
-  nine tiles stay and the status line is empty, as the press drove nothing out; a press held on
-  the open tile 0 opens nothing and drives vehicle 0 out; a click on the blocked red 7 bumps it
-  and opens no wheel later; a press on tile 3 that slips off to tile 0 and back opens nothing and
-  drives nothing out; Restart closes the wheel; and with the blue 3 marked blue, its ghost shows
-  the tick once the taps 0 and 3 have lifted it, with `Cover lifted: blue.`: the tick sits beside
-  the ghost, nothing above it dims it, and it is drawn in `--cl-tick`, #8CE99A; a click on R in
-  the wheel marks it and leaves its outline in `--cl-red`, #D55E00, under the pointer and once the
-  pointer has moved to the heading; with the red 7, which lies across, marked R and B and the
-  upright blue 3 marked B, the red 7's marks `R B` sit right of its label, within its tile, while
-  the blue 3's span its tile's width along its foot; and on form A's Level 40, the phone check's
-  8x8 lot with three tags, whose covered pink 6 lies across with tag 3, the pink 6 marked with all
-  five colours, more than its row has room for, shows its badge, then its label at the full width
-  of its text, then its marks on one line, narrower than their text, ending in an ellipsis within
-  the tile;
-- Insight (P12 item 4), on the Example as the owner plays it: the Insight button reads Insight;
-  clicked, the status line reads `Pick a cover to lift.` and the button Cancel; a click on the
-  open tile 0 then drives nothing out, and one on tile 3 shows it as `Bv`, tile 7 still `?<`, the
-  button greyed and the status line empty; after Restart tile 3 still reads `Bv` and the button
-  stays greyed; Restart while picking stops it; Cancel stops picking, so tile 3 then drives out
-  with `Cover lifted: blue.` and
-  Insight stays usable on the red 7; and Level 1 and a tester's covered Level 13 of form B show no
-  Insight button;
-- the ledger highlight (P12 item 4), on the Example: a click on `B 1` fills it and outlines tiles 3
-  and 7, and a second click clears both; `Y 0` outlines none; Restart clears the highlight, while
-  Rules and Back keep it; a bump of the yellow 2 into the highlighted blue 3 outlines tile 3 in the
-  blocker's yellow; the blue 3 marked red alone on the wheel is not outlined for blue; and each of
-  the three pills is at least 48 x 48 units;
+  form is B: at Level 5 the home screen shows `LEVELS` and `LEVEL 5 OF 91`, the cells 4 to 7, of
+  which 5 is the cream one and the only one a press reaches, and PLAY opens Level 5 with Home, Rules
+  and Restart on its top bar; Level 5 won along the par search's winning order shows the win card
+  with NEXT LEVEL alone and no Restart, and NEXT LEVEL opens Level 6, with Restart back; on Level 1
+  the slides 0, 5, 6, 8 and 3 fill its five bays and show the fail card with RETRY and HOME, and
+  RETRY plays Level 1 again with no card; past the last level the home screen shows `You have played
+  every level. Thank you for testing!` and `ALL 91 PLAYED`, without PLAY; and over the owner's save
+  of form A the list shows the form plate `FORM: A`, which switches to `FORM: B` and writes one save;
 - how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, 0
   for a NaN, a negative value or zero, and the largest int for a value beyond it.
 
@@ -673,20 +670,20 @@ The PlayMode tests run the culture guard, and load the Main scene by name, each 
 GameRoot's save in a folder of the test's own under the system's temporary folder, which it
 deletes afterwards (`GameRoot.SaveFolderForTests`, which the Client opens to the PlayMode tests
 alone), so that no test touches a save of the editor's own play. Its Game object's UIDocument
-is then attached to a panel. Without a save it shows the code screen alone, with the title and
-one code field; with the owner's save of form A, form A's level list alone, with the title, a
-button for the Example and one for each of the form's 91 levels, and the form button `Form: A`;
-and with a tester's save of `K7Q2MU` with Level 3 next, the home screen alone, whose line reads
-`Level 3 of 91`. Clicked through the UI Test Framework on that document, over the owner's save
-of form A, the Example opens from the list, its winning line shows the
-win card, and Play again brings back all nine tiles, with vehicles 3 and 7 covered again. After
-the taps 0 and 3, the document disabled and enabled again makes a new root element, and the
-play screen comes back in it with the same session: the status `Cover lifted: blue.`, seven
-tiles, and the ghosts of 0 and 3. The editor's batch-mode screen is 640 x 480 pixels, a panel
-of 360 x 270 units with the game's panel settings, which are matched on the width, and a
-runtime panel drops a click below its bottom edge; so these click tests give the document a
-copy of its panel settings matched on the height, a panel 800 units high, and give it its own
-back afterwards.
+is then attached to a panel. Without a save it shows the code screen alone, titled COVERED LOT,
+with one code field; with the owner's save of form A, form A's level list alone, with the same
+title, a cell for the Example and one for each of the form's 91 levels, and the form plate
+`FORM: A`; and with a tester's save of `K7Q2MU` with Level 3 next, the home screen alone, with
+`LEVEL 3 OF 91` and PLAY. Driven through the UI Test Framework on that document, over the owner's
+save of form A, the Example opens from the list's first cell, and a pointer slides its pieces out
+along the winning line, each pressed at its centre, dragged 40 units toward its nose and let go,
+the test waiting each time until the screens' motions have played out; the win card shows
+`CLEARED!`, `3 stars` and `Most bays used: 3 (par 3)`, and PLAY AGAIN brings back all nine pieces
+with both tarps on. After the slides 0 and 3, the document disabled and enabled again makes a new
+root element, and the play screen comes back in it with the same session: the ledger 1, 0 and 0,
+and every piece but 0 and 3. A piece's figure is found by its element name, `piece-3`, as these
+tests reference no engine DLL. The game's panel settings expand the editor's 640 x 480 batch-mode
+screen to a panel 800 units high, the design's phone's height.
 
 The EditMode runs also hold the shared client package's own tests, `Shared.Client.Tests`, staged
 from the engine under `Assets/Generated/SharedClient/Tests/Editor`: the game-session and UTC-day

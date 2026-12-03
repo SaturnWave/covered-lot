@@ -13,10 +13,11 @@ namespace CoveredLot.Core.Pictures
     public sealed class AheadLinkPicture
     {
         /// <summary>The link of the tagged vehicle to the first cell of its path that the vehicle ahead of it stands on.</summary>
-        private AheadLinkPicture(LotLevel level, PieceId tagged, LotCell reference)
+        private AheadLinkPicture(LotLevel level, PieceId tagged, LotCell reference, AheadRelation relation)
         {
             From = new GridCell(FrontCellOf(level, tagged), level.Size);
             To = new GridCell(reference, level.Size);
+            Same = relation == AheadRelation.Same;
         }
 
         /// <summary>The tagged vehicle's front cell, where the arrow starts.</summary>
@@ -25,12 +26,15 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The cell of the vehicle ahead that the arrow points at: the first of its cells on the tagged vehicle's path.</summary>
         public GridCell To { get; }
 
+        /// <summary>Whether the tag says the same colour as ahead (the design's equals sign on the link), or a different one (the sign struck through).</summary>
+        public bool Same { get; }
+
         /// <summary>
         /// The link of an Ahead tag on the vehicle. None when no vehicle stands on its path at the start, or none of that
         /// vehicle's cells lies on the path; neither happens on a loaded level, since the engine's loader refuses an Ahead
         /// tag on a clear path and the engine finds the first vehicle on a path by the cells of the path.
         /// </summary>
-        internal static Option<AheadLinkPicture> Of(LotLevel level, PieceId tagged)
+        internal static Option<AheadLinkPicture> Of(LotLevel level, PieceId tagged, AheadRelation relation)
         {
             if (!level.FirstOnPathAtStart(tagged).TryGet(out PieceId ahead))
             {
@@ -42,7 +46,7 @@ namespace CoveredLot.Core.Pictures
             {
                 if ((aheadCells & cell.Bit) != 0)
                 {
-                    return Option.Some(new AheadLinkPicture(level, tagged, cell));
+                    return Option.Some(new AheadLinkPicture(level, tagged, cell, relation));
                 }
             }
 

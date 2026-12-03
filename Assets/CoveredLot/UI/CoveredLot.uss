@@ -1,828 +1,1379 @@
-/*
- * Covered Lot's look (design sections 6 and 9). Every colour, font size, border and spacing of the screens lives in this
- * file, so the designs restyle the game here; the code only adds the class names of Core's StyleNames, and sets the
- * positions and sizes the board's geometry gives, the safe area's padding, what is displayed and what takes pointer
- * events. The colours are a placeholder until the designs arrive. ProjectSetup clears the camera to the same page colour,
- * so no other colour shows before the panel draws.
- *
- * Sizes are in panel units: the panel is 360 units wide, so on a 360dp-wide phone a unit is about one dp. Body text is
- * 16, small text 14 and badge numbers 12, and every button is at least 48 x 48 (design section 6).
- */
+/* Covered Lot v2, the user's design (docs/design-v2): every colour, font and size of the screens. Units are the
+   prototype's pixels on its 360 x 800 phone; the panel scales them to the device (design-v2 Unity plan, section 3).
+   The drawn shapes read their colours from the custom properties on .cl-screen (Client/Drawing/Ink.cs); the plates,
+   icons, stars and separators read theirs from the properties set on them below. */
 
-/* The panel's root: the palette, the page background, and the text colour its elements inherit. */
-:root {
-  --cl-page: #F4F1EA;
-  --cl-ink: #1D1D1D;
-  --cl-dev-ink: #6B6B6B;
-  --cl-light-ink: #FFFFFF;
-  --cl-outline: #C8C2B4;
-  --cl-scroll-thumb: #8F887A;
-  --cl-button: #E2DCCF;
-  --cl-button-pressed: #CFC8B8;
-  --cl-lot: #3A3D42;
-  --cl-cell: #4B4F56;
-  --cl-pillar: #6B5A3A;
-  --cl-covered: #8A8F98;
-  --cl-blocker: #FFD400;
-  --cl-link: #FFFFFF;
-  --cl-badge: #1D1D1D;
-  --cl-tick: #8CE99A;
-  --cl-highlight: #FFFFFF;
-  --cl-red: #D55E00;
-  --cl-blue: #0072B2;
-  --cl-yellow: #F0E442;
-  --cl-green: #009E73;
-  --cl-pink: #CC79A7;
-  --cl-orange: #E69F00;
-  background-color: var(--cl-page);
-  color: var(--cl-ink);
+/* The default theme pads and spaces every text; the design sets its own, so the theme's are taken off first, and the
+   rules below, later in the sheet, set what the design asks. */
+.unity-label {
+    padding: 0;
+    margin: 0;
 }
 
-/* The screens and the play screen fill the panel inside the safe area's padding, which the code sets on .cl-screen. */
 .cl-screen {
-  flex-grow: 1;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: #141211;
+    color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-900.ttf");
+    font-size: 14px;
+    --cl-red: #ec3013;
+    --cl-blue: #428fff;
+    --cl-yellow: #fae504;
+    --cl-green: #60e58d;
+    --cl-pink: #fe98d0;
+    --cl-orange: #ff850b;
+    --cl-red-side: #891c0b;
+    --cl-blue-side: #265394;
+    --cl-yellow-side: #918502;
+    --cl-green-side: #388552;
+    --cl-pink-side: #935879;
+    --cl-orange-side: #944d06;
+    --cl-cream: #f3f2f2;
+    --cl-accent: #ec3013;
+    --cl-accent-base: #8f1c08;
+    --cl-accent-hover: #f4472c;
+    --cl-mark: #1a1817;
+    --cl-ink: #201e1d;
+    --cl-white: #ffffff;
+    --cl-tarp: #d6cfc4;
+    --cl-tarp-side: #8d857a;
+    --cl-tarp-fold: #b9b0a3;
+    --cl-tarp-stitch: #8a8174;
+    --cl-tape: rgba(239, 227, 180, 0.95);
+    --cl-slab-top: #3d3835;
+    --cl-slab-face: #24201e;
+    --cl-slab-rim: #56504b;
+    --cl-slab-lip: #4a433f;
+    --cl-slab-line: #4c4642;
+    --cl-slab-dash: #5a534e;
+    --cl-pillar-top: #77706a;
+    --cl-pillar-side: #2b2725;
+    --cl-pillar-ring: #5f5853;
+    --cl-hazard: #e9e4dc;
+    --cl-rail-face: #161413;
+    --cl-rail-top: #2d2927;
+    --cl-rail-rim: #48423e;
+    --cl-well: #171514;
+    --cl-well-shade: rgba(12, 11, 10, 0.8);
+    --cl-well-lip: #403a37;
+    --cl-flash-side: #c9c4bd;
+    --cl-bevel-top: rgba(255, 255, 255, 0.6);
+    --cl-bevel-clear: rgba(255, 255, 255, 0);
+    --cl-bevel-bottom: rgba(0, 0, 0, 0.3);
+    --cl-shadow-22: rgba(0, 0, 0, 0.22);
+    --cl-shadow-28: rgba(0, 0, 0, 0.28);
+    --cl-shadow-32: rgba(0, 0, 0, 0.32);
+    --cl-shadow-35: rgba(0, 0, 0, 0.35);
+    --cl-shadow-38: rgba(0, 0, 0, 0.38);
+    --cl-shadow-40: rgba(0, 0, 0, 0.4);
+    --cl-shadow-50: rgba(0, 0, 0, 0.5);
+    --cl-shadow-60: rgba(0, 0, 0, 0.6);
+    --cl-dust: rgba(243, 242, 242, 0.5);
+    --cl-ghost-line: rgba(243, 242, 242, 0.38);
+    --cl-cream-faint: rgba(243, 242, 242, 0.08);
+    --cl-plate: #3b3633;
+    --cl-plate-hover: #46413d;
+    --cl-plate-base: #12100f;
+    --cl-plate-on-base: #a9a39c;
+    --cl-panel: #2c2826;
+    --cl-panel-raised: #46413d;
+    --cl-panel-raised-hover: #514b47;
+    --cl-gleam-10: rgba(255, 255, 255, 0.1);
+    --cl-gleam-12: rgba(255, 255, 255, 0.12);
+    --cl-gleam-14: rgba(255, 255, 255, 0.14);
+    --cl-gleam-16: rgba(255, 255, 255, 0.16);
+    --cl-gleam-28: rgba(255, 255, 255, 0.28);
+    --cl-gleam-30: rgba(255, 255, 255, 0.3);
+    --cl-dim: rgba(10, 9, 8, 0.5);
+    --cl-ticket: #f3f2f2;
+    --cl-ticket-dash: #bab6b6;
+    --cl-code-cell: #201e1d;
+    --cl-backdrop-glow: #3b3633;
+    --cl-backdrop-mid: #24201e;
+    --cl-backdrop-edge: #141211;
+    --cl-play-glow: #3a3532;
+    --cl-outline-star: rgba(243, 242, 242, 0.4);
+    --cl-rules-blue-side: #29589e;
+    --cl-rules-green-side: #3b8e57;
+}
+
+.cl-view {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+}
+
+.cl-column {
+    width: 360px;
+    height: 100%;
+    flex-shrink: 0;
+    flex-direction: column;
 }
 
 .cl-play {
-  flex-grow: 1;
 }
 
-.cl-play-area {
-  flex-grow: 1;
+.cl-home {
 }
 
-/* The play field: the status line and the lot's frame, which an end card covers; the bays and the HUD stay under it. */
-.cl-play-field {
-  flex-grow: 1;
-}
-
-/* The top bar: Levels and Rules on the left, the title in the middle, Restart on the right. */
-.cl-top-bar {
-  flex-direction: row;
-  align-items: center;
-  padding: 4px;
-}
-
-.cl-title {
-  flex-grow: 1;
-  font-size: 16px;
-  -unity-font-style: bold;
-  -unity-text-align: middle-center;
-  color: var(--cl-ink);
-}
-
-/* Every button, at least 48 x 48 units (Android's 48dp touch guidance). */
-.cl-button {
-  min-width: 48px;
-  min-height: 48px;
-  margin: 4px;
-  padding: 0 12px;
-  font-size: 16px;
-  -unity-text-align: middle-center;
-  color: var(--cl-ink);
-  background-color: var(--cl-button);
-  border-width: 0;
-  border-radius: 8px;
-}
-
-/* A button keeps its fill under the pointer and shows the pressed fill while it is pressed. Unity's theme writes its
-   own hover and press fills with :enabled, so these rules do too: at the same specificity, this sheet wins, because
-   CoveredLotTheme.tss imports it after Unity's theme (piece 13's review found the theme's greys on a button). */
-.cl-button:hover:enabled {
-  background-color: var(--cl-button);
-}
-
-.cl-button:active:enabled {
-  background-color: var(--cl-button-pressed);
-}
-
-/* The status line keeps the height of one line of text whether it is empty or not, so the lot never moves when text
-   comes or goes. One line measured 25.7 units on piece 12's phone and 28 in the editor's test panel, and the longest
-   status, "Cover lifted: orange. Three orange cleared.", fits on one line (about 315 of the 344 units). A second line
-   would take height from the lot, which on covered 8x8 levels is short of it already. */
-.cl-status {
-  min-height: 30px;
-  margin: 2px 8px;
-  font-size: 16px;
-  -unity-text-align: middle-center;
-  color: var(--cl-ink);
-}
-
-/* The lot's frame: 8-unit side margins leave 344 units across. It has no padding and no border, so the geometry's
-   units count from its top-left corner. */
-.cl-lot-frame {
-  flex-grow: 1;
-  margin: 4px 8px;
-}
-
-.cl-layer {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-}
-
-/* The lot: a dark rectangle of square cells with 2-unit gaps; empty cells slightly lighter. */
-.cl-lot {
-  position: absolute;
-  background-color: var(--cl-lot);
-  border-radius: 4px;
-}
-
-.cl-cell {
-  position: absolute;
-  background-color: var(--cl-cell);
-  border-radius: 2px;
-}
-
-.cl-cell.cl-pillar {
-  background-color: var(--cl-pillar);
-}
-
-.cl-glyph {
-  flex-grow: 1;
-  margin: 0;
-  padding: 0;
-  font-size: 16px;
-  -unity-text-align: middle-center;
-  color: var(--cl-page);
-}
-
-/* A vehicle's box; the tile or ghost inside it is inset 3 units from its edges. */
-.cl-slot {
-  position: absolute;
-  padding: 3px;
-}
-
-/* A tile: a rounded rectangle in its swatch, or grey while it is shown covered. */
-.cl-tile {
-  flex-grow: 1;
-  border-radius: 6px;
-  background-color: var(--cl-covered);
-}
-
-.cl-tile.cl-covered {
-  background-color: var(--cl-covered);
-}
-
-.cl-tile.cl-swatch-red {
-  background-color: var(--cl-red);
-}
-
-.cl-tile.cl-swatch-blue {
-  background-color: var(--cl-blue);
-}
-
-.cl-tile.cl-swatch-yellow {
-  background-color: var(--cl-yellow);
-}
-
-.cl-tile.cl-swatch-green {
-  background-color: var(--cl-green);
-}
-
-.cl-tile.cl-swatch-pink {
-  background-color: var(--cl-pink);
-}
-
-.cl-tile.cl-swatch-orange {
-  background-color: var(--cl-orange);
-}
-
-/* What the last tap bumped into: a 3-unit outline until the next tap, retry or level open. */
-.cl-blocker {
-  border-width: 3px;
-  border-color: var(--cl-blocker);
-}
-
-/* A cover the ledger highlight marks as one that could still be the picked colour (P12 item 4): a white outline. */
-.cl-tile.cl-highlighted {
-  border-width: 3px;
-  border-color: var(--cl-highlight);
-}
-
-/* A bump's blocker keeps its yellow outline on a highlighted tile too: this rule comes after the highlight's. */
-.cl-tile.cl-blocker {
-  border-color: var(--cl-blocker);
-}
-
-/* A tile's or a ghost's label: white, and dark ink on the light swatches yellow, pink and orange. */
-.cl-tile-label {
-  flex-grow: 1;
-  margin: 0;
-  padding: 0;
-  font-size: 16px;
-  -unity-text-align: middle-center;
-  color: var(--cl-light-ink);
-}
-
-.cl-tile.cl-swatch-yellow > .cl-tile-label,
-.cl-tile.cl-swatch-pink > .cl-tile-label,
-.cl-tile.cl-swatch-orange > .cl-tile-label {
-  color: var(--cl-ink);
-}
-
-/* A ghost: a 1-unit outline in its swatch, at low opacity, with its true label. */
-.cl-ghost {
-  flex-grow: 1;
-  border-width: 1px;
-  border-radius: 6px;
-  border-color: var(--cl-outline);
-  opacity: 0.5;
-}
-
-.cl-ghost.cl-swatch-red {
-  border-color: var(--cl-red);
-}
-
-.cl-ghost.cl-swatch-blue {
-  border-color: var(--cl-blue);
-}
-
-.cl-ghost.cl-swatch-yellow {
-  border-color: var(--cl-yellow);
-}
-
-.cl-ghost.cl-swatch-green {
-  border-color: var(--cl-green);
-}
-
-.cl-ghost.cl-swatch-pink {
-  border-color: var(--cl-pink);
-}
-
-.cl-ghost.cl-swatch-orange {
-  border-color: var(--cl-orange);
-}
-
-/* A badge: a small number, in the top-left corner of a tile or a ghost, and first in a row of the tags list. */
-.cl-badge {
-  min-width: 16px;
-  margin: 0;
-  padding: 0 4px;
-  font-size: 12px;
-  -unity-text-align: middle-center;
-  color: var(--cl-light-ink);
-  background-color: var(--cl-badge);
-  border-radius: 6px;
-}
-
-.cl-tile > .cl-badge,
-.cl-ghost > .cl-badge {
-  position: absolute;
-  left: 2px;
-  top: 2px;
-}
-
-/* The pencil marks on a covered tile (P12 item 4): the marked colours' letters, small, along the tile's foot. */
-.cl-pencil-marks {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 1px;
-  margin: 0;
-  padding: 0;
-  font-size: 12px;
-  -unity-text-align: lower-center;
-  color: var(--cl-light-ink);
-}
-
-/* On a tile lying across, the tag's badge, the label and the marks share one row: an 8x8 lot's cells (26 units on the
-   phone check of P12 item 4) are too short for the label and a line of marks one above the other, and an absolute
-   badge would cover a label pushed aside by the marks. The badge (the tile's first child) and the label keep their
-   widths; the label is centred in the room between the badge and the marks. The marks alone give way: without
-   flex-shrink they kept their text's width and ran past the tile's end (measured in the editor's 360 x 800 panel:
-   57 units of marks in Level 40's 70-unit tile, ending 24 units past it; a zero minimum width changed nothing). They
-   end in an ellipsis inside the tile, which needs overflow hidden and one line, as this stylesheet's labels keep to
-   unless a rule says otherwise. On the phone's 26-unit cells that leaves room for about one letter: the wheel shows
-   all of a cover's marks. */
-.cl-tile.cl-across {
-  flex-direction: row;
-}
-
-.cl-tile.cl-across > .cl-badge {
-  position: relative;
-  left: 0;
-  top: 0;
-  margin: 2px 0 0 2px;
-  align-self: flex-start;
-  flex-shrink: 0;
-}
-
-.cl-tile.cl-across > .cl-tile-label {
-  flex-shrink: 0;
-}
-
-.cl-tile.cl-across > .cl-pencil-marks {
-  position: relative;
-  bottom: 0;
-  flex-shrink: 1;
-  padding: 0 3px 0 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  -unity-text-align: middle-right;
-}
-
-/* A ghost's tick: its cover lifted on a colour its pencil marks held (#71). A short and a long stroke, turned 45 degrees,
-   in a light green that stands out from the dark lot (about 5.6 to 1 against a cell), beside the ghost so that the
-   ghost's low opacity does not dim it. */
-.cl-confirmed {
-  position: absolute;
-  right: 5px;
-  top: 2px;
-  width: 6px;
-  height: 11px;
-  border-right-width: 3px;
-  border-bottom-width: 3px;
-  border-color: var(--cl-tick);
-  rotate: 45deg;
-}
-
-/* The Ahead links: the lines and arrowheads take the layer's text colour; the two custom properties are in panel units. */
-.cl-ahead-links {
-  color: var(--cl-link);
-  --cl-link-width: 2;
-  --cl-arrow-size: 8;
-}
-
-/* The bays row: 40-unit boxes, slot 0 on the left; an empty bay is a light outline, a filled one its swatch. */
-.cl-bays {
-  flex-direction: row;
-  justify-content: center;
-  margin: 4px 8px;
-}
-
-.cl-bay {
-  width: 40px;
-  height: 40px;
-  margin: 0 3px;
-  border-width: 2px;
-  border-radius: 6px;
-  border-color: var(--cl-outline);
-}
-
-.cl-bay.cl-swatch-red {
-  background-color: var(--cl-red);
-  border-color: var(--cl-red);
-}
-
-.cl-bay.cl-swatch-blue {
-  background-color: var(--cl-blue);
-  border-color: var(--cl-blue);
-}
-
-.cl-bay.cl-swatch-yellow {
-  background-color: var(--cl-yellow);
-  border-color: var(--cl-yellow);
-}
-
-.cl-bay.cl-swatch-green {
-  background-color: var(--cl-green);
-  border-color: var(--cl-green);
-}
-
-.cl-bay.cl-swatch-pink {
-  background-color: var(--cl-pink);
-  border-color: var(--cl-pink);
-}
-
-.cl-bay.cl-swatch-orange {
-  background-color: var(--cl-orange);
-  border-color: var(--cl-orange);
-}
-
-.cl-bay-letter {
-  flex-grow: 1;
-  margin: 0;
-  padding: 0;
-  font-size: 16px;
-  -unity-text-align: middle-center;
-  color: var(--cl-light-ink);
-}
-
-.cl-bay.cl-swatch-yellow > .cl-bay-letter,
-.cl-bay.cl-swatch-pink > .cl-bay-letter,
-.cl-bay.cl-swatch-orange > .cl-bay-letter {
-  color: var(--cl-ink);
-}
-
-/* The lines under the bays: "4 bays free" and "Most bays used: 0 (par 3)", in small text. */
-.cl-hud-line {
-  margin: 0 8px;
-  font-size: 14px;
-  -unity-text-align: middle-center;
-  color: var(--cl-ink);
-}
-
-/* The ledger: "Still covered:" and a pill for each colour, its border in the colour's swatch. */
-.cl-ledger {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  margin: 4px 8px 0 8px;
-}
-
-.cl-heading {
-  margin: 0 4px;
-  font-size: 14px;
-  -unity-font-style: bold;
-  color: var(--cl-ink);
-}
-
-/* A pill is tapped to pick its colour for the ledger highlight (P12 item 4), so it is a 48-unit target, as a button is. */
-.cl-pill {
-  min-width: 48px;
-  min-height: 48px;
-  margin: 2px 3px;
-  padding: 2px 8px;
-  font-size: 14px;
-  -unity-text-align: middle-center;
-  color: var(--cl-ink);
-  border-width: 2px;
-  border-radius: 12px;
-  border-color: var(--cl-outline);
-}
-
-.cl-pill.cl-selected {
-  background-color: var(--cl-button-pressed);
-  -unity-font-style: bold;
-}
-
-.cl-pill.cl-swatch-red {
-  border-color: var(--cl-red);
-}
-
-.cl-pill.cl-swatch-blue {
-  border-color: var(--cl-blue);
-}
-
-.cl-pill.cl-swatch-yellow {
-  border-color: var(--cl-yellow);
-}
-
-.cl-pill.cl-swatch-green {
-  border-color: var(--cl-green);
-}
-
-.cl-pill.cl-swatch-pink {
-  border-color: var(--cl-pink);
-}
-
-.cl-pill.cl-swatch-orange {
-  border-color: var(--cl-orange);
-}
-
-/* The Insight button under the ledger (P12 item 4): centred, shown for the whole of a covered level to a player who has
-   Insight, and greyed once the level's Insight is spent. */
-.cl-insight {
-  align-self: center;
-  min-width: 120px;
-}
-
-.cl-insight:disabled {
-  opacity: 0.4;
-}
-
-/* The tags list: "Tags:" and one row per tagged vehicle, its badge, then its tags. */
-.cl-tags {
-  margin: 4px 8px;
-}
-
-.cl-tag-row {
-  flex-direction: row;
-  align-items: center;
-  margin: 2px 4px;
-}
-
-.cl-tag-line {
-  margin: 0 4px;
-  font-size: 14px;
-  color: var(--cl-ink);
-}
-
-/* An end card: opaque over the play field, so the lot under it takes no tap; the bays and the HUD under the field stay in view. */
-.cl-card {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--cl-page);
-}
-
-/* The card's heading and lines keep the lot frame's 8-unit side margins, so a line of up to 344 units stays on one line
-   (the full bays' rule measured about 333 on piece 13's phone), and a longer one wraps inside the card. */
-.cl-card-heading {
-  margin: 0 8px 8px 8px;
-  font-size: 16px;
-  -unity-font-style: bold;
-  white-space: normal;
-  -unity-text-align: middle-center;
-  color: var(--cl-ink);
-}
-
-.cl-card-line {
-  margin: 0 8px 4px 8px;
-  font-size: 16px;
-  white-space: normal;
-  -unity-text-align: middle-center;
-  color: var(--cl-ink);
-}
-
-.cl-card > .cl-button {
-  min-width: 180px;
-  margin-top: 8px;
-}
-
-/* The pencil-mark wheel (P12 item 4): opaque over the play field, as an end card is, until Done closes it. */
-.cl-pencil-wheel {
-  position: absolute;
-  left: 0;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--cl-page);
-}
-
-.cl-pencil-wheel > .cl-button {
-  min-width: 180px;
-  margin-top: 8px;
-}
-
-.cl-wheel-options {
-  flex-direction: row;
-  flex-wrap: wrap;
-  justify-content: center;
-  margin: 8px;
-}
-
-/* One colour of the wheel: a 48-unit button outlined in its swatch with its letter, filled in the swatch while marked.
-   The outline keeps its swatch under the pointer too, where the theme's hover style would turn it grey (the button
-   takes no focus, whose blue outline the phone check of P12 item 4 saw). */
-.cl-wheel-option {
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border-width: 3px;
-  border-radius: 8px;
-}
-
-.cl-wheel-option.cl-swatch-red,
-.cl-wheel-option.cl-swatch-red:hover:enabled {
-  border-color: var(--cl-red);
-}
-
-.cl-wheel-option.cl-swatch-blue,
-.cl-wheel-option.cl-swatch-blue:hover:enabled {
-  border-color: var(--cl-blue);
-}
-
-.cl-wheel-option.cl-swatch-yellow,
-.cl-wheel-option.cl-swatch-yellow:hover:enabled {
-  border-color: var(--cl-yellow);
-}
-
-.cl-wheel-option.cl-swatch-green,
-.cl-wheel-option.cl-swatch-green:hover:enabled {
-  border-color: var(--cl-green);
-}
-
-.cl-wheel-option.cl-swatch-pink,
-.cl-wheel-option.cl-swatch-pink:hover:enabled {
-  border-color: var(--cl-pink);
-}
-
-.cl-wheel-option.cl-swatch-orange,
-.cl-wheel-option.cl-swatch-orange:hover:enabled {
-  border-color: var(--cl-orange);
-}
-
-.cl-wheel-option.cl-marked.cl-swatch-red,
-.cl-wheel-option.cl-marked.cl-swatch-red:hover:enabled {
-  background-color: var(--cl-red);
-  color: var(--cl-light-ink);
-}
-
-.cl-wheel-option.cl-marked.cl-swatch-blue,
-.cl-wheel-option.cl-marked.cl-swatch-blue:hover:enabled {
-  background-color: var(--cl-blue);
-  color: var(--cl-light-ink);
-}
-
-.cl-wheel-option.cl-marked.cl-swatch-yellow,
-.cl-wheel-option.cl-marked.cl-swatch-yellow:hover:enabled {
-  background-color: var(--cl-yellow);
-}
-
-.cl-wheel-option.cl-marked.cl-swatch-green,
-.cl-wheel-option.cl-marked.cl-swatch-green:hover:enabled {
-  background-color: var(--cl-green);
-  color: var(--cl-light-ink);
-}
-
-.cl-wheel-option.cl-marked.cl-swatch-pink,
-.cl-wheel-option.cl-marked.cl-swatch-pink:hover:enabled {
-  background-color: var(--cl-pink);
-}
-
-.cl-wheel-option.cl-marked.cl-swatch-orange,
-.cl-wheel-option.cl-marked.cl-swatch-orange:hover:enabled {
-  background-color: var(--cl-orange);
-}
-
-/* The level list: the title, the Rules button and the culture button at the top, then the entries' buttons, which scroll. */
-.cl-level-list {
-  flex-grow: 1;
-}
-
-.cl-level-list > .cl-title {
-  flex-grow: 0;
-  margin: 16px 8px 8px 8px;
-}
-
-.cl-level-list > .cl-button {
-  align-self: center;
-  min-width: 200px;
-}
-
-.cl-level-scroll {
-  flex-grow: 1;
-  margin: 8px 0 0 0;
-}
-
-.cl-level-button {
-  align-self: center;
-  min-width: 200px;
-}
-
-/* The rules, shown in place of a screen inside the safe-area padding until Back closes them. */
 .cl-rules {
-  flex-grow: 1;
-  padding: 16px 8px;
 }
 
-.cl-rules > .cl-title {
-  flex-grow: 0;
-  margin: 0 8px 12px 8px;
+.cl-first-launch .cl-column {
+    align-items: center;
 }
 
-/* The rules' lines scroll when the display is too short for them, so Back under them stays in view. */
+.cl-level-list {
+}
+
+.cl-problems .cl-column {
+    justify-content: center;
+    padding-left: 24px;
+    padding-right: 24px;
+}
+
+/* Plates: a chamfered face on its base; a tone gives the colours, a press class how far the face sinks. */
+
+.cl-plate {
+    flex-shrink: 0;
+    --cl-drop-y: 0;
+    --cl-drop-blur: 0;
+}
+
+.cl-plate-face {
+    flex-grow: 1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    transition-property: translate;
+    transition-duration: 80ms;
+    transition-timing-function: ease-out;
+}
+
+.cl-pressable {
+}
+
+.cl-press-four:active > .cl-plate-face {
+    translate: 0 4px;
+}
+
+.cl-press-five:active > .cl-plate-face {
+    translate: 0 5px;
+}
+
+.cl-press-six:active > .cl-plate-face {
+    translate: 0 6px;
+}
+
+.cl-tone-dark {
+    --cl-base: #12100f;
+}
+
+.cl-tone-dark > .cl-plate-face {
+    --cl-face: #3b3633;
+    --cl-gleam: rgba(255, 255, 255, 0.12);
+}
+
+.cl-tone-dark:hover > .cl-plate-face {
+    --cl-face: #46413d;
+}
+
+.cl-tone-accent {
+    --cl-base: #8f1c08;
+}
+
+.cl-tone-accent > .cl-plate-face {
+    --cl-face: #ec3013;
+    --cl-gleam: rgba(255, 255, 255, 0.3);
+}
+
+.cl-tone-accent:hover > .cl-plate-face {
+    --cl-face: #f4472c;
+}
+
+.cl-tone-on {
+    --cl-base: #a9a39c;
+}
+
+.cl-tone-on > .cl-plate-face {
+    --cl-face: #f3f2f2;
+    --cl-gleam: rgba(255, 255, 255, 0.12);
+}
+
+.cl-tone-raised {
+    --cl-base: #12100f;
+}
+
+.cl-tone-raised > .cl-plate-face {
+    --cl-face: #46413d;
+    --cl-gleam: rgba(255, 255, 255, 0.12);
+}
+
+.cl-tone-raised:hover > .cl-plate-face {
+    --cl-face: #514b47;
+}
+
+.cl-tone-panel {
+    --cl-base: #12100f;
+}
+
+.cl-tone-panel > .cl-plate-face {
+    --cl-face: #2c2826;
+    --cl-gleam: rgba(255, 255, 255, 0.1);
+}
+
+.cl-icon {
+    --cl-icon: #f3f2f2;
+}
+
+.cl-tone-on .cl-icon {
+    --cl-icon: #201e1d;
+}
+
+.cl-tone-accent .cl-icon {
+    --cl-icon: #ffffff;
+}
+
+.cl-token {
+}
+
+.cl-star {
+    --cl-star-fill: rgba(0, 0, 0, 0);
+    --cl-star-stroke: rgba(243, 242, 242, 0.4);
+}
+
+.cl-star.cl-won {
+    --cl-star-fill: #f3f2f2;
+    --cl-star-stroke: #f3f2f2;
+}
+
+.cl-separator {
+    --cl-icon: rgba(243, 242, 242, 0.6);
+}
+
+.cl-button-label {
+    font-size: 17px;
+    letter-spacing: 1px;
+    color: #ffffff;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900.ttf");
+}
+
+.cl-tone-raised .cl-button-label {
+    color: #f3f2f2;
+    font-size: 16px;
+}
+
+/* The play screen. */
+
+.cl-play .cl-column > .cl-top-bar {
+    height: 58px;
+    margin-top: 4px;
+    padding-left: 14px;
+    padding-right: 14px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.cl-top-bar > .cl-top-bar {
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-top-bar > .cl-top-bar > .cl-plate {
+    margin-left: 8px;
+}
+
+.cl-top-bar .cl-plate {
+    width: 46px;
+    height: 51px;
+}
+
+.cl-top-bar .cl-plate.cl-level-plate {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 104px;
+    height: 58px;
+    translate: -50% 0;
+}
+
+.cl-level-plate > .cl-plate-face {
+    flex-direction: column;
+}
+
+.cl-plate-kicker {
+    font-size: 10px;
+    letter-spacing: 1.8px;
+    color: rgba(243, 242, 242, 0.55);
+    margin-bottom: 3px;
+    -unity-text-align: middle-center;
+}
+
+.cl-plate-number {
+    font-size: 26px;
+    -unity-font-definition: url("Fonts/Archivo-900-W112-Tabular.ttf");
+    -unity-text-align: middle-center;
+}
+
+.cl-plate-name {
+    font-size: 15px;
+    letter-spacing: 1px;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.ttf");
+    -unity-text-align: middle-center;
+}
+
+.cl-hud {
+    margin-top: 10px;
+    flex-shrink: 0;
+    align-items: center;
+}
+
+.cl-hud-stars {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+}
+
+.cl-hud > .cl-hud-stars > .cl-star {
+    margin-left: 3px;
+    margin-right: 3px;
+}
+
+.cl-hud > .cl-hud-stars > .cl-hud-line {
+    margin-top: 6px;
+}
+
+/* As high as its font, the prototype's line-height of 1. */
+.cl-hud-line {
+    height: 10px;
+    -unity-text-align: middle-left;
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    color: rgba(243, 242, 242, 0.6);
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.ttf");
+    white-space: nowrap;
+}
+
+.cl-hud > .cl-hud-stars > .cl-separator {
+    margin-top: 6px;
+}
+
+.cl-ledger {
+    margin-top: 12px;
+    padding-left: 14px;
+    padding-right: 14px;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-ledger-caption {
+    width: 53px;
+    margin-right: 1px;
+    font-size: 9.5px;
+    letter-spacing: 1.1px;
+    color: rgba(243, 242, 242, 0.6);
+    white-space: normal;
+}
+
+.cl-plate.cl-pill {
+    height: 40px;
+    min-width: 44px;
+    margin-left: 2px;
+    margin-right: 2px;
+}
+
+.cl-pill > .cl-plate-face {
+    padding-left: 7px;
+    padding-right: 7px;
+}
+
+.cl-pill-count {
+    margin-left: 6px;
+    font-size: 18px;
+    color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.ttf");
+}
+
+.cl-tone-on .cl-pill-count {
+    color: #201e1d;
+}
+
+.cl-spacer {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 6px;
+}
+
+.cl-tags-spacer {
+    flex-grow: 1.2;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-height: 8px;
+}
+
+.cl-lot-band {
+    width: 348px;
+    margin-left: 6px;
+    height: 368px;
+    flex-shrink: 0;
+}
+
+.cl-bays-band {
+    width: 328px;
+    height: 96px;
+    margin-top: 4px;
+    margin-left: 16px;
+    flex-shrink: 0;
+}
+
+/* The prototype's 6-unit gap between tag rows is each row's 3-unit margin; the list takes the outer ones back. */
+.cl-tags {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-top: -3px;
+    margin-bottom: -3px;
+    padding-left: 13px;
+    padding-right: 13px;
+    flex-shrink: 0;
+}
+
+.cl-plate.cl-tag-row {
+    margin: 3px;
+}
+
+.cl-tag-row > .cl-plate-face {
+    padding: 7px 11px 7px 8px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-tag-badge {
+    height: 17px;
+    min-width: 19px;
+    margin-right: 8px;
+    padding-left: 5px;
+    padding-right: 5px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    background-color: #ffffff;
+}
+
+.cl-tag-badge > .cl-badge-number {
+    position: relative;
+    left: 0;
+    top: 0;
+    width: auto;
+    font-size: 11.5px;
+    color: #1a1817;
+}
+
+/* A tag row lies on one line; only a row wider than the list (cl-tag-wrap) breaks its line between runs. */
+.cl-tag-words {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    flex-shrink: 1;
+    align-items: center;
+    font-size: 13px;
+    color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-700.ttf");
+    white-space: nowrap;
+}
+
+.cl-tag-words.cl-tag-wrap {
+    flex-wrap: wrap;
+}
+
+/* One run of a tag's words (the prototype's span per part): a line of the tags breaks only between runs. */
+.cl-tag-run {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-tag-run > .cl-token {
+    margin-right: 3px;
+}
+
+/* The space a run ends with ("not "), set as a margin: the advance of a space in Archivo 700 at 13px. */
+.cl-tag-space {
+    margin-right: 2.5px;
+}
+
+.cl-boosters {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding-left: 16px;
+    padding-right: 16px;
+    flex-shrink: 0;
+}
+
+/* A booster's column: its plate over its caption, both centred. */
+.cl-boosters > .cl-booster {
+    align-items: center;
+}
+
+.cl-plate.cl-booster {
+    width: 54px;
+    height: 55px;
+}
+
+/* As high as its font, the prototype's line-height of 1. */
+.cl-booster-caption {
+    height: 9.5px;
+    -unity-text-align: middle-center;
+    margin-top: 5px;
+    font-size: 9.5px;
+    letter-spacing: 1.33px;
+    color: rgba(243, 242, 242, 0.65);
+}
+
+.cl-booster-count {
+    position: absolute;
+    right: -7px;
+    top: -7px;
+    min-width: 21px;
+    height: 23px;
+    padding-left: 5px;
+    padding-right: 5px;
+    background-color: #ec3013;
+    border-bottom-width: 2px;
+    border-bottom-color: #8f1c08;
+    font-size: 12px;
+    color: #ffffff;
+    -unity-text-align: middle-center;
+}
+
+/* Its font's height over its padding, the prototype's line-height of 1. */
+.cl-free-line {
+    height: 19px;
+    flex-grow: 1;
+    padding-bottom: 8px;
+    font-size: 11px;
+    letter-spacing: 1.54px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.ttf");
+}
+
+.cl-toast {
+    position: absolute;
+    left: 0;
+    right: 0;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.cl-toast .cl-plate {
+    --cl-base: rgba(0, 0, 0, 0);
+    --cl-drop: rgba(0, 0, 0, 0.5);
+    --cl-drop-y: 10;
+    --cl-drop-blur: 12;
+}
+
+.cl-toast .cl-plate > .cl-plate-face {
+    --cl-face: #f3f2f2;
+    padding: 12px 16px;
+}
+
+.cl-toast .cl-plate.cl-toast-bad > .cl-plate-face {
+    --cl-face: #ec3013;
+}
+
+.cl-toast .cl-plate.cl-toast-hint > .cl-plate-face {
+    --cl-face: #46413d;
+}
+
+.cl-toast-text {
+    margin-left: 9px;
+    font-size: 14px;
+    letter-spacing: 0.14px;
+    color: #201e1d;
+    white-space: nowrap;
+}
+
+.cl-toast-text.cl-toast-bad {
+    margin-left: 0;
+    color: #ffffff;
+}
+
+.cl-toast-text.cl-toast-hint {
+    margin-left: 0;
+    color: #f3f2f2;
+}
+
+.cl-dim {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(10, 9, 8, 0.5);
+}
+
+.cl-card {
+    position: absolute;
+}
+
+.cl-plate.cl-fail-card {
+    left: 22px;
+    right: 22px;
+    --cl-drop: rgba(0, 0, 0, 0.6);
+    --cl-drop-y: 20;
+    --cl-drop-blur: 24;
+}
+
+.cl-fail-card > .cl-plate-face {
+    --cl-gleam: #ec3013;
+    --cl-gleam-depth: 6;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 24px 18px 18px 18px;
+}
+
+.cl-card-title {
+    font-size: 27px;
+    letter-spacing: -0.27px;
+    color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-900-W108.ttf");
+    white-space: normal;
+}
+
+.cl-fail-card .cl-card-line {
+    margin-top: 8px;
+    font-size: 15px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-font-definition: url("Fonts/Archivo-600.ttf");
+    white-space: normal;
+}
+
+.cl-card-buttons {
+    flex-direction: row;
+    margin-top: 20px;
+}
+
+.cl-card-buttons > .cl-plate {
+    height: 60px;
+    flex-basis: 0;
+    flex-grow: 1;
+}
+
+.cl-card-buttons > .cl-plate.cl-tone-accent {
+    flex-grow: 1.4;
+    margin-right: 10px;
+}
+
+.cl-plate.cl-win-card {
+    left: 14px;
+    right: 14px;
+    bottom: 16px;
+    --cl-drop: rgba(0, 0, 0, 0.6);
+    --cl-drop-y: 22;
+    --cl-drop-blur: 28;
+}
+
+.cl-win-card > .cl-plate-face {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.cl-plate.cl-win-head {
+    --cl-drop-blur: 0;
+}
+
+.cl-win-head > .cl-plate-face {
+    --cl-gleam: rgba(255, 255, 255, 0.28);
+    --cl-gleam-depth: 3;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px 18px 14px 18px;
+}
+
+.cl-win-kicker {
+    font-size: 11px;
+    letter-spacing: 1.98px;
+    color: #ffffff;
+}
+
+.cl-win-head .cl-card-title {
+    margin-top: 6px;
+    font-size: 40px;
+    letter-spacing: -1.2px;
+    color: #ffffff;
+    -unity-font-definition: url("Fonts/Archivo-900-W118.ttf");
+}
+
+.cl-win-stars {
+    flex-direction: row;
+    margin-top: 10px;
+}
+
+.cl-win-stars > .cl-star {
+    margin-right: 8px;
+    --cl-star-stroke: #ffffff;
+}
+
+.cl-win-stars > .cl-star.cl-won {
+    --cl-star-fill: #ffffff;
+}
+
+.cl-win-lines {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 12px 18px 0 18px;
+}
+
+.cl-win-lines > .cl-card-line {
+    font-size: 13px;
+    color: rgba(243, 242, 242, 0.8);
+    -unity-font-definition: url("Fonts/Archivo-800-Tabular.ttf");
+}
+
+.cl-win-card .cl-card-buttons {
+    margin: 14px 18px 14px 18px;
+}
+
+.cl-win-card .cl-card-buttons > .cl-plate {
+    height: 62px;
+}
+
+.cl-win-card .cl-card-buttons > .cl-plate.cl-tone-accent {
+    flex-grow: 1.5;
+}
+
+.cl-win-card .cl-tone-raised .cl-button-label {
+    font-size: 14px;
+}
+
+.cl-plate.cl-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    --cl-drop: rgba(0, 0, 0, 0.5);
+    --cl-drop-y: -12;
+    --cl-drop-blur: 24;
+}
+
+.cl-sheet > .cl-plate-face {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 20px 18px 32px 18px;
+}
+
+.cl-sheet .cl-top-bar {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cl-sheet-title {
+    max-width: 230px;
+    font-size: 18px;
+    color: #f3f2f2;
+    white-space: normal;
+}
+
+.cl-sheet-chip {
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 8px;
+    background-color: rgba(243, 242, 242, 0.08);
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    color: rgba(243, 242, 242, 0.7);
+}
+
+.cl-sheet-chip > .cl-sheet-chip {
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.cl-sheet-colours {
+    flex-direction: row;
+    margin-top: 16px;
+    margin-left: -4px;
+    margin-right: -4px;
+}
+
+.cl-plate.cl-sheet-colour {
+    height: 75px;
+    flex-basis: 0;
+    flex-grow: 1;
+    margin-left: 4px;
+    margin-right: 4px;
+}
+
+.cl-sheet-colour > .cl-plate-face {
+    flex-direction: column;
+}
+
+.cl-sheet-colour > .cl-plate-face > .cl-hud-stars {
+    margin-top: 8px;
+}
+
+.cl-tone-on.cl-sheet-colour > .cl-plate-face {
+    --cl-ring: #ec3013;
+}
+
+Label.cl-sheet-colour {
+    font-size: 13px;
+    margin-right: 4px;
+    color: #f3f2f2;
+}
+
+.cl-tone-on Label.cl-sheet-colour {
+    color: #201e1d;
+}
+
+.cl-sheet > .cl-plate-face > .cl-plate {
+    margin-top: 16px;
+    height: 60px;
+}
+
+/* The stage. */
+
+.cl-stage {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cl-piece {
+}
+
+.cl-tile {
+}
+
+.cl-ghost {
+}
+
+.cl-blocker {
+}
+
+.cl-badge {
+}
+
+.cl-badge-number {
+    position: absolute;
+    left: 4px;
+    top: 0;
+    width: 14px;
+    height: 15px;
+    font-size: 11.5px;
+    color: #1a1817;
+    -unity-text-align: middle-center;
+}
+
+.cl-par-flag {
+    position: absolute;
+    font-size: 11px;
+    letter-spacing: 0.44px;
+    color: #ffffff;
+}
+
+/* The home screen. */
+
+.cl-home-content {
+    flex-grow: 1;
+}
+
+.cl-home-bar {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 8px;
+    flex-direction: row;
+    align-items: center;
+}
+
+/* The bar's Rules plate: in the bar's flow, its face filling it as every plate's does. */
+.cl-plate.cl-home-bar {
+    position: relative;
+    left: 0;
+    right: auto;
+    top: 0;
+    width: 44px;
+    height: 49px;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.cl-tester-tag {
+    flex-direction: row;
+    align-items: center;
+    padding: 7px 10px;
+    background-color: rgba(243, 242, 242, 0.08);
+}
+
+Label.cl-tester-tag {
+    padding: 0;
+    background-color: rgba(0, 0, 0, 0);
+    font-size: 10px;
+    letter-spacing: 1.4px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-font-definition: url("Fonts/Archivo-800.ttf");
+}
+
+.cl-title-row {
+    position: absolute;
+    left: 18px;
+    top: 64px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-title-covered {
+    margin-right: 12px;
+    font-size: 28px;
+    letter-spacing: -0.42px;
+    color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.ttf");
+}
+
+.cl-title-row > .cl-title-lot {
+    width: 124px;
+    height: 46px;
+    padding-left: 11px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-title-lot > .cl-token {
+    width: 12px;
+    height: 12px;
+    margin-right: 9px;
+}
+
+.cl-title-lot > .cl-title-lot {
+    font-size: 37px;
+    letter-spacing: -0.74px;
+    color: #ffffff;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.ttf");
+}
+
+.cl-attract {
+    position: absolute;
+    left: 8px;
+    top: 126px;
+    width: 344px;
+    height: 412px;
+}
+
+.cl-levels {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 552px;
+}
+
+.cl-levels-head {
+    flex-direction: row;
+    justify-content: space-between;
+    font-size: 11px;
+    letter-spacing: 1.76px;
+    color: rgba(243, 242, 242, 0.6);
+}
+
+.cl-level-cells {
+    flex-direction: row;
+    margin-top: 12px;
+    margin-left: -5px;
+    margin-right: -5px;
+}
+
+.cl-plate.cl-level-cell {
+    height: 67px;
+    flex-basis: 0;
+    flex-grow: 1;
+    margin-left: 5px;
+    margin-right: 5px;
+}
+
+.cl-level-cell > .cl-plate-face {
+    flex-direction: column;
+    justify-content: flex-start;
+    padding-top: 9px;
+    --cl-gleam: rgba(255, 255, 255, 0.16);
+}
+
+.cl-cell-number {
+    font-size: 24px;
+    color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.ttf");
+}
+
+.cl-tone-on .cl-cell-number {
+    color: #201e1d;
+}
+
+.cl-cell-stars {
+    flex-direction: row;
+    margin-top: 6px;
+}
+
+.cl-cell-stars > .cl-star {
+    margin-left: 1px;
+    margin-right: 1px;
+    --cl-star-stroke: rgba(243, 242, 242, 0.55);
+}
+
+.cl-cell-stars > .cl-star.cl-won {
+    --cl-star-fill: #f3f2f2;
+}
+
+.cl-tone-on .cl-cell-stars > .cl-star {
+    --cl-star-stroke: #201e1d;
+}
+
+.cl-tone-on .cl-cell-stars > .cl-star.cl-won {
+    --cl-star-fill: #201e1d;
+}
+
+.cl-plate.cl-play-button {
+    margin-top: 18px;
+    height: 73px;
+    --cl-drop: rgba(0, 0, 0, 0.45);
+    --cl-drop-y: 12;
+    --cl-drop-blur: 14;
+}
+
+.cl-play-button > .cl-plate-face {
+    --cl-gleam-depth: 3;
+}
+
+.cl-play-button .cl-icon {
+    margin-right: 14px;
+}
+
+.cl-play-button .cl-button-label {
+    font-size: 26px;
+    letter-spacing: 1.56px;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.ttf");
+}
+
+.cl-done-note {
+    margin-top: 18px;
+    padding: 16px;
+    background-color: rgba(243, 242, 242, 0.08);
+    font-size: 16px;
+    color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-800.ttf");
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+/* The rules. */
+
+.cl-rules-bar {
+    height: 58px;
+    margin-top: 4px;
+    padding-left: 14px;
+    padding-right: 14px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-rules-bar > .cl-plate {
+    width: 46px;
+    height: 51px;
+}
+
+.cl-rules-title {
+    margin-left: 14px;
+    font-size: 24px;
+    letter-spacing: 0.24px;
+    color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.ttf");
+}
+
 .cl-rules-scroll {
-  flex-grow: 1;
+    flex-grow: 1;
 }
 
-.cl-rules-line {
-  margin: 0 8px 10px 8px;
-  font-size: 16px;
-  white-space: normal;
-  color: var(--cl-ink);
+/* The scroll's content: Unity 6 sets the viewport inside another container, so the rule reaches it as a descendant. */
+.cl-rules-scroll .unity-scroll-view__content-container {
+    padding: 10px 16px 36px 16px;
 }
 
-.cl-rules > .cl-button {
-  align-self: center;
-  min-width: 180px;
-  margin-top: 8px;
+.cl-rules-art {
+    width: 328px;
+    height: 116px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
 }
 
-/* The vertical bar of the list's and the rules' scrolls. Unity's runtime theme draws it 24 units wide beside what
-   scrolls, with arrow buttons and a grey track, which on piece 13's phone pushed the list's buttons 12 units left of the
-   title. Here it lies over the scroll's right edge as a 4-unit rounded thumb, with no arrows and no track, so what
-   scrolls keeps the scroll's whole width. Unity sets when the bar shows, and the thumb's height and place; the thumb
-   keeps at least 24 units, however many entries the list holds (on a display as short as the Fold's inner screen,
-   99 entries would leave it about 5). The track stays clear and the thumb keeps its fill while they are touched, where
-   the theme greys the track and lightens the thumb. */
-.cl-level-scroll .unity-scroll-view__vertical-scroller,
-.cl-rules-scroll .unity-scroll-view__vertical-scroller {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 4px;
+.cl-plate.cl-rule-card {
+    margin-bottom: 8px;
 }
 
-.cl-level-scroll .unity-scroller__low-button,
-.cl-level-scroll .unity-scroller__high-button,
-.cl-rules-scroll .unity-scroller__low-button,
-.cl-rules-scroll .unity-scroller__high-button {
-  display: none;
+.cl-rule-card > .cl-plate-face {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 14px 14px 14px 12px;
+    --cl-gleam: rgba(0, 0, 0, 0);
 }
 
-.cl-level-scroll .unity-scroller__slider,
-.cl-rules-scroll .unity-scroller__slider {
-  width: 4px;
-  min-width: 0;
-  margin: 0;
+.cl-rule-number {
+    width: 30px;
+    height: 29px;
+    flex-shrink: 0;
+    background-color: #ec3013;
+    border-bottom-width: 3px;
+    border-bottom-color: #8f1c08;
+    font-size: 13px;
+    color: #ffffff;
+    -unity-text-align: middle-center;
 }
 
-.cl-level-scroll .unity-base-slider__tracker,
-.cl-level-scroll .unity-base-slider__tracker:hover:enabled,
-.cl-level-scroll .unity-base-slider__tracker:active:enabled,
-.cl-rules-scroll .unity-base-slider__tracker,
-.cl-rules-scroll .unity-base-slider__tracker:hover:enabled,
-.cl-rules-scroll .unity-base-slider__tracker:active:enabled {
-  border-width: 0;
-  background-color: rgba(0, 0, 0, 0);
+.cl-rule-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    margin-left: 12px;
+    font-size: 15px;
+    color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-600.ttf");
+    white-space: normal;
 }
 
-.cl-level-scroll .unity-base-slider__dragger,
-.cl-level-scroll .unity-base-slider__dragger:hover:enabled,
-.cl-level-scroll .unity-base-slider__dragger:active:enabled,
-.cl-rules-scroll .unity-base-slider__dragger,
-.cl-rules-scroll .unity-base-slider__dragger:hover:enabled,
-.cl-rules-scroll .unity-base-slider__dragger:active:enabled {
-  left: 0;
-  width: 4px;
-  min-height: 24px;
-  margin: 0;
-  border-width: 0;
-  border-radius: 2px;
-  background-color: var(--cl-scroll-thumb);
+/* The first launch's code ticket. */
+
+.cl-code-title {
+    margin-top: 58px;
+    flex-direction: row;
+    font-size: 26px;
+    letter-spacing: 0.52px;
+    color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.ttf");
 }
 
-/* The first launch's screen (P12): the title, the prompt, the code's field and Start, centred near the top, so the
-   phone's keyboard leaves them in view, then the wrong-code line. */
-.cl-first-launch {
-  flex-grow: 1;
-  align-items: center;
-  padding: 32px 8px;
+.cl-code-title > .cl-code-title {
+    margin-top: 0;
 }
 
-.cl-first-launch > .cl-title {
-  flex-grow: 0;
-  margin: 0 8px 16px 8px;
+.cl-code-title > .cl-title-lot {
+    margin-left: 9px;
+    color: #ec3013;
 }
 
-.cl-first-launch > .cl-message {
-  margin: 8px 16px;
-  white-space: normal;
+.cl-plate.cl-ticket {
+    width: 300px;
+    margin-top: 40px;
+    rotate: -1.6deg;
+    --cl-drop: rgba(0, 0, 0, 0.5);
+    --cl-drop-y: 18;
+    --cl-drop-blur: 22;
+}
+
+.cl-ticket > .cl-plate-face {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 22px 20px 24px 20px;
+    --cl-gleam: rgba(0, 0, 0, 0);
+}
+
+.cl-ticket-head {
+    flex-direction: row;
+    justify-content: space-between;
+    font-size: 11px;
+    letter-spacing: 1.76px;
+    color: #ec3013;
+}
+
+.cl-ticket-head > .cl-ticket-head {
+    color: #ec3013;
+}
+
+.cl-ticket-number {
+    color: #9b9797;
+}
+
+.cl-ticket-rule {
+    height: 2px;
+    margin: 14px -20px 18px -20px;
+}
+
+.cl-ticket-prompt {
+    margin-bottom: 16px;
+    font-size: 18px;
+    color: #201e1d;
+    -unity-font-definition: url("Fonts/Archivo-800.ttf");
+    white-space: normal;
+}
+
+.cl-code-cells {
+    flex-direction: row;
+    margin-left: -3px;
+    margin-right: -3px;
+}
+
+.cl-code-cell {
+    height: 56px;
+    flex-basis: 0;
+    flex-grow: 1;
+    margin-left: 3px;
+    margin-right: 3px;
+    justify-content: center;
+}
+
+Label.cl-code-cell {
+    flex-grow: 1;
+    margin: 0;
+    font-size: 26px;
+    color: #f3f2f2;
+    -unity-text-align: middle-center;
 }
 
 .cl-code-field {
-  min-width: 200px;
-  margin: 8px;
-  font-size: 20px;
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    opacity: 0;
 }
 
-.cl-first-launch > .cl-button {
-  min-width: 180px;
-  margin-top: 8px;
+.cl-code-error {
+    margin-top: 12px;
+    font-size: 14px;
+    color: #ae1800;
+    -unity-font-definition: url("Fonts/Archivo-700.ttf");
+    white-space: normal;
 }
 
-/* A tester's home screen (P12): the title, the next level's line, Play and Rules, centred near the top. */
-.cl-home {
-  flex-grow: 1;
-  align-items: center;
-  padding: 32px 8px;
+.cl-first-launch .cl-plate.cl-play-button {
+    width: 300px;
+    height: 66px;
+    margin-top: 26px;
+    --cl-drop: rgba(0, 0, 0, 0.4);
+    --cl-drop-y: 10;
+    --cl-drop-blur: 12;
 }
 
-.cl-home > .cl-title {
-  flex-grow: 0;
-  margin: 0 8px 16px 8px;
+.cl-first-launch .cl-play-button .cl-button-label {
+    font-size: 21px;
+    letter-spacing: 1.26px;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.ttf");
 }
 
-.cl-home > .cl-message {
-  margin: 8px 16px;
-  white-space: normal;
+/* The owner's list and the problem screen, from the home screen's parts. */
+
+.cl-list-bar {
+    margin-top: 10px;
+    padding-left: 16px;
+    padding-right: 16px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
 }
 
-.cl-home > .cl-button {
-  min-width: 180px;
-  margin-top: 8px;
+.cl-list-bar .cl-code-title {
+    margin-top: 0;
+    font-size: 22px;
 }
 
-/* The problem screen: its sentence centred on the page, and in development builds a small grey line per problem. */
-.cl-problems {
-  flex-grow: 1;
-  align-items: center;
-  justify-content: center;
+.cl-list-bar > .cl-plate {
+    height: 45px;
+    margin-right: 10px;
+}
+
+.cl-list-bar > .cl-plate > .cl-plate-face {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.cl-list-bar .cl-button-label {
+    font-size: 12px;
+    letter-spacing: 1.2px;
+}
+
+.cl-level-scroll {
+    flex-grow: 1;
+    margin-top: 14px;
+}
+
+.cl-level-scroll .cl-level-cells {
+    flex-wrap: wrap;
+    margin: 0 11px 24px 11px;
+}
+
+.cl-level-scroll .cl-plate.cl-level-cell {
+    width: 76px;
+    flex-grow: 0;
+    flex-basis: auto;
+    margin: 0 4px 8px 4px;
+}
+
+/* The Example's cell, two cells wide, so its name fits. */
+.cl-level-scroll .cl-plate.cl-level-cell.cl-cell-wide {
+    width: 160px;
 }
 
 .cl-message {
-  margin: 0 16px;
-  font-size: 16px;
-  -unity-text-align: middle-center;
-  color: var(--cl-ink);
+    font-size: 16px;
+    color: #f3f2f2;
+    -unity-text-align: middle-center;
+    white-space: normal;
 }
 
 .cl-problem-line {
-  margin: 2px 16px;
-  font-size: 12px;
-  white-space: normal;
-  -unity-text-align: middle-center;
-  color: var(--cl-dev-ink);
+    margin-top: 6px;
+    font-size: 11px;
+    color: rgba(243, 242, 242, 0.75);
+    white-space: normal;
 }
 
-/* The development line, in development builds only: small grey text at the foot of the screens. */
 .cl-dev-line {
-  margin: 2px 8px;
-  font-size: 12px;
-  white-space: normal;
-  -unity-text-align: middle-center;
-  color: var(--cl-dev-ink);
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    bottom: 2px;
+    font-size: 9px;
+    color: rgba(243, 242, 242, 0.45);
+    white-space: normal;
+}
+
+/* The swatches' classes mark which colour a mark sheet's button stands for. */
+
+.cl-swatch-red {
+    --cl-swatch: #ec3013;
+}
+
+.cl-swatch-blue {
+    --cl-swatch: #428fff;
+}
+
+.cl-swatch-yellow {
+    --cl-swatch: #fae504;
+}
+
+.cl-swatch-green {
+    --cl-swatch: #60e58d;
+}
+
+.cl-swatch-pink {
+    --cl-swatch: #fe98d0;
+}
+
+.cl-swatch-orange {
+    --cl-swatch: #ff850b;
 }

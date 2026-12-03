@@ -73,11 +73,13 @@ namespace CoveredLot.Core.Tests
                 "B", "R", "Y", "B", "Y", "R", "Y",
                 "1", "#",
                 string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
-                // The HUD: the title, the free bays, the peak and the empty status, the ledger's pills, and the tags list's
-                // row: its badge, its one tag and its line. The empty bays and the card hold no string.
+                // The HUD: the title, the free bays, the peak and the empty status, the design's peak and par captions and
+                // its plate, the ledger's pills with their counts, and the tags list's row: its badge, its one tag, its line
+                // and its runs, the words "not " and the colour's letter. The empty bays and the card hold no string.
                 "Example", "4 bays free", "Most bays used: 0 (par 3)", string.Empty,
-                "R 1", "B 1", "Y 0",
-                "1", "not R", "not R",
+                "MOST BAYS USED 0", "PAR 3", "EXAMPLE",
+                "R 1", "1", "B 1", "1", "Y 0", "0",
+                "1", "not R", "not R", "not ", "R",
             };
             Assert.Equal(expected.Order(StringComparer.Ordinal), strings.Order(StringComparer.Ordinal));
         }

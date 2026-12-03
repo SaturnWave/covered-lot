@@ -11,6 +11,12 @@ namespace CoveredLot.Core.Development
     {
         /// <summary>Every listed level of both forms replayed along its par path (<see cref="ParPathReplay"/>).</summary>
         ParPaths,
+
+        /// <summary>
+        /// The design's captures (Covered Lot v2): the screens driven through the states the prototype's captures show,
+        /// each saved as a picture, so the game can be laid beside the prototype (docs/design-v2/compare).
+        /// </summary>
+        Captures,
     }
 
     /// <summary>
@@ -29,6 +35,7 @@ namespace CoveredLot.Core.Development
         public static Option<DevRun> Named(string name) => name switch
         {
             "par-paths" => Option.Some(DevRun.ParPaths),
+            "captures" => Option.Some(DevRun.Captures),
             _ => Option.None<DevRun>(),
         };
 

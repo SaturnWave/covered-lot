@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using CoveredLot.Client;
-using CoveredLot.Core;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Stage;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Testing;
@@ -18,17 +19,14 @@ using UnityEngine.UIElements.TestFramework;
 namespace CoveredLot.Tests.PlayMode
 {
     /// <summary>
-    /// The Example played by clicks in the Main scene in Play mode (design section 10.3), through the UI Test Framework's
-    /// RuntimeUITestFixture on the Game object's own UIDocument (SetUIContent), under the culture the run names: the scene
-    /// loads in [UnitySetUp] over the owner's save of form A in a folder of the test's own, GameRoot starts on the level
-    /// list, as it does for the owner, and each test opens the Example with the list's button, as the owner does. The Example's tiles stand in PieceId order in the tile layer, so tile n is vehicle
-    /// n's.
-    /// <para>
-    /// The editor's batch-mode screen is 640 x 480 pixels, which the game's panel settings, matched on the width, make a
-    /// panel of 360 x 270 units: too low for the play screen's lot, and a runtime panel drops a pointer event below its
-    /// bottom edge. So each test gives the document a copy of its panel settings matched on the height instead, a panel
-    /// 800 units high, and the teardown gives the document its own panel settings back and destroys the copy.
-    /// </para>
+    /// The Example played by a pointer in the Main scene in Play mode (design section 10.3; Covered Lot v2's play screen),
+    /// through the UI Test Framework's RuntimeUITestFixture on the Game object's own UIDocument (SetUIContent), under the
+    /// culture the run names: the scene loads in [UnitySetUp] over the owner's save of form A in a folder of the test's own,
+    /// GameRoot starts on the level list, as it does for the owner, and each test opens the Example with the list's first
+    /// cell, as the owner does. A piece leaves as a player sends it: pressed at its centre, dragged 40 units toward its nose
+    /// and let go, and the test waits until the screens' motions have played out. A piece's figure is found by its element
+    /// name, "piece-3", as these tests reference no engine. The game's panel settings expand the editor's 640 x 480 batch
+    /// screen to a panel 800 units high, the design's phone's height, with the 360-unit column in its middle.
     /// </summary>
     [HostileCulture]
     public sealed class PlayScreenInMainTests : RuntimeUITestFixture
@@ -36,31 +34,28 @@ namespace CoveredLot.Tests.PlayMode
         private const string MainScene = "Main";
         private const string GameObjectName = "Game";
 
-        /// <summary>The Example's vehicles, ids 0 to 8.</summary>
+        /// <summary>The Example's pieces, ids 0 to 8.</summary>
         private const int ExampleVehicles = 9;
 
-        /// <summary>The title of the Example's button on the level list.</summary>
-        private const string ExampleTitle = "Example";
+        /// <summary>How far a test drags a piece toward its nose: well past the 20 units that arm a slide.</summary>
+        private const float DragLength = 40f;
+
+        /// <summary>How long a test waits for the screens' motions to play out, at most, in seconds.</summary>
+        private const float LongestWait = 20f;
+
+        /// <summary>
+        /// The simulated time each of the fixture's events and panel updates takes: a frame at 60 frames a second. The
+        /// framework's own 200 ms would let a press on a tarp outlast the half second of a long press before its drag.
+        /// </summary>
+        private const long FrameMs = 16;
 
         /// <summary>The panel updates a click needs: the repaint's styles, the layout, and the layout a geometry change makes.</summary>
         private const int UpdatesToSettle = 3;
-
-        /// <summary>PanelSettings.match for a panel matched on the screen's height.</summary>
-        private const float MatchHeight = 1f;
 
         private static readonly int[] WinningLine = { 0, 3, 4, 2, 8, 5, 1, 6, 7 };
 
         /// <summary>The empty theme of the fixture's own document, which it makes before Main loads.</summary>
         private ThemeStyleSheet? _fixtureTheme;
-
-        /// <summary>The Game object's document, while a test runs.</summary>
-        private UIDocument? _document;
-
-        /// <summary>The document's own panel settings, which the test's copy stands in for, while a test runs.</summary>
-        private PanelSettings? _ownPanel;
-
-        /// <summary>The copy matched on the height, while a test runs.</summary>
-        private PanelSettings? _tallPanel;
 
         /// <summary>The folder of the test's own save, while a test runs.</summary>
         private string _saveFolder = string.Empty;
@@ -87,7 +82,7 @@ namespace CoveredLot.Tests.PlayMode
         }
 
         [UnitySetUp]
-        public IEnumerator LoadMainOnATallPanel()
+        public IEnumerator LoadMainOverTheOwnersSave()
         {
             // The owner's save of form A in a folder of the test's own, written as the save's text (the PlayMode tests
             // reference no engine DLL), so that GameRoot starts on the level list, as it does for the owner, and no test
@@ -97,33 +92,13 @@ namespace CoveredLot.Tests.PlayMode
             File.WriteAllText(Path.Combine(_saveFolder, FileTestSaves.FileName), TestSaveText.Write(TestSave.Start(new TestPlayer.Owner(TestForm.A))));
             GameRoot.SaveFolderForTests = _saveFolder;
             yield return SceneManager.LoadSceneAsync(MainScene, LoadSceneMode.Single);
-            UIDocument document = GameDocument();
-            PanelSettings own = document.panelSettings;
-            PanelSettings tall = Object.Instantiate(own);
-            tall.match = MatchHeight;
-            _document = document;
-            _ownPanel = own;
-            _tallPanel = tall;
-            document.panelSettings = tall;
             yield return null;
         }
 
         [UnityTearDown]
-        public IEnumerator GiveTheDocumentItsOwnPanelBack()
+        public IEnumerator PutTheSaveBack()
         {
-            if (_document != null && _ownPanel != null)
-            {
-                _document.panelSettings = _ownPanel;
-            }
-
-            if (_tallPanel != null)
-            {
-                Object.Destroy(_tallPanel);
-            }
-
-            _document = null;
-            _ownPanel = null;
-            _tallPanel = null;
+            simulate.ResetTimePerSimulatedFrameToDefault();
             GameRoot.SaveFolderForTests = null;
             if (Directory.Exists(_saveFolder))
             {
@@ -134,42 +109,44 @@ namespace CoveredLot.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator From_the_list_the_Example_s_winning_line_shows_the_win_card_and_Play_again_brings_the_covers_back()
+        public IEnumerator From_the_list_the_Example_s_winning_line_shows_the_win_card_and_Play_again_brings_the_tarps_back()
         {
             UIDocument document = GameDocument();
             Follow(document);
-            Click(TheButton(document, ExampleTitle));
+            yield return OpenTheExample(document);
 
             foreach (int piece in WinningLine)
             {
-                Click(TileOf(document, piece));
+                yield return SlideOut(document, piece);
             }
 
-            List<VisualElement> cards = ShownElements.WithClass(document.rootVisualElement, StyleNames.Card);
-            Assert.That(cards.Count, Is.EqualTo(1), "the end cards shown after the winning line");
-            Assert.That(ShownElements.LabelTexts(cards[0]), Is.EqualTo(new[] { Copy.ClearedHeading, "3 stars", "Most bays used: 3 (par 3)" }), "the win card's lines");
+            VisualElement root = document.rootVisualElement;
+            List<VisualElement> cards = ShownElements.WithClass(root, StyleNames.WinCard);
+            Assert.That(cards.Count, Is.EqualTo(1), "the win cards shown after the winning line");
+            Assert.That(LabelsOf(cards[0], StyleNames.CardTitle), Is.EqualTo(new[] { "CLEARED!" }), "the win card's title");
+            Assert.That(LabelsOf(cards[0], StyleNames.CardLine), Is.EqualTo(new[] { "3 stars", "Most bays used: 3 (par 3)" }), "the win card's lines");
 
-            Click(TheButton(document, Copy.PlayAgain));
+            Click(PlateReading(root, "PLAY AGAIN"));
+            yield return UntilStill(document);
 
-            Assert.That(ShownElements.WithClass(document.rootVisualElement, StyleNames.Card), Is.Empty, "the end cards shown after Play again");
-            Assert.That(ShownElements.WithClass(document.rootVisualElement, StyleNames.Tile).Count, Is.EqualTo(ExampleVehicles), "the tiles shown after Play again");
-            Assert.That(TilesWithClass(document, StyleNames.Covered), Is.EqualTo(new[] { 3, 7 }), "the tiles shown covered after Play again");
-            yield break;
+            Assert.That(ShownElements.WithClass(root, StyleNames.Card), Is.Empty, "the end cards shown after Play again");
+            Assert.That(PiecesInTheLot(root), Is.EqualTo(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 }), "the pieces in the lot after Play again");
+            Assert.That(LabelsOf(root, StyleNames.PillCount), Is.EqualTo(new[] { "1", "1", "0" }), "the ledger after Play again: both tarps on, red and blue");
         }
 
         /// <summary>
         /// UIDocument makes a new root element each time it is enabled. GameRoot keeps the screens it built once, and puts
-        /// them into the new root in its next Update, with the session they showed: the taps 0 and 3 stay played.
+        /// them into the new root in its next Update, with the session they showed: the slides of 0 and 3 stay played.
         /// </summary>
         [UnityTest]
         public IEnumerator After_the_document_is_disabled_and_enabled_again_the_play_screen_shows_the_same_session()
         {
             UIDocument document = GameDocument();
             Follow(document);
-            Click(TheButton(document, ExampleTitle));
-            Click(TileOf(document, 0));
-            Click(TileOf(document, 3));
-            IReadOnlyList<string> statusBefore = ShownTexts(document.rootVisualElement, StyleNames.Status);
+            yield return OpenTheExample(document);
+            yield return SlideOut(document, 0);
+            yield return SlideOut(document, 3);
+            IReadOnlyList<string> ledgerBefore = LabelsOf(document.rootVisualElement, StyleNames.PillCount);
             VisualElement rootBefore = document.rootVisualElement;
 
             document.enabled = false;
@@ -179,12 +156,11 @@ namespace CoveredLot.Tests.PlayMode
             Follow(document);
 
             VisualElement root = document.rootVisualElement;
-            Assert.That(statusBefore, Is.EqualTo(new[] { "Cover lifted: blue." }), "the premise: the status line after the taps 0 and 3");
+            Assert.That(ledgerBefore, Is.EqualTo(new[] { "1", "0", "0" }), "the premise: the ledger after the slides of 0 and 3, blue's tarp off");
             Assert.That(root, Is.Not.SameAs(rootBefore), "the premise: the document made a new root element when it was enabled again");
             Assert.That(ShownElements.WithClass(root, StyleNames.Play).Count, Is.EqualTo(1), "the play screens shown in the new root");
-            Assert.That(ShownTexts(root, StyleNames.Status), Is.EqualTo(new[] { "Cover lifted: blue." }), "the status line: the one tap 3 gave");
-            Assert.That(ShownElements.WithClass(root, StyleNames.Tile).Count, Is.EqualTo(ExampleVehicles - 2), "the tiles shown: all but vehicles 0 and 3");
-            Assert.That(ShownGhosts(root), Is.EqualTo(new[] { 0, 3 }), "the ghosts shown: vehicles 0 and 3");
+            Assert.That(LabelsOf(root, StyleNames.PillCount), Is.EqualTo(new[] { "1", "0", "0" }), "the ledger in the new root");
+            Assert.That(PiecesInTheLot(root), Is.EqualTo(new[] { 1, 2, 4, 5, 6, 7, 8 }), "the pieces in the lot: all but 0 and 3");
         }
 
         private static UIDocument GameDocument()
@@ -204,21 +180,29 @@ namespace CoveredLot.Tests.PlayMode
             return document;
         }
 
-        /// <summary>The tile of the vehicle: the tile layer holds one for each of the Example's vehicles, in PieceId order.</summary>
-        private static VisualElement TileOf(UIDocument document, int piece)
+        /// <summary>
+        /// The way out of each of the Example's pieces, as its level text has them, in the panel's units, whose y grows down
+        /// the screen: up for 0, 5 and 6, down for 3, left for 7, right for the rest.
+        /// </summary>
+        private static Vector2 Toward(int piece) => piece switch
         {
-            List<VisualElement> tiles = document.rootVisualElement.Query(className: StyleNames.Tile).ToList();
-            Assert.That(tiles.Count, Is.EqualTo(ExampleVehicles), "the tiles the tile layer holds, one for each vehicle");
-            return tiles[piece];
-        }
+            0 or 5 or 6 => new Vector2(0f, -1f),
+            3 => new Vector2(0f, 1f),
+            7 => new Vector2(-1f, 0f),
+            _ => new Vector2(1f, 0f),
+        };
 
-        /// <summary>The vehicles whose tiles have the class, in PieceId order.</summary>
-        private static IReadOnlyList<int> TilesWithClass(UIDocument document, string className)
+        /// <summary>The figure of the lot's piece, by its element name.</summary>
+        private static VisualElement FigureOf(VisualElement root, int piece) =>
+            root.Q<PieceFigure>(StyleNames.PieceElement(piece)) ?? throw new AssertionException("No figure of piece " + Number(piece) + " stands in the lot.");
+
+        /// <summary>The pieces in the lot that a player can touch, by their element names' numbers, in order.</summary>
+        private static List<int> PiecesInTheLot(VisualElement root)
         {
             var pieces = new List<int>();
             for (int piece = 0; piece < ExampleVehicles; piece++)
             {
-                if (TileOf(document, piece).ClassListContains(className))
+                if (root.Q<PieceFigure>(StyleNames.PieceElement(piece)) is { } figure && figure.ClassListContains(StyleNames.Tile) && ShownElements.IsShown(figure))
                 {
                     pieces.Add(piece);
                 }
@@ -227,24 +211,24 @@ namespace CoveredLot.Tests.PlayMode
             return pieces;
         }
 
-        /// <summary>The vehicles whose ghosts are shown: the ghost layer holds one for each vehicle, in PieceId order.</summary>
-        private static IReadOnlyList<int> ShownGhosts(VisualElement root)
+        /// <summary>The one shown plate whose label reads the text.</summary>
+        private static PlateButton PlateReading(VisualElement root, string text)
         {
-            List<VisualElement> ghosts = root.Query(className: StyleNames.Ghost).ToList();
-            Assert.That(ghosts.Count, Is.EqualTo(ExampleVehicles), "the ghosts the ghost layer holds, one for each vehicle");
-            var shown = new List<int>();
-            for (int piece = 0; piece < ghosts.Count; piece++)
+            var plates = new List<PlateButton>();
+            foreach (Label label in ShownElements.OfType<Label>(root))
             {
-                if (ShownElements.IsShown(ghosts[piece]))
+                if (label.ClassListContains(StyleNames.ButtonLabel) && label.text == text && label.GetFirstAncestorOfType<PlateButton>() is { } plate)
                 {
-                    shown.Add(piece);
+                    plates.Add(plate);
                 }
             }
 
-            return shown;
+            Assert.That(plates.Count, Is.EqualTo(1), "the plates shown that read " + text);
+            return plates[0];
         }
 
-        private static List<string> ShownTexts(VisualElement root, string className)
+        /// <summary>The texts of the shown labels with the class under the root, in the tree's order.</summary>
+        private static List<string> LabelsOf(VisualElement root, string className)
         {
             var texts = new List<string>();
             foreach (Label label in ShownElements.OfType<Label>(root))
@@ -258,27 +242,53 @@ namespace CoveredLot.Tests.PlayMode
             return texts;
         }
 
-        private static Button TheButton(UIDocument document, string text)
-        {
-            var buttons = new List<Button>();
-            foreach (Button button in ShownElements.OfType<Button>(document.rootVisualElement))
-            {
-                if (button.text == text)
-                {
-                    buttons.Add(button);
-                }
-            }
-
-            Assert.That(buttons.Count, Is.EqualTo(1), "the buttons shown with the text " + text);
-            return buttons[0];
-        }
-
         private static string Number(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
-        /// <summary>Hooks the fixture to the document's current root and lets the panel lay it out.</summary>
+        /// <summary>Opens the Example with the list's first cell and waits for its lot to drop in.</summary>
+        private IEnumerator OpenTheExample(UIDocument document)
+        {
+            List<VisualElement> cells = ShownElements.WithClass(document.rootVisualElement, StyleNames.LevelCell);
+            Assert.That(cells.Count, Is.GreaterThan(0), "the level cells shown on the list");
+            Click(cells[0]);
+            yield return UntilStill(document);
+            Assert.That(PiecesInTheLot(document.rootVisualElement).Count, Is.EqualTo(ExampleVehicles), "the pieces in the Example's lot");
+        }
+
+        /// <summary>Presses the piece at its centre, drags it toward its nose, lets it go, and waits for its flight to end.</summary>
+        private IEnumerator SlideOut(UIDocument document, int piece)
+        {
+            VisualElement figure = FigureOf(document.rootVisualElement, piece);
+            Vector2 from = figure.worldBound.center;
+            Vector2 to = from + (Toward(piece) * DragLength);
+            AssertPicks(figure, from);
+            simulate.MouseDown(from);
+            simulate.MouseMove(to);
+            simulate.MouseUp(to);
+            Settle();
+            yield return UntilStill(document);
+        }
+
+        /// <summary>Waits until the play screen's and the screen changes' motions have all played out, a frame at a time.</summary>
+        private IEnumerator UntilStill(UIDocument document)
+        {
+            ScreenHost host = document.rootVisualElement.Q<ScreenHost>() ?? throw new AssertionException("The document holds no screen host.");
+            float waited = 0f;
+            do
+            {
+                yield return null;
+                Settle();
+                waited += Time.unscaledDeltaTime;
+            }
+            while (!host.IsIdle && waited < LongestWait);
+
+            Assert.That(host.IsIdle, Is.True, "whether the screens' motions ended within " + Number(LongestWait) + " seconds");
+        }
+
+        /// <summary>Hooks the fixture to the document's current root, a frame a simulated step, and lets the panel lay it out.</summary>
         private void Follow(UIDocument document)
         {
             SetUIContent(document);
+            simulate.timePerSimulatedFrameMs = FrameMs;
             Settle();
         }
 
@@ -289,16 +299,21 @@ namespace CoveredLot.Tests.PlayMode
         private void Click(VisualElement element)
         {
             Vector2 centre = element.worldBound.center;
-            Rect panelBounds = panel.visualTree.worldBound;
-            VisualElement? picked = panel.Pick(centre);
             Assert.That(ShownElements.IsShown(element), Is.True, "whether the element to click is shown");
-            Assert.That(panelBounds.Contains(centre), Is.True,
-                "whether the element's centre, " + Number(centre.x) + ", " + Number(centre.y) + ", lies inside the panel, "
-                + Number(panelBounds.width) + " x " + Number(panelBounds.height));
-            Assert.That(picked is not null && (picked == element || element.Contains(picked)), Is.True,
-                "whether a click at the element's centre picks it: it picks " + (picked is null ? "nothing" : picked.GetType().Name + " " + string.Join(" ", picked.GetClasses())));
+            AssertPicks(element, centre);
             simulate.Click(element);
             Settle();
+        }
+
+        /// <summary>Asserts that a pointer at the point, inside the panel, picks the element or one of its children.</summary>
+        private void AssertPicks(VisualElement element, Vector2 at)
+        {
+            Rect panelBounds = panel.visualTree.worldBound;
+            VisualElement? picked = panel.Pick(at);
+            Assert.That(panelBounds.Contains(at), Is.True,
+                "whether the point " + Number(at.x) + ", " + Number(at.y) + " lies inside the panel, " + Number(panelBounds.width) + " x " + Number(panelBounds.height));
+            Assert.That(picked is not null && (picked == element || element.Contains(picked)), Is.True,
+                "whether a pointer at the element's centre picks it: it picks " + (picked is null ? "nothing" : picked.GetType().Name + " " + string.Join(" ", picked.GetClasses())));
         }
 
         private void Settle()

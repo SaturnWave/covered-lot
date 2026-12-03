@@ -23,10 +23,10 @@ namespace CoveredLot.Core.Pictures
             for (int index = 0; index < level.VehicleCount; index++)
             {
                 var piece = new PieceId((byte)index);
-                ReadOnlyArray<string> tags = TagsOf(level, piece);
-                if (!tags.IsEmpty)
+                ReadOnlyArray<LotClue> clues = CluesOn(level, piece);
+                if (!clues.IsEmpty)
                 {
-                    rows.Add(new ClueRow(piece, new ClueNumber(rows.Count + 1), tags));
+                    rows.Add(new ClueRow(piece, new ClueNumber(rows.Count + 1), clues));
                 }
             }
 
@@ -47,19 +47,19 @@ namespace CoveredLot.Core.Pictures
             return Option.None<ClueNumber>();
         }
 
-        /// <summary>What each tag on the vehicle says, in the level's order of its tags.</summary>
-        private static ReadOnlyArray<string> TagsOf(LotLevel level, PieceId piece)
+        /// <summary>The tags on the vehicle, in the level's order of its tags.</summary>
+        private static ReadOnlyArray<LotClue> CluesOn(LotLevel level, PieceId piece)
         {
-            var tags = new List<string>();
+            var clues = new List<LotClue>();
             foreach (LotClue clue in level.Clues)
             {
                 if (clue.On == piece)
                 {
-                    tags.Add(Copy.TagText(clue));
+                    clues.Add(clue);
                 }
             }
 
-            return ReadOnlyArray.CopyOf(tags);
+            return ReadOnlyArray.CopyOf(clues);
         }
     }
 }

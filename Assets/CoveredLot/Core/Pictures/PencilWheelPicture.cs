@@ -14,16 +14,24 @@ namespace CoveredLot.Core.Pictures
     /// </summary>
     public sealed class PencilWheelPicture
     {
-        private PencilWheelPicture(PieceId piece, ReadOnlyArray<WheelOption> options)
+        private PencilWheelPicture(PieceId piece, ReadOnlyArray<WheelOption> options, GridBox box)
         {
             Piece = piece;
             Options = options;
+            FirstCell = Copy.CellName(box.Row.Value, box.Column.Value);
+            LastCell = Copy.CellName(box.Row.Value + box.Rows - 1, box.Column.Value + box.Columns - 1);
         }
 
         /// <summary>The covered vehicle whose marks the wheel shows.</summary>
         public PieceId Piece { get; }
 
         public ReadOnlyArray<WheelOption> Options { get; }
+
+        /// <summary>The name of the vehicle's first cell, as the design's mark sheet shows it before its dash: "C3".</summary>
+        public string FirstCell { get; }
+
+        /// <summary>The name of the vehicle's last cell, after the dash: "C4".</summary>
+        public string LastCell { get; }
 
         /// <summary>
         /// The wheel of the vehicle while the level is in play and the session shows the vehicle covered; None otherwise,
@@ -43,7 +51,9 @@ namespace CoveredLot.Core.Pictures
                 options.Add(new WheelOption(colour, marks.Contains(colour)));
             }
 
-            return Option.Some(new PencilWheelPicture(piece, ReadOnlyArray.CopyOf(options)));
+            LotLevel level = session.Entry.Level;
+            var box = new GridBox(level.FootprintOf(piece), level.Size);
+            return Option.Some(new PencilWheelPicture(piece, ReadOnlyArray.CopyOf(options), box));
         }
 
         /// <summary>The colours of the level's vehicles, each once, in ascending order of their ids.</summary>

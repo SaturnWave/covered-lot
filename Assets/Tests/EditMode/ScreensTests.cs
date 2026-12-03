@@ -1,63 +1,58 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using CoveredLot.Client;
+using CoveredLot.Client.Chrome;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
+using PuzzleCore.Jam;
+using PuzzleCore.Rules;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
+using static CoveredLot.Tests.EditMode.DesignDriver;
 
 namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
-    /// The level list, the problem screen, the rules opened from the list, and the development line with its culture
-    /// button (design sections 7, 9 and 10.3; simple UI piece 13), clicked in a 360 x 800 panel of the UI Test Framework
-    /// (one test's is 360 x 373, as short as piece 12's phone's inner screen) with the game's own theme, under the culture
-    /// the run names. The screens start where a navigator made over a catalogue starts them, as the owner plays: on the
-    /// level list of form A's catalogue that ResourcesLevelTexts loads, or on the problem screen of a catalogue that did
-    /// not load. The panel updates after every click. The counts are asserted, so no check passes on an empty list.
+    /// The screens around the play screen in the user's design (Covered Lot v2), driven as a player drives them in a panel of
+    /// the UI Test Framework that no window shows (360 x 800 units, the design's phone; one test's is 360 x 373, as short as
+    /// the Fold's inner screen held sideways), with the game's own theme, under the culture the run names. The owner's flow
+    /// starts where a navigator over form A's shipped catalogue starts: on the level list, built from the design's parts;
+    /// the problem screen shows for a catalogue that did not load. A tester's flow starts from a save in memory: the home
+    /// screen at the save's next level, PLAY, and the cards a tester gets (no Play again, Home for Levels). Every motion
+    /// plays out before a test reads the screen. The counts are asserted, so no check passes on an empty list.
     /// </summary>
     [HostileCulture]
     public sealed class ScreensTests : UITestFixture
     {
-        /// <summary>The levels engine-sync.txt records for the synced commit, listed after the Example; a sync that changes the count changes this.</summary>
+        /// <summary>The levels engine-sync.txt records for each form, listed after the Example; a sync that changes the count changes this.</summary>
         private const int ListedLevelCount = 91;
 
-        /// <summary>The panel updates a click needs: the repaint's styles, the layout, and the layout a geometry change makes.</summary>
-        private const int UpdatesToSettle = 3;
-
-        /// <summary>What every culture button's text starts with: "Culture: device", "Culture: tr-TR".</summary>
-        private const string CultureButtonStart = "Culture: ";
-
-        /// <summary>The Example's vehicle that bumps into vehicle 4 at the start.</summary>
+        /// <summary>The Example's piece that bumps into piece 4 at the start.</summary>
         private const int ExampleBumper = 5;
 
-        /// <summary>The width of the scrolls' bar in CoveredLot.uss.</summary>
-        private const float ScrollBarWidth = 4f;
+        /// <summary>What every culture plate's label starts with: "CULTURE: DEVICE", "CULTURE: TR-TR".</summary>
+        private const string CulturePlateStart = "CULTURE: ";
 
-        /// <summary>The least length of the scrolls' thumb in CoveredLot.uss, however many entries the list holds.</summary>
-        private const float ThumbLeastLength = 24f;
+        private static readonly Vector2 PhonePanel = new(360, 800);
 
-        /// <summary>How far apart two centres or edges may lie and count as one: the panel lays each edge out on its pixel grid.</summary>
-        private const float SameSpot = 0.5f;
+        /// <summary>A panel as short as the Fold's inner screen held sideways: as wide as a phone's, and about 373 units high.</summary>
+        private static readonly Vector2 ShortPanel = new(360, 373);
 
-        private static readonly Vector2 PhonePanel = new Vector2(360, 800);
+        private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
 
-        /// <summary>The panel of piece 12's phone's inner screen: as wide as every portrait phone's panel, and about 373 units high.</summary>
-        private static readonly Vector2 InnerScreenPanel = new Vector2(360, 373);
-
-        /// <summary>The fill of the scrolls' thumb: CoveredLot.uss's --cl-scroll-thumb, #8F887A.</summary>
-        private static readonly Color32 ScrollThumb = new Color32(0x8F, 0x88, 0x7A, 0xFF);
-
-        /// <summary>A button's fill, CoveredLot.uss's --cl-button, #E2DCCF, and its fill while pressed, --cl-button-pressed, #CFC8B8.</summary>
-        private static readonly Color32 ButtonFill = new Color32(0xE2, 0xDC, 0xCF, 0xFF);
-
-        private static readonly Color32 PressedButtonFill = new Color32(0xCF, 0xC8, 0xB8, 0xFF);
+        /// <summary>
+        /// A losing order of Level 1 (the warm-up's first, the same in both forms; five bays): the blue 0, the reds 5 and 6,
+        /// the yellow 8, then the yellow 3, which the two before it have freed, fill the five bays with no three of a colour.
+        /// </summary>
+        private static readonly int[] LevelOneLosingOrder = { 0, 5, 6, 8, 3 };
 
         [OneTimeSetUp]
         public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
@@ -66,115 +61,115 @@ namespace CoveredLot.Tests.EditMode
         public void UseAPhonesPanel() => panelSize = PhonePanel;
 
         [Test]
-        public void The_list_shows_the_title_Rules_the_culture_button_and_a_button_for_each_entry_the_Example_first()
+        public void The_owner_s_list_shows_the_title_the_culture_plate_and_a_cell_for_each_entry_the_Example_first()
         {
             ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
-            var expected = new List<string> { "Example" };
+            var expected = new List<string> { "EXAMPLE" };
             for (int level = 1; level <= ListedLevelCount; level++)
             {
-                expected.Add("Level " + Number(level));
+                expected.Add(Number(level));
             }
 
-            Assert.That(ShownElements.WithClass(host, StyleNames.LevelList).Count, Is.EqualTo(1), "the level lists shown at the start");
-            Assert.That(ShownElements.WithClass(host, StyleNames.Play), Is.Empty, "the play screens shown at the start");
-            Assert.That(ShownTexts(host, StyleNames.Title), Is.EqualTo(new[] { Copy.GameTitle }), "the titles shown");
-            Assert.That(OtherButtons(host), Is.EqualTo(new[] { Copy.RulesButton, "Culture: device" }), "the list's buttons other than the entries'");
-            Assert.That(EntryButtons(host), Is.EqualTo(expected), "the entries' buttons");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows at the start");
+            Assert.That(Shows(host, StyleNames.Play), Is.False, "whether the play screen shows at the start");
+            Assert.That(Texts(List(host), StyleNames.CodeTitle), Is.EqualTo(new[] { "COVERED", "LOT" }), "the list's title");
+            Assert.That(Texts(List(host), StyleNames.ButtonLabel), Is.EqualTo(new[] { "CULTURE: DEVICE" }), "the list's plates with a label, which a navigator without a player shows no form plate among");
+            Assert.That(Texts(List(host), StyleNames.CellNumber), Is.EqualTo(expected), "the entries' cells");
+            Assert.That(Plates(List(host), StyleNames.LevelCell)[0].ClassListContains(StyleNames.CellWide), Is.True, "whether the Example's cell is two wide");
         }
 
         [Test]
-        public void Level_1_opens_slot_0_and_the_development_line_names_slot_0000()
+        public void Level_1_s_cell_opens_slot_0_and_the_development_line_names_slot_0000()
         {
             ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
 
-            ClickButton(host, "Level 1");
+            Click(simulate, host, List(host), StyleNames.LevelCell, 1);
 
-            Assert.That(ShownTexts(host, StyleNames.Title), Is.EqualTo(new[] { "Level 1", }), "the titles shown after Level 1");
+            Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "1" }), "the plate's number after Level 1's cell");
             Assert.That(DevLineOf(host), Does.StartWith("slot 0000 | par "), "the development line in Level 1");
-            Assert.That(DevLineOf(host), Does.Match(@" \| cell [1-9][0-9]*$"), "the development line in Level 1, which ends at the cells' side once the board is laid out");
+            Assert.That(DevLineOf(host), Does.Match(" [|] cell [1-9][0-9]*$"), "the development line in Level 1, which ends at the lot's cell once the lot is laid out");
         }
 
         [Test]
-        public void Levels_on_the_top_bar_returns_to_the_list()
+        public void Home_on_the_play_screen_s_top_bar_returns_the_owner_to_the_list()
         {
             ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
-            ClickButton(host, "Example");
-            int playScreensInTheLevel = ShownElements.WithClass(host, StyleNames.Play).Count;
+            Click(simulate, host, List(host), StyleNames.LevelCell, 0);
+            bool playing = Shows(host, StyleNames.Play);
 
-            ClickButton(host, Copy.Levels);
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
 
-            Assert.That(playScreensInTheLevel, Is.EqualTo(1), "the premise: the play screens shown in the Example");
-            Assert.That(ShownElements.WithClass(host, StyleNames.LevelList).Count, Is.EqualTo(1), "the level lists shown after Levels");
-            Assert.That(ShownElements.WithClass(host, StyleNames.Play), Is.Empty, "the play screens shown after Levels");
+            Assert.That(playing, Is.True, "the premise: whether the play screen showed in the Example");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after Home");
+            Assert.That(Shows(host, StyleNames.Play), Is.False, "whether the play screen shows after Home");
             Assert.That(DevLineOf(host), Does.StartWith(CultureInfo.CurrentCulture.Name + " | "), "the development line on the list, which starts at the culture");
         }
 
         [Test]
-        public void Opening_the_Example_again_after_a_bump_shows_no_blocker_outline()
+        public void Opening_the_Example_again_after_a_bump_shows_no_blocker_ring()
         {
             ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
-            ClickButton(host, "Example");
-            ClickTile(host, ExampleBumper);
-            int outlinedAfterTheBump = host.Query(className: StyleNames.Blocker).ToList().Count;
+            Click(simulate, host, List(host), StyleNames.LevelCell, 0);
+            Tap(simulate, host, ExampleBumper);
+            bool ringed = Shows(host.Play.Scene, StyleNames.Blocker);
 
-            ClickButton(host, Copy.Levels);
-            ClickButton(host, "Example");
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+            Click(simulate, host, List(host), StyleNames.LevelCell, 0);
 
-            Assert.That(outlinedAfterTheBump, Is.EqualTo(1), "the premise: the elements outlined as the blocker after the bump");
-            Assert.That(host.Query(className: StyleNames.Blocker).ToList(), Is.Empty, "the elements outlined as a blocker in the Example opened again");
+            Assert.That(ringed, Is.True, "the premise: whether the blocker ring showed after the bump");
+            Assert.That(Shows(host.Play.Scene, StyleNames.Blocker), Is.False, "whether a blocker ring shows in the Example opened again");
         }
 
         /// <summary>The catalogue reports one problem per source in its reading order: the presentation file, then the Example.</summary>
         [Test]
         public void A_catalogue_that_did_not_load_shows_the_problem_screen_with_a_development_line_for_each_problem()
         {
-            ScreenHost host = Show(LevelCatalogue.Load(new NoLevelTexts(), TestForm.A), BuildKind.Development);
+            ScreenHost host = Show(new Navigator(LevelCatalogue.Load(new NoLevelTexts(), TestForm.A)), BuildKind.Development);
 
-            Assert.That(ShownElements.WithClass(host, StyleNames.Problems).Count, Is.EqualTo(1), "the problem screens shown");
-            Assert.That(ShownElements.WithClass(host, StyleNames.LevelList), Is.Empty, "the level lists shown");
-            Assert.That(ShownTexts(host, StyleNames.Message), Is.EqualTo(new[] { Copy.LevelsNotLoaded }), "the problem screen's sentence");
-            Assert.That(ShownTexts(host, StyleNames.ProblemLine), Is.EqualTo(new[] { "presentation: missing or unreadable", "example: text missing" }),
+            Assert.That(Shows(host, StyleNames.Problems), Is.True, "whether the problem screen shows");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.False, "whether the level list shows");
+            Assert.That(Texts(host, StyleNames.Message), Is.EqualTo(new[] { Copy.LevelsNotLoaded }), "the problem screen's sentence");
+            Assert.That(Texts(host, StyleNames.ProblemLine), Is.EqualTo(new[] { "presentation: missing or unreadable", "example: text missing" }),
                 "the problem screen's development lines");
         }
 
         [Test]
-        public void A_release_build_shows_no_development_line_no_culture_button_and_no_problem_lines()
+        public void A_release_build_shows_no_development_line_no_culture_plate_and_no_problem_lines()
         {
             ScreenHost list = ShowShippedCatalogue(BuildKind.Release);
-            List<string> listButtons = OtherButtons(list);
-            List<VisualElement> listDevLines = ShownElements.WithClass(list, StyleNames.DevLine);
+            List<string> listPlates = Texts(List(list), StyleNames.ButtonLabel);
+            bool listDevLine = Shows(list, StyleNames.DevLine);
             list.RemoveFromHierarchy();
 
-            ScreenHost problems = Show(LevelCatalogue.Load(new NoLevelTexts(), TestForm.A), BuildKind.Release);
+            ScreenHost problems = Show(new Navigator(LevelCatalogue.Load(new NoLevelTexts(), TestForm.A)), BuildKind.Release);
 
-            Assert.That(listButtons, Is.EqualTo(new[] { Copy.RulesButton }), "the list's buttons other than the entries' in a release build");
-            Assert.That(listDevLines, Is.Empty, "the development lines on the list of a release build");
+            Assert.That(listPlates, Is.Empty, "the list's plates with a label in a release build");
+            Assert.That(listDevLine, Is.False, "whether a development line shows on the list of a release build");
             Assert.That(ShownElements.LabelTexts(problems), Is.EqualTo(new[] { Copy.LevelsNotLoaded }), "the problem screen's lines in a release build");
         }
 
         /// <summary>
-        /// The button sets the current, UI and default-thread cultures together; its third step puts back the four it found,
+        /// The plate sets the current, UI and default-thread cultures together; its third step puts back the four it found,
         /// which [HostileCulture] set to the run's culture before the screens were made.
         /// </summary>
         [Test]
-        public void The_culture_button_steps_tr_TR_sv_SE_and_the_device_s_culture_and_the_development_line_names_each()
+        public void The_culture_plate_steps_tr_TR_sv_SE_and_the_device_s_culture_and_the_development_line_names_each()
         {
             ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
             string device = CultureInfo.CurrentCulture.Name;
-            var buttons = new List<string>();
+            var labels = new List<string>();
             var cultures = new List<string>();
             var lines = new List<string>();
 
             for (int step = 0; step < 3; step++)
             {
-                ClickButton(host, CultureButtonOf(host).text);
-                buttons.Add(CultureButtonOf(host).text);
-                cultures.Add(string.Join(" ", CultureInfo.CurrentCulture.Name, CultureInfo.CurrentUICulture.Name,
-                    NameOf(CultureInfo.DefaultThreadCurrentCulture), NameOf(CultureInfo.DefaultThreadCurrentUICulture)));
+                ClickReading(simulate, host, List(host), CulturePlateLabel(host));
+                labels.Add(CulturePlateLabel(host));
+                cultures.Add(FourCultures());
                 lines.Add(DevLineOf(host));
             }
 
-            Assert.That(buttons, Is.EqualTo(new[] { "Culture: tr-TR", "Culture: sv-SE", "Culture: device" }), "the culture button after each click");
+            Assert.That(labels, Is.EqualTo(new[] { "CULTURE: TR-TR", "CULTURE: SV-SE", "CULTURE: DEVICE" }), "the culture plate after each click");
             Assert.That(cultures, Is.EqualTo(new[] { "tr-TR tr-TR tr-TR tr-TR", "sv-SE sv-SE sv-SE sv-SE", string.Join(" ", device, device, device, device) }),
                 "the current, UI, default-thread and default-thread UI cultures after each click");
             Assert.That(lines[0], Does.StartWith("tr-TR | "), "the development line after the first click");
@@ -199,356 +194,224 @@ namespace CoveredLot.Tests.EditMode
 
             for (int step = 0; step < 3; step++)
             {
-                ClickButton(host, CultureButtonOf(host).text);
+                ClickReading(simulate, host, List(host), CulturePlateLabel(host));
             }
 
             string afterTheDeviceStep = FourCultures();
-            ClickButton(host, CultureButtonOf(host).text);
+            ClickReading(simulate, host, List(host), CulturePlateLabel(host));
             string afterOneMoreStep = FourCultures();
             host.RestoreCultures();
-            Settle();
+            Settle(simulate, host);
 
             Assert.That(afterTheDeviceStep, Is.EqualTo(device), "the current, UI, default-thread and default-thread UI cultures after the device's step");
             Assert.That(afterOneMoreStep, Is.EqualTo("tr-TR tr-TR tr-TR tr-TR"), "the four cultures after the next click");
             Assert.That(FourCultures(), Is.EqualTo(device), "the four cultures after RestoreCultures");
-            Assert.That(CultureButtonOf(host).text, Is.EqualTo("Culture: device"), "the culture button after RestoreCultures");
+            Assert.That(CulturePlateLabel(host), Is.EqualTo("CULTURE: DEVICE"), "the culture plate after RestoreCultures");
         }
+
+        [Test]
+        public void Rules_on_the_list_shows_the_rules_cards_and_Back_returns_to_the_list()
+        {
+            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
+
+            Click(simulate, host, List(host), StyleNames.Press4, 0);
+            List<string> lines = Texts(host, StyleNames.RuleText);
+            bool listWithTheRules = Shows(host, StyleNames.LevelList);
+            Click(simulate, host, RulesView(host), StyleNames.Press4, 0);
+
+            Assert.That(lines, Is.EqualTo(Copy.RulesLines), "the rules' cards");
+            Assert.That(Texts(host, StyleNames.RuleNumber).Count, Is.EqualTo(0), "the rule numbers shown after Back");
+            Assert.That(listWithTheRules, Is.False, "whether the level list showed with the rules");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after Back");
+            Assert.That(Shows(host, StyleNames.Rules), Is.False, "whether the rules show after Back");
+        }
+
+        /// <summary>On a display this short the rules need more height than they have: their cards scroll, and Back stays in view above them.</summary>
+        [Test]
+        public void On_a_short_display_the_rules_scroll_and_Back_stays_in_view()
+        {
+            panelSize = ShortPanel;
+            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
+
+            Click(simulate, host, List(host), StyleNames.Press4, 0);
+            ScrollView scroll = host.Q<ScrollView>(className: StyleNames.RulesScroll);
+
+            Assert.That(Plates(RulesView(host), StyleNames.Press4)[0].worldBound.yMax, Is.LessThanOrEqualTo(ShortPanel.y), "the foot of Back against the panel's");
+            Assert.That(scroll.contentContainer.layout.height, Is.GreaterThan(scroll.contentViewport.layout.height), "the rules' cards' height against the scroll's view of them");
+            Assert.That(scroll.worldBound.yMax, Is.LessThanOrEqualTo(ShortPanel.y + 0.5f), "the foot of the rules' scroll against the panel's");
+        }
+
+        [Test]
+        public void A_tester_s_home_shows_the_next_level_and_PLAY_opens_it()
+        {
+            ScreenHost host = Show(TesterNavigator(5, out _), BuildKind.Release);
+
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows");
+            Assert.That(Texts(host.Home, StyleNames.LevelsHead), Is.EqualTo(new[] { "LEVELS", "LEVEL 5 OF " + Number(ListedLevelCount) }), "the home screen's levels head");
+            Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(new[] { "4", "5", "6", "7" }), "the home screen's level cells");
+            Assert.That(Plates(host.Home, StyleNames.LevelCell).Select(cell => cell.ClassListContains(StyleNames.ToneOn)), Is.EqualTo(new[] { false, true, false, false }), "which cell is the next level's");
+            Assert.That(Shows(host.Home, StyleNames.DoneNote), Is.False, "whether the note that the test is over shows");
+
+            Click(simulate, host, host.Home, StyleNames.PlayButton);
+
+            Assert.That(Shows(host, StyleNames.Play), Is.True, "whether the play screen shows after PLAY");
+            Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "5" }), "the plate's number after PLAY");
+            Assert.That(Plates(TopBar(host), StyleNames.Press4).Count, Is.EqualTo(3), "the top bar's plates: Home, Rules and Restart");
+        }
+
+        [Test]
+        public void Only_the_next_level_s_cell_takes_a_press_on_the_home_screen()
+        {
+            ScreenHost host = Show(TesterNavigator(5, out _), BuildKind.Release);
+
+            List<PickingMode> picking = Plates(host.Home, StyleNames.LevelCell).Select(cell => cell.Face.pickingMode).ToList();
+            Click(simulate, host, host.Home, StyleNames.LevelCell, 1);
+
+            Assert.That(picking, Is.EqualTo(new[] { PickingMode.Ignore, PickingMode.Position, PickingMode.Ignore, PickingMode.Ignore }), "the cells' faces' picking");
+            Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "5" }), "the plate's number after a press on the next level's cell");
+        }
+
+        [Test]
+        public void A_tester_s_win_card_has_Next_level_and_no_Play_again_and_the_top_bar_no_Restart()
+        {
+            ScreenHost host = Show(TesterNavigator(5, out Navigator navigator), BuildKind.Release);
+            Click(simulate, host, host.Home, StyleNames.PlayButton);
+
+            WinTheLevelInPlay(host, navigator);
+
+            Assert.That(Texts(Plates(host.Play, StyleNames.WinCard)[0], StyleNames.ButtonLabel), Is.EqualTo(new[] { "NEXT LEVEL" }), "the win card's plates");
+            Assert.That(Plates(TopBar(host), StyleNames.Press4).Count, Is.EqualTo(2), "the top bar's plates after a tester's win: Home and Rules");
+            ClickReading(simulate, host, host.Play, "NEXT LEVEL");
+            Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "6" }), "the plate's number after Next level");
+            Assert.That(Plates(TopBar(host), StyleNames.Press4).Count, Is.EqualTo(3), "the top bar's plates on the next level");
+        }
+
+        [Test]
+        public void A_tester_s_fail_card_has_Retry_and_Home_and_Retry_plays_the_level_again()
+        {
+            ScreenHost host = Show(TesterNavigator(1, out _), BuildKind.Release);
+            Click(simulate, host, host.Home, StyleNames.PlayButton);
+
+            SlideAll(simulate, host, LevelOneLosingOrder);
+
+            Assert.That(Texts(Plates(host.Play, StyleNames.FailCard)[0], StyleNames.ButtonLabel), Is.EqualTo(new[] { "RETRY", "HOME" }), "the fail card's plates");
+            ClickReading(simulate, host, host.Play, "RETRY");
+            Assert.That(Shows(host.Play, StyleNames.Card), Is.False, "whether an end card shows after Retry");
+            Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "1" }), "the plate's number after Retry");
+            Assert.That(Tiles(host).Count, Is.EqualTo(host.Play.Navigator().Screen is AppScreen.Playing playing ? playing.Session.Entry.Level.VehicleCount : -1), "the pieces in the lot after Retry");
+        }
+
+        /// <summary>Testers have no Insight (P12 item 4): on a covered level its place stays empty, so Mark and the bays free do not move.</summary>
+        [Test]
+        public void A_tester_s_covered_level_shows_Mark_but_no_Insight()
+        {
+            ScreenHost host = Show(TesterNavigator(13, out _), BuildKind.Release);
+            Click(simulate, host, host.Home, StyleNames.PlayButton);
+
+            List<PlateButton> boosters = Plates(host.Play, StyleNames.Booster);
+
+            Assert.That(Shows(host.Play, StyleNames.Ledger), Is.True, "the premise: whether Level 13 of form B is covered, with its ledger");
+            Assert.That(boosters.Count, Is.EqualTo(2), "the booster plates laid out: Insight's place and Mark");
+            Assert.That(boosters[0].resolvedStyle.visibility, Is.EqualTo(Visibility.Hidden), "Insight's visibility for a tester");
+            Assert.That(boosters[1].resolvedStyle.visibility, Is.EqualTo(Visibility.Visible), "Mark's visibility for a tester");
+        }
+
+        [Test]
+        public void After_the_last_level_the_home_screen_says_the_test_is_over_without_PLAY()
+        {
+            ScreenHost host = Show(TesterNavigator(ListedLevelCount + 1, out _), BuildKind.Release);
+
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows");
+            Assert.That(Texts(host.Home, StyleNames.DoneNote), Is.EqualTo(new[] { Copy.TestDone }), "the note that the test is over");
+            Assert.That(Texts(host.Home, StyleNames.LevelsHead), Is.EqualTo(new[] { "LEVELS", Copy.AllPlayedLine(ListedLevelCount) }), "the home screen's levels head");
+            Assert.That(Plates(host.Home, StyleNames.PlayButton), Is.Empty, "the PLAY plates shown");
+        }
+
+        [Test]
+        public void The_owner_s_list_shows_the_form_plate_which_switches_forms()
+        {
+            var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
+            ScreenHost host = Show(new Navigator(saves, form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner), BuildKind.Release);
+
+            List<string> before = Texts(List(host), StyleNames.ButtonLabel);
+            ClickReading(simulate, host, List(host), "FORM: A");
+
+            Assert.That(before, Is.EqualTo(new[] { "FORM: A" }), "the list's plates with a label");
+            Assert.That(Texts(List(host), StyleNames.ButtonLabel), Is.EqualTo(new[] { "FORM: B" }), "the list's plates after the switch");
+            Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
+        }
+
+        private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 
         /// <summary>The current, UI, default-thread and default-thread UI cultures' names, "none" for an unset one.</summary>
         private static string FourCultures() => string.Join(" ", CultureInfo.CurrentCulture.Name, CultureInfo.CurrentUICulture.Name,
             NameOf(CultureInfo.DefaultThreadCurrentCulture), NameOf(CultureInfo.DefaultThreadCurrentUICulture));
 
-        [Test]
-        public void Rules_on_the_list_shows_the_rules_and_Back_returns_to_the_list()
-        {
-            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
-
-            ClickButton(host, Copy.RulesButton);
-            List<string> lines = ShownTexts(host, StyleNames.RulesLine);
-            int listsWithTheRules = ShownElements.WithClass(host, StyleNames.LevelList).Count;
-            ClickButton(host, Copy.Back);
-
-            Assert.That(lines, Is.EqualTo(Copy.RulesLines), "the rules' lines");
-            Assert.That(listsWithTheRules, Is.EqualTo(0), "the level lists shown with the rules");
-            Assert.That(ShownElements.WithClass(host, StyleNames.LevelList).Count, Is.EqualTo(1), "the level lists shown after Back");
-            Assert.That(ShownElements.WithClass(host, StyleNames.Rules), Is.Empty, "the rules shown after Back");
-        }
-
-        /// <summary>
-        /// Piece 13's phone showed Unity's desktop scroller beside the entries: 24 units wide, with arrows and a grey track,
-        /// it pushed their buttons 12 units left of the title. The bar now lies over the scroll's right edge as a thin thumb,
-        /// so the entries' buttons centre under the title.
-        /// </summary>
-        [Test]
-        public void The_entries_buttons_centre_under_the_title_and_scroll_under_a_thin_bar_on_the_right_edge()
-        {
-            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
-            float titleCentre = TheShownElement(host, StyleNames.Title).worldBound.center.x;
-            List<Button> entries = ShownEntryButtons(host);
-            var offCentre = new List<string>();
-            foreach (Button entry in entries)
-            {
-                float centre = entry.worldBound.center.x;
-                if (!(Mathf.Abs(centre - titleCentre) <= SameSpot))
-                {
-                    offCentre.Add(entry.text + " at " + Size(centre));
-                }
-            }
-
-            Assert.That(entries.Count, Is.EqualTo(ListedLevelCount + 1), "the entries' buttons shown");
-            Assert.That(offCentre, Is.Empty, "the centres of the entries' buttons that miss the title's, " + Size(titleCentre));
-            AssertAThinBarOnTheRightEdge(TheShownScroll(host, StyleNames.LevelScroll), "the list's");
-        }
-
-        /// <summary>
-        /// On a display as short as piece 12's phone's inner screen, the rules need more height than they have: their lines
-        /// scroll under the same thin bar as the entries, and Back stays in view under them.
-        /// </summary>
-        [Test]
-        public void On_a_display_as_short_as_the_inner_screen_the_rules_scroll_under_the_same_thin_bar_and_Back_stays_in_view()
-        {
-            panelSize = InnerScreenPanel;
-            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
-
-            ClickButton(host, Copy.RulesButton);
-
-            Assert.That(TheShownButton(host, Copy.Back).worldBound.yMax, Is.LessThanOrEqualTo(InnerScreenPanel.y), "the foot of Back against the panel's");
-            AssertAThinBarOnTheRightEdge(TheShownScroll(host, StyleNames.RulesScroll), "the rules'");
-        }
-
-        /// <summary>
-        /// Piece 13's review: the thumb's length is the share of the entries in view, so on a display as short as the inner
-        /// screen the 99 entries it had then alone would leave a thumb about 6 units long, and more levels a shorter one. It keeps at
-        /// least 24 units.
-        /// </summary>
-        [Test]
-        public void On_a_display_as_short_as_the_inner_screen_the_list_s_thumb_keeps_at_least_24_units()
-        {
-            panelSize = InnerScreenPanel;
-            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
-
-            AssertAThinBarOnTheRightEdge(TheShownScroll(host, StyleNames.LevelScroll), "the list's");
-        }
-
-        /// <summary>
-        /// Piece 13's review: Unity's theme greys a slider's track, and lightens its thumb, while the pointer is over them or
-        /// presses them. On the list's bar the track stays clear and the thumb keeps its fill, so a finger on the bar does
-        /// not hide the thumb. A press on the track pages the list, so the thumb is found again before it is pressed.
-        /// </summary>
-        [Test]
-        public void A_pointer_over_or_pressing_the_list_s_bar_keeps_its_track_clear_and_its_thumb_s_fill()
-        {
-            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
-            Scroller bar = TheShownScroll(host, StyleNames.LevelScroll).verticalScroller;
-            VisualElement track = bar.Q(className: BaseSlider<float>.trackerUssClassName);
-            VisualElement thumb = bar.Q(className: BaseSlider<float>.draggerUssClassName);
-            var seen = new List<string>();
-
-            var onTheTrack = new Vector2(bar.worldBound.center.x, thumb.worldBound.yMax + ThumbLeastLength);
-            simulate.MouseMove(onTheTrack);
-            Settle();
-            seen.Add(BarFills("over the track", track, thumb));
-            simulate.MouseDown(onTheTrack);
-            Settle();
-            seen.Add(BarFills("pressing the track", track, thumb));
-            simulate.MouseUp(onTheTrack);
-            Settle();
-            Vector2 onTheThumb = thumb.worldBound.center;
-            simulate.MouseMove(onTheThumb);
-            Settle();
-            seen.Add(BarFills("over the thumb", track, thumb));
-            simulate.MouseDown(onTheThumb);
-            Settle();
-            seen.Add(BarFills("pressing the thumb", track, thumb));
-            simulate.MouseUp(onTheThumb);
-            Settle();
-
-            string clear = ": track " + ColourText(new Color32(0, 0, 0, 0)) + ", thumb " + ColourText(ScrollThumb);
-            Assert.That(seen, Is.EqualTo(new[] { "over the track" + clear, "pressing the track" + clear, "over the thumb" + clear, "pressing the thumb" + clear }),
-                "the fills of the list's track and thumb");
-        }
-
-        /// <summary>
-        /// Piece 13's review: Unity's theme fills a button of its own while the pointer is over it or presses it, and its
-        /// rules outranked CoveredLot.uss's, so a pressed button showed the theme's grey. A button keeps --cl-button under
-        /// the pointer and shows --cl-button-pressed while it is pressed.
-        /// </summary>
-        [Test]
-        public void A_button_keeps_its_fill_under_the_pointer_and_shows_the_pressed_fill_while_pressed()
-        {
-            ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
-            Button rules = TheShownButton(host, Copy.RulesButton);
-            Vector2 centre = rules.worldBound.center;
-            var fills = new List<Color32> { rules.resolvedStyle.backgroundColor };
-
-            simulate.MouseMove(centre);
-            Settle();
-            fills.Add(rules.resolvedStyle.backgroundColor);
-            simulate.MouseDown(centre);
-            Settle();
-            fills.Add(rules.resolvedStyle.backgroundColor);
-            simulate.MouseUp(centre);
-            Settle();
-
-            Assert.That(fills, Is.EqualTo(new[] { ButtonFill, ButtonFill, PressedButtonFill }), "the Rules button's fill at rest, under the pointer and pressed");
-        }
-
-        /// <summary>
-        /// The scroll's vertical bar shows, as what it holds is taller than it, and the scroll is at its start: a strip as
-        /// wide as CoveredLot.uss makes it, on the scroll's right edge and over what scrolls, which keeps the scroll's whole
-        /// width; no arrow button, and a track that is clear and has no border; a slider that fills the strip, and in it a
-        /// thumb in --cl-scroll-thumb at the strip's top, at least the thumb's least length and shorter than the strip.
-        /// </summary>
-        private static void AssertAThinBarOnTheRightEdge(ScrollView scroll, string whose)
-        {
-            Scroller bar = scroll.verticalScroller;
-            Rect strip = bar.worldBound;
-            Rect slider = bar.slider.worldBound;
-            VisualElement track = bar.Q(className: BaseSlider<float>.trackerUssClassName);
-            VisualElement thumb = bar.Q(className: BaseSlider<float>.draggerUssClassName);
-            Rect drawn = thumb.worldBound;
-
-            Assert.That(ShownElements.IsShown(bar), Is.True, "whether " + whose + " bar shows");
-            Assert.That(strip.width, Is.EqualTo(ScrollBarWidth).Within(SameSpot), whose + " bar's width");
-            Assert.That(strip.xMax, Is.EqualTo(scroll.worldBound.xMax).Within(SameSpot), whose + " bar's right edge, against the scroll's");
-            Assert.That(scroll.contentViewport.worldBound.width, Is.EqualTo(scroll.worldBound.width).Within(SameSpot), "the width " + whose + " scroll leaves what scrolls, against its own");
-            Assert.That(ShownElements.IsShown(bar.lowButton) || ShownElements.IsShown(bar.highButton), Is.False, "whether " + whose + " bar shows an arrow button");
-            Assert.That(((Color32)track.resolvedStyle.backgroundColor).a, Is.EqualTo(0), "the alpha of " + whose + " bar's track");
-            Assert.That(BorderWidths(track), Is.EqualTo(0f), "the border widths of " + whose + " bar's track");
-            Assert.That(SameBounds(slider, strip), Is.True, whose + " bar's slider, " + BoundsText(slider) + ", against the strip, " + BoundsText(strip));
-            Assert.That(thumb.resolvedStyle.visibility, Is.EqualTo(Visibility.Visible), "the visibility of " + whose + " thumb");
-            Assert.That(drawn.xMin >= strip.xMin - SameSpot && drawn.xMax <= strip.xMax + SameSpot, Is.True,
-                whose + " thumb's sides, " + Size(drawn.xMin) + " to " + Size(drawn.xMax) + ", within the strip's, " + Size(strip.xMin) + " to " + Size(strip.xMax));
-            Assert.That(drawn.yMin, Is.EqualTo(strip.yMin).Within(SameSpot), whose + " thumb's top with the scroll at its start, against the strip's");
-            Assert.That(drawn.height, Is.GreaterThanOrEqualTo(ThumbLeastLength).And.LessThan(strip.height), whose + " thumb's length, against the strip's " + Size(strip.height));
-            Assert.That((Color32)thumb.resolvedStyle.backgroundColor, Is.EqualTo(ScrollThumb), whose + " thumb's fill");
-        }
-
-        /// <summary>The track's and the thumb's fills at one moment of the pointer test: "over the track: track RGBA(...), thumb RGBA(...)".</summary>
-        private static string BarFills(string moment, VisualElement track, VisualElement thumb) =>
-            moment + ": track " + ColourText(track.resolvedStyle.backgroundColor) + ", thumb " + ColourText(thumb.resolvedStyle.backgroundColor);
-
-        private static float BorderWidths(VisualElement element) =>
-            element.resolvedStyle.borderLeftWidth + element.resolvedStyle.borderRightWidth + element.resolvedStyle.borderTopWidth + element.resolvedStyle.borderBottomWidth;
-
-        /// <summary>Whether the two rectangles' edges lie within SameSpot of each other.</summary>
-        private static bool SameBounds(Rect one, Rect other) =>
-            Mathf.Abs(one.xMin - other.xMin) <= SameSpot && Mathf.Abs(one.xMax - other.xMax) <= SameSpot
-            && Mathf.Abs(one.yMin - other.yMin) <= SameSpot && Mathf.Abs(one.yMax - other.yMax) <= SameSpot;
-
-        private static string BoundsText(Rect bounds) => "x " + Size(bounds.xMin) + " to " + Size(bounds.xMax) + ", y " + Size(bounds.yMin) + " to " + Size(bounds.yMax);
-
-        private static string ColourText(Color32 colour) =>
-            "RGBA(" + Number(colour.r) + ", " + Number(colour.g) + ", " + Number(colour.b) + ", " + Number(colour.a) + ")";
-
-        private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
-
-        private static string Size(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
-
         /// <summary>A culture's name, or "none" for a default-thread culture that is unset.</summary>
         private static string NameOf(CultureInfo? culture) => culture is null ? "none" : culture.Name;
 
-        /// <summary>The texts of the shown entries' buttons, in the list's order.</summary>
-        private static List<string> EntryButtons(ScreenHost host)
+        private static LevelListView List(ScreenHost host) => host.Q<LevelListView>() ?? throw new AssertionException("The host holds no level list.");
+
+        private static VisualElement RulesView(ScreenHost host) => host.Q(className: StyleNames.Rules) ?? throw new AssertionException("The host holds no rules.");
+
+        /// <summary>The play screen's top bar: Home, the plate, Rules and Restart.</summary>
+        private static VisualElement TopBar(ScreenHost host) => host.Play.Q(className: StyleNames.TopBar) ?? throw new AssertionException("The play screen has no top bar.");
+
+        /// <summary>The label of the one shown culture plate.</summary>
+        private static string CulturePlateLabel(ScreenHost host)
         {
-            var texts = new List<string>();
-            foreach (Button button in ShownEntryButtons(host))
-            {
-                texts.Add(button.text);
-            }
-
-            return texts;
-        }
-
-        /// <summary>The shown entries' buttons, in the list's order.</summary>
-        private static List<Button> ShownEntryButtons(ScreenHost host)
-        {
-            var entries = new List<Button>();
-            foreach (Button button in ShownElements.OfType<Button>(host))
-            {
-                if (button.ClassListContains(StyleNames.LevelButton))
-                {
-                    entries.Add(button);
-                }
-            }
-
-            return entries;
-        }
-
-        /// <summary>The texts of the shown buttons that are no entry's, in the tree's order.</summary>
-        private static List<string> OtherButtons(ScreenHost host)
-        {
-            var texts = new List<string>();
-            foreach (Button button in ShownElements.OfType<Button>(host))
-            {
-                if (!button.ClassListContains(StyleNames.LevelButton))
-                {
-                    texts.Add(button.text);
-                }
-            }
-
-            return texts;
-        }
-
-        /// <summary>The one shown button whose text starts as the culture button's does.</summary>
-        private static Button CultureButtonOf(ScreenHost host)
-        {
-            var buttons = new List<Button>();
-            foreach (Button button in ShownElements.OfType<Button>(host))
-            {
-                if (button.text.StartsWith(CultureButtonStart, System.StringComparison.Ordinal))
-                {
-                    buttons.Add(button);
-                }
-            }
-
-            Assert.That(buttons.Count, Is.EqualTo(1), "the culture buttons shown");
-            return buttons[0];
-        }
-
-        /// <summary>The one shown element with the class under the root.</summary>
-        private static VisualElement TheShownElement(VisualElement root, string className)
-        {
-            List<VisualElement> shown = ShownElements.WithClass(root, className);
-            Assert.That(shown.Count, Is.EqualTo(1), "the elements shown with the class " + className);
-            return shown[0];
-        }
-
-        /// <summary>The one shown scroll with the class under the root.</summary>
-        private static ScrollView TheShownScroll(VisualElement root, string className) =>
-            TheShownElement(root, className) as ScrollView ?? throw new AssertionException("The element shown with the class " + className + " is no ScrollView.");
-
-        /// <summary>The one shown button with the text under the host.</summary>
-        private static Button TheShownButton(ScreenHost host, string text)
-        {
-            var buttons = new List<Button>();
-            foreach (Button button in ShownElements.OfType<Button>(host))
-            {
-                if (button.text == text)
-                {
-                    buttons.Add(button);
-                }
-            }
-
-            Assert.That(buttons.Count, Is.EqualTo(1), "the buttons shown with the text " + text);
-            return buttons[0];
+            List<string> labels = Texts(List(host), StyleNames.ButtonLabel).Where(label => label.StartsWith(CulturePlateStart, System.StringComparison.Ordinal)).ToList();
+            Assert.That(labels.Count, Is.EqualTo(1), "the culture plates shown");
+            return labels[0];
         }
 
         private static string DevLineOf(ScreenHost host)
         {
-            List<string> lines = ShownTexts(host, StyleNames.DevLine);
+            List<string> lines = Texts(host, StyleNames.DevLine);
             Assert.That(lines.Count, Is.EqualTo(1), "the development lines shown");
             return lines[0];
         }
 
-        /// <summary>The texts of the shown labels with the class under the root.</summary>
-        private static List<string> ShownTexts(VisualElement root, string className)
+        /// <summary>A navigator over the shipped forms whose save is a tester's (code K7Q2MU, form B) at this next level.</summary>
+        private static Navigator TesterNavigator(int next, out Navigator navigator)
         {
-            var texts = new List<string>();
-            foreach (Label label in ShownElements.OfType<Label>(root))
-            {
-                if (label.ClassListContains(className))
-                {
-                    texts.Add(label.text);
-                }
-            }
-
-            return texts;
+            TesterCode code = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? parsed) ? parsed : throw new AssertionException("K7Q2MU does not parse as a tester's code.");
+            var saves = new MemorySaves(TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(next)));
+            navigator = new Navigator(saves, form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
+            return navigator;
         }
 
-        private ScreenHost ShowShippedCatalogue(BuildKind build) => Show(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A), build);
-
-        /// <summary>The screens over the catalogue, where a navigator made over it starts them, in the panel, laid out.</summary>
-        private ScreenHost Show(CatalogueResult catalogue, BuildKind build)
+        /// <summary>Wins the level in play by sliding its pieces out in the winning order the engine's par search finds.</summary>
+        private void WinTheLevelInPlay(ScreenHost host, Navigator navigator)
         {
-            var host = new ScreenHost(new Navigator(catalogue), build);
+            if (!(navigator.Screen is AppScreen.Playing playing))
+            {
+                throw new AssertionException("No level is in play.");
+            }
+
+            LotLevel level = playing.Session.Entry.Level;
+            if (!(LotSolver.PeakPar(level, level.Bays.AsCapacity, new NodeBudget(200000)) is PeakParResult.Found found))
+            {
+                throw new AssertionException("The par search found no winning order.");
+            }
+
+            foreach (Exit exit in found.Path)
+            {
+                Slide(simulate, host, exit.Piece.Value);
+            }
+
+            Assert.That(playing.Session.Outcome, Is.InstanceOf<Outcome.Won>(), "the outcome after the winning order");
+        }
+
+        private ScreenHost ShowShippedCatalogue(BuildKind build) => Show(new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A)), build);
+
+        /// <summary>The screens of the navigator, where it starts them, in the panel, with every motion played out.</summary>
+        private ScreenHost Show(Navigator navigator, BuildKind build)
+        {
+            var host = new ScreenHost(navigator, build);
             rootVisualElement.Add(host);
-            Settle();
+            Settle(simulate, host);
             return host;
-        }
-
-        private void Settle()
-        {
-            for (int update = 0; update < UpdatesToSettle; update++)
-            {
-                simulate.FrameUpdate();
-            }
-        }
-
-        private void ClickButton(ScreenHost host, string text)
-        {
-            simulate.Click(TheShownButton(host, text));
-            Settle();
-        }
-
-        /// <summary>Clicks the tile of the vehicle: the tile layer holds one for each vehicle, in PieceId order.</summary>
-        private void ClickTile(ScreenHost host, int piece)
-        {
-            List<VisualElement> tiles = host.Query(className: StyleNames.Tile).ToList();
-            Assert.That(tiles.Count, Is.GreaterThan(piece), "the tiles the tile layer holds");
-            Assert.That(ShownElements.IsShown(tiles[piece]), Is.True, "whether tile " + Number(piece) + " is shown to be clicked");
-            simulate.Click(tiles[piece]);
-            Settle();
         }
 
         /// <summary>A host that holds no text at all, so the catalogue cannot read its presentation file.</summary>
