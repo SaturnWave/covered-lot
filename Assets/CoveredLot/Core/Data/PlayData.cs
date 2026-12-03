@@ -46,6 +46,9 @@ namespace CoveredLot.Core.Data
         /// </summary>
         public Option<SessionEnd> LastEnd { get; }
 
+        /// <summary>Whether the player withdrew: the play data on the phone and at the destination is to be deleted.</summary>
+        public bool IsWithdrawn => Consent.TryGet(out PlayDataConsent? consent) && consent is PlayDataConsent.Withdrawn;
+
         /// <summary>Whether the player chose to send and no log has begun yet: one begins once the save names who plays.</summary>
         public bool AwaitsLog => Consent.TryGet(out PlayDataConsent? consent) && consent is PlayDataConsent.Sending && !Log.HasValue;
 
@@ -120,6 +123,14 @@ namespace CoveredLot.Core.Data
         public PlayData AttemptEnded(GameSession session, EndedBy endedBy, UtcInstant at) => Played(at, log => log.AttemptEnded(session, endedBy, at));
 
         public PlayData Stalled(CatalogueEntry entry, UtcInstant at) => Played(at, log => log.Stalled(entry, at));
+
+        /// <summary>
+        /// The player's answer on the consent screen, or the withdrawal from its menu: the answer is kept. "Send my play
+        /// data" keeps a log or lets one begin (<see cref="Begun"/>); any other answer ends the log, if any. Withdrawal's
+        /// deletions, on the phone and at the destination, are the Client's.
+        /// </summary>
+        public PlayData Answered(PlayDataConsent answer) =>
+            new PlayData(Counters, Option.Some(answer), answer is PlayDataConsent.Sending ? Log : Option.None<PlayLog>(), LastEnd);
 
         /// <summary>The data with the log's outbox the sink's work left, or the one a write started; without a log, as it is.</summary>
         public PlayData WithOutbox(Outbox outbox) =>

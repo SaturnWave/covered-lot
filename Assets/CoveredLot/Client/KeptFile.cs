@@ -81,6 +81,28 @@ namespace CoveredLot.Client
             }
         }
 
+        /// <summary>
+        /// Deletes the file, and a new text left beside it by a write that was stopped. Returns whether both are gone; one
+        /// that could not be deleted is logged as an error.
+        /// </summary>
+        public bool Delete()
+        {
+            try
+            {
+                File.Delete(Path);
+                File.Delete(Path + ".new");
+                return true;
+            }
+            catch (IOException problem)
+            {
+                return Undeleted(problem);
+            }
+            catch (UnauthorizedAccessException problem)
+            {
+                return Undeleted(problem);
+            }
+        }
+
         /// <summary>Writes the text to the file, in place of anything there, and waits until it has reached the disk.</summary>
         private static void WriteToTheDisk(string path, string text)
         {
@@ -96,6 +118,12 @@ namespace CoveredLot.Client
         {
             Debug.LogError("The " + _keeps + " at " + Path + " could not be read: " + problem.Message);
             return Option.None<string>();
+        }
+
+        private bool Undeleted(Exception problem)
+        {
+            Debug.LogError("The " + _keeps + " at " + Path + " could not be deleted: " + problem.Message);
+            return false;
         }
 
         private bool Unwritten(Exception problem)

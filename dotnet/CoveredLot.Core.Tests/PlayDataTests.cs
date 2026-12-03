@@ -216,6 +216,36 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void An_answer_is_kept_and_only_the_choice_to_send_keeps_the_log()
+        {
+            PlayData data = Begun();
+
+            PlayData notSending = data.Answered(new PlayDataConsent.NotSending(Sending.Notice, At(5)));
+            PlayData withdrawn = data.Answered(new PlayDataConsent.Withdrawn(At(5)));
+            PlayData sendingAgain = data.Answered(Sending);
+
+            Assert.False(notSending.Log.HasValue);
+            Assert.False(notSending.IsWithdrawn);
+            Assert.False(withdrawn.Log.HasValue);
+            Assert.True(withdrawn.IsWithdrawn);
+            Assert.IsType<PlayDataConsent.Withdrawn>(Parsed(withdrawn.Consent));
+            Assert.Same(Log(data), Log(sendingAgain));
+            Assert.Same(data.Counters, withdrawn.Counters);
+        }
+
+        [Fact]
+        public void Choosing_to_send_during_a_run_awaits_a_log()
+        {
+            PlayData data = PlayData.Launched(Option.None<PlayCounters>(), Option.None<PlayDataConsent>(), At(0));
+
+            PlayData sending = data.Answered(Sending);
+
+            Assert.False(data.AwaitsLog);
+            Assert.True(sending.AwaitsLog);
+            Assert.True(sending.Begun(Build, Tester, Outbox.Empty, AttemptCounts.None, At(1)).Log.HasValue);
+        }
+
+        [Fact]
         public void The_owners_play_is_logged_as_owner_and_a_testers_under_the_code()
         {
             TesterCode code = Parsed(TesterCode.Parse("K7Q2MU"));

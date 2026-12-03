@@ -28,9 +28,10 @@ namespace CoveredLot.Tests.EditMode
     /// log; a write not done keeps its batch for the next time; at most twenty writes start on a UTC day; a stall is
     /// logged once for each idle spell, on a play clock that stands still in the background, and an attempt left is
     /// watched no more; an attempt starts the play clock that a lost focus left standing; an outbox file that cannot be
-    /// read is never written over; the counts outlive the app; and a version that names no build logs nothing. The sink
-    /// tied to no destination keeps each batch under its key, a later write in place of the earlier, and deletes
-    /// everything.
+    /// read is never written over; the counts outlive the app; and a version that names no build logs nothing. Choosing
+    /// to send during a run begins the log at once; withdrawal deletes the play data on the phone and asks the sink to
+    /// delete everything, once no write is out, and again at each launch. The sink tied to no destination keeps each batch
+    /// under its key, a later write in place of the earlier, and deletes everything.
     /// </summary>
     [HostileCulture]
     public sealed class PlayDataKeeperTests
@@ -287,6 +288,91 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        public void Choosing_to_send_during_a_run_begins_the_log_at_once()
+        {
+            KeepTheSave();
+            PlayDataKeeper keeper = Open();
+            bool outboxBefore = File.Exists(PathOf(PlayDataKeeper.OutboxFileName));
+
+            keeper.Answered(new PlayDataConsent.Sending(Parsed(NoticeVersion.Parse("greybox-1")), new UtcInstant(Start)));
+
+            Assert.That(outboxBefore, Is.False, "whether the outbox's file existed before the answer");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start" }), "the events kept once the player chose to send");
+            Assert.That(File.ReadAllText(PathOf(PlayDataKeeper.ConsentFileName)), Is.EqualTo("covered-lot-greybox-consent 1\nsending greybox-1 1796000000\n"), "the consent's file");
+        }
+
+        [Test]
+        public void Withdrawal_deletes_the_play_data_on_the_phone_and_at_the_sink_and_nothing_is_logged_after()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+            keeper.Ended(Play(keeper), EndedBy.Quit);
+            keeper.Paused(true);
+            keeper.Paused(false);
+
+            keeper.Answered(new PlayDataConsent.Withdrawn(new UtcInstant(Start + 50)));
+            bool outboxAfter = File.Exists(PathOf(PlayDataKeeper.OutboxFileName));
+            bool attemptsAfter = File.Exists(PathOf(PlayDataKeeper.AttemptsFileName));
+            keeper.Ended(Play(keeper), EndedBy.Quit);
+            keeper.Paused(true);
+
+            Assert.That(outboxAfter, Is.False, "whether the outbox's file is left after the withdrawal");
+            Assert.That(attemptsAfter, Is.False, "whether the attempt counts' file is left after the withdrawal");
+            Assert.That(_sink.Deletes, Is.EqualTo(1), "the deletions the sink was asked for");
+            Assert.That(_sink.Written.Count, Is.EqualTo(1), "the writes, none after the withdrawal");
+            Assert.That(File.Exists(PathOf(PlayDataKeeper.OutboxFileName)), Is.False, "whether an outbox's file came back after the withdrawal");
+            Assert.That(File.ReadAllText(PathOf(PlayDataKeeper.ConsentFileName)), Is.EqualTo("covered-lot-greybox-consent 1\nwithdrawn 1796000050\n"), "the consent's file");
+        }
+
+        [Test]
+        public void A_withdrawal_while_a_write_is_out_asks_the_sink_to_delete_once_the_write_is_reported()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+            _sink.Holds = true;
+            keeper.Paused(true);
+
+            keeper.Answered(new PlayDataConsent.Withdrawn(new UtcInstant(Start + 50)));
+            int deletesWhileOut = _sink.Deletes;
+            _sink.ReportHeld();
+
+            Assert.That(deletesWhileOut, Is.EqualTo(0), "the deletions asked for while the write was out");
+            Assert.That(_sink.Deletes, Is.EqualTo(1), "the deletions asked for once it was reported");
+        }
+
+        [Test]
+        public void Each_launch_of_a_player_who_withdrew_deletes_again()
+        {
+            KeepTheSave();
+            File.WriteAllText(PathOf(PlayDataKeeper.ConsentFileName), "covered-lot-greybox-consent 1\nwithdrawn 1796000000\n");
+            File.WriteAllText(PathOf(PlayDataKeeper.OutboxFileName), "left by a withdrawal stopped half-way");
+
+            PlayDataKeeper keeper = Open();
+
+            Assert.That(keeper.Data.IsWithdrawn, Is.True, "whether the player withdrew");
+            Assert.That(File.Exists(PathOf(PlayDataKeeper.OutboxFileName)), Is.False, "whether the outbox's file is left");
+            Assert.That(_sink.Deletes, Is.EqualTo(1), "the deletions the sink was asked for");
+        }
+
+        [Test]
+        public void Withdrawal_empties_the_sink_tied_to_no_destination()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            string folder = Path.Combine(_folder, PlayDataKeeper.SinkFolderName);
+            var keeper = new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), new PhoneFolderSink(folder), () => new UtcInstant(_seconds));
+            keeper.Paused(true);
+            int keptBefore = Directory.GetFiles(folder).Length;
+
+            keeper.Answered(new PlayDataConsent.Withdrawn(new UtcInstant(Start + 50)));
+
+            Assert.That(keptBefore, Is.EqualTo(1), "the batches the sink kept before the withdrawal");
+            Assert.That(Directory.GetFiles(folder), Is.Empty, "the batches it keeps after");
+        }
+
+        [Test]
         public void A_version_that_names_no_build_logs_nothing()
         {
             KeepTheSave();
@@ -387,20 +473,49 @@ namespace CoveredLot.Tests.EditMode
 
         private string PathOf(string name) => Path.Combine(_folder, name);
 
-        /// <summary>A sink that writes down each write it is given and answers each at once.</summary>
+        /// <summary>
+        /// A sink that writes down each write and deletion it is given, and answers each at once, or, while it holds, keeps a
+        /// write's report until <see cref="ReportHeld"/>.
+        /// </summary>
         private sealed class RecordingSink : IAnalyticsSink
         {
+            /// <summary>The report held back; null while none is.</summary>
+            private Action<SinkResult>? _held;
+
             public SinkResult Answer { get; set; } = SinkResult.Done;
 
+            public bool Holds { get; set; }
+
             public List<PendingWrite> Written { get; } = new List<PendingWrite>();
+
+            public int Deletes { get; private set; }
 
             public void Write(PendingWrite write, Action<SinkResult> reported)
             {
                 Written.Add(write);
-                reported(Answer);
+                if (Holds)
+                {
+                    _held = reported;
+                }
+                else
+                {
+                    reported(Answer);
+                }
             }
 
-            public void DeleteEverything(Action<SinkResult> reported) => reported(SinkResult.Done);
+            /// <summary>Gives the write held back its report.</summary>
+            public void ReportHeld()
+            {
+                Action<SinkResult> held = _held ?? throw new AssertionException("No write's report is held.");
+                _held = null;
+                held(Answer);
+            }
+
+            public void DeleteEverything(Action<SinkResult> reported)
+            {
+                Deletes++;
+                reported(SinkResult.Done);
+            }
         }
     }
 }

@@ -26,6 +26,10 @@ namespace CoveredLot.Client
     /// may stop it: oldest first, one write at a time, until none is pending, the day's writes are spent or a write is
     /// not done. A batch left pending waits for the next time; none is lost, as the outbox's file keeps it. The sink
     /// reports on the main thread.</description></item>
+    /// <item><description>The consent screen and the menu's withdrawal, which come with the design, give it the player's
+    /// answer (<see cref="Answered"/>). Withdrawal deletes the play data on the phone at once and asks the sink to delete
+    /// everything it was sent, once no write is out; each launch of a player who withdrew asks it again, so a deletion
+    /// stopped half-way is finished.</description></item>
     /// <item><description>A file that cannot be kept is logged as an error and the game goes on, so no tap or button
     /// fails with it.</description></item>
     /// </list>
@@ -62,6 +66,9 @@ namespace CoveredLot.Client
         /// <summary>Whether the pending batches are being sent: a write done starts the next.</summary>
         private bool _sending;
 
+        /// <summary>Whether the sink is to delete everything once the write still out is reported (a withdrawal waited for it).</summary>
+        private bool _eraseWhenReported;
+
         /// <param name="folder">The folder of the save, which keeps the play data's files beside it.</param>
         /// <param name="build">The build the batches are sent under; None logs nothing.</param>
         /// <param name="clock">The play clock the navigator's sessions read.</param>
@@ -82,6 +89,11 @@ namespace CoveredLot.Client
             UtcInstant at = now();
             Data = PlayData.Launched(Parsed(_counters, PlayCountersText.Read), Parsed(_consent, PlayDataConsentText.Read), at);
             KeepCounters();
+            if (Data.IsWithdrawn)
+            {
+                Forget();
+            }
+
             BeginWhenAwaited(at);
         }
 
@@ -165,6 +177,26 @@ namespace CoveredLot.Client
 
         /// <summary>The game lost or gained the focus, as under the notification shade: the play clock stops or runs again.</summary>
         public void Focused(bool focused) => Clock.Focused(focused);
+
+        /// <summary>
+        /// The player's answer on the consent screen, or the menu's withdrawal: it is kept in its file. "Send my play
+        /// data" begins the log at once when the save names who plays. Withdrawal ends the log, deletes the outbox's and
+        /// the attempt counts' files, and asks the sink to delete everything it was sent: at once, or, while a write is out,
+        /// once it is reported.
+        /// </summary>
+        public void Answered(PlayDataConsent answer)
+        {
+            bool writing = Data.Log.TryGet(out PlayLog? log) && log.Outbox.IsWriting;
+            _ = _consent.Write(PlayDataConsentText.Write(answer));
+            Data = Data.Answered(answer);
+            if (Data.IsWithdrawn)
+            {
+                _sending = false;
+                Forget(eraseNow: !writing);
+            }
+
+            BeginWhenAwaited(_now());
+        }
 
         /// <summary>The phone's clock as a UTC moment, never before 1970.</summary>
         private static UtcInstant PhoneNow() => new UtcInstant(Math.Max(0L, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
@@ -264,6 +296,34 @@ namespace CoveredLot.Client
 
         private void KeepCounters() => _ = _counters.Write(PlayCountersText.Write(Data.Counters));
 
+        /// <summary>
+        /// The play data of a player who withdrew is deleted: the outbox's and the attempt counts' files on the phone, and
+        /// everything the sink was sent, now or, when <paramref name="eraseNow"/> is false, once the write out is reported.
+        /// </summary>
+        private void Forget(bool eraseNow = true)
+        {
+            _ = _outbox.Delete();
+            _ = _attempts.Delete();
+            if (eraseNow)
+            {
+                Erase();
+            }
+            else
+            {
+                _eraseWhenReported = true;
+            }
+        }
+
+        /// <summary>Asks the sink to delete everything it was sent; one not done is asked again at the next launch.</summary>
+        private void Erase() =>
+            _sink.DeleteEverything(result =>
+            {
+                if (result != SinkResult.Done)
+                {
+                    Debug.LogWarning("The play data sent could not all be deleted yet; the next launch asks again.");
+                }
+            });
+
         /// <summary>Starts sending the pending batches (<see cref="WriteNext"/>).</summary>
         private void Send(UtcInstant at)
         {
@@ -298,6 +358,12 @@ namespace CoveredLot.Client
         {
             if (!Data.Log.TryGet(out PlayLog? log))
             {
+                if (_eraseWhenReported)
+                {
+                    _eraseWhenReported = false;
+                    Erase();
+                }
+
                 return;
             }
 
