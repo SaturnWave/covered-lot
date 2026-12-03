@@ -234,6 +234,15 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_withdrawal_is_final()
+        {
+            PlayData withdrawn = Begun().Answered(new PlayDataConsent.Withdrawn(At(5)));
+
+            Assert.Same(withdrawn, withdrawn.Answered(Sending));
+            Assert.False(withdrawn.AwaitsLog);
+        }
+
+        [Fact]
         public void Choosing_to_send_during_a_run_awaits_a_log()
         {
             PlayData data = PlayData.Launched(Option.None<PlayCounters>(), Option.None<PlayDataConsent>(), At(0));

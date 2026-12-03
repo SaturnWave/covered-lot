@@ -333,27 +333,91 @@ namespace CoveredLot.Tests.EditMode
             PlayDataKeeper keeper = Open();
             _sink.Holds = true;
             keeper.Paused(true);
+            keeper.Paused(false);
 
             keeper.Answered(new PlayDataConsent.Withdrawn(new UtcInstant(Start + 50)));
+            keeper.Answered(new PlayDataConsent.Withdrawn(new UtcInstant(Start + 60)));
             int deletesWhileOut = _sink.Deletes;
             _sink.ReportHeld();
 
-            Assert.That(deletesWhileOut, Is.EqualTo(0), "the deletions asked for while the write was out");
+            Assert.That(deletesWhileOut, Is.EqualTo(0), "the deletions asked for while the write was out, after two withdrawals");
             Assert.That(_sink.Deletes, Is.EqualTo(1), "the deletions asked for once it was reported");
+            Assert.That(File.Exists(PathOf(PlayDataKeeper.EraseFileName)), Is.False, "whether an erase is still owed once done");
         }
 
         [Test]
-        public void Each_launch_of_a_player_who_withdrew_deletes_again()
+        public void An_erase_not_done_is_owed_until_a_launch_has_it_done_and_then_no_more()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+            _sink.EraseAnswer = SinkResult.Unreachable;
+            LogAssert.Expect(LogType.Warning, new Regex("could not all be deleted yet"));
+            keeper.Answered(new PlayDataConsent.Withdrawn(new UtcInstant(Start + 50)));
+            bool owedAfterTheRefusal = File.Exists(PathOf(PlayDataKeeper.EraseFileName));
+
+            _sink.EraseAnswer = SinkResult.Done;
+            _ = Open();
+            bool owedAfterTheSecondLaunch = File.Exists(PathOf(PlayDataKeeper.EraseFileName));
+            _ = Open();
+
+            Assert.That(owedAfterTheRefusal, Is.True, "whether the erase is owed after the sink could not do it");
+            Assert.That(owedAfterTheSecondLaunch, Is.False, "whether it is owed once a launch had it done");
+            Assert.That(_sink.Deletes, Is.EqualTo(2), "the deletions asked for: at the withdrawal and at the launch after it, and no more");
+        }
+
+        [Test]
+        public void A_withdrawal_is_final_on_the_install()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+            keeper.Answered(new PlayDataConsent.Withdrawn(new UtcInstant(Start + 50)));
+
+            keeper.Answered(new PlayDataConsent.Sending(Parsed(NoticeVersion.Parse("greybox-1")), new UtcInstant(Start + 70)));
+            _ = Play(keeper);
+            keeper.Paused(true);
+
+            Assert.That(keeper.Data.IsWithdrawn, Is.True, "whether the player is still withdrawn");
+            Assert.That(keeper.Data.Log.HasValue, Is.False, "whether a log began");
+            Assert.That(File.ReadAllText(PathOf(PlayDataKeeper.ConsentFileName)), Does.StartWith("covered-lot-greybox-consent 1\nwithdrawn "), "the consent's file");
+            Assert.That(_sink.Written, Is.Empty, "the writes the sink was given");
+        }
+
+        [Test]
+        public void A_withdrawal_whose_answer_cannot_be_kept_leaves_no_earlier_answer_to_read()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+            Directory.CreateDirectory(PathOf(PlayDataKeeper.ConsentFileName + ".new"));
+
+            LogAssert.Expect(LogType.Error, new Regex("could not be written"));
+            LogAssert.Expect(LogType.Error, new Regex("could not be deleted"));
+            keeper.Answered(new PlayDataConsent.Withdrawn(new UtcInstant(Start + 50)));
+            Directory.Delete(PathOf(PlayDataKeeper.ConsentFileName + ".new"));
+            PlayDataKeeper again = Open();
+
+            Assert.That(File.Exists(PathOf(PlayDataKeeper.ConsentFileName)), Is.False, "whether the earlier answer's file is left");
+            Assert.That(again.Data.Consent.HasValue, Is.False, "whether the next launch has an answer");
+            Assert.That(again.Data.Log.HasValue, Is.False, "whether the next launch began a log");
+        }
+
+        [Test]
+        public void A_launch_after_a_withdrawal_stopped_half_way_finishes_it()
         {
             KeepTheSave();
             File.WriteAllText(PathOf(PlayDataKeeper.ConsentFileName), "covered-lot-greybox-consent 1\nwithdrawn 1796000000\n");
+            File.WriteAllText(PathOf(PlayDataKeeper.EraseFileName), "covered-lot-greybox-erase 1\n");
             File.WriteAllText(PathOf(PlayDataKeeper.OutboxFileName), "left by a withdrawal stopped half-way");
 
             PlayDataKeeper keeper = Open();
+            _ = Open();
 
             Assert.That(keeper.Data.IsWithdrawn, Is.True, "whether the player withdrew");
             Assert.That(File.Exists(PathOf(PlayDataKeeper.OutboxFileName)), Is.False, "whether the outbox's file is left");
-            Assert.That(_sink.Deletes, Is.EqualTo(1), "the deletions the sink was asked for");
+            Assert.That(File.Exists(PathOf(PlayDataKeeper.EraseFileName)), Is.False, "whether an erase is still owed");
+            Assert.That(_sink.Deletes, Is.EqualTo(1), "the deletions the sink was asked for: one, as no erase is owed after it");
         }
 
         [Test]
@@ -490,6 +554,8 @@ namespace CoveredLot.Tests.EditMode
 
             public int Deletes { get; private set; }
 
+            public SinkResult EraseAnswer { get; set; } = SinkResult.Done;
+
             public void Write(PendingWrite write, Action<SinkResult> reported)
             {
                 Written.Add(write);
@@ -514,7 +580,7 @@ namespace CoveredLot.Tests.EditMode
             public void DeleteEverything(Action<SinkResult> reported)
             {
                 Deletes++;
-                reported(SinkResult.Done);
+                reported(EraseAnswer);
             }
         }
     }

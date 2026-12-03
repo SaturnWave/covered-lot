@@ -41,7 +41,10 @@ namespace CoveredLot.Core.Data
             public NoticeVersion Notice { get; }
         }
 
-        /// <summary>"Stop sending and delete my test data": the data waiting on the phone is deleted, and what was sent after it.</summary>
+        /// <summary>
+        /// "Stop sending and delete my test data": the data waiting on the phone is deleted, the destination is asked to
+        /// delete everything it was sent, and nothing is sent again from this install.
+        /// </summary>
         public sealed class Withdrawn : PlayDataConsent
         {
             public Withdrawn(UtcInstant at)

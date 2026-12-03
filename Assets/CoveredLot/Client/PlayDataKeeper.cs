@@ -27,9 +27,10 @@ namespace CoveredLot.Client
     /// not done. A batch left pending waits for the next time; none is lost, as the outbox's file keeps it. The sink
     /// reports on the main thread.</description></item>
     /// <item><description>The consent screen and the menu's withdrawal, which come with the design, give it the player's
-    /// answer (<see cref="Answered"/>). Withdrawal deletes the play data on the phone at once and asks the sink to delete
-    /// everything it was sent, once no write is out; each launch of a player who withdrew asks it again, so a deletion
-    /// stopped half-way is finished.</description></item>
+    /// answer (<see cref="Answered"/>). A withdrawal is final on this install. It deletes the play data on the phone at
+    /// once and asks the sink to delete everything it was sent, once no write is out. The erase is owed, in a file of its
+    /// own, until the sink reports it done, and each launch asks for an erase still owed, so one stopped half-way or
+    /// refused is finished.</description></item>
     /// <item><description>A file that cannot be kept is logged as an error and the game goes on, so no tap or button
     /// fails with it.</description></item>
     /// </list>
@@ -41,6 +42,9 @@ namespace CoveredLot.Client
         public const string OutboxFileName = "greybox-outbox.json";
         public const string AttemptsFileName = "greybox-attempts.txt";
 
+        /// <summary>The file that is there while an erase is owed: from a withdrawal until the sink reports its erase done.</summary>
+        public const string EraseFileName = "greybox-erase.txt";
+
         /// <summary>The folder beside the save where the sink tied to no destination keeps the envelopes.</summary>
         public const string SinkFolderName = "play-data";
 
@@ -48,6 +52,7 @@ namespace CoveredLot.Client
         private readonly KeptFile _consent;
         private readonly KeptFile _outbox;
         private readonly KeptFile _attempts;
+        private readonly KeptFile _erase;
         private readonly ITestSaves _saves;
 
         /// <summary>The build the batches are sent under; None when the app's version names none, and then nothing is logged.</summary>
@@ -66,8 +71,14 @@ namespace CoveredLot.Client
         /// <summary>Whether the pending batches are being sent: a write done starts the next.</summary>
         private bool _sending;
 
-        /// <summary>Whether the sink is to delete everything once the write still out is reported (a withdrawal waited for it).</summary>
-        private bool _eraseWhenReported;
+        /// <summary>Whether a write was handed to the sink and is not reported yet, whatever log it belonged to.</summary>
+        private bool _writeOut;
+
+        /// <summary>Whether an erase is owed: from a withdrawal until the sink reports its erase done.</summary>
+        private bool _eraseOwed;
+
+        /// <summary>Whether an erase was handed to the sink and is not reported yet.</summary>
+        private bool _erasing;
 
         /// <param name="folder">The folder of the save, which keeps the play data's files beside it.</param>
         /// <param name="build">The build the batches are sent under; None logs nothing.</param>
@@ -80,6 +91,7 @@ namespace CoveredLot.Client
             _consent = new KeptFile(folder, ConsentFileName, "consent's answer");
             _outbox = new KeptFile(folder, OutboxFileName, "outbox");
             _attempts = new KeptFile(folder, AttemptsFileName, "attempt counts");
+            _erase = new KeptFile(folder, EraseFileName, "erase owed");
             _saves = new FileTestSaves(folder);
             _build = build;
             _sink = sink;
@@ -91,9 +103,12 @@ namespace CoveredLot.Client
             KeepCounters();
             if (Data.IsWithdrawn)
             {
-                Forget();
+                _ = _outbox.Delete();
+                _ = _attempts.Delete();
             }
 
+            _eraseOwed = _erase.Exists;
+            EraseWhenFree();
             BeginWhenAwaited(at);
         }
 
@@ -179,20 +194,34 @@ namespace CoveredLot.Client
         public void Focused(bool focused) => Clock.Focused(focused);
 
         /// <summary>
-        /// The player's answer on the consent screen, or the menu's withdrawal: it is kept in its file. "Send my play
-        /// data" begins the log at once when the save names who plays. Withdrawal ends the log, deletes the outbox's and
-        /// the attempt counts' files, and asks the sink to delete everything it was sent: at once, or, while a write is out,
-        /// once it is reported.
+        /// The player's answer on the consent screen, or the menu's withdrawal: it is kept in its file, or, when the file
+        /// cannot be written, the earlier answer's file is deleted, so a later launch asks again rather than read an answer
+        /// the player took back. "Send my play data" begins the log at once when the save names who plays. Withdrawal is
+        /// final on this install, and a later answer changes nothing: it ends the log, owes an erase (in its file first, so
+        /// a launch finishes what this run cannot), deletes the outbox's and the attempt counts' files, and asks the sink to
+        /// delete everything it was sent: at once, or, while a write is out, once it is reported.
         /// </summary>
         public void Answered(PlayDataConsent answer)
         {
-            bool writing = Data.Log.TryGet(out PlayLog? log) && log.Outbox.IsWriting;
-            _ = _consent.Write(PlayDataConsentText.Write(answer));
+            if (Data.IsWithdrawn)
+            {
+                return;
+            }
+
+            if (!_consent.Write(PlayDataConsentText.Write(answer)))
+            {
+                _ = _consent.Delete();
+            }
+
             Data = Data.Answered(answer);
             if (Data.IsWithdrawn)
             {
                 _sending = false;
-                Forget(eraseNow: !writing);
+                _eraseOwed = true;
+                _ = _erase.Write("covered-lot-greybox-erase 1\n");
+                _ = _outbox.Delete();
+                _ = _attempts.Delete();
+                EraseWhenFree();
             }
 
             BeginWhenAwaited(_now());
@@ -297,32 +326,34 @@ namespace CoveredLot.Client
         private void KeepCounters() => _ = _counters.Write(PlayCountersText.Write(Data.Counters));
 
         /// <summary>
-        /// The play data of a player who withdrew is deleted: the outbox's and the attempt counts' files on the phone, and
-        /// everything the sink was sent, now or, when <paramref name="eraseNow"/> is false, once the write out is reported.
+        /// Asks the sink to delete everything it was sent when an erase is owed and nothing is out: no write, whose report
+        /// asks again, and no erase.
         /// </summary>
-        private void Forget(bool eraseNow = true)
+        private void EraseWhenFree()
         {
-            _ = _outbox.Delete();
-            _ = _attempts.Delete();
-            if (eraseNow)
+            if (!_eraseOwed || _writeOut || _erasing)
             {
-                Erase();
+                return;
+            }
+
+            _erasing = true;
+            _sink.DeleteEverything(Erased);
+        }
+
+        /// <summary>The sink's report on an erase: done, no erase is owed any more; any other, the next launch asks again.</summary>
+        private void Erased(SinkResult result)
+        {
+            _erasing = false;
+            if (result == SinkResult.Done)
+            {
+                _eraseOwed = false;
+                _ = _erase.Delete();
             }
             else
             {
-                _eraseWhenReported = true;
+                Debug.LogWarning("The play data sent could not all be deleted yet; the next launch asks again.");
             }
         }
-
-        /// <summary>Asks the sink to delete everything it was sent; one not done is asked again at the next launch.</summary>
-        private void Erase() =>
-            _sink.DeleteEverything(result =>
-            {
-                if (result != SinkResult.Done)
-                {
-                    Debug.LogWarning("The play data sent could not all be deleted yet; the next launch asks again.");
-                }
-            });
 
         /// <summary>Starts sending the pending batches (<see cref="WriteNext"/>).</summary>
         private void Send(UtcInstant at)
@@ -332,13 +363,13 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// While sending and with no write out, starts the next: the oldest pending batch, within the day's writes; with
-        /// none to start, the sending stops. A sink that reports at once makes this recursive through
+        /// While sending, with no write out and no erase owed, starts the next: the oldest pending batch, within the day's
+        /// writes; with none to start, the sending stops. A sink that reports at once makes this recursive through
         /// <see cref="Reported"/>, at most the day's writes deep.
         /// </summary>
         private void WriteNext(UtcInstant at)
         {
-            if (!_sending || !Data.Log.TryGet(out PlayLog? log) || log.Outbox.IsWriting)
+            if (!_sending || _writeOut || _eraseOwed || !Data.Log.TryGet(out PlayLog? log) || log.Outbox.IsWriting)
             {
                 return;
             }
@@ -350,20 +381,25 @@ namespace CoveredLot.Client
             }
 
             Change(Data.WithOutbox(started.Outbox));
+            _writeOut = true;
             _sink.Write(started.Write, result => Reported(started.Write, result));
         }
 
-        /// <summary>The sink's report on a write: the outbox takes it; a write done sends the next, and any other stops the sending until the next time.</summary>
+        /// <summary>
+        /// The sink's report on a write: an erase owed is asked for now; otherwise the outbox takes it, and a write done
+        /// sends the next, and any other stops the sending until the next time.
+        /// </summary>
         private void Reported(PendingWrite write, SinkResult result)
         {
+            _writeOut = false;
+            if (_eraseOwed)
+            {
+                EraseWhenFree();
+                return;
+            }
+
             if (!Data.Log.TryGet(out PlayLog? log))
             {
-                if (_eraseWhenReported)
-                {
-                    _eraseWhenReported = false;
-                    Erase();
-                }
-
                 return;
             }
 

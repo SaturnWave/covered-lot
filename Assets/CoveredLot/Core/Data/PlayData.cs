@@ -126,11 +126,14 @@ namespace CoveredLot.Core.Data
 
         /// <summary>
         /// The player's answer on the consent screen, or the withdrawal from its menu: the answer is kept. "Send my play
-        /// data" keeps a log or lets one begin (<see cref="Begun"/>); any other answer ends the log, if any. Withdrawal's
-        /// deletions, on the phone and at the destination, are the Client's.
+        /// data" keeps a log or lets one begin (<see cref="Begun"/>); any other answer ends the log, if any. A withdrawal is
+        /// final on this install: a later answer changes nothing, so no data is ever sent again after it (sending again
+        /// takes a new install). Withdrawal's deletions, on the phone and at the destination, are the Client's.
         /// </summary>
         public PlayData Answered(PlayDataConsent answer) =>
-            new PlayData(Counters, Option.Some(answer), answer is PlayDataConsent.Sending ? Log : Option.None<PlayLog>(), LastEnd);
+            IsWithdrawn
+                ? this
+                : new PlayData(Counters, Option.Some(answer), answer is PlayDataConsent.Sending ? Log : Option.None<PlayLog>(), LastEnd);
 
         /// <summary>The data with the log's outbox the sink's work left, or the one a write started; without a log, as it is.</summary>
         public PlayData WithOutbox(Outbox outbox) =>
