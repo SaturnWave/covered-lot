@@ -5,8 +5,11 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
+using PuzzleCore.Jam;
 using PuzzleCore.Json;
 using PuzzleCore.Play;
+using PuzzleCore.Records;
+using PuzzleCore.Rules;
 using Xunit;
 using Xunit.Sdk;
 
@@ -46,6 +49,27 @@ namespace CoveredLot.Core.Tests
             Assert.All(report.Timed, row => Assert.Equal(new[] { 1_000L, 1_000L, 2L }, new[] { row.ScreenMicroseconds, row.CauseMicroseconds, (long)row.Collections }));
             Assert.Equal(3 * 2 * 3, tick / 10);
             Assert.Equal(0, report.NotFailed);
+        }
+
+        [Fact]
+        public void A_record_that_stops_short_of_its_fail_or_holds_a_refused_move_is_timed_as_not_failed()
+        {
+            FailPosition staged = StagedPositions()[0];
+            IReadOnlyList<RecordAction<Exit>> actions = staged.Record.Actions;
+            var rules = new JamRules(staged.Level);
+            PieceId blocked = staged.Level.Vehicles.Select(vehicle => vehicle.Id)
+                .First(piece => !(new Attempt<LotState, Exit, ExitRejection>(rules, rules.Start, PlayMode.Campaign).Move(new Exit(piece)) is StepResult<ExitRejection>.Done));
+            var refusedFirst = new List<RecordAction<Exit>> { new RecordAction<Exit>.Move(new Exit(blocked), new ElapsedMs(0)) };
+            refusedFirst.AddRange(actions);
+            var shortOfIt = new FailPosition(staged.Id, staged.Level, staged.Record with { Actions = ReadOnlyArray.CopyOf(actions.Take(actions.Count - 1).ToList()) });
+            var refused = new FailPosition(staged.Id, staged.Level, staged.Record with { Actions = ReadOnlyArray.CopyOf(refusedFirst) });
+
+            FailTimingReport report = FailTiming.Run(ReadOnlyArray.CopyOf(new List<FailPosition> { shortOfIt, refused }), () => 0, ticksPerSecond: 1, () => 0);
+
+            Assert.True(FailTiming.Failed(staged).HasValue);
+            Assert.False(FailTiming.Failed(shortOfIt).HasValue);
+            Assert.False(FailTiming.Failed(refused).HasValue);
+            Assert.Equal(2, report.NotFailed);
         }
 
         [Theory]
