@@ -103,6 +103,7 @@ namespace CoveredLot.Core.Tests
             IReadOnlyList<JsonObject> events = log.Outbox.Batches[0].Events;
 
             Assert.Equal(2, mine.MarksPlaced.Value);
+            Assert.Equal("0", Field(events[1], "moves"));
             Assert.Equal("2", Field(events[2], "count"));
             Assert.Equal("1", Field(events[3], "count"));
             Assert.Equal("0", Field(events[6], "count"));
