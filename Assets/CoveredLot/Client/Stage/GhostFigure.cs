@@ -78,10 +78,14 @@ namespace CoveredLot.Client.Stage
             float w = resolvedStyle.width;
             float h = resolvedStyle.height;
             var centre = new Vector2(w / 2f, h / 2f);
+            // The dashed outline as one fill, its dashes turning the corners as one stroke, as the prototype's polygon is
+            // dashed: its translucent colour covers each point once, where stroking each side on its own doubled it at the
+            // corners.
             Shapes.Nose(_points, w - 2f, h - 2f, _facing, _k);
-            painter.strokeColor = _ink.GhostLine;
-            painter.lineWidth = 1.6f;
-            Shapes.StrokeDashedPolygon(painter, _points, 6, centre, 4f, 3.5f);
+            painter.fillColor = _ink.GhostLine;
+            painter.BeginPath();
+            Shapes.AddDashedOutline(painter, _points, 6, centre, 1.6f, 4f, 3.5f);
+            painter.Fill(FillRule.NonZero);
             MarkShape shape = Palette.MarkOf(_swatch);
             Shapes.FillMark(painter, shape, _markSize, centre + _back, _ink.TopOf(_swatch));
             Shapes.StrokeMark(painter, shape, _markSize, centre + _back, _ink.Mark, 1.2f);

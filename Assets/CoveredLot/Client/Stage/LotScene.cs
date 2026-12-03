@@ -93,6 +93,7 @@ namespace CoveredLot.Client.Stage
         private readonly PillarsFigure _pillars;
         private readonly LaneFigure _lane;
         private readonly VisualElement _pieces = Layer.Plain();
+        private readonly FloorVeil _floorVeil;
         private readonly LinksFigure _links;
         private readonly VisualElement _marks = Layer.Plain();
         private readonly RailFigure _rail;
@@ -143,6 +144,7 @@ namespace CoveredLot.Client.Stage
             _floor = new SlabFigure(ink);
             _pillars = new PillarsFigure(ink);
             _lane = new LaneFigure(ink);
+            _floorVeil = new FloorVeil(ink);
             _links = new LinksFigure(ink);
             _rail = new RailFigure(ink);
             _highlight = new BracketsFigure(ink, accent: false, arm: 9f);
@@ -151,7 +153,7 @@ namespace CoveredLot.Client.Stage
             _marks.Add(_highlight);
             _marks.Add(_selection);
             _marks.Add(_pick);
-            foreach (VisualElement layer in new[] { _floor, _ghosts, _pillars, _lane, _pieces, _links, _marks, _rail, _tokens, _flying, _touches, _effects })
+            foreach (VisualElement layer in new[] { _floor, _ghosts, _pillars, _lane, _pieces, _floorVeil, _links, _marks, _rail, _tokens, _flying, _touches, _effects })
             {
                 _root.Add(layer);
             }
@@ -385,22 +387,14 @@ namespace CoveredLot.Client.Stage
 
         /// <summary>
         /// Fades the layers a lost level dims under its card (the prototype's pieces, ghosts, links, pillars and marks), each
-        /// as one layer over the lot's floor: the pieces and the pillars, whose shapes lie on one another, by their colours,
-        /// so that a piece's dot and a pillar's stripes stay as clear as the face they are on; the ghosts, the links and the
-        /// marks, each shape of one colour, by the layer's opacity.
+        /// as one layer over the lot's floor, to show this much of them: the floor's veil lays the floor over the ghosts, the
+        /// pillars and the pieces, whose shapes lie on one another, by the share the fade takes away, so that the floor's
+        /// lines show through them as through the prototype's board (<see cref="FloorVeil"/>); the links and the marks,
+        /// each shape of one colour and drawn over the veil, fade by the layer's opacity.
         /// </summary>
         private void FadeLayers(float shows)
         {
-            foreach (VisualElement child in _pieces.Children())
-            {
-                if (child is PieceFigure figure)
-                {
-                    figure.LayerShows = shows;
-                }
-            }
-
-            _pillars.Shows = shows;
-            _ghosts.style.opacity = shows;
+            _floorVeil.Cover(1f - shows);
             _links.style.opacity = shows;
             _marks.style.opacity = shows;
         }
@@ -418,7 +412,7 @@ namespace CoveredLot.Client.Stage
                 layer.style.opacity = 1f;
             }
 
-            _pillars.Shows = 1f;
+            _floorVeil.Cover(0f);
 
             _root.style.translate = new Translate(0, 0);
             _all.Clear();
@@ -445,6 +439,7 @@ namespace CoveredLot.Client.Stage
             }
 
             _floor.Show(geometry, board.Size);
+            _floorVeil.Show(geometry, board.Size);
             var pillarCells = new List<GridCell>();
             foreach (PillarPicture pillar in board.Pillars)
             {
@@ -721,6 +716,9 @@ namespace CoveredLot.Client.Stage
 
         /// <summary>The pillars the lot draws now, their centres and their side, for the tests' reads.</summary>
         internal PillarsFigure PillarsShown => _pillars;
+
+        /// <summary>The floor's veil over the pieces, for the tests' reads.</summary>
+        internal FloorVeil FloorVeilShown => _floorVeil;
 
         /// <summary>The colours of the tokens standing in the bays, from the first bay on, as the bays show them: for the tests' reads.</summary>
         internal List<Swatch> BayColours()

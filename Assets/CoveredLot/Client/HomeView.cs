@@ -346,9 +346,19 @@ namespace CoveredLot.Client
         {
             private const float Cut = 15f;
 
+            /// <summary>How far, at most, a chord of a letter's curve strays from the curve, in units: a fiftieth.</summary>
+            private const float ChordTolerance = 0.02f;
+
             private readonly Ink _ink;
             private readonly VisualElement _disc = Classed.Element(StyleNames.Token, PickingMode.Ignore);
             private readonly Vector2[] _points = new Vector2[6];
+
+            /// <summary>The word's outlines as placed for the layout below, each a letter's outer outline or a counter.</summary>
+            private readonly List<(Vector2[] Outline, bool Counter)> _word = new();
+            private float _wordStart = float.NaN;
+            private float _wordBaseline;
+            private float _wordWidth;
+            private float _wordHeight;
 
             public LotPlate(Ink ink)
             {
@@ -389,7 +399,13 @@ namespace CoveredLot.Client
                 DrawWord(painter, w, h);
             }
 
-            /// <summary>LOT in white; a letter that reaches the cut corner is clipped by the plate's outline.</summary>
+            /// <summary>
+            /// LOT in white, from the shipped font's outlines (Core's LotWord): each letter's curves cut into chords that keep
+            /// within a fiftieth of a unit of them and filled as polygons, the outer outline in white and a counter (the O's)
+            /// in the plate's red over it, so that no fill holds a hole and every edge is smoothed; the painter's own curves
+            /// came out coarser, and a filled hole lost its smoothing near where its outline closes. The T, which reaches the
+            /// plate's cut corner, is cut along the plate's outline by geometry, as the prototype's clip-path cuts it.
+            /// </summary>
             private void DrawWord(Painter2D painter, float w, float h)
             {
                 float start = _disc.layout.xMax + _disc.resolvedStyle.marginRight;
@@ -401,27 +417,55 @@ namespace CoveredLot.Client
                 const float scale = (float)LotWord.Size / LotWord.EmUnits;
                 float lineTop = (h - LotWord.Size) / 2f;
                 float baseline = lineTop + ((LotWord.Size - ((LotWord.Ascent + LotWord.Descent) * scale)) / 2f) + (LotWord.Ascent * scale);
+                if (start != _wordStart || baseline != _wordBaseline || w != _wordWidth || h != _wordHeight)
+                {
+                    PlaceWord(start, baseline, w, h, scale);
+                }
+
+                foreach ((Vector2[] outline, bool counter) in _word)
+                {
+                    if (!counter)
+                    {
+                        Shapes.FillPolygon(painter, outline, outline.Length, Vector2.zero, _ink.White);
+                    }
+                }
+
+                foreach ((Vector2[] outline, bool counter) in _word)
+                {
+                    if (counter)
+                    {
+                        Shapes.FillPolygon(painter, outline, outline.Length, Vector2.zero, _ink.Accent);
+                    }
+                }
+            }
+
+            /// <summary>The letters' outlines where the plate's layout puts them, worked out again only when that layout changes.</summary>
+            private void PlaceWord(float start, float baseline, float w, float h, float scale)
+            {
+                _word.Clear();
                 SetPlate(w, h);
-                painter.fillColor = _ink.White;
+                var plate = (Vector2[])_points.Clone();
                 for (int index = 0; index < LotWord.Letters.Count; index++)
                 {
                     float origin = start + (LotWord.Origins[index] * scale);
                     bool reachesCut = origin + (LotWord.Advances[index] * scale) > w - Cut;
-                    if (reachesCut)
+                    List<Vector2[]> outlines = Shapes.Contours(LotWord.Letters[index], new Vector2(origin, baseline), scale, ChordTolerance);
+                    float outward = outlines.Count > 0 ? Mathf.Sign(Shapes.SignedArea(outlines[0], outlines[0].Length)) : 1f;
+                    foreach (Vector2[] outline in outlines)
                     {
-                        painter.BeginPath();
-                        Shapes.Polygon(painter, _points, 6, Vector2.zero);
-                        painter.PushClip();
-                    }
-
-                    painter.BeginPath();
-                    Shapes.AddPath(painter, LotWord.Letters[index], new Vector2(origin, baseline), scale);
-                    painter.Fill(FillRule.NonZero);
-                    if (reachesCut)
-                    {
-                        painter.PopClip();
+                        bool counter = Mathf.Sign(Shapes.SignedArea(outline, outline.Length)) != outward;
+                        Vector2[] placed = reachesCut ? Shapes.ClipToConvex(outline, plate, plate.Length) : outline;
+                        if (placed.Length >= 3)
+                        {
+                            _word.Add((placed, counter));
+                        }
                     }
                 }
+
+                _wordStart = start;
+                _wordBaseline = baseline;
+                _wordWidth = w;
+                _wordHeight = h;
             }
 
             private void SetPlate(float w, float h)

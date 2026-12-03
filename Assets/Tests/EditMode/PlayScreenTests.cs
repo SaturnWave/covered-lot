@@ -162,8 +162,47 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Texts(card, StyleNames.CardLine), Is.EqualTo(new[] { "Three of one colour leave the bays together." }), "the fail card's rule");
             Assert.That(Texts(card, StyleNames.ButtonLabel), Is.EqualTo(new[] { "RETRY", "LEVELS" }), "the fail card's buttons, for the owner");
             Assert.That(host.Play.Q(className: StyleNames.Dim).resolvedStyle.opacity, Is.EqualTo(1f).Within(0.01f), "the dim's opacity");
-            Assert.That(TileOf(host, 6).LayerShows, Is.EqualTo(0.3f).Within(0.001f), "how much of piece 6, still in the lot, shows under the card");
-            Assert.That(TileOf(host, 6).resolvedStyle.opacity, Is.EqualTo(1f).Within(0.01f), "piece 6's opacity under the card: its colours fade it, as one layer");
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            Assert.That(veil.Covers, Is.EqualTo(0.7f).Within(0.001f), "the share of the floor laid over the lot under the card, so that 30% of piece 6, still in the lot, shows");
+            Assert.That(veil.parent.IndexOf(veil), Is.EqualTo(veil.parent.IndexOf(TileOf(host, 6).parent) + 1), "where the floor's veil lies: right over the pieces' layer, under the links and the marks");
+            Assert.That(TileOf(host, 6).resolvedStyle.opacity, Is.EqualTo(1f).Within(0.01f), "piece 6's opacity under the card: the floor laid over it fades it, as one layer");
+        }
+
+        /// <summary>
+        /// The floor's veil paints the slab's top as the slab draws it, pixel for pixel (here half a unit each, from 4 units
+        /// above and left of the lot's corner): the top's colour in a cell, the line's colour on the line between the first
+        /// two columns and half of each on its edge, a dash's colour on the lot's border where its first dash runs, and the
+        /// top's in the gap after it.
+        /// </summary>
+        [Test]
+        public void The_floor_s_veil_paints_the_slab_s_top_its_lines_and_its_dashes_pixel_for_pixel()
+        {
+            ScreenHost host = ShowExample();
+            LotGeometry lot = host.Play.Scene.Geometry.TryGet(out LotGeometry? fitted) ? fitted : throw new AssertionException("No lot is laid out.");
+            float ox = lot.Lot.X.Value;
+            float oy = lot.Lot.Y.Value;
+            float cell = lot.Cell;
+            var topLeft = new Vector2(ox - 4f, oy - 4f);
+            var pixels = new Vector2Int(240, 240);
+
+            byte[] picture = host.Play.Scene.FloorVeilShown.Paint(topLeft, new Vector2(0.5f, 0.5f), pixels);
+            int[] At(float x, float y)
+            {
+                int column = Mathf.FloorToInt((x - topLeft.x) / 0.5f);
+                int row = Mathf.FloorToInt((y - topLeft.y) / 0.5f);
+                int at = (((pixels.y - 1 - row) * pixels.x) + column) * 4;
+                return new[] { (int)picture[at], picture[at + 1], picture[at + 2], picture[at + 3] };
+            }
+
+            Color32 top = host.Ink.SlabTop;
+            Color32 line = host.Ink.SlabLine;
+            Color32 dash = host.Ink.SlabDash;
+            int Half(byte under, byte over) => Mathf.RoundToInt(under + ((over - under) * 0.5f));
+            Assert.That(At(ox + (cell / 2f), oy + (cell / 2f)), Is.EqualTo(new[] { (int)top.r, top.g, top.b, 255 }), "a pixel in the first cell");
+            Assert.That(At(ox + cell - 0.25f, oy + (cell / 2f)), Is.EqualTo(new[] { (int)line.r, line.g, line.b, 255 }), "a pixel on the line between the first two columns");
+            Assert.That(At(ox + cell - 0.9f, oy + (cell / 2f)), Is.EqualTo(new[] { Half(top.r, line.r), Half(top.g, line.g), Half(top.b, line.b), 255 }).Within(1), "a pixel half on the line's edge");
+            Assert.That(At(ox + 3f, oy - 0.25f), Is.EqualTo(new[] { (int)dash.r, dash.g, dash.b, 255 }), "a pixel on the border's first dash");
+            Assert.That(At(ox + 8.5f, oy - 0.25f), Is.EqualTo(new[] { (int)top.r, top.g, top.b, 255 }), "a pixel on the border's first gap");
         }
 
         [Test]

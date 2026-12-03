@@ -62,7 +62,17 @@ namespace CoveredLot.Client.Chrome
 
             Painter2D painter = context.painter2D;
             painter.BeginPath();
-            Shapes.AddPath(painter, _path, Vector2.zero, scale);
+            if (_stroke == IconStroke.Square)
+            {
+                // SVG's square caps run each open end on half the stroke's width; Painter2D cuts ends flush, so the
+                // ends themselves are moved out that far (the tick's ends, lines only).
+                Shapes.AddLinesWithSquareEnds(painter, _path, Vector2.zero, scale, _strokeWidth * scale / 2f);
+            }
+            else
+            {
+                Shapes.AddPath(painter, _path, Vector2.zero, scale);
+            }
+
             if (_stroke == IconStroke.Filled)
             {
                 painter.fillColor = _colour;

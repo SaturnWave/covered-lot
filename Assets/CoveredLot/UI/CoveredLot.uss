@@ -12,9 +12,13 @@
     margin: 0;
 }
 
-/* Every text is drawn a little bolder than Unity's text draws it: an outline 0.15 units wide in its own colour, which every
-   rule that sets a text's colour sets with it. The browser's text, set by Chrome, has about a tenth more ink than Unity's
-   at the same colour (the strokes' edges come out greyer), and the outline brings it within a few hundredths. */
+/* Light text on a dark ground is drawn a little bolder than Unity's text draws it: an outline 0.15 units wide in its own
+   colour, which every rule that sets a text's colour sets with it. Chrome's light text on dark has about a tenth more ink
+   than Unity's at the same colour (the strokes' edges come out greyer), and the outline brings it within a few
+   hundredths. Dark text on a light ground (the ticket, the light toast, the tags' numbers, the cream plates' labels),
+   which the outline makes 4-10% heavy, sets its width to 0 and comes within 1-5% of Chrome's ink. The 9.5-unit captions
+   (STILL COVERED, INSIGHT, MARK) take a third of it and come within 1-4%, where 0.15 makes them 3-6% heavy and none 2-5%
+   light. */
 .cl-screen {
     position: absolute;
     left: 0;
@@ -445,6 +449,7 @@
     letter-spacing: 12px;
     color: rgba(243, 242, 242, 0.6);
     -unity-text-outline-color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-width: 0.05px;
 }
 
 /* The prototype's line-height of 1.2. */
@@ -475,6 +480,7 @@
 .cl-tone-on .cl-pill-count {
     color: #201e1d;
     -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
 }
 
 .cl-spacer {
@@ -619,6 +625,7 @@
     letter-spacing: 14px;
     color: rgba(243, 242, 242, 0.65);
     -unity-text-outline-color: rgba(243, 242, 242, 0.65);
+    -unity-text-outline-width: 0.05px;
 }
 
 .cl-booster-count {
@@ -688,6 +695,7 @@
     letter-spacing: 1px;
     color: #201e1d;
     -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
     white-space: nowrap;
 }
 
@@ -695,12 +703,14 @@
     margin-left: 0;
     color: #ffffff;
     -unity-text-outline-color: #ffffff;
+    -unity-text-outline-width: 0.15px;
 }
 
 .cl-toast-text.cl-toast-hint {
     margin-left: 0;
     color: #f3f2f2;
     -unity-text-outline-color: #f3f2f2;
+    -unity-text-outline-width: 0.15px;
 }
 
 .cl-dim {
@@ -981,6 +991,7 @@ Label.cl-sheet-colour {
 .cl-tone-on Label.cl-sheet-colour {
     color: #201e1d;
     -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
 }
 
 .cl-sheet > .cl-plate-face > .cl-plate {
@@ -1022,6 +1033,7 @@ Label.cl-sheet-colour {
     font-size: 11.5px;
     color: #1a1817;
     -unity-text-outline-color: #1a1817;
+    -unity-text-outline-width: 0;
     -unity-text-align: middle-center;
 }
 
@@ -1181,6 +1193,7 @@ Label.cl-levels-head {
 .cl-tone-on .cl-cell-number {
     color: #201e1d;
     -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
 }
 
 .cl-cell-stars {
@@ -1226,6 +1239,17 @@ Label.cl-levels-head {
     font-size: 26px;
     letter-spacing: 6px;
     -unity-font-definition: url("Fonts/Archivo-900-W115.ttf");
+}
+
+/* TextCore makes a letter-spaced label one spacing (0.06em: 1.56 units here) wider than the browser's span and centres its
+   run in that box, which stood PLAY a spacing further from its triangle and the pair half a spacing left; set from the
+   left and pulled back by the spacing, the label takes the span's place. TextCore also sets a centred line's baseline
+   about 0.36em under the box's middle, where the browser, rounding the font's ascent and descent to whole units, sets it
+   0.346em under at 26px (0.333em under at START's 21px, below): the labels are raised by the difference. */
+.cl-home .cl-play-button .cl-button-label {
+    margin-right: -1.56px;
+    -unity-text-align: middle-left;
+    translate: 0 -0.33px;
 }
 
 .cl-done-note {
@@ -1377,6 +1401,7 @@ Label.cl-levels-head {
     letter-spacing: 16px;
     color: #ec3013;
     -unity-text-outline-color: #ec3013;
+    -unity-text-outline-width: 0;
 }
 
 /* The heading and number are as high as their font, the prototype's line-height of 1. */
@@ -1385,6 +1410,7 @@ Label.cl-levels-head {
     -unity-text-align: middle-left;
     color: #ec3013;
     -unity-text-outline-color: #ec3013;
+    -unity-text-outline-width: 0;
 }
 
 .cl-ticket-number {
@@ -1392,6 +1418,7 @@ Label.cl-levels-head {
     -unity-text-align: middle-left;
     color: #9b9797;
     -unity-text-outline-color: #9b9797;
+    -unity-text-outline-width: 0;
 }
 
 .cl-ticket-rule {
@@ -1404,6 +1431,7 @@ Label.cl-levels-head {
     font-size: 18px;
     color: #201e1d;
     -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
     -unity-font-definition: url("Fonts/Archivo-800.ttf");
 }
 
@@ -1450,6 +1478,7 @@ Label.cl-code-cell {
     font-size: 14px;
     color: #ae1800;
     -unity-text-outline-color: #ae1800;
+    -unity-text-outline-width: 0;
     -unity-font-definition: url("Fonts/Archivo-700.ttf");
 }
 
@@ -1476,6 +1505,7 @@ Label.cl-code-cell {
     font-size: 21px;
     letter-spacing: 6px;
     -unity-font-definition: url("Fonts/Archivo-900-W112.ttf");
+    translate: 0 -0.55px;
 }
 
 /* The owner's list and the problem screen, from the home screen's parts. */

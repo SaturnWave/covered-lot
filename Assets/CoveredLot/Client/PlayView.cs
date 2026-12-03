@@ -176,12 +176,12 @@ namespace CoveredLot.Client
             _column.Add(_tags);
             _column.Add(Classed.Element(StyleNames.TagsSpacer, PickingMode.Ignore));
 
-            _insight = Booster(Icon.Eye, TogglePicking);
+            _insight = Booster(Icon.Eye, 24f, TogglePicking);
             _insight.Add(_insightCount);
             _insightColumn.Add(_insight);
             _insightColumn.Add(_insightCaption);
             _insightVeil = new Veil(_backdrop, _insightColumn);
-            _mark = Booster(Icon.Pencil, ToggleMarkMode);
+            _mark = Booster(Icon.Pencil, 23f, ToggleMarkMode);
             _markColumn.Add(_mark);
             Label markCaption = Classed.Label(StyleNames.BoosterCaption, PickingMode.Ignore);
             markCaption.text = Copy.MarkCaption;
@@ -1104,13 +1104,14 @@ namespace CoveredLot.Client
             return button;
         }
 
-        private static PlateButton Booster(Icon icon, Action clicked)
+        /// <summary>A booster's plate with its icon at the design's size: the eye 24 units, the pencil 23.</summary>
+        private static PlateButton Booster(Icon icon, float size, Action clicked)
         {
             var button = new PlateButton(chamfer: 7, depth: 5, clicked);
             button.SetTone(PlateTone.Dark);
             button.AddToClassList(StyleNames.Press4);
             button.AddToClassList(StyleNames.Booster);
-            button.Face.Add(new IconFigure(icon, 24f, 2.2f, IconStroke.Round));
+            button.Face.Add(new IconFigure(icon, size, 2.2f, IconStroke.Round));
             return button;
         }
 

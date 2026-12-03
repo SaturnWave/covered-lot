@@ -31,7 +31,6 @@ namespace CoveredLot.Client.Stage
         private readonly TagFigure _tag;
         private readonly TapeFigure _tape;
         private GroundFade _fade = GroundFade.None;
-        private float _layerShows = 1f;
 
         public PieceFigure(Ink ink, float x, float y, float w, float h, Facing facing, float k, Option<Swatch> colour, float mx, float my, float ms)
         {
@@ -142,26 +141,6 @@ namespace CoveredLot.Client.Stage
             }
         }
 
-        /// <summary>
-        /// How much of the piece shows as the pieces' layer fades over the lot's floor, 1 for all of it: a lost level fades
-        /// the layer to 30% (the prototype's fail), and the piece fades as one layer with it, by its colours, as
-        /// <see cref="Faded"/> does; a tarp the ledger does not light fades the more.
-        /// </summary>
-        public float LayerShows
-        {
-            get => _layerShows;
-            set
-            {
-                if (Mathf.Approximately(value, _layerShows))
-                {
-                    return;
-                }
-
-                _layerShows = value;
-                Refade();
-            }
-        }
-
         /// <summary>The depth of the side face at rest (the prototype's baseD).</summary>
         public float Depth { get; set; } = 6f;
 
@@ -266,11 +245,10 @@ namespace CoveredLot.Client.Stage
         public override bool ContainsPoint(Vector2 localPoint) =>
             localPoint.x >= 0f && localPoint.y >= 0f && localPoint.x <= resolvedStyle.width && localPoint.y <= resolvedStyle.height;
 
-        /// <summary>Fades the piece, its tag and tape too, by how much of it shows: the layer's share, less for an unlit tarp.</summary>
+        /// <summary>Fades the piece, its tag and tape too, when it is an unlit tarp (<see cref="Faded"/>).</summary>
         private void Refade()
         {
-            float shows = (Faded ? UnlitStrength : 1f) * _layerShows;
-            _fade = shows < 1f ? new GroundFade(_ink.SlabTop, shows) : GroundFade.None;
+            _fade = Faded ? new GroundFade(_ink.SlabTop, UnlitStrength) : GroundFade.None;
             _tag.Fade(_fade);
             _tape.Fade(_fade);
             MarkDirtyRepaint();

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Pictures;
 using PuzzleCore;
@@ -298,6 +299,195 @@ namespace CoveredLot.Client.Drawing
         }
 
         /// <summary>
+        /// The contours of path data as polygons, scaled and moved as <see cref="AddPath"/> draws them: lines as they are,
+        /// quadratic and cubic curves cut into chords that stay within the tolerance of the curve (Wang's bound on the
+        /// second differences), and a contour that ends where it began without that point again, so that no edge has no
+        /// length. Filled as polygons, a letter's outline keeps its curves exactly, where the painter's own curves are cut
+        /// coarser, and its edges are smoothed all round. Arcs are not flattened here: no outline drawn this way has one.
+        /// </summary>
+        public static List<Vector2[]> Contours(ReadOnlyArray<PathCommand> path, Vector2 origin, float scale, float tolerance)
+        {
+            var contours = new List<Vector2[]>();
+            var points = new List<Vector2>();
+            Vector2 current = origin;
+            foreach (PathCommand command in path)
+            {
+                switch (command)
+                {
+                    case PathCommand.MoveTo move:
+                        EndContour(points, contours);
+                        current = Point(move.X, move.Y, origin, scale);
+                        points.Add(current);
+                        break;
+                    case PathCommand.LineTo line:
+                        current = Point(line.X, line.Y, origin, scale);
+                        points.Add(current);
+                        break;
+                    case PathCommand.QuadTo quad:
+                    {
+                        Vector2 control = Point(quad.X1, quad.Y1, origin, scale);
+                        Vector2 end = Point(quad.X, quad.Y, origin, scale);
+                        int chords = Chords((current - (2f * control) + end).magnitude * (2f / 8f), tolerance);
+                        for (int chord = 1; chord <= chords; chord++)
+                        {
+                            float t = (float)chord / chords;
+                            float u = 1f - t;
+                            points.Add((u * u * current) + (2f * u * t * control) + (t * t * end));
+                        }
+
+                        current = end;
+                        break;
+                    }
+
+                    case PathCommand.CubicTo cubic:
+                    {
+                        Vector2 first = Point(cubic.X1, cubic.Y1, origin, scale);
+                        Vector2 second = Point(cubic.X2, cubic.Y2, origin, scale);
+                        Vector2 end = Point(cubic.X, cubic.Y, origin, scale);
+                        float bend = Mathf.Max((current - (2f * first) + second).magnitude, (first - (2f * second) + end).magnitude);
+                        int chords = Chords(bend * (6f / 8f), tolerance);
+                        for (int chord = 1; chord <= chords; chord++)
+                        {
+                            float t = (float)chord / chords;
+                            float u = 1f - t;
+                            points.Add((u * u * u * current) + (3f * u * u * t * first) + (3f * u * t * t * second) + (t * t * t * end));
+                        }
+
+                        current = end;
+                        break;
+                    }
+
+                    case PathCommand.Close:
+                        EndContour(points, contours);
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(path), "Only lines and curves are cut into a contour: this path has another command.");
+                }
+            }
+
+            EndContour(points, contours);
+            return contours;
+        }
+
+        /// <summary>
+        /// Adds path data made of lines to the painter's path, scaled and moved as <see cref="AddPath"/> adds it, with each
+        /// open subpath's two ends moved out along its first and last lines by the given length: a flush-ended stroke of
+        /// it then covers what SVG's square caps cover. A closed subpath has no ends; a path with any other command throws.
+        /// </summary>
+        public static void AddLinesWithSquareEnds(Painter2D painter, ReadOnlyArray<PathCommand> path, Vector2 origin, float scale, float extension)
+        {
+            foreach ((Vector2[] points, bool closed) in RunsWithSquareEnds(path, origin, scale, extension))
+            {
+                painter.MoveTo(points[0]);
+                for (int index = 1; index < points.Length; index++)
+                {
+                    painter.LineTo(points[index]);
+                }
+
+                if (closed)
+                {
+                    painter.ClosePath();
+                }
+            }
+        }
+
+        /// <summary>
+        /// The subpaths <see cref="AddLinesWithSquareEnds"/> adds, each with whether it is closed: the path's points scaled
+        /// and moved, each open subpath's two ends moved out along its first and last lines by the extension.
+        /// </summary>
+        internal static List<(Vector2[] Points, bool Closed)> RunsWithSquareEnds(ReadOnlyArray<PathCommand> path, Vector2 origin, float scale, float extension)
+        {
+            var runs = new List<(Vector2[] Points, bool Closed)>();
+            var points = new List<Vector2>();
+            foreach (PathCommand command in path)
+            {
+                switch (command)
+                {
+                    case PathCommand.MoveTo move:
+                        EndRun(points, runs, extension, closed: false);
+                        points.Add(Point(move.X, move.Y, origin, scale));
+                        break;
+                    case PathCommand.LineTo line:
+                        points.Add(Point(line.X, line.Y, origin, scale));
+                        break;
+                    case PathCommand.Close:
+                        EndRun(points, runs, extension, closed: true);
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException(nameof(path), "Only lines are drawn with square ends: this path has another command.");
+                }
+            }
+
+            EndRun(points, runs, extension, closed: false);
+            return runs;
+        }
+
+        /// <summary>Ends one subpath of lines: kept, its ends moved out by the extension unless it is closed, when it has a line; the list is emptied.</summary>
+        private static void EndRun(List<Vector2> points, List<(Vector2[] Points, bool Closed)> runs, float extension, bool closed)
+        {
+            if (points.Count > 1)
+            {
+                int last = points.Count - 1;
+                if (!closed)
+                {
+                    points[0] += (points[0] - points[1]).normalized * extension;
+                    points[last] += (points[last] - points[last - 1]).normalized * extension;
+                }
+
+                runs.Add((points.ToArray(), closed));
+            }
+
+            points.Clear();
+        }
+
+        /// <summary>
+        /// The polygon clipped to a convex one (Sutherland and Hodgman): the parts of the polygon that lie inside it, as one
+        /// polygon, the convex one's edges cutting it straight. The convex polygon's corners may run either way round.
+        /// </summary>
+        public static Vector2[] ClipToConvex(Vector2[] polygon, Vector2[] convex, int convexCount)
+        {
+            float turn = Mathf.Sign(SignedArea(convex, convexCount));
+            var kept = new List<Vector2>(polygon);
+            for (int edge = 0; edge < convexCount && kept.Count > 0; edge++)
+            {
+                Vector2 a = convex[edge];
+                Vector2 b = convex[(edge + 1) % convexCount];
+                var input = kept;
+                kept = new List<Vector2>(input.Count + 4);
+                for (int index = 0; index < input.Count; index++)
+                {
+                    Vector2 here = input[index];
+                    Vector2 next = input[(index + 1) % input.Count];
+                    float sideHere = turn * Cross(b - a, here - a);
+                    float sideNext = turn * Cross(b - a, next - a);
+                    if (sideHere >= 0f)
+                    {
+                        kept.Add(here);
+                    }
+
+                    if ((sideHere >= 0f) != (sideNext >= 0f))
+                    {
+                        kept.Add(here + ((next - here) * (sideHere / (sideHere - sideNext))));
+                    }
+                }
+            }
+
+            return kept.ToArray();
+        }
+
+        /// <summary>The polygon's signed area: positive when its corners run clockwise on the screen, whose y grows down.</summary>
+        public static float SignedArea(Vector2[] points, int count)
+        {
+            float twice = 0f;
+            for (int index = 0; index < count; index++)
+            {
+                twice += Cross(points[index], points[(index + 1) % count]);
+            }
+
+            return twice / 2f;
+        }
+
+        /// <summary>
         /// Adds path data to the painter's path, scaled and moved: each point p is drawn at origin + p x scale. Arcs become
         /// cubic curves of at most a quarter turn each, from SVG's endpoint form; an arc with no length is left out. Only
         /// circular arcs are drawn, as every icon's are: an arc whose two radii differ, or that is turned, throws, as any
@@ -350,21 +540,166 @@ namespace CoveredLot.Client.Drawing
 
         /// <summary>
         /// Strokes the dashes of a closed polygon: dash, then gap, from its first corner round, as SVG's stroke-dasharray
-        /// draws two lengths. The painter's dash pattern is not used, so that every shape dashes the same way.
+        /// draws two lengths. The painter's dash pattern is not used, so that every shape dashes the same way. Each side's
+        /// part of a dash is its own stroke, cut square at the corner (<see cref="DashedSides"/> gives them).
         /// </summary>
         public static void StrokeDashedPolygon(Painter2D painter, Vector2[] points, int count, Vector2 offset, float dash, float gap)
         {
-            float into = 0f;
-            bool drawing = true;
             painter.BeginPath();
-            for (int index = 0; index < count; index++)
+            foreach (Vector2[] run in DashedSides(points, count, offset, dash, gap))
             {
-                Vector2 a = points[index] + offset;
-                Vector2 b = points[(index + 1) % count] + offset;
-                into = DashSegment(painter, a, b, dash, gap, into, ref drawing);
+                for (int index = 1; index < run.Length; index++)
+                {
+                    painter.MoveTo(run[index - 1]);
+                    painter.LineTo(run[index]);
+                }
             }
 
             painter.Stroke();
+        }
+
+        /// <summary>
+        /// The dashes of a closed polygon, dash then gap from its first corner round, each as the points it runs through: a
+        /// dash that reaches a corner turns it, so it holds the corner's point too.
+        /// </summary>
+        public static List<Vector2[]> DashedSides(Vector2[] points, int count, Vector2 offset, float dash, float gap)
+        {
+            var dashes = new List<Vector2[]>();
+            var run = new List<Vector2>();
+            float into = 0f;
+            bool drawing = true;
+            for (int side = 0; side < count; side++)
+            {
+                Vector2 a = points[side] + offset;
+                Vector2 b = points[(side + 1) % count] + offset;
+                float length = Vector2.Distance(a, b);
+                if (length <= 0f)
+                {
+                    continue;
+                }
+
+                Vector2 along = (b - a) / length;
+                float at = 0f;
+                while (at < length)
+                {
+                    float upTo = Mathf.Min(length, at + ((drawing ? dash : gap) - into));
+                    if (drawing)
+                    {
+                        Vector2 from = a + (along * at);
+                        if (run.Count == 0 || (run[run.Count - 1] - from).sqrMagnitude > 1e-8f)
+                        {
+                            run.Add(from);
+                        }
+
+                        run.Add(a + (along * upTo));
+                    }
+
+                    into += upTo - at;
+                    at = upTo;
+                    if (into >= (drawing ? dash : gap) - 0.0001f)
+                    {
+                        if (drawing && run.Count > 1)
+                        {
+                            dashes.Add(run.ToArray());
+                        }
+
+                        run.Clear();
+                        into = 0f;
+                        drawing = !drawing;
+                    }
+                }
+            }
+
+            if (drawing && run.Count > 1)
+            {
+                dashes.Add(run.ToArray());
+            }
+
+            return dashes;
+        }
+
+        /// <summary>
+        /// Adds to the painter's path the dashes of a closed polygon's outline this wide, as SVG strokes a dashed polygon
+        /// (<see cref="DashedOutlines"/>), each dash its own outline, all wound the same way, so that one fill of the path
+        /// (NonZero) covers what dashes overlap once: a translucent outline, or two outlines that meet, show no brighter
+        /// spots. The caller fills the path.
+        /// </summary>
+        public static void AddDashedOutline(Painter2D painter, Vector2[] points, int count, Vector2 offset, float width, float dash, float gap)
+        {
+            foreach (Vector2[] outline in DashedOutlines(points, count, offset, width, dash, gap))
+            {
+                Polygon(painter, outline, outline.Length, Vector2.zero);
+            }
+        }
+
+        /// <summary>
+        /// The dashes of a closed polygon's outline this wide, as SVG strokes a dashed polygon: dash, then gap, from its first
+        /// corner round, a dash turning a corner as one stroke with a mitred corner, and the last dash running on into the
+        /// first where the outline closes in a dash; each dash's outline is wound clockwise on the screen.
+        /// </summary>
+        internal static List<Vector2[]> DashedOutlines(Vector2[] points, int count, Vector2 offset, float width, float dash, float gap)
+        {
+            List<Vector2[]> dashes = DashedSides(points, count, offset, dash, gap);
+            if (dashes.Count > 1)
+            {
+                Vector2[] last = dashes[dashes.Count - 1];
+                Vector2[] first = dashes[0];
+                if ((last[last.Length - 1] - first[0]).sqrMagnitude < 1e-8f)
+                {
+                    var joined = new Vector2[last.Length + first.Length - 1];
+                    Array.Copy(last, joined, last.Length);
+                    Array.Copy(first, 1, joined, last.Length, first.Length - 1);
+                    dashes[0] = joined;
+                    dashes.RemoveAt(dashes.Count - 1);
+                }
+            }
+
+            float half = width / 2f;
+            var outlines = new List<Vector2[]>(dashes.Count);
+            foreach (Vector2[] run in dashes)
+            {
+                Vector2[] outline = StrokeOutline(run, half);
+                if (SignedArea(outline, outline.Length) < 0f)
+                {
+                    Array.Reverse(outline);
+                }
+
+                outlines.Add(outline);
+            }
+
+            return outlines;
+        }
+
+        /// <summary>The outline of an open polyline stroked this half-width: its ends cut square across it, its corners mitred.</summary>
+        private static Vector2[] StrokeOutline(Vector2[] run, float half)
+        {
+            int last = run.Length - 1;
+            var outline = new Vector2[run.Length * 2];
+            for (int index = 0; index <= last; index++)
+            {
+                Vector2 before = Normal(run[Math.Max(0, index - 1)], run[Math.Max(1, index)]);
+                Vector2 after = Normal(run[Math.Min(last - 1, index)], run[Math.Min(last, index + 1)]);
+                Vector2 mitre = index == 0 ? before : index == last ? after : Mitre(before, after);
+                outline[index] = run[index] + (mitre * half);
+                outline[outline.Length - 1 - index] = run[index] - (mitre * half);
+            }
+
+            return outline;
+        }
+
+        /// <summary>The unit normal of the line from a to b, to its left on the screen.</summary>
+        private static Vector2 Normal(Vector2 a, Vector2 b)
+        {
+            Vector2 along = (b - a).normalized;
+            return new Vector2(-along.y, along.x);
+        }
+
+        /// <summary>The offset of a mitred corner between two lines' unit normals, as a multiple of the half-width.</summary>
+        private static Vector2 Mitre(Vector2 before, Vector2 after)
+        {
+            Vector2 between = (before + after).normalized;
+            float cosine = Vector2.Dot(between, before);
+            return cosine > 0.25f ? between / cosine : before;
         }
 
         /// <summary>
@@ -488,6 +823,27 @@ namespace CoveredLot.Client.Drawing
         }
 
         private static Vector2 Point(Milli x, Milli y, Vector2 origin, float scale) => origin + (new Vector2(Units(x), Units(y)) * scale);
+
+        private static float Cross(Vector2 a, Vector2 b) => (a.x * b.y) - (a.y * b.x);
+
+        /// <summary>How many chords keep a curve within the tolerance, from its bound on how far a chord strays (Wang's formula).</summary>
+        private static int Chords(float stray, float tolerance) => Mathf.Max(1, Mathf.CeilToInt(Mathf.Sqrt(stray / tolerance)));
+
+        /// <summary>Ends a contour: a polygon of three corners or more is kept, without a last corner that repeats its first.</summary>
+        private static void EndContour(List<Vector2> points, List<Vector2[]> contours)
+        {
+            if (points.Count > 1 && (points[points.Count - 1] - points[0]).sqrMagnitude < 1e-8f)
+            {
+                points.RemoveAt(points.Count - 1);
+            }
+
+            if (points.Count >= 3)
+            {
+                contours.Add(points.ToArray());
+            }
+
+            points.Clear();
+        }
 
         private static float Units(Milli value) => value.Thousandths / 1000f;
 
