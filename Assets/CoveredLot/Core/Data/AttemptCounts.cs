@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text;
 using PuzzleCore;
 using PuzzleCore.Records;
@@ -19,9 +18,6 @@ namespace CoveredLot.Core.Data
 
         /// <summary>The most attempts a level counts: far more than any player makes, and far from an int's end.</summary>
         public const int MostAttempts = 1_000_000;
-
-        /// <summary>The most digits a count may have: <see cref="MostAttempts"/>'s.</summary>
-        private const int MostCountDigits = 7;
 
         /// <summary>The attempts at each level started so far, by the level id's text; never changed once made.</summary>
         private readonly SortedDictionary<string, int> _started;
@@ -56,7 +52,7 @@ namespace CoveredLot.Core.Data
             var text = new StringBuilder(FormatLine).Append('\n');
             foreach (KeyValuePair<string, int> level in _started)
             {
-                text.Append(level.Key).Append(' ').Append(level.Value.ToString(CultureInfo.InvariantCulture)).Append('\n');
+                text.Append(level.Key).Append(' ').Append(PlainDigits.Write(level.Value)).Append('\n');
             }
 
             return text.ToString();
@@ -91,18 +87,8 @@ namespace CoveredLot.Core.Data
             return Option.Some(new AttemptCounts(started));
         }
 
-        /// <summary>A count of at least 1, as plain digits with no leading zero; None otherwise.</summary>
-        private static Option<int> CountOf(string digits)
-        {
-            bool isPlain = digits.Length > 0 && digits.Length <= MostCountDigits && digits[0] != '0';
-            foreach (char digit in digits)
-            {
-                isPlain &= digit >= '0' && digit <= '9';
-            }
-
-            return isPlain && int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out int count) && count <= MostAttempts
-                ? Option.Some(count)
-                : Option.None<int>();
-        }
+        /// <summary>A count from 1 to <see cref="MostAttempts"/>, as plain digits; None otherwise.</summary>
+        private static Option<int> CountOf(string digits) =>
+            PlainDigits.Read(digits, MostAttempts).TryGet(out long count) && count >= 1 ? Option.Some((int)count) : Option.None<int>();
     }
 }

@@ -1,0 +1,295 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using CoveredLot.Client;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Data;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Testing;
+using CoveredLot.Tests.Support;
+using NUnit.Framework;
+using PuzzleCore;
+using PuzzleCore.Json;
+using SharedClient;
+using SharedClient.Analytics;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace CoveredLot.Tests.EditMode
+{
+    /// <summary>
+    /// The game's play data on the phone (P12 item 8), in a folder of each test's own, on clocks the tests set by hand and
+    /// with a sink that writes down what it is given. Before the player chooses to send, only the game-session counts are
+    /// kept. Once the player sends and the save names who plays, the outbox's file holds each attempt's events and record
+    /// at once; going to the background sends every pending batch; a return after half an hour ends the session in the
+    /// log; a write not done keeps its batch for the next time; a stall is logged once for each idle spell, on a play
+    /// clock that stands still in the background; the counts outlive the app; and a version that names no build logs
+    /// nothing. The sink tied to no destination keeps each batch under its key, a later write in place of the earlier, and
+    /// deletes everything.
+    /// </summary>
+    [HostileCulture]
+    public sealed class PlayDataKeeperTests
+    {
+        private const long Start = 1_796_000_000;
+        private const long HalfAnHour = 30 * 60;
+        private const string Code = "K7Q2MU";
+
+        private string _folder = string.Empty;
+        private long _steadyMs;
+        private long _seconds;
+        private RecordingSink _sink = new RecordingSink();
+
+        [SetUp]
+        public void MakeAFolderOfItsOwn()
+        {
+            _folder = Path.Combine(Path.GetTempPath(), "covered-lot-play-data-" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_folder);
+            _steadyMs = 0;
+            _seconds = Start;
+            _sink = new RecordingSink();
+        }
+
+        [TearDown]
+        public void DeleteTheFolder()
+        {
+            if (Directory.Exists(_folder))
+            {
+                Directory.Delete(_folder, recursive: true);
+            }
+        }
+
+        [Test]
+        public void Before_the_player_chooses_to_send_only_the_counts_are_kept()
+        {
+            KeepTheSave();
+            PlayDataKeeper keeper = Open();
+
+            keeper.Ended(Play(keeper), EndedBy.Quit);
+            keeper.Paused(true);
+
+            Assert.That(FileNames(), Is.EqualTo(new[] { PlayDataKeeper.CountersFileName, FileTestSaves.FileName }), "the files in the folder");
+            Assert.That(keeper.Data.Log.HasValue, Is.False, "a log");
+            Assert.That(_sink.Written, Is.Empty, "the writes the sink was given");
+        }
+
+        [Test]
+        public void A_player_who_sends_has_each_attempt_kept_in_the_outbox_file_at_once()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+
+            GameSession session = Play(keeper);
+            IReadOnlyList<string> started = Names(KeptOutbox().Batches.Single());
+            keeper.Ended(session, EndedBy.Retry);
+            OutboxBatch ended = KeptOutbox().Batches.Single();
+
+            Assert.That(started, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept once the attempt started");
+            Assert.That(Names(ended), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "pencil_marks", "insight_used" }), "the events kept once it ended");
+            Assert.That(ended.Records.Count, Is.EqualTo(1), "the records kept");
+            Assert.That(ended.Header.Tester.Text, Is.EqualTo(Code), "the tester the batch is sent under");
+            Assert.That(File.ReadAllText(PathOf(PlayDataKeeper.AttemptsFileName)), Does.EndWith(" 1\n"), "the attempt counts' file");
+            Assert.That(_sink.Written, Is.Empty, "the writes before the app goes to the background");
+        }
+
+        [Test]
+        public void Going_to_the_background_sends_the_pending_batch_and_a_return_after_half_an_hour_ends_its_session()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+            keeper.Ended(Play(keeper), EndedBy.Quit);
+
+            _seconds += 60;
+            keeper.Paused(true);
+            OutboxBatch sent = KeptOutbox().Batches.Single();
+            _seconds += HalfAnHour;
+            keeper.Paused(false);
+            IReadOnlyList<OutboxBatch> back = KeptOutbox().Batches;
+            _seconds += 10;
+            keeper.Paused(true);
+
+            Assert.That(_sink.Written.Select(write => write.Key), Is.EqualTo(new[] { Key(1, Start), Key(1, Start), Key(2, Start + 60 + HalfAnHour) }), "the batches written, in order");
+            Assert.That(_sink.Written[0].Body, Does.Contain("\"level_start\""), "the first write");
+            Assert.That(sent.IsWritePending, Is.False, "whether the batch sent still has changes to write");
+            Assert.That(Names(back[0]), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "pencil_marks", "insight_used", "session_end" }), "the ended session's events");
+            Assert.That(back[0].State, Is.EqualTo(BatchState.Closed), "the ended session's batch");
+            Assert.That(KeptOutbox().Batches.Select(batch => batch.Session.Value), Is.EqualTo(new[] { 2 }), "the sessions left in the outbox once both were written");
+        }
+
+        [Test]
+        public void A_write_not_done_keeps_its_batch_for_the_next_time()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+            _sink.Answer = SinkResult.Unreachable;
+
+            keeper.Paused(true);
+            bool pendingAfterTheFirst = KeptOutbox().Batches.Single().IsWritePending;
+            _sink.Answer = SinkResult.Done;
+            keeper.Paused(false);
+            keeper.Paused(true);
+
+            Assert.That(pendingAfterTheFirst, Is.True, "whether the batch is pending after a write not done");
+            Assert.That(KeptOutbox().Batches.Single().IsWritePending, Is.False, "whether it is pending after a write done");
+            Assert.That(_sink.Written.Count, Is.EqualTo(2), "the writes the sink was given");
+        }
+
+        [Test]
+        public void A_stall_is_logged_once_for_each_idle_spell_and_the_play_clock_stands_still_in_the_background()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+            GameSession session = Play(keeper);
+
+            _steadyMs = GameSession.StallAfterMs + 1;
+            keeper.WatchForStalls();
+            keeper.WatchForStalls();
+            int stallsAfterTheFirstSpell = Stalls();
+            keeper.Paused(true);
+            _steadyMs += 500_000;
+            keeper.Paused(false);
+            long playTimeAfterTheBackground = keeper.Clock.Elapsed.Value;
+            keeper.Focused(false);
+            _steadyMs += 500_000;
+            keeper.Focused(true);
+            keeper.WatchForStalls();
+            _ = session.ToggleMark(session.Entry.Level.Vehicles[0].Id, session.Entry.Level.Vehicles[0].Colour);
+            _steadyMs += GameSession.StallAfterMs + 1;
+            keeper.WatchForStalls();
+
+            Assert.That(stallsAfterTheFirstSpell, Is.EqualTo(1), "the stalls logged in the first idle spell");
+            Assert.That(playTimeAfterTheBackground, Is.EqualTo(GameSession.StallAfterMs + 1), "the play time after the background");
+            Assert.That(keeper.Clock.Elapsed.Value, Is.EqualTo((2 * GameSession.StallAfterMs) + 2), "the play time at the end");
+            Assert.That(Stalls(), Is.EqualTo(2), "the stalls logged after a touch and another spell");
+        }
+
+        [Test]
+        public void The_counts_outlive_the_app_and_a_launch_after_half_an_hour_ends_the_last_session()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            Open().Paused(true);
+
+            _seconds += HalfAnHour;
+            PlayDataKeeper again = Open();
+            IReadOnlyList<OutboxBatch> batches = KeptOutbox().Batches;
+
+            Assert.That(again.Data.Counters.Session, Is.EqualTo(new GameSessionNumber(2)), "the session after the launch");
+            Assert.That(File.ReadAllText(PathOf(PlayDataKeeper.CountersFileName)), Does.StartWith("covered-lot-greybox-counters 1\nsession 2\n"), "the counts' file");
+            Assert.That(Names(batches[0]), Is.EqualTo(new[] { "session_start", "session_end" }), "the last session's events");
+            Assert.That(batches.Select(batch => batch.Session.Value), Is.EqualTo(new[] { 1, 2 }), "the sessions in the outbox");
+        }
+
+        [Test]
+        public void A_version_that_names_no_build_logs_nothing()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            var keeper = new PlayDataKeeper(_folder, Option.None<BuildName>(), new FrontPlayClock(() => _steadyMs), _sink, () => new UtcInstant(_seconds));
+
+            keeper.Ended(Play(keeper), EndedBy.Quit);
+
+            Assert.That(keeper.Data.AwaitsLog, Is.True, "whether the log still awaits a build");
+            Assert.That(File.Exists(PathOf(PlayDataKeeper.OutboxFileName)), Is.False, "whether the outbox's file exists");
+        }
+
+        [Test]
+        public void The_sink_tied_to_no_destination_keeps_each_batch_under_its_key_and_deletes_everything()
+        {
+            string folder = Path.Combine(_folder, PlayDataKeeper.SinkFolderName);
+            var sink = new PhoneFolderSink(folder);
+            var results = new List<SinkResult>();
+            var header = new EnvelopeHeader(GameKind.Jam, Parsed(BuildName.Parse("0.12.0")), Parsed(TesterId.Parse(Code)), Parsed(NoticeVersion.Parse("greybox-1")), new UtcInstant(Start));
+            Outbox outbox = Outbox.Empty.Opened(GameSessionNumber.First, header, new UtcInstant(Start)).WithEvent(AnalyticsEvents.SessionStart(new UtcInstant(Start)));
+            StartedWrite first = Parsed(outbox.StartWrite(new UtcInstant(Start), new DailyWriteCap(20)));
+            Outbox later = first.Outbox.Reported(first.Write, SinkResult.Done).WithEvent(AnalyticsEvents.Stall(new UtcInstant(Start + 5)));
+            StartedWrite second = Parsed(later.StartWrite(new UtcInstant(Start + 6), new DailyWriteCap(20)));
+
+            sink.Write(first.Write, results.Add);
+            sink.Write(second.Write, results.Add);
+            string kept = File.ReadAllText(Path.Combine(folder, Key(1, Start) + ".json"));
+            int filesKept = Directory.GetFiles(folder).Length;
+            sink.DeleteEverything(results.Add);
+
+            Assert.That(results, Is.EqualTo(new[] { SinkResult.Done, SinkResult.Done, SinkResult.Done }), "the sink's reports");
+            Assert.That(kept, Is.EqualTo(second.Write.Body), "the batch's file: its later write");
+            Assert.That(filesKept, Is.EqualTo(1), "the files kept for one batch");
+            Assert.That(Directory.GetFiles(folder), Is.Empty, "the files left after deleting everything");
+        }
+
+        [Test]
+        public void A_sink_whose_folder_cannot_be_made_finds_the_destination_unreachable()
+        {
+            string blocked = Path.Combine(_folder, "blocked");
+            File.WriteAllText(blocked, "a file where the folder should be");
+            var header = new EnvelopeHeader(GameKind.Jam, Parsed(BuildName.Parse("0.12.0")), Parsed(TesterId.Parse(Code)), Parsed(NoticeVersion.Parse("greybox-1")), new UtcInstant(Start));
+            Outbox outbox = Outbox.Empty.Opened(GameSessionNumber.First, header, new UtcInstant(Start)).WithEvent(AnalyticsEvents.SessionStart(new UtcInstant(Start)));
+            StartedWrite started = Parsed(outbox.StartWrite(new UtcInstant(Start), new DailyWriteCap(20)));
+            var results = new List<SinkResult>();
+
+            LogAssert.Expect(LogType.Error, new Regex("could not be made"));
+            new PhoneFolderSink(blocked).Write(started.Write, results.Add);
+
+            Assert.That(results, Is.EqualTo(new[] { SinkResult.Unreachable }), "the sink's report");
+        }
+
+        /// <summary>The batch key of the tester's game session opened at the moment given.</summary>
+        private static string Key(int session, long openedAt) => Code + "-" + session.ToString(System.Globalization.CultureInfo.InvariantCulture) + "-" + openedAt.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        private static IReadOnlyList<string> Names(OutboxBatch batch) =>
+            batch.Events.Select(item => item.Find(AnalyticsEvent.NameMember) is JsonString name ? name.Value : "?").ToList();
+
+        private static T Parsed<T>(Option<T> option) => option.TryGet(out T? value) ? value : throw new AssertionException("Nothing to read.");
+
+        /// <summary>A keeper of the test's folder, on the test's clocks and sink, under build 0.12.0.</summary>
+        private PlayDataKeeper Open() =>
+            new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), _sink, () => new UtcInstant(_seconds));
+
+        /// <summary>An attempt at form A's Level 1, on the keeper's play clock, which the keeper is told has started.</summary>
+        private static GameSession Play(PlayDataKeeper keeper)
+        {
+            CatalogueResult catalogue = LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A);
+            CatalogueEntry levelOne = catalogue is CatalogueResult.Ready ready ? ready.Entries[1] : throw new AssertionException("Form A did not load.");
+            var session = new GameSession(levelOne, keeper.Clock, ended: _ => { });
+            keeper.Started(session);
+            return session;
+        }
+
+        private void KeepTheSave() => new FileTestSaves(_folder).Write(TestSave.Start(new TestPlayer.Tester(Parsed(TesterCode.Parse(Code)))));
+
+        private void KeepTheChoiceToSend() =>
+            File.WriteAllText(PathOf(PlayDataKeeper.ConsentFileName), PlayDataConsentText.Write(new PlayDataConsent.Sending(Parsed(NoticeVersion.Parse("greybox-1")), new UtcInstant(Start - 100))));
+
+        private Outbox KeptOutbox() =>
+            OutboxText.Read(File.ReadAllText(PathOf(PlayDataKeeper.OutboxFileName))) is FileLoadResult<Outbox>.Loaded loaded
+                ? loaded.Value
+                : throw new AssertionException("The outbox's file does not read.");
+
+        private int Stalls() => KeptOutbox().Batches.Sum(batch => Names(batch).Count(name => name == "stall"));
+
+        private string[] FileNames() => Directory.GetFiles(_folder).Select(Path.GetFileName).OrderBy(name => name, StringComparer.Ordinal).ToArray();
+
+        private string PathOf(string name) => Path.Combine(_folder, name);
+
+        /// <summary>A sink that writes down each write it is given and answers each at once.</summary>
+        private sealed class RecordingSink : IAnalyticsSink
+        {
+            public SinkResult Answer { get; set; } = SinkResult.Done;
+
+            public List<PendingWrite> Written { get; } = new List<PendingWrite>();
+
+            public void Write(PendingWrite write, Action<SinkResult> reported)
+            {
+                Written.Add(write);
+                reported(Answer);
+            }
+
+            public void DeleteEverything(Action<SinkResult> reported) => reported(SinkResult.Done);
+        }
+    }
+}

@@ -31,9 +31,10 @@ namespace CoveredLot.Core.Data
         /// <summary>
         /// The log of a player who chose "Send my play data" (<paramref name="consent"/>): its batches are sent under the
         /// header the choice, the build and the tester make, it goes on from the outbox and the attempt counts the files
-        /// kept, and game session <paramref name="session"/> is under way (<see cref="SessionStarted"/>). The outbox's
-        /// sessions are never later than <paramref name="session"/>, as the Client keeps the counters and the outbox
-        /// together; a later one is refused with an ArgumentException.
+        /// kept, and game session <paramref name="session"/> is under way (<see cref="InSession"/>, with
+        /// <paramref name="lastEnd"/>). The outbox's sessions are never later than <paramref name="session"/>, and an
+        /// ended one is never <paramref name="session"/>, as <see cref="PlayData"/> keeps the counts and the outbox
+        /// together; either is refused with an ArgumentException.
         /// </summary>
         public static PlayLog Begin(
             PlayDataConsent.Sending consent,
@@ -42,10 +43,11 @@ namespace CoveredLot.Core.Data
             Outbox outbox,
             AttemptCounts attempts,
             GameSessionNumber session,
+            Option<SessionEnd> lastEnd,
             UtcInstant at)
         {
             var header = new EnvelopeHeader(GameKind.Jam, build, tester, consent.Notice, consent.At);
-            return new PlayLog(header, outbox, attempts).SessionStarted(session, at);
+            return new PlayLog(header, outbox, attempts).InSession(session, lastEnd, at);
         }
 
         public EnvelopeHeader Header { get; }
@@ -55,21 +57,25 @@ namespace CoveredLot.Core.Data
         public AttemptCounts Attempts { get; }
 
         /// <summary>
-        /// The game session <paramref name="session"/> is under way: its batch opens with session_start. A session whose
-        /// batch is already open (the app started again inside it) goes on with no second start.
+        /// Game session <paramref name="session"/> is under way. Its batch already open (the app started again inside the
+        /// session), the log goes on with no second start. Otherwise its batch opens with session_start, which closes the
+        /// batch open before it; when that is the session <paramref name="lastEnd"/> tells of, its session_end goes in
+        /// first, at the moment play in it stopped, with no gold earned or spent until the greybox has gold (item 5). A
+        /// batch whose session's end is not known (the counts that knew it were lost) closes with no session_end.
         /// </summary>
-        public PlayLog SessionStarted(GameSessionNumber session, UtcInstant at)
+        public PlayLog InSession(GameSessionNumber session, Option<SessionEnd> lastEnd, UtcInstant at)
         {
             Outbox opened = Outbox.Opened(session, Header, at);
-            return ReferenceEquals(opened, Outbox) ? this : WithOutbox(opened.WithEvent(AnalyticsEvents.SessionStart(at)));
-        }
+            if (ReferenceEquals(opened, Outbox))
+            {
+                return this;
+            }
 
-        /// <summary>
-        /// The open game session ended: session_end, with the gold earned and spent in it. Its batch closes when the next
-        /// session's opens. Build it with named arguments: both are gold.
-        /// </summary>
-        public PlayLog SessionEnded(UtcInstant at, Gold goldEarned, Gold goldSpent) =>
-            WithOutbox(Outbox.WithEvent(AnalyticsEvents.SessionEnd(at, goldEarned, goldSpent)));
+            Outbox ended = lastEnd.TryGet(out SessionEnd? end) && IsOpen(end.Session)
+                ? Outbox.WithEvent(AnalyticsEvents.SessionEnd(end.At, goldEarned: new Gold(0), goldSpent: new Gold(0)))
+                : Outbox;
+            return WithOutbox(ended.Opened(session, Header, at).WithEvent(AnalyticsEvents.SessionStart(at)));
+        }
 
         /// <summary>
         /// An attempt at the entry's level started: one more attempt at the level, and level_start with its index, whether
@@ -114,5 +120,10 @@ namespace CoveredLot.Core.Data
 
         /// <summary>The log with the outbox the sink's work left, or the one a write started.</summary>
         public PlayLog WithOutbox(Outbox outbox) => new PlayLog(Header, outbox, Attempts);
+
+        /// <summary>Whether the outbox's open batch, which only the newest can be, is the session's.</summary>
+        private bool IsOpen(GameSessionNumber session) =>
+            Outbox.Batches.Count > 0 && Outbox.Batches[Outbox.Batches.Count - 1] is OutboxBatch newest
+            && newest.State == BatchState.Open && newest.Session == session;
     }
 }

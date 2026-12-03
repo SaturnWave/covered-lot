@@ -309,15 +309,5 @@ namespace CoveredLot.Core.Tests
                 : throw new XunitException("No par path for " + CatalogueDescriptions.Entry(entry) + ".");
 
         private static bool AnyShownCovered(GameSession session) => session.Entry.Level.Vehicles.Any(vehicle => session.IsShownCovered(vehicle.Id));
-
-        /// <summary>A play clock the test sets by hand.</summary>
-        private sealed class ManualClock : IPlayClock
-        {
-            public ManualClock(long ms) => Ms = ms;
-
-            public long Ms { get; set; }
-
-            public ElapsedMs Elapsed => new ElapsedMs(Ms);
-        }
     }
 }

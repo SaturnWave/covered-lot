@@ -19,7 +19,8 @@ namespace CoveredLot.Core.Session
     /// and the player's pencil marks on the covers, which the engine never sees. It has no retry: Again, Retry and Restart
     /// each make a new session, with a fresh attempt, nothing seen yet and no marks, so every cover comes back (design
     /// section 7; Q42). It keeps the attempt's record too (P12 item 8): each action the attempt applied, with the play
-    /// time since the one before, which the play clock the session was made with gives.
+    /// time since the one before, which the play clock the session was made with gives; and the player's last touch of
+    /// the level, from which a stall is told.
     /// </summary>
     public sealed class GameSession
     {
@@ -64,6 +65,7 @@ namespace CoveredLot.Core.Session
             _clock = clock;
             _began = clock.Elapsed;
             _lastAction = _began;
+            LastTouch = _began;
             _rules = new JamRules(entry.Level);
             _attempt = new Attempt<LotState, Exit, ExitRejection>(_rules, _rules.Start, PlayMode.Campaign);
             Outcome = _attempt.Outcome;
@@ -98,6 +100,26 @@ namespace CoveredLot.Core.Session
 
         /// <summary>The play time since the session began, by its play clock; never below zero.</summary>
         public ElapsedMs PlayTime => new ElapsedMs(Math.Max(0, _clock.Elapsed.Value - _began.Value));
+
+        /// <summary>
+        /// How long the level in play may go untouched before the player is stalled, in play time: the schema's stall is
+        /// "idle over 20 s with legal moves left" (shared-design.md §5).
+        /// </summary>
+        public const long StallAfterMs = 20_000L;
+
+        /// <summary>
+        /// The play clock's reading at the player's last touch of the level: a tap, a pencil mark or the Insight, whether
+        /// or not it changed anything; the session's start before the first. An Insight carried over from an earlier
+        /// attempt is no touch.
+        /// </summary>
+        public ElapsedMs LastTouch { get; private set; }
+
+        /// <summary>
+        /// Whether the player is stalled now: the level is in play, so a legal move is left (the engine fails a level
+        /// with none), and it has gone untouched for more than <see cref="StallAfterMs"/> of play time. The play clock
+        /// stands still while the game is not in front, so time away never counts as idle.
+        /// </summary>
+        public bool IsStalled => Outcome is Outcome.InPlay && _clock.Elapsed.Value - LastTouch.Value > StallAfterMs;
 
         /// <summary>The vehicles the player has sent out in this attempt: one for each move the record holds.</summary>
         public MoveCount MovesMade => new MoveCount(_actions.Count(action => action is RecordAction<Exit>.Move));
@@ -137,6 +159,7 @@ namespace CoveredLot.Core.Session
             // The clock is read before the engine moves, and the move recorded before anything else can throw, so the record
             // never misses a move the attempt made.
             ElapsedMs now = _clock.Elapsed;
+            LastTouch = now;
             StepResult<ExitRejection> step = _attempt.Move(new Exit(piece));
             if (step is StepResult<ExitRejection>.Done)
             {
@@ -188,7 +211,9 @@ namespace CoveredLot.Core.Session
         /// </summary>
         public bool UseInsight(PieceId piece)
         {
-            bool shown = ShowThroughCover(piece);
+            ElapsedMs now = _clock.Elapsed;
+            LastTouch = now;
+            bool shown = ShowThroughCover(piece, now);
             InsightUsedByPlayer |= shown;
             return shown;
         }
@@ -198,7 +223,7 @@ namespace CoveredLot.Core.Session
         /// <see cref="UseInsight"/> does: the record keeps it, since the engine replays it, but it is not the player's
         /// Insight of this attempt. Returns whether the colour was shown.
         /// </summary>
-        public bool CarryInsight(PieceId piece) => ShowThroughCover(piece);
+        public bool CarryInsight(PieceId piece) => ShowThroughCover(piece, _clock.Elapsed);
 
         /// <summary>
         /// Marks the colour on the vehicle's cover with the pencil, or takes the mark off when it is there (P12 item 4): only
@@ -208,6 +233,7 @@ namespace CoveredLot.Core.Session
         /// </summary>
         public bool ToggleMark(PieceId piece, ColourId colour)
         {
+            LastTouch = _clock.Elapsed;
             bool canMark = Outcome is Outcome.InPlay && IsShownCovered(piece) && IsAColourOfTheLevel(colour);
             if (canMark)
             {
@@ -218,10 +244,12 @@ namespace CoveredLot.Core.Session
             return canMark;
         }
 
-        /// <summary>Shows the vehicle's colour through its cover with the attempt's Insight, and records it when the engine allows it.</summary>
-        private bool ShowThroughCover(PieceId piece)
+        /// <summary>
+        /// Shows the vehicle's colour through its cover with the attempt's Insight, and records it, with the play clock's
+        /// reading <paramref name="now"/>, when the engine allows it.
+        /// </summary>
+        private bool ShowThroughCover(PieceId piece, ElapsedMs now)
         {
-            ElapsedMs now = _clock.Elapsed;
             var cover = new HiddenCell(piece.Value);
             bool shown = _attempt.UseInsight(cover) is StepResult<ExitRejection>.Done;
             if (shown)

@@ -1,0 +1,104 @@
+using System;
+using System.IO;
+using System.Text;
+using PuzzleCore;
+using UnityEngine;
+
+namespace CoveredLot.Client
+{
+    /// <summary>
+    /// A text file the game keeps in a folder on the phone (P12), as UTF-8 without a byte-order mark. Read gives its text
+    /// whole. Write writes the new text beside the file, flushes it to the disk and only then puts it in the file's place,
+    /// so a game stopped while writing keeps the text before, and the file never holds text that has not reached the disk.
+    /// The folder must exist: a file never makes one. A file that cannot be read or written is logged as an error, which
+    /// names what the file keeps, and the game goes on without it.
+    /// </summary>
+    internal sealed class KeptFile
+    {
+        private static readonly Encoding Utf8WithoutMark = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
+
+        /// <summary>What the file keeps, as the log names it, such as "save".</summary>
+        private readonly string _keeps;
+
+        public KeptFile(string folder, string name, string keeps)
+        {
+            Path = System.IO.Path.Combine(folder, name);
+            _keeps = keeps;
+        }
+
+        public string Path { get; }
+
+        /// <summary>The file's text; None when there is no file, or when it could not be read, which is logged as an error.</summary>
+        public Option<string> Read()
+        {
+            if (!File.Exists(Path))
+            {
+                return Option.None<string>();
+            }
+
+            try
+            {
+                return Option.Some(File.ReadAllText(Path, Utf8WithoutMark));
+            }
+            catch (IOException problem)
+            {
+                return Unread(problem);
+            }
+            catch (UnauthorizedAccessException problem)
+            {
+                return Unread(problem);
+            }
+        }
+
+        /// <summary>Puts the text in the file's place once it has reached the disk. Returns whether the file holds it now.</summary>
+        public bool Write(string text)
+        {
+            string written = Path + ".new";
+            try
+            {
+                WriteToTheDisk(written, text);
+                if (File.Exists(Path))
+                {
+                    File.Replace(written, Path, destinationBackupFileName: null);
+                }
+                else
+                {
+                    File.Move(written, Path);
+                }
+
+                return true;
+            }
+            catch (IOException problem)
+            {
+                return Unwritten(problem);
+            }
+            catch (UnauthorizedAccessException problem)
+            {
+                return Unwritten(problem);
+            }
+        }
+
+        /// <summary>Writes the text to the file, in place of anything there, and waits until it has reached the disk.</summary>
+        private static void WriteToTheDisk(string path, string text)
+        {
+            byte[] bytes = Utf8WithoutMark.GetBytes(text);
+            using (var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(bytes, 0, bytes.Length);
+                stream.Flush(flushToDisk: true);
+            }
+        }
+
+        private Option<string> Unread(Exception problem)
+        {
+            Debug.LogError("The " + _keeps + " at " + Path + " could not be read: " + problem.Message);
+            return Option.None<string>();
+        }
+
+        private bool Unwritten(Exception problem)
+        {
+            Debug.LogError("The " + _keeps + " could not be written to " + Path + ": " + problem.Message);
+            return false;
+        }
+    }
+}

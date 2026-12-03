@@ -13,9 +13,10 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The Unity side of the compile rules (design sections 3, 8.1, 8.7 and 10a). The three CoveredLot assemblies are Core,
     /// the Client and the Editor, and each asmdef is pinned property by property: Core's keeps it Unity-free and lets it
-    /// see only the two engine DLLs, and the .NET build of Core references no more; the Client's overrides the
-    /// precompiled references with the two engine DLLs alone, whose types Core's pictures and session hand it, and the
-    /// Editor's with none, so it does not compile against the engine DLLs. The three test
+    /// see only the engine DLLs it names and the shared client package, and the .NET build of Core references no more;
+    /// the Client's overrides the precompiled references with the two engine DLLs alone, whose types Core's pictures and
+    /// session hand it, and names the shared client package, whose outbox and sink the play data keeps (P12 item 8); and
+    /// the Editor's with none, so it does not compile against the engine DLLs. The three test
     /// assemblies under Assets/Tests (Support, EditMode and PlayMode) are pinned the same way: each is built only with the
     /// tests (UNITY_INCLUDE_TESTS), referenced by no assembly that does not name it, and given NUnit, and the engine DLLs
     /// where its tests call the engine, by name. No other asmdef may sit under Assets/CoveredLot or Assets/Tests. No
@@ -86,7 +87,8 @@ namespace CoveredLot.Core.Tests
         /// <summary>
         /// The Client's asmdef: it references Core and overrides the precompiled references with the two engine DLLs alone,
         /// since the pictures and the session it shows hand it the engine's types (PieceId, Option, ReadOnlyArray); piece
-        /// 11 named them here and in the asmdef in one commit. Without the override, Unity hands the game code the package
+        /// 11 named them here and in the asmdef in one commit. It references the shared client package too, whose outbox,
+        /// sink and moments the play data keeps (P12 item 8). Without the override, Unity hands the game code the package
         /// DLLs whose import settings leave Auto Reference on, NUnit and Mono.Cecil among them (seen in Unity's response
         /// file for the Client when piece 9 was reviewed).
         /// </summary>
@@ -94,7 +96,7 @@ namespace CoveredLot.Core.Tests
         {
             ["name"] = "\"CoveredLot.Client\"",
             ["rootNamespace"] = "\"CoveredLot.Client\"",
-            ["references"] = "[\"CoveredLot.Core\"]",
+            ["references"] = "[\"CoveredLot.Core\",\"Shared.Client\"]",
             ["includePlatforms"] = "[]",
             ["excludePlatforms"] = "[]",
             ["allowUnsafeCode"] = "false",
@@ -147,12 +149,15 @@ namespace CoveredLot.Core.Tests
             ["noEngineReferences"] = "false",
         };
 
-        /// <summary>The EditMode tests: editor only, with the three CoveredLot assemblies, and the engine DLLs for the Core checks.</summary>
+        /// <summary>
+        /// The EditMode tests: editor only, with the three CoveredLot assemblies, the engine DLLs for the Core checks, and
+        /// the shared client package for the play data's (P12 item 8).
+        /// </summary>
         private static readonly IReadOnlyDictionary<string, string> ExpectedEditModeAsmdef = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["name"] = "\"CoveredLot.Tests.EditMode\"",
             ["rootNamespace"] = "\"CoveredLot.Tests.EditMode\"",
-            ["references"] = "[\"CoveredLot.Core\",\"CoveredLot.Client\",\"CoveredLot.Editor\",\"CoveredLot.Tests.Support\","
+            ["references"] = "[\"CoveredLot.Core\",\"CoveredLot.Client\",\"CoveredLot.Editor\",\"CoveredLot.Tests.Support\",\"Shared.Client\","
                 + "\"UnityEngine.TestRunner\",\"UnityEditor.TestRunner\",\"Unity.UI.TestFramework.Runtime\"]",
             ["includePlatforms"] = "[\"Editor\"]",
             ["excludePlatforms"] = "[]",

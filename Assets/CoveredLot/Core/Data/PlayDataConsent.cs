@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using PuzzleCore;
 using SharedClient;
 using SharedClient.Analytics;
@@ -65,12 +64,9 @@ namespace CoveredLot.Core.Data
         private const string NotSendingWord = "not-sending";
         private const string WithdrawnWord = "withdrawn";
 
-        /// <summary>The longest moment the text holds: the digits of long.MaxValue.</summary>
-        private const int MaxSecondsDigits = 19;
-
         public static string Write(PlayDataConsent consent)
         {
-            string seconds = consent.At.UnixSeconds.ToString(CultureInfo.InvariantCulture);
+            string seconds = PlainDigits.Write(consent.At.UnixSeconds);
             string answer = consent switch
             {
                 PlayDataConsent.Sending sending => string.Concat(SendingWord, " ", sending.Notice.Text, " ", seconds),
@@ -102,18 +98,8 @@ namespace CoveredLot.Core.Data
                 ? Option.Some(made(notice, at))
                 : Option.None<PlayDataConsent>();
 
-        /// <summary>Whole seconds since 1970 as plain digits (no sign, no leading zero), or None.</summary>
-        private static Option<UtcInstant> Moment(string digits)
-        {
-            bool isPlain = digits.Length > 0 && digits.Length <= MaxSecondsDigits && (digits.Length == 1 || digits[0] != '0');
-            foreach (char digit in digits)
-            {
-                isPlain &= digit >= '0' && digit <= '9';
-            }
-
-            return isPlain && long.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out long seconds)
-                ? Option.Some(new UtcInstant(seconds))
-                : Option.None<UtcInstant>();
-        }
+        /// <summary>Whole seconds since 1970 as plain digits, or None.</summary>
+        private static Option<UtcInstant> Moment(string digits) =>
+            PlainDigits.Read(digits, long.MaxValue).TryGet(out long seconds) ? Option.Some(new UtcInstant(seconds)) : Option.None<UtcInstant>();
     }
 }

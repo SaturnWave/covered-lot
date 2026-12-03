@@ -17,6 +17,7 @@ using SharedClient;
 using SharedClient.Analytics;
 using Xunit;
 using Xunit.Sdk;
+using static CoveredLot.Core.Tests.Support.PlayDataSamples;
 
 namespace CoveredLot.Core.Tests
 {
@@ -27,20 +28,50 @@ namespace CoveredLot.Core.Tests
     /// </summary>
     public sealed class PlayLogTests
     {
-        private const long Start = 1_796_000_000;
         private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
 
         [Fact]
-        public void A_session_opens_its_batch_with_its_start_once_and_its_end_closes_before_the_next()
+        public void A_session_opens_its_batch_with_its_start_once_and_the_next_ends_it_at_the_moment_play_stopped()
         {
             PlayLog log = NewLog();
 
-            Assert.Same(log, log.SessionStarted(new GameSessionNumber(1), At(60)));
-            PlayLog next = log.SessionEnded(At(100), goldEarned: new Gold(0), goldSpent: new Gold(0)).SessionStarted(new GameSessionNumber(2), At(5_000));
+            Assert.Same(log, log.InSession(new GameSessionNumber(1), Option.None<SessionEnd>(), At(60)));
+            PlayLog next = log.InSession(new GameSessionNumber(2), Option.Some(new SessionEnd(new GameSessionNumber(1), At(100))), At(5_000));
+            OutboxBatch ended = next.Outbox.Batches[0];
 
-            Assert.Equal(new[] { "session_start", "session_end" }, Names(next.Outbox.Batches[0]));
-            Assert.Equal(BatchState.Closed, next.Outbox.Batches[0].State);
+            Assert.Equal(new[] { "session_start", "session_end" }, Names(ended));
+            Assert.Equal(BatchState.Closed, ended.State);
+            Assert.Equal((Start + 100).ToString(System.Globalization.CultureInfo.InvariantCulture), Field(ended.Events[1], AnalyticsEvent.TimeMember));
+            Assert.Equal(new[] { "0", "0" }, new[] { Field(ended.Events[1], "gold_earned"), Field(ended.Events[1], "gold_spent") });
             Assert.Equal(new[] { "session_start" }, Names(next.Outbox.Batches[1]));
+            Assert.Equal(At(5_000), next.Outbox.Batches[1].OpenedAt);
+        }
+
+        [Fact]
+        public void A_batch_whose_sessions_end_is_not_known_closes_with_no_session_end()
+        {
+            PlayLog log = NewLog();
+
+            PlayLog unknown = log.InSession(new GameSessionNumber(3), Option.None<SessionEnd>(), At(5_000));
+            PlayLog another = log.InSession(new GameSessionNumber(3), Option.Some(new SessionEnd(new GameSessionNumber(2), At(100))), At(5_000));
+
+            Assert.Equal(new[] { "session_start" }, Names(unknown.Outbox.Batches[0]));
+            Assert.Equal(BatchState.Closed, unknown.Outbox.Batches[0].State);
+            Assert.Equal(new[] { "session_start" }, Names(another.Outbox.Batches[0]));
+            Assert.Equal(new[] { "session_start" }, Names(another.Outbox.Batches[1]));
+        }
+
+        [Fact]
+        public void A_log_begun_after_its_last_session_ended_ends_that_sessions_batch_first()
+        {
+            Outbox kept = NewLog().Outbox;
+            var sending = new PlayDataConsent.Sending(Parsed(NoticeVersion.Parse("greybox-1")), At(-100));
+
+            PlayLog log = PlayLog.Begin(sending, Parsed(BuildName.Parse("0.12.0")), Parsed(TesterId.Parse("K7Q2MU")), kept, AttemptCounts.None, new GameSessionNumber(2), Option.Some(new SessionEnd(new GameSessionNumber(1), At(40))), At(4_000));
+
+            Assert.Equal(new[] { "session_start", "session_end" }, Names(log.Outbox.Batches[0]));
+            Assert.Equal(new[] { "session_start" }, Names(log.Outbox.Batches[1]));
+            Assert.Equal(new GameSessionNumber(2), log.Outbox.Batches[1].Session);
         }
 
         [Fact]
@@ -126,7 +157,7 @@ namespace CoveredLot.Core.Tests
         public void A_log_begins_only_from_the_choice_to_send_with_its_session_open_and_the_choice_in_its_header()
         {
             var sending = new PlayDataConsent.Sending(Parsed(NoticeVersion.Parse("greybox-1")), At(-100));
-            PlayLog log = PlayLog.Begin(sending, Parsed(BuildName.Parse("0.12.0")), Parsed(TesterId.Parse("owner")), Outbox.Empty, AttemptCounts.None, new GameSessionNumber(3), At(0));
+            PlayLog log = PlayLog.Begin(sending, Parsed(BuildName.Parse("0.12.0")), Parsed(TesterId.Parse("owner")), Outbox.Empty, AttemptCounts.None, new GameSessionNumber(3), Option.None<SessionEnd>(), At(0));
             Outbox later = log.Outbox.Opened(new GameSessionNumber(5), log.Header, At(9_000));
 
             Assert.Equal(new[] { "session_start" }, Names(log.Outbox.Batches[0]));
@@ -135,7 +166,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(sending.At, log.Header.ConsentGivenAt);
             Assert.Equal("owner", log.Header.Tester.Text);
             Assert.Equal(GameKind.Jam, log.Header.Game);
-            Assert.Throws<ArgumentException>(() => PlayLog.Begin(sending, Parsed(BuildName.Parse("0.12.0")), Parsed(TesterId.Parse("owner")), later, AttemptCounts.None, new GameSessionNumber(4), At(9_001)));
+            Assert.Throws<ArgumentException>(() => PlayLog.Begin(sending, Parsed(BuildName.Parse("0.12.0")), Parsed(TesterId.Parse("owner")), later, AttemptCounts.None, new GameSessionNumber(4), Option.None<SessionEnd>(), At(9_001)));
         }
 
         [Fact]
@@ -285,15 +316,8 @@ namespace CoveredLot.Core.Tests
                 Outbox.Empty,
                 AttemptCounts.None,
                 new GameSessionNumber(1),
+                Option.None<SessionEnd>(),
                 At(0));
-
-        private static UtcInstant At(long seconds) => new UtcInstant(checked(Start + seconds));
-
-        private static IReadOnlyList<string> Names(OutboxBatch batch) =>
-            batch.Events.Select(item => item.Find(AnalyticsEvent.NameMember) is JsonString name ? name.Value : "?").ToList();
-
-        private static string Field(JsonObject analyticsEvent, string name) =>
-            analyticsEvent.Find(name) is JsonValue value ? JsonWriter.Canonical(value) : throw new XunitException("No field " + name + ".");
 
         private static ActionRecord<Exit> Record(GameSession session) =>
             session.Record.TryGet(out ActionRecord<Exit>? record) ? record : throw new XunitException("No record.");
@@ -307,8 +331,6 @@ namespace CoveredLot.Core.Tests
 
         private static string Id(GameSession session) => Record(session).Level.Level.Value;
 
-        private static T Parsed<T>(Option<T> option) => option.TryGet(out T? value) ? value : throw new XunitException("Did not parse.");
-
         /// <summary>A log that writes down what the navigator tells it, with the level's id.</summary>
         private sealed class RecordingLog : IAttemptLog
         {
@@ -317,16 +339,6 @@ namespace CoveredLot.Core.Tests
             public void Started(GameSession session) => Told.Add("start " + Id(session));
 
             public void Ended(GameSession session, EndedBy endedBy) => Told.Add("end " + Id(session) + " " + EventWords.Of(endedBy));
-        }
-
-        /// <summary>A play clock the test sets by hand.</summary>
-        private sealed class ManualClock : IPlayClock
-        {
-            public ManualClock(long ms) => Ms = ms;
-
-            public long Ms { get; set; }
-
-            public ElapsedMs Elapsed => new ElapsedMs(Ms);
         }
     }
 }
