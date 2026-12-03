@@ -12,6 +12,7 @@ using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
 using PuzzleCore.Json;
+using PuzzleCore.Records;
 using SharedClient;
 using SharedClient.Analytics;
 using UnityEngine;
@@ -92,6 +93,25 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(ended.Header.Tester.Text, Is.EqualTo(Code), "the tester the batch is sent under");
             Assert.That(File.ReadAllText(PathOf(PlayDataKeeper.AttemptsFileName)), Does.EndWith(" 1\n"), "the attempt counts' file");
             Assert.That(_sink.Written, Is.Empty, "the writes before the app goes to the background");
+        }
+
+        [Test]
+        public void A_log_awaited_at_the_launch_begins_at_the_first_attempt_once_the_save_names_who_plays()
+        {
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+            bool awaitedAtTheLaunch = keeper.Data.AwaitsLog;
+            bool outboxAtTheLaunch = File.Exists(PathOf(PlayDataKeeper.OutboxFileName));
+
+            KeepTheSave();
+            _seconds += 30;
+            _ = Play(keeper);
+            OutboxBatch batch = KeptOutbox().Batches.Single();
+
+            Assert.That(awaitedAtTheLaunch, Is.True, "whether the log awaited a player at the launch");
+            Assert.That(outboxAtTheLaunch, Is.False, "whether the outbox's file existed at the launch");
+            Assert.That(Names(batch), Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept once the attempt started");
+            Assert.That(batch.OpenedAt, Is.EqualTo(new UtcInstant(Start + 30)), "when the batch opened");
         }
 
         [Test]

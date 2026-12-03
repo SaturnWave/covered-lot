@@ -145,6 +145,18 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_sessions_end_is_when_the_app_first_went_to_the_background()
+        {
+            PlayData data = Begun().Backgrounded(At(100)).Backgrounded(At(200));
+
+            PlayData back = data.Foregrounded(At(100 + HalfAnHour));
+
+            Assert.Equal(At(200), data.Counters.LastEventAt);
+            Assert.Equal(At(100), Parsed(back.LastEnd).At);
+            Assert.Equal((Start + 100).ToString(System.Globalization.CultureInfo.InvariantCulture), Field(Log(back).Outbox.Batches[0].Events[1], AnalyticsEvent.TimeMember));
+        }
+
+        [Fact]
         public void Play_moves_the_counts_on_and_goes_into_the_log()
         {
             ListedLevel level = ShippedCatalogue.Listed()[0];
