@@ -2,7 +2,8 @@
     "name": "CoveredLot.Client",
     "rootNamespace": "CoveredLot.Client",
     "references": [
-        "CoveredLot.Core"
+        "CoveredLot.Core",
+        "Shared.Client"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

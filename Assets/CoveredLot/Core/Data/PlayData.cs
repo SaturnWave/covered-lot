@@ -1,0 +1,187 @@
+using System;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Testing;
+using PuzzleCore;
+using SharedClient;
+using SharedClient.Analytics;
+
+namespace CoveredLot.Core.Data
+{
+    /// <summary>
+    /// The play data the game keeps on the phone (P12 item 8): the game-session counts (shared §7, Q44), kept whatever the
+    /// player chose, as the fail offer reads them; the player's answer on the consent screen, None until asked; and the
+    /// log, once the answer is "Send my play data" and the save names who plays (<see cref="Begun"/>). Each happening gives
+    /// the data after it. A new game session, after 30 minutes in the background, ends the last one in the log with its
+    /// session_end, at the moment play in it stopped, and starts the new one. The Client reads the clocks, keeps the files
+    /// and sends the outbox's batches. Immutable.
+    /// </summary>
+    public sealed class PlayData
+    {
+        /// <summary>The tester id the owner's play is logged under, which the analysis leaves out.</summary>
+        public const string OwnerTesterId = "owner";
+
+        private PlayData(PlayCounters counters, Option<PlayDataConsent> consent, Option<PlayLog> log, Option<SessionEnd> lastEnd)
+        {
+            Counters = counters;
+            Consent = consent;
+            Log = log;
+            LastEnd = lastEnd;
+        }
+
+        /// <summary>The most writes the outbox starts on a UTC day (Q91): 20, as the user approved.</summary>
+        public static DailyWriteCap WritesPerDay => new DailyWriteCap(20);
+
+        public PlayCounters Counters { get; }
+
+        /// <summary>The player's answer on the consent screen; None until asked.</summary>
+        public Option<PlayDataConsent> Consent { get; }
+
+        /// <summary>The log; None unless the player chose to send and the save named who plays.</summary>
+        public Option<PlayLog> Log { get; }
+
+        /// <summary>
+        /// The game session whose end this run of the app learned last, at its launch or at a return to the foreground, with
+        /// the moment play in it stopped; None before any.
+        /// </summary>
+        public Option<SessionEnd> LastEnd { get; }
+
+        /// <summary>Whether the player withdrew: the play data on the phone and at the destination is to be deleted.</summary>
+        public bool IsWithdrawn => Consent.TryGet(out PlayDataConsent? consent) && consent is PlayDataConsent.Withdrawn;
+
+        /// <summary>Whether the player chose to send and no log has begun yet: one begins once the save names who plays.</summary>
+        public bool AwaitsLog => Consent.TryGet(out PlayDataConsent? consent) && consent is PlayDataConsent.Sending && !Log.HasValue;
+
+        /// <summary>
+        /// The app's process started at <paramref name="at"/>, with the counts and the answer its files kept, each None
+        /// for a file missing or unreadable: the counts of a first launch when none were kept; otherwise the kept counts,
+        /// launched, which starts a new game session when the app was away 30 minutes or more. No log yet: see
+        /// <see cref="Begun"/>.
+        /// </summary>
+        public static PlayData Launched(Option<PlayCounters> kept, Option<PlayDataConsent> consent, UtcInstant at)
+        {
+            if (!kept.TryGet(out PlayCounters? counters))
+            {
+                return new PlayData(PlayCounters.FirstLaunch(at), consent, Option.None<PlayLog>(), Option.None<SessionEnd>());
+            }
+
+            PlayCounters launched = counters.Launched(at);
+            Option<SessionEnd> lastEnd = launched.Session == counters.Session ? Option.None<SessionEnd>() : Option.Some(EndOf(counters));
+            return new PlayData(launched, consent, Option.None<PlayLog>(), lastEnd);
+        }
+
+        /// <summary>The id the player's play is logged under: a tester's code, or <see cref="OwnerTesterId"/> for the owner's.</summary>
+        public static TesterId TesterIdOf(TestPlayer player)
+        {
+            string text = player switch
+            {
+                TestPlayer.Tester tester => tester.Code.Text,
+                TestPlayer.Owner => OwnerTesterId,
+                _ => throw new ArgumentOutOfRangeException(nameof(player), player, "Unknown player: the family is closed."),
+            };
+            return TesterId.Parse(text).TryGet(out TesterId id) ? id : throw new ArgumentException("Every tester code is a tester id.", nameof(player));
+        }
+
+        /// <summary>
+        /// The log begins, for a player who chose to send and has none yet (<see cref="AwaitsLog"/>; otherwise nothing
+        /// changes): under the build and the tester given, over the outbox and the attempt counts the files kept, in the
+        /// game session under way. An outbox past that session (it holds the session's batch closed, or a later session's)
+        /// means the counts that kept the sessions were lost: a new game session then starts after the outbox's last, so
+        /// no batch is ever reopened.
+        /// </summary>
+        public PlayData Begun(BuildName build, TesterId tester, Outbox outbox, AttemptCounts attempts, UtcInstant at)
+        {
+            if (!(Consent.TryGet(out PlayDataConsent? consent) && consent is PlayDataConsent.Sending sending) || Log.HasValue || IsAtTheLastSessions(outbox))
+            {
+                return this;
+            }
+
+            PlayCounters counters = PastTheOutbox(outbox, at);
+            PlayLog log = PlayLog.Begin(sending, build, tester, outbox, attempts, counters.Session, LastEnd, at);
+            return new PlayData(counters, Consent, Option.Some(log), LastEnd);
+        }
+
+        /// <summary>The app came back to the foreground: after 30 minutes away, a new game session starts.</summary>
+        public PlayData Foregrounded(UtcInstant at)
+        {
+            PlayCounters after = Counters.Foregrounded(at);
+            if (after.Session == Counters.Session)
+            {
+                return new PlayData(after, Consent, Log, LastEnd);
+            }
+
+            SessionEnd end = EndOf(Counters);
+            Option<PlayLog> log = Log.TryGet(out PlayLog? kept) ? Option.Some(kept.InSession(after.Session, Option.Some(end), at)) : Log;
+            return new PlayData(after, Consent, log, Option.Some(end));
+        }
+
+        /// <summary>The app went to the background.</summary>
+        public PlayData Backgrounded(UtcInstant at) => new PlayData(Counters.Backgrounded(at), Consent, Log, LastEnd);
+
+        public PlayData AttemptStarted(CatalogueEntry entry, UtcInstant at) => Played(at, log => log.AttemptStarted(entry, at));
+
+        /// <summary>
+        /// The session's attempt ended (<see cref="PlayLog.AttemptEnded"/>): a fail the log tells of comes with the facts of
+        /// its analysis (<see cref="FailToLog"/>), and every other end with none.
+        /// </summary>
+        public PlayData AttemptEnded(GameSession session, EndedBy endedBy, Option<FailFacts> fail, UtcInstant at) =>
+            Played(at, log => log.AttemptEnded(session, endedBy, fail, at));
+
+        /// <summary>The fail whose facts the log takes at this end (<see cref="PlayLog.FailToLog"/>); None without a log.</summary>
+        public Option<FailedAttempt> FailToLog(GameSession session, EndedBy endedBy) =>
+            Log.HasValue ? PlayLog.FailToLog(session, endedBy) : Option.None<FailedAttempt>();
+
+        public PlayData Stalled(CatalogueEntry entry, UtcInstant at) => Played(at, log => log.Stalled(entry, at));
+
+        /// <summary>
+        /// The player's answer on the consent screen, or the withdrawal from its menu: the answer is kept. "Send my play
+        /// data" keeps a log or lets one begin (<see cref="Begun"/>); any other answer ends the log, if any. A withdrawal is
+        /// final on this install: a later answer changes nothing, so no data is ever sent again after it (sending again
+        /// takes a new install). Withdrawal's deletions, on the phone and at the destination, are the Client's.
+        /// </summary>
+        public PlayData Answered(PlayDataConsent answer) =>
+            IsWithdrawn
+                ? this
+                : new PlayData(Counters, Option.Some(answer), answer is PlayDataConsent.Sending ? Log : Option.None<PlayLog>(), LastEnd);
+
+        /// <summary>The data with the log's outbox the sink's work left, or the one a write started; without a log, as it is.</summary>
+        public PlayData WithOutbox(Outbox outbox) =>
+            Log.TryGet(out PlayLog? log) ? new PlayData(Counters, Consent, Option.Some(log.WithOutbox(outbox)), LastEnd) : this;
+
+        /// <summary>When play in the counts' session stopped: when the app went to the background, or else its last event.</summary>
+        private static SessionEnd EndOf(PlayCounters counters) => new SessionEnd(counters.Session, counters.BackgroundSince.Or(counters.LastEventAt));
+
+        /// <summary>
+        /// The data after a happening of play at <paramref name="at"/>: the counts' latest moment moves on (in the
+        /// foreground, where play happens), so a time away after a crash counts from it, and the log, if any, logs it.
+        /// </summary>
+        private PlayData Played(UtcInstant at, Func<PlayLog, PlayLog> logged)
+        {
+            PlayCounters counters = Counters.BackgroundSince.HasValue ? Counters : Counters.Foregrounded(at);
+            Option<PlayLog> log = Log.TryGet(out PlayLog? kept) ? Option.Some(logged(kept)) : Log;
+            return new PlayData(counters, Consent, log, LastEnd);
+        }
+
+        /// <summary>
+        /// Whether the outbox's last batch is of a session so late that no two more could follow it, which only a damaged
+        /// file holds: no log begins over it, as the game sessions could not move past it.
+        /// </summary>
+        private static bool IsAtTheLastSessions(Outbox outbox) =>
+            outbox.Batches.Count > 0 && outbox.Batches[outbox.Batches.Count - 1].Session.Value >= PlayCountersText.MostSessions;
+
+        /// <summary>The counts, or, when the outbox is past their session, the counts of a new session after the outbox's last.</summary>
+        private PlayCounters PastTheOutbox(Outbox outbox, UtcInstant at)
+        {
+            if (outbox.Batches.Count == 0)
+            {
+                return Counters;
+            }
+
+            OutboxBatch newest = outbox.Batches[outbox.Batches.Count - 1];
+            bool goesOn = newest.Session.Value < Counters.Session.Value || (newest.Session == Counters.Session && newest.State == BatchState.Open);
+            return goesOn
+                ? Counters
+                : PlayCounters.Restore(newest.Session.Next, Option.None<UtcInstant>(), at, new OfferCount(0), new AdCount(0), Counters.RewardedAdsOfDay);
+        }
+    }
+}

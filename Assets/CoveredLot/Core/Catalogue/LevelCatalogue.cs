@@ -89,12 +89,12 @@ namespace CoveredLot.Core.Catalogue
         private static SourceResult LoadListed(ILevelTexts texts, PackId pack, PresentationLevel listed, LevelNumber number)
         {
             var source = new LevelSource.Listed(listed);
-            return LoadLevel(texts, new LevelTextName.Level(pack, listed.Level), source, level => ListedEntry(listed, number, level, source));
+            return LoadLevel(texts, new LevelTextName.Level(pack, listed.Level), source, level => ListedEntry(pack, listed, number, level, source));
         }
 
-        private static SourceResult ListedEntry(PresentationLevel listed, LevelNumber number, LotLevel level, LevelSource.Listed source) =>
+        private static SourceResult ListedEntry(PackId pack, PresentationLevel listed, LevelNumber number, LotLevel level, LevelSource.Listed source) =>
             listed.Grade.Plan.PeakPar.TryGet(out CapacityCount peakPar)
-                ? new SourceResult.Loaded(CatalogueEntry.ForListed(number, listed.Slot, level, new PeakPar(peakPar)))
+                ? new SourceResult.Loaded(CatalogueEntry.ForListed(number, listed.Slot, level, new PeakPar(peakPar), new LevelListing(new LevelRef(pack, listed.Level, listed.Fingerprint), listed.Grade)))
                 : new SourceResult.Failed(new CatalogueProblem.PeakParMissing(source));
 
         /// <summary>

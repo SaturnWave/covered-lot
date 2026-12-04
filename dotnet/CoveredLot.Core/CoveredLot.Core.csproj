@@ -9,12 +9,19 @@
   <ItemGroup>
     <Compile Include="..\..\Assets\CoveredLot\Core\**\*.cs" />
   </ItemGroup>
+  <!-- The shared client package, built as its own assembly as Unity builds it; Core's asmdef names it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Shared.Client\Shared.Client.csproj" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="PuzzleCore">
       <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
     </Reference>
     <Reference Include="PuzzleCore.Jam">
       <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.Jam.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleMeta">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleMeta.dll</HintPath>
     </Reference>
   </ItemGroup>
 </Project>

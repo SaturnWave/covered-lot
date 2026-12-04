@@ -178,7 +178,7 @@ namespace CoveredLot.Core.Tests
         {
             CatalogueEntry levelOne = ShippedCatalogue.Entries()[1];
             int told = 0;
-            var session = new GameSession(levelOne, won: () => told++);
+            var session = new GameSession(levelOne, StoppedClock.Instance, ended: _ => told++);
             PeakParResult.Found found = Assert.IsType<PeakParResult.Found>(LotSolver.PeakPar(levelOne.Level, levelOne.Level.Bays.AsCapacity, new NodeBudget(200_000)));
 
             for (int tap = 0; tap < found.Path.Count; tap++)

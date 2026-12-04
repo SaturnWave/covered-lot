@@ -22,12 +22,18 @@ namespace CoveredLot.Client
     /// and logs the result (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
     /// (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the document's root, its
     /// safe-area padding current, the development line told of each change of the display, and the screen awake while a
-    /// level is open (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back.
+    /// level is open (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back. The play data
+    /// (P12 item 8, <see cref="PlayDataKeeper"/>) opens first, beside the save; the navigator takes its play clock and
+    /// tells it each attempt, and this object tells it when the app goes to the background and back, and calls it each
+    /// frame, to log a fail once its analysis is done and to watch for a stall.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
         /// <summary>The screens in the document; null when Awake found no UIDocument, and this component disabled itself.</summary>
         private DocumentScreens? _screens;
+
+        /// <summary>The play data (P12 item 8), which Awake opens first; null before.</summary>
+        private PlayDataKeeper? _playData;
 
         /// <summary>
         /// The folder of the install's save in place of Application.persistentDataPath, which the PlayMode tests set to a
@@ -35,9 +41,13 @@ namespace CoveredLot.Client
         /// </summary>
         internal static string? SaveFolderForTests { get; set; }
 
-        /// <summary>UIDocument runs at execution order -100, so its root element exists by the time this Awake runs.</summary>
+        /// <summary>
+        /// UIDocument runs at execution order -100, so its root element exists by the time this Awake runs. The play data
+        /// opens first, as every launch moves its game-session counts on.
+        /// </summary>
         private void Awake()
         {
+            _playData = PlayDataKeeper.Open(SaveFolderForTests ?? Application.persistentDataPath, Application.version);
             UIDocument? document = GetComponent<UIDocument>();
             if (document == null)
             {
@@ -59,7 +69,9 @@ namespace CoveredLot.Client
             var navigator = new Navigator(
                 new FileTestSaves(SaveFolderForTests ?? Application.persistentDataPath),
                 form => LevelCatalogue.Load(new ResourcesLevelTexts(), form),
-                OwnerCode.Shipped);
+                OwnerCode.Shipped,
+                _playData.Clock,
+                _playData);
             _screens = new DocumentScreens(document, navigator, build);
             if (build == BuildKind.Development)
             {
@@ -141,6 +153,8 @@ namespace CoveredLot.Client
                 _screens.KeepUpWithTheDisplay();
                 _screens.KeepAwakeWhileALevelIsOpen();
             }
+
+            _playData?.EachFrame();
         }
 
         /// <summary>No level shows while this component is disabled, so the screen may sleep as the device's settings say.</summary>
@@ -151,6 +165,16 @@ namespace CoveredLot.Client
                 _screens.LetSleep();
             }
         }
+
+        /// <summary>
+        /// The app went to the background or came back (P12 item 8): the play data's clock stops or runs again, its
+        /// game-session counts follow, and going to the background sends its pending batches, the moment Android may stop
+        /// the app.
+        /// </summary>
+        private void OnApplicationPause(bool paused) => _playData?.Paused(paused);
+
+        /// <summary>The game lost or gained the focus, as under the notification shade: the play data's clock stops or runs again.</summary>
+        private void OnApplicationFocus(bool focused) => _playData?.Focused(focused);
 
         /// <summary>
         /// The game ends with this object: the device's cultures go back, so a culture picked with the culture button does

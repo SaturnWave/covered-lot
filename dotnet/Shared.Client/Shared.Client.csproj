@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The shared client package (Assets/Generated/SharedClient/Runtime, which tools/sync-engine.sh stages from one engine
+       commit), built as its own assembly, as Unity builds it from the package's asmdef, so the .NET build of Core sees what
+       Unity gives Core: the package's public types, never its internals. The engine builds and tests the same files under
+       its own guards; this build gives Core and its tests the package. netstandard2.1 and C# 9
+       (../Directory.Build.props), no packages, against the engine DLLs the game ships. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <RootNamespace>SharedClient</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Assets\Generated\SharedClient\Runtime\**\*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="PuzzleCore">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleMeta">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleMeta.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

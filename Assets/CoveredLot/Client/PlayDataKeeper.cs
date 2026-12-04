@@ -1,0 +1,529 @@
+using System;
+using System.Threading.Tasks;
+using CoveredLot.Core;
+using CoveredLot.Core.Data;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Testing;
+using PuzzleCore;
+using PuzzleCore.Json;
+using SharedClient;
+using SharedClient.Analytics;
+using UnityEngine;
+
+namespace CoveredLot.Client
+{
+    /// <summary>
+    /// The game's play data on the phone (P12 item 8; <see cref="PlayData"/>), kept in files beside the save: the
+    /// game-session counts, the consent's answer and, while the player sends, the outbox and the attempts at each level.
+    /// <list type="bullet">
+    /// <item><description>It gives the navigator its play clock, which stands still while the game is not in front, and is
+    /// its attempt log. GameRoot tells it when the app goes to the background and back (<see cref="Paused"/>,
+    /// <see cref="Focused"/>) and calls it every frame (<see cref="EachFrame"/>).</description></item>
+    /// <item><description>A fail the log tells of waits for the engine's fail analysis, which runs on a worker thread
+    /// (<see cref="FailedAttempt"/>), so the tap that failed the level starts its motion at once: the end is logged on the
+    /// first frame after the analysis is done, and any later happening of the log (an attempt's start or end, the app
+    /// going to the background or back, the consent's answer) waits for it first, so the log keeps the order of play. A
+    /// happening that comes while the analysis runs waits for the rest of it, so a Retry tapped during a slow analysis
+    /// waits as long; and a garbage collection the worker sets off still pauses the main thread, which the reference
+    /// phone's check of frame times across fails measures (P13). An analysis that throws leaves its end unlogged and
+    /// rethrows at the next frame, so no tap or button fails with the log.</description></item>
+    /// <item><description>The log begins once the player has chosen to send and the save names who plays: at the launch,
+    /// or at the first attempt after the code screen. Nothing is logged, kept or sent before; the counts are kept
+    /// whatever the player chose, as the fail offer reads them.</description></item>
+    /// <item><description>The outbox's batches go to the sink whenever the app goes to the background, the moment Android
+    /// may stop it: oldest first, one write at a time, until none is pending, the day's writes are spent or a write is
+    /// not done. A batch left pending waits for the next time; none is lost, as the outbox's file keeps it. The sink
+    /// reports on the main thread.</description></item>
+    /// <item><description>The consent screen and the menu's withdrawal, which come with the design, give it the player's
+    /// answer (<see cref="Answered"/>). A withdrawal is final on this install. It deletes the play data on the phone at
+    /// once and asks the sink to delete everything it was sent, once no write is out. The erase is owed, in a file of its
+    /// own, until the sink reports it done, and each launch asks for an erase still owed, so one stopped half-way or
+    /// refused is finished.</description></item>
+    /// <item><description>A file that cannot be kept is logged as an error and the game goes on, so no tap or button
+    /// fails with it.</description></item>
+    /// </list>
+    /// </summary>
+    public sealed class PlayDataKeeper : IAttemptLog
+    {
+        public const string CountersFileName = "greybox-counters.txt";
+        public const string ConsentFileName = "greybox-consent.txt";
+        public const string OutboxFileName = "greybox-outbox.json";
+        public const string AttemptsFileName = "greybox-attempts.txt";
+
+        /// <summary>The file that is there while an erase is owed: from a withdrawal until the sink reports its erase done.</summary>
+        public const string EraseFileName = "greybox-erase.txt";
+
+        /// <summary>The folder beside the save where the sink tied to no destination keeps the envelopes.</summary>
+        public const string SinkFolderName = "play-data";
+
+        private readonly KeptFile _counters;
+        private readonly KeptFile _consent;
+        private readonly KeptFile _outbox;
+        private readonly KeptFile _attempts;
+        private readonly KeptFile _erase;
+        private readonly ITestSaves _saves;
+
+        /// <summary>The build the batches are sent under; None when the app's version names none, and then nothing is logged.</summary>
+        private readonly Option<BuildName> _build;
+
+        private readonly IAnalyticsSink _sink;
+
+        /// <summary>Reads the phone's clock, as a UTC moment.</summary>
+        private readonly Func<UtcInstant> _now;
+
+        /// <summary>Starts the engine's fail analysis of a failed attempt, which gives its facts when done.</summary>
+        private readonly Func<FailedAttempt, Task<FailFacts>> _analyse;
+
+        private readonly StallWatch _stalls = new StallWatch();
+
+        /// <summary>The session whose attempt is under way; null while none is.</summary>
+        private GameSession? _inPlay;
+
+        /// <summary>The failed end that waits for its fail analysis before the log tells of it; null while none waits.</summary>
+        private FailInAnalysis? _failInAnalysis;
+
+        /// <summary>An analysis that threw, whose exception the next frame rethrows; null while none waits to.</summary>
+        private Task<FailFacts>? _brokenAnalysis;
+
+        /// <summary>Whether the pending batches are being sent: a write done starts the next.</summary>
+        private bool _sending;
+
+        /// <summary>Whether a write was handed to the sink and is not reported yet, whatever log it belonged to.</summary>
+        private bool _writeOut;
+
+        /// <summary>Whether an erase is owed: from a withdrawal until the sink reports its erase done.</summary>
+        private bool _eraseOwed;
+
+        /// <summary>Whether an erase was handed to the sink and is not reported yet.</summary>
+        private bool _erasing;
+
+        /// <param name="folder">The folder of the save, which keeps the play data's files beside it.</param>
+        /// <param name="build">The build the batches are sent under; None logs nothing.</param>
+        /// <param name="clock">The play clock the navigator's sessions read.</param>
+        /// <param name="sink">Where the outbox's batches go.</param>
+        /// <param name="now">Reads the phone's clock.</param>
+        /// <param name="analyse">Starts the engine's fail analysis of a failed attempt, which gives its facts when done.</param>
+        public PlayDataKeeper(string folder, Option<BuildName> build, FrontPlayClock clock, IAnalyticsSink sink, Func<UtcInstant> now, Func<FailedAttempt, Task<FailFacts>> analyse)
+        {
+            _counters = new KeptFile(folder, CountersFileName, "game-session counts");
+            _consent = new KeptFile(folder, ConsentFileName, "consent's answer");
+            _outbox = new KeptFile(folder, OutboxFileName, "outbox");
+            _attempts = new KeptFile(folder, AttemptsFileName, "attempt counts");
+            _erase = new KeptFile(folder, EraseFileName, "erase owed");
+            _saves = new FileTestSaves(folder);
+            _build = build;
+            _sink = sink;
+            _now = now;
+            _analyse = analyse;
+            Clock = clock;
+
+            UtcInstant at = now();
+            Data = PlayData.Launched(Parsed(_counters, PlayCountersText.Read), Parsed(_consent, PlayDataConsentText.Read), at);
+            KeepCounters();
+            if (Data.IsWithdrawn)
+            {
+                _ = _outbox.Delete();
+                _ = _attempts.Delete();
+            }
+
+            _eraseOwed = _erase.Exists;
+            EraseWhenFree();
+            BeginWhenAwaited(at);
+        }
+
+        /// <summary>The play clock the navigator's sessions read: it runs only while the game is in front with the board in view.</summary>
+        public FrontPlayClock Clock { get; }
+
+        /// <summary>The play data as it stands.</summary>
+        public PlayData Data { get; private set; }
+
+        /// <summary>
+        /// The game's play data, in the save's folder (Application.persistentDataPath), under the build the app's version
+        /// names, on the phone's steady clock and its UTC clock, with the sink tied to no destination in
+        /// <see cref="SinkFolderName"/>, and each fail analysed on a worker thread of the thread pool.
+        /// </summary>
+        public static PlayDataKeeper Open(string folder, string version)
+        {
+            Option<BuildName> build = BuildName.Parse(version);
+            if (!build.HasValue)
+            {
+                Debug.LogWarning("The app's version \"" + version + "\" names no build, so no play data is logged.");
+            }
+
+            var steady = System.Diagnostics.Stopwatch.StartNew();
+            var clock = new FrontPlayClock(() => steady.ElapsedMilliseconds);
+            return new PlayDataKeeper(folder, build, clock, new PhoneFolderSink(System.IO.Path.Combine(folder, SinkFolderName)), PhoneNow, AnalyseOnAWorker);
+        }
+
+        /// <summary>
+        /// An attempt starts at the player's tap with the board in view, so the game has the focus and no view covers the
+        /// board: a focus regained without Unity telling it (the Android keyboard can swallow the event), or a cover a
+        /// screen left without telling its end, no longer holds the play clock from here.
+        /// </summary>
+        public void Started(GameSession session)
+        {
+            WaitForTheFailInAnalysis();
+            Clock.Focused(true);
+            Clock.BoardCovered(false);
+            UtcInstant at = _now();
+            BeginWhenAwaited(at);
+            _inPlay = session;
+            Change(Data.AttemptStarted(session.Entry, at));
+        }
+
+        /// <summary>
+        /// The attempt ended: it is logged at once, but for a fail the log tells of, whose end waits for its analysis on a
+        /// worker thread (<see cref="EachFrame"/>).
+        /// </summary>
+        public void Ended(GameSession session, EndedBy endedBy)
+        {
+            WaitForTheFailInAnalysis();
+            if (ReferenceEquals(_inPlay, session))
+            {
+                _inPlay = null;
+            }
+
+            UtcInstant at = _now();
+            if (Data.FailToLog(session, endedBy).TryGet(out FailedAttempt? failed))
+            {
+                _failInAnalysis = new FailInAnalysis(session, endedBy, at, _analyse(failed));
+                SettleTheFail();
+                return;
+            }
+
+            Change(Data.AttemptEnded(session, endedBy, Option.None<FailFacts>(), at));
+        }
+
+        /// <summary>
+        /// Each frame: a fail whose analysis is done is logged, an analysis that threw rethrows its own exception here once,
+        /// its end unlogged, and a stall is logged when the attempt in play has one not yet told (<see cref="StallWatch"/>).
+        /// </summary>
+        public void EachFrame()
+        {
+            SettleTheFail();
+            RethrowABrokenAnalysis();
+            if (_inPlay is GameSession session && _stalls.IsUntold(session))
+            {
+                _stalls.Told(session);
+                Change(Data.Stalled(session.Entry, _now()));
+            }
+        }
+
+        /// <summary>
+        /// The app went to the background, paused, or came back: the play clock stops or runs again, the counts follow,
+        /// and going to the background sends the pending batches. Back in the foreground, no new write starts until the
+        /// next time, though a write still out is reported.
+        /// </summary>
+        public void Paused(bool paused)
+        {
+            WaitForTheFailInAnalysis();
+            Clock.Paused(paused);
+            UtcInstant at = _now();
+            if (paused)
+            {
+                Change(Data.Backgrounded(at));
+                Send(at);
+            }
+            else
+            {
+                _sending = false;
+                Change(Data.Foregrounded(at));
+            }
+        }
+
+        /// <summary>The game lost or gained the focus, as under the notification shade: the play clock stops or runs again.</summary>
+        public void Focused(bool focused) => Clock.Focused(focused);
+
+        /// <summary>
+        /// The player's answer on the consent screen, or the menu's withdrawal: it is kept in its file, or, when the file
+        /// cannot be written, the earlier answer's file is deleted, so a later launch asks again rather than read an answer
+        /// the player took back. "Send my play data" begins the log at once when the save names who plays. Withdrawal is
+        /// final on this install, and a later answer changes nothing: it ends the log, owes an erase (in its file first, so
+        /// a launch finishes what this run cannot), deletes the outbox's and the attempt counts' files, and asks the sink to
+        /// delete everything it was sent: at once, or, while a write is out, once it is reported.
+        /// </summary>
+        public void Answered(PlayDataConsent answer)
+        {
+            if (Data.IsWithdrawn)
+            {
+                return;
+            }
+
+            WaitForTheFailInAnalysis();
+            if (!_consent.Write(PlayDataConsentText.Write(answer)))
+            {
+                _ = _consent.Delete();
+            }
+
+            Data = Data.Answered(answer);
+            if (Data.IsWithdrawn)
+            {
+                _sending = false;
+                _eraseOwed = true;
+                _ = _erase.Write("covered-lot-greybox-erase 1\n");
+                _ = _outbox.Delete();
+                _ = _attempts.Delete();
+                EraseWhenFree();
+            }
+
+            BeginWhenAwaited(_now());
+        }
+
+        /// <summary>The phone's clock as a UTC moment, never before 1970.</summary>
+        private static UtcInstant PhoneNow() => new UtcInstant(Math.Max(0L, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+
+        /// <summary>The engine's fail analysis of the attempt, on a worker thread of the thread pool.</summary>
+        private static Task<FailFacts> AnalyseOnAWorker(FailedAttempt failed) => Task.Run(() => failed.Analyse());
+
+        /// <summary>The value a kept file reads as: None for no file, and for one that does not read, which is logged as a warning.</summary>
+        private static Option<T> Parsed<T>(KeptFile file, Func<string, Option<T>> read) => ParsedText(file, file.Read(), read);
+
+        /// <summary>The value the file's text reads as: None for no text, and for text that does not read, which is logged as a warning.</summary>
+        private static Option<T> ParsedText<T>(KeptFile file, Option<string> kept, Func<string, Option<T>> read)
+        {
+            if (!kept.TryGet(out string? text))
+            {
+                return Option.None<T>();
+            }
+
+            Option<T> value = read(text);
+            if (!value.HasValue)
+            {
+                Debug.LogWarning("The file at " + file.Path + " does not read, so the game starts it afresh.");
+            }
+
+            return value;
+        }
+
+        /// <summary>The attempt counts the file's text holds: none for no text, and for text that does not read, which is logged as a warning.</summary>
+        private AttemptCounts KeptAttempts(Option<string> kept) => ParsedText(_attempts, kept, AttemptCounts.Read).Or(AttemptCounts.None);
+
+        /// <summary>
+        /// The log begins when the player chose to send and has none yet, once the save names who plays. While the
+        /// outbox's or the attempt counts' file is there but cannot be read, it waits for the next attempt, so a file
+        /// held shut for a moment is never written over.
+        /// </summary>
+        private void BeginWhenAwaited(UtcInstant at)
+        {
+            if (!(Data.AwaitsLog && _build.TryGet(out BuildName build) && _saves.Read().TryGet(out TestSave? save)))
+            {
+                return;
+            }
+
+            Option<string> outbox = _outbox.Read();
+            Option<string> attempts = _attempts.Read();
+            if ((_outbox.Exists && !outbox.HasValue) || (_attempts.Exists && !attempts.HasValue))
+            {
+                return;
+            }
+
+            Change(Data.Begun(build, PlayData.TesterIdOf(save.Player), KeptOutbox(outbox), KeptAttempts(attempts), at));
+        }
+
+        /// <summary>The outbox the file's text holds: empty for no text, and for one that does not read, which is logged as a warning.</summary>
+        private Outbox KeptOutbox(Option<string> kept)
+        {
+            if (!kept.TryGet(out string? text))
+            {
+                return Outbox.Empty;
+            }
+
+            FileLoadResult<Outbox> result = OutboxText.Read(text);
+            switch (result)
+            {
+                case FileLoadResult<Outbox>.Loaded loaded:
+                    return loaded.Value;
+                case FileLoadResult<Outbox>.Invalid invalid:
+                    FileProblem first = invalid.Problems[0];
+                    Debug.LogWarning("The outbox at " + _outbox.Path + " does not read (" + first.Path + ": " + first.Message + "), so the play data starts from an empty one.");
+                    return Outbox.Empty;
+                default:
+                    throw new UnknownEngineCaseException(result);
+            }
+        }
+
+        /// <summary>The data after a change, with the file of each part that changed written.</summary>
+        private void Change(PlayData after)
+        {
+            PlayData before = Data;
+            Data = after;
+            if (!ReferenceEquals(before.Counters, after.Counters))
+            {
+                KeepCounters();
+            }
+
+            if (!after.Log.TryGet(out PlayLog? log))
+            {
+                return;
+            }
+
+            if (!(before.Log.TryGet(out PlayLog? earlier) && ReferenceEquals(earlier.Outbox, log.Outbox)))
+            {
+                _ = _outbox.Write(OutboxText.Write(log.Outbox));
+            }
+
+            if (!(before.Log.TryGet(out PlayLog? older) && ReferenceEquals(older.Attempts, log.Attempts)))
+            {
+                _ = _attempts.Write(log.Attempts.ToText());
+            }
+        }
+
+        private void KeepCounters() => _ = _counters.Write(PlayCountersText.Write(Data.Counters));
+
+        /// <summary>
+        /// Waits for the analysis of the fail in analysis, if any, to be done, without throwing, and settles the fail
+        /// (<see cref="SettleTheFail"/>), so a happening after it is logged after it.
+        /// </summary>
+        private void WaitForTheFailInAnalysis()
+        {
+            if (_failInAnalysis is FailInAnalysis fail)
+            {
+                _ = Task.WaitAny(fail.Analysis);
+                SettleTheFail();
+            }
+        }
+
+        /// <summary>
+        /// Once the fail in analysis has its analysis done, its end is logged with the facts found; an analysis that threw
+        /// leaves the end unlogged and its exception for the next frame to rethrow (<see cref="EachFrame"/>), so no tap or
+        /// button fails with the log. One still running goes on.
+        /// </summary>
+        private void SettleTheFail()
+        {
+            if (!(_failInAnalysis is FailInAnalysis fail) || !fail.Analysis.IsCompleted)
+            {
+                return;
+            }
+
+            _failInAnalysis = null;
+            if (fail.Analysis.Status == TaskStatus.RanToCompletion)
+            {
+                Change(Data.AttemptEnded(fail.Session, fail.EndedBy, Option.Some(fail.Analysis.Result), fail.At));
+            }
+            else
+            {
+                _brokenAnalysis = fail.Analysis;
+            }
+        }
+
+        /// <summary>Rethrows, once, the exception of an analysis that threw, as its own: Unity logs it, and play goes on.</summary>
+        private void RethrowABrokenAnalysis()
+        {
+            if (_brokenAnalysis is Task<FailFacts> broken)
+            {
+                _brokenAnalysis = null;
+                _ = broken.GetAwaiter().GetResult();
+            }
+        }
+
+        /// <summary>
+        /// Asks the sink to delete everything it was sent when an erase is owed and nothing is out: no write, whose report
+        /// asks again, and no erase.
+        /// </summary>
+        private void EraseWhenFree()
+        {
+            if (!_eraseOwed || _writeOut || _erasing)
+            {
+                return;
+            }
+
+            _erasing = true;
+            _sink.DeleteEverything(Erased);
+        }
+
+        /// <summary>The sink's report on an erase: done, no erase is owed any more; any other, the next launch asks again.</summary>
+        private void Erased(SinkResult result)
+        {
+            _erasing = false;
+            if (result == SinkResult.Done)
+            {
+                _eraseOwed = false;
+                _ = _erase.Delete();
+            }
+            else
+            {
+                Debug.LogWarning("The play data sent could not all be deleted yet; the next launch asks again.");
+            }
+        }
+
+        /// <summary>Starts sending the pending batches (<see cref="WriteNext"/>).</summary>
+        private void Send(UtcInstant at)
+        {
+            _sending = true;
+            WriteNext(at);
+        }
+
+        /// <summary>
+        /// While sending, with no write out and no erase owed, starts the next: the oldest pending batch, within the day's
+        /// writes; with none to start, the sending stops. A sink that reports at once makes this recursive through
+        /// <see cref="Reported"/>, at most the day's writes deep.
+        /// </summary>
+        private void WriteNext(UtcInstant at)
+        {
+            if (!_sending || _writeOut || _eraseOwed || !Data.Log.TryGet(out PlayLog? log) || log.Outbox.IsWriting)
+            {
+                return;
+            }
+
+            if (!log.Outbox.StartWrite(at, PlayData.WritesPerDay).TryGet(out StartedWrite? started))
+            {
+                _sending = false;
+                return;
+            }
+
+            Change(Data.WithOutbox(started.Outbox));
+            _writeOut = true;
+            _sink.Write(started.Write, result => Reported(started.Write, result));
+        }
+
+        /// <summary>
+        /// The sink's report on a write: an erase owed is asked for now; otherwise the outbox takes it, and a write done
+        /// sends the next, and any other stops the sending until the next time.
+        /// </summary>
+        private void Reported(PendingWrite write, SinkResult result)
+        {
+            _writeOut = false;
+            if (_eraseOwed)
+            {
+                EraseWhenFree();
+                return;
+            }
+
+            if (!Data.Log.TryGet(out PlayLog? log))
+            {
+                return;
+            }
+
+            Change(Data.WithOutbox(log.Outbox.Reported(write, result)));
+            if (result == SinkResult.Done)
+            {
+                WriteNext(_now());
+            }
+            else
+            {
+                _sending = false;
+            }
+        }
+
+        /// <summary>A failed end that waits for the engine's fail analysis: the session, how and when it ended, and the analysis.</summary>
+        private sealed class FailInAnalysis
+        {
+            public FailInAnalysis(GameSession session, EndedBy endedBy, UtcInstant at, Task<FailFacts> analysis)
+            {
+                Session = session;
+                EndedBy = endedBy;
+                At = at;
+                Analysis = analysis;
+            }
+
+            public GameSession Session { get; }
+
+            public EndedBy EndedBy { get; }
+
+            public UtcInstant At { get; }
+
+            public Task<FailFacts> Analysis { get; }
+        }
+    }
+}

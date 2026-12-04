@@ -6,6 +6,7 @@ using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Rules;
+using SharedClient.Analytics;
 
 namespace CoveredLot.Core.Navigation
 {
@@ -52,9 +53,27 @@ namespace CoveredLot.Core.Navigation
         /// </summary>
         private readonly Dictionary<int, PieceId> _insights = new Dictionary<int, PieceId>();
 
-        /// <summary>The game's navigator: from the install's save, or on the first launch's code screen without one.</summary>
+        /// <summary>The play clock every session's record takes its times from (P12 item 8).</summary>
+        private readonly IPlayClock _clock;
+
+        /// <summary>What the navigator tells about each attempt it starts and how each ends (P12 item 8).</summary>
+        private readonly IAttemptLog _attempts;
+
+        /// <summary>The game's navigator on a stopped play clock, telling no log: its sessions' records keep no time.</summary>
         public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner)
+            : this(saves, catalogueOf, owner, StoppedClock.Instance, NoAttemptLog.Instance)
         {
+        }
+
+        /// <summary>
+        /// The game's navigator: from the install's save, or on the first launch's code screen without one. Its sessions'
+        /// records take their times from <paramref name="clock"/>, and it tells <paramref name="attempts"/> each attempt it
+        /// starts and how each ends.
+        /// </summary>
+        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts)
+        {
+            _clock = clock;
+            _attempts = attempts;
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? kept))
             {
@@ -67,9 +86,11 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>A navigator over a catalogue already loaded, played freely, with no save and no code screen.</summary>
+        /// <summary>A navigator over a catalogue already loaded, played freely, with no save, no code screen, a stopped play clock and no log.</summary>
         public Navigator(CatalogueResult catalogue)
         {
+            _clock = StoppedClock.Instance;
+            _attempts = NoAttemptLog.Instance;
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }
@@ -167,7 +188,7 @@ namespace CoveredLot.Core.Navigation
         {
             if (Screen is AppScreen.Home home && home.Next.TryGet(out LevelNumber next))
             {
-                Screen = PlayingAt(next.Value);
+                Show(PlayingAt(next.Value), EndedBy.Quit);
             }
         }
 
@@ -179,7 +200,7 @@ namespace CoveredLot.Core.Navigation
         {
             if (!PlaysInOrder && IsEntry(index))
             {
-                Screen = PlayingAt(index);
+                Show(PlayingAt(index), EndedBy.Quit);
             }
         }
 
@@ -192,7 +213,7 @@ namespace CoveredLot.Core.Navigation
             if (HasNext && Screen is AppScreen.Playing playing)
             {
                 AppScreen.Playing next = PlayingAt(playing.Index + 1);
-                Screen = next;
+                Show(next, EndedBy.Quit);
                 return Option.Some(next);
             }
 
@@ -204,7 +225,7 @@ namespace CoveredLot.Core.Navigation
         {
             if (CanPlayAgain && Screen is AppScreen.Playing playing)
             {
-                Screen = PlayingAt(playing.Index);
+                Show(PlayingAt(playing.Index), EndedBy.Retry);
             }
         }
 
@@ -219,7 +240,7 @@ namespace CoveredLot.Core.Navigation
                 return;
             }
 
-            Screen = PlaysInOrder ? HomeScreen() : list;
+            Show(PlaysInOrder ? HomeScreen() : list, EndedBy.Quit);
         }
 
         /// <summary>
@@ -241,7 +262,7 @@ namespace CoveredLot.Core.Navigation
                 install.Saves.Write(TestSave.Of(other, _next));
             }
 
-            Screen = Begin(other, _next, catalogue);
+            Show(Begin(other, _next, catalogue), EndedBy.Quit);
         }
 
         /// <summary>The first screen of the player's form: a tester's home screen, or the level list; the problem screen when the catalogue did not load.</summary>
@@ -303,6 +324,52 @@ namespace CoveredLot.Core.Navigation
             install.Saves.Write(TestSave.Of(player, _next));
         }
 
+        /// <summary>
+        /// The session's attempt at this index ended at a tap: a win moves a tester's next level on, and the log hears how it
+        /// ended, while the session is the one on screen; a session the screen has left is no longer the log's.
+        /// </summary>
+        private void Ended(int index, GameSession? session, Outcome outcome)
+        {
+            if (outcome is Outcome.Won)
+            {
+                Won(index);
+            }
+
+            if (Screen is AppScreen.Playing playing && ReferenceEquals(playing.Session, session))
+            {
+                _attempts.Ended(playing.Session, EndedByOf(outcome));
+            }
+        }
+
+        /// <summary>
+        /// Shows <paramref name="next"/>, then tells the log: the attempt of the level left ends as <paramref name="leftAs"/>
+        /// when it is still in play, and the attempt of a level shown starts. The screen changes first, so the navigator is
+        /// never caught between two screens.
+        /// </summary>
+        private void Show(AppScreen next, EndedBy leftAs)
+        {
+            AppScreen before = Screen;
+            Screen = next;
+            if (before is AppScreen.Playing left && left.Session.Outcome is Outcome.InPlay)
+            {
+                _attempts.Ended(left.Session, leftAs);
+            }
+
+            if (next is AppScreen.Playing playing)
+            {
+                _attempts.Started(playing.Session);
+            }
+        }
+
+        /// <summary>How an attempt that ended at a tap ended, in the schema's terms: a win, or a fail by its kind.</summary>
+        private static EndedBy EndedByOf(Outcome outcome) => outcome switch
+        {
+            Outcome.Won => EndedBy.Won,
+            Outcome.Failed { Kind: FailKind.SlotsFull } => EndedBy.SlotsFull,
+            Outcome.Failed { Kind: FailKind.NoLegalMove } => EndedBy.NoLegalMove,
+            var other => throw new UnknownEngineCaseException(other),
+        };
+
         private static bool IsWon(AppScreen.Playing playing) => playing.Session.Outcome is Outcome.Won;
 
         private bool IsEntry(int index) => index >= 0 && index < Entries.Count;
@@ -310,11 +377,13 @@ namespace CoveredLot.Core.Navigation
         /// <summary>A new session of the entry at the index, with the level's Insight shown again when it has used one (Q42).</summary>
         private AppScreen.Playing PlayingAt(int index)
         {
-            var session = new GameSession(Entries[index], won: () => Won(index));
+            GameSession? made = null;
+            var session = new GameSession(Entries[index], _clock, ended: outcome => Ended(index, made, outcome));
+            made = session;
             if (_insights.TryGetValue(index, out PieceId cover))
             {
                 // The level's Insight carries over to its every new session; a fresh attempt always allows it.
-                _ = session.UseInsight(cover);
+                _ = session.CarryInsight(cover);
             }
 
             return new AppScreen.Playing(index, session);

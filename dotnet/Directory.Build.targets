@@ -4,7 +4,8 @@
     Directory.Build.targets). It runs before every compile and checks EVALUATED values, so a
     property set in any props/targets/rsp file, on the command line or in a project file is seen
     the way the compiler sees it. The engine's layering table is left out: this repository has
-    one source project, the Unity-free CoveredLot.Core.
+    one source project of its own, the Unity-free CoveredLot.Core, and builds the shared client
+    package's staged sources as Shared.Client, as Unity does; both are Unity-bound.
 
     Beyond the engine's rules it also pins every switch that turns the analyzers or the nullable
     analysis off without a warning, because the culture rules (CA1304-CA1311) and CA1031 are only
@@ -13,7 +14,7 @@
   -->
   <PropertyGroup>
     <PuzzleIsUnityBound>false</PuzzleIsUnityBound>
-    <PuzzleIsUnityBound Condition="'$(MSBuildProjectName)' == 'CoveredLot.Core'">true</PuzzleIsUnityBound>
+    <PuzzleIsUnityBound Condition="'$(MSBuildProjectName)' == 'CoveredLot.Core' or '$(MSBuildProjectName)' == 'Shared.Client'">true</PuzzleIsUnityBound>
   </PropertyGroup>
 
   <Target Name="PuzzleGuardProjectRules" BeforeTargets="CoreCompile">

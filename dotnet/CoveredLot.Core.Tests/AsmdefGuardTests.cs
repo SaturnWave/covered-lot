@@ -13,9 +13,10 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The Unity side of the compile rules (design sections 3, 8.1, 8.7 and 10a). The three CoveredLot assemblies are Core,
     /// the Client and the Editor, and each asmdef is pinned property by property: Core's keeps it Unity-free and lets it
-    /// see only the two engine DLLs, and the .NET build of Core references no more; the Client's overrides the
-    /// precompiled references with the two engine DLLs alone, whose types Core's pictures and session hand it, and the
-    /// Editor's with none, so it does not compile against the engine DLLs. The three test
+    /// see only the engine DLLs it names and the shared client package, and the .NET build of Core references no more;
+    /// the Client's overrides the precompiled references with the two engine DLLs alone, whose types Core's pictures and
+    /// session hand it, and names the shared client package, whose outbox and sink the play data keeps (P12 item 8); and
+    /// the Editor's with none, so it does not compile against the engine DLLs. The three test
     /// assemblies under Assets/Tests (Support, EditMode and PlayMode) are pinned the same way: each is built only with the
     /// tests (UNITY_INCLUDE_TESTS), referenced by no assembly that does not name it, and given NUnit, and the engine DLLs
     /// where its tests call the engine, by name. No other asmdef may sit under Assets/CoveredLot or Assets/Tests. No
@@ -27,7 +28,7 @@ namespace CoveredLot.Core.Tests
     /// engine under Assets/Generated (P11), and no asmref sits anywhere under Assets, so Unity compiles each source into
     /// one of those eight assemblies: none into Assembly-CSharp, and none into a package's assembly. Nor does Unity find code
     /// anywhere else: the Packages folder holds only the manifest and its lock file, so no embedded package is compiled,
-    /// and no DLL lies under Assets but the two engine DLLs. Every walk compares extensions in any letter case, as MSBuild
+    /// and no DLL lies under Assets but the three engine DLLs. Every walk compares extensions in any letter case, as MSBuild
     /// on Windows takes Copy.CS for a C# source.
     /// </summary>
     public sealed class AsmdefGuardTests
@@ -55,20 +56,28 @@ namespace CoveredLot.Core.Tests
         /// <summary>The only entries of the Packages folder: the manifest Unity resolves packages from, and its lock file.</summary>
         private static readonly string[] PackagesFolderEntries = { PackagesFolder + "/manifest.json", PackagesFolder + "/packages-lock.json" };
 
-        /// <summary>The only DLLs under Assets: the engine's two, which tools/sync-engine.sh stages and Assets/Generated's checksums pin.</summary>
-        private static readonly string[] EngineDlls = { "Assets/Generated/PuzzleCore/PuzzleCore.dll", "Assets/Generated/PuzzleCore/PuzzleCore.Jam.dll" };
+        /// <summary>
+        /// The only DLLs under Assets: the engine's three, which tools/sync-engine.sh stages and Assets/Generated's checksums
+        /// pin. The game's assemblies name PuzzleCore and PuzzleCore.Jam; the shared client package also names PuzzleMeta.
+        /// </summary>
+        private static readonly string[] EngineDlls =
+        {
+            "Assets/Generated/PuzzleCore/PuzzleCore.dll",
+            "Assets/Generated/PuzzleCore/PuzzleCore.Jam.dll",
+            "Assets/Generated/PuzzleCore/PuzzleMeta.dll",
+        };
 
         /// <summary>Core's asmdef, property by property, each value in compact JSON.</summary>
         private static readonly IReadOnlyDictionary<string, string> ExpectedCoreAsmdef = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["name"] = "\"CoveredLot.Core\"",
             ["rootNamespace"] = "\"CoveredLot.Core\"",
-            ["references"] = "[]",
+            ["references"] = "[\"Shared.Client\"]",
             ["includePlatforms"] = "[]",
             ["excludePlatforms"] = "[]",
             ["allowUnsafeCode"] = "false",
             ["overrideReferences"] = "true",
-            ["precompiledReferences"] = "[\"PuzzleCore.dll\",\"PuzzleCore.Jam.dll\"]",
+            ["precompiledReferences"] = "[\"PuzzleCore.dll\",\"PuzzleCore.Jam.dll\",\"PuzzleMeta.dll\"]",
             ["autoReferenced"] = "false",
             ["defineConstraints"] = "[]",
             ["versionDefines"] = "[]",
@@ -78,7 +87,8 @@ namespace CoveredLot.Core.Tests
         /// <summary>
         /// The Client's asmdef: it references Core and overrides the precompiled references with the two engine DLLs alone,
         /// since the pictures and the session it shows hand it the engine's types (PieceId, Option, ReadOnlyArray); piece
-        /// 11 named them here and in the asmdef in one commit. Without the override, Unity hands the game code the package
+        /// 11 named them here and in the asmdef in one commit. It references the shared client package too, whose outbox,
+        /// sink and moments the play data keeps (P12 item 8). Without the override, Unity hands the game code the package
         /// DLLs whose import settings leave Auto Reference on, NUnit and Mono.Cecil among them (seen in Unity's response
         /// file for the Client when piece 9 was reviewed).
         /// </summary>
@@ -86,7 +96,7 @@ namespace CoveredLot.Core.Tests
         {
             ["name"] = "\"CoveredLot.Client\"",
             ["rootNamespace"] = "\"CoveredLot.Client\"",
-            ["references"] = "[\"CoveredLot.Core\"]",
+            ["references"] = "[\"CoveredLot.Core\",\"Shared.Client\"]",
             ["includePlatforms"] = "[]",
             ["excludePlatforms"] = "[]",
             ["allowUnsafeCode"] = "false",
@@ -139,12 +149,15 @@ namespace CoveredLot.Core.Tests
             ["noEngineReferences"] = "false",
         };
 
-        /// <summary>The EditMode tests: editor only, with the three CoveredLot assemblies, and the engine DLLs for the Core checks.</summary>
+        /// <summary>
+        /// The EditMode tests: editor only, with the three CoveredLot assemblies, the engine DLLs for the Core checks, and
+        /// the shared client package for the play data's (P12 item 8).
+        /// </summary>
         private static readonly IReadOnlyDictionary<string, string> ExpectedEditModeAsmdef = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["name"] = "\"CoveredLot.Tests.EditMode\"",
             ["rootNamespace"] = "\"CoveredLot.Tests.EditMode\"",
-            ["references"] = "[\"CoveredLot.Core\",\"CoveredLot.Client\",\"CoveredLot.Editor\",\"CoveredLot.Tests.Support\","
+            ["references"] = "[\"CoveredLot.Core\",\"CoveredLot.Client\",\"CoveredLot.Editor\",\"CoveredLot.Tests.Support\",\"Shared.Client\","
                 + "\"UnityEngine.TestRunner\",\"UnityEditor.TestRunner\",\"Unity.UI.TestFramework.Runtime\"]",
             ["includePlatforms"] = "[\"Editor\"]",
             ["excludePlatforms"] = "[]",
@@ -182,7 +195,7 @@ namespace CoveredLot.Core.Tests
         private static readonly char[] OptionSeparators = { ' ', '\t', '\r', '\n' };
 
         [Fact]
-        public void The_core_asmdef_is_unity_free_and_sees_only_the_two_engine_dlls()
+        public void The_core_asmdef_is_unity_free_and_sees_only_the_engine_dlls_and_the_shared_client()
         {
             AssertAsmdefHolds(CoreAsmdef, ExpectedCoreAsmdef);
         }
@@ -260,10 +273,11 @@ namespace CoveredLot.Core.Tests
         /// uses, so this is a subset, not an equality.
         /// </summary>
         [Fact]
-        public void The_dotnet_build_of_Core_references_only_netstandard_and_the_dlls_its_asmdef_names()
+        public void The_dotnet_build_of_Core_references_only_netstandard_and_what_its_asmdef_names()
         {
             ISet<string> allowed = PrecompiledReferences()
                 .Select(dll => Path.GetFileNameWithoutExtension(dll))
+                .Concat(AsmdefReferences())
                 .Append(NetStandard)
                 .ToHashSet(StringComparer.Ordinal);
             using var core = new AssemblyScanner(typeof(UnknownEngineCaseException).Assembly.Location);
@@ -332,10 +346,10 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>
         /// Unity loads every DLL under Assets as a plug-in that any assembly may be given, and no check reads its code; so no
-        /// build output may land there, and the engine's two DLLs are the only ones.
+        /// build output may land there, and the engine's three DLLs are the only ones.
         /// </summary>
         [Fact]
-        public void No_dll_lies_under_Assets_but_the_two_engine_dlls()
+        public void No_dll_lies_under_Assets_but_the_engine_dlls()
         {
             IReadOnlyList<string> dlls = Sorted(RepositoryLayout.FilesWithExtension("Assets", FileExtension.Dll).Select(path => RepositoryLayout.Relative(path)));
 
@@ -408,10 +422,15 @@ namespace CoveredLot.Core.Tests
         private static IEnumerable<string> ApprovedOptions(string assembly) =>
             assembly == CoreAssembly ? OptionsOfEveryAssembly.Append(CoreOnlyOption) : OptionsOfEveryAssembly;
 
-        private static IReadOnlyList<string> PrecompiledReferences()
+        private static IReadOnlyList<string> PrecompiledReferences() => CoreAsmdefStrings("precompiledReferences");
+
+        /// <summary>The assemblies Core's asmdef names by their asmdef: the shared client package's (P12 item 8).</summary>
+        private static IReadOnlyList<string> AsmdefReferences() => CoreAsmdefStrings("references");
+
+        private static IReadOnlyList<string> CoreAsmdefStrings(string property)
         {
             using JsonDocument document = JsonDocument.Parse(File.ReadAllText(RepositoryLayout.FullPath(CoreAsmdef), Encoding.UTF8));
-            return document.RootElement.GetProperty("precompiledReferences").EnumerateArray()
+            return document.RootElement.GetProperty(property).EnumerateArray()
                 .Select(reference => reference.GetString())
                 .OfType<string>()
                 .ToList();

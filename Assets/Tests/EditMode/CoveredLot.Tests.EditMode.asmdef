@@ -6,6 +6,7 @@
         "CoveredLot.Client",
         "CoveredLot.Editor",
         "CoveredLot.Tests.Support",
+        "Shared.Client",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "Unity.UI.TestFramework.Runtime"
