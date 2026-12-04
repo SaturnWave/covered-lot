@@ -19,8 +19,8 @@ namespace CoveredLot.Tests.EditMode
     /// The stall clock's hooks on the design's screens (P12 item 8), for the owner of form A, in a 360 x 800 panel with the
     /// game's theme, on a play clock whose steady clock the tests set by hand. A touch the play screen tells while a level
     /// is in play touches its session: Mark switched on, a press on a piece that sends nothing out. The Rules view over a
-    /// level in play holds the play clock while it is open and touches the session as it opens and as it closes; the
-    /// rules opened from the level list hold nothing.
+    /// level in play holds the play clock while it is open and touches the session as it opens (its closing's touch lands
+    /// on the same play time); the rules opened from the level list hold nothing.
     /// </summary>
     [HostileCulture]
     public sealed class StallHooksTests : UITestFixture

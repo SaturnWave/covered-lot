@@ -11,8 +11,8 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The words of the play data's screens (P12 item 8): each blank of the user's details holds "[to be filled]" until a
-    /// build fills it from outside the repository, and the blanks still unfilled are named in blanks-tr.md's order, which a
-    /// bundle for Play refuses; every line keeps the text rules; every answer is given under the notice the consent screen
+    /// user's value comes from outside the repository at build time, and the blanks still unfilled are named in
+    /// blanks-tr.md's order, the developer's country last, which a bundle for Play refuses; every line keeps the text rules; every answer is given under the notice the consent screen
     /// names, greybox-1; and Test data names the tester's code, the owner's as "owner".
     /// </summary>
     public sealed class PlayDataCopyTests
@@ -21,8 +21,9 @@ namespace CoveredLot.Core.Tests
         public void The_blanks_hold_the_mark_until_a_build_fills_them_and_are_named_in_blanks_tr_s_order()
         {
             Assert.Equal("[to be filled]", Copy.ToBeFilled);
-            Assert.Equal(new[] { Copy.ToBeFilled, Copy.ToBeFilled, Copy.ToBeFilled }, new[] { Copy.PrivacyEmail, Copy.NoticeUrl, Copy.DeletionTime });
-            Assert.Equal(new[] { "B3 privacy email", "B6 notice URL", "B9 deletion time" }, Copy.UnfilledBlanks);
+            Assert.Equal(new[] { Copy.ToBeFilled, Copy.ToBeFilled, Copy.ToBeFilled, Copy.ToBeFilled }, new[] { Copy.PrivacyEmail, Copy.NoticeUrl, Copy.DeletionTime, Copy.DeveloperCountry });
+            Assert.Equal(new[] { "B3 privacy email", "B6 notice URL", "B9 deletion time", "developer's country" }, Copy.UnfilledBlanks);
+            Assert.StartsWith("Unity stores it for the developer on servers outside [to be filled], in the US", Copy.ConsentLines[3], StringComparison.Ordinal);
         }
 
         [Fact]

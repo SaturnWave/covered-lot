@@ -79,7 +79,7 @@ namespace CoveredLot.Tests.EditMode
             ReleaseRequest forPlay = ReleaseRequest.Of(Arguments("-versionName", "0.12.1", "-versionCode", "3"), Copy.UnfilledBlanks);
             ReleaseRequest check = ReleaseRequest.Of(ArgumentsFor("check", "-versionName", "0.12.1", "-versionCode", "3"), Copy.UnfilledBlanks);
 
-            Assert.That(ReasonOf(forPlay), Does.Contain("B3 privacy email, B6 notice URL, B9 deletion time"), "the refusal of a bundle for Play");
+            Assert.That(ReasonOf(forPlay), Does.Contain("B3 privacy email, B6 notice URL, B9 deletion time, developer's country;"), "the refusal of a bundle for Play");
             Assert.That(check is ReleaseRequest.Valid { Bundle: ReleaseBundle.PipelineCheck }, Is.True, "the check: " + ReasonOf(check));
         }
 

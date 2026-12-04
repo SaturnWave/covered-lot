@@ -18,8 +18,9 @@ namespace CoveredLot.Core.Data
         public UtcInstant At { get; }
 
         /// <summary>
-        /// The notice this build's consent screen shows (consent.md's P12-7), under which every answer is given: the version
-        /// <see cref="Copy.NoticeVersionName"/> names.
+        /// The notice this build's consent screen shows, under which every answer is given: the version
+        /// <see cref="Copy.NoticeVersionName"/> names. Asking again once the notice changes (consent.md's P12-7) comes with
+        /// the first new notice.
         /// </summary>
         public static NoticeVersion CurrentNotice =>
             NoticeVersion.Parse(Copy.NoticeVersionName).TryGet(out NoticeVersion notice)

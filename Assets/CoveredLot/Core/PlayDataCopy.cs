@@ -8,13 +8,13 @@ namespace CoveredLot.Core
     /// The words of the play data's two screens (P12 item 8): the consent screen and Test data, in the drafts' English
     /// (docs/grilling/p12/texts/consent.md and withdrawal.md), with the developer named only in the notice (consent.md's
     /// Variant N). The user's details stay out of this public repository: each blank holds <see cref="ToBeFilled"/> until
-    /// the build fills it from outside the repository (consent.md's P12-8), and a bundle for Play is refused while any blank
-    /// is unfilled (<see cref="UnfilledBlanks"/>). The texts are drafts: the user fills the blanks and makes the choices of
+    /// the user's value comes from outside the repository at build time (consent.md's P12-8, a step still to be built), and a
+    /// bundle for Play is refused while any blank is unfilled (<see cref="UnfilledBlanks"/>). The texts are drafts: the user fills the blanks and makes the choices of
     /// blanks-tr.md, and the lead finishes the words.
     /// </summary>
     public static partial class Copy
     {
-        /// <summary>What a blank of the texts holds until the user's value fills it from outside the repository at build time.</summary>
+        /// <summary>What a blank of the texts holds until the user's value comes from outside the repository at build time.</summary>
         public const string ToBeFilled = "[to be filled]";
 
         /// <summary>B3: the email that answers questions on privacy.</summary>
@@ -26,7 +26,13 @@ namespace CoveredLot.Core
         /// <summary>B9: how long the developer takes to delete play data already sent.</summary>
         public const string DeletionTime = ToBeFilled;
 
-        /// <summary>The version of the notice the consent screen shows, under which every answer is given (consent.md's P12-7).</summary>
+        /// <summary>
+        /// The developer's country, which the consent screen names as the one the play data leaves (consent.md, under Q91-A):
+        /// a detail of the user's, which blanks-tr.md has no code for yet.
+        /// </summary>
+        public const string DeveloperCountry = ToBeFilled;
+
+        /// <summary>The version of the notice the consent screen shows, under which every answer is given.</summary>
         public const string NoticeVersionName = "greybox-1";
 
         /// <summary>The heading of the consent screen's bar.</summary>
@@ -55,7 +61,7 @@ namespace CoveredLot.Core
             "Your play data in this test",
             "This is a test version of Covered Lot. If you agree, the game sends your play data to the developer named in the notice, for this test only: to see how the game plays (whether its levels work, feel fair and are not too hard) and to find bugs.",
             "It sends how you play (your moves and their timing, pauses, level results and how levels were lost, the offers you see and what you choose, test gold and pencil marks), your answers to \"Whose fault was it?\", your tester code and random IDs for this install.",
-            "Unity stores it for the developer on servers outside Canada, in the US and other countries, where courts, police and security agencies may lawfully access it. Unity also sees your IP address. The game collects no name, contacts, location, ad ID or payments.",
+            "Unity stores it for the developer on servers outside " + DeveloperCountry + ", in the US and other countries, where courts, police and security agencies may lawfully access it. Unity also sees your IP address. The game collects no name, contacts, location, ad ID or payments.",
             "If you play without sending, nothing is sent and your play is not counted. You can stop and delete your data at any time under Test data.",
             "Read the full notice (version " + NoticeVersionName + "): " + NoticeUrl,
             "I agree that my play data is sent and used as described.");
@@ -72,10 +78,12 @@ namespace CoveredLot.Core
             "To leave the test altogether, write to " + PrivacyEmail + ".");
 
         /// <summary>
-        /// The blanks still to be filled, by their names in blanks-tr.md, in their order: a bundle for Play refuses any. A list
-        /// the editor's release build reads, which references no engine type.
+        /// The blanks still to be filled, by their names in blanks-tr.md, in their order, then the developer's country, which
+        /// has no code there yet: a bundle for Play refuses any. A list the editor's release build reads, which references no
+        /// engine type.
         /// </summary>
-        public static IReadOnlyList<string> UnfilledBlanks => Unfilled(("B3 privacy email", PrivacyEmail), ("B6 notice URL", NoticeUrl), ("B9 deletion time", DeletionTime));
+        public static IReadOnlyList<string> UnfilledBlanks =>
+            Unfilled(("B3 privacy email", PrivacyEmail), ("B6 notice URL", NoticeUrl), ("B9 deletion time", DeletionTime), ("developer's country", DeveloperCountry));
 
         /// <summary>Test data while the game sends (withdrawal.md): what it does, whose play it is, and the notice.</summary>
         public static ReadOnlyArray<string> SendingLines(TesterId tester) => ReadOnlyArray.Of(

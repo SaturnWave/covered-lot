@@ -9,7 +9,8 @@ namespace CoveredLot.Client
     /// is in play, whatever it then does, Insight's picking or Mark switched on or off, a ledger pill, the mark sheet opened
     /// or closed with DONE) touches the session in play (GameSession.Touched). The Rules view's cover of a level in play
     /// (<see cref="ScreenHost.PlayCovered"/>) holds the play clock while it lasts (FrontPlayClock.BoardCovered) and touches
-    /// the session as it opens and as it closes. The mark sheet is the pencil wheel, a tool of play: it covers nothing. A
+    /// the session as it opens and as it closes, Back being a touch too: with the clock held, the closing's touch lands on
+    /// the play time of the opening's. The mark sheet is the pencil wheel, a tool of play: it covers nothing. A
     /// move, a mark and an Insight touch the session themselves. GameRoot connects the hooks once, with the play data's
     /// clock.
     /// </summary>

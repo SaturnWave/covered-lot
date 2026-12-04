@@ -15,8 +15,9 @@
 # The upload keystore lives outside every repo and every synced folder, with an encrypted copy in the user's cloud storage
 # (Q86); the script refuses one inside a git work tree and never makes one. With --check the bundle keeps the debug key's
 # signature: a check of the pipeline, whose bundle Play refuses. A bundle for Play is refused while a text blank of the
-# consent screen and Test data is still to be filled (Copy.UnfilledBlanks: the user's details, which the build reads from
-# outside the repository), and the refusal names each; a check is made anyway, with a warning. The CLI refuses
+# consent screen and Test data is still to be filled (Copy.UnfilledBlanks: the user's details, which are to come from
+# outside the repository at build time, a step not built yet), and the refusal names each; a check is made anyway, with a
+# warning. The CLI refuses
 # uncommitted changes, so a bundle comes from a commit; --allow-dirty-build skips that guard. The editor's log and the
 # CLI's output hold the CLI's access token, so they stay in the ignored build folder and the script never prints them,
 # only the release build's own lines from the log, which hold none. If the editor dies mid-build, the script puts

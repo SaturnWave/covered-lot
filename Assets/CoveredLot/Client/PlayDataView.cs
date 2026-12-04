@@ -86,13 +86,22 @@ namespace CoveredLot.Client
             Fill(Copy.ConsentLines, (Copy.SendMyPlayData, Answer(_choice.SendMyPlayData)), (Copy.PlayWithoutSending, Answer(_choice.PlayWithoutSending)));
         }
 
-        /// <summary>Shows Test data as the kept answer tells it, with Back; the confirmation stays up until it is answered or Back is pressed.</summary>
+        /// <summary>
+        /// Shows Test data as the kept answer tells it, with Back; the confirmation stays up until it is answered or Back is
+        /// pressed. With no one named as playing it shows nothing, as only a player's home screen and level list open it.
+        /// </summary>
         public void ShowTestData()
         {
             _backButton.style.display = DisplayStyle.Flex;
             _title.text = Copy.Caps(Copy.TestData);
+            if (!_navigator.Player.TryGet(out TestPlayer? player))
+            {
+                Fill(ReadOnlyArray.Empty<string>());
+                return;
+            }
+
+            TesterId tester = PlayData.TesterIdOf(player);
             Option<PlayDataConsent> consent = _choice.Consent;
-            TesterId tester = _navigator.Player.TryGet(out TestPlayer? player) ? PlayData.TesterIdOf(player) : default;
             if (consent.TryGet(out PlayDataConsent? kept) && kept is PlayDataConsent.Sending)
             {
                 if (_confirming)

@@ -349,10 +349,11 @@ a plate on the tester's home bar and on the owner's list opens, has Back: while 
 the tester's code and STOP SENDING AND DELETE MY TEST DATA, which asks once, STOP AND DELETE or
 CANCEL, and then withdraws; while it does not send, that nothing leaves the phone, with no way to
 start sending later; once withdrawn, what follows. The texts are drafts, and the user's details
-stay out of this public repository: the privacy email (B3), the notice's address (B6) and the
-deletion time (B9) read `[to be filled]` (`Copy.UnfilledBlanks`) until a build fills them from
-outside it, and `tools/build-release.sh` refuses a bundle for Play while one does. A development
-build and `--check` keep them.
+stay out of this public repository: the privacy email (B3), the notice's address (B6), the
+deletion time (B9) and the developer's country read `[to be filled]` (`Copy.UnfilledBlanks`) until
+their values come from outside it at build time, a step still to be built, and
+`tools/build-release.sh` refuses a bundle for Play while one does. A development build and
+`--check` keep them.
 
 ## Checks
 
@@ -649,8 +650,8 @@ check:
   player's Insight in it, its analysis what the engine finds for the same actions, and the log's
   `fail_detail` right after the attempt's `level_end`, a fail's end refused without its facts and
   any other end with them, and none for the Example; and the play data's screens' words
-  (`PlayDataCopyTests`): the blanks hold `[to be filled]` until a build fills them, named in
-  blanks-tr.md's order, every line keeps the text rules, every answer is given under the notice
+  (`PlayDataCopyTests`): the blanks hold `[to be filled]`, named in blanks-tr.md's order with the
+  developer's country last, every line keeps the text rules, every answer is given under the notice
   `greybox-1`, and Test data names the tester's code, the owner's as `owner`;
 - P13's timing run (`FailTimingTests`): the staged positions file reads, all 232 positions (182
   greybox first fails and 50 bench fails), each replaying to a fail; its reader refuses another
@@ -790,14 +791,16 @@ tests check:
 - the play data's screens (`PlayDataViewTests`), over a consent the tests keep: with no answer
   kept, the consent screen covers the owner's list and a tester's home, with its text and its two
   answers of the same tone and no Back; each answer goes to the play data, and the screen under it
-  shows; Test data opens from the list's and the home's plate: while the game sends, its withdrawal
-  asks once, Cancel goes back, and Stop and delete withdraws and tells what follows; while it does
-  not send, it offers nothing to withdraw; once withdrawn, it tells what followed; and without play
-  data neither screen nor plate shows;
+  shows, and the code screen's START takes a new tester to it; Test data opens from the list's and
+  the home's plate: while the game sends, its withdrawal asks once, Cancel goes back, Back closes
+  the confirmation and Test data opens again on its text, and Stop and delete withdraws and tells
+  what follows; while it does not send, it offers nothing to withdraw; once withdrawn, it tells
+  what followed; and without play data neither screen nor plate shows;
 - the stall clock's hooks (`StallHooksTests`), on a play clock the tests set: a touch the play
   screen tells (Mark switched on, a press on a piece that sends nothing out) touches the session in
   play; the Rules view over a level in play holds the play clock while it is open and touches the
-  session as it opens and closes; the rules opened from the list hold nothing;
+  session as it opens, its closing's touch landing on the same play time; the rules opened from the
+  list hold nothing;
 - P13's timing run in Unity's runtime (`FailTimingRunTests`): the 232 staged fail positions read
   from Resources with the shipped forms' level texts, every one timed and none failing to fail,
   and a CSV row for each under a header; the times are the editor's, and the reference phone gives

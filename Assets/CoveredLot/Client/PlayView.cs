@@ -279,8 +279,8 @@ namespace CoveredLot.Client
         /// A touch of the play screen while a level is in play, as GameSession.Touched takes it on master: every press on a
         /// piece (the stage's <see cref="IStageEvents.Touched"/>, whatever the press then does), Insight's picking or Mark
         /// switched on or off, a ledger pill, the mark sheet opened or closed with DONE. A move, a mark and an Insight touch
-        /// the session themselves. After the merge with master it is pointed at the session's Touched, so the stall clock
-        /// counts every touch; the Rules view is the screen host's (<see cref="ScreenHost.PlayCovered"/>).
+        /// the session themselves. The stall clock's hooks point it at the session's Touched (<see cref="StallHooks"/>), so
+        /// the stall clock counts every touch; the Rules view is the screen host's (<see cref="ScreenHost.PlayCovered"/>).
         /// </summary>
         public event Action? PlayTouched;
 

@@ -117,6 +117,41 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        public void Back_from_the_confirmation_closes_Test_data_which_opens_again_on_its_text()
+        {
+            var choice = new KeptChoice();
+            choice.SendMyPlayData();
+            ScreenHost host = Show(Owner, choice);
+            PlayDataView view = DataViewOf(host);
+
+            ClickReading(simulate, host, ListOf(host), Copy.Caps(Copy.TestData));
+            Click(simulate, host, view, StyleNames.Choice, 0);
+            Click(simulate, host, view, StyleNames.Press4);
+            bool listAfterBack = Shows(host, StyleNames.LevelList);
+            ClickReading(simulate, host, ListOf(host), Copy.Caps(Copy.TestData));
+
+            Assert.That(listAfterBack, Is.True, "whether the level list shows after Back from the confirmation");
+            Assert.That(Texts(view, StyleNames.RuleText), Is.EqualTo(Copy.SendingLines(Parsed(TesterId.Parse("owner")))), "Test data's text when it opens again");
+            Assert.That(choice.Answers, Is.EqualTo(new[] { "send" }), "the answers given");
+        }
+
+        [Test]
+        public void The_code_screen_s_START_takes_a_new_tester_to_the_consent_screen()
+        {
+            var navigator = new Navigator(new MemorySaves(), form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
+            var host = new ScreenHost(navigator, BuildKind.Release, Option.Some<IPlayDataChoice>(new KeptChoice()));
+            rootVisualElement.Add(host);
+            Settle(simulate, host);
+
+            host.FirstLaunch.Code.value = "K7Q2MU";
+            Click(simulate, host, host.FirstLaunch, StyleNames.PlayButton);
+
+            Assert.That(Shows(host, StyleNames.PlayData), Is.True, "whether the consent screen shows after START");
+            Assert.That(Texts(DataViewOf(host), StyleNames.ChoiceText), Is.EqualTo(new[] { "SEND MY PLAY DATA", "PLAY WITHOUT SENDING" }), "its answers");
+            Assert.That(Shows(host, StyleNames.Home), Is.False, "whether the home screen shows under it");
+        }
+
+        [Test]
         public void Once_withdrawn_no_consent_screen_shows_and_Test_data_tells_what_followed()
         {
             var choice = new KeptChoice();

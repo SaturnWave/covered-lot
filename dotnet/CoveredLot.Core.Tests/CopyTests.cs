@@ -31,9 +31,11 @@ namespace CoveredLot.Core.Tests
         /// screen's line once the test is done, and the status line while a cover is picked for Insight; and the design's
         /// fourteen words (Covered Lot v2): the title's two words, the ticket's heading and number, the levels' heading, the
         /// plate's kicker, the ledger's caption, the three booster captions, the Mark button's name, the PAR flag, the drag
-        /// hint and the prompt while Mark is on, the bump's toast (once internal) and the tag of the rules' picture.
+        /// hint and the prompt while Mark is on, the bump's toast (once internal) and the tag of the rules' picture; and the
+        /// play data's screens' twelve (P12 item 8): the blanks' mark, the four blanks (the privacy email, the notice's address,
+        /// the deletion time and the developer's country), the notice's version, two headings and four answers.
         /// </summary>
-        private const int PublicStringConstants = 53;
+        private const int PublicStringConstants = 54;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {

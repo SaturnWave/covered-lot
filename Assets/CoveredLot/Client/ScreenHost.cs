@@ -150,9 +150,9 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The Rules view covered a level in play (true), or uncovered it as Back took the rules away (false): told only while
-        /// the navigator's screen is a level in play, so the rules opened from the list or home tell nothing. After the merge
-        /// with master the play clock holds while the rules cover the board (FrontPlayClock.BoardCovered), and the opening
-        /// and closing are touches of the screen (GameSession.Touched).
+        /// the navigator's screen is a level in play, so the rules opened from the list or home tell nothing. The stall
+        /// clock's hooks hold the play clock while the rules cover the board (FrontPlayClock.BoardCovered) and take the
+        /// opening and the closing as touches of the screen (GameSession.Touched; <see cref="StallHooks"/>).
         /// </summary>
         public event Action<bool>? PlayCovered;
 

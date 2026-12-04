@@ -239,7 +239,7 @@ namespace CoveredLot.Client
         public void Focused(bool focused) => Clock.Focused(focused);
 
         /// <summary>
-        /// The player's answer on the consent screen, or the menu's withdrawal: it is kept in its file, or, when the file
+        /// The player's answer on the consent screen, or Test data's withdrawal: it is kept in its file, or, when the file
         /// cannot be written, the earlier answer's file is deleted, so a later launch asks again rather than read an answer
         /// the player took back. "Send my play data" begins the log at once when the save names who plays. Withdrawal is
         /// final on this install, and a later answer changes nothing: it ends the log, owes an erase (in its file first, so
