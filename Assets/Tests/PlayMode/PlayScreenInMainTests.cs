@@ -85,11 +85,12 @@ namespace CoveredLot.Tests.PlayMode
         public IEnumerator LoadMainOverTheOwnersSave()
         {
             // The owner's save of form A in a folder of the test's own, written as the save's text (the PlayMode tests
-            // reference no engine DLL), so that GameRoot starts on the level list, as it does for the owner, and no test
-            // touches a save of the editor's own play.
+            // reference no engine DLL), with the answer "Play without sending" kept beside it, so that GameRoot starts on the
+            // level list, as it does for the owner who has answered, and no test touches a save of the editor's own play.
             _saveFolder = Path.Combine(Path.GetTempPath(), "covered-lot-playmode-" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_saveFolder);
             File.WriteAllText(Path.Combine(_saveFolder, FileTestSaves.FileName), TestSaveText.Write(TestSave.Start(new TestPlayer.Owner(TestForm.A))));
+            File.WriteAllText(Path.Combine(_saveFolder, PlayDataKeeper.ConsentFileName), "covered-lot-greybox-consent 1\nnot-sending greybox-1 1796000000\n");
             GameRoot.SaveFolderForTests = _saveFolder;
             yield return SceneManager.LoadSceneAsync(MainScene, LoadSceneMode.Single);
             yield return null;

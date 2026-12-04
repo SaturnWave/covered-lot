@@ -35,8 +35,8 @@ namespace CoveredLot.Client
     /// may stop it: oldest first, one write at a time, until none is pending, the day's writes are spent or a write is
     /// not done. A batch left pending waits for the next time; none is lost, as the outbox's file keeps it. The sink
     /// reports on the main thread.</description></item>
-    /// <item><description>The consent screen and the menu's withdrawal, which come with the design, give it the player's
-    /// answer (<see cref="Answered"/>). A withdrawal is final on this install. It deletes the play data on the phone at
+    /// <item><description>The consent screen and Test data's withdrawal (<see cref="PlayDataView"/>) give it the player's
+    /// answer (<see cref="IPlayDataChoice"/>, through <see cref="Answered"/>). A withdrawal is final on this install. It deletes the play data on the phone at
     /// once and asks the sink to delete everything it was sent, once no write is out. The erase is owed, in a file of its
     /// own, until the sink reports it done, and each launch asks for an erase still owed, so one stopped half-way or
     /// refused is finished.</description></item>
@@ -44,7 +44,7 @@ namespace CoveredLot.Client
     /// fails with it.</description></item>
     /// </list>
     /// </summary>
-    public sealed class PlayDataKeeper : IAttemptLog
+    public sealed class PlayDataKeeper : IAttemptLog, IPlayDataChoice
     {
         public const string CountersFileName = "greybox-counters.txt";
         public const string ConsentFileName = "greybox-consent.txt";
@@ -137,6 +137,9 @@ namespace CoveredLot.Client
 
         /// <summary>The play data as it stands.</summary>
         public PlayData Data { get; private set; }
+
+        /// <summary>The answer the install keeps; None while the player has not answered.</summary>
+        public Option<PlayDataConsent> Consent => Data.Consent;
 
         /// <summary>
         /// The game's play data, in the save's folder (Application.persistentDataPath), under the build the app's version
@@ -269,6 +272,15 @@ namespace CoveredLot.Client
 
             BeginWhenAwaited(_now());
         }
+
+        /// <summary>"Send my play data", under the notice the consent screen shows, at the phone's moment.</summary>
+        public void SendMyPlayData() => Answered(new PlayDataConsent.Sending(PlayDataConsent.CurrentNotice, _now()));
+
+        /// <summary>"Play without sending", under the notice the consent screen shows, at the phone's moment.</summary>
+        public void PlayWithoutSending() => Answered(new PlayDataConsent.NotSending(PlayDataConsent.CurrentNotice, _now()));
+
+        /// <summary>"Stop and delete": the withdrawal, at the phone's moment.</summary>
+        public void StopAndDelete() => Answered(new PlayDataConsent.Withdrawn(_now()));
 
         /// <summary>The phone's clock as a UTC moment, never before 1970.</summary>
         private static UtcInstant PhoneNow() => new UtcInstant(Math.Max(0L, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));

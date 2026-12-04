@@ -21,7 +21,9 @@ namespace CoveredLot.Client
     /// shrinks into place over 420 ms while the old one fades out the other way (the code screen, then home or the list,
     /// then play, then the rules), taking no more touches from the moment it starts to leave. Rules shows the rules over
     /// the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both
-    /// (<see cref="PlayCovered"/>). It reads the design's colours from the sheet once (the ink) and hands them to every drawn element, runs the
+    /// (<see cref="PlayCovered"/>). With the play data (P12 item 8), the consent screen covers the home screen and the level
+    /// list until the player answers, and Test data, which their plate opens, covers them until Back
+    /// (<see cref="PlayDataView"/>). It reads the design's colours from the sheet once (the ink) and hands them to every drawn element, runs the
     /// motion clocks from the panel's scheduler each frame, keeps every screen's column inside the display's safe area
     /// while their backgrounds stay full-bleed, and in a development build shows the development line at the foot.
     /// </summary>
@@ -44,6 +46,12 @@ namespace CoveredLot.Client
         private readonly FirstLaunchView _firstLaunch;
         private readonly HomeView _home;
         private readonly RulesView _rules;
+
+        /// <summary>The play data's consent, which the consent screen and Test data ask and show; None without play data.</summary>
+        private readonly Option<IPlayDataChoice> _choice;
+
+        /// <summary>The play data's screens; None without play data.</summary>
+        private readonly Option<PlayDataView> _dataView;
         private readonly VisualElement[] _views;
         private readonly Label _devLine = Classed.Label(StyleNames.DevLine, PickingMode.Ignore);
 
@@ -56,24 +64,47 @@ namespace CoveredLot.Client
 
         private readonly Option<DevCultureSwitch> _cultures;
         private bool _rulesShown;
+
+        /// <summary>Whether Test data is open, from its plate until Back.</summary>
+        private bool _testDataShown;
         private bool _inkMissingLogged;
         private VisualElement? _shown;
         private long _lastTick = -1;
 
+        /// <summary>The screens without play data: no consent screen and no Test data, as the tests and the captures run have them.</summary>
         /// <param name="navigator">The game's screen flow.</param>
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
         public ScreenHost(Navigator navigator, BuildKind build)
+            : this(navigator, build, Option.None<IPlayDataChoice>())
+        {
+        }
+
+        /// <param name="navigator">The game's screen flow.</param>
+        /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
+        /// <param name="playData">The play data's consent, which the consent screen and Test data ask and show; None shows neither.</param>
+        public ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData)
         {
             _navigator = navigator;
             _build = build;
+            _choice = playData;
             _cultures = build == BuildKind.Development ? Option.Some(new DevCultureSwitch()) : Option.None<DevCultureSwitch>();
+            Option<Action> showTestData = playData.HasValue ? Option.Some<Action>(ShowTestData) : Option.None<Action>();
             _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine, LevelWon);
-            _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build);
+            _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build, showTestData);
             _problems = new ProblemView(_ink, build);
             _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
-            _home = new HomeView(navigator, _ink, _homeClock, _attractClock, Repaint, ShowRules);
+            _home = new HomeView(navigator, _ink, _homeClock, _attractClock, Repaint, ShowRules, showTestData);
             _rules = new RulesView(_ink, HideRules);
-            _views = new VisualElement[] { _firstLaunch, _home, _list, _problems, _play, _rules };
+            _dataView = playData.TryGet(out IPlayDataChoice? choice)
+                ? Option.Some(new PlayDataView(navigator, _ink, choice, HideTestData, Repaint))
+                : Option.None<PlayDataView>();
+            var views = new List<VisualElement> { _firstLaunch, _home, _list, _problems, _play, _rules };
+            if (_dataView.TryGet(out PlayDataView? dataView))
+            {
+                views.Add(dataView);
+            }
+
+            _views = views.ToArray();
             AddToClassList(StyleNames.Screen);
             pickingMode = PickingMode.Ignore;
             foreach (VisualElement view in _views)
@@ -108,6 +139,9 @@ namespace CoveredLot.Client
         /// <summary>A tester's home screen.</summary>
         public HomeView Home => _home;
 
+        /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
+        public Option<PlayDataView> DataView => _dataView;
+
         /// <summary>The colours of the drawn shapes, once read from the sheet.</summary>
         public Ink Ink => _ink;
 
@@ -124,25 +158,30 @@ namespace CoveredLot.Client
 
         private bool IsDevelopmentBuild => _build == BuildKind.Development;
 
-        /// <summary>Shows the rules while they are open, and otherwise the view for the navigator's screen now, repainted.</summary>
+        /// <summary>
+        /// Shows the rules while they are open, then the play data's view while it covers the screen (<see cref="DataOver"/>),
+        /// and otherwise the view for the navigator's screen now, repainted.
+        /// </summary>
         public void Repaint()
         {
-            VisualElement next = _rulesShown ? _rules : ViewOf(_navigator.Screen);
+            Option<PlayDataView> data = DataOver();
+            VisualElement next = _rulesShown ? _rules : data.TryGet(out PlayDataView? over) ? over : ViewOf(_navigator.Screen);
+            bool screenShown = !_rulesShown && !data.HasValue;
             switch (_navigator.Screen)
             {
-                case AppScreen.Playing playing when !_rulesShown:
+                case AppScreen.Playing playing when screenShown:
                     _play.Show(playing.Session);
                     break;
-                case AppScreen.LevelList list when !_rulesShown:
+                case AppScreen.LevelList list when screenShown:
                     _list.Show(list);
                     break;
-                case AppScreen.Problems problems when !_rulesShown:
+                case AppScreen.Problems problems when screenShown:
                     _problems.Show(problems);
                     break;
-                case AppScreen.FirstLaunch firstLaunch when !_rulesShown:
+                case AppScreen.FirstLaunch firstLaunch when screenShown:
                     _firstLaunch.Show(firstLaunch);
                     break;
-                case AppScreen.Home home when !_rulesShown:
+                case AppScreen.Home home when screenShown:
                     _home.Show(home);
                     break;
             }
@@ -165,6 +204,10 @@ namespace CoveredLot.Client
             _firstLaunch.Pad(insets);
             _home.Pad(insets);
             _rules.Pad(insets);
+            if (_dataView.TryGet(out PlayDataView? dataView))
+            {
+                dataView.Pad(insets);
+            }
         }
 
         /// <summary>
@@ -207,6 +250,45 @@ namespace CoveredLot.Client
             _homeClock.Advance(milliseconds);
             _attractClock.Advance(milliseconds);
             _screenClock.Advance(milliseconds);
+        }
+
+        /// <summary>
+        /// The play data's view when it covers the navigator's screen, made ready: Test data while it is open, and the consent
+        /// screen while the player has not answered and the save names who plays, on the home screen or the level list
+        /// (consent.md's P12-1); None under the rules, otherwise, and without play data.
+        /// </summary>
+        private Option<PlayDataView> DataOver()
+        {
+            if (_rulesShown || !_dataView.TryGet(out PlayDataView? view) || !_choice.TryGet(out IPlayDataChoice? choice))
+            {
+                return Option.None<PlayDataView>();
+            }
+
+            if (_testDataShown)
+            {
+                view.ShowTestData();
+                return Option.Some(view);
+            }
+
+            if (!choice.Consent.HasValue && _navigator.Screen is AppScreen.Home or AppScreen.LevelList)
+            {
+                view.ShowConsent();
+                return Option.Some(view);
+            }
+
+            return Option.None<PlayDataView>();
+        }
+
+        private void ShowTestData()
+        {
+            _testDataShown = true;
+            Repaint();
+        }
+
+        private void HideTestData()
+        {
+            _testDataShown = false;
+            Repaint();
         }
 
         private VisualElement ViewOf(AppScreen screen) => screen switch
@@ -325,6 +407,11 @@ namespace CoveredLot.Client
             _firstLaunch.InkResolved();
             _home.InkResolved();
             _rules.InkResolved();
+            if (_dataView.TryGet(out PlayDataView? dataView))
+            {
+                dataView.InkResolved();
+            }
+
             this.Query<VisualElement>().ForEach(element => element.MarkDirtyRepaint());
         }
 

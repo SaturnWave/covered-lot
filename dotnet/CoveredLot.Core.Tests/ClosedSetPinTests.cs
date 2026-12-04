@@ -237,9 +237,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DevRun_has_exactly_the_values_ParPaths_and_Captures()
+        public void DevRun_has_exactly_the_values_ParPaths_Captures_and_FailTimings()
         {
-            AssertValues<DevRun>("ParPaths", "Captures");
+            AssertValues<DevRun>("ParPaths", "Captures", "FailTimings");
         }
 
         [Fact]

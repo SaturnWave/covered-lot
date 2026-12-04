@@ -62,7 +62,7 @@ namespace CoveredLot.Core
         /// <summary>The button under the ledger that picks a cover for the level's Insight, shown for the whole of a covered level to a player who has Insight (P12 item 4: the owner's alone in the greybox), greyed once it is spent.</summary>
         public const string InsightButton = "Insight";
 
-        /// <summary>The Insight button while a cover is being picked, which stops picking.</summary>
+        /// <summary>The Insight button while a cover is being picked, which stops picking; and the withdrawal's confirmation's way back.</summary>
         public const string Cancel = "Cancel";
 
         /// <summary>What the status line says while a cover is being picked for Insight.</summary>

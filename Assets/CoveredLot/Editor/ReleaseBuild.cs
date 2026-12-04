@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using CoveredLot.Core;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -35,7 +36,7 @@ namespace CoveredLot.EditorTools
         public static void Android()
         {
             ReleaseRequest.Valid request;
-            switch (ReleaseRequest.Of(Environment.GetCommandLineArgs()))
+            switch (ReleaseRequest.Of(Environment.GetCommandLineArgs(), Copy.UnfilledBlanks))
             {
                 case ReleaseRequest.Valid valid:
                     request = valid;
@@ -46,6 +47,12 @@ namespace CoveredLot.EditorTools
                 default:
                     ExitWithFailure("the request is of a kind this build does not know");
                     return;
+            }
+
+            if (request.Bundle == ReleaseBundle.PipelineCheck && Copy.UnfilledBlanks.Count > 0)
+            {
+                Debug.LogWarning("ReleaseBuild: a check of the pipeline with text blanks still to be filled (" + string.Join(", ", Copy.UnfilledBlanks)
+                    + "), which a bundle for Play refuses.");
             }
 
             string? wrongSetting = WrongAndroidSetting();

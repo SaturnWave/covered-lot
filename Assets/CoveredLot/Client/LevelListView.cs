@@ -18,7 +18,7 @@ namespace CoveredLot.Client
     /// <summary>
     /// The owner's level list, which the design does not draw (Covered Lot v2 has only a tester's home): built from the
     /// home screen's parts, it shows Rules, "COVERED LOT" as the code screen sets it, the form button, a development build's
-    /// culture button, and a scrolling grid of the home screen's level cells, the Example first in a cell two wide that
+    /// culture button, with the play data the Test data button (P12 item 8), and a scrolling grid of the home screen's level cells, the Example first in a cell two wide that
     /// holds its name, each opening its entry, as the list always has.
     /// </summary>
     public sealed class LevelListView : VisualElement
@@ -36,7 +36,7 @@ namespace CoveredLot.Client
         private readonly VisualElement _grid = Classed.Element(StyleNames.LevelCells, PickingMode.Ignore);
         private readonly List<PlateButton> _entryButtons = new();
 
-        public LevelListView(Navigator navigator, Ink ink, Action screenChanged, Action showRules, Action nextCulture, BuildKind build)
+        public LevelListView(Navigator navigator, Ink ink, Action screenChanged, Action showRules, Action nextCulture, BuildKind build, Option<Action> showTestData)
         {
             _navigator = navigator;
             _ink = ink;
@@ -71,6 +71,13 @@ namespace CoveredLot.Client
             _culture.style.display = build == BuildKind.Development ? DisplayStyle.Flex : DisplayStyle.None;
             switches.Add(_form);
             switches.Add(_culture);
+            if (showTestData.TryGet(out Action? openTestData))
+            {
+                PlateButton testData = Wide(openTestData, out Label testDataLabel);
+                testDataLabel.text = Copy.Caps(Copy.TestData);
+                switches.Add(testData);
+            }
+
             _column.Add(switches);
 
             _entries.AddToClassList(StyleNames.LevelScroll);

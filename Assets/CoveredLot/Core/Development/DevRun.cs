@@ -17,6 +17,12 @@ namespace CoveredLot.Core.Development
         /// each saved as a picture, so the game can be laid beside the prototype (docs/design-v2/compare).
         /// </summary>
         Captures,
+
+        /// <summary>
+        /// P13's timing run (non-design item 15): the staged fail positions replayed and each one's fail screen and cause
+        /// timed (<see cref="FailTiming"/>), the rows written beside the save for adb to pull.
+        /// </summary>
+        FailTimings,
     }
 
     /// <summary>
@@ -31,11 +37,12 @@ namespace CoveredLot.Core.Development
         /// <summary>The key a launch gives a development run's name under.</summary>
         public const string Key = "covered-lot-run";
 
-        /// <summary>The run of this name: "par-paths" or "captures"; None for any other name.</summary>
+        /// <summary>The run of this name: "par-paths", "captures" or "fail-timings"; None for any other name.</summary>
         public static Option<DevRun> Named(string name) => name switch
         {
             "par-paths" => Option.Some(DevRun.ParPaths),
             "captures" => Option.Some(DevRun.Captures),
+            "fail-timings" => Option.Some(DevRun.FailTimings),
             _ => Option.None<DevRun>(),
         };
 

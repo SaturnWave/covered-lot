@@ -4,7 +4,7 @@
 # which puts the release's package and version in place for its own run only:
 #   unity build . --target Android --execute-method CoveredLot.EditorTools.ReleaseBuild.Android --android-export-type aab
 #     --output-path <work>/unsigned.aab --timeout 3600 --no-tail --log-file artifacts/local/build/release.log
-#     --args "-versionName <version> -versionCode <code>"
+#     --args "-versionName <version> -versionCode <code> -bundleFor <play|check>"
 # Then the script checks the bundle and signs it:
 #   - bundletool, which Unity ships, reads the manifest: the package, the version's name and code, and no debuggable flag;
 #   - the native libraries are for arm64-v8a alone, and each LOAD segment of each is aligned to 16 KB or more (Play's page
@@ -14,9 +14,12 @@
 #     jarsigner -verify then checks the signature, and that the debug key's is gone.
 # The upload keystore lives outside every repo and every synced folder, with an encrypted copy in the user's cloud storage
 # (Q86); the script refuses one inside a git work tree and never makes one. With --check the bundle keeps the debug key's
-# signature: a check of the pipeline, whose bundle Play refuses. The CLI refuses uncommitted changes, so a bundle comes
-# from a commit; --allow-dirty-build skips that guard. The editor's log and the CLI's output hold the CLI's access token,
-# so they stay in the ignored build folder and the script never prints them. If the editor dies mid-build, the script puts
+# signature: a check of the pipeline, whose bundle Play refuses. A bundle for Play is refused while a text blank of the
+# consent screen and Test data is still to be filled (Copy.UnfilledBlanks: the user's details, which the build reads from
+# outside the repository), and the refusal names each; a check is made anyway, with a warning. The CLI refuses
+# uncommitted changes, so a bundle comes from a commit; --allow-dirty-build skips that guard. The editor's log and the
+# CLI's output hold the CLI's access token, so they stay in the ignored build folder and the script never prints them,
+# only the release build's own lines from the log, which hold none. If the editor dies mid-build, the script puts
 # ProjectSettings.asset back as committed when it was so before. The script fails when the CLI fails, the bundle is
 # missing, the editor wrote no log or one with a compiler error or warning for our code, the build changed what git sees,
 # or a check of the bundle fails. It refuses to start while Temp/UnityLockfile exists. It builds the repository it belongs
@@ -149,11 +152,20 @@ repository_state > "$state_before"
 
 started=$SECONDS
 status=0
+if [ "$check" -eq 1 ]; then
+  bundle_for=check
+else
+  bundle_for=play
+fi
 unity build . --target Android --execute-method "$METHOD" --output-path "$repo_root/$unsigned" --android-export-type aab \
   --timeout "$TIMEOUT_SECONDS" --log-file "$repo_root/$LOG" --no-tail --no-banner \
-  --args "-versionName $version_name -versionCode $version_code" ${cli_options[@]+"${cli_options[@]}"} \
+  --args "-versionName $version_name -versionCode $version_code -bundleFor $bundle_for" ${cli_options[@]+"${cli_options[@]}"} \
   > "$CLI_OUTPUT" 2>&1 || status=$?
 echo "build-release: the CLI ended with exit code $status after $((SECONDS - started)) s"
+if [ -f "$LOG" ]; then
+  # The release build's own lines, which hold no token: its summary, a check's warning, or why it refused the request.
+  grep -a -E '^ReleaseBuild: ' "$LOG" >&2 || true
+fi
 
 failures=0
 fail_check() {

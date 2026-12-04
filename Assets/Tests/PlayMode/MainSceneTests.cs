@@ -18,9 +18,10 @@ namespace CoveredLot.Tests.PlayMode
     /// The Main scene in Play mode (design section 10.3; P12; Covered Lot v2's screens): it loads by name, as Main is the one
     /// scene in the build, and once it has loaded and run a frame, the Game object's UIDocument is attached to a panel,
     /// which it is only with its panel settings. Without a save it shows the first launch's code screen alone, titled
-    /// "COVERED LOT"; with the owner's save of form A it shows that form's level list alone, with the same title, a cell for
-    /// the Example and one for each of the form's levels, and the form plate naming form A; with a tester's save it shows
-    /// the home screen alone, at the save's next level. Each test points GameRoot's save at a folder of its own, so no test
+    /// "COVERED LOT"; with the owner's save of form A and an answer on the play data kept, it shows that form's level list
+    /// alone, with the same title, a cell for the Example and one for each of the form's levels, and the form plate naming
+    /// form A; with a tester's save and an answer kept, the home screen alone, at the save's next level; with a save and no
+    /// answer kept, the consent screen over the level list, with its two answers (P12 item 8). Each test points GameRoot's save at a folder of its own, so no test
     /// touches a save of the editor's own play. The scene loads inside [HostileCulture], so GameRoot runs under the test
     /// culture as well.
     /// </summary>
@@ -76,6 +77,7 @@ namespace CoveredLot.Tests.PlayMode
         {
             // Written as the save's text, as the PlayMode tests reference no engine DLL (ITestSaves' Read gives an Option).
             File.WriteAllText(Path.Combine(_saveFolder, FileTestSaves.FileName), TestSaveText.Write(TestSave.Start(new TestPlayer.Owner(TestForm.A))));
+            KeepAnAnswer();
             yield return LoadMain();
 
             VisualElement root = ShownRoot();
@@ -95,6 +97,7 @@ namespace CoveredLot.Tests.PlayMode
         {
             // K7Q2MU is a tester's code that picks form B.
             File.WriteAllText(Path.Combine(_saveFolder, FileTestSaves.FileName), "covered-lot-greybox-save 1\ntester K7Q2MU\npack greybox-jam-1-b\nnext 3\n");
+            KeepAnAnswer();
             yield return LoadMain();
 
             VisualElement root = ShownRoot();
@@ -106,6 +109,27 @@ namespace CoveredLot.Tests.PlayMode
             Assert.That(ShownElements.WithClass(root, StyleNames.LevelList), Is.Empty, "the level lists shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.FirstLaunch), Is.Empty, "the code screens shown");
         }
+
+        [UnityTest]
+        public IEnumerator With_a_save_and_no_answer_kept_the_consent_screen_covers_the_level_list()
+        {
+            File.WriteAllText(Path.Combine(_saveFolder, FileTestSaves.FileName), TestSaveText.Write(TestSave.Start(new TestPlayer.Owner(TestForm.A))));
+            yield return LoadMain();
+
+            VisualElement root = ShownRoot();
+
+            Assert.That(ShownElements.WithClass(root, StyleNames.PlayData).Count, Is.EqualTo(1), "the play data's screens shown");
+            Assert.That(LabelsOf(root, StyleNames.RulesTitle), Is.EqualTo(new[] { "PLAY DATA" }), "the shown screen's heading");
+            Assert.That(ShownElements.WithClass(root, StyleNames.Choice).Count, Is.EqualTo(2), "the answers shown");
+            Assert.That(ShownElements.WithClass(root, StyleNames.LevelList), Is.Empty, "the level lists shown");
+        }
+
+        /// <summary>
+        /// Keeps the answer "Play without sending" beside the save, as the consent screen keeps it, written as its text (the
+        /// PlayMode tests reference no engine DLL), so the screens start past the consent screen.
+        /// </summary>
+        private void KeepAnAnswer() =>
+            File.WriteAllText(Path.Combine(_saveFolder, PlayDataKeeper.ConsentFileName), "covered-lot-greybox-consent 1\nnot-sending greybox-1 1796000000\n");
 
         private static IEnumerator LoadMain()
         {

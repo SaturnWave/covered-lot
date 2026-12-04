@@ -1544,6 +1544,63 @@ Label.cl-code-cell {
     margin-top: 14px;
 }
 
+/* The play data's screens (P12 item 8), the consent screen and Test data, which the design does not draw: built from the
+   rules' bar, cards and text, and plain until the user designs them. */
+
+.cl-play-data {
+}
+
+/* The home bar's Test data plate, as high as its Rules plate, its words as the list bar's. */
+.cl-plate.cl-home-data {
+    height: 49px;
+    margin-right: 8px;
+}
+
+.cl-home-data > .cl-plate-face {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.cl-home-data .cl-button-label {
+    font-size: 12px;
+    letter-spacing: 10px;
+}
+
+/* The answers, under the text, which scrolls above them, so they stay in view. */
+.cl-choices {
+    flex-shrink: 0;
+    padding: 0 16px 16px 16px;
+}
+
+/* An answer: a plate across the column, its words a paragraph that may take two lines. */
+.cl-plate.cl-choice {
+    height: 64px;
+    margin-top: 10px;
+    flex-shrink: 0;
+}
+
+.cl-choice > .cl-plate-face {
+    flex-direction: row;
+    align-items: center;
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+.cl-choice-text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    font-size: 13px;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-900.ttf");
+}
+
+.cl-choice-text > .cl-line {
+    height: 18px;
+    -unity-text-align: middle-center;
+}
+
 .cl-level-scroll .cl-level-cells {
     flex-wrap: wrap;
     margin: 0 11px 24px 11px;

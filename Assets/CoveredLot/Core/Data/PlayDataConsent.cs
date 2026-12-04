@@ -17,6 +17,15 @@ namespace CoveredLot.Core.Data
         /// <summary>When the player answered, by the phone's clock.</summary>
         public UtcInstant At { get; }
 
+        /// <summary>
+        /// The notice this build's consent screen shows (consent.md's P12-7), under which every answer is given: the version
+        /// <see cref="Copy.NoticeVersionName"/> names.
+        /// </summary>
+        public static NoticeVersion CurrentNotice =>
+            NoticeVersion.Parse(Copy.NoticeVersionName).TryGet(out NoticeVersion notice)
+                ? notice
+                : throw new InvalidOperationException("The notice's version, " + Copy.NoticeVersionName + ", is no notice version.");
+
         /// <summary>"Send my play data", under the notice of this version.</summary>
         public sealed class Sending : PlayDataConsent
         {

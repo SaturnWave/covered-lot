@@ -33,7 +33,7 @@ namespace CoveredLot.Core.Tests
         /// plate's kicker, the ledger's caption, the three booster captions, the Mark button's name, the PAR flag, the drag
         /// hint and the prompt while Mark is on, the bump's toast (once internal) and the tag of the rules' picture.
         /// </summary>
-        private const int PublicStringConstants = 42;
+        private const int PublicStringConstants = 53;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {

@@ -57,7 +57,7 @@ namespace CoveredLot.Client
         /// The attract lot's stage's clock, apart from <paramref name="clock"/>: loading the lot stops every motion of its
         /// clock, which must not stop the loops that load it.
         /// </param>
-        public HomeView(Navigator navigator, Ink ink, MotionClock clock, MotionClock attractClock, Action screenChanged, Action showRules)
+        public HomeView(Navigator navigator, Ink ink, MotionClock clock, MotionClock attractClock, Action screenChanged, Action showRules, Option<Action> showTestData)
         {
             _navigator = navigator;
             _ink = ink;
@@ -75,6 +75,18 @@ namespace CoveredLot.Client
             _testerTag.Add(_testerForm);
             bar.Add(_testerTag);
             bar.Add(Classed.Element(StyleNames.Spacer, PickingMode.Ignore));
+            if (showTestData.TryGet(out Action? openTestData))
+            {
+                var testData = new PlateButton(chamfer: 6, depth: 5, openTestData);
+                testData.SetTone(PlateTone.Dark);
+                testData.AddToClassList(StyleNames.Press4);
+                testData.AddToClassList(StyleNames.HomeData);
+                Label testDataLabel = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
+                testDataLabel.text = Copy.Caps(Copy.TestData);
+                testData.Face.Add(testDataLabel);
+                bar.Add(testData);
+            }
+
             var rules = new PlateButton(chamfer: 6, depth: 5, showRules);
             rules.SetTone(PlateTone.Dark);
             rules.AddToClassList(StyleNames.Press4);

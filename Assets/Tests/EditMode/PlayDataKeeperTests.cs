@@ -445,6 +445,33 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        public void The_screens_answers_are_kept_under_the_notice_greybox_1_at_the_phone_s_moment()
+        {
+            KeepTheSave();
+            PlayDataKeeper keeper = Open();
+            bool unanswered = !keeper.Consent.HasValue;
+
+            _seconds += 5;
+            keeper.PlayWithoutSending();
+            string notSending = File.ReadAllText(PathOf(PlayDataKeeper.ConsentFileName));
+            bool logAfterNotSending = keeper.Data.Log.HasValue;
+            _seconds += 5;
+            keeper.SendMyPlayData();
+            string sending = File.ReadAllText(PathOf(PlayDataKeeper.ConsentFileName));
+            bool logAfterSending = keeper.Data.Log.HasValue;
+            _seconds += 5;
+            keeper.StopAndDelete();
+
+            Assert.That(unanswered, Is.True, "whether the keeper kept an answer before any");
+            Assert.That(notSending, Is.EqualTo("covered-lot-greybox-consent 1\nnot-sending greybox-1 1796000005\n"), "the consent's file after Play without sending");
+            Assert.That(logAfterNotSending, Is.False, "whether a log began after Play without sending");
+            Assert.That(sending, Is.EqualTo("covered-lot-greybox-consent 1\nsending greybox-1 1796000010\n"), "the consent's file after Send my play data");
+            Assert.That(logAfterSending, Is.True, "whether a log began after Send my play data");
+            Assert.That(File.ReadAllText(PathOf(PlayDataKeeper.ConsentFileName)), Is.EqualTo("covered-lot-greybox-consent 1\nwithdrawn 1796000015\n"), "the consent's file after Stop and delete");
+            Assert.That(keeper.Consent.TryGet(out PlayDataConsent? kept) && kept is PlayDataConsent.Withdrawn, Is.True, "the answer the keeper keeps last");
+        }
+
+        [Test]
         public void Withdrawal_deletes_the_play_data_on_the_phone_and_at_the_sink_and_nothing_is_logged_after()
         {
             KeepTheSave();

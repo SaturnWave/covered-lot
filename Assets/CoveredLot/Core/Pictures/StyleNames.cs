@@ -169,6 +169,12 @@ namespace CoveredLot.Core.Pictures
 
         public const string ListBar = "cl-list-bar";
         public const string LevelScroll = "cl-level-scroll";
+
+        public const string PlayData = "cl-play-data";
+        public const string HomeData = "cl-home-data";
+        public const string Choices = "cl-choices";
+        public const string Choice = "cl-choice";
+        public const string ChoiceText = "cl-choice-text";
         public const string Message = "cl-message";
         public const string ProblemLine = "cl-problem-line";
         public const string DevLine = "cl-dev-line";

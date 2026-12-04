@@ -200,9 +200,14 @@ gate): `par-paths` replays every listed level of both forms (182, not the Exampl
 path the engine's peak-par search finds, tap by tap through the game's session, and logs
 `ParPathReplay: replaying every listed level of both forms along its par path`, then
 `ParPathReplay: 182 of 182 levels won at their par along their par paths`, or an error naming
-each form whose levels did not load and each level that failed, with how. On Android the launch
-intent's extra `covered-lot-run` names the run; elsewhere the command line's `-covered-lot-run
-par-paths`. It runs at start on the main thread, so the first screen waits for it.
+each form whose levels did not load and each level that failed, with how. `fail-timings` (P13's
+timing run) replays the 232 staged fail positions and times each one's fail screen and cause, in a
+cold pass and a warm one, then writes `fail-timing.csv` beside the save and logs
+`FailTimingRun: timing the staged fail positions.` and its summary, `fail timing: 232 positions
+timed, ...`, an error when a position did not fail or fewer than 200 were timed. On Android the
+launch intent's extra `covered-lot-run` names the run; elsewhere the command line's
+`-covered-lot-run par-paths`. A run goes at start on the main thread, so the first screen waits for
+it.
 
 A development build, and Play mode in the editor, adds a grey development line at the foot of
 each screen: the culture, the screen in pixels and the safe area, and in a level, before them,
@@ -216,7 +221,9 @@ through the states the design's prototype shows (the first launch, the home scre
 the rules, and on the Example a tap's hint, a bump, a slide armed, a flight, a landing, a tarp
 yanked, a clear, a fail, the mark sheet, the ledger's highlight, Insight, Mark and a win) and
 saves each, rendered at the Fold's cover screen's 1080 x 2424 pixels, as a PNG in the app's data
-folder, under `captures`, playing from saves of its own, so the install's save is never touched.
+folder, under `captures`, playing from saves of its own, so the install's save is never touched,
+nor its play data: GameRoot opens the play data only once the captures run has gone its own way,
+so a captures run counts no game session and begins no log.
 In the editor, `CaptureLauncher` makes it from the command line; leave out `-nographics`, so the
 panel renders:
 
@@ -258,6 +265,12 @@ start it from the home screen to play without it:
     adb shell am start -S -W -n com.saturnwave.deduce.dev/com.unity3d.player.UnityPlayerGameActivity -e covered-lot-run par-paths
     adb logcat -d -s Unity | grep ParPathReplay
 
+P13's timing run goes the same way, and its rows come off the phone with adb:
+
+    adb shell am start -S -W -n com.saturnwave.deduce.dev/com.unity3d.player.UnityPlayerGameActivity -e covered-lot-run fail-timings
+    adb logcat -d -s Unity | grep -i timing
+    adb pull /storage/emulated/0/Android/data/com.saturnwave.deduce.dev/files/fail-timing.csv
+
 ### The release build
 
 `tools/build-release.sh` builds the Android App Bundle for Google Play's internal testing track
@@ -277,6 +290,10 @@ Play refuses, to try the pipeline without the key:
     tools/build-release.sh 0.12.1 1 --check
     tools/build-release.sh 0.12.1 1 --keystore <path> --alias <alias>
 
+A bundle for Play is refused while a text blank of the play data's screens is still to be filled
+(below), and the refusal names each; `--check` builds one anyway, with a warning. The script shows
+the release build's own lines from the editor's log, which hold no token.
+
 The version name is the build the play data is sent under, and the version code must be higher
 than that of every bundle uploaded before. The bundle comes from a commit: Unity's CLI refuses
 uncommitted changes. The editor's log and the CLI's output stay in the ignored
@@ -285,12 +302,12 @@ uncommitted changes. The editor's log and the CLI's output stay in the ignored
 ### Play data beside the save
 
 The game keeps its play data (P12 item 8) in files beside the save, in
-`Application.persistentDataPath`, through the Client's `PlayDataKeeper`, which GameRoot opens first
-at the launch:
+`Application.persistentDataPath`, through the Client's `PlayDataKeeper`, which GameRoot opens at the
+launch, once a captures run has gone its own way:
 
 - `greybox-counters.txt`: the game-session counts, kept whatever the player chose; a game session
   runs from the app coming to the front until it has been 30 minutes in the background;
-- `greybox-consent.txt`: the player's answer on the consent screen, which comes with the design:
+- `greybox-consent.txt`: the player's answer on the consent screen or in Test data (below):
   sending or not, under the notice's version, or withdrawn;
 - `greybox-outbox.json` and `greybox-attempts.txt`: the outbox of the log's events and records,
   a batch for each game session, and the attempts started at each level, only while the player
@@ -308,15 +325,34 @@ next time. A withdrawal is final on the install: it deletes the play data on the
 sink to delete everything it was sent. The navigator's sessions read the keeper's play clock
 (`FrontPlayClock`), which runs only while the game is in front and focused with the board in view.
 A level in play left untouched for more than 20 seconds of that time logs one `stall` for each idle
-spell. The views tell the session of each touch of the play screen that is no move
-(`GameSession.Touched`) and the clock whether a view such as the Rules view covers the board
-(`FrontPlayClock.BoardCovered`); those calls come with the design's merge. A failed attempt's
+spell. Every touch of the play screen that is no move reaches the session in play
+(`GameSession.Touched`), and the Rules view over a level in play holds the clock while it is open
+(`FrontPlayClock.BoardCovered`), as `StallHooks` connects them; the mark sheet, a tool of play,
+holds nothing. A failed attempt's
 `level_end` is followed by `fail_detail`, what the engine's fail analysis finds: the near miss, the
 rewind reach, the cause and the share of vehicles out. On a slow phone the analysis can take a few
 hundred milliseconds, so it runs on a worker thread while the fail plays out: the end is logged on
 the first frame after it is done, and any later happening of the log waits for it first. An analysis
 that throws leaves its end unlogged and rethrows at the next frame, so no tap or button fails with
 the log.
+
+### The consent screen and Test data
+
+The design draws neither of the play data's screens, so `PlayDataView` builds them from the rules'
+parts (the bar, the panel cards and their text) and plates across the column, plain until the user
+designs them. The consent screen covers the home screen or the level list until the player
+answers, once the code is accepted and before anything starts: the drafts' text
+(`docs/grilling/p12/texts`), the developer named only in the notice, scrolling over SEND MY PLAY
+DATA and PLAY WITHOUT SENDING, which stay in view under it, of the same tone and size, and no way
+past it but an answer. Test data, which
+a plate on the tester's home bar and on the owner's list opens, has Back: while the game sends,
+the tester's code and STOP SENDING AND DELETE MY TEST DATA, which asks once, STOP AND DELETE or
+CANCEL, and then withdraws; while it does not send, that nothing leaves the phone, with no way to
+start sending later; once withdrawn, what follows. The texts are drafts, and the user's details
+stay out of this public repository: the privacy email (B3), the notice's address (B6) and the
+deletion time (B9) read `[to be filled]` (`Copy.UnfilledBlanks`) until a build fills them from
+outside it, and `tools/build-release.sh` refuses a bundle for Play while one does. A development
+build and `--check` keep them.
 
 ## Checks
 
@@ -612,7 +648,10 @@ check:
   facts (`FailFactsTests`): a failed attempt kept apart and replayed to the same fail with the
   player's Insight in it, its analysis what the engine finds for the same actions, and the log's
   `fail_detail` right after the attempt's `level_end`, a fail's end refused without its facts and
-  any other end with them, and none for the Example;
+  any other end with them, and none for the Example; and the play data's screens' words
+  (`PlayDataCopyTests`): the blanks hold `[to be filled]` until a build fills them, named in
+  blanks-tr.md's order, every line keeps the text rules, every answer is given under the notice
+  `greybox-1`, and Test data names the tester's code, the owner's as `owner`;
 - P13's timing run (`FailTimingTests`): the staged positions file reads, all 232 positions (182
   greybox first fails and 50 bench fails), each replaying to a fail; its reader refuses another
   format, an unknown member, a record that does not read, a level whose fingerprint is not the
@@ -625,8 +664,8 @@ check:
   home, the next level, another level or the other form as `quit`, each attempt once and after
   the screen has changed; a session the screen has left is no longer logged; a tester's in-order
   play is logged from level to level;
-- the development runs a launch names (`DevRuns`): `par-paths` and `captures` under the key
-  `covered-lot-run`, and no run for any other name; on a command line, the argument after the
+- the development runs a launch names (`DevRuns`): `par-paths`, `captures` and `fail-timings`
+  under the key `covered-lot-run`, and no run for any other name; on a command line, the argument after the
   first `-covered-lot-run`, and none when nothing follows it or the flag is missing;
 - the closed sets Core switches over or makes, pinned case by case: the values of the engine's
   `LotTextProblem`, `LoadProblem`, `FailKind`, `InvalidReason`, `Facing` and `AheadRelation`,
@@ -742,10 +781,23 @@ tests check:
   withdrawal deletes the play data on the phone and asks the sink to delete everything, once no
   write is out and again at each launch while it is owed, and is final; and the sink tied to no
   destination keeps each batch under its key, a later write in place of the earlier;
-- the release build's request (`ReleaseRequestTests`, P12 item 9): the bundle's path and the
-  version's name and code that `tools/build-release.sh` passes to the editor, and no key or
-  password; a path that is no `.aab`, a version name or code out of form, or one missing is a
-  problem;
+- the release build's request (`ReleaseRequestTests`, P12 item 9): the bundle's path, the
+  version's name and code and whom the bundle is for (`-bundleFor play` or `check`) that
+  `tools/build-release.sh` passes to the editor, and no key or password; a path that is no
+  `.aab`, a version name or code out of form, a bundle for neither, or one missing is a problem;
+  and a bundle for Play is refused while a text blank is unfilled, naming each, as the shipped
+  texts' three are today, while a check is made;
+- the play data's screens (`PlayDataViewTests`), over a consent the tests keep: with no answer
+  kept, the consent screen covers the owner's list and a tester's home, with its text and its two
+  answers of the same tone and no Back; each answer goes to the play data, and the screen under it
+  shows; Test data opens from the list's and the home's plate: while the game sends, its withdrawal
+  asks once, Cancel goes back, and Stop and delete withdraws and tells what follows; while it does
+  not send, it offers nothing to withdraw; once withdrawn, it tells what followed; and without play
+  data neither screen nor plate shows;
+- the stall clock's hooks (`StallHooksTests`), on a play clock the tests set: a touch the play
+  screen tells (Mark switched on, a press on a piece that sends nothing out) touches the session in
+  play; the Rules view over a level in play holds the play clock while it is open and touches the
+  session as it opens and closes; the rules opened from the list hold nothing;
 - P13's timing run in Unity's runtime (`FailTimingRunTests`): the 232 staged fail positions read
   from Resources with the shipped forms' level texts, every one timed and none failing to fail,
   and a CSV row for each under a header; the times are the editor's, and the reference phone gives
@@ -802,7 +854,7 @@ tests check:
 - the play screen's touches (`PlayTouchTests`): taps, a long press and a slide through the panel's
   own pointer events; a cancelled press sends its piece back unsent, even once armed, while another
   pointer's cancel leaves the press going; every press on a piece in play is told once as a touch
-  (`PlayView.PlayTouched`, for the stall clock after the merge), whatever it does, and so are Mark
+  (`PlayView.PlayTouched`, which the stall clock's hooks take), whatever it does, and so are Mark
   and Insight's picking switched, a ledger pill, the sheet opened and closed with Done, none once
   the level is lost; and the top bar's Rules plate shows the rules, the host telling the level
   covered, then uncovered by Back (`ScreenHost.PlayCovered`);
@@ -858,10 +910,11 @@ GameRoot's save in a folder of the test's own under the system's temporary folde
 deletes afterwards (`GameRoot.SaveFolderForTests`, which the Client opens to the PlayMode tests
 alone), so that no test touches a save of the editor's own play. Its Game object's UIDocument
 is then attached to a panel. Without a save it shows the code screen alone, titled COVERED LOT,
-with one code field; with the owner's save of form A, form A's level list alone, with the same
-title, a cell for the Example and one for each of the form's 91 levels, and the form plate
-`FORM: A`; and with a tester's save of `K7Q2MU` with Level 3 next, the home screen alone, with
-`LEVEL 3 OF 91` and PLAY. Driven through the UI Test Framework on that document, over the owner's
+with one code field; with the owner's save of form A and an answer on the play data kept, form
+A's level list alone, with the same title, a cell for the Example and one for each of the form's
+91 levels, and the form plate `FORM: A`; with a tester's save of `K7Q2MU` with Level 3 next and an
+answer kept, the home screen alone, with `LEVEL 3 OF 91` and PLAY; and with a save and no answer
+kept, the consent screen over the list, headed PLAY DATA, with its two answers. Driven through the UI Test Framework on that document, over the owner's
 save of form A, the Example opens from the list's first cell, and a pointer slides its pieces out
 along the winning line, each pressed at its centre, dragged 40 units toward its nose and let go,
 the test waiting each time until the screens' motions have played out; the win card shows

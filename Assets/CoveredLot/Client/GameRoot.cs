@@ -23,16 +23,18 @@ namespace CoveredLot.Client
     /// (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the document's root, its
     /// safe-area padding current, the development line told of each change of the display, and the screen awake while a
     /// level is open (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back. The play data
-    /// (P12 item 8, <see cref="PlayDataKeeper"/>) opens first, beside the save; the navigator takes its play clock and
-    /// tells it each attempt, and this object tells it when the app goes to the background and back, and calls it each
-    /// frame, to log a fail once its analysis is done and to watch for a stall.
+    /// (P12 item 8, <see cref="PlayDataKeeper"/>) opens beside the save once a captures run, which plays nothing, has gone
+    /// its own way; the navigator takes its play clock and tells it each attempt, the play screen's touches and the Rules
+    /// view's cover reach the session in play and that clock (<see cref="StallHooks"/>), and this object tells it when the
+    /// app goes to the background and back, and calls it each frame, to log a fail once its analysis is done and to watch
+    /// for a stall.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
         /// <summary>The screens in the document; null when Awake found no UIDocument, and this component disabled itself.</summary>
         private DocumentScreens? _screens;
 
-        /// <summary>The play data (P12 item 8), which Awake opens first; null before.</summary>
+        /// <summary>The play data (P12 item 8), which Awake opens; null before, and in a captures run, which plays nothing.</summary>
         private PlayDataKeeper? _playData;
 
         /// <summary>
@@ -43,11 +45,12 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// UIDocument runs at execution order -100, so its root element exists by the time this Awake runs. The play data
-        /// opens first, as every launch moves its game-session counts on.
+        /// opens once a development captures run, which drives the screens over saves of its own and plays nothing, has
+        /// gone its own way: every launch that plays moves the game-session counts on, and a captures run counts no game
+        /// session and begins no log.
         /// </summary>
         private void Awake()
         {
-            _playData = PlayDataKeeper.Open(SaveFolderForTests ?? Application.persistentDataPath, Application.version);
             UIDocument? document = GetComponent<UIDocument>();
             if (document == null)
             {
@@ -66,13 +69,15 @@ namespace CoveredLot.Client
                 return;
             }
 
+            PlayDataKeeper playData = PlayDataKeeper.Open(SaveFolderForTests ?? Application.persistentDataPath, Application.version);
+            _playData = playData;
             var navigator = new Navigator(
                 new FileTestSaves(SaveFolderForTests ?? Application.persistentDataPath),
                 form => LevelCatalogue.Load(new ResourcesLevelTexts(), form),
                 OwnerCode.Shipped,
-                _playData.Clock,
-                _playData);
-            _screens = new DocumentScreens(document, navigator, build);
+                playData.Clock,
+                playData);
+            _screens = new DocumentScreens(document, navigator, build, playData);
             if (build == BuildKind.Development)
             {
                 LogEngineSmoke();
@@ -107,7 +112,10 @@ namespace CoveredLot.Client
         /// <summary>
         /// A development run the launch named, made at start after EngineSmoke on the main thread, so the first screen waits
         /// for it. The par-path replay (P12's gate) logs a line before and its result after, an error when a level failed or
-        /// a form's levels did not load; adb's logcat shows both under the Unity tag.
+        /// a form's levels did not load. P13's fail timing run (<see cref="FailTimingRun"/>) times the staged fail
+        /// positions, writes fail-timing.csv beside the save and logs a line before and its summary after, an error when a
+        /// position did not fail or too few were timed. adb's logcat shows the lines under the Unity tag. The captures run
+        /// is made in Awake instead, before the play data and the screens.
         /// </summary>
         private void Run(DevRun run)
         {
@@ -127,6 +135,9 @@ namespace CoveredLot.Client
                         Debug.LogError(Copy.ParPathLine(report), this);
                     }
 
+                    break;
+                case DevRun.FailTimings:
+                    _ = FailTimingRun.Run(SaveFolderForTests ?? Application.persistentDataPath);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(run), "The game has no development run of this kind.");
@@ -201,6 +212,10 @@ namespace CoveredLot.Client
         /// the host also writes its development line again.</description></item>
         /// <item><description>The sleep timeout: NeverSleep while a level is open, and the device's own setting on any
         /// other screen, set whenever it should change.</description></item>
+        /// <item><description>The stall clock's hooks: the play screen's touches and the Rules view's cover of a level in
+        /// play reach the session in play and the play data's clock (<see cref="StallHooks"/>).</description></item>
+        /// <item><description>The play data's screens: the consent screen until the player answers, and Test data, which
+        /// give the play data the player's answers (<see cref="PlayDataView"/>).</description></item>
         /// </list>
         /// </summary>
         private sealed class DocumentScreens
@@ -218,11 +233,12 @@ namespace CoveredLot.Client
             /// <summary>The sleep timeout set last; None when it has not been set since this was made or since LetSleep.</summary>
             private Option<int> _sleepTimeout;
 
-            public DocumentScreens(UIDocument document, Navigator navigator, BuildKind build)
+            public DocumentScreens(UIDocument document, Navigator navigator, BuildKind build, PlayDataKeeper playData)
             {
                 _document = document;
                 _navigator = navigator;
-                _host = new ScreenHost(navigator, build);
+                _host = new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData));
+                StallHooks.Connect(_host, playData.Clock);
             }
 
             /// <summary>Puts back the device's cultures, which a development build's culture button may have changed.</summary>

@@ -12,9 +12,8 @@ namespace CoveredLot.Client
     /// Resources (FailTiming/fail-positions, with the shipped forms' level texts), times the fail screen's solves and the
     /// cause on each with the device's steady clock (Stopwatch) and counts the garbage collections, writes the rows to
     /// fail-timing.csv in the folder given (Application.persistentDataPath in the game, for adb to pull) and logs the
-    /// summary: an error when a position did not fail or fewer than 200 were timed. A development build will run it at
-    /// the launch its name asks for, once the design's merge lets DevRun take a new name; the EditMode tests run it in the
-    /// editor until then.
+    /// summary: an error when a position did not fail or fewer than 200 were timed. A development build runs it at a launch
+    /// that names fail-timings (DevRun.FailTimings, through GameRoot), and the EditMode tests run it in the editor.
     /// </summary>
     public static class FailTimingRun
     {
@@ -29,6 +28,7 @@ namespace CoveredLot.Client
         /// <summary>The report of the run; None when the positions did not read, which is logged as an error.</summary>
         public static Option<FailTimingReport> Run(string folder)
         {
+            Debug.Log("FailTimingRun: timing the staged fail positions.");
             TextAsset? asset = Resources.Load<TextAsset>(PositionsResource);
             if (asset == null)
             {

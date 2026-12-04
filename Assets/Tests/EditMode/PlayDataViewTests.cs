@@ -1,0 +1,187 @@
+using System.Collections.Generic;
+using System.Linq;
+using CoveredLot.Client;
+using CoveredLot.Core;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Data;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Testing;
+using CoveredLot.Tests.Support;
+using NUnit.Framework;
+using PuzzleCore;
+using SharedClient;
+using SharedClient.Analytics;
+using UnityEngine;
+using UnityEngine.UIElements;
+using UnityEngine.UIElements.TestFramework;
+using static CoveredLot.Tests.EditMode.DesignDriver;
+
+namespace CoveredLot.Tests.EditMode
+{
+    /// <summary>
+    /// The play data's two screens (P12 item 8), over a consent the tests keep and read back, in a 360 x 800 panel with the
+    /// game's theme. With no answer kept, the consent screen covers the owner's level list and a tester's home: its text,
+    /// then its two answers, of the same tone; each answer goes to the play data, and the screen under it shows. Test data
+    /// opens from the list's and the home's plate: while the game sends, its withdrawal asks once to confirm, Cancel goes
+    /// back, and "Stop and delete" withdraws and tells what follows; while it does not send, it offers nothing to withdraw;
+    /// once withdrawn, it tells what followed; Back closes it. Without play data, neither screen nor plate shows.
+    /// </summary>
+    [HostileCulture]
+    public sealed class PlayDataViewTests : UITestFixture
+    {
+        private static readonly Vector2 PhonePanel = new(360, 800);
+        private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
+        private static readonly TestPlayer Owner = new TestPlayer.Owner(TestForm.A);
+
+        [OneTimeSetUp]
+        public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
+
+        [SetUp]
+        public void UseAPhonesPanel() => panelSize = PhonePanel;
+
+        [Test]
+        public void With_no_answer_kept_the_consent_screen_covers_the_owner_s_list_and_its_first_answer_sends()
+        {
+            var choice = new KeptChoice();
+            ScreenHost host = Show(Owner, choice);
+            PlayDataView view = DataViewOf(host);
+
+            bool listCovered = !Shows(host, StyleNames.LevelList);
+            List<string> texts = Texts(view, StyleNames.RuleText);
+            List<string> answers = Texts(view, StyleNames.ChoiceText);
+            List<bool> raised = Plates(view, StyleNames.Choice).Select(plate => plate.ClassListContains(StyleNames.ToneRaised)).ToList();
+            bool backShown = Plates(view, StyleNames.Press4).Any(plate => !plate.ClassListContains(StyleNames.Choice));
+            Click(simulate, host, view, StyleNames.Choice, 0);
+
+            Assert.That(listCovered, Is.True, "whether the consent screen covered the level list");
+            Assert.That(texts, Is.EqualTo(Copy.ConsentLines), "the consent screen's text");
+            Assert.That(answers, Is.EqualTo(new[] { "SEND MY PLAY DATA", "PLAY WITHOUT SENDING" }), "its answers");
+            Assert.That(raised, Is.EqualTo(new[] { true, true }), "whether each answer has the raised tone: neither is the main one");
+            Assert.That(backShown, Is.False, "whether a Back plate showed: no way past it but an answer");
+            Assert.That(choice.Answers, Is.EqualTo(new[] { "send" }), "the answers given");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after the answer");
+            Assert.That(Shows(host, StyleNames.PlayData), Is.False, "whether a play data screen shows after it");
+        }
+
+        [Test]
+        public void A_tester_who_plays_without_sending_sees_home_and_Test_data_offers_nothing_to_withdraw()
+        {
+            var choice = new KeptChoice();
+            ScreenHost host = Show(new TestPlayer.Tester(Parsed(TesterCode.Parse("K7Q2MU"))), choice);
+            PlayDataView view = DataViewOf(host);
+
+            bool homeCovered = !Shows(host, StyleNames.Home);
+            Click(simulate, host, view, StyleNames.Choice, 1);
+            bool homeAfter = Shows(host, StyleNames.Home);
+            Click(simulate, host, host.Home, StyleNames.HomeData);
+            List<string> texts = Texts(view, StyleNames.RuleText);
+            int answersOffered = Plates(view, StyleNames.Choice).Count;
+            Click(simulate, host, view, StyleNames.Press4);
+
+            Assert.That(homeCovered, Is.True, "whether the consent screen covered the home screen");
+            Assert.That(choice.Answers, Is.EqualTo(new[] { "not-sending" }), "the answers given");
+            Assert.That(homeAfter, Is.True, "whether the home screen shows after the answer");
+            Assert.That(texts, Is.EqualTo(Copy.NotSendingLines(Parsed(TesterId.Parse("K7Q2MU")))), "Test data's text while the game does not send");
+            Assert.That(answersOffered, Is.EqualTo(0), "the plates Test data offers while the game does not send");
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after Back");
+        }
+
+        [Test]
+        public void While_the_game_sends_Test_data_s_withdrawal_asks_once_and_Stop_and_delete_withdraws()
+        {
+            var choice = new KeptChoice();
+            choice.SendMyPlayData();
+            ScreenHost host = Show(Owner, choice);
+            PlayDataView view = DataViewOf(host);
+
+            ClickReading(simulate, host, ListOf(host), Copy.Caps(Copy.TestData));
+            List<string> sending = Texts(view, StyleNames.RuleText);
+            Click(simulate, host, view, StyleNames.Choice, 0);
+            List<string> confirming = Texts(view, StyleNames.RuleText);
+            List<string> confirmAnswers = Texts(view, StyleNames.ChoiceText);
+            Click(simulate, host, view, StyleNames.Choice, 1);
+            List<string> cancelled = Texts(view, StyleNames.RuleText);
+            Click(simulate, host, view, StyleNames.Choice, 0);
+            Click(simulate, host, view, StyleNames.Choice, 0);
+            List<string> deleted = Texts(view, StyleNames.RuleText);
+            Click(simulate, host, view, StyleNames.Press4);
+
+            Assert.That(sending, Is.EqualTo(Copy.SendingLines(Parsed(TesterId.Parse("owner")))), "Test data's text while the game sends");
+            Assert.That(confirming, Is.EqualTo(Copy.ConfirmLines), "the confirmation's text");
+            Assert.That(confirmAnswers, Is.EqualTo(new[] { "STOP AND DELETE", "CANCEL" }), "the confirmation's answers");
+            Assert.That(cancelled, Is.EqualTo(sending), "Test data's text after Cancel");
+            Assert.That(choice.Answers, Is.EqualTo(new[] { "send", "withdrawn" }), "the answers given");
+            Assert.That(deleted, Is.EqualTo(Copy.DeletedLines), "Test data's text after Stop and delete");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after Back");
+        }
+
+        [Test]
+        public void Once_withdrawn_no_consent_screen_shows_and_Test_data_tells_what_followed()
+        {
+            var choice = new KeptChoice();
+            choice.StopAndDelete();
+            ScreenHost host = Show(Owner, choice);
+            PlayDataView view = DataViewOf(host);
+
+            bool listShown = Shows(host, StyleNames.LevelList);
+            ClickReading(simulate, host, ListOf(host), Copy.Caps(Copy.TestData));
+
+            Assert.That(listShown, Is.True, "whether the level list shows at the start");
+            Assert.That(Texts(view, StyleNames.RuleText), Is.EqualTo(Copy.DeletedLines), "Test data's text once withdrawn");
+            Assert.That(Plates(view, StyleNames.Choice), Is.Empty, "the plates Test data offers once withdrawn");
+        }
+
+        [Test]
+        public void Without_play_data_neither_screen_nor_plate_shows()
+        {
+            var navigator = new Navigator(new MemorySaves(TestSave.Start(Owner)), form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
+            var host = new ScreenHost(navigator, BuildKind.Release);
+            rootVisualElement.Add(host);
+            Settle(simulate, host);
+
+            Assert.That(host.DataView.HasValue, Is.False, "whether the host has the play data's screens");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows");
+            Assert.That(Texts(host, StyleNames.ButtonLabel), Has.No.Member(Copy.Caps(Copy.TestData)), "the plates' labels");
+        }
+
+        private static PlayDataView DataViewOf(ScreenHost host) =>
+            host.DataView.TryGet(out PlayDataView? view) ? view : throw new AssertionException("The host has no play data's screens.");
+
+        private static VisualElement ListOf(ScreenHost host) =>
+            host.Q(className: StyleNames.LevelList) ?? throw new AssertionException("The host has no level list.");
+
+        private static T Parsed<T>(Option<T> option) => option.TryGet(out T? value) ? value : throw new AssertionException("Did not parse.");
+
+        private ScreenHost Show(TestPlayer player, IPlayDataChoice choice)
+        {
+            var navigator = new Navigator(new MemorySaves(TestSave.Start(player)), form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
+            var host = new ScreenHost(navigator, BuildKind.Release, Option.Some(choice));
+            rootVisualElement.Add(host);
+            Settle(simulate, host);
+            return host;
+        }
+
+        /// <summary>A consent kept in memory, which keeps each answer as the play data would and writes down its kind.</summary>
+        private sealed class KeptChoice : IPlayDataChoice
+        {
+            private static readonly UtcInstant At = new(1_796_000_000);
+
+            public Option<PlayDataConsent> Consent { get; private set; }
+
+            public List<string> Answers { get; } = new List<string>();
+
+            public void SendMyPlayData() => Keep("send", new PlayDataConsent.Sending(PlayDataConsent.CurrentNotice, At));
+
+            public void PlayWithoutSending() => Keep("not-sending", new PlayDataConsent.NotSending(PlayDataConsent.CurrentNotice, At));
+
+            public void StopAndDelete() => Keep("withdrawn", new PlayDataConsent.Withdrawn(At));
+
+            private void Keep(string kind, PlayDataConsent answer)
+            {
+                Answers.Add(kind);
+                Consent = Option.Some(answer);
+            }
+        }
+    }
+}
