@@ -148,8 +148,8 @@ namespace CoveredLot.Core.Data
         }
 
         /// <summary>The fail screen is answered: the offers' results in the log, with the game session's screens as its offers had them.</summary>
-        public PlayData FailScreenAnswered(FailChoices.Screen screen, Gold balance, OfferAnswer answer, UtcInstant at) =>
-            Played(at, log => log.OfferAnswered(screen, balance, Counters.FailScreensThisSession, answer, at));
+        public PlayData FailScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer, UtcInstant at) =>
+            Played(at, log => log.OfferAnswered(screen, balance, screensThisSession, answer, at));
 
         /// <summary>The player's test gold changed, in the log.</summary>
         public PlayData GoldChanged(GoldSource source, Gold amount, Gold balance, UtcInstant at) =>

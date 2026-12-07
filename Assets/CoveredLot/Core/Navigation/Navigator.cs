@@ -212,7 +212,7 @@ namespace CoveredLot.Core.Navigation
                 _book.AdWatched(rewinds ? AdGrant.Rewind : AdGrant.Spare, _firstGame, new AdCount(_adsThisAttempt));
             }
 
-            _book.ScreenAnswered(screen, balanceOnScreen, rewinds ? OfferAnswer.Rewind(option, rewind) : OfferAnswer.Spare(option));
+            _book.ScreenAnswered(screen, balanceOnScreen, fail.ScreensShown, rewinds ? OfferAnswer.Rewind(option, rewind) : OfferAnswer.Spare(option));
             return true;
         }
 
@@ -512,6 +512,7 @@ namespace CoveredLot.Core.Navigation
                 case FailChoices.Screen screen:
                     fail.BalanceShown = _gold;
                     _book.ScreenShown(screen, _gold);
+                    fail.ScreensShown = _book.FailScreensThisSession;
                     break;
                 case FailChoices.RetryOnly:
                     EndAsTheFail(fail);
@@ -536,7 +537,7 @@ namespace CoveredLot.Core.Navigation
             fail.EndTold = true;
             if (fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.Screen screen)
             {
-                _book.ScreenAnswered(screen, fail.BalanceShown, OfferAnswer.Declined);
+                _book.ScreenAnswered(screen, fail.BalanceShown, fail.ScreensShown, OfferAnswer.Declined);
             }
 
             _attempts.Ended(fail.Session, fail.EndedBy);
@@ -671,6 +672,9 @@ namespace CoveredLot.Core.Navigation
             public Option<FailChoices> Choices { get; set; }
 
             public Gold BalanceShown { get; set; }
+
+            /// <summary>The game session's fail screens once this fail's screen was counted.</summary>
+            public OfferCount ScreensShown { get; set; } = new OfferCount(1);
 
             public bool EndTold { get; set; }
         }

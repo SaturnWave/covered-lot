@@ -322,7 +322,7 @@ namespace CoveredLot.Core.Tests
 
             public void ScreenShown(FailChoices.Screen screen, Gold balance) => Told.Add("shown " + screen.Paid.Count + " at " + balance.Value);
 
-            public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferAnswer answer)
+            public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer)
             {
                 string taken = answer.Taken.TryGet(out PaidOption option) ? option.ToString() : "none";
                 string moves = answer.Rewound.Value > 0 ? " " + answer.Rewound.Value : string.Empty;

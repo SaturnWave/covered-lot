@@ -41,8 +41,8 @@ namespace CoveredLot.Core.Data
 
         public void ScreenShown(FailChoices.Screen screen, Gold balance) => Happened(data => data.FailScreenShown(screen, balance, _now()));
 
-        public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferAnswer answer) =>
-            Happened(data => data.FailScreenAnswered(screen, balance, answer, _now()));
+        public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer) =>
+            Happened(data => data.FailScreenAnswered(screen, balance, screensThisSession, answer, _now()));
 
         public void GoldChanged(GoldSource source, Gold amount, Gold balance) => Happened(data => data.GoldChanged(source, amount, balance, _now()));
 

@@ -54,7 +54,7 @@ namespace CoveredLot.Core.Tests
         {
             PlayData shown = Begun().FailScreenShown(Screen(), new Gold(200), At(5));
 
-            PlayData answered = shown.FailScreenAnswered(Screen(), new Gold(200), OfferAnswer.Rewind(PaidOption.RewindForGold, new MoveCount(2)), At(9));
+            PlayData answered = shown.FailScreenAnswered(Screen(), new Gold(200), new OfferCount(1), OfferAnswer.Rewind(PaidOption.RewindForGold, new MoveCount(2)), At(9));
             JsonObject[] results = Events(answered).Skip(4).ToArray();
 
             Assert.Equal(new[] { "offer_result", "offer_result", "offer_result" }, results.Select(Name));
@@ -62,6 +62,20 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("2", Field(results[1], "rewind_moves"));
             Assert.Null(results[0].Find("rewind_moves"));
             Assert.All(results, result => Assert.Equal("1", Field(result, "offers_shown_this_session")));
+        }
+
+        [Fact]
+        public void A_screen_answered_after_its_game_session_ended_keeps_the_screens_it_was_shown_with()
+        {
+            PlayData shown = Begun().FailScreenShown(Screen(), new Gold(200), At(5));
+            PlayData later = shown.Backgrounded(At(10)).Foregrounded(At(10 + 3_600));
+
+            PlayData answered = later.FailScreenAnswered(Screen(), new Gold(200), shown.Counters.FailScreensThisSession, OfferAnswer.Declined, At(3_700));
+            JsonObject result = Log(answered).Outbox.Batches[^1].Events[^1];
+
+            Assert.Equal(new OfferCount(0), later.Counters.FailScreensThisSession);
+            Assert.Equal("offer_result", Name(result));
+            Assert.Equal("1", Field(result, "offers_shown_this_session"));
         }
 
         [Fact]

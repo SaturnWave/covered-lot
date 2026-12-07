@@ -24,8 +24,12 @@ namespace CoveredLot.Core.Navigation
         /// <summary>A fail screen shows: one more for the session, and offer_shown for each of its paid options, with the gold the player has.</summary>
         void ScreenShown(FailChoices.Screen screen, Gold balance);
 
-        /// <summary>The fail screen is answered: offer_result for each of its paid options, the one taken accepted, every other declined.</summary>
-        void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferAnswer answer);
+        /// <summary>
+        /// The fail screen is answered: offer_result for each of its paid options, the one taken accepted, every other
+        /// declined, with the gold and the game session's screens as the screen showed them (a session can end while a
+        /// screen waits in the background).
+        /// </summary>
+        void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer);
 
         /// <summary>The player's gold changed by <paramref name="amount"/>, from <paramref name="source"/>, to <paramref name="balance"/>.</summary>
         void GoldChanged(GoldSource source, Gold amount, Gold balance);
@@ -95,7 +99,7 @@ namespace CoveredLot.Core.Navigation
         {
         }
 
-        public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferAnswer answer)
+        public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer)
         {
         }
 
