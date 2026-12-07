@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Q131: nothing of the game's leaves the phone through Android's backup. allowBackup="false" stops the cloud backup and
+  adb backup, and on Android 11 and lower also the transfer to a new device; from Android 12 (API 31) a transfer to a new
+  device ignores it, so the data extraction rules exclude every domain from it, and from the cloud backup too. The
+  manifest merger puts these attributes on the app's own application element, which sets neither.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/covered_lot_data_extraction_rules" />
+</manifest>

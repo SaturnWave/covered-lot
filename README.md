@@ -237,17 +237,25 @@ Android Build Support module, with the SDK, NDK and OpenJDK:
 
     tools/build-android.sh
 
-It writes `Builds/Android/CoveredLot-dev.apk` with the CLI's provenance manifest next to it, and
-the editor's log to `artifacts/local/build/android.log`. It fails when the build fails, when the
-APK is missing, when the log shows a compiler error or warning in our code, or when the build
-changed what git sees. The first IL2CPP build compiles the C# for ARM64 and fills Unity's
-Gradle cache, which took about half an hour; later builds take minutes. Unity's Gradle and Bee
-caches follow `GRADLE_USER_HOME` and `BEE_CACHE_DIRECTORY`, so set those first to keep the caches
-off a small system drive. The APK runs on ARM64 phones with Android 7.1 (API 25) or later, in
-portrait, and targets API 36, Google Play's requirement since 2026-08-31, which `ProjectSetup`
-pins. Its application id is `com.saturnwave.deduce.dev`: the game's package name,
-`com.saturnwave.deduce`, with `.dev`, so a development build installs beside the build Google Play
-delivers; the release build (below) takes the package name itself.
+It writes `Builds/Android/CoveredLot-dev.apk` with the CLI's provenance manifest next to it, and the
+editor's log to `artifacts/local/build/android.log`. It fails when the build fails, when the APK is
+missing, when the log shows a compiler error or warning in our code, when the APK lets Android back
+the game's data up (below), or when the build changed what git sees. The first IL2CPP build compiles
+the C# for ARM64 and fills Unity's Gradle cache, which took about half an hour; later builds take
+minutes. Unity's Gradle and Bee caches follow `GRADLE_USER_HOME` and `BEE_CACHE_DIRECTORY`, so set
+those first to keep the caches off a small system drive. The APK runs on ARM64 phones with Android
+7.1 (API 25) or later, in portrait, and targets API 36, Google Play's requirement since 2026-08-31,
+which `ProjectSetup` pins. Its application id is `com.saturnwave.deduce.dev`: the game's package
+name, `com.saturnwave.deduce`, with `.dev`, so a development build installs beside the build Google
+Play delivers; the release build (below) takes the package name itself.
+
+Android backs up nothing of the game's (Q131): `Assets/Plugins/Android/BackupOff.androidlib`, an
+Android library of a manifest and one resource, sets `android:allowBackup="false"`, which stops the
+cloud backup and adb's, and names data extraction rules that exclude every domain from the cloud
+backup and from the transfer to a new device, which from Android 12 ignores `allowBackup`. The build
+merges its manifest into the game's. `AndroidBackupTests` checks the two files,
+`tools/build-android.sh` reads the built APK's manifest and rules with the SDK's aapt2, and
+`tools/build-release.sh` the bundle's with bundletool.
 
 Install it with the Android SDK's adb, USB debugging on in the phone's developer options, start it,
 and read EngineSmokeTest's lines: `EngineSmokeTest: replaying the engine's golden records`, then
@@ -273,21 +281,20 @@ P13's timing run goes the same way, and its rows come off the phone with adb:
 
 ### The release build
 
-`tools/build-release.sh` builds the Android App Bundle for Google Play's internal testing track
-(P12 item 9): package `com.saturnwave.deduce`, IL2CPP, ARM64 alone, API 25 to 36, with no
-development player. Unity builds it signed with the debug key, through `ReleaseBuild` in the Editor
-assembly, which puts the release's package and version in place for its own run and the
-development build's back afterwards, so `ProjectSettings.asset` never keeps them. The script then
-checks the bundle with the bundletool Unity ships (the package, the version's name and code, no
-debuggable flag), checks that its native libraries are for arm64-v8a alone with each load segment
-aligned to 16 KB, takes the debug key's signature off (`tools/StripSignature.java`) and signs the
-bundle with the upload key through `jarsigner`, which asks for the passwords itself, in the
-terminal: they pass through neither the script, Unity, a file nor a log. The upload keystore lives
-outside every repository and synced folder; the script never makes one, and refuses one inside a git
-repository, or where git cannot tell, or inside a folder that the cloud drive's client syncs, as
-Windows names those in the environment (another sync client goes unseen). `--check` builds and
-checks a bundle that keeps the debug key's signature, which Play refuses, to try the pipeline
-without the key:
+`tools/build-release.sh` builds the Android App Bundle for Google Play's internal testing track (P12
+item 9): package `com.saturnwave.deduce`, IL2CPP, ARM64 alone, API 25 to 36, with no development
+player. Unity builds it signed with the debug key, through `ReleaseBuild` in the Editor assembly,
+which puts the release's package and version in place for its own run and the development build's
+back afterwards, so `ProjectSettings.asset` never keeps them. The script then checks the bundle with
+the bundletool Unity ships (the package, the version's name and code, no debuggable flag, the backup
+turned off), checks that its native libraries are for arm64-v8a alone with each load segment aligned
+to 16 KB, takes the debug key's signature off (`tools/StripSignature.java`) and signs the bundle
+with the upload key through `jarsigner`, which asks for the passwords itself, in the terminal: they
+pass through neither the script, Unity, a file nor a log. The upload keystore lives outside every
+repository and synced folder; the script never makes one, and refuses one inside a git repository,
+or where git cannot tell, or inside a folder that the cloud drive's client syncs, as Windows names
+those in the environment (another sync client goes unseen). `--check` builds and checks a bundle
+that keeps the debug key's signature, which Play refuses, to try the pipeline without the key:
 
     tools/build-release.sh 0.12.1 1 --check [--blanks <file>]
     tools/build-release.sh 0.12.1 1 --keystore <path> --alias <alias> --blanks <file>

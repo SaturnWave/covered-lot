@@ -58,6 +58,8 @@ readonly PACKAGE=com.saturnwave.deduce
 readonly ABI=arm64-v8a
 # 16 KB, Play's page size for native libraries.
 readonly PAGE_ALIGNMENT=16384
+# The data extraction rules of BackupOff.androidlib, which turn Android's backup off (Q131).
+readonly BACKUP_RULES=covered_lot_data_extraction_rules
 # The C# file of the user's details, which fill-blanks.sh writes for this build alone.
 readonly GENERATED=Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
 readonly USAGE="usage: tools/build-release.sh <version-name> <version-code> (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--allow-dirty-build]"
@@ -310,6 +312,15 @@ manifest_value() {
 [ "$(manifest_value /manifest/@android:versionCode)" = "$version_code" ] || fail_check "the bundle's version code is not $version_code"
 [ "$(manifest_value /manifest/@android:versionName)" = "$version_name" ] || fail_check "the bundle's version name is not $version_name"
 [ "$(manifest_value /manifest/application/@android:debuggable)" != true ] || fail_check "the bundle is debuggable"
+# Q131: Android backs up nothing of the game's: no backup, and data extraction rules that exclude everything from the
+# cloud backup and from a transfer to a new device, whose file the bundle holds (its content is checked in the source,
+# by AndroidBackupTests, and in the development APK, by tools/build-android.sh).
+[ "$(manifest_value /manifest/application/@android:allowBackup)" = false ] || fail_check "the bundle's manifest does not set allowBackup to false (Q131)"
+[ "$(manifest_value /manifest/application/@android:dataExtractionRules)" = "@xml/$BACKUP_RULES" ] \
+  || fail_check "the bundle's manifest does not name the data extraction rules @xml/$BACKUP_RULES (Q131)"
+# The listing is read whole first: grep -q stops at the first match, which under pipefail would fail unzip's pipe.
+bundle_files="$(unzip -Z1 "$unsigned")"
+grep -q -x -F "base/res/xml/$BACKUP_RULES.xml" <<< "$bundle_files" || fail_check "the bundle holds no res/xml/$BACKUP_RULES.xml (Q131)"
 
 abis="$(unzip -Z1 "$unsigned" | sed -n 's#^base/lib/\([^/]*\)/.*#\1#p' | sort -u | tr '\n' ' ')"
 [ "$abis" = "$ABI " ] || fail_check "the bundle's native libraries are for '$abis', not $ABI alone"

@@ -1,0 +1,14 @@
+// Q131: an Android library of resources alone, whose manifest the build merges into the app's, so that Android backs
+// up nothing of the game's (src/main/AndroidManifest.xml says how). Unity's own Gradle properties give the SDK levels,
+// so they follow the project's settings; a library needs no target SDK of its own.
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.saturnwave.deduce.backupoff'
+    compileSdk getProperty('unity.compileSdkVersion') as int
+    buildToolsVersion = getProperty('unity.buildToolsVersion')
+
+    defaultConfig {
+        minSdk getProperty('unity.minSdkVersion') as int
+    }
+}

@@ -11,6 +11,9 @@
 #   - the editor log holds a compiler error or warning (error CS or warning CS) for a file under Assets/CoveredLot. The
 #     log holds only what this build compiled: when Bee serves the player's scripts from its cache, the log shows no
 #     compile and this check has nothing to read; csc.rsp's -warnaserror+ stays the guard;
+#   - the APK lets Android back the game's data up (Q131): aapt2, from the Android SDK Unity ships, reads its merged
+#     manifest, which must set allowBackup to false and name the data extraction rules, and the rules' file, which must
+#     exclude every domain from the cloud backup and from a transfer to a new device (18 excludes) and include nothing;
 #   - the build changed what git sees (each file's status, the diff against HEAD and the untracked files' contents, as
 #     tools/check.sh compares them), because the CLI's guard would refuse the next build. A successful build changes
 #     files when Unity writes settings on a target's first build: review them, then commit or revert them. A failed
@@ -78,6 +81,11 @@ done
 echo "build-android: GRADLE_USER_HOME=${GRADLE_USER_HOME:-<unset: the default Gradle home>}"
 echo "build-android: BEE_CACHE_DIRECTORY=${BEE_CACHE_DIRECTORY:-<unset: the default Bee cache>}"
 
+# Unity's Android SDK, in the editor ProjectVersion.txt names, for aapt2.
+editor_version="$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt | tr -d '\r')"
+editors="$(unity install-path 2> /dev/null | tr -d '\r' | head -n 1 || true)"
+build_tools="$editors/$editor_version/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/build-tools"
+
 # The editor wants absolute paths. Git Bash's pwd -W gives the Windows form; elsewhere pwd is the absolute path.
 repo_root="$(pwd -W 2>/dev/null || pwd)"
 mkdir -p "$BUILD_DIR" "$(dirname "$APK")"
@@ -116,6 +124,46 @@ else
     failures=1
   fi
 fi
+# backup_off_problem: why the APK lets Android back the game's data up (Q131); nothing when it does not. aapt2 names an
+# attribute with its resource ID and a reference with the resource's ID, which dump resources maps to its file.
+backup_off_problem() {
+  local aapt2 apk manifest rules_id rules_file rules
+  aapt2="$(find "$build_tools" -maxdepth 2 -name aapt2.exe 2> /dev/null | sort | tail -n 1)"
+  if [ -z "$aapt2" ]; then
+    echo "there is no aapt2 under $build_tools"
+    return
+  fi
+  apk="$(cygpath -m "$APK" 2> /dev/null || echo "$APK")"
+  manifest="$(MSYS_NO_PATHCONV=1 "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" 2> /dev/null | tr -d '\r')"
+  if ! grep -q -E 'android:allowBackup\(0x[0-9a-f]+\)=false$' <<< "$manifest"; then
+    echo "its manifest does not set allowBackup to false"
+    return
+  fi
+  rules_id="$(sed -n 's/.*android:dataExtractionRules(0x[0-9a-f]*)=@\(0x[0-9a-f]*\)$/\1/p' <<< "$manifest")"
+  if [ -z "$rules_id" ]; then
+    echo "its manifest names no data extraction rules"
+    return
+  fi
+  rules_file="$(MSYS_NO_PATHCONV=1 "$aapt2" dump resources "$apk" 2> /dev/null | tr -d '\r' \
+    | sed -n "/^ *resource $rules_id xml\\//{n;s/.*(file) \\([^ ]*\\) type=XML\$/\\1/p;}")"
+  if [ -z "$rules_file" ]; then
+    echo "its data extraction rules, $rules_id, are no XML file of its own"
+    return
+  fi
+  rules="$(MSYS_NO_PATHCONV=1 "$aapt2" dump xmltree --file "$rules_file" "$apk" 2> /dev/null | tr -d '\r')"
+  if [ "$(grep -c -E '^ *E: cloud-backup ' <<< "$rules")" -ne 1 ] || [ "$(grep -c -E '^ *E: device-transfer ' <<< "$rules")" -ne 1 ] \
+    || [ "$(grep -c -E '^ *E: exclude ' <<< "$rules")" -ne 18 ] || [ "$(grep -c -E '^ *E: include ' <<< "$rules")" -ne 0 ]; then
+    echo "its data extraction rules ($rules_file) are not one cloud-backup and one device-transfer with 18 excludes and no include"
+  fi
+}
+if [ -f "$APK" ]; then
+  backup_problem="$(backup_off_problem)"
+  if [ -n "$backup_problem" ]; then
+    echo "build-android: the APK lets Android back the game's data up (Q131): $backup_problem" >&2
+    failures=1
+  fi
+fi
+
 repository_state > "$state_after"
 if ! cmp -s "$state_before" "$state_after"; then
   if [ "$status" -ne 0 ]; then
