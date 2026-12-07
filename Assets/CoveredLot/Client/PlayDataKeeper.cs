@@ -18,8 +18,10 @@ namespace CoveredLot.Client
     /// game-session counts, the consent's answer and, while the player sends, the outbox and the attempts at each level.
     /// <list type="bullet">
     /// <item><description>It gives the navigator its play clock, which stands still while the game is not in front, and is
-    /// its attempt log. GameRoot tells it when the app goes to the background and back (<see cref="Paused"/>,
-    /// <see cref="Focused"/>) and calls it every frame (<see cref="EachFrame"/>).</description></item>
+    /// its attempt log and, through <see cref="Offers"/>, its offer book (P12 item 5): the fail offer reads the game
+    /// session's counts here and moves them on, and the offers, the test gold and the simulated ads are logged here. GameRoot tells it when the app goes to the
+    /// background and back (<see cref="Paused"/>, <see cref="Focused"/>) and calls it every frame
+    /// (<see cref="EachFrame"/>).</description></item>
     /// <item><description>A fail the log tells of waits for the engine's fail analysis, which runs on a worker thread
     /// (<see cref="FailedAttempt"/>), so the tap that failed the level starts its motion at once: the end is logged on the
     /// first frame after the analysis is done, and any later happening of the log (an attempt's start or end, the app
@@ -85,6 +87,9 @@ namespace CoveredLot.Client
 
         /// <summary>An analysis that threw, whose exception the next frame rethrows; null while none waits to.</summary>
         private Task<FailFacts>? _brokenAnalysis;
+
+        /// <summary>The navigator's offer book, made at its first use.</summary>
+        private IOfferBook? _offers;
 
         /// <summary>Whether the pending batches are being sent: a write done starts the next.</summary>
         private bool _sending;
@@ -197,6 +202,12 @@ namespace CoveredLot.Client
 
             Change(Data.AttemptEnded(session, endedBy, Option.None<FailFacts>(), at));
         }
+
+        /// <summary>
+        /// The navigator's offer book (P12 item 5): the fail offer reads the game session's counts from this data and moves
+        /// them on, and its happenings are logged after any fail still in analysis.
+        /// </summary>
+        public IOfferBook Offers => _offers ??= new KeptOfferBook(() => Data, Change, _now, WaitForTheFailInAnalysis);
 
         /// <summary>
         /// Each frame: a fail whose analysis is done is logged, an analysis that threw rethrows its own exception here once,

@@ -12,6 +12,7 @@ using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using PuzzleCore;
 using PuzzleCore.Jam;
+using PuzzleCore.Play;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -32,6 +33,9 @@ namespace CoveredLot.Client
     public sealed class PlayView : VisualElement, IStageEvents
     {
         private const float ToastShows = 1500f;
+
+        /// <summary>The seconds the simulated rewarded ad's card shows.</summary>
+        private const int AdSeconds = 5;
         private const float LiftAndClearTogether = 1600f;
 
         private readonly Navigator _navigator;
@@ -73,6 +77,10 @@ namespace CoveredLot.Client
         private readonly Paragraph _failTitle = new(string.Empty);
         private readonly Paragraph _failLine = new(string.Empty);
         private readonly Label _failLeaveLabel;
+        private readonly VisualElement _offers = Classed.Element(StyleNames.Offers, PickingMode.Ignore);
+        private readonly Label _failGold = Classed.Label(StyleNames.FailGold, PickingMode.Ignore);
+        private readonly PlateButton _adCard = new(chamfer: 12, depth: 0, null);
+        private readonly Label _adCountdown = Classed.Label(StyleNames.AdCountdown, PickingMode.Ignore);
         private readonly PlateButton _winCard = new(chamfer: 14, depth: 0, null);
         private readonly Label _winKicker = Classed.Label(StyleNames.WinKicker, PickingMode.Ignore);
         private readonly StarFigure[] _winStars = { new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round) };
@@ -111,6 +119,17 @@ namespace CoveredLot.Client
         private Option<ColourId> _lastLift;
         private float _lastLiftAt;
         private int _toastShow;
+
+        /// <summary>Whether the fail's motion has played, so its card may show once the navigator has its choices (P12 item 5).</summary>
+        private bool _failPlayed;
+
+        /// <summary>Whether the fail card shows now.</summary>
+        private bool _failCardShown;
+
+        /// <summary>The fail card's sentence and line, kept from the fail's motion until the card shows.</summary>
+        private string _failText = string.Empty;
+
+        private Option<string> _failHint;
 
         /// <param name="navigator">The game's screen flow, which the buttons drive.</param>
         /// <param name="ink">The shared ink.</param>
@@ -203,6 +222,8 @@ namespace CoveredLot.Client
             _failLine.AddToClassList(StyleNames.CardLine);
             _failCard.Face.Add(_failTitle);
             _failCard.Face.Add(_failLine);
+            _failCard.Face.Add(_offers);
+            _failCard.Face.Add(_failGold);
             VisualElement failButtons = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
             PlateButton retry = Wide(PlateTone.Accent, Copy.Caps(Copy.Retry), Again, out _);
             var retryIcon = new IconFigure(Icon.Restart, 19f, 2.6f, IconStroke.Round);
@@ -212,6 +233,20 @@ namespace CoveredLot.Client
             failButtons.Add(Wide(PlateTone.Raised, Copy.Caps(Copy.Home), BackToList, out _failLeaveLabel));
             _failCard.Face.Add(failButtons);
             _column.Add(_failCard);
+
+            _adCard.SetTone(PlateTone.Panel);
+            _adCard.AddToClassList(StyleNames.Card);
+            _adCard.AddToClassList(StyleNames.FailCard);
+            _adCard.AddToClassList(StyleNames.AdCard);
+            var adTitle = new Paragraph(Copy.AdHeading);
+            adTitle.AddToClassList(StyleNames.CardTitle);
+            var adLine = new Paragraph(Copy.AdLine);
+            adLine.AddToClassList(StyleNames.CardLine);
+            _adCard.Face.Add(adTitle);
+            _adCard.Face.Add(adLine);
+            _adCard.Face.Add(_adCountdown);
+            _column.Add(_adCard);
+            _navigator.FailDecided = TryShowFailCard;
 
             _winCard.SetTone(PlateTone.Panel);
             _winCard.AddToClassList(StyleNames.Card);
@@ -322,6 +357,8 @@ namespace CoveredLot.Client
                 _picking = false;
                 _highlight = Option.None<ColourId>();
                 _lastLift = Option.None<ColourId>();
+                _failPlayed = false;
+                _failCardShown = false;
                 _shownRating = StarRating.Three;
                 _loaded = false;
                 _fittedBand = Option.None<int>();
@@ -421,10 +458,10 @@ namespace CoveredLot.Client
                     ShowWinCard(cleared);
                     break;
                 case EndPicture.BaysFull full:
-                    ShowFailCard(full.Text, Option.Some(full.Hint));
+                    FailPlayed(full.Text, Option.Some(full.Hint));
                     break;
                 case EndPicture.NoMoveLeft stuck:
-                    ShowFailCard(stuck.Text, Option.None<string>());
+                    FailPlayed(stuck.Text, Option.None<string>());
                     break;
                 case EndPicture.Playing:
                     break;
@@ -744,6 +781,7 @@ namespace CoveredLot.Client
                 PlayOverlays overlays = PlayOverlays.For(lot, bays, new VerticalPanelUnits(Mathf.Max(0, Mathf.FloorToInt(_column.layout.height))));
                 _toast.style.top = overlays.ToastTop.Value;
                 _failCard.style.top = overlays.FailCardTop.Value;
+                _adCard.style.top = overlays.FailCardTop.Value;
                 _dim.style.bottom = overlays.DimBottom.Value;
                 if (layout.width > 0f)
                 {
@@ -948,11 +986,194 @@ namespace CoveredLot.Client
 
         private void HideOverlays()
         {
+            ShowIf(_adCard, false);
             ShowIf(_failCard, false);
             ShowIf(_winCard, false);
             ShowIf(_sheet, false);
             ShowIf(_sheetShade, true);
             _dim.style.opacity = 0f;
+        }
+
+        /// <summary>
+        /// The fail's motion has played: its card shows once the navigator has the fail's choices (P12 item 5), which come
+        /// with the engine's two solves on a worker thread, done by now on any phone but the slowest.
+        /// </summary>
+        private void FailPlayed(string title, Option<string> line)
+        {
+            _failPlayed = true;
+            _failText = title;
+            _failHint = line;
+            TryShowFailCard();
+        }
+
+        /// <summary>Shows the fail card with the fail's choices, once both its motion has played and the choices are in; otherwise nothing.</summary>
+        private void TryShowFailCard()
+        {
+            if (!_failPlayed || _failCardShown || _session is null || !FailCardPicture.Of(_navigator).TryGet(out FailCardPicture? picture))
+            {
+                return;
+            }
+
+            _failCardShown = true;
+            BuildOffers(picture);
+            ShowFailCard(_failText, _failHint);
+        }
+
+        /// <summary>
+        /// The fail card's rows (Q128: built from the design's parts, plainly): a plate for each spare, the option's words
+        /// and its price, and for a rewind its words and line above a plate for each length; a plate the player's gold does
+        /// not pay for shows dimmed and takes no press. Under them, the player's gold.
+        /// </summary>
+        private void BuildOffers(FailCardPicture picture)
+        {
+            _offers.Clear();
+            foreach (OfferRowPicture row in picture.Rows)
+            {
+                if (row.Lengths.Count == 0)
+                {
+                    PlateButton plate = OfferPlate(row.Label, row.Price, row.CanTake, () => TakeSpareRow(row));
+                    _offers.Add(plate);
+                    continue;
+                }
+
+                VisualElement caption = Classed.Element(StyleNames.OfferCaption, PickingMode.Ignore);
+                Label words = Classed.Label(StyleNames.OfferPrice, PickingMode.Ignore);
+                words.text = Copy.Caps(row.Label);
+                caption.Add(words);
+                caption.Add(new SeparatorFigure(dash: false, 12f, 10f));
+                Label line = Classed.Label(StyleNames.OfferPrice, PickingMode.Ignore);
+                line.text = Copy.Caps(row.LengthsLine);
+                caption.Add(line);
+                if (row.Price.Length > 0)
+                {
+                    caption.Add(new SeparatorFigure(dash: false, 12f, 10f));
+                    Label price = Classed.Label(StyleNames.OfferPrice, PickingMode.Ignore);
+                    price.text = Copy.Caps(row.Price);
+                    caption.Add(price);
+                }
+
+                _offers.Add(caption);
+                VisualElement lengths = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
+                lengths.AddToClassList(StyleNames.OfferLengths);
+                foreach (RewindLengthPicture length in row.Lengths)
+                {
+                    PlateButton plate = Wide(PlateTone.Raised, length.Label, () => TakeRewindRow(row, length), out _);
+                    plate.AddToClassList(StyleNames.OfferLength);
+                    plate.SetEnabled(row.CanTake);
+                    lengths.Add(plate);
+                }
+
+                _offers.Add(lengths);
+            }
+
+            _failGold.text = picture.GoldLine.TryGet(out string? gold) ? Copy.Caps(gold) : string.Empty;
+            ShowIf(_failGold, picture.GoldLine.HasValue);
+            ShowIf(_offers, picture.Rows.Count > 0);
+        }
+
+        /// <summary>One spare's plate: its words on the left, its price on the right.</summary>
+        private static PlateButton OfferPlate(string label, string price, bool canTake, Action clicked)
+        {
+            PlateButton plate = Wide(PlateTone.Raised, Copy.Caps(label), clicked, out _);
+            plate.AddToClassList(StyleNames.Offer);
+            if (price.Length > 0)
+            {
+                Label priceLabel = Classed.Label(StyleNames.OfferPrice, PickingMode.Ignore);
+                priceLabel.text = Copy.Caps(price);
+                plate.Face.Add(priceLabel);
+            }
+
+            plate.SetEnabled(canTake);
+            return plate;
+        }
+
+        private void TakeSpareRow(OfferRowPicture row)
+        {
+            if (!row.Paid.TryGet(out PaidOption option))
+            {
+                GoOnIf(_navigator.TakeFreeSpare());
+                return;
+            }
+
+            if (option == PaidOption.AdForSpare)
+            {
+                PlayAd(() => _navigator.Take(option, new MoveCount(0)));
+                return;
+            }
+
+            GoOnIf(_navigator.Take(option, new MoveCount(0)));
+        }
+
+        private void TakeRewindRow(OfferRowPicture row, RewindLengthPicture length)
+        {
+            if (!row.Paid.TryGet(out PaidOption option))
+            {
+                return;
+            }
+
+            if (option == PaidOption.AdForRewind)
+            {
+                PlayAd(() => _navigator.Take(option, length.Moves));
+                return;
+            }
+
+            GoOnIf(_navigator.Take(option, length.Moves));
+        }
+
+        /// <summary>
+        /// The simulated rewarded ad (no ads SDK in the greybox): the fail card makes way for the ad's card, which counts
+        /// down its seconds, and then the ad's grant is taken; the attempt goes on, or the fail card shows again.
+        /// </summary>
+        private void PlayAd(Func<bool> grant)
+        {
+            ShowIf(_failCard, false);
+            ShowIf(_adCard, true);
+            _ui.Start(AdRoutine(grant));
+        }
+
+        private IEnumerator<Cue> AdRoutine(Func<bool> grant)
+        {
+            for (int seconds = AdSeconds; seconds > 0; seconds--)
+            {
+                _adCountdown.text = Copy.AdCountdown(seconds);
+                yield return _ui.Wait(1000f);
+            }
+
+            ShowIf(_adCard, false);
+            if (grant())
+            {
+                GoOn();
+            }
+            else
+            {
+                ShowIf(_failCard, true);
+            }
+        }
+
+        private void GoOnIf(bool tookIt)
+        {
+            if (tookIt)
+            {
+                GoOn();
+            }
+        }
+
+        /// <summary>
+        /// The attempt goes on from its fail, with the spare or a rewind: the card and the dim go, and the lot is laid out
+        /// again from the session as it now is, its bays one more after the spare, the vehicles a rewind took back in it.
+        /// </summary>
+        private void GoOn()
+        {
+            _failPlayed = false;
+            _failCardShown = false;
+            ShowIf(_failCard, false);
+            ShowIf(_adCard, false);
+            _dim.style.opacity = 0f;
+            if (_session is not null && _laidLot.TryGet(out PanelRect lot) && _laidBays.TryGet(out PanelRect bays))
+            {
+                _scene.Load(_session, lot, bays, LotStage.Play, intro: false);
+                Paint(_session);
+            }
         }
 
         private void ShowFailCard(string title, Option<string> line)

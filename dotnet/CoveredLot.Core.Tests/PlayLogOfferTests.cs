@@ -1,0 +1,152 @@
+using System.Linq;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Data;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Tests.Support;
+using PuzzleCore;
+using PuzzleCore.Jam;
+using PuzzleCore.Json;
+using PuzzleCore.Play;
+using PuzzleCore.Records;
+using PuzzleCore.Rules;
+using PuzzleMeta;
+using SharedClient;
+using SharedClient.Analytics;
+using Xunit;
+using Xunit.Sdk;
+using static CoveredLot.Core.Tests.Support.PlayDataSamples;
+
+namespace CoveredLot.Core.Tests
+{
+    /// <summary>
+    /// The fail offer in the play data (P12 item 5, shared §5): a fail screen counts toward the game session and logs
+    /// offer_shown for each paid option, its answer offer_result for each; test gold changes log gold_change and a simulated
+    /// ad ad_rewarded with its caps, this ad counted; a session's end adds up the gold its batch moved; and an attempt's end
+    /// tells its test gold and whether it took the spare.
+    /// </summary>
+    public sealed class PlayLogOfferTests
+    {
+        private static readonly OfferFacts NearMissAndRewind = new(new NearMiss.Yes(new MoveCount(3)), RewindReach.Winnable, new MoveCount(4));
+
+        private static readonly RewardedAdCapState AdsOpen = new(FirstGame.Completed, new AdCount(0), new AdCount(0), new AdCount(0));
+
+        [Fact]
+        public void A_fail_screen_counts_toward_the_session_and_logs_each_option_shown_with_its_test_gold_price()
+        {
+            PlayData data = Begun();
+
+            PlayData shown = data.FailScreenShown(Screen(), new Gold(200), At(5));
+            JsonObject[] offers = Events(shown).Skip(1).ToArray();
+
+            Assert.Equal(new OfferCount(1), shown.Counters.FailScreensThisSession);
+            Assert.Equal(new[] { "offer_shown", "offer_shown", "offer_shown" }, offers.Select(Name));
+            Assert.Equal(new[] { "\"spare_slot\"", "\"rewind\"", "\"ad_spare\"" }, offers.Select(offer => Field(offer, "offer_type")));
+            Assert.Equal(new[] { "150", "50" }, offers.Take(2).Select(offer => Field(offer, "price")));
+            Assert.Equal("\"gold_not_sold\"", Field(offers[0], "real_money_label"));
+            Assert.Null(offers[2].Find("price"));
+            Assert.All(offers, offer => Assert.Equal("200", Field(offer, "gold_balance")));
+            Assert.All(offers, offer => Assert.Equal("1", Field(offer, "offers_shown_this_session")));
+        }
+
+        [Fact]
+        public void An_answered_screen_logs_each_option_s_result_the_rewind_taken_with_its_length()
+        {
+            PlayData shown = Begun().FailScreenShown(Screen(), new Gold(200), At(5));
+
+            PlayData answered = shown.FailScreenAnswered(Screen(), new Gold(200), OfferAnswer.Rewind(PaidOption.RewindForGold, new MoveCount(2)), At(9));
+            JsonObject[] results = Events(answered).Skip(4).ToArray();
+
+            Assert.Equal(new[] { "offer_result", "offer_result", "offer_result" }, results.Select(Name));
+            Assert.Equal(new[] { "false", "true", "false" }, results.Select(result => Field(result, "accepted")));
+            Assert.Equal("2", Field(results[1], "rewind_moves"));
+            Assert.Null(results[0].Find("rewind_moves"));
+            Assert.All(results, result => Assert.Equal("1", Field(result, "offers_shown_this_session")));
+        }
+
+        [Fact]
+        public void A_simulated_ad_counts_toward_the_session_and_the_day_and_logs_its_grant_and_caps()
+        {
+            PlayData watched = Begun().AdWatched(AdGrant.Spare, FirstGame.Completed, new AdCount(1), At(7));
+            JsonObject ad = Events(watched)[1];
+
+            Assert.Equal(new AdCount(1), watched.Counters.RewardedAdsThisSession);
+            Assert.Equal("ad_rewarded", Name(ad));
+            Assert.Equal("\"spare\"", Field(ad, "grant"));
+            Assert.Equal(new[] { "1", "1", "1" }, new[] { Field(ad, "ads_this_attempt"), Field(ad, "ads_this_session"), Field(ad, "ads_this_utc_day") });
+        }
+
+        [Fact]
+        public void A_session_s_end_adds_up_the_gold_its_batch_earned_and_spent()
+        {
+            PlayLog log = Log(Begun())
+                .GoldChanged(GoldSource.Win, new Gold(25), new Gold(25), At(10))
+                .GoldChanged(GoldSource.Win, new Gold(35), new Gold(60), At(20))
+                .GoldChanged(GoldSource.Rewind, new Gold(50), new Gold(10), At(30));
+
+            PlayLog next = log.InSession(new GameSessionNumber(2), Option.Some(new SessionEnd(new GameSessionNumber(1), At(40))), At(5_000));
+            JsonObject end = next.Outbox.Batches[0].Events[^1];
+
+            Assert.Equal("-50", Field(next.Outbox.Batches[0].Events[3], "amount"));
+            Assert.Equal("session_end", Name(end));
+            Assert.Equal(new[] { "60", "50" }, new[] { Field(end, "gold_earned"), Field(end, "gold_spent") });
+        }
+
+        [Fact]
+        public void An_attempt_s_end_tells_its_test_gold_and_whether_it_took_the_spare()
+        {
+            ListedLevel plain = ShippedCatalogue.Listed().First(level => !level.Entry.Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
+            var won = new GameSession(plain.Entry, new ManualClock(0), ended: _ => { });
+            foreach (Exit exit in ParPathOf(plain.Entry))
+            {
+                _ = won.Tap(exit.Piece);
+            }
+
+            var spared = new GameSession(plain.Entry, new ManualClock(0), ended: _ => { });
+            LosingOrders.Play(spared, LosingOrders.For(plain.Entry));
+            Assert.True(spared.TakeSpare());
+            for (int pass = 0; pass < 100 && spared.Outcome is Outcome.InPlay; pass++)
+            {
+                foreach (Vehicle vehicle in plain.Entry.Level.Vehicles)
+                {
+                    _ = spared.Outcome is Outcome.InPlay ? spared.Tap(vehicle.Id) : spared.LastTap;
+                }
+            }
+
+            JsonObject wonEnd = Events(Log(Begun()).AttemptEnded(won, EndedBy.Won, NoFail, At(30)))[1];
+            JsonObject sparedEnd = Events(Log(Begun()).AttemptEnded(spared, EndedByOf(spared.Outcome), FactsOf(spared), At(30)))[1];
+
+            Assert.Equal(TestGold.ForWin(plain.Entry, Stars.For(won.Peak, plain.Entry.PeakPar)).Value.ToString(System.Globalization.CultureInfo.InvariantCulture), Field(wonEnd, "gold_earned"));
+            Assert.Equal("false", Field(wonEnd, "spare_used"));
+            Assert.Equal("true", Field(sparedEnd, "spare_used"));
+        }
+
+        private static ReadOnlyArray<Exit> ParPathOf(CatalogueEntry entry) =>
+            Assert.IsType<PeakParResult.Found>(LotSolver.PeakPar(entry.Level, entry.Level.Bays.AsCapacity, new NodeBudget(500_000))).Path;
+
+        private static FailChoices.Screen Screen() =>
+            Assert.IsType<FailChoices.Screen>(FailChoices.For(Option.Some(new LevelNumber(12)), NearMissAndRewind, 2, spareUsed: false, new OfferCount(0), AdsOpen));
+
+        private static PlayData Begun() =>
+            PlayData.Launched(Option.None<PlayCounters>(), Option.Some<PlayDataConsent>(Sending), At(0)).Begun(Build, Tester, Outbox.Empty, AttemptCounts.None, At(0));
+
+        private static PlayLog Log(PlayData data) => data.Log.TryGet(out PlayLog? log) ? log : throw new XunitException("No log.");
+
+        private static JsonObject[] Events(PlayData data) => Log(data).Outbox.Batches[0].Events.ToArray();
+
+        private static JsonObject[] Events(PlayLog log) => log.Outbox.Batches[0].Events.ToArray();
+
+        private static string Name(JsonObject analyticsEvent) => Field(analyticsEvent, AnalyticsEvent.NameMember).Trim('"');
+
+        private static EndedBy EndedByOf(Outcome outcome) => outcome switch
+        {
+            Outcome.Won => EndedBy.Won,
+            Outcome.Failed { Kind: FailKind.SlotsFull } => EndedBy.SlotsFull,
+            Outcome.Failed => EndedBy.NoLegalMove,
+            _ => throw new XunitException("The attempt is still in play."),
+        };
+
+        private static Option<FailFacts> FactsOf(GameSession session) =>
+            session.Outcome is Outcome.Failed && session.FailToAnalyse().TryGet(out FailedAttempt? failed) ? Option.Some(failed.Analyse()) : NoFail;
+    }
+}

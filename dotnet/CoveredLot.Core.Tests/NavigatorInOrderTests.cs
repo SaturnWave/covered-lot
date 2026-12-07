@@ -58,7 +58,8 @@ namespace CoveredLot.Core.Tests
             Assert.True(navigator.CanPlayAgain);
             Win(playing.Session);
 
-            Assert.Equal(TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(6)), Assert.Single(saves.Written));
+            Assert.Equal(TestGold.ForWin(playing.Session.Entry, Stars.For(playing.Session.Peak, playing.Session.Entry.PeakPar)), navigator.Gold);
+            Assert.Equal(TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(6)).WithGold(navigator.Gold).WithFirstGameOver(), Assert.Single(saves.Written));
             Assert.True(navigator.HasNext);
             Assert.False(navigator.CanPlayAgain);
             navigator.Again();
@@ -156,7 +157,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_owner_s_wins_keep_no_save_and_the_owner_plays_a_won_level_again()
+        public void The_owner_s_wins_keep_only_their_gold_and_the_owner_plays_a_won_level_again()
         {
             var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
             var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
@@ -165,7 +166,9 @@ namespace CoveredLot.Core.Tests
 
             Win(playing.Session);
 
-            Assert.Empty(saves.Written);
+            TestSave kept = Assert.Single(saves.Written);
+            Assert.Equal(new LevelNumber(1), kept.Next);
+            Assert.True(kept.Gold.Value > 0);
             Assert.True(navigator.CanPlayAgain);
             navigator.Again();
             AppScreen.Playing again = Assert.IsType<AppScreen.Playing>(navigator.Screen);

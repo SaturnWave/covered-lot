@@ -58,6 +58,20 @@ namespace CoveredLot.Core.Session
         }
 
         /// <summary>
+        /// What the fail screen is decided from (P12 item 5): the engine's two solves under Covered Lot's budgets, the near
+        /// miss and the rewind reach, and the longest rewind the attempt allows. The fail cause is not worked out here: the
+        /// log asks for it once the screen has answered (<see cref="Analyse"/>), as TC9 and P9 put it after the offers.
+        /// </summary>
+        public OfferFacts Offer()
+        {
+            var solver = new LotPositionSolver(Level);
+            return new OfferFacts(
+                FailAnalysis.NearMissOf(_attempt, solver, LotBudgets.NearMiss),
+                FailAnalysis.RewindReachOf(_attempt, solver, LotBudgets.RewindReach),
+                _attempt.RewindLimit);
+        }
+
+        /// <summary>
         /// The attempt the actions make on the level in the mode, replayed on a fresh one by the engine's Replay, which
         /// takes every kind of recorded action (a move, the Insight, the spare, a rewind, a concession); None when the engine
         /// refuses one of them. P13's timing run replays its fail positions with it too.
