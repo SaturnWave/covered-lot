@@ -42,6 +42,8 @@ must_be_ignored=(
   .vscode/x
   x.pdb
   x.log
+  Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
+  Assets/CoveredLot/Core/PlayDataCopy.Filled.cs.meta
 )
 # Signing files, built here so that this file does not trip the scan's keystore pattern.
 for extension in keystore jks p12 p8 pfx pem mobileprovision; do
@@ -65,6 +67,7 @@ must_be_tracked=(
   Assets/Generated/SharedClient/Tests/Editor/Shared.Client.Tests.asmdef
   Assets/Generated/engine-sync.txt
   tools/check.sh
+  tools/release-blanks.template.txt
   .gitattributes
   .editorconfig
 )
@@ -77,6 +80,14 @@ done
 for path in "${must_be_tracked[@]}"; do
   if git check-ignore -q --no-index -- "$path"; then
     fail "$path should not be ignored"
+  fi
+done
+
+# The C# file of the user's details lives only while a release build runs; one left behind would put them into every
+# later build and test run.
+for leftover in Assets/CoveredLot/Core/PlayDataCopy.Filled.cs Assets/CoveredLot/Core/PlayDataCopy.Filled.cs.meta; do
+  if [ -e "$leftover" ]; then
+    fail "$leftover is left from a release build and holds the user's details: delete it"
   fi
 done
 

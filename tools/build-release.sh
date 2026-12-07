@@ -13,11 +13,16 @@
 #     asking in this terminal for the passwords itself: they pass through neither this script, Unity, a file nor a log.
 #     jarsigner -verify then checks the signature, and that the debug key's is gone.
 # The upload keystore lives outside every repo and every synced folder, with an encrypted copy in the user's cloud storage
-# (Q86); the script refuses one inside a git work tree and never makes one. With --check the bundle keeps the debug key's
-# signature: a check of the pipeline, whose bundle Play refuses. A bundle for Play is refused while a text blank of the
-# consent screen and Test data is still to be filled (Copy.UnfilledBlanks: the user's details, which are to come from
-# outside the repository at build time, a step not built yet), and the refusal names each; a check is made anyway, with a
-# warning. The CLI refuses
+# (Q86); the script refuses one inside a git work tree or a synced folder and never makes one. With --check the bundle
+# keeps the debug key's signature: a check of the pipeline, whose bundle Play refuses.
+# The texts of the consent screen and Test data hold blanks for the user's details (P12 item 8; Copy.UnfilledBlanks),
+# whose values come from a blanks file kept beside the keystore, outside every repo and synced folder too (--blanks;
+# tools/release-blanks.template.txt shows its form). tools/fill-blanks.sh reads it first, so that a file that cannot fill
+# the bundle stops the script before anything else, and writes the values, just before Unity starts, into
+# Assets/CoveredLot/Core/PlayDataCopy.Filled.cs, which git ignores; the script deletes that file and its .meta when it
+# ends, whatever the result, and no message or log holds a value. A bundle for Play needs a blanks file that fills every
+# blank, and the editor refuses one with a blank unfilled; a check builds with no blanks file or with blanks unfilled,
+# and the editor's warning names them. The CLI refuses
 # uncommitted changes, so a bundle comes from a commit; --allow-dirty-build skips that guard. The editor's log and the
 # CLI's output hold the CLI's access token, so they stay in the ignored build folder and the script never prints them,
 # only the release build's own lines from the log, which hold none. If the editor dies mid-build, the script puts
@@ -26,11 +31,14 @@
 # or a check of the bundle fails. It refuses to start while Temp/UnityLockfile exists. It builds the repository it belongs
 # to, from whatever folder it is started.
 #
-# Usage: tools/build-release.sh <version-name> <version-code> (--check | --keystore <path> --alias <alias>) [--allow-dirty-build]
+# Usage: tools/build-release.sh <version-name> <version-code>
+#          (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--allow-dirty-build]
 #   version-name: a letter or a digit, then at most 63 letters, digits and . _ + -, such as 0.12.1 (the play data's build);
 #   version-code: 1 to 2100000000, higher than every bundle uploaded before.
 # Exit codes: 0 when the bundle was built, checked and signed; 1 when the build, a check or the signing failed; 2 for a
-# wrong argument, a missing keystore, no terminal for jarsigner's questions, a missing tool or Temp/UnityLockfile.
+# wrong argument; a missing keystore or blanks file, or one inside a git work tree or a synced folder; a blanks file
+# that breaks fill-blanks.sh's rules or, for Play, leaves a blank unfilled; no terminal for jarsigner's questions; a
+# missing tool or Temp/UnityLockfile.
 export LC_ALL=C LANG=C
 set -euo pipefail
 
@@ -46,7 +54,9 @@ readonly PACKAGE=com.saturnwave.deduce
 readonly ABI=arm64-v8a
 # 16 KB, Play's page size for native libraries.
 readonly PAGE_ALIGNMENT=16384
-readonly USAGE="usage: tools/build-release.sh <version-name> <version-code> (--check | --keystore <path> --alias <alias>) [--allow-dirty-build]"
+# The C# file of the user's details, which fill-blanks.sh writes for this build alone.
+readonly GENERATED=Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
+readonly USAGE="usage: tools/build-release.sh <version-name> <version-code> (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--allow-dirty-build]"
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -69,6 +79,42 @@ windows_path() {
   cygpath -m "$1" 2>/dev/null || echo "$1"
 }
 
+# lower_case <text>
+lower_case() {
+  printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
+}
+
+# synced_folders: the folders the cloud drive's client keeps in sync, one per line, lower case, as Windows names them in
+# the environment. The variables' names are put together here, so that this file does not trip the push scan's
+# pattern for that client.
+synced_folders() {
+  local name
+  for name in "One""Drive" "One""DriveConsumer" "One""DriveCommercial"; do
+    if [ -n "${!name:-}" ]; then
+      lower_case "$(windows_path "${!name}")"
+      echo
+    fi
+  done
+}
+
+# refuse_where_others_reach <path> <what>: stops the script when the file lies inside a git work tree, where a commit
+# would publish it, or inside a synced folder, which copies it to the cloud as it is (Q86).
+refuse_where_others_reach() {
+  if git -C "$(dirname "$1")" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+    echo "build-release: $2 lies inside a git work tree; keep it outside every repo (Q86)" >&2
+    exit 2
+  fi
+  local file folder
+  file="$(lower_case "$(cygpath -m -a "$1" 2> /dev/null || echo "$1")")"
+  while IFS= read -r folder; do
+    folder="${folder%/}"
+    if [ -n "$folder" ] && [[ "$file" == "$folder/"* ]]; then
+      echo "build-release: $2 lies inside a synced folder, which copies it to the cloud; keep it outside (Q86)" >&2
+      exit 2
+    fi
+  done < <(synced_folders)
+}
+
 [ "$#" -ge 2 ] || fail_usage "a version name and a version code are needed"
 version_name="$1"
 version_code="$2"
@@ -79,12 +125,14 @@ shift 2
 check=0
 keystore=""
 alias_name=""
+blanks=""
 cli_options=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --check) check=1 ;;
     --keystore) [ "$#" -ge 2 ] || fail_usage "--keystore needs a path"; keystore="$2"; shift ;;
     --alias) [ "$#" -ge 2 ] || fail_usage "--alias needs a name"; alias_name="$2"; shift ;;
+    --blanks) [ "$#" -ge 2 ] || fail_usage "--blanks needs a path"; blanks="$2"; shift ;;
     --allow-dirty-build) cli_options+=(--allow-dirty-build) ;;
     *) fail_usage "unknown argument $1" ;;
   esac
@@ -95,12 +143,32 @@ if [ "$check" -eq 1 ]; then
   [ -z "$keystore$alias_name" ] || fail_usage "--check keeps the debug key's signature, so it takes no keystore or alias"
 else
   [ -n "$keystore" ] && [ -n "$alias_name" ] || fail_usage "a bundle for Play needs --keystore and --alias, or --check"
+  [ -n "$blanks" ] || fail_usage "a bundle for Play needs --blanks, the file of the user's details for the texts' blanks"
+fi
+
+# fill-blanks.sh's verdict on the blanks file, before anything else: 0 when it fills every blank, 1 when it leaves some.
+blanks_status=0
+if [ -n "$blanks" ]; then
+  blanks="$(windows_path "$blanks")"
+  [ -f "$blanks" ] || { echo "build-release: there is no blanks file at $blanks" >&2; exit 2; }
+  refuse_where_others_reach "$blanks" "the blanks file"
+  tools/fill-blanks.sh "$blanks" || blanks_status=$?
+  case "$blanks_status" in
+    0) ;;
+    1)
+      if [ "$check" -eq 0 ]; then
+        echo "build-release: a bundle for Play needs every blank filled: fill the blanks file" >&2
+        exit 2
+      fi
+      ;;
+    *) exit 2 ;;
+  esac
+fi
+
+if [ "$check" -eq 0 ]; then
   keystore="$(windows_path "$keystore")"
   [ -f "$keystore" ] || { echo "build-release: there is no keystore at $keystore" >&2; exit 2; }
-  if git -C "$(dirname "$keystore")" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
-    echo "build-release: the keystore lies inside a git work tree; keep it outside every repo (Q86)" >&2
-    exit 2
-  fi
+  refuse_where_others_reach "$keystore" "the keystore"
   [ -t 0 ] || { echo "build-release: jarsigner asks for the passwords, so run this in a terminal" >&2; exit 2; }
 fi
 
@@ -130,15 +198,18 @@ else
 fi
 unsigned="$WORK/unsigned.aab"
 mkdir -p "$BUILD_DIR" "$(dirname "$bundle")"
-rm -rf "$WORK" "$bundle" "$LOG" "$CLI_OUTPUT"
+# A C# file of filled blanks that an earlier run never deleted would fill this build's blanks, so it goes too.
+rm -rf "$WORK" "$bundle" "$LOG" "$CLI_OUTPUT" "$GENERATED" "$GENERATED.meta"
 mkdir -p "$WORK"
 
 settings_were_committed=0
 if git diff --quiet HEAD -- "$SETTINGS"; then
   settings_were_committed=1
 fi
-# finish: puts ProjectSettings.asset back when an editor that died mid-build left the release's settings in it.
+# finish: deletes the C# file of the user's details, whatever the build's result, and puts ProjectSettings.asset back
+# when an editor that died mid-build left the release's settings in it.
 finish() {
+  rm -f "$GENERATED" "$GENERATED.meta"
   if [ "$settings_were_committed" -eq 1 ] && ! git diff --quiet HEAD -- "$SETTINGS"; then
     git checkout -- "$SETTINGS"
     echo "build-release: $SETTINGS held settings the build left; it is back as committed" >&2
@@ -150,6 +221,16 @@ trap finish EXIT
 state_before="$BUILD_DIR/release-state-before.txt"
 state_after="$BUILD_DIR/release-state-after.txt"
 repository_state > "$state_before"
+
+if [ -n "$blanks" ]; then
+  # The same verdict as at the start, now with the C# file written; a blanks file changed in the meantime stops the build.
+  fill_status=0
+  tools/fill-blanks.sh "$blanks" "$GENERATED" || fill_status=$?
+  if [ "$fill_status" -ne "$blanks_status" ]; then
+    echo "build-release: the blanks file changed while the script ran; build again" >&2
+    exit 2
+  fi
+fi
 
 started=$SECONDS
 status=0

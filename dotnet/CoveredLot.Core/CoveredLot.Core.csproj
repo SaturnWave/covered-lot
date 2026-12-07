@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\Assets\CoveredLot\Core\**\*.cs" />
+    <!-- The user's details, which tools/fill-blanks.sh writes for one release build alone: the tests read the blanks. -->
+    <Compile Remove="..\..\Assets\CoveredLot\Core\PlayDataCopy.Filled.cs" />
   </ItemGroup>
   <!-- The shared client package, built as its own assembly as Unity builds it; Core's asmdef names it. -->
   <ItemGroup>

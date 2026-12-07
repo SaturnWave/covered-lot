@@ -16,13 +16,14 @@
 #     files when Unity writes settings on a target's first build: review them, then commit or revert them. A failed
 #     build can leave temporary entries, such as the Input System's preloaded actions asset in ProjectSettings.asset,
 #     which Unity removes only after a successful build: revert those.
-# It refuses to start while Temp/UnityLockfile exists. Unity's Gradle and Bee caches follow GRADLE_USER_HOME and
+# It refuses to start while Temp/UnityLockfile exists, or while Assets/CoveredLot/Core/PlayDataCopy.Filled.cs, the user's
+# details that tools/build-release.sh writes for a release build alone, is left behind. Unity's Gradle and Bee caches follow GRADLE_USER_HOME and
 # BEE_CACHE_DIRECTORY in the environment the editor starts with (piece 12 checked both by path), so the script prints
 # both. It builds the repository it belongs to, from whatever folder it is started.
 #
 # Usage: tools/build-android.sh [--allow-dirty-build]
-# Exit codes: 0 when the APK was built cleanly; 1 when the build or a check failed; 2 when Temp/UnityLockfile exists or
-# an argument is unknown.
+# Exit codes: 0 when the APK was built cleanly; 1 when the build or a check failed; 2 when Temp/UnityLockfile or the
+# C# file of the user's details exists, or an argument is unknown.
 export LC_ALL=C LANG=C
 set -euo pipefail
 
@@ -35,6 +36,7 @@ readonly LOCK_FILE=Temp/UnityLockfile
 # first build, against a timeout of an hour.
 readonly TIMEOUT_SECONDS=3600
 readonly METHOD=CoveredLot.EditorTools.DevelopmentBuild.Android
+readonly GENERATED=Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
@@ -62,6 +64,10 @@ done
 if [ -e "$LOCK_FILE" ]; then
   echo "build-android: $LOCK_FILE exists, so a Unity editor may have this project open; close it and build again." >&2
   echo "build-android: if no editor is running, an editor that was ended left the file behind: delete the Temp folder." >&2
+  exit 2
+fi
+if [ -e "$GENERATED" ]; then
+  echo "build-android: $GENERATED is left from a release build and holds the user's details: delete it and its .meta." >&2
   exit 2
 fi
 

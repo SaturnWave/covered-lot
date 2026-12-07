@@ -283,16 +283,28 @@ debuggable flag), checks that its native libraries are for arm64-v8a alone with 
 aligned to 16 KB, takes the debug key's signature off (`tools/StripSignature.java`) and signs the
 bundle with the upload key through `jarsigner`, which asks for the passwords itself, in the
 terminal: they pass through neither the script, Unity, a file nor a log. The upload keystore lives
-outside every repository and synced folder; the script refuses one inside a git work tree and
-never makes one. `--check` builds and checks a bundle that keeps the debug key's signature, which
-Play refuses, to try the pipeline without the key:
+outside every repository and synced folder; the script refuses one inside a git work tree or a
+synced folder and never makes one. `--check` builds and checks a bundle that keeps the debug key's
+signature, which Play refuses, to try the pipeline without the key:
 
-    tools/build-release.sh 0.12.1 1 --check
-    tools/build-release.sh 0.12.1 1 --keystore <path> --alias <alias>
+    tools/build-release.sh 0.12.1 1 --check [--blanks <file>]
+    tools/build-release.sh 0.12.1 1 --keystore <path> --alias <alias> --blanks <file>
 
-A bundle for Play is refused while a text blank of the play data's screens is still to be filled
-(below), and the refusal names each; `--check` builds one anyway, with a warning. The script shows
-the release build's own lines from the editor's log, which hold no token.
+The play data's screens hold blanks for the user's details (below): the privacy email (B3), the
+notice's address (B6), the deletion time (B9) and the developer's country. Their values live in a
+blanks file kept beside the upload keystore, outside every repository and synced folder, never in
+this one: copy `tools/release-blanks.template.txt` there, fill in the copy, and give its path with
+`--blanks`; the script refuses a blanks file inside a git work tree or a synced folder.
+`tools/fill-blanks.sh` reads it first, so that a file that breaks its rules stops the script before
+anything else: one `key=value` per line, each value in printable ASCII with no quotes around it,
+the address starting with `https://`, the email with one `@` and a dot after it. Just before Unity
+starts, it writes the values into `Assets/CoveredLot/Core/PlayDataCopy.Filled.cs`, which git
+ignores, each character as a `\u` escape, and the script deletes that file and its `.meta` when
+it ends, whatever the result; no message or log holds a value. A bundle for Play needs every blank
+filled, and the editor refuses one with a blank unfilled, naming each; `--check` builds with no
+blanks file or with blanks unfilled, and the editor's warning names them. `tools/check-repo.sh`
+fails and `tools/build-android.sh` refuses to start while that C# file is left behind. The script
+shows the release build's own lines from the editor's log, which hold no token.
 
 The version name is the build the play data is sent under, and the version code must be higher
 than that of every bundle uploaded before. The bundle comes from a commit: Unity's CLI refuses
@@ -351,9 +363,10 @@ CANCEL, and then withdraws; while it does not send, that nothing leaves the phon
 start sending later; once withdrawn, what follows. The texts are drafts, and the user's details
 stay out of this public repository: the privacy email (B3), the notice's address (B6), the
 deletion time (B9) and the developer's country read `[to be filled]` (`Copy.UnfilledBlanks`) until
-their values come from outside it at build time, a step still to be built, and
-`tools/build-release.sh` refuses a bundle for Play while one does. A development build and
-`--check` keep them.
+a release build fills them from a blanks file outside it (see The release build), and
+`tools/build-release.sh` refuses a bundle for Play while one does. A development build keeps them,
+and so does `--check` with no blanks file. Once the notice's address is an `https://` address,
+`Copy.LinkOf` gives it as what the lines that show it open.
 
 ## Checks
 
@@ -361,7 +374,8 @@ Run these from the repository root in Git Bash:
 
 - `tools/check.sh` runs the repository, .NET and Unity checks, but not the push scan or its
   self-test (both below), and reports each step:
-  `tools/check-repo.sh`, `tools/check-dotnet.sh`, the Unity tests in EditMode and in PlayMode,
+  `tools/check-repo.sh`, `tools/fill-blanks-self-test.sh`, `tools/check-dotnet.sh`, the Unity
+  tests in EditMode and in PlayMode,
   each under tr-TR and under sv-SE, and then `dotnet/CoveredLot.UnityChecks` under both
   cultures. It needs the Unity CLI (`unity`) and the .NET SDK, and the Unity editor closed: it
   refuses to start while `Temp/UnityLockfile` exists. Once the project is imported, a run takes
@@ -378,8 +392,21 @@ Run these from the repository root in Git Bash:
   or if the runs changed git status, the diff against HEAD or an untracked file; while it runs
   it keeps what it compares in `artifacts/local/check/`. It exits 1 when any step failed.
 - `tools/check-repo.sh` checks the ignore and line-ending rules against a fixed table, and
-  that every script is executable and fixes its locale, and that `.editorconfig` leaves the
-  bytes of the level texts and of Unity's own files alone.
+  that every script is executable and fixes its locale, that `.editorconfig` leaves the
+  bytes of the level texts and of Unity's own files alone, and that no release build left its
+  C# file of the user's details behind.
+- `tools/fill-blanks-self-test.sh` tries `tools/fill-blanks.sh` on blanks files of its own, with
+  made-up details, in a fresh folder outside the repository: a complete file, one saved on
+  Windows (CRLF, a byte order mark, notes and spaces), a key left out and a value left empty or
+  as `[to be filled]` (named, exit 1), and each value it refuses (an unknown or repeated key, a
+  line with no `=`, a letter beyond ASCII, a tab, quotes around a value, an email or an address
+  out of form), a missing file and wrong arguments (exit 2, nothing written). It decodes the
+  values back from the C# file, one of them full of quotes, backslashes and an apostrophe, and
+  checks that no message holds a value. It also runs `tools/build-release.sh` up to the point
+  where it would ask for a terminal: a bundle for Play with no blanks file, a missing one, one
+  inside a git work tree or a synced folder, or one that leaves a blank unfilled, and a keystore
+  missing, inside a git work tree or inside a synced folder, are each refused, and a complete
+  file with a keystore outside both gets as far as asking for the terminal. It needs no Unity.
 - Run `tools/scan-before-push.sh` before every push, with the branch you push checked out; no
   hook runs it for you. The repository is public, so it refuses the secrets it knows by their
   form (private keys, GitHub, Slack, AWS, Google and Stripe live keys or tokens, password
@@ -391,7 +418,8 @@ Run these from the repository root in Git Bash:
   drive-letter path, the user name, an outside author email and a signing file's name) and that
   a clean repository passes; it plants none of the others.
 
-GitHub Actions runs `tools/check-repo.sh` and `tools/check-dotnet.sh` on every push
+GitHub Actions runs `tools/check-repo.sh`, `tools/fill-blanks-self-test.sh` and
+`tools/check-dotnet.sh` on every push
 (`.github/workflows/dotnet-checks.yml`, on Windows, with the SDK `dotnet/global.json` pins). The
 Unity checks need a Unity licence on the runner, so they stay local.
 
@@ -651,8 +679,11 @@ check:
   `fail_detail` right after the attempt's `level_end`, a fail's end refused without its facts and
   any other end with them, and none for the Example; and the play data's screens' words
   (`PlayDataCopyTests`): the blanks hold `[to be filled]`, named in blanks-tr.md's order with the
-  developer's country last, every line keeps the text rules, every answer is given under the notice
-  `greybox-1`, and Test data names the tester's code, the owner's as `owner`;
+  developer's country last; the notice's address opens from the lines that show it once it is
+  `https://` in lower case and then printable ASCII with no space, from no other line, and nothing
+  opens while it is a blank or any other text; every line keeps the text rules, every answer is
+  given under the notice `greybox-1`, and Test data names the tester's code, the owner's as
+  `owner`;
 - P13's timing run (`FailTimingTests`): the staged positions file reads, all 232 positions (182
   greybox first fails and 50 bench fails), each replaying to a fail; its reader refuses another
   format, an unknown member, a record that does not read, a level whose fingerprint is not the
@@ -787,7 +818,7 @@ tests check:
   `tools/build-release.sh` passes to the editor, and no key or password; a path that is no
   `.aab`, a version name or code out of form, a bundle for neither, or one missing is a problem;
   and a bundle for Play is refused while a text blank is unfilled, naming each, as the shipped
-  texts' three are today, while a check is made;
+  texts' four are, while a check is made;
 - the play data's screens (`PlayDataViewTests`), over a consent the tests keep: with no answer
   kept, the consent screen covers the owner's list and a tester's home, with its text and its two
   answers of the same tone and no Back; each answer goes to the play data, and the screen under it

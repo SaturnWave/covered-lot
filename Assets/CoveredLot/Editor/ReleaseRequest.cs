@@ -9,9 +9,8 @@ namespace CoveredLot.EditorTools
     /// (-buildOutput, which the CLI forwards from --output-path), the version's name and code (-versionName,
     /// -versionCode), and whom the bundle is for (-bundleFor: play, or check). No key or password reaches the editor:
     /// tools/build-release.sh signs the bundle with the upload key after Unity has built it. A bundle for Play carries no
-    /// text blank still to be filled (the user's details, which are to come from outside the repository at build time;
-    /// P12-8, a step still to be built), so it is refused while one is. Closed set: a request, or the problem that stopped
-    /// it.
+    /// text blank still to be filled (the user's details, which tools/build-release.sh fills from a blanks file outside
+    /// the repository, P12-8), so it is refused while one is. Closed set: a request, or the problem that stopped it.
     /// </summary>
     public abstract class ReleaseRequest
     {
@@ -69,7 +68,7 @@ namespace CoveredLot.EditorTools
             if (bundle == ReleaseBundle.ForPlay && unfilledBlanks.Count > 0)
             {
                 return new Problem("a bundle for Play carries no text blank still to be filled, and these are: " + string.Join(", ", unfilledBlanks)
-                    + "; their values are to come from outside the repository at build time (P12-8), a step still to be built");
+                    + "; tools/build-release.sh fills them from the blanks file it is given with --blanks");
             }
 
             return new Valid(output, name, versionCode, bundle);
