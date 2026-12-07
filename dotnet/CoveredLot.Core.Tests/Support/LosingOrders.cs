@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Session;
@@ -18,11 +19,17 @@ namespace CoveredLot.Core.Tests.Support
         /// A tap order that loses the entry's level: the first, depth first with the vehicles in their order, after which the
         /// engine fails the level. A level with none within the search throws.
         /// </summary>
-        public static IReadOnlyList<PieceId> For(CatalogueEntry entry)
+        public static IReadOnlyList<PieceId> For(CatalogueEntry entry) => From(entry, _ => { });
+
+        /// <summary>
+        /// A tap order that loses the entry's level from where <paramref name="start"/> takes a new session of it (an
+        /// attempt that went on from a fail, say): the first, depth first as <see cref="For"/>. None within the search throws.
+        /// </summary>
+        public static IReadOnlyList<PieceId> From(CatalogueEntry entry, Action<GameSession> start)
         {
             var path = new List<PieceId>();
             int tries = 0;
-            return Search(entry, path, ref tries) ? path : throw new XunitException("No losing order was found for " + CatalogueDescriptions.Entry(entry) + ".");
+            return Search(entry, start, path, ref tries) ? path : throw new XunitException("No losing order was found for " + CatalogueDescriptions.Entry(entry) + ".");
         }
 
         /// <summary>Plays the order on the session, one tap a vehicle.</summary>
@@ -34,7 +41,7 @@ namespace CoveredLot.Core.Tests.Support
             }
         }
 
-        private static bool Search(CatalogueEntry entry, List<PieceId> path, ref int tries)
+        private static bool Search(CatalogueEntry entry, Action<GameSession> start, List<PieceId> path, ref int tries)
         {
             foreach (Vehicle vehicle in entry.Level.Vehicles)
             {
@@ -44,6 +51,7 @@ namespace CoveredLot.Core.Tests.Support
                 }
 
                 var probe = new GameSession(entry);
+                start(probe);
                 Play(probe, path);
                 if (!(probe.Tap(vehicle.Id) is TapFeedback.Moved))
                 {
@@ -51,7 +59,7 @@ namespace CoveredLot.Core.Tests.Support
                 }
 
                 path.Add(vehicle.Id);
-                if (probe.Outcome is Outcome.Failed || (probe.Outcome is Outcome.InPlay && Search(entry, path, ref tries)))
+                if (probe.Outcome is Outcome.Failed || (probe.Outcome is Outcome.InPlay && Search(entry, start, path, ref tries)))
                 {
                     return true;
                 }

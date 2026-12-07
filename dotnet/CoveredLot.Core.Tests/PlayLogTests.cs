@@ -345,6 +345,8 @@ namespace CoveredLot.Core.Tests
             public void Started(GameSession session) => Told.Add("start " + Id(session));
 
             public void Ended(GameSession session, EndedBy endedBy) => Told.Add("end " + Id(session) + " " + EventWords.Of(endedBy));
+
+            public void FailShown(GameSession session, OfferFacts facts) => Told.Add("fail shown " + Id(session));
         }
     }
 }

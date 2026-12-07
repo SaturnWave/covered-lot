@@ -142,6 +142,9 @@ namespace CoveredLot.Core.Session
         /// <summary>The vehicles the player has sent out in this attempt and not rewound: the moves on the attempt's line.</summary>
         public MoveCount MovesMade => _attempt.Moves;
 
+        /// <summary>The actions the attempt has recorded so far: a fail at another count is another fail of the attempt.</summary>
+        public int ActionsRecorded => _actions.Count;
+
         /// <summary>Whether the attempt's one spare bay is taken (shared §2: once per attempt).</summary>
         public bool SpareUsed => _attempt.SpareUsed;
 

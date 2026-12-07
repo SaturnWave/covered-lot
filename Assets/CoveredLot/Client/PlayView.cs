@@ -1017,6 +1017,7 @@ namespace CoveredLot.Client
             _failCardShown = true;
             BuildOffers(picture);
             ShowFailCard(_failText, _failHint);
+            _navigator.FailCardShown();
         }
 
         /// <summary>
@@ -1183,7 +1184,9 @@ namespace CoveredLot.Client
             ShowIf(_failLine, line.HasValue);
             ShowIf(_failCard, true);
             _failCard.style.opacity = 0f;
-            _ui.Run(320, (t, _) => _dim.style.opacity = t, Curve.Linear);
+
+            // The dim follows the card: an option taken while the card still comes in leaves no dim over the level in play.
+            _ui.Run(320, (t, _) => _dim.style.opacity = _failCardShown ? t : 0f, Curve.Linear);
             _ui.Run(200, (t, _) => _failCard.style.opacity = t, Curve.Linear);
             _ui.Run(
                 480,

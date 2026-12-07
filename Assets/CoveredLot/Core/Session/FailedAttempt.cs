@@ -58,6 +58,21 @@ namespace CoveredLot.Core.Session
         }
 
         /// <summary>
+        /// What the engine's fail analysis finds for the attempt, with the fail screen's facts already found (P12 item 5): only
+        /// the fail cause, the third and slowest solve, is worked out here, so the two solves are not run twice.
+        /// </summary>
+        public FailFacts AnalyseWith(OfferFacts facts)
+        {
+            var solver = new LotPositionSolver(Level);
+            return new FailFacts(
+                facts.NearMiss,
+                facts.RewindReach,
+                _kind,
+                FailAnalysis.CauseOf(_attempt, solver, new LotHiddenMoveCheck(Level), LotBudgets.FailCausePerEntry),
+                LotProgress.Cleared(Level, _attempt.Current));
+        }
+
+        /// <summary>
         /// What the fail screen is decided from (P12 item 5): the engine's two solves under Covered Lot's budgets, the near
         /// miss and the rewind reach, and the longest rewind the attempt allows. The fail cause is not worked out here: the
         /// log asks for it once the screen has answered (<see cref="Analyse"/>), as TC9 and P9 put it after the offers.

@@ -35,7 +35,9 @@ namespace CoveredLot.Tests.EditMode
     /// logged once its analysis is done, with its detail after its end, or at the failing tap when it is done by then;
     /// an attempt's start or end, the app going to the background or the player's answer, while the analysis runs, waits
     /// for it and comes after the fail; and an analysis that threw leaves its end unlogged and rethrows at the next frame,
-    /// while play goes on. Choosing to send during a run begins the log at once; withdrawal deletes the play data on the
+    /// while play goes on. A fail whose card shows has its cause worked out beside the fail screen's facts while the
+    /// player chooses, and its end takes that analysis; an attempt that went on from it is analysed afresh at the fail it
+    /// ends at. Choosing to send during a run begins the log at once; withdrawal deletes the play data on the
     /// phone and asks the sink to delete everything, once no write is out, and again at each launch. The sink tied to no destination keeps each batch
     /// under its key, a later write in place of the earlier, and deletes everything.
     /// </summary>
@@ -334,6 +336,68 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(started, Is.EqualTo(new[] { "session_start", "level_start", "level_start" }), "the events kept once the next attempt started");
             Assert.That(thrown?.Message, Is.EqualTo("The analysis broke."), "the exception rethrown");
+        }
+
+        [Test]
+        public void A_fail_whose_card_shows_has_its_cause_worked_out_while_the_player_chooses_and_its_end_takes_it()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            int whole = 0;
+            var besideTheScreens = new List<OfferFacts>();
+            PlayDataKeeper keeper = Open(
+                failed =>
+                {
+                    whole++;
+                    return AnalyseAtOnce(failed);
+                },
+                (failed, facts) =>
+                {
+                    besideTheScreens.Add(facts);
+                    return Task.FromResult(failed.AnalyseWith(facts));
+                });
+            GameSession session = PlayToAFail(keeper);
+            OfferFacts facts = OfferOf(session);
+
+            keeper.FailShown(session, facts);
+            IReadOnlyList<string> whileThePlayerChooses = Names(KeptOutbox().Batches.Single());
+            keeper.Ended(session, EndedBy.SlotsFull);
+
+            Assert.That(besideTheScreens, Is.EqualTo(new[] { facts }), "the fail screen's facts each cause was worked out beside");
+            Assert.That(whole, Is.Zero, "the whole analyses started");
+            Assert.That(whileThePlayerChooses, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept while the player chooses");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events kept at the end");
+        }
+
+        [Test]
+        public void An_attempt_that_went_on_from_a_fail_is_analysed_afresh_at_the_fail_it_ends_at()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            int whole = 0;
+            int besideTheScreens = 0;
+            PlayDataKeeper keeper = Open(
+                failed =>
+                {
+                    whole++;
+                    return AnalyseAtOnce(failed);
+                },
+                (failed, facts) =>
+                {
+                    besideTheScreens++;
+                    return Task.FromResult(failed.AnalyseWith(facts));
+                });
+            GameSession session = PlayToAFail(keeper);
+            keeper.FailShown(session, OfferOf(session));
+
+            Assert.That(session.Rewind(new MoveCount(1)), Is.True, "the premise: the attempt goes on after a rewind of one");
+            _ = session.Tap(new PieceId(3));
+            Assert.That(session.Outcome, Is.InstanceOf<Outcome.Failed>(), "the premise: the attempt fails again");
+            keeper.Ended(session, EndedBy.SlotsFull);
+
+            Assert.That(besideTheScreens, Is.EqualTo(1), "the causes worked out beside a fail screen's facts");
+            Assert.That(whole, Is.EqualTo(1), "the whole analyses started: the fail the attempt ended at's");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events kept at the end");
         }
 
         [Test]
@@ -691,6 +755,17 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>A keeper of the test's folder, on the test's clocks and sink, under build 0.12.0, with the fail analysis given.</summary>
         private PlayDataKeeper Open(Func<FailedAttempt, Task<FailFacts>> analyse) =>
             new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), _sink, () => new UtcInstant(_seconds), analyse);
+
+        /// <summary>
+        /// A keeper of the test's folder, on the test's clocks and sink, under build 0.12.0, with the whole fail analysis
+        /// given and the cause's analysis beside a fail screen's facts.
+        /// </summary>
+        private PlayDataKeeper Open(Func<FailedAttempt, Task<FailFacts>> analyse, Func<FailedAttempt, OfferFacts, Task<FailFacts>> analyseWith) =>
+            new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), _sink, () => new UtcInstant(_seconds), analyse, analyseWith);
+
+        /// <summary>The fail screen's facts of the session's fail.</summary>
+        private static OfferFacts OfferOf(GameSession session) =>
+            session.FailToAnalyse().TryGet(out FailedAttempt? failed) ? failed.Offer() : throw new AssertionException("No fail to analyse.");
 
         /// <summary>An attempt at form A's Level 1, on the keeper's play clock, which the keeper is told has started.</summary>
         private static GameSession Play(PlayDataKeeper keeper)

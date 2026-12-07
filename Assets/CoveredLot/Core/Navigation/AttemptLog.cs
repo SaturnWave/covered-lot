@@ -22,6 +22,13 @@ namespace CoveredLot.Core.Navigation
         /// when the app stops never does.
         /// </summary>
         void Ended(GameSession session, EndedBy endedBy);
+
+        /// <summary>
+        /// The session's fail shows its card with these facts of the fail screen (P12 item 5): the log may work out the rest
+        /// of the fail's facts, its cause, while the player chooses, as the attempt may yet end as this fail. An attempt that
+        /// goes on from it fails again, if at all, at another fail.
+        /// </summary>
+        void FailShown(GameSession session, OfferFacts facts);
     }
 
     /// <summary>A log that keeps nothing: a navigator's made with none, and the tests'.</summary>
@@ -38,6 +45,10 @@ namespace CoveredLot.Core.Navigation
         }
 
         public void Ended(GameSession session, EndedBy endedBy)
+        {
+        }
+
+        public void FailShown(GameSession session, OfferFacts facts)
         {
         }
     }

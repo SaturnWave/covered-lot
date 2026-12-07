@@ -11,7 +11,7 @@ namespace CoveredLot.Core.Navigation
     /// <summary>
     /// The game session's counts the fail offer reads and moves on, and the play log's offer events (P12 item 5, shared §5
     /// and §7): the Client keeps them, as it keeps the counts whatever the player chose and the log only for a player who
-    /// sends. Like the attempt log, telling never throws, so no button fails with it.
+    /// sends. Like the attempt log's, a file it cannot keep fails no button: it is logged as an error and play goes on.
     /// </summary>
     public interface IOfferBook
     {
@@ -119,8 +119,11 @@ namespace CoveredLot.Core.Navigation
     /// </summary>
     public interface IFailAnalyst
     {
-        /// <summary>Works out the facts of the failed attempt, then calls <paramref name="done"/> with them on the game's main thread.</summary>
-        void Analyse(FailedAttempt failed, Action<OfferFacts> done);
+        /// <summary>
+        /// Works out the facts of the failed attempt, then calls <paramref name="done"/> with them on the game's main thread;
+        /// with None when the analysis broke, so the fail still shows its card.
+        /// </summary>
+        void Analyse(FailedAttempt failed, Action<Option<OfferFacts>> done);
     }
 
     /// <summary>An analyst that works the facts out at once and hands them back before it returns: a navigator's made with none, and the tests'.</summary>
@@ -132,6 +135,6 @@ namespace CoveredLot.Core.Navigation
 
         public static AnalystOnTheSpot Instance { get; } = new AnalystOnTheSpot();
 
-        public void Analyse(FailedAttempt failed, Action<OfferFacts> done) => done(failed.Offer());
+        public void Analyse(FailedAttempt failed, Action<Option<OfferFacts>> done) => done(Option.Some(failed.Offer()));
     }
 }

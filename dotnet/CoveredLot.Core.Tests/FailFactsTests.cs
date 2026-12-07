@@ -21,9 +21,11 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The fail's facts (P12 item 8): a session keeps its attempt apart for the engine's fail analysis only once the level
     /// is failed, replayed on an attempt of its own to the same fail with the player's Insight in it, and the analysis
-    /// finds what the engine's fail analysis finds for the same actions under the same budgets. The log takes the facts of
-    /// a fail it tells of, none for another end or for the Example, puts them in fail_detail right after the attempt's
-    /// level_end, and refuses a fail's end without its facts and facts with any other end.
+    /// finds what the engine's fail analysis finds for the same actions under the same budgets: since item 5 the fail
+    /// screen's facts first, with the attempt's longest rewind, and after the screen the cause, beside the facts it was
+    /// given. The log takes the facts of a fail it tells of, none for another end or for the Example, puts them in
+    /// fail_detail right after the attempt's level_end, and refuses a fail's end without its facts and facts with any
+    /// other end.
     /// </summary>
     public sealed class FailFactsTests
     {
@@ -64,6 +66,41 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(expected.Cause, facts.Cause);
             Assert.Equal(expected.Cleared, facts.Cleared);
             Assert.True(facts.Cleared.Value < 1000);
+        }
+
+        [Fact]
+        public void The_fail_screen_s_facts_are_the_full_analysis_s_with_the_attempt_s_longest_rewind()
+        {
+            (GameSession session, FailFacts expected) = FailedLevelOne();
+
+            OfferFacts offer = FailOf(session).Offer();
+
+            Assert.Equal(expected.NearMiss, offer.NearMiss);
+            Assert.Equal(expected.RewindReach, offer.RewindReach);
+            Assert.Equal(session.RewindLimit, offer.RewindLimit);
+            Assert.True(offer.RewindLimit.Value > 0);
+        }
+
+        [Fact]
+        public void The_cause_worked_out_after_the_screen_is_the_full_analysis_s_beside_the_screen_s_facts_given()
+        {
+            (GameSession session, FailFacts expected) = FailedLevelOne();
+            FailedAttempt failed = FailOf(session);
+            var given = new OfferFacts(new NearMiss.SpareUnavailable(), RewindReach.Unknown, new MoveCount(1));
+
+            FailFacts afterTheScreen = failed.AnalyseWith(failed.Offer());
+            FailFacts besideOthers = failed.AnalyseWith(given);
+
+            Assert.Equal(expected.NearMiss, afterTheScreen.NearMiss);
+            Assert.Equal(expected.RewindReach, afterTheScreen.RewindReach);
+            Assert.Equal(FailKind.SlotsFull, afterTheScreen.Kind);
+            Assert.Equal(expected.Cause, afterTheScreen.Cause);
+            Assert.Equal(expected.Cleared, afterTheScreen.Cleared);
+            Assert.Equal(given.NearMiss, besideOthers.NearMiss);
+            Assert.Equal(RewindReach.Unknown, besideOthers.RewindReach);
+            Assert.Equal(expected.Cause, besideOthers.Cause);
+            Assert.NotEqual(given.NearMiss, expected.NearMiss);
+            Assert.NotEqual(RewindReach.Unknown, expected.RewindReach);
         }
 
         [Fact]

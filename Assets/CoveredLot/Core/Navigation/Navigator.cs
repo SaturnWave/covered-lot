@@ -36,9 +36,10 @@ namespace CoveredLot.Core.Navigation
     /// pencil marks are gone, the peak starts at no bays and the last tap at None. Leaving a level discards its attempt.
     /// A fail shows its choices once the engine's two solves are in (P12 item 5, <see cref="FailShown"/>): the free retry
     /// and leaving, and on Levels 5 to 11 the onboarding's free spare, or from Level 12 the fail screen's paid options, for
-    /// test gold or a simulated rewarded ad; taking one lets the attempt go on, and the attempt ends as the fail only when
-    /// the player retries or leaves, or at once when nothing could let it go on. A win pays its test gold, and ends the
-    /// player's first game. An action that does not apply to the screen shown, or to the player, changes nothing.
+    /// test gold or a simulated rewarded ad. The screen counts, and the free spare is had, once the play screen shows the
+    /// card (<see cref="FailCardShown"/>). Taking an option lets the attempt go on, and the attempt ends as the fail when
+    /// the player retries or leaves, or at once when the fail shows no option at all. A win pays its test gold, and ends
+    /// the player's first game. An action that does not apply to the screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed class Navigator
     {
@@ -157,20 +158,18 @@ namespace CoveredLot.Core.Navigation
         public bool CanAfford(PaidOption option) => PriceOf(option).Value <= _gold.Value;
 
         /// <summary>
-        /// Takes the free spare the fail on screen offers (P10's onboarding): the attempt goes on with one more bay, and the
-        /// save keeps one more free spare had. Otherwise nothing changes. Returns whether it was taken.
+        /// Takes the free spare the fail card shows (P10's onboarding): the attempt goes on with one more bay. The save
+        /// counted the free spare when the card showed it. Otherwise nothing changes. Returns whether it was taken.
         /// </summary>
         public bool TakeFreeSpare()
         {
-            if (!(_fail.TryGet(out FailInPlay? fail) && fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.FreeSpare)
+            if (!(_fail.TryGet(out FailInPlay? fail) && fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.FreeSpare)
                 || !fail.Session.TakeSpare())
             {
                 return false;
             }
 
             _fail = Option.None<FailInPlay>();
-            _freeSpares++;
-            KeepSave();
             return true;
         }
 
@@ -178,12 +177,12 @@ namespace CoveredLot.Core.Navigation
         /// Takes a paid option of the fail screen on screen: the spare bay, or a rewind of <paramref name="rewind"/> moves (1
         /// to the screen's limit; ignored for the spare), for test gold, which the player must have, or for a rewarded ad
         /// the Client has just played. The attempt goes on; the gold, the ads and the offer's answer are told to the book.
-        /// An option the screen does not show, gold short of the price, a rewind out of range or no fail screen on screen
-        /// change nothing. Returns whether the option was taken.
+        /// An option the screen does not show, gold short of the price, a rewind out of range or no fail screen shown change
+        /// nothing. Returns whether the option was taken.
         /// </summary>
         public bool Take(PaidOption option, MoveCount rewind)
         {
-            if (!(_fail.TryGet(out FailInPlay? fail) && fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.Screen screen)
+            if (!(_fail.TryGet(out FailInPlay? fail) && fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.Screen screen)
                 || !screen.Paid.Contains(option)
                 || !CanAfford(option))
             {
@@ -214,6 +213,44 @@ namespace CoveredLot.Core.Navigation
 
             _book.ScreenAnswered(screen, balanceOnScreen, fail.ScreensShown, rewinds ? OfferAnswer.Rewind(option, rewind) : OfferAnswer.Spare(option));
             return true;
+        }
+
+        /// <summary>
+        /// The play screen shows the card of the fail on screen, with its choices: a fail screen counts toward the game
+        /// session's four and its offers are shown to the book, with the gold the player has; the onboarding's free spare is
+        /// had, which the save keeps at once; and the log may work out the rest of the fail's facts while the player
+        /// chooses. A fail the player left before its card showed was never shown and counts for nothing. Told again, or
+        /// with no fail's choices on screen, it changes nothing.
+        /// </summary>
+        public void FailCardShown()
+        {
+            if (!_fail.TryGet(out FailInPlay? fail) || fail.Shown || !fail.Choices.TryGet(out FailChoices? choices))
+            {
+                return;
+            }
+
+            fail.Shown = true;
+            switch (choices)
+            {
+                case FailChoices.Screen screen:
+                    fail.BalanceShown = _gold;
+                    _book.ScreenShown(screen, _gold);
+                    fail.ScreensShown = _book.FailScreensThisSession;
+                    break;
+                case FailChoices.FreeSpare:
+                    _freeSpares++;
+                    KeepSave();
+                    break;
+                case FailChoices.RetryOnly:
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(choices), "The navigator has no step for this kind of fail choices.");
+            }
+
+            if (!fail.EndTold && fail.Facts.TryGet(out OfferFacts? facts))
+            {
+                _attempts.FailShown(fail.Session, facts);
+            }
         }
 
         /// <summary>The screen shown now.</summary>
@@ -487,46 +524,53 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The facts of a fail are in: when it is still the fail on screen, its choices are decided from them, the save's free
-        /// spares and the game session's counts (<see cref="FailChoices.For"/>).
+        /// spares and the game session's counts (<see cref="FailChoices.For"/>). None, an analysis that broke, shows only the
+        /// free retry and leaving.
         /// </summary>
-        private void FailFacts(FailInPlay fail, OfferFacts facts)
+        private void FailFacts(FailInPlay fail, Option<OfferFacts> facts)
         {
             if (!_fail.TryGet(out FailInPlay? shown) || !ReferenceEquals(shown, fail))
             {
                 return;
             }
 
+            if (!facts.TryGet(out OfferFacts? found))
+            {
+                Decide(fail, new FailChoices.RetryOnly());
+                return;
+            }
+
+            fail.Facts = Option.Some(found);
             RewardedAdCapState adCap = _book.AdCap(_firstGame, new AdCount(_adsThisAttempt));
-            Decide(fail, FailChoices.For(fail.Level, facts, _freeSpares, fail.Session.SpareUsed, _book.FailScreensThisSession, adCap));
+            Decide(fail, FailChoices.For(fail.Level, found, _freeSpares, fail.Session.SpareUsed, _book.FailScreensThisSession, adCap));
         }
 
         /// <summary>
-        /// The fail's choices are decided: a fail screen is counted and its offers shown to the book; a fail that nothing
-        /// can let go on ends the attempt at once, as the fail; and the play screen hears that the card may show.
+        /// The fail's choices are decided, and the play screen hears that its card may show: a fail that shows no option at
+        /// all (only the free retry, or a fail screen with no paid option) ends the attempt at once, as the fail.
         /// </summary>
         private void Decide(FailInPlay fail, FailChoices choices)
         {
             fail.Choices = Option.Some(choices);
-            switch (choices)
+            bool showsNoOption = choices switch
             {
-                case FailChoices.Screen screen:
-                    fail.BalanceShown = _gold;
-                    _book.ScreenShown(screen, _gold);
-                    fail.ScreensShown = _book.FailScreensThisSession;
-                    break;
-                case FailChoices.RetryOnly:
-                    EndAsTheFail(fail);
-                    break;
-                case FailChoices.FreeSpare:
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(choices), "The navigator has no step for this kind of fail choices.");
+                FailChoices.RetryOnly => true,
+                FailChoices.Screen screen => screen.Paid.Count == 0,
+                FailChoices.FreeSpare => false,
+                _ => throw new ArgumentOutOfRangeException(nameof(choices), "The navigator has no step for this kind of fail choices."),
+            };
+            if (showsNoOption)
+            {
+                EndAsTheFail(fail);
             }
 
             FailDecided();
         }
 
-        /// <summary>The fail's attempt ends as the fail, once: the log hears it, and a fail screen hears that every paid option was declined.</summary>
+        /// <summary>
+        /// The fail's attempt ends as the fail, once: a fail screen shown hears that every paid option was declined, then
+        /// the log hears the end.
+        /// </summary>
         private void EndAsTheFail(FailInPlay fail)
         {
             if (fail.EndTold)
@@ -534,13 +578,13 @@ namespace CoveredLot.Core.Navigation
                 return;
             }
 
-            fail.EndTold = true;
-            if (fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.Screen screen)
+            if (fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.Screen screen && screen.Paid.Count > 0)
             {
                 _book.ScreenAnswered(screen, fail.BalanceShown, fail.ScreensShown, OfferAnswer.Declined);
             }
 
             _attempts.Ended(fail.Session, fail.EndedBy);
+            fail.EndTold = true;
         }
 
         /// <summary>
@@ -670,6 +714,12 @@ namespace CoveredLot.Core.Navigation
             public EndedBy EndedBy { get; }
 
             public Option<FailChoices> Choices { get; set; }
+
+            /// <summary>The fail screen's facts, once the analysis found them.</summary>
+            public Option<OfferFacts> Facts { get; set; }
+
+            /// <summary>Whether the play screen has shown the fail's card.</summary>
+            public bool Shown { get; set; }
 
             public Gold BalanceShown { get; set; }
 

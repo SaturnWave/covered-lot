@@ -20,7 +20,7 @@ namespace CoveredLot.Core.Testing
     /// </summary>
     public sealed class TestSave : IEquatable<TestSave>
     {
-        /// <summary>A save with no gold, the first game under way and no free spare had: a new player's, or one kept before item 5.</summary>
+        /// <summary>A save with no gold, the first game under way and no free spare had: a new player's.</summary>
         public TestSave(TestPlayer player, PackId pack, LevelNumber next)
             : this(player, pack, next, new Gold(0), FirstGame.InProgress, freeSpares: 0)
         {
@@ -92,9 +92,9 @@ namespace CoveredLot.Core.Testing
     /// A save as text, lines each ending with LF: the format line "covered-lot-greybox-save 2", the player ("tester K7Q2MU",
     /// or "owner A"), the pack ("pack greybox-jam-1-b"), "next 12", "gold 230", "first-game completed" (or "first-game
     /// in-progress") and "free-spares 1". A save of format 1, kept before item 5, has only the first four lines and reads
-    /// with no gold, the first game under way and no free spare had. Read is strict: anything else, a code or pack id that
-    /// does not parse, a level number below 1 or of more than four digits, gold of more than seven digits or more than two
-    /// free spares gives None, which the game treats as no save.
+    /// with no gold and no free spare had, its first game over once its next level is past the first (a level was won).
+    /// Read is strict: anything else, a code or pack id that does not parse, a level number below 1 or of more than four
+    /// digits, gold of more than seven digits or more than two free spares gives None, which the game treats as no save.
     /// </summary>
     public static class TestSaveText
     {
@@ -141,7 +141,9 @@ namespace CoveredLot.Core.Testing
 
             if (isFormatOne)
             {
-                return Option.Some(new TestSave(player, pack, new LevelNumber(next)));
+                // Before item 5 the next level moved on only with a win, so a next level past the first means a level won.
+                FirstGame keptBeforeGold = next > 1 ? FirstGame.Completed : FirstGame.InProgress;
+                return Option.Some(new TestSave(player, pack, new LevelNumber(next), new Gold(0), keptBeforeGold, freeSpares: 0));
             }
 
             return CountOf(parts[4], GoldKey, MostGoldDigits).TryGet(out int gold)

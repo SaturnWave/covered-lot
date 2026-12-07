@@ -26,8 +26,10 @@ namespace CoveredLot.Tests.EditMode
     /// fail's facts are given (a near miss, a rewind that can win, two moves of reach), and form A's first plain level from
     /// Level 12 is lost along a losing order. The card shows a plate for the spare and for the ad, the rewind's caption and
     /// a plate for each length, and the player's gold; a plate the gold does not pay for is dimmed and takes no press;
-    /// taking an option closes the card and the level goes on, with one more bay or the vehicles a rewind took back; the
-    /// ad shows its card counting down before it grants. The Example's fail shows no offer.
+    /// taking an option closes the card and the level goes on, with one more bay or the vehicles a rewind took back, and
+    /// no dim over it, even when taken as the card comes in; the ad shows its card counting down before it grants. The
+    /// card waits for the fail's facts, and a broken analysis shows it with the free retry alone. The Example's fail shows
+    /// no offer.
     /// </summary>
     [HostileCulture]
     public sealed class FailOfferScreenTests : UITestFixture
@@ -134,18 +136,95 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Shows(host.Play, StyleNames.FailGold), Is.False, "whether the gold shows");
         }
 
+        [Test]
+        public void The_card_waits_for_the_fail_s_facts_and_then_shows_its_offers()
+        {
+            var analyst = new LaterAnalyst();
+            (ScreenHost host, _, _) = LostFromLevel12(gold: 200, analyst);
+            bool cardBeforeTheFacts = Shows(host.Play, StyleNames.FailCard);
+
+            analyst.Finish(NearMissAndRewind);
+            Settle(simulate, host);
+
+            Assert.That(cardBeforeTheFacts, Is.False, "whether the fail card showed before the facts were in");
+            Assert.That(Shows(host.Play, StyleNames.FailCard), Is.True, "whether the fail card shows once they are");
+            Assert.That(Plates(host.Play, StyleNames.Offer).Count, Is.EqualTo(2), "the spares' plates");
+        }
+
+        [Test]
+        public void A_broken_analysis_shows_the_card_with_the_free_retry_and_no_offer()
+        {
+            var analyst = new LaterAnalyst();
+            (ScreenHost host, Navigator navigator, _) = LostFromLevel12(gold: 200, analyst);
+
+            analyst.Break();
+            Settle(simulate, host);
+
+            Assert.That(Shows(host.Play, StyleNames.FailCard), Is.True, "whether the fail card shows");
+            Assert.That(Shows(host.Play, StyleNames.Offers), Is.False, "whether offers show");
+            Assert.That(Shows(host.Play, StyleNames.FailGold), Is.False, "whether the gold shows");
+            Assert.That(navigator.FailShown.TryGet(out FailChoices? choices) ? choices : null, Is.InstanceOf<FailChoices.RetryOnly>(), "the fail's choices");
+        }
+
+        [Test]
+        public void An_option_taken_as_the_card_comes_in_leaves_no_dim_over_the_level()
+        {
+            (ScreenHost host, Navigator navigator) = LostUntilTheCardShows(gold: 200);
+
+            simulate.Click(PlateReading(host.Play, "+1 BAY"));
+            Settle(simulate, host);
+
+            Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether the fail card still shows");
+            Assert.That(Playing(navigator).Session.Outcome, Is.EqualTo(new Outcome.InPlay()), "the level's outcome");
+            Assert.That(host.Play.Q(className: StyleNames.Dim).resolvedStyle.opacity, Is.EqualTo(0f), "the dim's opacity over the level in play");
+        }
+
         /// <summary>Form A's first plain level from Level 12, lost by the owner with this gold and the first game over.</summary>
-        private (ScreenHost Host, Navigator Navigator, MemorySaves Saves) LostFromLevel12(int gold)
+        private (ScreenHost Host, Navigator Navigator, MemorySaves Saves) LostFromLevel12(int gold) =>
+            LostFromLevel12(gold, new FixedAnalyst(NearMissAndRewind));
+
+        /// <summary>Form A's first plain level from Level 12, lost by the owner with this gold and the first game over, its fail's facts worked out by the analyst.</summary>
+        private (ScreenHost Host, Navigator Navigator, MemorySaves Saves) LostFromLevel12(int gold, IFailAnalyst analyst)
+        {
+            (CatalogueEntry entry, int index) = FirstPlainFromLevel12();
+            MemorySaves saves = Saves(gold);
+            var navigator = new Navigator(saves, Catalogue, TestOwner, StoppedClock.Instance, NoAttemptLog.Instance, NoOfferBook.Instance, analyst);
+            navigator.Open(index);
+            ScreenHost host = Shown(navigator);
+            SlideAll(simulate, host, LosingTaps.For(entry));
+            Assert.That(Playing(navigator).Session.Outcome, Is.InstanceOf<Outcome.Failed>(), "the premise: the level is lost");
+            return (host, navigator, saves);
+        }
+
+        /// <summary>
+        /// Form A's first plain level from Level 12, lost by the owner with this gold and the first game over: the clocks run
+        /// after the last vehicle's slide only until the fail card shows, its motions still to play.
+        /// </summary>
+        private (ScreenHost Host, Navigator Navigator) LostUntilTheCardShows(int gold)
+        {
+            (CatalogueEntry entry, int index) = FirstPlainFromLevel12();
+            var navigator = new Navigator(Saves(gold), Catalogue, TestOwner, StoppedClock.Instance, NoAttemptLog.Instance, NoOfferBook.Instance, new FixedAnalyst(NearMissAndRewind));
+            navigator.Open(index);
+            ScreenHost host = Shown(navigator);
+            int[] taps = LosingTaps.For(entry);
+            SlideAll(simulate, host, taps.Take(taps.Length - 1).ToArray());
+            host.Play.Scene.ScriptSlide(new PieceId((byte)taps[taps.Length - 1]));
+            for (int frame = 0; frame < 500 && !Shows(host.Play, StyleNames.FailCard); frame++)
+            {
+                host.Advance(20f);
+                simulate.FrameUpdate();
+            }
+
+            Assert.That(Shows(host.Play, StyleNames.FailCard), Is.True, "the premise: the fail card shows");
+            return (host, navigator);
+        }
+
+        /// <summary>Form A's first plain level from Level 12, and its index in the catalogue.</summary>
+        private static (CatalogueEntry Entry, int Index) FirstPlainFromLevel12()
         {
             ReadOnlyArray<CatalogueEntry> entries = Catalogue(TestForm.A) is CatalogueResult.Ready ready ? ready.Entries : throw new AssertionException("Form A did not load.");
             int index = Enumerable.Range(12, entries.Count - 12).First(at => !entries[at].Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
-            MemorySaves saves = Saves(gold);
-            var navigator = new Navigator(saves, Catalogue, TestOwner, StoppedClock.Instance, NoAttemptLog.Instance, NoOfferBook.Instance, new FixedAnalyst(NearMissAndRewind));
-            navigator.Open(index);
-            ScreenHost host = Shown(navigator);
-            SlideAll(simulate, host, LosingTaps.For(entries[index]));
-            Assert.That(Playing(navigator).Session.Outcome, Is.InstanceOf<Outcome.Failed>(), "the premise: the level is lost");
-            return (host, navigator, saves);
+            return (entries[index], index);
         }
 
         private ScreenHost Shown(Navigator navigator)
@@ -183,7 +262,22 @@ namespace CoveredLot.Tests.EditMode
 
             public FixedAnalyst(OfferFacts facts) => _facts = facts;
 
-            public void Analyse(FailedAttempt failed, Action<OfferFacts> done) => done(_facts);
+            public void Analyse(FailedAttempt failed, Action<Option<OfferFacts>> done) => done(Option.Some(_facts));
+        }
+
+        /// <summary>An analyst that holds the fail until the test hands its facts back, or breaks it, as the game's worker does on a slow phone.</summary>
+        private sealed class LaterAnalyst : IFailAnalyst
+        {
+            private Action<Option<OfferFacts>>? _done;
+
+            public void Analyse(FailedAttempt failed, Action<Option<OfferFacts>> done) => _done = done;
+
+            public void Finish(OfferFacts facts) => Done(Option.Some(facts));
+
+            /// <summary>The analysis broke: no facts come back.</summary>
+            public void Break() => Done(Option.None<OfferFacts>());
+
+            private void Done(Option<OfferFacts> facts) => (_done ?? throw new AssertionException("No fail was analysed."))(facts);
         }
     }
 }

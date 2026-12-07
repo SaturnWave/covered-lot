@@ -11,8 +11,8 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The install's save (P12): who plays, the pack whose levels it counts and the next level, and since item 5 the test
     /// gold, whether the first game is over and the free spares had, written as seven lines (format 2) and read back the
-    /// same; a save of format 1, four lines, reads with no gold, the first game under way and no free spare; anything else
-    /// reads as no save. A save knows whether it counts the shipped pack's levels.
+    /// same; a save of format 1, four lines, reads with no gold and no free spare, its first game over once its next level
+    /// is past the first; anything else reads as no save. A save knows whether it counts the shipped pack's levels.
     /// </summary>
     public sealed class TestSaveTests
     {
@@ -44,14 +44,17 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_save_of_format_1_reads_with_no_gold_the_first_game_under_way_and_no_free_spare()
+        public void A_save_of_format_1_reads_with_no_gold_and_no_free_spare_its_first_game_over_once_a_level_was_won()
         {
-            Assert.True(TestSaveText.Read("covered-lot-greybox-save 1\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\n").TryGet(out TestSave? save));
+            Assert.True(TestSaveText.Read("covered-lot-greybox-save 1\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\n").TryGet(out TestSave? movedOn));
+            Assert.True(TestSaveText.Read("covered-lot-greybox-save 1\ntester K7Q2MU\npack greybox-jam-1-b\nnext 1\n").TryGet(out TestSave? atTheStart));
 
-            Assert.Equal(TestSave.Of(new TestPlayer.Tester(Code), new LevelNumber(12)), save);
-            Assert.Equal(new Gold(0), save!.Gold);
-            Assert.Equal(FirstGame.InProgress, save.FirstGame);
-            Assert.Equal(0, save.FreeSpares);
+            Assert.Equal(TestSave.Of(new TestPlayer.Tester(Code), new LevelNumber(12)).WithFirstGameOver(), movedOn);
+            Assert.Equal(new Gold(0), movedOn!.Gold);
+            Assert.Equal(FirstGame.Completed, movedOn.FirstGame);
+            Assert.Equal(0, movedOn.FreeSpares);
+            Assert.Equal(TestSave.Start(new TestPlayer.Tester(Code)), atTheStart);
+            Assert.Equal(FirstGame.InProgress, atTheStart!.FirstGame);
         }
 
         [Fact]
