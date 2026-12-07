@@ -23,6 +23,12 @@ fail() {
   failures=$((failures + 1))
 }
 
+repository="$(pwd)"
+# Fill as Copy declares it in PlayDataCopy.cs, without its semicolon: the line of the C# file that implements it.
+fill_signature="$(grep -E '^ +static partial void Fill\(' Assets/CoveredLot/Core/PlayDataCopy.cs || true)"
+fill_signature="${fill_signature%;}"
+[ -n "$fill_signature" ] || fail "PlayDataCopy.cs declares no Fill"
+
 # The made-up details. The email is put together here, so that this file holds no address the push scan would flag.
 email="tester.desk""@""example.org"
 address="https://example.org/covered-lot/notice"
@@ -92,8 +98,8 @@ assigned() {
   printf '%s' "$text"
 }
 
-# filled_as_given <what> <C# file>: the file gives each of Fill's parameters its made-up value, and holds none of them
-# as plain text.
+# filled_as_given <what> <C# file>: the file gives each of Fill's parameters its made-up value, holds none of them as
+# plain text, and implements Fill as PlayDataCopy.cs declares it.
 filled_as_given() {
   local value content
   [ "$(assigned "$2" privacyEmail)" = "$email" ] || fail "$1: the email does not decode back from the C# file"
@@ -106,8 +112,7 @@ filled_as_given() {
       fail "$1: the C# file holds a value as plain text"
     fi
   done
-  grep -q -F -x -e "        static partial void Fill(ref string privacyEmail, ref string noticeUrl, ref string deletionTime, ref string developerCountry)" "$2" \
-    || fail "$1: the C# file does not implement Fill as Copy declares it"
+  grep -q -F -x -e "$fill_signature" "$2" || fail "$1: the C# file does not implement Fill as PlayDataCopy.cs declares it"
 }
 
 complete="$(blanks_file complete "privacy_email=$email" "notice_url=$address" "deletion_time=$deletion" "developer_country=$country")"
@@ -135,15 +140,26 @@ expect "a blanks file with an empty value and one left as the mark" 1 "still to 
 
 fill tools/release-blanks.template.txt
 expect "the template" 1 "still to be filled: B3 privacy email, B6 notice URL, B9 deletion time, developer's country"
+fill tools/release-blanks.template.txt "$work/template.cs"
+expect "the template, written" 1 "(none is filled: $work/template.cs fills nothing)"
+[ "$(assigned "$work/template.cs" privacyEmail)" = "(none)" ] || fail "the template, written: the C# file gives the email a value"
 
-# refused <name> <text> <line>...: a blanks file of these lines is refused with the text, and no C# file is written.
+# refused <name> <text> <line>...: a blanks file of these lines is refused with the text, no C# file is written, and no
+# message holds the value of a line (the whole line when it has no =), unless the refusal's own words hold it, as they
+# hold https:// alone.
 refused() {
-  local name="$1" text="$2" file
+  local name="$1" text="$2" file line value
   shift 2
   file="$(blanks_file "$name" "$@")"
   fill "$file" "$work/$name.cs"
   expect "$name" 2 "$text"
   [ ! -e "$work/$name.cs" ] || fail "$name: a C# file was written"
+  for line in "$@"; do
+    value="${line#*=}"
+    if [ -n "$value" ] && [[ "$text" != *"$value"* ]] && [[ "$output" == *"$value"* ]]; then
+      fail "$name: a message holds the value it refused"
+    fi
+  done
 }
 refused unknown-key "names no key of the blanks" "privacy_email=$email" "notice_address=$address"
 refused repeated-key "gives notice_url again" "notice_url=$address" "notice_url=$address"
@@ -165,6 +181,20 @@ expect "a missing blanks file" 2 "there is no blanks file at"
 [ ! -e "$work/none.cs" ] || fail "a missing blanks file: a C# file was written"
 fill "$complete" "$work/no-folder/complete.cs"
 expect "a C# file in a folder that does not exist" 2 "could not be written"
+fill "$complete" "$work"
+expect "a C# file whose path is a folder" 2 "is a folder, not a C# file"
+[ -d "$work" ] || fail "a C# file whose path is a folder: the folder is gone"
+# A blanks file its reader may not read, where Windows' access lists can say so.
+if command -v icacls > /dev/null 2>&1 && command -v cygpath > /dev/null 2>&1; then
+  unreadable="$(blanks_file unreadable "privacy_email=$email")"
+  MSYS_NO_PATHCONV=1 icacls "$(cygpath -w "$unreadable")" /deny "$USERNAME:(R)" > /dev/null
+  fill "$unreadable" "$work/unreadable.cs"
+  MSYS_NO_PATHCONV=1 icacls "$(cygpath -w "$unreadable")" /remove:d "$USERNAME" > /dev/null
+  expect "a blanks file that cannot be read" 2 "cannot be read"
+  [ ! -e "$work/unreadable.cs" ] || fail "a blanks file that cannot be read: a C# file was written"
+else
+  echo "skip  no icacls, so a blanks file that cannot be read is not tried"
+fi
 fill
 expect "no argument" 2 "usage:"
 fill "$complete" "$work/a.cs" "$work/b.cs"
@@ -189,7 +219,9 @@ expect "a bundle for Play without --blanks" 2 "a bundle for Play needs --blanks"
 build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$work/none.txt"
 expect "a bundle for Play with a missing blanks file" 2 "there is no blanks file at"
 build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$in_repository"
-expect "a blanks file inside a git work tree" 2 "the blanks file lies inside a git work tree"
+expect "a blanks file inside a git repository" 2 "the blanks file lies inside a git repository, or git cannot tell"
+build_release GIT_TEST_ASSUME_DIFFERENT_OWNER=1 tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$in_repository"
+expect "a blanks file in a repository whose owner git doubts" 2 "the blanks file lies inside a git repository, or git cannot tell"
 build_release "$synced" tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$in_synced"
 expect "a blanks file inside a synced folder" 2 "the blanks file lies inside a synced folder"
 build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$partial"
@@ -201,12 +233,16 @@ build_release tools/build-release.sh 0.12.1 1 --keystore "$work/no-key" --alias 
 expect "a bundle for Play with a missing keystore" 2 "there is no keystore at"
 cp "$key" "$work/repository/upload-key"
 build_release tools/build-release.sh 0.12.1 1 --keystore "$work/repository/upload-key" --alias upload --blanks "$complete"
-expect "a keystore inside a git work tree" 2 "the keystore lies inside a git work tree"
+expect "a keystore inside a git repository" 2 "the keystore lies inside a git repository, or git cannot tell"
 cp "$key" "$work/synced/upload-key"
 build_release "$synced" tools/build-release.sh 0.12.1 1 --keystore "$work/synced/upload-key" --alias upload --blanks "$complete"
 expect "a keystore inside a synced folder" 2 "the keystore lies inside a synced folder"
 build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$complete"
 expect "a bundle for Play whose blanks and keystore pass, with no terminal" 2 "run this in a terminal"
+# The same, from the blanks file's folder by relative paths, which the script reads from the folder it was started in.
+status=0
+output="$(cd "$work" && "$repository/tools/build-release.sh" 0.12.1 1 --keystore upload-key --alias upload --blanks complete.txt < /dev/null 2>&1)" || status=$?
+expect "a blanks file and a keystore named relative to the caller's folder" 2 "run this in a terminal"
 
 [ ! -e "$GENERATED" ] && [ ! -e "$GENERATED.meta" ] || fail "the C# file of filled blanks is in the repository"
 

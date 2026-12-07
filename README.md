@@ -283,9 +283,11 @@ debuggable flag), checks that its native libraries are for arm64-v8a alone with 
 aligned to 16 KB, takes the debug key's signature off (`tools/StripSignature.java`) and signs the
 bundle with the upload key through `jarsigner`, which asks for the passwords itself, in the
 terminal: they pass through neither the script, Unity, a file nor a log. The upload keystore lives
-outside every repository and synced folder; the script refuses one inside a git work tree or a
-synced folder and never makes one. `--check` builds and checks a bundle that keeps the debug key's
-signature, which Play refuses, to try the pipeline without the key:
+outside every repository and synced folder; the script never makes one, and refuses one inside a git
+repository, or where git cannot tell, or inside a folder that the cloud drive's client syncs, as
+Windows names those in the environment (another sync client goes unseen). `--check` builds and
+checks a bundle that keeps the debug key's signature, which Play refuses, to try the pipeline
+without the key:
 
     tools/build-release.sh 0.12.1 1 --check [--blanks <file>]
     tools/build-release.sh 0.12.1 1 --keystore <path> --alias <alias> --blanks <file>
@@ -294,17 +296,20 @@ The play data's screens hold blanks for the user's details (below): the privacy 
 notice's address (B6), the deletion time (B9) and the developer's country. Their values live in a
 blanks file kept beside the upload keystore, outside every repository and synced folder, never in
 this one: copy `tools/release-blanks.template.txt` there, fill in the copy, and give its path with
-`--blanks`; the script refuses a blanks file inside a git work tree or a synced folder.
-`tools/fill-blanks.sh` reads it first, so that a file that breaks its rules stops the script before
-anything else: one `key=value` per line, each value in printable ASCII with no quotes around it,
-the address starting with `https://`, the email with one `@` and a dot after it. Just before Unity
-starts, it writes the values into `Assets/CoveredLot/Core/PlayDataCopy.Filled.cs`, which git
-ignores, each character as a `\u` escape, and the script deletes that file and its `.meta` when
-it ends, whatever the result; no message or log holds a value. A bundle for Play needs every blank
-filled, and the editor refuses one with a blank unfilled, naming each; `--check` builds with no
-blanks file or with blanks unfilled, and the editor's warning names them. `tools/check-repo.sh`
-fails and `tools/build-android.sh` refuses to start while that C# file is left behind. The script
-shows the release build's own lines from the editor's log, which hold no token.
+`--blanks` (a relative path is read from the folder the script is started in); the script refuses a
+blanks file where it refuses the keystore. `tools/fill-blanks.sh` reads it first, so that a file
+that breaks its rules stops the script before anything else: one `key=value` per line, each value in
+printable ASCII with no quotes around it, the address starting with `https://`, the email with one
+`@` and a dot after it. Just before Unity starts, it writes the values into
+`Assets/CoveredLot/Core/PlayDataCopy.Filled.cs`, which git ignores, each character as a `\u` escape,
+and the script deletes that file and its `.meta` when it ends, whatever the result, unless it is
+killed outright (a forced kill, a crash, a power cut): then the next release build deletes them. No
+message or log holds a value. A bundle for Play needs every blank filled, and the editor refuses one
+with a blank unfilled, naming each; `--check` builds with no blanks file or with blanks unfilled,
+and the editor's warning names them. `tools/check-repo.sh` fails, `tools/check.sh` and
+`tools/build-android.sh` refuse to start while that C# file or its `.meta` is left behind, and the
+push scan refuses a commit that holds either. The script shows the release build's own lines from
+the editor's log, which hold no token.
 
 The version name is the build the play data is sent under, and the version code must be higher
 than that of every bundle uploaded before. The bundle comes from a commit: Unity's CLI refuses
@@ -378,7 +383,8 @@ Run these from the repository root in Git Bash:
   tests in EditMode and in PlayMode,
   each under tr-TR and under sv-SE, and then `dotnet/CoveredLot.UnityChecks` under both
   cultures. It needs the Unity CLI (`unity`) and the .NET SDK, and the Unity editor closed: it
-  refuses to start while `Temp/UnityLockfile` exists. Once the project is imported, a run takes
+  refuses to start while `Temp/UnityLockfile` exists, or while a release build's C# file of the
+  user's details or its `.meta` is left behind. Once the project is imported, a run takes
   two to four minutes. In a fresh clone the first Unity run imports the whole project first,
   which takes about seven minutes on a quiet machine and took more than half an hour while
   another Unity build ran, so the CLI stops the first run after an hour and each other run
@@ -396,27 +402,31 @@ Run these from the repository root in Git Bash:
   bytes of the level texts and of Unity's own files alone, and that no release build left its
   C# file of the user's details behind.
 - `tools/fill-blanks-self-test.sh` tries `tools/fill-blanks.sh` on blanks files of its own, with
-  made-up details, in a fresh folder outside the repository: a complete file, one saved on
-  Windows (CRLF, a byte order mark, notes and spaces), a key left out and a value left empty or
-  as `[to be filled]` (named, exit 1), and each value it refuses (an unknown or repeated key, a
-  line with no `=`, a letter beyond ASCII, a tab, quotes around a value, an email or an address
-  out of form), a missing file and wrong arguments (exit 2, nothing written). It decodes the
-  values back from the C# file, one of them full of quotes, backslashes and an apostrophe, and
-  checks that no message holds a value. It also runs `tools/build-release.sh` up to the point
-  where it would ask for a terminal: a bundle for Play with no blanks file, a missing one, one
-  inside a git work tree or a synced folder, or one that leaves a blank unfilled, and a keystore
-  missing, inside a git work tree or inside a synced folder, are each refused, and a complete
-  file with a keystore outside both gets as far as asking for the terminal. It needs no Unity.
-- Run `tools/scan-before-push.sh` before every push, with the branch you push checked out; no
-  hook runs it for you. The repository is public, so it refuses the secrets it knows by their
-  form (private keys, GitHub, Slack, AWS, Google and Stripe live keys or tokens, password
-  assignments, keystore, signing and `.env` files), drive-letter paths, user, cloud-drive and
-  app-data folders, the home folder and user name of whoever runs it and any non-noreply email,
-  in HEAD and in the commits HEAD has that the remote does not. It does not read author or
-  committer names.
-- `tools/scan-self-test.sh` proves six of these catches (a private key header, a GitHub token, a
-  drive-letter path, the user name, an outside author email and a signing file's name) and that
-  a clean repository passes; it plants none of the others.
+  made-up details, in a fresh folder outside the repository: a complete file, one saved on Windows
+  (CRLF, a byte order mark, notes and spaces), a key left out, a value left empty or as `[to be
+  filled]` and the template (named, exit 1), and each value it refuses (an unknown or repeated key,
+  a line with no `=`, a letter beyond ASCII, a tab, quotes around a value, an email or an address
+  out of form), a missing file, one it may not read (where `icacls` can deny it), an output path
+  that is a folder or lies in a missing one, and wrong arguments (exit 2, nothing written). It
+  decodes the values back from the C# file, one of them full of quotes, backslashes and an
+  apostrophe, and checks that the file implements `Fill` as `PlayDataCopy.cs` declares it and that
+  no message holds a value. It also runs `tools/build-release.sh` up to the point where it would ask
+  for a terminal: a bundle for Play with no blanks file, a missing one, one inside a git repository,
+  in one whose owner git doubts or in a synced folder, or one that leaves a blank unfilled, and a
+  keystore missing, inside a git repository or inside a synced folder, are each refused, and a
+  complete file with a keystore outside both, named by full paths or by paths relative to the
+  caller's folder, gets as far as asking for the terminal. It needs no Unity.
+- Run `tools/scan-before-push.sh` before every push, with the branch you push checked out; no hook
+  runs it for you. The repository is public, so it refuses the secrets it knows by their form
+  (private keys, GitHub, Slack, AWS, Google and Stripe live keys or tokens, password assignments,
+  keystore, signing and `.env` files, and a release build's C# file of the user's details),
+  drive-letter paths, user, cloud-drive and app-data folders, the home folder and user name of
+  whoever runs it and any non-noreply email, in HEAD and in the commits HEAD has that the remote
+  does not. It does not read author or committer names.
+- `tools/scan-self-test.sh` proves seven of these catches (a private key header, a GitHub token, a
+  drive-letter path, the user name, an outside author email, a signing file's name, and the names of
+  a release build's C# file of the user's details and of its `.meta`) and that a clean repository
+  passes; it plants none of the others.
 
 GitHub Actions runs `tools/check-repo.sh`, `tools/fill-blanks-self-test.sh` and
 `tools/check-dotnet.sh` on every push

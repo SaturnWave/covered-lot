@@ -28,6 +28,7 @@ new_repo() {
 # plant <repo> <file> <content> [<author email>]: one commit holding one planted file.
 plant() {
   local repo="$1" file="$2" content="$3" email="${4:-$noreply_email}"
+  mkdir -p "$(dirname "$repo/$file")"
   printf '%s\n' "$content" > "$repo/$file"
   git -C "$repo" add "$file"
   git -C "$repo" -c user.email="$email" commit -q -m "plant $file"
@@ -57,6 +58,8 @@ if [ -n "$user_name" ]; then
 fi
 c_email="$(plant "$dirty" plain.txt "nothing to see" "$outside_email")"
 c_name="$(plant "$dirty" "server.$(printf '%s' pem)" "nothing secret inside")"
+c_filled="$(plant "$dirty" Assets/CoveredLot/Core/PlayDataCopy.Filled.cs "// nothing filled inside")"
+c_filled_meta="$(plant "$dirty" Assets/CoveredLot/Core/PlayDataCopy.Filled.cs.meta "guid: 0")"
 
 set +e
 output="$(cd "$dirty" && "$scan" 2>&1)"
@@ -79,6 +82,8 @@ else
 fi
 expect_hit "$output" "$c_email" "author-or-committer-email"
 expect_hit "$output" "$c_name" "secret-file-name"
+expect_hit "$output" "$c_filled" "secret-file-name"
+expect_hit "$output" "$c_filled_meta" "secret-file-name"
 if grep -F -q -e "$outside_email" <<< "$output"; then
   echo "FAIL  the scan printed a matched value"
   failures=$((failures + 1))

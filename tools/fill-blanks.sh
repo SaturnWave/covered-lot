@@ -4,28 +4,33 @@
 # tools/release-blanks.template.txt shows its form. Given a second path, the script writes them there as a C# file that
 # implements Copy's partial method Fill: tools/build-release.sh has it write Assets/CoveredLot/Core/PlayDataCopy.Filled.cs,
 # which git ignores, just before Unity builds, and deletes that file, and the .meta Unity gives it, when the build ends.
-# Given none, it only reads the blanks file and says which blanks it fills.
+# Given none, it only reads the blanks file and names the blanks it leaves unfilled.
 #
 # The blanks file holds one key=value pair per line, with LF or CRLF line ends and an optional UTF-8 byte order mark;
-# blank lines and lines that start with # are skipped, and the spaces around a key or a value are trimmed. The keys, with
-# their codes in blanks-tr.md:
+# blank lines and lines that start with # are skipped, and the white space around a key or a value is trimmed. The
+# keys, with their codes in blanks-tr.md:
 #   privacy_email      B3, the email that answers questions on privacy: no space, one @ and a dot after it;
 #   notice_url         B6, the address of the full notice: https:// and then no space;
 #   deletion_time      B9, how long the developer takes to delete play data already sent, as "within" reads it: 30 days;
 #   developer_country  the developer's country, which the consent screen names.
 # Each value is printable ASCII, as every text of the game is (Core's TextRules: the font holds no more), and written
 # bare: a value in quotes is refused, while quotes inside one are kept. A key left out, left empty or left as
-# [to be filled] stays a blank.
+# [to be filled] stays a blank. The tests hold every text of the game to the banned words of Core's TextRules; the
+# values are not held to them, as they are the user's own details.
 #
 # The values are the user's details, so no message of this script holds one, nor a line of the blanks file, and the C#
 # file holds each character of a value as a \u escape, which makes any value a valid string literal.
 #
 # Usage: tools/fill-blanks.sh <blanks-file> [<generated-file>]
 # Exit codes: 0 when every blank is filled; 1 when some stay blanks, which it names (a check of the pipeline builds so,
-# with a warning; a bundle for Play refuses it); 2 for a wrong argument, or a blanks file that is missing or breaks a
-# rule above, and then nothing is written.
+# with a warning; a bundle for Play refuses it); 2 for a wrong argument, a blanks file that is missing, cannot be read
+# or breaks a rule above, a C# file that cannot be written, or any other failure, and then nothing is written.
 export LC_ALL=C LANG=C
-set -euo pipefail
+set -Eeuo pipefail
+# Exit code 1 tells tools/build-release.sh that blanks stay unfilled, so an unexpected failure must not end the
+# script with it: the ERR trap ends it with 2, as a refusal, and takes back the C# file if this run wrote it.
+written=0
+trap 'unexpected_failure "$LINENO"' ERR
 
 readonly USAGE="usage: tools/fill-blanks.sh <blanks-file> [<generated-file>]"
 readonly TO_BE_FILLED="[to be filled]"
@@ -54,8 +59,18 @@ refuse() {
   exit 2
 }
 
-# trim <text>: sets trimmed to the text without the spaces around it. These helpers set a variable rather than print,
-# as a subshell for each line and each character would make the script slow on Windows.
+# unexpected_failure <line>: the ERR trap's stop.
+unexpected_failure() {
+  if [ "$written" -eq 1 ]; then
+    rm -f -- "$generated"
+  fi
+  echo "fill-blanks: an unexpected failure at line $1; nothing is written" >&2
+  exit 2
+}
+
+# trim <text>: sets trimmed to the text without the white space around it, the carriage return of a CRLF line end
+# included. These helpers set a variable rather than print, as a subshell for each line and each character would make
+# the script slow on Windows.
 trim() {
   trimmed="${1#"${1%%[![:space:]]*}"}"
   trimmed="${trimmed%"${trimmed##*[![:space:]]}"}"
@@ -73,6 +88,10 @@ literal() {
 }
 
 [ -f "$blanks_file" ] || refuse "there is no blanks file at $blanks_file"
+head -c 1 -- "$blanks_file" > /dev/null 2>&1 || refuse "the blanks file at $blanks_file cannot be read"
+if [ -n "$generated" ] && [ -d "$generated" ]; then
+  refuse "$generated is a folder, not a C# file"
+fi
 
 privacy_email=""
 notice_url=""
@@ -83,7 +102,6 @@ byte_order_mark="$(printf '\357\273\277')"
 line_number=0
 while IFS= read -r line || [ -n "$line" ]; do
   line_number=$((line_number + 1))
-  line="${line%$'\r'}"
   if [ "$line_number" -eq 1 ]; then
     line="${line#"$byte_order_mark"}"
   fi
@@ -153,13 +171,22 @@ write_generated() {
   } > "$generated"
 }
 
-if [ -n "$generated" ] && ! write_generated; then
-  rm -f "$generated"
-  refuse "$generated could not be written"
+if [ -n "$generated" ]; then
+  if ! write_generated; then
+    rm -f -- "$generated" || refuse "$generated could not be written, nor what was written of it deleted: delete it"
+    refuse "$generated could not be written"
+  fi
+  written=1
 fi
 if [ -z "$unfilled" ]; then
   echo "fill-blanks: every blank is filled${generated:+, in $generated}"
   exit 0
 fi
-echo "fill-blanks: still to be filled: $unfilled${generated:+ (the others are filled, in $generated)}" >&2
+where_filled=""
+if [ -n "$generated" ] && [ -n "$assignments" ]; then
+  where_filled=" (the others are filled, in $generated)"
+elif [ -n "$generated" ]; then
+  where_filled=" (none is filled: $generated fills nothing)"
+fi
+echo "fill-blanks: still to be filled: $unfilled$where_filled" >&2
 exit 1

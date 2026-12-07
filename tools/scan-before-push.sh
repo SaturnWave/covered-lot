@@ -66,7 +66,8 @@ done
 email_re='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
 allowed_email_re='(^([0-9]+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com$)|(^noreply@(anthropic|github)\.com$)'
 commit_email_re='^([0-9]+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com$'
-secret_file_re='(\.(keystore|jks|p12|p8|pfx|pem|mobileprovision)$)|((^|/)\.env$)'
+# Signing and environment files, and the C# file of the user's details that a release build writes, with its .meta.
+secret_file_re='(\.(keystore|jks|p12|p8|pfx|pem|mobileprovision)$)|((^|/)\.env$)|((^|/)PlayDataCopy\.Filled\.cs(\.meta)?$)'
 
 hits=0
 report() {
