@@ -371,7 +371,9 @@ deletion time (B9) and the developer's country read `[to be filled]` (`Copy.Unfi
 a release build fills them from a blanks file outside it (see The release build), and
 `tools/build-release.sh` refuses a bundle for Play while one does. A development build keeps them,
 and so does `--check` with no blanks file. Once the notice's address is an `https://` address,
-`Copy.LinkOf` gives it as what the lines that show it open.
+`Copy.LinkOf` gives it as what the lines that show it open, and their cards open it in the phone's
+browser when pressed; they look like the other cards, as how a link looks is the user's to design.
+While it is a blank, no card takes a press.
 
 ## Checks
 
@@ -836,7 +838,9 @@ tests check:
   the home's plate: while the game sends, its withdrawal asks once, Cancel goes back, Back closes
   the confirmation and Test data opens again on its text, and Stop and delete withdraws and tells
   what follows; while it does not send, it offers nothing to withdraw; once withdrawn, it tells
-  what followed; and without play data neither screen nor plate shows;
+  what followed; without play data neither screen nor plate shows; and while the notice's address
+  is a blank no card of the text takes a press, where a card whose line links to an address opens
+  it when pressed, answering nothing, and the card above it takes no press;
 - the stall clock's hooks (`StallHooksTests`), on a play clock the tests set: a touch the play
   screen tells (Mark switched on, a press on a piece that sends nothing out) touches the session in
   play; the Rules view over a level in play holds the play clock while it is open and touches the
