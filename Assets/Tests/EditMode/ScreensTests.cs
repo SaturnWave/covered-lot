@@ -27,8 +27,9 @@ namespace CoveredLot.Tests.EditMode
     /// the Fold's inner screen held sideways), with the game's own theme, under the culture the run names. The owner's flow
     /// starts where a navigator over form A's shipped catalogue starts: on the level list, built from the design's parts;
     /// the problem screen shows for a catalogue that did not load. A tester's flow starts from a save in memory: the home
-    /// screen at the save's next level, PLAY, and the cards a tester gets (no Play again, Home for Levels). Every motion
-    /// plays out before a test reads the screen. The counts are asserted, so no check passes on an empty list.
+    /// screen at the save's next level, PLAY, and the cards a tester gets (no Play again, Home for Levels). Home over a
+    /// level the player can still give up shows the leave card first (P12 item 6), whose own Home or Levels leaves the
+    /// level as it stands. Every motion plays out before a test reads the screen. The counts are asserted, so no check passes on an empty list.
     /// </summary>
     [HostileCulture]
     public sealed class ScreensTests : UITestFixture
@@ -92,17 +93,18 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void Home_on_the_play_screen_s_top_bar_returns_the_owner_to_the_list()
+        public void Home_on_the_play_screen_s_top_bar_then_Levels_on_the_leave_card_return_the_owner_to_the_list()
         {
             ScreenHost host = ShowShippedCatalogue(BuildKind.Development);
             Click(simulate, host, List(host), StyleNames.LevelCell, 0);
             bool playing = Shows(host, StyleNames.Play);
 
             Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+            ClickReading(simulate, host, LeaveCard(host), "LEVELS");
 
             Assert.That(playing, Is.True, "the premise: whether the play screen showed in the Example");
-            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after Home");
-            Assert.That(Shows(host, StyleNames.Play), Is.False, "whether the play screen shows after Home");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after Levels");
+            Assert.That(Shows(host, StyleNames.Play), Is.False, "whether the play screen shows after Levels");
             Assert.That(DevLineOf(host), Does.StartWith(CultureInfo.CurrentCulture.Name + " | "), "the development line on the list, which starts at the culture");
         }
 
@@ -115,6 +117,7 @@ namespace CoveredLot.Tests.EditMode
             bool ringed = Shows(host.Play.Scene, StyleNames.Blocker);
 
             Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+            ClickReading(simulate, host, LeaveCard(host), "LEVELS");
             Click(simulate, host, List(host), StyleNames.LevelCell, 0);
 
             Assert.That(ringed, Is.True, "the premise: whether the blocker ring showed after the bump");
@@ -389,15 +392,16 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void HOME_on_a_tester_s_fail_card_returns_to_the_home_screen()
+        public void HOME_on_a_tester_s_fail_card_then_on_the_leave_card_returns_to_the_home_screen()
         {
             ScreenHost host = Show(TesterNavigator(1, out _), BuildKind.Release);
             Click(simulate, host, host.Home, StyleNames.PlayButton);
             SlideAll(simulate, host, LevelOneLosingOrder);
 
             ClickReading(simulate, host, Plates(host.Play, StyleNames.FailCard)[0], "HOME");
+            ClickReading(simulate, host, LeaveCard(host), "HOME");
 
-            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after the fail card's HOME");
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after the leave card's HOME");
             Assert.That(Shows(host, StyleNames.Play), Is.False, "whether the play screen shows after it");
         }
 

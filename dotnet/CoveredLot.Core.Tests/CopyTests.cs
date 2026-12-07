@@ -33,10 +33,10 @@ namespace CoveredLot.Core.Tests
         /// plate's kicker, the ledger's caption, the three booster captions, the Mark button's name, the PAR flag, the drag
         /// hint and the prompt while Mark is on, the bump's toast (once internal) and the tag of the rules' picture; and the
         /// play data's screens' twelve (P12 item 8): the blanks' mark, the four blanks (the privacy email, the notice's address,
-        /// the deletion time and the developer's country), the notice's version, two headings and four answers; and the
-        /// simulated ad's heading and line (P12 item 5).
+        /// the deletion time and the developer's country), the notice's version, two headings and four answers; the
+        /// simulated ad's heading and line (P12 item 5); and the leave card's heading, line and Give up (P12 item 6).
         /// </summary>
-        private const int PublicStringConstants = 56;
+        private const int PublicStringConstants = 59;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {

@@ -859,6 +859,13 @@
     -unity-font-definition: url("Fonts/Archivo-900-Tabular.ttf");
 }
 
+/* The leave card (P12 item 6), which Home shows over a level the player can still give up. The design shows no such
+   card, so it is the fail card's plate, built plainly from the design's parts (Q128): the heading, a tester's line,
+   GIVE UP, then BACK and HOME (LEVELS for the owner), its rows closer together than the fail card's. */
+.cl-leave-card .cl-card-buttons {
+    margin-top: 12px;
+}
+
 .cl-plate.cl-win-card {
     left: 14px;
     right: 14px;

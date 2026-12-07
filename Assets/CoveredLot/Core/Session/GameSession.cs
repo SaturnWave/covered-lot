@@ -18,12 +18,14 @@ namespace CoveredLot.Core.Session
     /// and the player's pencil marks on the covers, which the engine never sees. It has no retry: Again, Retry and Restart
     /// each make a new session, with a fresh attempt, nothing seen yet and no marks, so every cover comes back (design
     /// section 7; Q42). A fail may go on with what the fail screen sells (P12 item 5): the attempt's one spare bay, or a
-    /// rewind of up to <see cref="RewindLimit"/> moves, after which the level is in play again. It keeps the attempt's
+    /// rewind of up to <see cref="RewindLimit"/> moves, after which the level is in play again. The player may give the
+    /// level up, in play or on a fail (P12 item 6, <see cref="Concede"/>), which ends the attempt. It keeps the attempt's
     /// record too (P12 item 8): each action the attempt applied, with the play time since the one before, which the play
     /// clock the session was made with gives; and the player's last touch of the level, from which a stall is told. While
-    /// the level is won or failed, nothing the play log reads of the attempt changes: the engine and the session refuse
-    /// every move, mark and Insight, and the play time stops at the tap that ended it, leaving out the time on a fail the
-    /// attempt then went on from, so the log may write the end once the fail analysis has run (<see cref="FailToAnalyse"/>).
+    /// the level is won, failed or given up, nothing the play log reads of the attempt changes: the engine and the session
+    /// refuse every move, mark and Insight, and the play time stops at the tap that ended it, or at the concede in play,
+    /// leaving out the time on a fail the attempt then went on from, so the log may write the end once the fail analysis
+    /// has run (<see cref="FailToAnalyse"/>).
     /// </summary>
     public sealed class GameSession
     {
@@ -40,7 +42,7 @@ namespace CoveredLot.Core.Session
         /// <summary>The play clock's reading at the last recorded action, or at the session's start before the first.</summary>
         private ElapsedMs _lastAction;
 
-        /// <summary>The play clock's reading at the tap that won or failed the level; None while it is in play.</summary>
+        /// <summary>The play clock's reading at the tap that won or failed the level, or at its concede in play; None while it is in play.</summary>
         private Option<ElapsedMs> _endedAt;
 
         /// <summary>The play time spent on fails the attempt went on from, with the spare or a rewind, which the play time leaves out.</summary>
@@ -112,9 +114,9 @@ namespace CoveredLot.Core.Session
         public const long LongestGapMs = 86_400_000L;
 
         /// <summary>
-        /// The play time since the session began, by its play clock, until the tap that won or failed the level, after
-        /// which it no longer changes while the level stays over; the time on a fail the attempt went on from is left out.
-        /// Never below zero.
+        /// The play time since the session began, by its play clock, until the tap that won or failed the level or its
+        /// concede in play, after which it no longer changes while the level stays over; the time on a fail the attempt
+        /// went on from is left out. Never below zero.
         /// </summary>
         public ElapsedMs PlayTime => new ElapsedMs(Math.Max(0, (_endedAt.TryGet(out ElapsedMs end) ? end : _clock.Elapsed).Value - _began.Value - _onFailsMs));
 
@@ -132,18 +134,18 @@ namespace CoveredLot.Core.Session
         public ElapsedMs LastTouch { get; private set; }
 
         /// <summary>
-        /// Whether the player is stalled now: the level is in play, so a legal move is left (the engine fails a level
-        /// with none), and it has gone untouched for more than <see cref="StallAfterMs"/> of play time. The play clock
-        /// stands still while the game is not in front and while a view such as the Rules view covers the board, so
-        /// neither time away nor time spent reading the rules counts as idle.
+        /// Whether the player is stalled now: the level is in play and not given up, so a legal move is left (the engine
+        /// fails a level with none), and it has gone untouched for more than <see cref="StallAfterMs"/> of play time. The
+        /// play clock stands still while the game is not in front and while a view such as the Rules view covers the
+        /// board, so neither time away nor time spent reading the rules counts as idle.
         /// </summary>
-        public bool IsStalled => Outcome is Outcome.InPlay && _clock.Elapsed.Value - LastTouch.Value > StallAfterMs;
+        public bool IsStalled => IsPlayable && _clock.Elapsed.Value - LastTouch.Value > StallAfterMs;
+
+        /// <summary>Whether the player has given the level up (<see cref="Concede"/>): the attempt has ended, whatever its outcome reads.</summary>
+        public bool Conceded => _attempt.Conceded;
 
         /// <summary>The vehicles the player has sent out in this attempt and not rewound: the moves on the attempt's line.</summary>
         public MoveCount MovesMade => _attempt.Moves;
-
-        /// <summary>The actions the attempt has recorded so far: a fail at another count is another fail of the attempt.</summary>
-        public int ActionsRecorded => _actions.Count;
 
         /// <summary>Whether the attempt's one spare bay is taken (shared §2: once per attempt).</summary>
         public bool SpareUsed => _attempt.SpareUsed;
@@ -162,8 +164,9 @@ namespace CoveredLot.Core.Session
 
         /// <summary>
         /// The attempt so far as the pc-record contract (format 1) records it: Jam, Campaign, the level's reference, the
-        /// rules version of the level texts, and each action the attempt applied, a move for each vehicle that left and the
-        /// Insight, with the play time since the action before it, the first since the session began, at most
+        /// rules version of the level texts, and each action the attempt applied, a move for each vehicle that left, the
+        /// Insight, the spare, each rewind and the concede, with the play time since the action before it, the first since
+        /// the session began, at most
         /// <see cref="LongestGapMs"/>. None for the Example, which belongs to no pack.
         /// </summary>
         public Option<ActionRecord<Exit>> Record =>
@@ -179,10 +182,10 @@ namespace CoveredLot.Core.Session
         /// once. Returns the feedback, which LastTap holds until the next tap.
         /// </summary>
         /// <remarks>
-        /// Once the level is failed, the engine's rules answer each tap with Illegal(NotInPlay); once it is won, the attempt
-        /// refuses the tap (Refused, with ActionAfterEnd: Attempt.Move refuses nothing else, and the session never
-        /// concedes). Both mean that the level is over. The discard arm stands for a case a later engine may add, which the
-        /// pin tests catch at the next sync.
+        /// Once the level is failed, the engine's rules answer each tap with Illegal(NotInPlay); once it is won or given up,
+        /// the attempt refuses the tap (Refused, with ActionAfterEnd: Attempt.Move refuses nothing else). Both mean that the
+        /// level is over. The discard arm stands for a case a later engine may add, which the pin tests catch at the next
+        /// sync.
         /// </remarks>
         public TapFeedback Tap(PieceId piece)
         {
@@ -264,6 +267,29 @@ namespace CoveredLot.Core.Session
         }
 
         /// <summary>
+        /// Gives the level up (P12 item 6), in play or on a fail: the attempt ends, and the record keeps the concede, with the
+        /// play time since the action before it. Given up in play, the play time stops now; given up on a fail, it stays
+        /// stopped at the tap that failed the level. The engine then refuses every action, and the session every mark too.
+        /// Refused, with nothing changed, once the level is won or already given up. Returns whether it was given up.
+        /// </summary>
+        public bool Concede()
+        {
+            ElapsedMs now = _clock.Elapsed;
+            if (!(_attempt.Concede() is StepResult<ExitRejection>.Done))
+            {
+                return false;
+            }
+
+            _actions.Add(new RecordAction<Exit>.Concede(SinceLastAction(now)));
+            if (!_endedAt.HasValue)
+            {
+                _endedAt = Option.Some(now);
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// Whether the screen shows the vehicle covered: it is still under its cover in this state, and its cover has not
         /// been seen in this attempt (the engine's playtest, PlaySession.IsCovered). The vehicle must be one of the level's.
         /// </summary>
@@ -279,9 +305,12 @@ namespace CoveredLot.Core.Session
         /// <summary>
         /// The attempt as it failed, kept apart for the engine's fail analysis (P12 item 8, shared §5's fail_detail;
         /// <see cref="FailedAttempt"/>), which may then run on another thread: the engine replays the actions the attempt
-        /// applied to the same state. None while the level is in play or won, as that replay tells.
+        /// applied to the same state, but for a concede, which can only be the last: a level given up on its fail is
+        /// analysed as it failed. None while the level is in play or won, and once it is given up in play, as that replay
+        /// tells.
         /// </summary>
-        public Option<FailedAttempt> FailToAnalyse() => FailedAttempt.Replayed(Entry.Level, PlayMode.Campaign, ReadOnlyArray.CopyOf(_actions));
+        public Option<FailedAttempt> FailToAnalyse() =>
+            FailedAttempt.Replayed(Entry.Level, PlayMode.Campaign, ReadOnlyArray.CopyOf(Conceded ? _actions.GetRange(0, _actions.Count - 1) : _actions));
 
         /// <summary>
         /// Shows the vehicle's colour through its cover with the attempt's one Insight (CoveredLot.md, "Insight"; P12 item
@@ -320,14 +349,14 @@ namespace CoveredLot.Core.Session
 
         /// <summary>
         /// Marks the colour on the vehicle's cover with the pencil, or takes the mark off when it is there (P12 item 4): only
-        /// while the level is in play and the screen shows the vehicle covered, and only for a colour of the level's
-        /// vehicles. Otherwise the marks stay as they are. Returns whether they changed. Marks never reach the engine: they
-        /// are free and change no rule.
+        /// while the level is in play and not given up, and the screen shows the vehicle covered, and only for a colour of
+        /// the level's vehicles. Otherwise the marks stay as they are. Returns whether they changed. Marks never reach the
+        /// engine: they are free and change no rule.
         /// </summary>
         public bool ToggleMark(PieceId piece, ColourId colour)
         {
             LastTouch = _clock.Elapsed;
-            bool canMark = Outcome is Outcome.InPlay && IsShownCovered(piece) && IsAColourOfTheLevel(colour);
+            bool canMark = IsPlayable && IsShownCovered(piece) && IsAColourOfTheLevel(colour);
             if (canMark)
             {
                 _marks[piece.Value] = _marks[piece.Value].Toggled(colour);
@@ -336,6 +365,9 @@ namespace CoveredLot.Core.Session
 
             return canMark;
         }
+
+        /// <summary>Whether the level can still be played: it is in play, and not given up, which leaves its outcome as it was.</summary>
+        private bool IsPlayable => Outcome is Outcome.InPlay && !_attempt.Conceded;
 
         /// <summary>
         /// Shows the vehicle's colour through its cover with the attempt's Insight, and records it, with the play clock's
