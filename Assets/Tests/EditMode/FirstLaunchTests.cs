@@ -148,7 +148,10 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows");
             Assert.That(Texts(host.Home, StyleNames.LevelsHead), Is.EqualTo(new[] { "LEVELS", "LEVEL 1 OF 91" }), "the home screen's levels head: form B's 91 levels");
             Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
-            Assert.That(TestSaveText.Write(saves.Written[0]), Is.EqualTo("covered-lot-greybox-save 1\ntester " + FormBCode + "\npack greybox-jam-1-b\nnext 1\n"), "the save");
+            Assert.That(
+                TestSaveText.Write(saves.Written[0]),
+                Is.EqualTo("covered-lot-greybox-save 2\ntester " + FormBCode + "\npack greybox-jam-1-b\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\n"),
+                "the save: no gold yet, the first game not played, no free spare had");
         }
 
         [Test]

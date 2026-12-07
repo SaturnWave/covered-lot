@@ -375,6 +375,35 @@ and so does `--check` with no blanks file. Once the notice's address is an `http
 browser when pressed; they look like the other cards, as how a link looks is the user's to design.
 While it is a blank, no card takes a press.
 
+### The fail offer and test gold
+
+A fail may go on (P12 item 5). A player starts with no test gold and earns it as the brief's
+starting economy pays it: 10 for a plain level won, 20 for a covered one and 5 for each star
+(`TestGold`); the save keeps the gold, whether the player's first game is over (at their first
+won level, Q97) and the onboarding's free spares (`TestSave`, format 2; a save of format 1 reads
+with no gold and no free spare, its first game over once its next level is past the first). The
+fail card waits for the engine's two solves, the near miss and the rewind reach, which run on a
+worker thread while the fail plays out (`FailAnalystOnAWorker`), and then shows the fail's choices
+(`FailChoices`): before Level 5, on the Example, and when the solves broke, only RETRY and
+leaving; on Levels 5 to 11 (P10's onboarding) a free +1 BAY on a near miss, twice for a player;
+from Level 12 the fail screen of the one fail offer (`FailOffer.Eligible`, with the game session's
+counts): +1 BAY for 150 gold on a near miss while the attempt's spare is unused, a rewind for 50
+gold when one can still win, its picker offering 1 to N moves under "UP TO N MOVES" (Q129, N the
+attempt's `RewindLimit` at the fail), and one rewarded ad within its caps, never in the first
+game. A screen counts toward the game session's four, and a free spare toward the player's two,
+once its card shows; a fail left before its card showed counts for nothing. The ad is simulated:
+its card counts down five seconds, then grants the spare, or else the rewind. The design shows no
+such screen, so the card's rows are built plainly from its parts (Q128): a raised plate for each
+spare, the rewind's caption above a plate for each length, the player's gold under them; a plate
+the gold does not pay for is dimmed and takes no press. Taking an option closes the card and the
+level goes on, the lot laid out again with one more bay or the vehicles a rewind took back, and
+it may fail again to a screen of its own. RETRY or leaving declines every option, and only then
+does the attempt end as the fail; a fail nothing can let go on ends at once. The fail cause, the
+third solve, is worked out on a worker while the player chooses and logged with the end, after
+the screen has answered (TC9). The play log has `offer_shown` and `offer_result` for each paid
+option, `gold_change` and `ad_rewarded`; `level_end` tells the win's gold and whether the spare
+was taken, and `session_end` adds up the gold its session moved.
+
 ## Checks
 
 Run these from the repository root in Git Bash:
@@ -708,6 +737,27 @@ check:
   home, the next level, another level or the other form as `quit`, each attempt once and after
   the screen has changed; a session the screen has left is no longer logged; a tester's in-order
   play is logged from level to level;
+- the fail offer (P12 item 5): a session goes on from a fail with its one spare or a rewind of 1 to
+  its limit, the record keeping each, a rewind taking the line's peak and vehicles back, the play
+  time leaving out the time on the fail, and each end told again; neither from a level in play or
+  won (`SessionContinueTests`); the onboarding's and the offer's choices (`FailChoicesTests`): none
+  before Level 5 or on the Example, the free spare on a near miss of Levels 5 to 11 twice and while
+  the spare is unused, from Level 12 the one fail offer with the rewind's limit, and no fifth screen
+  in a game session; the navigator (`NavigatorFailOfferTests`): a fail's choices once its facts are
+  in, and only the free retry when the analysis broke, after both free spares or past the game
+  session's four screens; the screen counted, the free spare had and the log told once the card
+  shows, and nothing for a fail left before; an option taken only once the card shows, for gold the
+  player has (the save keeping the rest) or for an ad within its caps and never in the first game,
+  a rewind within the screen's limit, and an attempt that went on failing again to a screen of its
+  own; retrying or leaving declining every option and ending the attempt as the fail once, a fail
+  nothing can let go on ending at once, facts that come in after the level was left changing
+  nothing, a win paying its gold and ending the first game, and the Example paying nothing; the
+  fail screen's facts as the whole analysis finds them, and the cause after the screen beside the
+  facts given (`FailFactsTests`); the save's format 2, and format 1's first game over once a level
+  was won (`TestSaveTests`); and the log
+  (`PlayLogOfferTests`): `offer_shown` and `offer_result` for each paid option with their prices
+  in test gold, the screen counted in the game session, `ad_rewarded` with its caps, `gold_change`,
+  `session_end`'s gold added up from its batch, and `level_end`'s gold and spare;
 - the development runs a launch names (`DevRuns`): `par-paths`, `captures` and `fail-timings`
   under the key `covered-lot-run`, and no run for any other name; on a command line, the argument after the
   first `-covered-lot-run`, and none when nothing follows it or the flag is missing;
@@ -820,11 +870,23 @@ tests check:
   each idle spell, on a play clock that stands still in the background; a fail is logged once its
   analysis is done, with `fail_detail` after its end, and an attempt started, or the app going to
   the background, while the analysis runs waits for it; an analysis that threw rethrows at the
-  next frame, its end unlogged, and play goes on; an outbox file that cannot be read is never
-  written over; the counts outlive the app; choosing to send during a run begins the log at once;
+  next frame, its end unlogged, and play goes on; a fail whose card shows has its cause worked
+  out beside the fail screen's facts while the player chooses, which its end takes, and an attempt
+  that went on from it is analysed afresh at the fail it ends at (item 5); an outbox file that
+  cannot be read is never written over; the counts outlive the app; choosing to send during a run
+  begins the log at once;
   withdrawal deletes the play data on the phone and asks the sink to delete everything, once no
   write is out and again at each launch while it is owed, and is final; and the sink tied to no
   destination keeps each batch under its key, a later write in place of the earlier;
+- the fail offer on the play screen (`FailOfferScreenTests`, P12 item 5): a plate for the spare and
+  for the ad, the rewind's caption and a plate for each length, and the player's gold; a plate the
+  gold does not pay for dimmed and taking no press; the spare closing the card with one more bay, a
+  rewind's length taking that many vehicles back, the ad's card counting down before it grants;
+  the card waiting for the fail's facts, a broken analysis showing it with the free retry alone,
+  and an option taken as the card comes in leaving no dim over the level; and no offer on the
+  Example's fail; the game's fail analyst (`FailAnalystOnAWorkerTests`): the facts handed back at a
+  frame after they are done, never in the call that asked, and a broken analysis handing back
+  none, then rethrowing its exception once;
 - the release build's request (`ReleaseRequestTests`, P12 item 9): the bundle's path, the
   version's name and code and whom the bundle is for (`-bundleFor play` or `check`) that
   `tools/build-release.sh` passes to the editor, and no key or password; a path that is no

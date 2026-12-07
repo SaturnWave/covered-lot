@@ -784,6 +784,81 @@
     margin-right: 10px;
 }
 
+/* The fail card's offers (P12 item 5). The design shows no priced fail screen, so they are built plainly from its parts
+   (Q128): a raised plate for each spare, its words and its price; a rewind's caption, its words, line and price with the
+   HUD's dots between them, above a raised plate for each length; the player's gold under them, in the caption's voice. A
+   plate the player's gold does not pay for is dimmed and takes no press. */
+.cl-offers {
+    flex-direction: column;
+    margin-top: 10px;
+}
+
+.cl-plate.cl-offer {
+    height: 52px;
+    margin-top: 8px;
+}
+
+.cl-offer > .cl-plate-face {
+    justify-content: space-between;
+    padding-left: 16px;
+    padding-right: 16px;
+}
+
+.cl-offer-price {
+    font-size: 12px;
+    letter-spacing: 8px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    -unity-font-definition: url("Fonts/Archivo-800.ttf");
+}
+
+.cl-offer-caption {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 12px;
+}
+
+.cl-card-buttons.cl-offer-lengths {
+    margin-top: 8px;
+    margin-left: -4px;
+    margin-right: -4px;
+}
+
+.cl-card-buttons > .cl-plate.cl-offer-length {
+    height: 48px;
+    margin-left: 4px;
+    margin-right: 4px;
+}
+
+.cl-plate.cl-offer:disabled,
+.cl-plate.cl-offer-length:disabled {
+    opacity: 0.4;
+}
+
+.cl-fail-gold {
+    margin-top: 12px;
+    font-size: 12px;
+    letter-spacing: 8px;
+    color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
+    -unity-font-definition: url("Fonts/Archivo-800.ttf");
+}
+
+/* The simulated rewarded ad (no ads SDK in the greybox): the fail card's plate, its words and the seconds counting down
+   centred. */
+.cl-ad-card > .cl-plate-face {
+    align-items: center;
+}
+
+.cl-ad-countdown {
+    margin-top: 16px;
+    font-size: 40px;
+    -unity-text-align: middle-center;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.ttf");
+}
+
 .cl-plate.cl-win-card {
     left: 14px;
     right: 14px;

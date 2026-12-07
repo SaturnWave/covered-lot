@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleCore.Jam;
+using PuzzleCore.Play;
+using PuzzleCore.Records;
 using PuzzleCore.Rules;
+using PuzzleMeta;
 using SharedClient.Analytics;
 
 namespace CoveredLot.Core.Navigation
@@ -30,7 +34,12 @@ namespace CoveredLot.Core.Navigation
     /// level's Insight cover, if it has used its Insight (once per level, Q28, carried over to every new session, Q42;
     /// only a player who does not play in order has Insight in the greybox, Q93), so every other cover comes back, the
     /// pencil marks are gone, the peak starts at no bays and the last tap at None. Leaving a level discards its attempt.
-    /// An action that does not apply to the screen shown, or to the player, changes nothing.
+    /// A fail shows its choices once the engine's two solves are in (P12 item 5, <see cref="FailShown"/>): the free retry
+    /// and leaving, and on Levels 5 to 11 the onboarding's free spare, or from Level 12 the fail screen's paid options, for
+    /// test gold or a simulated rewarded ad. The screen counts, and the free spare is had, once the play screen shows the
+    /// card (<see cref="FailCardShown"/>). Taking an option lets the attempt go on, and the attempt ends as the fail when
+    /// the player retries or leaves, or at once when the fail shows no option at all. A win pays its test gold, and ends
+    /// the player's first game. An action that does not apply to the screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed class Navigator
     {
@@ -59,25 +68,56 @@ namespace CoveredLot.Core.Navigation
         /// <summary>What the navigator tells about each attempt it starts and how each ends (P12 item 8).</summary>
         private readonly IAttemptLog _attempts;
 
+        /// <summary>The game session's counts the fail offer reads, and the offer events (P12 item 5).</summary>
+        private readonly IOfferBook _book;
+
+        /// <summary>Who works out a fail screen's facts (P12 item 5).</summary>
+        private readonly IFailAnalyst _analyst;
+
+        /// <summary>The player's test gold, from the save (P12 item 5); a navigator made over a catalogue starts with none and keeps it in memory.</summary>
+        private Gold _gold = new(0);
+
+        /// <summary>Whether the player's first game is over, from the save: at their first won level (Q97).</summary>
+        private FirstGame _firstGame = FirstGame.InProgress;
+
+        /// <summary>The free spares P10's onboarding has given the player, from the save.</summary>
+        private int _freeSpares;
+
+        /// <summary>The fail the level in play shows, from the tap that failed it until the attempt goes on or ends; None otherwise.</summary>
+        private Option<FailInPlay> _fail;
+
+        /// <summary>The rewarded ads watched in the attempt on screen: a new session's attempt has watched none.</summary>
+        private int _adsThisAttempt;
+
         /// <summary>The game's navigator on a stopped play clock, telling no log: its sessions' records keep no time.</summary>
         public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner)
             : this(saves, catalogueOf, owner, StoppedClock.Instance, NoAttemptLog.Instance)
         {
         }
 
+        /// <summary>The game's navigator with no offer book, its fails' facts worked out on the spot.</summary>
+        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts)
+            : this(saves, catalogueOf, owner, clock, attempts, NoOfferBook.Instance, AnalystOnTheSpot.Instance)
+        {
+        }
+
         /// <summary>
         /// The game's navigator: from the install's save, or on the first launch's code screen without one. Its sessions'
-        /// records take their times from <paramref name="clock"/>, and it tells <paramref name="attempts"/> each attempt it
-        /// starts and how each ends.
+        /// records take their times from <paramref name="clock"/>; it tells <paramref name="attempts"/> each attempt it
+        /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
+        /// offers, and has <paramref name="analyst"/> work out each fail's facts.
         /// </summary>
-        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts)
+        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst)
         {
             _clock = clock;
             _attempts = attempts;
+            _book = book;
+            _analyst = analyst;
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? kept))
             {
                 TestSave save = kept.CountsTheShippedPack ? kept : StartedOver(kept.Player, saves);
+                Keep(save);
                 Screen = Begin(save.Player, save.Next, catalogueOf(save.Player.Form));
             }
             else
@@ -86,13 +126,131 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>A navigator over a catalogue already loaded, played freely, with no save, no code screen, a stopped play clock and no log.</summary>
+        /// <summary>A navigator over a catalogue already loaded, played freely, with no save, no code screen, a stopped play clock, no log and no offer book.</summary>
         public Navigator(CatalogueResult catalogue)
         {
             _clock = StoppedClock.Instance;
             _attempts = NoAttemptLog.Instance;
+            _book = NoOfferBook.Instance;
+            _analyst = AnalystOnTheSpot.Instance;
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
+        }
+
+        /// <summary>
+        /// What to do when the fail on screen has its choices (<see cref="FailShown"/>), which may be after the tap that
+        /// failed the level returned: the play screen shows its card. Nothing by default. (Core keeps to the engine's
+        /// platform allowlist, which has no events.)
+        /// </summary>
+        public Action FailDecided { get; set; } = () => { };
+
+        /// <summary>The player's test gold.</summary>
+        public Gold Gold => _gold;
+
+        /// <summary>
+        /// The choices of the fail the level in play shows (P12 item 5), once its facts are in and until the attempt goes on
+        /// with one of them or ends; None otherwise, and while the facts are being worked out.
+        /// </summary>
+        public Option<FailChoices> FailShown =>
+            _fail.TryGet(out FailInPlay? fail) && fail.Choices.TryGet(out FailChoices? choices) ? Option.Some(choices) : Option.None<FailChoices>();
+
+        /// <summary>Whether the player's gold pays for the paid option: always for an ad, and for a gold option when the gold covers its price.</summary>
+        public bool CanAfford(PaidOption option) => PriceOf(option).Value <= _gold.Value;
+
+        /// <summary>
+        /// Takes the free spare the fail card shows (P10's onboarding): the attempt goes on with one more bay. The save
+        /// counted the free spare when the card showed it. Otherwise nothing changes. Returns whether it was taken.
+        /// </summary>
+        public bool TakeFreeSpare()
+        {
+            if (!(_fail.TryGet(out FailInPlay? fail) && fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.FreeSpare)
+                || !fail.Session.TakeSpare())
+            {
+                return false;
+            }
+
+            _fail = Option.None<FailInPlay>();
+            return true;
+        }
+
+        /// <summary>
+        /// Takes a paid option of the fail screen on screen: the spare bay, or a rewind of <paramref name="rewind"/> moves (1
+        /// to the screen's limit; ignored for the spare), for test gold, which the player must have, or for a rewarded ad
+        /// the Client has just played. The attempt goes on; the gold, the ads and the offer's answer are told to the book.
+        /// An option the screen does not show, gold short of the price, a rewind out of range or no fail screen shown change
+        /// nothing. Returns whether the option was taken.
+        /// </summary>
+        public bool Take(PaidOption option, MoveCount rewind)
+        {
+            if (!(_fail.TryGet(out FailInPlay? fail) && fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.Screen screen)
+                || !screen.Paid.Contains(option)
+                || !CanAfford(option))
+            {
+                return false;
+            }
+
+            bool rewinds = OfferAnswer.GrantsRewind(option);
+            bool wentOn = rewinds ? rewind.Value <= screen.RewindLimit.Value && fail.Session.Rewind(rewind) : fail.Session.TakeSpare();
+            if (!wentOn)
+            {
+                return false;
+            }
+
+            _fail = Option.None<FailInPlay>();
+            Gold balanceOnScreen = _gold;
+            Gold price = PriceOf(option);
+            if (price.Value > 0)
+            {
+                _gold = new Gold(_gold.Value - price.Value);
+                KeepSave();
+                _book.GoldChanged(rewinds ? GoldSource.Rewind : GoldSource.Spare, price, _gold);
+            }
+            else
+            {
+                _adsThisAttempt++;
+                _book.AdWatched(rewinds ? AdGrant.Rewind : AdGrant.Spare, _firstGame, new AdCount(_adsThisAttempt));
+            }
+
+            _book.ScreenAnswered(screen, balanceOnScreen, fail.ScreensShown, rewinds ? OfferAnswer.Rewind(option, rewind) : OfferAnswer.Spare(option));
+            return true;
+        }
+
+        /// <summary>
+        /// The play screen shows the card of the fail on screen, with its choices: a fail screen counts toward the game
+        /// session's four and its offers are shown to the book, with the gold the player has; the onboarding's free spare is
+        /// had, which the save keeps at once; and the log may work out the rest of the fail's facts while the player
+        /// chooses. A fail the player left before its card showed was never shown and counts for nothing. Told again, or
+        /// with no fail's choices on screen, it changes nothing.
+        /// </summary>
+        public void FailCardShown()
+        {
+            if (!_fail.TryGet(out FailInPlay? fail) || fail.Shown || !fail.Choices.TryGet(out FailChoices? choices))
+            {
+                return;
+            }
+
+            fail.Shown = true;
+            switch (choices)
+            {
+                case FailChoices.Screen screen:
+                    fail.BalanceShown = _gold;
+                    _book.ScreenShown(screen, _gold);
+                    fail.ScreensShown = _book.FailScreensThisSession;
+                    break;
+                case FailChoices.FreeSpare:
+                    _freeSpares++;
+                    KeepSave();
+                    break;
+                case FailChoices.RetryOnly:
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(choices), "The navigator has no step for this kind of fail choices.");
+            }
+
+            if (!fail.EndTold && fail.Facts.TryGet(out OfferFacts? facts))
+            {
+                _attempts.FailShown(fail.Session, facts);
+            }
         }
 
         /// <summary>The screen shown now.</summary>
@@ -180,6 +338,7 @@ namespace CoveredLot.Core.Navigation
 
             TestSave save = TestSave.Start(who);
             install.Saves.Write(save);
+            Keep(save);
             Screen = Begin(save.Player, save.Next, install.CatalogueOf(save.Player.Form));
         }
 
@@ -259,7 +418,7 @@ namespace CoveredLot.Core.Navigation
             CatalogueResult catalogue = install.CatalogueOf(other.Form);
             if (catalogue is CatalogueResult.Ready)
             {
-                install.Saves.Write(TestSave.Of(other, _next));
+                install.Saves.Write(SaveOf(other, _next));
             }
 
             Show(Begin(other, _next, catalogue), EndedBy.Quit);
@@ -310,56 +469,188 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// A tester's win of the level at this index: when it is the next level, the next level is the one after, and the
-        /// save keeps it at once.
+        /// A win of the session's level at this index, Level 1 to N: the win's test gold, the player's first game over, and
+        /// for a tester whose next level it is, the level after it next; the save keeps them at once, with one write. The
+        /// Example, the owner's, is no level of a form: its win pays nothing and changes nothing kept.
         /// </summary>
-        private void Won(int index)
+        private void Won(int index, GameSession session)
         {
-            if (!PlaysInOrder || index != _next.Value || !_player.TryGet(out TestPlayer? player) || !_install.TryGet(out Install? install))
+            if (!LevelNumberOf(index).HasValue)
             {
                 return;
             }
 
-            _next = new LevelNumber(index + 1);
-            install.Saves.Write(TestSave.Of(player, _next));
+            Gold won = TestGold.ForWin(session.Entry, Stars.For(session.Peak, session.Entry.PeakPar));
+            _gold = new Gold(_gold.Value + won.Value);
+            _firstGame = FirstGame.Completed;
+            if (PlaysInOrder && index == _next.Value)
+            {
+                _next = new LevelNumber(index + 1);
+            }
+
+            KeepSave();
+            _book.GoldChanged(GoldSource.Win, won, _gold);
         }
 
         /// <summary>
-        /// The session's attempt at this index ended at a tap: a win moves a tester's next level on, and the log hears how it
-        /// ended, while the session is the one on screen; a session the screen has left is no longer the log's.
+        /// The session's attempt at this index ended at a tap, while the session is the one on screen (a session the screen
+        /// has left is no longer the navigator's): a win pays its gold and moves a tester's next level on, and the log hears
+        /// how it ended; a fail waits for its facts (<see cref="FailFacts"/>), which decide whether it may go on.
         /// </summary>
         private void Ended(int index, GameSession? session, Outcome outcome)
         {
-            if (outcome is Outcome.Won)
+            if (!(Screen is AppScreen.Playing playing) || !ReferenceEquals(playing.Session, session))
             {
-                Won(index);
+                return;
             }
 
-            if (Screen is AppScreen.Playing playing && ReferenceEquals(playing.Session, session))
+            if (outcome is Outcome.Won)
             {
+                Won(index, playing.Session);
                 _attempts.Ended(playing.Session, EndedByOf(outcome));
+                return;
             }
+
+            var fail = new FailInPlay(playing.Session, LevelNumberOf(index), EndedByOf(outcome));
+            _fail = Option.Some(fail);
+            if (!fail.Level.HasValue || !playing.Session.FailToAnalyse().TryGet(out FailedAttempt? failed))
+            {
+                Decide(fail, new FailChoices.RetryOnly());
+                return;
+            }
+
+            _analyst.Analyse(failed, facts => FailFacts(fail, facts));
+        }
+
+        /// <summary>
+        /// The facts of a fail are in: when it is still the fail on screen, its choices are decided from them, the save's free
+        /// spares and the game session's counts (<see cref="FailChoices.For"/>). None, an analysis that broke, shows only the
+        /// free retry and leaving.
+        /// </summary>
+        private void FailFacts(FailInPlay fail, Option<OfferFacts> facts)
+        {
+            if (!_fail.TryGet(out FailInPlay? shown) || !ReferenceEquals(shown, fail))
+            {
+                return;
+            }
+
+            if (!facts.TryGet(out OfferFacts? found))
+            {
+                Decide(fail, new FailChoices.RetryOnly());
+                return;
+            }
+
+            fail.Facts = Option.Some(found);
+            RewardedAdCapState adCap = _book.AdCap(_firstGame, new AdCount(_adsThisAttempt));
+            Decide(fail, FailChoices.For(fail.Level, found, _freeSpares, fail.Session.SpareUsed, _book.FailScreensThisSession, adCap));
+        }
+
+        /// <summary>
+        /// The fail's choices are decided, and the play screen hears that its card may show: a fail that shows no option at
+        /// all (only the free retry, or a fail screen with no paid option) ends the attempt at once, as the fail.
+        /// </summary>
+        private void Decide(FailInPlay fail, FailChoices choices)
+        {
+            fail.Choices = Option.Some(choices);
+            bool showsNoOption = choices switch
+            {
+                FailChoices.RetryOnly => true,
+                FailChoices.Screen screen => screen.Paid.Count == 0,
+                FailChoices.FreeSpare => false,
+                _ => throw new ArgumentOutOfRangeException(nameof(choices), "The navigator has no step for this kind of fail choices."),
+            };
+            if (showsNoOption)
+            {
+                EndAsTheFail(fail);
+            }
+
+            FailDecided();
+        }
+
+        /// <summary>
+        /// The fail's attempt ends as the fail, once: a fail screen shown hears that every paid option was declined, then
+        /// the log hears the end.
+        /// </summary>
+        private void EndAsTheFail(FailInPlay fail)
+        {
+            if (fail.EndTold)
+            {
+                return;
+            }
+
+            if (fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.Screen screen && screen.Paid.Count > 0)
+            {
+                _book.ScreenAnswered(screen, fail.BalanceShown, fail.ScreensShown, OfferAnswer.Declined);
+            }
+
+            _attempts.Ended(fail.Session, fail.EndedBy);
+            fail.EndTold = true;
         }
 
         /// <summary>
         /// Shows <paramref name="next"/>, then tells the log: the attempt of the level left ends as <paramref name="leftAs"/>
-        /// when it is still in play, and the attempt of a level shown starts. The screen changes first, so the navigator is
-        /// never caught between two screens.
+        /// when it is still in play, or as its fail when the fail's end is not told yet; and the attempt of a level shown
+        /// starts, with no rewarded ad watched. The screen changes first, so the navigator is never caught between two
+        /// screens.
         /// </summary>
         private void Show(AppScreen next, EndedBy leftAs)
         {
             AppScreen before = Screen;
             Screen = next;
-            if (before is AppScreen.Playing left && left.Session.Outcome is Outcome.InPlay)
+            Option<FailInPlay> fail = _fail;
+            _fail = Option.None<FailInPlay>();
+            if (before is AppScreen.Playing left)
             {
-                _attempts.Ended(left.Session, leftAs);
+                if (left.Session.Outcome is Outcome.InPlay)
+                {
+                    _attempts.Ended(left.Session, leftAs);
+                }
+                else if (fail.TryGet(out FailInPlay? leftFail) && ReferenceEquals(leftFail.Session, left.Session))
+                {
+                    EndAsTheFail(leftFail);
+                }
             }
 
-            if (next is AppScreen.Playing playing)
+            if (next is AppScreen.Playing playing && !(before is AppScreen.Playing same && ReferenceEquals(same.Session, playing.Session)))
             {
+                _adsThisAttempt = 0;
                 _attempts.Started(playing.Session);
             }
         }
+
+        /// <summary>Takes the save's gold, first game and free spares as the navigator's.</summary>
+        private void Keep(TestSave save)
+        {
+            _gold = save.Gold;
+            _firstGame = save.FirstGame;
+            _freeSpares = save.FreeSpares;
+        }
+
+        /// <summary>Keeps the save as the navigator stands now: the player, the next level, the gold, the first game and the free spares. Nothing for a navigator made over a catalogue.</summary>
+        private void KeepSave()
+        {
+            if (_player.TryGet(out TestPlayer? player) && _install.TryGet(out Install? install))
+            {
+                install.Saves.Write(SaveOf(player, _next));
+            }
+        }
+
+        /// <summary>The save of <paramref name="player"/> at <paramref name="next"/>, with the navigator's gold, first game and free spares.</summary>
+        private TestSave SaveOf(TestPlayer player, LevelNumber next) =>
+            new(player, TestForms.PackOf(player.Form), next, _gold, _firstGame, _freeSpares);
+
+        /// <summary>A paid option's test-gold price: the spare's or a rewind's; none for an ad.</summary>
+        private static Gold PriceOf(PaidOption option) => option switch
+        {
+            PaidOption.SpareForGold => TestGold.SparePrice,
+            PaidOption.RewindForGold => TestGold.RewindPrice,
+            PaidOption.AdForSpare or PaidOption.AdForRewind => new Gold(0),
+            _ => throw new ArgumentOutOfRangeException(nameof(option), option, "Unknown paid option: the set is closed."),
+        };
+
+        /// <summary>The level number of the entry at the index: Level 1 to N; None for the Example, which is no level of a form.</summary>
+        private static Option<LevelNumber> LevelNumberOf(int index) =>
+            index >= 1 ? Option.Some(new LevelNumber(index)) : Option.None<LevelNumber>();
 
         /// <summary>How an attempt that ended at a tap ended, in the schema's terms: a win, or a fail by its kind.</summary>
         private static EndedBy EndedByOf(Outcome outcome) => outcome switch
@@ -401,6 +692,41 @@ namespace CoveredLot.Core.Navigation
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// A fail on screen: its session, its level number (None for the Example), how it ended, and once its facts are in,
+        /// its choices and the gold the screen showed; whether its end has been told.
+        /// </summary>
+        private sealed class FailInPlay
+        {
+            public FailInPlay(GameSession session, Option<LevelNumber> level, EndedBy endedBy)
+            {
+                Session = session;
+                Level = level;
+                EndedBy = endedBy;
+            }
+
+            public GameSession Session { get; }
+
+            public Option<LevelNumber> Level { get; }
+
+            public EndedBy EndedBy { get; }
+
+            public Option<FailChoices> Choices { get; set; }
+
+            /// <summary>The fail screen's facts, once the analysis found them.</summary>
+            public Option<OfferFacts> Facts { get; set; }
+
+            /// <summary>Whether the play screen has shown the fail's card.</summary>
+            public bool Shown { get; set; }
+
+            public Gold BalanceShown { get; set; }
+
+            /// <summary>The game session's fail screens once this fail's screen was counted.</summary>
+            public OfferCount ScreensShown { get; set; } = new OfferCount(1);
+
+            public bool EndTold { get; set; }
         }
 
         /// <summary>What the game's navigator was made with: where the save is kept, how a form's catalogue loads, and the owner's code.</summary>
