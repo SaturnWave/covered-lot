@@ -251,11 +251,13 @@ Play delivers; the release build (below) takes the package name itself.
 
 Android backs up nothing of the game's (Q131): `Assets/Plugins/Android/BackupOff.androidlib`, an
 Android library of a manifest and one resource, sets `android:allowBackup="false"`, which stops the
-cloud backup and adb's, and names data extraction rules that exclude every domain from the cloud
-backup and from the transfer to a new device, which from Android 12 ignores `allowBackup`. The build
-merges its manifest into the game's. `AndroidBackupTests` checks the two files,
-`tools/build-android.sh` reads the built APK's manifest and rules with the SDK's aapt2, and
-`tools/build-release.sh` the bundle's with bundletool.
+cloud backup, and on Android 11 and lower also adb backup and the transfer to a new device. From
+Android 12 a transfer ignores `allowBackup`, so the library names data extraction rules that exclude
+every domain from it and from the cloud backup too; adb backup there takes a debuggable app's data
+alone: the development build's, never the release build's. The build merges its manifest into the
+game's. `AndroidBackupTests` checks the two files, `tools/build-android.sh` reads the built APK's
+manifest and rules with the SDK's aapt2, and `tools/build-release.sh` the bundle's with bundletool;
+both fail on a backup agent, whose code would choose what it backs up, whatever the rules say.
 
 Install it with the Android SDK's adb, USB debugging on in the phone's developer options, start it,
 and read EngineSmokeTest's lines: `EngineSmokeTest: replaying the engine's golden records`, then

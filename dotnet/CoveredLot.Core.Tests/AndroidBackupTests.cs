@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Xml.Linq;
@@ -9,10 +10,13 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// Q131: nothing of the game's leaves the phone through Android's backup. The Android library BackupOff.androidlib,
-    /// whose manifest the build merges into the app's, sets allowBackup to false, which stops the cloud backup and adb
-    /// backup, and names data extraction rules for Android 12 and later, where a transfer to a new device ignores
-    /// allowBackup: the cloud backup and the transfer each exclude every domain whole and include nothing. These tests read
-    /// the library's files; tools/build-android.sh and tools/build-release.sh check the built APK's and bundle's manifests.
+    /// whose manifest the build merges into the app's, sets allowBackup to false, which stops the cloud backup, and on
+    /// Android 11 and lower also adb backup and the transfer to a new device. From Android 12 a transfer ignores
+    /// allowBackup, so the library names data extraction rules: the cloud backup and the transfer each exclude every domain
+    /// whole and include nothing. adb backup there takes a debuggable app's data alone: the development build's, never the
+    /// release build's. The manifest sets nothing else, a backup agent least of all, as its code would choose what it backs
+    /// up whatever the rules say. These tests read the library's files; tools/build-android.sh and tools/build-release.sh
+    /// check the built APK's and bundle's manifests.
     /// </summary>
     public sealed class AndroidBackupTests
     {
@@ -28,13 +32,15 @@ namespace CoveredLot.Core.Tests
         private static XNamespace AndroidNamespace => "http://schemas.android.com/apk/res/android";
 
         [Fact]
-        public void The_library_s_manifest_turns_backup_off_and_names_the_rules()
+        public void The_library_s_manifest_turns_backup_off_names_the_rules_and_sets_nothing_else()
         {
             XElement manifest = RootOf(LibraryFolder + "AndroidManifest.xml");
-            XElement application = Assert.Single(manifest.Elements("application"));
+            XElement application = Assert.Single(manifest.Elements());
 
-            Assert.Equal("false", (string?)application.Attribute(AndroidNamespace + "allowBackup"));
-            Assert.Equal("@xml/" + RulesName, (string?)application.Attribute(AndroidNamespace + "dataExtractionRules"));
+            Assert.Equal("application", application.Name.LocalName);
+            Assert.Equal(
+                new[] { (AndroidNamespace + "allowBackup", "false"), (AndroidNamespace + "dataExtractionRules", "@xml/" + RulesName) },
+                application.Attributes().Select(attribute => (attribute.Name, attribute.Value)).OrderBy(pair => pair.Name.ToString(), StringComparer.Ordinal));
             Assert.Empty(application.Elements());
         }
 

@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Q131: nothing of the game's leaves the phone through Android's backup. allowBackup="false" stops the cloud backup and
-  adb backup, and on Android 11 and lower also the transfer to a new device; from Android 12 (API 31) a transfer to a new
-  device ignores it, so the data extraction rules exclude every domain from it, and from the cloud backup too. The
-  manifest merger puts these attributes on the app's own application element, which sets neither.
+  Q131: nothing of the game's leaves the phone through Android's backup. allowBackup="false" stops the cloud backup, and
+  on Android 11 and lower also adb backup and the transfer to a new device. From Android 12 (API 31) a transfer to a new
+  device ignores it, so the data extraction rules exclude every domain from it, and from the cloud backup too; adb backup
+  there takes a debuggable app's data alone: the development build's, never the release build's. The manifest merger
+  puts these attributes on the app's own application element, which sets neither. No backup agent may join them: its
+  code would choose what it backs up, whatever the rules say.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
