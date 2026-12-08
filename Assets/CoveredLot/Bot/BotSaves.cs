@@ -12,7 +12,7 @@ using SharedClient;
 
 namespace CoveredLot.Bot
 {
-    /// <summary>Who the bot is when a leg starts: a fresh install, a tester who does not send play data, or the owner.</summary>
+    /// <summary>Who the bot is when a leg starts: a fresh install, a tester who does not send play data or one who does, or the owner.</summary>
     internal enum BotStart
     {
         /// <summary>No save and no answer: the game starts on the first launch's code screen.</summary>
@@ -31,11 +31,31 @@ namespace CoveredLot.Bot
         TesterAtLevelFive,
 
         /// <summary>
+        /// The tester at Level 5 as <see cref="TesterAtLevelFive"/>, who answered "Send my play data": the survey asks them
+        /// whose fault a fail was, and their play is logged to the outbox in the leg's own folder, which nothing sends.
+        /// </summary>
+        SendingTesterAtLevelFive,
+
+        /// <summary>
         /// The tester at Level 12, Levels 1 to 11 won with three stars, the first game over, both free spares had and
         /// <see cref="BotSaves.GoldAtLevelTwelve"/> gold: from here a fail screen sells the spare and the rewind for gold,
         /// and a rewarded ad joins them.
         /// </summary>
         TesterAtLevelTwelve,
+    }
+
+    /// <summary>The files a leg starts from, but for a fresh install's, which has none: the save and the play data's answer.</summary>
+    internal sealed class LegFiles
+    {
+        public LegFiles(TestSave save, PlayDataConsent answer)
+        {
+            Save = save;
+            Answer = answer;
+        }
+
+        public TestSave Save { get; }
+
+        public PlayDataConsent Answer { get; }
     }
 
     /// <summary>
@@ -54,7 +74,42 @@ namespace CoveredLot.Bot
         /// <summary>The moment the bot's answers carry: fixed, so a leg starts from the same files each run.</summary>
         private const long AnsweredAt = 1796000000;
 
-        public static void Prepare(string folder, BotStart start)
+        /// <summary>The play data's answer "Play without sending", as the bot gives it.</summary>
+        private static readonly PlayDataConsent WithoutSending = new PlayDataConsent.NotSending(PlayDataConsent.CurrentNotice, new UtcInstant(AnsweredAt));
+
+        /// <summary>The play data's answer "Send my play data", as the bot gives it.</summary>
+        private static readonly PlayDataConsent Sending = new PlayDataConsent.Sending(PlayDataConsent.CurrentNotice, new UtcInstant(AnsweredAt));
+
+        /// <summary>The files of the start; None for a fresh install.</summary>
+        public static Option<LegFiles> FilesOf(BotStart start) => start switch
+        {
+            BotStart.FreshInstall => Option.None<LegFiles>(),
+            BotStart.Tester => Files(TestSave.Start(new TestPlayer.Tester(Tester())), WithoutSending),
+            BotStart.Owner => Files(TestSave.Start(new TestPlayer.Owner(TestForm.A)), WithoutSending),
+            BotStart.TesterAtLevelFive => Files(TesterPast(new LevelNumber(5), new Gold(0), freeSpares: 0), WithoutSending),
+            BotStart.SendingTesterAtLevelFive => Files(TesterPast(new LevelNumber(5), new Gold(0), freeSpares: 0), Sending),
+            BotStart.TesterAtLevelTwelve => Files(TesterPast(new LevelNumber(12), new Gold(GoldAtLevelTwelve), Onboarding.FreeSpares), WithoutSending),
+            _ => throw new ArgumentOutOfRangeException(nameof(start), start, "The bot starts a leg in no other way."),
+        };
+
+        /// <summary>
+        /// The files of the tester who sends play data, at the level: at Level 1 a new tester's save; past it, every level
+        /// before won with three stars, the first game over and no gold, with both free spares had once the onboarding's
+        /// levels are behind.
+        /// </summary>
+        public static LegFiles SendingTesterAt(LevelNumber level)
+        {
+            if (level.Value == 1)
+            {
+                return new LegFiles(TestSave.Start(new TestPlayer.Tester(Tester())), Sending);
+            }
+
+            int freeSpares = level.Value >= Onboarding.FirstOfferLevel.Value ? Onboarding.FreeSpares : 0;
+            return new LegFiles(TesterPast(level, new Gold(0), freeSpares), Sending);
+        }
+
+        /// <summary>Makes the leg's new folder and writes the files into it; a fresh install's folder stays empty.</summary>
+        public static void Prepare(string folder, Option<LegFiles> files)
         {
             if (Directory.Exists(folder))
             {
@@ -62,24 +117,10 @@ namespace CoveredLot.Bot
             }
 
             Directory.CreateDirectory(folder);
-            switch (start)
+            if (files.TryGet(out LegFiles? written))
             {
-                case BotStart.FreshInstall:
-                    return;
-                case BotStart.Tester:
-                    Write(folder, TestSave.Start(new TestPlayer.Tester(Tester())));
-                    return;
-                case BotStart.Owner:
-                    Write(folder, TestSave.Start(new TestPlayer.Owner(TestForm.A)));
-                    return;
-                case BotStart.TesterAtLevelFive:
-                    Write(folder, TesterPast(new LevelNumber(5), new Gold(0), freeSpares: 0));
-                    return;
-                case BotStart.TesterAtLevelTwelve:
-                    Write(folder, TesterPast(new LevelNumber(12), new Gold(GoldAtLevelTwelve), Onboarding.FreeSpares));
-                    return;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(start), start, "The bot starts a leg in no other way.");
+                File.WriteAllText(Path.Combine(folder, FileTestSaves.FileName), TestSaveText.Write(written.Save));
+                File.WriteAllText(Path.Combine(folder, PlayDataKeeper.ConsentFileName), PlayDataConsentText.Write(written.Answer));
             }
         }
 
@@ -90,8 +131,17 @@ namespace CoveredLot.Bot
             return File.Exists(path) ? TestSaveText.Read(File.ReadAllText(path)) : Option.None<TestSave>();
         }
 
+        /// <summary>The play data's answer the leg's folder holds; None when it holds none or one the game cannot read.</summary>
+        public static Option<PlayDataConsent> AnswerIn(string folder)
+        {
+            string path = Path.Combine(folder, PlayDataKeeper.ConsentFileName);
+            return File.Exists(path) ? PlayDataConsentText.Read(File.ReadAllText(path)) : Option.None<PlayDataConsent>();
+        }
+
         public static TesterCode Tester() =>
             TesterCode.Parse(TesterCodeText).TryGet(out TesterCode? code) ? code : throw new InvalidOperationException(TesterCodeText + " is no tester code.");
+
+        private static Option<LegFiles> Files(TestSave save, PlayDataConsent answer) => Option.Some(new LegFiles(save, answer));
 
         /// <summary>The tester's save at the level, every level before it won with three stars, so their first game is over.</summary>
         private static TestSave TesterPast(LevelNumber next, Gold gold, int freeSpares)
@@ -104,13 +154,6 @@ namespace CoveredLot.Bot
             }
 
             return new TestSave(tester, TestForms.PackOf(tester.Form), next, gold, FirstGame.Completed, freeSpares, stars);
-        }
-
-        private static void Write(string folder, TestSave save)
-        {
-            File.WriteAllText(Path.Combine(folder, FileTestSaves.FileName), TestSaveText.Write(save));
-            var answer = new PlayDataConsent.NotSending(PlayDataConsent.CurrentNotice, new UtcInstant(AnsweredAt));
-            File.WriteAllText(Path.Combine(folder, PlayDataKeeper.ConsentFileName), PlayDataConsentText.Write(answer));
         }
     }
 }

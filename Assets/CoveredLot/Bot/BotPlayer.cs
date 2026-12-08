@@ -60,6 +60,7 @@ namespace CoveredLot.Bot
         private Option<LegRecord> _leg = Option.None<LegRecord>();
         private Option<GameOnScreen> _game = Option.None<GameOnScreen>();
         private string _folder = string.Empty;
+        private bool _disposed;
 
         private BotPlayer(BotFinger finger, LogWatch log, FrameClock clock, int seed, BotProfileId profile, SlideBy slide)
         {
@@ -84,6 +85,9 @@ namespace CoveredLot.Bot
 
         public LegRecord Leg => _leg.TryGet(out LegRecord? leg) ? leg : throw new InvalidOperationException("The bot plays no leg now.");
 
+        /// <summary>Whether a leg has begun and not ended.</summary>
+        public bool PlaysALeg => _leg.HasValue;
+
         /// <summary>Whether a check of the leg failed, which stops it.</summary>
         public bool Stopped => !Leg.Passed;
 
@@ -101,17 +105,20 @@ namespace CoveredLot.Bot
         public int RunOf(int attempt) => checked((Seed * RunsPerSeed) + attempt);
 
         /// <summary>Starts the leg in its own new folder, with the files of the start, and loads the Main scene over them.</summary>
-        public IEnumerator BeginLeg(BotLeg leg, string folder, BotStart start)
+        public IEnumerator BeginLeg(BotLeg leg, string folder, BotStart start) => BeginLeg(leg, folder, BotSaves.FilesOf(start));
+
+        /// <summary>Starts the leg in its own new folder, with the files given or none, and loads the Main scene over them.</summary>
+        public IEnumerator BeginLeg(BotLeg leg, string folder, Option<LegFiles> files)
         {
             _leg = Option.Some(new LegRecord(leg));
             Move = Option.None<int>();
             _folder = folder;
-            BotSaves.Prepare(folder, start);
+            BotSaves.Prepare(folder, files);
             GameRoot.SaveFolderForTests = folder;
             yield return LoadMain();
         }
 
-        /// <summary>Ends the leg, with a last look at the log, and gives its record.</summary>
+        /// <summary>Ends the leg, with a last look at the log, and gives its record, with who played it as the folder keeps them.</summary>
         public LegRecord EndLeg()
         {
             LegRecord leg = Leg;
@@ -120,6 +127,8 @@ namespace CoveredLot.Bot
                 CheckTheLog();
             }
 
+            Option<TestPlayer> player = BotSaves.Read(_folder).TryGet(out TestSave? save) ? Option.Some(save.Player) : Option.None<TestPlayer>();
+            leg.PlayedBy(new LegPlayer(player, BotSaves.AnswerIn(_folder)));
             _leg = Option.None<LegRecord>();
             return leg;
         }
@@ -406,8 +415,15 @@ namespace CoveredLot.Bot
         public void Fail(string check, string what) =>
             Leg.Failed(new FailedCheck(check, Move, _game.TryGet(out GameOnScreen? game) ? Option.Some(game.Shown()) : Option.None<ShownScreen>(), what, Option.None<string>()));
 
+        /// <summary>Gives the game its devices, its log and its own save folder back; a second call does nothing.</summary>
         public void Dispose()
         {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
             _finger.Dispose();
             _log.Dispose();
             _clock.Remove();

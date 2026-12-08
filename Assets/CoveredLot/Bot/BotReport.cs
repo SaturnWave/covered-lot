@@ -3,6 +3,9 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Data;
+using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleCore.Bot;
 
@@ -111,18 +114,86 @@ namespace CoveredLot.Bot
     }
 
     /// <summary>
-    /// What one leg did: the levels it played, the frames it timed as levels opened and at fails, and every check that
-    /// failed. A leg stops at its first failed check.
+    /// Who played a leg, as its folder kept them when it ended: the save's player, a tester by their code or the owner,
+    /// with the form; and the play data's answer, which says whether their play was logged to the outbox in the leg's
+    /// folder, which nothing sends on.
+    /// </summary>
+    internal sealed class LegPlayer
+    {
+        public LegPlayer(Option<TestPlayer> player, Option<PlayDataConsent> answer)
+        {
+            Player = player;
+            Answer = answer;
+        }
+
+        /// <summary>The save's player; None when the folder kept no save the game can read.</summary>
+        public Option<TestPlayer> Player { get; }
+
+        /// <summary>The play data's answer; None when the folder kept none the game can read.</summary>
+        public Option<PlayDataConsent> Answer { get; }
+
+        /// <summary>Whether the player answered "Send my play data", so the game logged their play to the folder's outbox.</summary>
+        public bool Sends => Answer.TryGet(out PlayDataConsent? answer) && answer is PlayDataConsent.Sending;
+
+        /// <summary>The player as the report names them: "tester K7Q2MU on form B, sends play data (kept in the leg's folder)".</summary>
+        public string Text() => PlayerText() + ", " + AnswerText();
+
+        private static string FormName(TestForm form) => form switch
+        {
+            TestForm.A => "A",
+            TestForm.B => "B",
+            _ => throw new ArgumentOutOfRangeException(nameof(form), form, "The greybox test has no other form."),
+        };
+
+        private string PlayerText()
+        {
+            if (!Player.TryGet(out TestPlayer? player))
+            {
+                return "no save";
+            }
+
+            return player switch
+            {
+                TestPlayer.Tester tester => "tester " + tester.Code.Text + " on form " + FormName(tester.Form),
+                TestPlayer.Owner owner => "the owner on form " + FormName(owner.Form),
+                _ => throw new ArgumentOutOfRangeException(nameof(player), player, "A save's player is a tester or the owner."),
+            };
+        }
+
+        private string AnswerText()
+        {
+            if (!Answer.TryGet(out PlayDataConsent? answer))
+            {
+                return "no answer to the play data's question";
+            }
+
+            return answer switch
+            {
+                PlayDataConsent.Sending => "sends play data (kept in the leg's folder)",
+                PlayDataConsent.NotSending => "plays without sending",
+                PlayDataConsent.Withdrawn => "withdrew from sending",
+                _ => throw new ArgumentOutOfRangeException(nameof(answer), answer, "The play data's question has no other answer."),
+            };
+        }
+    }
+
+    /// <summary>
+    /// What one leg did: the levels it played, the frames it timed as levels opened and at fails, every check that failed,
+    /// and, once it ended, who played it. A leg stops at its first failed check.
     /// </summary>
     internal sealed class LegRecord
     {
         private readonly List<LevelPlayed> _levels = new();
         private readonly List<TimedFrames> _frames = new();
         private readonly List<FailedCheck> _failures = new();
+        private Option<LegPlayer> _player = Option.None<LegPlayer>();
 
         public LegRecord(BotLeg leg) => Leg = leg;
 
         public BotLeg Leg { get; }
+
+        /// <summary>Who played the leg, as its folder kept them when it ended; a leg not ended yet has none to give.</summary>
+        public LegPlayer Player => _player.TryGet(out LegPlayer? player) ? player : throw new InvalidOperationException("The leg has not ended.");
 
         public IReadOnlyList<LevelPlayed> Levels => _levels;
 
@@ -138,6 +209,9 @@ namespace CoveredLot.Bot
 
         public void Failed(FailedCheck check) => _failures.Add(check);
 
+        /// <summary>Ends the record with who played the leg.</summary>
+        public void PlayedBy(LegPlayer player) => _player = Option.Some(player);
+
         /// <summary>Gives the leg's first failed check, the one that stopped it, the screenshot taken of the screen it left.</summary>
         public void PictureTheStop(string picture)
         {
@@ -151,33 +225,55 @@ namespace CoveredLot.Bot
     }
 
     /// <summary>
-    /// The bot run's report: the settings line that repeats the run, then each leg with the levels it played, its wins and
-    /// fails by bot, its frame times as levels opened and at fails, and every failed check with its move and screen. It
-    /// passes when every leg passed; the run's exit code says so.
+    /// The bot run's report: the settings line that repeats the run and the build it played in, then each leg with who
+    /// played it, the levels it played, its wins and fails by bot, its frame times as levels opened and at fails, and every
+    /// failed check with its move and screen, and last the exception that ended the run, if one did. It passes when every
+    /// leg passed and none did; the run's exit code says so.
     /// </summary>
     internal sealed class BotReport
     {
         private readonly List<LegRecord> _legs = new();
 
-        public BotReport(BotRunSettings settings) => Settings = settings;
+        /// <summary>The exception that ended the run, with its stack; None while none has.</summary>
+        private Option<string> _thrown = Option.None<string>();
+
+        public BotReport(BotRunSettings settings, string build)
+        {
+            Settings = settings;
+            Build = build;
+        }
 
         public BotRunSettings Settings { get; }
 
+        /// <summary>The build the run played in: the game's version, and the editor or a development build with Unity's id for it.</summary>
+        public string Build { get; }
+
+        /// <summary>The legs that ended, in the order played.</summary>
         public IReadOnlyList<LegRecord> Legs => _legs;
 
-        public bool Passed => _legs.Count > 0 && _legs.All(leg => leg.Passed);
+        public bool Passed => _legs.Count > 0 && _legs.All(leg => leg.Passed) && !_thrown.HasValue;
 
         public BotExit Exit => Passed ? BotExit.Passed : BotExit.CheckFailed;
 
+        /// <summary>Adds a leg that has ended.</summary>
         public void Add(LegRecord leg) => _legs.Add(leg);
+
+        /// <summary>Records the exception that ended the run where it was, which fails it.</summary>
+        public void Threw(string exception) => _thrown = Option.Some(exception);
 
         public string Text()
         {
             var text = new StringBuilder();
             text.Append("Covered Lot bot run: ").Append(Settings.Line()).Append('\n');
+            text.Append("build: ").Append(Build).Append('\n');
             foreach (LegRecord leg in _legs)
             {
                 AppendLeg(text, leg);
+            }
+
+            if (_thrown.TryGet(out string? exception))
+            {
+                text.Append("the run ended on an exception: ").Append(exception).Append('\n');
             }
 
             int failures = _legs.Sum(leg => leg.Failures.Count);
@@ -189,6 +285,7 @@ namespace CoveredLot.Bot
         private static void AppendLeg(StringBuilder text, LegRecord leg)
         {
             text.Append("leg ").Append(BotLegs.NameOf(leg.Leg)).Append(": ").Append(leg.Passed ? "passed" : "FAILED").Append('\n');
+            text.Append("  player: ").Append(leg.Player.Text()).Append('\n');
             foreach (IGrouping<BotProfileId, LevelPlayed> byBot in leg.Levels.GroupBy(level => level.Bot))
             {
                 text.Append("  ").Append(BotNames.Of(byBot.Key)).Append(": ").Append(Counted(byBot.Count(), "level played", "levels played")).Append(", ")

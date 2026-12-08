@@ -16,7 +16,10 @@ namespace CoveredLot.Tests.PlayMode
     /// against the log, the presses and the save, and each leg's own checks follow its screens. The run's folder is the
     /// test's own, under the temporary folder: deleted after a pass, kept after a failure with the report and the picture of
     /// the stop, its path written to the test's output. The report is written to the test's output either way. Each leg
-    /// must have timed the frames of every fail, and of a level's open for every level it played.
+    /// must have timed the frames of every fail, and of a level's open for every level it played; only the survey's and
+    /// the long run's players send play data (Q4); and a run must give the editor its own UI focus hook back. The folders
+    /// of those two legs, with their outboxes, are kept in the project's artifacts/local/bot, where
+    /// tools/validate-records.sh reads their play data.
     /// </summary>
     [HostileCulture]
     public sealed class BotLegTests
@@ -49,7 +52,7 @@ namespace CoveredLot.Tests.PlayMode
 
         [UnityTest]
         [Timeout(LongestRunMs)]
-        public IEnumerator A_fresh_install_takes_the_testers_code_and_the_play_datas_answer_and_wins_levels_one_to_three() => Passes("seed=1,legs=first-launch");
+        public IEnumerator A_fresh_install_takes_the_testers_code_and_the_play_datas_answer_asks_nothing_at_a_fail_and_wins_levels_one_to_three() => Passes("seed=1,legs=first-launch");
 
         [UnityTest]
         [Timeout(LongestRunMs)]
@@ -63,6 +66,15 @@ namespace CoveredLot.Tests.PlayMode
         [UnityTest]
         [Timeout(LongestRunMs)]
         public IEnumerator The_onboardings_fails_give_two_free_spares_and_their_cards_lead_back_retry_and_give_up() => Passes("seed=1,legs=fails");
+
+        [UnityTest]
+        [Timeout(LongestRunMs)]
+        public IEnumerator The_survey_asks_a_sending_tester_after_each_choice_tells_each_answer_and_skip_tells_nothing()
+        {
+            yield return Passes("seed=1,legs=survey");
+
+            KeepTheLegsFolder(BotLeg.Survey);
+        }
 
         [UnityTest]
         [Timeout(LongestRunMs)]
@@ -82,21 +94,68 @@ namespace CoveredLot.Tests.PlayMode
 
         [UnityTest]
         [Timeout(LongestRunMs)]
-        public IEnumerator A_tester_wins_levels_one_to_eight_in_turn_and_the_save_keeps_them() => Passes("seed=1,legs=long-run,levels=8");
+        public IEnumerator A_sending_tester_wins_from_level_88_to_the_forms_last_and_home_and_the_save_keep_every_level_played()
+        {
+            yield return Passes("seed=1,legs=long-run,from=88");
 
-        /// <summary>Plays the run the line asks for; every check of every leg must pass.</summary>
+            KeepTheLegsFolder(BotLeg.LongRun);
+        }
+
+        /// <summary>
+        /// Plays the run the line asks for and gives the game back; every check of every leg must pass, and the editor's
+        /// UI focus hook must be its own again.
+        /// </summary>
         private IEnumerator Passes(string line)
         {
+#if UNITY_EDITOR
+            object? editorsHook = UiFocusGate.HookValue();
+#endif
             _run = new GameBot(_folder, SettingsOf(line));
 
             yield return _run.Play();
+            _run.Dispose();
 
             TestContext.Out.WriteLine(_run.Report.Text());
             Assert.That(_run.Report.Passed, Is.True, _run.Report.Text());
+#if UNITY_EDITOR
+            Assert.That(UiFocusGate.HookValue(), Is.SameAs(editorsHook), "The run gives the editor its own UI focus hook back.");
+#endif
             foreach (LegRecord leg in _run.Report.Legs)
             {
                 Assert.That(leg.Frames.Count(frames => frames.Moment == FrameMoment.Fail), Is.EqualTo(leg.Levels.Count(level => level.End == LevelEnd.Failed)), "Every fail's frames are timed.");
                 Assert.That(leg.Frames.Count(frames => frames.Moment == FrameMoment.LevelOpen), Is.GreaterThanOrEqualTo(leg.Levels.Count), "Every level played was timed as it opened.");
+                Assert.That(leg.Player.Sends, Is.EqualTo(leg.Leg == BotLeg.Survey || leg.Leg == BotLeg.LongRun), "Only the survey's and the long run's players send play data.");
+            }
+        }
+
+        /// <summary>
+        /// Copies the leg's folder to artifacts/local/bot/&lt;leg&gt; in the project, in place of what an earlier run left
+        /// there, and writes where to the test's output.
+        /// </summary>
+        private void KeepTheLegsFolder(BotLeg leg)
+        {
+            string name = BotLegs.NameOf(leg);
+            string kept = Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "local", "bot", name);
+            if (Directory.Exists(kept))
+            {
+                Directory.Delete(kept, recursive: true);
+            }
+
+            CopyFolder(Path.Combine(_folder, name), kept);
+            TestContext.Out.WriteLine("The " + name + " leg's folder is kept for tools/validate-records.sh: " + kept);
+        }
+
+        private static void CopyFolder(string from, string to)
+        {
+            Directory.CreateDirectory(to);
+            foreach (string file in Directory.GetFiles(from))
+            {
+                File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
+            }
+
+            foreach (string folder in Directory.GetDirectories(from))
+            {
+                CopyFolder(folder, Path.Combine(to, Path.GetFileName(folder)));
             }
         }
 

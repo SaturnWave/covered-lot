@@ -19,6 +19,9 @@ namespace CoveredLot.Bot
         /// <summary>The tester at Level 5 plays for each card of the onboarding's fails: the free spare, RETRY, the leave card's BACK and GIVE UP.</summary>
         Fails,
 
+        /// <summary>The tester at Level 5 who sends play data replies to the survey with each answer and with SKIP, after RETRY, the free spare and the leave card's HOME.</summary>
+        Survey,
+
         /// <summary>The tester gives Level 5 up in play, and leaves a fail of Level 6 for later (P12 item 6's checks 3 and 4).</summary>
         Concede,
 
@@ -28,7 +31,10 @@ namespace CoveredLot.Bot
         /// <summary>The owner wins Level 1 with two stars, three, then two again: the save keeps the most.</summary>
         Stars,
 
-        /// <summary>A tester plays the levels in turn from Level 1, each until the bot wins it, as many as the run asks for.</summary>
+        /// <summary>
+        /// A tester who sends play data plays their form's levels in turn, from Level 1 or the run's from= level to the
+        /// form's last, each until the bot wins it; home and the save then keep every level played.
+        /// </summary>
         LongRun,
     }
 
@@ -36,13 +42,14 @@ namespace CoveredLot.Bot
     internal static class BotLegs
     {
         /// <summary>Every leg, in the order a run that names none plays them.</summary>
-        public static IReadOnlyList<BotLeg> All { get; } = Array.AsReadOnly(new[] { BotLeg.FirstLaunch, BotLeg.LevelOne, BotLeg.Fails, BotLeg.Concede, BotLeg.Offers, BotLeg.Stars, BotLeg.LongRun });
+        public static IReadOnlyList<BotLeg> All { get; } = Array.AsReadOnly(new[] { BotLeg.FirstLaunch, BotLeg.LevelOne, BotLeg.Fails, BotLeg.Survey, BotLeg.Concede, BotLeg.Offers, BotLeg.Stars, BotLeg.LongRun });
 
         public static string NameOf(BotLeg leg) => leg switch
         {
             BotLeg.FirstLaunch => "first-launch",
             BotLeg.LevelOne => "level-one",
             BotLeg.Fails => "fails",
+            BotLeg.Survey => "survey",
             BotLeg.Concede => "concede",
             BotLeg.Offers => "offers",
             BotLeg.Stars => "stars",
@@ -56,6 +63,7 @@ namespace CoveredLot.Bot
             "first-launch" => Option.Some(BotLeg.FirstLaunch),
             "level-one" => Option.Some(BotLeg.LevelOne),
             "fails" => Option.Some(BotLeg.Fails),
+            "survey" => Option.Some(BotLeg.Survey),
             "concede" => Option.Some(BotLeg.Concede),
             "offers" => Option.Some(BotLeg.Offers),
             "stars" => Option.Some(BotLeg.Stars),

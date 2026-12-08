@@ -10,57 +10,36 @@ using PuzzleCore;
 namespace CoveredLot.Bot
 {
     /// <summary>
-    /// The long run: a tester's install, past its code, plays the levels in turn from Level 1 as a player does, each until
-    /// the bot wins it, with RETRY on each fail's card past whatever the card offers and NEXT LEVEL on each win's card. After
-    /// the levels the run asks for, the top bar's Home and the leave card's HOME go home, which offers the next level, and
-    /// the save keeps stars for each level played, before and after the app starts again.
+    /// The long run (P12's gate, P13 item 1): a tester who sends play data plays their form's levels in turn as a player
+    /// does, from Level 1 or the level the run starts from to the form's last, each until the bot wins it, with RETRY on
+    /// each fail's card past whatever the card offers and NEXT LEVEL on each win's card. The last level's win card offers
+    /// HOME in its place, and home then shows every level played; home and the save keep that after the app starts again,
+    /// and the save keeps stars for every level. The tester's play is logged to the outbox in the leg's own folder, from
+    /// which tools/validate-records.sh reads the records.
     /// </summary>
     internal static class LongRunLeg
     {
-        public static IEnumerator Play(BotPlayer bot, string folder, int levels)
+        public static IEnumerator Play(BotPlayer bot, string folder, LevelNumber from)
         {
-            yield return bot.BeginLeg(BotLeg.LongRun, folder, BotStart.Tester);
-            if (!HomeCheck.Offers(bot, new LevelNumber(1), "at the start") || !TheFormHas(bot, levels))
+            yield return bot.BeginLeg(BotLeg.LongRun, folder, Option.Some(BotSaves.SendingTesterAt(from)));
+            if (!HomeCheck.Offers(bot, from, "at the start") || !(bot.Game.Navigator.Screen is AppScreen.Home home))
             {
                 yield break;
             }
 
+            int levels = home.Levels;
             yield return bot.Press(Copy.Caps(Copy.Play));
-            for (int level = 1; level <= levels && !bot.Stopped; level++)
+            for (int level = from.Value; level <= levels && !bot.Stopped; level++)
             {
                 yield return LevelPlay.UntilWon(bot);
-                yield return bot.Press(Copy.Caps(Copy.NextLevel));
+                yield return bot.Press(Copy.Caps(level < levels ? Copy.NextLevel : Copy.Home));
             }
 
-            if (!bot.Expect(ShownScreen.InPlay))
-            {
-                yield break;
-            }
-
-            yield return bot.PressTheTopBarsHome();
-            if (!bot.Expect(ShownScreen.LeaveCard))
-            {
-                yield break;
-            }
-
-            yield return bot.Press(Copy.Caps(Copy.Home));
-            yield return HomeCheck.OffersKept(bot, new LevelNumber(levels + 1), "after " + Number(levels) + " levels were won,");
+            yield return HomeCheck.AllPlayedKept(bot, levels, "after the form's last level was won,");
             EveryLevelHasStars(bot, levels);
         }
 
-        /// <summary>Records a failed check unless the tester's form has a level after the ones the run asks for; says whether it has.</summary>
-        private static bool TheFormHas(BotPlayer bot, int levels)
-        {
-            if (bot.Game.Navigator.Screen is AppScreen.Home home && levels < home.Levels)
-            {
-                return true;
-            }
-
-            bot.Fail("levels", "the run asks for " + Number(levels) + " levels, and the tester's form has no level after them");
-            return false;
-        }
-
-        /// <summary>Records a failed check unless the save keeps stars for every level the run won.</summary>
+        /// <summary>Records a failed check unless the save keeps stars for every level of the form.</summary>
         private static void EveryLevelHasStars(BotPlayer bot, int levels)
         {
             if (bot.Stopped)

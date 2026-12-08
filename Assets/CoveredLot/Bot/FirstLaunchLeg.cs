@@ -18,9 +18,11 @@ namespace CoveredLot.Bot
     /// The first-launch leg: a fresh install, as a tester first opens it. The code screen takes a slip of the finger, the
     /// tester's code with a wrong last character, and says it is no code; then it takes the code. Home opens under the play
     /// data's question, which the bot answers Play without sending, and the folder keeps the answer and the tester's save at
-    /// Level 1. The rules open from home's plate and close with their Back. Then the bot plays Levels 1 to 3 from home, each
-    /// until it wins, with RETRY on each fail's card and NEXT LEVEL on each win's, and leaves Level 4 before a move with the
-    /// top bar's Home and the leave card's HOME: home offers Level 4, before and after the app starts again.
+    /// Level 1. The rules open from home's plate and close with their Back. Level 1 then fails as the fail planner plans,
+    /// and a tester who plays without sending is asked nothing (the Skip's phone check 8): RETRY on the fail's card leads
+    /// straight back to play, with no survey, and the folder keeps no answer and logs nothing. Then the bot plays Levels 1
+    /// to 3, each until it wins, with RETRY on each fail's card and NEXT LEVEL on each win's, and leaves Level 4 before a
+    /// move with the top bar's Home and the leave card's HOME: home offers Level 4, before and after the app starts again.
     /// </summary>
     internal static class FirstLaunchLeg
     {
@@ -41,6 +43,7 @@ namespace CoveredLot.Bot
             }
 
             yield return bot.Press(Copy.Caps(Copy.Play));
+            yield return AFailAsksNothing(bot);
             for (int level = 1; level <= LevelsPlayed && !bot.Stopped; level++)
             {
                 if (!IsInPlay(bot, new LevelNumber(level)))
@@ -116,8 +119,7 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            string answerFile = Path.Combine(bot.Folder, PlayDataKeeper.ConsentFileName);
-            if (!File.Exists(answerFile) || !PlayDataConsentText.Read(File.ReadAllText(answerFile)).TryGet(out PlayDataConsent? answer) || !(answer is PlayDataConsent.NotSending))
+            if (!BotSaves.AnswerIn(bot.Folder).TryGet(out PlayDataConsent? answer) || !(answer is PlayDataConsent.NotSending))
             {
                 bot.Fail("consent", "the folder does not keep the answer Play without sending");
                 yield break;
@@ -126,6 +128,34 @@ namespace CoveredLot.Bot
             if (!BotSaves.Read(bot.Folder).TryGet(out TestSave? save) || !save.Player.Equals(new TestPlayer.Tester(BotSaves.Tester())) || save.Next.Value != 1)
             {
                 bot.Fail("save", "after the code the folder holds no save of tester " + BotSaves.TesterCodeText + " at Level 1");
+            }
+        }
+
+        /// <summary>
+        /// A fail of a tester who plays without sending asks nothing: Level 1 fails as the fail planner plans, RETRY on its
+        /// card leads straight back to play with no survey card, and the folder holds neither an outbox, which would keep
+        /// the survey's answer and the play's events, nor the attempts the play data count.
+        /// </summary>
+        private static IEnumerator AFailAsksNothing(BotPlayer bot)
+        {
+            if (!IsInPlay(bot, new LevelNumber(1)))
+            {
+                yield break;
+            }
+
+            yield return LevelPlay.ToAFail(bot, 1, WantedFail.Any);
+            yield return bot.Press(Copy.Caps(Copy.Retry));
+            if (bot.Stopped || !bot.Expect(ShownScreen.InPlay))
+            {
+                yield break;
+            }
+
+            foreach (string logged in new[] { PlayDataKeeper.OutboxFileName, PlayDataKeeper.AttemptsFileName })
+            {
+                if (File.Exists(Path.Combine(bot.Folder, logged)))
+                {
+                    bot.Fail("play data", "a fail of a tester who plays without sending left " + logged + " in the folder");
+                }
             }
         }
 

@@ -14,35 +14,35 @@ namespace CoveredLot.Tests.PlayMode
     public sealed class BotRunSettingsTests
     {
         [Test]
-        public void An_empty_line_asks_for_every_leg_with_planner3_seed_one_drags_and_a_long_run_of_twenty_levels()
+        public void An_empty_line_asks_for_every_leg_with_planner3_seed_one_drags_and_a_long_run_of_the_whole_form()
         {
             BotRunSettings settings = ValidSettingsOf(string.Empty);
 
             Assert.That(settings.Seed, Is.EqualTo(1));
             Assert.That(settings.Legs, Is.EqualTo(BotLegs.All));
             Assert.That(settings.Slide, Is.EqualTo(SlideBy.Drag));
-            Assert.That(settings.Levels, Is.EqualTo(20));
-            Assert.That(settings.Line(), Is.EqualTo("seed=1,bot=planner3,legs=first-launch+level-one+fails+concede+offers+stars+long-run,slide=drag,levels=20"));
+            Assert.That(settings.From.Value, Is.EqualTo(1));
+            Assert.That(settings.Line(), Is.EqualTo("seed=1,bot=planner3,legs=first-launch+level-one+fails+survey+concede+offers+stars+long-run,slide=drag,from=1"));
         }
 
         [Test]
         public void Each_part_sets_its_setting_in_any_order()
         {
-            BotRunSettings settings = ValidSettingsOf("levels=3,slide=tap,legs=offers+long-run+level-one,bot=expert,seed=42");
+            BotRunSettings settings = ValidSettingsOf("from=3,slide=tap,legs=offers+long-run+level-one,bot=expert,seed=42");
 
             Assert.That(settings.Seed, Is.EqualTo(42));
             Assert.That(settings.Legs, Is.EqualTo(new[] { BotLeg.Offers, BotLeg.LongRun, BotLeg.LevelOne }));
             Assert.That(settings.Slide, Is.EqualTo(SlideBy.Tap));
-            Assert.That(settings.Levels, Is.EqualTo(3));
-            Assert.That(settings.Line(), Is.EqualTo("seed=42,bot=expert,legs=offers+long-run+level-one,slide=tap,levels=3"));
+            Assert.That(settings.From.Value, Is.EqualTo(3));
+            Assert.That(settings.Line(), Is.EqualTo("seed=42,bot=expert,legs=offers+long-run+level-one,slide=tap,from=3"));
         }
 
         [Test]
         public void The_line_a_run_gives_reads_back_as_the_same_run()
         {
-            BotRunSettings settings = ValidSettingsOf("seed=7,bot=greedy,legs=fails+stars,slide=tap,levels=91");
+            BotRunSettings settings = ValidSettingsOf("seed=7,bot=greedy,legs=fails+stars,slide=tap,from=91");
 
-            Assert.That(settings.Line(), Is.EqualTo("seed=7,bot=greedy,legs=fails+stars,slide=tap,levels=91"));
+            Assert.That(settings.Line(), Is.EqualTo("seed=7,bot=greedy,legs=fails+stars,slide=tap,from=91"));
             Assert.That(ValidSettingsOf(settings.Line()).Line(), Is.EqualTo(settings.Line()));
         }
 
@@ -53,16 +53,17 @@ namespace CoveredLot.Tests.PlayMode
         [TestCase("legs=level-one+nowhere")]
         [TestCase("legs=")]
         [TestCase("slide=swipe")]
-        [TestCase("levels=0")]
-        [TestCase("levels=-3")]
-        [TestCase("levels=ten")]
-        [TestCase("levels=5,levels=6")]
+        [TestCase("from=0")]
+        [TestCase("from=-3")]
+        [TestCase("from=ten")]
+        [TestCase("from=5,from=6")]
+        [TestCase("levels=20")]
         [TestCase("speed=fast")]
         [TestCase("seed")]
         public void A_part_that_is_no_setting_or_repeats_one_makes_the_line_invalid(string line)
         {
             Assert.That(BotRunSettings.Read(line), Is.InstanceOf<BotRunRequest.Invalid>());
-            Assert.That(((BotRunRequest.Invalid)BotRunSettings.Read(line)).Reason, Does.Contain("seed=<number>,bot=<greedy|planner1|planner3|expert>,legs=<leg>+<leg>,slide=<drag|tap>,levels=<number from 1>"));
+            Assert.That(((BotRunRequest.Invalid)BotRunSettings.Read(line)).Reason, Does.Contain("seed=<number>,bot=<greedy|planner1|planner3|expert>,legs=<leg>+<leg>,slide=<drag|tap>,from=<level from 1>"));
         }
 
         private static BotRunSettings ValidSettingsOf(string line) =>

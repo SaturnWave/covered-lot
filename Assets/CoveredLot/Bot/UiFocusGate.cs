@@ -12,8 +12,9 @@ namespace CoveredLot.Bot
     /// screen. The event system lets input through while it hears that an editor remote (Unity Remote) is connected, which
     /// it asks through a hook of its own, DefaultEventSystem.IsEditorRemoteConnected, internal to UnityEngine.UIElementsModule:
     /// while the gate is open, the hook says one is, and the touches take the rest of the game's own path. Dispose puts the
-    /// editor's own hook back. A Unity without the hook throws when the gate opens, so no run plays a game that takes no
-    /// press. A phone's game has the focus while it plays, so in a build the gate does nothing.
+    /// editor's own hook back, which the bot's tests check after each run. A Unity without the hook throws when the gate
+    /// opens, so no run plays a game that takes no press. A phone's game has the focus while it plays, so in a build the
+    /// gate does nothing.
     /// </summary>
     internal sealed class UiFocusGate : IDisposable
     {
@@ -28,6 +29,22 @@ namespace CoveredLot.Bot
         public static UiFocusGate Open()
         {
 #if UNITY_EDITOR
+            FieldInfo hook = Hook();
+            var opened = new OpenedHook(hook, hook.GetValue(null));
+            hook.SetValue(null, (Func<bool>)(() => true));
+            return new UiFocusGate(Option.Some(opened));
+#else
+            return new UiFocusGate(Option.None<OpenedHook>());
+#endif
+        }
+
+#if UNITY_EDITOR
+        /// <summary>The value the event system's hook holds now: the editor's own while no gate is open.</summary>
+        public static object? HookValue() => Hook().GetValue(null);
+
+        /// <summary>The event system's hook; a Unity without it throws.</summary>
+        private static FieldInfo Hook()
+        {
             Type? eventSystem = typeof(VisualElement).Assembly.GetType(EventSystemType);
             FieldInfo? hook = eventSystem?.GetField(HookName, BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
             if (hook is null || hook.FieldType != typeof(Func<bool>))
@@ -36,13 +53,9 @@ namespace CoveredLot.Bot
                     "This Unity's UI Toolkit has no hook " + EventSystemType + "." + HookName + ", which the bot opens in the editor so that its touches reach the screens; see " + nameof(UiFocusGate) + ".");
             }
 
-            var opened = new OpenedHook(hook, hook.GetValue(null));
-            hook.SetValue(null, (Func<bool>)(() => true));
-            return new UiFocusGate(Option.Some(opened));
-#else
-            return new UiFocusGate(Option.None<OpenedHook>());
-#endif
+            return hook;
         }
+#endif
 
         public void Dispose()
         {

@@ -23,6 +23,9 @@ namespace CoveredLot.Bot
     /// </summary>
     internal static class FailCardChoices
     {
+        /// <summary>The bot's answer when the survey asks as it takes an offer: My mistake.</summary>
+        public const SelfBlameAnswer AnswerAtAnOffer = SelfBlameAnswer.MyMistake;
+
         /// <summary>The seconds the simulated ad counts down, as its card shows them, one a second.</summary>
         private static readonly string[] AdCountdown = { "5", "4", "3", "2", "1" };
 
@@ -34,6 +37,25 @@ namespace CoveredLot.Bot
             if (!bot.Stopped && bot.Expect(ShownScreen.InPlay) && bot.Game.Navigator.Screen is AppScreen.Playing playing && playing.Session.MovesMade.Value != 0)
             {
                 bot.Fail("retry", "RETRY left " + Number(playing.Session.MovesMade.Value) + " moves made, not a new attempt");
+            }
+        }
+
+        /// <summary>
+        /// RETRY for a player whose play is logged: the survey must ask, and the reply's plate, an answer's or SKIP's,
+        /// makes the choice it waited on: a new attempt in play.
+        /// </summary>
+        public static IEnumerator RetryReplying(BotPlayer bot, string reply)
+        {
+            yield return bot.Press(Copy.Caps(Copy.Retry));
+            if (!bot.Expect(ShownScreen.SurveyCard))
+            {
+                yield break;
+            }
+
+            yield return bot.Press(Copy.Caps(reply));
+            if (bot.Expect(ShownScreen.InPlay) && bot.Game.Navigator.Screen is AppScreen.Playing playing && playing.Session.MovesMade.Value != 0)
+            {
+                bot.Fail("retry", "RETRY with the reply \"" + reply + "\" left " + Number(playing.Session.MovesMade.Value) + " moves made, not a new attempt");
             }
         }
 
@@ -104,6 +126,7 @@ namespace CoveredLot.Bot
             int movesMade = session.MovesMade.Value;
             Gold gold = bot.Game.Navigator.Gold;
             yield return PressTheOffer(bot, plate, option);
+            yield return AnswerTheSurvey(bot, AnswerAtAnOffer);
             if (!bot.Expect(ShownScreen.InPlay))
             {
                 yield break;
@@ -151,6 +174,7 @@ namespace CoveredLot.Bot
             yield return option.TryGet(out PaidOption paid)
                 ? PressTheOffer(bot, row, paid)
                 : bot.Press(PlateWordsOf(row));
+            yield return AnswerTheSurvey(bot, AnswerAtAnOffer);
             if (!bot.Expect(ShownScreen.InPlay))
             {
                 yield break;

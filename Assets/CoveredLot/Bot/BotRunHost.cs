@@ -13,7 +13,9 @@ namespace CoveredLot.Bot
     /// "-e covered-lot-bot seed=7,bot=greedy,legs=level-one": it plays the legs in a new folder of its own under the
     /// install's, "bot/run-001" and on, never in the install's save or play data, and writes the report there. The log then
     /// gives the report and the exit code, 0 when every check passed, 1 when one failed and 2 when the settings are no bot
-    /// run's, and the app quits with that code.
+    /// run's, and the app quits with that code. The phone's screen stays on while the run plays. An exception the log takes
+    /// ends the run where it is, as a failed one: Unity stops a coroutine that throws without disposing it, which would
+    /// leave the phone's real touch off and the app open.
     /// </summary>
     internal sealed class BotRunHost : MonoBehaviour
     {
@@ -22,6 +24,12 @@ namespace CoveredLot.Bot
 
         /// <summary>The most run folders the bot makes, "run-001" to "run-999", before it plays no more.</summary>
         private const int MostRuns = 999;
+
+        /// <summary>The run in play; None before it begins and once it has ended.</summary>
+        private Option<GameBot> _run = Option.None<GameBot>();
+
+        /// <summary>The first exception the log took while the run played, with its stack; None while it took none.</summary>
+        private Option<string> _thrown = Option.None<string>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void OfferTheBot() => BotLaunch.Starter = Option.Some<Action>(Begin);
@@ -49,7 +57,30 @@ namespace CoveredLot.Bot
             }
         }
 
-        private static IEnumerator Play(BotRunSettings settings)
+        /// <summary>Ends the run on the exception the log took, after stopping the run's coroutine where it was.</summary>
+        private void Update()
+        {
+            if (_thrown.TryGet(out string? thrown) && _run.TryGet(out GameBot? run))
+            {
+                StopAllCoroutines();
+                run.EndOnAThrow(thrown);
+                End(run);
+            }
+        }
+
+        /// <summary>
+        /// Keeps the phone's screen on while the run plays, as nobody touches it: the game lets the screen sleep off a level,
+        /// so the setting is put back after the game's own change, in the same frame.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (_run.HasValue && Screen.sleepTimeout != SleepTimeout.NeverSleep)
+            {
+                Screen.sleepTimeout = SleepTimeout.NeverSleep;
+            }
+        }
+
+        private IEnumerator Play(BotRunSettings settings)
         {
             if (!NewRunFolder(Path.Combine(Application.persistentDataPath, RunsFolderName)).TryGet(out string? folder))
             {
@@ -58,23 +89,39 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            BotReport report;
-            using (var run = new GameBot(folder, settings))
-            {
-                yield return run.Play();
-                report = run.Report;
-            }
+            var run = new GameBot(folder, settings);
+            _run = Option.Some(run);
+            Application.logMessageReceived += HearAThrow;
+            yield return run.Play();
+            End(run);
+        }
 
-            if (report.Passed)
+        /// <summary>Keeps the first exception the log takes while the run plays, for Update to end the run on.</summary>
+        private void HearAThrow(string condition, string stackTrace, LogType type)
+        {
+            if (type == LogType.Exception && !_thrown.HasValue)
             {
-                Debug.Log(report.Text());
+                _thrown = Option.Some(condition + "\n" + stackTrace);
+            }
+        }
+
+        /// <summary>Gives the game its devices, its save folder and its screen's sleep back, logs the report, and quits with the run's code.</summary>
+        private void End(GameBot run)
+        {
+            Application.logMessageReceived -= HearAThrow;
+            _run = Option.None<GameBot>();
+            run.Dispose();
+            Screen.sleepTimeout = SleepTimeout.SystemSetting;
+            if (run.Report.Passed)
+            {
+                Debug.Log(run.Report.Text());
             }
             else
             {
-                Debug.LogError(report.Text());
+                Debug.LogError(run.Report.Text());
             }
 
-            Quit(report.Exit);
+            Quit(run.Report.Exit);
         }
 
         /// <summary>The first run folder not there yet, "run-001" to "run-999"; None once all are.</summary>
