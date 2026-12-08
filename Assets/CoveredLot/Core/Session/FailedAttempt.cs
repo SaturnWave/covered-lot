@@ -20,23 +20,27 @@ namespace CoveredLot.Core.Session
         private readonly Attempt<LotState, Exit, ExitRejection> _attempt;
         private readonly FailKind _kind;
 
-        private FailedAttempt(LotLevel level, Attempt<LotState, Exit, ExitRejection> attempt, FailKind kind)
+        private FailedAttempt(LotLevel level, Attempt<LotState, Exit, ExitRejection> attempt, FailKind kind, int actionCount)
         {
             Level = level;
             _attempt = attempt;
             _kind = kind;
+            ActionCount = actionCount;
         }
 
         /// <summary>The level the attempt failed.</summary>
         public LotLevel Level { get; }
 
+        /// <summary>How many recorded actions lose the level: a session failing again after a spare or a rewind fails at another count.</summary>
+        public int ActionCount { get; }
+
         /// <summary>
         /// The attempt the actions lose on the level, replayed in the mode on an attempt of its own; None when they do not
-        /// end in a fail, or the engine refuses one of them.
+        /// end in a fail (a concede after the fail included), or the engine refuses one of them.
         /// </summary>
         public static Option<FailedAttempt> Replayed(LotLevel level, PlayMode mode, ReadOnlyArray<RecordAction<Exit>> actions) =>
-            AttemptAfter(level, mode, actions).TryGet(out Attempt<LotState, Exit, ExitRejection>? attempt) && attempt.Outcome is Outcome.Failed failed
-                ? Option.Some(new FailedAttempt(level, attempt, failed.Kind))
+            AttemptAfter(level, mode, actions).TryGet(out Attempt<LotState, Exit, ExitRejection>? attempt) && !attempt.Conceded && attempt.Outcome is Outcome.Failed failed
+                ? Option.Some(new FailedAttempt(level, attempt, failed.Kind, actions.Count))
                 : Option.None<FailedAttempt>();
 
         /// <summary>

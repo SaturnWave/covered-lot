@@ -27,8 +27,10 @@ namespace CoveredLot.Client
     /// dims the screen above the bays and drops the fail card; a win slides up the win card; a long press or Mark opens the
     /// mark sheet. The lot itself, with every motion, is the <see cref="LotScene"/>. The session is tapped at once through
     /// the navigator's session, as the game always has; the screen follows what the scene plays. Restart, Play again,
-    /// Retry, Next level and Home go through the navigator, after which the screen host repaints. A tester has no Play
-    /// again and, once the level is won, no Restart.
+    /// Retry, Next level and Home go through the navigator, after which the screen host repaints. Over a level the player
+    /// can still give up, in play or on its fail, Home, on the top bar or the fail card, first shows the leave card (P12
+    /// item 6): Give up, Back to the level, or Home (Levels for the owner), which leaves it as it stands. A tester has no
+    /// Play again and, once the level is won, no Restart.
     /// </summary>
     public sealed class PlayView : VisualElement, IStageEvents
     {
@@ -81,6 +83,9 @@ namespace CoveredLot.Client
         private readonly Label _failGold = Classed.Label(StyleNames.FailGold, PickingMode.Ignore);
         private readonly PlateButton _adCard = new(chamfer: 12, depth: 0, null);
         private readonly Label _adCountdown = Classed.Label(StyleNames.AdCountdown, PickingMode.Ignore);
+        private readonly PlateButton _leaveCard = new(chamfer: 12, depth: 0, null);
+        private readonly Paragraph _leaveLine = new(Copy.GiveUpLine);
+        private readonly Label _leaveHomeLabel;
         private readonly PlateButton _winCard = new(chamfer: 14, depth: 0, null);
         private readonly Label _winKicker = Classed.Label(StyleNames.WinKicker, PickingMode.Ignore);
         private readonly StarFigure[] _winStars = { new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round) };
@@ -120,11 +125,14 @@ namespace CoveredLot.Client
         private float _lastLiftAt;
         private int _toastShow;
 
-        /// <summary>Whether the fail's motion has played, so its card may show once the navigator has its choices (P12 item 5).</summary>
-        private bool _failPlayed;
+        /// <summary>Where the fail's card stands for the session shown (P12 item 5).</summary>
+        private FailCardStage _failStage;
 
-        /// <summary>Whether the fail card shows now.</summary>
-        private bool _failCardShown;
+        /// <summary>
+        /// Whether the leave card shows now (P12 item 6): until it goes, the dim takes every press above the bays. It
+        /// never shows while the simulated ad plays (<see cref="FailCardStage.AdPlaying"/>).
+        /// </summary>
+        private bool _leaving;
 
         /// <summary>The fail card's sentence and line, kept from the fail's motion until the card shows.</summary>
         private string _failText = string.Empty;
@@ -153,7 +161,7 @@ namespace CoveredLot.Client
             _scene = new LotScene(ink, sceneClock, this, interactive: true);
             _toast = new Toast(ink, uiClock);
 
-            _home = Square(Icon.Home, 21f, 2.2f, BackToList);
+            _home = Square(Icon.Home, 21f, 2.2f, Leave);
             _restart = Square(Icon.Restart, 20f, 2.4f, Again);
             _plate = new PlateButton(chamfer: 8, depth: 5, null);
             _plate.SetTone(PlateTone.Panel);
@@ -230,7 +238,7 @@ namespace CoveredLot.Client
             retryIcon.style.marginRight = 10f;
             retry.Face.Insert(0, retryIcon);
             failButtons.Add(retry);
-            failButtons.Add(Wide(PlateTone.Raised, Copy.Caps(Copy.Home), BackToList, out _failLeaveLabel));
+            failButtons.Add(Wide(PlateTone.Raised, Copy.Caps(Copy.Home), Leave, out _failLeaveLabel));
             _failCard.Face.Add(failButtons);
             _column.Add(_failCard);
 
@@ -247,6 +255,24 @@ namespace CoveredLot.Client
             _adCard.Face.Add(_adCountdown);
             _column.Add(_adCard);
             _navigator.FailDecided = TryShowFailCard;
+
+            _leaveCard.SetTone(PlateTone.Panel);
+            _leaveCard.AddToClassList(StyleNames.Card);
+            _leaveCard.AddToClassList(StyleNames.FailCard);
+            _leaveCard.AddToClassList(StyleNames.LeaveCard);
+            var leaveTitle = new Paragraph(Copy.LeaveHeading);
+            leaveTitle.AddToClassList(StyleNames.CardTitle);
+            _leaveLine.AddToClassList(StyleNames.CardLine);
+            _leaveCard.Face.Add(leaveTitle);
+            _leaveCard.Face.Add(_leaveLine);
+            VisualElement giveUpRow = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
+            giveUpRow.Add(Wide(PlateTone.Raised, Copy.Caps(Copy.GiveUp), GiveUp, out _));
+            _leaveCard.Face.Add(giveUpRow);
+            VisualElement leaveButtons = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
+            leaveButtons.Add(Wide(PlateTone.Accent, Copy.Caps(Copy.Back), BackToTheLevel, out _));
+            leaveButtons.Add(Wide(PlateTone.Raised, Copy.Caps(Copy.Home), LeaveAsItStands, out _leaveHomeLabel));
+            _leaveCard.Face.Add(leaveButtons);
+            _column.Add(_leaveCard);
 
             _winCard.SetTone(PlateTone.Panel);
             _winCard.AddToClassList(StyleNames.Card);
@@ -315,9 +341,18 @@ namespace CoveredLot.Client
         /// piece (the stage's <see cref="IStageEvents.Touched"/>, whatever the press then does), Insight's picking or Mark
         /// switched on or off, a ledger pill, the mark sheet opened or closed with DONE. A move, a mark and an Insight touch
         /// the session themselves. The stall clock's hooks point it at the session's Touched (<see cref="StallHooks"/>), so
-        /// the stall clock counts every touch; the Rules view is the screen host's (<see cref="ScreenHost.PlayCovered"/>).
+        /// the stall clock counts every touch; the Rules view's and the leave card's coming and going are the screen host's
+        /// (<see cref="ScreenHost.PlayCovered"/>).
         /// </summary>
         public event Action? PlayTouched;
+
+        /// <summary>
+        /// The leave card came over the level (true), or went (false), P12 item 6: while it shows it hides the board, so the
+        /// screen host counts it among the views that cover a level in play (<see cref="ScreenHost.PlayCovered"/>), whose
+        /// cover holds the play clock. It goes before the navigator leaves the level, so its going is told while the level
+        /// is still in play.
+        /// </summary>
+        public event Action<bool>? LeaveCardShown;
 
         /// <summary>The settings the scene plays by (U18): how pieces are sent out.</summary>
         public SlideBy SlideBy
@@ -325,6 +360,9 @@ namespace CoveredLot.Client
             get => _scene.SlideBy;
             set => _scene.SlideBy = value;
         }
+
+        /// <summary>Whether the fail card has come for this fail: it shows, or the leave card or the ad's card hides it a while.</summary>
+        private bool FailCardCame => _failStage is FailCardStage.Shown or FailCardStage.AdPlaying;
 
         /// <summary>Pads the column so that nothing reaches into the display's cutouts, the backdrop staying full-bleed.</summary>
         public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);
@@ -344,8 +382,10 @@ namespace CoveredLot.Client
             _session = session;
             string leave = Copy.Caps(_navigator.PlaysInOrder ? Copy.Home : Copy.Levels);
             _failLeaveLabel.text = leave;
+            _leaveHomeLabel.text = leave;
             if (fresh)
             {
+                CloseLeaveCard();
                 _ui.StopAll();
                 foreach (StarFigure star in _hudStars)
                 {
@@ -357,8 +397,7 @@ namespace CoveredLot.Client
                 _picking = false;
                 _highlight = Option.None<ColourId>();
                 _lastLift = Option.None<ColourId>();
-                _failPlayed = false;
-                _failCardShown = false;
+                _failStage = FailCardStage.None;
                 _shownRating = StarRating.Three;
                 _loaded = false;
                 _fittedBand = Option.None<int>();
@@ -782,6 +821,7 @@ namespace CoveredLot.Client
                 _toast.style.top = overlays.ToastTop.Value;
                 _failCard.style.top = overlays.FailCardTop.Value;
                 _adCard.style.top = overlays.FailCardTop.Value;
+                _leaveCard.style.top = overlays.FailCardTop.Value;
                 _dim.style.bottom = overlays.DimBottom.Value;
                 if (layout.width > 0f)
                 {
@@ -861,6 +901,94 @@ namespace CoveredLot.Client
         {
             _navigator.BackToList();
             _screenChanged();
+        }
+
+        /// <summary>
+        /// Home, on the top bar or the fail card (P12 item 6): over a level the player can still give up, in play or on its
+        /// fail, the leave card comes over it in the fail card's place, and the dim takes every press above the bays until
+        /// it goes; its line tells a tester whose Give up opens the next level so (Q88). A press another finger still holds
+        /// on the lot is let go, so that no move is made and no mark sheet opens under the card. Over a level won, Home
+        /// leaves at once; while the simulated ad plays, or the card shows already, Home does nothing.
+        /// </summary>
+        private void Leave()
+        {
+            if (!_navigator.CanConcede)
+            {
+                BackToList();
+                return;
+            }
+
+            if (_leaving || _failStage is FailCardStage.AdPlaying)
+            {
+                return;
+            }
+
+            _leaving = true;
+            _scene.CancelPress();
+            CloseSheet();
+            ShowIf(_failCard, false);
+            ShowIf(_leaveLine, _navigator.ConcedeOpensNext);
+            _dim.pickingMode = PickingMode.Position;
+            if (!FailCardCame)
+            {
+                _ui.Run(320, (t, _) => _dim.style.opacity = _leaving || FailCardCame ? t : 0f, Curve.Linear);
+            }
+
+            DropIn(_leaveCard);
+            LeaveCardShown?.Invoke(true);
+        }
+
+        /// <summary>
+        /// The leave card's Give up (P12 item 6): the card goes, and the navigator gives the level up and leaves it. The card
+        /// shows only over a level the navigator can give up, and no move is made under it, so the navigator never refuses.
+        /// </summary>
+        private void GiveUp()
+        {
+            CloseLeaveCard();
+            _ = _navigator.Concede();
+            _screenChanged();
+        }
+
+        /// <summary>
+        /// The leave card's Back: the card goes and the level is as it was, under its fail card again on a fail; a fail
+        /// whose motion played, or whose choices came in, while the card showed shows its card now, under the dim the leave
+        /// card laid. Otherwise the dim goes with the card.
+        /// </summary>
+        private void BackToTheLevel()
+        {
+            CloseLeaveCard();
+            if (FailCardCame)
+            {
+                ShowIf(_failCard, true);
+                return;
+            }
+
+            TryShowFailCard();
+            if (!FailCardCame)
+            {
+                _dim.style.opacity = 0f;
+            }
+        }
+
+        /// <summary>The leave card's Home (Levels for the owner): the card goes, and the level is left as it stands.</summary>
+        private void LeaveAsItStands()
+        {
+            CloseLeaveCard();
+            BackToList();
+        }
+
+        /// <summary>The leave card goes, when it shows: the dim lets presses through again, and the cover it was is told gone.</summary>
+        private void CloseLeaveCard()
+        {
+            if (!_leaving)
+            {
+                return;
+            }
+
+            _leaving = false;
+            ShowIf(_leaveCard, false);
+            _dim.pickingMode = PickingMode.Ignore;
+            LeaveCardShown?.Invoke(false);
         }
 
         private void NextOrLeave()
@@ -988,6 +1116,7 @@ namespace CoveredLot.Client
         {
             ShowIf(_adCard, false);
             ShowIf(_failCard, false);
+            ShowIf(_leaveCard, false);
             ShowIf(_winCard, false);
             ShowIf(_sheet, false);
             ShowIf(_sheetShade, true);
@@ -1000,21 +1129,24 @@ namespace CoveredLot.Client
         /// </summary>
         private void FailPlayed(string title, Option<string> line)
         {
-            _failPlayed = true;
+            _failStage = FailCardStage.Waiting;
             _failText = title;
             _failHint = line;
             TryShowFailCard();
         }
 
-        /// <summary>Shows the fail card with the fail's choices, once both its motion has played and the choices are in; otherwise nothing.</summary>
+        /// <summary>
+        /// Shows the fail card with the fail's choices, once both its motion has played and the choices are in, and not while
+        /// the leave card shows, whose Back shows it then; otherwise nothing.
+        /// </summary>
         private void TryShowFailCard()
         {
-            if (!_failPlayed || _failCardShown || _session is null || !FailCardPicture.Of(_navigator).TryGet(out FailCardPicture? picture))
+            if (_failStage is not FailCardStage.Waiting || _leaving || _session is null || !FailCardPicture.Of(_navigator).TryGet(out FailCardPicture? picture))
             {
                 return;
             }
 
-            _failCardShown = true;
+            _failStage = FailCardStage.Shown;
             BuildOffers(picture);
             ShowFailCard(_failText, _failHint);
             _navigator.FailCardShown();
@@ -1127,6 +1259,7 @@ namespace CoveredLot.Client
         /// </summary>
         private void PlayAd(Func<bool> grant)
         {
+            _failStage = FailCardStage.AdPlaying;
             ShowIf(_failCard, false);
             ShowIf(_adCard, true);
             _ui.Start(AdRoutine(grant));
@@ -1140,6 +1273,7 @@ namespace CoveredLot.Client
                 yield return _ui.Wait(1000f);
             }
 
+            _failStage = FailCardStage.Shown;
             ShowIf(_adCard, false);
             if (grant())
             {
@@ -1165,8 +1299,7 @@ namespace CoveredLot.Client
         /// </summary>
         private void GoOn()
         {
-            _failPlayed = false;
-            _failCardShown = false;
+            _failStage = FailCardStage.None;
             ShowIf(_failCard, false);
             ShowIf(_adCard, false);
             _dim.style.opacity = 0f;
@@ -1182,18 +1315,26 @@ namespace CoveredLot.Client
             _failTitle.Text = title;
             _failLine.Text = line.TryGet(out string? text) ? text : string.Empty;
             ShowIf(_failLine, line.HasValue);
-            ShowIf(_failCard, true);
-            _failCard.style.opacity = 0f;
 
-            // The dim follows the card: an option taken while the card still comes in leaves no dim over the level in play.
-            _ui.Run(320, (t, _) => _dim.style.opacity = _failCardShown ? t : 0f, Curve.Linear);
-            _ui.Run(200, (t, _) => _failCard.style.opacity = t, Curve.Linear);
+            // The dim follows the card from where it stands, laid already after the leave card's Back: an option taken while
+            // the card still comes in leaves no dim over the level in play.
+            float from = _dim.style.opacity.value;
+            _ui.Run(320, (t, _) => _dim.style.opacity = FailCardCame ? Mathf.Lerp(from, 1f, t) : 0f, Curve.Linear);
+            DropIn(_failCard);
+        }
+
+        /// <summary>A card drops in over the level: it fades in as it falls into place and grows to its size.</summary>
+        private void DropIn(PlateButton card)
+        {
+            ShowIf(card, true);
+            card.style.opacity = 0f;
+            _ui.Run(200, (t, _) => card.style.opacity = t, Curve.Linear);
             _ui.Run(
                 480,
                 (t, _) =>
                 {
-                    _failCard.style.translate = new Translate(0, -28f * (1f - t));
-                    _failCard.style.scale = new Scale(Vector2.one * (0.9f + (0.1f * t)));
+                    card.style.translate = new Translate(0, -28f * (1f - t));
+                    card.style.scale = new Scale(Vector2.one * (0.9f + (0.1f * t)));
                 },
                 Curve.Bezier(0.2f, 1.35f, 0.4f, 1f));
         }
@@ -1360,6 +1501,25 @@ namespace CoveredLot.Client
 
         private static void ShowIf(VisualElement element, bool shown) =>
             element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+
+        /// <summary>Where the fail's card stands (P12 item 5), one stage at a time, from the fail to the attempt's going on.</summary>
+        private enum FailCardStage
+        {
+            /// <summary>No fail, or the fail's motion still plays.</summary>
+            None,
+
+            /// <summary>The fail's motion has played: its card shows once the navigator has the fail's choices.</summary>
+            Waiting,
+
+            /// <summary>The fail card has come; the leave card may hide it a while (P12 item 6).</summary>
+            Shown,
+
+            /// <summary>
+            /// The simulated ad's card shows in the fail card's place: it stands for a real ad, which takes the whole screen,
+            /// so Home waits for it to end.
+            /// </summary>
+            AdPlaying,
+        }
 
         /// <summary>
         /// A pill of the ledger: the colour's swatch and how many are still covered, on a plate a shade darker than the HUD,

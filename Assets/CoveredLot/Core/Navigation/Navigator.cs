@@ -38,8 +38,10 @@ namespace CoveredLot.Core.Navigation
     /// and leaving, and on Levels 5 to 11 the onboarding's free spare, or from Level 12 the fail screen's paid options, for
     /// test gold or a simulated rewarded ad. The screen counts, and the free spare is had, once the play screen shows the
     /// card (<see cref="FailCardShown"/>). Taking an option lets the attempt go on, and the attempt ends as the fail when
-    /// the player retries or leaves, or at once when the fail shows no option at all. A win pays its test gold, and ends
-    /// the player's first game. An action that does not apply to the screen shown, or to the player, changes nothing.
+    /// the player retries or leaves. A win pays its test gold, and ends the player's first game. The player may give the
+    /// level up, in play or on its fail (P12 item 6, <see cref="Concede"/>): the attempt ends as a concede, with no offer
+    /// shown; a tester's next level opens as on a win (Q88), but with no gold and the first game going on (Q97). An action
+    /// that does not apply to the screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed class Navigator
     {
@@ -219,8 +221,8 @@ namespace CoveredLot.Core.Navigation
         /// The play screen shows the card of the fail on screen, with its choices: a fail screen counts toward the game
         /// session's four and its offers are shown to the book, with the gold the player has; the onboarding's free spare is
         /// had, which the save keeps at once; and the log may work out the rest of the fail's facts while the player
-        /// chooses. A fail the player left before its card showed was never shown and counts for nothing. Told again, or
-        /// with no fail's choices on screen, it changes nothing.
+        /// chooses, as every fail's attempt ends only at the player's choice. A fail the player left before its card showed
+        /// was never shown and counts for nothing. Told again, or with no fail's choices on screen, it changes nothing.
         /// </summary>
         public void FailCardShown()
         {
@@ -247,7 +249,7 @@ namespace CoveredLot.Core.Navigation
                     throw new ArgumentOutOfRangeException(nameof(choices), "The navigator has no step for this kind of fail choices.");
             }
 
-            if (!fail.EndTold && fail.Facts.TryGet(out OfferFacts? facts))
+            if (fail.Facts.TryGet(out OfferFacts? facts))
             {
                 _attempts.FailShown(fail.Session, facts);
             }
@@ -403,6 +405,45 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
+        /// Whether <see cref="Concede"/> would give the level in play up: a level is in play, not won and not given up yet,
+        /// whether it is in play or on its fail. The play screen offers Give up only then.
+        /// </summary>
+        public bool CanConcede =>
+            Screen is AppScreen.Playing playing && !IsWon(playing) && !playing.Session.Conceded;
+
+        /// <summary>
+        /// Whether <see cref="Concede"/> would open the next level (Q88): the player is a tester, the level in play is their
+        /// next and another follows it. The leave card says so only then.
+        /// </summary>
+        public bool ConcedeOpensNext =>
+            CanConcede && PlaysInOrder && Screen is AppScreen.Playing playing && playing.Index == _next.Value && IsEntry(playing.Index + 1);
+
+        /// <summary>
+        /// Gives the level in play up (P12 item 6), in play or on its fail: the attempt ends as a concede, which never shows
+        /// the fail offer, and given up on its fail it declines the fail screen's offers and keeps the fail's facts for the
+        /// log. For a tester whose next level it is, the level after it is next, as on a win (Q88), and the save keeps it at
+        /// once; a concede pays no gold and does not end the first game (Q97). Then the screen leaves the level, as
+        /// <see cref="BackToList"/> does, and the log hears the end. Unless <see cref="CanConcede"/>, it changes nothing.
+        /// Returns whether the level was given up.
+        /// </summary>
+        public bool Concede()
+        {
+            if (!CanConcede || !(Screen is AppScreen.Playing playing) || !_list.TryGet(out AppScreen.LevelList? list) || !playing.Session.Concede())
+            {
+                return false;
+            }
+
+            if (PlaysInOrder && playing.Index == _next.Value)
+            {
+                _next = new LevelNumber(playing.Index + 1);
+                KeepSave();
+            }
+
+            Show(PlaysInOrder ? HomeScreen() : list, EndedBy.Concede);
+            return true;
+        }
+
+        /// <summary>
         /// The owner's switch between the forms: the other form's level list shows, and the save keeps that form. When the
         /// other form's catalogue does not load, the problem screen shows and the save keeps the form before, so the next
         /// launch opens the form that loaded. For a tester, or a navigator made over a catalogue, it changes nothing.
@@ -546,32 +587,20 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// The fail's choices are decided, and the play screen hears that its card may show: a fail that shows no option at
-        /// all (only the free retry, or a fail screen with no paid option) ends the attempt at once, as the fail.
+        /// The fail's choices are decided, and the play screen hears that its card may show. Even a fail that no option can
+        /// let go on waits for the player's choice, as giving the level up ends it otherwise than retrying or leaving.
         /// </summary>
         private void Decide(FailInPlay fail, FailChoices choices)
         {
             fail.Choices = Option.Some(choices);
-            bool showsNoOption = choices switch
-            {
-                FailChoices.RetryOnly => true,
-                FailChoices.Screen screen => screen.Paid.Count == 0,
-                FailChoices.FreeSpare => false,
-                _ => throw new ArgumentOutOfRangeException(nameof(choices), "The navigator has no step for this kind of fail choices."),
-            };
-            if (showsNoOption)
-            {
-                EndAsTheFail(fail);
-            }
-
             FailDecided();
         }
 
         /// <summary>
-        /// The fail's attempt ends as the fail, once: a fail screen shown hears that every paid option was declined, then
-        /// the log hears the end.
+        /// The fail's attempt ends, once: as the fail when the player retries or leaves, or as a concede when they give the
+        /// level up. A fail screen shown hears that every paid option was declined, then the log hears the end.
         /// </summary>
-        private void EndAsTheFail(FailInPlay fail)
+        private void EndTheFail(FailInPlay fail, EndedBy endedBy)
         {
             if (fail.EndTold)
             {
@@ -583,15 +612,15 @@ namespace CoveredLot.Core.Navigation
                 _book.ScreenAnswered(screen, fail.BalanceShown, fail.ScreensShown, OfferAnswer.Declined);
             }
 
-            _attempts.Ended(fail.Session, fail.EndedBy);
+            _attempts.Ended(fail.Session, endedBy);
             fail.EndTold = true;
         }
 
         /// <summary>
         /// Shows <paramref name="next"/>, then tells the log: the attempt of the level left ends as <paramref name="leftAs"/>
-        /// when it is still in play, or as its fail when the fail's end is not told yet; and the attempt of a level shown
-        /// starts, with no rewarded ad watched. The screen changes first, so the navigator is never caught between two
-        /// screens.
+        /// when it is still in play, or on its fail, when the fail's end is not told yet, as a concede when it was given up
+        /// (P12 item 6) and as its fail otherwise; and the attempt of a level shown starts, with no rewarded ad watched. The
+        /// screen changes first, so the navigator is never caught between two screens.
         /// </summary>
         private void Show(AppScreen next, EndedBy leftAs)
         {
@@ -607,7 +636,7 @@ namespace CoveredLot.Core.Navigation
                 }
                 else if (fail.TryGet(out FailInPlay? leftFail) && ReferenceEquals(leftFail.Session, left.Session))
                 {
-                    EndAsTheFail(leftFail);
+                    EndTheFail(leftFail, left.Session.Conceded ? EndedBy.Concede : leftFail.EndedBy);
                 }
             }
 

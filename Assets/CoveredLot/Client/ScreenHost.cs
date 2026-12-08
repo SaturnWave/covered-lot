@@ -20,12 +20,13 @@ namespace CoveredLot.Client
     /// navigator's screen names, changing screens as the prototype does: the new screen fades in over 260 ms and grows or
     /// shrinks into place over 420 ms while the old one fades out the other way (the code screen, then home or the list,
     /// then play, then the rules), taking no more touches from the moment it starts to leave. Rules shows the rules over
-    /// the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both
-    /// (<see cref="PlayCovered"/>). With the play data (P12 item 8), the consent screen covers the home screen and the level
-    /// list until the player answers, and Test data, which their plate opens, covers them until Back
-    /// (<see cref="PlayDataView"/>). It reads the design's colours from the sheet once (the ink) and hands them to every drawn element, runs the
-    /// motion clocks from the panel's scheduler each frame, keeps every screen's column inside the display's safe area
-    /// while their backgrounds stay full-bleed, and in a development build shows the development line at the foot.
+    /// the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both,
+    /// as it tells the leave card's coming and going (<see cref="PlayCovered"/>). With the play data (P12 item 8), the
+    /// consent screen covers the home screen and the level list until the player answers, and Test data, which their
+    /// plate opens, covers them until Back (<see cref="PlayDataView"/>). It reads the design's colours from the sheet once
+    /// (the ink) and hands them to every drawn element, runs the motion clocks from the panel's scheduler each frame,
+    /// keeps every screen's column inside the display's safe area while their backgrounds stay full-bleed, and in a
+    /// development build shows the development line at the foot.
     /// </summary>
     public sealed class ScreenHost : VisualElement
     {
@@ -65,6 +66,9 @@ namespace CoveredLot.Client
         private readonly Option<DevCultureSwitch> _cultures;
         private bool _rulesShown;
 
+        /// <summary>Whether the play screen's leave card shows (P12 item 6), which covers the level in play as the rules do.</summary>
+        private bool _leaveCardShown;
+
         /// <summary>Whether Test data is open, from its plate until Back.</summary>
         private bool _testDataShown;
         private bool _inkMissingLogged;
@@ -90,6 +94,7 @@ namespace CoveredLot.Client
             _cultures = build == BuildKind.Development ? Option.Some(new DevCultureSwitch()) : Option.None<DevCultureSwitch>();
             Option<Action> showTestData = playData.HasValue ? Option.Some<Action>(ShowTestData) : Option.None<Action>();
             _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine, LevelWon);
+            _play.LeaveCardShown += FollowLeaveCard;
             _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build, showTestData);
             _problems = new ProblemView(_ink, build);
             _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
@@ -149,10 +154,10 @@ namespace CoveredLot.Client
         public bool IsIdle => _sceneClock.IsIdle && _uiClock.IsIdle && _screenClock.IsIdle;
 
         /// <summary>
-        /// The Rules view covered a level in play (true), or uncovered it as Back took the rules away (false): told only while
-        /// the navigator's screen is a level in play, so the rules opened from the list or home tell nothing. The stall
-        /// clock's hooks hold the play clock while the rules cover the board (FrontPlayClock.BoardCovered) and take the
-        /// opening and the closing as touches of the screen (GameSession.Touched; <see cref="StallHooks"/>).
+        /// The Rules view or the play screen's leave card (P12 item 6) covered a level in play (true), or the last of them
+        /// went (false): told only while the navigator's screen is a level in play, so the rules opened from the list or home
+        /// tell nothing. The stall clock's hooks hold the play clock while the board is covered (FrontPlayClock.BoardCovered)
+        /// and take the cover's coming and going as touches of the screen (GameSession.Touched; <see cref="StallHooks"/>).
         /// </summary>
         public event Action<bool>? PlayCovered;
 
@@ -427,21 +432,28 @@ namespace CoveredLot.Client
         {
             _rulesShown = true;
             Repaint();
-            TellPlayCovered(true);
+            TellPlayCovered();
         }
 
         private void HideRules()
         {
             _rulesShown = false;
             Repaint();
-            TellPlayCovered(false);
+            TellPlayCovered();
         }
 
-        private void TellPlayCovered(bool covered)
+        private void FollowLeaveCard(bool shown)
+        {
+            _leaveCardShown = shown;
+            TellPlayCovered();
+        }
+
+        /// <summary>Tells whether the rules or the leave card cover the level in play, while one is in play.</summary>
+        private void TellPlayCovered()
         {
             if (_navigator.Screen is AppScreen.Playing)
             {
-                PlayCovered?.Invoke(covered);
+                PlayCovered?.Invoke(_rulesShown || _leaveCardShown);
             }
         }
 

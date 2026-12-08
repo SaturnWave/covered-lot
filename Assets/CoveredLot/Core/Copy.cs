@@ -29,7 +29,7 @@ namespace CoveredLot.Core
         /// <summary>The problem screen's one sentence for players, whatever the catalogue's problems are.</summary>
         public const string LevelsNotLoaded = "Some levels could not be loaded.";
 
-        /// <summary>The button that goes back to the level list: on the top bar, and on the win card and the fail card.</summary>
+        /// <summary>The button that goes back to the level list: on the top bar, and on the win card, the fail card and the leave card.</summary>
         public const string Levels = "Levels";
 
         /// <summary>The top bar's button that starts the level again.</summary>
@@ -74,7 +74,7 @@ namespace CoveredLot.Core
         /// <summary>The heading of the rules.</summary>
         public const string RulesHeading = "How to play";
 
-        /// <summary>The rules' button that closes them and shows again the screen they cover.</summary>
+        /// <summary>The rules' button that closes them and shows again the screen they cover; and the leave card's, which takes it away (P12 item 6).</summary>
         public const string Back = "Back";
 
         /// <summary>The first launch's prompt over the tester code's field (P12).</summary>
