@@ -11,6 +11,8 @@
 #   - the editor log holds a compiler error or warning (error CS or warning CS) for a file under Assets/CoveredLot. The
 #     log holds only what this build compiled: when Bee serves the player's scripts from its cache, the log shows no
 #     compile and this check has nothing to read; csc.rsp's -warnaserror+ stays the guard;
+#   - tools/check-backup-off.sh, reading the APK with aapt2 from the Android SDK Unity ships, finds that it lets Android
+#     back the game's data up or move it to a new phone (Q131), or cannot check it;
 #   - the build changed what git sees (each file's status, the diff against HEAD and the untracked files' contents, as
 #     tools/check.sh compares them), because the CLI's guard would refuse the next build. A successful build changes
 #     files when Unity writes settings on a target's first build: review them, then commit or revert them. A failed
@@ -78,6 +80,11 @@ done
 echo "build-android: GRADLE_USER_HOME=${GRADLE_USER_HOME:-<unset: the default Gradle home>}"
 echo "build-android: BEE_CACHE_DIRECTORY=${BEE_CACHE_DIRECTORY:-<unset: the default Bee cache>}"
 
+# Unity's Android SDK, in the editor ProjectVersion.txt names, for aapt2.
+editor_version="$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt | tr -d '\r')"
+editors="$(unity install-path 2> /dev/null | tr -d '\r' | head -n 1 || true)"
+build_tools="$editors/$editor_version/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/build-tools"
+
 # The editor wants absolute paths. Git Bash's pwd -W gives the Windows form; elsewhere pwd is the absolute path.
 repo_root="$(pwd -W 2>/dev/null || pwd)"
 mkdir -p "$BUILD_DIR" "$(dirname "$APK")"
@@ -116,6 +123,21 @@ else
     failures=1
   fi
 fi
+# Q131: tools/check-backup-off.sh reads the APK with the SDK's aapt2. Its exit code 1 means the APK lets Android back
+# the game's data up, any other but 0 that the APK went unchecked; its line says why.
+if [ -f "$APK" ]; then
+  aapt2="$(find "$build_tools" -maxdepth 2 -type f \( -name aapt2.exe -o -name aapt2 \) 2> /dev/null | sort | tail -n 1)"
+  backup_status=0
+  backup_problem="$(tools/check-backup-off.sh "$aapt2" "$APK")" || backup_status=$?
+  if [ "$backup_status" -eq 1 ]; then
+    echo "build-android: the APK lets Android back the game's data up (Q131): $backup_problem" >&2
+    failures=1
+  elif [ "$backup_status" -ne 0 ]; then
+    echo "build-android: the APK's backup went unchecked (Q131), with the aapt2 under $build_tools: $backup_problem" >&2
+    failures=1
+  fi
+fi
+
 repository_state > "$state_after"
 if ! cmp -s "$state_before" "$state_after"; then
   if [ "$status" -ne 0 ]; then

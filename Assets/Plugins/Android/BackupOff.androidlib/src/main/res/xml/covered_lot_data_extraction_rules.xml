@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Q131: from Android 12 (API 31), what the cloud backup and a transfer to a new device take of the app's data. Each
+  excludes every domain whole (path "." is the domain's own folder): the internal folders, the databases, the shared
+  preferences, the external files folder, where the save and the play data live, and the device-protected ones. A
+  section that excluded less would take everything else, as rules without an include take all that they do not exclude.
+  There is no section for the transfer to or from an iPhone (cross-platform-transfer, from Android 16 QPR2): Android
+  moves an app's files in one only when allowBackup is true and such a section names the app on the iPhone, and this
+  app does neither.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="device_root" path="." />
+        <exclude domain="device_file" path="." />
+        <exclude domain="device_database" path="." />
+        <exclude domain="device_sharedpref" path="." />
+    </device-transfer>
+</data-extraction-rules>
