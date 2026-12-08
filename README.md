@@ -461,6 +461,63 @@ stands. A won level has no leave card, and while the simulated ad plays Home doe
 and Restart start the level afresh: the spare's bay, the rewinds and the marks stay with the
 attempt before, and only the level's Insight carries over (Q42).
 
+### The game bot
+
+A development build, and Play mode in the editor, can play the game by itself (Q160): the bot run
+`bot` presses the plates and slides the pieces through the game's own screens and input path with a
+finger of its own, a touchscreen the bot adds to the Input System, while the phone's own touch and
+the mouse are off, and the engine's bots choose the moves, Planner3 unless the settings name
+another, from the run's seed. After every press and move it checks the game: the session's position
+is the bot's own engine attempt's after the same step, and the lot shows it; nothing was logged as
+an error; something on screen takes a press; the save on disk is the player the game shows. At the
+end of each stretch the game is loaded again over the same folder and must show the same. It plays
+its legs one after another, each from a save of its own in a folder of its own:
+
+- `first-launch`: a fresh install takes the tester's code through its field and START, answers the
+  play data's question PLAY WITHOUT SENDING, reads the rules, fails Level 1 and retries with no
+  survey card shown and nothing logged, and wins Levels 1 to 3;
+- `level-one`: a tester who has entered the code and answered the question wins Level 1;
+- `fails`: the tester at Level 5 plays each card of the onboarding's fails: the free spare, RETRY,
+  and the leave card's BACK and GIVE UP;
+- `survey`: the tester at Level 5 who sends play data answers the survey with each answer and with
+  SKIP, after RETRY, the free spare and the leave card's HOME;
+- `concede`: the tester gives Level 5 up in play and leaves a fail of Level 6 for later (P12 item 6's
+  checks 3 and 4);
+- `offers`: the tester at Level 12 with gold takes each option of the fail screen, the spare and
+  the rewind, for gold and for the ad;
+- `stars`: the owner wins Level 1 with two stars, three, then two again, and the save keeps three;
+- `long-run`: a tester who sends play data wins every level of form B in turn, from the settings'
+  `from=` level to the last, and home and the save then keep every level played.
+
+Only `survey` and `long-run` send play data (Q4): every other leg plays a tester who does not. The
+play data stay in the leg's folder, and the bot presses nothing that hands them to another app or
+opens a web page. The tester is always K7Q2MU, of form B; `stars` plays the owner.
+
+The run writes its report, `bot-report.txt`, in its folder: for each leg its player, the levels
+played and how each ended, the frames timed as levels open and at fails, each failed check with
+the screenshot taken then; then the result. On a phone the folder is `bot/run-NNN` under the
+install's, in Play mode a temporary one, never the install's save or play data; the log gives the
+report too, and the app quits with the run's exit code: 0 when every check passed, 1 when one
+failed or the run ended on an exception, 2 when the settings are no bot run's. While the run plays,
+the phone's screen stays on.
+
+On Android the launch intent's extras name the run and its settings, `seed=<number>`,
+`bot=<greedy|planner1|planner3|expert>`, `legs=<leg>+<leg>`, `slide=<drag|tap>` and
+`from=<level>`, each at most once and in any order; a run that names no legs plays them all:
+
+    adb shell am start -S -W -n com.saturnwave.deduce.dev/com.unity3d.player.UnityPlayerGameActivity -e covered-lot-run bot -e covered-lot-bot seed=1,bot=planner3,legs=long-run,from=1
+
+`tools/bot-phone-run.sh <adb> <engine-dir> <settings>` starts it so, waits for the app to quit,
+copies the run's folder off the phone with run-as into `artifacts/local/bot-phone`, and exits with
+the worse of the bot's verdict and the play data's. `tools/validate-records.sh <engine-dir>
+<folder>` gives the play data's: `dotnet/CoveredLot.PlayDataCheck`, the schema test, reads them with
+the shared client package's own reader and checks every event against shared §5, and the engine's
+`validate`, built from the synced engine commit, judges every record against both forms. In the
+editor the PlayMode tests `BotLegTests` play each leg, and keep the folders of the two legs that
+send, in `artifacts/local/bot/survey` and `artifacts/local/bot/long-run`, for the script:
+
+    tools/validate-records.sh <engine-dir> artifacts/local/bot
+
 ## Checks
 
 Run these from the repository root in Git Bash:

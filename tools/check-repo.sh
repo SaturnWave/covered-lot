@@ -31,6 +31,8 @@ must_be_ignored=(
   dotnet/CoveredLot.Core.Tests/bin/Release/x.dll
   dotnet/CoveredLot.UnityChecks/bin/Release/x.dll
   dotnet/CoveredLot.UnityChecks/obj/x
+  dotnet/CoveredLot.PlayDataCheck/bin/Release/x.dll
+  dotnet/CoveredLot.PlayDataCheck/obj/x
   CoveredLot.Core.csproj
   Assembly-CSharp.csproj
   covered-lot.sln
@@ -53,6 +55,7 @@ must_be_tracked=(
   dotnet/CoveredLot.Core/CoveredLot.Core.csproj
   dotnet/CoveredLot.Core.Tests/CoveredLot.Core.Tests.csproj
   dotnet/CoveredLot.UnityChecks/CoveredLot.UnityChecks.csproj
+  dotnet/CoveredLot.PlayDataCheck/CoveredLot.PlayDataCheck.csproj
   dotnet/Shared/Samples/UnityReports/passed.xml
   dotnet/Shared/Samples/UnityLogs/clean.txt
   Assets/Tests/EditMode/CoreInUnityTests.cs

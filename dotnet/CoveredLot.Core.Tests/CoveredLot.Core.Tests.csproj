@@ -14,6 +14,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CoveredLot.Core\CoveredLot.Core.csproj" />
+    <!-- The schema test of the play data's events, which tools/validate-records.sh runs. -->
+    <ProjectReference Include="..\CoveredLot.PlayDataCheck\CoveredLot.PlayDataCheck.csproj" />
   </ItemGroup>
   <!-- The tests also call the engine themselves, on the same shipped DLLs that Core is built against. -->
   <ItemGroup>
