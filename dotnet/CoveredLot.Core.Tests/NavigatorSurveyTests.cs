@@ -23,7 +23,10 @@ namespace CoveredLot.Core.Tests
     /// answer is kept with the fail, only the first, and the book hears it at the survey's rate after the choice's own
     /// events: after the offer's result for a paid option, which an ad's reward comes before, and as the attempt goes
     /// on for the free spare, after the attempt's end for a retry, before the retry's attempt starts, and for leaving;
-    /// never for a concede. A second fail of the attempt asks again.
+    /// never for a concede. A skip (Q98) tells nothing and ends the survey as an answer does: whichever choice the player
+    /// made, the book and the attempt log hear only the choice's own events from the card on. A fail is asked once: an
+    /// answer after a skip is not kept, nor a skip after an answer, and a skip while no survey asks keeps nothing. A
+    /// second fail of the attempt asks again, after a skip as after an answer.
     /// </summary>
     public sealed class NavigatorSurveyTests
     {
@@ -213,6 +216,152 @@ namespace CoveredLot.Core.Tests
 
             Assert.True(askedAgain);
             Assert.Equal(new[] { "fault unfair at 1000", "fault didnt_know at 1000" }, fixture.Told.Where(line => line.StartsWith("fault", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public void A_skip_tells_nothing_and_asks_no_more_and_the_retry_tells_only_its_own_events()
+        {
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(0));
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+            int toldOnTheCard = fixture.Told.Count;
+            bool asked = fixture.Navigator.AsksWhoseFault;
+
+            fixture.Navigator.SurveySkipped();
+            int toldByTheSkip = fixture.Told.Count - toldOnTheCard;
+            bool askedOnceSkipped = fixture.Navigator.AsksWhoseFault;
+            fixture.Navigator.Again();
+
+            string end = EndOf(fixture);
+            Assert.True(asked);
+            Assert.Equal(0, toldByTheSkip);
+            Assert.False(askedOnceSkipped);
+            Assert.Equal(new[] { "answered none at 0", end, "start " + RecordingAttemptLog.Id(fixture.Playing.Session) }, fixture.Told.Skip(toldOnTheCard));
+        }
+
+        [Fact]
+        public void Leaving_a_fail_after_a_skip_tells_only_the_leaving_s_events()
+        {
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(0));
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+            int toldOnTheCard = fixture.Told.Count;
+
+            fixture.Navigator.SurveySkipped();
+            fixture.Navigator.BackToList();
+
+            Assert.Equal(new[] { "answered none at 0", EndOf(fixture) }, fixture.Told.Skip(toldOnTheCard));
+        }
+
+        [Fact]
+        public void A_paid_option_taken_after_a_skip_tells_only_the_option_s_events()
+        {
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(200));
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+            int toldOnTheCard = fixture.Told.Count;
+
+            fixture.Navigator.SurveySkipped();
+            bool taken = fixture.Navigator.Take(PaidOption.RewindForGold, new MoveCount(2));
+
+            Assert.True(taken);
+            Assert.Equal(new[] { "gold Rewind 50 to 150", "answered RewindForGold 2 at 200" }, fixture.Told.Skip(toldOnTheCard));
+        }
+
+        [Fact]
+        public void An_ad_taken_after_a_skip_tells_only_the_ad_s_events()
+        {
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(0));
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+            int toldOnTheCard = fixture.Told.Count;
+
+            fixture.Navigator.SurveySkipped();
+            bool taken = fixture.Navigator.Take(PaidOption.AdForSpare, new MoveCount(0));
+
+            Assert.True(taken);
+            Assert.Equal(new[] { "ad Spare Completed 1", "answered AdForSpare at 0" }, fixture.Told.Skip(toldOnTheCard));
+        }
+
+        [Fact]
+        public void The_free_spare_taken_after_a_skip_tells_nothing()
+        {
+            Fixture fixture = OwnerAt(5, new Gold(0));
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+            int toldOnTheCard = fixture.Told.Count;
+
+            fixture.Navigator.SurveySkipped();
+            bool taken = fixture.Navigator.TakeFreeSpare();
+
+            Assert.True(taken);
+            Assert.Empty(fixture.Told.Skip(toldOnTheCard));
+        }
+
+        [Fact]
+        public void An_answer_after_a_skip_is_not_kept()
+        {
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(0));
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+
+            fixture.Navigator.SurveySkipped();
+            fixture.Navigator.FaultTold(SelfBlameAnswer.Unfair);
+            fixture.Navigator.Again();
+
+            Assert.DoesNotContain(fixture.Told, line => line.StartsWith("fault", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void A_skip_after_an_answer_keeps_the_answer()
+        {
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(0));
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+
+            fixture.Navigator.FaultTold(SelfBlameAnswer.DidntKnow);
+            fixture.Navigator.SurveySkipped();
+            fixture.Navigator.Again();
+
+            Assert.Equal(new[] { "fault didnt_know at 1000" }, fixture.Told.Where(line => line.StartsWith("fault", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public void A_skip_while_no_survey_asks_keeps_nothing()
+        {
+            var analyst = new LaterAnalyst();
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(0), analyst);
+            Lose(fixture.Playing);
+            fixture.Navigator.SurveySkipped();
+            analyst.Finish(NearMissAndRewind);
+            fixture.Navigator.SurveySkipped();
+            fixture.Navigator.FailCardShown();
+
+            bool askedOnTheCard = fixture.Navigator.AsksWhoseFault;
+            fixture.Navigator.FaultTold(SelfBlameAnswer.MyMistake);
+            fixture.Navigator.Again();
+
+            Assert.True(askedOnTheCard);
+            Assert.Equal(new[] { "fault my_mistake at 1000" }, fixture.Told.Where(line => line.StartsWith("fault", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public void A_second_fail_of_the_attempt_asks_again_after_a_skip()
+        {
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(200));
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+            fixture.Navigator.SurveySkipped();
+            Assert.True(fixture.Navigator.Take(PaidOption.SpareForGold, new MoveCount(0)));
+            LoseAgainAfterTheSpare(fixture.Playing.Session);
+            fixture.Navigator.FailCardShown();
+
+            bool askedAgain = fixture.Navigator.AsksWhoseFault;
+            fixture.Navigator.FaultTold(SelfBlameAnswer.MyMistake);
+            fixture.Navigator.Again();
+
+            Assert.True(askedAgain);
+            Assert.Equal(new[] { "fault my_mistake at 1000" }, fixture.Told.Where(line => line.StartsWith("fault", StringComparison.Ordinal)));
         }
 
         /// <summary>The owner's navigator on form A with the save's gold, its first game over, the entry at this index open; the attempt log and the book write into one list.</summary>

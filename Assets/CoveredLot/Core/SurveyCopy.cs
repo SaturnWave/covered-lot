@@ -5,9 +5,9 @@ using SharedClient.Analytics;
 namespace CoveredLot.Core
 {
     /// <summary>
-    /// The fail survey's words (P12 item 8, Q98): its question and its three answers, which the schema's self_blame answers
-    /// name. The user's design shows no such card, so these are plain words for the greybox; the user decides the final
-    /// ones in P15, item 0 (Q128).
+    /// The fail survey's words (P12 item 8, Q98): its question, its three answers, which the schema's self_blame answers
+    /// name, and its Skip. The user's design shows no such card, so these are plain words for the greybox; the user decides
+    /// the final ones in P15, item 0 (Q128).
     /// </summary>
     public static partial class Copy
     {
@@ -22,6 +22,9 @@ namespace CoveredLot.Core
 
         /// <summary>The answer that the player did not know what would happen: didnt_know.</summary>
         public const string DidntKnow = "I didn't know";
+
+        /// <summary>The survey's way out with no answer (Q98): the choice is made, and nothing is told.</summary>
+        public const string Skip = "Skip";
 
         /// <summary>
         /// The survey's answers in the order its card shows them: each answer self_blame names, once.

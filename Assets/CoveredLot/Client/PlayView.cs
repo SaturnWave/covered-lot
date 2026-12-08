@@ -32,8 +32,8 @@ namespace CoveredLot.Client
     /// can still give up, in play or on its fail, Home, on the top bar or the fail card, first shows the leave card (P12
     /// item 6): Give up, Back to the level, or Home (Levels for the owner), which leaves it as it stands. Once the player
     /// chooses on a fail's card, Retry, an option or the leave card's Home, a player whose play data is logged is asked
-    /// whose fault the fail was, and the choice is made at the answer (P12 item 8); Give up and the top bar's Restart ask
-    /// nothing. A tester has no Play again and, once the level is won, no Restart.
+    /// whose fault the fail was, and the choice is made at the answer or at SKIP (P12 item 8, Q98); Give up and the top
+    /// bar's Restart ask nothing. A tester has no Play again and, once the level is won, no Restart.
     /// </summary>
     public sealed class PlayView : VisualElement, IStageEvents
     {
@@ -296,6 +296,14 @@ namespace CoveredLot.Client
                 _surveyCard.Face.Add(answerRow);
             }
 
+            var skip = new PlateButton(chamfer: 7, depth: 5, Skipped);
+            skip.SetTone(PlateTone.Raised);
+            skip.AddToClassList(StyleNames.Press4);
+            skip.AddToClassList(StyleNames.SurveySkip);
+            Label skipLabel = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
+            skipLabel.text = Copy.Caps(Copy.Skip);
+            skip.Face.Add(skipLabel);
+            _surveyCard.Face.Add(skip);
             _column.Add(_surveyCard);
 
             _winCard.SetTone(PlateTone.Panel);
@@ -997,7 +1005,7 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The leave card's Home (Levels for the owner): the card goes, and the level is left as it stands; on a fail, once
-        /// the survey has its answer (P12 item 8).
+        /// the survey has its answer or its skip (P12 item 8).
         /// </summary>
         private void LeaveAsItStands()
         {
@@ -1008,9 +1016,9 @@ namespace CoveredLot.Client
         /// <summary>
         /// A choice on the fail card (P12 item 8, Q98): Retry, an option, or the leave card's Home on a fail. When the
         /// navigator asks whose fault the fail was, the survey card comes in the fail card's place, the dim taking
-        /// every press above the bays until it is answered, and the choice waits for the answer; otherwise the choice
-        /// is made at once. A choice while the survey asks or the ad plays is let go: only another finger's, let go in
-        /// the frame the first hid the card, can come then.
+        /// every press above the bays until it is answered or skipped, and the choice waits for the reply; otherwise the
+        /// choice is made at once. A choice while the survey asks or the ad plays is let go: only another finger's, let go
+        /// in the frame the first hid the card, can come then.
         /// </summary>
         private void Chosen(Action choice)
         {
@@ -1032,19 +1040,27 @@ namespace CoveredLot.Client
             DropIn(_surveyCard);
         }
 
+        /// <summary>The survey's answer, which the navigator keeps with the fail (<see cref="Replied"/>).</summary>
+        private void Answered(SelfBlameAnswer answer) => Replied(() => _navigator.FaultTold(answer));
+
         /// <summary>
-        /// The survey's answer: the navigator keeps it with the fail, the survey card goes, and the choice the player
+        /// The survey's SKIP (Q98): the navigator keeps that the fail goes with no answer (<see cref="Replied"/>).
+        /// </summary>
+        private void Skipped() => Replied(_navigator.SurveySkipped);
+
+        /// <summary>
+        /// The survey's reply, an answer or SKIP: the navigator is told it, the survey card goes, and the choice the player
         /// made is made where it was made: over the fail card, which shows again should an option not be taken, or with
         /// the card hidden for the leave card's Home, as when no survey asks.
         /// </summary>
-        private void Answered(SelfBlameAnswer answer)
+        private void Replied(Action tellTheNavigator)
         {
             if (_failStage is not FailCardStage.Surveying || !_chosen.TryGet(out (Action Choice, bool OverTheFailCard) chosen))
             {
                 return;
             }
 
-            _navigator.FaultTold(answer);
+            tellTheNavigator();
             CloseSurvey();
             ShowIf(_failCard, chosen.OverTheFailCard);
             chosen.Choice();
@@ -1610,7 +1626,7 @@ namespace CoveredLot.Client
 
             /// <summary>
             /// The survey asks whose fault the fail was in the fail card's place (P12 item 8), the choice the player made on
-            /// the card kept until they answer; the dim takes every press meanwhile.
+            /// the card kept until they answer or skip; the dim takes every press meanwhile.
             /// </summary>
             Surveying,
 
