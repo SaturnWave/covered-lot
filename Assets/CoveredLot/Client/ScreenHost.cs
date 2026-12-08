@@ -13,6 +13,7 @@ using CoveredLot.Core.Settings;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Motion = CoveredLot.Core.Settings.Motion;
 
 namespace CoveredLot.Client
 {

@@ -14,6 +14,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
 using static CoveredLot.Tests.EditMode.DesignDriver;
+using Motion = CoveredLot.Core.Settings.Motion;
 
 namespace CoveredLot.Tests.EditMode
 {
