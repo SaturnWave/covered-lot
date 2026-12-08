@@ -21,8 +21,9 @@ namespace CoveredLot.Client
     /// culture button only in a development build (Debug.isDebugBuild), which also replays the engine's golden records once
     /// and logs the result (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
     /// (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the document's root, its
-    /// safe-area padding current, the development line told of each change of the display, and the screen awake while a
-    /// level is open (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back. The play data
+    /// safe-area padding current, the development line told of each change of the display and the debug overlay of each
+    /// fail's reading once it is done (P12 item 10), and the screen awake while a level is open
+    /// (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back. The play data
     /// (P12 item 8, <see cref="PlayDataKeeper"/>) opens beside the save once a captures run, which plays nothing, has gone
     /// its own way; the navigator takes its play clock and tells it each attempt, the play screen's touches and the Rules
     /// view's cover reach the session in play and that clock (<see cref="StallHooks"/>), and this object tells it when the
@@ -184,6 +185,7 @@ namespace CoveredLot.Client
 
             _playData?.EachFrame();
             _analyst?.EachFrame();
+            _screens?.EachFrame();
         }
 
         /// <summary>No level shows while this component is disabled, so the screen may sleep as the device's settings say.</summary>
@@ -234,6 +236,8 @@ namespace CoveredLot.Client
         /// play reach the session in play and the play data's clock (<see cref="StallHooks"/>).</description></item>
         /// <item><description>The play data's screens: the consent screen until the player answers, and Test data, which
         /// give the play data the player's answers (<see cref="PlayDataView"/>).</description></item>
+        /// <item><description>The debug overlay of a development build (P12 item 10): each frame the host takes in the
+        /// reading of the fail on screen once it is done (<see cref="DevFailReader"/>).</description></item>
         /// </list>
         /// </summary>
         private sealed class DocumentScreens
@@ -311,6 +315,9 @@ namespace CoveredLot.Client
                 Screen.sleepTimeout = SleepTimeout.SystemSetting;
                 _sleepTimeout = Option.None<int>();
             }
+
+            /// <summary>Takes in, in a development build, the debug overlay's reading of the fail on screen once it is done.</summary>
+            public void EachFrame() => _host.EachFrame();
 
             /// <summary>The panel's size in its own units, as its root's layout gives it: at least 360 wide and 800 high.</summary>
             private static PanelSize PanelSizeOf(IPanel panel)

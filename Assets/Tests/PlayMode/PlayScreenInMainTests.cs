@@ -52,7 +52,13 @@ namespace CoveredLot.Tests.PlayMode
         /// <summary>The panel updates a click needs: the repaint's styles, the layout, and the layout a geometry change makes.</summary>
         private const int UpdatesToSettle = 3;
 
+        /// <summary>The debug overlay's line for the Example (P12 item 10): no grade, its PeakPar and its slack.</summary>
+        private const string ExampleOverlayLine = "no grade | peak par 3 | slack 1";
+
         private static readonly int[] WinningLine = { 0, 3, 4, 2, 8, 5, 1, 6, 7 };
+
+        /// <summary>A losing line of the Example: 0, 3, 1 and 8 fill its four bays with no three of a colour.</summary>
+        private static readonly int[] LosingLine = { 0, 3, 1, 8 };
 
         /// <summary>The empty theme of the fixture's own document, which it makes before Main loads.</summary>
         private ThemeStyleSheet? _fixtureTheme;
@@ -162,6 +168,40 @@ namespace CoveredLot.Tests.PlayMode
             Assert.That(ShownElements.WithClass(root, StyleNames.Play).Count, Is.EqualTo(1), "the play screens shown in the new root");
             Assert.That(LabelsOf(root, StyleNames.PillCount), Is.EqualTo(new[] { "1", "0", "0" }), "the ledger in the new root");
             Assert.That(PiecesInTheLot(root), Is.EqualTo(new[] { 1, 2, 4, 5, 6, 7, 8 }), "the pieces in the lot: all but 0 and 3");
+        }
+
+        /// <summary>
+        /// Play mode in the editor is a development build, so the debug overlay (P12 item 10) stands above the development
+        /// line: the Example's line as it opens, and once a pointer has lost the Example and GameRoot has taken in the
+        /// fail's reading from the worker, the near miss and the rewind reach, then the fail cause.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator The_debug_overlay_shows_the_Example_s_line_and_then_the_reading_of_its_fail()
+        {
+            UIDocument document = GameDocument();
+            Follow(document);
+            yield return OpenTheExample(document);
+            List<string> opened = LabelsOf(document.rootVisualElement, StyleNames.DevOverlayLine);
+
+            foreach (int piece in LosingLine)
+            {
+                yield return SlideOut(document, piece);
+            }
+
+            float waited = 0f;
+            while (LabelsOf(document.rootVisualElement, StyleNames.DevOverlayLine).Count < 3 && waited < LongestWait)
+            {
+                yield return null;
+                Settle();
+                waited += Time.unscaledDeltaTime;
+            }
+
+            List<string> read = LabelsOf(document.rootVisualElement, StyleNames.DevOverlayLine);
+            Assert.That(opened, Is.EqualTo(new[] { ExampleOverlayLine }), "the overlay's lines as the Example opens");
+            Assert.That(read.Count, Is.EqualTo(3), "the overlay's lines once the fail is read");
+            Assert.That(read[0], Is.EqualTo(ExampleOverlayLine), "the overlay's first line after the fail");
+            Assert.That(read[1], Does.StartWith("near miss "), "the overlay's second line after the fail");
+            Assert.That(read[2], Does.StartWith("fail cause "), "the overlay's third line after the fail");
         }
 
         private static UIDocument GameDocument()

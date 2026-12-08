@@ -8,9 +8,9 @@ namespace CoveredLot.Core.Pictures
     /// The USS class names of what the screens show in the user's design (Covered Lot v2, docs/design-v2): the screens and
     /// their columns, the plates and their tones, the icons, swatches, stars and separators, the play screen's top bar,
     /// HUD, ledger, lot and bays bands, tags, boosters, toasts, cards and mark sheet, the stage's pieces, tiles, ghosts,
-    /// tags and blocker ring, the home screen, the rules, the code ticket, the owner's list, the problem screen and the
-    /// development line, and one class for each swatch. Every colour, font, size and spacing lives in CoveredLot.uss; these
-    /// names are all the Client and the USS share.
+    /// tags and blocker ring, the home screen, the rules, the code ticket, the owner's list, the problem screen, the
+    /// development line and the debug overlay above it, and one class for each swatch. Every colour, font, size and spacing
+    /// lives in CoveredLot.uss; these names are all the Client and the USS share.
     /// </summary>
     public static class StyleNames
     {
@@ -191,6 +191,12 @@ namespace CoveredLot.Core.Pictures
         public const string Message = "cl-message";
         public const string ProblemLine = "cl-problem-line";
         public const string DevLine = "cl-dev-line";
+
+        /// <summary>The foot of a development build's screens, which holds the debug overlay's lines and then the development line.</summary>
+        public const string DevBlock = "cl-dev-block";
+
+        /// <summary>A line of the debug overlay (P12 item 10), which looks as the development line does.</summary>
+        public const string DevOverlayLine = "cl-dev-overlay-line";
 
         /// <summary>The plates' tones, each a class, one at a time on a plate.</summary>
         public static ReadOnlyArray<string> Tones { get; } = ReadOnlyArray.Of(ToneDark, ToneAccent, ToneOn, ToneRaised, TonePanel);

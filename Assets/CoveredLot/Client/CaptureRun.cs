@@ -188,7 +188,7 @@ namespace CoveredLot.Client
         {
             VisualElement root = document.rootVisualElement;
             root.Clear();
-            var host = new ScreenHost(navigator, BuildKind.Development);
+            ScreenHost host = ScreenHost.ForCaptures(navigator);
             root.Add(host);
             host.Pad(SafeInsets.ToPanel(Screen, SafeArea, new PanelSize(new HorizontalPanelUnits(360), new VerticalPanelUnits(808))));
             return host;

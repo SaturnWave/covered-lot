@@ -12,6 +12,7 @@ using PuzzleCore.Jam;
 using PuzzleCore.Packs;
 using PuzzleCore.Play;
 using PuzzleCore.Rules;
+using PuzzleCore.Search;
 using Xunit;
 
 namespace CoveredLot.Core.Tests
@@ -20,7 +21,8 @@ namespace CoveredLot.Core.Tests
     /// The closed sets Core switches over or makes (design section 8.4), pinned case by case, so that a case the engine
     /// adds at a later sync fails here, by name, instead of reaching a discard arm on a phone: the engine's results and
     /// events that the catalogue, the session and the pictures switch over, the values their cases carry (FailKind,
-    /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue), and Core's own.
+    /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue, and the debug
+    /// overlay's DeductionRung and FailCause), and Core's own.
     /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Swatch,
     /// DevCulture, SmokeFailure, DevRun and ParPathFailure too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
     /// through its generic definition; Core's own hierarchies also by their private constructors, which keep any other
@@ -54,6 +56,18 @@ namespace CoveredLot.Core.Tests
         public void AheadRelation_has_exactly_these_two_values_in_this_order()
         {
             AssertValues<AheadRelation>("Same", "Differs");
+        }
+
+        [Fact]
+        public void DeductionRung_has_exactly_the_values_D1_D2_and_D3_in_this_order()
+        {
+            AssertValues<DeductionRung>("D1", "D2", "D3");
+        }
+
+        [Fact]
+        public void FailCause_has_exactly_the_cases_Capacity_Deduction_and_Unknown()
+        {
+            AssertEngineCases(typeof(FailCause), "Capacity", "Deduction", "Unknown");
         }
 
         [Fact]

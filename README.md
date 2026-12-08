@@ -223,6 +223,20 @@ is laid out. It also adds, on the list, a culture plate that steps through tr-TR
 device's own culture, with which an owner's switches wrap onto a second line on a phone, and, on
 the problem screen, a line for each problem. A release build shows none of these.
 
+Above the development line, while a level is in play, a development build shows the debug overlay
+(P12 item 10), plain lines built as the development line is: the level's grade (`plan`, or
+`think` with its rung, then the move par, the dead ends in percent, the spare need and the least
+free capacity; `no grade` for the Example), its PeakPar and its slack, the bays it has beyond its
+PeakPar; and once a fail shows its choices, the reading of that fail, which a worker thread works
+out again by the steps and budgets of the game's own analysis: the near miss and the rewind
+reach, then the fail cause, in the analytics schema's words, each with the solves it ran and the
+nodes they visited. Each frame the game takes the reading in once it is done, and the reading
+goes with its fail. It shows while the fail has its choices, so also while the simulated ad plays
+and under the leave card and the rules, and it can come in before the fail card drops in: the
+overlay is a debug tool, not a screen. As a development build reads every fail a second time,
+measure play's frame times on a release build (the `fail-timings` run goes before the first
+screen, so no reading slows it).
+
 A development build also has the design's captures run (`captures`): it drives the screens
 through the states the design's prototype shows (the first launch, the home screen, four levels,
 the rules, and on the Example a tap's hint, a bump, a slide armed, a flight, a landing, a tarp
@@ -230,7 +244,9 @@ yanked, a clear, a fail, the mark sheet, the ledger's highlight, Insight, Mark a
 saves each, rendered at the Fold's cover screen's 1080 x 2424 pixels, as a PNG in the app's data
 folder, under `captures`, playing from saves of its own, so the install's save is never touched,
 nor its play data: GameRoot opens the play data only once the captures run has gone its own way,
-so a captures run counts no game session and begins no log.
+so a captures run counts no game session and begins no log. Its screens show no debug overlay,
+which a player never sees, so the captures show the design's screens with the development line
+alone at the foot.
 In the editor, `CaptureLauncher` makes it from the command line; leave out `-nographics`, so the
 panel renders:
 
@@ -608,6 +624,18 @@ check:
   kind of problem (`slot 0003: line 1, wrong header`, `presentation: another form's pack`), with
   words for every `LotTextProblem` and `LoadProblem` value the engine declares, all printable
   ASCII without a banned word;
+- the debug overlay's copy (`DevOverlayTests`, P12 item 10): the Example's line, `no grade |
+  peak par 3 | slack 1`, every listed level's line from its grade, Plan and Think levels among
+  them, the Example lost giving its three lines exactly, and each staged fail's lines in the
+  analytics schema's words, the near miss's yes and no, the rewind reach's winnable and not
+  winnable and the capacity and deduction causes among them, every line printable ASCII without
+  a banned word; and the reading of a fail (`FailReadingTests`), over the 232 staged fail
+  positions: its answers the game's own analysis gives, the near miss and the rewind reach one
+  solve each, or none with no spare or move to solve, visiting the nodes the engine's measured
+  solve of that position visits, the cause costing what the engine's analysis of it costs under
+  the cause's budget, no more solves than the halvings of the attempt's moves, each of at most
+  its budget plus one node; a solve that runs out of its budget counted whole, the budget plus
+  one; and a cost of no solve visiting no node;
 - the play session (`GameSession`), one attempt at a level through the engine. On the Example
   it gives the known answers: a new session shows vehicles 3 and 7 covered, with a peak of 0
   and no tap yet; tapping vehicle 5 first bumps it into vehicle 4 and leaves the state, the
@@ -913,14 +941,15 @@ check:
   under the key `covered-lot-run`, and no run for any other name; on a command line, the argument after the
   first `-covered-lot-run`, and none when nothing follows it or the flag is missing;
 - the closed sets Core switches over or makes, pinned case by case: the values of the engine's
-  `LotTextProblem`, `LoadProblem`, `FailKind`, `InvalidReason`, `Facing` and `AheadRelation`,
-  the cases of its `LotTextResult`, `LoadResult`, `PresentationReadResult`, `PeakParResult`,
-  `StepResult<ExitRejection>`, `ExitRejection`, `Blocker`, `Outcome`, `PuzzleEvent` and
-  `LotClue`, and Core's own variant classes, `CatalogueProblem` with `AnotherPack`, `AppScreen`
-  with `FirstLaunch` and `Home`, `CodeEntry` and `TestPlayer` among them, and its `TileMark`,
-  `Swatch`, `DevCulture`, `SmokeFailure`, `DevRun`, `ParPathFailure` and `TestForm` enums (not `IgnoredTap` or
-  `StarRating`), `TestForm` with exactly A and B, whose pack ids `TestForms.PackOf` gives as
-  `greybox-jam-1-a` and `greybox-jam-1-b`, throwing for any other value;
+  `LotTextProblem`, `LoadProblem`, `FailKind`, `InvalidReason`, `Facing`, `AheadRelation` and
+  `DeductionRung`, the cases of its `LotTextResult`, `LoadResult`, `PresentationReadResult`,
+  `PeakParResult`, `StepResult<ExitRejection>`, `ExitRejection`, `Blocker`, `Outcome`,
+  `PuzzleEvent`, `LotClue` and `FailCause`, and Core's own variant classes, `CatalogueProblem` with
+  `AnotherPack`, `AppScreen` with `FirstLaunch` and `Home`, `CodeEntry` and `TestPlayer` among them,
+  and its `TileMark`, `Swatch`, `DevCulture`, `SmokeFailure`, `DevRun`, `ParPathFailure` and
+  `TestForm` enums (not `IgnoredTap` or `StarRating`), `TestForm` with exactly A and B, whose pack
+  ids `TestForms.PackOf` gives as `greybox-jam-1-a` and `greybox-jam-1-b`, throwing for any other
+  value;
 - the compiled Core: no catch block at all, no `System.Random` or `UnityEngine.Random`, no
   async, no static field that can be reassigned, and no reference beyond what its asmdef
   gives it in Unity;
@@ -1057,6 +1086,14 @@ tests check:
   (`FailAnalystOnAWorkerTests`): the facts handed back at a frame after they are done, never in
   the call that asked, and a broken analysis handing back none, then rethrowing its exception
   once;
+- the debug overlay (`DevOverlayScreenTests`, P12 item 10), in a development build: a level's line
+  above the development line, inside a phone's panel, the development line keeping the list's
+  place at the foot, and none on the list; a fail's reading coming in once the worker is done, as
+  the engine reads it, and going with the fail on RETRY, the reader telling both changes itself; a
+  reading done after its fail has gone leaving the next fail's reading; a broken reading showing
+  nothing and rethrowing its exception once, before the overlay is written again; a fail with no
+  attempt to read rethrowing why; and the captures run's screens and a release build making no
+  overlay line;
 - the release build's request (`ReleaseRequestTests`, P12 item 9): the bundle's path, the
   version's name and code and whom the bundle is for (`-bundleFor play` or `check`) that
   `tools/build-release.sh` passes to the editor, and no key or password; a path that is no
@@ -1215,7 +1252,11 @@ with both tarps on. After the slides 0 and 3, the document disabled and enabled 
 root element, and the play screen comes back in it with the same session: the ledger 1, 0 and 0,
 and every piece but 0 and 3. A piece's figure is found by its element name, `piece-3`, as these
 tests reference no engine DLL. The game's panel settings expand the editor's 640 x 480 batch-mode
-screen to a panel 800 units high, the design's phone's height.
+screen to a panel 800 units high, the design's phone's height. Play mode in the editor is a
+development build, so the debug overlay (P12 item 10) shows the Example's line as it opens, `no
+grade | peak par 3 | slack 1`, and once the slides 0, 3, 1 and 8 have filled its four bays, the
+reading of the fail that GameRoot takes in from the worker: the near miss and the rewind reach,
+then the fail cause.
 
 The EditMode runs also hold the shared client package's own tests, `Shared.Client.Tests`, staged
 from the engine under `Assets/Generated/SharedClient/Tests/Editor`: the game-session and UTC-day
