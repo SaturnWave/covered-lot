@@ -15,7 +15,7 @@ namespace CoveredLot.Bot
     /// gives the report and the exit code, 0 when every check passed, 1 when one failed and 2 when the settings are no bot
     /// run's, and the app quits with that code. The phone's screen stays on while the run plays. An exception the log takes
     /// ends the run where it is, as a failed one: Unity stops a coroutine that throws without disposing it, which would
-    /// leave the phone's real touch off and the app open.
+    /// leave the phone's real touch off and the app open. Whatever throws as the run ends, the app quits.
     /// </summary>
     internal sealed class BotRunHost : MonoBehaviour
     {
@@ -43,6 +43,7 @@ namespace CoveredLot.Bot
 
         private IEnumerator Start()
         {
+            Application.logMessageReceived += HearAThrow;
             switch (BotRunSettings.Read(LaunchRequest.RequestedBotSettings().Or(string.Empty)))
             {
                 case BotRunRequest.Invalid invalid:
@@ -57,13 +58,33 @@ namespace CoveredLot.Bot
             }
         }
 
-        /// <summary>Ends the run on the exception the log took, after stopping the run's coroutine where it was.</summary>
+        /// <summary>
+        /// Ends the run on the exception the log took, after stopping the run's coroutine where it was. The app quits even
+        /// when the run cannot record the exception or write its report; an exception before the run was made quits it at
+        /// once, as a failed run.
+        /// </summary>
         private void Update()
         {
-            if (_thrown.TryGet(out string? thrown) && _run.TryGet(out GameBot? run))
+            if (!_thrown.TryGet(out string? thrown))
             {
-                StopAllCoroutines();
+                return;
+            }
+
+            StopAllCoroutines();
+            enabled = false;
+            if (!_run.TryGet(out GameBot? run))
+            {
+                Application.logMessageReceived -= HearAThrow;
+                Quit(BotExit.CheckFailed);
+                return;
+            }
+
+            try
+            {
                 run.EndOnAThrow(thrown);
+            }
+            finally
+            {
                 End(run);
             }
         }
@@ -91,12 +112,11 @@ namespace CoveredLot.Bot
 
             var run = new GameBot(folder, settings);
             _run = Option.Some(run);
-            Application.logMessageReceived += HearAThrow;
             yield return run.Play();
             End(run);
         }
 
-        /// <summary>Keeps the first exception the log takes while the run plays, for Update to end the run on.</summary>
+        /// <summary>Keeps the first exception the log takes from the host's start on, for Update to end the run on.</summary>
         private void HearAThrow(string condition, string stackTrace, LogType type)
         {
             if (type == LogType.Exception && !_thrown.HasValue)
@@ -105,23 +125,38 @@ namespace CoveredLot.Bot
             }
         }
 
-        /// <summary>Gives the game its devices, its save folder and its screen's sleep back, logs the report, and quits with the run's code.</summary>
+        /// <summary>
+        /// Gives the game its devices, its save folder and its screen's sleep back, logs the report, and quits with the run's
+        /// code; when any of that throws, the app quits all the same, as a failed run.
+        /// </summary>
         private void End(GameBot run)
         {
             Application.logMessageReceived -= HearAThrow;
             _run = Option.None<GameBot>();
-            run.Dispose();
-            Screen.sleepTimeout = SleepTimeout.SystemSetting;
-            if (run.Report.Passed)
+            BotExit exit = BotExit.CheckFailed;
+            try
             {
-                Debug.Log(run.Report.Text());
+                run.Dispose();
+                Screen.sleepTimeout = SleepTimeout.SystemSetting;
+                LogTheReport(run.Report);
+                exit = run.Report.Exit;
+            }
+            finally
+            {
+                Quit(exit);
+            }
+        }
+
+        private static void LogTheReport(BotReport report)
+        {
+            if (report.Passed)
+            {
+                Debug.Log(report.Text());
             }
             else
             {
-                Debug.LogError(run.Report.Text());
+                Debug.LogError(report.Text());
             }
-
-            Quit(run.Report.Exit);
         }
 
         /// <summary>The first run folder not there yet, "run-001" to "run-999"; None once all are.</summary>

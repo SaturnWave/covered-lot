@@ -49,17 +49,18 @@ namespace CoveredLot.Bot
         }
 
         /// <summary>
-        /// Ends the run on an exception the log took, once the run's coroutine has been stopped: the leg in play, if one is,
-        /// ends with what it recorded, and the report, which records the exception and fails, is written.
+        /// Ends the run on an exception the log took, once the run's coroutine has been stopped: the report records the
+        /// exception first, which fails the run whatever comes after; then the leg in play, if one is, ends with what it
+        /// recorded, and the report is written.
         /// </summary>
         public void EndOnAThrow(string exception)
         {
+            Report.Threw(exception);
             if (_bot.PlaysALeg)
             {
                 Report.Add(_bot.EndLeg());
             }
 
-            Report.Threw(exception);
             WriteTheReport();
         }
 
