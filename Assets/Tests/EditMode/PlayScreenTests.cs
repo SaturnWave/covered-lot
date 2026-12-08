@@ -38,11 +38,17 @@ namespace CoveredLot.Tests.EditMode
         private static readonly int[] WinningLine = { 0, 3, 4, 2, 8, 5, 1, 6, 7 };
         private static readonly int[] FailingLine = { 0, 3, 1, 8 };
 
+        /// <summary>A phone's frame at 60 frames a second, in milliseconds of the panel's simulated time.</summary>
+        private const long PhoneFrameMs = 16;
+
         [OneTimeSetUp]
         public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
 
         [SetUp]
         public void UseAPhonesPanel() => panelSize = PhonePanel;
+
+        [TearDown]
+        public void PutTheSimulatedFrameBack() => simulate.ResetTimePerSimulatedFrameToDefault();
 
         [Test]
         public void The_Example_opens_with_its_nine_pieces_its_plate_its_HUD_its_ledger_its_tag_and_its_four_bays()
@@ -393,8 +399,8 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>
         /// The floor's veil paints its picture ahead for the play screen at rest, not while it grows in: the Example opened
-        /// from the list, a phone's frame at a time, has no row painted while the screen grows in, and one picture, the
-        /// picture painted at once for its pixels at rest.
+        /// from the list, a phone's frame of 16 ms at a time, has no row painted while the screen grows in, and one
+        /// picture, the picture painted at once for its pixels at rest.
         /// </summary>
         [Test]
         public void The_Example_opened_from_the_list_has_the_veil_s_picture_painted_for_the_screen_at_rest()
@@ -403,13 +409,13 @@ namespace CoveredLot.Tests.EditMode
             rootVisualElement.Add(host);
             Settle(simulate, host);
 
+            simulate.timePerSimulatedFrameMs = PhoneFrameMs;
             simulate.Click(Plates(host.Q(className: StyleNames.LevelList), StyleNames.LevelCell)[0]);
             FloorVeil veil = host.Play.Scene.FloorVeilShown;
             int framesGrowing = 0;
             int rowsWhileGrowing = 0;
             for (int frame = 0; frame < 120; frame++)
             {
-                host.Advance(16f);
                 simulate.FrameUpdate();
                 if (!host.Play.resolvedStyle.scale.value.Equals(Vector3.one))
                 {
@@ -420,7 +426,7 @@ namespace CoveredLot.Tests.EditMode
 
             FloorVeil.Framing framing = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole two seconds after the Example opened.");
             Assert.That(Shows(host, StyleNames.Play), Is.True, "the premise: whether the play screen shows");
-            Assert.That(framesGrowing, Is.Positive, "the premise: frames the play screen grew in");
+            Assert.That(framesGrowing, Is.AtLeast(20), "the premise: phone frames the play screen grew in over");
             Assert.That(host.Play.resolvedStyle.scale.value, Is.EqualTo(Vector3.one), "the premise: the play screen has grown in");
             Assert.That(rowsWhileGrowing, Is.Zero, "the most rows of a picture painted while the play screen grew in");
             Assert.That(veil.PicturesPainted, Is.EqualTo(1), "pictures painted as the play screen grew in and came to rest");
