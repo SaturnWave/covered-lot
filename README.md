@@ -133,8 +133,9 @@ cell and the only one a press reaches, and PLAY, which pulses and opens that lev
 cell does. Winning the level makes the one after it the next, which the save keeps at once and
 the win card's NEXT LEVEL opens; a tester's win card has no PLAY AGAIN, and Restart, on the top
 bar, hides once the level is won. RETRY and Restart start the level again until it is won, and
-Home, on the top bar and the fail card, goes back to the home screen. After the last level the
-home screen reads "You have played every level. Thank you for testing!" in PLAY's place.
+Home, on the top bar and the fail card, goes back to the home screen, through the leave card
+while the level is not won (below). After the last level the home screen reads "You have played
+every level. Thank you for testing!" in PLAY's place.
 
 The owner plays freely: the level list, which the design does not draw, is built from its parts:
 COVERED LOT, Rules, the form plate, which names the form played now ("FORM: A") and switches to
@@ -407,11 +408,31 @@ spare, the rewind's caption above a plate for each length, the player's gold und
 the gold does not pay for is dimmed and takes no press. Taking an option closes the card and the
 level goes on, the lot laid out again with one more bay or the vehicles a rewind took back, and
 it may fail again to a screen of its own. RETRY or leaving declines every option, and only then
-does the attempt end as the fail; a fail nothing can let go on ends at once. The fail cause, the
-third solve, is worked out on a worker while the player chooses and logged with the end, after
-the screen has answered (TC9). The play log has `offer_shown` and `offer_result` for each paid
-option, `gold_change` and `ad_rewarded`; `level_end` tells the win's gold and whether the spare
-was taken, and `session_end` adds up the gold its session moved.
+does the attempt end as the fail; even a fail nothing can let go on waits for that choice, as
+giving the level up ends it as a concede (below). The fail cause, the third solve, is worked out
+on a worker while the player chooses and logged with the end, after the screen has answered
+(TC9). The play log has `offer_shown` and `offer_result` for each paid option, `gold_change` and
+`ad_rewarded`; `level_end` tells the win's gold and whether the spare was taken, and
+`session_end` adds up the gold its session moved.
+
+### Giving a level up
+
+Home over a level the player can still give up, in play or on its fail, shows the leave card in
+the fail card's place (P12 item 6; the design shows none, so it is built plainly from its parts,
+Q128): "Leave the level?", for a tester whose GIVE UP opens the next level the line "Give up and
+go on to the next level. Home keeps this level for later.", and GIVE UP, BACK and HOME (LEVELS
+for the owner). It closes an open mark sheet and lets go of a press another finger still holds
+on the lot, so nothing moves under it. While it shows, the dim takes every press above the bays
+and the play clock stands still, as under the rules (`ScreenHost.PlayCovered`). GIVE UP ends the
+attempt as a concede (`Navigator.Concede`): a tester's next level opens as on a win (Q88), which
+the save keeps at once, with no gold and the first game going on (Q97), and the owner goes back
+to the list; given up on its fail, the fail screen's options are declined, a free spare its card
+gave stays had, and the play log's `level_end` (`abandoned`) is followed by the fail's
+`fail_detail`. BACK returns to the level as it was, under its fail card again, which shows then
+if the fail played out or its choices came in under the card, and HOME leaves the level as it
+stands. A won level has no leave card, and while the simulated ad plays Home does nothing. RETRY
+and Restart start the level afresh: the spare's bay, the rewinds and the marks stay with the
+attempt before, and only the level's Insight carries over (Q42).
 
 ## Checks
 
@@ -742,10 +763,10 @@ check:
   counting the garbage collections in each window; and the report's percentiles, in milliseconds
   rounded up, and its CSV;
 - the navigator's attempt log (`IAttemptLog`): it hears each attempt start and how each ends, a
-  win or a fail at the tap, a Retry or Restart as `retry`, and the level left for the list,
-  home, the next level, another level or the other form as `quit`, each attempt once and after
-  the screen has changed; a session the screen has left is no longer logged; a tester's in-order
-  play is logged from level to level;
+  win or a fail at the tap, a Retry or Restart as `retry`, the level given up as `concede`, and
+  the level left for the list, home, the next level, another level or the other form as `quit`,
+  each attempt once and after the screen has changed; a session the screen has left is no longer
+  logged; a tester's in-order play is logged from level to level;
 - the fail offer (P12 item 5): a session goes on from a fail with its one spare or a rewind of 1 to
   its limit, the record keeping each, a rewind taking the line's peak and vehicles back, the play
   time leaving out the time on the fail, and each end told again; neither from a level in play or
@@ -758,15 +779,25 @@ check:
   shows, and nothing for a fail left before; an option taken only once the card shows, for gold the
   player has (the save keeping the rest) or for an ad within its caps and never in the first game,
   a rewind within the screen's limit, and an attempt that went on failing again to a screen of its
-  own; retrying or leaving declining every option and ending the attempt as the fail once, a fail
-  nothing can let go on ending at once, facts that come in after the level was left changing
-  nothing, a win paying its gold and ending the first game, and the Example paying nothing; the
-  fail screen's facts as the whole analysis finds them, and the cause after the screen beside the
-  facts given (`FailFactsTests`); the save's format 2, and format 1's first game over once a level
-  was won (`TestSaveTests`); and the log
-  (`PlayLogOfferTests`): `offer_shown` and `offer_result` for each paid option with their prices
-  in test gold, the screen counted in the game session, `ad_rewarded` with its caps, `gold_change`,
-  `session_end`'s gold added up from its batch, and `level_end`'s gold and spare;
+  own; retrying or leaving declining every option and ending the attempt as the fail once, even a
+  fail nothing can let go on waiting for that choice, facts that come in after the level was left
+  changing nothing, a win paying its gold and ending the first game, and the Example paying
+  nothing; the fail screen's facts as the whole analysis finds them, and the cause after the screen
+  beside the facts given (`FailFactsTests`); the save's format 2, and format 1's first game over
+  once a level was won (`TestSaveTests`); and the log (`PlayLogOfferTests`): `offer_shown` and
+  `offer_result` for each paid option with their prices in test gold, the screen counted in the
+  game session, `ad_rewarded` with its caps, `gold_change`, `session_end`'s gold added up from its
+  batch, and `level_end`'s gold and spare;
+- giving a level up (P12 item 6): a session given up in play or on its fail ends there, once,
+  its play time stopping at the concede and leaving out its time on the fail, and takes no tap,
+  mark, Insight, spare or rewind after it; a won level cannot be given up (`SessionConcedeTests`);
+  a fail given up keeps its fail's facts, a concede in play has none (`FailFactsTests`); the
+  navigator (`NavigatorConcedeTests`): a tester's next level opening as on a win, saved at once,
+  with no gold and the first game going on, the test over after the last level, the owner back
+  on the list with nothing kept, a fail screen's options declined and its free spare kept had,
+  facts that come in after the concede changing nothing, and whether giving up opens the next
+  level, which the leave card tells; and a retry after the spare starting afresh with the
+  level's own bays and the gold still spent (`NavigatorFailOfferTests`);
 - the development runs a launch names (`DevRuns`): `par-paths`, `captures` and `fail-timings`
   under the key `covered-lot-run`, and no run for any other name; on a command line, the argument after the
   first `-covered-lot-run`, and none when nothing follows it or the flag is missing;
@@ -880,9 +911,10 @@ tests check:
   analysis is done, with `fail_detail` after its end, and an attempt started, or the app going to
   the background, while the analysis runs waits for it; an analysis that threw rethrows at the
   next frame, its end unlogged, and play goes on; a fail whose card shows has its cause worked
-  out beside the fail screen's facts while the player chooses, which its end takes, and an attempt
-  that went on from it is analysed afresh at the fail it ends at (item 5); an outbox file that
-  cannot be read is never written over; the counts outlive the app; choosing to send during a run
+  out beside the fail screen's facts while the player chooses, which its end takes, also when the
+  level is given up on the card (item 6), and an attempt that went on from it is analysed afresh
+  at the fail it ends at (item 5); an outbox file that cannot be read is never written over; the
+  counts outlive the app; choosing to send during a run
   begins the log at once;
   withdrawal deletes the play data on the phone and asks the sink to delete everything, once no
   write is out and again at each launch while it is owed, and is final; and the sink tied to no
@@ -893,9 +925,18 @@ tests check:
   rewind's length taking that many vehicles back, the ad's card counting down before it grants;
   the card waiting for the fail's facts, a broken analysis showing it with the free retry alone,
   and an option taken as the card comes in leaving no dim over the level; and no offer on the
-  Example's fail; the game's fail analyst (`FailAnalystOnAWorkerTests`): the facts handed back at a
-  frame after they are done, never in the call that asked, and a broken analysis handing back
-  none, then rethrowing its exception once;
+  Example's fail; the leave card (`LeaveCardScreenTests`, P12 item 6): its heading, the line
+  only for a tester whose GIVE UP opens the next level, its plates inside a phone's panel, GIVE UP
+  taking a tester home to the next level, saved, and the owner to the list, BACK returning to the
+  level or to its fail card, also after a fail that played out, or whose choices came in, under
+  the card, with no flash of the level undimmed, HOME leaving the level as it stands, the dim
+  taking the top bar's presses and the play clock standing still while it shows, to run again
+  once GIVE UP or LEVELS has closed it, an open mark sheet closing and a press another finger
+  holds let go as it comes, none over a level won or while the ad plays, and Home showing it
+  again once the ad has played or a Restart has cut it short; the game's fail analyst
+  (`FailAnalystOnAWorkerTests`): the facts handed back at a frame after they are done, never in
+  the call that asked, and a broken analysis handing back none, then rethrowing its exception
+  once;
 - the release build's request (`ReleaseRequestTests`, P12 item 9): the bundle's path, the
   version's name and code and whom the bundle is for (`-bundleFor play` or `check`) that
   `tools/build-release.sh` passes to the editor, and no key or password; a path that is no

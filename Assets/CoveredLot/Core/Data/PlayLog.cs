@@ -100,12 +100,12 @@ namespace CoveredLot.Core.Data
 
         /// <summary>
         /// The session's attempt ended as <paramref name="endedBy"/> says: level_end (its moves on the line, its play time,
-        /// on a win its stars and its test gold, and whether the attempt took its spare); on a fail, fail_detail with
-        /// <paramref name="fail"/>, the facts the engine's fail analysis found for the attempt (<see cref="FailToLog"/>), the
-        /// fail cause included, which the analysis works out only now that the fail screen has answered (P12 item 5, TC9);
-        /// then pencil_marks, insight_used and the attempt's record, the exact text RecordJson writes. A fail's end comes
-        /// with the facts of that fail, of the kind it tells, and no other end with any; anything else is refused with an
-        /// ArgumentException.
+        /// on a win its stars and its test gold, and whether the attempt took its spare); on a fail, and on a concede after
+        /// a fail, which keeps that fail's cause (shared §2; P12 item 6), fail_detail with <paramref name="fail"/>, the facts
+        /// the engine's fail analysis found for the attempt (<see cref="FailToLog"/>), the fail cause included, which the
+        /// analysis works out only now that the fail screen has answered (P12 item 5, TC9); then pencil_marks, insight_used
+        /// and the attempt's record, the exact text RecordJson writes. A fail's end and a concede after a fail come with the
+        /// facts of that fail, of its kind, and no other end with any; anything else is refused with an ArgumentException.
         /// </summary>
         public PlayLog AttemptEnded(GameSession session, EndedBy endedBy, Option<FailFacts> fail, UtcInstant at)
         {
@@ -115,9 +115,9 @@ namespace CoveredLot.Core.Data
             }
 
             Option<FailKind> factsOf = fail.TryGet(out FailFacts? given) ? Option.Some(given.Kind) : Option.None<FailKind>();
-            if (!FailKindOf(endedBy).Equals(factsOf))
+            if (!FailBehind(session, endedBy).Equals(factsOf))
             {
-                throw new ArgumentException("A fail's end comes with the facts of that fail, and no other end with any.", nameof(fail));
+                throw new ArgumentException("A fail's end and a concede after a fail come with the facts of that fail, and no other end with any.", nameof(fail));
             }
 
             bool won = endedBy == EndedBy.Won;
@@ -135,11 +135,11 @@ namespace CoveredLot.Core.Data
 
         /// <summary>
         /// The fail whose facts <see cref="AttemptEnded"/> takes at this end of the session's attempt: the attempt as it
-        /// failed, for the engine's fail analysis; None for an end that is no fail, and for the Example, which is never
-        /// logged.
+        /// failed, for the engine's fail analysis; None for an end that is neither a fail nor a concede after one, and for
+        /// the Example, which is never logged.
         /// </summary>
         public static Option<FailedAttempt> FailToLog(GameSession session, EndedBy endedBy) =>
-            FailKindOf(endedBy).HasValue && session.Record.HasValue ? session.FailToAnalyse() : Option.None<FailedAttempt>();
+            FailBehind(session, endedBy).HasValue && session.Record.HasValue ? session.FailToAnalyse() : Option.None<FailedAttempt>();
 
         /// <summary>The player has been idle over 20 seconds with legal moves left at the entry's level (§5): stall; none at the Example.</summary>
         public PlayLog Stalled(CatalogueEntry entry, UtcInstant at) =>
@@ -220,11 +220,18 @@ namespace CoveredLot.Core.Data
         private static AnalyticsEvent FailDetail(FailFacts fail, UtcInstant at) =>
             AnalyticsEvents.FailDetail(at, fail.NearMiss, fail.RewindReach, fail.Kind, Option.Some(fail.Cause), fail.Cleared);
 
-        /// <summary>The fail the end tells of: the level's bays full, or no legal move left; None for an end that is no fail.</summary>
-        private static Option<FailKind> FailKindOf(EndedBy endedBy) =>
-            endedBy == EndedBy.SlotsFull ? Option.Some(FailKind.SlotsFull)
-            : endedBy == EndedBy.NoLegalMove ? Option.Some(FailKind.NoLegalMove)
-            : Option.None<FailKind>();
+        /// <summary>
+        /// The fail an end of the session's attempt tells of: the level's bays full, or no legal move left; for a concede, the
+        /// fail the level was given up on, if it was; None for an end that is no fail.
+        /// </summary>
+        private static Option<FailKind> FailBehind(GameSession session, EndedBy endedBy) => endedBy switch
+        {
+            EndedBy.SlotsFull => Option.Some(FailKind.SlotsFull),
+            EndedBy.NoLegalMove => Option.Some(FailKind.NoLegalMove),
+            EndedBy.Concede => session.Outcome is Outcome.Failed failed ? Option.Some(failed.Kind) : Option.None<FailKind>(),
+            EndedBy.Won or EndedBy.Retry or EndedBy.Quit => Option.None<FailKind>(),
+            _ => throw new ArgumentOutOfRangeException(nameof(endedBy), endedBy, "Unknown end of an attempt: the set is closed."),
+        };
 
         /// <summary>Whether the outbox's open batch, which only the newest can be, is the session's.</summary>
         private bool IsOpen(GameSessionNumber session) =>

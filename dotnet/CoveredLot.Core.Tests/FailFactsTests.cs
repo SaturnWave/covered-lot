@@ -23,9 +23,10 @@ namespace CoveredLot.Core.Tests
     /// is failed, replayed on an attempt of its own to the same fail with the player's Insight in it, and the analysis
     /// finds what the engine's fail analysis finds for the same actions under the same budgets: since item 5 the fail
     /// screen's facts first, with the attempt's longest rewind, and after the screen the cause, beside the facts it was
-    /// given. The log takes the facts of a fail it tells of, none for another end or for the Example, puts them in
-    /// fail_detail right after the attempt's level_end, and refuses a fail's end without its facts and facts with any
-    /// other end.
+    /// given. A record that ends in a concede after its fail replays to no failed attempt, so a session given up on its
+    /// fail keeps the fail apart without the concede (P12 item 6). The log takes the facts of a fail it tells of, as the
+    /// fail's end or a concede after it (shared §2), none for another end or for the Example, puts them in fail_detail
+    /// right after the attempt's level_end, and refuses such an end without its facts and facts with any other end.
     /// </summary>
     public sealed class FailFactsTests
     {
@@ -139,7 +140,8 @@ namespace CoveredLot.Core.Tests
             CatalogueEntry levelOne = LevelOne();
             ReadOnlyArray<RecordAction<Exit>> losing = Moves(LevelOneLosingOrder);
 
-            Assert.True(FailedAttempt.Replayed(levelOne.Level, PlayMode.Campaign, losing).HasValue);
+            Assert.Equal(LevelOneLosingOrder.Length, Taken(FailedAttempt.Replayed(levelOne.Level, PlayMode.Campaign, losing)).ActionCount);
+            Assert.False(FailedAttempt.Replayed(levelOne.Level, PlayMode.Campaign, ConcededAfter(LevelOneLosingOrder)).HasValue);
             Assert.False(FailedAttempt.Replayed(levelOne.Level, PlayMode.Campaign, Moves(LevelOneLosingOrder.Take(4))).HasValue);
             Assert.False(FailedAttempt.Replayed(levelOne.Level, PlayMode.Campaign, Moves(new byte[] { 0, 0, 5, 6, 8, 3 })).HasValue);
             Assert.False(FailedAttempt.Replayed(levelOne.Level, PlayMode.Campaign, Moves(LevelOneLosingOrder.Append((byte)1))).HasValue);
@@ -179,6 +181,28 @@ namespace CoveredLot.Core.Tests
             Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(session, EndedBy.NoLegalMove, Option.Some(facts), At(9)));
             Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(session, EndedBy.Quit, Option.Some(facts), At(9)));
             Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(session, EndedBy.Won, Option.Some(facts), At(9)));
+        }
+
+        [Fact]
+        public void A_concede_after_a_fail_comes_with_that_fail_s_facts_and_a_concede_in_play_with_none()
+        {
+            (GameSession failed, FailFacts expected) = FailedLevelOne();
+            _ = failed.Concede();
+            var inPlay = new GameSession(LevelOne(), new ManualClock(0), ended: _ => { });
+            _ = inPlay.Concede();
+            PlayLog log = SessionLog();
+            JsonObject detail = AnalyticsEvents.FailDetail(At(9), expected.NearMiss, expected.RewindReach, expected.Kind, Option.Some(expected.Cause), expected.Cleared).Json;
+
+            Option<FailedAttempt> toLog = PlayLog.FailToLog(failed, EndedBy.Concede);
+            OutboxBatch afterTheFail = SessionLog().AttemptEnded(failed, EndedBy.Concede, Option.Some(Taken(toLog).Analyse()), At(9)).Outbox.Batches[0];
+            OutboxBatch givenUpInPlay = SessionLog().AttemptEnded(inPlay, EndedBy.Concede, NoFail, At(9)).Outbox.Batches[0];
+
+            Assert.Equal(new[] { "session_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }, Names(afterTheFail));
+            Assert.Equal(JsonWriter.Canonical(detail), JsonWriter.Canonical(afterTheFail.Events[2]));
+            Assert.Equal(new[] { "session_start", "level_end", "pencil_marks", "insight_used" }, Names(givenUpInPlay));
+            Assert.False(PlayLog.FailToLog(inPlay, EndedBy.Concede).HasValue);
+            Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(failed, EndedBy.Concede, NoFail, At(9)));
+            Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(inPlay, EndedBy.Concede, Option.Some(expected), At(9)));
         }
 
         [Fact]
@@ -365,6 +389,10 @@ namespace CoveredLot.Core.Tests
         /// <summary>The moves of the vehicles in order, each a moment after the one before, as a record holds them.</summary>
         private static ReadOnlyArray<RecordAction<Exit>> Moves(IEnumerable<byte> pieces) =>
             ReadOnlyArray.CopyOf(pieces.Select(piece => (RecordAction<Exit>)new RecordAction<Exit>.Move(new Exit(new PieceId(piece)), new ElapsedMs(100))).ToList());
+
+        /// <summary>The moves of the vehicles in order, then a concede, each a moment after the one before.</summary>
+        private static ReadOnlyArray<RecordAction<Exit>> ConcededAfter(IEnumerable<byte> pieces) =>
+            ReadOnlyArray.CopyOf(Moves(pieces).Append(new RecordAction<Exit>.Concede(new ElapsedMs(100))).ToList());
 
         private static CatalogueEntry LevelOne() => Assert.IsType<CatalogueResult.Ready>(LevelCatalogue.Load(new DiskLevelTexts(), TestForm.A)).Entries[1];
 

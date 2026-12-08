@@ -164,6 +164,14 @@ namespace CoveredLot.Tests.EditMode
             return plates[0];
         }
 
+        /// <summary>The leave card that shows (P12 item 6): Home shows it over a level the player can still give up.</summary>
+        public static PlateButton LeaveCard(ScreenHost host)
+        {
+            List<PlateButton> cards = Plates(host.Play, StyleNames.LeaveCard);
+            Assert.That(cards.Count, Is.EqualTo(1), "the leave cards shown");
+            return cards[0];
+        }
+
         /// <summary>Clicks the one shown plate that reads the text, as a player does.</summary>
         public static void ClickReading(PanelSimulator simulate, ScreenHost host, VisualElement within, string label)
         {

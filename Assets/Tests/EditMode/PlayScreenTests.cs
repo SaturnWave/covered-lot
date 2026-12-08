@@ -423,14 +423,15 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void Levels_on_the_fail_card_returns_to_the_list()
+        public void Levels_on_the_fail_card_then_on_the_leave_card_returns_to_the_list()
         {
             ScreenHost host = ShowExample();
             SlideAll(simulate, host, FailingLine);
 
             ClickReading(simulate, host, Plates(host.Play, StyleNames.FailCard)[0], "LEVELS");
+            ClickReading(simulate, host, LeaveCard(host), "LEVELS");
 
-            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after the fail card's LEVELS");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after the leave card's LEVELS");
             Assert.That(Shows(host, StyleNames.Play), Is.False, "whether the play screen shows after it");
         }
 

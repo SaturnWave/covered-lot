@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Testing;
+using PuzzleCore;
+using PuzzleCore.Play;
+using PuzzleMeta;
+using SharedClient.Analytics;
+
+namespace CoveredLot.Core.Tests.Support
+{
+    /// <summary>An analyst that hands back the same facts at once, for every fail.</summary>
+    internal sealed class FixedAnalyst : IFailAnalyst
+    {
+        private readonly OfferFacts _facts;
+
+        public FixedAnalyst(OfferFacts facts) => _facts = facts;
+
+        public void Analyse(FailedAttempt failed, Action<Option<OfferFacts>> done) => done(Option.Some(_facts));
+    }
+
+    /// <summary>An analyst that holds the fail until the test hands its facts back, or breaks it, as the game's worker does.</summary>
+    internal sealed class LaterAnalyst : IFailAnalyst
+    {
+        private Action<Option<OfferFacts>>? _done;
+
+        public bool Asked => _done is not null;
+
+        public void Analyse(FailedAttempt failed, Action<Option<OfferFacts>> done) => _done = done;
+
+        public void Finish(OfferFacts facts) => Done(Option.Some(facts));
+
+        /// <summary>The analysis broke: no facts come back.</summary>
+        public void Break() => Done(Option.None<OfferFacts>());
+
+        private void Done(Option<OfferFacts> facts) => (_done ?? throw new Xunit.Sdk.XunitException("No fail was analysed."))(facts);
+    }
+
+    /// <summary>An attempt log that writes down what the navigator tells it, each session by its entry's title.</summary>
+    internal sealed class RecordingAttemptLog : IAttemptLog
+    {
+        public List<string> Told { get; } = new();
+
+        public static string Id(GameSession session) => session.Entry.Title.ToString() ?? string.Empty;
+
+        public void Started(GameSession session) => Told.Add("start " + Id(session));
+
+        public void Ended(GameSession session, EndedBy endedBy) => Told.Add("end " + Id(session) + " " + EventWords.Of(endedBy));
+
+        public void FailShown(GameSession session, OfferFacts facts) => Told.Add("fail shown " + Id(session) + " up to " + facts.RewindLimit.Value);
+    }
+
+    /// <summary>A book that writes down what the navigator tells it, and counts the fail screens shown as the game session's.</summary>
+    internal sealed class RecordingOfferBook : IOfferBook
+    {
+        public List<string> Told { get; } = new();
+
+        public OfferCount FailScreensThisSession { get; set; } = new OfferCount(0);
+
+        public RewardedAdCapState AdCap(FirstGame firstGame, AdCount thisAttempt) =>
+            new(firstGame, thisAttempt, ThisSession: new AdCount(0), ThisUtcDay: new AdCount(0));
+
+        public void ScreenShown(FailChoices.Screen screen, Gold balance)
+        {
+            FailScreensThisSession = new OfferCount(FailScreensThisSession.Value + 1);
+            Told.Add("shown " + screen.Paid.Count + " at " + balance.Value);
+        }
+
+        public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer)
+        {
+            string taken = answer.Taken.TryGet(out PaidOption option) ? option.ToString() : "none";
+            string moves = answer.Rewound.Value > 0 ? " " + answer.Rewound.Value : string.Empty;
+            Told.Add("answered " + taken + moves + " at " + balance.Value);
+        }
+
+        public void GoldChanged(GoldSource source, Gold amount, Gold balance) => Told.Add("gold " + source + " " + amount.Value + " to " + balance.Value);
+
+        public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt) => Told.Add("ad " + grant + " " + firstGame + " " + thisAttempt.Value);
+    }
+}

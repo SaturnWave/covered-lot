@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using CoveredLot.Core.Tests.Support;
@@ -24,9 +25,11 @@ namespace CoveredLot.Core.Tests
     /// and the log hears the fail's facts once the card shows, and never for a fail left before. A paid option is taken,
     /// once the card shows, for test gold the player has or for a rewarded ad; the save keeps the gold and the free
     /// spares, and the attempt goes on with no end told, to another fail with a screen of its own. Retrying or leaving
-    /// declines every option and ends the attempt as the fail, once, and a fail nothing can let go on ends it at once.
-    /// Facts that come in after the level was left change nothing. A win pays its gold and ends the first game; the
-    /// Example pays nothing and shows nothing.
+    /// declines every option and ends the attempt as the fail, once; even a fail nothing can let go on waits for that
+    /// choice, as giving the level up ends it as a concede (NavigatorConcedeTests). A retry starts afresh (P12 item 6):
+    /// the spare's bay stays with the attempt it was bought for, and the gold stays spent. Facts that come in after the
+    /// level was left change nothing. A win pays its gold and ends the first game; the Example pays nothing and shows
+    /// nothing.
     /// </summary>
     public sealed class NavigatorFailOfferTests
     {
@@ -56,7 +59,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(0, toldBeforeTheCard);
             Assert.Equal(new[] { "shown 3 at 0" }, fixture.Book.Told);
             Assert.Equal(1, fixture.Book.FailScreensThisSession.Value);
-            Assert.Equal(new[] { "fail shown " + RecordingLog.Id(fixture.Playing.Session) + " up to 2" }, fixture.Log.Told.Where(line => line.StartsWith("fail shown", StringComparison.Ordinal)));
+            Assert.Equal(new[] { "fail shown " + RecordingAttemptLog.Id(fixture.Playing.Session) + " up to 2" }, fixture.Log.Told.Where(line => line.StartsWith("fail shown", StringComparison.Ordinal)));
             Assert.DoesNotContain(fixture.Log.Told, line => line.StartsWith("end", StringComparison.Ordinal));
         }
 
@@ -94,7 +97,7 @@ namespace CoveredLot.Core.Tests
             Assert.Empty(screenFixture.Book.Told);
             Assert.Equal(0, screenFixture.Book.FailScreensThisSession.Value);
             Assert.DoesNotContain(screenFixture.Log.Told, line => line.StartsWith("fail shown", StringComparison.Ordinal));
-            Assert.Equal(1, screenFixture.Log.Told.Count(line => line == "end " + RecordingLog.Id(failed) + " slots_full"));
+            Assert.Equal(1, screenFixture.Log.Told.Count(line => line == "end " + RecordingAttemptLog.Id(failed) + " slots_full"));
             Assert.DoesNotContain(spareFixture.Saves.Written, save => save.FreeSpares > 0);
         }
 
@@ -169,6 +172,29 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_retry_after_the_spare_starts_afresh_with_the_level_s_own_bays_and_the_gold_still_spent()
+        {
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(200), FirstGame.Completed, new FixedAnalyst(NearMissAndRewind));
+            GameSession first = fixture.Playing.Session;
+            int baysAtFirst = HudPicture.Of(first).Bays.Count;
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+            _ = fixture.Navigator.Take(PaidOption.SpareForGold, new MoveCount(0));
+            int baysWithTheSpare = HudPicture.Of(first).Bays.Count;
+
+            fixture.Navigator.Again();
+
+            GameSession retry = Assert.IsType<AppScreen.Playing>(fixture.Navigator.Screen).Session;
+            Assert.NotSame(first, retry);
+            Assert.Equal(baysAtFirst + 1, baysWithTheSpare);
+            Assert.Equal(baysAtFirst, HudPicture.Of(retry).Bays.Count);
+            Assert.False(retry.SpareUsed);
+            Assert.Equal(0, retry.MovesMade.Value);
+            Assert.Equal(new Outcome.InPlay(), retry.Outcome);
+            Assert.Equal(new Gold(50), fixture.Navigator.Gold);
+        }
+
+        [Fact]
         public void An_attempt_that_went_on_fails_again_to_a_screen_of_its_own_with_no_spare_to_sell()
         {
             Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(200), FirstGame.Completed, new FixedAnalyst(NearMissAndRewind));
@@ -217,7 +243,7 @@ namespace CoveredLot.Core.Tests
             Assert.IsType<FailChoices.Screen>(fourth);
             Assert.IsType<FailChoices.RetryOnly>(fifth);
             Assert.Equal(4, fixture.Book.FailScreensThisSession.Value);
-            Assert.Equal(2, fixture.Log.Told.Count(line => line.StartsWith("end", StringComparison.Ordinal)));
+            Assert.Equal(1, fixture.Log.Told.Count(line => line.StartsWith("end", StringComparison.Ordinal)));
         }
 
         [Fact]
@@ -232,44 +258,50 @@ namespace CoveredLot.Core.Tests
             fixture.Navigator.BackToList();
 
             Assert.Equal(new[] { "shown 3 at 0", "answered none at 0" }, fixture.Book.Told);
-            Assert.Equal(1, fixture.Log.Told.Count(line => line == "end " + RecordingLog.Id(failed) + " slots_full"));
+            Assert.Equal(1, fixture.Log.Told.Count(line => line == "end " + RecordingAttemptLog.Id(failed) + " slots_full"));
             Assert.IsType<AppScreen.LevelList>(fixture.Navigator.Screen);
         }
 
         [Fact]
-        public void A_fail_nothing_can_let_go_on_ends_the_attempt_at_once()
+        public void A_fail_nothing_can_let_go_on_ends_as_the_fail_at_the_player_s_choice_its_cause_worked_out_meanwhile()
         {
             Fixture fixture = OwnerAt(1, new Gold(0), FirstGame.Completed, new FixedAnalyst(NearMissAndRewind));
+            GameSession failed = fixture.Playing.Session;
             Lose(fixture.Playing);
             FailChoices shown = Shown(fixture.Navigator);
-            int endsAtOnce = fixture.Log.Told.Count(line => line.StartsWith("end", StringComparison.Ordinal));
-
             fixture.Navigator.FailCardShown();
+            int endsBeforeTheChoice = fixture.Log.Told.Count(line => line.StartsWith("end", StringComparison.Ordinal));
+
             fixture.Navigator.Again();
 
             Assert.IsType<FailChoices.RetryOnly>(shown);
-            Assert.Equal(1, endsAtOnce);
-            Assert.Equal(1, fixture.Log.Told.Count(line => line.StartsWith("end", StringComparison.Ordinal)));
-            Assert.DoesNotContain(fixture.Log.Told, line => line.StartsWith("fail shown", StringComparison.Ordinal));
+            Assert.Equal(0, endsBeforeTheChoice);
+            Assert.Equal(new[] { "end " + RecordingAttemptLog.Id(failed) + " slots_full" }, fixture.Log.Told.Where(line => line.StartsWith("end", StringComparison.Ordinal)));
+            Assert.Equal(new[] { "fail shown " + RecordingAttemptLog.Id(failed) + " up to 2" }, fixture.Log.Told.Where(line => line.StartsWith("fail shown", StringComparison.Ordinal)));
             Assert.Empty(fixture.Book.Told);
         }
 
         [Fact]
-        public void A_broken_analysis_shows_only_the_free_retry_and_ends_the_attempt_at_once()
+        public void A_broken_analysis_shows_only_the_free_retry_and_its_attempt_ends_as_the_fail_when_the_player_leaves()
         {
             var analyst = new LaterAnalyst();
             Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(200), FirstGame.Completed, analyst);
+            GameSession failed = fixture.Playing.Session;
             int decided = 0;
             fixture.Navigator.FailDecided = () => decided++;
 
             Lose(fixture.Playing);
             analyst.Break();
             fixture.Navigator.FailCardShown();
+            FailChoices shown = Shown(fixture.Navigator);
+            int endsBeforeTheChoice = fixture.Log.Told.Count(line => line.StartsWith("end", StringComparison.Ordinal));
+            fixture.Navigator.BackToList();
 
-            Assert.IsType<FailChoices.RetryOnly>(Shown(fixture.Navigator));
+            Assert.IsType<FailChoices.RetryOnly>(shown);
             Assert.Equal(1, decided);
             Assert.Empty(fixture.Book.Told);
-            Assert.Equal(1, fixture.Log.Told.Count(line => line.StartsWith("end", StringComparison.Ordinal)));
+            Assert.Equal(0, endsBeforeTheChoice);
+            Assert.Equal(new[] { "end " + RecordingAttemptLog.Id(failed) + " slots_full" }, fixture.Log.Told.Where(line => line.StartsWith("end", StringComparison.Ordinal)));
             Assert.DoesNotContain(fixture.Log.Told, line => line.StartsWith("fail shown", StringComparison.Ordinal));
         }
 
@@ -360,8 +392,8 @@ namespace CoveredLot.Core.Tests
         private static Fixture OwnerAt(int index, Gold gold, FirstGame firstGame, IFailAnalyst analyst, int freeSpares = 0)
         {
             var saves = new MemorySaves(new TestSave(new TestPlayer.Owner(TestForm.A), TestForms.PackOf(TestForm.A), new LevelNumber(1), gold, firstGame, freeSpares));
-            var log = new RecordingLog();
-            var book = new RecordingBook();
+            var log = new RecordingAttemptLog();
+            var book = new RecordingOfferBook();
             var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner, new ManualClock(0), log, book, analyst);
             navigator.Open(index);
             return new Fixture(navigator, saves, log, book, Assert.IsType<AppScreen.Playing>(navigator.Screen));
@@ -418,7 +450,7 @@ namespace CoveredLot.Core.Tests
 
         private sealed class Fixture
         {
-            public Fixture(Navigator navigator, MemorySaves saves, RecordingLog log, RecordingBook book, AppScreen.Playing playing)
+            public Fixture(Navigator navigator, MemorySaves saves, RecordingAttemptLog log, RecordingOfferBook book, AppScreen.Playing playing)
             {
                 Navigator = navigator;
                 Saves = saves;
@@ -431,80 +463,12 @@ namespace CoveredLot.Core.Tests
 
             public MemorySaves Saves { get; }
 
-            public RecordingLog Log { get; }
+            public RecordingAttemptLog Log { get; }
 
-            public RecordingBook Book { get; }
+            public RecordingOfferBook Book { get; }
 
             /// <summary>The level the fixture opened: its first session, whatever the navigator plays later.</summary>
             public AppScreen.Playing Playing { get; }
-        }
-
-        /// <summary>An analyst that hands back the same facts at once, for every fail.</summary>
-        private sealed class FixedAnalyst : IFailAnalyst
-        {
-            private readonly OfferFacts _facts;
-
-            public FixedAnalyst(OfferFacts facts) => _facts = facts;
-
-            public void Analyse(FailedAttempt failed, Action<Option<OfferFacts>> done) => done(Option.Some(_facts));
-        }
-
-        /// <summary>An analyst that holds the fail until the test hands its facts back, or breaks it, as the game's worker does.</summary>
-        private sealed class LaterAnalyst : IFailAnalyst
-        {
-            private Action<Option<OfferFacts>>? _done;
-
-            public bool Asked => _done is not null;
-
-            public void Analyse(FailedAttempt failed, Action<Option<OfferFacts>> done) => _done = done;
-
-            public void Finish(OfferFacts facts) => Done(Option.Some(facts));
-
-            /// <summary>The analysis broke: no facts come back.</summary>
-            public void Break() => Done(Option.None<OfferFacts>());
-
-            private void Done(Option<OfferFacts> facts) => (_done ?? throw new Xunit.Sdk.XunitException("No fail was analysed."))(facts);
-        }
-
-        private sealed class RecordingLog : IAttemptLog
-        {
-            public List<string> Told { get; } = new();
-
-            public static string Id(GameSession session) => session.Entry.Title.ToString() ?? string.Empty;
-
-            public void Started(GameSession session) => Told.Add("start " + Id(session));
-
-            public void Ended(GameSession session, EndedBy endedBy) => Told.Add("end " + Id(session) + " " + EventWords.Of(endedBy));
-
-            public void FailShown(GameSession session, OfferFacts facts) => Told.Add("fail shown " + Id(session) + " up to " + facts.RewindLimit.Value);
-        }
-
-        /// <summary>A book that writes down what the navigator tells it, and counts the fail screens shown as the game session's.</summary>
-        private sealed class RecordingBook : IOfferBook
-        {
-            public List<string> Told { get; } = new();
-
-            public OfferCount FailScreensThisSession { get; set; } = new OfferCount(0);
-
-            public RewardedAdCapState AdCap(FirstGame firstGame, AdCount thisAttempt) =>
-                new(firstGame, thisAttempt, ThisSession: new AdCount(0), ThisUtcDay: new AdCount(0));
-
-            public void ScreenShown(FailChoices.Screen screen, Gold balance)
-            {
-                FailScreensThisSession = new OfferCount(FailScreensThisSession.Value + 1);
-                Told.Add("shown " + screen.Paid.Count + " at " + balance.Value);
-            }
-
-            public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer)
-            {
-                string taken = answer.Taken.TryGet(out PaidOption option) ? option.ToString() : "none";
-                string moves = answer.Rewound.Value > 0 ? " " + answer.Rewound.Value : string.Empty;
-                Told.Add("answered " + taken + moves + " at " + balance.Value);
-            }
-
-            public void GoldChanged(GoldSource source, Gold amount, Gold balance) => Told.Add("gold " + source + " " + amount.Value + " to " + balance.Value);
-
-            public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt) => Told.Add("ad " + grant + " " + firstGame + " " + thisAttempt.Value);
         }
     }
 }

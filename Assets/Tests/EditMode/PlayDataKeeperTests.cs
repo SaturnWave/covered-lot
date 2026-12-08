@@ -36,10 +36,11 @@ namespace CoveredLot.Tests.EditMode
     /// an attempt's start or end, the app going to the background or the player's answer, while the analysis runs, waits
     /// for it and comes after the fail; and an analysis that threw leaves its end unlogged and rethrows at the next frame,
     /// while play goes on. A fail whose card shows has its cause worked out beside the fail screen's facts while the
-    /// player chooses, and its end takes that analysis; an attempt that went on from it is analysed afresh at the fail it
-    /// ends at. Choosing to send during a run begins the log at once; withdrawal deletes the play data on the
-    /// phone and asks the sink to delete everything, once no write is out, and again at each launch. The sink tied to no destination keeps each batch
-    /// under its key, a later write in place of the earlier, and deletes everything.
+    /// player chooses, and its end takes that analysis, also when the level is given up on the card (P12 item 6); an
+    /// attempt that went on from it is analysed afresh at the fail it ends at. Choosing to send during a run begins the
+    /// log at once; withdrawal deletes the play data on the phone and asks the sink to delete everything, once no write
+    /// is out, and again at each launch. The sink tied to no destination keeps each batch under its key, a later write in
+    /// place of the earlier, and deletes everything.
     /// </summary>
     [HostileCulture]
     public sealed class PlayDataKeeperTests
@@ -366,6 +367,35 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(besideTheScreens, Is.EqualTo(new[] { facts }), "the fail screen's facts each cause was worked out beside");
             Assert.That(whole, Is.Zero, "the whole analyses started");
             Assert.That(whileThePlayerChooses, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept while the player chooses");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events kept at the end");
+        }
+
+        [Test]
+        public void A_fail_given_up_on_its_card_ends_with_the_cause_worked_out_while_the_player_chose()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            int whole = 0;
+            int besideTheScreens = 0;
+            PlayDataKeeper keeper = Open(
+                failed =>
+                {
+                    whole++;
+                    return AnalyseAtOnce(failed);
+                },
+                (failed, facts) =>
+                {
+                    besideTheScreens++;
+                    return Task.FromResult(failed.AnalyseWith(facts));
+                });
+            GameSession session = PlayToAFail(keeper);
+            keeper.FailShown(session, OfferOf(session));
+
+            Assert.That(session.Concede(), Is.True, "the premise: the lost level is given up on its card");
+            keeper.Ended(session, EndedBy.Concede);
+
+            Assert.That(besideTheScreens, Is.EqualTo(1), "the causes worked out beside the fail screen's facts");
+            Assert.That(whole, Is.Zero, "the whole analyses started");
             Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events kept at the end");
         }
 

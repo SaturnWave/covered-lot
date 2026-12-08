@@ -17,16 +17,17 @@ namespace CoveredLot.Core.Navigation
         void Started(GameSession session);
 
         /// <summary>
-        /// The session's attempt has ended: won or failed at a tap, or left in play (Retry or Restart, or the level left for
-        /// the list, the home screen, another level or the other form). Each attempt ends at most once; one still in play
-        /// when the app stops never does.
+        /// The session's attempt has ended: won at a tap; failed, once the player retries or leaves the fail; given up, in
+        /// play or on its fail (a concede, P12 item 6); or left in play (Retry or Restart, or the level left for the list,
+        /// the home screen, another level or the other form). Each attempt ends at most once; one still in play, or on its
+        /// fail, when the app stops never does.
         /// </summary>
         void Ended(GameSession session, EndedBy endedBy);
 
         /// <summary>
         /// The session's fail shows its card with these facts of the fail screen (P12 item 5): the log may work out the rest
-        /// of the fail's facts, its cause, while the player chooses, as the attempt may yet end as this fail. An attempt that
-        /// goes on from it fails again, if at all, at another fail.
+        /// of the fail's facts, its cause, while the player chooses, as the attempt may yet end at this fail, as the fail or
+        /// as a concede. An attempt that goes on from it fails again, if at all, at another fail.
         /// </summary>
         void FailShown(GameSession session, OfferFacts facts);
     }
