@@ -528,12 +528,15 @@ its legs one after another, each from a save of its own in a folder of its own:
 - `offers`: the tester at Level 12 with gold takes each option of the fail screen, the spare and
   the rewind, for gold and for the ad;
 - `stars`: the owner wins Level 1 with two stars, three, then two again, and the save keeps three;
+- `settings`: the owner changes each setting on the settings screen, which shows each change at
+  once while the save keeps it and the play screen and its clocks take it, wins Level 1 so, finds
+  the settings applied after the app starts again, then puts them back;
 - `long-run`: a tester who sends play data wins every level of form B in turn, from the settings'
   `from=` level to the last, and home and the save then keep every level played.
 
 Only `survey` and `long-run` send play data (Q4): every other leg plays a tester who does not. The
 play data stay in the leg's folder, and the bot presses nothing that hands them to another app or
-opens a web page. The tester is always K7Q2MU, of form B; `stars` plays the owner.
+opens a web page. The tester is always K7Q2MU, of form B; `stars` and `settings` play the owner.
 
 The run writes its report, `bot-report.txt`, in its folder: for each leg its player, the levels
 played and how each ended, the frames timed as levels open and at fails, each failed check with
@@ -545,7 +548,9 @@ the phone's screen stays on.
 
 On Android the launch intent's extras name the run and its settings, `seed=<number>`,
 `bot=<greedy|planner1|planner3|expert>`, `legs=<leg>+<leg>`, `slide=<drag|tap>` and
-`from=<level>`, each at most once and in any order; a run that names no legs plays them all:
+`from=<level>`, each at most once and in any order; a run that names no legs plays them all.
+`slide=` is the control mode each leg begins in: when a leg's start slides by another, the bot sets
+it in the game's settings as the settings screen does, so the save keeps it:
 
     adb shell am start -S -W -n com.saturnwave.deduce.dev/com.unity3d.player.UnityPlayerGameActivity -e covered-lot-run bot -e covered-lot-bot seed=1,bot=planner3,legs=long-run,from=1
 
@@ -1156,8 +1161,9 @@ tests check:
   press changes its setting at once, which the save keeps and the play screen and the clocks take;
   at 25 and at 150 percent the step that can go no further is faded, and a press on it or on a
   picked choice keeps nothing; every plate and the speed lie whole inside the column, a row apart,
-  each as wide as its words need, in a release and in a development build; and the play screen
-  offers no way to the settings;
+  each as wide as its words need, in a release and in a development build; the play screen offers
+  no way to the settings; and settings a script changes before a fresh install's code, as the bot
+  does as a leg begins, reach the play screen and the clocks at once, and the first save keeps them;
 - the stall clock's hooks (`StallHooksTests`), on a play clock the tests set: a touch the play
   screen tells (Mark switched on, a press on a piece that sends nothing out) touches the session in
   play; the Rules view over a level in play holds the play clock while it is open and touches the

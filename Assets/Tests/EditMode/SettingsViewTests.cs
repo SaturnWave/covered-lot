@@ -26,7 +26,9 @@ namespace CoveredLot.Tests.EditMode
     /// returns to the list. A press changes its setting at once: the save keeps it (Q169), and the play screen and the
     /// clocks take it. Slower fades at the slowest speed and Faster at the fastest, and a press on a faded step or on the
     /// picked choice keeps nothing. Every plate and the speed lie whole inside the column, each as wide as its words need,
-    /// in a release and in a development build. The play screen offers no way to the settings.
+    /// in a release and in a development build. The play screen offers no way to the settings. Settings a script changes, as
+    /// the bot does as a leg begins, take the same path: before a fresh install's code they reach the play screen and the
+    /// clocks at once, and the first save keeps them.
     /// </summary>
     [HostileCulture]
     public sealed class SettingsViewTests : UITestFixture
@@ -162,6 +164,28 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(Shows(host, StyleNames.Play), Is.True, "whether a level is in play");
             Assert.That(Texts(host.Play, StyleNames.ButtonLabel), Has.None.EqualTo("SETTINGS"), "the play screen's plates");
+        }
+
+        [Test]
+        public void Settings_a_script_changes_before_the_code_reach_the_play_screen_and_the_clocks_at_once_and_the_first_save()
+        {
+            var saves = new MemorySaves();
+            ScreenHost host = Show(saves, BuildKind.Release);
+            var changed = new PlaySettings(SlideBy.Tap, Speed(90), Motion.Reduced);
+
+            host.ScriptChangeSettings(changed);
+            SlideBy slide = host.Play.SlideBy;
+            (float Speed, bool Reduced) scene = (host.SceneClock.Speed, host.SceneClock.Reduced);
+            (float Speed, bool Reduced) attract = (host.AttractClock.Speed, host.AttractClock.Reduced);
+            int writtenBeforeTheCode = saves.Written.Count;
+            host.FirstLaunch.Code.value = "K7Q2MU";
+            Click(simulate, host, host.FirstLaunch, StyleNames.PlayButton);
+
+            Assert.That(slide, Is.EqualTo(SlideBy.Tap), "how the play screen sends a piece out once the settings changed");
+            Assert.That(scene, Is.EqualTo((0.9f, true)), "the level's clock's speed and reduce motion once the settings changed");
+            Assert.That(attract, Is.EqualTo((0.9f, true)), "the home screen's demo's clock's speed and reduce motion once the settings changed");
+            Assert.That(writtenBeforeTheCode, Is.EqualTo(0), "the saves written before the code: a fresh install keeps none");
+            Assert.That(saves.Written.Select(save => save.Settings), Is.EqualTo(new[] { changed }), "the settings of the saves written: the first save's");
         }
 
         private static MotionSpeed Speed(int percent) =>

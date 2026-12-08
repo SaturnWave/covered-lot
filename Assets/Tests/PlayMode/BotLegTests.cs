@@ -90,6 +90,10 @@ namespace CoveredLot.Tests.PlayMode
 
         [UnityTest]
         [Timeout(LongestRunMs)]
+        public IEnumerator The_owners_settings_show_at_once_the_save_keeps_them_and_a_launch_applies_them() => Passes("seed=1,legs=settings");
+
+        [UnityTest]
+        [Timeout(LongestRunMs)]
         public IEnumerator In_tap_mode_planner3_wins_level_one_with_taps() => Passes("seed=1,legs=level-one,slide=tap");
 
         [UnityTest]

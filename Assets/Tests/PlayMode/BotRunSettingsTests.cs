@@ -22,7 +22,7 @@ namespace CoveredLot.Tests.PlayMode
             Assert.That(settings.Legs, Is.EqualTo(BotLegs.All));
             Assert.That(settings.Slide, Is.EqualTo(SlideBy.Drag));
             Assert.That(settings.From.Value, Is.EqualTo(1));
-            Assert.That(settings.Line(), Is.EqualTo("seed=1,bot=planner3,legs=first-launch+level-one+fails+survey+concede+offers+stars+long-run,slide=drag,from=1"));
+            Assert.That(settings.Line(), Is.EqualTo("seed=1,bot=planner3,legs=first-launch+level-one+fails+survey+concede+offers+stars+settings+long-run,slide=drag,from=1"));
         }
 
         [Test]

@@ -10,13 +10,13 @@ using PuzzleCore.Bot;
 namespace CoveredLot.Bot
 {
     /// <summary>
-    /// What a run of the game bot plays: its seed, the engine's bot that chooses the moves, its legs in order, the play
-    /// screen's control mode the finger slides pieces in, and the level the long run starts from, which plays on to the
-    /// form's last. A run is asked for with one line of settings, the same in a PlayMode test and in a development build's
-    /// launch: "seed=7,bot=planner3,legs=level-one+fails,slide=tap,from=30", each part at most once, in any order, each
-    /// optional. Without a seed the run's is 1, without a bot it is Planner3, without legs it plays every leg in turn,
-    /// without a slide it drags, the game's default, and without from the long run plays the whole form from Level 1. The
-    /// line holds no space, so adb passes it as one word.
+    /// What a run of the game bot plays: its seed, the engine's bot that chooses the moves, its legs in order, the control
+    /// mode each leg begins in, and the level the long run starts from, which plays on to the form's last. A run is asked
+    /// for with one line of settings, the same in a PlayMode test and in a development build's launch:
+    /// "seed=7,bot=planner3,legs=level-one+fails,slide=tap,from=30", each part at most once, in any order, each optional.
+    /// Without a seed the run's is 1, without a bot it is Planner3, without legs it plays every leg in turn, without a
+    /// slide it drags, the game's default, and without from the long run plays the whole form from Level 1. The line holds
+    /// no space, so adb passes it as one word.
     /// </summary>
     internal sealed class BotRunSettings
     {
@@ -45,8 +45,8 @@ namespace CoveredLot.Bot
         public IReadOnlyList<BotLeg> Legs { get; }
 
         /// <summary>
-        /// The play screen's control mode for the run: Drag, the default, or Tap. The game has no setting for it yet, so the
-        /// bot sets the play screen's mode as a setting would, at each load of the Main scene.
+        /// The control mode each leg begins in: Drag, the default, or Tap. The bot sets it in the game's settings, as the
+        /// settings screen does, when a leg's start slides by another; the settings leg changes it and puts it back.
         /// </summary>
         public SlideBy Slide { get; }
 

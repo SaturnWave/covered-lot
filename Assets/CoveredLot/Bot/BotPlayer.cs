@@ -78,7 +78,11 @@ namespace CoveredLot.Bot
         /// <summary>The engine's bot that chooses the moves.</summary>
         public BotProfileId Profile { get; }
 
-        /// <summary>The play screen's control mode the bot sets at each load of the Main scene, and slides pieces in.</summary>
+        /// <summary>
+        /// The control mode each leg begins in: when the leg's start slides by another, the bot sets it in the game's settings
+        /// as the settings screen does, so the save keeps it and each later launch applies it, as a player's. The bot sends
+        /// pieces out in the play screen's mode, whatever set it.
+        /// </summary>
         public SlideBy ControlMode { get; }
 
         /// <summary>The move of the level in play the bot is at, which failed checks carry; None between levels.</summary>
@@ -105,10 +109,10 @@ namespace CoveredLot.Bot
         /// <summary>The run number of an attempt, which keys the bot's stream for it.</summary>
         public int RunOf(int attempt) => checked((Seed * RunsPerSeed) + attempt);
 
-        /// <summary>Starts the leg in its own new folder, with the files of the start, and loads the Main scene over them.</summary>
+        /// <summary>Starts the leg in its own new folder, with the files of the start, and loads the Main scene over them, in the run's control mode.</summary>
         public IEnumerator BeginLeg(BotLeg leg, string folder, BotStart start) => BeginLeg(leg, folder, BotSaves.FilesOf(start));
 
-        /// <summary>Starts the leg in its own new folder, with the files given or none, and loads the Main scene over them.</summary>
+        /// <summary>Starts the leg in its own new folder, with the files given or none, and loads the Main scene over them, in the run's control mode.</summary>
         public IEnumerator BeginLeg(BotLeg leg, string folder, Option<LegFiles> files)
         {
             _leg = Option.Some(new LegRecord(leg));
@@ -117,6 +121,7 @@ namespace CoveredLot.Bot
             BotSaves.Prepare(folder, files);
             GameRoot.SaveFolderForTests = folder;
             yield return LoadMain();
+            BeginInTheRunsControlMode();
         }
 
         /// <summary>Ends the leg, with a last look at the log, and gives its record, with who played it as the folder keeps them.</summary>
@@ -469,14 +474,32 @@ namespace CoveredLot.Bot
             yield return loading;
             yield return null;
             _game = GameOnScreen.InScene();
-            if (!_game.TryGet(out GameOnScreen? game))
+            if (!_game.HasValue)
             {
                 Fail("load", "the " + MainScene + " scene holds no game screens");
                 yield break;
             }
 
-            game.Host.Play.SlideBy = ControlMode;
             yield return UntilStill();
+        }
+
+        /// <summary>
+        /// Sets the run's control mode in the game's settings, as the settings screen does, when the leg's start slides by
+        /// another. The save keeps it, a fresh install's in the first save its code screen writes, so each later launch
+        /// applies it.
+        /// </summary>
+        private void BeginInTheRunsControlMode()
+        {
+            if (Stopped)
+            {
+                return;
+            }
+
+            PlaySettings settings = Game.Navigator.Settings;
+            if (settings.SlideBy != ControlMode)
+            {
+                Game.Host.ScriptChangeSettings(settings.WithSlideBy(ControlMode));
+            }
         }
 
         /// <summary>The session of the level in play; None on any other screen.</summary>

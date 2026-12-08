@@ -75,6 +75,11 @@ namespace CoveredLot.Bot
                 return ShownScreen.PlayData;
             }
 
+            if (Elements.IsShown(Host.SettingsView))
+            {
+                return ShownScreen.Settings;
+            }
+
             return Navigator.Screen switch
             {
                 AppScreen.FirstLaunch => ShownScreen.FirstLaunch,
@@ -190,6 +195,27 @@ namespace CoveredLot.Bot
             Host.Q<RulesView>() is { } rules && Elements.IsShown(rules) && rules.Q(className: StyleNames.RulesBar)?.Q<PlateButton>() is { } back
                 ? Option.Some(back)
                 : Option.None<PlateButton>();
+
+        /// <summary>The settings' Back, the plate of their bar; None while the settings do not show.</summary>
+        public Option<PlateButton> SettingsBack() =>
+            Elements.IsShown(Host.SettingsView) && Host.SettingsView.Q(className: StyleNames.RulesBar)?.Q<PlateButton>() is { } back
+                ? Option.Some(back)
+                : Option.None<PlateButton>();
+
+        /// <summary>The words of the settings' picked choices, the plates whose tick shows, in the tree's order.</summary>
+        public List<string> PickedSettings()
+        {
+            var picked = new List<string>();
+            foreach (VisualElement element in Elements.ShownWithClass(Host.SettingsView, StyleNames.SettingChoice))
+            {
+                if (element is PlateButton plate && plate.Q<IconFigure>() is { } tick && Elements.IsShown(tick))
+                {
+                    picked.Add(Elements.WordsOf(plate.Face));
+                }
+            }
+
+            return picked;
+        }
 
         /// <summary>The words of every shown, pressable plate, in the tree's order: what a report names when a plate is missing.</summary>
         public List<string> PlateWords()

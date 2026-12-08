@@ -330,6 +330,16 @@ namespace CoveredLot.Client
         /// <summary>Hides the rules, as Back does: the development builds' captures run closes them.</summary>
         internal void ScriptHideRules() => HideRules();
 
+        /// <summary>
+        /// Takes the settings as the player's, as a press on the settings screen does: the save keeps them, and the play
+        /// screen and both clocks take them at once. The development builds' bot run begins each leg in its control mode so.
+        /// </summary>
+        internal void ScriptChangeSettings(PlaySettings settings)
+        {
+            _navigator.ChangeSettings(settings);
+            ApplySettings();
+        }
+
         /// <summary>Steps every motion on by this many milliseconds at once, as frames would: the tests' way to let the screens settle.</summary>
         internal void Advance(float milliseconds)
         {

@@ -2,7 +2,7 @@ namespace CoveredLot.Bot
 {
     /// <summary>
     /// What the game shows, as the bot tells screens apart: the navigator's screen, or what covers it (the rules, the play
-    /// data's screen), and on the play screen the card over the lot, if any.
+    /// data's screen, the settings), and on the play screen the card over the lot, if any.
     /// </summary>
     internal enum ShownScreen
     {
@@ -14,6 +14,9 @@ namespace CoveredLot.Bot
 
         /// <summary>How to play.</summary>
         Rules,
+
+        /// <summary>The settings, over the owner's level list (P12 item 11).</summary>
+        Settings,
 
         Home,
         LevelList,
