@@ -259,10 +259,13 @@ alone: the development build's, never the release build's. A transfer to or from
 16 QPR2) takes an app's files only when `allowBackup` is true and the rules name the app on the
 iPhone, so the rules have no section for it. Unity takes the folder as an Android library by its
 name, and the build merges its manifest into the game's; the folder's `.meta` holds its GUID alone,
-so no import setting of its own leaves Android out. `AndroidBackupTests` checks the two files and
-the `.meta`, `tools/build-android.sh` reads the built APK's manifest and rules with the SDK's aapt2,
-and `tools/build-release.sh` the bundle's with bundletool; both fail on a backup agent, whose code
-would choose what it backs up, whatever the rules say.
+so no import setting of its own leaves Android out. `AndroidBackupTests` checks the `.meta`, that
+the library holds its Gradle file, the manifest and the rules alone, and what the manifest and the
+rules say. `tools/check-backup-off.sh` reads what a phone gets, with the SDK's aapt2: the merged
+manifest, which must also name no backup agent, whose code would choose what it backs up whatever
+the rules say, and the rules, element by element. `tools/build-android.sh` runs it on the
+development APK, and `tools/build-release.sh` on the universal APK that bundletool builds from the
+bundle.
 
 Install it with the Android SDK's adb, USB debugging on in the phone's developer options, start it,
 and read EngineSmokeTest's lines: `EngineSmokeTest: replaying the engine's golden records`, then

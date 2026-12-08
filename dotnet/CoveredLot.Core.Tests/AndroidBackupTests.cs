@@ -18,13 +18,14 @@ namespace CoveredLot.Core.Tests
     /// release build's. A transfer to or from an iPhone (Android 16 QPR2) takes an app's files only when allowBackup is
     /// true and the rules name the app on the iPhone, so the rules have no section for it. The manifest sets nothing else,
     /// a backup agent least of all, as its code would choose what it backs up whatever the rules say. These tests read the
-    /// library's files and its .meta; tools/build-android.sh and tools/build-release.sh check the built APK's and bundle's
-    /// manifests.
+    /// library's files and its .meta; tools/check-backup-off.sh reads what a phone gets, in the development APK
+    /// (tools/build-android.sh) and in the universal APK of the release bundle (tools/build-release.sh).
     /// </summary>
     public sealed class AndroidBackupTests
     {
-        private const string LibraryFolder = "Assets/Plugins/Android/BackupOff.androidlib/src/main/";
-        private const string LibraryMeta = "Assets/Plugins/Android/BackupOff.androidlib.meta";
+        private const string LibraryRoot = "Assets/Plugins/Android/BackupOff.androidlib";
+        private const string LibraryFolder = LibraryRoot + "/src/main/";
+        private const string LibraryMeta = LibraryRoot + ".meta";
         private const string RulesName = "covered_lot_data_extraction_rules";
 
         /// <summary>Every domain of Android's data extraction rules, in the order the documentation lists them.</summary>
@@ -34,6 +35,27 @@ namespace CoveredLot.Core.Tests
         };
 
         private static XNamespace AndroidNamespace => "http://schemas.android.com/apk/res/android";
+
+        /// <summary>
+        /// Unity hands the whole folder to Gradle, which builds its manifest, its resources and any code into the
+        /// app: a resource more, such as a copy of the rules for a newer Android in res/xml-v31, would stand in for
+        /// these on the phones it names, and the tests below would not read it. The test reads the folder on disk
+        /// rather than git's list of files, as Unity copies what is there.
+        /// </summary>
+        [Fact]
+        public void The_library_holds_its_gradle_file_the_manifest_and_the_rules_alone()
+        {
+            Assert.Equal(
+                new[]
+                {
+                    LibraryRoot + "/build.gradle",
+                    LibraryFolder + "AndroidManifest.xml",
+                    LibraryFolder + "res/xml/" + RulesName + ".xml",
+                },
+                Directory.EnumerateFiles(RepositoryLayout.FullPath(LibraryRoot), "*", SearchOption.AllDirectories)
+                    .Select(RepositoryLayout.Relative)
+                    .OrderBy(path => path, StringComparer.Ordinal));
+        }
 
         [Fact]
         public void The_library_s_manifest_turns_backup_off_names_the_rules_and_sets_nothing_else()
