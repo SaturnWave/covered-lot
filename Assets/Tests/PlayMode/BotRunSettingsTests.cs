@@ -1,5 +1,5 @@
 using CoveredLot.Bot;
-using CoveredLot.Client.Stage;
+using CoveredLot.Core.Settings;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 

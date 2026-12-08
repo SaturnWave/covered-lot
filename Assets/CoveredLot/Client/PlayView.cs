@@ -10,6 +10,7 @@ using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Play;

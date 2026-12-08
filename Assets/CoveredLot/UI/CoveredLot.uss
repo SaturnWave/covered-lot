@@ -1723,6 +1723,79 @@ Label.cl-code-cell {
     -unity-text-align: middle-center;
 }
 
+/* The settings (P12 item 11), which the design does not draw: built from the rules' bar, the levels' heading and the
+   design's plates, and plain until the user designs them. Each setting is a heading, then a row of plates across the
+   column: a picked choice cream with a tick, as a marked colour of the mark sheet is, the other dark; Slower and Faster
+   with the speed between them, a step faded where the speed can go no further. */
+
+.cl-settings {
+}
+
+/* The levels' heading, as high as its font. */
+.cl-setting-head {
+    height: 11px;
+    margin: 22px 16px 0 16px;
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 16px;
+    color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
+    -unity-text-align: middle-left;
+}
+
+/* The plates' sides keep the gap between them, so the row takes 4 units less of the column's 16 on each side. */
+.cl-setting-row {
+    flex-direction: row;
+    margin: 12px 12px 0 12px;
+    flex-shrink: 0;
+}
+
+.cl-plate.cl-setting-choice {
+    height: 52px;
+    flex-basis: 0;
+    flex-grow: 1;
+    margin-left: 4px;
+    margin-right: 4px;
+}
+
+.cl-setting-choice > .cl-plate-face {
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+.cl-setting-choice .cl-button-label {
+    font-size: 13px;
+    letter-spacing: 10px;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+}
+
+.cl-tone-on.cl-setting-choice .cl-button-label {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-setting-choice > .cl-veil {
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    --cl-shows: 0.4;
+}
+
+.cl-setting-value {
+    flex-basis: 0;
+    flex-grow: 1;
+    margin-left: 4px;
+    margin-right: 4px;
+    font-size: 20px;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.ttf");
+}
+
 .cl-level-scroll .cl-level-cells {
     flex-wrap: wrap;
     margin: 0 11px 24px 11px;

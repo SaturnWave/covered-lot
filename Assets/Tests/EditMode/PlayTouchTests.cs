@@ -8,6 +8,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;

@@ -35,11 +35,11 @@ namespace CoveredLot.Core.Tests
         /// hint and the prompt while Mark is on, the bump's toast (once internal) and the tag of the rules' picture; and the
         /// play data's screens' eight (P12 item 8): the blanks' mark, the notice's version, two headings and four answers; the
         /// simulated ad's heading and line (P12 item 5); the leave card's heading, its two lines (the second on the last
-        /// level) and Give up (P12 item 6); and
-        /// the fail survey's question, its three answers and its Skip (P12 item 8, Q98). The four blanks are properties, as
-        /// a release build fills them (P12-8).
+        /// level) and Give up (P12 item 6); the fail survey's question, its three answers and its Skip (P12 item 8, Q98);
+        /// and the settings screen's ten (P12 item 11): its heading, the three settings' headings, and their four choices
+        /// and two steps. The four blanks are properties, as a release build fills them (P12-8).
         /// </summary>
-        private const int PublicStringConstants = 61;
+        private const int PublicStringConstants = 71;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {

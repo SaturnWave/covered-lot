@@ -2,8 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using CoveredLot.Client.Stage;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Settings;
 using PuzzleCore;
 using PuzzleCore.Bot;
 

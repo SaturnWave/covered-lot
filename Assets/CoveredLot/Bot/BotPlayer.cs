@@ -9,6 +9,7 @@ using CoveredLot.Client.Stage;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleCore.Bot;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
@@ -240,5 +241,22 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>Whether an element of the class shows.</summary>
         public static bool Shows(VisualElement within, string className) =>
             within.Query(className: className).ToList().Any(ShownElements.IsShown);
+
+        /// <summary>
+        /// The shown labels whose box is narrower than their words need, each with both widths: a plate that shrinks to fit
+        /// its row squeezes its words past its edges, while its box still lies inside the row.
+        /// </summary>
+        public static List<string> SqueezedLabels(VisualElement within) =>
+            within.Query<Label>().ToList().Where(ShownElements.IsShown)
+                .Select(label => (Label: label, Needs: WidthOfWords(label)))
+                .Where(each => each.Label.contentRect.width < each.Needs - 0.5f)
+                .Select(each => each.Label.text + " has " + Units(each.Label.contentRect.width) + " units of the " + Units(each.Needs) + " it needs")
+                .ToList();
+
+        /// <summary>How wide the label's words are on one line, in its font, size and spacing.</summary>
+        public static float WidthOfWords(Label label) =>
+            label.MeasureTextSize(label.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+
+        private static string Units(float width) => width.ToString("0.0", CultureInfo.InvariantCulture);
     }
 }

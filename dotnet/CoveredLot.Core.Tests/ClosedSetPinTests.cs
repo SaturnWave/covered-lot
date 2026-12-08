@@ -8,6 +8,7 @@ using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
 using PuzzleCore.Jam;
 using PuzzleCore.Packs;
 using PuzzleCore.Play;
@@ -24,7 +25,7 @@ namespace CoveredLot.Core.Tests
     /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue, and the debug
     /// overlay's DeductionRung and FailCause), and Core's own.
     /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Swatch,
-    /// DevCulture, SmokeFailure, DevRun and ParPathFailure too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
+    /// DevCulture, SmokeFailure, DevRun, ParPathFailure, SlideBy and Motion too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
     /// through its generic definition; Core's own hierarchies also by their private constructors, which keep any other
     /// assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
     /// </summary>
@@ -242,6 +243,18 @@ namespace CoveredLot.Core.Tests
         public void DevCulture_has_exactly_the_values_Device_Turkish_and_Swedish_in_this_order()
         {
             AssertValues<DevCulture>("Device", "Turkish", "Swedish");
+        }
+
+        [Fact]
+        public void SlideBy_has_exactly_the_values_Drag_and_Tap_in_this_order()
+        {
+            AssertValues<SlideBy>("Drag", "Tap");
+        }
+
+        [Fact]
+        public void Motion_has_exactly_the_values_Full_and_Reduced_in_this_order()
+        {
+            AssertValues<Motion>("Full", "Reduced");
         }
 
         [Fact]

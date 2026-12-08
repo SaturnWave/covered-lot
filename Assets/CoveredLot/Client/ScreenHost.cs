@@ -9,6 +9,7 @@ using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -23,7 +24,9 @@ namespace CoveredLot.Client
     /// the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both,
     /// as it tells the leave card's coming and going (<see cref="PlayCovered"/>). With the play data (P12 item 8), the
     /// consent screen covers the home screen and the level list until the player answers, and Test data, which their
-    /// plate opens, covers them until Back (<see cref="PlayDataView"/>). It reads the design's colours from the sheet once
+    /// plate opens, covers them until Back (<see cref="PlayDataView"/>). The settings (P12 item 11), which the level list's
+    /// plate opens, cover it until Back, and the host applies the player's settings when it is made and after each change
+    /// (<see cref="ApplySettings"/>). It reads the design's colours from the sheet once
     /// (the ink) and hands them to every drawn element, runs the motion clocks from the panel's scheduler each frame,
     /// keeps every screen's column inside the display's safe area while their backgrounds stay full-bleed, and in a
     /// development build shows the development line at the foot, with the debug overlay above it while a level is in
@@ -48,6 +51,7 @@ namespace CoveredLot.Client
         private readonly FirstLaunchView _firstLaunch;
         private readonly HomeView _home;
         private readonly RulesView _rules;
+        private readonly SettingsView _settings;
 
         /// <summary>The play data's consent, which the consent screen and Test data ask and show; None without play data.</summary>
         private readonly Option<IPlayDataChoice> _choice;
@@ -85,6 +89,9 @@ namespace CoveredLot.Client
 
         /// <summary>Whether Test data is open, from its plate until Back.</summary>
         private bool _testDataShown;
+
+        /// <summary>Whether the settings are open, from their plate until Back.</summary>
+        private bool _settingsShown;
         private bool _inkMissingLogged;
         private VisualElement? _shown;
         private long _lastTick = -1;
@@ -117,15 +124,16 @@ namespace CoveredLot.Client
             Option<Action> showTestData = playData.HasValue ? Option.Some<Action>(ShowTestData) : Option.None<Action>();
             _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine);
             _play.LeaveCardShown += FollowLeaveCard;
-            _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build, showTestData);
+            _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build, showTestData, ShowSettings);
             _problems = new ProblemView(_ink, build);
             _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
             _home = new HomeView(navigator, _ink, _homeClock, _attractClock, Repaint, ShowRules, showTestData);
             _rules = new RulesView(_ink, HideRules);
+            _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings);
             _dataView = playData.TryGet(out IPlayDataChoice? choice)
                 ? Option.Some(new PlayDataView(navigator, _ink, choice, HideTestData, Repaint))
                 : Option.None<PlayDataView>();
-            var views = new List<VisualElement> { _firstLaunch, _home, _list, _problems, _play, _rules };
+            var views = new List<VisualElement> { _firstLaunch, _home, _list, _problems, _play, _rules, _settings };
             if (_dataView.TryGet(out PlayDataView? dataView))
             {
                 views.Add(dataView);
@@ -153,6 +161,7 @@ namespace CoveredLot.Client
             Add(_devBlock);
             RegisterCallback<CustomStyleResolvedEvent>(ReadInk);
             schedule.Execute(Tick).Every(0);
+            ApplySettings();
             Repaint();
         }
 
@@ -170,6 +179,15 @@ namespace CoveredLot.Client
 
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
         public Option<PlayDataView> DataView => _dataView;
+
+        /// <summary>The settings (P12 item 11), which the level list's plate opens.</summary>
+        public SettingsView SettingsView => _settings;
+
+        /// <summary>The level's motion clock, whose speed and reduce motion the player's settings set.</summary>
+        internal MotionClock SceneClock => _sceneClock;
+
+        /// <summary>The home screen's demo's motion clock, whose speed and reduce motion the player's settings set.</summary>
+        internal MotionClock AttractClock => _attractClock;
 
         /// <summary>The colours of the drawn shapes, once read from the sheet.</summary>
         public Ink Ink => _ink;
@@ -197,13 +215,21 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Shows the rules while they are open, then the play data's view while it covers the screen (<see cref="DataOver"/>),
-        /// and otherwise the view for the navigator's screen now, repainted.
+        /// then the settings while they are open, and otherwise the view for the navigator's screen now, repainted.
         /// </summary>
         public void Repaint()
         {
             Option<PlayDataView> data = DataOver();
-            VisualElement next = _rulesShown ? _rules : data.TryGet(out PlayDataView? over) ? over : ViewOf(_navigator.Screen);
-            bool screenShown = !_rulesShown && !data.HasValue;
+            VisualElement next = _rulesShown ? _rules
+                : data.TryGet(out PlayDataView? over) ? over
+                : _settingsShown ? _settings
+                : ViewOf(_navigator.Screen);
+            bool screenShown = !_rulesShown && !data.HasValue && !_settingsShown;
+            if (next == _settings)
+            {
+                _settings.Show();
+            }
+
             switch (_navigator.Screen)
             {
                 case AppScreen.Playing playing when screenShown:
@@ -241,6 +267,7 @@ namespace CoveredLot.Client
             _firstLaunch.Pad(insets);
             _home.Pad(insets);
             _rules.Pad(insets);
+            _settings.Pad(insets);
             if (_dataView.TryGet(out PlayDataView? dataView))
             {
                 dataView.Pad(insets);
@@ -349,6 +376,39 @@ namespace CoveredLot.Client
         {
             _testDataShown = false;
             Repaint();
+        }
+
+        private void ShowSettings()
+        {
+            _settingsShown = true;
+            Repaint();
+        }
+
+        private void HideSettings()
+        {
+            _settingsShown = false;
+            Repaint();
+        }
+
+        /// <summary>
+        /// Applies the settings the navigator keeps (P12 item 11), as the prototype's settings reach its play and home stages:
+        /// the play screen sends a piece out as they say, and the level's clock and the home screen's demo's run at their
+        /// speed and reduce motion as they say, a clock taking the speed as a share of the design's (Core holds no
+        /// floating point, so the settings keep it in percent). The screens' changes, the play screen's cards and the home
+        /// screen's own motions keep the design's timing.
+        /// </summary>
+        private void ApplySettings()
+        {
+            PlaySettings settings = _navigator.Settings;
+            _play.SlideBy = settings.SlideBy;
+            Apply(_sceneClock, settings);
+            Apply(_attractClock, settings);
+
+            static void Apply(MotionClock clock, PlaySettings kept)
+            {
+                clock.Speed = kept.Speed.Percent / 100f;
+                clock.Reduced = kept.Motion == Motion.Reduced;
+            }
         }
 
         private VisualElement ViewOf(AppScreen screen) => screen switch
@@ -473,6 +533,7 @@ namespace CoveredLot.Client
             _firstLaunch.InkResolved();
             _home.InkResolved();
             _rules.InkResolved();
+            _settings.InkResolved();
             if (_dataView.TryGet(out PlayDataView? dataView))
             {
                 dataView.InkResolved();

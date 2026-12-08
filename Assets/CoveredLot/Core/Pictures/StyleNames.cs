@@ -188,6 +188,13 @@ namespace CoveredLot.Core.Pictures
         public const string Choices = "cl-choices";
         public const string Choice = "cl-choice";
         public const string ChoiceText = "cl-choice-text";
+
+        /// <summary>The settings (P12 item 11): the view, a setting's heading, the row of its plates, a plate, and the speed between Slower and Faster.</summary>
+        public const string Settings = "cl-settings";
+        public const string SettingHead = "cl-setting-head";
+        public const string SettingRow = "cl-setting-row";
+        public const string SettingChoice = "cl-setting-choice";
+        public const string SettingValue = "cl-setting-value";
         public const string Message = "cl-message";
         public const string ProblemLine = "cl-problem-line";
         public const string DevLine = "cl-dev-line";

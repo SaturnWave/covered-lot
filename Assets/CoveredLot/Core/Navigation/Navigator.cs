@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleCore.Jam;
@@ -43,8 +44,10 @@ namespace CoveredLot.Core.Navigation
     /// answer after the choice's own events, and nothing of a skip, nor for a concede. A win pays its test gold, and ends
     /// the player's first game. The player may give the level up, in play or on its fail (P12 item 6,
     /// <see cref="Concede"/>): the attempt ends as a concede, with no offer shown; a tester's next level opens as on a win
-    /// (Q88), but with no gold and the first game going on (Q97). An action that does not apply to the screen shown, or to
-    /// the player, changes nothing.
+    /// (Q88), but with no gold and the first game going on (Q97). The player's settings (P12 item 11) come from the save and
+    /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
+    /// starts again from Level 1 of a new pack, or the owner switching forms, keeps theirs. An action that does not apply
+    /// to the screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed class Navigator
     {
@@ -98,6 +101,9 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The stars of each level of the save's pack the player has won, from the save (item 5's win screen).</summary>
         private LevelStars _stars = LevelStars.None;
 
+        /// <summary>The player's settings, from the save (item 11); a navigator made over a catalogue starts with the defaults and keeps them in memory.</summary>
+        private PlaySettings _settings = PlaySettings.Default;
+
         /// <summary>The fail the level in play shows, from the tap that failed it until the attempt goes on or ends; None otherwise.</summary>
         private Option<FailInPlay> _fail;
 
@@ -131,7 +137,7 @@ namespace CoveredLot.Core.Navigation
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? kept))
             {
-                TestSave save = kept.CountsTheShippedPack ? kept : StartedOver(kept.Player, saves);
+                TestSave save = kept.CountsTheShippedPack ? kept : StartedOver(kept, saves);
                 Keep(save);
                 Screen = Begin(save.Player, save.Next, catalogueOf(save.Player.Form));
             }
@@ -161,6 +167,9 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>The player's test gold.</summary>
         public Gold Gold => _gold;
+
+        /// <summary>The player's settings (P12 item 11): the save's, or the defaults.</summary>
+        public PlaySettings Settings => _settings;
 
         /// <summary>
         /// The choices of the fail the level in play shows (P12 item 5), once its facts are in and until the attempt goes on
@@ -375,7 +384,7 @@ namespace CoveredLot.Core.Navigation
                 return;
             }
 
-            TestSave save = TestSave.Start(who);
+            TestSave save = TestSave.Start(who).WithSettings(_settings);
             install.Saves.Write(save);
             Keep(save);
             Screen = Begin(save.Player, save.Next, install.CatalogueOf(save.Player.Form));
@@ -492,6 +501,16 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
+        /// Takes <paramref name="settings"/> as the player's (P12 item 11) and keeps them in the save at once (Q169); a
+        /// navigator made over a catalogue keeps them in memory. The screen shown does not change.
+        /// </summary>
+        public void ChangeSettings(PlaySettings settings)
+        {
+            _settings = settings;
+            KeepSave();
+        }
+
+        /// <summary>
         /// The owner's switch between the forms: the other form's level list shows, and the save keeps that form. When the
         /// other form's catalogue does not load, the problem screen shows and the save keeps the form before, so the next
         /// launch opens the form that loaded. For a tester, or a navigator made over a catalogue, it changes nothing.
@@ -524,10 +543,13 @@ namespace CoveredLot.Core.Navigation
             return opened is AppScreen.LevelList && PlaysInOrder ? HomeScreen() : opened;
         }
 
-        /// <summary>The player's save from Level 1 of the shipped pack, kept at once in place of a save of another pack.</summary>
-        private static TestSave StartedOver(TestPlayer player, ITestSaves saves)
+        /// <summary>
+        /// The player's save from Level 1 of the shipped pack, with the settings they had, kept at once in place of a save of
+        /// another pack.
+        /// </summary>
+        private static TestSave StartedOver(TestSave kept, ITestSaves saves)
         {
-            TestSave save = TestSave.Start(player);
+            TestSave save = TestSave.Start(kept.Player).WithSettings(kept.Settings);
             saves.Write(save);
             return save;
         }
@@ -726,18 +748,19 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>Takes the save's gold, first game, free spares and stars as the navigator's.</summary>
+        /// <summary>Takes the save's gold, first game, free spares, stars and settings as the navigator's.</summary>
         private void Keep(TestSave save)
         {
             _gold = save.Gold;
             _firstGame = save.FirstGame;
             _freeSpares = save.FreeSpares;
             _stars = save.Stars;
+            _settings = save.Settings;
         }
 
         /// <summary>
-        /// Keeps the save as the navigator stands now: the player, the next level, the gold, the first game, the free spares
-        /// and the stars. Nothing for a navigator made over a catalogue.
+        /// Keeps the save as the navigator stands now: the player, the next level, the gold, the first game, the free spares,
+        /// the stars and the settings. Nothing for a navigator made over a catalogue.
         /// </summary>
         private void KeepSave()
         {
@@ -747,9 +770,9 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>The save of <paramref name="player"/> at <paramref name="next"/>, with the navigator's gold, first game, free spares and stars.</summary>
+        /// <summary>The save of <paramref name="player"/> at <paramref name="next"/>, with the navigator's gold, first game, free spares, stars and settings.</summary>
         private TestSave SaveOf(TestPlayer player, LevelNumber next) =>
-            new(player, TestForms.PackOf(player.Form), next, _gold, _firstGame, _freeSpares, _stars);
+            new(player, TestForms.PackOf(player.Form), next, _gold, _firstGame, _freeSpares, _stars, _settings);
 
         /// <summary>A paid option's test-gold price: the spare's or a rewind's; none for an ad.</summary>
         private static Gold PriceOf(PaidOption option) => option switch

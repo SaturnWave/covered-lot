@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
 using PuzzleCore;
 using PuzzleCore.Play;
 using PuzzleCore.Randomness;
@@ -13,9 +14,10 @@ namespace CoveredLot.Core.Testing
     /// What the install keeps between launches (P12): who plays, the pack whose levels they play, and the number of the
     /// next level to play in it; and the player's test gold, whether their first game is over (it ends at their first won
     /// level, Q97: no rewarded ad is offered before) and the free spares P10's onboarding has given them (P12 item 5); and
-    /// the stars of each level of the pack they have won, the most of its wins (item 5's win screen). The pack says what
-    /// the numbers count: a changed pack gets a new pack id (Q88), so a save of a pack the game no longer ships starts its
-    /// player again from Level 1 of the shipped one, with no gold and no stars. The save sits in the game's own files on
+    /// the stars of each level of the pack they have won, the most of its wins (item 5's win screen); and the player's
+    /// settings (item 11, Q169). The pack says what the numbers count: a changed pack gets a new pack id (Q88), so a save
+    /// of a pack the game no longer ships starts its player again from Level 1 of the shipped one, with no gold and no
+    /// stars, and with the settings they had. The save sits in the game's own files on
     /// the phone; a reinstall that does not bring them back starts again from the code screen, where the same code brings
     /// the same form back, from Level 1, and the analysis flags boards a tester plays again.
     /// </summary>
@@ -33,7 +35,13 @@ namespace CoveredLot.Core.Testing
         {
         }
 
+        /// <summary>A save with the default settings.</summary>
         public TestSave(TestPlayer player, PackId pack, LevelNumber next, Gold gold, FirstGame firstGame, int freeSpares, LevelStars stars)
+            : this(player, pack, next, gold, firstGame, freeSpares, stars, PlaySettings.Default)
+        {
+        }
+
+        public TestSave(TestPlayer player, PackId pack, LevelNumber next, Gold gold, FirstGame firstGame, int freeSpares, LevelStars stars, PlaySettings settings)
         {
             if (freeSpares < 0 || freeSpares > Onboarding.FreeSpares)
             {
@@ -47,6 +55,7 @@ namespace CoveredLot.Core.Testing
             FirstGame = firstGame;
             FreeSpares = freeSpares;
             Stars = stars;
+            Settings = settings;
         }
 
         public TestPlayer Player { get; }
@@ -69,6 +78,9 @@ namespace CoveredLot.Core.Testing
         /// <summary>The stars of each level of <see cref="Pack"/> the player has won, the most of its wins: none at first.</summary>
         public LevelStars Stars { get; }
 
+        /// <summary>The player's settings (item 11): the defaults at first.</summary>
+        public PlaySettings Settings { get; }
+
         /// <summary>Whether <see cref="Next"/> counts the levels of the pack the game ships for the player's form.</summary>
         public bool CountsTheShippedPack => Pack == TestForms.PackOf(Player.Form);
 
@@ -80,51 +92,60 @@ namespace CoveredLot.Core.Testing
 
         /// <summary>
         /// This save for <paramref name="player"/> at <paramref name="next"/>, in the pack the game ships for their form,
-        /// keeping the gold and the onboarding, and the stars while the pack stays the same: they count its levels.
+        /// keeping the gold, the onboarding and the settings, and the stars while the pack stays the same: they count its
+        /// levels.
         /// </summary>
         public TestSave At(TestPlayer player, LevelNumber next)
         {
             PackId pack = TestForms.PackOf(player.Form);
-            return new(player, pack, next, Gold, FirstGame, FreeSpares, pack == Pack ? Stars : LevelStars.None);
+            return new(player, pack, next, Gold, FirstGame, FreeSpares, pack == Pack ? Stars : LevelStars.None, Settings);
         }
 
         /// <summary>This save with the player's gold at <paramref name="gold"/>.</summary>
-        public TestSave WithGold(Gold gold) => new(Player, Pack, Next, gold, FirstGame, FreeSpares, Stars);
+        public TestSave WithGold(Gold gold) => new(Player, Pack, Next, gold, FirstGame, FreeSpares, Stars, Settings);
 
         /// <summary>This save with the player's first game over.</summary>
-        public TestSave WithFirstGameOver() => new(Player, Pack, Next, Gold, FirstGame.Completed, FreeSpares, Stars);
+        public TestSave WithFirstGameOver() => new(Player, Pack, Next, Gold, FirstGame.Completed, FreeSpares, Stars, Settings);
 
         /// <summary>This save with one more free spare had.</summary>
-        public TestSave WithFreeSpareHad() => new(Player, Pack, Next, Gold, FirstGame, FreeSpares + 1, Stars);
+        public TestSave WithFreeSpareHad() => new(Player, Pack, Next, Gold, FirstGame, FreeSpares + 1, Stars, Settings);
 
         /// <summary>This save with a win of the level that earned <paramref name="rating"/>: the level keeps the most stars of its wins.</summary>
-        public TestSave WithLevelWon(LevelNumber level, StarRating rating) => new(Player, Pack, Next, Gold, FirstGame, FreeSpares, Stars.Won(level, rating));
+        public TestSave WithLevelWon(LevelNumber level, StarRating rating) => new(Player, Pack, Next, Gold, FirstGame, FreeSpares, Stars.Won(level, rating), Settings);
+
+        /// <summary>This save with the player's settings at <paramref name="settings"/>.</summary>
+        public TestSave WithSettings(PlaySettings settings) => new(Player, Pack, Next, Gold, FirstGame, FreeSpares, Stars, settings);
 
         public bool Equals(TestSave? other) =>
             other is not null && other.Player.Equals(Player) && other.Pack == Pack && other.Next.Equals(Next)
-            && other.Gold == Gold && other.FirstGame == FirstGame && other.FreeSpares == FreeSpares && other.Stars.Equals(Stars);
+            && other.Gold == Gold && other.FirstGame == FirstGame && other.FreeSpares == FreeSpares && other.Stars.Equals(Stars)
+            && other.Settings.Equals(Settings);
 
         public override bool Equals(object? obj) => Equals(obj as TestSave);
 
         public override int GetHashCode() =>
-            Player.GetHashCode() ^ Pack.GetHashCode() ^ Next.Value ^ (Gold.Value << 8) ^ (FreeSpares << 4) ^ (int)FirstGame ^ (Stars.GetHashCode() << 12);
+            Player.GetHashCode() ^ Pack.GetHashCode() ^ Next.Value ^ (Gold.Value << 8) ^ (FreeSpares << 4) ^ (int)FirstGame ^ (Stars.GetHashCode() << 12)
+            ^ (Settings.GetHashCode() << 20);
     }
 
     /// <summary>
-    /// A save as text, lines each ending with LF: the format line "covered-lot-greybox-save 3", the player ("tester K7Q2MU",
+    /// A save as text, lines each ending with LF: the format line "covered-lot-greybox-save 4", the player ("tester K7Q2MU",
     /// or "owner A"), the pack ("pack greybox-jam-1-b"), "next 12", "gold 230", "first-game completed" (or "first-game
-    /// in-progress"), "free-spares 1" and the stars ("stars 32013"): a digit for each level from Level 1 to the highest
-    /// won, its stars, or 0 for a level not won, or "stars 0" when none is. A save of format 2, kept before item 5's win
-    /// screen, has the first seven lines and reads with no stars; one of format 1, kept before item 5, has only the first
-    /// four and reads with no gold, no free spare had and no stars, its first game over once its next level is past the
-    /// first (a level was won). Read is strict: anything else, a code or pack id that does not parse, a level number below
-    /// 1 or of more than four digits, gold of more than seven digits, more than two free spares, or stars with a digit
-    /// above 3, a last digit 0 after others, or more digits than a level number reaches, gives None, which the game treats
-    /// as no save.
+    /// in-progress"), "free-spares 1", the stars ("stars 32013": a digit for each level from Level 1 to the highest won,
+    /// its stars, or 0 for a level not won, or "stars 0" when none is), and the settings: "slide-by drag" (or "slide-by
+    /// tap"), "motion-speed 100" (the percent) and "motion full" (or "motion reduced"). A save of format 3, kept before
+    /// item 11's settings, has the first eight lines and reads with the default settings; one of format 2, kept before
+    /// item 5's win screen, has the first seven and reads with no stars as well; one of format 1, kept before item 5, has
+    /// only the first four and reads with no gold and no free spare had too, its first game over once its next level is
+    /// past the first (a level was won). Read is strict: anything else, a code or pack id that does not parse, a level
+    /// number below 1 or of more than four digits, gold of more than seven digits, more than two free spares, stars with a
+    /// digit above 3, a last digit 0 after others, or more digits than a level number reaches, or a motion speed the
+    /// slider does not have, gives None, which the game treats as no save.
     /// </summary>
     public static class TestSaveText
     {
-        private const string FormatLine = "covered-lot-greybox-save 3";
+        private const string FormatLine = "covered-lot-greybox-save 4";
+        private const string FormatThreeLine = "covered-lot-greybox-save 3";
         private const string FormatTwoLine = "covered-lot-greybox-save 2";
         private const string FormatOneLine = "covered-lot-greybox-save 1";
         private const string TesterKey = "tester ";
@@ -135,15 +156,27 @@ namespace CoveredLot.Core.Testing
         private const string FirstGameKey = "first-game ";
         private const string FreeSparesKey = "free-spares ";
         private const string StarsKey = "stars ";
+        private const string SlideByKey = "slide-by ";
+        private const string MotionSpeedKey = "motion-speed ";
+        private const string MotionKey = "motion ";
         private const string Completed = "completed";
         private const string InProgress = "in-progress";
+        private const string Drag = "drag";
+        private const string Tap = "tap";
+        private const string Full = "full";
+        private const string Reduced = "reduced";
         private const int FormatOneLines = 4;
         private const int FormatTwoLines = 7;
-        private const int Lines = 8;
+        private const int FormatThreeLines = 8;
+        private const int Lines = 11;
 
         /// <summary>The stars line's place: format 3 adds it after format 2's lines.</summary>
         private const int StarsLine = FormatTwoLines;
+
+        /// <summary>The settings' first line's place: format 4 adds the settings after format 3's lines.</summary>
+        private const int SettingsLine = FormatThreeLines;
         private const int MostNextDigits = 4;
+        private const int MostPercentDigits = 3;
         private const int MostGoldDigits = 7;
         private const int MostLevels = 9999;
 
@@ -156,7 +189,10 @@ namespace CoveredLot.Core.Testing
                 GoldKey, Number(save.Gold.Value), "\n",
                 FirstGameKey, FirstGameWord(save.FirstGame), "\n",
                 FreeSparesKey, Number(save.FreeSpares), "\n",
-                StarsKey, StarsWord(save.Stars), "\n");
+                StarsKey, StarsWord(save.Stars), "\n",
+                SlideByKey, SlideByWord(save.Settings.SlideBy), "\n",
+                MotionSpeedKey, Number(save.Settings.Speed.Percent), "\n",
+                MotionKey, MotionWord(save.Settings.Motion), "\n");
 
         public static Option<TestSave> Read(string text)
         {
@@ -182,7 +218,8 @@ namespace CoveredLot.Core.Testing
                 && CountOf(parts[6], FreeSparesKey, mostDigits: 1).TryGet(out int freeSpares)
                 && freeSpares <= Onboarding.FreeSpares
                 && (format == SaveFormat.Two ? Option.Some(LevelStars.None) : StarsOf(parts[StarsLine])).TryGet(out LevelStars? stars)
-                ? Option.Some(new TestSave(player, pack, new LevelNumber(next), new Gold(gold), firstGame, freeSpares, stars))
+                && (format == SaveFormat.Four ? SettingsOf(parts) : Option.Some(PlaySettings.Default)).TryGet(out PlaySettings? settings)
+                ? Option.Some(new TestSave(player, pack, new LevelNumber(next), new Gold(gold), firstGame, freeSpares, stars, settings))
                 : Option.None<TestSave>();
         }
 
@@ -202,7 +239,8 @@ namespace CoveredLot.Core.Testing
             {
                 (FormatOneLine, FormatOneLines) => Option.Some(SaveFormat.One),
                 (FormatTwoLine, FormatTwoLines) => Option.Some(SaveFormat.Two),
-                (FormatLine, Lines) => Option.Some(SaveFormat.Three),
+                (FormatThreeLine, FormatThreeLines) => Option.Some(SaveFormat.Three),
+                (FormatLine, Lines) => Option.Some(SaveFormat.Four),
                 _ => Option.None<SaveFormat>(),
             };
         }
@@ -265,6 +303,43 @@ namespace CoveredLot.Core.Testing
             FirstGameKey + Completed => Option.Some(FirstGame.Completed),
             FirstGameKey + InProgress => Option.Some(FirstGame.InProgress),
             _ => Option.None<FirstGame>(),
+        };
+
+        /// <summary>The settings on the three lines after the stars; None unless each line is one the save writes.</summary>
+        private static Option<PlaySettings> SettingsOf(string[] parts) =>
+            SlideByOf(parts[SettingsLine]).TryGet(out SlideBy slideBy)
+            && CountOf(parts[SettingsLine + 1], MotionSpeedKey, MostPercentDigits).TryGet(out int percent)
+            && MotionSpeed.FromPercent(percent).TryGet(out MotionSpeed speed)
+            && MotionOf(parts[SettingsLine + 2]).TryGet(out Motion motion)
+                ? Option.Some(new PlaySettings(slideBy, speed, motion))
+                : Option.None<PlaySettings>();
+
+        private static string SlideByWord(SlideBy slideBy) => slideBy switch
+        {
+            SlideBy.Drag => Drag,
+            SlideBy.Tap => Tap,
+            _ => throw new ArgumentOutOfRangeException(nameof(slideBy), slideBy, "A save has no word for this way of sending a piece out."),
+        };
+
+        private static Option<SlideBy> SlideByOf(string line) => line switch
+        {
+            SlideByKey + Drag => Option.Some(SlideBy.Drag),
+            SlideByKey + Tap => Option.Some(SlideBy.Tap),
+            _ => Option.None<SlideBy>(),
+        };
+
+        private static string MotionWord(Motion motion) => motion switch
+        {
+            Motion.Full => Full,
+            Motion.Reduced => Reduced,
+            _ => throw new ArgumentOutOfRangeException(nameof(motion), motion, "A save has no word for this motion."),
+        };
+
+        private static Option<Motion> MotionOf(string line) => line switch
+        {
+            MotionKey + Full => Option.Some(Motion.Full),
+            MotionKey + Reduced => Option.Some(Motion.Reduced),
+            _ => Option.None<Motion>(),
         };
 
         /// <summary>The stars' digits: one for each level from Level 1 to the highest won, its stars or 0; "0" when none is.</summary>
@@ -339,13 +414,14 @@ namespace CoveredLot.Core.Testing
 
         /// <summary>
         /// The formats a save reads in: the first four lines; with the gold, the first game and the free spares (P12
-        /// item 5); and with the stars (P12 item 5's win screen).
+        /// item 5); with the stars (P12 item 5's win screen); and with the settings (P12 item 11).
         /// </summary>
         private enum SaveFormat
         {
             One,
             Two,
             Three,
+            Four,
         }
     }
 

@@ -6,6 +6,7 @@ using CoveredLot.Core;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Rules;
@@ -14,13 +15,6 @@ using UnityEngine.UIElements;
 
 namespace CoveredLot.Client.Stage
 {
-    /// <summary>How a piece is sent out (U18): by a slide of the finger toward its nose, the default, or by a tap.</summary>
-    public enum SlideBy
-    {
-        Drag,
-        Tap,
-    }
-
     /// <summary>What the stage tells the screen it stands on, as the prototype's stage emits its events.</summary>
     public interface IStageEvents
     {

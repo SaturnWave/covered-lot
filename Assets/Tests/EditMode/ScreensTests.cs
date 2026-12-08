@@ -67,12 +67,12 @@ namespace CoveredLot.Tests.EditMode
         public void UseAPhonesPanel() => panelSize = PhonePanel;
 
         /// <summary>
-        /// The owner's list shows each of its switches whole on the phone (P12's phone check): a development build's, which
-        /// its culture plate makes too wide for one line, wrap, TEST DATA going under FORM and CULTURE, while a release
-        /// build's, with no culture plate, keep one line.
+        /// The owner's list shows each of its switches whole on the phone (P12's phone check), each plate as wide as its words
+        /// need: a development build's, which its culture plate makes too wide for one line, wrap, TEST DATA and SETTINGS
+        /// going under FORM and CULTURE, while a release build's, with no culture plate, keep one line.
         /// </summary>
-        [TestCase(BuildKind.Development, new[] { "FORM: A", "CULTURE: DEVICE", "TEST DATA" }, 2)]
-        [TestCase(BuildKind.Release, new[] { "FORM: A", "TEST DATA" }, 1)]
+        [TestCase(BuildKind.Development, new[] { "FORM: A", "CULTURE: DEVICE", "TEST DATA", "SETTINGS" }, 2)]
+        [TestCase(BuildKind.Release, new[] { "FORM: A", "TEST DATA", "SETTINGS" }, 1)]
         public void The_owner_s_list_shows_each_of_its_switches_whole(BuildKind build, string[] switches, int lines)
         {
             var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
@@ -87,6 +87,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Texts(row, StyleNames.ButtonLabel), Is.EqualTo(switches), "the switches shown");
             Assert.That(shown.Select(plate => plate.worldBound.yMin).Distinct().Count(), Is.EqualTo(lines), "the lines the switches take");
             Assert.That(shown.Max(plate => plate.worldBound.xMax), Is.LessThanOrEqualTo(row.worldBound.xMax - row.resolvedStyle.paddingRight + 0.5f), "the right edge of the switches, inside the row");
+            Assert.That(SqueezedLabels(row), Is.Empty, "the switches whose words have less room than they need");
         }
 
         [Test]

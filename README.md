@@ -157,7 +157,7 @@ dragged toward its nose past the slide's arming (U18's default): the lane lights
 will take glows, and let go it flies to that bay; three of a colour jump out together and free
 their bays. A tap teaches the slide in a toast, and a piece in the way is ringed and the moving
 piece bumps. The Tap setting (`LotScene.SlideBy`) sends a piece out on a tap instead, and the
-motion clocks take a speed and reduce motion (U18); no screen sets them yet. Toasts say what a
+motion clocks take a speed and reduce motion (U18), as the settings say (below). Toasts say what a
 move did ("Cover lifted: blue.", "Three blue cleared."). A level ends with the win card, which
 slides up after the win's sequence (CLEARED!, its stars, the most bays used against the par,
 NEXT LEVEL unless it is the last one, and PLAY AGAIN), or, once every bay is full, a flash, the
@@ -183,14 +183,17 @@ switch starts the other form's levels afresh), and Insight stays in view, greyed
 spent, so the lot never moves. Testers have no Insight.
 
 The save (`TestSave`, which the Client's `FileTestSaves` keeps) is `greybox-save.txt` in Unity's
-`Application.persistentDataPath`: eight lines, the format (`covered-lot-greybox-save 3`), the player
-(`tester K7Q2MU`, or `owner A`), the pack whose levels it counts (`pack greybox-jam-1-b`), the next
-level (`next 12`), the player's gold (`gold 230`), the first game's state (`first-game completed`),
-the free spares had (`free-spares 1`) and the stars of the levels won (`stars 32013`: a digit for
-each level up to the highest won, 0 for one not won; `stars 0` when none is), in UTF-8 without a
-byte-order mark, written beside the file and put in its place once it has reached the disk. A save
-of an earlier format still reads: format 2's with no stars, and format 1's with no gold either, its
-first game over once a level was won. At each later launch the game opens the save's form at once: a
+`Application.persistentDataPath`: eleven lines, the format (`covered-lot-greybox-save 4`), the
+player (`tester K7Q2MU`, or `owner A`), the pack whose levels it counts (`pack greybox-jam-1-b`), the
+next level (`next 12`), the player's gold (`gold 230`), the first game's state
+(`first-game completed`), the free spares had (`free-spares 1`), the stars of the levels won
+(`stars 32013`: a digit for each level up to the highest won, 0 for one not won; `stars 0` when none
+is), and the player's settings (P12 item 11, Q169): how a piece is sent out (`slide-by drag` or
+`slide-by tap`), the motion speed in percent of the design's (`motion-speed 100`, 25 to 150 in steps
+of 5) and reduce motion (`motion full` or `motion reduced`), in UTF-8 without a byte-order mark,
+written beside the file and put in its place once it has reached the disk. A save of an earlier
+format still reads: format 3's with the default settings (Drag, 100 and full motion), format 2's with
+no stars either, and format 1's with no gold either, its first game over once a level was won. At each later launch the game opens the save's form at once: a
 tester's home screen at the next level, or the owner's level list. A save of a pack the game no
 longer ships starts its player again from Level 1 of the shipped one, kept at once. A file that does
 not read as a save is logged as a warning and one that cannot be read as an error, and the game
@@ -427,14 +430,32 @@ and so does `--check` with no blanks file. Once the notice's address is an `http
 browser when pressed; they look like the other cards, as how a link looks is the user's to design.
 While it is a blank, no card takes a press.
 
+### The settings
+
+The design gives three settings (U18) in its settings panel and draws no screen for them, so
+`SettingsView` builds one from the rules' bar, the levels' heading and the design's plates, plain
+until the user designs it (Q128). SETTINGS on the owner's list opens it, and Back closes it: SLIDE
+BY, DRAG or TAP, how a piece is sent out; MOTION SPEED, SLOWER and FASTER with the speed between
+them in percent of the design's, from 25 to 150 in steps of 5, a step faded where the speed can go
+no further; and REDUCE MOTION, OFF or ON, which keeps each motion to 120 ms and fades the stage in
+place of flights. A picked choice is cream with a tick, the other dark. A press changes its setting
+at once, and the save keeps it (Q169); a new player starts with DRAG, 100% and OFF, and starting
+over and switching forms keep the settings. As the prototype's settings reach its play and home
+stages, they set how the play screen sends a piece out and the speed and reduce motion of the
+level's clock and the home screen's demo's, from the launch on; the screens' changes, the play
+screen's cards and the home screen's own motions keep the design's timing. The play screen offers
+no way to the settings. The words are plain ones for the greybox (`SettingsCopy`), the speed in
+percent and its steps in words, as every string the game shows is printable ASCII; P15 settles
+them.
+
 ### The fail offer and test gold
 
 A fail may go on (P12 item 5). A player starts with no test gold and earns it as the brief's
 starting economy pays it: 10 for a plain level won, 20 for a covered one and 5 for each star
 (`TestGold`); the save keeps the gold, whether the player's first game is over (at their first
 won level, Q97), the onboarding's free spares and the stars of each level of its pack won, the
-most of the level's wins (`TestSave`, format 3; a save of format 2 reads with no stars, and one
-of format 1 with no gold, no free spare and no stars, its first game over once its next level is
+most of the level's wins (`TestSave`, format 4; a save of format 3 reads with the default settings,
+one of format 2 with no stars either, and one of format 1 with no gold, no free spare and no stars, its first game over once its next level is
 past the first; a save that moves to another pack, as the owner's other form, starts with no
 stars). The
 fail card waits for the engine's two solves, the near miss and the rewind reach, which run on a
@@ -769,20 +790,24 @@ check:
   tester's code and the tests' owner code is no code. `OwnerCode.Sha256Of` gives the known
   digests of the empty text and of `abc`, and an owner code takes only 64 lower-case hex digits;
 - the save (`TestSave`, `TestSaveText`, P12): a tester's save with Level 12 next, 230 test gold, the
-  first game over, one free spare and the stars 3, 2, none, 1 and 3 of Levels 1 to 5 writes exactly
-  the eight lines `covered-lot-greybox-save 3`, `tester K7Q2MU`, `pack greybox-jam-1-b`, `next 12`,
-  `gold 230`, `first-game completed`, `free-spares 1` and `stars 32013`, each ending with LF, and
-  reads back the same, as an owner's save does with `owner A` and `pack greybox-jam-1-a` or
+  first game over, one free spare, the stars 3, 2, none, 1 and 3 of Levels 1 to 5 and the default
+  settings writes exactly the eleven lines `covered-lot-greybox-save 4`, `tester K7Q2MU`,
+  `pack greybox-jam-1-b`, `next 12`, `gold 230`, `first-game completed`, `free-spares 1`,
+  `stars 32013`, `slide-by drag`, `motion-speed 100` and `motion full`, each ending with LF, and
+  reads back the same, as other settings do in its last three lines (`slide-by tap`,
+  `motion-speed 25` and `motion reduced`, among them), as an owner's save does with `owner A` and `pack greybox-jam-1-a` or
   `owner B` and `pack greybox-jam-1-b`; a new save has Level 1 of the shipped pack of the player's
   form next; a save of another pack (`pack greybox-jam-0-b`, `next 40`) reads back with that pack
   and does not count the shipped pack's levels, nor does one of form A's pack for a tester of form
-  B; 43 other texts read as no save, among them the lines without the last LF, with more after it or
+  B; 60 other texts read as no save, among them the lines without the last LF, with more after it or
   with CRLF line ends, a format's header over another format's lines, a code with a wrong check
   character or in lower case, `owner C`, no pack line, a pack id in capitals, the pack line after
   the next one, `next 0`, `next 012`, `next 12345`, `next -1` and an empty `next`, gold with a
   leading zero, eight digits or a sign, three free spares, and a stars line with a 4, a last 0,
-  `00`, no digits, a letter, a space, a sign or a CR, and two stars lines; and saves and players are
-  equal by what they hold;
+  `00`, no digits, a letter, a space, a sign or a CR, and two stars lines; and in format 4 a slide of
+  `swipe`, `Tap` or none, a motion speed of `20`, `155`, `102`, `0100`, `1000`, `-50` or `1.5`,
+  `motion slow`, the settings' lines out of order, a CR, and a line more; and saves and players,
+  their settings among what they hold, are equal by what they hold;
 - the pencil marks (`MarkedColours`, `GameSession.ToggleMark`, `PencilWheelPicture`, P12 item 4),
   on the Example: marks toggle and list in ascending order of the colours' ids, up to colour 15; a
   cover takes the level's colours while it is shown covered in play, and neither an open vehicle
@@ -906,17 +931,25 @@ check:
   fail nothing can let go on waiting for that choice, facts that come in after the level was left
   changing nothing, a win paying its gold and ending the first game, and the Example paying nothing;
   the fail screen's facts as the whole analysis finds them, and the cause after the screen beside
-  the facts given (`FailFactsTests`); the save's format 3, eight lines with the stars of each level
-  up to the highest won (`stars 32013`, `stars 2` for Level 1 won alone, or `stars 0` for none),
-  read back the same, as many digits as a level number reaches and no more, format 2 read with no
-  stars and format 1's first game over once a level was won, and `TestSave.At`, which only the tests
+  the facts given (`FailFactsTests`); the save's format 4, eleven lines with the stars of each level
+  up to the highest won (`stars 32013`, `stars 2` for Level 1 won alone, or `stars 0` for none) and
+  the player's settings, read back the same, as many digits as a level number reaches and no more,
+  format 3 read with the default settings, format 2 with no stars and format 1's first game over
+  once a level was won, and `TestSave.At`, which only the tests
   call, keeping the stars while the pack stays (`TestSaveTests`); the stars of the levels won, a win
   earning one to three, and equal stars hashing alike however many levels are won
   (`LevelStarsTests`); through the navigator (`NavigatorStarsTests`): a win keeping its level's
   stars in the save at once with its gold, the home screen's cells showing them after a relaunch
   too, a later win with fewer stars keeping the most, a win after a rewind earning the stars of the
   attempt's peak and their gold (Q123), the Example keeping none and the owner's other form starting
-  with none; and the log (`PlayLogOfferTests`): `offer_shown` and `offer_result` for each paid
+  with none; the player's settings (`PlaySettingsTests`, P12 item 11): Drag, 100 percent and full
+  motion by default, a motion speed of 25 to 150 percent in steps of 5 and no other, with its
+  factor, Faster and Slower stepping by 5 and stopping at the ends, and settings equal by what they
+  hold; through the navigator (`NavigatorSettingsTests`): a new player's first save keeping the
+  defaults, a launch taking the save's settings and writing nothing, a change kept in the save at
+  once with the screen unchanged, later saves, starting over and switching forms keeping it, a
+  change on the code screen going into the first save, and a navigator over a catalogue keeping it
+  in memory; and the log (`PlayLogOfferTests`): `offer_shown` and `offer_result` for each paid
   option with their prices in test gold, the screen counted in the game session, `ad_rewarded` with
   its caps, `gold_change`, `session_end`'s gold added up from its batch, `level_end`'s gold and
   spare, and `self_blame` with the survey's rate;
@@ -951,8 +984,8 @@ check:
   `PeakParResult`, `StepResult<ExitRejection>`, `ExitRejection`, `Blocker`, `Outcome`,
   `PuzzleEvent`, `LotClue` and `FailCause`, and Core's own variant classes, `CatalogueProblem` with
   `AnotherPack`, `AppScreen` with `FirstLaunch` and `Home`, `CodeEntry` and `TestPlayer` among them,
-  and its `TileMark`, `Swatch`, `DevCulture`, `SmokeFailure`, `DevRun`, `ParPathFailure` and
-  `TestForm` enums (not `IgnoredTap` or `StarRating`), `TestForm` with exactly A and B, whose pack
+  and its `TileMark`, `Swatch`, `DevCulture`, `SmokeFailure`, `DevRun`, `ParPathFailure`,
+  `TestForm`, `SlideBy` and `Motion` enums (not `IgnoredTap` or `StarRating`), `TestForm` with exactly A and B, whose pack
   ids `TestForms.PackOf` gives as `greybox-jam-1-a` and `greybox-jam-1-b`, throwing for any other
   value;
 - the compiled Core: no catch block at all, no `System.Random` or `UnityEngine.Random`, no
@@ -1117,6 +1150,14 @@ tests check:
   what followed; without play data neither screen nor plate shows; and while the notice's address
   is a blank no card of the text takes a press, where a card whose line links to an address opens
   it when pressed, answering nothing, and the card above it takes no press;
+- the settings (`SettingsViewTests`), over a save the tests keep: a launch applies the save's
+  settings to the play screen and to the level's and the home screen's demo clocks; SETTINGS on the
+  owner's list shows them, the picked choices cream with a tick, and Back returns to the list; each
+  press changes its setting at once, which the save keeps and the play screen and the clocks take;
+  at 25 and at 150 percent the step that can go no further is faded, and a press on it or on a
+  picked choice keeps nothing; every plate and the speed lie whole inside the column, a row apart,
+  each as wide as its words need, in a release and in a development build; and the play screen
+  offers no way to the settings;
 - the stall clock's hooks (`StallHooksTests`), on a play clock the tests set: a touch the play
   screen tells (Mark switched on, a press on a piece that sends nothing out) touches the session in
   play; the Rules view over a level in play holds the play clock while it is open and touches the
@@ -1194,8 +1235,8 @@ tests check:
   until none is missing; and a path's arc is drawn only when it is circular and unturned;
 - the screens around it, in the same kind of panel: the owner's list, built from the design's
   parts, shows COVERED LOT, the culture plate and a cell for each entry, the Example's two wide;
-  an owner's switches show whole on a phone, a development build's wrapping TEST DATA under FORM
-  and CULTURE, a release build's keeping one line; Level 1's cell opens slot 0, which the
+  an owner's switches show whole on a phone, each as wide as its words need, a development build's
+  wrapping TEST DATA and SETTINGS under FORM and CULTURE, a release build's keeping one line; Level 1's cell opens slot 0, which the
   development line names; Home on the top bar returns to the
   list, and the Example opened again after a bump shows no blocker ring; Rules on the list shows
   the eight cards and Back returns to the list, and on a display 360 x 373 units, as short as a
@@ -1214,8 +1255,9 @@ tests check:
   `That is not a tester code. Check it and try again.` and write no save, and an edit takes that
   line away; `K7Q2MUU`, a key pressed twice, shows `7Q2MUU` in the cells and START finds no code,
   and the first Backspace brings `K7Q2MU` back; and `k7q2-mu` and START write one save,
-  `covered-lot-greybox-save 3`, `tester K7Q2MU`, `pack greybox-jam-1-b`, `next 1`, `gold 0`,
-  `first-game in-progress`, `free-spares 0` and `stars 0`, and show the home screen, with `LEVELS`
+  `covered-lot-greybox-save 4`, `tester K7Q2MU`, `pack greybox-jam-1-b`, `next 1`, `gold 0`,
+  `first-game in-progress`, `free-spares 0`, `stars 0`, `slide-by drag`, `motion-speed 100` and
+  `motion full`, and show the home screen, with `LEVELS`
   and `LEVEL 1 OF 91`, form B's 91 levels;
 - the save file (`FileTestSaves`), in a folder of the test's own: it gives no save before one is
   written, reads back the save it wrote and then the one that replaced it, holds that save's text
