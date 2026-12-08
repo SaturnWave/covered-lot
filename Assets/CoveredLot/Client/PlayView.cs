@@ -47,6 +47,7 @@ namespace CoveredLot.Client
         private readonly Ink _ink;
         private readonly MotionClock _ui;
         private readonly Action _screenChanged;
+        private readonly Action _showRules;
         private readonly Action _laidOut;
         private readonly Backdrop _backdrop = new(Drawing.Light.Play);
         private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
@@ -162,6 +163,7 @@ namespace CoveredLot.Client
             _ink = ink;
             _ui = uiClock;
             _screenChanged = screenChanged;
+            _showRules = showRules;
             _laidOut = laidOut;
             AddToClassList(StyleNames.View);
             AddToClassList(StyleNames.Play);
@@ -181,7 +183,7 @@ namespace CoveredLot.Client
             topBar.Add(_home);
             topBar.Add(_plate);
             VisualElement right = Classed.Element(StyleNames.TopBar, PickingMode.Ignore);
-            right.Add(Square(Icon.Help, 20f, 2.4f, showRules));
+            right.Add(Square(Icon.Help, 20f, 2.4f, Rules));
             right.Add(_restart);
             topBar.Add(right);
             _column.Add(topBar);
@@ -395,6 +397,12 @@ namespace CoveredLot.Client
 
         /// <summary>Whether the fail card has come for this fail: it shows, or the leave card, the survey or the ad's card hides it a while.</summary>
         private bool FailCardCame => _failStage is FailCardStage.Shown or FailCardStage.Surveying or FailCardStage.AdPlaying;
+
+        /// <summary>
+        /// Whether the survey asks or the simulated ad plays in the fail card's place: the top bar's Home, Restart and Rules
+        /// and the fail card's choices wait for them, as they would for a real ad, which takes the whole screen.
+        /// </summary>
+        private bool SurveyAsksOrAdPlays => _failStage is FailCardStage.Surveying or FailCardStage.AdPlaying;
 
         /// <summary>Pads the column so that nothing reaches into the display's cutouts, the backdrop staying full-bleed.</summary>
         public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);
@@ -924,10 +932,35 @@ namespace CoveredLot.Client
 
         // ----- buttons -----
 
+        /// <summary>
+        /// The level afresh: the top bar's Restart, the fail card's Retry and the win card's Play again. While the survey
+        /// asks or the simulated ad plays, it does nothing, as Home does.
+        /// </summary>
         private void Again()
         {
+            if (SurveyAsksOrAdPlays)
+            {
+                return;
+            }
+
             _navigator.Again();
             _screenChanged();
+        }
+
+        /// <summary>
+        /// Rules, on the top bar: the rules come over the screens. A press another finger still holds on the lot is let go
+        /// first, so that no move is made and no mark sheet opens under them. While the survey asks or the simulated ad
+        /// plays, Rules does nothing, as Home does.
+        /// </summary>
+        private void Rules()
+        {
+            if (SurveyAsksOrAdPlays)
+            {
+                return;
+            }
+
+            _scene.CancelPress();
+            _showRules();
         }
 
         private void BackToList()
@@ -939,9 +972,10 @@ namespace CoveredLot.Client
         /// <summary>
         /// Home, on the top bar or the fail card (P12 item 6): over a level the player can still give up, in play or on its
         /// fail, the leave card comes over it in the fail card's place, and the dim takes every press above the bays until
-        /// it goes; its line tells a tester whose Give up opens the next level so (Q88). A press another finger still holds
-        /// on the lot is let go, so that no move is made and no mark sheet opens under the card. Over a level won, Home
-        /// leaves at once; while the survey asks or the simulated ad plays, or the card shows already, Home does nothing.
+        /// it goes; on a tester's next level its line tells what Give up does: open the level after it, or on the last end
+        /// the test (Q88). A press another finger still holds on the lot is let go, so that no move is made and no mark
+        /// sheet opens under the card. Over a level won, Home leaves at once; while the survey asks or the simulated ad
+        /// plays, or the card shows already, Home does nothing.
         /// </summary>
         private void Leave()
         {
@@ -951,7 +985,7 @@ namespace CoveredLot.Client
                 return;
             }
 
-            if (_leaving || _failStage is FailCardStage.Surveying or FailCardStage.AdPlaying)
+            if (_leaving || SurveyAsksOrAdPlays)
             {
                 return;
             }
@@ -960,7 +994,13 @@ namespace CoveredLot.Client
             _scene.CancelPress();
             CloseSheet();
             ShowIf(_failCard, false);
-            ShowIf(_leaveLine, _navigator.ConcedeOpensNext);
+            Option<string> line = Copy.GiveUpLineFor(_navigator.ConcedeNext);
+            if (line.TryGet(out string? words))
+            {
+                _leaveLine.Text = words;
+            }
+
+            ShowIf(_leaveLine, line.HasValue);
             _dim.pickingMode = PickingMode.Position;
             if (!FailCardCame)
             {
@@ -1022,7 +1062,7 @@ namespace CoveredLot.Client
         /// </summary>
         private void Chosen(Action choice)
         {
-            if (_failStage is FailCardStage.Surveying or FailCardStage.AdPlaying)
+            if (SurveyAsksOrAdPlays)
             {
                 return;
             }
@@ -1632,7 +1672,7 @@ namespace CoveredLot.Client
 
             /// <summary>
             /// The simulated ad's card shows in the fail card's place: it stands for a real ad, which takes the whole screen,
-            /// so Home waits for it to end.
+            /// so the top bar's Home, Restart and Rules wait for it to end.
             /// </summary>
             AdPlaying,
         }

@@ -26,14 +26,14 @@ namespace CoveredLot.Tests.EditMode
     /// The leave card on the play screen (P12 item 6), built from the design's parts (Q128), driven as a player drives it in
     /// a 360 x 800 panel with the game's theme. Home over a level the player can still give up, on the top bar or the fail
     /// card, shows the card in the fail card's place, closing an open mark sheet and letting go of a press another finger
-    /// holds: its heading, for a tester whose Give up opens the next level a line that says so (Q88), and GIVE UP, BACK
-    /// and HOME (LEVELS for the owner), which fit the phone's panel. GIVE UP ends the attempt as a concede: a tester goes
+    /// holds: its heading, on a tester's next level a line that tells what Give up does, open the level after it or on
+    /// the last end the test (Q88), and GIVE UP, BACK and HOME (LEVELS for the owner), which fit the phone's panel. GIVE UP ends the attempt as a concede: a tester goes
     /// home to the next level, which the save keeps, and the owner back to the list, with nothing kept. BACK returns to the
     /// level as it was, under its fail card again on a fail, or under the fail card of a fail whose motion played, or whose
     /// choices came in, under the card, the dim staying laid; HOME leaves the level as it stands. While the card shows,
     /// the dim takes the presses above the bays and the play clock stands still, to run again as the card goes. Over a
-    /// level won Home leaves at once; while the simulated ad plays it does nothing, and once the ad has played, or a
-    /// Restart has cut it short, it shows the card again.
+    /// level won Home leaves at once; while the simulated ad plays it does nothing, nor do Restart and Rules beside it, and
+    /// once the ad has played it shows the card again.
     /// </summary>
     [HostileCulture]
     public sealed class LeaveCardScreenTests : UITestFixture
@@ -95,13 +95,14 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void A_tester_s_leave_card_on_the_last_level_has_no_line()
+        public void A_tester_s_leave_card_on_the_last_level_says_giving_up_ends_the_test_and_fits_a_phone_s_panel()
         {
             ScreenHost host = TesterPlaying(ListedLevelCount, out _, out _);
 
             Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
 
-            Assert.That(Texts(LeaveCard(host), StyleNames.CardLine), Is.Empty, "the card's line, with no level after this one");
+            Assert.That(Texts(LeaveCard(host), StyleNames.CardLine), Is.EqualTo(new[] { Copy.GiveUpLastLine }), "the card's line, with no level after this one");
+            AssertTheCardFits(host);
         }
 
         [Test]
@@ -373,7 +374,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void After_a_Restart_cut_the_ad_short_Home_shows_the_leave_card()
+        public void While_the_ad_plays_Restart_and_Rules_do_nothing_as_Home_does()
         {
             (ScreenHost host, Navigator navigator) = OwnerLostWithNoGold();
             GameSession lost = Playing(navigator).Session;
@@ -381,12 +382,18 @@ namespace CoveredLot.Tests.EditMode
             host.Advance(1500f);
             simulate.FrameUpdate();
 
-            Click(simulate, host, TopBar(host), StyleNames.Press4, 2);
-            GameSession again = Playing(navigator).Session;
-            Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+            simulate.Click(Plates(TopBar(host), StyleNames.Press4)[2]);
+            simulate.FrameUpdate();
+            simulate.Click(Plates(TopBar(host), StyleNames.Press4)[1]);
+            simulate.FrameUpdate();
+            GameSession duringTheAd = Playing(navigator).Session;
+            bool rulesOverTheAd = Shows(host, StyleNames.Rules);
+            Settle(simulate, host);
 
-            Assert.That(again, Is.Not.SameAs(lost), "the premise: whether Restart started the level afresh");
-            Assert.That(Shows(host.Play, StyleNames.LeaveCard), Is.True, "whether Home on the fresh attempt shows the leave card");
+            Assert.That(duringTheAd, Is.SameAs(lost), "the attempt once Restart was pressed during the ad");
+            Assert.That(rulesOverTheAd, Is.False, "whether Rules showed the rules over the ad");
+            Assert.That(lost.SpareUsed, Is.True, "whether the ad granted the spare");
+            Assert.That(lost.Outcome, Is.EqualTo(new Outcome.InPlay()), "the level's outcome after the ad");
         }
 
         [Test]

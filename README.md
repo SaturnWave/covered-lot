@@ -465,10 +465,12 @@ adds up the gold its session moved.
 
 Home over a level the player can still give up, in play or on its fail, shows the leave card in
 the fail card's place (P12 item 6; the design shows none, so it is built plainly from its parts,
-Q128): "Leave the level?", for a tester whose GIVE UP opens the next level the line "Give up and
-go on to the next level. Home keeps this level for later.", and GIVE UP, BACK and HOME (LEVELS
-for the owner). It closes an open mark sheet and lets go of a press another finger still holds
-on the lot, so nothing moves under it. While it shows, the dim takes every press above the bays
+Q128): "Leave the level?", on a tester's next level a line that tells what GIVE UP does ("Give up
+and go on to the next level. Home keeps this level for later.", or on the last level "Give up
+and finish the test: this is the last level. Home keeps this level for later."), and GIVE UP,
+BACK and HOME (LEVELS for the owner). It closes an open mark sheet and lets go of a press another
+finger still holds on the lot, so nothing moves under it; the top bar's Rules lets such a press
+go too. While it shows, the dim takes every press above the bays
 and the play clock stands still, as under the rules (`ScreenHost.PlayCovered`). GIVE UP ends the
 attempt as a concede (`Navigator.Concede`): a tester's next level opens as on a win (Q88), which
 the save keeps at once, with no gold and the first game going on (Q97), and the owner goes back
@@ -476,8 +478,8 @@ to the list; given up on its fail, the fail screen's options are declined, a fre
 gave stays had, and the play log's `level_end` (`abandoned`) follows the fail's
 `fail_detail`, logged at the fail. BACK returns to the level as it was, under its fail card again, which shows then
 if the fail played out or its choices came in under the card, and HOME leaves the level as it
-stands. A won level has no leave card, and while the simulated ad plays Home does nothing. RETRY
-and Restart start the level afresh: the spare's bay, the rewinds and the marks stay with the
+stands. A won level has no leave card, and while the simulated ad plays Home, Restart and Rules
+do nothing. RETRY and Restart start the level afresh: the spare's bay, the rewinds and the marks stay with the
 attempt before, and only the level's Insight carries over (Q42).
 
 ### The game bot
@@ -1070,14 +1072,14 @@ tests check:
   the card waiting for the fail's facts, a broken analysis showing it with the free retry alone,
   and an option taken as the card comes in leaving no dim over the level; and no offer on the
   Example's fail; the leave card (`LeaveCardScreenTests`, P12 item 6): its heading, the line
-  only for a tester whose GIVE UP opens the next level, its plates inside a phone's panel, GIVE UP
+  on a tester's next level, the last level's own, its plates inside a phone's panel, GIVE UP
   taking a tester home to the next level, saved, and the owner to the list, BACK returning to the
   level or to its fail card, also after a fail that played out, or whose choices came in, under
   the card, with no flash of the level undimmed, HOME leaving the level as it stands, the dim
   taking the top bar's presses and the play clock standing still while it shows, to run again
   once GIVE UP or LEVELS has closed it, an open mark sheet closing and a press another finger
   holds let go as it comes, none over a level won or while the ad plays, and Home showing it
-  again once the ad has played or a Restart has cut it short; the fail survey
+  again once the ad has played, Restart and Rules doing nothing while it plays; the fail survey
   (`SurveyScreenTests`, P12 item 8): RETRY, the spare, a rewind's length and the leave card's LEVELS
   bringing its card in the fail card's place, inside a phone's panel, its SKIP under the answers and
   smaller than them, the answer told after the choice's own events and the choice made, and LEVELS
@@ -1186,7 +1188,8 @@ tests check:
   (`PlayView.PlayTouched`, which the stall clock's hooks take), whatever it does, and so are Mark
   and Insight's picking switched, a ledger pill, the sheet opened and closed with Done, none once
   the level is lost; and the top bar's Rules plate shows the rules, the host telling the level
-  covered, then uncovered by Back (`ScreenHost.PlayCovered`);
+  covered, then uncovered by Back (`ScreenHost.PlayCovered`), and lets go of a press or a slide
+  another finger holds, which then opens no mark sheet and makes no move;
 - the drawing kit (`DrawingTests`): the ink names each colour a sheet lacks and stays unresolved
   until none is missing; and a path's arc is drawn only when it is circular and unturned;
 - the screens around it, in the same kind of panel: the owner's list, built from the design's

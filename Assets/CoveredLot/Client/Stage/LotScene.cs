@@ -854,8 +854,8 @@ namespace CoveredLot.Client.Stage
         /// <summary>
         /// Lets go of the press a finger still holds on a piece, if any, as a cancelled one (<see cref="Cancel"/>):
         /// no move, no tap and no long press, and the piece goes back to its place. The play screen calls it as the
-        /// leave card comes over the lot (P12 item 6), which a second finger may still be pressing; that finger's later
-        /// moves and its release find no press.
+        /// leave card (P12 item 6) or the rules come over the lot, which a second finger may still be pressing; that
+        /// finger's later moves and its release find no press.
         /// </summary>
         public void CancelPress()
         {

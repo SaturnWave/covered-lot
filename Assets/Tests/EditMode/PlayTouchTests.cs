@@ -25,7 +25,8 @@ namespace CoveredLot.Tests.EditMode
     /// in play is told (PlayView.PlayTouched, which the merge with master points at GameSession.Touched for the stall clock):
     /// every press on a piece, whatever it does, and the screen's own touches, Mark and Insight's picking switched, a ledger
     /// pill, the mark sheet opened and closed with Done; once the level is over none is. The Rules view's cover of a level in
-    /// play is told by the screen host (ScreenHost.PlayCovered, for the play clock), opened and closed.
+    /// play is told by the screen host (ScreenHost.PlayCovered, for the play clock), opened and closed, and the top bar's
+    /// Rules lets go of a press another finger holds, so that it makes no move and opens no mark sheet under the rules.
     /// </summary>
     [HostileCulture]
     public sealed class PlayTouchTests : UITestFixture
@@ -217,6 +218,42 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(told, Is.EqualTo(new[] { true, false }), "what the host told after Back: the level uncovered");
             Assert.That(Shows(host, StyleNames.Rules), Is.False, "whether the rules show after Back");
             Assert.That(Tiles(host), Has.No.Member(0), "the pieces after Back: piece 0 is still out");
+        }
+
+        [Test]
+        public void The_top_bar_s_Rules_lets_go_of_a_press_another_finger_holds_which_opens_no_mark_sheet_under_the_rules()
+        {
+            ScreenHost host = ShowExample();
+            host.Play.Scene.ScriptDown(new PieceId(3));
+
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 1);
+            for (int step = 0; step < 12; step++)
+            {
+                simulate.FrameUpdate(0.05);
+            }
+
+            host.Play.Scene.ScriptUp();
+            Settle(simulate, host);
+            bool rules = Shows(host, StyleNames.Rules);
+            Click(simulate, host, host.Q(className: StyleNames.Rules), StyleNames.Press4);
+
+            Assert.That(rules, Is.True, "whether the rules showed after the top bar's Rules");
+            Assert.That(Shows(host.Play, StyleNames.Sheet), Is.False, "whether the held piece's long press opened the mark sheet, seen after Back");
+        }
+
+        [Test]
+        public void The_top_bar_s_Rules_lets_go_of_a_slide_another_finger_holds_which_makes_no_move()
+        {
+            ScreenHost host = ShowExample();
+            GameSession session = Session(host);
+            host.Play.Scene.ScriptArm(new PieceId(0));
+
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 1);
+            host.Play.Scene.ScriptUp();
+            Settle(simulate, host);
+
+            Assert.That(Shows(host, StyleNames.Rules), Is.True, "whether the rules show");
+            Assert.That(session.MovesMade.Value, Is.EqualTo(0), "the moves made once the held slide was let go under the rules");
         }
 
         /// <summary>The touches the play screen tells while the action runs.</summary>

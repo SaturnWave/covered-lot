@@ -21,8 +21,9 @@ namespace CoveredLot.Core.Tests
     /// with no gold and the first game going on (Q97), and the home screen shows it, or shows the test over after the
     /// last level. The owner goes back to the level list, with nothing kept. Given up on its fail, the fail screen's
     /// offers are declined, the free spare its card gave stays had, and the fail's facts stay the log's; given up before
-    /// its facts came in, the facts change nothing. A won level, and no level in play, cannot be given up. Whether giving
-    /// up opens the next level, which the leave card tells, holds for a tester only, and not on the last level.
+    /// its facts came in, the facts change nothing. A won level, and no level in play, cannot be given up. What giving up
+    /// does to a tester's next level, which the leave card tells, is to open the level after it, or on the last level to
+    /// end the test; for the owner, and where nothing can be given up, nothing changes.
     /// </summary>
     public sealed class NavigatorConcedeTests
     {
@@ -40,11 +41,11 @@ namespace CoveredLot.Core.Tests
             _ = givenUp.Tap(LosingOrders.For(givenUp.Entry)[0]);
 
             bool could = fixture.Navigator.CanConcede;
-            bool opensNext = fixture.Navigator.ConcedeOpensNext;
+            ConcedeNext next = fixture.Navigator.ConcedeNext;
             bool conceded = fixture.Navigator.Concede();
 
             Assert.True(could);
-            Assert.True(opensNext);
+            Assert.Equal(ConcedeNext.TheLevelAfter, next);
             Assert.True(conceded);
             Assert.True(givenUp.Conceded);
             var home = Assert.IsType<AppScreen.Home>(fixture.Navigator.Screen);
@@ -54,21 +55,21 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { "start " + Id(givenUp), "end " + Id(givenUp) + " concede" }, fixture.Log.Told);
             Assert.Empty(fixture.Book.Told);
             Assert.False(fixture.Navigator.CanConcede);
-            Assert.False(fixture.Navigator.ConcedeOpensNext);
+            Assert.Equal(ConcedeNext.Unchanged, fixture.Navigator.ConcedeNext);
         }
 
         [Fact]
-        public void A_tester_who_gives_up_the_last_level_is_shown_the_test_over_as_after_a_win()
+        public void A_tester_who_gives_up_the_last_level_plays_every_level_and_is_shown_the_test_over_as_after_a_win()
         {
             Fixture fixture = TesterAt(ShippedCatalogue.ListedLevelCount, new FixedAnalyst(NearMissAndRewind));
             bool could = fixture.Navigator.CanConcede;
-            bool opensNext = fixture.Navigator.ConcedeOpensNext;
+            ConcedeNext next = fixture.Navigator.ConcedeNext;
 
             _ = fixture.Navigator.Concede();
             fixture.Navigator.Play();
 
             Assert.True(could);
-            Assert.False(opensNext);
+            Assert.Equal(ConcedeNext.AllPlayed, next);
             var home = Assert.IsType<AppScreen.Home>(fixture.Navigator.Screen);
             Assert.False(home.Next.HasValue);
             Assert.Equal(ShippedCatalogue.ListedLevelCount + 1, Assert.Single(fixture.Saves.Written).Next.Value);
@@ -80,11 +81,11 @@ namespace CoveredLot.Core.Tests
             // Level 1, which the owner's save names next: even that level's GIVE UP opens nothing for the owner.
             Fixture fixture = OwnerAt(1, new FixedAnalyst(NearMissAndRewind));
             GameSession givenUp = fixture.Playing.Session;
-            bool opensNext = fixture.Navigator.ConcedeOpensNext;
+            ConcedeNext next = fixture.Navigator.ConcedeNext;
 
             bool conceded = fixture.Navigator.Concede();
 
-            Assert.False(opensNext);
+            Assert.Equal(ConcedeNext.Unchanged, next);
             Assert.True(conceded);
             Assert.IsType<AppScreen.LevelList>(fixture.Navigator.Screen);
             Assert.Empty(fixture.Saves.Written);
@@ -121,12 +122,12 @@ namespace CoveredLot.Core.Tests
             Lose(fixture.Playing);
             FailChoices shown = Shown(fixture.Navigator);
             fixture.Navigator.FailCardShown();
-            bool opensNext = fixture.Navigator.ConcedeOpensNext;
+            ConcedeNext next = fixture.Navigator.ConcedeNext;
 
             bool conceded = fixture.Navigator.Concede();
 
             Assert.IsType<FailChoices.FreeSpare>(shown);
-            Assert.True(opensNext);
+            Assert.Equal(ConcedeNext.TheLevelAfter, next);
             Assert.True(conceded);
             Assert.False(failed.SpareUsed);
             Assert.Equal(
@@ -171,7 +172,7 @@ namespace CoveredLot.Core.Tests
             int endsAtHome = Ends(home.Log).Count;
 
             Assert.False(won.Navigator.CanConcede);
-            Assert.False(won.Navigator.ConcedeOpensNext);
+            Assert.Equal(ConcedeNext.Unchanged, won.Navigator.ConcedeNext);
             Assert.False(won.Navigator.Concede());
             Assert.False(won.Playing.Session.Conceded);
             Assert.IsType<AppScreen.Playing>(won.Navigator.Screen);
@@ -179,7 +180,7 @@ namespace CoveredLot.Core.Tests
             Assert.False(listed.Navigator.CanConcede);
             Assert.False(listed.Navigator.Concede());
             Assert.False(home.Navigator.CanConcede);
-            Assert.False(home.Navigator.ConcedeOpensNext);
+            Assert.Equal(ConcedeNext.Unchanged, home.Navigator.ConcedeNext);
             Assert.False(home.Navigator.Concede());
             Assert.Equal(endsAtHome, Ends(home.Log).Count);
             Assert.Empty(home.Saves.Written);

@@ -449,11 +449,22 @@ namespace CoveredLot.Core.Navigation
             Screen is AppScreen.Playing playing && !IsWon(playing) && !playing.Session.Conceded;
 
         /// <summary>
-        /// Whether <see cref="Concede"/> would open the next level (Q88): the player is a tester, the level in play is their
-        /// next and another follows it. The leave card says so only then.
+        /// What <see cref="Concede"/> would do to a tester's next level (Q88): on their next level it opens the one after,
+        /// or on the last ends the test; for the owner, a level that is not the tester's next, or one that cannot be given
+        /// up, nothing. The leave card's line tells a tester which.
         /// </summary>
-        public bool ConcedeOpensNext =>
-            CanConcede && PlaysInOrder && Screen is AppScreen.Playing playing && playing.Index == _next.Value && IsEntry(playing.Index + 1);
+        public ConcedeNext ConcedeNext
+        {
+            get
+            {
+                if (!CanConcede || !PlaysInOrder || !(Screen is AppScreen.Playing playing) || playing.Index != _next.Value)
+                {
+                    return ConcedeNext.Unchanged;
+                }
+
+                return IsEntry(playing.Index + 1) ? ConcedeNext.TheLevelAfter : ConcedeNext.AllPlayed;
+            }
+        }
 
         /// <summary>
         /// Gives the level in play up (P12 item 6), in play or on its fail: the attempt ends as a concede, which never shows
