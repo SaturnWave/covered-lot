@@ -19,6 +19,7 @@ using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
 using static CoveredLot.Tests.EditMode.DesignDriver;
 using PlayDataConsent = CoveredLot.Core.Data.PlayDataConsent;
+using StarRating = CoveredLot.Core.Session.StarRating;
 using UtcInstant = SharedClient.UtcInstant;
 
 namespace CoveredLot.Tests.EditMode
@@ -381,6 +382,31 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Plates(TopBar(host), StyleNames.Press4).Count, Is.EqualTo(3), "the top bar's plates on the next level");
         }
 
+        /// <summary>
+        /// The home screen's level cells show the stars the save keeps for the levels won (P12 item 5's win screen): from the
+        /// launch, and a win's own once the tester is home again.
+        /// </summary>
+        [Test]
+        public void A_tester_s_home_cells_show_the_stars_the_save_keeps_from_the_launch_and_a_win_s_once_home()
+        {
+            TesterCode code = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? parsed) ? parsed : throw new AssertionException("K7Q2MU does not parse as a tester's code.");
+            TestSave save = TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(5)).WithLevelWon(new LevelNumber(4), StarRating.Two);
+            var navigator = new Navigator(new MemorySaves(save), form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
+            ScreenHost host = Show(navigator, BuildKind.Release);
+            List<string> cellsAtLaunch = Texts(host.Home, StyleNames.CellNumber);
+            List<int> starsAtLaunch = StarsInCells(host);
+
+            Click(simulate, host, host.Home, StyleNames.PlayButton);
+            WinTheLevelInPlay(host, navigator);
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+
+            Assert.That(cellsAtLaunch, Is.EqualTo(new[] { "4", "5", "6", "7" }), "the home screen's level cells at launch");
+            Assert.That(starsAtLaunch, Is.EqualTo(new[] { 2, 0, 0, 0 }), "the stars each cell shows at launch");
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after Home");
+            Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(new[] { "5", "6", "7", "8" }), "the home screen's level cells after the win");
+            Assert.That(StarsInCells(host), Is.EqualTo(new[] { 3, 0, 0, 0 }), "the stars each cell shows after Level 5 was won at its par");
+        }
+
         [Test]
         public void A_tester_s_fail_card_has_Retry_and_Home_and_Retry_plays_the_level_again()
         {
@@ -576,6 +602,10 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(lines.Count, Is.EqualTo(1), "the development lines shown");
             return lines[0];
         }
+
+        /// <summary>The stars lit in each of the home screen's level cells, in order.</summary>
+        private static List<int> StarsInCells(ScreenHost host) =>
+            Plates(host.Home, StyleNames.LevelCell).Select(cell => cell.Query(className: StyleNames.Star).Where(star => star.ClassListContains(StyleNames.Won)).ToList().Count).ToList();
 
         /// <summary>A navigator over the shipped forms whose save is a tester's (code K7Q2MU, form B) at this next level.</summary>
         private static Navigator TesterNavigator(int next, out Navigator navigator)

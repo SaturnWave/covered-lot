@@ -40,7 +40,16 @@ namespace CoveredLot.Core.Tests.Support
     /// <summary>An attempt log that writes down what the navigator tells it, each session by its entry's title.</summary>
     internal sealed class RecordingAttemptLog : IAttemptLog
     {
-        public List<string> Told { get; } = new();
+        /// <summary>A log with a list of its own.</summary>
+        public RecordingAttemptLog()
+            : this(new List<string>())
+        {
+        }
+
+        /// <summary>A log that writes into this list, which a book may share, so that the test reads the two in the order told.</summary>
+        public RecordingAttemptLog(List<string> told) => Told = told;
+
+        public List<string> Told { get; }
 
         public static string Id(GameSession session) => session.Entry.Title.ToString() ?? string.Empty;
 
@@ -54,7 +63,21 @@ namespace CoveredLot.Core.Tests.Support
     /// <summary>A book that writes down what the navigator tells it, and counts the fail screens shown as the game session's.</summary>
     internal sealed class RecordingOfferBook : IOfferBook
     {
-        public List<string> Told { get; } = new();
+        /// <summary>A book with a list of its own, logging play.</summary>
+        public RecordingOfferBook()
+            : this(new List<string>())
+        {
+        }
+
+        /// <summary>A book that writes into this list, which an attempt log may share, logging play.</summary>
+        public RecordingOfferBook(List<string> told) => Told = told;
+
+        public List<string> Told { get; }
+
+        /// <summary>Whether the book logs play, as for a player who sends play data; it does unless the test says not.</summary>
+        public bool LogsPlay { get; set; } = true;
+
+        public void FaultTold(SelfBlameAnswer answer, PerMille surveyRate) => Told.Add("fault " + EventWords.Of(answer) + " at " + surveyRate.Value);
 
         public OfferCount FailScreensThisSession { get; set; } = new OfferCount(0);
 

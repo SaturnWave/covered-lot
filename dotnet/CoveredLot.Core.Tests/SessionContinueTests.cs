@@ -12,9 +12,10 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// A fail may go on (P12 item 5, shared §2): the session takes the attempt's one spare bay, or rewinds 1 to its limit of
-    /// moves, and the level is in play again; the record keeps each, a rewind takes the line's peak back and its vehicles
-    /// off the line, the play time leaves out the time on the fail, and the session tells each end again. Neither goes on
-    /// from a level in play or won, and the spare is taken once per attempt.
+    /// moves, and the level is in play again; the record keeps each, a rewind takes its vehicles off the line but keeps the
+    /// attempt's peak, the moves it took back counted, so a win after it earns the stars of that peak (Q123), the play
+    /// time leaves out the time on the fail, and the session tells each end again. Neither goes on from a level in play or
+    /// won, and the spare is taken once per attempt.
     /// </summary>
     public sealed class SessionContinueTests
     {
@@ -38,7 +39,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_rewind_goes_back_within_the_limit_and_takes_the_line_s_peak_back()
+        public void A_rewind_goes_back_within_the_limit_and_keeps_the_attempt_s_peak()
         {
             CatalogueEntry levelOne = ShippedCatalogue.Entries()[1];
             var peaks = new System.Collections.Generic.List<Peak>();
@@ -60,10 +61,32 @@ namespace CoveredLot.Core.Tests
             Assert.True(back);
             Assert.Equal(new Outcome.InPlay(), session.Outcome);
             Assert.Equal(3, session.MovesMade.Value);
-            Assert.Equal(peaks[2].Bays, session.Peak.Bays);
+            Assert.True(peaks[2].Bays.Value < peaks[4].Bays.Value, "the premise: the moves taken back raised the peak");
+            Assert.Equal(peaks[4].Bays, session.Peak.Bays);
             Assert.IsType<TapFeedback.None>(session.LastTap);
             var rewind = Assert.IsType<RecordAction<Exit>.Rewind>(LastAction(session));
             Assert.Equal(2, rewind.Moves.Value);
+        }
+
+        [Fact]
+        public void A_win_after_a_rewind_earns_the_stars_of_the_attempt_s_peak()
+        {
+            GameSession session = FailedLevelOne(new ManualClock(0), out _);
+            Peak atTheFail = session.Peak;
+            PeakPar par = session.Entry.PeakPar;
+
+            bool back = session.Rewind(new MoveCount(LevelOneLosingOrder.Length));
+            PeakParResult.Found found = Assert.IsType<PeakParResult.Found>(LotSolver.PeakPar(session.Entry.Level, session.Entry.Level.Bays.AsCapacity, new NodeBudget(200_000)));
+            foreach (Exit exit in found.Path)
+            {
+                _ = session.Tap(exit.Piece);
+            }
+
+            Assert.True(back);
+            Assert.Equal(new Outcome.Won(), session.Outcome);
+            Assert.Equal(StarRating.Three, Stars.For(new Peak(found.Peak), par));
+            Assert.Equal(atTheFail.Bays, session.Peak.Bays);
+            Assert.NotEqual(StarRating.Three, Stars.For(session.Peak, par));
         }
 
         [Fact]

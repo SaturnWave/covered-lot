@@ -45,7 +45,6 @@ namespace CoveredLot.Client
         private readonly List<LevelCellButton> _cells = new();
         private readonly PlateButton _play;
         private readonly Paragraph _done = new(Copy.TestDone);
-        private readonly Dictionary<int, StarRating> _stars = new();
 
         private Option<CatalogueEntry> _attractEntry;
         private GameSession? _attractSession;
@@ -148,9 +147,6 @@ namespace CoveredLot.Client
 
         public void InkResolved() => _backdrop.Paint(_ink);
 
-        /// <summary>Remembers the stars of a won level for its cell while the game runs; the save keeps no stars yet.</summary>
-        public void Won(LevelNumber level, StarRating rating) => _stars[level.Value] = rating;
-
         /// <summary>Shows the home screen, and starts its motions: the attract lot, the LOT plate's nudge and PLAY's pulse.</summary>
         public void Show(AppScreen.Home home)
         {
@@ -175,8 +171,7 @@ namespace CoveredLot.Client
                 if (exists)
                 {
                     var levelNumber = new LevelNumber(level);
-                    Option<StarRating> stars = _stars.TryGetValue(level, out StarRating rating) ? Option.Some(rating) : Option.None<StarRating>();
-                    cell.Paint(Copy.LevelNumberText(levelNumber), current: level == next, stars);
+                    cell.Paint(Copy.LevelNumberText(levelNumber), current: level == next, home.Stars.Of(levelNumber));
                 }
             }
 

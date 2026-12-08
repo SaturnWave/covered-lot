@@ -12,9 +12,10 @@ namespace CoveredLot.Core.Testing
     /// <summary>
     /// What the install keeps between launches (P12): who plays, the pack whose levels they play, and the number of the
     /// next level to play in it; and the player's test gold, whether their first game is over (it ends at their first won
-    /// level, Q97: no rewarded ad is offered before) and the free spares P10's onboarding has given them (P12 item 5). The
-    /// pack says what the number counts: a changed pack gets a new pack id (Q88), so a save of a pack the game no longer
-    /// ships starts its player again from Level 1 of the shipped one, with no gold. The save sits in the game's own files on
+    /// level, Q97: no rewarded ad is offered before) and the free spares P10's onboarding has given them (P12 item 5); and
+    /// the stars of each level of the pack they have won, the most of its wins (item 5's win screen). The pack says what
+    /// the numbers count: a changed pack gets a new pack id (Q88), so a save of a pack the game no longer ships starts its
+    /// player again from Level 1 of the shipped one, with no gold and no stars. The save sits in the game's own files on
     /// the phone; a reinstall that does not bring them back starts again from the code screen, where the same code brings
     /// the same form back, from Level 1, and the analysis flags boards a tester plays again.
     /// </summary>
@@ -26,7 +27,13 @@ namespace CoveredLot.Core.Testing
         {
         }
 
+        /// <summary>A save with no level won yet.</summary>
         public TestSave(TestPlayer player, PackId pack, LevelNumber next, Gold gold, FirstGame firstGame, int freeSpares)
+            : this(player, pack, next, gold, firstGame, freeSpares, LevelStars.None)
+        {
+        }
+
+        public TestSave(TestPlayer player, PackId pack, LevelNumber next, Gold gold, FirstGame firstGame, int freeSpares, LevelStars stars)
         {
             if (freeSpares < 0 || freeSpares > Onboarding.FreeSpares)
             {
@@ -39,6 +46,7 @@ namespace CoveredLot.Core.Testing
             Gold = gold;
             FirstGame = firstGame;
             FreeSpares = freeSpares;
+            Stars = stars;
         }
 
         public TestPlayer Player { get; }
@@ -58,6 +66,9 @@ namespace CoveredLot.Core.Testing
         /// <summary>The free spares P10's onboarding has given the player: 0 to 2 (<see cref="Onboarding.FreeSpares"/>).</summary>
         public int FreeSpares { get; }
 
+        /// <summary>The stars of each level of <see cref="Pack"/> the player has won, the most of its wins: none at first.</summary>
+        public LevelStars Stars { get; }
+
         /// <summary>Whether <see cref="Next"/> counts the levels of the pack the game ships for the player's form.</summary>
         public bool CountsTheShippedPack => Pack == TestForms.PackOf(Player.Form);
 
@@ -67,38 +78,54 @@ namespace CoveredLot.Core.Testing
         /// <summary>A new player's save: Level 1 of the shipped pack next.</summary>
         public static TestSave Start(TestPlayer player) => Of(player, new LevelNumber(1));
 
-        /// <summary>This save for <paramref name="player"/> at <paramref name="next"/>, in the pack the game ships for their form, keeping the gold and the onboarding.</summary>
-        public TestSave At(TestPlayer player, LevelNumber next) => new(player, TestForms.PackOf(player.Form), next, Gold, FirstGame, FreeSpares);
+        /// <summary>
+        /// This save for <paramref name="player"/> at <paramref name="next"/>, in the pack the game ships for their form,
+        /// keeping the gold and the onboarding, and the stars while the pack stays the same: they count its levels.
+        /// </summary>
+        public TestSave At(TestPlayer player, LevelNumber next)
+        {
+            PackId pack = TestForms.PackOf(player.Form);
+            return new(player, pack, next, Gold, FirstGame, FreeSpares, pack == Pack ? Stars : LevelStars.None);
+        }
 
         /// <summary>This save with the player's gold at <paramref name="gold"/>.</summary>
-        public TestSave WithGold(Gold gold) => new(Player, Pack, Next, gold, FirstGame, FreeSpares);
+        public TestSave WithGold(Gold gold) => new(Player, Pack, Next, gold, FirstGame, FreeSpares, Stars);
 
         /// <summary>This save with the player's first game over.</summary>
-        public TestSave WithFirstGameOver() => new(Player, Pack, Next, Gold, FirstGame.Completed, FreeSpares);
+        public TestSave WithFirstGameOver() => new(Player, Pack, Next, Gold, FirstGame.Completed, FreeSpares, Stars);
 
         /// <summary>This save with one more free spare had.</summary>
-        public TestSave WithFreeSpareHad() => new(Player, Pack, Next, Gold, FirstGame, FreeSpares + 1);
+        public TestSave WithFreeSpareHad() => new(Player, Pack, Next, Gold, FirstGame, FreeSpares + 1, Stars);
+
+        /// <summary>This save with a win of the level that earned <paramref name="rating"/>: the level keeps the most stars of its wins.</summary>
+        public TestSave WithLevelWon(LevelNumber level, StarRating rating) => new(Player, Pack, Next, Gold, FirstGame, FreeSpares, Stars.Won(level, rating));
 
         public bool Equals(TestSave? other) =>
             other is not null && other.Player.Equals(Player) && other.Pack == Pack && other.Next.Equals(Next)
-            && other.Gold == Gold && other.FirstGame == FirstGame && other.FreeSpares == FreeSpares;
+            && other.Gold == Gold && other.FirstGame == FirstGame && other.FreeSpares == FreeSpares && other.Stars.Equals(Stars);
 
         public override bool Equals(object? obj) => Equals(obj as TestSave);
 
-        public override int GetHashCode() => Player.GetHashCode() ^ Pack.GetHashCode() ^ Next.Value ^ (Gold.Value << 8) ^ (FreeSpares << 4) ^ (int)FirstGame;
+        public override int GetHashCode() =>
+            Player.GetHashCode() ^ Pack.GetHashCode() ^ Next.Value ^ (Gold.Value << 8) ^ (FreeSpares << 4) ^ (int)FirstGame ^ (Stars.GetHashCode() << 12);
     }
 
     /// <summary>
-    /// A save as text, lines each ending with LF: the format line "covered-lot-greybox-save 2", the player ("tester K7Q2MU",
+    /// A save as text, lines each ending with LF: the format line "covered-lot-greybox-save 3", the player ("tester K7Q2MU",
     /// or "owner A"), the pack ("pack greybox-jam-1-b"), "next 12", "gold 230", "first-game completed" (or "first-game
-    /// in-progress") and "free-spares 1". A save of format 1, kept before item 5, has only the first four lines and reads
-    /// with no gold and no free spare had, its first game over once its next level is past the first (a level was won).
-    /// Read is strict: anything else, a code or pack id that does not parse, a level number below 1 or of more than four
-    /// digits, gold of more than seven digits or more than two free spares gives None, which the game treats as no save.
+    /// in-progress"), "free-spares 1" and the stars ("stars 32013"): a digit for each level from Level 1 to the highest
+    /// won, its stars, or 0 for a level not won, or "stars 0" when none is. A save of format 2, kept before item 5's win
+    /// screen, has the first seven lines and reads with no stars; one of format 1, kept before item 5, has only the first
+    /// four and reads with no gold, no free spare had and no stars, its first game over once its next level is past the
+    /// first (a level was won). Read is strict: anything else, a code or pack id that does not parse, a level number below
+    /// 1 or of more than four digits, gold of more than seven digits, more than two free spares, or stars with a digit
+    /// above 3, a last digit 0 after others, or more digits than a level number reaches, gives None, which the game treats
+    /// as no save.
     /// </summary>
     public static class TestSaveText
     {
-        private const string FormatLine = "covered-lot-greybox-save 2";
+        private const string FormatLine = "covered-lot-greybox-save 3";
+        private const string FormatTwoLine = "covered-lot-greybox-save 2";
         private const string FormatOneLine = "covered-lot-greybox-save 1";
         private const string TesterKey = "tester ";
         private const string OwnerKey = "owner ";
@@ -107,12 +134,18 @@ namespace CoveredLot.Core.Testing
         private const string GoldKey = "gold ";
         private const string FirstGameKey = "first-game ";
         private const string FreeSparesKey = "free-spares ";
+        private const string StarsKey = "stars ";
         private const string Completed = "completed";
         private const string InProgress = "in-progress";
         private const int FormatOneLines = 4;
-        private const int Lines = 7;
+        private const int FormatTwoLines = 7;
+        private const int Lines = 8;
+
+        /// <summary>The stars line's place: format 3 adds it after format 2's lines.</summary>
+        private const int StarsLine = FormatTwoLines;
         private const int MostNextDigits = 4;
         private const int MostGoldDigits = 7;
+        private const int MostLevels = 9999;
 
         public static string Write(TestSave save) =>
             string.Concat(
@@ -122,15 +155,13 @@ namespace CoveredLot.Core.Testing
                 NextKey, Number(save.Next.Value), "\n",
                 GoldKey, Number(save.Gold.Value), "\n",
                 FirstGameKey, FirstGameWord(save.FirstGame), "\n",
-                FreeSparesKey, Number(save.FreeSpares), "\n");
+                FreeSparesKey, Number(save.FreeSpares), "\n",
+                StarsKey, StarsWord(save.Stars), "\n");
 
         public static Option<TestSave> Read(string text)
         {
-            // Lines each ending with LF split into one more part than there are lines, the last of them empty.
             string[] parts = text.Split('\n');
-            bool isFormatOne = parts.Length == FormatOneLines + 1 && parts[FormatOneLines].Length == 0 && parts[0] == FormatOneLine;
-            bool isFormatTwo = parts.Length == Lines + 1 && parts[Lines].Length == 0 && parts[0] == FormatLine;
-            if (!(isFormatOne || isFormatTwo)
+            if (!FormatOf(parts).TryGet(out SaveFormat format)
                 || !PlayerOf(parts[1]).TryGet(out TestPlayer? player)
                 || !PackOf(parts[2]).TryGet(out PackId pack)
                 || !CountOf(parts[3], NextKey, MostNextDigits).TryGet(out int next)
@@ -139,7 +170,7 @@ namespace CoveredLot.Core.Testing
                 return Option.None<TestSave>();
             }
 
-            if (isFormatOne)
+            if (format == SaveFormat.One)
             {
                 // Before item 5 the next level moved on only with a win, so a next level past the first means a level won.
                 FirstGame keptBeforeGold = next > 1 ? FirstGame.Completed : FirstGame.InProgress;
@@ -150,8 +181,30 @@ namespace CoveredLot.Core.Testing
                 && FirstGameOf(parts[5]).TryGet(out FirstGame firstGame)
                 && CountOf(parts[6], FreeSparesKey, mostDigits: 1).TryGet(out int freeSpares)
                 && freeSpares <= Onboarding.FreeSpares
-                ? Option.Some(new TestSave(player, pack, new LevelNumber(next), new Gold(gold), firstGame, freeSpares))
+                && (format == SaveFormat.Two ? Option.Some(LevelStars.None) : StarsOf(parts[StarsLine])).TryGet(out LevelStars? stars)
+                ? Option.Some(new TestSave(player, pack, new LevelNumber(next), new Gold(gold), firstGame, freeSpares, stars))
                 : Option.None<TestSave>();
+        }
+
+        /// <summary>
+        /// The save's format, by its first line and its count of lines: lines each ending with LF split the text into
+        /// one more part than there are lines, the last of them empty. None for any other text.
+        /// </summary>
+        private static Option<SaveFormat> FormatOf(string[] parts)
+        {
+            int lines = parts.Length - 1;
+            if (lines < 1 || parts[lines].Length != 0)
+            {
+                return Option.None<SaveFormat>();
+            }
+
+            return (parts[0], lines) switch
+            {
+                (FormatOneLine, FormatOneLines) => Option.Some(SaveFormat.One),
+                (FormatTwoLine, FormatTwoLines) => Option.Some(SaveFormat.Two),
+                (FormatLine, Lines) => Option.Some(SaveFormat.Three),
+                _ => Option.None<SaveFormat>(),
+            };
         }
 
         private static string PlayerLine(TestPlayer player) => player switch
@@ -214,6 +267,61 @@ namespace CoveredLot.Core.Testing
             _ => Option.None<FirstGame>(),
         };
 
+        /// <summary>The stars' digits: one for each level from Level 1 to the highest won, its stars or 0; "0" when none is.</summary>
+        private static string StarsWord(LevelStars stars)
+        {
+            if (!stars.HighestWon.TryGet(out LevelNumber highest))
+            {
+                return "0";
+            }
+
+            var digits = new char[highest.Value];
+            for (int level = 1; level <= highest.Value; level++)
+            {
+                digits[level - 1] = stars.Of(new LevelNumber(level)).TryGet(out StarRating rating) ? (char)('0' + (int)rating) : '0';
+            }
+
+            return new string(digits);
+        }
+
+        /// <summary>
+        /// The stars on a stars line: a digit for each level, at most one for each level a level number reaches, which
+        /// LevelStars keeps when each is 0 to 3 and the last is not 0, or "0" alone, which is no level won; None for
+        /// anything else.
+        /// </summary>
+        private static Option<LevelStars> StarsOf(string line)
+        {
+            if (!line.StartsWith(StarsKey, StringComparison.Ordinal))
+            {
+                return Option.None<LevelStars>();
+            }
+
+            string digits = line.Substring(StarsKey.Length);
+            if (digits == "0")
+            {
+                return Option.Some(LevelStars.None);
+            }
+
+            if (digits.Length > MostLevels)
+            {
+                return Option.None<LevelStars>();
+            }
+
+            var stars = new byte[digits.Length];
+            for (int index = 0; index < digits.Length; index++)
+            {
+                char digit = digits[index];
+                if (digit < '0' || digit > '9')
+                {
+                    return Option.None<LevelStars>();
+                }
+
+                stars[index] = (byte)(digit - '0');
+            }
+
+            return LevelStars.Kept(stars);
+        }
+
         private static bool IsDigits(string text)
         {
             foreach (char character in text)
@@ -228,6 +336,17 @@ namespace CoveredLot.Core.Testing
         }
 
         private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// The formats a save reads in: the first four lines; with the gold, the first game and the free spares (P12
+        /// item 5); and with the stars (P12 item 5's win screen).
+        /// </summary>
+        private enum SaveFormat
+        {
+            One,
+            Two,
+            Three,
+        }
     }
 
     /// <summary>Where the install keeps its save: a file on the phone in the game, memory in the tests.</summary>

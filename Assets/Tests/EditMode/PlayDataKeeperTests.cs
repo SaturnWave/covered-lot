@@ -33,14 +33,14 @@ namespace CoveredLot.Tests.EditMode
     /// watched no more; an attempt starts the play clock that a lost focus left standing; an outbox file that cannot be
     /// read is never written over; the counts outlive the app; and a version that names no build logs nothing. A fail is
     /// logged once its analysis is done, with its detail after its end, or at the failing tap when it is done by then;
-    /// an attempt's start or end, the app going to the background or the player's answer, while the analysis runs, waits
-    /// for it and comes after the fail; and an analysis that threw leaves its end unlogged and rethrows at the next frame,
-    /// while play goes on. A fail whose card shows has its cause worked out beside the fail screen's facts while the
-    /// player chooses, and its end takes that analysis, also when the level is given up on the card (P12 item 6); an
-    /// attempt that went on from it is analysed afresh at the fail it ends at. Choosing to send during a run begins the
-    /// log at once; withdrawal deletes the play data on the phone and asks the sink to delete everything, once no write
-    /// is out, and again at each launch. The sink tied to no destination keeps each batch under its key, a later write in
-    /// place of the earlier, and deletes everything.
+    /// an attempt's start or end, the app going to the background, the player's answer or their answer to whose fault a
+    /// fail was (P12 item 8), while the analysis runs, waits for it and comes after the fail; and an analysis that
+    /// threw leaves its end unlogged and rethrows at the next frame, while play goes on. A fail whose card shows has
+    /// its cause worked out beside the fail screen's facts while the player chooses, and its end takes that analysis,
+    /// also when the level is given up on the card (P12 item 6); an attempt that went on from it is analysed afresh at
+    /// the fail it ends at. Choosing to send during a run begins the log at once; withdrawal deletes the play data on
+    /// the phone and asks the sink to delete everything, once no write is out, and again at each launch. The sink tied
+    /// to no destination keeps each batch under its key, a later write in place of the earlier, and deletes everything.
     /// </summary>
     [HostileCulture]
     public sealed class PlayDataKeeperTests
@@ -269,6 +269,22 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
             Assert.That(keeper.Data.Log.HasValue, Is.False, "whether a log is kept after the answer");
             Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events the outbox's file kept");
+        }
+
+        [Test]
+        public void An_answer_to_whose_fault_a_fail_was_told_while_it_is_in_analysis_comes_after_its_end_in_the_outbox()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open(AnalyseAfterAWhile);
+
+            keeper.Ended(PlayToAFail(keeper), EndedBy.SlotsFull);
+            IReadOnlyList<string> atTheTap = Names(KeptOutbox().Batches.Single());
+            keeper.Offers.FaultTold(SelfBlameAnswer.Unfair, new PerMille(1000));
+
+            Assert.That(keeper.Offers.LogsPlay, Is.True, "whether the keeper's book logs play");
+            Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used", "self_blame" }), "the events the outbox's file kept once the answer was told");
         }
 
         [Test]

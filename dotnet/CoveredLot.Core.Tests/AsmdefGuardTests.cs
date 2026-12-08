@@ -58,7 +58,8 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>
         /// The only DLLs under Assets: the engine's three, which tools/sync-engine.sh stages and Assets/Generated's checksums
-        /// pin. The game's assemblies name PuzzleCore and PuzzleCore.Jam; the shared client package also names PuzzleMeta.
+        /// pin. The game's assemblies name PuzzleCore and PuzzleCore.Jam; Core, the EditMode tests and the shared client
+        /// package also name PuzzleMeta.
         /// </summary>
         private static readonly string[] EngineDlls =
         {
@@ -150,8 +151,8 @@ namespace CoveredLot.Core.Tests
         };
 
         /// <summary>
-        /// The EditMode tests: editor only, with the three CoveredLot assemblies, the engine DLLs for the Core checks, and
-        /// the shared client package for the play data's (P12 item 8).
+        /// The EditMode tests: editor only, with the three CoveredLot assemblies, the engine DLLs for the Core checks and the
+        /// offer book's gold (PuzzleMeta), and the shared client package for the play data's (P12 item 8).
         /// </summary>
         private static readonly IReadOnlyDictionary<string, string> ExpectedEditModeAsmdef = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -163,7 +164,7 @@ namespace CoveredLot.Core.Tests
             ["excludePlatforms"] = "[]",
             ["allowUnsafeCode"] = "false",
             ["overrideReferences"] = "true",
-            ["precompiledReferences"] = "[\"nunit.framework.dll\",\"PuzzleCore.dll\",\"PuzzleCore.Jam.dll\"]",
+            ["precompiledReferences"] = "[\"nunit.framework.dll\",\"PuzzleCore.dll\",\"PuzzleCore.Jam.dll\",\"PuzzleMeta.dll\"]",
             ["autoReferenced"] = "false",
             ["defineConstraints"] = "[\"UNITY_INCLUDE_TESTS\"]",
             ["versionDefines"] = "[]",

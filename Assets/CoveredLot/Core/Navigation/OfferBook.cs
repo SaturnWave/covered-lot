@@ -9,9 +9,11 @@ using SharedClient.Analytics;
 namespace CoveredLot.Core.Navigation
 {
     /// <summary>
-    /// The game session's counts the fail offer reads and moves on, and the play log's offer events (P12 item 5, shared §5
-    /// and §7): the Client keeps them, as it keeps the counts whatever the player chose and the log only for a player who
-    /// sends. Like the attempt log's, a file it cannot keep fails no button: it is logged as an error and play goes on.
+    /// The game session's counts the fail offer reads and moves on, the play log's offer events (P12 item 5, shared §5
+    /// and §7), and the fail survey's answer, self_blame, which only a player whose play the book logs is asked (P12
+    /// item 8): the Client keeps them, as it keeps the counts whatever the player chose and the log only for a player
+    /// who sends. Like the attempt log's, a file it cannot keep fails no button: it is logged as an error and play goes
+    /// on.
     /// </summary>
     public interface IOfferBook
     {
@@ -36,6 +38,12 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>A rewarded ad has paid out its grant: one more ad for the session and the UTC day, and ad_rewarded with the caps, this ad counted.</summary>
         void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt);
+
+        /// <summary>Whether the book logs play, as it does for a player who sends play data: only then is the player asked whose fault a fail was (Q121).</summary>
+        bool LogsPlay { get; }
+
+        /// <summary>The player said whose fault the fail was (P12 item 8): self_blame, with the rate of fails asked.</summary>
+        void FaultTold(SelfBlameAnswer answer, PerMille surveyRate);
     }
 
     /// <summary>How the player answered a fail screen: the paid option taken, if any, and the rewind's length when it was a rewind.</summary>
@@ -108,6 +116,12 @@ namespace CoveredLot.Core.Navigation
         }
 
         public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt)
+        {
+        }
+
+        public bool LogsPlay => false;
+
+        public void FaultTold(SelfBlameAnswer answer, PerMille surveyRate)
         {
         }
     }

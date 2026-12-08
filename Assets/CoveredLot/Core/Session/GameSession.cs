@@ -48,9 +48,6 @@ namespace CoveredLot.Core.Session
         /// <summary>The play time spent on fails the attempt went on from, with the spare or a rewind, which the play time leaves out.</summary>
         private long _onFailsMs;
 
-        /// <summary>The peak after each move of the current line, the first entry before any move: a rewind takes the line's peak back.</summary>
-        private readonly List<Peak> _peaks = new List<Peak> { default };
-
         /// <summary>The pencil marks put on covers in this attempt; one taken off again still counts.</summary>
         private int _marksPlaced;
 
@@ -100,7 +97,10 @@ namespace CoveredLot.Core.Session
         /// </summary>
         public Outcome Outcome { get; private set; }
 
-        /// <summary>The most bays in use at once so far in this attempt; no bays before the first move.</summary>
+        /// <summary>
+        /// The most bays in use at once so far in this attempt, over every move played, the moves a rewind took back
+        /// included (Q123), so that a rescued win earns the stars of this peak; no bays before the first move.
+        /// </summary>
         public Peak Peak { get; private set; }
 
         /// <summary>What the last tap did; None before the first tap.</summary>
@@ -211,7 +211,6 @@ namespace CoveredLot.Core.Session
             if (LastTap is TapFeedback.Moved moved)
             {
                 Peak = PeakAfter(Peak, moved.Events);
-                _peaks.Add(Peak);
             }
 
             bool wasInPlay = Outcome is Outcome.InPlay;
@@ -246,9 +245,9 @@ namespace CoveredLot.Core.Session
         /// <summary>
         /// Goes back <paramref name="moves"/> moves on a fail (shared §2), 1 to <see cref="RewindLimit"/>, as the fail
         /// screen gives it, and the level is in play again from the state before them: the vehicles come back to the lot,
-        /// the peak is the line's again, the record keeps the rewind, and the play time runs on from now, leaving out the
-        /// time on the fail. A spare already taken stays taken. Only on a fail and within the limit; otherwise nothing
-        /// changes. Returns whether the attempt went back.
+        /// the record keeps the rewind, and the play time runs on from now, leaving out the time on the fail. The peak
+        /// stays the attempt's, the moves taken back counted (Q123). A spare already taken stays taken. Only on a fail
+        /// and within the limit; otherwise nothing changes. Returns whether the attempt went back.
         /// </summary>
         public bool Rewind(MoveCount moves)
         {
@@ -259,8 +258,6 @@ namespace CoveredLot.Core.Session
             }
 
             _actions.Add(new RecordAction<Exit>.Rewind(moves, SinceLastAction(now)));
-            _peaks.RemoveRange(_peaks.Count - moves.Value, moves.Value);
-            Peak = _peaks[_peaks.Count - 1];
             LastTap = new TapFeedback.None();
             GoOn(now);
             return true;

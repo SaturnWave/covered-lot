@@ -20,7 +20,8 @@
     "precompiledReferences": [
         "nunit.framework.dll",
         "PuzzleCore.dll",
-        "PuzzleCore.Jam.dll"
+        "PuzzleCore.Jam.dll",
+        "PuzzleMeta.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [
