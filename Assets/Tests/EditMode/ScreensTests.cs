@@ -103,7 +103,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows at the start");
             Assert.That(Shows(host, StyleNames.Play), Is.False, "whether the play screen shows at the start");
             Assert.That(Texts(List(host), StyleNames.CodeTitle), Is.EqualTo(new[] { "COVERED", "LOT" }), "the list's title");
-            Assert.That(Texts(List(host), StyleNames.ButtonLabel), Is.EqualTo(new[] { "CULTURE: DEVICE" }), "the list's plates with a label, which a navigator without a player shows no form plate among");
+            Assert.That(Texts(List(host), StyleNames.ButtonLabel), Is.EqualTo(new[] { "CULTURE: DEVICE", "SETTINGS" }), "the list's plates with a label, which a navigator without a player shows no form plate among");
             Assert.That(Texts(List(host), StyleNames.CellNumber), Is.EqualTo(expected), "the entries' cells");
             Assert.That(Plates(List(host), StyleNames.LevelCell)[0].ClassListContains(StyleNames.CellWide), Is.True, "whether the Example's cell is two wide");
         }
@@ -175,7 +175,7 @@ namespace CoveredLot.Tests.EditMode
 
             ScreenHost problems = Show(new Navigator(LevelCatalogue.Load(new NoLevelTexts(), TestForm.A)), BuildKind.Release);
 
-            Assert.That(listPlates, Is.Empty, "the list's plates with a label in a release build");
+            Assert.That(listPlates, Is.EqualTo(new[] { "SETTINGS" }), "the list's plates with a label in a release build");
             Assert.That(listDevLine, Is.False, "whether a development line shows on the list of a release build");
             Assert.That(ShownElements.LabelTexts(problems), Is.EqualTo(new[] { Copy.LevelsNotLoaded }), "the problem screen's lines in a release build");
         }
@@ -459,8 +459,8 @@ namespace CoveredLot.Tests.EditMode
             List<string> before = Texts(List(host), StyleNames.ButtonLabel);
             ClickReading(simulate, host, List(host), "FORM: A");
 
-            Assert.That(before, Is.EqualTo(new[] { "FORM: A" }), "the list's plates with a label");
-            Assert.That(Texts(List(host), StyleNames.ButtonLabel), Is.EqualTo(new[] { "FORM: B" }), "the list's plates after the switch");
+            Assert.That(before, Is.EqualTo(new[] { "FORM: A", "SETTINGS" }), "the list's plates with a label");
+            Assert.That(Texts(List(host), StyleNames.ButtonLabel), Is.EqualTo(new[] { "FORM: B", "SETTINGS" }), "the list's plates after the switch");
             Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
         }
 
