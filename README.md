@@ -990,8 +990,15 @@ tests check:
   a tap on a tarp into its sheet; the owner's Insight picks a tarp, which then shows its colour, and
   is spent, while CANCEL, or Restart, stops its picking and leaves it unspent; a ledger pill outlines
   the tarps that could be its colour by their marks, dimming the others, a second tap clears it,
-  Rules and Back keep it and Restart clears it; and the development line names the Example, its par
-  and its cell;
+  Rules and Back keep it and Restart clears it; the development line names the Example, its par
+  and its cell; and, ahead of the fade, the floor's veil paints its picture of the lot's top a band
+  of whole rows a frame, byte for byte the picture painted at once, which the fail's fade then draws
+  and RETRY keeps, while a fade that comes before the picture is whole finishes it as it first
+  draws; the veil paints it again when it comes back to its panel, for a lot of another size over
+  the same pixels, and for the same pixels with their corners elsewhere on the stage, but none
+  while the play screen is hidden or grows in: it keeps its picture over the rules and Back, and
+  paints it for the screen at rest once the screen is back from rules opened as the level is laid
+  out, when the Example opens from the list, and after RETRY following a fail's rules and Back;
 - the pencil marks (`PencilMarkScreenTests`), on the Example: the sheet offers exactly R, B and
   Y, none marked; a colour pressed marks the tarp, whose tape on the lot shows it, and pressed
   again takes it off; a tap on the blocked tarp 7 bumps it and opens no sheet; a press that slips
@@ -1042,8 +1049,9 @@ tests check:
   and an error, and a save written to a folder that does not exist is logged as an error, and
   the folder is not made;
 - a tester's screens (P12), in the same kind of panel, over a tester's save of `K7Q2MU`, whose
-  form is B: the home screen's attract lot plays, pieces leaving it within five seconds, and at a
-  launch onto the home screen its first cycle plays the lot once; at Level 5
+  form is B: the home screen's attract lot plays, pieces leaving it within five seconds, and paints
+  no picture of its floor's veil ahead of a fade, as it only wins; at a launch onto the home screen
+  its first cycle plays the lot once; at Level 5
   the home screen shows `LEVELS` and `LEVEL 5 OF 91`, the cells 4 to 7, of which 5 is the cream one
   and the only one a press reaches, and PLAY opens Level 5 with Home, Rules
   and Restart on its top bar; Level 5 won along the par search's winning order shows the win card

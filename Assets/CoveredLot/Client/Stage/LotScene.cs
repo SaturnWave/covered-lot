@@ -144,7 +144,7 @@ namespace CoveredLot.Client.Stage
             _floor = new SlabFigure(ink);
             _pillars = new PillarsFigure(ink);
             _lane = new LaneFigure(ink);
-            _floorVeil = new FloorVeil(ink);
+            _floorVeil = new FloorVeil(ink, paintsAhead: interactive);
             _links = new LinksFigure(ink);
             _rail = new RailFigure(ink);
             _highlight = new BracketsFigure(ink, accent: false, arm: 9f);

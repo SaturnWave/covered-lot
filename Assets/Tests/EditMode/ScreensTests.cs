@@ -334,6 +334,26 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(PiecesIn(host.Home.Scene), Is.LessThan(before), "the pieces left in the attract lot five seconds on");
         }
 
+        /// <summary>
+        /// The attract lot, which only wins, paints no picture of its floor's veil ahead of a fade: none in the frames it
+        /// stands laid out, where the play screen's veil paints its whole picture.
+        /// </summary>
+        [Test]
+        public void The_attract_lot_s_floor_veil_paints_no_picture_ahead_of_a_fade()
+        {
+            var host = new ScreenHost(TesterNavigator(5, out _), BuildKind.Release);
+            rootVisualElement.Add(host);
+            for (int frame = 0; frame < 120; frame++)
+            {
+                simulate.FrameUpdate();
+            }
+
+            FloorVeil veil = host.Home.Scene.FloorVeilShown;
+            Assert.That(host.Home.Scene.Geometry.HasValue, Is.True, "the premise: the attract lot is laid out");
+            Assert.That(veil.RowsPainted, Is.Zero, "rows of a picture the attract lot's veil painted");
+            Assert.That(veil.PicturesPainted, Is.Zero, "pictures the attract lot's veil painted");
+        }
+
         [Test]
         public void Only_the_next_level_s_cell_takes_a_press_on_the_home_screen()
         {

@@ -16,6 +16,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
 using static CoveredLot.Tests.EditMode.DesignDriver;
+using LotSize = PuzzleCore.Jam.LotSize;
 
 namespace CoveredLot.Tests.EditMode
 {
@@ -203,6 +204,284 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(At(ox + cell - 0.9f, oy + (cell / 2f)), Is.EqualTo(new[] { Half(top.r, line.r), Half(top.g, line.g), Half(top.b, line.b), 255 }).Within(1), "a pixel half on the line's edge");
             Assert.That(At(ox + 3f, oy - 0.25f), Is.EqualTo(new[] { (int)dash.r, dash.g, dash.b, 255 }), "a pixel on the border's first dash");
             Assert.That(At(ox + 8.5f, oy - 0.25f), Is.EqualTo(new[] { (int)top.r, top.g, top.b, 255 }), "a pixel on the border's first gap");
+        }
+
+        /// <summary>
+        /// The floor's veil paints its picture ahead of the fade as the level opens, a band of whole rows a frame of about
+        /// FloorVeil.PixelsAFrame pixels, so that no frame pays for the whole picture (P12's phone check): with no fade come,
+        /// more than one frame holds the picture part painted, no frame paints more than a band, and the whole picture is the
+        /// one painted at once, byte for byte.
+        /// </summary>
+        [Test]
+        public void The_floor_s_veil_paints_its_picture_ahead_of_the_fade_a_band_of_rows_a_frame_as_it_paints_it_at_once()
+        {
+            var navigator = new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
+            navigator.Open(0);
+            var host = new ScreenHost(navigator, BuildKind.Development);
+            rootVisualElement.Add(host);
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            var rows = new List<int>();
+            for (int frame = 0; frame < 120 && !veil.Whole.HasValue; frame++)
+            {
+                simulate.FrameUpdate();
+                rows.Add(veil.RowsPainted);
+            }
+
+            FloorVeil.Framing framing = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole 120 frames after the level opened.");
+            int band = Mathf.Max(1, FloorVeil.PixelsAFrame / framing.Size.x);
+            Assert.That(veil.Covers, Is.Zero, "the premise: no fade has come");
+            Assert.That(rows.Count(painted => painted > 0 && painted < framing.Size.y), Is.GreaterThan(1), "the frames that held the picture part painted");
+            Assert.That(rows.Zip(rows.Skip(1), (before, after) => after - before).Prepend(rows[0]).Max(), Is.LessThanOrEqualTo(band), "the most rows one frame painted");
+            Assert.That(veil.HeldBytes(), Is.EqualTo(veil.Paint(framing.TopLeft, framing.UnitsPerPixel, framing.Size)), "the picture painted a band of rows a frame, against the picture painted at once");
+        }
+
+        /// <summary>
+        /// The fail's fade draws the picture the floor's veil painted ahead, painting none in its frames, and Retry, whose lot
+        /// is the same, keeps the picture whole.
+        /// </summary>
+        [Test]
+        public void The_fail_s_fade_draws_the_veil_s_picture_painted_ahead_and_Retry_keeps_it()
+        {
+            ScreenHost host = ShowExample();
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            bool wholeAhead = veil.Whole.HasValue;
+            int painted = veil.PicturesPainted;
+
+            SlideAll(simulate, host, FailingLine);
+            float covers = veil.Covers;
+            int paintedByTheFade = veil.PicturesPainted - painted;
+            Click(simulate, host, Plates(host.Play, StyleNames.FailCard)[0], StyleNames.ToneAccent);
+
+            Assert.That(wholeAhead, Is.True, "whether the picture was whole before the fail");
+            Assert.That(covers, Is.EqualTo(0.7f).Within(0.001f), "the premise: the fade has come");
+            Assert.That(paintedByTheFade, Is.Zero, "pictures painted by the fail and its fade");
+            Assert.That(veil.PicturesPainted, Is.EqualTo(painted), "pictures painted for Retry, whose lot is the same");
+            Assert.That(veil.Whole.HasValue, Is.True, "whether the veil holds its whole picture after Retry");
+        }
+
+        /// <summary>
+        /// A fade that comes before the floor's veil has painted its picture whole finishes it as it first draws: a lot shown
+        /// with the fade at once, as a lost level laid out anew shows it, has its whole picture after that one frame, the
+        /// picture painted at once, though a frame ahead of the fade paints only a band of it.
+        /// </summary>
+        [Test]
+        public void A_fade_that_comes_before_the_veil_s_picture_is_whole_finishes_it_as_it_first_draws()
+        {
+            ScreenHost host = ShowExample();
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            var size = BoardPicture.Of(Session(host)).Size;
+            var band = new PanelRect(new HorizontalPanelUnits(0), new VerticalPanelUnits(0), new PanelSize(new HorizontalPanelUnits(300), new VerticalPanelUnits(600)));
+            LotGeometry smaller = LotGeometry.Fit(band, size, LotStage.Play).TryGet(out LotGeometry? fitted) ? fitted : throw new AssertionException("The Example does not fit a band 300 units wide.");
+            int painted = veil.PicturesPainted;
+
+            veil.Show(smaller, size);
+            veil.Cover(0.7f);
+            simulate.FrameUpdate();
+
+            FloorVeil.Framing framing = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole after the fade's first frame.");
+            Assert.That(framing.Size.x * framing.Size.y, Is.GreaterThan(FloorVeil.PixelsAFrame), "the premise: a frame ahead of the fade paints only a band of the picture");
+            Assert.That(veil.PicturesPainted, Is.EqualTo(painted + 1), "pictures painted");
+            Assert.That(veil.HeldBytes(), Is.EqualTo(veil.Paint(framing.TopLeft, framing.UnitsPerPixel, framing.Size)), "the picture the fade's first frame finished, against the picture painted at once");
+        }
+
+        /// <summary>
+        /// The floor's veil paints its picture afresh for a lot of another size shown over the same pixels, whose lines are
+        /// not the last lot's: the check that paints the picture again when the lot changes holds while its pixels stay.
+        /// </summary>
+        [Test]
+        public void The_floor_s_veil_paints_its_picture_afresh_for_a_lot_of_another_size_over_the_same_pixels()
+        {
+            ScreenHost host = ShowExample();
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            LotSize size = BoardPicture.Of(Session(host)).Size;
+            int width = size.Width < LotSize.MaxSide ? size.Width + 1 : size.Width - 1;
+            LotSize other = LotSize.Of(width, size.Height).TryGet(out LotSize sized) ? sized : throw new AssertionException("No lot of another width.");
+            var band = new PanelRect(new HorizontalPanelUnits(0), new VerticalPanelUnits(0), new PanelSize(new HorizontalPanelUnits(300), new VerticalPanelUnits(600)));
+            LotGeometry smaller = LotGeometry.Fit(band, size, LotStage.Play).TryGet(out LotGeometry? fitted) ? fitted : throw new AssertionException("The Example does not fit a band 300 units wide.");
+            veil.Show(smaller, size);
+            Settle(simulate, host);
+            FloorVeil.Framing first = veil.Whole.TryGet(out FloorVeil.Framing shown) ? shown : throw new AssertionException("The veil's picture is not whole for the Example's lot.");
+            int painted = veil.PicturesPainted;
+
+            veil.Show(smaller, other);
+            Settle(simulate, host);
+
+            FloorVeil.Framing framing = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole for the lot of another size.");
+            Assert.That(framing.Pixels, Is.EqualTo(first.Pixels), "the premise: the pixels stay");
+            Assert.That(veil.PicturesPainted, Is.EqualTo(painted + 1), "pictures painted");
+            Assert.That(veil.HeldBytes(), Is.EqualTo(veil.Paint(framing.TopLeft, framing.UnitsPerPixel, framing.Size)), "the picture painted afresh, against the picture painted at once");
+        }
+
+        /// <summary>The floor's veil, whose texture is freed when it leaves its panel, paints its picture ahead again when it is back.</summary>
+        [Test]
+        public void The_floor_s_veil_paints_its_picture_ahead_again_when_it_comes_back_to_its_panel()
+        {
+            ScreenHost host = ShowExample();
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            VisualElement layers = veil.parent;
+            int place = layers.IndexOf(veil);
+            int painted = veil.PicturesPainted;
+
+            veil.RemoveFromHierarchy();
+            layers.Insert(place, veil);
+            Settle(simulate, host);
+
+            FloorVeil.Framing framing = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole once it is back in its panel.");
+            Assert.That(veil.PicturesPainted, Is.EqualTo(painted + 1), "pictures painted");
+            Assert.That(veil.HeldBytes(), Is.EqualTo(veil.Paint(framing.TopLeft, framing.UnitsPerPixel, framing.Size)), "the picture painted again, against the picture painted at once");
+        }
+
+        /// <summary>
+        /// The floor's veil paints its picture for the screen's pixels and for where their corners lie on the stage, to the
+        /// last bit: a picture painted while the play screen stood a little larger, over the same pixels, is painted afresh
+        /// for the screen at rest when the fade comes, which draws the picture painted at once for it.
+        /// </summary>
+        [Test]
+        public void The_fade_paints_the_veil_s_picture_afresh_for_the_same_pixels_with_their_corners_elsewhere()
+        {
+            var navigator = new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
+            navigator.Open(0);
+            var host = new ScreenHost(navigator, BuildKind.Development);
+            host.Play.style.scale = new Scale(Vector2.one * 1.002f);
+            rootVisualElement.Add(host);
+            Settle(simulate, host);
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            FloorVeil.Framing larger = veil.Whole.TryGet(out FloorVeil.Framing grown) ? grown : throw new AssertionException("The veil's picture is not whole with the play screen a little larger.");
+            int painted = veil.PicturesPainted;
+
+            host.Play.style.scale = new Scale(Vector2.one);
+            simulate.FrameUpdate();
+            bool wholeAtRest = veil.Whole.HasValue;
+            veil.Cover(0.7f);
+            simulate.FrameUpdate();
+
+            FloorVeil.Framing framing = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole after the fade's first frame.");
+            Assert.That(framing.Pixels, Is.EqualTo(larger.Pixels), "the premise: the pixels stay");
+            Assert.That(framing.TopLeft, Is.Not.EqualTo(larger.TopLeft), "the premise: the first pixel's corner lies elsewhere on the stage");
+            Assert.That(wholeAtRest, Is.False, "whether the picture painted for the corners elsewhere is whole for the screen at rest");
+            Assert.That(veil.PicturesPainted, Is.EqualTo(painted + 1), "pictures painted");
+            Assert.That(veil.HeldBytes(), Is.EqualTo(veil.Paint(framing.TopLeft, framing.UnitsPerPixel, framing.Size)), "the picture the fade drew, against the picture painted at once for the screen at rest");
+        }
+
+        /// <summary>
+        /// The floor's veil keeps its picture over the rules and Back: it paints none while the play screen is hidden or
+        /// grows back in, and holds the whole picture for the screen at rest again.
+        /// </summary>
+        [Test]
+        public void The_floor_s_veil_keeps_its_picture_over_the_rules_and_Back()
+        {
+            ScreenHost host = ShowExample();
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            FloorVeil.Framing before = veil.Whole.TryGet(out FloorVeil.Framing shown) ? shown : throw new AssertionException("The veil's picture is not whole as the level opens.");
+            int painted = veil.PicturesPainted;
+
+            host.ScriptShowRules();
+            Settle(simulate, host);
+            bool rules = Shows(host, StyleNames.Rules);
+            int paintedOverTheRules = veil.PicturesPainted - painted;
+            int rowsOverTheRules = veil.RowsPainted;
+            host.ScriptHideRules();
+            Settle(simulate, host);
+
+            FloorVeil.Framing after = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole after Back.");
+            Assert.That(rules, Is.True, "the premise: whether the rules showed");
+            Assert.That(paintedOverTheRules, Is.Zero, "pictures painted while the rules showed");
+            Assert.That(rowsOverTheRules, Is.EqualTo(before.Size.y), "the rows of the picture in hand while the rules showed");
+            Assert.That(veil.PicturesPainted, Is.EqualTo(painted), "pictures painted over the rules and Back");
+            Assert.That(after, Is.EqualTo(before), "the pixels the veil holds the whole picture for after Back");
+        }
+
+        /// <summary>
+        /// The floor's veil paints its picture ahead for the play screen at rest, not while it grows in: the Example opened
+        /// from the list, a phone's frame at a time, has no row painted while the screen grows in, and one picture, the
+        /// picture painted at once for its pixels at rest.
+        /// </summary>
+        [Test]
+        public void The_Example_opened_from_the_list_has_the_veil_s_picture_painted_for_the_screen_at_rest()
+        {
+            var host = new ScreenHost(new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A)), BuildKind.Development);
+            rootVisualElement.Add(host);
+            Settle(simulate, host);
+
+            simulate.Click(Plates(host.Q(className: StyleNames.LevelList), StyleNames.LevelCell)[0]);
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            int framesGrowing = 0;
+            int rowsWhileGrowing = 0;
+            for (int frame = 0; frame < 120; frame++)
+            {
+                host.Advance(16f);
+                simulate.FrameUpdate();
+                if (!host.Play.resolvedStyle.scale.value.Equals(Vector3.one))
+                {
+                    framesGrowing++;
+                    rowsWhileGrowing = Mathf.Max(rowsWhileGrowing, veil.RowsPainted);
+                }
+            }
+
+            FloorVeil.Framing framing = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole two seconds after the Example opened.");
+            Assert.That(Shows(host, StyleNames.Play), Is.True, "the premise: whether the play screen shows");
+            Assert.That(framesGrowing, Is.Positive, "the premise: frames the play screen grew in");
+            Assert.That(host.Play.resolvedStyle.scale.value, Is.EqualTo(Vector3.one), "the premise: the play screen has grown in");
+            Assert.That(rowsWhileGrowing, Is.Zero, "the most rows of a picture painted while the play screen grew in");
+            Assert.That(veil.PicturesPainted, Is.EqualTo(1), "pictures painted as the play screen grew in and came to rest");
+            Assert.That(veil.HeldBytes(), Is.EqualTo(veil.Paint(framing.TopLeft, framing.UnitsPerPixel, framing.Size)), "the picture painted ahead, against the picture painted at once for the screen at rest");
+        }
+
+        /// <summary>
+        /// A fail's rules and Back grow the faded level back in, the fade drawing the floor's veil's picture for the pixels
+        /// it first shows on, and Retry, whose lot is the same, has it painted ahead again for the screen at rest: the picture
+        /// painted at once for it.
+        /// </summary>
+        [Test]
+        public void Retry_after_a_fail_s_rules_and_Back_has_the_veil_s_picture_painted_ahead_for_the_screen_at_rest()
+        {
+            ScreenHost host = ShowExample();
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            FloorVeil.Framing atRest = veil.Whole.TryGet(out FloorVeil.Framing shown) ? shown : throw new AssertionException("The veil's picture is not whole as the level opens.");
+            SlideAll(simulate, host, FailingLine);
+            host.ScriptShowRules();
+            Settle(simulate, host);
+            host.ScriptHideRules();
+            Settle(simulate, host);
+            bool wholeAfterBack = veil.Whole.HasValue;
+
+            Click(simulate, host, Plates(host.Play, StyleNames.FailCard)[0], StyleNames.ToneAccent);
+
+            FloorVeil.Framing framing = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole after Retry.");
+            Assert.That(wholeAfterBack, Is.False, "the premise: whether the picture the fade drew as the level grew back in was whole for the screen at rest");
+            Assert.That(framing, Is.EqualTo(atRest), "the pixels the veil holds the whole picture for after Retry");
+            Assert.That(veil.HeldBytes(), Is.EqualTo(veil.Paint(framing.TopLeft, framing.UnitsPerPixel, framing.Size)), "the picture painted ahead after Retry, against the picture painted at once");
+        }
+
+        /// <summary>
+        /// The floor's veil paints its picture ahead once its screen shows again: rules opened as the level is laid out,
+        /// before the picture is whole, then Back, leave the picture whole for the screen at rest, the picture painted at
+        /// once for it.
+        /// </summary>
+        [Test]
+        public void Rules_opened_as_the_level_is_laid_out_then_Back_leave_the_veil_s_picture_whole_for_the_screen_at_rest()
+        {
+            var navigator = new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
+            navigator.Open(0);
+            var host = new ScreenHost(navigator, BuildKind.Development);
+            rootVisualElement.Add(host);
+            for (int frame = 0; frame < 20 && !host.Play.Scene.Geometry.HasValue; frame++)
+            {
+                simulate.FrameUpdate();
+            }
+
+            bool laidOut = host.Play.Scene.Geometry.HasValue;
+            host.ScriptShowRules();
+            Settle(simulate, host);
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            int paintedBeforeBack = veil.PicturesPainted;
+            host.ScriptHideRules();
+            Settle(simulate, host);
+
+            FloorVeil.Framing framing = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole after Back.");
+            Assert.That(laidOut, Is.True, "the premise: whether the lot was laid out as the rules opened");
+            Assert.That(paintedBeforeBack, Is.Zero, "the premise: pictures painted before Back");
+            Assert.That(veil.HeldBytes(), Is.EqualTo(veil.Paint(framing.TopLeft, framing.UnitsPerPixel, framing.Size)), "the picture painted ahead after Back, against the picture painted at once");
         }
 
         [Test]
