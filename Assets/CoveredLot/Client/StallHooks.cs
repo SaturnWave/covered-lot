@@ -10,9 +10,9 @@ namespace CoveredLot.Client
     /// or closed with DONE) touches the session in play (GameSession.Touched). The cover of a level in play by the Rules
     /// view or the leave card (<see cref="ScreenHost.PlayCovered"/>; P12 item 6) holds the play clock while it lasts
     /// (FrontPlayClock.BoardCovered) and touches the session as it comes and as it goes, Back being a touch too: with the
-    /// clock held, the going's touch lands on the play time of the coming's. The mark sheet is the pencil wheel, a tool of play: it covers nothing. A
-    /// move, a mark and an Insight touch the session themselves. GameRoot connects the hooks once, with the play data's
-    /// clock.
+    /// clock held, the going's touch lands on the play time of the coming's. The mark sheet is the pencil wheel, a tool of
+    /// play: it covers nothing. A move, a mark and an Insight touch the session themselves. GameRoot connects the hooks
+    /// once, with the play data's clock.
     /// </summary>
     public sealed class StallHooks
     {

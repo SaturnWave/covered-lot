@@ -25,13 +25,15 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// The leave card on the play screen (P12 item 6), built from the design's parts (Q128), driven as a player drives it in
     /// a 360 x 800 panel with the game's theme. Home over a level the player can still give up, on the top bar or the fail
-    /// card, shows the card in the fail card's place: its heading, for a tester whose Give up opens the next level a line
-    /// that says so (Q88), and GIVE UP, BACK and HOME (LEVELS for the owner), which fit the phone's panel. GIVE UP ends the
-    /// attempt as a concede: a tester goes home to the next level, which the save keeps, and the owner back to the list,
-    /// with nothing kept. BACK returns to the level as it was, under its fail card again on a fail, or under the fail card
-    /// of a fail whose motion played under the card; HOME leaves the level as it stands. While the card shows, the dim
-    /// takes the presses above the bays and the play clock stands still. Over a level won Home leaves at once, and while
-    /// the simulated ad plays it does nothing.
+    /// card, shows the card in the fail card's place, closing an open mark sheet and letting go of a press another finger
+    /// holds: its heading, for a tester whose Give up opens the next level a line that says so (Q88), and GIVE UP, BACK
+    /// and HOME (LEVELS for the owner), which fit the phone's panel. GIVE UP ends the attempt as a concede: a tester goes
+    /// home to the next level, which the save keeps, and the owner back to the list, with nothing kept. BACK returns to the
+    /// level as it was, under its fail card again on a fail, or under the fail card of a fail whose motion played, or whose
+    /// choices came in, under the card, the dim staying laid; HOME leaves the level as it stands. While the card shows,
+    /// the dim takes the presses above the bays and the play clock stands still, to run again as the card goes. Over a
+    /// level won Home leaves at once; while the simulated ad plays it does nothing, and once the ad has played, or a
+    /// Restart has cut it short, it shows the card again.
     /// </summary>
     [HostileCulture]
     public sealed class LeaveCardScreenTests : UITestFixture
@@ -229,12 +231,31 @@ namespace CoveredLot.Tests.EditMode
 
             Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
             List<string> underTheCard = Texts(host.Play, StyleNames.CardTitle);
-            ClickReading(simulate, host, LeaveCard(host), "BACK");
+            float dimAtBack = BackAndTheDimAtOnce(host);
 
             Assert.That(lostBeforeHome, Is.True, "the premise: the last slide lost the level before Home, its motion still to play");
             Assert.That(underTheCard, Is.EqualTo(new[] { Copy.LeaveHeading }), "the headings shown once the fail's motion played under the card");
+            Assert.That(dimAtBack, Is.EqualTo(1f), "the dim's opacity as BACK shows the fail card: the level never shows undimmed");
             Assert.That(Texts(host.Play, StyleNames.ButtonLabel), Is.EqualTo(new[] { "RETRY", "HOME" }), "the plates shown after BACK: the fail card's");
             Assert.That(Dim(host).resolvedStyle.opacity, Is.EqualTo(1f), "the dim's opacity under the fail card");
+        }
+
+        [Test]
+        public void Choices_that_come_in_under_the_card_show_their_fail_card_after_Back_under_the_dim()
+        {
+            var analyst = new LaterAnalyst();
+            (ScreenHost host, _) = OwnerLostWithNoGold(analyst);
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+
+            analyst.Finish(NearMissAndRewind);
+            Settle(simulate, host);
+            List<string> underTheCard = Texts(host.Play, StyleNames.CardTitle);
+            float dimAtBack = BackAndTheDimAtOnce(host);
+
+            Assert.That(underTheCard, Is.EqualTo(new[] { Copy.LeaveHeading }), "the headings shown once the choices came in under the card");
+            Assert.That(dimAtBack, Is.EqualTo(1f), "the dim's opacity as BACK shows the fail card: the level never shows undimmed");
+            Assert.That(Texts(host.Play, StyleNames.CardTitle), Does.Not.Contain(Copy.LeaveHeading), "the headings shown after BACK");
+            Assert.That(Plates(host.Play, StyleNames.Offer).Count, Is.EqualTo(2), "the spares' plates on the fail card after BACK");
         }
 
         [Test]
@@ -286,6 +307,22 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(session.PlayTime, Is.EqualTo(new ElapsedMs(2_000)), "the play time of the level given up, which the card's seven seconds are not");
         }
 
+        [TestCase("GIVE UP")]
+        [TestCase("LEVELS")]
+        public void Leaving_by_the_card_lets_the_play_clock_run_again(string plate)
+        {
+            ScreenHost host = OwnerPlayingOnAPlayClock(3, out FrontPlayClock clock);
+
+            _steadyMs = 2_000;
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+            _steadyMs = 9_000;
+            ClickReading(simulate, host, LeaveCard(host), plate);
+            _steadyMs = 10_000;
+
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "the premise: whether the level list shows after " + plate);
+            Assert.That(clock.Elapsed, Is.EqualTo(new ElapsedMs(3_000)), "the play time a second after " + plate);
+        }
+
         [Test]
         public void Over_a_level_won_Home_leaves_at_once()
         {
@@ -319,6 +356,101 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Shows(host.Play, StyleNames.LeaveCard), Is.False, "whether the leave card shows once the ad is over");
             Assert.That(Playing(navigator).Session.SpareUsed, Is.True, "whether the ad granted the spare");
             Assert.That(Playing(navigator).Session.Outcome, Is.EqualTo(new Outcome.InPlay()), "the level's outcome after the ad");
+        }
+
+        [Test]
+        public void Once_the_ad_has_played_Home_shows_the_leave_card()
+        {
+            (ScreenHost host, Navigator navigator) = OwnerLostWithNoGold();
+            simulate.Click(PlateReading(host.Play, "WATCH AN AD: +1 BAY"));
+            Settle(simulate, host);
+            bool granted = Playing(navigator).Session.SpareUsed;
+
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+
+            Assert.That(granted, Is.True, "the premise: whether the ad played and granted the spare");
+            Assert.That(Shows(host.Play, StyleNames.LeaveCard), Is.True, "whether Home shows the leave card once the ad has played");
+        }
+
+        [Test]
+        public void After_a_Restart_cut_the_ad_short_Home_shows_the_leave_card()
+        {
+            (ScreenHost host, Navigator navigator) = OwnerLostWithNoGold();
+            GameSession lost = Playing(navigator).Session;
+            simulate.Click(PlateReading(host.Play, "WATCH AN AD: +1 BAY"));
+            host.Advance(1500f);
+            simulate.FrameUpdate();
+
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 2);
+            GameSession again = Playing(navigator).Session;
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+
+            Assert.That(again, Is.Not.SameAs(lost), "the premise: whether Restart started the level afresh");
+            Assert.That(Shows(host.Play, StyleNames.LeaveCard), Is.True, "whether Home on the fresh attempt shows the leave card");
+        }
+
+        [Test]
+        public void Home_closes_an_open_mark_sheet_as_the_card_comes()
+        {
+            var navigator = new Navigator(Catalogue(TestForm.A));
+            navigator.Open(0);
+            ScreenHost host = Shown(navigator);
+            Hold(simulate, host, 3);
+            bool open = Shows(host.Play, StyleNames.Sheet);
+
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+
+            Assert.That(open, Is.True, "the premise: whether the mark sheet opened");
+            Assert.That(Shows(host.Play, StyleNames.LeaveCard), Is.True, "whether the card shows");
+            Assert.That(Shows(host.Play, StyleNames.Sheet), Is.False, "whether the mark sheet still shows under the card");
+        }
+
+        [Test]
+        public void A_press_a_finger_holds_as_the_card_comes_is_let_go_and_opens_no_mark_sheet()
+        {
+            var navigator = new Navigator(Catalogue(TestForm.A));
+            navigator.Open(0);
+            ScreenHost host = Shown(navigator);
+            host.Play.Scene.ScriptDown(new PieceId(3));
+
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+            for (int step = 0; step < 12; step++)
+            {
+                simulate.FrameUpdate(0.05);
+            }
+
+            host.Play.Scene.ScriptUp();
+            Settle(simulate, host);
+
+            Assert.That(Shows(host.Play, StyleNames.LeaveCard), Is.True, "whether the card shows");
+            Assert.That(Shows(host.Play, StyleNames.Sheet), Is.False, "whether the held piece's long press opened the mark sheet under the card");
+        }
+
+        [Test]
+        public void A_slide_a_finger_holds_as_the_card_comes_makes_no_move()
+        {
+            var navigator = new Navigator(Catalogue(TestForm.A));
+            navigator.Open(0);
+            ScreenHost host = Shown(navigator);
+            GameSession session = Playing(navigator).Session;
+            host.Play.Scene.ScriptArm(new PieceId((byte)ExampleWinningLine[0]));
+
+            Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
+            host.Play.Scene.ScriptUp();
+            Settle(simulate, host);
+
+            Assert.That(session.MovesMade.Value, Is.EqualTo(0), "the moves made once the held slide was let go");
+            Assert.That(Shows(host.Play, StyleNames.LeaveCard), Is.True, "whether the card still shows");
+        }
+
+        /// <summary>Presses the leave card's BACK and reads the dim's opacity at the next frame; then every motion plays out.</summary>
+        private float BackAndTheDimAtOnce(ScreenHost host)
+        {
+            simulate.Click(PlateReading(LeaveCard(host), "BACK"));
+            simulate.FrameUpdate();
+            float dim = Dim(host).resolvedStyle.opacity;
+            Settle(simulate, host);
+            return dim;
         }
 
         /// <summary>The leave card and each of its plates lie inside the panel, each plate's label inside its plate, and BACK ends before the plate beside it starts.</summary>
@@ -380,13 +512,16 @@ namespace CoveredLot.Tests.EditMode
         }
 
         /// <summary>Form A's first plain level from Level 12, lost by the owner with no gold and the first game over, the fail's facts given.</summary>
-        private (ScreenHost Host, Navigator Navigator) OwnerLostWithNoGold()
+        private (ScreenHost Host, Navigator Navigator) OwnerLostWithNoGold() => OwnerLostWithNoGold(new FixedAnalyst(NearMissAndRewind));
+
+        /// <summary>Form A's first plain level from Level 12, lost by the owner with no gold and the first game over, its fail analysed by this analyst.</summary>
+        private (ScreenHost Host, Navigator Navigator) OwnerLostWithNoGold(IFailAnalyst analyst)
         {
             ReadOnlyArray<CatalogueEntry> entries = Catalogue(TestForm.A) is CatalogueResult.Ready ready ? ready.Entries : throw new AssertionException("Form A did not load.");
             int index = Enumerable.Range(12, entries.Count - 12).First(at => !entries[at].Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
             string text = "covered-lot-greybox-save 2\nowner A\npack greybox-jam-1-a\nnext 1\ngold 0\nfirst-game completed\nfree-spares 0\n";
             var saves = new MemorySaves(TestSaveText.Read(text).TryGet(out TestSave? save) ? save : throw new AssertionException("The save's text does not read."));
-            var navigator = new Navigator(saves, Catalogue, TestOwner, StoppedClock.Instance, NoAttemptLog.Instance, NoOfferBook.Instance, new FixedAnalyst(NearMissAndRewind));
+            var navigator = new Navigator(saves, Catalogue, TestOwner, StoppedClock.Instance, NoAttemptLog.Instance, NoOfferBook.Instance, analyst);
             navigator.Open(index);
             ScreenHost host = Shown(navigator);
             SlideAll(simulate, host, LosingTaps.For(entries[index]));

@@ -29,7 +29,8 @@ namespace CoveredLot.Tests.EditMode
     /// the problem screen shows for a catalogue that did not load. A tester's flow starts from a save in memory: the home
     /// screen at the save's next level, PLAY, and the cards a tester gets (no Play again, Home for Levels). Home over a
     /// level the player can still give up shows the leave card first (P12 item 6), whose own Home or Levels leaves the
-    /// level as it stands. Every motion plays out before a test reads the screen. The counts are asserted, so no check passes on an empty list.
+    /// level as it stands. Every motion plays out before a test reads the screen. The counts are asserted, so no check
+    /// passes on an empty list.
     /// </summary>
     [HostileCulture]
     public sealed class ScreensTests : UITestFixture

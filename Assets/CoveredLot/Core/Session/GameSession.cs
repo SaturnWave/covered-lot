@@ -341,9 +341,9 @@ namespace CoveredLot.Core.Session
         /// back home, a release before the slide arms or after it is held too long, a press in Tap mode that moved, a press
         /// on a piece that the Insight's picking or the Mark mode cannot take, a second finger); the Insight's picking or
         /// the Mark mode switched on or off; a ledger pill; the mark sheet opened at a piece, or closed with its DONE; and
-        /// the Rules view opened or closed over a level in play. It changes nothing in the attempt or its record; like a
-        /// tap, it shows the player active at that moment, and the idle time runs again from it. The mark sheet is the
-        /// pencil wheel, a tool of play: the play clock runs while it is open.
+        /// the Rules view or the leave card (P12 item 6) come over a level in play, or gone. It changes nothing in the
+        /// attempt or its record; like a tap, it shows the player active at that moment, and the idle time runs again from
+        /// it. The mark sheet is the pencil wheel, a tool of play: the play clock runs while it is open.
         /// </summary>
         public void Touched() => LastTouch = _clock.Elapsed;
 

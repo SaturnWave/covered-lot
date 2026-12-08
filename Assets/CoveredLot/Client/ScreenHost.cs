@@ -20,12 +20,13 @@ namespace CoveredLot.Client
     /// navigator's screen names, changing screens as the prototype does: the new screen fades in over 260 ms and grows or
     /// shrinks into place over 420 ms while the old one fades out the other way (the code screen, then home or the list,
     /// then play, then the rules), taking no more touches from the moment it starts to leave. Rules shows the rules over
-    /// the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both
-    /// (<see cref="PlayCovered"/>). With the play data (P12 item 8), the consent screen covers the home screen and the level
-    /// list until the player answers, and Test data, which their plate opens, covers them until Back
-    /// (<see cref="PlayDataView"/>). It reads the design's colours from the sheet once (the ink) and hands them to every drawn element, runs the
-    /// motion clocks from the panel's scheduler each frame, keeps every screen's column inside the display's safe area
-    /// while their backgrounds stay full-bleed, and in a development build shows the development line at the foot.
+    /// the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both,
+    /// as it tells the leave card's coming and going (<see cref="PlayCovered"/>). With the play data (P12 item 8), the
+    /// consent screen covers the home screen and the level list until the player answers, and Test data, which their
+    /// plate opens, covers them until Back (<see cref="PlayDataView"/>). It reads the design's colours from the sheet once
+    /// (the ink) and hands them to every drawn element, runs the motion clocks from the panel's scheduler each frame,
+    /// keeps every screen's column inside the display's safe area while their backgrounds stay full-bleed, and in a
+    /// development build shows the development line at the foot.
     /// </summary>
     public sealed class ScreenHost : VisualElement
     {
@@ -93,7 +94,7 @@ namespace CoveredLot.Client
             _cultures = build == BuildKind.Development ? Option.Some(new DevCultureSwitch()) : Option.None<DevCultureSwitch>();
             Option<Action> showTestData = playData.HasValue ? Option.Some<Action>(ShowTestData) : Option.None<Action>();
             _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine, LevelWon);
-            _play.LeaveCardShown += LeaveCardShown;
+            _play.LeaveCardShown += FollowLeaveCard;
             _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build, showTestData);
             _problems = new ProblemView(_ink, build);
             _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
@@ -441,7 +442,7 @@ namespace CoveredLot.Client
             TellPlayCovered();
         }
 
-        private void LeaveCardShown(bool shown)
+        private void FollowLeaveCard(bool shown)
         {
             _leaveCardShown = shown;
             TellPlayCovered();

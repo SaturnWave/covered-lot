@@ -392,16 +392,18 @@ Home over a level the player can still give up, in play or on its fail, shows th
 the fail card's place (P12 item 6; the design shows none, so it is built plainly from its parts,
 Q128): "Leave the level?", for a tester whose GIVE UP opens the next level the line "Give up and
 go on to the next level. Home keeps this level for later.", and GIVE UP, BACK and HOME (LEVELS
-for the owner). While it shows, the dim takes every press above the bays and the play clock
-stands still, as under the rules (`ScreenHost.PlayCovered`). GIVE UP ends the attempt as a
-concede (`Navigator.Concede`): a tester's next level opens as on a win (Q88), which the save
-keeps at once, with no gold and the first game going on (Q97), and the owner goes back to the
-list; given up on its fail, the fail screen's options are declined, a free spare its card gave
-stays had, and the play log's `level_end` (`abandoned`) keeps the fail's facts. BACK returns to
-the level as it was, under its fail card again, and HOME leaves the level as it stands. A won
-level has no leave card, and while the simulated ad plays Home does nothing. RETRY and Restart
-start the level afresh: the spare's bay, the rewinds and the marks stay with the attempt before,
-and only the level's Insight carries over (Q42).
+for the owner). It closes an open mark sheet and lets go of a press another finger still holds
+on the lot, so nothing moves under it. While it shows, the dim takes every press above the bays
+and the play clock stands still, as under the rules (`ScreenHost.PlayCovered`). GIVE UP ends the
+attempt as a concede (`Navigator.Concede`): a tester's next level opens as on a win (Q88), which
+the save keeps at once, with no gold and the first game going on (Q97), and the owner goes back
+to the list; given up on its fail, the fail screen's options are declined, a free spare its card
+gave stays had, and the play log's `level_end` (`abandoned`) is followed by the fail's
+`fail_detail`. BACK returns to the level as it was, under its fail card again, which shows then
+if the fail played out or its choices came in under the card, and HOME leaves the level as it
+stands. A won level has no leave card, and while the simulated ad plays Home does nothing. RETRY
+and Restart start the level afresh: the spare's bay, the rewinds and the marks stay with the
+attempt before, and only the level's Insight carries over (Q42).
 
 ## Checks
 
@@ -857,9 +859,10 @@ tests check:
   analysis is done, with `fail_detail` after its end, and an attempt started, or the app going to
   the background, while the analysis runs waits for it; an analysis that threw rethrows at the
   next frame, its end unlogged, and play goes on; a fail whose card shows has its cause worked
-  out beside the fail screen's facts while the player chooses, which its end takes, and an attempt
-  that went on from it is analysed afresh at the fail it ends at (item 5); an outbox file that
-  cannot be read is never written over; the counts outlive the app; choosing to send during a run
+  out beside the fail screen's facts while the player chooses, which its end takes, also when the
+  level is given up on the card (item 6), and an attempt that went on from it is analysed afresh
+  at the fail it ends at (item 5); an outbox file that cannot be read is never written over; the
+  counts outlive the app; choosing to send during a run
   begins the log at once;
   withdrawal deletes the play data on the phone and asks the sink to delete everything, once no
   write is out and again at each launch while it is owed, and is final; and the sink tied to no
@@ -873,9 +876,12 @@ tests check:
   Example's fail; the leave card (`LeaveCardScreenTests`, P12 item 6): its heading, the line
   only for a tester whose GIVE UP opens the next level, its plates inside a phone's panel, GIVE UP
   taking a tester home to the next level, saved, and the owner to the list, BACK returning to the
-  level or to its fail card, also after a fail that played out under the card, HOME leaving the
-  level as it stands, the dim taking the top bar's presses and the play clock standing still
-  while it shows, none over a level won or while the ad plays; the game's fail analyst
+  level or to its fail card, also after a fail that played out, or whose choices came in, under
+  the card, with no flash of the level undimmed, HOME leaving the level as it stands, the dim
+  taking the top bar's presses and the play clock standing still while it shows, to run again
+  once GIVE UP or LEVELS has closed it, an open mark sheet closing and a press another finger
+  holds let go as it comes, none over a level won or while the ad plays, and Home showing it
+  again once the ad has played or a Restart has cut it short; the game's fail analyst
   (`FailAnalystOnAWorkerTests`): the facts handed back at a frame after they are done, never in
   the call that asked, and a broken analysis handing back none, then rethrowing its exception
   once;

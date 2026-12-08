@@ -423,19 +423,14 @@ namespace CoveredLot.Core.Navigation
         /// the fail offer, and given up on its fail it declines the fail screen's offers and keeps the fail's facts for the
         /// log. For a tester whose next level it is, the level after it is next, as on a win (Q88), and the save keeps it at
         /// once; a concede pays no gold and does not end the first game (Q97). Then the screen leaves the level, as
-        /// <see cref="BackToList"/> does. Unless <see cref="CanConcede"/>, it changes nothing. Returns whether the level was
-        /// given up.
+        /// <see cref="BackToList"/> does, and the log hears the end. Unless <see cref="CanConcede"/>, it changes nothing.
+        /// Returns whether the level was given up.
         /// </summary>
         public bool Concede()
         {
             if (!CanConcede || !(Screen is AppScreen.Playing playing) || !_list.TryGet(out AppScreen.LevelList? list) || !playing.Session.Concede())
             {
                 return false;
-            }
-
-            if (_fail.TryGet(out FailInPlay? fail) && ReferenceEquals(fail.Session, playing.Session))
-            {
-                EndTheFail(fail, EndedBy.Concede);
             }
 
             if (PlaysInOrder && playing.Index == _next.Value)
@@ -623,9 +618,9 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Shows <paramref name="next"/>, then tells the log: the attempt of the level left ends as <paramref name="leftAs"/>
-        /// when it is still in play, or as its fail when the fail's end is not told yet; and the attempt of a level shown
-        /// starts, with no rewarded ad watched. The screen changes first, so the navigator is never caught between two
-        /// screens.
+        /// when it is still in play, or on its fail, when the fail's end is not told yet, as a concede when it was given up
+        /// (P12 item 6) and as its fail otherwise; and the attempt of a level shown starts, with no rewarded ad watched. The
+        /// screen changes first, so the navigator is never caught between two screens.
         /// </summary>
         private void Show(AppScreen next, EndedBy leftAs)
         {
@@ -641,7 +636,7 @@ namespace CoveredLot.Core.Navigation
                 }
                 else if (fail.TryGet(out FailInPlay? leftFail) && ReferenceEquals(leftFail.Session, left.Session))
                 {
-                    EndTheFail(leftFail, leftFail.EndedBy);
+                    EndTheFail(leftFail, left.Session.Conceded ? EndedBy.Concede : leftFail.EndedBy);
                 }
             }
 

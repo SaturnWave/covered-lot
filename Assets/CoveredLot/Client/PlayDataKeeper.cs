@@ -26,12 +26,12 @@ namespace CoveredLot.Client
     /// (<see cref="FailedAttempt"/>), so no tap waits for it: the end is logged on the first frame after the analysis is
     /// done, and any later happening of the log (an attempt's start or end, the app going to the background or back, the
     /// consent's answer) waits for it first, so the log keeps the order of play. Since item 5 a fail's attempt ends only
-    /// once the fail card is answered, or the level given up on it (item 6), so the analysis starts when the card shows (<see cref="FailShown"/>), with the
-    /// fail screen's two solves already done, and only the fail cause left to work out while the player chooses; a
-    /// Retry tapped before a slow cause is done waits for the rest of it. A garbage collection the worker sets off still
-    /// pauses the main thread, which the reference phone's check of frame times across fails measures (P13). An analysis
-    /// that throws leaves its end unlogged and rethrows at the next frame, so no tap or button fails with the
-    /// log.</description></item>
+    /// once the fail card is answered, or the level given up on it (item 6), so the analysis starts when the card shows
+    /// (<see cref="FailShown"/>), with the fail screen's two solves already done, and only the fail cause left to work out
+    /// while the player chooses; a Retry tapped before a slow cause is done waits for the rest of it. A garbage collection
+    /// the worker sets off still pauses the main thread, which the reference phone's check of frame times across fails
+    /// measures (P13). An analysis that throws leaves its end unlogged and rethrows at the next frame, so no tap or button
+    /// fails with the log.</description></item>
     /// <item><description>The log begins once the player has chosen to send and the save names who plays: at the launch,
     /// or at the first attempt after the code screen. Nothing is logged, kept or sent before; the counts are kept
     /// whatever the player chose, as the fail offer reads them.</description></item>

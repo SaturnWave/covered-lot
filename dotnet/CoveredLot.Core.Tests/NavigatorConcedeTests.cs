@@ -77,7 +77,8 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void The_owner_who_gives_up_goes_back_to_the_level_list_with_nothing_kept()
         {
-            Fixture fixture = OwnerAt(3, new FixedAnalyst(NearMissAndRewind));
+            // Level 1, which the owner's save names next: even that level's GIVE UP opens nothing for the owner.
+            Fixture fixture = OwnerAt(1, new FixedAnalyst(NearMissAndRewind));
             GameSession givenUp = fixture.Playing.Session;
             bool opensNext = fixture.Navigator.ConcedeOpensNext;
 

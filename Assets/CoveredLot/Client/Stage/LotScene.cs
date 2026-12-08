@@ -738,6 +738,18 @@ namespace CoveredLot.Client.Stage
         /// <summary>A test's slide of the piece: a press at its centre, a drag toward its nose past the slide's arming, and the release.</summary>
         internal void ScriptSlide(PieceId id)
         {
+            if (Find(id) is null)
+            {
+                return;
+            }
+
+            ScriptArm(id);
+            ScriptUp();
+        }
+
+        /// <summary>A test's press of the piece at its centre, dragged toward its nose past the slide's arming and held: <see cref="ScriptUp"/> lets it go.</summary>
+        internal void ScriptArm(PieceId id)
+        {
             if (Find(id) is not { } piece)
             {
                 return;
@@ -745,7 +757,6 @@ namespace CoveredLot.Client.Stage
 
             ScriptDown(id);
             ScriptMoveBy(piece.Direction * (ArmDistance * 2f));
-            ScriptUp();
         }
 
         private void LongPress(Drag drag)
@@ -837,6 +848,20 @@ namespace CoveredLot.Client.Stage
             if (!drag.LongFired)
             {
                 _clock.Start(ReturnHome(drag.Piece));
+            }
+        }
+
+        /// <summary>
+        /// Lets go of the press a finger still holds on a piece, if any, as a cancelled one (<see cref="Cancel"/>):
+        /// no move, no tap and no long press, and the piece goes back to its place. The play screen calls it as the
+        /// leave card comes over the lot (P12 item 6), which a second finger may still be pressing; that finger's later
+        /// moves and its release find no press.
+        /// </summary>
+        public void CancelPress()
+        {
+            if (_drag is { } drag)
+            {
+                Cancel(drag.PointerId);
             }
         }
 
