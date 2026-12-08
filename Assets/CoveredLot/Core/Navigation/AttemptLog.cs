@@ -26,8 +26,9 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The session's fail shows its card with these facts of the fail screen (P12 item 5): the log may work out the rest
-        /// of the fail's facts, its cause, while the player chooses, as the attempt may yet end at this fail, as the fail or
-        /// as a concede. An attempt that goes on from it fails again, if at all, at another fail.
+        /// of the fail's facts, its cause, while the player chooses, and log them at the fail (shared §2, Q23), whatever the
+        /// player then chooses. An attempt that goes on from it, with the spare or a rewind, fails again, if at all, at
+        /// another fail, which shows its own card.
         /// </summary>
         void FailShown(GameSession session, OfferFacts facts);
     }

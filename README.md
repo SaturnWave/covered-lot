@@ -384,12 +384,15 @@ A level in play left untouched for more than 20 seconds of that time logs one `s
 spell. Every touch of the play screen that is no move reaches the session in play
 (`GameSession.Touched`), and the Rules view over a level in play holds the clock while it is open
 (`FrontPlayClock.BoardCovered`), as `StallHooks` connects them; the mark sheet, a tool of play,
-holds nothing. A failed attempt's
-`level_end` is followed by `fail_detail`, what the engine's fail analysis finds: the near miss, the
-rewind reach, the cause and the share of vehicles out. On a slow phone the analysis can take a few
-hundred milliseconds, so it runs on a worker thread while the fail plays out: the end is logged on
-the first frame after it is done, and any later happening of the log waits for it first. An analysis
-that throws leaves its end unlogged and rethrows at the next frame, so no tap or button fails with
+holds nothing. Each fail is logged
+at the fail with `fail_detail` (Q23), what the engine's fail analysis finds: the near miss, the
+rewind reach, the cause and the share of vehicles out. A fail the spare or a rewind lets go on keeps
+its own, and a later fail of the attempt has another. On a slow phone the analysis can take a few
+hundred milliseconds, so it runs on a worker thread while the fail's card shows: the detail is
+logged on the first frame after it is done, at the card's moment, and any later happening of the
+log waits for it first, while the attempt's end at that fail is kept behind it. A fail whose card
+never showed its facts is analysed at its end, its detail before its `level_end`. An analysis that
+throws leaves its detail unlogged and rethrows at the next frame, so no tap or button fails with
 the log.
 
 Once a player whose play data is logged chooses on a fail's card, RETRY, an option or the leave
@@ -470,8 +473,8 @@ and the play clock stands still, as under the rules (`ScreenHost.PlayCovered`). 
 attempt as a concede (`Navigator.Concede`): a tester's next level opens as on a win (Q88), which
 the save keeps at once, with no gold and the first game going on (Q97), and the owner goes back
 to the list; given up on its fail, the fail screen's options are declined, a free spare its card
-gave stays had, and the play log's `level_end` (`abandoned`) is followed by the fail's
-`fail_detail`. BACK returns to the level as it was, under its fail card again, which shows then
+gave stays had, and the play log's `level_end` (`abandoned`) follows the fail's
+`fail_detail`, logged at the fail. BACK returns to the level as it was, under its fail card again, which shows then
 if the fail played out or its choices came in under the card, and HOME leaves the level as it
 stands. A won level has no leave card, and while the simulated ad plays Home does nothing. RETRY
 and Restart start the level afresh: the spare's bay, the rewinds and the marks stay with the
@@ -864,8 +867,8 @@ check:
   keeping its time out, a level over never stalled, and each idle spell told once; and the fail's
   facts (`FailFactsTests`): a failed attempt kept apart and replayed to the same fail with the
   player's Insight in it, its analysis what the engine finds for the same actions, and the log's
-  `fail_detail` right after the attempt's `level_end`, a fail's end refused without its facts and
-  any other end with them, and none for the Example; and the play data's screens' words
+  `fail_detail` at the moment it is given, an attempt's end with no detail of its own, the fail an
+  end is at, a concede after it included, and none for another end or for the Example; and the play data's screens' words
   (`PlayDataCopyTests`): the blanks hold `[to be filled]`, named in blanks-tr.md's order with the
   developer's country last; the notice's address opens from the lines that show it once it is
   `https://` in lower case and then printable ASCII with no space, from no other line, and nothing
@@ -1047,13 +1050,15 @@ tests check:
   outbox's file holds each attempt's events and record at once; going to the background sends every
   pending batch, and a return after half an hour ends the session; a write not done keeps its batch
   for the next time; at most twenty writes start on a UTC day; a stall is logged once for each idle
-  spell, on a play clock that stands still in the background; a fail is logged once its analysis is
-  done, with `fail_detail` after its end, and an attempt started, the app going to the background,
-  or the answer to whose fault it was (item 8), while the analysis runs waits for it; an analysis
-  that threw rethrows at the next frame, its end unlogged, and play goes on; a fail whose card shows
-  has its cause worked out beside the fail screen's facts while the player chooses, which its end
-  takes, also when the level is given up on the card (item 6), and an attempt that went on from it
-  is analysed afresh at the fail it ends at (item 5); an outbox file that cannot be read is never
+  spell, on a play clock that stands still in the background; a fail whose card never showed its
+  facts is logged once its analysis is done, its `fail_detail` before its end, and an attempt
+  started, the app going to the background, or the answer to whose fault it was (item 8), while the
+  analysis runs waits for it; an analysis that threw rethrows at the next frame, its detail
+  unlogged, and play goes on; a fail whose card shows has its cause worked out beside the fail
+  screen's facts while the player chooses and its detail logged at the fail, at the card's moment,
+  its end behind it, also when the level is given up on the card (item 6); a fail the spare lets go
+  on keeps its detail, as an app stopped then would; and each fail of an attempt that went on after
+  a rewind has its own, a second card waiting for the first fail's analysis (item 5); an outbox file that cannot be read is never
   written over; the counts outlive the app; choosing to send during a run begins the log at once;
   withdrawal deletes the play data on the phone and asks the sink to delete everything, once no
   write is out and again at each launch while it is owed, and is final; and the sink tied to no

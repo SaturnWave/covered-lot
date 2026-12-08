@@ -22,16 +22,18 @@ namespace CoveredLot.Client
     /// session's counts here and moves them on, and the offers, the test gold and the simulated ads are logged here.
     /// GameRoot tells it when the app goes to the background and back (<see cref="Paused"/>, <see cref="Focused"/>) and
     /// calls it every frame (<see cref="EachFrame"/>).</description></item>
-    /// <item><description>A fail the log tells of waits for the engine's fail analysis, which runs on a worker thread
-    /// (<see cref="FailedAttempt"/>), so no tap waits for it: the end is logged on the first frame after the analysis is
-    /// done, and any later happening of the log (an attempt's start or end, the app going to the background or back, the
-    /// consent's answer) waits for it first, so the log keeps the order of play. Since item 5 a fail's attempt ends only
-    /// once the fail card is answered, or the level given up on it (item 6), so the analysis starts when the card shows
-    /// (<see cref="FailShown"/>), with the fail screen's two solves already done, and only the fail cause left to work out
-    /// while the player chooses; a Retry tapped before a slow cause is done waits for the rest of it. A garbage collection
-    /// the worker sets off still pauses the main thread, which the reference phone's check of frame times across fails
-    /// measures (P13). An analysis that throws leaves its end unlogged and rethrows at the next frame, so no tap or button
-    /// fails with the log.</description></item>
+    /// <item><description>Each fail the log tells of has its fail_detail logged at the fail (shared §2, Q23), whether the
+    /// attempt then ends at it, is given up on it or goes on with the spare or a rewind. The engine's fail analysis runs
+    /// on a worker thread (<see cref="FailedAttempt"/>), so no tap waits for it: it starts when the fail's card shows
+    /// (<see cref="FailShown"/>), with the fail screen's two solves already done and only the fail cause left to work out
+    /// while the player chooses, and the detail is logged on the first frame after it is done, at the moment the card
+    /// showed. Any later happening of the log (the next fail's card, an attempt's start or end, the app going to the
+    /// background or back, the consent's answer, the offer book's) waits for it first, so the log keeps the order of play;
+    /// the end of the fail in analysis waits behind it instead, and a Retry tapped before a slow cause is done waits for
+    /// the rest of it at the next start. A fail whose card never showed its facts is analysed whole at its end, its detail
+    /// before its end. A garbage collection the worker sets off still pauses the main thread, which the reference phone's
+    /// check of frame times across fails measures (P13). An analysis that throws leaves its detail unlogged and rethrows
+    /// at the next frame, so no tap or button fails with the log.</description></item>
     /// <item><description>The log begins once the player has chosen to send and the save names who plays: at the launch,
     /// or at the first attempt after the code screen. Nothing is logged, kept or sent before; the counts are kept
     /// whatever the player chose, as the fail offer reads them.</description></item>
@@ -76,22 +78,22 @@ namespace CoveredLot.Client
         /// <summary>Reads the phone's clock, as a UTC moment.</summary>
         private readonly Func<UtcInstant> _now;
 
-        /// <summary>Starts the engine's fail analysis of a failed attempt, which gives its facts when done.</summary>
+        /// <summary>Starts the engine's whole fail analysis of a failed attempt whose card never showed its facts, which gives its facts when done.</summary>
         private readonly Func<FailedAttempt, Task<FailFacts>> _analyse;
 
         /// <summary>The fail cause's analysis on a worker, the fail screen's facts given (P12 item 5).</summary>
         private readonly Func<FailedAttempt, OfferFacts, Task<FailFacts>> _analyseWith;
-
-        /// <summary>The analysis begun for the fail whose card shows, which the attempt's end takes if it ends as that fail.</summary>
-        private PreparedFail? _prepared;
 
         private readonly StallWatch _stalls = new StallWatch();
 
         /// <summary>The session whose attempt is under way; null while none is.</summary>
         private GameSession? _inPlay;
 
-        /// <summary>The failed end that waits for its fail analysis before the log tells of it; null while none waits.</summary>
+        /// <summary>The fail whose analysis runs, with its attempt's end once told, which waits behind it; null while none runs.</summary>
         private FailInAnalysis? _failInAnalysis;
+
+        /// <summary>The fail analysed last, whose detail the log has had or whose analysis threw, so its end does not analyse it again; null before any.</summary>
+        private FailAt? _lastAnalysed;
 
         /// <summary>An analysis that threw, whose exception the next frame rethrows; null while none waits to.</summary>
         private Task<FailFacts>? _brokenAnalysis;
@@ -116,7 +118,7 @@ namespace CoveredLot.Client
         /// <param name="clock">The play clock the navigator's sessions read.</param>
         /// <param name="sink">Where the outbox's batches go.</param>
         /// <param name="now">Reads the phone's clock.</param>
-        /// <param name="analyse">Starts the engine's fail analysis of a failed attempt, which gives its facts when done.</param>
+        /// <param name="analyse">Starts the engine's whole fail analysis of a failed attempt whose card never showed its facts, which gives its facts when done.</param>
         /// <param name="analyseWith">
         /// Starts the fail cause's analysis of a failed attempt whose fail screen's facts are found, which gives the fail's
         /// facts when done; on a worker thread of the thread pool when not given.
@@ -201,29 +203,25 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The attempt ended: it is logged at once, but for a fail the log tells of, whose end waits for its analysis on a
-        /// worker thread (<see cref="EachFrame"/>).
+        /// The attempt ended: it is logged after a fail in analysis, which it waits for, but an end at that fail waits behind
+        /// its analysis on a worker thread instead (<see cref="EndedAtAFail"/>, <see cref="EachFrame"/>).
         /// </summary>
         public void Ended(GameSession session, EndedBy endedBy)
         {
-            WaitForTheFailInAnalysis();
             if (ReferenceEquals(_inPlay, session))
             {
                 _inPlay = null;
             }
 
             UtcInstant at = _now();
-            PreparedFail? prepared = _prepared;
-            _prepared = null;
             if (Data.FailToLog(session, endedBy).TryGet(out FailedAttempt? failed))
             {
-                bool isThisFail = prepared is not null && ReferenceEquals(prepared.Session, session) && prepared.Actions == failed.ActionCount;
-                _failInAnalysis = new FailInAnalysis(session, endedBy, at, isThisFail ? prepared!.Analysis : _analyse(failed));
-                SettleTheFail();
+                EndedAtAFail(new FailAt(session, failed.ActionCount), failed, endedBy, at);
                 return;
             }
 
-            Change(Data.AttemptEnded(session, endedBy, Option.None<FailFacts>(), at));
+            WaitForTheFailInAnalysis();
+            Change(Data.AttemptEnded(session, endedBy, at));
         }
 
         /// <summary>
@@ -234,20 +232,22 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The session's fail shows its card (P12 item 5): while the player chooses, the fail's cause is worked out on a
-        /// worker, the fail screen's two solves already done, for the end to take if the attempt ends as this fail. Nothing
-        /// without a log, or for the Example.
+        /// worker, the fail screen's two solves already done, and its detail is logged at the fail once done, after an
+        /// earlier fail's. Nothing without a log, or for the Example.
         /// </summary>
         public void FailShown(GameSession session, OfferFacts facts)
         {
+            WaitForTheFailInAnalysis();
             if (Data.Log.HasValue && session.Record.HasValue && session.FailToAnalyse().TryGet(out FailedAttempt? failed))
             {
-                _prepared = new PreparedFail(session, failed.ActionCount, _analyseWith(failed, facts));
+                _failInAnalysis = new FailInAnalysis(new FailAt(session, failed.ActionCount), _now(), _analyseWith(failed, facts));
+                SettleTheFail();
             }
         }
 
         /// <summary>
         /// Each frame: a fail whose analysis is done is logged, an analysis that threw rethrows its own exception here once,
-        /// its end unlogged, and a stall is logged when the attempt in play has one not yet told (<see cref="StallWatch"/>).
+        /// its detail unlogged, and a stall is logged when the attempt in play has one not yet told (<see cref="StallWatch"/>).
         /// </summary>
         public void EachFrame()
         {
@@ -446,9 +446,36 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Once the fail in analysis has its analysis done, its end is logged with the facts found; an analysis that threw
-        /// leaves the end unlogged and its exception for the next frame to rethrow (<see cref="EachFrame"/>), so no tap or
-        /// button fails with the log. One still running goes on.
+        /// The attempt ended at a fail, as the fail or given up on it (P12 item 6). Its end waits behind the fail's analysis
+        /// when that runs, and is logged at once when the log has had the fail's detail; a fail it has not had, as its card
+        /// never showed its facts, is analysed whole now, its end behind it.
+        /// </summary>
+        private void EndedAtAFail(FailAt fail, FailedAttempt failed, EndedBy endedBy, UtcInstant at)
+        {
+            if (_failInAnalysis is FailInAnalysis running && running.Fail.SameAs(fail))
+            {
+                _failInAnalysis = running.EndedAs(endedBy, at);
+            }
+            else
+            {
+                WaitForTheFailInAnalysis();
+                if (_lastAnalysed is FailAt analysed && analysed.SameAs(fail))
+                {
+                    Change(Data.AttemptEnded(fail.Session, endedBy, at));
+                    return;
+                }
+
+                _failInAnalysis = new FailInAnalysis(fail, at, _analyse(failed)).EndedAs(endedBy, at);
+            }
+
+            SettleTheFail();
+        }
+
+        /// <summary>
+        /// Once the fail in analysis has its analysis done, its detail is logged with the facts found, at the moment of the
+        /// fail, and then its attempt's end, if told; an analysis that threw leaves the detail unlogged and its exception
+        /// for the next frame to rethrow (<see cref="EachFrame"/>), so no tap or button fails with the log. One still
+        /// running goes on.
         /// </summary>
         private void SettleTheFail()
         {
@@ -458,13 +485,19 @@ namespace CoveredLot.Client
             }
 
             _failInAnalysis = null;
+            _lastAnalysed = fail.Fail;
             if (fail.Analysis.Status == TaskStatus.RanToCompletion)
             {
-                Change(Data.AttemptEnded(fail.Session, fail.EndedBy, Option.Some(fail.Analysis.Result), fail.At));
+                Change(Data.FailAnalysed(fail.Fail.Session.Entry, fail.Analysis.Result, fail.At));
             }
             else
             {
                 _brokenAnalysis = fail.Analysis;
+            }
+
+            if (fail.End.TryGet(out AttemptEnd? end))
+            {
+                Change(Data.AttemptEnded(fail.Fail.Session, end.EndedBy, end.At));
             }
         }
 
@@ -568,43 +601,69 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The analysis begun for a fail whose card shows: its session, the count of actions that lost the level, and the
-        /// analysis. An end of the same attempt takes it when its fail is this one, given up on its card too (P12 item 6).
+        /// A fail of an attempt: its session and the count of recorded actions that lost the level, as a session failing
+        /// again after the spare or a rewind fails at another count, and given up on its card at the same one (P12 item 6).
         /// </summary>
-        private sealed class PreparedFail
+        private sealed class FailAt
         {
-            public PreparedFail(GameSession session, int actions, Task<FailFacts> analysis)
+            public FailAt(GameSession session, int actions)
             {
                 Session = session;
                 Actions = actions;
-                Analysis = analysis;
             }
 
             public GameSession Session { get; }
 
             public int Actions { get; }
 
-            public Task<FailFacts> Analysis { get; }
+            /// <summary>Whether the fail is the same one: the same session's, at the same count.</summary>
+            public bool SameAs(FailAt other) => ReferenceEquals(Session, other.Session) && Actions == other.Actions;
         }
 
-        /// <summary>A failed end that waits for the engine's fail analysis: the session, how and when it ended, and the analysis.</summary>
-        private sealed class FailInAnalysis
+        /// <summary>How and when an attempt ended.</summary>
+        private sealed class AttemptEnd
         {
-            public FailInAnalysis(GameSession session, EndedBy endedBy, UtcInstant at, Task<FailFacts> analysis)
+            public AttemptEnd(EndedBy endedBy, UtcInstant at)
             {
-                Session = session;
                 EndedBy = endedBy;
                 At = at;
-                Analysis = analysis;
             }
-
-            public GameSession Session { get; }
 
             public EndedBy EndedBy { get; }
 
             public UtcInstant At { get; }
+        }
+
+        /// <summary>
+        /// A fail whose engine analysis runs: the fail, the moment its detail is logged at, the analysis, and its attempt's
+        /// end once told, which waits behind it.
+        /// </summary>
+        private sealed class FailInAnalysis
+        {
+            public FailInAnalysis(FailAt fail, UtcInstant at, Task<FailFacts> analysis)
+                : this(fail, at, analysis, Option.None<AttemptEnd>())
+            {
+            }
+
+            private FailInAnalysis(FailAt fail, UtcInstant at, Task<FailFacts> analysis, Option<AttemptEnd> end)
+            {
+                Fail = fail;
+                At = at;
+                Analysis = analysis;
+                End = end;
+            }
+
+            public FailAt Fail { get; }
+
+            public UtcInstant At { get; }
 
             public Task<FailFacts> Analysis { get; }
+
+            /// <summary>The attempt's end at this fail; None while the attempt has not ended at it.</summary>
+            public Option<AttemptEnd> End { get; }
+
+            /// <summary>The same fail in analysis, its attempt ended as <paramref name="endedBy"/> says at <paramref name="at"/>.</summary>
+            public FailInAnalysis EndedAs(EndedBy endedBy, UtcInstant at) => new FailInAnalysis(Fail, At, Analysis, Option.Some(new AttemptEnd(endedBy, at)));
         }
     }
 }

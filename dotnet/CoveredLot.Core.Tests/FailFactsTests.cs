@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
@@ -24,9 +23,9 @@ namespace CoveredLot.Core.Tests
     /// finds what the engine's fail analysis finds for the same actions under the same budgets: since item 5 the fail
     /// screen's facts first, with the attempt's longest rewind, and after the screen the cause, beside the facts it was
     /// given. A record that ends in a concede after its fail replays to no failed attempt, so a session given up on its
-    /// fail keeps the fail apart without the concede (P12 item 6). The log takes the facts of a fail it tells of, as the
-    /// fail's end or a concede after it (shared §2), none for another end or for the Example, puts them in fail_detail
-    /// right after the attempt's level_end, and refuses such an end without its facts and facts with any other end.
+    /// fail keeps the fail apart without the concede (P12 item 6). The log puts a fail's facts in fail_detail when it is
+    /// told them, at the fail (shared §2, Q23), never at the Example, and an attempt's end carries no detail of its own;
+    /// the fail an end is at, a concede after it included, is the session's failed attempt, and none for another end.
     /// </summary>
     public sealed class FailFactsTests
     {
@@ -148,65 +147,49 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void An_end_that_is_no_fail_gets_no_fail_detail()
+        public void An_attempts_end_has_no_fail_detail_of_its_own()
         {
             (GameSession session, FailFacts _) = FailedLevelOne();
 
-            OutboxBatch batch = SessionLog().AttemptEnded(session, EndedBy.Quit, NoFail, At(9)).Outbox.Batches[0];
+            OutboxBatch atTheFail = SessionLog().AttemptEnded(session, EndedBy.SlotsFull, At(9)).Outbox.Batches[0];
+            OutboxBatch quit = SessionLog().AttemptEnded(session, EndedBy.Quit, At(9)).Outbox.Batches[0];
 
-            Assert.Equal(new[] { "session_start", "level_end", "pencil_marks", "insight_used" }, Names(batch));
+            Assert.Equal(new[] { "session_start", "level_end", "pencil_marks", "insight_used" }, Names(atTheFail));
+            Assert.Equal(Names(atTheFail), Names(quit));
         }
 
         [Fact]
-        public void The_log_puts_a_fails_detail_right_after_its_end()
+        public void A_fails_facts_are_logged_as_its_fail_detail_at_the_moment_given()
         {
             (GameSession session, FailFacts expected) = FailedLevelOne();
             JsonObject detail = AnalyticsEvents.FailDetail(At(9), expected.NearMiss, expected.RewindReach, expected.Kind, Option.Some(expected.Cause), expected.Cleared).Json;
 
-            OutboxBatch batch = SessionLog().AttemptEnded(session, EndedBy.SlotsFull, Option.Some(FailOf(session).Analyse()), At(9)).Outbox.Batches[0];
+            OutboxBatch batch = SessionLog().FailAnalysed(session.Entry, FailOf(session).Analyse(), At(9)).Outbox.Batches[0];
 
-            Assert.Equal(new[] { "session_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }, Names(batch));
-            Assert.Equal(JsonWriter.Canonical(detail), JsonWriter.Canonical(batch.Events[2]));
+            Assert.Equal(new[] { "session_start", "fail_detail" }, Names(batch));
+            Assert.Equal(JsonWriter.Canonical(detail), JsonWriter.Canonical(batch.Events[1]));
         }
 
         [Fact]
-        public void A_fails_end_comes_with_the_facts_of_that_fail_and_no_other_end_with_any()
-        {
-            (GameSession session, FailFacts facts) = FailedLevelOne();
-            PlayLog log = SessionLog();
-
-            Assert.Equal(FailKind.SlotsFull, facts.Kind);
-            Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(session, EndedBy.SlotsFull, NoFail, At(9)));
-            Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(session, EndedBy.NoLegalMove, NoFail, At(9)));
-            Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(session, EndedBy.NoLegalMove, Option.Some(facts), At(9)));
-            Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(session, EndedBy.Quit, Option.Some(facts), At(9)));
-            Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(session, EndedBy.Won, Option.Some(facts), At(9)));
-        }
-
-        [Fact]
-        public void A_concede_after_a_fail_comes_with_that_fail_s_facts_and_a_concede_in_play_with_none()
+        public void A_concede_after_a_fail_is_at_that_fail_and_a_concede_in_play_at_none()
         {
             (GameSession failed, FailFacts expected) = FailedLevelOne();
+            int actionsAtTheFail = FailOf(failed).ActionCount;
             _ = failed.Concede();
             var inPlay = new GameSession(LevelOne(), new ManualClock(0), ended: _ => { });
             _ = inPlay.Concede();
-            PlayLog log = SessionLog();
             JsonObject detail = AnalyticsEvents.FailDetail(At(9), expected.NearMiss, expected.RewindReach, expected.Kind, Option.Some(expected.Cause), expected.Cleared).Json;
 
-            Option<FailedAttempt> toLog = PlayLog.FailToLog(failed, EndedBy.Concede);
-            OutboxBatch afterTheFail = SessionLog().AttemptEnded(failed, EndedBy.Concede, Option.Some(Taken(toLog).Analyse()), At(9)).Outbox.Batches[0];
-            OutboxBatch givenUpInPlay = SessionLog().AttemptEnded(inPlay, EndedBy.Concede, NoFail, At(9)).Outbox.Batches[0];
+            FailedAttempt givenUp = Taken(PlayLog.FailToLog(failed, EndedBy.Concede));
+            OutboxBatch batch = SessionLog().FailAnalysed(failed.Entry, givenUp.Analyse(), At(9)).Outbox.Batches[0];
 
-            Assert.Equal(new[] { "session_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }, Names(afterTheFail));
-            Assert.Equal(JsonWriter.Canonical(detail), JsonWriter.Canonical(afterTheFail.Events[2]));
-            Assert.Equal(new[] { "session_start", "level_end", "pencil_marks", "insight_used" }, Names(givenUpInPlay));
+            Assert.Equal(actionsAtTheFail, givenUp.ActionCount);
+            Assert.Equal(JsonWriter.Canonical(detail), JsonWriter.Canonical(batch.Events[1]));
             Assert.False(PlayLog.FailToLog(inPlay, EndedBy.Concede).HasValue);
-            Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(failed, EndedBy.Concede, NoFail, At(9)));
-            Assert.Throws<ArgumentException>("fail", () => log.AttemptEnded(inPlay, EndedBy.Concede, Option.Some(expected), At(9)));
         }
 
         [Fact]
-        public void The_fail_a_log_takes_is_the_sessions_failed_attempt_and_none_for_another_end_or_the_Example()
+        public void The_fail_an_end_is_at_is_the_sessions_failed_attempt_and_none_for_another_end_or_the_Example()
         {
             (GameSession failed, FailFacts _) = FailedLevelOne();
             GameSession example = FailedExample();
@@ -218,7 +201,8 @@ namespace CoveredLot.Core.Tests
             Assert.False(PlayLog.FailToLog(inPlay, EndedBy.Retry).HasValue);
             Assert.True(example.FailToAnalyse().HasValue);
             Assert.False(PlayLog.FailToLog(example, EndedBy.SlotsFull).HasValue);
-            Assert.Same(log, log.AttemptEnded(example, EndedBy.SlotsFull, NoFail, At(9)));
+            Assert.Same(log, log.FailAnalysed(example.Entry, FailOf(example).Analyse(), At(9)));
+            Assert.Same(log, log.AttemptEnded(example, EndedBy.SlotsFull, At(9)));
         }
 
         /// <summary>Form A's Level 1 lost to the losing order, and the facts the engine finds for those moves on an attempt of its own.</summary>

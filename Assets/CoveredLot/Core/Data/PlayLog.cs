@@ -100,24 +100,15 @@ namespace CoveredLot.Core.Data
 
         /// <summary>
         /// The session's attempt ended as <paramref name="endedBy"/> says: level_end (its moves on the line, its play time,
-        /// on a win its stars and its test gold, and whether the attempt took its spare); on a fail, and on a concede after
-        /// a fail, which keeps that fail's cause (shared §2; P12 item 6), fail_detail with <paramref name="fail"/>, the facts
-        /// the engine's fail analysis found for the attempt (<see cref="FailToLog"/>), the fail cause included, which the
-        /// analysis works out only now that the fail screen has answered (P12 item 5, TC9); then pencil_marks, insight_used
-        /// and the attempt's record, the exact text RecordJson writes. A fail's end and a concede after a fail come with the
-        /// facts of that fail, of its kind, and no other end with any; anything else is refused with an ArgumentException.
+        /// on a win its stars and its test gold, and whether the attempt took its spare), then pencil_marks, insight_used
+        /// and the attempt's record, the exact text RecordJson writes. An end at a fail carries no fail_detail: each fail's
+        /// is logged at the fail (<see cref="FailAnalysed"/>), and a concede after a fail keeps that fail's (shared §2, Q23).
         /// </summary>
-        public PlayLog AttemptEnded(GameSession session, EndedBy endedBy, Option<FailFacts> fail, UtcInstant at)
+        public PlayLog AttemptEnded(GameSession session, EndedBy endedBy, UtcInstant at)
         {
             if (!session.Record.TryGet(out ActionRecord<Exit>? record))
             {
                 return this;
-            }
-
-            Option<FailKind> factsOf = fail.TryGet(out FailFacts? given) ? Option.Some(given.Kind) : Option.None<FailKind>();
-            if (!FailBehind(session, endedBy).Equals(factsOf))
-            {
-                throw new ArgumentException("A fail's end and a concede after a fail come with the facts of that fail, and no other end with any.", nameof(fail));
             }
 
             bool won = endedBy == EndedBy.Won;
@@ -125,8 +116,8 @@ namespace CoveredLot.Core.Data
             var stars = new ParStars(won ? (int)rating : 0);
             Gold earned = won ? TestGold.ForWin(session.Entry, rating) : new Gold(0);
             SpareUse spare = session.SpareUsed ? SpareUse.Used : SpareUse.Unused;
-            Outbox ended = Outbox.WithEvent(AnalyticsEvents.LevelEnd(at, endedBy, session.MovesMade, session.PlayTime, stars, spare, earned));
-            Outbox outbox = (fail.TryGet(out FailFacts? facts) ? ended.WithEvent(FailDetail(facts, at)) : ended)
+            Outbox outbox = Outbox
+                .WithEvent(AnalyticsEvents.LevelEnd(at, endedBy, session.MovesMade, session.PlayTime, stars, spare, earned))
                 .WithEvent(AnalyticsEvents.PencilMarks(at, session.MarksPlaced))
                 .WithEvent(AnalyticsEvents.InsightUsed(at, session.InsightUsedByPlayer ? InsightUse.Used : InsightUse.NotUsed))
                 .WithRecord(RecordJson.Write(record, ExitJson.Instance));
@@ -134,9 +125,18 @@ namespace CoveredLot.Core.Data
         }
 
         /// <summary>
-        /// The fail whose facts <see cref="AttemptEnded"/> takes at this end of the session's attempt: the attempt as it
-        /// failed, for the engine's fail analysis; None for an end that is neither a fail nor a concede after one, and for
-        /// the Example, which is never logged.
+        /// A fail at the entry's level has the facts the engine's fail analysis found for the attempt as it failed: its
+        /// fail_detail, the fail cause included, logged at the fail once the analysis is done (shared §2, Q23), whether the
+        /// attempt then ends at it, is given up on it, or goes on with the spare or a rewind and may fail again; none at
+        /// the Example.
+        /// </summary>
+        public PlayLog FailAnalysed(CatalogueEntry entry, FailFacts fail, UtcInstant at) =>
+            entry.Listing.HasValue ? WithOutbox(Outbox.WithEvent(FailDetail(fail, at))) : this;
+
+        /// <summary>
+        /// The fail this end of the session's attempt is at: the attempt as it failed, a concede after it set apart, for the
+        /// engine's fail analysis; None for an end that is neither a fail nor a concede after one, and for the Example,
+        /// which is never logged.
         /// </summary>
         public static Option<FailedAttempt> FailToLog(GameSession session, EndedBy endedBy) =>
             FailBehind(session, endedBy).HasValue && session.Record.HasValue ? session.FailToAnalyse() : Option.None<FailedAttempt>();

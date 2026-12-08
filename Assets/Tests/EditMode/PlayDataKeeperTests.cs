@@ -204,7 +204,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void A_fail_is_logged_once_its_analysis_is_done_with_its_detail_after_its_end()
+        public void A_fail_whose_card_never_showed_its_facts_is_logged_once_analysed_at_its_end_its_detail_first()
         {
             KeepTheSave();
             KeepTheChoiceToSend();
@@ -225,7 +225,7 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
             Assert.That(whileItRuns, Is.EqualTo(atTheTap), "the events kept while the analysis runs");
-            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events kept once it is done");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "level_end", "pencil_marks", "insight_used" }), "the events kept once it is done");
         }
 
         [Test]
@@ -237,7 +237,7 @@ namespace CoveredLot.Tests.EditMode
 
             keeper.Ended(PlayToAFail(keeper), EndedBy.SlotsFull);
 
-            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events kept at the failing tap");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "level_end", "pencil_marks", "insight_used" }), "the events kept at the failing tap");
         }
 
         [Test]
@@ -252,7 +252,7 @@ namespace CoveredLot.Tests.EditMode
             keeper.Ended(new GameSession(LevelOne(), keeper.Clock, ended: _ => { }), EndedBy.Quit);
 
             Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
-            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used", "level_end", "pencil_marks", "insight_used" }), "the events kept");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "level_end", "pencil_marks", "insight_used", "level_end", "pencil_marks", "insight_used" }), "the events kept");
         }
 
         [Test]
@@ -268,7 +268,7 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
             Assert.That(keeper.Data.Log.HasValue, Is.False, "whether a log is kept after the answer");
-            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events the outbox's file kept");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "level_end", "pencil_marks", "insight_used" }), "the events the outbox's file kept");
         }
 
         [Test]
@@ -284,7 +284,7 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(keeper.Offers.LogsPlay, Is.True, "whether the keeper's book logs play");
             Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
-            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used", "self_blame" }), "the events the outbox's file kept once the answer was told");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "level_end", "pencil_marks", "insight_used", "self_blame" }), "the events the outbox's file kept once the answer was told");
         }
 
         [Test]
@@ -299,7 +299,7 @@ namespace CoveredLot.Tests.EditMode
             _ = Play(keeper);
 
             Assert.That(atTheTap, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the failing tap");
-            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used", "level_start" }), "the events kept once the next attempt started");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "level_end", "pencil_marks", "insight_used", "level_start" }), "the events kept once the next attempt started");
         }
 
         [Test]
@@ -319,7 +319,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void An_analysis_that_threw_rethrows_at_the_next_frame_its_end_unlogged_and_play_goes_on()
+        public void An_analysis_that_threw_rethrows_at_the_next_frame_its_detail_unlogged_and_play_goes_on()
         {
             KeepTheSave();
             KeepTheChoiceToSend();
@@ -333,7 +333,7 @@ namespace CoveredLot.Tests.EditMode
             _ = Play(keeper);
 
             Assert.That(thrown?.Message, Is.EqualTo("The analysis broke."), "the exception rethrown");
-            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_start" }), "the events kept");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "pencil_marks", "insight_used", "level_start" }), "the events kept");
         }
 
         [Test]
@@ -351,12 +351,12 @@ namespace CoveredLot.Tests.EditMode
             InvalidOperationException? thrown = Assert.Throws<InvalidOperationException>(keeper.EachFrame);
             keeper.EachFrame();
 
-            Assert.That(started, Is.EqualTo(new[] { "session_start", "level_start", "level_start" }), "the events kept once the next attempt started");
+            Assert.That(started, Is.EqualTo(new[] { "session_start", "level_start", "level_end", "pencil_marks", "insight_used", "level_start" }), "the events kept once the next attempt started");
             Assert.That(thrown?.Message, Is.EqualTo("The analysis broke."), "the exception rethrown");
         }
 
         [Test]
-        public void A_fail_whose_card_shows_has_its_cause_worked_out_while_the_player_chooses_and_its_end_takes_it()
+        public void A_fail_whose_card_shows_has_its_cause_worked_out_while_the_player_chooses_and_its_detail_logged_at_the_fail()
         {
             KeepTheSave();
             KeepTheChoiceToSend();
@@ -382,12 +382,12 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(besideTheScreens, Is.EqualTo(new[] { facts }), "the fail screen's facts each cause was worked out beside");
             Assert.That(whole, Is.Zero, "the whole analyses started");
-            Assert.That(whileThePlayerChooses, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept while the player chooses");
-            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events kept at the end");
+            Assert.That(whileThePlayerChooses, Is.EqualTo(new[] { "session_start", "level_start", "fail_detail" }), "the events kept while the player chooses");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "level_end", "pencil_marks", "insight_used" }), "the events kept at the end");
         }
 
         [Test]
-        public void A_fail_given_up_on_its_card_ends_with_the_cause_worked_out_while_the_player_chose()
+        public void A_fail_given_up_on_its_card_keeps_the_detail_logged_at_the_fail()
         {
             KeepTheSave();
             KeepTheChoiceToSend();
@@ -412,11 +412,11 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(besideTheScreens, Is.EqualTo(1), "the causes worked out beside the fail screen's facts");
             Assert.That(whole, Is.Zero, "the whole analyses started");
-            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events kept at the end");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "level_end", "pencil_marks", "insight_used" }), "the events kept at the end");
         }
 
         [Test]
-        public void An_attempt_that_went_on_from_a_fail_is_analysed_afresh_at_the_fail_it_ends_at()
+        public void Each_fail_of_an_attempt_that_went_on_after_a_rewind_has_its_own_detail()
         {
             KeepTheSave();
             KeepTheChoiceToSend();
@@ -442,8 +442,107 @@ namespace CoveredLot.Tests.EditMode
             keeper.Ended(session, EndedBy.SlotsFull);
 
             Assert.That(besideTheScreens, Is.EqualTo(1), "the causes worked out beside a fail screen's facts");
-            Assert.That(whole, Is.EqualTo(1), "the whole analyses started: the fail the attempt ended at's");
-            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "fail_detail", "pencil_marks", "insight_used" }), "the events kept at the end");
+            Assert.That(whole, Is.EqualTo(1), "the whole analyses started: the second fail's, whose card never showed");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "fail_detail", "level_end", "pencil_marks", "insight_used" }), "the events kept at the end");
+        }
+
+        [Test]
+        public void A_fail_rescued_by_the_spare_has_its_detail_kept_at_the_fail_before_its_attempt_ends()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            var analysis = new TaskCompletionSource<FailFacts>();
+            FailedAttempt? given = null;
+            PlayDataKeeper keeper = Open(
+                AnalyseAtOnce,
+                (failed, _) =>
+                {
+                    given = failed;
+                    return analysis.Task;
+                });
+            GameSession session = PlayToAFail(keeper);
+            keeper.FailShown(session, OfferOf(session));
+
+            Assert.That(session.TakeSpare(), Is.True, "the premise: the attempt goes on with the spare");
+            keeper.EachFrame();
+            IReadOnlyList<string> whileItRuns = Names(KeptOutbox().Batches.Single());
+            analysis.SetResult(AnalysisOf(given));
+            keeper.EachFrame();
+            IReadOnlyList<string> onceDone = Names(KeptOutbox().Batches.Single());
+            keeper.Ended(session, EndedBy.Quit);
+
+            Assert.That(whileItRuns, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept while the analysis runs");
+            Assert.That(onceDone, Is.EqualTo(new[] { "session_start", "level_start", "fail_detail" }), "the events kept once it is done, which an app stopped then keeps");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "level_end", "pencil_marks", "insight_used" }), "the events kept once the attempt is left");
+        }
+
+        [Test]
+        public void A_fail_given_up_while_its_analysis_runs_is_logged_behind_it_each_at_its_own_moment()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            var analysis = new TaskCompletionSource<FailFacts>();
+            FailedAttempt? given = null;
+            int whole = 0;
+            PlayDataKeeper keeper = Open(
+                failed =>
+                {
+                    whole++;
+                    return AnalyseAtOnce(failed);
+                },
+                (failed, _) =>
+                {
+                    given = failed;
+                    return analysis.Task;
+                });
+            GameSession session = PlayToAFail(keeper);
+            long atTheFail = _seconds;
+            keeper.FailShown(session, OfferOf(session));
+
+            _seconds += 30;
+            Assert.That(session.Concede(), Is.True, "the premise: the lost level is given up on its card");
+            keeper.Ended(session, EndedBy.Concede);
+            IReadOnlyList<string> givenUp = Names(KeptOutbox().Batches.Single());
+            analysis.SetResult(AnalysisOf(given));
+            keeper.EachFrame();
+            OutboxBatch kept = KeptOutbox().Batches.Single();
+
+            Assert.That(whole, Is.Zero, "the whole analyses started");
+            Assert.That(givenUp, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept once the level is given up while the analysis runs");
+            Assert.That(Names(kept), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "level_end", "pencil_marks", "insight_used" }), "the events kept once it is done");
+            Assert.That(Times(kept)[2], Is.EqualTo(atTheFail), "the moment of the detail: the card's");
+            Assert.That(Times(kept)[3], Is.EqualTo(atTheFail + 30), "the moment of the end");
+        }
+
+        [Test]
+        public void A_second_fail_s_card_waits_for_the_first_fail_s_analysis_so_each_detail_comes_in_the_order_of_play()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            int whole = 0;
+            PlayDataKeeper keeper = Open(
+                failed =>
+                {
+                    whole++;
+                    return AnalyseAtOnce(failed);
+                },
+                AnalyseWithAfterAWhile);
+            GameSession session = PlayToAFail(keeper);
+            keeper.FailShown(session, OfferOf(session));
+            IReadOnlyList<string> atTheFirstCard = Names(KeptOutbox().Batches.Single());
+
+            Assert.That(session.Rewind(new MoveCount(1)), Is.True, "the premise: the attempt goes on after a rewind of one");
+            _ = session.Tap(new PieceId(3));
+            Assert.That(session.Outcome, Is.InstanceOf<Outcome.Failed>(), "the premise: the attempt fails again");
+            keeper.FailShown(session, OfferOf(session));
+            IReadOnlyList<string> atTheSecondCard = Names(KeptOutbox().Batches.Single());
+            keeper.Ended(session, EndedBy.SlotsFull);
+            _ = Play(keeper);
+
+            Assert.That(whole, Is.Zero, "the whole analyses started");
+            Assert.That(atTheFirstCard, Is.EqualTo(new[] { "session_start", "level_start" }), "the events kept at the first card");
+            Assert.That(atTheSecondCard, Is.EqualTo(new[] { "session_start", "level_start", "fail_detail" }), "the events kept at the second card");
+            Assert.That(Names(KeptOutbox().Batches.Single()), Is.EqualTo(new[] { "session_start", "level_start", "fail_detail", "fail_detail", "level_end", "pencil_marks", "insight_used", "level_start" }), "the events kept once the next attempt started");
         }
 
         [Test]
@@ -775,6 +874,10 @@ namespace CoveredLot.Tests.EditMode
         private static IReadOnlyList<string> Names(OutboxBatch batch) =>
             batch.Events.Select(item => item.Find(AnalyticsEvent.NameMember) is JsonString name ? name.Value : "?").ToList();
 
+        /// <summary>The phone's moment each event of the batch was stamped with, in whole seconds since 1970; -1 for an event with none.</summary>
+        private static IReadOnlyList<long> Times(OutboxBatch batch) =>
+            batch.Events.Select(item => item.Find("client_time_s") is JsonInteger time ? time.Value : -1L).ToList();
+
         private static T Parsed<T>(Option<T> option) => option.TryGet(out T? value) ? value : throw new AssertionException("Nothing to read.");
 
         /// <summary>The engine's fail analysis, done before the keeper is given it.</summary>
@@ -789,6 +892,17 @@ namespace CoveredLot.Tests.EditMode
             {
                 Thread.Sleep(500);
                 return failed.Analyse();
+            });
+
+        /// <summary>
+        /// The fail cause's analysis beside the fail screen's facts, on a worker thread that first waits half a second, so
+        /// the analysis still runs when the keeper is next told anything.
+        /// </summary>
+        private static Task<FailFacts> AnalyseWithAfterAWhile(FailedAttempt failed, OfferFacts facts) =>
+            Task.Run(() =>
+            {
+                Thread.Sleep(500);
+                return failed.AnalyseWith(facts);
             });
 
         /// <summary>The facts of the fail the keeper gave to analyse.</summary>

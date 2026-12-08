@@ -124,14 +124,15 @@ namespace CoveredLot.Core.Data
 
         public PlayData AttemptStarted(CatalogueEntry entry, UtcInstant at) => Played(at, log => log.AttemptStarted(entry, at));
 
-        /// <summary>
-        /// The session's attempt ended (<see cref="PlayLog.AttemptEnded"/>): a fail the log tells of comes with the facts of
-        /// its analysis (<see cref="FailToLog"/>), and every other end with none.
-        /// </summary>
-        public PlayData AttemptEnded(GameSession session, EndedBy endedBy, Option<FailFacts> fail, UtcInstant at) =>
-            Played(at, log => log.AttemptEnded(session, endedBy, fail, at));
+        /// <summary>The session's attempt ended (<see cref="PlayLog.AttemptEnded"/>).</summary>
+        public PlayData AttemptEnded(GameSession session, EndedBy endedBy, UtcInstant at) =>
+            Played(at, log => log.AttemptEnded(session, endedBy, at));
 
-        /// <summary>The fail whose facts the log takes at this end (<see cref="PlayLog.FailToLog"/>); None without a log.</summary>
+        /// <summary>A fail at the entry's level has the facts its analysis found, logged at the fail (<see cref="PlayLog.FailAnalysed"/>).</summary>
+        public PlayData FailAnalysed(CatalogueEntry entry, FailFacts fail, UtcInstant at) =>
+            Played(at, log => log.FailAnalysed(entry, fail, at));
+
+        /// <summary>The fail this end is at, for the engine's fail analysis (<see cref="PlayLog.FailToLog"/>); None without a log.</summary>
         public Option<FailedAttempt> FailToLog(GameSession session, EndedBy endedBy) =>
             Log.HasValue ? PlayLog.FailToLog(session, endedBy) : Option.None<FailedAttempt>();
 

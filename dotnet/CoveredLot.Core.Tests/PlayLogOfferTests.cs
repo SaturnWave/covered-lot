@@ -138,8 +138,8 @@ namespace CoveredLot.Core.Tests
                 }
             }
 
-            JsonObject wonEnd = Events(Log(Begun()).AttemptEnded(won, EndedBy.Won, NoFail, At(30)))[1];
-            JsonObject sparedEnd = Events(Log(Begun()).AttemptEnded(spared, EndedByOf(spared.Outcome), FactsOf(spared), At(30)))[1];
+            JsonObject wonEnd = Events(Log(Begun()).AttemptEnded(won, EndedBy.Won, At(30)))[1];
+            JsonObject sparedEnd = Events(Log(Begun()).AttemptEnded(spared, EndedByOf(spared.Outcome), At(30)))[1];
 
             Assert.Equal(TestGold.ForWin(plain.Entry, Stars.For(won.Peak, plain.Entry.PeakPar)).Value.ToString(System.Globalization.CultureInfo.InvariantCulture), Field(wonEnd, "gold_earned"));
             Assert.Equal("false", Field(wonEnd, "spare_used"));
@@ -170,8 +170,5 @@ namespace CoveredLot.Core.Tests
             Outcome.Failed => EndedBy.NoLegalMove,
             _ => throw new XunitException("The attempt is still in play."),
         };
-
-        private static Option<FailFacts> FactsOf(GameSession session) =>
-            session.Outcome is Outcome.Failed && session.FailToAnalyse().TryGet(out FailedAttempt? failed) ? Option.Some(failed.Analyse()) : NoFail;
     }
 }

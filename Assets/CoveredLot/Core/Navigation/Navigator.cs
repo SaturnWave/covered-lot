@@ -258,7 +258,7 @@ namespace CoveredLot.Core.Navigation
         /// The play screen shows the card of the fail on screen, with its choices: a fail screen counts toward the game
         /// session's four and its offers are shown to the book, with the gold the player has; the onboarding's free spare is
         /// had, which the save keeps at once; and the log may work out the rest of the fail's facts while the player
-        /// chooses, as every fail's attempt ends only at the player's choice. A fail the player left before its card showed
+        /// chooses, and log them at the fail (Q23). A fail the player left before its card showed
         /// was never shown and counts for nothing. Told again, or with no fail's choices on screen, it changes nothing.
         /// </summary>
         public void FailCardShown()

@@ -162,7 +162,7 @@ namespace CoveredLot.Core.Tests
             ListedLevel level = ShippedCatalogue.Listed()[0];
             var session = new GameSession(level.Entry, new ManualClock(0), ended: _ => { });
 
-            PlayData data = Begun().AttemptStarted(level.Entry, At(10)).Stalled(level.Entry, At(40)).AttemptEnded(session, EndedBy.Quit, NoFail, At(70));
+            PlayData data = Begun().AttemptStarted(level.Entry, At(10)).Stalled(level.Entry, At(40)).AttemptEnded(session, EndedBy.Quit, At(70));
 
             Assert.Equal(new[] { "session_start", "level_start", "stall", "level_end", "pencil_marks", "insight_used" }, Names(Log(data).Outbox.Batches.Single()));
             Assert.Single(Log(data).Outbox.Batches.Single().Records);
@@ -198,7 +198,7 @@ namespace CoveredLot.Core.Tests
             ListedLevel level = ShippedCatalogue.Listed()[0];
             var session = new GameSession(level.Entry, new ManualClock(0), ended: _ => { });
 
-            PlayData data = Begun().AttemptStarted(level.Entry, At(10)).Backgrounded(At(20)).Foregrounded(At(20 + HalfAnHour)).AttemptEnded(session, EndedBy.Quit, NoFail, At(3_000));
+            PlayData data = Begun().AttemptStarted(level.Entry, At(10)).Backgrounded(At(20)).Foregrounded(At(20 + HalfAnHour)).AttemptEnded(session, EndedBy.Quit, At(3_000));
             Outbox outbox = Log(data).Outbox;
 
             Assert.Equal(new[] { "session_start", "level_start", "session_end" }, Names(outbox.Batches[0]));

@@ -23,9 +23,6 @@ namespace CoveredLot.Core.Tests.Support
 
         public static TesterId Tester => Parsed(TesterId.Parse("K7Q2MU"));
 
-        /// <summary>The fail's facts an end that is no fail comes with: none.</summary>
-        public static Option<FailFacts> NoFail => Option.None<FailFacts>();
-
         /// <summary>The moment <paramref name="seconds"/> after <see cref="Start"/>.</summary>
         public static UtcInstant At(long seconds) => new UtcInstant(checked(Start + seconds));
 

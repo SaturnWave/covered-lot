@@ -88,7 +88,7 @@ namespace CoveredLot.Core.Tests
             }
 
             clock.Ms += 60_000;
-            PlayLog ended = log.AttemptEnded(session, EndedBy.Won, NoFail, At(30));
+            PlayLog ended = log.AttemptEnded(session, EndedBy.Won, At(30));
             OutboxBatch batch = ended.Outbox.Batches[0];
 
             Assert.Equal(new[] { "session_start", "level_start", "level_end", "pencil_marks", "insight_used" }, Names(batch));
@@ -131,7 +131,7 @@ namespace CoveredLot.Core.Tests
             Assert.True(mine.ToggleMark(other, colour));
             Assert.True(mine.UseInsight(cover));
             Assert.True(carried.CarryInsight(cover));
-            PlayLog log = NewLog().AttemptEnded(mine, EndedBy.Quit, NoFail, At(5)).AttemptEnded(carried, EndedBy.Retry, NoFail, At(6));
+            PlayLog log = NewLog().AttemptEnded(mine, EndedBy.Quit, At(5)).AttemptEnded(carried, EndedBy.Retry, At(6));
             IReadOnlyList<JsonObject> events = log.Outbox.Batches[0].Events;
 
             Assert.Equal(2, mine.MarksPlaced.Value);
@@ -151,7 +151,7 @@ namespace CoveredLot.Core.Tests
             PlayLog log = NewLog();
 
             Assert.Same(log, log.AttemptStarted(example, At(1)));
-            Assert.Same(log, log.AttemptEnded(new GameSession(example), EndedBy.Quit, NoFail, At(2)));
+            Assert.Same(log, log.AttemptEnded(new GameSession(example), EndedBy.Quit, At(2)));
         }
 
         [Fact]
@@ -195,7 +195,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.False(session.UseInsight(open));
             Assert.False(session.InsightUsedByPlayer);
-            Assert.Equal("0", Field(NewLog().AttemptEnded(session, EndedBy.Quit, NoFail, At(1)).Outbox.Batches[0].Events[3], "count"));
+            Assert.Equal("0", Field(NewLog().AttemptEnded(session, EndedBy.Quit, At(1)).Outbox.Batches[0].Events[3], "count"));
         }
 
         [Fact]
