@@ -33,11 +33,12 @@ namespace CoveredLot.Core.Navigation
         /// </summary>
         public sealed class Home : AppScreen
         {
-            internal Home(Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract)
+            internal Home(Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars)
             {
                 Next = next;
                 Levels = levels;
                 Attract = attract;
+                Stars = stars;
             }
 
             /// <summary>The level Play opens; None once every level is done.</summary>
@@ -48,6 +49,9 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>The level the home screen's attract lot plays (Covered Lot v2): the form's Level 1; None for a form without levels.</summary>
             public Option<CatalogueEntry> Attract { get; }
+
+            /// <summary>The stars of each level the player has won, the most of its wins, which the level cells show (item 5's win screen).</summary>
+            public LevelStars Stars { get; }
         }
 
         /// <summary>The problem screen of a catalogue that did not load: one sentence, and a line for each problem in development builds.</summary>

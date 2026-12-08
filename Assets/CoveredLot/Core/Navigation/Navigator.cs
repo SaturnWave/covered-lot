@@ -85,6 +85,9 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The free spares P10's onboarding has given the player, from the save.</summary>
         private int _freeSpares;
 
+        /// <summary>The stars of each level of the save's pack the player has won, from the save (item 5's win screen).</summary>
+        private LevelStars _stars = LevelStars.None;
+
         /// <summary>The fail the level in play shows, from the tap that failed it until the attempt goes on or ends; None otherwise.</summary>
         private Option<FailInPlay> _fail;
 
@@ -459,6 +462,8 @@ namespace CoveredLot.Core.Navigation
             CatalogueResult catalogue = install.CatalogueOf(other.Form);
             if (catalogue is CatalogueResult.Ready)
             {
+                // The stars count the levels of the form's pack: the other form's pack starts with none.
+                _stars = LevelStars.None;
                 install.Saves.Write(SaveOf(other, _next));
             }
 
@@ -506,23 +511,26 @@ namespace CoveredLot.Core.Navigation
             int levels = Entries.Count - 1;
             Option<LevelNumber> next = _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
             Option<CatalogueEntry> attract = levels >= 1 ? Option.Some(Entries[1]) : Option.None<CatalogueEntry>();
-            return new AppScreen.Home(next, levels, attract);
+            return new AppScreen.Home(next, levels, attract, _stars);
         }
 
         /// <summary>
-        /// A win of the session's level at this index, Level 1 to N: the win's test gold, the player's first game over, and
-        /// for a tester whose next level it is, the level after it next; the save keeps them at once, with one write. The
-        /// Example, the owner's, is no level of a form: its win pays nothing and changes nothing kept.
+        /// A win of the session's level at this index, Level 1 to N: the win's test gold, the level's stars when they are
+        /// the most of its wins, the player's first game over, and for a tester whose next level it is, the level after it
+        /// next; the save keeps them at once, with one write. The Example, the owner's, is no level of a form: its win pays
+        /// nothing and changes nothing kept.
         /// </summary>
         private void Won(int index, GameSession session)
         {
-            if (!LevelNumberOf(index).HasValue)
+            if (!LevelNumberOf(index).TryGet(out LevelNumber level))
             {
                 return;
             }
 
-            Gold won = TestGold.ForWin(session.Entry, Stars.For(session.Peak, session.Entry.PeakPar));
+            StarRating rating = Stars.For(session.Peak, session.Entry.PeakPar);
+            Gold won = TestGold.ForWin(session.Entry, rating);
             _gold = new Gold(_gold.Value + won.Value);
+            _stars = _stars.Won(level, rating);
             _firstGame = FirstGame.Completed;
             if (PlaysInOrder && index == _next.Value)
             {
@@ -647,15 +655,19 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>Takes the save's gold, first game and free spares as the navigator's.</summary>
+        /// <summary>Takes the save's gold, first game, free spares and stars as the navigator's.</summary>
         private void Keep(TestSave save)
         {
             _gold = save.Gold;
             _firstGame = save.FirstGame;
             _freeSpares = save.FreeSpares;
+            _stars = save.Stars;
         }
 
-        /// <summary>Keeps the save as the navigator stands now: the player, the next level, the gold, the first game and the free spares. Nothing for a navigator made over a catalogue.</summary>
+        /// <summary>
+        /// Keeps the save as the navigator stands now: the player, the next level, the gold, the first game, the free spares
+        /// and the stars. Nothing for a navigator made over a catalogue.
+        /// </summary>
         private void KeepSave()
         {
             if (_player.TryGet(out TestPlayer? player) && _install.TryGet(out Install? install))
@@ -664,9 +676,9 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>The save of <paramref name="player"/> at <paramref name="next"/>, with the navigator's gold, first game and free spares.</summary>
+        /// <summary>The save of <paramref name="player"/> at <paramref name="next"/>, with the navigator's gold, first game, free spares and stars.</summary>
         private TestSave SaveOf(TestPlayer player, LevelNumber next) =>
-            new(player, TestForms.PackOf(player.Form), next, _gold, _firstGame, _freeSpares);
+            new(player, TestForms.PackOf(player.Form), next, _gold, _firstGame, _freeSpares, _stars);
 
         /// <summary>A paid option's test-gold price: the spare's or a rewind's; none for an ad.</summary>
         private static Gold PriceOf(PaidOption option) => option switch

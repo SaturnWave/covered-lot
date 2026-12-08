@@ -93,7 +93,7 @@ namespace CoveredLot.Client
             _choice = playData;
             _cultures = build == BuildKind.Development ? Option.Some(new DevCultureSwitch()) : Option.None<DevCultureSwitch>();
             Option<Action> showTestData = playData.HasValue ? Option.Some<Action>(ShowTestData) : Option.None<Action>();
-            _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine, LevelWon);
+            _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine);
             _play.LeaveCardShown += FollowLeaveCard;
             _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build, showTestData);
             _problems = new ProblemView(_ink, build);
@@ -418,14 +418,6 @@ namespace CoveredLot.Client
             }
 
             this.Query<VisualElement>().ForEach(element => element.MarkDirtyRepaint());
-        }
-
-        private void LevelWon(CatalogueEntry entry, StarRating rating)
-        {
-            if (entry.Title is EntryTitle.Numbered numbered)
-            {
-                _home.Won(numbered.Number, rating);
-            }
         }
 
         private void ShowRules()

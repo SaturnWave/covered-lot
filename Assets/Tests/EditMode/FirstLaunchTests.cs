@@ -150,8 +150,8 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
             Assert.That(
                 TestSaveText.Write(saves.Written[0]),
-                Is.EqualTo("covered-lot-greybox-save 2\ntester " + FormBCode + "\npack greybox-jam-1-b\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\n"),
-                "the save: no gold yet, the first game not played, no free spare had");
+                Is.EqualTo("covered-lot-greybox-save 3\ntester " + FormBCode + "\npack greybox-jam-1-b\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\nstars 0\n"),
+                "the save: no gold yet, the first game not played, no free spare had, no level won");
         }
 
         [Test]

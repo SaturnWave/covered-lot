@@ -45,7 +45,6 @@ namespace CoveredLot.Client
         private readonly MotionClock _ui;
         private readonly Action _screenChanged;
         private readonly Action _laidOut;
-        private readonly Action<CatalogueEntry, StarRating> _levelWon;
         private readonly Backdrop _backdrop = new(Drawing.Light.Play);
         private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
         private readonly PlateButton _home;
@@ -146,10 +145,8 @@ namespace CoveredLot.Client
         /// <param name="screenChanged">What the buttons do after the navigator has changed the screen: repaint the screens.</param>
         /// <param name="showRules">What Rules does: show the rules over the screens.</param>
         /// <param name="laidOut">What the lot does after each layout: let the development line name its cells.</param>
-        /// <param name="levelWon">What a win's card tells: the entry won and its stars, which the home screen's cells show.</param>
-        public PlayView(Navigator navigator, Ink ink, MotionClock sceneClock, MotionClock uiClock, Action screenChanged, Action showRules, Action laidOut, Action<CatalogueEntry, StarRating> levelWon)
+        public PlayView(Navigator navigator, Ink ink, MotionClock sceneClock, MotionClock uiClock, Action screenChanged, Action showRules, Action laidOut)
         {
-            _levelWon = levelWon;
             _navigator = navigator;
             _ink = ink;
             _ui = uiClock;
@@ -493,7 +490,6 @@ namespace CoveredLot.Client
             switch (end)
             {
                 case EndPicture.Cleared cleared:
-                    _levelWon(_session.Entry, cleared.Rating);
                     ShowWinCard(cleared);
                     break;
                 case EndPicture.BaysFull full:

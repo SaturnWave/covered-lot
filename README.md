@@ -130,7 +130,8 @@ tester's code and form, COVERED beside the red LOT plate, which nudges forward e
 seconds, a lot that plays the form's Level 1 along its par order again and again, LEVELS with the
 next level's line ("LEVEL 12 OF 91"), four level cells around the next level, which is the cream
 cell and the only one a press reaches, and PLAY, which pulses and opens that level, as the cream
-cell does. Winning the level makes the one after it the next, which the save keeps at once and
+cell does. A won level's cell shows the stars of its best win, which the save keeps (P12 item 5).
+Winning the level makes the one after it the next, which the save keeps at once and
 the win card's NEXT LEVEL opens; a tester's win card has no PLAY AGAIN, and Restart, on the top
 bar, hides once the level is won. RETRY and Restart start the level again until it is won, and
 Home, on the top bar and the fail card, goes back to the home screen, through the leave card
@@ -180,16 +181,20 @@ through it, once per level; the piece stays shown whenever the level is played a
 switch starts the other form's levels afresh), and Insight stays in view, greyed, once it is
 spent, so the lot never moves. Testers have no Insight.
 
-The save (`TestSave`, which the Client's `FileTestSaves` keeps) is `greybox-save.txt` in
-Unity's `Application.persistentDataPath`: four lines, the format (`covered-lot-greybox-save 1`),
-the player (`tester K7Q2MU`, or `owner A`), the pack whose levels it counts
-(`pack greybox-jam-1-b`) and the next level (`next 12`), in UTF-8 without a byte-order mark,
-written beside the file and put in its place once it has reached the disk. At each later launch
-the game opens the save's form at once: a tester's home screen at the next level, or the
-owner's level list. A save of a pack the game no longer ships starts its player again from
-Level 1 of the shipped one, kept at once. A file that does not read as a save is logged as a
-warning and one that cannot be read as an error, and the game starts on the code screen; a save
-that cannot be written is logged as an error, and the game goes on without it.
+The save (`TestSave`, which the Client's `FileTestSaves` keeps) is `greybox-save.txt` in Unity's
+`Application.persistentDataPath`: eight lines, the format (`covered-lot-greybox-save 3`), the player
+(`tester K7Q2MU`, or `owner A`), the pack whose levels it counts (`pack greybox-jam-1-b`), the next
+level (`next 12`), the player's gold (`gold 230`), the first game's state (`first-game completed`),
+the free spares had (`free-spares 1`) and the stars of the levels won (`stars 32013`: a digit for
+each level up to the highest won, 0 for one not won; `stars 0` when none is), in UTF-8 without a
+byte-order mark, written beside the file and put in its place once it has reached the disk. A save
+of an earlier format still reads: format 2's with no stars, and format 1's with no gold either, its
+first game over once a level was won. At each later launch the game opens the save's form at once: a
+tester's home screen at the next level, or the owner's level list. A save of a pack the game no
+longer ships starts its player again from Level 1 of the shipped one, kept at once. A file that does
+not read as a save is logged as a warning and one that cannot be read as an error, and the game
+starts on the code screen; a save that cannot be written is logged as an error, and the game goes on
+without it.
 
 A development build, and Play mode in the editor, replays the engine's golden records once at start
 (EngineSmokeTest) and logs one line, `EngineSmokeTest: 3 of 3 golden records replay as the engine pins them`, or an error
@@ -381,8 +386,11 @@ While it is a blank, no card takes a press.
 A fail may go on (P12 item 5). A player starts with no test gold and earns it as the brief's
 starting economy pays it: 10 for a plain level won, 20 for a covered one and 5 for each star
 (`TestGold`); the save keeps the gold, whether the player's first game is over (at their first
-won level, Q97) and the onboarding's free spares (`TestSave`, format 2; a save of format 1 reads
-with no gold and no free spare, its first game over once its next level is past the first). The
+won level, Q97), the onboarding's free spares and the stars of each level of its pack won, the
+most of the level's wins (`TestSave`, format 3; a save of format 2 reads with no stars, and one
+of format 1 with no gold, no free spare and no stars, its first game over once its next level is
+past the first; a save that moves to another pack, as the owner's other form, starts with no
+stars). The
 fail card waits for the engine's two solves, the near miss and the rewind reach, which run on a
 worker thread while the fail plays out (`FailAnalystOnAWorker`), and then shows the fail's choices
 (`FailChoices`): before Level 5, on the Example, and when the solves broke, only RETRY and
@@ -398,13 +406,14 @@ such screen, so the card's rows are built plainly from its parts (Q128): a raise
 spare, the rewind's caption above a plate for each length, the player's gold under them; a plate
 the gold does not pay for is dimmed and takes no press. Taking an option closes the card and the
 level goes on, the lot laid out again with one more bay or the vehicles a rewind took back, and
-it may fail again to a screen of its own. RETRY or leaving declines every option, and only then
-does the attempt end as the fail; even a fail nothing can let go on waits for that choice, as
-giving the level up ends it as a concede (below). The fail cause, the third solve, is worked out
-on a worker while the player chooses and logged with the end, after the screen has answered
-(TC9). The play log has `offer_shown` and `offer_result` for each paid option, `gold_change` and
-`ad_rewarded`; `level_end` tells the win's gold and whether the spare was taken, and
-`session_end` adds up the gold its session moved.
+it may fail again to a screen of its own. A win after a rewind earns the stars of the attempt's
+peak, the moves the rewind took back counted (Q123). RETRY or leaving declines every option, and
+only then does the attempt end as the fail; even a fail nothing can let go on waits for that choice,
+as giving the level up ends it as a concede (below). The fail cause, the third solve, is worked out
+on a worker while the player chooses and logged with the end, after the screen has answered (TC9).
+The play log has `offer_shown` and `offer_result` for each paid option, `gold_change` and
+`ad_rewarded`; `level_end` tells the win's gold and whether the spare was taken, and `session_end`
+adds up the gold its session moved.
 
 ### Giving a level up
 
@@ -616,13 +625,13 @@ check:
 - a tester's play in order: Play opens the save's next level, Level 5, and leaving it goes home,
   where `Open` changes nothing; until the level is won there is no `Next`, and `Again` starts it
   again with a fresh session, a failed one too (Level 1 after the taps 0, 5, 6, 8 and 3 fill its
-  five bays), with no save written; winning it keeps Level 6 in the save at once, after which
-  `Next` opens Level 6 and `Again` changes nothing; and after the last level the save keeps
-  Level 92 next and the home screen has no next level, so Play opens nothing. The owner's wins
-  keep no save, and a won level plays again; the owner's form switch, back and forth, keeps
-  each form in the save, while a tester's changes nothing; and a switch to a form that does not
-  load shows the problem screen and leaves the form before in the save, which the next launch
-  opens;
+  five bays), with no save written; winning it keeps Level 6 in the save at once, after which `Next`
+  opens Level 6 and `Again` changes nothing; and after the last level the save keeps Level 92 next
+  and the home screen has no next level, so Play opens nothing. The owner's wins keep their gold and
+  stars in the save but no next level, and a won level plays again; the owner's form switch, back
+  and forth, keeps each form in the save, while a tester's changes nothing; and a switch to a form
+  that does not load shows the problem screen and leaves the form before in the save, which the next
+  launch opens;
 - the codes (`TesterCode`, `CodeEntry`, `OwnerCode`, P12): a tester's code is six characters of
   a 31-character alphabet of digits and capitals without 0, 1, I, L and O, the last the check
   character: the alphabet's character at the sum, modulo 31, of the first five characters'
@@ -641,17 +650,21 @@ check:
   code less its last character are no code. Against the shipped owner code, `K7Q2MU` stays a
   tester's code and the tests' owner code is no code. `OwnerCode.Sha256Of` gives the known
   digests of the empty text and of `abc`, and an owner code takes only 64 lower-case hex digits;
-- the save (`TestSave`, `TestSaveText`, P12): a tester's save with Level 12 next writes exactly
-  the four lines `covered-lot-greybox-save 1`, `tester K7Q2MU`, `pack greybox-jam-1-b` and
-  `next 12`, each ending with LF, and reads back the same, as an owner's save does with
-  `owner A` and `pack greybox-jam-1-a` or `owner B` and `pack greybox-jam-1-b`; a new save has
-  Level 1 of the shipped pack of the player's form next; a save of another pack
-  (`pack greybox-jam-0-b`, `next 40`) reads back with that pack and does not count the shipped
-  pack's levels, nor does one of form A's pack for a tester of form B; 22 other texts read as no
-  save, among them the four lines without the last LF, with more after it or with CRLF line
-  ends, format 2, a code with a wrong check character or in lower case, `owner C`, no pack line,
-  a pack id in capitals, the pack line after the next one, and `next 0`, `next 012`,
-  `next 12345`, `next -1` and an empty `next`; and saves and players are equal by what they hold;
+- the save (`TestSave`, `TestSaveText`, P12): a tester's save with Level 12 next, 230 test gold, the
+  first game over, one free spare and the stars 3, 2, none, 1 and 3 of Levels 1 to 5 writes exactly
+  the eight lines `covered-lot-greybox-save 3`, `tester K7Q2MU`, `pack greybox-jam-1-b`, `next 12`,
+  `gold 230`, `first-game completed`, `free-spares 1` and `stars 32013`, each ending with LF, and
+  reads back the same, as an owner's save does with `owner A` and `pack greybox-jam-1-a` or
+  `owner B` and `pack greybox-jam-1-b`; a new save has Level 1 of the shipped pack of the player's
+  form next; a save of another pack (`pack greybox-jam-0-b`, `next 40`) reads back with that pack
+  and does not count the shipped pack's levels, nor does one of form A's pack for a tester of form
+  B; 43 other texts read as no save, among them the lines without the last LF, with more after it or
+  with CRLF line ends, a format's header over another format's lines, a code with a wrong check
+  character or in lower case, `owner C`, no pack line, a pack id in capitals, the pack line after
+  the next one, `next 0`, `next 012`, `next 12345`, `next -1` and an empty `next`, gold with a
+  leading zero, eight digits or a sign, three free spares, and a stars line with a 4, a last 0,
+  `00`, no digits, a letter, a space, a sign or a CR, and two stars lines; and saves and players are
+  equal by what they hold;
 - the pencil marks (`MarkedColours`, `GameSession.ToggleMark`, `PencilWheelPicture`, P12 item 4),
   on the Example: marks toggle and list in ascending order of the colours' ids, up to colour 15; a
   cover takes the level's colours while it is shown covered in play, and neither an open vehicle
@@ -759,26 +772,36 @@ check:
   each attempt once and after the screen has changed; a session the screen has left is no longer
   logged; a tester's in-order play is logged from level to level;
 - the fail offer (P12 item 5): a session goes on from a fail with its one spare or a rewind of 1 to
-  its limit, the record keeping each, a rewind taking the line's peak and vehicles back, the play
-  time leaving out the time on the fail, and each end told again; neither from a level in play or
-  won (`SessionContinueTests`); the onboarding's and the offer's choices (`FailChoicesTests`): none
+  its limit, the record keeping each, a rewind taking the line's vehicles back but keeping the
+  attempt's peak, so a win after it earns the stars of that peak (Q123), the play time leaving out
+  the time on the fail, and each end told again; neither from a level in play or won
+  (`SessionContinueTests`); the onboarding's and the offer's choices (`FailChoicesTests`): none
   before Level 5 or on the Example, the free spare on a near miss of Levels 5 to 11 twice and while
   the spare is unused, from Level 12 the one fail offer with the rewind's limit, and no fifth screen
   in a game session; the navigator (`NavigatorFailOfferTests`): a fail's choices once its facts are
   in, and only the free retry when the analysis broke, after both free spares or past the game
   session's four screens; the screen counted, the free spare had and the log told once the card
   shows, and nothing for a fail left before; an option taken only once the card shows, for gold the
-  player has (the save keeping the rest) or for an ad within its caps and never in the first game,
-  a rewind within the screen's limit, and an attempt that went on failing again to a screen of its
+  player has (the save keeping the rest) or for an ad within its caps and never in the first game, a
+  rewind within the screen's limit, and an attempt that went on failing again to a screen of its
   own; retrying or leaving declining every option and ending the attempt as the fail once, even a
   fail nothing can let go on waiting for that choice, facts that come in after the level was left
-  changing nothing, a win paying its gold and ending the first game, and the Example paying
-  nothing; the fail screen's facts as the whole analysis finds them, and the cause after the screen
-  beside the facts given (`FailFactsTests`); the save's format 2, and format 1's first game over
-  once a level was won (`TestSaveTests`); and the log (`PlayLogOfferTests`): `offer_shown` and
-  `offer_result` for each paid option with their prices in test gold, the screen counted in the
-  game session, `ad_rewarded` with its caps, `gold_change`, `session_end`'s gold added up from its
-  batch, and `level_end`'s gold and spare;
+  changing nothing, a win paying its gold and ending the first game, and the Example paying nothing;
+  the fail screen's facts as the whole analysis finds them, and the cause after the screen beside
+  the facts given (`FailFactsTests`); the save's format 3, eight lines with the stars of each level
+  up to the highest won (`stars 32013`, `stars 2` for Level 1 won alone, or `stars 0` for none),
+  read back the same, as many digits as a level number reaches and no more, format 2 read with no
+  stars and format 1's first game over once a level was won, and `TestSave.At`, which only the tests
+  call, keeping the stars while the pack stays (`TestSaveTests`); the stars of the levels won, a win
+  earning one to three, and equal stars hashing alike however many levels are won
+  (`LevelStarsTests`); through the navigator (`NavigatorStarsTests`): a win keeping its level's
+  stars in the save at once with its gold, the home screen's cells showing them after a relaunch
+  too, a later win with fewer stars keeping the most, a win after a rewind earning the stars of the
+  attempt's peak and their gold (Q123), the Example keeping none and the owner's other form starting
+  with none; and the log (`PlayLogOfferTests`): `offer_shown` and `offer_result` for each paid
+  option with their prices in test gold, the screen counted in the game session, `ad_rewarded` with
+  its caps, `gold_change`, `session_end`'s gold added up from its batch, and `level_end`'s gold and
+  spare;
 - giving a level up (P12 item 6): a session given up in play or on its fail ends there, once,
   its play time stopping at the concede and leaving out its time on the fail, and takes no tap,
   mark, Insight, spare or rewind after it; a won level cannot be given up (`SessionConcedeTests`);
@@ -1032,37 +1055,39 @@ tests check:
   restores each of four different ones to its own place; while the list fades out under a level
   it has opened it takes no touch; the rules opened from the list tell no level covered; and the
   screens read every colour of their ink from the game's sheet;
-- the first launch (P12), in the same kind of panel, with the screens of a release build over a
-  save kept in memory (`MemorySaves`, which the EditMode tests share), the forms' catalogues as
+- the first launch (P12), in the same kind of panel, with the screens of a release build over a save
+  kept in memory (`MemorySaves`, which the EditMode tests share), the forms' catalogues as
   `ResourcesLevelTexts` loads them and an owner code of the test's own: without a save the code
   screen shows, titled COVERED LOT, without the wrong-code line; its six cells show what is typed,
-  in capitals and without its dash; `K7Q2MV` and START keep the code screen, show `That is not a
-  tester code. Check it and try again.` and write no save, and an edit takes that line away;
-  `K7Q2MUU`, a key pressed twice, shows `7Q2MUU` in the cells and START finds no code, and the
-  first Backspace brings `K7Q2MU` back; and `k7q2-mu` and START write one save,
-  `covered-lot-greybox-save 1`, `tester K7Q2MU`, `pack greybox-jam-1-b` and `next 1`, and show the
-  home screen, with `LEVELS` and `LEVEL 1 OF 91`, form B's 91 levels;
+  in capitals and without its dash; `K7Q2MV` and START keep the code screen, show
+  `That is not a tester code. Check it and try again.` and write no save, and an edit takes that
+  line away; `K7Q2MUU`, a key pressed twice, shows `7Q2MUU` in the cells and START finds no code,
+  and the first Backspace brings `K7Q2MU` back; and `k7q2-mu` and START write one save,
+  `covered-lot-greybox-save 3`, `tester K7Q2MU`, `pack greybox-jam-1-b`, `next 1`, `gold 0`,
+  `first-game in-progress`, `free-spares 0` and `stars 0`, and show the home screen, with `LEVELS`
+  and `LEVEL 1 OF 91`, form B's 91 levels;
 - the save file (`FileTestSaves`), in a folder of the test's own: it gives no save before one is
   written, reads back the save it wrote and then the one that replaced it, holds that save's text
   in UTF-8 without a byte-order mark, and leaves no other file in the folder; a file that does
   not read as a save gives no save and a warning, one held shut by another stream gives no save
   and an error, and a save written to a folder that does not exist is logged as an error, and
   the folder is not made;
-- a tester's screens (P12), in the same kind of panel, over a tester's save of `K7Q2MU`, whose
-  form is B: the home screen's attract lot plays, pieces leaving it within five seconds, and paints
-  no picture of its floor's veil ahead of a fade, as it only wins; at a launch onto the home screen
-  its first cycle plays the lot once; at Level 5
-  the home screen shows `LEVELS` and `LEVEL 5 OF 91`, the cells 4 to 7, of which 5 is the cream one
-  and the only one a press reaches, and PLAY opens Level 5 with Home, Rules
-  and Restart on its top bar; Level 5 won along the par search's winning order shows the win card
-  with NEXT LEVEL alone and no Restart, and NEXT LEVEL opens Level 6, with Restart back; on Level 1
-  the slides 0, 5, 6, 8 and 3 fill its five bays and show the fail card with RETRY and HOME, the
-  top bar keeping Restart, RETRY plays Level 1 again with no card, and HOME returns home; the last
-  level won shows HOME, with no arrow, which leaves to the home screen; a covered level shows a
-  tester Mark and leaves Insight's
-  place empty; past the last level the home screen shows `You have played
-  every level. Thank you for testing!` and `ALL 91 PLAYED`, without PLAY; and over the owner's save
-  of form A the list shows the form plate `FORM: A`, which switches to `FORM: B` and writes one save;
+- a tester's screens (P12), in the same kind of panel, over a tester's save of `K7Q2MU`, whose form
+  is B: the home screen's attract lot plays, pieces leaving it within five seconds, and paints no
+  picture of its floor's veil ahead of a fade, as it only wins; at a launch onto the home screen its
+  first cycle plays the lot once; at Level 5 the home screen shows `LEVELS` and `LEVEL 5 OF 91`, the
+  cells 4 to 7, of which 5 is the cream one and the only one a press reaches, and PLAY opens Level 5
+  with Home, Rules and Restart on its top bar; a save keeping Level 4's two stars shows them in its
+  cell from the launch, and Level 5 won at its par shows its three once home (P12 item 5); Level 5
+  won along the par search's winning order shows the win card with NEXT LEVEL alone and no Restart,
+  and NEXT LEVEL opens Level 6, with Restart back; on Level 1 the slides 0, 5, 6, 8 and 3 fill its
+  five bays and show the fail card with RETRY and HOME, the top bar keeping Restart, RETRY plays
+  Level 1 again with no card, and HOME returns home; the last level won shows HOME, with no arrow,
+  which leaves to the home screen; a covered level shows a tester Mark and leaves Insight's place
+  empty; past the last level the home screen shows
+  `You have played every level. Thank you for testing!` and `ALL 91 PLAYED`, without PLAY; and over
+  the owner's save of form A the list shows the form plate `FORM: A`, which switches to `FORM: B`
+  and writes one save;
 - how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, 0
   for a NaN, a negative value or zero, and the largest int for a value beyond it.
 

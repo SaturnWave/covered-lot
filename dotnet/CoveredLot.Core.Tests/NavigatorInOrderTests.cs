@@ -11,11 +11,11 @@ using Xunit;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// A tester plays the form's levels in order (P12, Q88): the home screen's Play opens the next level, winning it keeps
-    /// the one after in the save at once and opens it with Next, the level in play starts again only until it is won (a
-    /// failed one too), and leaving goes home; after the last level the home screen says the test is over. The owner's wins
-    /// keep no save and a won level plays again; the owner switches forms, which the save keeps once the form has loaded. A
-    /// session tells its owner once, at the tap that wins.
+    /// A tester plays the form's levels in order (P12, Q88): the home screen's Play opens the next level, winning it
+    /// keeps the one after in the save at once and opens it with Next, the level in play starts again only until it is
+    /// won (a failed one too), and leaving goes home; after the last level the home screen says the test is over. The
+    /// owner's wins keep their gold and stars but no next level, and a won level plays again; the owner switches forms,
+    /// which the save keeps once the form has loaded. A session tells its owner once, at the tap that wins.
     /// </summary>
     public sealed class NavigatorInOrderTests
     {
@@ -59,7 +59,9 @@ namespace CoveredLot.Core.Tests
             Win(playing.Session);
 
             Assert.Equal(TestGold.ForWin(playing.Session.Entry, Stars.For(playing.Session.Peak, playing.Session.Entry.PeakPar)), navigator.Gold);
-            Assert.Equal(TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(6)).WithGold(navigator.Gold).WithFirstGameOver(), Assert.Single(saves.Written));
+            StarRating rating = Stars.For(playing.Session.Peak, playing.Session.Entry.PeakPar);
+            TestSave kept = TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(6)).WithGold(navigator.Gold).WithFirstGameOver().WithLevelWon(new LevelNumber(5), rating);
+            Assert.Equal(kept, Assert.Single(saves.Written));
             Assert.True(navigator.HasNext);
             Assert.False(navigator.CanPlayAgain);
             navigator.Again();
@@ -157,7 +159,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_owner_s_wins_keep_only_their_gold_and_the_owner_plays_a_won_level_again()
+        public void The_owner_s_wins_keep_their_gold_and_stars_but_no_next_level_and_a_won_level_plays_again()
         {
             var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
             var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
@@ -169,6 +171,7 @@ namespace CoveredLot.Core.Tests
             TestSave kept = Assert.Single(saves.Written);
             Assert.Equal(new LevelNumber(1), kept.Next);
             Assert.True(kept.Gold.Value > 0);
+            Assert.True(kept.Stars.Of(new LevelNumber(1)).HasValue);
             Assert.True(navigator.CanPlayAgain);
             navigator.Again();
             AppScreen.Playing again = Assert.IsType<AppScreen.Playing>(navigator.Screen);
