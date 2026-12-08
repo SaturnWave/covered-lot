@@ -836,11 +836,12 @@ check:
   after the choice's own events: after the offer's result for a paid option, which an ad's reward
   comes before, as the attempt goes on for the free spare, after the attempt's end and before the
   retry's start for a retry, and for leaving; never for a concede; a skip (Q98) ending the survey
-  with nothing told, whatever the choice; a fail asked once, an answer after a skip not kept nor a
-  skip after an answer, and a skip while no survey asks keeping nothing; a second fail of the
-  attempt asking again, after a skip as after an answer; the offer book over the keeper's play
-  data (`KeptOfferBookTests`): play logged only for a player who chose to send, and the answer
-  settling what was logged before it, then logging `self_blame`;
+  with nothing told from the card on but the choice's own events, whatever the choice; a fail
+  asked once, an answer after a skip not kept nor a skip after an answer, and a skip while no
+  survey asks keeping nothing; a second fail of the attempt asking again, after a skip as after an
+  answer; the offer book over the keeper's play data (`KeptOfferBookTests`): play logged only for
+  a player who chose to send, and the answer settling what was logged before it, then logging
+  `self_blame`;
 - giving a level up (P12 item 6): a session given up in play or on its fail ends there, once,
   its play time stopping at the concede and leaving out its time on the fail, and takes no tap,
   mark, Insight, spare or rewind after it; a won level cannot be given up (`SessionConcedeTests`);
@@ -989,12 +990,13 @@ tests check:
   (`SurveyScreenTests`, P12 item 8): RETRY, the spare, a rewind's length and the leave card's LEVELS
   bringing its card in the fail card's place, inside a phone's panel, its SKIP under the answers and
   smaller than them, the answer told after the choice's own events and the choice made, and LEVELS
-  leaving with the fail card hidden; SKIP (Q98) making the choice, RETRY, the spare, the ad's spare
-  or LEVELS, with no answer told and the fail asked no more while the ad plays; the dim taking the
-  top bar's presses while it asks and staying under it when RETRY is pressed as the fail card comes
-  in; a second plate let go in the first one's frame, while the survey asks or the ad plays, making
-  no choice; and GIVE UP, the top bar's Restart and a player whose play data is not
-  logged asking nothing; the game's fail analyst
+  leaving with the fail card hidden; SKIP (Q98) making the choice, RETRY, the spare, the ad's spare,
+  LEVELS or the free spare, with nothing told from the card on but the choice's own events and the
+  fail asked no more while the ad plays; the dim taking the top bar's presses while it asks and
+  staying under it when RETRY is pressed as the fail card comes in; a second plate let go in the
+  first one's frame, while the survey asks or the ad plays, making no choice, nor an answer let go
+  in the frame SKIP closed the survey; and GIVE UP, the top bar's Restart and a player whose play
+  data is not logged asking nothing; the game's fail analyst
   (`FailAnalystOnAWorkerTests`): the facts handed back at a frame after they are done, never in
   the call that asked, and a broken analysis handing back none, then rethrowing its exception
   once;

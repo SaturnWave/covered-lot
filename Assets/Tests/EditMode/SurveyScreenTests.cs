@@ -32,9 +32,11 @@ namespace CoveredLot.Tests.EditMode
     /// and a smaller SKIP under them, inside the panel, the dim taking the top bar's presses and staying under it when
     /// the choice comes as the fail card comes in; the answer goes to the book after the choice's own events, and the
     /// choice is made, LEVELS leaving the level with the fail card hidden. SKIP (Q98) makes the choice as an answer
-    /// does, RETRY, the spare, the ad's spare or LEVELS, the book hearing no answer and the fail asked no more. A plate
-    /// let go in the frame the first choice hid the card makes no choice, while the survey asks or the ad plays. Give
-    /// up and the top bar's Restart ask nothing, and neither does a fail of a player whose play data is not logged.
+    /// does, RETRY, the spare, the ad's spare, LEVELS or the free spare of Levels 5 to 11, the book and the attempt log
+    /// hearing only the choice's own events from the card on, and the fail asked no more. A plate let go in the frame
+    /// the first choice hid the card makes no choice, while the survey asks or the ad plays, and nor does an answer
+    /// let go in the frame SKIP closed the survey. Give up and the top bar's Restart ask nothing, and neither does a
+    /// fail of a player whose play data is not logged.
     /// </summary>
     [HostileCulture]
     public sealed class SurveyScreenTests : UITestFixture
@@ -125,23 +127,25 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void SKIP_retries_and_tells_no_answer()
+        public void SKIP_retries_and_tells_only_the_retry_s_events()
         {
             (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 0);
             GameSession failed = Playing(navigator).Session;
+            int toldOnTheCard = told.Count;
 
             ClickReading(simulate, host, host.Play, "RETRY");
             ClickReading(simulate, host, host.Play, "SKIP");
 
             Assert.That(Playing(navigator).Session, Is.Not.SameAs(failed), "the session in play after SKIP: the retry's");
             Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether a card still shows over the retry");
-            Assert.That(From(told, "answered"), Is.EqualTo(new[] { "answered none", "end slots_full", "start" }), "what the book and the attempt log heard from the declined offers on");
+            Assert.That(told.Skip(toldOnTheCard), Is.EqualTo(new[] { "answered none", "end slots_full", "start" }), "what the book and the attempt log heard from the card on");
         }
 
         [Test]
-        public void SKIP_takes_the_option_chosen_and_tells_no_answer()
+        public void SKIP_takes_the_option_chosen_and_tells_only_its_events()
         {
             (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 200);
+            int toldOnTheCard = told.Count;
 
             ClickReading(simulate, host, host.Play, "+1 BAY");
             ClickReading(simulate, host, host.Play, "SKIP");
@@ -149,14 +153,15 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Playing(navigator).Session.SpareUsed, Is.True, "whether the spare was taken after SKIP");
             Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether a card still shows over the level in play");
             Assert.That(host.Play.Q(className: StyleNames.Dim).resolvedStyle.opacity, Is.EqualTo(0f), "the dim's opacity over the level in play");
-            Assert.That(From(told, "gold"), Is.EqualTo(new[] { "gold Spare", "answered SpareForGold" }), "what the book heard from the gold on");
+            Assert.That(told.Skip(toldOnTheCard), Is.EqualTo(new[] { "gold Spare", "answered SpareForGold" }), "what the book and the attempt log heard from the card on");
         }
 
         [Test]
-        public void SKIP_plays_the_ad_chosen_asks_no_more_and_tells_no_answer()
+        public void SKIP_plays_the_ad_chosen_asks_no_more_and_tells_only_the_ad_s_events()
         {
             (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 0);
             GameSession failed = Playing(navigator).Session;
+            int toldOnTheCard = told.Count;
             ClickReading(simulate, host, host.Play, "WATCH AN AD: +1 BAY");
 
             simulate.Click(PlateReading(host.Play, "SKIP"));
@@ -169,20 +174,52 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(askedWhileTheAdPlays, Is.False, "whether the navigator asked again while the ad played, the fail still on screen");
             Assert.That(Playing(navigator).Session, Is.SameAs(failed), "the session in play once the ad has played: the lost one, gone on");
             Assert.That(failed.SpareUsed, Is.True, "whether the ad granted the spare");
-            Assert.That(From(told, "ad "), Is.EqualTo(new[] { "ad Spare", "answered AdForSpare" }), "what the book heard from the ad on");
+            Assert.That(told.Skip(toldOnTheCard), Is.EqualTo(new[] { "ad Spare", "answered AdForSpare" }), "what the book and the attempt log heard from the card on");
         }
 
         [Test]
-        public void SKIP_after_the_leave_card_s_LEVELS_leaves_the_level_and_tells_no_answer()
+        public void SKIP_takes_the_free_spare_chosen_and_tells_nothing()
+        {
+            (ScreenHost host, Navigator navigator, List<string> told) = LostFrom(Onboarding.FirstFreeSpareLevel, gold: 0);
+            int toldOnTheCard = told.Count;
+
+            ClickReading(simulate, host, host.Play, "+1 BAY, FREE");
+            bool asked = Shows(host.Play, StyleNames.SurveyCard);
+            ClickReading(simulate, host, host.Play, "SKIP");
+
+            Assert.That(asked, Is.True, "whether the survey showed after +1 BAY, FREE");
+            Assert.That(Playing(navigator).Session.SpareUsed, Is.True, "whether the free spare was taken after SKIP");
+            Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether a card still shows over the level in play");
+            Assert.That(told.Skip(toldOnTheCard), Is.Empty, "what the book and the attempt log heard from the card on");
+        }
+
+        [Test]
+        public void SKIP_after_the_leave_card_s_LEVELS_leaves_the_level_and_tells_only_the_leaving_s_events()
         {
             (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 0);
+            int toldOnTheCard = told.Count;
             ClickReading(simulate, host, host.Play, "LEVELS");
             ClickReading(simulate, host, LeaveCard(host), "LEVELS");
 
             ClickReading(simulate, host, host.Play, "SKIP");
 
             Assert.That(navigator.Screen, Is.InstanceOf<AppScreen.LevelList>(), "the screen after SKIP");
-            Assert.That(From(told, "answered"), Is.EqualTo(new[] { "answered none", "end slots_full" }), "what the book and the attempt log heard from the declined offers on");
+            Assert.That(told.Skip(toldOnTheCard), Is.EqualTo(new[] { "answered none", "end slots_full" }), "what the book and the attempt log heard from the card on");
+        }
+
+        [Test]
+        public void SKIP_and_an_answer_let_go_in_one_frame_make_one_choice_and_tell_no_answer()
+        {
+            (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 0);
+            ClickReading(simulate, host, host.Play, "RETRY");
+            int toldOnTheSurvey = told.Count;
+            PlateButton unfair = PlateReading(host.Play, "UNFAIR");
+
+            simulate.Click(PlateReading(host.Play, "SKIP"));
+            unfair.ScriptPress(); // a second finger's release: the answer fires though SKIP has closed its card
+            Settle(simulate, host);
+
+            Assert.That(told.Skip(toldOnTheSurvey), Is.EqualTo(new[] { "answered none", "end slots_full", "start" }), "what the book and the attempt log heard from the survey on: one retry, and no answer");
         }
 
         [Test]
@@ -326,13 +363,17 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(skip.worldBound.width, Is.LessThan(last.width), "whether SKIP is narrower than an answer: " + skip.worldBound + " and " + last);
         }
 
+        /// <summary>As <see cref="LostFrom"/>, from Level 12, where the fail offer starts.</summary>
+        private (ScreenHost Host, Navigator Navigator, List<string> Told) LostFromLevel12(int gold, bool logsPlay = true) =>
+            LostFrom(new LevelNumber(12), gold, logsPlay);
+
         /// <summary>
-        /// Form A's first plain level from Level 12, lost by the owner with this gold and the first game over, the fail's facts
+        /// Form A's first plain level from this one, lost by the owner with this gold and the first game over, the fail's facts
         /// given; the book logs play unless told otherwise, and it and the attempt log write into one list.
         /// </summary>
-        private (ScreenHost Host, Navigator Navigator, List<string> Told) LostFromLevel12(int gold, bool logsPlay = true)
+        private (ScreenHost Host, Navigator Navigator, List<string> Told) LostFrom(LevelNumber level, int gold, bool logsPlay = true)
         {
-            (CatalogueEntry entry, int index) = FirstPlainFromLevel12();
+            (CatalogueEntry entry, int index) = FirstPlainFrom(level);
             var told = new List<string>();
             var navigator = new Navigator(Saves(gold), Catalogue, TestOwner, StoppedClock.Instance, new TellingLog(told), new TellingBook(told, logsPlay), new FixedAnalyst(NearMissAndRewind));
             navigator.Open(index);
@@ -346,7 +387,7 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>As <see cref="LostFromLevel12"/>, the clocks running after the last vehicle's slide only until the fail card shows, its motions still to play.</summary>
         private (ScreenHost Host, Navigator Navigator) LostUntilTheCardShows(int gold)
         {
-            (CatalogueEntry entry, int index) = FirstPlainFromLevel12();
+            (CatalogueEntry entry, int index) = FirstPlainFrom(new LevelNumber(12));
             var told = new List<string>();
             var navigator = new Navigator(Saves(gold), Catalogue, TestOwner, StoppedClock.Instance, new TellingLog(told), new TellingBook(told, logsPlay: true), new FixedAnalyst(NearMissAndRewind));
             navigator.Open(index);
@@ -364,11 +405,11 @@ namespace CoveredLot.Tests.EditMode
             return (host, navigator);
         }
 
-        /// <summary>Form A's first plain level from Level 12, and its index in the catalogue.</summary>
-        private static (CatalogueEntry Entry, int Index) FirstPlainFromLevel12()
+        /// <summary>Form A's first plain level from this one, and its index in the catalogue, where Level n is at n, the Example first.</summary>
+        private static (CatalogueEntry Entry, int Index) FirstPlainFrom(LevelNumber level)
         {
             ReadOnlyArray<CatalogueEntry> entries = Catalogue(TestForm.A) is CatalogueResult.Ready ready ? ready.Entries : throw new AssertionException("Form A did not load.");
-            int index = Enumerable.Range(12, entries.Count - 12).First(at => !entries[at].Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
+            int index = Enumerable.Range(level.Value, entries.Count - level.Value).First(at => !entries[at].Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
             return (entries[index], index);
         }
 

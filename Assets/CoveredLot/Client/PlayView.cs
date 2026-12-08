@@ -1043,7 +1043,9 @@ namespace CoveredLot.Client
         /// <summary>The survey's answer, which the navigator keeps with the fail (<see cref="Replied"/>).</summary>
         private void Answered(SelfBlameAnswer answer) => Replied(() => _navigator.FaultTold(answer));
 
-        /// <summary>The survey's SKIP (Q98): the navigator keeps that the fail goes with no answer (<see cref="Replied"/>).</summary>
+        /// <summary>
+        /// The survey's SKIP (Q98): the navigator keeps that the fail goes with no answer (<see cref="Replied"/>).
+        /// </summary>
         private void Skipped() => Replied(_navigator.SurveySkipped);
 
         /// <summary>

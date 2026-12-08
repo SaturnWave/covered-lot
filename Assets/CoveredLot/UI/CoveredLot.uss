@@ -887,8 +887,8 @@
 }
 
 .cl-survey-skip > .cl-plate-face {
-    padding-left: 18px;
-    padding-right: 18px;
+    padding-left: 12px;
+    padding-right: 12px;
 }
 
 .cl-survey-skip .cl-button-label {
