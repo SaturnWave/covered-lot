@@ -23,6 +23,9 @@ namespace CoveredLot.Client
     /// screen and the level list open, has Back and shows what the kept answer means: while the game sends, the withdrawal
     /// and its one confirmation ("Stop and delete" or "Cancel"); while it does not send, that nothing leaves the phone, and no
     /// way to start sending later (round 1: after "Play without sending" nothing starts); once withdrawn, what follows.
+    /// A card whose line shows the notice's address, once a release build has filled it in (B6, <see cref="Copy.LinkOf(string)"/>),
+    /// opens it in the phone's browser when pressed; it looks like the other cards, as how a link looks is the user's to
+    /// design. While the address is a blank, no card can be pressed.
     /// </summary>
     public sealed class PlayDataView : VisualElement
     {
@@ -31,6 +34,8 @@ namespace CoveredLot.Client
         private readonly IPlayDataChoice _choice;
         private readonly Action _back;
         private readonly Action _answered;
+        private readonly Func<string, Option<string>> _linkOf;
+        private readonly Action<string> _open;
         private readonly Backdrop _backdrop = new(Drawing.Light.High);
         private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
         private readonly PlateButton _backButton;
@@ -47,12 +52,26 @@ namespace CoveredLot.Client
         /// <param name="back">Closes Test data.</param>
         /// <param name="answered">What follows the consent screen's answer: the screens show the navigator's screen.</param>
         public PlayDataView(Navigator navigator, Ink ink, IPlayDataChoice choice, Action back, Action answered)
+            : this(navigator, ink, choice, back, answered, Copy.LinkOf, UnityEngine.Application.OpenURL)
+        {
+        }
+
+        /// <param name="navigator">The game's screen flow, whose save names who plays.</param>
+        /// <param name="ink">The design's colours.</param>
+        /// <param name="choice">The play data's consent, which the answers go to.</param>
+        /// <param name="back">Closes Test data.</param>
+        /// <param name="answered">What follows the consent screen's answer: the screens show the navigator's screen.</param>
+        /// <param name="linkOf">The address a line of the text opens when its card is pressed, if any.</param>
+        /// <param name="open">Opens an address in the phone's browser.</param>
+        internal PlayDataView(Navigator navigator, Ink ink, IPlayDataChoice choice, Action back, Action answered, Func<string, Option<string>> linkOf, Action<string> open)
         {
             _navigator = navigator;
             _ink = ink;
             _choice = choice;
             _back = back;
             _answered = answered;
+            _linkOf = linkOf;
+            _open = open;
             AddToClassList(StyleNames.View);
             AddToClassList(StyleNames.PlayData);
             pickingMode = PickingMode.Ignore;
@@ -123,17 +142,21 @@ namespace CoveredLot.Client
             }
         }
 
-        /// <summary>The screen's text, a card for each line, which scrolls, and under it a plate for each answer.</summary>
+        /// <summary>
+        /// The screen's text, a card for each line, which scrolls, and under it a plate for each answer. A line that links to
+        /// an address makes its card a button that opens it; the other cards take no press.
+        /// </summary>
         private void Fill(ReadOnlyArray<string> lines, params (string Words, Action Clicked)[] answers)
         {
             _scroll.Clear();
             _choices.Clear();
             foreach (string line in lines)
             {
-                var card = new PlateButton(chamfer: 7, depth: 0, null);
+                Option<string> link = _linkOf(line);
+                var card = new PlateButton(chamfer: 7, depth: 0, link.TryGet(out string? address) ? Opening(address) : null);
                 card.SetTone(PlateTone.Panel);
                 card.AddToClassList(StyleNames.RuleCard);
-                card.pickingMode = PickingMode.Ignore;
+                card.pickingMode = link.HasValue ? PickingMode.Position : PickingMode.Ignore;
                 card.Face.pickingMode = PickingMode.Ignore;
                 var text = new Paragraph(line);
                 text.AddToClassList(StyleNames.RuleText);
@@ -153,6 +176,9 @@ namespace CoveredLot.Client
                 _choices.Add(plate);
             }
         }
+
+        /// <summary>A card's press: opens the address its line links to.</summary>
+        private Action Opening(string address) => () => _open(address);
 
         /// <summary>A consent screen's answer: given, then the navigator's screen shows.</summary>
         private Action Answer(Action given) => () =>

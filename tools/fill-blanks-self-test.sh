@@ -1,0 +1,253 @@
+#!/usr/bin/env bash
+# Tries tools/fill-blanks.sh, and the blanks checks of tools/build-release.sh, on blanks files of its own with made-up
+# details (P12 item 8), and checks what each does: its exit code, the C# file it writes and the values that file decodes
+# back to, what it names, and that none of its messages holds a value. It needs no Unity and no terminal:
+# build-release.sh judges the blanks file, and then the keystore, before it looks for either, and no request here gets
+# past them. Its files go to a fresh folder in the system's temp folder, outside every repository, which it deletes at
+# the end; it writes nothing in the repository, and fails if the C# file of filled blanks shows up there.
+#
+# Usage: tools/fill-blanks-self-test.sh       Exit code 0 when every expectation holds.
+export LC_ALL=C LANG=C
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+readonly GENERATED=Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
+
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+
+failures=0
+fail() {
+  echo "FAIL  $1"
+  failures=$((failures + 1))
+}
+
+repository="$(pwd)"
+# Fill as Copy declares it in PlayDataCopy.cs, without its semicolon: the line of the C# file that implements it.
+fill_signature="$(grep -E '^ +static partial void Fill\(' Assets/CoveredLot/Core/PlayDataCopy.cs || true)"
+fill_signature="${fill_signature%;}"
+[ -n "$fill_signature" ] || fail "PlayDataCopy.cs declares no Fill"
+
+# The made-up details. The email is put together here, so that this file holds no address the push scan would flag.
+email="tester.desk""@""example.org"
+address="https://example.org/covered-lot/notice"
+backslash='\'
+apostrophe="'"
+# A deletion time with what needs care in a C# literal or in a shell: double quotes, a backslash, an apostrophe, and a
+# backslash and a u, which a writer could take for an escape of its own.
+deletion="30 days (\"thirty\"), a ${backslash} and an ${apostrophe} and ${backslash}u0041 too"
+country="Atlantis"
+values=("$email" "$address" "$deletion" "$country")
+
+# blanks_file <name> <line>...: writes a blanks file of these lines, each ended by LF, and prints its path.
+blanks_file() {
+  local file="$work/$1.txt"
+  shift
+  printf '%s\n' "$@" > "$file"
+  printf '%s' "$file"
+}
+
+# fill <argument>...: runs fill-blanks.sh, keeping its exit code in status and its messages, both streams, in output.
+fill() {
+  status=0
+  output="$(tools/fill-blanks.sh "$@" 2>&1)" || status=$?
+}
+
+# build_release <argument>...: runs build-release.sh with no terminal, as fill does fill-blanks.sh. Its own environment
+# comes first, so that a test can name a synced folder of its own.
+build_release() {
+  status=0
+  output="$(env "$@" < /dev/null 2>&1)" || status=$?
+}
+
+# expect <what> <exit code> <text>: the last run ended with the exit code, its messages say the text, and none of them
+# holds a value. Text is matched in bash, as a process for each match would make the test slow on Windows.
+expect() {
+  local value
+  [ "$status" -eq "$2" ] || fail "$1: exit code $status, expected $2"
+  [[ "$output" == *"$3"* ]] || fail "$1: no message says '$3'"
+  for value in "${values[@]}"; do
+    if [[ "$output" == *"$value"* ]]; then
+      fail "$1: a message holds a value"
+    fi
+  done
+}
+
+# assigned <C# file> <parameter>: the value the file gives Fill's parameter, its \u escapes decoded; (none) when it gives
+# none, and (not escapes) when its literal holds anything else.
+assigned() {
+  local line body text="" octal character
+  line="$(grep -E "^ +$2 = \"" "$1" || true)"
+  if [ -z "$line" ]; then
+    printf '(none)'
+    return
+  fi
+  body="${line#*\"}"
+  body="${body%\";}"
+  if ! [[ "$body" =~ ^(\\u[0-9A-F]{4})+$ ]]; then
+    printf '(not escapes)'
+    return
+  fi
+  while [ -n "$body" ]; do
+    printf -v octal '%03o' "$((16#${body:2:4}))"
+    printf -v character "\\$octal"
+    text="$text$character"
+    body="${body:6}"
+  done
+  printf '%s' "$text"
+}
+
+# filled_as_given <what> <C# file>: the file gives each of Fill's parameters its made-up value, holds none of them as
+# plain text, and implements Fill as PlayDataCopy.cs declares it.
+filled_as_given() {
+  local value content
+  [ "$(assigned "$2" privacyEmail)" = "$email" ] || fail "$1: the email does not decode back from the C# file"
+  [ "$(assigned "$2" noticeUrl)" = "$address" ] || fail "$1: the notice's address does not decode back from the C# file"
+  [ "$(assigned "$2" deletionTime)" = "$deletion" ] || fail "$1: the deletion time does not decode back from the C# file"
+  [ "$(assigned "$2" developerCountry)" = "$country" ] || fail "$1: the country does not decode back from the C# file"
+  content="$(< "$2")"
+  for value in "${values[@]}"; do
+    if [[ "$content" == *"$value"* ]]; then
+      fail "$1: the C# file holds a value as plain text"
+    fi
+  done
+  grep -q -F -x -e "$fill_signature" "$2" || fail "$1: the C# file does not implement Fill as PlayDataCopy.cs declares it"
+}
+
+complete="$(blanks_file complete "privacy_email=$email" "notice_url=$address" "deletion_time=$deletion" "developer_country=$country")"
+fill "$complete" "$work/complete.cs"
+expect "a complete blanks file" 0 "every blank is filled"
+filled_as_given "a complete blanks file" "$work/complete.cs"
+
+# Windows line ends, a byte order mark, comments, a blank line, spaces around keys and values, no final line end.
+printf '\357\273\277# the details\r\n\r\n  privacy_email  =  %s  \r\nnotice_url=%s\r\n# deletion_time=1 day\r\ndeletion_time= %s\r\ndeveloper_country =%s' \
+  "$email" "$address" "$deletion" "$country" > "$work/windows.txt"
+fill "$work/windows.txt" "$work/windows.cs"
+expect "a blanks file saved on Windows" 0 "every blank is filled"
+filled_as_given "a blanks file saved on Windows" "$work/windows.cs"
+
+fill "$complete"
+expect "a complete blanks file, read only" 0 "every blank is filled"
+
+fill "$(blanks_file missing-key "privacy_email=$email" "deletion_time=$deletion" "developer_country=$country")" "$work/missing-key.cs"
+expect "a blanks file without notice_url" 1 "still to be filled: B6 notice URL"
+[ "$(assigned "$work/missing-key.cs" noticeUrl)" = "(none)" ] || fail "a blanks file without notice_url: the C# file gives it a value"
+[ "$(assigned "$work/missing-key.cs" privacyEmail)" = "$email" ] || fail "a blanks file without notice_url: the email is not filled"
+
+fill "$(blanks_file left "privacy_email=" "notice_url=$address" "deletion_time=[to be filled]" "developer_country=$country")" "$work/left.cs"
+expect "a blanks file with an empty value and one left as the mark" 1 "still to be filled: B3 privacy email, B9 deletion time"
+
+fill tools/release-blanks.template.txt
+expect "the template" 1 "still to be filled: B3 privacy email, B6 notice URL, B9 deletion time, developer's country"
+fill tools/release-blanks.template.txt "$work/template.cs"
+expect "the template, written" 1 "(none is filled: $work/template.cs fills nothing)"
+[ "$(assigned "$work/template.cs" privacyEmail)" = "(none)" ] || fail "the template, written: the C# file gives the email a value"
+
+# refused <name> <text> <line>...: a blanks file of these lines is refused with the text, no C# file is written, and no
+# message holds the value of a line (the whole line when it has no =), unless the refusal's own words hold it, as they
+# hold https:// alone.
+refused() {
+  local name="$1" text="$2" file line value
+  shift 2
+  file="$(blanks_file "$name" "$@")"
+  fill "$file" "$work/$name.cs"
+  expect "$name" 2 "$text"
+  [ ! -e "$work/$name.cs" ] || fail "$name: a C# file was written"
+  for line in "$@"; do
+    value="${line#*=}"
+    if [ -n "$value" ] && [[ "$text" != *"$value"* ]] && [[ "$output" == *"$value"* ]]; then
+      fail "$name: a message holds the value it refused"
+    fi
+  done
+}
+refused unknown-key "names no key of the blanks" "privacy_email=$email" "notice_address=$address"
+refused repeated-key "gives notice_url again" "notice_url=$address" "notice_url=$address"
+refused no-pair "holds no key=value pair" "privacy_email=$email" "$address"
+refused not-ascii "not printable ASCII" "developer_country=T$(printf '\303\274')rkiye"
+refused tab "not printable ASCII" "deletion_time=30$(printf '\t')days"
+refused quoted "is in quotes" "privacy_email=\"$email\""
+refused single-quoted "is in quotes" "developer_country='$country'"
+refused no-at "no email address" "privacy_email=tester.desk.example.org"
+refused two-ats "no email address" "privacy_email=tester""@""desk""@""example.org"
+refused no-dot "no email address" "privacy_email=tester""@""example"
+refused space-in-email "no email address" "privacy_email=tester desk""@""example.org"
+refused http "no https:// address" "notice_url=http://example.org/notice"
+refused space-in-address "no https:// address" "notice_url=https://example.org/the notice"
+refused scheme-alone "no https:// address" "notice_url=https://"
+
+fill "$work/none.txt" "$work/none.cs"
+expect "a missing blanks file" 2 "there is no blanks file at"
+[ ! -e "$work/none.cs" ] || fail "a missing blanks file: a C# file was written"
+fill "$complete" "$work/no-folder/complete.cs"
+expect "a C# file in a folder that does not exist" 2 "could not be written"
+fill "$complete" "$work"
+expect "a C# file whose path is a folder" 2 "is a folder, not a C# file"
+[ -d "$work" ] || fail "a C# file whose path is a folder: the folder is gone"
+# A blanks file its reader may not read, where Windows' access lists can say so.
+if command -v icacls > /dev/null 2>&1 && command -v cygpath > /dev/null 2>&1; then
+  unreadable="$(blanks_file unreadable "privacy_email=$email")"
+  MSYS_NO_PATHCONV=1 icacls "$(cygpath -w "$unreadable")" /deny "$USERNAME:(R)" > /dev/null
+  fill "$unreadable" "$work/unreadable.cs"
+  MSYS_NO_PATHCONV=1 icacls "$(cygpath -w "$unreadable")" /remove:d "$USERNAME" > /dev/null
+  expect "a blanks file that cannot be read" 2 "cannot be read"
+  [ ! -e "$work/unreadable.cs" ] || fail "a blanks file that cannot be read: a C# file was written"
+else
+  echo "skip  no icacls, so a blanks file that cannot be read is not tried"
+fi
+fill
+expect "no argument" 2 "usage:"
+fill "$complete" "$work/a.cs" "$work/b.cs"
+expect "three arguments" 2 "usage:"
+
+# build-release.sh judges the blanks file before the keystore, and both before it asks for a terminal.
+mkdir -p "$work/repository" "$work/synced"
+git -C "$work/repository" init -q
+key="$work/upload-key"
+printf 'not a key' > "$key"
+partial="$(blanks_file partial "privacy_email=$email" "deletion_time=$deletion" "developer_country=$country")"
+unusable="$(blanks_file unusable "privacy_email=$email" "notice_address=$address")"
+in_repository="$work/repository/blanks.txt"
+cp "$complete" "$in_repository"
+in_synced="$work/synced/blanks.txt"
+cp "$complete" "$in_synced"
+# A synced folder of the test's own, under the name of the variable Windows sets, put together as build-release.sh does.
+synced="One""Drive=$work/synced"
+
+build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload
+expect "a bundle for Play without --blanks" 2 "a bundle for Play needs --blanks"
+build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$work/none.txt"
+expect "a bundle for Play with a missing blanks file" 2 "there is no blanks file at"
+build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$in_repository"
+expect "a blanks file inside a git repository" 2 "the blanks file lies inside a git repository, or git cannot tell"
+build_release GIT_TEST_ASSUME_DIFFERENT_OWNER=1 tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$in_repository"
+expect "a blanks file in a repository whose owner git doubts" 2 "the blanks file lies inside a git repository, or git cannot tell"
+build_release "$synced" tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$in_synced"
+expect "a blanks file inside a synced folder" 2 "the blanks file lies inside a synced folder"
+build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$partial"
+expect "a bundle for Play with a blank unfilled" 2 "a bundle for Play needs every blank filled"
+grep -q -F -e "still to be filled: B6 notice URL" <<< "$output" || fail "a bundle for Play with a blank unfilled: the blank is not named"
+build_release tools/build-release.sh 0.12.1 1 --check --blanks "$unusable"
+expect "a check with an unusable blanks file" 2 "names no key of the blanks"
+build_release tools/build-release.sh 0.12.1 1 --keystore "$work/no-key" --alias upload --blanks "$complete"
+expect "a bundle for Play with a missing keystore" 2 "there is no keystore at"
+cp "$key" "$work/repository/upload-key"
+build_release tools/build-release.sh 0.12.1 1 --keystore "$work/repository/upload-key" --alias upload --blanks "$complete"
+expect "a keystore inside a git repository" 2 "the keystore lies inside a git repository, or git cannot tell"
+cp "$key" "$work/synced/upload-key"
+build_release "$synced" tools/build-release.sh 0.12.1 1 --keystore "$work/synced/upload-key" --alias upload --blanks "$complete"
+expect "a keystore inside a synced folder" 2 "the keystore lies inside a synced folder"
+build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$complete"
+expect "a bundle for Play whose blanks and keystore pass, with no terminal" 2 "run this in a terminal"
+# The same, from the blanks file's folder by relative paths, which the script reads from the folder it was started in.
+status=0
+output="$(cd "$work" && "$repository/tools/build-release.sh" 0.12.1 1 --keystore upload-key --alias upload --blanks complete.txt < /dev/null 2>&1)" || status=$?
+expect "a blanks file and a keystore named relative to the caller's folder" 2 "run this in a terminal"
+
+[ ! -e "$GENERATED" ] && [ ! -e "$GENERATED.meta" ] || fail "the C# file of filled blanks is in the repository"
+
+if [ "$failures" -gt 0 ]; then
+  echo "fill-blanks self-test: $failures failure(s)" >&2
+  exit 1
+fi
+echo "fill-blanks self-test: every expectation holds"

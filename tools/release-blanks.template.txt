@@ -1,0 +1,20 @@
+# The user's details for the blanks of the consent screen and Test data (P12 item 8), which a release build fills in.
+# Copy this template outside every repository and every synced folder, beside the upload keystore, fill in the copy,
+# and give it to tools/build-release.sh with --blanks. Never put a filled copy in a repository.
+#
+# One key=value pair per line; lines that start with # are notes. Write each value bare, with no quotes around it, in
+# printable ASCII: the game's font has no other letters. A value left as [to be filled] stays a blank: a check of the
+# pipeline (--check) still builds and names it, and a bundle for Play is refused.
+
+# B3: the email that answers questions on privacy.
+privacy_email=[to be filled]
+
+# B6: the address of the full notice, starting with https://, which the consent screen and Test data show.
+notice_url=[to be filled]
+
+# B9: how long the developer takes to delete play data already sent, as the texts say it after "within", such as
+# 30 days.
+deletion_time=[to be filled]
+
+# The developer's country, which the consent screen names: "on servers outside" it.
+developer_country=[to be filled]

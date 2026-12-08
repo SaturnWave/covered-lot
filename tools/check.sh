@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Runs every check of the repository, Unity's included (design section 10.5), and reports each step's result:
 #   1. tools/check-repo.sh: the ignore, attribute, script and .editorconfig rules;
-#   2. tools/check-dotnet.sh: the .NET tests of the Unity-free Core, under tr-TR and under sv-SE;
-#   3. the Unity tests, EditMode and PlayMode, each under tr-TR and under sv-SE, through `unity test`, which waits for
+#   2. tools/fill-blanks-self-test.sh: the release build's blanks step, tools/fill-blanks.sh, and the checks
+#      tools/build-release.sh makes of the blanks file and the keystore before it starts Unity;
+#   3. tools/check-dotnet.sh: the .NET tests of the Unity-free Core, under tr-TR and under sv-SE;
+#   4. the Unity tests, EditMode and PlayMode, each under tr-TR and under sv-SE, through `unity test`, which waits for
 #      the editor and never passes -quit. Each run writes its NUnit report and editor log to
 #      artifacts/local/unity/<mode>-<culture>.xml and .log. This script first deletes:
 #      - the old reports and logs, so one of an earlier run can never stand in for a run that wrote none;
@@ -16,20 +18,23 @@
 #        UnityChecks refuses such a DLL;
 #      - any Assembly-CSharp DLL in Library/ScriptAssemblies, which Unity builds from scripts outside every asmdef
 #        folder, so UnityChecks finds one only when these runs built it;
-#   4. the repository after those runs: no *.meta file is untracked, and git status, the diff against HEAD and the
+#   5. the repository after those runs: no *.meta file is untracked, and git status, the diff against HEAD and the
 #      untracked files are as they were before the runs (a session that does not quit at once saves the upgrades that
 #      packages make on load);
-#   5. dotnet/CoveredLot.UnityChecks, under tr-TR and under sv-SE: the IL rules over Unity's build of the CoveredLot
+#   6. dotnet/CoveredLot.UnityChecks, under tr-TR and under sv-SE: the IL rules over Unity's build of the CoveredLot
 #      assemblies and the shared client package's, the sources their PDBs record, and the reports and logs of the four
 #      runs.
 # It needs the Unity CLI (`unity`) and the .NET SDK that dotnet/global.json pins, and the Unity editor closed: it
-# refuses to start while Temp/UnityLockfile exists. Once the project is imported, a full run takes two to four minutes,
-# most of it the four Unity runs; in a fresh clone the first run imports the whole project first, which can take half an
-# hour on a loaded machine, so the first run's timeout is an hour and each other run's half an hour. It checks the
-# repository it belongs to, from whatever folder it is started.
+# refuses to start while Temp/UnityLockfile exists, and while a release build's C# file of the user's details,
+# Assets/CoveredLot/Core/PlayDataCopy.Filled.cs, or its .meta is left behind, which every Unity run would compile. Once
+# the project is imported, a full run takes two to four minutes, most of it the four Unity runs; in a fresh clone the
+# first run imports the whole project first, which can take half an hour on a loaded machine, so the first run's timeout
+# is an hour and each other run's half an hour. It checks the repository it belongs to, from whatever folder it is
+# started.
 #
 # Usage: tools/check.sh
-# Exit codes: 0 when every step passed; 1 when any step failed; 2 when Temp/UnityLockfile exists at the start.
+# Exit codes: 0 when every step passed; 1 when any step failed; 2 when Temp/UnityLockfile, or that C# file or its .meta,
+# exists at the start.
 export LC_ALL=C LANG=C
 set -euo pipefail
 
@@ -40,6 +45,8 @@ readonly CULTURES=(tr-TR sv-SE)
 readonly UNITY_FIRST_RUN_TIMEOUT_SECONDS=3600
 readonly UNITY_TIMEOUT_SECONDS=1800
 readonly LOCK_FILE=Temp/UnityLockfile
+# The C# file of the user's details, which tools/build-release.sh writes for a release build alone.
+readonly GENERATED=Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
 readonly RUNS_DIR=artifacts/local/unity
 readonly CHECKS_DIR=artifacts/local/unity-checks
 readonly STATE_DIR=artifacts/local/check
@@ -55,6 +62,12 @@ if [ -e "$LOCK_FILE" ]; then
   echo "check: error) left the file behind: delete the Temp folder and run check.sh again." >&2
   exit 2
 fi
+for leftover in "$GENERATED" "$GENERATED.meta"; do
+  if [ -e "$leftover" ]; then
+    echo "check: a release build left $leftover behind: delete $GENERATED, which holds the user's details, and its .meta." >&2
+    exit 2
+  fi
+done
 
 # The editor wants absolute paths. Git Bash's pwd -W gives the Windows form; elsewhere pwd is the absolute path.
 repo_root="$(pwd -W 2>/dev/null || pwd)"
@@ -175,6 +188,7 @@ unity_checks() {
 }
 
 step "tools/check-repo.sh" tools/check-repo.sh
+step "tools/fill-blanks-self-test.sh" tools/fill-blanks-self-test.sh
 step "tools/check-dotnet.sh" tools/check-dotnet.sh
 
 mkdir -p "$RUNS_DIR"

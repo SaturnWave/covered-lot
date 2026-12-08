@@ -65,6 +65,9 @@ sysinfo.txt
 crashlytics-build.properties
 
 # Signing material and secrets never go into this public repository
+# The user's details for the texts' blanks, which tools/fill-blanks.sh writes for one release build alone
+/Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
+/Assets/CoveredLot/Core/PlayDataCopy.Filled.cs.meta
 *.keystore
 *.jks
 *.p12

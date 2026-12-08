@@ -1,7 +1,7 @@
 # The game repository's Unity-free checks on every push and pull request (the plan's Q87): the repository's ignore,
-# attribute, script and .editorconfig rules, and the .NET tests of Core under tr-TR and under sv-SE. The Unity checks
-# need a Unity licence on the runner, so they stay local (tools/check.sh). The actions are pinned to the commits of
-# their release tags.
+# attribute, script and .editorconfig rules, the release build's blanks step, and the .NET tests of Core under tr-TR and
+# under sv-SE. The Unity checks need a Unity licence on the runner, so they stay local (tools/check.sh). The actions are
+# pinned to the commits of their release tags.
 name: .NET checks
 
 on:
@@ -33,6 +33,9 @@ jobs:
       - name: Repository rules
         shell: bash
         run: tools/check-repo.sh
+      - name: The release build's blanks step
+        shell: bash
+        run: tools/fill-blanks-self-test.sh
       - name: .NET tests under tr-TR and sv-SE
         shell: bash
         run: tools/check-dotnet.sh

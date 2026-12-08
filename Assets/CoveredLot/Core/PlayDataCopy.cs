@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using PuzzleCore;
 using SharedClient.Analytics;
@@ -7,30 +8,36 @@ namespace CoveredLot.Core
     /// <summary>
     /// The words of the play data's two screens (P12 item 8): the consent screen and Test data, in the drafts' English
     /// (docs/grilling/p12/texts/consent.md and withdrawal.md), with the developer named only in the notice (consent.md's
-    /// Variant N). The user's details stay out of this public repository: each blank holds <see cref="ToBeFilled"/> until
-    /// the user's value comes from outside the repository at build time (consent.md's P12-8, a step still to be built), and a
-    /// bundle for Play is refused while any blank is unfilled (<see cref="UnfilledBlanks"/>). The texts are drafts: the user fills the blanks and makes the choices of
-    /// blanks-tr.md, and the lead finishes the words.
+    /// Variant N). The user's details stay out of this public repository (consent.md's P12-8): each blank holds
+    /// <see cref="ToBeFilled"/> until a release build fills it from a blanks file kept outside the repository, through
+    /// <c>Fill</c>, and a bundle for Play is refused while any blank is unfilled (<see cref="UnfilledBlanks"/>). The texts
+    /// are drafts: the user fills the blanks and makes the choices of blanks-tr.md, and the lead finishes the words.
     /// </summary>
     public static partial class Copy
     {
-        /// <summary>What a blank of the texts holds until the user's value comes from outside the repository at build time.</summary>
+        /// <summary>What a blank of the texts holds until a release build fills it.</summary>
         public const string ToBeFilled = "[to be filled]";
 
         /// <summary>B3: the email that answers questions on privacy.</summary>
-        public const string PrivacyEmail = ToBeFilled;
+        public static string PrivacyEmail => Details.Filled.PrivacyEmail;
 
         /// <summary>B6: the address of the full notice.</summary>
-        public const string NoticeUrl = ToBeFilled;
+        public static string NoticeUrl => Details.Filled.NoticeUrl;
 
         /// <summary>B9: how long the developer takes to delete play data already sent.</summary>
-        public const string DeletionTime = ToBeFilled;
+        public static string DeletionTime => Details.Filled.DeletionTime;
 
         /// <summary>
         /// The developer's country, which the consent screen names as the one the play data leaves (consent.md, under Q91-A):
         /// a detail of the user's, which blanks-tr.md has no code for yet.
         /// </summary>
-        public const string DeveloperCountry = ToBeFilled;
+        public static string DeveloperCountry => Details.Filled.DeveloperCountry;
+
+        /// <summary>
+        /// The address that a press on a line showing the notice opens (<see cref="LinkOf(string)"/>): B6, once it holds an
+        /// address that <see cref="NoticeLinkOf"/> accepts; none while it is a blank.
+        /// </summary>
+        public static Option<string> NoticeLink => NoticeLinkOf(NoticeUrl);
 
         /// <summary>The version of the notice the consent screen shows, under which every answer is given.</summary>
         public const string NoticeVersionName = "greybox-1";
@@ -79,11 +86,14 @@ namespace CoveredLot.Core
 
         /// <summary>
         /// The blanks still to be filled, by their names in blanks-tr.md, in their order, then the developer's country, which
-        /// has no code there yet: a bundle for Play refuses any. A list the editor's release build reads, which references no
-        /// engine type.
+        /// has no code there yet: a bundle for Play refuses any. B6 counts as filled once it holds an address the notice's
+        /// lines can open (<see cref="NoticeLink"/>). A list the editor's release build reads, which references no engine type.
         /// </summary>
-        public static IReadOnlyList<string> UnfilledBlanks =>
-            Unfilled(("B3 privacy email", PrivacyEmail), ("B6 notice URL", NoticeUrl), ("B9 deletion time", DeletionTime), ("developer's country", DeveloperCountry));
+        public static IReadOnlyList<string> UnfilledBlanks => Unfilled(
+            ("B3 privacy email", PrivacyEmail != ToBeFilled),
+            ("B6 notice URL", NoticeLink.TryGet(out _)),
+            ("B9 deletion time", DeletionTime != ToBeFilled),
+            ("developer's country", DeveloperCountry != ToBeFilled));
 
         /// <summary>Test data while the game sends (withdrawal.md): what it does, whose play it is, and the notice.</summary>
         public static ReadOnlyArray<string> SendingLines(TesterId tester) => ReadOnlyArray.Of(
@@ -98,23 +108,82 @@ namespace CoveredLot.Core
             TesterCodeLine(tester),
             NoticeAndQuestionsLine);
 
-        private const string NoticeAndQuestionsLine = "Read the privacy notice: " + NoticeUrl + ". Questions: " + PrivacyEmail + ".";
+        /// <summary>The start of an address the notice's lines open: https, in lower case.</summary>
+        private const string WebScheme = "https://";
+
+        /// <summary>
+        /// The address a value of B6 opens: the value itself when it is https:// in lower case and then at least one printable
+        /// ASCII character, none of them a space, as tools/fill-blanks.sh takes it; none for a blank or any other text.
+        /// </summary>
+        public static Option<string> NoticeLinkOf(string noticeUrl)
+        {
+            bool isAddress = noticeUrl.Length > WebScheme.Length && noticeUrl.StartsWith(WebScheme, StringComparison.Ordinal);
+            foreach (char character in noticeUrl)
+            {
+                isAddress &= character > ' ' && character <= '~';
+            }
+
+            return isAddress ? Option.Some(noticeUrl) : Option.None<string>();
+        }
+
+        /// <summary>
+        /// What pressing a line of the play data's screens opens: the full notice, for a line that shows its address (the
+        /// consent screen's notice line and Test data's last line) once B6 holds one; nothing for any other line, and
+        /// nothing at all while B6 is a blank.
+        /// </summary>
+        public static Option<string> LinkOf(string line) => LinkOf(line, NoticeLink);
+
+        /// <summary>
+        /// What pressing <paramref name="line"/> opens while the notice's address is <paramref name="noticeLink"/>: that
+        /// address, for a line that shows it; nothing otherwise.
+        /// </summary>
+        public static Option<string> LinkOf(string line, Option<string> noticeLink) =>
+            noticeLink.TryGet(out string? link) && line.Contains(link, StringComparison.Ordinal) ? Option.Some(link) : Option.None<string>();
+
+        private static string NoticeAndQuestionsLine => "Read the privacy notice: " + NoticeUrl + ". Questions: " + PrivacyEmail + ".";
 
         private static string TesterCodeLine(TesterId tester) => "Your tester code: " + tester.Text;
 
-        /// <summary>The names of the blanks that still hold <see cref="ToBeFilled"/>.</summary>
-        private static ReadOnlyArray<string> Unfilled(params (string Name, string Value)[] blanks)
+        /// <summary>The names of the blanks not filled yet, in the order given.</summary>
+        private static ReadOnlyArray<string> Unfilled(params (string Name, bool IsFilled)[] blanks)
         {
             var unfilled = new List<string>();
-            foreach ((string name, string value) in blanks)
+            foreach ((string name, bool isFilled) in blanks)
             {
-                if (value == ToBeFilled)
+                if (!isFilled)
                 {
                     unfilled.Add(name);
                 }
             }
 
             return ReadOnlyArray.CopyOf(unfilled);
+        }
+
+        /// <summary>
+        /// Puts the user's details in place of the blanks, for a release build alone: tools/fill-blanks.sh writes its
+        /// implementation, PlayDataCopy.Filled.cs, which git ignores, from the blanks file outside the repository, and
+        /// tools/build-release.sh deletes that file when the build ends. Anywhere else the compiler drops the call, and
+        /// every blank keeps <see cref="ToBeFilled"/>.
+        /// </summary>
+        static partial void Fill(ref string privacyEmail, ref string noticeUrl, ref string deletionTime, ref string developerCountry);
+
+        /// <summary>
+        /// The user's details, put in place before the first use of any. A class of its own, so that they are in place before
+        /// any text of the screens is put together, whatever order the static fields of Copy's files are set in.
+        /// </summary>
+        private static class Details
+        {
+            internal static readonly (string PrivacyEmail, string NoticeUrl, string DeletionTime, string DeveloperCountry) Filled = Read();
+
+            private static (string PrivacyEmail, string NoticeUrl, string DeletionTime, string DeveloperCountry) Read()
+            {
+                string privacyEmail = ToBeFilled;
+                string noticeUrl = ToBeFilled;
+                string deletionTime = ToBeFilled;
+                string developerCountry = ToBeFilled;
+                Fill(privacyEmail: ref privacyEmail, noticeUrl: ref noticeUrl, deletionTime: ref deletionTime, developerCountry: ref developerCountry);
+                return (PrivacyEmail: privacyEmail, NoticeUrl: noticeUrl, DeletionTime: deletionTime, DeveloperCountry: developerCountry);
+            }
         }
     }
 }
