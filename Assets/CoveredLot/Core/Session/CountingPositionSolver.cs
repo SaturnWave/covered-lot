@@ -8,9 +8,10 @@ namespace CoveredLot.Core.Session
     /// Covered Lot's position solver for the fail analysis, counting what it answers (P12 item 10's debug overlay): the
     /// engine's measured solve on one level, whose answer is the game's solver's (LotPositionSolver answers with
     /// LotSolver.SolveFrom, which is SolveFromMeasured's Result), with the solves it ran and the nodes they visited since
-    /// the last <see cref="Take"/>. One analysis uses it, on one thread.
+    /// the last <see cref="Take"/>; a solve that ran out of its budget counts every node it visited, the budget plus one.
+    /// One analysis uses it, on one thread.
     /// </summary>
-    internal sealed class CountingPositionSolver : IPositionSolver<LotState, Exit>
+    public sealed class CountingPositionSolver : IPositionSolver<LotState, Exit>
     {
         private readonly LotLevel _level;
         private int _solves;

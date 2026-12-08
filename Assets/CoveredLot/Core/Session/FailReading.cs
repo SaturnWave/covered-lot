@@ -4,8 +4,8 @@ namespace CoveredLot.Core.Session
 {
     /// <summary>
     /// The engine's fail analysis of a failed attempt as development builds' debug overlay shows it (P12 item 10): the near
-    /// miss and the rewind reach the fail screen is decided from, and the fail cause the log keeps, worked out as the game
-    /// works them out (<see cref="FailedAttempt.Read"/>), each with what its solves cost.
+    /// miss, the rewind reach and the fail cause, worked out by the steps and budgets of the game's own analysis
+    /// (<see cref="FailedAttempt.Read"/>), each with what its solves cost.
     /// </summary>
     public sealed class FailReading
     {

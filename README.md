@@ -228,10 +228,14 @@ Above the development line, while a level is in play, a development build shows 
 `think` with its rung, then the move par, the dead ends in percent, the spare need and the least
 free capacity; `no grade` for the Example), its PeakPar and its slack, the bays it has beyond its
 PeakPar; and once a fail shows its choices, the reading of that fail, which a worker thread works
-out again: the near miss and the rewind reach the fail screen was decided from, then the fail
-cause, in the analytics schema's words, each with the solves it ran and the nodes they visited.
-Each frame the game takes the reading in once it is done, and the reading goes with its fail. As
-a development build reads every fail a second time, time fails on a release build.
+out again by the steps and budgets of the game's own analysis: the near miss and the rewind
+reach, then the fail cause, in the analytics schema's words, each with the solves it ran and the
+nodes they visited. Each frame the game takes the reading in once it is done, and the reading
+goes with its fail. It shows while the fail has its choices, so also while the simulated ad plays
+and under the leave card and the rules, and it can come in before the fail card drops in: the
+overlay is a debug tool, not a screen. As a development build reads every fail a second time,
+measure play's frame times on a release build (the `fail-timings` run goes before the first
+screen, so no reading slows it).
 
 A development build also has the design's captures run (`captures`): it drives the screens
 through the states the design's prototype shows (the first launch, the home screen, four levels,
@@ -240,7 +244,9 @@ yanked, a clear, a fail, the mark sheet, the ledger's highlight, Insight, Mark a
 saves each, rendered at the Fold's cover screen's 1080 x 2424 pixels, as a PNG in the app's data
 folder, under `captures`, playing from saves of its own, so the install's save is never touched,
 nor its play data: GameRoot opens the play data only once the captures run has gone its own way,
-so a captures run counts no game session and begins no log.
+so a captures run counts no game session and begins no log. Its screens show no debug overlay,
+which a player never sees, so the captures show the design's screens with the development line
+alone at the foot.
 In the editor, `CaptureLauncher` makes it from the command line; leave out `-nographics`, so the
 panel renders:
 
@@ -566,12 +572,13 @@ check:
   them, the Example lost giving its three lines exactly, and each staged fail's lines in the
   analytics schema's words, the near miss's yes and no, the rewind reach's winnable and not
   winnable and the capacity and deduction causes among them, every line printable ASCII without
-  a banned word; and the reading of a fail
-  (`FailReadingTests`), over the 232 staged fail positions: its answers the game's own analysis
-  gives, the near miss and the rewind reach one solve each, or none with no spare or move to
-  solve, visiting the nodes the engine's measured solve of that position visits, the cause no
-  more solves than the halvings of the attempt's moves, each within its budget, and a cost of no
-  solve visiting no node;
+  a banned word; and the reading of a fail (`FailReadingTests`), over the 232 staged fail
+  positions: its answers the game's own analysis gives, the near miss and the rewind reach one
+  solve each, or none with no spare or move to solve, visiting the nodes the engine's measured
+  solve of that position visits, the cause costing what the engine's analysis of it costs under
+  the cause's budget, no more solves than the halvings of the attempt's moves, each of at most
+  its budget plus one node; a solve that runs out of its budget counted whole, the budget plus
+  one; and a cost of no solve visiting no node;
 - the play session (`GameSession`), one attempt at a level through the engine. On the Example
   it gives the known answers: a new session shows vehicles 3 and 7 covered, with a peak of 0
   and no tap yet; tapping vehicle 5 first bumps it into vehicle 4 and leaves the state, the
@@ -1023,10 +1030,13 @@ tests check:
   the call that asked, and a broken analysis handing back none, then rethrowing its exception
   once;
 - the debug overlay (`DevOverlayScreenTests`, P12 item 10), in a development build: a level's line
-  above the development line, inside a phone's panel, and none on the list; a fail's reading
-  coming in once the worker is done, as the engine reads it, and going with the fail on RETRY; a
+  above the development line, inside a phone's panel, the development line keeping the list's
+  place at the foot, and none on the list; a fail's reading coming in once the worker is done, as
+  the engine reads it, and going with the fail on RETRY, the reader telling both changes itself; a
   reading done after its fail has gone leaving the next fail's reading; a broken reading showing
-  nothing and rethrowing its exception once; and a release build making no overlay line;
+  nothing and rethrowing its exception once, before the overlay is written again; a fail with no
+  attempt to read rethrowing why; and the captures run's screens and a release build making no
+  overlay line;
 - the release build's request (`ReleaseRequestTests`, P12 item 9): the bundle's path, the
   version's name and code and whom the bundle is for (`-bundleFor play` or `check`) that
   `tools/build-release.sh` passes to the editor, and no key or password; a path that is no

@@ -7,6 +7,7 @@ using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Play;
 using PuzzleCore.Rules;
+using PuzzleCore.Search;
 using Xunit;
 using Xunit.Sdk;
 
@@ -17,8 +18,9 @@ namespace CoveredLot.Core.Tests
     /// first fails and 50 bench fails): it answers as the game's own analysis does, and it counts each part's solves as the
     /// engine's fail analysis runs them. The near miss and the rewind reach run one solve each, or none when no spare is
     /// left to add or no move to take back, and visit the nodes the engine's measured solve of that position visits. The
-    /// cause's search between the entries runs at most a solve for each halving of the attempt's moves, each within its
-    /// budget, and the solve that overran it is counted whole.
+    /// cause's search between the entries costs what the engine's analysis of the cause costs under the cause's budget:
+    /// at most a solve for each halving of the attempt's moves, each of at most the budget plus one node. A solve that
+    /// runs out of its budget is counted whole.
     /// </summary>
     public sealed class FailReadingTests
     {
@@ -64,17 +66,21 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_cause_runs_at_most_a_solve_per_halving_each_within_its_budget_and_counts_an_overrun_whole()
+        public void The_cause_costs_what_the_engine_s_analysis_of_it_costs_at_most_a_solve_per_halving()
         {
             int causeNodes = 0;
             foreach (FailPosition position in StagedPositions())
             {
                 Attempt<LotState, Exit, ExitRejection> attempt = Failed(position);
+                var measuring = new MeasuringSolver(position.Level);
+                FailCause expected = FailAnalysis.CauseOf(attempt, measuring, new LotHiddenMoveCheck(position.Level), LotBudgets.FailCausePerEntry);
 
                 CostedAnswer<FailCause> cause = Replayed(position).Read().Cause;
 
+                Assert.Equal(expected, cause.Answer);
+                Assert.Equal((measuring.Solves, measuring.Nodes), (cause.Cost.Solves, cause.Cost.Nodes));
                 Assert.InRange(cause.Cost.Solves, 0, Halvings(attempt.Moves.Value));
-                Assert.InRange(cause.Cost.Nodes.Value, 0, cause.Cost.Solves * LotBudgets.FailCausePerEntry.Nodes);
+                Assert.InRange(cause.Cost.Nodes.Value, 0, cause.Cost.Solves * (LotBudgets.FailCausePerEntry.Nodes + 1));
                 if (cause.Answer is FailCause.Unknown overran)
                 {
                     Assert.InRange(overran.NodesUsed.Value, 1, cause.Cost.Nodes.Value);
@@ -84,6 +90,23 @@ namespace CoveredLot.Core.Tests
             }
 
             Assert.True(causeNodes > 0, "No cause's search visited a node.");
+        }
+
+        [Fact]
+        public void A_solve_that_runs_out_of_its_budget_is_counted_whole()
+        {
+            LotLevel level = StagedPositions()[0].Level;
+            var counting = new CountingPositionSolver(level);
+            var budget = new NodeBudget(1);
+
+            SolveResult<Exit> result = counting.SolveFrom(LotState.Start(level), budget);
+            SolveCost cost = counting.Take();
+            SolveCost next = counting.Take();
+
+            var overran = Assert.IsType<SolveResult<Exit>.BudgetExceeded>(result);
+            Assert.Equal(new NodeCount(budget.Nodes + 1), overran.NodesUsed);
+            Assert.Equal((1, overran.NodesUsed), (cost.Solves, cost.Nodes));
+            Assert.Equal((0, new NodeCount(0)), (next.Solves, next.Nodes));
         }
 
         [Fact]
@@ -97,6 +120,29 @@ namespace CoveredLot.Core.Tests
         /// <summary>One solve of the position, if there is one, as the engine measures it; none without a position.</summary>
         private static (int Solves, NodeCount Nodes) Measured(LotLevel level, Option<LotState> position, NodeBudget budget) =>
             position.TryGet(out LotState state) ? (1, LotSolver.SolveFromMeasured(level, state, budget).Nodes) : (0, new NodeCount(0));
+
+        /// <summary>
+        /// The engine's measured solve on one level, with the solves it ran and the nodes they visited: what the
+        /// reading's count of the cause is held to, worked out apart from the game's counting solver.
+        /// </summary>
+        private sealed class MeasuringSolver : IPositionSolver<LotState, Exit>
+        {
+            private readonly LotLevel _level;
+
+            public MeasuringSolver(LotLevel level) => _level = level;
+
+            public int Solves { get; private set; }
+
+            public NodeCount Nodes { get; private set; } = new NodeCount(0);
+
+            public SolveResult<Exit> SolveFrom(in LotState state, NodeBudget budget)
+            {
+                Measured<SolveResult<Exit>> measured = LotSolver.SolveFromMeasured(_level, state, budget);
+                Solves++;
+                Nodes = new NodeCount(Nodes.Value + measured.Nodes.Value);
+                return measured.Result;
+            }
+        }
 
         /// <summary>How many times a span of moves can be halved until one is left: the most solves a binary search over it runs.</summary>
         private static int Halvings(int span)

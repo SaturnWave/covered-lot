@@ -20,10 +20,10 @@ namespace CoveredLot.Core
         /// The overlay's lines over the level in play. First the level's: its grade (none for the Example), its PeakPar and
         /// its slack, the bays it has beyond its PeakPar: "plan | move par 14 | dead end 31.2% | spare need 1 | min free 2 |
         /// peak par 4 | slack 1", "think D2 | ..." for a Think level, "no grade | peak par 3 | slack 1" for the Example. With
-        /// the reading of a fail, two lines more: the near miss and the rewind reach the fail screen was decided from, then
-        /// the fail cause, each with the solves it ran and the nodes they visited: "near miss yes, 3 to win (solves 1, nodes
-        /// 812) | rewind reach winnable (solves 1, nodes 2410)" and "fail cause capacity, losing move 2 back (solves 4,
-        /// nodes 9312)".
+        /// the reading of a fail, two lines more: the near miss and the rewind reach, then the fail cause, each as the
+        /// game's analysis works it out, with the solves it ran and the nodes they visited: "near miss yes, 3 to win
+        /// (solves 1, nodes 812) | rewind reach winnable (solves 1, nodes 2410)" and "fail cause capacity, losing move 2
+        /// back (solves 4, nodes 9312)".
         /// </summary>
         public static ReadOnlyArray<string> DevOverlay(CatalogueEntry entry, Option<FailReading> fail)
         {

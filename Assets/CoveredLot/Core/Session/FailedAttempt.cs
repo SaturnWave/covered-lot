@@ -3,6 +3,7 @@ using PuzzleCore.Jam;
 using PuzzleCore.Play;
 using PuzzleCore.Records;
 using PuzzleCore.Rules;
+using PuzzleCore.Search;
 
 namespace CoveredLot.Core.Session
 {
@@ -54,10 +55,10 @@ namespace CoveredLot.Core.Session
         {
             var solver = new LotPositionSolver(Level);
             return new FailFacts(
-                FailAnalysis.NearMissOf(_attempt, solver, LotBudgets.NearMiss),
-                FailAnalysis.RewindReachOf(_attempt, solver, LotBudgets.RewindReach),
+                NearMissWith(solver),
+                RewindReachWith(solver),
                 _kind,
-                FailAnalysis.CauseOf(_attempt, solver, new LotHiddenMoveCheck(Level), LotBudgets.FailCausePerEntry),
+                CauseWith(solver),
                 LotProgress.Cleared(Level, _attempt.Current));
         }
 
@@ -72,7 +73,7 @@ namespace CoveredLot.Core.Session
                 facts.NearMiss,
                 facts.RewindReach,
                 _kind,
-                FailAnalysis.CauseOf(_attempt, solver, new LotHiddenMoveCheck(Level), LotBudgets.FailCausePerEntry),
+                CauseWith(solver),
                 LotProgress.Cleared(Level, _attempt.Current));
         }
 
@@ -84,31 +85,43 @@ namespace CoveredLot.Core.Session
         public OfferFacts Offer()
         {
             var solver = new LotPositionSolver(Level);
-            return new OfferFacts(
-                FailAnalysis.NearMissOf(_attempt, solver, LotBudgets.NearMiss),
-                FailAnalysis.RewindReachOf(_attempt, solver, LotBudgets.RewindReach),
-                _attempt.RewindLimit);
+            return new OfferFacts(NearMissWith(solver), RewindReachWith(solver), _attempt.RewindLimit);
         }
 
         /// <summary>
-        /// The engine's fail analysis as development builds' debug overlay shows it (P12 item 10): the near miss and the
-        /// rewind reach as <see cref="Offer"/> works them out, and the fail cause as <see cref="AnalyseWith"/> does, under
-        /// Covered Lot's budgets, each with the solves it ran and the nodes they visited. It repeats the game's own analysis,
+        /// The engine's fail analysis as development builds' debug overlay shows it (P12 item 10): the near miss, the rewind
+        /// reach and the fail cause, each with the solves it ran and the nodes they visited, worked out by the same steps
+        /// and budgets as the game's own analysis (<see cref="Offer"/>, <see cref="Analyse"/>). It repeats that analysis,
         /// so only development builds read a fail, and on a worker.
         /// </summary>
         public FailReading Read()
         {
             var solver = new CountingPositionSolver(Level);
-            NearMiss nearMiss = FailAnalysis.NearMissOf(_attempt, solver, LotBudgets.NearMiss);
+            NearMiss nearMiss = NearMissWith(solver);
             SolveCost nearMissCost = solver.Take();
-            RewindReach reach = FailAnalysis.RewindReachOf(_attempt, solver, LotBudgets.RewindReach);
+            RewindReach reach = RewindReachWith(solver);
             SolveCost reachCost = solver.Take();
-            FailCause cause = FailAnalysis.CauseOf(_attempt, solver, new LotHiddenMoveCheck(Level), LotBudgets.FailCausePerEntry);
+            FailCause cause = CauseWith(solver);
             return new FailReading(
                 new CostedAnswer<NearMiss>(nearMiss, nearMissCost),
                 new CostedAnswer<RewindReach>(reach, reachCost),
                 new CostedAnswer<FailCause>(cause, solver.Take()));
         }
+
+        /// <summary>
+        /// The near miss under Covered Lot's budget for it, with this solver. The game's analysis and the overlay's reading
+        /// share these three steps, so the reading cannot work a part out under another budget than the game does.
+        /// </summary>
+        private NearMiss NearMissWith(IPositionSolver<LotState, Exit> solver) =>
+            FailAnalysis.NearMissOf(_attempt, solver, LotBudgets.NearMiss);
+
+        /// <summary>The rewind reach under Covered Lot's budget for it, with this solver (<see cref="NearMissWith"/>).</summary>
+        private RewindReach RewindReachWith(IPositionSolver<LotState, Exit> solver) =>
+            FailAnalysis.RewindReachOf(_attempt, solver, LotBudgets.RewindReach);
+
+        /// <summary>The fail cause under Covered Lot's budget for each entry, with this solver (<see cref="NearMissWith"/>).</summary>
+        private FailCause CauseWith(IPositionSolver<LotState, Exit> solver) =>
+            FailAnalysis.CauseOf(_attempt, solver, new LotHiddenMoveCheck(Level), LotBudgets.FailCausePerEntry);
 
         /// <summary>
         /// The attempt the actions make on the level in the mode, replayed on a fresh one by the engine's Replay, which

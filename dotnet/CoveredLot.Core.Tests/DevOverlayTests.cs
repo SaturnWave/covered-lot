@@ -17,11 +17,11 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The debug overlay's lines (P12 item 10). The level's line names its grade, then its PeakPar and its slack: the
-    /// Example, with no grade, reads "no grade | peak par 3 | slack 1", and each listed level its kind, a Think level's rung,
-    /// its par in moves, its dead ends in percent with one decimal, its spare need and its least free capacity. A fail's
-    /// reading adds two lines: the near miss and the rewind reach, then the fail cause, in the analytics schema's words,
-    /// a yes with the moves to the win and a cause with how far back the losing move was, each part with its solves and
-    /// nodes. Every line keeps the text rules, and the lines are the same under tr-TR and sv-SE.
+    /// Example, with no grade, reads "no grade | peak par 3 | slack 1", and each listed level its kind, a Think level's
+    /// rung, its par in moves, its dead ends in percent with one decimal, its spare need and its least free capacity. A
+    /// fail's reading adds two lines: the near miss and the rewind reach, then the fail cause, in the analytics schema's
+    /// words, a yes with the moves to the win and a cause with how far back the losing move was, each part with its
+    /// solves and nodes. Every line keeps the text rules, and the lines are the same under tr-TR and sv-SE.
     /// </summary>
     public sealed class DevOverlayTests
     {

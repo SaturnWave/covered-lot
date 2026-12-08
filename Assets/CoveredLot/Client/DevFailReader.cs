@@ -14,14 +14,17 @@ namespace CoveredLot.Client
     /// and the fail cause, each with the solves it ran and the nodes they visited (<see cref="FailedAttempt.Read"/>), run
     /// on a worker thread, as the fail analyst's solves do, and come back on the main thread on the first frame after they
     /// are done (<see cref="EachFrame"/>). The reading shows only while its fail does. A reading that throws rethrows its
-    /// exception there, which Unity logs, even when its fail has gone.
+    /// exception there, which Unity logs, even when its fail has gone, and so does a fail with no attempt to read.
     /// </summary>
     internal sealed class DevFailReader
     {
         private readonly Navigator _navigator;
 
-        /// <summary>Works out the reading of a failed attempt.</summary>
-        private readonly Func<FailedAttempt, FailReading> _read;
+        /// <summary>The attempt of a game session as it failed, for its reading; None when it has none.</summary>
+        private readonly Func<GameSession, Option<FailedAttempt>> _failedOf;
+
+        /// <summary>Starts the reading of a failed attempt on the worker.</summary>
+        private readonly Func<FailedAttempt, Task<FailReading>> _start;
 
         /// <summary>Told when the reading that shows has changed, so the overlay is written again.</summary>
         private readonly Action _changed;
@@ -37,17 +40,29 @@ namespace CoveredLot.Client
         /// <summary>The reading the overlay was last told of; None before the first, and once its fail had gone.</summary>
         private Option<FailReading> _told = Option.None<FailReading>();
 
-        /// <summary>The game's reader: each fail's reading is the engine's (<see cref="FailedAttempt.Read"/>).</summary>
+        /// <summary>
+        /// The game's reader: each fail's reading is the engine's (<see cref="FailedAttempt.Read"/>) of the attempt the fail
+        /// analysis takes (<see cref="GameSession.FailToAnalyse"/>), on a worker thread.
+        /// </summary>
         public DevFailReader(Navigator navigator, Action changed)
-            : this(navigator, failed => failed.Read(), changed)
+            : this(navigator, session => session.FailToAnalyse(), failed => Task.Run(() => failed.Read()), changed)
         {
         }
 
-        /// <summary>A reader whose fails' readings <paramref name="read"/> works out, on the worker: the tests' way to give a broken reading.</summary>
-        public DevFailReader(Navigator navigator, Func<FailedAttempt, FailReading> read, Action changed)
+        /// <summary>
+        /// A reader that takes each fail's attempt with <paramref name="failedOf"/> and starts its reading with
+        /// <paramref name="start"/>: the tests' way to end the readings in an order of their own, to break one, and to have
+        /// no attempt to read.
+        /// </summary>
+        public DevFailReader(
+            Navigator navigator,
+            Func<GameSession, Option<FailedAttempt>> failedOf,
+            Func<FailedAttempt, Task<FailReading>> start,
+            Action changed)
         {
             _navigator = navigator;
-            _read = read;
+            _failedOf = failedOf;
+            _start = start;
             _changed = changed;
         }
 
@@ -60,8 +75,8 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Begins the reading of a fail newly on screen, takes in the readings done, in the order they began, and tells when
-        /// the reading that shows has changed; a broken reading rethrows its exception, the readings after it waiting for
-        /// the next frame.
+        /// the reading that shows has changed. A broken reading rethrows its exception first, so the telling cannot lose
+        /// it, and the readings after it and the telling wait for the next frame.
         /// </summary>
         public void EachFrame()
         {
@@ -71,17 +86,16 @@ namespace CoveredLot.Client
                 Begin(shown);
             }
 
-            Option<Exception> broken = TakeInTheDone();
+            if (TakeInTheDone().TryGet(out Exception? broken))
+            {
+                ExceptionDispatchInfo.Capture(broken).Throw();
+            }
+
             Option<FailReading> reading = Reading;
             if (!SameReading(reading, _told))
             {
                 _told = reading;
                 _changed();
-            }
-
-            if (broken.TryGet(out Exception? exception))
-            {
-                ExceptionDispatchInfo.Capture(exception).Throw();
             }
         }
 
@@ -94,13 +108,20 @@ namespace CoveredLot.Client
         /// <summary>Whether the fail with these choices is the one on screen.</summary>
         private bool IsOnScreen(FailChoices fail) => _navigator.FailShown.TryGet(out FailChoices? shown) && ReferenceEquals(shown, fail);
 
-        /// <summary>Starts reading the fail with these choices, the attempt as it failed, on the worker.</summary>
+        /// <summary>
+        /// Starts reading the fail with these choices, the attempt as it failed, on the worker. A fail shows its choices
+        /// only in play, with its attempt kept for the fail analysis; one without an attempt is read as broken, so a frame
+        /// tells why rather than show no reading in silence.
+        /// </summary>
         private void Begin(FailChoices fail)
         {
-            if (_navigator.Screen is AppScreen.Playing playing && playing.Session.FailToAnalyse().TryGet(out FailedAttempt? failed))
-            {
-                _running.Add(new Running(fail, Task.Run(() => _read(failed))));
-            }
+            Option<FailedAttempt> failed = _navigator.Screen is AppScreen.Playing playing
+                ? _failedOf(playing.Session)
+                : Option.None<FailedAttempt>();
+            Task<FailReading> work = failed.TryGet(out FailedAttempt? attempt)
+                ? _start(attempt)
+                : Task.FromException<FailReading>(new InvalidOperationException("The fail on screen has no failed attempt to read."));
+            _running.Add(new Running(fail, work));
         }
 
         /// <summary>

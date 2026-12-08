@@ -27,7 +27,7 @@ namespace CoveredLot.Client
     /// (the ink) and hands them to every drawn element, runs the motion clocks from the panel's scheduler each frame,
     /// keeps every screen's column inside the display's safe area while their backgrounds stay full-bleed, and in a
     /// development build shows the development line at the foot, with the debug overlay above it while a level is in
-    /// play (P12 item 10).
+    /// play (P12 item 10), but for the captures run's screens (<see cref="ForCaptures"/>).
     /// </summary>
     public sealed class ScreenHost : VisualElement
     {
@@ -64,7 +64,10 @@ namespace CoveredLot.Client
         private readonly List<Label> _devOverlayLines = new();
         private readonly Label _devLine = Classed.Label(StyleNames.DevLine, PickingMode.Ignore);
 
-        /// <summary>The debug overlay's reading of the fail on screen; None in a release build.</summary>
+        /// <summary>
+        /// The debug overlay's reading of the fail on screen, which the overlay's lines are written with; None, and no
+        /// overlay, in a release build and on the captures run's screens.
+        /// </summary>
         private readonly Option<DevFailReader> _failReader;
 
         /// <summary>
@@ -86,7 +89,7 @@ namespace CoveredLot.Client
         private VisualElement? _shown;
         private long _lastTick = -1;
 
-        /// <summary>The screens without play data: no consent screen and no Test data, as the tests and the captures run have them.</summary>
+        /// <summary>The screens without play data: no consent screen and no Test data, as the tests have them.</summary>
         /// <param name="navigator">The game's screen flow.</param>
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
         public ScreenHost(Navigator navigator, BuildKind build)
@@ -98,12 +101,19 @@ namespace CoveredLot.Client
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
         /// <param name="playData">The play data's consent, which the consent screen and Test data ask and show; None shows neither.</param>
         public ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData)
+            : this(navigator, build, playData, DevOverlay.Shown)
+        {
+        }
+
+        private ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, DevOverlay overlay)
         {
             _navigator = navigator;
             _build = build;
             _choice = playData;
             _cultures = build == BuildKind.Development ? Option.Some(new DevCultureSwitch()) : Option.None<DevCultureSwitch>();
-            _failReader = build == BuildKind.Development ? Option.Some(new DevFailReader(navigator, RefreshDevLine)) : Option.None<DevFailReader>();
+            _failReader = build == BuildKind.Development && overlay == DevOverlay.Shown
+                ? Option.Some(new DevFailReader(navigator, RefreshDevLine))
+                : Option.None<DevFailReader>();
             Option<Action> showTestData = playData.HasValue ? Option.Some<Action>(ShowTestData) : Option.None<Action>();
             _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine);
             _play.LeaveCardShown += FollowLeaveCard;
@@ -178,6 +188,14 @@ namespace CoveredLot.Client
         private bool IsDevelopmentBuild => _build == BuildKind.Development;
 
         /// <summary>
+        /// A development build's screens for the design's captures run (<see cref="CaptureRun"/>): no play data, and no
+        /// debug overlay, which a player never sees, so the captures show the design's screens, the development line at
+        /// the foot.
+        /// </summary>
+        internal static ScreenHost ForCaptures(Navigator navigator) =>
+            new(navigator, BuildKind.Development, Option.None<IPlayDataChoice>(), DevOverlay.Hidden);
+
+        /// <summary>
         /// Shows the rules while they are open, then the play data's view while it covers the screen (<see cref="DataOver"/>),
         /// and otherwise the view for the navigator's screen now, repainted.
         /// </summary>
@@ -232,8 +250,8 @@ namespace CoveredLot.Client
         /// <summary>
         /// Writes the development line from what holds now: the screen, the lot's geometry while a level is in play, the
         /// culture's name, and the display; and above it, while a level is in play, the debug overlay's lines (P12 item 10):
-        /// the level's grade, PeakPar and slack, then the reading of the fail on screen once it is done. A release build
-        /// has neither, so this writes nothing.
+        /// the level's grade, PeakPar and slack, then the reading of the fail on screen once it is done, none on the
+        /// captures run's screens. A release build has neither, so this writes nothing.
         /// </summary>
         public void RefreshDevLine()
         {
@@ -501,6 +519,13 @@ namespace CoveredLot.Client
                 _list.ShowCulture(cultures.Current);
                 RefreshDevLine();
             }
+        }
+
+        /// <summary>Whether a development build's screens show the debug overlay: the captures run's do not.</summary>
+        private enum DevOverlay
+        {
+            Shown,
+            Hidden,
         }
     }
 }
