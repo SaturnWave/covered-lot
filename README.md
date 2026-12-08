@@ -1127,7 +1127,11 @@ with both tarps on. After the slides 0 and 3, the document disabled and enabled 
 root element, and the play screen comes back in it with the same session: the ledger 1, 0 and 0,
 and every piece but 0 and 3. A piece's figure is found by its element name, `piece-3`, as these
 tests reference no engine DLL. The game's panel settings expand the editor's 640 x 480 batch-mode
-screen to a panel 800 units high, the design's phone's height.
+screen to a panel 800 units high, the design's phone's height. Play mode in the editor is a
+development build, so the debug overlay (P12 item 10) shows the Example's line as it opens, `no
+grade | peak par 3 | slack 1`, and once the slides 0, 3, 1 and 8 have filled its four bays, the
+reading of the fail that GameRoot takes in from the worker: the near miss and the rewind reach,
+then the fail cause.
 
 The EditMode runs also hold the shared client package's own tests, `Shared.Client.Tests`, staged
 from the engine under `Assets/Generated/SharedClient/Tests/Editor`: the game-session and UTC-day
