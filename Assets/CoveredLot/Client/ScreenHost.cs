@@ -334,7 +334,7 @@ namespace CoveredLot.Client
             {
                 next.BringToFront();
                 _devLine.BringToFront();
-                Settle(next, 1f, 1f);
+                Settle(next);
                 return;
             }
 
@@ -362,14 +362,20 @@ namespace CoveredLot.Client
                 Curve.Standard);
             old.style.display = DisplayStyle.None;
             _curtain.style.display = DisplayStyle.None;
-            Settle(old, 1f, 1f);
-            Settle(next, 1f, 1f);
+            Settle(old);
+            Settle(next);
         }
 
-        private static void Settle(VisualElement view, float opacity, float scale)
+        /// <summary>
+        /// Puts a view at rest, whole and at its own size. Its scale goes back to the sheet's, which sets none, rather
+        /// than being written as 1: the panel takes a scale written within 1e-5 of the one it has as the same, so the
+        /// scale a grow's last frame leaves at a phone's frame rate, a few millionths from 1, would stay in the view's
+        /// style, though the panel draws a scale that near 1 as none.
+        /// </summary>
+        private static void Settle(VisualElement view)
         {
-            view.style.opacity = opacity;
-            view.style.scale = new Scale(Vector2.one * scale);
+            view.style.opacity = 1f;
+            view.style.scale = StyleKeyword.Null;
         }
 
         private void Tick(TimerState state)

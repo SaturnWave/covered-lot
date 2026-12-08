@@ -19,8 +19,9 @@ Unity adds (see the Unity project section); never edit its other files by hand. 
 from one engine commit:
 
 - `PuzzleCore/PuzzleCore.dll`, `PuzzleCore/PuzzleCore.Jam.dll` and `PuzzleCore/PuzzleMeta.dll`,
-  the engine's Release builds (the game's assemblies name the first two; the shared client
-  package also names PuzzleMeta, for the gold and money its analytics events carry);
+  the engine's Release builds (the game's assemblies name the first two; Core, the EditMode
+  tests and the shared client package also name PuzzleMeta, for the gold and money the offer
+  and its analytics events carry);
 - `Resources/Levels/`: the greybox test's two forms (P12), each a pack of its own in a folder
   named by its pack id, `greybox-jam-1-a/` for form A and `greybox-jam-1-b/` for form B, which
   holds the form's `presentation.json` and one canonical level text per level that file lists,
@@ -243,17 +244,34 @@ Android Build Support module, with the SDK, NDK and OpenJDK:
 
     tools/build-android.sh
 
-It writes `Builds/Android/CoveredLot-dev.apk` with the CLI's provenance manifest next to it, and
-the editor's log to `artifacts/local/build/android.log`. It fails when the build fails, when the
-APK is missing, when the log shows a compiler error or warning in our code, or when the build
-changed what git sees. The first IL2CPP build compiles the C# for ARM64 and fills Unity's
-Gradle cache, which took about half an hour; later builds take minutes. Unity's Gradle and Bee
-caches follow `GRADLE_USER_HOME` and `BEE_CACHE_DIRECTORY`, so set those first to keep the caches
-off a small system drive. The APK runs on ARM64 phones with Android 7.1 (API 25) or later, in
-portrait, and targets API 36, Google Play's requirement since 2026-08-31, which `ProjectSetup`
-pins. Its application id is `com.saturnwave.deduce.dev`: the game's package name,
-`com.saturnwave.deduce`, with `.dev`, so a development build installs beside the build Google Play
-delivers; the release build (below) takes the package name itself.
+It writes `Builds/Android/CoveredLot-dev.apk` with the CLI's provenance manifest next to it, and the
+editor's log to `artifacts/local/build/android.log`. It fails when the build fails, when the APK is
+missing, when the log shows a compiler error or warning in our code, when the APK lets Android back
+the game's data up (below), or when the build changed what git sees. The first IL2CPP build compiles
+the C# for ARM64 and fills Unity's Gradle cache, which took about half an hour; later builds take
+minutes. Unity's Gradle and Bee caches follow `GRADLE_USER_HOME` and `BEE_CACHE_DIRECTORY`, so set
+those first to keep the caches off a small system drive. The APK runs on ARM64 phones with Android
+7.1 (API 25) or later, in portrait, and targets API 36, Google Play's requirement since 2026-08-31,
+which `ProjectSetup` pins. Its application id is `com.saturnwave.deduce.dev`: the game's package
+name, `com.saturnwave.deduce`, with `.dev`, so a development build installs beside the build Google
+Play delivers; the release build (below) takes the package name itself.
+
+Android backs up nothing of the game's (Q131): `Assets/Plugins/Android/BackupOff.androidlib`, an
+Android library of a manifest and one resource, sets `android:allowBackup="false"`, which stops the
+cloud backup, and on Android 11 and lower also adb backup and the transfer to a new device. From
+Android 12 a transfer ignores `allowBackup`, so the library names data extraction rules that exclude
+every domain from it and from the cloud backup too; adb backup there takes a debuggable app's data
+alone: the development build's, never the release build's. A transfer to or from an iPhone (Android
+16 QPR2) takes an app's files only when `allowBackup` is true and the rules name the app on the
+iPhone, so the rules have no section for it. Unity takes the folder as an Android library by its
+name, and the build merges its manifest into the game's; the folder's `.meta` holds its GUID alone,
+so no import setting of its own leaves Android out. `AndroidBackupTests` checks the `.meta`, that
+the library holds its Gradle file, the manifest and the rules alone, and what the manifest and the
+rules say. `tools/check-backup-off.sh` reads what a phone gets, with the SDK's aapt2: the merged
+manifest, which must also name no backup agent, whose code would choose what it backs up whatever
+the rules say, and the rules, element by element. `tools/build-android.sh` runs it on the
+development APK, and `tools/build-release.sh` on the universal APK that bundletool builds from the
+bundle.
 
 Install it with the Android SDK's adb, USB debugging on in the phone's developer options, start it,
 and read EngineSmokeTest's lines: `EngineSmokeTest: replaying the engine's golden records`, then
@@ -279,21 +297,20 @@ P13's timing run goes the same way, and its rows come off the phone with adb:
 
 ### The release build
 
-`tools/build-release.sh` builds the Android App Bundle for Google Play's internal testing track
-(P12 item 9): package `com.saturnwave.deduce`, IL2CPP, ARM64 alone, API 25 to 36, with no
-development player. Unity builds it signed with the debug key, through `ReleaseBuild` in the Editor
-assembly, which puts the release's package and version in place for its own run and the
-development build's back afterwards, so `ProjectSettings.asset` never keeps them. The script then
-checks the bundle with the bundletool Unity ships (the package, the version's name and code, no
-debuggable flag), checks that its native libraries are for arm64-v8a alone with each load segment
-aligned to 16 KB, takes the debug key's signature off (`tools/StripSignature.java`) and signs the
-bundle with the upload key through `jarsigner`, which asks for the passwords itself, in the
-terminal: they pass through neither the script, Unity, a file nor a log. The upload keystore lives
-outside every repository and synced folder; the script never makes one, and refuses one inside a git
-repository, or where git cannot tell, or inside a folder that the cloud drive's client syncs, as
-Windows names those in the environment (another sync client goes unseen). `--check` builds and
-checks a bundle that keeps the debug key's signature, which Play refuses, to try the pipeline
-without the key:
+`tools/build-release.sh` builds the Android App Bundle for Google Play's internal testing track (P12
+item 9): package `com.saturnwave.deduce`, IL2CPP, ARM64 alone, API 25 to 36, with no development
+player. Unity builds it signed with the debug key, through `ReleaseBuild` in the Editor assembly,
+which puts the release's package and version in place for its own run and the development build's
+back afterwards, so `ProjectSettings.asset` never keeps them. The script then checks the bundle with
+the bundletool Unity ships (the package, the version's name and code, no debuggable flag, the backup
+turned off), checks that its native libraries are for arm64-v8a alone with each load segment aligned
+to 16 KB, takes the debug key's signature off (`tools/StripSignature.java`) and signs the bundle
+with the upload key through `jarsigner`, which asks for the passwords itself, in the terminal: they
+pass through neither the script, Unity, a file nor a log. The upload keystore lives outside every
+repository and synced folder; the script never makes one, and refuses one inside a git repository,
+or where git cannot tell, or inside a folder that the cloud drive's client syncs, as Windows names
+those in the environment (another sync client goes unseen). `--check` builds and checks a bundle
+that keeps the debug key's signature, which Play refuses, to try the pipeline without the key:
 
     tools/build-release.sh 0.12.1 1 --check [--blanks <file>]
     tools/build-release.sh 0.12.1 1 --keystore <path> --alias <alias> --blanks <file>
@@ -358,6 +375,15 @@ hundred milliseconds, so it runs on a worker thread while the fail plays out: th
 the first frame after it is done, and any later happening of the log waits for it first. An analysis
 that throws leaves its end unlogged and rethrows at the next frame, so no tap or button fails with
 the log.
+
+Once a player whose play data is logged chooses on a fail's card, RETRY, an option or the leave
+card's HOME (LEVELS for the owner), a card in the fail card's place asks "Whose fault was it?" with
+MY MISTAKE, UNFAIR and I DIDN'T KNOW (P12 item 8, Q98), and the choice is made at the answer; the
+dim takes every press above the bays until then. The log keeps the answer as `self_blame`, after the
+choice's own events, with the survey's rate, every fail in the greybox (Q121). Giving the level up
+and the top bar's Restart ask nothing, nor does the Example's fail, nor a player who does not send.
+The design draws no such card, so it is built from its parts and its words are plain ones for the
+greybox (`SurveyCopy`), which P15 settles.
 
 ### The consent screen and Test data
 
@@ -586,7 +612,8 @@ check:
   and each tile lies over exactly its vehicle's footprint;
 - the greybox test's own words (`Copy.HomeLine`, `Copy.FormButton`, P12): the home screen's line
   reads `Level 1 of 91`, `Level 12 of 91` and `Level 1234 of 5678`, and the owner's form button
-  `Form: A` and `Form: B`, while any other form throws;
+  `Form: A` and `Form: B`, while any other form throws; the fail survey offers every `self_blame`
+  answer once, each with words of its own (`Copy.SurveyAnswers`, P12 item 8);
 - the screen flow, the lot's and the dock's geometry, the safe area and the development line
   (`Navigator`, `LotGeometry`, `BayRailGeometry`, `SafeInsets`, `DevFacts`). A navigator made over a catalogue
   that loads starts on the level list, and one over a broken catalogue on the problem screen,
@@ -800,8 +827,17 @@ check:
   attempt's peak and their gold (Q123), the Example keeping none and the owner's other form starting
   with none; and the log (`PlayLogOfferTests`): `offer_shown` and `offer_result` for each paid
   option with their prices in test gold, the screen counted in the game session, `ad_rewarded` with
-  its caps, `gold_change`, `session_end`'s gold added up from its batch, and `level_end`'s gold and
-  spare;
+  its caps, `gold_change`, `session_end`'s gold added up from its batch, `level_end`'s gold and
+  spare, and `self_blame` with the survey's rate;
+- whose fault a fail was (P12 item 8), through the navigator (`NavigatorSurveyTests`): asked once
+  the card of a level's fail has shown, of a player whose play is logged, never at the Example or
+  before the card; the first answer kept, and told at the survey's rate, every fail in the greybox,
+  after the choice's own events: after the offer's result for a paid option, which an ad's reward
+  comes before, as the attempt goes on for the free spare, after the attempt's end and before the
+  retry's start for a retry, and for leaving; never for a concede, and a second fail of the attempt
+  asking again; the offer book over the keeper's play data (`KeptOfferBookTests`): play logged only
+  for a player who chose to send, and the answer settling what was logged before it, then logging
+  `self_blame`;
 - giving a level up (P12 item 6): a session given up in play or on its fail ends there, once,
   its play time stopping at the concede and leaving out its time on the fail, and takes no tap,
   mark, Insight, spare or rewind after it; a won level cannot be given up (`SessionConcedeTests`);
@@ -915,21 +951,20 @@ tests check:
   a development build reads them at start, each replay to the verdict, the number of events and
   the final state the engine pins, and the line reads `EngineSmokeTest: 3 of 3 golden records
   replay as the engine pins them`;
-- the play data on the phone (`PlayDataKeeperTests`, P12 item 8), in a folder of each test's own,
-  on clocks the tests set and with a sink that writes down what it is given: before the player
-  chooses to send, only the counts are kept; once the player sends and the save names who plays,
-  the outbox's file holds each attempt's events and record at once; going to the background sends
-  every pending batch, and a return after half an hour ends the session; a write not done keeps
-  its batch for the next time; at most twenty writes start on a UTC day; a stall is logged once for
-  each idle spell, on a play clock that stands still in the background; a fail is logged once its
-  analysis is done, with `fail_detail` after its end, and an attempt started, or the app going to
-  the background, while the analysis runs waits for it; an analysis that threw rethrows at the
-  next frame, its end unlogged, and play goes on; a fail whose card shows has its cause worked
-  out beside the fail screen's facts while the player chooses, which its end takes, also when the
-  level is given up on the card (item 6), and an attempt that went on from it is analysed afresh
-  at the fail it ends at (item 5); an outbox file that cannot be read is never written over; the
-  counts outlive the app; choosing to send during a run
-  begins the log at once;
+- the play data on the phone (`PlayDataKeeperTests`, P12 item 8), in a folder of each test's own, on
+  clocks the tests set and with a sink that writes down what it is given: before the player chooses
+  to send, only the counts are kept; once the player sends and the save names who plays, the
+  outbox's file holds each attempt's events and record at once; going to the background sends every
+  pending batch, and a return after half an hour ends the session; a write not done keeps its batch
+  for the next time; at most twenty writes start on a UTC day; a stall is logged once for each idle
+  spell, on a play clock that stands still in the background; a fail is logged once its analysis is
+  done, with `fail_detail` after its end, and an attempt started, the app going to the background,
+  or the answer to whose fault it was (item 8), while the analysis runs waits for it; an analysis
+  that threw rethrows at the next frame, its end unlogged, and play goes on; a fail whose card shows
+  has its cause worked out beside the fail screen's facts while the player chooses, which its end
+  takes, also when the level is given up on the card (item 6), and an attempt that went on from it
+  is analysed afresh at the fail it ends at (item 5); an outbox file that cannot be read is never
+  written over; the counts outlive the app; choosing to send during a run begins the log at once;
   withdrawal deletes the play data on the phone and asks the sink to delete everything, once no
   write is out and again at each launch while it is owed, and is final; and the sink tied to no
   destination keeps each batch under its key, a later write in place of the earlier;
@@ -947,7 +982,14 @@ tests check:
   taking the top bar's presses and the play clock standing still while it shows, to run again
   once GIVE UP or LEVELS has closed it, an open mark sheet closing and a press another finger
   holds let go as it comes, none over a level won or while the ad plays, and Home showing it
-  again once the ad has played or a Restart has cut it short; the game's fail analyst
+  again once the ad has played or a Restart has cut it short; the fail survey
+  (`SurveyScreenTests`, P12 item 8): RETRY, the spare, a rewind's length and the leave card's LEVELS
+  bringing its card in the fail card's place, inside a phone's panel, the answer told after the
+  choice's own events and the choice made, and LEVELS leaving with the fail card hidden; the dim
+  taking the top bar's presses while it asks and staying under it when RETRY is pressed as the fail
+  card comes in; a second plate let go in the first one's frame, while the survey asks or the ad
+  plays, making no choice; and GIVE UP, the top bar's Restart and a player whose play data is not
+  logged asking nothing; the game's fail analyst
   (`FailAnalystOnAWorkerTests`): the facts handed back at a frame after they are done, never in
   the call that asked, and a broken analysis handing back none, then rethrowing its exception
   once;

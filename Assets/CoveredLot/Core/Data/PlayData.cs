@@ -155,6 +155,10 @@ namespace CoveredLot.Core.Data
         public PlayData GoldChanged(GoldSource source, Gold amount, Gold balance, UtcInstant at) =>
             Played(at, log => log.GoldChanged(source, amount, balance, at));
 
+        /// <summary>The player said whose fault the fail was (P12 item 8), in the log.</summary>
+        public PlayData FaultTold(SelfBlameAnswer answer, PerMille surveyRate, UtcInstant at) =>
+            Played(at, log => log.FaultTold(answer, surveyRate, at));
+
         /// <summary>
         /// A simulated rewarded ad paid out (P12 item 5): one more ad for the game session and the UTC day, and ad_rewarded in
         /// the log with the caps as they then stand, this ad counted.

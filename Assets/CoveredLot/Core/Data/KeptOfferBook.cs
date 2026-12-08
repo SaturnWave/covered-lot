@@ -11,10 +11,12 @@ using SharedClient.Analytics;
 namespace CoveredLot.Core.Data
 {
     /// <summary>
-    /// The navigator's offer book over the play data a keeper holds (P12 item 5): it reads the game session's counts from
-    /// the data and gives the keeper the data after each happening of the fail offer, which the keeper keeps in its files.
-    /// Before each happening it lets the keeper settle anything logged before it, so the log keeps the order of play. The
-    /// Client's keeper reads the clock; this book keeps the money's types in Core, where the play data lives.
+    /// The navigator's offer book over the play data a keeper holds (P12 item 5): it reads the game session's counts
+    /// from the data and gives the keeper the data after each happening of the fail offer, or of the fail survey's
+    /// answer (P12 item 8), which the keeper keeps in its files. It logs play, and so has the survey asked, once the
+    /// data has a log, as for a player who chose to send. Before each happening it lets the keeper settle anything
+    /// logged before it, so the log keeps the order of play. The Client's keeper reads the clock; this book keeps the
+    /// money's types in Core, where the play data lives.
     /// </summary>
     public sealed class KeptOfferBook : IOfferBook
     {
@@ -48,6 +50,10 @@ namespace CoveredLot.Core.Data
 
         public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt) =>
             Happened(data => data.AdWatched(grant, firstGame, thisAttempt, _now()));
+
+        public bool LogsPlay => _data().Log.HasValue;
+
+        public void FaultTold(SelfBlameAnswer answer, PerMille surveyRate) => Happened(data => data.FaultTold(answer, surveyRate, _now()));
 
         private void Happened(Func<PlayData, PlayData> happening)
         {

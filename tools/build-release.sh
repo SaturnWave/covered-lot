@@ -6,7 +6,11 @@
 #     --output-path <work>/unsigned.aab --timeout 3600 --no-tail --log-file artifacts/local/build/release.log
 #     --args "-versionName <version> -versionCode <code> -bundleFor <play|check>"
 # Then the script checks the bundle and signs it:
-#   - bundletool, which Unity ships, reads the manifest: the package, the version's name and code, and no debuggable flag;
+#   - bundletool, which Unity ships, reads the manifest: the package, the version's name and code, and no debuggable
+#     flag;
+#   - bundletool builds from the bundle the universal APK, which holds what a phone gets of the manifest and the
+#     resources, and tools/check-backup-off.sh reads it with the Android SDK's aapt2: Android may back up or move to a
+#     new phone nothing of the game's data (Q131);
 #   - the native libraries are for arm64-v8a alone, and each LOAD segment of each is aligned to 16 KB or more (Play's page
 #     rule), as the llvm-readelf of the NDK the build used reads them;
 #   - tools/StripSignature.java takes the debug key's signature off, and jarsigner signs the bundle with the upload key,
@@ -198,15 +202,17 @@ if [ -e "$LOCK_FILE" ]; then
   exit 2
 fi
 
-# Unity's own tools: its JDK (java, jarsigner) and bundletool, in the editor ProjectVersion.txt names.
+# Unity's own tools: its JDK (java, jarsigner), bundletool and its Android SDK's aapt2, in the editor
+# ProjectVersion.txt names.
 editor_version="$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)"
 editors="$(unity install-path 2> /dev/null | tr -d '\r' | head -n 1 || true)"
 android_tools="$editors/$editor_version/Editor/Data/PlaybackEngines/AndroidPlayer"
 java="$android_tools/OpenJDK/bin/java.exe"
 jarsigner="$android_tools/OpenJDK/bin/jarsigner.exe"
 bundletool="$(find "$android_tools/Tools" -maxdepth 1 -name 'bundletool-all-*.jar' 2> /dev/null | sort | tail -n 1)"
-if [ -z "$editors" ] || [ ! -x "$java" ] || [ ! -x "$jarsigner" ] || [ -z "$bundletool" ]; then
-  echo "build-release: Unity's JDK or bundletool was not found under the CLI's install path for $editor_version" >&2
+aapt2="$(find "$android_tools/SDK/build-tools" -maxdepth 2 -type f \( -name aapt2.exe -o -name aapt2 \) 2> /dev/null | sort | tail -n 1)"
+if [ -z "$editors" ] || [ ! -x "$java" ] || [ ! -x "$jarsigner" ] || [ -z "$bundletool" ] || [ -z "$aapt2" ]; then
+  echo "build-release: Unity's JDK, bundletool or aapt2 was not found under the CLI's install path for $editor_version" >&2
   exit 2
 fi
 
@@ -301,17 +307,47 @@ if [ "$failures" -ne 0 ] || [ ! -f "$unsigned" ]; then
   exit 1
 fi
 
-# manifest_value <xpath>: a value of the bundle's manifest, as bundletool dumps it; empty when it holds none. Git Bash
-# would read an argument that starts with a slash as a path and rewrite it, so the call turns that off.
+# manifest_value <xpath>: a value of the bundle's manifest, as bundletool dumps it; empty when it holds none. When
+# bundletool fails, it says so, with the start of bundletool's message, and returns 1. Git Bash would read an argument
+# that starts with a slash as a path and rewrite it, so the call turns that off.
 manifest_value() {
-  MSYS_NO_PATHCONV=1 "$java" -jar "$bundletool" dump manifest --bundle="$(windows_path "$unsigned")" --xpath="$1" 2> /dev/null | tr -d '\r' || true
+  if ! MSYS_NO_PATHCONV=1 "$java" -jar "$bundletool" dump manifest --bundle="$(windows_path "$unsigned")" --xpath="$1" \
+    > "$WORK/manifest-value.txt" 2> "$WORK/bundletool-errors.txt"; then
+    echo "build-release: bundletool could not read $1: $(tr -d '\r' < "$WORK/bundletool-errors.txt" | head -n 2 | tr '\n' ' ')" >&2
+    return 1
+  fi
+  tr -d '\r' < "$WORK/manifest-value.txt"
 }
-[ "$(manifest_value /manifest/@package)" = "$PACKAGE" ] || fail_check "the bundle's package is not $PACKAGE"
-[ "$(manifest_value /manifest/@android:versionCode)" = "$version_code" ] || fail_check "the bundle's version code is not $version_code"
-[ "$(manifest_value /manifest/@android:versionName)" = "$version_name" ] || fail_check "the bundle's version name is not $version_name"
-[ "$(manifest_value /manifest/application/@android:debuggable)" != true ] || fail_check "the bundle is debuggable"
+if manifest_package="$(manifest_value /manifest/@package)" \
+  && manifest_version_code="$(manifest_value /manifest/@android:versionCode)" \
+  && manifest_version_name="$(manifest_value /manifest/@android:versionName)" \
+  && manifest_debuggable="$(manifest_value /manifest/application/@android:debuggable)"; then
+  [ "$manifest_package" = "$PACKAGE" ] || fail_check "the bundle's package is not $PACKAGE"
+  [ "$manifest_version_code" = "$version_code" ] || fail_check "the bundle's version code is not $version_code"
+  [ "$manifest_version_name" = "$version_name" ] || fail_check "the bundle's version name is not $version_name"
+  [ "$manifest_debuggable" != true ] || fail_check "the bundle is debuggable"
+else
+  fail_check "the bundle's manifest went unchecked"
+fi
+# Q131: bundletool builds the universal APK, signed with the Android SDK's debug key where this machine has one, which
+# matters neither to aapt2 nor beyond the work folder, and tools/check-backup-off.sh reads it. The check's exit code 1
+# means the APK lets Android back the game's data up, any other but 0 that the APK went unchecked; its line says why.
+if MSYS_NO_PATHCONV=1 "$java" -jar "$bundletool" build-apks --mode=universal --bundle="$(windows_path "$unsigned")" \
+    --output="$(windows_path "$WORK/universal.apks")" --aapt2="$(windows_path "$aapt2")" > "$WORK/build-apks.txt" 2>&1 \
+  && unzip -q "$WORK/universal.apks" universal.apk -d "$WORK/universal"; then
+  backup_status=0
+  backup_problem="$(tools/check-backup-off.sh "$aapt2" "$WORK/universal/universal.apk")" || backup_status=$?
+  if [ "$backup_status" -eq 1 ]; then
+    fail_check "the bundle lets Android back the game's data up (Q131): $backup_problem"
+  elif [ "$backup_status" -ne 0 ]; then
+    fail_check "the bundle's backup went unchecked (Q131): $backup_problem"
+  fi
+else
+  fail_check "bundletool built no universal APK, so the backup went unchecked (Q131): $(grep -a -v '^INFO: ' "$WORK/build-apks.txt" | tr -d '\r' | head -n 2 | tr '\n' ' ')"
+fi
+bundle_files="$(unzip -Z1 "$unsigned")" || fail_check "unzip could not list the bundle's files"
 
-abis="$(unzip -Z1 "$unsigned" | sed -n 's#^base/lib/\([^/]*\)/.*#\1#p' | sort -u | tr '\n' ' ')"
+abis="$(sed -n 's#^base/lib/\([^/]*\)/.*#\1#p' <<< "$bundle_files" | sort -u | tr '\n' ' ')"
 [ "$abis" = "$ABI " ] || fail_check "the bundle's native libraries are for '$abis', not $ABI alone"
 
 # The NDK the build used, as its Gradle project names it (a properties file escapes ':' and '\'); else Unity's own.

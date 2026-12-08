@@ -183,6 +183,10 @@ namespace CoveredLot.Core.Data
         public PlayLog AdRewarded(AdGrant grant, RewardedAdCapState caps, UtcInstant at) =>
             WithOutbox(Outbox.WithEvent(AnalyticsEvents.AdRewarded(at, grant, caps)));
 
+        /// <summary>The player said whose fault the fail was (P12 item 8; §5): self_blame with the answer and the rate of fails asked.</summary>
+        public PlayLog FaultTold(SelfBlameAnswer answer, PerMille surveyRate, UtcInstant at) =>
+            WithOutbox(Outbox.WithEvent(AnalyticsEvents.SelfBlame(at, answer, surveyRate)));
+
         /// <summary>The log with the outbox the sink's work left, or the one a write started.</summary>
         public PlayLog WithOutbox(Outbox outbox) => new PlayLog(Header, outbox, Attempts);
 
