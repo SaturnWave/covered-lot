@@ -1726,11 +1726,16 @@ Label.cl-code-cell {
     white-space: normal;
 }
 
-.cl-dev-line {
+/* A development build's foot: the debug overlay's lines (P12 item 10), then the development line, all alike. */
+.cl-dev-block {
     position: absolute;
     left: 4px;
     right: 4px;
     bottom: 2px;
+}
+
+.cl-dev-line,
+.cl-dev-overlay-line {
     font-size: 9px;
     color: rgba(243, 242, 242, 0.45);
     -unity-text-outline-color: rgba(243, 242, 242, 0.45);

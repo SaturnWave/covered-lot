@@ -91,6 +91,26 @@ namespace CoveredLot.Core.Session
         }
 
         /// <summary>
+        /// The engine's fail analysis as development builds' debug overlay shows it (P12 item 10): the near miss and the
+        /// rewind reach as <see cref="Offer"/> works them out, and the fail cause as <see cref="AnalyseWith"/> does, under
+        /// Covered Lot's budgets, each with the solves it ran and the nodes they visited. It repeats the game's own analysis,
+        /// so only development builds read a fail, and on a worker.
+        /// </summary>
+        public FailReading Read()
+        {
+            var solver = new CountingPositionSolver(Level);
+            NearMiss nearMiss = FailAnalysis.NearMissOf(_attempt, solver, LotBudgets.NearMiss);
+            SolveCost nearMissCost = solver.Take();
+            RewindReach reach = FailAnalysis.RewindReachOf(_attempt, solver, LotBudgets.RewindReach);
+            SolveCost reachCost = solver.Take();
+            FailCause cause = FailAnalysis.CauseOf(_attempt, solver, new LotHiddenMoveCheck(Level), LotBudgets.FailCausePerEntry);
+            return new FailReading(
+                new CostedAnswer<NearMiss>(nearMiss, nearMissCost),
+                new CostedAnswer<RewindReach>(reach, reachCost),
+                new CostedAnswer<FailCause>(cause, solver.Take()));
+        }
+
+        /// <summary>
         /// The attempt the actions make on the level in the mode, replayed on a fresh one by the engine's Replay, which
         /// takes every kind of recorded action (a move, the Insight, the spare, a rewind, a concession); None when the engine
         /// refuses one of them. P13's timing run replays its fail positions with it too.
