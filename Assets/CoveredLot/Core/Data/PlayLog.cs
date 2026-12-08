@@ -1,9 +1,11 @@
 using System;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using PuzzleCore;
 using PuzzleCore.Jam;
+using PuzzleCore.Json;
 using PuzzleCore.Play;
 using PuzzleCore.Records;
 using PuzzleCore.Rules;
@@ -62,8 +64,8 @@ namespace CoveredLot.Core.Data
         /// Game session <paramref name="session"/> is under way. Its batch already open (the app started again inside the
         /// session), the log goes on with no second start. Otherwise its batch opens with session_start, which closes the
         /// batch open before it; when that is the session <paramref name="lastEnd"/> tells of, its session_end goes in
-        /// first, at the moment play in it stopped, with no gold earned or spent until the greybox has gold (item 5). A
-        /// batch whose session's end is not known (the counts that knew it were lost) closes with no session_end.
+        /// first, at the moment play in it stopped, with the test gold earned and spent in it, as its gold_change events
+        /// add up. A batch whose session's end is not known (the counts that knew it were lost) closes with no session_end.
         /// </summary>
         public PlayLog InSession(GameSessionNumber session, Option<SessionEnd> lastEnd, UtcInstant at)
         {
@@ -74,7 +76,7 @@ namespace CoveredLot.Core.Data
             }
 
             Outbox ended = lastEnd.TryGet(out SessionEnd? end) && IsOpen(end.Session)
-                ? Outbox.WithEvent(AnalyticsEvents.SessionEnd(end.At, goldEarned: new Gold(0), goldSpent: new Gold(0)))
+                ? Outbox.WithEvent(SessionEndOf(Outbox.Batches[Outbox.Batches.Count - 1], end.At))
                 : Outbox;
             return WithOutbox(ended.Opened(session, Header, at).WithEvent(AnalyticsEvents.SessionStart(at)));
         }
@@ -97,12 +99,13 @@ namespace CoveredLot.Core.Data
         }
 
         /// <summary>
-        /// The session's attempt ended as <paramref name="endedBy"/> says: level_end (its moves, its play time, its stars on
-        /// a win, no spare and no gold until the greybox has them); on a fail, fail_detail with <paramref name="fail"/>,
-        /// the facts the engine's fail analysis found for the attempt (<see cref="FailToLog"/>), the fail cause included,
-        /// as no fail screen has answered yet in the greybox (item 5 moves the cause after its answer); then pencil_marks,
-        /// insight_used and the attempt's record, the exact text RecordJson writes. A fail's end comes with the facts of that
-        /// fail, of the kind it tells, and no other end with any; anything else is refused with an ArgumentException.
+        /// The session's attempt ended as <paramref name="endedBy"/> says: level_end (its moves on the line, its play time,
+        /// on a win its stars and its test gold, and whether the attempt took its spare); on a fail, fail_detail with
+        /// <paramref name="fail"/>, the facts the engine's fail analysis found for the attempt (<see cref="FailToLog"/>), the
+        /// fail cause included, which the analysis works out only now that the fail screen has answered (P12 item 5, TC9);
+        /// then pencil_marks, insight_used and the attempt's record, the exact text RecordJson writes. A fail's end comes
+        /// with the facts of that fail, of the kind it tells, and no other end with any; anything else is refused with an
+        /// ArgumentException.
         /// </summary>
         public PlayLog AttemptEnded(GameSession session, EndedBy endedBy, Option<FailFacts> fail, UtcInstant at)
         {
@@ -117,8 +120,12 @@ namespace CoveredLot.Core.Data
                 throw new ArgumentException("A fail's end comes with the facts of that fail, and no other end with any.", nameof(fail));
             }
 
-            var stars = new ParStars(endedBy == EndedBy.Won ? (int)Stars.For(session.Peak, session.Entry.PeakPar) : 0);
-            Outbox ended = Outbox.WithEvent(AnalyticsEvents.LevelEnd(at, endedBy, session.MovesMade, session.PlayTime, stars, SpareUse.Unused, new Gold(0)));
+            bool won = endedBy == EndedBy.Won;
+            StarRating rating = Stars.For(session.Peak, session.Entry.PeakPar);
+            var stars = new ParStars(won ? (int)rating : 0);
+            Gold earned = won ? TestGold.ForWin(session.Entry, rating) : new Gold(0);
+            SpareUse spare = session.SpareUsed ? SpareUse.Used : SpareUse.Unused;
+            Outbox ended = Outbox.WithEvent(AnalyticsEvents.LevelEnd(at, endedBy, session.MovesMade, session.PlayTime, stars, spare, earned));
             Outbox outbox = (fail.TryGet(out FailFacts? facts) ? ended.WithEvent(FailDetail(facts, at)) : ended)
                 .WithEvent(AnalyticsEvents.PencilMarks(at, session.MarksPlaced))
                 .WithEvent(AnalyticsEvents.InsightUsed(at, session.InsightUsedByPlayer ? InsightUse.Used : InsightUse.NotUsed))
@@ -138,8 +145,76 @@ namespace CoveredLot.Core.Data
         public PlayLog Stalled(CatalogueEntry entry, UtcInstant at) =>
             entry.Listing.HasValue ? WithOutbox(Outbox.WithEvent(AnalyticsEvents.Stall(at))) : this;
 
+        /// <summary>
+        /// A fail screen shows (P12 item 5; §5): offer_shown for each paid option, in the screen's order, with its test-gold
+        /// price (no real money sells test gold), the gold the player has and the screen counted among the game session's.
+        /// </summary>
+        public PlayLog OfferShown(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, UtcInstant at)
+        {
+            Outbox outbox = Outbox;
+            foreach (PaidOption option in screen.Paid)
+            {
+                outbox = outbox.WithEvent(AnalyticsEvents.OfferShown(at, GameKind.Jam, option, PriceOf(option), balance, screensThisSession));
+            }
+
+            return WithOutbox(outbox);
+        }
+
+        /// <summary>
+        /// A fail screen is answered: offer_result for each paid option, with the fields its offer_shown had and what the
+        /// player did with it, the one taken accepted (a rewind with its length) and every other declined.
+        /// </summary>
+        public PlayLog OfferAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer, UtcInstant at)
+        {
+            Outbox outbox = Outbox;
+            foreach (PaidOption option in screen.Paid)
+            {
+                outbox = outbox.WithEvent(AnalyticsEvents.OfferResult(at, GameKind.Jam, option, PriceOf(option), balance, screensThisSession, answer.ChoiceFor(option)));
+            }
+
+            return WithOutbox(outbox);
+        }
+
+        /// <summary>The player's test gold changed: gold_change with its source, the amount and the balance after it.</summary>
+        public PlayLog GoldChanged(GoldSource source, Gold amount, Gold balance, UtcInstant at) =>
+            WithOutbox(Outbox.WithEvent(AnalyticsEvents.GoldChange(at, source, amount: amount, balance: balance)));
+
+        /// <summary>A simulated rewarded ad paid out its grant: ad_rewarded with the caps, this ad counted.</summary>
+        public PlayLog AdRewarded(AdGrant grant, RewardedAdCapState caps, UtcInstant at) =>
+            WithOutbox(Outbox.WithEvent(AnalyticsEvents.AdRewarded(at, grant, caps)));
+
         /// <summary>The log with the outbox the sink's work left, or the one a write started.</summary>
         public PlayLog WithOutbox(Outbox outbox) => new PlayLog(Header, outbox, Attempts);
+
+        /// <summary>A paid option's price as offer events carry it: test gold, which no real money sells; none for an ad.</summary>
+        private static Option<GoldPrice> PriceOf(PaidOption option) => option switch
+        {
+            PaidOption.SpareForGold => Option.Some(new GoldPrice(TestGold.SparePrice, new RealMoneyLabel.GoldNotSold())),
+            PaidOption.RewindForGold => Option.Some(new GoldPrice(TestGold.RewindPrice, new RealMoneyLabel.GoldNotSold())),
+            PaidOption.AdForSpare or PaidOption.AdForRewind => Option.None<GoldPrice>(),
+            _ => throw new ArgumentOutOfRangeException(nameof(option), option, "Unknown paid option: the set is closed."),
+        };
+
+        /// <summary>
+        /// The session_end of the batch's game session at <paramref name="at"/>, with the test gold earned and spent in it, as
+        /// the batch's gold_change events add up: their amounts are signed, a spend below zero.
+        /// </summary>
+        private static AnalyticsEvent SessionEndOf(OutboxBatch batch, UtcInstant at)
+        {
+            long earned = 0;
+            long spent = 0;
+            foreach (JsonObject logged in batch.Events)
+            {
+                bool isGoldChange = logged.Find(AnalyticsEvent.NameMember) is JsonString name && name.Value == EventWords.Of(EventName.GoldChange);
+                if (isGoldChange && logged.Find("amount") is JsonInteger amount)
+                {
+                    earned += Math.Max(0, amount.Value);
+                    spent += Math.Max(0, -amount.Value);
+                }
+            }
+
+            return AnalyticsEvents.SessionEnd(at, goldEarned: new Gold((int)Math.Min(earned, int.MaxValue)), goldSpent: new Gold((int)Math.Min(spent, int.MaxValue)));
+        }
 
         /// <summary>The fail_detail event of the fail the facts tell of: the game always works its cause out.</summary>
         private static AnalyticsEvent FailDetail(FailFacts fail, UtcInstant at) =>

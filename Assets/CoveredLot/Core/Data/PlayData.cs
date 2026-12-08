@@ -1,8 +1,12 @@
 using System;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
+using PuzzleCore.Play;
+using PuzzleCore.Records;
+using PuzzleMeta;
 using SharedClient;
 using SharedClient.Analytics;
 
@@ -132,6 +136,36 @@ namespace CoveredLot.Core.Data
             Log.HasValue ? PlayLog.FailToLog(session, endedBy) : Option.None<FailedAttempt>();
 
         public PlayData Stalled(CatalogueEntry entry, UtcInstant at) => Played(at, log => log.Stalled(entry, at));
+
+        /// <summary>A fail screen shows (P12 item 5): one more for the game session, and its offers in the log, with this screen counted.</summary>
+        public PlayData FailScreenShown(FailChoices.Screen screen, Gold balance, UtcInstant at)
+        {
+            PlayCounters counters = Counters.FailScreenShown(at);
+            Option<PlayLog> log = Log.TryGet(out PlayLog? kept)
+                ? Option.Some(kept.OfferShown(screen, balance, counters.FailScreensThisSession, at))
+                : Log;
+            return new PlayData(counters, Consent, log, LastEnd);
+        }
+
+        /// <summary>The fail screen is answered: the offers' results in the log, with the game session's screens as its offers had them.</summary>
+        public PlayData FailScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer, UtcInstant at) =>
+            Played(at, log => log.OfferAnswered(screen, balance, screensThisSession, answer, at));
+
+        /// <summary>The player's test gold changed, in the log.</summary>
+        public PlayData GoldChanged(GoldSource source, Gold amount, Gold balance, UtcInstant at) =>
+            Played(at, log => log.GoldChanged(source, amount, balance, at));
+
+        /// <summary>
+        /// A simulated rewarded ad paid out (P12 item 5): one more ad for the game session and the UTC day, and ad_rewarded in
+        /// the log with the caps as they then stand, this ad counted.
+        /// </summary>
+        public PlayData AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt, UtcInstant at)
+        {
+            PlayCounters counters = Counters.RewardedAdWatched(at);
+            RewardedAdCapState caps = counters.AdCap(at, firstGame, thisAttempt);
+            Option<PlayLog> log = Log.TryGet(out PlayLog? kept) ? Option.Some(kept.AdRewarded(grant, caps, at)) : Log;
+            return new PlayData(counters, Consent, log, LastEnd);
+        }
 
         /// <summary>
         /// The player's answer on the consent screen, or the withdrawal from its menu: the answer is kept. "Send my play

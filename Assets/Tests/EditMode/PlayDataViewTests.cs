@@ -1,6 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Drawing;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Data;
@@ -25,7 +28,8 @@ namespace CoveredLot.Tests.EditMode
     /// then its two answers, of the same tone; each answer goes to the play data, and the screen under it shows. Test data
     /// opens from the list's and the home's plate: while the game sends, its withdrawal asks once to confirm, Cancel goes
     /// back, and "Stop and delete" withdraws and tells what follows; while it does not send, it offers nothing to withdraw;
-    /// once withdrawn, it tells what followed; Back closes it. Without play data, neither screen nor plate shows.
+    /// once withdrawn, it tells what followed; Back closes it. Without play data, neither screen nor plate shows. While the
+    /// notice's address is a blank, no card of the text takes a press; a card whose line links to an address opens it.
     /// </summary>
     [HostileCulture]
     public sealed class PlayDataViewTests : UITestFixture
@@ -178,6 +182,75 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(host.DataView.HasValue, Is.False, "whether the host has the play data's screens");
             Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows");
             Assert.That(Texts(host, StyleNames.ButtonLabel), Has.No.Member(Copy.Caps(Copy.TestData)), "the plates' labels");
+        }
+
+        [Test]
+        public void While_the_notice_s_address_is_a_blank_no_card_of_the_consent_screen_takes_a_press()
+        {
+            ScreenHost host = Show(Owner, new KeptChoice());
+            List<PlateButton> cards = Plates(DataViewOf(host), StyleNames.RuleCard);
+
+            Assert.That(Copy.NoticeLink.HasValue, Is.False, "whether the notice's address is filled: only a release build fills it");
+            Assert.That(cards.Count, Is.EqualTo(Copy.ConsentLines.Count), "the consent screen's cards");
+            Assert.That(cards.Where(TakesAPress), Is.Empty, "the cards that take a press");
+        }
+
+        [Test]
+        public void A_card_whose_line_links_to_an_address_opens_it_when_pressed_and_answers_nothing()
+        {
+            const string Address = "https://example.org/notice";
+            string notice = Copy.ConsentLines.Single(line => line.StartsWith("Read the full notice", StringComparison.Ordinal));
+            var choice = new KeptChoice();
+            var opened = new List<string>();
+            var navigator = new Navigator(new MemorySaves(TestSave.Start(Owner)), form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
+            var view = new PlayDataView(navigator, new Ink(), choice, () => { }, () => { }, line => line == notice ? Option.Some(Address) : Option.None<string>(), opened.Add);
+            rootVisualElement.Add(view);
+            view.ShowConsent();
+            LayOut();
+
+            List<PlateButton> cards = Plates(view, StyleNames.RuleCard);
+            int linkedAt = Copy.ConsentLines.ToList().IndexOf(notice);
+            List<bool> pressable = cards.Select(TakesAPress).ToList();
+            bool linkedShown = PressInView(view, cards[linkedAt]);
+            List<string> openedByTheLink = opened.ToList();
+            bool aboveShown = PressInView(view, cards[linkedAt - 1]);
+
+            Assert.That((linkedShown, aboveShown), Is.EqualTo((true, true)), "whether each pressed card's centre showed in the text's view");
+            Assert.That(pressable, Is.EqualTo(Copy.ConsentLines.Select(line => line == notice)), "which cards take a press: the linked line's alone");
+            Assert.That(openedByTheLink, Is.EqualTo(new[] { Address }), "the addresses a press on the linked card opened");
+            Assert.That(opened, Is.EqualTo(new[] { Address }), "the addresses opened after a press on the card above it");
+            Assert.That(choice.Answers, Is.Empty, "the answers given: a press on the text answers nothing");
+            Assert.That(Texts(view, StyleNames.RuleText), Is.EqualTo(Copy.ConsentLines), "the consent screen's text, the linked line's included");
+        }
+
+        /// <summary>Whether a card of the text takes a press: one that does is pickable and drawn as pressable.</summary>
+        private static bool TakesAPress(PlateButton card) =>
+            card.pickingMode == PickingMode.Position || card.ClassListContains(StyleNames.Pressable);
+
+        /// <summary>
+        /// Scrolls the text to the card and presses it at its centre, as a finger would; whether that centre showed in the
+        /// text's view, where a press reaches the card.
+        /// </summary>
+        private bool PressInView(PlayDataView view, PlateButton card)
+        {
+            ScrollView text = view.Q<ScrollView>();
+            text.ScrollTo(card);
+            LayOut();
+            bool shown = text.contentViewport.worldBound.Contains(card.worldBound.center);
+            simulate.Click(card);
+            return shown;
+        }
+
+        /// <summary>
+        /// Lets the panel lay a screen out: a paragraph breaks its lines on the update after its first layout, which lays
+        /// the text out anew, so a scroll knows how far it reaches a few updates after the screen shows.
+        /// </summary>
+        private void LayOut()
+        {
+            for (int update = 0; update < 10; update++)
+            {
+                simulate.FrameUpdate();
+            }
         }
 
         private static PlayDataView DataViewOf(ScreenHost host) =>

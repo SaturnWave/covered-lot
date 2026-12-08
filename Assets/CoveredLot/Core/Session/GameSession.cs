@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using CoveredLot.Core.Catalogue;
 using PuzzleCore;
 using PuzzleCore.Jam;
@@ -18,11 +17,13 @@ namespace CoveredLot.Core.Session
     /// the attempt: the last tap's feedback, the peak of bays in use, the outcome and which vehicles are shown covered,
     /// and the player's pencil marks on the covers, which the engine never sees. It has no retry: Again, Retry and Restart
     /// each make a new session, with a fresh attempt, nothing seen yet and no marks, so every cover comes back (design
-    /// section 7; Q42). It keeps the attempt's record too (P12 item 8): each action the attempt applied, with the play
-    /// time since the one before, which the play clock the session was made with gives; and the player's last touch of
-    /// the level, from which a stall is told. Once the level is won or failed, nothing the play log reads of the attempt
-    /// changes: the engine and the session refuse every later move, mark and Insight, and the play time stops at the tap
-    /// that ended it, so the log may write the end once the fail analysis has run (<see cref="FailToAnalyse"/>).
+    /// section 7; Q42). A fail may go on with what the fail screen sells (P12 item 5): the attempt's one spare bay, or a
+    /// rewind of up to <see cref="RewindLimit"/> moves, after which the level is in play again. It keeps the attempt's
+    /// record too (P12 item 8): each action the attempt applied, with the play time since the one before, which the play
+    /// clock the session was made with gives; and the player's last touch of the level, from which a stall is told. While
+    /// the level is won or failed, nothing the play log reads of the attempt changes: the engine and the session refuse
+    /// every move, mark and Insight, and the play time stops at the tap that ended it, leaving out the time on a fail the
+    /// attempt then went on from, so the log may write the end once the fail analysis has run (<see cref="FailToAnalyse"/>).
     /// </summary>
     public sealed class GameSession
     {
@@ -42,12 +43,19 @@ namespace CoveredLot.Core.Session
         /// <summary>The play clock's reading at the tap that won or failed the level; None while it is in play.</summary>
         private Option<ElapsedMs> _endedAt;
 
+        /// <summary>The play time spent on fails the attempt went on from, with the spare or a rewind, which the play time leaves out.</summary>
+        private long _onFailsMs;
+
+        /// <summary>The peak after each move of the current line, the first entry before any move: a rewind takes the line's peak back.</summary>
+        private readonly List<Peak> _peaks = new List<Peak> { default };
+
         /// <summary>The pencil marks put on covers in this attempt; one taken off again still counts.</summary>
         private int _marksPlaced;
 
         /// <summary>
-        /// What the session does once, when the tap that wins or fails the level has been played, with the outcome (P12: a
-        /// tester's progress; item 8: the attempt's end).
+        /// What the session does each time a tap wins or fails the level, right after it has been played, with the outcome
+        /// (P12: a tester's progress; item 5: the fail screen; item 8: the attempt's end). A fail the attempt goes on from
+        /// may be followed by a later end.
         /// </summary>
         private readonly Action<Outcome> _ended;
 
@@ -62,7 +70,7 @@ namespace CoveredLot.Core.Session
 
         /// <param name="entry">The entry the session plays.</param>
         /// <param name="clock">The play clock the record's times come from, read once now and once at each recorded action.</param>
-        /// <param name="ended">What to do once, right after the tap that wins or fails the level, with the outcome.</param>
+        /// <param name="ended">What to do right after each tap that wins or fails the level, with the outcome.</param>
         public GameSession(CatalogueEntry entry, IPlayClock clock, Action<Outcome> ended)
         {
             Entry = entry;
@@ -105,9 +113,10 @@ namespace CoveredLot.Core.Session
 
         /// <summary>
         /// The play time since the session began, by its play clock, until the tap that won or failed the level, after
-        /// which it no longer changes; never below zero.
+        /// which it no longer changes while the level stays over; the time on a fail the attempt went on from is left out.
+        /// Never below zero.
         /// </summary>
-        public ElapsedMs PlayTime => new ElapsedMs(Math.Max(0, (_endedAt.TryGet(out ElapsedMs end) ? end : _clock.Elapsed).Value - _began.Value));
+        public ElapsedMs PlayTime => new ElapsedMs(Math.Max(0, (_endedAt.TryGet(out ElapsedMs end) ? end : _clock.Elapsed).Value - _began.Value - _onFailsMs));
 
         /// <summary>
         /// How long the level in play may go untouched before the player is stalled, in play time: the schema's stall is
@@ -130,8 +139,20 @@ namespace CoveredLot.Core.Session
         /// </summary>
         public bool IsStalled => Outcome is Outcome.InPlay && _clock.Elapsed.Value - LastTouch.Value > StallAfterMs;
 
-        /// <summary>The vehicles the player has sent out in this attempt: one for each move the record holds.</summary>
-        public MoveCount MovesMade => new MoveCount(_actions.Count(action => action is RecordAction<Exit>.Move));
+        /// <summary>The vehicles the player has sent out in this attempt and not rewound: the moves on the attempt's line.</summary>
+        public MoveCount MovesMade => _attempt.Moves;
+
+        /// <summary>The actions the attempt has recorded so far: a fail at another count is another fail of the attempt.</summary>
+        public int ActionsRecorded => _actions.Count;
+
+        /// <summary>Whether the attempt's one spare bay is taken (shared §2: once per attempt).</summary>
+        public bool SpareUsed => _attempt.SpareUsed;
+
+        /// <summary>
+        /// The longest rewind the attempt allows now (the engine's RewindLimit): 5 moves, fewer when the line is shorter or a
+        /// cover lifted fewer moves ago, and 0 when no rewind is in range. The fail screen's picker offers 1 to this.
+        /// </summary>
+        public MoveCount RewindLimit => _attempt.RewindLimit;
 
         /// <summary>The pencil marks the player has put on covers in this attempt; a mark taken off again still counts.</summary>
         public MarkCount MarksPlaced => new MarkCount(_marksPlaced);
@@ -187,6 +208,7 @@ namespace CoveredLot.Core.Session
             if (LastTap is TapFeedback.Moved moved)
             {
                 Peak = PeakAfter(Peak, moved.Events);
+                _peaks.Add(Peak);
             }
 
             bool wasInPlay = Outcome is Outcome.InPlay;
@@ -198,6 +220,47 @@ namespace CoveredLot.Core.Session
             }
 
             return LastTap;
+        }
+
+        /// <summary>
+        /// Takes the attempt's one spare bay on a fail (shared §2), as the fail screen gives it, and the level is in play
+        /// again: the record keeps the spare, and the play time runs on from now, leaving out the time on the fail. Only on a
+        /// fail, and only once per attempt; otherwise nothing changes. Returns whether the spare was taken.
+        /// </summary>
+        public bool TakeSpare()
+        {
+            ElapsedMs now = _clock.Elapsed;
+            if (!(_attempt.TakeSpare() is StepResult<ExitRejection>.Done))
+            {
+                return false;
+            }
+
+            _actions.Add(new RecordAction<Exit>.TakeSpare(SinceLastAction(now)));
+            GoOn(now);
+            return true;
+        }
+
+        /// <summary>
+        /// Goes back <paramref name="moves"/> moves on a fail (shared §2), 1 to <see cref="RewindLimit"/>, as the fail
+        /// screen gives it, and the level is in play again from the state before them: the vehicles come back to the lot,
+        /// the peak is the line's again, the record keeps the rewind, and the play time runs on from now, leaving out the
+        /// time on the fail. A spare already taken stays taken. Only on a fail and within the limit; otherwise nothing
+        /// changes. Returns whether the attempt went back.
+        /// </summary>
+        public bool Rewind(MoveCount moves)
+        {
+            ElapsedMs now = _clock.Elapsed;
+            if (!(_attempt.Rewind(moves) is StepResult<ExitRejection>.Done))
+            {
+                return false;
+            }
+
+            _actions.Add(new RecordAction<Exit>.Rewind(moves, SinceLastAction(now)));
+            _peaks.RemoveRange(_peaks.Count - moves.Value, moves.Value);
+            Peak = _peaks[_peaks.Count - 1];
+            LastTap = new TapFeedback.None();
+            GoOn(now);
+            return true;
         }
 
         /// <summary>
@@ -288,6 +351,22 @@ namespace CoveredLot.Core.Session
             }
 
             return shown;
+        }
+
+        /// <summary>
+        /// The level is in play again from a fail, at <paramref name="now"/>: the outcome is read once more, the time on the
+        /// fail leaves the play time, and the player has just touched the level.
+        /// </summary>
+        private void GoOn(ElapsedMs now)
+        {
+            Outcome = _attempt.Outcome;
+            if (_endedAt.TryGet(out ElapsedMs failedAt))
+            {
+                _onFailsMs += Math.Max(0, now.Value - failedAt.Value);
+                _endedAt = Option.None<ElapsedMs>();
+            }
+
+            LastTouch = now;
         }
 
         /// <summary>

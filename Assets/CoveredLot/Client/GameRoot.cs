@@ -37,6 +37,9 @@ namespace CoveredLot.Client
         /// <summary>The play data (P12 item 8), which Awake opens; null before, and in a captures run, which plays nothing.</summary>
         private PlayDataKeeper? _playData;
 
+        /// <summary>The fails' analyst (P12 item 5), whose facts go back to the navigator each frame.</summary>
+        private FailAnalystOnAWorker? _analyst;
+
         /// <summary>
         /// The folder of the install's save in place of Application.persistentDataPath, which the PlayMode tests set to a
         /// folder of their own so that they never touch a save of the editor's own play; null in the game.
@@ -71,12 +74,16 @@ namespace CoveredLot.Client
 
             PlayDataKeeper playData = PlayDataKeeper.Open(SaveFolderForTests ?? Application.persistentDataPath, Application.version);
             _playData = playData;
+            var analyst = new FailAnalystOnAWorker();
+            _analyst = analyst;
             var navigator = new Navigator(
                 new FileTestSaves(SaveFolderForTests ?? Application.persistentDataPath),
                 form => LevelCatalogue.Load(new ResourcesLevelTexts(), form),
                 OwnerCode.Shipped,
                 playData.Clock,
-                playData);
+                playData,
+                playData.Offers,
+                analyst);
             _screens = new DocumentScreens(document, navigator, build, playData);
             if (build == BuildKind.Development)
             {
@@ -166,6 +173,7 @@ namespace CoveredLot.Client
             }
 
             _playData?.EachFrame();
+            _analyst?.EachFrame();
         }
 
         /// <summary>No level shows while this component is disabled, so the screen may sleep as the device's settings say.</summary>

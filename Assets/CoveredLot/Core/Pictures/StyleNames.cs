@@ -106,6 +106,15 @@ namespace CoveredLot.Core.Pictures
         public const string CardTitle = "cl-card-title";
         public const string CardLine = "cl-card-line";
         public const string CardButtons = "cl-card-buttons";
+        public const string Offers = "cl-offers";
+        public const string Offer = "cl-offer";
+        public const string OfferPrice = "cl-offer-price";
+        public const string OfferCaption = "cl-offer-caption";
+        public const string OfferLengths = "cl-offer-lengths";
+        public const string OfferLength = "cl-offer-length";
+        public const string FailGold = "cl-fail-gold";
+        public const string AdCard = "cl-ad-card";
+        public const string AdCountdown = "cl-ad-countdown";
         public const string WinHead = "cl-win-head";
         public const string WinKicker = "cl-win-kicker";
         public const string WinStars = "cl-win-stars";
