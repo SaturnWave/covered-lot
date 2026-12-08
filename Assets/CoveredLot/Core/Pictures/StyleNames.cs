@@ -116,6 +116,7 @@ namespace CoveredLot.Core.Pictures
         public const string AdCard = "cl-ad-card";
         public const string AdCountdown = "cl-ad-countdown";
         public const string LeaveCard = "cl-leave-card";
+        public const string SurveyCard = "cl-survey-card";
         public const string WinHead = "cl-win-head";
         public const string WinKicker = "cl-win-kicker";
         public const string WinStars = "cl-win-stars";

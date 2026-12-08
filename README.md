@@ -19,8 +19,9 @@ Unity adds (see the Unity project section); never edit its other files by hand. 
 from one engine commit:
 
 - `PuzzleCore/PuzzleCore.dll`, `PuzzleCore/PuzzleCore.Jam.dll` and `PuzzleCore/PuzzleMeta.dll`,
-  the engine's Release builds (the game's assemblies name the first two; the shared client
-  package also names PuzzleMeta, for the gold and money its analytics events carry);
+  the engine's Release builds (the game's assemblies name the first two; Core, the EditMode
+  tests and the shared client package also name PuzzleMeta, for the gold and money the offer
+  and its analytics events carry);
 - `Resources/Levels/`: the greybox test's two forms (P12), each a pack of its own in a folder
   named by its pack id, `greybox-jam-1-a/` for form A and `greybox-jam-1-b/` for form B, which
   holds the form's `presentation.json` and one canonical level text per level that file lists,
@@ -354,6 +355,15 @@ the first frame after it is done, and any later happening of the log waits for i
 that throws leaves its end unlogged and rethrows at the next frame, so no tap or button fails with
 the log.
 
+Once a player whose play data is logged chooses on a fail's card, RETRY, an option or the leave
+card's HOME (LEVELS for the owner), a card in the fail card's place asks "Whose fault was it?" with
+MY MISTAKE, UNFAIR and I DIDN'T KNOW (P12 item 8, Q98), and the choice is made at the answer; the
+dim takes every press above the bays until then. The log keeps the answer as `self_blame`, after the
+choice's own events, with the survey's rate, every fail in the greybox (Q121). Giving the level up
+and the top bar's Restart ask nothing, nor does the Example's fail, nor a player who does not send.
+The design draws no such card, so it is built from its parts and its words are plain ones for the
+greybox (`SurveyCopy`), which P15 settles.
+
 ### The consent screen and Test data
 
 The design draws neither of the play data's screens, so `PlayDataView` builds them from the rules'
@@ -577,7 +587,8 @@ check:
   and each tile lies over exactly its vehicle's footprint;
 - the greybox test's own words (`Copy.HomeLine`, `Copy.FormButton`, P12): the home screen's line
   reads `Level 1 of 91`, `Level 12 of 91` and `Level 1234 of 5678`, and the owner's form button
-  `Form: A` and `Form: B`, while any other form throws;
+  `Form: A` and `Form: B`, while any other form throws; the fail survey offers every `self_blame`
+  answer once, each with words of its own (`Copy.SurveyAnswers`, P12 item 8);
 - the screen flow, the lot's and the dock's geometry, the safe area and the development line
   (`Navigator`, `LotGeometry`, `BayRailGeometry`, `SafeInsets`, `DevFacts`). A navigator made over a catalogue
   that loads starts on the level list, and one over a broken catalogue on the problem screen,
@@ -778,7 +789,16 @@ check:
   once a level was won (`TestSaveTests`); and the log (`PlayLogOfferTests`): `offer_shown` and
   `offer_result` for each paid option with their prices in test gold, the screen counted in the
   game session, `ad_rewarded` with its caps, `gold_change`, `session_end`'s gold added up from its
-  batch, and `level_end`'s gold and spare;
+  batch, `level_end`'s gold and spare, and `self_blame` with the survey's rate;
+- whose fault a fail was (P12 item 8), through the navigator (`NavigatorSurveyTests`): asked once
+  the card of a level's fail has shown, of a player whose play is logged, never at the Example or
+  before the card; the first answer kept, and told at the survey's rate, every fail in the greybox,
+  after the choice's own events: after the offer's result for a paid option, which an ad's reward
+  comes before, as the attempt goes on for the free spare, after the attempt's end and before the
+  retry's start for a retry, and for leaving; never for a concede, and a second fail of the attempt
+  asking again; the offer book over the keeper's play data (`KeptOfferBookTests`): play logged only
+  for a player who chose to send, and the answer settling what was logged before it, then logging
+  `self_blame`;
 - giving a level up (P12 item 6): a session given up in play or on its fail ends there, once,
   its play time stopping at the concede and leaving out its time on the fail, and takes no tap,
   mark, Insight, spare or rewind after it; a won level cannot be given up (`SessionConcedeTests`);
@@ -892,21 +912,20 @@ tests check:
   a development build reads them at start, each replay to the verdict, the number of events and
   the final state the engine pins, and the line reads `EngineSmokeTest: 3 of 3 golden records
   replay as the engine pins them`;
-- the play data on the phone (`PlayDataKeeperTests`, P12 item 8), in a folder of each test's own,
-  on clocks the tests set and with a sink that writes down what it is given: before the player
-  chooses to send, only the counts are kept; once the player sends and the save names who plays,
-  the outbox's file holds each attempt's events and record at once; going to the background sends
-  every pending batch, and a return after half an hour ends the session; a write not done keeps
-  its batch for the next time; at most twenty writes start on a UTC day; a stall is logged once for
-  each idle spell, on a play clock that stands still in the background; a fail is logged once its
-  analysis is done, with `fail_detail` after its end, and an attempt started, or the app going to
-  the background, while the analysis runs waits for it; an analysis that threw rethrows at the
-  next frame, its end unlogged, and play goes on; a fail whose card shows has its cause worked
-  out beside the fail screen's facts while the player chooses, which its end takes, also when the
-  level is given up on the card (item 6), and an attempt that went on from it is analysed afresh
-  at the fail it ends at (item 5); an outbox file that cannot be read is never written over; the
-  counts outlive the app; choosing to send during a run
-  begins the log at once;
+- the play data on the phone (`PlayDataKeeperTests`, P12 item 8), in a folder of each test's own, on
+  clocks the tests set and with a sink that writes down what it is given: before the player chooses
+  to send, only the counts are kept; once the player sends and the save names who plays, the
+  outbox's file holds each attempt's events and record at once; going to the background sends every
+  pending batch, and a return after half an hour ends the session; a write not done keeps its batch
+  for the next time; at most twenty writes start on a UTC day; a stall is logged once for each idle
+  spell, on a play clock that stands still in the background; a fail is logged once its analysis is
+  done, with `fail_detail` after its end, and an attempt started, the app going to the background,
+  or the answer to whose fault it was (item 8), while the analysis runs waits for it; an analysis
+  that threw rethrows at the next frame, its end unlogged, and play goes on; a fail whose card shows
+  has its cause worked out beside the fail screen's facts while the player chooses, which its end
+  takes, also when the level is given up on the card (item 6), and an attempt that went on from it
+  is analysed afresh at the fail it ends at (item 5); an outbox file that cannot be read is never
+  written over; the counts outlive the app; choosing to send during a run begins the log at once;
   withdrawal deletes the play data on the phone and asks the sink to delete everything, once no
   write is out and again at each launch while it is owed, and is final; and the sink tied to no
   destination keeps each batch under its key, a later write in place of the earlier;
@@ -924,7 +943,14 @@ tests check:
   taking the top bar's presses and the play clock standing still while it shows, to run again
   once GIVE UP or LEVELS has closed it, an open mark sheet closing and a press another finger
   holds let go as it comes, none over a level won or while the ad plays, and Home showing it
-  again once the ad has played or a Restart has cut it short; the game's fail analyst
+  again once the ad has played or a Restart has cut it short; the fail survey
+  (`SurveyScreenTests`, P12 item 8): RETRY, the spare, a rewind's length and the leave card's LEVELS
+  bringing its card in the fail card's place, inside a phone's panel, the answer told after the
+  choice's own events and the choice made, and LEVELS leaving with the fail card hidden; the dim
+  taking the top bar's presses while it asks and staying under it when RETRY is pressed as the fail
+  card comes in; a second plate let go in the first one's frame, while the survey asks or the ad
+  plays, making no choice; and GIVE UP, the top bar's Restart and a player whose play data is not
+  logged asking nothing; the game's fail analyst
   (`FailAnalystOnAWorkerTests`): the facts handed back at a frame after they are done, never in
   the call that asked, and a broken analysis handing back none, then rethrowing its exception
   once;

@@ -22,8 +22,9 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The fail offer in the play data (P12 item 5, shared §5): a fail screen counts toward the game session and logs
     /// offer_shown for each paid option, its answer offer_result for each; test gold changes log gold_change and a simulated
-    /// ad ad_rewarded with its caps, this ad counted; a session's end adds up the gold its batch moved; and an attempt's end
-    /// tells its test gold and whether it took the spare.
+    /// ad ad_rewarded with its caps, this ad counted; a session's end adds up the gold its batch moved; an attempt's end
+    /// tells its test gold and whether it took the spare; and the answer to whose fault a fail was logs self_blame with the
+    /// survey's rate (P12 item 8).
     /// </summary>
     public sealed class PlayLogOfferTests
     {
@@ -88,6 +89,16 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("ad_rewarded", Name(ad));
             Assert.Equal("\"spare\"", Field(ad, "grant"));
             Assert.Equal(new[] { "1", "1", "1" }, new[] { Field(ad, "ads_this_attempt"), Field(ad, "ads_this_session"), Field(ad, "ads_this_utc_day") });
+        }
+
+        [Fact]
+        public void The_answer_to_whose_fault_a_fail_was_logs_self_blame_with_the_survey_s_rate()
+        {
+            PlayData told = Begun().FaultTold(SelfBlameAnswer.DidntKnow, new PerMille(1000), At(7));
+            JsonObject blame = Assert.Single(Events(told).Skip(1));
+
+            Assert.Equal("self_blame", Name(blame));
+            Assert.Equal(new[] { "\"didnt_know\"", "1000" }, new[] { Field(blame, "answer"), Field(blame, "survey_rate") });
         }
 
         [Fact]

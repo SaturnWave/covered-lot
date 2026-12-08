@@ -7,6 +7,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
 using PuzzleCore.Jam;
+using SharedClient.Analytics;
 using Xunit;
 
 namespace CoveredLot.Core.Tests
@@ -33,10 +34,11 @@ namespace CoveredLot.Core.Tests
         /// plate's kicker, the ledger's caption, the three booster captions, the Mark button's name, the PAR flag, the drag
         /// hint and the prompt while Mark is on, the bump's toast (once internal) and the tag of the rules' picture; and the
         /// play data's screens' eight (P12 item 8): the blanks' mark, the notice's version, two headings and four answers; the
-        /// simulated ad's heading and line (P12 item 5); and the leave card's heading, line and Give up (P12 item 6). The four
-        /// blanks are properties, as a release build fills them (P12-8).
+        /// simulated ad's heading and line (P12 item 5); the leave card's heading, line and Give up (P12 item 6); and
+        /// the fail survey's question and its three answers (P12 item 8). The four blanks are properties, as a release
+        /// build fills them (P12-8).
         /// </summary>
-        private const int PublicStringConstants = 55;
+        private const int PublicStringConstants = 59;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {
@@ -152,6 +154,15 @@ namespace CoveredLot.Core.Tests
         public void The_text_rules_ban_exactly_jam_parking_bus_tray_board_and_block()
         {
             Assert.Equal(new[] { "jam", "parking", "bus", "tray", "board", "block" }, TextRules.BannedWords);
+        }
+
+        [Fact]
+        public void The_fail_survey_offers_every_self_blame_answer_once_each_with_words_of_its_own()
+        {
+            SelfBlameAnswer[] every = Enum.GetValues<SelfBlameAnswer>();
+
+            Assert.Equal(every.OrderBy(answer => answer), Copy.SurveyAnswers.OrderBy(answer => answer));
+            Assert.Equal(every.Length, Copy.SurveyAnswers.Select(Copy.SurveyAnswer).Distinct(StringComparer.Ordinal).Count());
         }
 
         [Theory]

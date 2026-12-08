@@ -38,13 +38,22 @@ namespace CoveredLot.Core.Navigation
     /// and leaving, and on Levels 5 to 11 the onboarding's free spare, or from Level 12 the fail screen's paid options, for
     /// test gold or a simulated rewarded ad. The screen counts, and the free spare is had, once the play screen shows the
     /// card (<see cref="FailCardShown"/>). Taking an option lets the attempt go on, and the attempt ends as the fail when
-    /// the player retries or leaves. A win pays its test gold, and ends the player's first game. The player may give the
+    /// the player retries or leaves. Once a player who sends play data chooses on a fail's card, they are asked whose fault
+    /// the fail was (P12 item 8, Q98, <see cref="AsksWhoseFault"/>), and the book hears the answer after the choice's own
+    /// events, never for a concede. A win pays its test gold, and ends the player's first game. The player may give the
     /// level up, in play or on its fail (P12 item 6, <see cref="Concede"/>): the attempt ends as a concede, with no offer
     /// shown; a tester's next level opens as on a win (Q88), but with no gold and the first game going on (Q97). An action
     /// that does not apply to the screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed class Navigator
     {
+        /// <summary>
+        /// The survey's rate, which self_blame carries (P12 item 8, Q121): how many fails in a thousand are asked whose
+        /// fault they were. In the greybox every fail asks, as <see cref="AsksWhoseFault"/> samples none, so the rate
+        /// is a thousand; a lower rate for the release (P15's) needs the asking sampled at it as well.
+        /// </summary>
+        public static PerMille SurveyRate { get; } = new(1000);
+
         /// <summary>How the game's navigator keeps the save and loads a form's catalogue; None for one made over a catalogue.</summary>
         private readonly Option<Install> _install;
 
@@ -172,6 +181,7 @@ namespace CoveredLot.Core.Navigation
             }
 
             _fail = Option.None<FailInPlay>();
+            TellTheFault(fail);
             return true;
         }
 
@@ -214,7 +224,29 @@ namespace CoveredLot.Core.Navigation
             }
 
             _book.ScreenAnswered(screen, balanceOnScreen, fail.ScreensShown, rewinds ? OfferAnswer.Rewind(option, rewind) : OfferAnswer.Spare(option));
+            TellTheFault(fail);
             return true;
+        }
+
+        /// <summary>
+        /// Whether the play screen asks whose fault the fail on screen was, as the player chooses on its card (P12 item 8,
+        /// Q98): a fail of a level whose card has shown, not answered yet, of a player whose play data is logged (Q121), as
+        /// only the log keeps the answer. Never at the Example.
+        /// </summary>
+        public bool AsksWhoseFault =>
+            _fail.TryGet(out FailInPlay? fail) && fail.Shown && fail.Level.HasValue && !fail.Fault.HasValue && _book.LogsPlay;
+
+        /// <summary>
+        /// The player's answer to whose fault the fail on screen was: kept with the fail, which the book hears after the
+        /// choice the player made, so that self_blame follows the fail's own events. Unless <see cref="AsksWhoseFault"/>, it
+        /// changes nothing.
+        /// </summary>
+        public void FaultTold(SelfBlameAnswer answer)
+        {
+            if (AsksWhoseFault && _fail.TryGet(out FailInPlay? fail))
+            {
+                fail.Fault = Option.Some(answer);
+            }
         }
 
         /// <summary>
@@ -598,7 +630,8 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The fail's attempt ends, once: as the fail when the player retries or leaves, or as a concede when they give the
-        /// level up. A fail screen shown hears that every paid option was declined, then the log hears the end.
+        /// level up. A fail screen shown hears that every paid option was declined, then the log hears the end, and then,
+        /// unless the level was given up, whose fault the player said the fail was.
         /// </summary>
         private void EndTheFail(FailInPlay fail, EndedBy endedBy)
         {
@@ -614,6 +647,19 @@ namespace CoveredLot.Core.Navigation
 
             _attempts.Ended(fail.Session, endedBy);
             fail.EndTold = true;
+            if (endedBy != EndedBy.Concede)
+            {
+                TellTheFault(fail);
+            }
+        }
+
+        /// <summary>The book hears whose fault the player said the fail was, when they said (P12 item 8), at the survey's rate.</summary>
+        private void TellTheFault(FailInPlay fail)
+        {
+            if (fail.Fault.TryGet(out SelfBlameAnswer answer))
+            {
+                _book.FaultTold(answer, SurveyRate);
+            }
         }
 
         /// <summary>
@@ -756,6 +802,9 @@ namespace CoveredLot.Core.Navigation
             public OfferCount ScreensShown { get; set; } = new OfferCount(1);
 
             public bool EndTold { get; set; }
+
+            /// <summary>Whose fault the player said the fail was (P12 item 8); None until they answer, and when they were not asked.</summary>
+            public Option<SelfBlameAnswer> Fault { get; set; }
         }
 
         /// <summary>What the game's navigator was made with: where the save is kept, how a form's catalogue loads, and the owner's code.</summary>

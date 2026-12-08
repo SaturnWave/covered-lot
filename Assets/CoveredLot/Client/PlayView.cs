@@ -13,6 +13,7 @@ using CoveredLot.Core.Session;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Play;
+using SharedClient.Analytics;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -29,8 +30,10 @@ namespace CoveredLot.Client
     /// the navigator's session, as the game always has; the screen follows what the scene plays. Restart, Play again,
     /// Retry, Next level and Home go through the navigator, after which the screen host repaints. Over a level the player
     /// can still give up, in play or on its fail, Home, on the top bar or the fail card, first shows the leave card (P12
-    /// item 6): Give up, Back to the level, or Home (Levels for the owner), which leaves it as it stands. A tester has no
-    /// Play again and, once the level is won, no Restart.
+    /// item 6): Give up, Back to the level, or Home (Levels for the owner), which leaves it as it stands. Once the player
+    /// chooses on a fail's card, Retry, an option or the leave card's Home, a player whose play data is logged is asked
+    /// whose fault the fail was, and the choice is made at the answer (P12 item 8); Give up and the top bar's Restart ask
+    /// nothing. A tester has no Play again and, once the level is won, no Restart.
     /// </summary>
     public sealed class PlayView : VisualElement, IStageEvents
     {
@@ -86,6 +89,7 @@ namespace CoveredLot.Client
         private readonly PlateButton _leaveCard = new(chamfer: 12, depth: 0, null);
         private readonly Paragraph _leaveLine = new(Copy.GiveUpLine);
         private readonly Label _leaveHomeLabel;
+        private readonly PlateButton _surveyCard = new(chamfer: 12, depth: 0, null);
         private readonly PlateButton _winCard = new(chamfer: 14, depth: 0, null);
         private readonly Label _winKicker = Classed.Label(StyleNames.WinKicker, PickingMode.Ignore);
         private readonly StarFigure[] _winStars = { new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round) };
@@ -138,6 +142,13 @@ namespace CoveredLot.Client
         private string _failText = string.Empty;
 
         private Option<string> _failHint;
+
+        /// <summary>
+        /// The choice the player made on a fail, kept while the survey asks whose fault the fail was (P12 item 8), and
+        /// whether the fail card showed as it was made: not under the leave card, whose Home is the one choice made off
+        /// the card.
+        /// </summary>
+        private Option<(Action Choice, bool OverTheFailCard)> _chosen;
 
         /// <param name="navigator">The game's screen flow, which the buttons drive.</param>
         /// <param name="ink">The shared ink.</param>
@@ -233,7 +244,7 @@ namespace CoveredLot.Client
             _failCard.Face.Add(_offers);
             _failCard.Face.Add(_failGold);
             VisualElement failButtons = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
-            PlateButton retry = Wide(PlateTone.Accent, Copy.Caps(Copy.Retry), Again, out _);
+            PlateButton retry = Wide(PlateTone.Accent, Copy.Caps(Copy.Retry), () => Chosen(Again), out _);
             var retryIcon = new IconFigure(Icon.Restart, 19f, 2.6f, IconStroke.Round);
             retryIcon.style.marginRight = 10f;
             retry.Face.Insert(0, retryIcon);
@@ -273,6 +284,22 @@ namespace CoveredLot.Client
             leaveButtons.Add(Wide(PlateTone.Raised, Copy.Caps(Copy.Home), LeaveAsItStands, out _leaveHomeLabel));
             _leaveCard.Face.Add(leaveButtons);
             _column.Add(_leaveCard);
+
+            _surveyCard.SetTone(PlateTone.Panel);
+            _surveyCard.AddToClassList(StyleNames.Card);
+            _surveyCard.AddToClassList(StyleNames.FailCard);
+            _surveyCard.AddToClassList(StyleNames.SurveyCard);
+            var surveyTitle = new Paragraph(Copy.WhoseFault);
+            surveyTitle.AddToClassList(StyleNames.CardTitle);
+            _surveyCard.Face.Add(surveyTitle);
+            foreach (SelfBlameAnswer answer in Copy.SurveyAnswers)
+            {
+                VisualElement answerRow = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
+                answerRow.Add(Wide(PlateTone.Raised, Copy.Caps(Copy.SurveyAnswer(answer)), () => Answered(answer), out _));
+                _surveyCard.Face.Add(answerRow);
+            }
+
+            _column.Add(_surveyCard);
 
             _winCard.SetTone(PlateTone.Panel);
             _winCard.AddToClassList(StyleNames.Card);
@@ -361,8 +388,8 @@ namespace CoveredLot.Client
             set => _scene.SlideBy = value;
         }
 
-        /// <summary>Whether the fail card has come for this fail: it shows, or the leave card or the ad's card hides it a while.</summary>
-        private bool FailCardCame => _failStage is FailCardStage.Shown or FailCardStage.AdPlaying;
+        /// <summary>Whether the fail card has come for this fail: it shows, or the leave card, the survey or the ad's card hides it a while.</summary>
+        private bool FailCardCame => _failStage is FailCardStage.Shown or FailCardStage.Surveying or FailCardStage.AdPlaying;
 
         /// <summary>Pads the column so that nothing reaches into the display's cutouts, the backdrop staying full-bleed.</summary>
         public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);
@@ -386,6 +413,7 @@ namespace CoveredLot.Client
             if (fresh)
             {
                 CloseLeaveCard();
+                CloseSurvey();
                 _ui.StopAll();
                 foreach (StarFigure star in _hudStars)
                 {
@@ -822,6 +850,7 @@ namespace CoveredLot.Client
                 _failCard.style.top = overlays.FailCardTop.Value;
                 _adCard.style.top = overlays.FailCardTop.Value;
                 _leaveCard.style.top = overlays.FailCardTop.Value;
+                _surveyCard.style.top = overlays.FailCardTop.Value;
                 _dim.style.bottom = overlays.DimBottom.Value;
                 if (layout.width > 0f)
                 {
@@ -908,7 +937,7 @@ namespace CoveredLot.Client
         /// fail, the leave card comes over it in the fail card's place, and the dim takes every press above the bays until
         /// it goes; its line tells a tester whose Give up opens the next level so (Q88). A press another finger still holds
         /// on the lot is let go, so that no move is made and no mark sheet opens under the card. Over a level won, Home
-        /// leaves at once; while the simulated ad plays, or the card shows already, Home does nothing.
+        /// leaves at once; while the survey asks or the simulated ad plays, or the card shows already, Home does nothing.
         /// </summary>
         private void Leave()
         {
@@ -918,7 +947,7 @@ namespace CoveredLot.Client
                 return;
             }
 
-            if (_leaving || _failStage is FailCardStage.AdPlaying)
+            if (_leaving || _failStage is FailCardStage.Surveying or FailCardStage.AdPlaying)
             {
                 return;
             }
@@ -970,11 +999,73 @@ namespace CoveredLot.Client
             }
         }
 
-        /// <summary>The leave card's Home (Levels for the owner): the card goes, and the level is left as it stands.</summary>
+        /// <summary>
+        /// The leave card's Home (Levels for the owner): the card goes, and the level is left as it stands; on a fail, once
+        /// the survey has its answer (P12 item 8).
+        /// </summary>
         private void LeaveAsItStands()
         {
             CloseLeaveCard();
-            BackToList();
+            Chosen(BackToList);
+        }
+
+        /// <summary>
+        /// A choice on the fail card (P12 item 8, Q98): Retry, an option, or the leave card's Home on a fail. When the
+        /// navigator asks whose fault the fail was, the survey card comes in the fail card's place, the dim taking
+        /// every press above the bays until it is answered, and the choice waits for the answer; otherwise the choice
+        /// is made at once. A choice while the survey asks or the ad plays is let go: only another finger's, let go in
+        /// the frame the first hid the card, can come then.
+        /// </summary>
+        private void Chosen(Action choice)
+        {
+            if (_failStage is FailCardStage.Surveying or FailCardStage.AdPlaying)
+            {
+                return;
+            }
+
+            if (_failStage is not FailCardStage.Shown || !_navigator.AsksWhoseFault)
+            {
+                choice();
+                return;
+            }
+
+            _failStage = FailCardStage.Surveying;
+            _chosen = Option.Some((choice, Shows(_failCard)));
+            ShowIf(_failCard, false);
+            _dim.pickingMode = PickingMode.Position;
+            DropIn(_surveyCard);
+        }
+
+        /// <summary>
+        /// The survey's answer: the navigator keeps it with the fail, the survey card goes, and the choice the player
+        /// made is made where it was made: over the fail card, which shows again should an option not be taken, or with
+        /// the card hidden for the leave card's Home, as when no survey asks.
+        /// </summary>
+        private void Answered(SelfBlameAnswer answer)
+        {
+            if (_failStage is not FailCardStage.Surveying || !_chosen.TryGet(out (Action Choice, bool OverTheFailCard) chosen))
+            {
+                return;
+            }
+
+            _navigator.FaultTold(answer);
+            CloseSurvey();
+            ShowIf(_failCard, chosen.OverTheFailCard);
+            chosen.Choice();
+        }
+
+        /// <summary>The survey card goes, when it shows: the dim lets presses through again, the choice it kept is let go, and the fail card has come as before.</summary>
+        private void CloseSurvey()
+        {
+            if (_failStage is not FailCardStage.Surveying)
+            {
+                return;
+            }
+
+            _failStage = FailCardStage.Shown;
+            _chosen = Option.None<(Action Choice, bool OverTheFailCard)>();
+            ShowIf(_surveyCard, false);
+            _dim.pickingMode = PickingMode.Ignore;
         }
 
         /// <summary>The leave card goes, when it shows: the dim lets presses through again, and the cover it was is told gone.</summary>
@@ -1117,6 +1208,7 @@ namespace CoveredLot.Client
             ShowIf(_adCard, false);
             ShowIf(_failCard, false);
             ShowIf(_leaveCard, false);
+            ShowIf(_surveyCard, false);
             ShowIf(_winCard, false);
             ShowIf(_sheet, false);
             ShowIf(_sheetShade, true);
@@ -1155,7 +1247,8 @@ namespace CoveredLot.Client
         /// <summary>
         /// The fail card's rows (Q128: built from the design's parts, plainly): a plate for each spare, the option's words
         /// and its price, and for a rewind its words and line above a plate for each length; a plate the player's gold does
-        /// not pay for shows dimmed and takes no press. Under them, the player's gold.
+        /// not pay for shows dimmed and takes no press, and a plate pressed may first ask whose fault the fail was (P12 item 8).
+        /// Under them, the player's gold.
         /// </summary>
         private void BuildOffers(FailCardPicture picture)
         {
@@ -1164,7 +1257,7 @@ namespace CoveredLot.Client
             {
                 if (row.Lengths.Count == 0)
                 {
-                    PlateButton plate = OfferPlate(row.Label, row.Price, row.CanTake, () => TakeSpareRow(row));
+                    PlateButton plate = OfferPlate(row.Label, row.Price, row.CanTake, () => Chosen(() => TakeSpareRow(row)));
                     _offers.Add(plate);
                     continue;
                 }
@@ -1190,7 +1283,7 @@ namespace CoveredLot.Client
                 lengths.AddToClassList(StyleNames.OfferLengths);
                 foreach (RewindLengthPicture length in row.Lengths)
                 {
-                    PlateButton plate = Wide(PlateTone.Raised, length.Label, () => TakeRewindRow(row, length), out _);
+                    PlateButton plate = Wide(PlateTone.Raised, length.Label, () => Chosen(() => TakeRewindRow(row, length)), out _);
                     plate.AddToClassList(StyleNames.OfferLength);
                     plate.SetEnabled(row.CanTake);
                     lengths.Add(plate);
@@ -1502,6 +1595,11 @@ namespace CoveredLot.Client
         private static void ShowIf(VisualElement element, bool shown) =>
             element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
 
+        /// <summary>
+        /// Whether the element shows as <see cref="ShowIf"/> last left it: shown unless it was hidden.
+        /// </summary>
+        private static bool Shows(VisualElement element) => element.style.display.value != DisplayStyle.None;
+
         /// <summary>Where the fail's card stands (P12 item 5), one stage at a time, from the fail to the attempt's going on.</summary>
         private enum FailCardStage
         {
@@ -1513,6 +1611,12 @@ namespace CoveredLot.Client
 
             /// <summary>The fail card has come; the leave card may hide it a while (P12 item 6).</summary>
             Shown,
+
+            /// <summary>
+            /// The survey asks whose fault the fail was in the fail card's place (P12 item 8), the choice the player made on
+            /// the card kept until they answer; the dim takes every press meanwhile.
+            /// </summary>
+            Surveying,
 
             /// <summary>
             /// The simulated ad's card shows in the fail card's place: it stands for a real ad, which takes the whole screen,
