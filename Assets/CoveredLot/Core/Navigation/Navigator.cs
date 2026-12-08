@@ -39,11 +39,12 @@ namespace CoveredLot.Core.Navigation
     /// test gold or a simulated rewarded ad. The screen counts, and the free spare is had, once the play screen shows the
     /// card (<see cref="FailCardShown"/>). Taking an option lets the attempt go on, and the attempt ends as the fail when
     /// the player retries or leaves. Once a player who sends play data chooses on a fail's card, they are asked whose fault
-    /// the fail was (P12 item 8, Q98, <see cref="AsksWhoseFault"/>), and the book hears the answer after the choice's own
-    /// events, never for a concede. A win pays its test gold, and ends the player's first game. The player may give the
-    /// level up, in play or on its fail (P12 item 6, <see cref="Concede"/>): the attempt ends as a concede, with no offer
-    /// shown; a tester's next level opens as on a win (Q88), but with no gold and the first game going on (Q97). An action
-    /// that does not apply to the screen shown, or to the player, changes nothing.
+    /// the fail was (P12 item 8, Q98, <see cref="AsksWhoseFault"/>), once, and may skip the question; the book hears an
+    /// answer after the choice's own events, and nothing of a skip, nor for a concede. A win pays its test gold, and ends
+    /// the player's first game. The player may give the level up, in play or on its fail (P12 item 6,
+    /// <see cref="Concede"/>): the attempt ends as a concede, with no offer shown; a tester's next level opens as on a win
+    /// (Q88), but with no gold and the first game going on (Q97). An action that does not apply to the screen shown, or to
+    /// the player, changes nothing.
     /// </summary>
     public sealed class Navigator
     {
@@ -233,24 +234,25 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Whether the play screen asks whose fault the fail on screen was, as the player chooses on its card (P12 item 8,
-        /// Q98): a fail of a level whose card has shown, not answered yet, of a player whose play data is logged (Q121), as
-        /// only the log keeps the answer. Never at the Example.
+        /// Q98): a fail of a level whose card has shown, of a player whose play data is logged (Q121), as only the log keeps
+        /// the answer, until the player answers or skips the question; a fail is asked once. Never at the Example.
         /// </summary>
         public bool AsksWhoseFault =>
-            _fail.TryGet(out FailInPlay? fail) && fail.Shown && fail.Level.HasValue && !fail.Fault.HasValue && _book.LogsPlay;
+            _fail.TryGet(out FailInPlay? fail) && fail.Shown && fail.Level.HasValue && !fail.Reply.HasValue && _book.LogsPlay;
 
         /// <summary>
         /// The player's answer to whose fault the fail on screen was: kept with the fail, which the book hears after the
         /// choice the player made, so that self_blame follows the fail's own events. Unless <see cref="AsksWhoseFault"/>, it
         /// changes nothing.
         /// </summary>
-        public void FaultTold(SelfBlameAnswer answer)
-        {
-            if (AsksWhoseFault && _fail.TryGet(out FailInPlay? fail))
-            {
-                fail.Fault = Option.Some(answer);
-            }
-        }
+        public void FaultTold(SelfBlameAnswer answer) => Replied(new SurveyReply.Told(answer));
+
+        /// <summary>
+        /// The player skips the question of whose fault the fail on screen was (Q98): the fail is asked no more, and the
+        /// book hears nothing of it, so that P13 counts it among the fails with no answer. Unless
+        /// <see cref="AsksWhoseFault"/>, it changes nothing.
+        /// </summary>
+        public void SurveySkipped() => Replied(new SurveyReply.Skipped());
 
         /// <summary>
         /// The play screen shows the card of the fail on screen, with its choices: a fail screen counts toward the game
@@ -661,12 +663,24 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>The book hears whose fault the player said the fail was, when they said (P12 item 8), at the survey's rate.</summary>
+        /// <summary>The survey's reply is kept with the fail on screen, while the survey asks.</summary>
+        private void Replied(SurveyReply reply)
+        {
+            if (AsksWhoseFault && _fail.TryGet(out FailInPlay? fail))
+            {
+                fail.Reply = Option.Some(reply);
+            }
+        }
+
+        /// <summary>
+        /// The book hears whose fault the player said the fail was, when they said (P12 item 8), at the survey's rate; a
+        /// skip tells it nothing (Q98).
+        /// </summary>
         private void TellTheFault(FailInPlay fail)
         {
-            if (fail.Fault.TryGet(out SelfBlameAnswer answer))
+            if (fail.Reply.TryGet(out SurveyReply? reply) && reply is SurveyReply.Told told)
             {
-                _book.FaultTold(answer, SurveyRate);
+                _book.FaultTold(told.Answer, SurveyRate);
             }
         }
 
@@ -815,8 +829,35 @@ namespace CoveredLot.Core.Navigation
 
             public bool EndTold { get; set; }
 
-            /// <summary>Whose fault the player said the fail was (P12 item 8); None until they answer, and when they were not asked.</summary>
-            public Option<SelfBlameAnswer> Fault { get; set; }
+            /// <summary>
+            /// The player's reply to whose fault the fail was (P12 item 8, Q98): their answer, or their skip; None until
+            /// they reply, and when they were not asked.
+            /// </summary>
+            public Option<SurveyReply> Reply { get; set; }
+        }
+
+        /// <summary>
+        /// A player's reply to the fail survey (P12 item 8, Q98): whose fault they said the fail was, or a skip, which
+        /// tells nothing. Either ends the survey of its fail, which is asked once.
+        /// </summary>
+        private abstract class SurveyReply
+        {
+            private SurveyReply()
+            {
+            }
+
+            /// <summary>The player skipped the question: P13 counts the fail among those with no answer.</summary>
+            public sealed class Skipped : SurveyReply
+            {
+            }
+
+            /// <summary>The player said whose fault the fail was.</summary>
+            public sealed class Told : SurveyReply
+            {
+                public Told(SelfBlameAnswer answer) => Answer = answer;
+
+                public SelfBlameAnswer Answer { get; }
+            }
         }
 
         /// <summary>What the game's navigator was made with: where the save is kept, how a form's catalogue loads, and the owner's code.</summary>

@@ -869,13 +869,31 @@
 /* The fail survey (P12 item 8), which asks whose fault the fail was once the player has chosen on its card. The design
    shows no such card, so it is the fail card's plate, built plainly from the design's parts (Q128): the heading, then the
    three answers, a raised plate each, their rows as close together as the leave card's and as far from the heading as
-   the fail card's from its words. */
+   the fail card's from its words, and SKIP under them. */
 .cl-survey-card .cl-card-title {
     margin-bottom: 8px;
 }
 
 .cl-survey-card .cl-card-buttons {
     margin-top: 12px;
+}
+
+/* The survey's SKIP (Q98), its way out with no answer: a raised plate as small as the list bar's, its words as theirs,
+   in the middle under the answers and a little further from them than they are from each other. */
+.cl-plate.cl-survey-skip {
+    height: 45px;
+    align-self: center;
+    margin-top: 16px;
+}
+
+.cl-survey-skip > .cl-plate-face {
+    padding-left: 18px;
+    padding-right: 18px;
+}
+
+.cl-survey-skip .cl-button-label {
+    font-size: 12px;
+    letter-spacing: 10px;
 }
 
 .cl-plate.cl-win-card {

@@ -28,12 +28,13 @@ namespace CoveredLot.Tests.EditMode
     /// The fail survey on the play screen (P12 item 8, Q98), built from the design's parts (Q128), driven as a player
     /// drives it in a 360 x 800 panel with the game's theme: the owner, whose play data a book logs, loses form A's
     /// first plain level from Level 12, the fail's facts given. RETRY, the spare, a rewind's length and the leave
-    /// card's LEVELS bring the survey in the fail card's place, its question over MY MISTAKE, UNFAIR and I DIDN'T KNOW,
-    /// inside the panel, the dim taking the top bar's presses and staying under it when the choice comes as the fail
-    /// card comes in; the answer goes to the book after the choice's own events, and the choice is made, LEVELS leaving
-    /// the level with the fail card hidden. A plate let go in the frame the first choice hid the card makes no choice,
-    /// while the survey asks or the ad plays. Give up and the top bar's Restart ask nothing, and neither does a fail of
-    /// a player whose play data is not logged.
+    /// card's LEVELS bring the survey in the fail card's place, its question over MY MISTAKE, UNFAIR and I DIDN'T KNOW
+    /// and a smaller SKIP under them, inside the panel, the dim taking the top bar's presses and staying under it when
+    /// the choice comes as the fail card comes in; the answer goes to the book after the choice's own events, and the
+    /// choice is made, LEVELS leaving the level with the fail card hidden. SKIP (Q98) makes the choice as an answer
+    /// does, RETRY, the spare, the ad's spare or LEVELS, the book hearing no answer and the fail asked no more. A plate
+    /// let go in the frame the first choice hid the card makes no choice, while the survey asks or the ad plays. Give
+    /// up and the top bar's Restart ask nothing, and neither does a fail of a player whose play data is not logged.
     /// </summary>
     [HostileCulture]
     public sealed class SurveyScreenTests : UITestFixture
@@ -62,7 +63,7 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(waited, Is.True, "whether the level waited for the answer");
             Assert.That(headings, Is.EqualTo(new[] { Copy.WhoseFault }), "the headings shown after RETRY");
-            Assert.That(plates, Is.EqualTo(new[] { "MY MISTAKE", "UNFAIR", "I DIDN'T KNOW" }), "the plates shown after RETRY");
+            Assert.That(plates, Is.EqualTo(new[] { "MY MISTAKE", "UNFAIR", "I DIDN'T KNOW", "SKIP" }), "the plates shown after RETRY");
             Assert.That(Playing(navigator).Session, Is.Not.SameAs(failed), "the session in play after the answer: the retry's");
             Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether a card still shows over the retry");
             Assert.That(From(told, "answered"), Is.EqualTo(new[] { "answered none", "end slots_full", "fault unfair", "start" }), "what the book and the attempt log heard from the declined offers on");
@@ -121,6 +122,67 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(cardsAsTheLevelIsLeft, Is.False, "whether the fail card or the survey's showed as the level was left");
             Assert.That(navigator.Screen, Is.InstanceOf<AppScreen.LevelList>(), "the screen after the answer");
             Assert.That(From(told, "answered"), Is.EqualTo(new[] { "answered none", "end slots_full", "fault didnt_know" }), "what the book and the attempt log heard from the declined offers on");
+        }
+
+        [Test]
+        public void SKIP_retries_and_tells_no_answer()
+        {
+            (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 0);
+            GameSession failed = Playing(navigator).Session;
+
+            ClickReading(simulate, host, host.Play, "RETRY");
+            ClickReading(simulate, host, host.Play, "SKIP");
+
+            Assert.That(Playing(navigator).Session, Is.Not.SameAs(failed), "the session in play after SKIP: the retry's");
+            Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether a card still shows over the retry");
+            Assert.That(From(told, "answered"), Is.EqualTo(new[] { "answered none", "end slots_full", "start" }), "what the book and the attempt log heard from the declined offers on");
+        }
+
+        [Test]
+        public void SKIP_takes_the_option_chosen_and_tells_no_answer()
+        {
+            (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 200);
+
+            ClickReading(simulate, host, host.Play, "+1 BAY");
+            ClickReading(simulate, host, host.Play, "SKIP");
+
+            Assert.That(Playing(navigator).Session.SpareUsed, Is.True, "whether the spare was taken after SKIP");
+            Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether a card still shows over the level in play");
+            Assert.That(host.Play.Q(className: StyleNames.Dim).resolvedStyle.opacity, Is.EqualTo(0f), "the dim's opacity over the level in play");
+            Assert.That(From(told, "gold"), Is.EqualTo(new[] { "gold Spare", "answered SpareForGold" }), "what the book heard from the gold on");
+        }
+
+        [Test]
+        public void SKIP_plays_the_ad_chosen_asks_no_more_and_tells_no_answer()
+        {
+            (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 0);
+            GameSession failed = Playing(navigator).Session;
+            ClickReading(simulate, host, host.Play, "WATCH AN AD: +1 BAY");
+
+            simulate.Click(PlateReading(host.Play, "SKIP"));
+            simulate.FrameUpdate();
+            bool adPlays = Shows(host.Play, StyleNames.AdCard);
+            bool askedWhileTheAdPlays = navigator.AsksWhoseFault;
+            Settle(simulate, host);
+
+            Assert.That(adPlays, Is.True, "whether the ad played after SKIP");
+            Assert.That(askedWhileTheAdPlays, Is.False, "whether the navigator asked again while the ad played, the fail still on screen");
+            Assert.That(Playing(navigator).Session, Is.SameAs(failed), "the session in play once the ad has played: the lost one, gone on");
+            Assert.That(failed.SpareUsed, Is.True, "whether the ad granted the spare");
+            Assert.That(From(told, "ad "), Is.EqualTo(new[] { "ad Spare", "answered AdForSpare" }), "what the book heard from the ad on");
+        }
+
+        [Test]
+        public void SKIP_after_the_leave_card_s_LEVELS_leaves_the_level_and_tells_no_answer()
+        {
+            (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 0);
+            ClickReading(simulate, host, host.Play, "LEVELS");
+            ClickReading(simulate, host, LeaveCard(host), "LEVELS");
+
+            ClickReading(simulate, host, host.Play, "SKIP");
+
+            Assert.That(navigator.Screen, Is.InstanceOf<AppScreen.LevelList>(), "the screen after SKIP");
+            Assert.That(From(told, "answered"), Is.EqualTo(new[] { "answered none", "end slots_full" }), "what the book and the attempt log heard from the declined offers on");
         }
 
         [Test]
@@ -241,6 +303,27 @@ namespace CoveredLot.Tests.EditMode
                 Assert.That(Inside(plate.worldBound, cards[0].worldBound), Is.True, "whether " + label.text + " lies inside the card: " + plate.worldBound + " in " + cards[0].worldBound);
                 Assert.That(Inside(label.worldBound, plate.worldBound), Is.True, "whether " + label.text + "'s label lies inside its plate: " + label.worldBound + " in " + plate.worldBound);
             }
+        }
+
+        [Test]
+        public void SKIP_lies_inside_the_card_under_the_answers_and_smaller_than_they_are()
+        {
+            (ScreenHost host, _, _) = LostFromLevel12(gold: 0);
+
+            ClickReading(simulate, host, host.Play, "RETRY");
+
+            List<PlateButton> cards = Plates(host.Play, StyleNames.SurveyCard);
+            Assert.That(cards.Count, Is.EqualTo(1), "the survey cards shown");
+            List<PlateButton> answers = Plates(cards[0], StyleNames.Press5);
+            Assert.That(answers.Count, Is.EqualTo(3), "the survey's answers");
+            PlateButton skip = PlateReading(cards[0], "SKIP");
+            Label label = skip.Q<Label>(className: StyleNames.ButtonLabel) ?? throw new AssertionException("SKIP has no label.");
+            Rect last = answers[answers.Count - 1].worldBound;
+            Assert.That(Inside(skip.worldBound, cards[0].worldBound), Is.True, "whether SKIP lies inside the card: " + skip.worldBound + " in " + cards[0].worldBound);
+            Assert.That(Inside(label.worldBound, skip.worldBound), Is.True, "whether SKIP's label lies inside its plate: " + label.worldBound + " in " + skip.worldBound);
+            Assert.That(skip.worldBound.yMin, Is.GreaterThan(last.yMax), "whether SKIP lies under the answers: " + skip.worldBound + " under " + last);
+            Assert.That(skip.worldBound.height, Is.LessThan(last.height), "whether SKIP is lower than an answer: " + skip.worldBound + " and " + last);
+            Assert.That(skip.worldBound.width, Is.LessThan(last.width), "whether SKIP is narrower than an answer: " + skip.worldBound + " and " + last);
         }
 
         /// <summary>
