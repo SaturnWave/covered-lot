@@ -184,14 +184,21 @@ expect "a C# file in a folder that does not exist" 2 "could not be written"
 fill "$complete" "$work"
 expect "a C# file whose path is a folder" 2 "is a folder, not a C# file"
 [ -d "$work" ] || fail "a C# file whose path is a folder: the folder is gone"
-# A blanks file its reader may not read, where Windows' access lists can say so.
+# A blanks file its reader may not read, where Windows' access lists can say so. A shell run as an administrator, as
+# CI's is, reads through them: Git Bash's runtime turns on the administrator's backup privilege and opens every file
+# for backup, which no access list stops. There the file stays readable, read as fill-blanks.sh reads it first, and the
+# case is skipped.
 if command -v icacls > /dev/null 2>&1 && command -v cygpath > /dev/null 2>&1; then
   unreadable="$(blanks_file unreadable "privacy_email=$email")"
   MSYS_NO_PATHCONV=1 icacls "$(cygpath -w "$unreadable")" /deny "$USERNAME:(R)" > /dev/null
-  fill "$unreadable" "$work/unreadable.cs"
+  if head -c 1 -- "$unreadable" > /dev/null 2>&1; then
+    echo "skip  this shell reads a file its access list denies it, as CI's does, so an unreadable blanks file is not tried"
+  else
+    fill "$unreadable" "$work/unreadable.cs"
+    expect "a blanks file that cannot be read" 2 "cannot be read"
+    [ ! -e "$work/unreadable.cs" ] || fail "a blanks file that cannot be read: a C# file was written"
+  fi
   MSYS_NO_PATHCONV=1 icacls "$(cygpath -w "$unreadable")" /remove:d "$USERNAME" > /dev/null
-  expect "a blanks file that cannot be read" 2 "cannot be read"
-  [ ! -e "$work/unreadable.cs" ] || fail "a blanks file that cannot be read: a C# file was written"
 else
   echo "skip  no icacls, so a blanks file that cannot be read is not tried"
 fi
