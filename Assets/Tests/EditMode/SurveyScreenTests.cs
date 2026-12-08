@@ -182,9 +182,10 @@ namespace CoveredLot.Tests.EditMode
         {
             (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 200);
             GameSession failed = Playing(navigator).Session;
+            PlateButton spare = PlateReading(host.Play, "+1 BAY");
 
             simulate.Click(PlateReading(host.Play, "RETRY"));
-            simulate.Click(PlateReading(host.Play, "+1 BAY"));
+            spare.ScriptPress(); // a second finger's release: the plate fires though the survey has hidden its card
             Settle(simulate, host);
             bool sparedUnderTheSurvey = failed.SpareUsed;
             ClickReading(simulate, host, host.Play, "UNFAIR");
@@ -199,9 +200,10 @@ namespace CoveredLot.Tests.EditMode
         {
             (ScreenHost host, Navigator navigator, _) = LostFromLevel12(gold: 0, logsPlay: false);
             GameSession failed = Playing(navigator).Session;
+            PlateButton retry = PlateReading(host.Play, "RETRY");
 
             simulate.Click(PlateReading(host.Play, "WATCH AN AD: +1 BAY"));
-            simulate.Click(PlateReading(host.Play, "RETRY"));
+            retry.ScriptPress(); // a second finger's release: the plate fires though the ad has hidden its card
             Settle(simulate, host);
 
             Assert.That(Playing(navigator).Session, Is.SameAs(failed), "the session in play once the ad has played: the lost one, gone on");
