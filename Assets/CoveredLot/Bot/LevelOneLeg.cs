@@ -1,13 +1,11 @@
 using System.Collections;
 using System.Globalization;
-using System.Linq;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
-using SharedClient.Analytics;
 
 namespace CoveredLot.Bot
 {
@@ -18,9 +16,6 @@ namespace CoveredLot.Bot
     /// </summary>
     internal static class LevelOneLeg
     {
-        /// <summary>The attempts the bot may take at Level 1 before the leg records that it never won: a bot that plans wins it in one or two.</summary>
-        private const int MostAttempts = 10;
-
         private static readonly LevelNumber LevelOne = new(1);
 
         private static readonly LevelNumber LevelTwo = new(2);
@@ -34,29 +29,9 @@ namespace CoveredLot.Bot
             }
 
             yield return bot.Press(Copy.Caps(Copy.Play));
-            for (int attempt = 1; !bot.Stopped && !LastLevelWon(bot); attempt++)
-            {
-                if (attempt > MostAttempts)
-                {
-                    bot.Fail("win", "the bot did not win Level 1 in " + MostAttempts.ToString(CultureInfo.InvariantCulture) + " attempts");
-                    yield break;
-                }
-
-                if (attempt > 1)
-                {
-                    yield return FailCardChoices.Retry(bot, SelfBlameAnswer.MyMistake);
-                }
-
-                if (bot.Expect(ShownScreen.InPlay))
-                {
-                    yield return LevelPlay.ToTheEnd(bot, attempt);
-                }
-            }
-
+            yield return LevelPlay.UntilWon(bot);
             yield return TheWinIsKept(bot);
         }
-
-        private static bool LastLevelWon(BotPlayer bot) => bot.Leg.Levels.Count > 0 && bot.Leg.Levels.Last().End == LevelEnd.Won;
 
         /// <summary>
         /// The win card's win is kept at once and after the app starts again: the save opens Level 2 and holds the stars of

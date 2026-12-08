@@ -1,0 +1,176 @@
+using System.Collections;
+using System.Globalization;
+using System.IO;
+using CoveredLot.Client;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Core;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Data;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Testing;
+using PuzzleCore;
+using UnityEngine.UIElements;
+
+namespace CoveredLot.Bot
+{
+    /// <summary>
+    /// The first-launch leg: a fresh install, as a tester first opens it. The code screen takes a slip of the finger, the
+    /// tester's code with a wrong last character, and says it is no code; then it takes the code. Home opens under the play
+    /// data's question, which the bot answers Play without sending, and the folder keeps the answer and the tester's save at
+    /// Level 1. The rules open from home's plate and close with their Back. Then the bot plays Levels 1 to 3 from home, each
+    /// until it wins, with RETRY on each fail's card and NEXT LEVEL on each win's, and leaves Level 4 before a move with the
+    /// top bar's Home and the leave card's HOME: home offers Level 4, before and after the app starts again.
+    /// </summary>
+    internal static class FirstLaunchLeg
+    {
+        /// <summary>The tester's code with its check character changed, which the code screen must refuse.</summary>
+        private const string ASlip = "K7Q2MV";
+
+        private const int LevelsPlayed = 3;
+
+        public static IEnumerator Play(BotPlayer bot, string folder)
+        {
+            yield return bot.BeginLeg(BotLeg.FirstLaunch, folder, BotStart.FreshInstall);
+            yield return TheCodeIsTaken(bot);
+            yield return TheConsentIsAnswered(bot);
+            yield return TheRulesOpenAndClose(bot);
+            if (bot.Stopped)
+            {
+                yield break;
+            }
+
+            yield return bot.Press(Copy.Caps(Copy.Play));
+            for (int level = 1; level <= LevelsPlayed && !bot.Stopped; level++)
+            {
+                if (!IsInPlay(bot, new LevelNumber(level)))
+                {
+                    yield break;
+                }
+
+                yield return LevelPlay.UntilWon(bot);
+                yield return bot.Press(Copy.Caps(Copy.NextLevel));
+            }
+
+            var next = new LevelNumber(LevelsPlayed + 1);
+            if (!IsInPlay(bot, next))
+            {
+                yield break;
+            }
+
+            yield return bot.PressTheTopBarsHome();
+            if (!bot.Expect(ShownScreen.LeaveCard))
+            {
+                yield break;
+            }
+
+            yield return bot.Press(Copy.Caps(Copy.Home));
+            yield return HomeCheck.OffersKept(bot, next, "after Level " + Number(next.Value) + " was left by home before a move,");
+        }
+
+        /// <summary>The code screen refuses the slip and says so, then takes the tester's code.</summary>
+        private static IEnumerator TheCodeIsTaken(BotPlayer bot)
+        {
+            if (!bot.Expect(ShownScreen.FirstLaunch) || !bot.Game.CodeField().TryGet(out TextField? field))
+            {
+                bot.Fail("code", "the first launch shows no field for the tester's code");
+                yield break;
+            }
+
+            yield return bot.TypeInto(field, ASlip);
+            yield return bot.Press(Copy.Caps(Copy.Start));
+            if (!bot.Expect(ShownScreen.FirstLaunch))
+            {
+                yield break;
+            }
+
+            if (!(bot.Game.Navigator.Screen is AppScreen.FirstLaunch { AfterAWrongCode: true }) || !bot.Game.WordsShown(StyleNames.CodeError).TryGet(out string? said) || said != Copy.NotATesterCode)
+            {
+                bot.Fail("code", "after the code " + ASlip + " the code screen does not say \"" + Copy.NotATesterCode + "\"");
+                yield break;
+            }
+
+            yield return bot.TypeInto(field, BotSaves.TesterCodeText);
+            yield return bot.Press(Copy.Caps(Copy.Start));
+        }
+
+        /// <summary>
+        /// The play data's question covers home until it is answered; Play without sending keeps that answer in the folder,
+        /// and home offers Level 1 from the tester's new save.
+        /// </summary>
+        private static IEnumerator TheConsentIsAnswered(BotPlayer bot)
+        {
+            if (!bot.Expect(ShownScreen.PlayData))
+            {
+                yield break;
+            }
+
+            yield return bot.Press(Copy.Caps(Copy.PlayWithoutSending));
+            if (!HomeCheck.Offers(bot, new LevelNumber(1), "after the code and the play data's answer"))
+            {
+                yield break;
+            }
+
+            string answerFile = Path.Combine(bot.Folder, PlayDataKeeper.ConsentFileName);
+            if (!File.Exists(answerFile) || !PlayDataConsentText.Read(File.ReadAllText(answerFile)).TryGet(out PlayDataConsent? answer) || !(answer is PlayDataConsent.NotSending))
+            {
+                bot.Fail("consent", "the folder does not keep the answer Play without sending");
+                yield break;
+            }
+
+            if (!BotSaves.Read(bot.Folder).TryGet(out TestSave? save) || !save.Player.Equals(new TestPlayer.Tester(BotSaves.Tester())) || save.Next.Value != 1)
+            {
+                bot.Fail("save", "after the code the folder holds no save of tester " + BotSaves.TesterCodeText + " at Level 1");
+            }
+        }
+
+        /// <summary>Home's rules plate opens the rules, and their Back closes them on home.</summary>
+        private static IEnumerator TheRulesOpenAndClose(BotPlayer bot)
+        {
+            if (bot.Stopped)
+            {
+                yield break;
+            }
+
+            if (!bot.Game.HomesRulesPlate().TryGet(out PlateButton? rules))
+            {
+                bot.Fail("rules", "home shows no rules plate");
+                yield break;
+            }
+
+            yield return bot.PressAtItsCentre(rules);
+            if (!bot.Expect(ShownScreen.Rules))
+            {
+                yield break;
+            }
+
+            if (!bot.Game.RulesBack().TryGet(out PlateButton? back))
+            {
+                bot.Fail("rules", "the rules show no Back");
+                yield break;
+            }
+
+            yield return bot.PressAtItsCentre(back);
+            bot.Expect(ShownScreen.Home);
+        }
+
+        /// <summary>Whether the level is in play with no card over the lot; when not, the leg fails.</summary>
+        private static bool IsInPlay(BotPlayer bot, LevelNumber level)
+        {
+            if (!bot.Expect(ShownScreen.InPlay))
+            {
+                return false;
+            }
+
+            if (!(bot.Game.Navigator.Screen is AppScreen.Playing playing) || !(playing.Session.Entry.Title is EntryTitle.Numbered numbered) || numbered.Number.Value != level.Value)
+            {
+                bot.Fail("level", LevelPlay.LevelNamed(bot) + " is in play, not level " + Number(level.Value));
+                return false;
+            }
+
+            return true;
+        }
+
+        private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+    }
+}

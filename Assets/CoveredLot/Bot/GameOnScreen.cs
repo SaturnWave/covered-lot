@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Core.Navigation;
@@ -18,6 +19,9 @@ namespace CoveredLot.Bot
     internal sealed class GameOnScreen
     {
         private const string GameObjectName = "Game";
+
+        /// <summary>The play screen's top bar holds four plates: Home, the level's plate, the rules' and Restart.</summary>
+        private const int TopBarPlateCount = 4;
 
         /// <summary>The play screen's cards, the one on top first: the ad over the fail card; the survey and the leave card over the lot.</summary>
         private static readonly (string ClassName, ShownScreen Screen)[] Cards =
@@ -96,6 +100,96 @@ namespace CoveredLot.Bot
 
             return found.Count == 1 ? Option.Some(found[0]) : Option.None<PlateButton>();
         }
+
+        /// <summary>
+        /// The plates of the play screen's top bar, as the design lays it: Home at its left, the level's plate, then the rules'
+        /// plate and Restart at its right. None while the bar shows no such four.
+        /// </summary>
+        public Option<IReadOnlyList<PlateButton>> TopBarPlates()
+        {
+            if (!(Host.Play.Q(className: StyleNames.TopBar) is { } bar) || !Elements.IsShown(bar))
+            {
+                return Option.None<IReadOnlyList<PlateButton>>();
+            }
+
+            List<PlateButton> plates = bar.Query<PlateButton>().ToList();
+            return plates.Count == TopBarPlateCount ? Option.Some<IReadOnlyList<PlateButton>>(plates) : Option.None<IReadOnlyList<PlateButton>>();
+        }
+
+        /// <summary>The texts of the shown labels with the USS class, in the tree's order.</summary>
+        public List<string> TextsShown(string className)
+        {
+            var texts = new List<string>();
+            foreach (VisualElement element in Elements.ShownWithClass(Host, className))
+            {
+                if (element is Label label)
+                {
+                    texts.Add(label.text);
+                }
+            }
+
+            return texts;
+        }
+
+        /// <summary>The text of the one shown label with the USS class; None while none shows, or more than one.</summary>
+        public Option<string> TextShown(string className)
+        {
+            List<string> texts = TextsShown(className);
+            return texts.Count == 1 ? Option.Some(texts[0]) : Option.None<string>();
+        }
+
+        /// <summary>The words of the card while it shows over the lot; empty while it does not.</summary>
+        public string WordsOfTheCard(ShownScreen card)
+        {
+            foreach ((string className, ShownScreen screen) in Cards)
+            {
+                if (screen == card)
+                {
+                    return string.Join(" ", Elements.ShownWithClass(Host.Play, className).Select(Elements.WordsOf));
+                }
+            }
+
+            throw new ArgumentOutOfRangeException(nameof(card), card, "The play screen shows no such card.");
+        }
+
+        /// <summary>
+        /// The shown plates of the fail card's rewind rows: for each row, in the card's order, the plates of its lengths, the
+        /// first going one move back.
+        /// </summary>
+        public List<List<PlateButton>> RewindLengthPlates()
+        {
+            var rows = new List<List<PlateButton>>();
+            foreach (VisualElement lengths in Elements.ShownWithClass(Host.Play, StyleNames.OfferLengths))
+            {
+                rows.Add(lengths.Query<PlateButton>().ToList());
+            }
+
+            return rows;
+        }
+
+        /// <summary>The words of the one shown element with the USS class, a paragraph's whole text; None while none shows, or more than one.</summary>
+        public Option<string> WordsShown(string className)
+        {
+            List<VisualElement> shown = Elements.ShownWithClass(Host, className);
+            return shown.Count == 1 ? Option.Some(Elements.WordsOf(shown[0])) : Option.None<string>();
+        }
+
+        /// <summary>The first launch's field for the tester's code while the code screen shows; None otherwise.</summary>
+        public Option<TextField> CodeField() =>
+            Host.Q<FirstLaunchView>() is { } view && Elements.IsShown(view) ? Option.Some(view.Code) : Option.None<TextField>();
+
+        /// <summary>Home's rules plate, the one plate of its bar with the bar's class; None while home does not show it.</summary>
+        public Option<PlateButton> HomesRulesPlate()
+        {
+            List<PlateButton> plates = Elements.ShownWithClass(Host, StyleNames.HomeBar).OfType<PlateButton>().ToList();
+            return plates.Count == 1 ? Option.Some(plates[0]) : Option.None<PlateButton>();
+        }
+
+        /// <summary>The rules' Back, the plate of their bar; None while the rules do not show.</summary>
+        public Option<PlateButton> RulesBack() =>
+            Host.Q<RulesView>() is { } rules && Elements.IsShown(rules) && rules.Q(className: StyleNames.RulesBar)?.Q<PlateButton>() is { } back
+                ? Option.Some(back)
+                : Option.None<PlateButton>();
 
         /// <summary>The words of every shown, pressable plate, in the tree's order: what a report names when a plate is missing.</summary>
         public List<string> PlateWords()

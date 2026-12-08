@@ -2,29 +2,33 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using CoveredLot.Client.Stage;
 using PuzzleCore;
 using PuzzleCore.Bot;
 
 namespace CoveredLot.Bot
 {
     /// <summary>
-    /// What a run of the game bot plays: its seed, the engine's bot that chooses the moves, and its legs in order. A run is
-    /// asked for with one line of settings, the same in a PlayMode test and in a development build's launch:
-    /// "seed=7,bot=planner3,legs=level-one+fails", each part at most once, in any order, each optional. Without a seed the
-    /// run's is 1, without a bot it is Planner3, and without legs it plays every leg in turn. The line holds no space, so
-    /// adb passes it as one word.
+    /// What a run of the game bot plays: its seed, the engine's bot that chooses the moves, its legs in order, and the
+    /// play screen's control mode the finger slides pieces in. A run is asked for with one line of settings, the same in a
+    /// PlayMode test and in a development build's launch: "seed=7,bot=planner3,legs=level-one+fails,slide=tap", each part
+    /// at most once, in any order, each optional. Without a seed the run's is 1, without a bot it is Planner3, without legs
+    /// it plays every leg in turn, and without a slide it drags, the game's default. The line holds no space, so adb passes
+    /// it as one word.
     /// </summary>
     internal sealed class BotRunSettings
     {
         public const int DefaultSeed = 1;
 
         public const BotProfileId DefaultBot = BotProfileId.Planner3;
+        public const SlideBy DefaultSlide = SlideBy.Drag;
 
-        private BotRunSettings(int seed, BotProfileId bot, IReadOnlyList<BotLeg> legs)
+        private BotRunSettings(int seed, BotProfileId bot, IReadOnlyList<BotLeg> legs, SlideBy slide)
         {
             Seed = seed;
             Bot = bot;
             Legs = legs;
+            Slide = slide;
         }
 
         public int Seed { get; }
@@ -33,12 +37,19 @@ namespace CoveredLot.Bot
 
         public IReadOnlyList<BotLeg> Legs { get; }
 
+        /// <summary>
+        /// The play screen's control mode for the run: Drag, the default, or Tap. The game has no setting for it yet, so the
+        /// bot sets the play screen's mode as a setting would, at each load of the Main scene.
+        /// </summary>
+        public SlideBy Slide { get; }
+
         /// <summary>The run the line asks for, or why the line asks for none: a part that is no setting, a setting given twice, or a value that names nothing.</summary>
         public static BotRunRequest Read(string line)
         {
             Option<int> seed = Option.None<int>();
             Option<BotProfileId> bot = Option.None<BotProfileId>();
             Option<IReadOnlyList<BotLeg>> legs = Option.None<IReadOnlyList<BotLeg>>();
+            Option<SlideBy> slide = Option.None<SlideBy>();
             foreach (string part in line.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries))
             {
                 int equals = part.IndexOf('=');
@@ -55,17 +66,20 @@ namespace CoveredLot.Bot
                     case "legs" when !legs.HasValue && LegsNamed(value).TryGet(out IReadOnlyList<BotLeg>? named):
                         legs = Option.Some(named);
                         break;
+                    case "slide" when !slide.HasValue && SlideNamed(value).TryGet(out SlideBy mode):
+                        slide = Option.Some(mode);
+                        break;
                     default:
-                        return new BotRunRequest.Invalid("\"" + part + "\" is no setting of a bot run, or repeats one: the line is seed=<number>,bot=<greedy|planner1|planner3|expert>,legs=<leg>+<leg>, with legs from " + string.Join(", ", BotLegs.All.Select(BotLegs.NameOf)));
+                        return new BotRunRequest.Invalid("\"" + part + "\" is no setting of a bot run, or repeats one: the line is seed=<number>,bot=<greedy|planner1|planner3|expert>,legs=<leg>+<leg>,slide=<drag|tap>, with legs from " + string.Join(", ", BotLegs.All.Select(BotLegs.NameOf)));
                 }
             }
 
-            return new BotRunRequest.Valid(new BotRunSettings(seed.Or(DefaultSeed), bot.Or(DefaultBot), legs.Or(BotLegs.All)));
+            return new BotRunRequest.Valid(new BotRunSettings(seed.Or(DefaultSeed), bot.Or(DefaultBot), legs.Or(BotLegs.All), slide.Or(DefaultSlide)));
         }
 
         /// <summary>The settings line that asks for this run, as <see cref="Read"/> reads it, for the report.</summary>
         public string Line() =>
-            "seed=" + Seed.ToString(CultureInfo.InvariantCulture) + ",bot=" + NameOf(Bot) + ",legs=" + string.Join("+", Legs.Select(BotLegs.NameOf));
+            "seed=" + Seed.ToString(CultureInfo.InvariantCulture) + ",bot=" + NameOf(Bot) + ",legs=" + string.Join("+", Legs.Select(BotLegs.NameOf)) + ",slide=" + NameOf(Slide);
 
         private static Option<int> SeedOf(string value) =>
             int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int seed) ? Option.Some(seed) : Option.None<int>();
@@ -86,6 +100,20 @@ namespace CoveredLot.Bot
             BotProfileId.Planner3 => "planner3",
             BotProfileId.Expert => "expert",
             _ => throw new ArgumentOutOfRangeException(nameof(bot), bot, "Covered Lot has no bot of this profile."),
+        };
+
+        private static Option<SlideBy> SlideNamed(string name) => name switch
+        {
+            "drag" => Option.Some(SlideBy.Drag),
+            "tap" => Option.Some(SlideBy.Tap),
+            _ => Option.None<SlideBy>(),
+        };
+
+        private static string NameOf(SlideBy slide) => slide switch
+        {
+            SlideBy.Drag => "drag",
+            SlideBy.Tap => "tap",
+            _ => throw new ArgumentOutOfRangeException(nameof(slide), slide, "The play screen has no control mode of this kind."),
         };
 
         private static Option<IReadOnlyList<BotLeg>> LegsNamed(string names)

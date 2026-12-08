@@ -50,7 +50,9 @@ namespace CoveredLot.Client
         /// UIDocument runs at execution order -100, so its root element exists by the time this Awake runs. The play data
         /// opens once a development captures run, which drives the screens over saves of its own and plays nothing, has
         /// gone its own way: every launch that plays moves the game-session counts on, and a captures run counts no game
-        /// session and begins no log.
+        /// session and begins no log. A development bot run goes its own way there too (<see cref="BotLaunch"/>), so it
+        /// never touches the install's save or play data: the bot loads this scene again over each leg's own folder
+        /// (<see cref="SaveFolderForTests"/>), where the game opens as it does for a player.
         /// </summary>
         private void Awake()
         {
@@ -69,6 +71,12 @@ namespace CoveredLot.Client
             if (build == BuildKind.Development && LaunchRequest.RequestedRun().TryGet(out DevRun captures) && captures == DevRun.Captures)
             {
                 StartCoroutine(CaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "captures")));
+                return;
+            }
+
+            if (build == BuildKind.Development && SaveFolderForTests is null && LaunchRequest.RequestedRun().TryGet(out DevRun bot) && bot == DevRun.Bot)
+            {
+                BotLaunch.Start();
                 return;
             }
 
@@ -122,13 +130,15 @@ namespace CoveredLot.Client
         /// a form's levels did not load. P13's fail timing run (<see cref="FailTimingRun"/>) times the staged fail
         /// positions, writes fail-timing.csv beside the save and logs a line before and its summary after, an error when a
         /// position did not fail or too few were timed. adb's logcat shows the lines under the Unity tag. The captures run
-        /// is made in Awake instead, before the play data and the screens.
+        /// and the bot run start in Awake instead, before the play data and the screens; the scenes the bot loads over its
+        /// legs' folders name the bot run too, and make none.
         /// </summary>
         private void Run(DevRun run)
         {
             switch (run)
             {
                 case DevRun.Captures:
+                case DevRun.Bot:
                     break;
                 case DevRun.ParPaths:
                     Debug.Log(Copy.ParPathStarting, this);

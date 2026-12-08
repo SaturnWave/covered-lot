@@ -1,0 +1,112 @@
+using System.Collections;
+using System.Globalization;
+using CoveredLot.Core;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Testing;
+using PuzzleCore;
+using PuzzleMeta;
+
+namespace CoveredLot.Bot
+{
+    /// <summary>
+    /// The stars leg: the owner, whose level list replays any level, opens Level 1 and wins it three times, with Play again
+    /// between the wins: with two stars, then three, then two again, each with moves the win planner finds. Each win's card
+    /// must say its stars, its gold must be paid, and the save must keep the most stars Level 1 has earned: two, then three,
+    /// and three still after the last win. After the app starts again, the save is unchanged and still holds three.
+    /// </summary>
+    internal static class StarsLeg
+    {
+        private static readonly LevelNumber LevelOne = new(1);
+
+        private static readonly (StarRating Won, StarRating Kept)[] Wins =
+        {
+            (StarRating.Two, StarRating.Two),
+            (StarRating.Three, StarRating.Three),
+            (StarRating.Two, StarRating.Three),
+        };
+
+        public static IEnumerator Play(BotPlayer bot, string folder)
+        {
+            yield return bot.BeginLeg(BotLeg.Stars, folder, BotStart.Owner);
+            if (!bot.Expect(ShownScreen.LevelList))
+            {
+                yield break;
+            }
+
+            yield return bot.Press(Copy.LevelNumberText(LevelOne));
+            for (int win = 0; win < Wins.Length && !bot.Stopped; win++)
+            {
+                if (win > 0)
+                {
+                    yield return bot.Press(Copy.Caps(Copy.PlayAgain));
+                }
+
+                yield return TheWin(bot, win + 1, Wins[win].Won, Wins[win].Kept);
+            }
+
+            yield return TheStarsAreKept(bot);
+        }
+
+        /// <summary>A win with the stars from the attempt's start: the card says them, the gold is paid, and the save keeps the most stars.</summary>
+        private static IEnumerator TheWin(BotPlayer bot, int attempt, StarRating won, StarRating kept)
+        {
+            if (!bot.Expect(ShownScreen.InPlay) || !(bot.Game.Navigator.Screen is AppScreen.Playing playing))
+            {
+                yield break;
+            }
+
+            CatalogueEntry entry = playing.Session.Entry;
+            Gold before = bot.Game.Navigator.Gold;
+            yield return LevelPlay.ToAWin(bot, attempt, won);
+            if (bot.Stopped)
+            {
+                yield break;
+            }
+
+            if (!(EndPicture.Of(playing.Session) is EndPicture.Cleared cleared) || cleared.Rating != won || !bot.Game.TextsShown(StyleNames.CardLine).Contains(cleared.StarsLine))
+            {
+                bot.Fail("win", "the win is not one with " + won.ToString() + ", or its card does not say its stars");
+                yield break;
+            }
+
+            int paid = before.Value + TestGold.ForWin(entry, won).Value;
+            if (!BotSaves.Read(bot.Folder).TryGet(out TestSave? save) || save.Gold.Value != paid || bot.Game.Navigator.Gold.Value != paid)
+            {
+                bot.Fail("gold", "after a win with " + won.ToString() + " the game or its save does not hold the " + Number(paid) + " gold the win pays");
+                yield break;
+            }
+
+            if (!save.Stars.Of(LevelOne).TryGet(out StarRating held) || held != kept)
+            {
+                bot.Fail("stars", "after a win with " + won.ToString() + " the save keeps " + StarsOf(save) + " for Level 1, not " + kept.ToString());
+            }
+        }
+
+        /// <summary>After the app starts again on the level list, the save is unchanged and still keeps three stars for Level 1.</summary>
+        private static IEnumerator TheStarsAreKept(BotPlayer bot)
+        {
+            if (bot.Stopped || !BotSaves.Read(bot.Folder).TryGet(out TestSave? before))
+            {
+                yield break;
+            }
+
+            yield return bot.Restart();
+            if (!bot.Expect(ShownScreen.LevelList))
+            {
+                yield break;
+            }
+
+            if (!BotSaves.Read(bot.Folder).TryGet(out TestSave? after) || !after.Equals(before) || !after.Stars.Of(LevelOne).TryGet(out StarRating held) || held != StarRating.Three)
+            {
+                bot.Fail("restart", "after the restart the save changed, or keeps no three stars for Level 1");
+            }
+        }
+
+        private static string StarsOf(TestSave save) => save.Stars.Of(LevelOne).TryGet(out StarRating held) ? held.ToString() : "no stars";
+
+        private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+    }
+}

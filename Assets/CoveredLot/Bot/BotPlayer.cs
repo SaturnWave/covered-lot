@@ -57,18 +57,22 @@ namespace CoveredLot.Bot
         private Option<GameOnScreen> _game = Option.None<GameOnScreen>();
         private string _folder = string.Empty;
 
-        private BotPlayer(BotFinger finger, LogWatch log, int seed, BotProfileId profile)
+        private BotPlayer(BotFinger finger, LogWatch log, int seed, BotProfileId profile, SlideBy slide)
         {
             _finger = finger;
             _log = log;
             Seed = seed;
             Profile = profile;
+            ControlMode = slide;
         }
 
         public int Seed { get; }
 
         /// <summary>The engine's bot that chooses the moves.</summary>
         public BotProfileId Profile { get; }
+
+        /// <summary>The play screen's control mode the bot sets at each load of the Main scene, and slides pieces in.</summary>
+        public SlideBy ControlMode { get; }
 
         /// <summary>The move of the level in play the bot is at, which failed checks carry; None between levels.</summary>
         public Option<int> Move { get; set; } = Option.None<int>();
@@ -86,7 +90,7 @@ namespace CoveredLot.Bot
         /// <summary>The leg's own folder, where the game keeps its save and play data while the leg plays.</summary>
         public string Folder => _folder;
 
-        public static BotPlayer Start(int seed, BotProfileId profile) => new(BotFinger.Add(), LogWatch.Start(), seed, profile);
+        public static BotPlayer Start(int seed, BotProfileId profile, SlideBy slide) => new(BotFinger.Add(), LogWatch.Start(), seed, profile, slide);
 
         /// <summary>The run number of an attempt, which keys the bot's stream for it.</summary>
         public int RunOf(int attempt) => checked((Seed * RunsPerSeed) + attempt);
@@ -127,7 +131,13 @@ namespace CoveredLot.Bot
         }
 
         /// <summary>Waits until the screens are still, then makes the checks that hold after any step.</summary>
-        public IEnumerator UntilStill()
+        public IEnumerator UntilStill() => UntilStillWatching(() => { });
+
+        /// <summary>
+        /// Waits until the screens are still, with a look at them each frame, then makes the checks that hold after any step:
+        /// what plays out meanwhile, as the simulated ad's countdown, is read while it plays.
+        /// </summary>
+        public IEnumerator UntilStillWatching(Action eachFrame)
         {
             if (Stopped)
             {
@@ -139,6 +149,7 @@ namespace CoveredLot.Bot
             while (still < StillFrames)
             {
                 yield return null;
+                eachFrame();
                 waited += Time.unscaledDeltaTime;
                 still = Game.IsIdle ? still + 1 : 0;
                 if (waited > LongestWait)
@@ -205,7 +216,83 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            yield return Tap(plate, new PanelPoint(plate.worldBound.center));
+            yield return PressAtItsCentre(plate);
+        }
+
+        /// <summary>Presses the element at its centre, which a press there must reach, and waits until the screens are still.</summary>
+        public IEnumerator PressAtItsCentre(VisualElement element) => PressWatching(element, () => { });
+
+        /// <summary>
+        /// Presses the element at its centre, which a press there must reach, and waits until the screens are still, with a
+        /// look at the screens each frame of the wait (<see cref="UntilStillWatching"/>).
+        /// </summary>
+        public IEnumerator PressWatching(VisualElement element, Action eachFrame)
+        {
+            if (Stopped)
+            {
+                yield break;
+            }
+
+            yield return Tap(element, new PanelPoint(element.worldBound.center));
+            yield return UntilStillWatching(eachFrame);
+        }
+
+        /// <summary>Presses the play screen's Home, at the left of its top bar: over a level the player can give up, the leave card comes.</summary>
+        public IEnumerator PressTheTopBarsHome()
+        {
+            if (Stopped)
+            {
+                yield break;
+            }
+
+            if (!Game.TopBarPlates().TryGet(out IReadOnlyList<PlateButton>? plates))
+            {
+                Fail("press", "the play screen shows no top bar of Home, the level, the rules and Restart");
+                yield break;
+            }
+
+            yield return PressAtItsCentre(plates[0]);
+        }
+
+        /// <summary>Presses the play screen's Restart, at the right of its top bar: the level starts again with a new attempt, in play.</summary>
+        public IEnumerator PressTheTopBarsRestart()
+        {
+            if (Stopped)
+            {
+                yield break;
+            }
+
+            if (!Game.TopBarPlates().TryGet(out IReadOnlyList<PlateButton>? plates))
+            {
+                Fail("press", "the play screen shows no top bar of Home, the level, the rules and Restart");
+                yield break;
+            }
+
+            yield return PressAtItsCentre(plates[plates.Count - 1]);
+            if (Expect(ShownScreen.InPlay) && Game.Navigator.Screen is CoveredLot.Core.Navigation.AppScreen.Playing playing && playing.Session.MovesMade.Value != 0)
+            {
+                Fail("restart", "the top bar's Restart left " + Number(playing.Session.MovesMade.Value) + " moves made, not a new attempt");
+            }
+        }
+
+        /// <summary>
+        /// Types the text into the field as the phone's keyboard leaves it: a tap on the field, which must reach it, then the
+        /// field's value set to the text, as the keyboard's input sets it; then waits until the screens are still.
+        /// </summary>
+        public IEnumerator TypeInto(TextField field, string text)
+        {
+            if (Stopped)
+            {
+                yield break;
+            }
+
+            yield return Tap(field, new PanelPoint(field.worldBound.center));
+            if (Stopped)
+            {
+                yield break;
+            }
+
+            field.value = text;
             yield return UntilStill();
         }
 
@@ -342,12 +429,13 @@ namespace CoveredLot.Bot
             yield return loading;
             yield return null;
             _game = GameOnScreen.InScene();
-            if (!_game.HasValue)
+            if (!_game.TryGet(out GameOnScreen? game))
             {
                 Fail("load", "the " + MainScene + " scene holds no game screens");
                 yield break;
             }
 
+            game.Host.Play.SlideBy = ControlMode;
             yield return UntilStill();
         }
 

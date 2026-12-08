@@ -10,26 +10,51 @@ namespace CoveredLot.Bot
     /// </summary>
     internal enum BotLeg
     {
+        /// <summary>A fresh install: the code screen, the play data's question, the rules, then Levels 1 to 3 played to wins.</summary>
+        FirstLaunch,
+
         /// <summary>A tester who has entered the code and answered the play data's question plays Level 1 to a win.</summary>
         LevelOne,
+
+        /// <summary>The tester at Level 5 plays for each card of the onboarding's fails: the free spare, RETRY, the leave card's BACK and GIVE UP.</summary>
+        Fails,
+
+        /// <summary>The tester gives Level 5 up in play, and leaves a fail of Level 6 for later (P12 item 6's checks 3 and 4).</summary>
+        Concede,
+
+        /// <summary>The tester at Level 12 with gold takes each option of the fail screen: the spare and the rewind for gold and for the ad.</summary>
+        Offers,
+
+        /// <summary>The owner wins Level 1 with two stars, three, then two again: the save keeps the most.</summary>
+        Stars,
     }
 
     /// <summary>The legs' names on the command line and in the report.</summary>
     internal static class BotLegs
     {
         /// <summary>Every leg, in the order a run that names none plays them.</summary>
-        public static IReadOnlyList<BotLeg> All { get; } = Array.AsReadOnly(new[] { BotLeg.LevelOne });
+        public static IReadOnlyList<BotLeg> All { get; } = Array.AsReadOnly(new[] { BotLeg.FirstLaunch, BotLeg.LevelOne, BotLeg.Fails, BotLeg.Concede, BotLeg.Offers, BotLeg.Stars });
 
         public static string NameOf(BotLeg leg) => leg switch
         {
+            BotLeg.FirstLaunch => "first-launch",
             BotLeg.LevelOne => "level-one",
+            BotLeg.Fails => "fails",
+            BotLeg.Concede => "concede",
+            BotLeg.Offers => "offers",
+            BotLeg.Stars => "stars",
             _ => throw new ArgumentOutOfRangeException(nameof(leg), leg, "The bot has no leg of this kind."),
         };
 
         /// <summary>The leg the name names; None for a name of no leg.</summary>
         public static Option<BotLeg> Named(string name) => name switch
         {
+            "first-launch" => Option.Some(BotLeg.FirstLaunch),
             "level-one" => Option.Some(BotLeg.LevelOne),
+            "fails" => Option.Some(BotLeg.Fails),
+            "concede" => Option.Some(BotLeg.Concede),
+            "offers" => Option.Some(BotLeg.Offers),
+            "stars" => Option.Some(BotLeg.Stars),
             _ => Option.None<BotLeg>(),
         };
     }

@@ -23,6 +23,13 @@ namespace CoveredLot.Core.Development
         /// timed (<see cref="FailTiming"/>), the rows written beside the save for adb to pull.
         /// </summary>
         FailTimings,
+
+        /// <summary>
+        /// The game bot (Q160): the game plays itself through its own screens with a virtual finger, checks itself after
+        /// every move and writes a report, by the settings the launch gives under <see cref="DevRuns.BotKey"/>. Only a
+        /// build that holds the bot makes it: a development build, or the editor.
+        /// </summary>
+        Bot,
     }
 
     /// <summary>
@@ -30,19 +37,24 @@ namespace CoveredLot.Core.Development
     /// ("adb shell am start -S -W -n &lt;package&gt;/&lt;activity&gt; -e covered-lot-run par-paths": -S stops the app
     /// first, since an app already running only comes to the front and makes no new start); elsewhere the command line's
     /// "-covered-lot-run par-paths". Android keeps the extra on the task, so a launch from Recents after the app was
-    /// stopped makes the run again; a launch from the home screen makes none.
+    /// stopped makes the run again; a launch from the home screen makes none. The bot run takes its settings the same way,
+    /// under <see cref="BotKey"/>: "-e covered-lot-run bot -e covered-lot-bot seed=1,bot=planner3,legs=level-one".
     /// </summary>
     public static class DevRuns
     {
         /// <summary>The key a launch gives a development run's name under.</summary>
         public const string Key = "covered-lot-run";
 
-        /// <summary>The run of this name: "par-paths", "captures" or "fail-timings"; None for any other name.</summary>
+        /// <summary>The key a launch gives the bot run's settings line under, beside the run's name "bot".</summary>
+        public const string BotKey = "covered-lot-bot";
+
+        /// <summary>The run of this name: "par-paths", "captures", "fail-timings" or "bot"; None for any other name.</summary>
         public static Option<DevRun> Named(string name) => name switch
         {
             "par-paths" => Option.Some(DevRun.ParPaths),
             "captures" => Option.Some(DevRun.Captures),
             "fail-timings" => Option.Some(DevRun.FailTimings),
+            "bot" => Option.Some(DevRun.Bot),
             _ => Option.None<DevRun>(),
         };
 
@@ -50,17 +62,24 @@ namespace CoveredLot.Core.Development
         /// The run a command line names: the argument after the first "-covered-lot-run", by <see cref="Named"/>; None when
         /// no argument follows it, when it is missing, or when the name is none of the runs.
         /// </summary>
-        public static Option<DevRun> OnCommandLine(IReadOnlyList<string> arguments)
+        public static Option<DevRun> OnCommandLine(IReadOnlyList<string> arguments) =>
+            ArgumentAfter(arguments, Key).TryGet(out string? name) ? Named(name) : Option.None<DevRun>();
+
+        /// <summary>
+        /// What a command line gives under the key: the argument after the first "-" and the key, as it stands; None when
+        /// no argument follows it or it is missing.
+        /// </summary>
+        public static Option<string> ArgumentAfter(IReadOnlyList<string> arguments, string key)
         {
             for (int index = 0; index + 1 < arguments.Count; index++)
             {
-                if (arguments[index] == "-" + Key)
+                if (arguments[index] == "-" + key)
                 {
-                    return Named(arguments[index + 1]);
+                    return Option.Some(arguments[index + 1]);
                 }
             }
 
-            return Option.None<DevRun>();
+            return Option.None<string>();
         }
     }
 }

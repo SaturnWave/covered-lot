@@ -21,7 +21,7 @@ namespace CoveredLot.Bot
         {
             _folder = folder;
             Report = new BotReport(settings);
-            _bot = BotPlayer.Start(settings.Seed, settings.Bot);
+            _bot = BotPlayer.Start(settings.Seed, settings.Bot, settings.Slide);
         }
 
         public BotReport Report { get; }
@@ -50,7 +50,12 @@ namespace CoveredLot.Bot
 
         private IEnumerator LegOf(BotLeg leg, string folder) => leg switch
         {
+            BotLeg.FirstLaunch => FirstLaunchLeg.Play(_bot, folder),
             BotLeg.LevelOne => LevelOneLeg.Play(_bot, folder),
+            BotLeg.Fails => FailsLeg.Play(_bot, folder),
+            BotLeg.Concede => ConcedeLeg.Play(_bot, folder),
+            BotLeg.Offers => OffersLeg.Play(_bot, folder),
+            BotLeg.Stars => StarsLeg.Play(_bot, folder),
             _ => throw new ArgumentOutOfRangeException(nameof(leg), leg, "The bot has no leg of this kind."),
         };
     }

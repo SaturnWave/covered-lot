@@ -5,11 +5,11 @@ using Xunit;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// How a launch names a development run: "par-paths" is the par-path replay, "captures" the design's captures and
-    /// "fail-timings" P13's timing run, under the key "covered-lot-run"; any other name, a different case, a stray space or
-    /// an empty name is none. On a command
-    /// line the run is the argument after the first "-covered-lot-run": none when nothing follows it, when it is missing or
-    /// when it names no run.
+    /// How a launch names a development run: "par-paths" is the par-path replay, "captures" the design's captures,
+    /// "fail-timings" P13's timing run and "bot" the game bot, under the key "covered-lot-run"; any other name, a different
+    /// case, a stray space or an empty name is none. On a command line the run is the argument after the first
+    /// "-covered-lot-run": none when nothing follows it, when it is missing or when it names no run. The bot's settings
+    /// line comes the same way under "covered-lot-bot", as it stands.
     /// </summary>
     public sealed class DevRunTests
     {
@@ -34,6 +34,25 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Option.Some(DevRun.FailTimings), DevRuns.OnCommandLine(new[] { "Unity.exe", "-covered-lot-run", "fail-timings" }));
         }
 
+        [Fact]
+        public void The_name_bot_is_the_game_bot_whose_settings_come_under_the_key_covered_lot_bot()
+        {
+            Assert.Equal("covered-lot-bot", DevRuns.BotKey);
+            Assert.Equal(Option.Some(DevRun.Bot), DevRuns.Named("bot"));
+            string[] line = { "Covered Lot.exe", "-covered-lot-run", "bot", "-covered-lot-bot", "seed=1,bot=planner3,legs=level-one" };
+            Assert.Equal(Option.Some(DevRun.Bot), DevRuns.OnCommandLine(line));
+            Assert.Equal(Option.Some("seed=1,bot=planner3,legs=level-one"), DevRuns.ArgumentAfter(line, DevRuns.BotKey));
+        }
+
+        [Fact]
+        public void A_command_line_gives_under_a_key_the_argument_after_its_first_flag_as_it_stands()
+        {
+            Assert.Equal(Option.Some("Seed=1 "), DevRuns.ArgumentAfter(new[] { "-covered-lot-bot", "Seed=1 ", "-covered-lot-bot", "seed=2" }, DevRuns.BotKey));
+            Assert.Equal(Option.None<string>(), DevRuns.ArgumentAfter(new[] { "Covered Lot.exe", "-covered-lot-bot" }, DevRuns.BotKey));
+            Assert.Equal(Option.None<string>(), DevRuns.ArgumentAfter(new[] { "covered-lot-bot", "seed=1" }, DevRuns.BotKey));
+            Assert.Equal(Option.None<string>(), DevRuns.ArgumentAfter(System.Array.Empty<string>(), DevRuns.BotKey));
+        }
+
         [Theory]
         [InlineData("")]
         [InlineData("Par-Paths")]
@@ -45,6 +64,10 @@ namespace CoveredLot.Core.Tests
         [InlineData("fail-timing")]
         [InlineData("Fail-Timings")]
         [InlineData("fail_timings")]
+        [InlineData("Bot")]
+        [InlineData("bots")]
+        [InlineData("bot ")]
+        [InlineData("game-bot")]
         public void Any_other_name_is_no_run(string name)
         {
             Assert.Equal(Option.None<DevRun>(), DevRuns.Named(name));
