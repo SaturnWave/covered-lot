@@ -27,13 +27,16 @@ namespace CoveredLot.Bot
 
         /// <summary>The owner wins Level 1 with two stars, three, then two again: the save keeps the most.</summary>
         Stars,
+
+        /// <summary>A tester plays the levels in turn from Level 1, each until the bot wins it, as many as the run asks for.</summary>
+        LongRun,
     }
 
     /// <summary>The legs' names on the command line and in the report.</summary>
     internal static class BotLegs
     {
         /// <summary>Every leg, in the order a run that names none plays them.</summary>
-        public static IReadOnlyList<BotLeg> All { get; } = Array.AsReadOnly(new[] { BotLeg.FirstLaunch, BotLeg.LevelOne, BotLeg.Fails, BotLeg.Concede, BotLeg.Offers, BotLeg.Stars });
+        public static IReadOnlyList<BotLeg> All { get; } = Array.AsReadOnly(new[] { BotLeg.FirstLaunch, BotLeg.LevelOne, BotLeg.Fails, BotLeg.Concede, BotLeg.Offers, BotLeg.Stars, BotLeg.LongRun });
 
         public static string NameOf(BotLeg leg) => leg switch
         {
@@ -43,6 +46,7 @@ namespace CoveredLot.Bot
             BotLeg.Concede => "concede",
             BotLeg.Offers => "offers",
             BotLeg.Stars => "stars",
+            BotLeg.LongRun => "long-run",
             _ => throw new ArgumentOutOfRangeException(nameof(leg), leg, "The bot has no leg of this kind."),
         };
 
@@ -55,6 +59,7 @@ namespace CoveredLot.Bot
             "concede" => Option.Some(BotLeg.Concede),
             "offers" => Option.Some(BotLeg.Offers),
             "stars" => Option.Some(BotLeg.Stars),
+            "long-run" => Option.Some(BotLeg.LongRun),
             _ => Option.None<BotLeg>(),
         };
     }

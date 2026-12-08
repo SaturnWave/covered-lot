@@ -53,8 +53,14 @@ namespace CoveredLot.Bot
         /// <summary>A win with the stars from the attempt's start: the card says them, the gold is paid, and the save keeps the most stars.</summary>
         private static IEnumerator TheWin(BotPlayer bot, int attempt, StarRating won, StarRating kept)
         {
-            if (!bot.Expect(ShownScreen.InPlay) || !(bot.Game.Navigator.Screen is AppScreen.Playing playing))
+            if (!bot.Expect(ShownScreen.InPlay))
             {
+                yield break;
+            }
+
+            if (!(bot.Game.Navigator.Screen is AppScreen.Playing playing))
+            {
+                bot.Fail("level", "the play screen shows while the game plays no level");
                 yield break;
             }
 
@@ -88,8 +94,14 @@ namespace CoveredLot.Bot
         /// <summary>After the app starts again on the level list, the save is unchanged and still keeps three stars for Level 1.</summary>
         private static IEnumerator TheStarsAreKept(BotPlayer bot)
         {
-            if (bot.Stopped || !BotSaves.Read(bot.Folder).TryGet(out TestSave? before))
+            if (bot.Stopped)
             {
+                yield break;
+            }
+
+            if (!BotSaves.Read(bot.Folder).TryGet(out TestSave? before))
+            {
+                bot.Fail("save", "before the restart the leg's folder holds no save the game can read");
                 yield break;
             }
 

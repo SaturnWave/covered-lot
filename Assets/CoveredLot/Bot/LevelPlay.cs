@@ -197,7 +197,10 @@ namespace CoveredLot.Bot
             }
         }
 
-        /// <summary>The card of the end must come; then the level is recorded in the leg, won or failed, with its moves.</summary>
+        /// <summary>
+        /// The card of the end must come; then the level is recorded in the leg, won or failed, with its moves, and a fail's
+        /// frames are timed.
+        /// </summary>
         private static IEnumerator TheEnd(BotPlayer bot, LevelInPlayNow now, int run, ShownScreen card)
         {
             yield return bot.UntilShown(card);
@@ -205,6 +208,10 @@ namespace CoveredLot.Bot
             {
                 LevelEnd end = now.Session.Outcome is Outcome.Won ? LevelEnd.Won : LevelEnd.Failed;
                 bot.Leg.Played(new LevelPlayed(now.Index, bot.Profile, run, end, now.Session.MovesMade.Value));
+                if (end == LevelEnd.Failed)
+                {
+                    bot.TimeTheFail(now.Index);
+                }
             }
 
             bot.Move = Option.None<int>();

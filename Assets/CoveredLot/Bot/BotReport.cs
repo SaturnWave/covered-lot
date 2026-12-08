@@ -39,6 +39,49 @@ namespace CoveredLot.Bot
     }
 
     /// <summary>
+    /// When the bot times the frames: as a level opens, from the press that opens it until it is still in play; and at a
+    /// fail, from the move that fails until the fail card is still.
+    /// </summary>
+    internal enum FrameMoment
+    {
+        LevelOpen,
+        Fail,
+    }
+
+    /// <summary>
+    /// The frames of one moment the bot timed: which moment, on which level, and the time of each frame in milliseconds, at
+    /// least one. On the phone they show the hitches a player sees; in the editor they say little.
+    /// </summary>
+    internal sealed class TimedFrames
+    {
+        /// <summary>A frame longer than two of the game's 60 a second, which a player sees as a hitch.</summary>
+        public const float LongFrame = 2000f / 60f;
+
+        public TimedFrames(FrameMoment moment, int level, IReadOnlyList<float> milliseconds)
+        {
+            if (milliseconds.Count == 0)
+            {
+                throw new ArgumentException("A timed moment has one frame at least.", nameof(milliseconds));
+            }
+
+            Moment = moment;
+            Level = level;
+            Milliseconds = milliseconds;
+        }
+
+        public FrameMoment Moment { get; }
+
+        public int Level { get; }
+
+        public IReadOnlyList<float> Milliseconds { get; }
+
+        public float Longest => Milliseconds.Max();
+
+        /// <summary>The frames longer than <see cref="LongFrame"/>.</summary>
+        public int LongFrames => Milliseconds.Count(time => time > LongFrame);
+    }
+
+    /// <summary>
     /// A check that failed: which, at which move of the level in play (None between levels), on which screen (None when no
     /// game was loaded), what was wrong, and the screenshot taken then, if any.
     /// </summary>
@@ -67,10 +110,14 @@ namespace CoveredLot.Bot
         public FailedCheck WithPicture(string picture) => new(Check, Move, Screen, What, Option.Some(picture));
     }
 
-    /// <summary>What one leg did: the levels it played and every check that failed. A leg stops at its first failed check.</summary>
+    /// <summary>
+    /// What one leg did: the levels it played, the frames it timed as levels opened and at fails, and every check that
+    /// failed. A leg stops at its first failed check.
+    /// </summary>
     internal sealed class LegRecord
     {
         private readonly List<LevelPlayed> _levels = new();
+        private readonly List<TimedFrames> _frames = new();
         private readonly List<FailedCheck> _failures = new();
 
         public LegRecord(BotLeg leg) => Leg = leg;
@@ -79,11 +126,15 @@ namespace CoveredLot.Bot
 
         public IReadOnlyList<LevelPlayed> Levels => _levels;
 
+        public IReadOnlyList<TimedFrames> Frames => _frames;
+
         public IReadOnlyList<FailedCheck> Failures => _failures;
 
         public bool Passed => _failures.Count == 0;
 
         public void Played(LevelPlayed level) => _levels.Add(level);
+
+        public void Timed(TimedFrames frames) => _frames.Add(frames);
 
         public void Failed(FailedCheck check) => _failures.Add(check);
 
@@ -101,8 +152,8 @@ namespace CoveredLot.Bot
 
     /// <summary>
     /// The bot run's report: the settings line that repeats the run, then each leg with the levels it played, its wins and
-    /// fails by bot, and every failed check with its move and screen. It passes when every leg passed; the run's exit code
-    /// says so.
+    /// fails by bot, its frame times as levels opened and at fails, and every failed check with its move and screen. It
+    /// passes when every leg passed; the run's exit code says so.
     /// </summary>
     internal sealed class BotReport
     {
@@ -151,6 +202,8 @@ namespace CoveredLot.Bot
                     .Append(Number(level.Run)).Append(": ").Append(EndOf(level.End)).Append(" after ").Append(Counted(level.Moves, "move", "moves")).Append('\n');
             }
 
+            AppendFrames(text, leg, FrameMoment.LevelOpen);
+            AppendFrames(text, leg, FrameMoment.Fail);
             foreach (FailedCheck check in leg.Failures)
             {
                 text.Append("  failed check ").Append(check.Check)
@@ -160,6 +213,46 @@ namespace CoveredLot.Bot
                     .Append('\n');
             }
         }
+
+        /// <summary>
+        /// The frames timed at the moment: a line with how many moments were timed, the longest frame and its level, and
+        /// the long frames in all; then a line for each moment that had a long frame.
+        /// </summary>
+        private static void AppendFrames(StringBuilder text, LegRecord leg, FrameMoment moment)
+        {
+            List<TimedFrames> timed = leg.Frames.Where(frames => frames.Moment == moment).ToList();
+            if (timed.Count == 0)
+            {
+                return;
+            }
+
+            TimedFrames slowest = timed.OrderByDescending(frames => frames.Longest).First();
+            text.Append("  frames ").Append(MomentsOf(moment)).Append(": ").Append(Number(timed.Count)).Append(" timed, the longest ")
+                .Append(Milliseconds(slowest.Longest)).Append(" (Level ").Append(Number(slowest.Level)).Append("), ")
+                .Append(Counted(timed.Sum(frames => frames.LongFrames), "frame", "frames")).Append(" over ").Append(Milliseconds(TimedFrames.LongFrame)).Append('\n');
+            foreach (TimedFrames frames in timed.Where(frames => frames.LongFrames > 0))
+            {
+                text.Append("    Level ").Append(Number(frames.Level)).Append(' ').Append(MomentOf(moment)).Append(": ").Append(Number(frames.LongFrames))
+                    .Append(" of ").Append(Counted(frames.Milliseconds.Count, "frame", "frames")).Append(" over ").Append(Milliseconds(TimedFrames.LongFrame))
+                    .Append(", the longest ").Append(Milliseconds(frames.Longest)).Append('\n');
+            }
+        }
+
+        private static string MomentsOf(FrameMoment moment) => moment switch
+        {
+            FrameMoment.LevelOpen => "as levels open",
+            FrameMoment.Fail => "at fails",
+            _ => throw new ArgumentOutOfRangeException(nameof(moment), moment, "The bot times frames at no other moment."),
+        };
+
+        private static string MomentOf(FrameMoment moment) => moment switch
+        {
+            FrameMoment.LevelOpen => "open",
+            FrameMoment.Fail => "fail",
+            _ => throw new ArgumentOutOfRangeException(nameof(moment), moment, "The bot times frames at no other moment."),
+        };
+
+        private static string Milliseconds(float value) => value.ToString("0.0", CultureInfo.InvariantCulture) + " ms";
 
         private static string EndOf(LevelEnd end) => end switch
         {

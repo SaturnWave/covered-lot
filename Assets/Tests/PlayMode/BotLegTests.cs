@@ -15,7 +15,8 @@ namespace CoveredLot.Tests.PlayMode
     /// screens, as a player's touches reach them. Each move is checked against the moves planned and the lot, every step
     /// against the log, the presses and the save, and each leg's own checks follow its screens. The run's folder is the
     /// test's own, under the temporary folder: deleted after a pass, kept after a failure with the report and the picture of
-    /// the stop, its path written to the test's output. The report is written to the test's output either way.
+    /// the stop, its path written to the test's output. The report is written to the test's output either way. Each leg
+    /// must have timed the frames of every fail, and of a level's open for every level it played.
     /// </summary>
     [HostileCulture]
     public sealed class BotLegTests
@@ -79,6 +80,10 @@ namespace CoveredLot.Tests.PlayMode
         [Timeout(LongestRunMs)]
         public IEnumerator In_tap_mode_planner3_wins_level_one_with_taps() => Passes("seed=1,legs=level-one,slide=tap");
 
+        [UnityTest]
+        [Timeout(LongestRunMs)]
+        public IEnumerator A_tester_wins_levels_one_to_eight_in_turn_and_the_save_keeps_them() => Passes("seed=1,legs=long-run,levels=8");
+
         /// <summary>Plays the run the line asks for; every check of every leg must pass.</summary>
         private IEnumerator Passes(string line)
         {
@@ -88,6 +93,11 @@ namespace CoveredLot.Tests.PlayMode
 
             TestContext.Out.WriteLine(_run.Report.Text());
             Assert.That(_run.Report.Passed, Is.True, _run.Report.Text());
+            foreach (LegRecord leg in _run.Report.Legs)
+            {
+                Assert.That(leg.Frames.Count(frames => frames.Moment == FrameMoment.Fail), Is.EqualTo(leg.Levels.Count(level => level.End == LevelEnd.Failed)), "Every fail's frames are timed.");
+                Assert.That(leg.Frames.Count(frames => frames.Moment == FrameMoment.LevelOpen), Is.GreaterThanOrEqualTo(leg.Levels.Count), "Every level played was timed as it opened.");
+            }
         }
 
         private static BotRunSettings SettingsOf(string line) =>

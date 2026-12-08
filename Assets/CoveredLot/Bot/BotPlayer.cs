@@ -6,7 +6,9 @@ using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Stage;
+using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleCore.Bot;
@@ -24,7 +26,8 @@ namespace CoveredLot.Bot
     /// screens are still, pressing a plate, sliding a piece out, restarting. Every step ends once the screens are still,
     /// with the checks that hold after any step: nothing was logged as an error, something on the screen takes a press,
     /// and the save on disk is the player's the navigator plays as, with the gold it shows. A failed check is recorded with
-    /// the move and the screen, and stops the leg: every later step of the leg does nothing.
+    /// the move and the screen, and stops the leg: every later step of the leg does nothing. The frames of a press that
+    /// opens a level, and of a move that fails, until the screens are still, are timed for the report.
     /// </summary>
     internal sealed class BotPlayer : IDisposable
     {
@@ -53,14 +56,16 @@ namespace CoveredLot.Bot
 
         private readonly BotFinger _finger;
         private readonly LogWatch _log;
+        private readonly FrameClock _clock;
         private Option<LegRecord> _leg = Option.None<LegRecord>();
         private Option<GameOnScreen> _game = Option.None<GameOnScreen>();
         private string _folder = string.Empty;
 
-        private BotPlayer(BotFinger finger, LogWatch log, int seed, BotProfileId profile, SlideBy slide)
+        private BotPlayer(BotFinger finger, LogWatch log, FrameClock clock, int seed, BotProfileId profile, SlideBy slide)
         {
             _finger = finger;
             _log = log;
+            _clock = clock;
             Seed = seed;
             Profile = profile;
             ControlMode = slide;
@@ -90,7 +95,7 @@ namespace CoveredLot.Bot
         /// <summary>The leg's own folder, where the game keeps its save and play data while the leg plays.</summary>
         public string Folder => _folder;
 
-        public static BotPlayer Start(int seed, BotProfileId profile, SlideBy slide) => new(BotFinger.Add(), LogWatch.Start(), seed, profile, slide);
+        public static BotPlayer Start(int seed, BotProfileId profile, SlideBy slide) => new(BotFinger.Add(), LogWatch.Start(), FrameClock.Add(), seed, profile, slide);
 
         /// <summary>The run number of an attempt, which keys the bot's stream for it.</summary>
         public int RunOf(int attempt) => checked((Seed * RunsPerSeed) + attempt);
@@ -224,7 +229,8 @@ namespace CoveredLot.Bot
 
         /// <summary>
         /// Presses the element at its centre, which a press there must reach, and waits until the screens are still, with a
-        /// look at the screens each frame of the wait (<see cref="UntilStillWatching"/>).
+        /// look at the screens each frame of the wait (<see cref="UntilStillWatching"/>). When the press opened a level, its
+        /// frames are timed as the level's open.
         /// </summary>
         public IEnumerator PressWatching(VisualElement element, Action eachFrame)
         {
@@ -233,8 +239,14 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
+            Option<GameSession> before = SessionInPlay();
+            _clock.Mark();
             yield return Tap(element, new PanelPoint(element.worldBound.center));
             yield return UntilStillWatching(eachFrame);
+            if (!Stopped && Game.Navigator.Screen is AppScreen.Playing playing && !(before.TryGet(out GameSession? earlier) && ReferenceEquals(earlier, playing.Session)))
+            {
+                KeepTheFrames(FrameMoment.LevelOpen, playing.Index);
+            }
         }
 
         /// <summary>Presses the play screen's Home, at the left of its top bar: over a level the player can give up, the leave card comes.</summary>
@@ -269,7 +281,7 @@ namespace CoveredLot.Bot
             }
 
             yield return PressAtItsCentre(plates[plates.Count - 1]);
-            if (Expect(ShownScreen.InPlay) && Game.Navigator.Screen is CoveredLot.Core.Navigation.AppScreen.Playing playing && playing.Session.MovesMade.Value != 0)
+            if (Expect(ShownScreen.InPlay) && Game.Navigator.Screen is AppScreen.Playing playing && playing.Session.MovesMade.Value != 0)
             {
                 Fail("restart", "the top bar's Restart left " + Number(playing.Session.MovesMade.Value) + " moves made, not a new attempt");
             }
@@ -308,6 +320,7 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
+            _clock.Mark();
             PlayView play = Game.Host.Play;
             LotScene scene = play.Scene;
             if (!(BoardCheck.FigureInTheLot(scene, piece) is { } figure))
@@ -381,6 +394,15 @@ namespace CoveredLot.Bot
             }
         }
 
+        /// <summary>Times the frames since the last move began as the level's fail: the move that failed, until the fail card was still.</summary>
+        public void TimeTheFail(int level)
+        {
+            if (!Stopped)
+            {
+                KeepTheFrames(FrameMoment.Fail, level);
+            }
+        }
+
         public void Fail(string check, string what) =>
             Leg.Failed(new FailedCheck(check, Move, _game.TryGet(out GameOnScreen? game) ? Option.Some(game.Shown()) : Option.None<ShownScreen>(), what, Option.None<string>()));
 
@@ -388,6 +410,7 @@ namespace CoveredLot.Bot
         {
             _finger.Dispose();
             _log.Dispose();
+            _clock.Remove();
             GameRoot.SaveFolderForTests = null;
         }
 
@@ -437,6 +460,23 @@ namespace CoveredLot.Bot
 
             game.Host.Play.SlideBy = ControlMode;
             yield return UntilStill();
+        }
+
+        /// <summary>The session of the level in play; None on any other screen.</summary>
+        private Option<GameSession> SessionInPlay() =>
+            Game.Navigator.Screen is AppScreen.Playing playing ? Option.Some(playing.Session) : Option.None<GameSession>();
+
+        /// <summary>Records the frames since the step began as the moment's on the level; a failed check when the clock timed none.</summary>
+        private void KeepTheFrames(FrameMoment moment, int level)
+        {
+            IReadOnlyList<float> frames = _clock.Since();
+            if (frames.Count == 0)
+            {
+                Fail("frames", "the clock timed no frame of the " + (moment == FrameMoment.Fail ? "fail" : "open") + " of level " + Number(level));
+                return;
+            }
+
+            Leg.Timed(new TimedFrames(moment, level, frames));
         }
 
         /// <summary>A tap at the point, which must reach the element: down, and up where it went down.</summary>

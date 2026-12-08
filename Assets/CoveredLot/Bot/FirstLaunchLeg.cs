@@ -71,7 +71,12 @@ namespace CoveredLot.Bot
         /// <summary>The code screen refuses the slip and says so, then takes the tester's code.</summary>
         private static IEnumerator TheCodeIsTaken(BotPlayer bot)
         {
-            if (!bot.Expect(ShownScreen.FirstLaunch) || !bot.Game.CodeField().TryGet(out TextField? field))
+            if (!bot.Expect(ShownScreen.FirstLaunch))
+            {
+                yield break;
+            }
+
+            if (!bot.Game.CodeField().TryGet(out TextField? field))
             {
                 bot.Fail("code", "the first launch shows no field for the tester's code");
                 yield break;
