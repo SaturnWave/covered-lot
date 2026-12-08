@@ -255,10 +255,14 @@ Android library of a manifest and one resource, sets `android:allowBackup="false
 cloud backup, and on Android 11 and lower also adb backup and the transfer to a new device. From
 Android 12 a transfer ignores `allowBackup`, so the library names data extraction rules that exclude
 every domain from it and from the cloud backup too; adb backup there takes a debuggable app's data
-alone: the development build's, never the release build's. The build merges its manifest into the
-game's. `AndroidBackupTests` checks the two files, `tools/build-android.sh` reads the built APK's
-manifest and rules with the SDK's aapt2, and `tools/build-release.sh` the bundle's with bundletool;
-both fail on a backup agent, whose code would choose what it backs up, whatever the rules say.
+alone: the development build's, never the release build's. A transfer to or from an iPhone (Android
+16 QPR2) takes an app's files only when `allowBackup` is true and the rules name the app on the
+iPhone, so the rules have no section for it. Unity takes the folder as an Android library by its
+name, and the build merges its manifest into the game's; the folder's `.meta` holds its GUID alone,
+so no import setting of its own leaves Android out. `AndroidBackupTests` checks the two files and
+the `.meta`, `tools/build-android.sh` reads the built APK's manifest and rules with the SDK's aapt2,
+and `tools/build-release.sh` the bundle's with bundletool; both fail on a backup agent, whose code
+would choose what it backs up, whatever the rules say.
 
 Install it with the Android SDK's adb, USB debugging on in the phone's developer options, start it,
 and read EngineSmokeTest's lines: `EngineSmokeTest: replaying the engine's golden records`, then

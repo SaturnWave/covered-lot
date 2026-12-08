@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Xml.Linq;
 using CoveredLot.Core.Tests.Support;
@@ -14,13 +15,16 @@ namespace CoveredLot.Core.Tests
     /// Android 11 and lower also adb backup and the transfer to a new device. From Android 12 a transfer ignores
     /// allowBackup, so the library names data extraction rules: the cloud backup and the transfer each exclude every domain
     /// whole and include nothing. adb backup there takes a debuggable app's data alone: the development build's, never the
-    /// release build's. The manifest sets nothing else, a backup agent least of all, as its code would choose what it backs
-    /// up whatever the rules say. These tests read the library's files; tools/build-android.sh and tools/build-release.sh
-    /// check the built APK's and bundle's manifests.
+    /// release build's. A transfer to or from an iPhone (Android 16 QPR2) takes an app's files only when allowBackup is
+    /// true and the rules name the app on the iPhone, so the rules have no section for it. The manifest sets nothing else,
+    /// a backup agent least of all, as its code would choose what it backs up whatever the rules say. These tests read the
+    /// library's files and its .meta; tools/build-android.sh and tools/build-release.sh check the built APK's and bundle's
+    /// manifests.
     /// </summary>
     public sealed class AndroidBackupTests
     {
         private const string LibraryFolder = "Assets/Plugins/Android/BackupOff.androidlib/src/main/";
+        private const string LibraryMeta = "Assets/Plugins/Android/BackupOff.androidlib.meta";
         private const string RulesName = "covered_lot_data_extraction_rules";
 
         /// <summary>Every domain of Android's data extraction rules, in the order the documentation lists them.</summary>
@@ -64,6 +68,23 @@ namespace CoveredLot.Core.Tests
             Assert.All(found.Elements(), rule => Assert.Equal("exclude", rule.Name.LocalName));
             Assert.Equal(Domains.Select(domain => domain + " .").ToList(),
                 found.Elements().Select(rule => (string?)rule.Attribute("domain") + " " + (string?)rule.Attribute("path")).ToList());
+        }
+
+        /// <summary>
+        /// Unity takes a folder named *.androidlib as an Android library by its name and builds it into the Android app,
+        /// and the .meta it writes for one holds the folder's GUID alone. An import setting of its own could leave Android
+        /// out, and then the manifest would never reach the app: this test fails on any such setting before a build does.
+        /// When a Unity upgrade rewrites the .meta, a build shows whether the app still gets the manifest
+        /// (tools/build-android.sh checks it), and this test then takes the new form.
+        /// </summary>
+        [Fact]
+        public void The_library_s_meta_holds_its_guid_alone_so_no_import_setting_leaves_android_out()
+        {
+            string[] lines = File.ReadAllLines(RepositoryLayout.FullPath(LibraryMeta));
+
+            Assert.Equal(2, lines.Length);
+            Assert.Equal("fileFormatVersion: 2", lines[0]);
+            Assert.Matches("^guid: [0-9a-f]{32}$", lines[1]);
         }
 
         private static XElement RootOf(string relativePath) =>

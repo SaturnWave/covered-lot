@@ -4,8 +4,9 @@
   excludes every domain whole (path "." is the domain's own folder): the internal folders, the databases, the shared
   preferences, the external files folder, where the save and the play data live, and the device-protected ones. A
   section that excluded less would take everything else, as rules without an include take all that they do not exclude.
-  There is no section for the transfer to an iPhone (cross-platform-transfer): such a section has to name the app on
-  the iPhone, and there is none.
+  There is no section for the transfer to or from an iPhone (cross-platform-transfer, from Android 16 QPR2): Android
+  moves an app's files in one only when allowBackup is true and such a section names the app on the iPhone, and this
+  app does neither.
 -->
 <data-extraction-rules>
     <cloud-backup>
