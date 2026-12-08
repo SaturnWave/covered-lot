@@ -11,12 +11,14 @@ using Xunit;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The Unity side of the compile rules (design sections 3, 8.1, 8.7 and 10a). The three CoveredLot assemblies are Core,
-    /// the Client and the Editor, and each asmdef is pinned property by property: Core's keeps it Unity-free and lets it
-    /// see only the engine DLLs it names and the shared client package, and the .NET build of Core references no more;
-    /// the Client's overrides the precompiled references with the two engine DLLs alone, whose types Core's pictures and
-    /// session hand it, and names the shared client package, whose outbox and sink the play data keeps (P12 item 8); and
-    /// the Editor's with none, so it does not compile against the engine DLLs. The three test
+    /// The Unity side of the compile rules (design sections 3, 8.1, 8.7 and 10a). The four CoveredLot assemblies are Core,
+    /// the Client, the Editor and the Bot, and each asmdef is pinned property by property: Core's keeps it Unity-free and
+    /// lets it see only the engine DLLs it names and the shared client package, and the .NET build of Core references no
+    /// more; the Client's overrides the precompiled references with the two engine DLLs alone, whose types Core's pictures
+    /// and session hand it, and names the shared client package, whose outbox and sink the play data keeps (P12 item 8);
+    /// the Editor's with none, so it does not compile against the engine DLLs; and the Bot's, the game bot that plays the
+    /// screens with the engine's bots (Q160), builds only in the editor and in development builds, so no release build
+    /// holds it, and names the engine's bot DLL besides the Client's and Core's. The three test
     /// assemblies under Assets/Tests (Support, EditMode and PlayMode) are pinned the same way: each is built only with the
     /// tests (UNITY_INCLUDE_TESTS), referenced by no assembly that does not name it, and given NUnit, and the engine DLLs
     /// where its tests call the engine, by name. No other asmdef may sit under Assets/CoveredLot or Assets/Tests. No
@@ -24,11 +26,11 @@ namespace CoveredLot.Core.Tests
     /// Assets root would apply to every package as well. Unity and the .NET build compile the same files into Core: the
     /// .NET build takes every .cs under Assets/CoveredLot/Core, so no other asmdef or asmref may move files in or out of
     /// Core in Unity, and no source may sit where Unity does not import it. Every C# source under Assets lies in the
-    /// folder of one of the six asmdefs or of the shared client package's two, which tools/sync-engine.sh stages from the
+    /// folder of one of the seven asmdefs or of the shared client package's two, which tools/sync-engine.sh stages from the
     /// engine under Assets/Generated (P11), and no asmref sits anywhere under Assets, so Unity compiles each source into
-    /// one of those eight assemblies: none into Assembly-CSharp, and none into a package's assembly. Nor does Unity find code
+    /// one of those nine assemblies: none into Assembly-CSharp, and none into a package's assembly. Nor does Unity find code
     /// anywhere else: the Packages folder holds only the manifest and its lock file, so no embedded package is compiled,
-    /// and no DLL lies under Assets but the three engine DLLs. Every walk compares extensions in any letter case, as MSBuild
+    /// and no DLL lies under Assets but the four engine DLLs. Every walk compares extensions in any letter case, as MSBuild
     /// on Windows takes Copy.CS for a C# source.
     /// </summary>
     public sealed class AsmdefGuardTests
@@ -38,6 +40,7 @@ namespace CoveredLot.Core.Tests
         private const string CoreAsmdef = CoreFolder + "/CoveredLot.Core.asmdef";
         private const string ClientAsmdef = CoveredLotFolder + "/Client/CoveredLot.Client.asmdef";
         private const string EditorAsmdef = CoveredLotFolder + "/Editor/CoveredLot.Editor.asmdef";
+        private const string BotAsmdef = CoveredLotFolder + "/Bot/CoveredLot.Bot.asmdef";
         private const string TestsFolder = "Assets/Tests";
         private const string SupportAsmdef = TestsFolder + "/Support/CoveredLot.Tests.Support.asmdef";
         private const string EditModeAsmdef = TestsFolder + "/EditMode/CoveredLot.Tests.EditMode.asmdef";
@@ -57,14 +60,15 @@ namespace CoveredLot.Core.Tests
         private static readonly string[] PackagesFolderEntries = { PackagesFolder + "/manifest.json", PackagesFolder + "/packages-lock.json" };
 
         /// <summary>
-        /// The only DLLs under Assets: the engine's three, which tools/sync-engine.sh stages and Assets/Generated's checksums
+        /// The only DLLs under Assets: the engine's four, which tools/sync-engine.sh stages and Assets/Generated's checksums
         /// pin. The game's assemblies name PuzzleCore and PuzzleCore.Jam; Core, the EditMode tests and the shared client
-        /// package also name PuzzleMeta.
+        /// package also name PuzzleMeta; the Bot alone names PuzzleCore.Bot, which its .meta keeps out of release builds.
         /// </summary>
         private static readonly string[] EngineDlls =
         {
             "Assets/Generated/PuzzleCore/PuzzleCore.dll",
             "Assets/Generated/PuzzleCore/PuzzleCore.Jam.dll",
+            "Assets/Generated/PuzzleCore/PuzzleCore.Bot.dll",
             "Assets/Generated/PuzzleCore/PuzzleMeta.dll",
         };
 
@@ -131,6 +135,29 @@ namespace CoveredLot.Core.Tests
         };
 
         /// <summary>
+        /// The Bot's asmdef: the game bot of the development builds (Q160), built only in the editor and in development
+        /// builds, for every platform, so a release build compiles none of it. It drives the Client's screens through the
+        /// Input System and reads Core's session, with the engine's bots choosing the moves, and writes the shared client
+        /// package's answer to the play data's question; the precompiled references are overridden with the engine DLLs it
+        /// names. No other assembly is given it but those that name it: the PlayMode tests.
+        /// </summary>
+        private static readonly IReadOnlyDictionary<string, string> ExpectedBotAsmdef = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["name"] = "\"CoveredLot.Bot\"",
+            ["rootNamespace"] = "\"CoveredLot.Bot\"",
+            ["references"] = "[\"CoveredLot.Core\",\"CoveredLot.Client\",\"Shared.Client\",\"Unity.InputSystem\"]",
+            ["includePlatforms"] = "[]",
+            ["excludePlatforms"] = "[]",
+            ["allowUnsafeCode"] = "false",
+            ["overrideReferences"] = "true",
+            ["precompiledReferences"] = "[\"PuzzleCore.dll\",\"PuzzleCore.Jam.dll\",\"PuzzleCore.Bot.dll\",\"PuzzleMeta.dll\"]",
+            ["autoReferenced"] = "false",
+            ["defineConstraints"] = "[\"UNITY_EDITOR || DEVELOPMENT_BUILD\"]",
+            ["versionDefines"] = "[]",
+            ["noEngineReferences"] = "false",
+        };
+
+        /// <summary>
         /// The test support assembly: [HostileCulture], TestCulture and the culture guard both test assemblies run. It is
         /// built for every platform, because the PlayMode tests use it, and only with the tests.
         /// </summary>
@@ -171,12 +198,12 @@ namespace CoveredLot.Core.Tests
             ["noEngineReferences"] = "false",
         };
 
-        /// <summary>The PlayMode tests: every platform, Core and the Client but not the Editor, and no engine DLL.</summary>
+        /// <summary>The PlayMode tests: every platform, Core, the Client and the game bot but not the Editor, and no engine DLL.</summary>
         private static readonly IReadOnlyDictionary<string, string> ExpectedPlayModeAsmdef = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["name"] = "\"CoveredLot.Tests.PlayMode\"",
             ["rootNamespace"] = "\"CoveredLot.Tests.PlayMode\"",
-            ["references"] = "[\"CoveredLot.Core\",\"CoveredLot.Client\",\"CoveredLot.Tests.Support\",\"UnityEngine.TestRunner\",\"Unity.UI.TestFramework.Runtime\"]",
+            ["references"] = "[\"CoveredLot.Core\",\"CoveredLot.Client\",\"CoveredLot.Bot\",\"CoveredLot.Tests.Support\",\"UnityEngine.TestRunner\",\"Unity.UI.TestFramework.Runtime\"]",
             ["includePlatforms"] = "[]",
             ["excludePlatforms"] = "[]",
             ["allowUnsafeCode"] = "false",
@@ -214,6 +241,12 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void The_bot_asmdef_is_built_only_in_the_editor_and_development_builds_and_names_the_engines_bots()
+        {
+            AssertAsmdefHolds(BotAsmdef, ExpectedBotAsmdef);
+        }
+
+        [Fact]
         public void The_test_support_asmdef_is_built_only_with_the_tests_for_every_platform()
         {
             AssertAsmdefHolds(SupportAsmdef, ExpectedSupportAsmdef);
@@ -226,18 +259,18 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_play_mode_test_asmdef_references_Core_the_Client_and_the_support_and_no_engine_dll()
+        public void The_play_mode_test_asmdef_references_Core_the_Client_the_bot_and_the_support_and_no_engine_dll()
         {
             AssertAsmdefHolds(PlayModeAsmdef, ExpectedPlayModeAsmdef);
         }
 
         /// <summary>An asmdef that this class does not pin would be an assembly whose references nothing checks.</summary>
         [Fact]
-        public void The_CoveredLot_folder_holds_the_Core_Client_and_Editor_asmdefs_only()
+        public void The_CoveredLot_folder_holds_the_Core_Client_Editor_and_Bot_asmdefs_only()
         {
             IReadOnlyList<string> asmdefs = Sorted(RepositoryLayout.FilesWithExtension(CoveredLotFolder, FileExtension.Asmdef).Select(path => RepositoryLayout.Relative(path)));
 
-            Assert.Equal(Sorted(new[] { CoreAsmdef, ClientAsmdef, EditorAsmdef }), asmdefs);
+            Assert.Equal(Sorted(new[] { CoreAsmdef, ClientAsmdef, EditorAsmdef, BotAsmdef }), asmdefs);
         }
 
         [Fact]
@@ -251,12 +284,12 @@ namespace CoveredLot.Core.Tests
         /// <summary>
         /// Unity compiles a script outside every asmdef folder into Assembly-CSharp or Assembly-CSharp-Editor. Those carry no
         /// csc.rsp of ours, FixtureGuardTests does not look at them, and a test in them runs without [HostileCulture]. Besides
-        /// the game's six, the shared client package's two asmdefs hold sources: the engine's, staged unchanged (P11).
+        /// the game's seven, the shared client package's two asmdefs hold sources: the engine's, staged unchanged (P11).
         /// </summary>
         [Fact]
-        public void Every_source_under_Assets_lies_in_the_folder_of_one_of_the_six_asmdefs_or_the_shared_client_packages_two()
+        public void Every_source_under_Assets_lies_in_the_folder_of_one_of_the_seven_asmdefs_or_the_shared_client_packages_two()
         {
-            IReadOnlyList<string> folders = new[] { CoreAsmdef, ClientAsmdef, EditorAsmdef, SupportAsmdef, EditModeAsmdef, PlayModeAsmdef, SharedClientAsmdef, SharedClientTestsAsmdef }
+            IReadOnlyList<string> folders = new[] { CoreAsmdef, ClientAsmdef, EditorAsmdef, BotAsmdef, SupportAsmdef, EditModeAsmdef, PlayModeAsmdef, SharedClientAsmdef, SharedClientTestsAsmdef }
                 .Select(asmdef => asmdef[..(asmdef.LastIndexOf('/') + 1)])
                 .ToList();
             IReadOnlyList<string> sources = RepositoryLayout.FilesWithExtension("Assets", FileExtension.CSharp).Select(path => RepositoryLayout.Relative(path)).ToList();
@@ -347,7 +380,7 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>
         /// Unity loads every DLL under Assets as a plug-in that any assembly may be given, and no check reads its code; so no
-        /// build output may land there, and the engine's three DLLs are the only ones.
+        /// build output may land there, and the engine's four DLLs are the only ones.
         /// </summary>
         [Fact]
         public void No_dll_lies_under_Assets_but_the_engine_dlls()

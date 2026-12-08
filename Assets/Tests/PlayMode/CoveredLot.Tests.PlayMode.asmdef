@@ -4,6 +4,7 @@
     "references": [
         "CoveredLot.Core",
         "CoveredLot.Client",
+        "CoveredLot.Bot",
         "CoveredLot.Tests.Support",
         "UnityEngine.TestRunner",
         "Unity.UI.TestFramework.Runtime"

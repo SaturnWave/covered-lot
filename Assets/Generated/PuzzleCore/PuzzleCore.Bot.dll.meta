@@ -1,0 +1,7 @@
+fileFormatVersion: 2
+guid: 141f7d460d5f452096226ad9c1e0469d
+PluginImporter:
+  defineConstraints:
+  - UNITY_EDITOR || DEVELOPMENT_BUILD
+  isExplicitlyReferenced: 1
+  validateReferences: 1

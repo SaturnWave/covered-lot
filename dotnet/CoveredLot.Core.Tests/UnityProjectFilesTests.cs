@@ -79,8 +79,15 @@ namespace CoveredLot.Core.Tests
         {
             "Assets/Generated/PuzzleCore/PuzzleCore.dll.meta",
             "Assets/Generated/PuzzleCore/PuzzleCore.Jam.dll.meta",
+            "Assets/Generated/PuzzleCore/PuzzleCore.Bot.dll.meta",
             "Assets/Generated/PuzzleCore/PuzzleMeta.dll.meta",
         };
+
+        /// <summary>The engine's bot DLL, which only the development builds' game bot names (Q160).</summary>
+        private static readonly ProjectFile BotDllMeta = new("Assets/Generated/PuzzleCore/PuzzleCore.Bot.dll.meta");
+
+        /// <summary>The one define constraint of the game bot's assembly and of the engine's bot DLL: the editor, or a development build.</summary>
+        private const string DevelopmentOnly = "UNITY_EDITOR || DEVELOPMENT_BUILD";
 
         public static TheoryData<string, string> PinnedPackages => new()
         {
@@ -129,6 +136,23 @@ namespace CoveredLot.Core.Tests
         {
             AssertSetting(new Setting(new ProjectFile(meta), "  isExplicitlyReferenced"), "1");
             AssertSetting(new Setting(new ProjectFile(meta), "  validateReferences"), "1");
+        }
+
+        /// <summary>
+        /// Unity copies a plug-in DLL into every build whose define constraints hold, whether or not an assembly names it; so
+        /// the engine's bot DLL carries the game bot's one constraint, and a release build holds none of the bots' code.
+        /// </summary>
+        [Fact]
+        public void The_engine_bot_dll_is_built_only_into_the_editor_and_development_builds()
+        {
+            string[] lines = File.ReadAllLines(BotDllMeta.FullPath);
+            int constraints = Array.IndexOf(lines, "  defineConstraints:");
+
+            IReadOnlyList<string> listed = constraints < 0
+                ? Array.Empty<string>()
+                : lines.Skip(constraints + 1).TakeWhile(line => line.StartsWith("  - ", StringComparison.Ordinal)).Select(line => line["  - ".Length..]).ToList();
+
+            Assert.Equal(new[] { DevelopmentOnly }, listed);
         }
 
         /// <summary>

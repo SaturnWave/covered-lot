@@ -1,0 +1,184 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Text;
+using PuzzleCore;
+using PuzzleCore.Bot;
+
+namespace CoveredLot.Bot
+{
+    /// <summary>How a level the bot played ended.</summary>
+    internal enum LevelEnd
+    {
+        Won,
+        Failed,
+    }
+
+    /// <summary>A level the bot played: its number, the bot and the run that chose the moves, how it ended, and the moves made.</summary>
+    internal sealed class LevelPlayed
+    {
+        public LevelPlayed(int level, BotProfileId bot, int run, LevelEnd end, int moves)
+        {
+            Level = level;
+            Bot = bot;
+            Run = run;
+            End = end;
+            Moves = moves;
+        }
+
+        public int Level { get; }
+
+        public BotProfileId Bot { get; }
+
+        public int Run { get; }
+
+        public LevelEnd End { get; }
+
+        public int Moves { get; }
+    }
+
+    /// <summary>
+    /// A check that failed: which, at which move of the level in play (None between levels), on which screen (None when no
+    /// game was loaded), what was wrong, and the screenshot taken then, if any.
+    /// </summary>
+    internal sealed class FailedCheck
+    {
+        public FailedCheck(string check, Option<int> move, Option<ShownScreen> screen, string what, Option<string> picture)
+        {
+            Check = check;
+            Move = move;
+            Screen = screen;
+            What = what;
+            Picture = picture;
+        }
+
+        public string Check { get; }
+
+        public Option<int> Move { get; }
+
+        public Option<ShownScreen> Screen { get; }
+
+        public string What { get; }
+
+        public Option<string> Picture { get; }
+
+        /// <summary>The same failed check with the screenshot taken of it.</summary>
+        public FailedCheck WithPicture(string picture) => new(Check, Move, Screen, What, Option.Some(picture));
+    }
+
+    /// <summary>What one leg did: the levels it played and every check that failed. A leg stops at its first failed check.</summary>
+    internal sealed class LegRecord
+    {
+        private readonly List<LevelPlayed> _levels = new();
+        private readonly List<FailedCheck> _failures = new();
+
+        public LegRecord(BotLeg leg) => Leg = leg;
+
+        public BotLeg Leg { get; }
+
+        public IReadOnlyList<LevelPlayed> Levels => _levels;
+
+        public IReadOnlyList<FailedCheck> Failures => _failures;
+
+        public bool Passed => _failures.Count == 0;
+
+        public void Played(LevelPlayed level) => _levels.Add(level);
+
+        public void Failed(FailedCheck check) => _failures.Add(check);
+
+        /// <summary>Gives the leg's first failed check, the one that stopped it, the screenshot taken of the screen it left.</summary>
+        public void PictureTheStop(string picture)
+        {
+            if (_failures.Count == 0)
+            {
+                throw new InvalidOperationException("A leg that passed has no stop to picture.");
+            }
+
+            _failures[0] = _failures[0].WithPicture(picture);
+        }
+    }
+
+    /// <summary>
+    /// The bot run's report: the settings line that repeats the run, then each leg with the levels it played, its wins and
+    /// fails by bot, and every failed check with its move and screen. It passes when every leg passed; the run's exit code
+    /// says so.
+    /// </summary>
+    internal sealed class BotReport
+    {
+        private readonly List<LegRecord> _legs = new();
+
+        public BotReport(BotRunSettings settings) => Settings = settings;
+
+        public BotRunSettings Settings { get; }
+
+        public IReadOnlyList<LegRecord> Legs => _legs;
+
+        public bool Passed => _legs.Count > 0 && _legs.All(leg => leg.Passed);
+
+        public BotExit Exit => Passed ? BotExit.Passed : BotExit.CheckFailed;
+
+        public void Add(LegRecord leg) => _legs.Add(leg);
+
+        public string Text()
+        {
+            var text = new StringBuilder();
+            text.Append("Covered Lot bot run: ").Append(Settings.Line()).Append('\n');
+            foreach (LegRecord leg in _legs)
+            {
+                AppendLeg(text, leg);
+            }
+
+            int failures = _legs.Sum(leg => leg.Failures.Count);
+            text.Append("result: ").Append(Passed ? "PASSED" : "FAILED").Append(", ").Append(Counted(_legs.Count, "leg", "legs")).Append(", ")
+                .Append(Counted(failures, "failed check", "failed checks")).Append('\n');
+            return text.ToString();
+        }
+
+        private static void AppendLeg(StringBuilder text, LegRecord leg)
+        {
+            text.Append("leg ").Append(BotLegs.NameOf(leg.Leg)).Append(": ").Append(leg.Passed ? "passed" : "FAILED").Append('\n');
+            foreach (IGrouping<BotProfileId, LevelPlayed> byBot in leg.Levels.GroupBy(level => level.Bot))
+            {
+                text.Append("  ").Append(BotNames.Of(byBot.Key)).Append(": ").Append(Counted(byBot.Count(), "level played", "levels played")).Append(", ")
+                    .Append(Number(byBot.Count(level => level.End == LevelEnd.Won))).Append(" won, ")
+                    .Append(Number(byBot.Count(level => level.End == LevelEnd.Failed))).Append(" failed\n");
+            }
+
+            foreach (LevelPlayed level in leg.Levels)
+            {
+                text.Append("  Level ").Append(Number(level.Level)).Append(", ").Append(BotNames.Of(level.Bot)).Append(" run ")
+                    .Append(Number(level.Run)).Append(": ").Append(EndOf(level.End)).Append(" after ").Append(Counted(level.Moves, "move", "moves")).Append('\n');
+            }
+
+            foreach (FailedCheck check in leg.Failures)
+            {
+                text.Append("  failed check ").Append(check.Check)
+                    .Append(check.Move.TryGet(out int move) ? ", move " + Number(move) : string.Empty)
+                    .Append(", screen ").Append(check.Screen.TryGet(out ShownScreen screen) ? screen.ToString() : "none loaded").Append(": ").Append(check.What)
+                    .Append(check.Picture.TryGet(out string? picture) ? " (screenshot " + picture + ")" : string.Empty)
+                    .Append('\n');
+            }
+        }
+
+        private static string EndOf(LevelEnd end) => end switch
+        {
+            LevelEnd.Won => "won",
+            LevelEnd.Failed => "failed",
+            _ => throw new ArgumentOutOfRangeException(nameof(end), end, "A level the bot played ends in no other way."),
+        };
+
+        /// <summary>The count and its noun, the singular when the count is one.</summary>
+        private static string Counted(int count, string one, string many) => Number(count) + " " + (count == 1 ? one : many);
+
+        private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>The bot run's exit code: 0 when every check passed, 1 when one failed, 2 when the run was asked for wrongly.</summary>
+    internal enum BotExit
+    {
+        Passed = 0,
+        CheckFailed = 1,
+        UsageError = 2,
+    }
+}

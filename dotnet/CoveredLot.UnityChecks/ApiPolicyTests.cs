@@ -11,12 +11,12 @@ namespace CoveredLot.UnityChecks
     /// Piece 3b's scans on what Unity built (design section 10.4). Unity's build of Core holds no floating point and uses
     /// nothing the full Unity-bound API policy refuses (its allowlist, its member bans and its unordered-sequence rules),
     /// as its .NET build already shows; PuzzleCore and PuzzleCore.Jam, the engine DLLs of Assets/Generated/PuzzleCore that
-    /// its asmdef names, are its siblings, whose types are no platform APIs. The Client and the Editor, which may use
-    /// UnityEngine, files and floats, use none of the members the policy bans (MemberBansPolicy), apart from the one
-    /// reviewed exemption (ReviewedExemptions): the Client's DevCultureSwitch reads the culture the game runs in. That
-    /// exemption is shown to cover reads Unity's build of the Client really makes, and nothing in the Editor's. The
-    /// policy's known gaps are in its remarks; CoveredLot.Core.Tests shows each scan on planted samples (ApiPolicyTests
-    /// there) and the exemption on planted violations (ReviewedExemptionsTests).
+    /// its asmdef names, are its siblings, whose types are no platform APIs. The Client, the Editor and the development
+    /// builds' Bot, which may use UnityEngine, files and floats, use none of the members the policy bans
+    /// (MemberBansPolicy), apart from the one reviewed exemption (ReviewedExemptions): the Client's DevCultureSwitch reads
+    /// the culture the game runs in. That exemption is shown to cover reads Unity's build of the Client really makes, and
+    /// nothing in the Editor's. The policy's known gaps are in its remarks; CoveredLot.Core.Tests shows each scan on
+    /// planted samples (ApiPolicyTests there) and the exemption on planted violations (ReviewedExemptionsTests).
     /// </summary>
     public sealed class ApiPolicyTests
     {
@@ -28,7 +28,7 @@ namespace CoveredLot.UnityChecks
         /// </summary>
         private static readonly string[] CoreReferences = { "PuzzleCore", "PuzzleCore.Jam", "PuzzleMeta", "Shared.Client", "netstandard" };
 
-        public static TheoryData<string> ClientAndEditor => new() { "CoveredLot.Client", "CoveredLot.Editor" };
+        public static TheoryData<string> ClientEditorAndBot => new() { "CoveredLot.Client", "CoveredLot.Editor", "CoveredLot.Bot" };
 
         [Fact]
         public void Unity_built_Core_references_only_netstandard_the_engine_dlls_and_the_shared_client()
@@ -57,8 +57,8 @@ namespace CoveredLot.UnityChecks
         }
 
         [Theory]
-        [MemberData(nameof(ClientAndEditor))]
-        public void Unity_built_Client_and_Editor_use_no_banned_member_beyond_the_reviewed_exemption(string name)
+        [MemberData(nameof(ClientEditorAndBot))]
+        public void Unity_built_Client_Editor_and_Bot_use_no_banned_member_beyond_the_reviewed_exemption(string name)
         {
             using AssemblyScanner scanner = UnityOutputs.Scan(name);
 

@@ -1,0 +1,26 @@
+{
+    "name": "CoveredLot.Bot",
+    "rootNamespace": "CoveredLot.Bot",
+    "references": [
+        "CoveredLot.Core",
+        "CoveredLot.Client",
+        "Shared.Client",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "PuzzleCore.dll",
+        "PuzzleCore.Jam.dll",
+        "PuzzleCore.Bot.dll",
+        "PuzzleMeta.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_EDITOR || DEVELOPMENT_BUILD"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

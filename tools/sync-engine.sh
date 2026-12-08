@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Copies the rules engine into the Unity project, from one commit of the engine repository
 # (SaturnWave/puzzle-engine):
-#   - the Release builds of PuzzleCore.dll, PuzzleCore.Jam.dll and PuzzleMeta.dll (no PDBs); the
-#     shared client package references PuzzleMeta.dll for the gold and money its analytics events
-#     carry (P12 item 8);
+#   - the Release builds of PuzzleCore.dll, PuzzleCore.Jam.dll, PuzzleCore.Bot.dll and
+#     PuzzleMeta.dll (no PDBs); the shared client package references PuzzleMeta.dll for the gold
+#     and money its analytics events carry (P12 item 8), and the development builds' game bot
+#     plays the engine's bots from PuzzleCore.Bot.dll, whose .meta keeps it out of release builds;
 #   - the greybox test's two forms (P12): the canonical level texts and the presentation file
 #     of each, as the engine's own greybox command writes them from the engine's greybox plan,
 #     checked byte for byte against the forms the engine commits and pins;
@@ -79,8 +80,9 @@ trap 'rm -rf "$archive" "$stage"' EXIT
 #    name for a remote host.
 git -C "$engine" archive "$commit" | (cd "$archive" && tar -x -f -)
 
-# 3. Build the CLI in Release. That builds PuzzleCore, PuzzleCore.Jam and PuzzleMeta under the
-#    engine's own build guards, with the engine's global.json and nuget.config from the archive.
+# 3. Build the CLI in Release. That builds PuzzleCore, PuzzleCore.Jam, PuzzleCore.Bot and
+#    PuzzleMeta under the engine's own build guards, with the engine's global.json and
+#    nuget.config from the archive.
 if ! (cd "$archive" && dotnet build src/PuzzleCore.Cli/PuzzleCore.Cli.csproj -c Release -nologo) > "$stage/build.log" 2>&1; then
   tail -n 40 "$stage/build.log" >&2
   fail "the engine build failed"
@@ -125,6 +127,7 @@ on_disk="$(find "$stage/gen" -maxdepth 1 -name '*.pc-lot' | wc -l)"
 out="$stage/out"
 cp "$archive/src/PuzzleCore/bin/Release/netstandard2.1/PuzzleCore.dll" "$out/PuzzleCore/"
 cp "$archive/src/PuzzleCore.Jam/bin/Release/netstandard2.1/PuzzleCore.Jam.dll" "$out/PuzzleCore/"
+cp "$archive/src/PuzzleCore.Bot/bin/Release/netstandard2.1/PuzzleCore.Bot.dll" "$out/PuzzleCore/"
 cp "$archive/src/PuzzleMeta/bin/Release/netstandard2.1/PuzzleMeta.dll" "$out/PuzzleCore/"
 for form in "${FORMS[@]}"; do
   mkdir -p "$out/Resources/Levels/$form"

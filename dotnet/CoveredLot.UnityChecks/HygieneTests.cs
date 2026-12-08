@@ -8,15 +8,15 @@ namespace CoveredLot.UnityChecks
 {
     /// <summary>
     /// The code-standard rules of design section 10.4 on what Unity built: no assembly of the game, its tests or the
-    /// shared client package has a
-    /// generic or bare catch block, with or without a when-filter, an empty catch block, or a type reference to
-    /// System.Random or UnityEngine.Random; Core, the Client and the Editor have no async state machine, which holds a
-    /// compiler-written generic catch; and Core has no catch block at all and no static field that can be reassigned. A
-    /// catch of a specific type with a when-filter passes outside Core. Unity's build of Core also holds overflow-checked
-    /// arithmetic (add.ovf, sub.ovf or mul.ovf, not counting the mul.ovf.un the compiler writes for a stackalloc's size in
-    /// any context), which shows that Unity applied the -checked+ of Core's csc.rsp: no Core source holds the word checked,
-    /// so none opens a checked context of its own (CoveredLot.Core.Tests checks the sources). CoveredLot.Core.Tests shows
-    /// each rule on planted samples (HygieneTests there); these apply them to Unity's compiler output.
+    /// shared client package has a generic or bare catch block, with or without a when-filter, an empty catch block, or
+    /// a type reference to System.Random or UnityEngine.Random; Core, the Client, the Editor and the Bot have no async
+    /// state machine, which holds a compiler-written generic catch; and Core has no catch block at all and no static
+    /// field that can be reassigned. A catch of a specific type with a when-filter passes outside Core. Unity's build
+    /// of Core also holds overflow-checked arithmetic (add.ovf, sub.ovf or mul.ovf, not counting the mul.ovf.un the
+    /// compiler writes for a stackalloc's size in any context), which shows that Unity applied the -checked+ of Core's
+    /// csc.rsp: no Core source holds the word checked, so none opens a checked context of its own
+    /// (CoveredLot.Core.Tests checks the sources). CoveredLot.Core.Tests shows each rule on planted samples
+    /// (HygieneTests there); these apply them to Unity's compiler output.
     /// </summary>
     public sealed class HygieneTests
     {
@@ -24,7 +24,7 @@ namespace CoveredLot.UnityChecks
 
         public static TheoryData<string> EveryAssembly => new(UnityOutputs.Assemblies().Select(assembly => assembly.Name));
 
-        public static TheoryData<string> GameAssemblies => new() { Core, "CoveredLot.Client", "CoveredLot.Editor" };
+        public static TheoryData<string> GameAssemblies => new() { Core, "CoveredLot.Client", "CoveredLot.Editor", "CoveredLot.Bot" };
 
         [Theory]
         [MemberData(nameof(EveryAssembly))]
