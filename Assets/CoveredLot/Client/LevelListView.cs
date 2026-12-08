@@ -65,6 +65,12 @@ namespace CoveredLot.Client
             _column.Add(bar);
 
             VisualElement switches = Classed.Element(StyleNames.ListBar, PickingMode.Ignore);
+            if (build == BuildKind.Development)
+            {
+                // The culture plate makes the switches too wide for a phone's one line (P12's phone check): they wrap.
+                switches.AddToClassList(StyleNames.ListBarWraps);
+            }
+
             _form = Wide(SwitchForm, out _formLabel);
             _culture = Wide(nextCulture, out _cultureLabel);
             _cultureLabel.text = Copy.Caps(Copy.CultureButton(DevCulture.Device));

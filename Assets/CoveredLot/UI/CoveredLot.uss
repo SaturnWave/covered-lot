@@ -1621,6 +1621,16 @@ Label.cl-code-cell {
     letter-spacing: 10px;
 }
 
+/* A development build's switches on the owner's list, which its culture plate makes too wide for a phone's one line: they
+   wrap, a gap apart, so that each shows whole. A release build shows no culture plate, and its switches keep one line. */
+.cl-list-bar-wraps {
+    flex-wrap: wrap;
+}
+
+.cl-list-bar-wraps > .cl-plate {
+    margin-bottom: 8px;
+}
+
 .cl-level-scroll {
     flex-grow: 1;
     margin-top: 14px;

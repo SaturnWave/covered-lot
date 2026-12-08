@@ -178,6 +178,7 @@ namespace CoveredLot.Core.Pictures
         public const string CodeError = "cl-code-error";
 
         public const string ListBar = "cl-list-bar";
+        public const string ListBarWraps = "cl-list-bar-wraps";
         public const string LevelScroll = "cl-level-scroll";
 
         public const string PlayData = "cl-play-data";

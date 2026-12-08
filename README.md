@@ -214,8 +214,8 @@ A development build, and Play mode in the editor, adds a grey development line a
 each screen: the culture, the screen in pixels and the safe area, and in a level, before them,
 the slot (or `example`) and the par and, after them, the cell size in panel units once the lot
 is laid out. It also adds, on the list, a culture plate that steps through tr-TR, sv-SE and the
-device's own culture, and, on the problem screen, a line for each problem. A release build shows
-none of these.
+device's own culture, with which an owner's switches wrap onto a second line on a phone, and, on
+the problem screen, a line for each problem. A release build shows none of these.
 
 A development build also has the design's captures run (`captures`): it drives the screens
 through the states the design's prototype shows (the first launch, the home screen, four levels,
@@ -1013,7 +1013,9 @@ tests check:
   until none is missing; and a path's arc is drawn only when it is circular and unturned;
 - the screens around it, in the same kind of panel: the owner's list, built from the design's
   parts, shows COVERED LOT, the culture plate and a cell for each entry, the Example's two wide;
-  Level 1's cell opens slot 0, which the development line names; Home on the top bar returns to the
+  an owner's switches show whole on a phone, a development build's wrapping TEST DATA under FORM
+  and CULTURE, a release build's keeping one line; Level 1's cell opens slot 0, which the
+  development line names; Home on the top bar returns to the
   list, and the Example opened again after a bump shows no blocker ring; Rules on the list shows
   the eight cards and Back returns to the list, and on a display 360 x 373 units, as short as a
   folding phone's inner screen held sideways, the cards scroll with Back in view; a catalogue that
