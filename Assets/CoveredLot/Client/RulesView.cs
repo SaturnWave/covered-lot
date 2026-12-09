@@ -73,7 +73,6 @@ namespace CoveredLot.Client
         private sealed class Art : VisualElement
         {
             private readonly Ink _ink;
-            private readonly Gradient _bevel = new();
 
             public Art(Ink ink)
             {
@@ -103,7 +102,7 @@ namespace CoveredLot.Client
                 Fill(p, _ink.RulesBlueSide, -8f, 10f, 46f, 15f, 62f, 15f, 70f, 23f, 70f, 85f, 38f, 85f, 38f, 23f);
                 Vector2[] blue = Points(-8f, 10f, 46f, 9f, 62f, 9f, 70f, 17f, 70f, 79f, 38f, 79f, 38f, 17f);
                 Shapes.FillPolygon(p, blue, 6, Vector2.zero, _ink.TopOf(Swatch.Blue));
-                Bevel(p, blue, 19f, 89f);
+                Bevel.Draw(context, blue, blue.Length, Vector2.zero, BevelInk.Of(_ink, GroundFade.None));
                 Shapes.FillRect(p, 38f, 70f, 18f, 5.6f, _ink.Mark);
                 p.strokeColor = _ink.Cream;
                 p.lineWidth = 2.5f;
@@ -162,19 +161,6 @@ namespace CoveredLot.Client
                 Shapes.AddPath(painter, path, Vector2.zero, 1f);
                 painter.Stroke();
                 painter.lineCap = LineCap.Butt;
-            }
-
-            private void Bevel(Painter2D painter, Vector2[] top, float yTop, float yBottom)
-            {
-                _bevel.SetKeys(
-                    new[] { new GradientColorKey(_ink.BevelTop, 0f), new GradientColorKey(_ink.BevelClear, 0.34f), new GradientColorKey(_ink.BevelBottom, 1f) },
-                    new[] { new GradientAlphaKey(_ink.BevelTop.a, 0f), new GradientAlphaKey(_ink.BevelClear.a, 0.34f), new GradientAlphaKey(_ink.BevelBottom.a, 1f) });
-                painter.strokeFillGradient = FillGradient.MakeLinearGradient(_bevel, new Vector2(0f, yTop), new Vector2(0f, yBottom), AddressMode.Clamp);
-                painter.lineWidth = 1.6f;
-                painter.BeginPath();
-                Shapes.Polygon(painter, top, 6, Vector2.zero);
-                painter.Stroke();
-                painter.strokeFillGradient = default;
             }
         }
     }

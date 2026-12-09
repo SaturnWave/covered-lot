@@ -25,7 +25,6 @@ namespace CoveredLot.Client.Stage
         private readonly Ink _ink;
         private readonly Vector2[] _points = new Vector2[6];
         private readonly Vector2[] _stitch = new Vector2[6];
-        private readonly Gradient _bevel = new();
         private readonly Vector2 _made;
         private readonly Label _tagNumber = new();
         private readonly TagFigure _tag;
@@ -296,7 +295,7 @@ namespace CoveredLot.Client.Stage
                 Shapes.FillMark(painter, Palette.MarkOf(swatch), MarkScale, centre + new Vector2(MarkX, MarkY), _fade.Of(_ink.Mark));
             }
 
-            DrawBevel(painter, centre);
+            Bevel.Draw(context, _points, 6, centre, BevelInk.Of(_ink, _fade));
             if (WoreTarp)
             {
                 DrawTarpCorner(painter, centre);
@@ -334,21 +333,6 @@ namespace CoveredLot.Client.Stage
 
             painter.Stroke();
             painter.lineCap = LineCap.Butt;
-        }
-
-        /// <summary>The bevel: the top's edge in a gradient from light at the top, clear a third down, to shade at the bottom.</summary>
-        private void DrawBevel(Painter2D painter, Vector2 centre)
-        {
-            _bevel.SetKeys(
-                new[] { new GradientColorKey(_fade.Of(_ink.BevelTop), 0f), new GradientColorKey(_fade.Of(_ink.BevelClear), 0.34f), new GradientColorKey(_fade.Of(_ink.BevelBottom), 1f) },
-                new[] { new GradientAlphaKey(_ink.BevelTop.a, 0f), new GradientAlphaKey(_ink.BevelClear.a, 0.34f), new GradientAlphaKey(_ink.BevelBottom.a, 1f) });
-            painter.strokeFillGradient = FillGradient.MakeLinearGradient(_bevel, centre + new Vector2(0f, -H / 2f), centre + new Vector2(0f, H / 2f), AddressMode.Clamp);
-            painter.lineWidth = 1.6f;
-            painter.lineJoin = LineJoin.Miter;
-            painter.BeginPath();
-            Shapes.Polygon(painter, _points, 6, centre);
-            painter.Stroke();
-            painter.strokeFillGradient = default;
         }
 
         /// <summary>The win's replay: a small square of tarp in the top's far corner, with a fold across it.</summary>

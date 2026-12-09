@@ -106,7 +106,10 @@ namespace CoveredLot.Client.Stage
     {
         private readonly List<Vector2> _centres = new();
         private readonly Vector2[] _stripe = new Vector2[4];
-        private readonly Gradient _bevel = new();
+
+        /// <summary>The corners of a pillar's top, centred on (0,0), clockwise from its top left: the bevel's outline.</summary>
+        private readonly Vector2[] _top = new Vector2[4];
+
         private float _side;
         private float _depth;
 
@@ -132,6 +135,11 @@ namespace CoveredLot.Client.Stage
 
             _side = geometry.PillarSide;
             _depth = geometry.Depth + 3f;
+            float half = _side / 2f;
+            _top[0] = new Vector2(-half, -half);
+            _top[1] = new Vector2(half, -half);
+            _top[2] = new Vector2(half, half);
+            _top[3] = new Vector2(-half, half);
             MarkDirtyRepaint();
         }
 
@@ -139,28 +147,14 @@ namespace CoveredLot.Client.Stage
         {
             float s = _side;
             float d = _depth;
+            BevelInk bevel = BevelInk.Of(Ink, GroundFade.None);
             foreach (Vector2 c in _centres)
             {
                 Shapes.FillRect(painter, c.x - (s / 2f) + 2f, c.y - (s / 2f) + d + 3f, s, s, Ink.Shadow35);
                 Shapes.FillRect(painter, c.x - (s / 2f), c.y - (s / 2f) + d - 1f, s, s, Ink.PillarSide);
                 DrawHazard(painter, c.x - (s / 2f), c.y + (s / 2f) - 1f, s, d, c);
                 Shapes.FillRect(painter, c.x - (s / 2f), c.y - (s / 2f), s, s, Ink.PillarTop);
-                Color bevelTop = Ink.BevelTop;
-                Color bevelClear = Ink.BevelClear;
-                Color bevelBottom = Ink.BevelBottom;
-                _bevel.SetKeys(
-                    new[] { new GradientColorKey(bevelTop, 0f), new GradientColorKey(bevelClear, 0.34f), new GradientColorKey(bevelBottom, 1f) },
-                    new[] { new GradientAlphaKey(bevelTop.a, 0f), new GradientAlphaKey(bevelClear.a, 0.34f), new GradientAlphaKey(bevelBottom.a, 1f) });
-                painter.strokeFillGradient = FillGradient.MakeLinearGradient(_bevel, new Vector2(c.x, c.y - (s / 2f)), new Vector2(c.x, c.y + (s / 2f)), AddressMode.Clamp);
-                painter.lineWidth = 1.6f;
-                painter.BeginPath();
-                painter.MoveTo(new Vector2(c.x - (s / 2f), c.y - (s / 2f)));
-                painter.LineTo(new Vector2(c.x + (s / 2f), c.y - (s / 2f)));
-                painter.LineTo(new Vector2(c.x + (s / 2f), c.y + (s / 2f)));
-                painter.LineTo(new Vector2(c.x - (s / 2f), c.y + (s / 2f)));
-                painter.ClosePath();
-                painter.Stroke();
-                painter.strokeFillGradient = default;
+                Bevel.Draw(context, _top, _top.Length, c, bevel);
                 Shapes.StrokeRect(painter, c.x - (s / 2f) + (s * 0.22f), c.y - (s / 2f) + (s * 0.22f), s * 0.56f, s * 0.56f, Ink.PillarRing, 1.5f);
             }
         }
