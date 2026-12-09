@@ -540,11 +540,12 @@ opens a web page. The tester is always K7Q2MU, of form B; `stars` and `settings`
 
 The run writes its report, `bot-report.txt`, in its folder: for each leg its player, the levels
 played and how each ended, the frames timed as levels open and at fails, each failed check with
-the screenshot taken then; then the result. On a phone the folder is `bot/run-NNN` under the
-install's, in Play mode a temporary one, never the install's save or play data; the log gives the
-report too, and the app quits with the run's exit code: 0 when every check passed, 1 when one
-failed or the run ended on an exception, 2 when the settings are no bot run's. While the run plays,
-the phone's screen stays on.
+the screenshot taken then; then the result. On a phone the folder is `bot/run-NNN` in the app's
+external files folder, `/sdcard/Android/data/com.saturnwave.deduce.dev/files` (Unity's
+`persistentDataPath`), in Play mode a temporary one, never the install's save or play data; the
+log gives the report too, and the app quits with the run's exit code: 0 when every check passed, 1
+when one failed or the run ended on an exception, 2 when the settings are no bot run's. While the
+run plays, the phone's screen stays on.
 
 On Android the launch intent's extras name the run and its settings, `seed=<number>`,
 `bot=<greedy|planner1|planner3|expert>`, `legs=<leg>+<leg>`, `slide=<drag|tap>` and
@@ -555,7 +556,7 @@ it in the game's settings as the settings screen does, so the save keeps it:
     adb shell am start -S -W -n com.saturnwave.deduce.dev/com.unity3d.player.UnityPlayerGameActivity -e covered-lot-run bot -e covered-lot-bot seed=1,bot=planner3,legs=long-run,from=1
 
 `tools/bot-phone-run.sh <adb> <engine-dir> <settings>` starts it so, waits for the app to quit,
-copies the run's folder off the phone with run-as into `artifacts/local/bot-phone`, and exits with
+copies the run's folder off the phone with adb into `artifacts/local/bot-phone`, and exits with
 the worse of the bot's verdict and the play data's. `tools/validate-records.sh <engine-dir>
 <folder>` gives the play data's: `dotnet/CoveredLot.PlayDataCheck`, the schema test, reads them with
 the shared client package's own reader and checks every event against shared §5, and the engine's

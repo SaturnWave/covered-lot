@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 # Plays the game bot (Q160) on the one phone adb reaches and gives the run's verdict (the game bot's terms, Q1): it starts
 # the installed development build with the bot run and its settings, waits until the app has quit, copies the run's
-# folder off the phone with run-as (which a development build allows) into artifacts/local/bot-phone, takes the bot's own
-# verdict from its report, judges the play data of the legs that sent with tools/validate-records.sh, and exits with the
-# worse of the two. It installs, deletes and changes nothing on the phone: `am start -S` stops the game first, as the
-# README's other runs do, and the bot plays in a folder of its own, files/bot/run-NNN, never the install's save or play
-# data, and gives the phone its touch back and quits when the run ends, fails or throws. The phone must be unlocked, with
-# the game's development build installed (tools/build-android.sh); the run keeps the screen on. A run still going when
-# the wait ends is left to go on: `adb shell am force-stop com.saturnwave.deduce.dev` stops it.
+# folder off the phone into artifacts/local/bot-phone, takes the bot's own verdict from its report, judges the play data
+# of the legs that sent with tools/validate-records.sh, and exits with the worse of the two. It installs, deletes and
+# changes nothing on the phone: `am start -S` stops the game first, as the README's other runs do, and the bot plays in a
+# folder of its own, bot/run-NNN under Application.persistentDataPath, never the install's save or play data, and gives
+# the phone its touch back and quits when the run ends, fails or throws. On a phone that path is the app's external files
+# folder, which adb's shell reads as it is, without run-as. The phone must be unlocked, with the game's development build
+# installed (tools/build-android.sh); the run keeps the screen on. A run still going when the wait ends is left to go on:
+# `adb shell am force-stop com.saturnwave.deduce.dev` stops it.
 #
 # Usage: tools/bot-phone-run.sh <adb> <engine-dir> <settings> [<hours>]
 #   <adb>: the Android SDK's adb; <engine-dir>: the engine repository, for validate-records.sh;
@@ -21,7 +22,9 @@ set -euo pipefail
 
 readonly PACKAGE=com.saturnwave.deduce.dev
 readonly ACTIVITY=com.unity3d.player.UnityPlayerGameActivity
-readonly RUNS=files/bot
+# The bot's runs folder on the phone: Application.persistentDataPath, the app's external files folder, and bot in it
+# (BotRunHost.RunsFolderName).
+readonly RUNS=/sdcard/Android/data/$PACKAGE/files/bot
 readonly REPORT=bot-report.txt
 readonly COPIES=artifacts/local/bot-phone
 readonly POLL_SECONDS=15
@@ -46,24 +49,31 @@ hours="${4:-3}"
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+# phone <adb arguments>: adb with Git Bash's path conversion off for the call, as every path adb is given here is the
+# phone's, as /sdcard is, not this machine's; the conversion stays on for the rest of the script.
+phone() {
+  MSYS_NO_PATHCONV=1 "$adb" "$@"
+}
+
 # run_folders: the bot's run folders on the phone, one per line in order; none before the first run.
 run_folders() {
-  "$adb" shell run-as "$PACKAGE" ls "$RUNS" 2> /dev/null | tr -d '\r' | grep -E '^run-[0-9]{3}$' | sort || true
+  phone shell ls "$RUNS" 2> /dev/null | tr -d '\r' | grep -E '^run-[0-9]{3}$' | sort || true
 }
 
 # is_running: whether the game's process is alive.
 is_running() {
-  [ -n "$("$adb" shell pidof "$PACKAGE" 2> /dev/null | tr -d '\r')" ]
+  [ -n "$(phone shell pidof "$PACKAGE" 2> /dev/null | tr -d '\r')" ]
 }
 
-# 1. One phone, with the development build that run-as reaches.
-state="$("$adb" get-state 2>&1 | tr -d '\r')" || refuse "adb reaches no phone, or more than one: $state"
+# 1. One phone, with a development build: run-as reaches only a debuggable build, and only a development build plays
+# the bot.
+state="$(phone get-state 2>&1 | tr -d '\r')" || refuse "adb reaches no phone, or more than one: $state"
 [ "$state" = device ] || refuse "the phone is $state, not ready"
-"$adb" shell run-as "$PACKAGE" true > /dev/null 2>&1 || refuse "run-as cannot reach $PACKAGE: is the development build installed?"
+phone shell run-as "$PACKAGE" true > /dev/null 2>&1 || refuse "run-as cannot reach $PACKAGE: is the development build installed?"
 
 # 2. The run, started like the README's other runs, and waited for.
 before="$(run_folders)"
-"$adb" shell am start -S -W -n "$PACKAGE/$ACTIVITY" -e covered-lot-run bot -e covered-lot-bot "$settings" > /dev/null
+phone shell am start -S -W -n "$PACKAGE/$ACTIVITY" -e covered-lot-run bot -e covered-lot-bot "$settings" > /dev/null
 deadline=$((SECONDS + hours * 3600))
 while sleep "$POLL_SECONDS" && is_running; do
   [ "$SECONDS" -lt "$deadline" ] || refuse "the game was still running after $hours hour(s): the run goes on, on the phone"
@@ -75,7 +85,7 @@ run="$(comm -13 <(printf '%s\n' "$before") <(run_folders) | tail -n 1)"
 rm -rf "${COPIES:?}/$run"
 mkdir -p "$COPIES"
 # tar reads the archive from stdin, as GNU tar would take a "D:" file name for a remote host.
-if ! "$adb" exec-out run-as "$PACKAGE" tar -c -C "$RUNS" "$run" | (cd "$COPIES" && tar -x -f -); then
+if ! phone exec-out tar -c -C "$RUNS" "$run" | (cd "$COPIES" && tar -x -f -); then
   refuse "$run could not be copied off the phone"
 fi
 echo "bot-phone-run: $run is copied to $COPIES/$run"
