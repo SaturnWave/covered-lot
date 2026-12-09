@@ -786,8 +786,9 @@
 
 /* The fail card's offers (P12 item 5). The design shows no priced fail screen, so they are built plainly from its parts
    (Q128): a raised plate for each spare, its words and its price; a rewind's caption, its words, line and price with the
-   HUD's dots between them, above a raised plate for each length; the player's gold under them, in the caption's voice. A
-   plate the player's gold does not pay for is dimmed and takes no press. */
+   HUD's dots between them, going on to a new line where the card has no room for them (each dot with the words after it),
+   above a raised plate for each length; the player's gold under them, in the caption's voice. A plate the player's gold
+   does not pay for is dimmed and takes no press. */
 .cl-offers {
     flex-direction: column;
     margin-top: 10px;
@@ -814,8 +815,14 @@
 
 .cl-offer-caption {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     margin-top: 12px;
+}
+
+.cl-offer-caption-part {
+    flex-direction: row;
+    align-items: center;
 }
 
 .cl-card-buttons.cl-offer-lengths {

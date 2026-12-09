@@ -110,6 +110,7 @@ namespace CoveredLot.Core.Pictures
         public const string Offer = "cl-offer";
         public const string OfferPrice = "cl-offer-price";
         public const string OfferCaption = "cl-offer-caption";
+        public const string OfferCaptionPart = "cl-offer-caption-part";
         public const string OfferLengths = "cl-offer-lengths";
         public const string OfferLength = "cl-offer-length";
         public const string FailGold = "cl-fail-gold";

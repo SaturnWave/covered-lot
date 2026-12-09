@@ -121,6 +121,31 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(saves.Written, Is.Empty, "the saves written");
         }
 
+        /// <summary>
+        /// The rewind's caption keeps its words inside the card at 360 units, where Q156's phone check saw "NOT ENOUGH GOLD"
+        /// cut at the card's edge: with the gold short, the price goes on to a second line, which starts where the first does,
+        /// its dot hidden; with gold enough, the caption keeps one line and both its dots.
+        /// </summary>
+        [TestCase(20, new[] { "REWIND", "UP TO 2 MOVES", "NOT ENOUGH GOLD" }, 2)]
+        [TestCase(200, new[] { "REWIND", "UP TO 2 MOVES", "50 GOLD" }, 1)]
+        public void The_rewind_s_caption_keeps_its_words_inside_the_card(int gold, string[] words, int lines)
+        {
+            (ScreenHost host, _, _) = LostFromLevel12(gold);
+            Settle(simulate, host);
+
+            VisualElement card = host.Play.Q(className: StyleNames.FailCard);
+            VisualElement caption = card.Q(className: StyleNames.OfferCaption);
+            var labels = caption.Query<Label>().ToList();
+            Visibility[] dotsShown = lines == 1 ? new[] { Visibility.Visible, Visibility.Visible } : new[] { Visibility.Visible, Visibility.Hidden };
+            Assert.That(labels.Select(label => label.text), Is.EqualTo(words), "the caption's words");
+            Assert.That(labels.Select(label => label.worldBound.yMin).Distinct().Count(), Is.EqualTo(lines), "the lines the caption takes");
+            Assert.That(labels.GroupBy(label => label.worldBound.yMin).Select(line => line.Min(label => label.worldBound.xMin)), Is.All.EqualTo(labels[0].worldBound.xMin).Within(0.5f), "where each line's words start");
+            Assert.That(labels.Max(label => label.worldBound.xMax), Is.LessThanOrEqualTo(caption.worldBound.xMax + 0.5f), "the right edge of the caption's words, inside the caption");
+            Assert.That(caption.worldBound.xMax, Is.LessThanOrEqualTo(card.worldBound.xMax - card.resolvedStyle.paddingRight + 0.5f), "the caption's right edge, inside the card");
+            Assert.That(SqueezedLabels(caption), Is.Empty, "the words with less room than they need");
+            Assert.That(caption.Query<SeparatorFigure>().ToList().Select(dot => dot.resolvedStyle.visibility), Is.EqualTo(dotsShown), "whether each dot shows");
+        }
+
         [Test]
         public void The_Example_s_fail_shows_no_offer_and_no_gold()
         {

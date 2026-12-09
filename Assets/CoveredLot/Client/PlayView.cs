@@ -1299,9 +1299,9 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The fail card's rows (Q128: built from the design's parts, plainly): a plate for each spare, the option's words
-        /// and its price, and for a rewind its words and line above a plate for each length; a plate the player's gold does
-        /// not pay for shows dimmed and takes no press, and a plate pressed may first ask whose fault the fail was (P12 item 8).
-        /// Under them, the player's gold.
+        /// and its price, and for a rewind its caption (<see cref="OfferCaption"/>) above a plate for each length; a plate
+        /// the player's gold does not pay for shows dimmed and takes no press, and a plate pressed may first ask whose fault
+        /// the fail was (P12 item 8). Under them, the player's gold.
         /// </summary>
         private void BuildOffers(FailCardPicture picture)
         {
@@ -1315,20 +1315,12 @@ namespace CoveredLot.Client
                     continue;
                 }
 
-                VisualElement caption = Classed.Element(StyleNames.OfferCaption, PickingMode.Ignore);
-                Label words = Classed.Label(StyleNames.OfferPrice, PickingMode.Ignore);
-                words.text = Copy.Caps(row.Label);
-                caption.Add(words);
-                caption.Add(new SeparatorFigure(dash: false, 12f, 10f));
-                Label line = Classed.Label(StyleNames.OfferPrice, PickingMode.Ignore);
-                line.text = Copy.Caps(row.LengthsLine);
-                caption.Add(line);
+                var caption = new OfferCaption();
+                caption.AddWords(Copy.Caps(row.Label));
+                caption.AddWords(Copy.Caps(row.LengthsLine));
                 if (row.Price.Length > 0)
                 {
-                    caption.Add(new SeparatorFigure(dash: false, 12f, 10f));
-                    Label price = Classed.Label(StyleNames.OfferPrice, PickingMode.Ignore);
-                    price.text = Copy.Caps(row.Price);
-                    caption.Add(price);
+                    caption.AddWords(Copy.Caps(row.Price));
                 }
 
                 _offers.Add(caption);
