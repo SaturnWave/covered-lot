@@ -21,7 +21,7 @@ namespace CoveredLot.Bot
     {
         public static IEnumerator Play(BotPlayer bot, string folder, LevelNumber from)
         {
-            yield return bot.BeginLeg(BotLeg.LongRun, folder, Option.Some(BotSaves.SendingTesterAt(from)));
+            yield return bot.BeginLeg(BotLeg.LongRun, folder, Option.Some(BotSaves.SendingTesterAt(bot.Tester, from)));
             if (!HomeCheck.Offers(bot, from, "at the start") || !(bot.Game.Navigator.Screen is AppScreen.Home home))
             {
                 yield break;

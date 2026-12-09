@@ -26,9 +26,6 @@ namespace CoveredLot.Bot
     /// </summary>
     internal static class FirstLaunchLeg
     {
-        /// <summary>The tester's code with its check character changed, which the code screen must refuse.</summary>
-        private const string ASlip = "K7Q2MV";
-
         private const int LevelsPlayed = 3;
 
         public static IEnumerator Play(BotPlayer bot, string folder)
@@ -85,7 +82,8 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            yield return bot.TypeInto(field, ASlip);
+            string slip = SlipOf(bot.Tester);
+            yield return bot.TypeInto(field, slip);
             yield return bot.Press(Copy.Caps(Copy.Start));
             if (!bot.Expect(ShownScreen.FirstLaunch))
             {
@@ -94,12 +92,23 @@ namespace CoveredLot.Bot
 
             if (!(bot.Game.Navigator.Screen is AppScreen.FirstLaunch { AfterAWrongCode: true }) || !bot.Game.WordsShown(StyleNames.CodeError).TryGet(out string? said) || said != Copy.NotATesterCode)
             {
-                bot.Fail("code", "after the code " + ASlip + " the code screen does not say \"" + Copy.NotATesterCode + "\"");
+                bot.Fail("code", "after the code " + slip + " the code screen does not say \"" + Copy.NotATesterCode + "\"");
                 yield break;
             }
 
-            yield return bot.TypeInto(field, BotSaves.TesterCodeText);
+            yield return bot.TypeInto(field, bot.Tester.Text);
             yield return bot.Press(Copy.Caps(Copy.Start));
+        }
+
+        /// <summary>
+        /// The tester's code with its check character changed to the alphabet's next, which the code screen must refuse:
+        /// K7Q2MV for form B's tester, 23456C for form A's.
+        /// </summary>
+        private static string SlipOf(TesterCode tester)
+        {
+            string text = tester.Text;
+            int check = TesterCode.Alphabet.IndexOf(text[text.Length - 1]);
+            return text.Substring(0, text.Length - 1) + TesterCode.Alphabet[(check + 1) % TesterCode.Alphabet.Length];
         }
 
         /// <summary>
@@ -125,9 +134,9 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            if (!BotSaves.Read(bot.Folder).TryGet(out TestSave? save) || !save.Player.Equals(new TestPlayer.Tester(BotSaves.Tester())) || save.Next.Value != 1)
+            if (!BotSaves.Read(bot.Folder).TryGet(out TestSave? save) || !save.Player.Equals(new TestPlayer.Tester(bot.Tester)) || save.Next.Value != 1)
             {
-                bot.Fail("save", "after the code the folder holds no save of tester " + BotSaves.TesterCodeText + " at Level 1");
+                bot.Fail("save", "after the code the folder holds no save of tester " + bot.Tester.Text + " at Level 1");
             }
         }
 

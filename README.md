@@ -531,12 +531,15 @@ its legs one after another, each from a save of its own in a folder of its own:
 - `settings`: the owner changes each setting on the settings screen, which shows each change at
   once while the save keeps it and the play screen and its clocks take it, wins Level 1 so, finds
   the settings applied after the app starts again, then puts them back;
-- `long-run`: a tester who sends play data wins every level of form B in turn, from the settings'
-  `from=` level to the last, and home and the save then keep every level played.
+- `long-run`: a tester who sends play data wins every level of the tester's form in turn, from the
+  settings' `from=` level to the last, and home and the save then keep every level played.
 
 Only `survey` and `long-run` send play data (Q4): every other leg plays a tester who does not. The
 play data stay in the leg's folder, and the bot presses nothing that hands them to another app or
-opens a web page. The tester is always K7Q2MU, of form B; `stars` and `settings` play the owner.
+opens a web page. The tester is K7Q2MU, of form B, unless the settings' `form=a` names form A's
+tester, 23456B. Levels 1 to 11 are the same in both forms, and from Level 12 the forms' boards
+differ (Q88's twins), so `offers` and `long-run` play boards of the form's own; `stars` and
+`settings` play the owner, on form A either way.
 
 The run writes its report, `bot-report.txt`, in its folder: for each leg its player, the levels
 played and how each ended, the frames timed as levels open and at fails, each failed check with
@@ -548,12 +551,15 @@ when one failed or the run ended on an exception, 2 when the settings are no bot
 run plays, the phone's screen stays on.
 
 On Android the launch intent's extras name the run and its settings, `seed=<number>`,
-`bot=<greedy|planner1|planner3|expert>`, `legs=<leg>+<leg>`, `slide=<drag|tap>` and
-`from=<level>`, each at most once and in any order; a run that names no legs plays them all.
+`bot=<greedy|planner1|planner3|expert>`, `legs=<leg>+<leg>`, `slide=<drag|tap>`, `from=<level>`
+and `form=<a|b>`, each at most once and in any order; a run that names no legs plays them all.
 `slide=` is the control mode each leg begins in: when a leg's start slides by another, the bot sets
 it in the game's settings as the settings screen does, so the save keeps it:
 
     adb shell am start -S -W -n com.saturnwave.deduce.dev/com.unity3d.player.UnityPlayerGameActivity -e covered-lot-run bot -e covered-lot-bot seed=1,bot=planner3,legs=long-run,from=1
+
+The whole greybox pack in each form, as P13 plays it (Q161), is two runs: `legs=long-run` plays
+form B's and `legs=long-run,form=a` form A's.
 
 `tools/bot-phone-run.sh <adb> <engine-dir> <settings>` starts it so, waits for the app to quit,
 copies the run's folder off the phone with adb into `artifacts/local/bot-phone`, and exits with
@@ -561,8 +567,9 @@ the worse of the bot's verdict and the play data's. `tools/validate-records.sh <
 <folder>` gives the play data's: `dotnet/CoveredLot.PlayDataCheck`, the schema test, reads them with
 the shared client package's own reader and checks every event against shared §5, and the engine's
 `validate`, built from the synced engine commit, judges every record against both forms. In the
-editor the PlayMode tests `BotLegTests` play each leg, and keep the folders of the two legs that
-send, in `artifacts/local/bot/survey` and `artifacts/local/bot/long-run`, for the script:
+editor the PlayMode tests `BotLegTests` play each leg, the long run on each form, and keep the
+folders of the two legs that send, in `artifacts/local/bot/survey`, `artifacts/local/bot/long-run`
+and, for form A's long run, `artifacts/local/bot/long-run-form-a`, for the script:
 
     tools/validate-records.sh <engine-dir> artifacts/local/bot
 

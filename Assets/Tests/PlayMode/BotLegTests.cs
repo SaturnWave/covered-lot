@@ -17,8 +17,9 @@ namespace CoveredLot.Tests.PlayMode
     /// test's own, under the temporary folder: deleted after a pass, kept after a failure with the report and the picture of
     /// the stop, its path written to the test's output. The report is written to the test's output either way. Each leg
     /// must have timed the frames of every fail, and of a level's open for every level it played; only the survey's and
-    /// the long run's players send play data (Q4); and a run must give the editor its own UI focus hook back. The folders
-    /// of those two legs, with their outboxes, are kept in the project's artifacts/local/bot, where
+    /// the long run's players send play data (Q4); and a run must give the editor its own UI focus hook back. The long run
+    /// plays each form, and its report names the tester of the form the line asks for. The folders of those two legs, with
+    /// their outboxes, the long run's once for each form, are kept in the project's artifacts/local/bot, where
     /// tools/validate-records.sh reads their play data.
     /// </summary>
     [HostileCulture]
@@ -73,7 +74,7 @@ namespace CoveredLot.Tests.PlayMode
         {
             yield return Passes("seed=1,legs=survey");
 
-            KeepTheLegsFolder(BotLeg.Survey);
+            KeepTheLegsFolder(BotLeg.Survey, "survey");
         }
 
         [UnityTest]
@@ -98,11 +99,22 @@ namespace CoveredLot.Tests.PlayMode
 
         [UnityTest]
         [Timeout(LongestRunMs)]
-        public IEnumerator A_sending_tester_wins_from_level_88_to_the_forms_last_and_home_and_the_save_keep_every_level_played()
+        public IEnumerator A_sending_tester_of_form_b_wins_from_level_88_to_the_forms_last_and_home_and_the_save_keep_every_level_played()
         {
             yield return Passes("seed=1,legs=long-run,from=88");
 
-            KeepTheLegsFolder(BotLeg.LongRun);
+            Assert.That(PlayerOfTheOnlyLeg(), Is.EqualTo("tester K7Q2MU on form B, sends play data (kept in the leg's folder)"), "The long run's player, as the report names them");
+            KeepTheLegsFolder(BotLeg.LongRun, "long-run");
+        }
+
+        [UnityTest]
+        [Timeout(LongestRunMs)]
+        public IEnumerator A_sending_tester_of_form_a_wins_from_level_88_to_the_forms_last_and_home_and_the_save_keep_every_level_played()
+        {
+            yield return Passes("seed=1,legs=long-run,from=88,form=a");
+
+            Assert.That(PlayerOfTheOnlyLeg(), Is.EqualTo("tester 23456B on form A, sends play data (kept in the leg's folder)"), "The long run's player, as the report names them");
+            KeepTheLegsFolder(BotLeg.LongRun, "long-run-form-a");
         }
 
         /// <summary>
@@ -132,14 +144,18 @@ namespace CoveredLot.Tests.PlayMode
             }
         }
 
+        /// <summary>The player of the run's only leg, as the report names them.</summary>
+        private string PlayerOfTheOnlyLeg() =>
+            _run is GameBot run ? run.Report.Legs.Single().Player.Text() : throw new AssertionException("The test played no run.");
+
         /// <summary>
-        /// Copies the leg's folder to artifacts/local/bot/&lt;leg&gt; in the project, in place of what an earlier run left
+        /// Copies the leg's folder to artifacts/local/bot/&lt;keptAs&gt; in the project, in place of what an earlier run left
         /// there, and writes where to the test's output.
         /// </summary>
-        private void KeepTheLegsFolder(BotLeg leg)
+        private void KeepTheLegsFolder(BotLeg leg, string keptAs)
         {
             string name = BotLegs.NameOf(leg);
-            string kept = Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "local", "bot", name);
+            string kept = Path.Combine(Directory.GetCurrentDirectory(), "artifacts", "local", "bot", keptAs);
             if (Directory.Exists(kept))
             {
                 Directory.Delete(kept, recursive: true);

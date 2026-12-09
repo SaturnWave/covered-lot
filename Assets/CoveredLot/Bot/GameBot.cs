@@ -23,7 +23,7 @@ namespace CoveredLot.Bot
         {
             _folder = folder;
             Report = new BotReport(settings, BuildPlayed());
-            _bot = BotPlayer.Start(settings.Seed, settings.Bot, settings.Slide);
+            _bot = BotPlayer.Start(settings.Seed, settings.Bot, settings.Slide, BotSaves.TesterOf(settings.Form));
         }
 
         public BotReport Report { get; }

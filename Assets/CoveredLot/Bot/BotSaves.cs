@@ -12,13 +12,16 @@ using SharedClient;
 
 namespace CoveredLot.Bot
 {
-    /// <summary>Who the bot is when a leg starts: a fresh install, a tester who does not send play data or one who does, or the owner.</summary>
+    /// <summary>
+    /// Who the bot is when a leg starts: a fresh install, the run's tester (<see cref="BotRunSettings.Form"/>), who does not
+    /// send play data or who does, or the owner.
+    /// </summary>
     internal enum BotStart
     {
         /// <summary>No save and no answer: the game starts on the first launch's code screen.</summary>
         FreshInstall,
 
-        /// <summary>A tester of form B (code K7Q2MU) at Level 1 who answered "Play without sending".</summary>
+        /// <summary>The run's tester at Level 1, who answered "Play without sending".</summary>
         Tester,
 
         /// <summary>The owner on form A at Level 1, who answered "Play without sending".</summary>
@@ -65,8 +68,11 @@ namespace CoveredLot.Bot
     /// </summary>
     internal static class BotSaves
     {
-        /// <summary>The tester's code the bot plays under, which opens form B.</summary>
-        public const string TesterCodeText = "K7Q2MU";
+        /// <summary>The code of form A's tester: its first character, 2, is in place 0 of the alphabet, an even place.</summary>
+        private const string FormATesterText = "23456B";
+
+        /// <summary>The code of form B's tester: its first character, K, is in place 17 of the alphabet, an odd place.</summary>
+        private const string FormBTesterText = "K7Q2MU";
 
         /// <summary>The gold of the tester at Level 12: enough for every spare and rewind the offers leg buys.</summary>
         public const int GoldAtLevelTwelve = 1000;
@@ -80,15 +86,27 @@ namespace CoveredLot.Bot
         /// <summary>The play data's answer "Send my play data", as the bot gives it.</summary>
         private static readonly PlayDataConsent Sending = new PlayDataConsent.Sending(PlayDataConsent.CurrentNotice, new UtcInstant(AnsweredAt));
 
-        /// <summary>The files of the start; None for a fresh install.</summary>
-        public static Option<LegFiles> FilesOf(BotStart start) => start switch
+        /// <summary>
+        /// The tester of the form, the one the bot plays when the run names that form: the code it types at a first launch,
+        /// and the player of the saves its other tester legs start from. Form B's, K7Q2MU, is the one the bot played before
+        /// a run could name a form; form A's is 23456B.
+        /// </summary>
+        public static TesterCode TesterOf(TestForm form) => form switch
+        {
+            TestForm.A => Parsed(FormATesterText),
+            TestForm.B => Parsed(FormBTesterText),
+            _ => throw new ArgumentOutOfRangeException(nameof(form), form, "The greybox test has no other form."),
+        };
+
+        /// <summary>The files of the start, with the run's tester; None for a fresh install.</summary>
+        public static Option<LegFiles> FilesOf(BotStart start, TesterCode tester) => start switch
         {
             BotStart.FreshInstall => Option.None<LegFiles>(),
-            BotStart.Tester => Files(TestSave.Start(new TestPlayer.Tester(Tester())), WithoutSending),
+            BotStart.Tester => Files(TestSave.Start(new TestPlayer.Tester(tester)), WithoutSending),
             BotStart.Owner => Files(TestSave.Start(new TestPlayer.Owner(TestForm.A)), WithoutSending),
-            BotStart.TesterAtLevelFive => Files(TesterPast(new LevelNumber(5), new Gold(0), freeSpares: 0), WithoutSending),
-            BotStart.SendingTesterAtLevelFive => Files(TesterPast(new LevelNumber(5), new Gold(0), freeSpares: 0), Sending),
-            BotStart.TesterAtLevelTwelve => Files(TesterPast(new LevelNumber(12), new Gold(GoldAtLevelTwelve), Onboarding.FreeSpares), WithoutSending),
+            BotStart.TesterAtLevelFive => Files(TesterPast(tester, new LevelNumber(5), new Gold(0), freeSpares: 0), WithoutSending),
+            BotStart.SendingTesterAtLevelFive => Files(TesterPast(tester, new LevelNumber(5), new Gold(0), freeSpares: 0), Sending),
+            BotStart.TesterAtLevelTwelve => Files(TesterPast(tester, new LevelNumber(12), new Gold(GoldAtLevelTwelve), Onboarding.FreeSpares), WithoutSending),
             _ => throw new ArgumentOutOfRangeException(nameof(start), start, "The bot starts a leg in no other way."),
         };
 
@@ -97,15 +115,15 @@ namespace CoveredLot.Bot
         /// before won with three stars, the first game over and no gold, with both free spares had once the onboarding's
         /// levels are behind.
         /// </summary>
-        public static LegFiles SendingTesterAt(LevelNumber level)
+        public static LegFiles SendingTesterAt(TesterCode tester, LevelNumber level)
         {
             if (level.Value == 1)
             {
-                return new LegFiles(TestSave.Start(new TestPlayer.Tester(Tester())), Sending);
+                return new LegFiles(TestSave.Start(new TestPlayer.Tester(tester)), Sending);
             }
 
             int freeSpares = level.Value >= Onboarding.FirstOfferLevel.Value ? Onboarding.FreeSpares : 0;
-            return new LegFiles(TesterPast(level, new Gold(0), freeSpares), Sending);
+            return new LegFiles(TesterPast(tester, level, new Gold(0), freeSpares), Sending);
         }
 
         /// <summary>Makes the leg's new folder and writes the files into it; a fresh install's folder stays empty.</summary>
@@ -138,15 +156,15 @@ namespace CoveredLot.Bot
             return File.Exists(path) ? PlayDataConsentText.Read(File.ReadAllText(path)) : Option.None<PlayDataConsent>();
         }
 
-        public static TesterCode Tester() =>
-            TesterCode.Parse(TesterCodeText).TryGet(out TesterCode? code) ? code : throw new InvalidOperationException(TesterCodeText + " is no tester code.");
+        private static TesterCode Parsed(string text) =>
+            TesterCode.Parse(text).TryGet(out TesterCode? code) ? code : throw new InvalidOperationException(text + " is no tester code.");
 
         private static Option<LegFiles> Files(TestSave save, PlayDataConsent answer) => Option.Some(new LegFiles(save, answer));
 
         /// <summary>The tester's save at the level, every level before it won with three stars, so their first game is over.</summary>
-        private static TestSave TesterPast(LevelNumber next, Gold gold, int freeSpares)
+        private static TestSave TesterPast(TesterCode code, LevelNumber next, Gold gold, int freeSpares)
         {
-            var tester = new TestPlayer.Tester(Tester());
+            var tester = new TestPlayer.Tester(code);
             LevelStars stars = LevelStars.None;
             for (int level = 1; level < next.Value; level++)
             {

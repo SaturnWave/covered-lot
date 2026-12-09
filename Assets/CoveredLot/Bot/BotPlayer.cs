@@ -63,7 +63,7 @@ namespace CoveredLot.Bot
         private string _folder = string.Empty;
         private bool _disposed;
 
-        private BotPlayer(BotFinger finger, LogWatch log, FrameClock clock, int seed, BotProfileId profile, SlideBy slide)
+        private BotPlayer(BotFinger finger, LogWatch log, FrameClock clock, int seed, BotProfileId profile, SlideBy slide, TesterCode tester)
         {
             _finger = finger;
             _log = log;
@@ -71,6 +71,7 @@ namespace CoveredLot.Bot
             Seed = seed;
             Profile = profile;
             ControlMode = slide;
+            Tester = tester;
         }
 
         public int Seed { get; }
@@ -84,6 +85,12 @@ namespace CoveredLot.Bot
         /// pieces out in the play screen's mode, whatever set it.
         /// </summary>
         public SlideBy ControlMode { get; }
+
+        /// <summary>
+        /// The tester the bot plays in every leg that plays one, of the run's form: the code it types at a first launch, and
+        /// the player of the saves the other tester legs start from.
+        /// </summary>
+        public TesterCode Tester { get; }
 
         /// <summary>The move of the level in play the bot is at, which failed checks carry; None between levels.</summary>
         public Option<int> Move { get; set; } = Option.None<int>();
@@ -104,13 +111,14 @@ namespace CoveredLot.Bot
         /// <summary>The leg's own folder, where the game keeps its save and play data while the leg plays.</summary>
         public string Folder => _folder;
 
-        public static BotPlayer Start(int seed, BotProfileId profile, SlideBy slide) => new(BotFinger.Add(), LogWatch.Start(), FrameClock.Add(), seed, profile, slide);
+        public static BotPlayer Start(int seed, BotProfileId profile, SlideBy slide, TesterCode tester) =>
+            new(BotFinger.Add(), LogWatch.Start(), FrameClock.Add(), seed, profile, slide, tester);
 
         /// <summary>The run number of an attempt, which keys the bot's stream for it.</summary>
         public int RunOf(int attempt) => checked((Seed * RunsPerSeed) + attempt);
 
-        /// <summary>Starts the leg in its own new folder, with the files of the start, and loads the Main scene over them, in the run's control mode.</summary>
-        public IEnumerator BeginLeg(BotLeg leg, string folder, BotStart start) => BeginLeg(leg, folder, BotSaves.FilesOf(start));
+        /// <summary>Starts the leg in its own new folder, with the files of the start and the run's tester, and loads the Main scene over them, in the run's control mode.</summary>
+        public IEnumerator BeginLeg(BotLeg leg, string folder, BotStart start) => BeginLeg(leg, folder, BotSaves.FilesOf(start, Tester));
 
         /// <summary>Starts the leg in its own new folder, with the files given or none, and loads the Main scene over them, in the run's control mode.</summary>
         public IEnumerator BeginLeg(BotLeg leg, string folder, Option<LegFiles> files)
