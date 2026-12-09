@@ -28,7 +28,8 @@ namespace CoveredLot.Tests.EditMode
     /// reads them, comes in at a frame once it is done on the worker, and goes as the fail does, the reader telling both
     /// changes itself. A reading done after its fail has gone leaves the next fail's reading; a broken one shows nothing
     /// and rethrows its exception, once, before the overlay is written again; and a fail with no attempt to read rethrows
-    /// why. The captures run's screens and a release build make no overlay.
+    /// why. The rules over a level take its lines away until Back. The captures run's screens and a release build make no
+    /// overlay.
     /// </summary>
     [HostileCulture]
     public sealed class DevOverlayScreenTests : UITestFixture
@@ -99,6 +100,36 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(atTheFail, Is.EqualTo(unread), "the overlay's lines as the fail shows, before a frame");
             Assert.That(read, Is.EqualTo(Copy.DevOverlay(failed.Entry, Option.Some(expected)).ToList()), "the overlay's lines once the reading is in");
             Assert.That(Texts(host, StyleNames.DevOverlayLine), Is.EqualTo(unread), "the overlay's lines after RETRY");
+        }
+
+        [Test]
+        public void The_rules_over_a_level_take_the_overlay_s_lines_away_until_Back()
+        {
+            var navigator = new Navigator(Catalogue());
+            navigator.Open(1);
+            ScreenHost host = Shown(navigator, BuildKind.Development);
+            SlideAll(simulate, host, LevelOneLosingOrder);
+            List<string> unread = Unread(navigator);
+            for (int frame = 0; frame < MostFrames && Texts(host, StyleNames.DevOverlayLine).Count == unread.Count; frame++)
+            {
+                Thread.Sleep(5);
+                host.EachFrame();
+            }
+
+            List<string> read = Texts(host, StyleNames.DevOverlayLine);
+            host.ScriptShowRules();
+            Settle(simulate, host);
+            bool rules = Shows(host, StyleNames.Rules);
+            List<string> overTheRules = Texts(host, StyleNames.DevOverlayLine);
+            List<string> developmentLines = Texts(host, StyleNames.DevLine);
+            host.ScriptHideRules();
+            Settle(simulate, host);
+
+            Assert.That(read, Has.Count.EqualTo(unread.Count + 2), "the premise: the fail's reading came in");
+            Assert.That(rules, Is.True, "the premise: whether the rules showed");
+            Assert.That(overTheRules, Is.Empty, "the overlay's lines over the rules");
+            Assert.That(developmentLines, Has.Count.EqualTo(1), "the development lines over the rules");
+            Assert.That(Texts(host, StyleNames.DevOverlayLine), Is.EqualTo(read), "the overlay's lines after Back");
         }
 
         [Test]

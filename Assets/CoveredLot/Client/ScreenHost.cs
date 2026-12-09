@@ -277,9 +277,10 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Writes the development line from what holds now: the screen, the lot's geometry while a level is in play, the
-        /// culture's name, and the display; and above it, while a level is in play, the debug overlay's lines (P12 item 10):
-        /// the level's grade, PeakPar and slack, then the reading of the fail on screen once it is done, none on the
-        /// captures run's screens. A release build has neither, so this writes nothing.
+        /// culture's name, and the display; and above it, while the level in play is on show, the debug overlay's lines
+        /// (P12 item 10): the level's grade, PeakPar and slack, then the reading of the fail on screen once it is done, none
+        /// on the captures run's screens. The rules over the level take those lines away until Back: at 360 units they
+        /// covered the rules' last card (Q156's phone check). A release build has neither, so this writes nothing.
         /// </summary>
         public void RefreshDevLine()
         {
@@ -291,7 +292,8 @@ namespace CoveredLot.Client
             Option<LotGeometry> lot = _navigator.Screen is AppScreen.Playing ? _play.Scene.Geometry : Option.None<LotGeometry>();
             DisplayFacts display = DisplayFacts.Now();
             _devLine.text = Copy.DevLine(new DevFacts(_navigator.Screen, lot, DevCultureSwitch.CurrentName(), display.Size, display.SafeArea));
-            ReadOnlyArray<string> overlay = _navigator.Screen is AppScreen.Playing playing && _failReader.TryGet(out DevFailReader? reader)
+            ReadOnlyArray<string> overlay = _shown == _play && _navigator.Screen is AppScreen.Playing playing
+                && _failReader.TryGet(out DevFailReader? reader)
                 ? Copy.DevOverlay(playing.Session.Entry, reader.Reading)
                 : ReadOnlyArray.Empty<string>();
             Classed.Resize(_devOverlayLines, _devOverlay, overlay.Count, () => Classed.Label(StyleNames.DevOverlayLine, PickingMode.Ignore));
