@@ -110,8 +110,8 @@ namespace CoveredLot.Client
         private GameSession? _session;
         private StarRating _shownRating = StarRating.Three;
 
-        /// <summary>The lot band's height for the session's lot in the room the column leaves, once worked out.</summary>
-        private Option<int> _fittedBand;
+        /// <summary>The lot band as fitted for the session's lot, once a measure has fitted it; a fresh session starts a fit afresh.</summary>
+        private Option<LotBandFit> _fit;
 
         /// <summary>Whether a layout check waits for the panel's next update (<see cref="CheckLayoutSoon"/>).</summary>
         private bool _layoutCheckQueued;
@@ -442,7 +442,7 @@ namespace CoveredLot.Client
                 _failStage = FailCardStage.None;
                 _shownRating = StarRating.Three;
                 _loaded = false;
-                _fittedBand = Option.None<int>();
+                _fit = Option.None<LotBandFit>();
                 HideOverlays();
                 _toast.Hide(at: false);
                 BuildTags(session);
@@ -770,7 +770,9 @@ namespace CoveredLot.Client
         /// <summary>
         /// The lot band takes the largest cells that fit the column's width and the room the rest of the column leaves at
         /// its design sizes (Core's PlayBandHeight), so the lot fills the width on a phone and shrinks only when the tags
-        /// need the room. Says whether it gave the band a new height, which the panel lays out with this frame.
+        /// need the room. The panel snaps the rows to its pixels, so that room moves with the band's own height; within one
+        /// column the band therefore only gets lower once it has a height (Core's LotBandFit), and the fit settles. Says
+        /// whether it gave the band a new height, which the panel lays out with this frame.
         /// </summary>
         private bool FitLotBand()
         {
@@ -800,15 +802,18 @@ namespace CoveredLot.Client
 
             int room = Mathf.Max(0, Mathf.FloorToInt(height - others));
             int width = Mathf.Max(0, Mathf.FloorToInt(_lotBand.layout.width > 0f ? _lotBand.layout.width : 348f));
-            VerticalPanelUnits band = LotGeometry.PlayBandHeight(new HorizontalPanelUnits(width), new VerticalPanelUnits(room), _session.Entry.Level.Size);
-            _fittedBand = Option.Some(band.Value);
+            VerticalPanelUnits asked = LotGeometry.PlayBandHeight(new HorizontalPanelUnits(width), new VerticalPanelUnits(room), _session.Entry.Level.Size);
+            var column = new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(Mathf.FloorToInt(height)));
+            LotBandFit fit = _fit.TryGet(out LotBandFit? last) ? last.Next(column, asked) : LotBandFit.First(column, asked);
+            _fit = Option.Some(fit);
+            int band = fit.Band.Value;
             StyleLength given = _lotBand.style.height;
-            if (given.keyword == StyleKeyword.Undefined && Mathf.Approximately(given.value.value, band.Value))
+            if (given.keyword == StyleKeyword.Undefined && Mathf.Approximately(given.value.value, band))
             {
                 return false;
             }
 
-            _lotBand.style.height = band.Value;
+            _lotBand.style.height = band;
             return true;
         }
 
@@ -904,7 +909,7 @@ namespace CoveredLot.Client
         private void LoadWhenLaidOut()
         {
             if (_loaded || _session is null || !_lotRect.TryGet(out PanelRect lot) || !_baysRect.TryGet(out PanelRect bays)
-                || !_fittedBand.HasValue)
+                || !_fit.HasValue)
             {
                 return;
             }
