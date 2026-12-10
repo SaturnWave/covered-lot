@@ -18,9 +18,12 @@ namespace CoveredLot.EditorTools
     /// on the phone, the rewind caption's UP TO read as UPTO. An asset this tool builds holds every kerning pair of its
     /// font, imported here once with no lookup flag, and fetches no pair at run time. It takes the settings Unity gives a
     /// font file's asset (sampled at 90 points, SDF, 9 pixels of padding, atlases of 1024 by 1024 and more as they fill),
-    /// so the glyphs look as they did, and its glyphs are still added at run time, as text needs them. Run it in batch
-    /// mode with <c>-executeMethod CoveredLot.EditorTools.FontAssets.Build</c> after a font file is added or changed: it
-    /// builds the assets that are missing, so delete an asset to build it again.
+    /// so the glyphs look as they did, and its glyphs are still added at run time, as text needs them. It is saved as the
+    /// editor leaves a dynamic font asset when it quits, so no Unity run writes it again. Run it in batch mode with
+    /// <c>-executeMethod CoveredLot.EditorTools.FontAssets.Build</c> after a font file is added or changed: it builds the
+    /// assets that are missing, so delete an asset and its .meta file to build it again. As it builds them one by one,
+    /// each import of the theme warns of the assets not built yet; the theme's last import, once all are built, warns of
+    /// none.
     /// </summary>
     public static class FontAssets
     {
@@ -66,7 +69,8 @@ namespace CoveredLot.EditorTools
 
         /// <summary>
         /// A new font asset of the font, in memory, on the settings Unity gives a font file's asset: it holds every
-        /// kerning pair of the font, none with a lookup flag, and fetches no pair when glyphs are added to it.
+        /// kerning pair of the font, none with a lookup flag, fetches no pair when glyphs are added to it, and is cleared
+        /// as the editor clears it when it quits.
         /// </summary>
         public static FontAsset Create(Font font)
         {
@@ -75,6 +79,7 @@ namespace CoveredLot.EditorTools
             ImportAllFontFeatures(asset);
             ClearLookupFlags(asset);
             asset.getFontFeatures = false;
+            ClearAsTheEditorDoesWhenItQuits(asset);
             return asset;
         }
 
@@ -111,6 +116,20 @@ namespace CoveredLot.EditorTools
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
             asset.ReadFontAssetDefinition();
+        }
+
+        /// <summary>
+        /// Clears the asset's glyphs and atlas, and keeps its kerning pairs, through the method the editor itself calls on
+        /// dynamic font assets when it quits and before a build: the atlas becomes one linear pixel of zero. Every run of
+        /// Unity that draws with the asset then leaves its file as this tool saved it. FontAsset.CreateFontAsset leaves the
+        /// atlas a new one-pixel sRGB texture that it never clears, so without this the first run to draw with the asset
+        /// would clear it and write the file again.
+        /// </summary>
+        private static void ClearAsTheEditorDoesWhenItQuits(FontAsset asset)
+        {
+            MethodInfo clear = typeof(FontAsset).GetMethod("ClearCharacterAndGlyphTablesInternal", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?? throw new MissingMethodException("Unity's FontAsset no longer has ClearCharacterAndGlyphTablesInternal: check how the editor clears dynamic font assets when it quits, and this tool");
+            clear.Invoke(asset, null);
         }
 
         /// <summary>The kerning pairs a font asset saves; it fails when Unity has moved them.</summary>

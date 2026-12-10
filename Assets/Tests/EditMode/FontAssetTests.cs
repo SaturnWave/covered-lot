@@ -22,7 +22,8 @@ namespace CoveredLot.Tests.EditMode
     /// IgnoreSpacingAdjustments by chance loses the letter spacing on both of its sides, as the rewind caption's P and space
     /// did on the phone (in this editor, that flag on that one pair narrows UP TO 5 MOVES from 107 units to 105). So each
     /// font file has its font asset, the theme names the assets and no font file, every pair an asset holds is free of
-    /// lookup flags, an asset holds every pair its font gives, and it fetches none when glyphs are added to it.
+    /// lookup flags, an asset holds every pair its font gives, and it fetches none when glyphs are added to it. Each is
+    /// saved as the editor leaves a dynamic font asset when it quits, so no Unity run writes it again.
     /// </summary>
     [HostileCulture]
     public sealed class FontAssetTests : UITestFixture
@@ -103,6 +104,29 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(mismatched, Is.Empty, "font assets that hold other kerning pairs than their fonts give");
         }
+
+        [Test]
+        public void Each_font_asset_is_saved_as_the_editor_leaves_it_when_it_quits()
+        {
+            string[] uncleared = FontAssets.FontFiles()
+                .Select(FontAssets.AssetPathOf)
+                .Where(path => !IsSavedCleared(File.ReadAllText(path)))
+                .ToArray();
+
+            Assert.That(uncleared, Is.Empty, "font assets saved with glyphs, or with an atlas other than one linear pixel of zero, which a Unity run would clear and write again");
+        }
+
+        /// <summary>
+        /// Whether a font asset's file is what the editor leaves when it clears the asset: no glyph, no character, and an
+        /// atlas of one linear pixel of zero. The test reads the file, because the asset in memory takes the glyphs that
+        /// other tests draw.
+        /// </summary>
+        private static bool IsSavedCleared(string savedText) =>
+            savedText.Contains("\n  m_GlyphTable: []\n")
+            && savedText.Contains("\n  m_CharacterTable: []\n")
+            && savedText.Contains("\n  m_Width: 1\n  m_Height: 1\n")
+            && savedText.Contains("\n  m_ColorSpace: 0\n")
+            && savedText.Contains("\n  _typelessdata: 00\n");
 
         /// <summary>The font assets beside the font files; a font file with none is the first test's failure.</summary>
         private static FontAsset[] BuiltAssets() => FontAssets.FontFiles()
