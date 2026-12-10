@@ -1194,6 +1194,22 @@ Label.cl-sheet-colour {
     align-items: stretch;
 }
 
+/* The bar's Settings plate (Q170), before its Rules plate: as high as it, its words as the list bar's. */
+.cl-plate.cl-home-settings {
+    height: 49px;
+    margin-right: 8px;
+}
+
+.cl-home-settings > .cl-plate-face {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.cl-home-settings .cl-button-label {
+    font-size: 12px;
+    letter-spacing: 10px;
+}
+
 .cl-tester-tag {
     flex-direction: row;
     align-items: center;
@@ -1679,22 +1695,6 @@ Label.cl-code-cell {
 .cl-play-data {
 }
 
-/* The home bar's Test data plate, as high as its Rules plate, its words as the list bar's. */
-.cl-plate.cl-home-data {
-    height: 49px;
-    margin-right: 8px;
-}
-
-.cl-home-data > .cl-plate-face {
-    padding-left: 12px;
-    padding-right: 12px;
-}
-
-.cl-home-data .cl-button-label {
-    font-size: 12px;
-    letter-spacing: 10px;
-}
-
 /* The answers, under the text, which scrolls above them, so they stay in view. */
 .cl-choices {
     flex-shrink: 0;
@@ -1801,6 +1801,28 @@ Label.cl-code-cell {
     -unity-text-outline-color: #f3f2f2;
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/Archivo-900-W115.ttf");
+}
+
+/* Everything under the settings' bar scrolls, so that a display as short as the Fold's inner screen reaches the Test
+   data plate while Back stays in view (Q170). The foot leaves room for a development build's line. */
+.cl-settings-scroll {
+    flex-grow: 1;
+}
+
+.cl-settings-scroll .unity-scroll-view__content-container {
+    padding-bottom: 36px;
+}
+
+/* A tester's tag over the settings (Q170), as it was on the home bar: as wide as its words, at the headings' left. */
+.cl-settings-tag {
+    flex-direction: row;
+    margin: 14px 16px 0 16px;
+    flex-shrink: 0;
+}
+
+/* The Test data plate's row under the settings (Q170): the list bar it was in, set apart from the settings above it. */
+.cl-settings-data {
+    margin-top: 30px;
 }
 
 .cl-level-scroll .cl-level-cells {

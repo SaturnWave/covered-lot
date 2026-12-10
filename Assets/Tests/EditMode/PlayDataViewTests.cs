@@ -26,10 +26,11 @@ namespace CoveredLot.Tests.EditMode
     /// The play data's two screens (P12 item 8), over a consent the tests keep and read back, in a 360 x 800 panel with the
     /// game's theme. With no answer kept, the consent screen covers the owner's level list and a tester's home: its text,
     /// then its two answers, of the same tone; each answer goes to the play data, and the screen under it shows. Test data
-    /// opens from the list's and the home's plate: while the game sends, its withdrawal asks once to confirm, Cancel goes
-    /// back, and "Stop and delete" withdraws and tells what follows; while it does not send, it offers nothing to withdraw;
-    /// once withdrawn, it tells what followed; Back closes it. Without play data, neither screen nor plate shows. While the
-    /// notice's address is a blank, no card of the text takes a press; a card whose line links to an address opens it.
+    /// opens from the settings (Q170), which the list's and the home's plates open: while the game sends, its withdrawal
+    /// asks once to confirm, Cancel goes back, and "Stop and delete" withdraws and tells what follows; while it does not
+    /// send, it offers nothing to withdraw; once withdrawn, it tells what followed; Back closes it onto the settings.
+    /// Without play data, neither screen nor plate shows, on the list or in the settings. While the notice's address is a
+    /// blank, no card of the text takes a press; a card whose line links to an address opens it.
     /// </summary>
     [HostileCulture]
     public sealed class PlayDataViewTests : UITestFixture
@@ -78,17 +79,20 @@ namespace CoveredLot.Tests.EditMode
             bool homeCovered = !Shows(host, StyleNames.Home);
             Click(simulate, host, view, StyleNames.Choice, 1);
             bool homeAfter = Shows(host, StyleNames.Home);
-            Click(simulate, host, host.Home, StyleNames.HomeData);
+            OpenTestData(host, host.Home);
             List<string> texts = Texts(view, StyleNames.RuleText);
             int answersOffered = Plates(view, StyleNames.Choice).Count;
             Click(simulate, host, view, StyleNames.Press4);
+            bool settingsAfterBack = Shows(host, StyleNames.Settings);
+            Click(simulate, host, host.SettingsView, StyleNames.Press4);
 
             Assert.That(homeCovered, Is.True, "whether the consent screen covered the home screen");
             Assert.That(choice.Answers, Is.EqualTo(new[] { "not-sending" }), "the answers given");
             Assert.That(homeAfter, Is.True, "whether the home screen shows after the answer");
             Assert.That(texts, Is.EqualTo(Copy.NotSendingLines(Parsed(TesterId.Parse("K7Q2MU")))), "Test data's text while the game does not send");
             Assert.That(answersOffered, Is.EqualTo(0), "the plates Test data offers while the game does not send");
-            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after Back");
+            Assert.That(settingsAfterBack, Is.True, "whether the settings show after Test data's Back");
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after the settings' Back");
         }
 
         [Test]
@@ -99,7 +103,7 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = Show(Owner, choice);
             PlayDataView view = DataViewOf(host);
 
-            ClickReading(simulate, host, ListOf(host), Copy.Caps(Copy.TestData));
+            OpenTestData(host, ListOf(host));
             List<string> sending = Texts(view, StyleNames.RuleText);
             Click(simulate, host, view, StyleNames.Choice, 0);
             List<string> confirming = Texts(view, StyleNames.RuleText);
@@ -110,6 +114,8 @@ namespace CoveredLot.Tests.EditMode
             Click(simulate, host, view, StyleNames.Choice, 0);
             List<string> deleted = Texts(view, StyleNames.RuleText);
             Click(simulate, host, view, StyleNames.Press4);
+            bool settingsAfterBack = Shows(host, StyleNames.Settings);
+            Click(simulate, host, host.SettingsView, StyleNames.Press4);
 
             Assert.That(sending, Is.EqualTo(Copy.SendingLines(Parsed(TesterId.Parse("owner")))), "Test data's text while the game sends");
             Assert.That(confirming, Is.EqualTo(Copy.ConfirmLines), "the confirmation's text");
@@ -117,7 +123,8 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(cancelled, Is.EqualTo(sending), "Test data's text after Cancel");
             Assert.That(choice.Answers, Is.EqualTo(new[] { "send", "withdrawn" }), "the answers given");
             Assert.That(deleted, Is.EqualTo(Copy.DeletedLines), "Test data's text after Stop and delete");
-            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after Back");
+            Assert.That(settingsAfterBack, Is.True, "whether the settings show after Test data's Back");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after the settings' Back");
         }
 
         [Test]
@@ -128,13 +135,13 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = Show(Owner, choice);
             PlayDataView view = DataViewOf(host);
 
-            ClickReading(simulate, host, ListOf(host), Copy.Caps(Copy.TestData));
+            OpenTestData(host, ListOf(host));
             Click(simulate, host, view, StyleNames.Choice, 0);
             Click(simulate, host, view, StyleNames.Press4);
-            bool listAfterBack = Shows(host, StyleNames.LevelList);
-            ClickReading(simulate, host, ListOf(host), Copy.Caps(Copy.TestData));
+            bool settingsAfterBack = Shows(host, StyleNames.Settings);
+            ClickReading(simulate, host, host.SettingsView, Copy.Caps(Copy.TestData));
 
-            Assert.That(listAfterBack, Is.True, "whether the level list shows after Back from the confirmation");
+            Assert.That(settingsAfterBack, Is.True, "whether the settings show after Back from the confirmation");
             Assert.That(Texts(view, StyleNames.RuleText), Is.EqualTo(Copy.SendingLines(Parsed(TesterId.Parse("owner")))), "Test data's text when it opens again");
             Assert.That(choice.Answers, Is.EqualTo(new[] { "send" }), "the answers given");
         }
@@ -164,7 +171,7 @@ namespace CoveredLot.Tests.EditMode
             PlayDataView view = DataViewOf(host);
 
             bool listShown = Shows(host, StyleNames.LevelList);
-            ClickReading(simulate, host, ListOf(host), Copy.Caps(Copy.TestData));
+            OpenTestData(host, ListOf(host));
 
             Assert.That(listShown, Is.True, "whether the level list shows at the start");
             Assert.That(Texts(view, StyleNames.RuleText), Is.EqualTo(Copy.DeletedLines), "Test data's text once withdrawn");
@@ -178,10 +185,15 @@ namespace CoveredLot.Tests.EditMode
             var host = new ScreenHost(navigator, BuildKind.Release);
             rootVisualElement.Add(host);
             Settle(simulate, host);
+            bool listShown = Shows(host, StyleNames.LevelList);
+            List<string> listLabels = Texts(ListOf(host), StyleNames.ButtonLabel);
+            ClickReading(simulate, host, ListOf(host), Copy.Caps(Copy.SettingsHeading));
 
             Assert.That(host.DataView.HasValue, Is.False, "whether the host has the play data's screens");
-            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows");
-            Assert.That(Texts(host, StyleNames.ButtonLabel), Has.No.Member(Copy.Caps(Copy.TestData)), "the plates' labels");
+            Assert.That(listShown, Is.True, "whether the level list shows");
+            Assert.That(listLabels, Has.No.Member(Copy.Caps(Copy.TestData)), "the list's plates' labels");
+            Assert.That(Shows(host, StyleNames.Settings), Is.True, "whether the settings show");
+            Assert.That(Texts(host.SettingsView, StyleNames.ButtonLabel), Has.No.Member(Copy.Caps(Copy.TestData)), "the settings' plates' labels");
         }
 
         [Test]
@@ -251,6 +263,13 @@ namespace CoveredLot.Tests.EditMode
             {
                 simulate.FrameUpdate();
             }
+        }
+
+        /// <summary>Opens Test data as a player does since Q170: SETTINGS on the screen, then TEST DATA under the settings.</summary>
+        private void OpenTestData(ScreenHost host, VisualElement screen)
+        {
+            ClickReading(simulate, host, screen, Copy.Caps(Copy.SettingsHeading));
+            ClickReading(simulate, host, host.SettingsView, Copy.Caps(Copy.TestData));
         }
 
         private static PlayDataView DataViewOf(ScreenHost host) =>

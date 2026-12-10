@@ -30,7 +30,8 @@ namespace CoveredLot.Tests.EditMode
     /// the Fold's inner screen held sideways), with the game's own theme, under the culture the run names. The owner's flow
     /// starts where a navigator over form A's shipped catalogue starts: on the level list, built from the design's parts;
     /// the problem screen shows for a catalogue that did not load. A tester's flow starts from a save in memory: the home
-    /// screen at the save's next level, PLAY, and the cards a tester gets (no Play again, Home for Levels). Home over a
+    /// screen at the save's next level, its bar's SETTINGS and Rules (Q170), PLAY, and the cards a tester gets (no Play
+    /// again, Home for Levels). Home over a
     /// level the player can still give up shows the leave card first (P12 item 6), whose own Home or Levels leaves the
     /// level as it stands. Every motion plays out before a test reads the screen. The counts are asserted, so no check
     /// passes on an empty list.
@@ -68,11 +69,12 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>
         /// The owner's list shows each of its switches whole on the phone (P12's phone check), each plate as wide as its words
-        /// need: a development build's, which its culture plate makes too wide for one line, wrap, TEST DATA and SETTINGS
-        /// going under FORM and CULTURE, while a release build's, with no culture plate, keep one line.
+        /// need: a development build's, which its culture plate makes too wide for one line, wrap, SETTINGS going under FORM
+        /// and CULTURE, while a release build's, with no culture plate, keep one line. With the play data, TEST DATA is not
+        /// among them: it is on the settings screen (Q170).
         /// </summary>
-        [TestCase(BuildKind.Development, new[] { "FORM: A", "CULTURE: DEVICE", "TEST DATA", "SETTINGS" }, 2)]
-        [TestCase(BuildKind.Release, new[] { "FORM: A", "TEST DATA", "SETTINGS" }, 1)]
+        [TestCase(BuildKind.Development, new[] { "FORM: A", "CULTURE: DEVICE", "SETTINGS" }, 2)]
+        [TestCase(BuildKind.Release, new[] { "FORM: A", "SETTINGS" }, 1)]
         public void The_owner_s_list_shows_each_of_its_switches_whole(BuildKind build, string[] switches, int lines)
         {
             var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
@@ -313,6 +315,33 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Shows(host, StyleNames.Play), Is.True, "whether the play screen shows after PLAY");
             Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "5" }), "the plate's number after PLAY");
             Assert.That(Plates(TopBar(host), StyleNames.Press4).Count, Is.EqualTo(3), "the top bar's plates: Home, Rules and Restart");
+        }
+
+        /// <summary>
+        /// A tester's home bar holds SETTINGS and Rules, whole and in that order inside the bar at 360 units, in both builds
+        /// and with the play data: the tester's tag and TEST DATA, which left no room for SETTINGS there, are on the settings
+        /// screen (Q170).
+        /// </summary>
+        [TestCase(BuildKind.Development)]
+        [TestCase(BuildKind.Release)]
+        public void A_tester_s_home_bar_holds_SETTINGS_and_Rules_whole_and_neither_the_tag_nor_TEST_DATA(BuildKind build)
+        {
+            var host = new ScreenHost(TesterNavigator(5, out _), build, Option.Some<IPlayDataChoice>(new AnsweredChoice()));
+            rootVisualElement.Add(host);
+            Settle(simulate, host);
+
+            VisualElement bar = host.Home.Q(className: StyleNames.HomeBar) ?? throw new AssertionException("The home screen has no bar.");
+            List<PlateButton> plates = Plates(bar, StyleNames.Press4);
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows");
+            Assert.That(plates.Count, Is.EqualTo(2), "the home bar's plates");
+            Assert.That(plates[0].ClassListContains(StyleNames.HomeSettings), Is.True, "whether the bar's first plate is SETTINGS");
+            Assert.That(plates[1].ClassListContains(StyleNames.HomeBar), Is.True, "whether the bar's second plate is Rules");
+            Assert.That(Texts(bar, StyleNames.ButtonLabel), Is.EqualTo(new[] { "SETTINGS" }), "the words of the home bar's plates");
+            Assert.That(Texts(host.Home, StyleNames.TesterTag), Is.Empty, "the tester's tag on the home screen");
+            Assert.That(plates[0].worldBound.xMax, Is.LessThanOrEqualTo(plates[1].worldBound.xMin + 0.5f), "SETTINGS's right edge, against Rules' left");
+            Assert.That(plates[0].worldBound.xMin, Is.GreaterThanOrEqualTo(bar.worldBound.xMin - 0.5f), "SETTINGS's left edge, against the bar's");
+            Assert.That(plates[1].worldBound.xMax, Is.LessThanOrEqualTo(bar.worldBound.xMax + 0.5f), "Rules' right edge, against the bar's");
+            Assert.That(SqueezedLabels(bar), Is.Empty, "the home bar's words with less room than they need");
         }
 
         /// <summary>The attract lot's own motions run apart from the home screen's loops, which load it.</summary>

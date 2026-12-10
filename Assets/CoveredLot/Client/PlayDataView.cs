@@ -19,8 +19,8 @@ namespace CoveredLot.Client
     /// panel cards and their text, which scroll) and plates across the column under them, always in view, and kept plain
     /// until the user designs them. The consent
     /// screen asks once the save names who plays and before anything starts (consent.md's P12-1): its text, then two answers
-    /// of the same tone and size, neither drawn as the main one, and no way past it but an answer. Test data, which the home
-    /// screen and the level list open, has Back and shows what the kept answer means: while the game sends, the withdrawal
+    /// of the same tone and size, neither drawn as the main one, and no way past it but an answer. Test data, which the
+    /// settings open (Q170), has Back and shows what the kept answer means: while the game sends, the withdrawal
     /// and its one confirmation ("Stop and delete" or "Cancel"); while it does not send, that nothing leaves the phone, and no
     /// way to start sending later (round 1: after "Play without sending" nothing starts); once withdrawn, what follows.
     /// A card whose line shows the notice's address, once a release build has filled it in (B6, <see cref="Copy.LinkOf(string)"/>),
@@ -107,7 +107,7 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Shows Test data as the kept answer tells it, with Back; the confirmation stays up until it is answered or Back is
-        /// pressed. With no one named as playing it shows nothing, as only a player's home screen and level list open it.
+        /// pressed. With no one named as playing it shows nothing, as only a player's settings open it.
         /// </summary>
         public void ShowTestData()
         {

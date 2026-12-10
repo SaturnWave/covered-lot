@@ -10,7 +10,6 @@ using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
-using CoveredLot.Core.Testing;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -18,12 +17,13 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// A tester's home screen in the user's design (Covered Lot v2: the prototype's home): the tester's tag and Rules on top,
-    /// "COVERED" beside the red LOT plate, itself a red piece with its disc, which nudges forward every few seconds; the
-    /// attract lot, which plays the form's Level 1 along its par order again and again; "LEVELS" with the next level's line,
-    /// four level cells around the next level, which the cream cell is; and PLAY, which pulses and opens the next level.
-    /// Once every level is played the note that the test is over stands in PLAY's place. Testers play in order, so only the
-    /// next level's cell opens a level, as PLAY does.
+    /// A tester's home screen in the user's design (Covered Lot v2: the prototype's home): Settings and Rules on top, where
+    /// the prototype has the tester's tag and Rules, as the bar holds no more at 360 units (Q170: the tag and Test data are
+    /// on the settings screen); "COVERED" beside the red LOT plate, itself a red piece with its disc, which nudges forward
+    /// every few seconds; the attract lot, which plays the form's Level 1 along its par order again and again; "LEVELS" with
+    /// the next level's line, four level cells around the next level, which the cream cell is; and PLAY, which pulses and
+    /// opens the next level. Once every level is played the note that the test is over stands in PLAY's place. Testers play
+    /// in order, so only the next level's cell opens a level, as PLAY does.
     /// </summary>
     public sealed class HomeView : VisualElement, IStageEvents
     {
@@ -35,9 +35,6 @@ namespace CoveredLot.Client
         private readonly Action _screenChanged;
         private readonly Backdrop _backdrop = new(Drawing.Light.High);
         private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
-        private readonly VisualElement _testerTag = Classed.Element(StyleNames.TesterTag, PickingMode.Ignore);
-        private readonly Label _testerCode = Classed.Label(StyleNames.TesterTag, PickingMode.Ignore);
-        private readonly Label _testerForm = Classed.Label(StyleNames.TesterTag, PickingMode.Ignore);
         private readonly VisualElement _lotPlate;
         private readonly VisualElement _attract = Classed.Element(StyleNames.Attract, PickingMode.Ignore);
         private readonly LotScene _scene;
@@ -56,7 +53,8 @@ namespace CoveredLot.Client
         /// The attract lot's stage's clock, apart from <paramref name="clock"/>: loading the lot stops every motion of its
         /// clock, which must not stop the loops that load it.
         /// </param>
-        public HomeView(Navigator navigator, Ink ink, MotionClock clock, MotionClock attractClock, Action screenChanged, Action showRules, Option<Action> showTestData)
+        /// <param name="showSettings">Opens the settings, which hold the tester's tag and Test data (Q170).</param>
+        public HomeView(Navigator navigator, Ink ink, MotionClock clock, MotionClock attractClock, Action screenChanged, Action showRules, Action showSettings)
         {
             _navigator = navigator;
             _ink = ink;
@@ -69,22 +67,15 @@ namespace CoveredLot.Client
             _column.Add(content);
 
             VisualElement bar = Classed.Element(StyleNames.HomeBar, PickingMode.Ignore);
-            _testerTag.Add(_testerCode);
-            _testerTag.Add(new SeparatorFigure(dash: false, 10f, 10f));
-            _testerTag.Add(_testerForm);
-            bar.Add(_testerTag);
             bar.Add(Classed.Element(StyleNames.Spacer, PickingMode.Ignore));
-            if (showTestData.TryGet(out Action? openTestData))
-            {
-                var testData = new PlateButton(chamfer: 6, depth: 5, openTestData);
-                testData.SetTone(PlateTone.Dark);
-                testData.AddToClassList(StyleNames.Press4);
-                testData.AddToClassList(StyleNames.HomeData);
-                Label testDataLabel = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
-                testDataLabel.text = Copy.Caps(Copy.TestData);
-                testData.Face.Add(testDataLabel);
-                bar.Add(testData);
-            }
+            var settings = new PlateButton(chamfer: 6, depth: 5, showSettings);
+            settings.SetTone(PlateTone.Dark);
+            settings.AddToClassList(StyleNames.Press4);
+            settings.AddToClassList(StyleNames.HomeSettings);
+            Label settingsLabel = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
+            settingsLabel.text = Copy.Caps(Copy.SettingsHeading);
+            settings.Face.Add(settingsLabel);
+            bar.Add(settings);
 
             var rules = new PlateButton(chamfer: 6, depth: 5, showRules);
             rules.SetTone(PlateTone.Dark);
@@ -150,14 +141,6 @@ namespace CoveredLot.Client
         /// <summary>Shows the home screen, and starts its motions: the attract lot, the LOT plate's nudge and PLAY's pulse.</summary>
         public void Show(AppScreen.Home home)
         {
-            bool tester = _navigator.Player.TryGet(out TestPlayer? player) && player is TestPlayer.Tester;
-            _testerTag.style.visibility = tester ? Visibility.Visible : Visibility.Hidden;
-            if (player is TestPlayer.Tester someone)
-            {
-                _testerCode.text = Copy.TesterCaption(someone.Code);
-                _testerForm.text = Copy.FormCaption(someone.Form);
-            }
-
             int levels = home.Levels;
             int next = home.Next.TryGet(out LevelNumber number) ? number.Value : levels + 1;
             _levelsLine.text = home.Next.TryGet(out LevelNumber shown) ? Copy.Caps(Copy.HomeLine(shown, levels)) : Copy.AllPlayedLine(levels);

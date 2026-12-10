@@ -15,6 +15,8 @@ using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
 using static CoveredLot.Tests.EditMode.DesignDriver;
 using Motion = CoveredLot.Core.Settings.Motion;
+using PlayDataConsent = CoveredLot.Core.Data.PlayDataConsent;
+using UtcInstant = SharedClient.UtcInstant;
 
 namespace CoveredLot.Tests.EditMode
 {
@@ -22,20 +24,30 @@ namespace CoveredLot.Tests.EditMode
     /// The settings (P12 item 11), in a 360 x 800 panel with the game's theme, over a save the tests keep and read back. A
     /// launch over a save's settings applies them before any screen opens: the play screen sends a piece out as they say,
     /// and the level's and the home screen's demo clocks run at their speed and reduce motion as they say. The owner's level
-    /// list opens the settings, which show the save's, a picked choice cream with a tick and the other dark, and Back
-    /// returns to the list. A press changes its setting at once: the save keeps it (Q169), and the play screen and the
-    /// clocks take it. Slower fades at the slowest speed and Faster at the fastest, and a press on a faded step or on the
-    /// picked choice keeps nothing. Every plate and the speed lie whole inside the column, each as wide as its words need,
-    /// in a release and in a development build. The play screen offers no way to the settings. Settings a script changes, as
-    /// the bot does as a leg begins, take the same path: before a fresh install's code they reach the play screen and the
-    /// clocks at once, and the first save keeps them.
+    /// list and a tester's home open the settings, which show the save's, a picked choice cream with a tick and the other
+    /// dark, and Back returns to the screen they were opened from. They are the place a tester's tag and Test data share
+    /// (Q170): over a tester's settings the tag names the tester's code and form, and none shows over the owner's; with the
+    /// play data, TEST DATA under the settings opens Test data, whose Back returns to the settings. A press changes its
+    /// setting at once: the save keeps it (Q169), and the play screen and the clocks take it. Slower fades at the slowest
+    /// speed and Faster at the fastest, and a press on a faded step or on the picked choice keeps nothing. Every plate and
+    /// the speed lie whole inside the column, each as wide as its words need, in a release and in a development build, a
+    /// tester's tag over the settings and TEST DATA under them. On a display as short as the Fold's inner screen the
+    /// settings scroll down to TEST DATA, which then takes a press, while Back stays in view. The play screen offers no way
+    /// to the settings. Settings a script changes, as the bot does as a leg begins, take the same path: before a fresh
+    /// install's code they reach the play screen and the clocks at once, and the first save keeps them.
     /// </summary>
     [HostileCulture]
     public sealed class SettingsViewTests : UITestFixture
     {
         private static readonly Vector2 PhonePanel = new(360, 800);
+
+        /// <summary>A panel as short as the Fold's inner screen held sideways: as wide as a phone's, and about 373 units high.</summary>
+        private static readonly Vector2 ShortPanel = new(360, 373);
         private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
         private static readonly TestPlayer Owner = new TestPlayer.Owner(TestForm.A);
+
+        /// <summary>Form B's tester K7Q2MU, at Level 5.</summary>
+        private static readonly TestSave TesterAtLevel5 = TestSave.Of(new TestPlayer.Tester(Parsed(TesterCode.Parse("K7Q2MU"))), new LevelNumber(5));
 
         [OneTimeSetUp]
         public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
@@ -54,6 +66,7 @@ namespace CoveredLot.Tests.EditMode
 
             ClickReading(simulate, host, ListOf(host), "SETTINGS");
             bool listCovered = !Shows(host, StyleNames.LevelList);
+            List<string> tag = Texts(host.SettingsView, StyleNames.TesterTag);
             List<string> heads = Texts(host.SettingsView, StyleNames.SettingHead);
             List<string> words = Texts(host.SettingsView, StyleNames.ButtonLabel);
             List<string> picked = Picked(host);
@@ -65,6 +78,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(sceneAtLaunch, Is.EqualTo((0.7f, true)), "the level's clock's speed and reduce motion at the launch");
             Assert.That(attractAtLaunch, Is.EqualTo((0.7f, true)), "the home screen's demo's clock's speed and reduce motion at the launch");
             Assert.That(listCovered, Is.True, "whether the settings covered the level list");
+            Assert.That(tag, Is.Empty, "the tester's tag over the owner's settings");
             Assert.That(heads, Is.EqualTo(new[] { "SLIDE BY", "MOTION SPEED", "REDUCE MOTION" }), "the settings' headings");
             Assert.That(words, Is.EqualTo(new[] { "DRAG", "TAP", "SLOWER", "FASTER", "OFF", "ON" }), "the plates' words");
             Assert.That(picked, Is.EqualTo(new[] { "TAP", "ON" }), "the choices shown picked: cream");
@@ -72,6 +86,53 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(speed, Is.EqualTo("70%"), "the speed shown");
             Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after Back");
             Assert.That(Shows(host, StyleNames.Settings), Is.False, "whether the settings show after Back");
+        }
+
+        [Test]
+        public void SETTINGS_on_a_tester_s_home_opens_the_settings_under_the_tester_s_tag_and_Back_returns_home()
+        {
+            ScreenHost host = Show(new MemorySaves(TesterAtLevel5), BuildKind.Release);
+
+            Click(simulate, host, host.Home, StyleNames.HomeSettings);
+            bool homeCovered = !Shows(host, StyleNames.Home);
+            List<string> tag = Texts(host.SettingsView, StyleNames.TesterTag);
+            VisualElement tagRow = host.SettingsView.Q(className: StyleNames.SettingsTag) ?? throw new AssertionException("The settings have no row for a tester's tag.");
+            VisualElement firstHead = host.SettingsView.Q(className: StyleNames.SettingHead) ?? throw new AssertionException("The settings have no heading.");
+            bool tagFirst = tagRow.worldBound.yMax <= firstHead.worldBound.yMin;
+            List<string> heads = Texts(host.SettingsView, StyleNames.SettingHead);
+            Click(simulate, host, host.SettingsView, StyleNames.Press4);
+
+            Assert.That(homeCovered, Is.True, "whether the settings covered the home screen");
+            Assert.That(tag, Is.EqualTo(new[] { "TESTER K7Q2MU", "FORM B" }), "the tester's tag over the settings");
+            Assert.That(tagFirst, Is.True, "whether the tag's foot lies above the first heading");
+            Assert.That(heads, Is.EqualTo(new[] { "SLIDE BY", "MOTION SPEED", "REDUCE MOTION" }), "the settings' headings");
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after Back");
+            Assert.That(Shows(host, StyleNames.Settings), Is.False, "whether the settings show after Back");
+        }
+
+        [Test]
+        public void With_the_play_data_TEST_DATA_under_the_settings_opens_Test_data_whose_Back_returns_to_the_settings()
+        {
+            ScreenHost host = Show(new MemorySaves(TestSave.Start(Owner)), BuildKind.Release, Option.Some<IPlayDataChoice>(new AnsweredChoice()));
+            ClickReading(simulate, host, ListOf(host), "SETTINGS");
+            List<string> words = Texts(host.SettingsView, StyleNames.ButtonLabel);
+            List<VisualElement> rows = host.SettingsView.Query(className: StyleNames.SettingRow).ToList();
+            PlateButton testData = PlateReading(host.SettingsView, "TEST DATA");
+            bool underTheSettings = rows.Count == 3 && rows[2].worldBound.yMax < testData.worldBound.yMin;
+
+            ClickReading(simulate, host, host.SettingsView, "TEST DATA");
+            bool testDataShown = Shows(host, StyleNames.PlayData);
+            bool settingsCovered = !Shows(host, StyleNames.Settings);
+            Click(simulate, host, DataViewOf(host), StyleNames.Press4);
+            bool settingsAfterTestData = Shows(host, StyleNames.Settings);
+            Click(simulate, host, host.SettingsView, StyleNames.Press4);
+
+            Assert.That(words, Is.EqualTo(new[] { "DRAG", "TAP", "SLOWER", "FASTER", "OFF", "ON", "TEST DATA" }), "the plates' words");
+            Assert.That(underTheSettings, Is.True, "whether TEST DATA lies under the last of the settings' three rows");
+            Assert.That(testDataShown, Is.True, "whether Test data shows after TEST DATA");
+            Assert.That(settingsCovered, Is.True, "whether Test data covered the settings");
+            Assert.That(settingsAfterTestData, Is.True, "whether the settings show after Test data's Back");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after the settings' Back");
         }
 
         [Test]
@@ -155,6 +216,67 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(SqueezedLabels(host.SettingsView), Is.Empty, "the words with less room than they need");
         }
 
+        [TestCase(BuildKind.Release)]
+        [TestCase(BuildKind.Development)]
+        public void A_tester_s_tag_and_TEST_DATA_lie_whole_inside_the_column_over_and_under_the_settings_and_their_words_fit(BuildKind build)
+        {
+            ScreenHost host = Show(new MemorySaves(TesterAtLevel5), build, Option.Some<IPlayDataChoice>(new AnsweredChoice()));
+            Click(simulate, host, host.Home, StyleNames.HomeSettings);
+
+            VisualElement column = host.SettingsView.Q(className: StyleNames.Column) ?? throw new AssertionException("The settings have no column.");
+            float left = column.worldBound.xMin + column.resolvedStyle.paddingLeft;
+            float right = column.worldBound.xMax - column.resolvedStyle.paddingRight;
+            VisualElement tag = host.SettingsView.Q(className: StyleNames.TesterTag) ?? throw new AssertionException("The settings have no tester's tag.");
+            List<VisualElement> rows = host.SettingsView.Query(className: StyleNames.SettingRow).ToList();
+            PlateButton testData = PlateReading(host.SettingsView, "TEST DATA");
+            ScrollView scroll = host.SettingsView.Q<ScrollView>(className: StyleNames.SettingsScroll) ?? throw new AssertionException("The settings have no scroll.");
+
+            Assert.That(rows.Count, Is.EqualTo(3), "the settings' rows");
+            Assert.That(tag.worldBound.xMin, Is.GreaterThanOrEqualTo(left - 0.5f), "where the tag starts, against the column's content");
+            Assert.That(tag.worldBound.xMax, Is.LessThanOrEqualTo(right + 0.5f), "where the tag ends, against the column's content");
+            Assert.That(tag.worldBound.yMax, Is.LessThan(rows[0].worldBound.yMin), "the tag's foot, against the first row's top");
+            Assert.That(testData.worldBound.xMin, Is.GreaterThanOrEqualTo(left - 0.5f), "where TEST DATA starts, against the column's content");
+            Assert.That(testData.worldBound.xMax, Is.LessThanOrEqualTo(right + 0.5f), "where TEST DATA ends, against the column's content");
+            Assert.That(testData.worldBound.yMin, Is.GreaterThan(rows[2].worldBound.yMax), "TEST DATA's top, against the last row's foot");
+            Assert.That(testData.worldBound.yMax, Is.LessThanOrEqualTo(scroll.contentViewport.worldBound.yMax + 0.5f), "TEST DATA's foot, against the scroll's view: a phone's panel needs no scroll");
+            Assert.That(SqueezedLabels(host.SettingsView), Is.Empty, "the words with less room than they need, the tag's included");
+        }
+
+        /// <summary>
+        /// The scroll goes to its end, as far as a finger takes it, where a development build's line under its foot leaves
+        /// the plate clear.
+        /// </summary>
+        [TestCase(BuildKind.Release)]
+        [TestCase(BuildKind.Development)]
+        public void On_a_short_display_the_settings_scroll_to_TEST_DATA_which_then_takes_a_press_while_Back_stays_in_view(BuildKind build)
+        {
+            panelSize = ShortPanel;
+            ScreenHost host = Show(new MemorySaves(TesterAtLevel5), build, Option.Some<IPlayDataChoice>(new AnsweredChoice()));
+            Click(simulate, host, host.Home, StyleNames.HomeSettings);
+            ScrollView scroll = host.SettingsView.Q<ScrollView>(className: StyleNames.SettingsScroll) ?? throw new AssertionException("The settings have no scroll.");
+            PlateButton testData = PlateReading(host.SettingsView, "TEST DATA");
+            bool belowTheViewAtFirst = testData.worldBound.yMin > scroll.contentViewport.worldBound.yMax;
+
+            scroll.scrollOffset = new Vector2(0f, scroll.verticalScroller.highValue);
+            Settle(simulate, host);
+            Rect view = scroll.contentViewport.worldBound;
+            PlateButton back = Plates(host.SettingsView, StyleNames.Press4)[0];
+            VisualElement? picked = host.panel.Pick(testData.worldBound.center);
+            bool reached = picked is not null && (picked == testData || testData.Contains(picked));
+            Rect testDataScrolled = testData.worldBound;
+            simulate.Click(testData);
+            Settle(simulate, host);
+
+            Assert.That(belowTheViewAtFirst, Is.True, "the premise: TEST DATA starts below the scroll's view");
+            Assert.That(scroll.worldBound.yMax, Is.LessThanOrEqualTo(ShortPanel.y + 0.5f), "the foot of the scroll, against the panel's");
+            Assert.That(back.worldBound.yMin, Is.GreaterThanOrEqualTo(-0.5f), "the top of Back, against the panel's");
+            Assert.That(back.worldBound.yMax, Is.LessThanOrEqualTo(view.yMin + 0.5f), "the foot of Back, against the scroll's view: Back stays above it");
+            Assert.That(testDataScrolled.yMin, Is.GreaterThanOrEqualTo(view.yMin - 0.5f), "TEST DATA's top once scrolled to, against the scroll's view");
+            Assert.That(testDataScrolled.yMax, Is.LessThanOrEqualTo(view.yMax + 0.5f), "TEST DATA's foot once scrolled to, against the scroll's view");
+            Assert.That(reached, Is.True, "whether a press at TEST DATA's centre reaches it");
+            Assert.That(Shows(host, StyleNames.PlayData), Is.True, "whether Test data shows after the press");
+        }
+
         [Test]
         public void The_play_screen_offers_no_way_to_the_settings()
         {
@@ -215,13 +337,35 @@ namespace CoveredLot.Tests.EditMode
             return speeds[0];
         }
 
-        private ScreenHost Show(MemorySaves saves, BuildKind build)
+        private static PlayDataView DataViewOf(ScreenHost host) =>
+            host.DataView.TryGet(out PlayDataView? view) ? view : throw new AssertionException("The host has no play data's screens.");
+
+        private static T Parsed<T>(Option<T> option) => option.TryGet(out T? value) ? value : throw new AssertionException("Did not parse.");
+
+        /// <summary>The screens over the save, with no play data, where they start, every motion played out.</summary>
+        private ScreenHost Show(MemorySaves saves, BuildKind build) => Show(saves, build, Option.None<IPlayDataChoice>());
+
+        /// <summary>The screens over the save and the play data's consent, where they start, every motion played out.</summary>
+        private ScreenHost Show(MemorySaves saves, BuildKind build, Option<IPlayDataChoice> playData)
         {
             var navigator = new Navigator(saves, form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
-            var host = new ScreenHost(navigator, build);
+            var host = new ScreenHost(navigator, build, playData);
             rootVisualElement.Add(host);
             Settle(simulate, host);
             return host;
+        }
+
+        /// <summary>A player's kept answer to the play data's consent, playing without sending, so that no consent screen covers the screens.</summary>
+        private sealed class AnsweredChoice : IPlayDataChoice
+        {
+            public Option<PlayDataConsent> Consent { get; } =
+                Option.Some<PlayDataConsent>(new PlayDataConsent.NotSending(PlayDataConsent.CurrentNotice, new UtcInstant(1_796_000_000)));
+
+            public void SendMyPlayData() => throw new AssertionException("The settings ask for no answer.");
+
+            public void PlayWithoutSending() => throw new AssertionException("The settings ask for no answer.");
+
+            public void StopAndDelete() => throw new AssertionException("The settings ask for no answer.");
         }
     }
 }

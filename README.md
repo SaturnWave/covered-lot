@@ -417,7 +417,7 @@ answers, once the code is accepted and before anything starts: the drafts' text
 (`docs/grilling/p12/texts`), the developer named only in the notice, scrolling over SEND MY PLAY
 DATA and PLAY WITHOUT SENDING, which stay in view under it, of the same tone and size, and no way
 past it but an answer. Test data, which
-a plate on the tester's home bar and on the owner's list opens, has Back: while the game sends,
+the plate under the settings opens (Q170), has Back, which returns to them: while the game sends,
 the tester's code and STOP SENDING AND DELETE MY TEST DATA, which asks once, STOP AND DELETE or
 CANCEL, and then withdraws; while it does not send, that nothing leaves the phone, with no way to
 start sending later; once withdrawn, what follows. The texts are drafts, and the user's details
@@ -434,11 +434,15 @@ While it is a blank, no card takes a press.
 
 The design gives three settings (U18) in its settings panel and draws no screen for them, so
 `SettingsView` builds one from the rules' bar, the levels' heading and the design's plates, plain
-until the user designs it (Q128). SETTINGS on the owner's list opens it, and Back closes it: SLIDE
-BY, DRAG or TAP, how a piece is sent out; MOTION SPEED, SLOWER and FASTER with the speed between
-them in percent of the design's, from 25 to 150 in steps of 5, a step faded where the speed can go
-no further; and REDUCE MOTION, OFF or ON, which keeps each motion to 120 ms and fades the stage in
-place of flights. A picked choice is cream with a tick, the other dark. A press changes its setting
+until the user designs it (Q128). SETTINGS on the owner's list and on a tester's home bar opens
+it, and Back closes it. It is the place a tester's tag and Test data share (Q170): everything under
+its bar scrolls, so that a display as short as a folding phone's inner screen reaches all of it
+while Back stays in view; for a tester, the tag comes first, the code and the form; then SLIDE BY,
+DRAG or TAP, how a piece is sent out; MOTION SPEED, SLOWER and FASTER with the speed between them
+in percent of the design's, from 25 to 150 in steps of 5, a step faded where the speed can go no
+further; and REDUCE MOTION, OFF or ON, which keeps each motion to 120 ms and fades the stage in
+place of flights. With the play data, TEST DATA follows them and opens Test data (above), whose
+Back returns to the settings. A picked choice is cream with a tick, the other dark. A press changes its setting
 at once, and the save keeps it (Q169); a new player starts with DRAG, 100% and OFF, and starting
 over and switching forms keep the settings. As the prototype's settings reach its play and home
 stages, they set how the play screen sends a piece out and the speed and reduce motion of the
@@ -1156,20 +1160,26 @@ tests check:
 - the play data's screens (`PlayDataViewTests`), over a consent the tests keep: with no answer
   kept, the consent screen covers the owner's list and a tester's home, with its text and its two
   answers of the same tone and no Back; each answer goes to the play data, and the screen under it
-  shows, and the code screen's START takes a new tester to it; Test data opens from the list's and
-  the home's plate: while the game sends, its withdrawal asks once, Cancel goes back, Back closes
-  the confirmation and Test data opens again on its text, and Stop and delete withdraws and tells
-  what follows; while it does not send, it offers nothing to withdraw; once withdrawn, it tells
-  what followed; without play data neither screen nor plate shows; and while the notice's address
+  shows, and the code screen's START takes a new tester to it; Test data opens from the settings,
+  which the list's and the home's plates open (Q170), and its Back returns to them: while the game
+  sends, its withdrawal asks once, Cancel goes back, Back closes the confirmation and Test data
+  opens again on its text, and Stop and delete withdraws and tells what follows; while it does not
+  send, it offers nothing to withdraw; once withdrawn, it tells what followed; without play data
+  neither screen nor plate shows, on the list or in the settings; and while the notice's address
   is a blank no card of the text takes a press, where a card whose line links to an address opens
   it when pressed, answering nothing, and the card above it takes no press;
 - the settings (`SettingsViewTests`), over a save the tests keep: a launch applies the save's
   settings to the play screen and to the level's and the home screen's demo clocks; SETTINGS on the
-  owner's list shows them, the picked choices cream with a tick, and Back returns to the list; each
-  press changes its setting at once, which the save keeps and the play screen and the clocks take;
-  at 25 and at 150 percent the step that can go no further is faded, and a press on it or on a
-  picked choice keeps nothing; every plate and the speed lie whole inside the column, a row apart,
-  each as wide as its words need, in a release and in a development build; the play screen offers
+  owner's list shows them, the picked choices cream with a tick, and Back returns to the list, as
+  SETTINGS on a tester's home shows them under the tag `TESTER K7Q2MU` and `FORM B` and Back returns
+  home (Q170), while the owner's show no tag; with the play data, TEST DATA under them opens Test
+  data, whose Back returns to them; each press changes its setting at once, which the save keeps
+  and the play screen and the clocks take; at 25 and at 150 percent the step that can go no further
+  is faded, and a press on it or on a picked choice keeps nothing; every plate and the speed lie
+  whole inside the column, a row apart, each as wide as its words need, in a release and in a
+  development build, and so do a tester's tag over them and TEST DATA under them; on a display 360 x
+  373 units the settings scroll to their end, where TEST DATA takes a press, with Back in view; the
+  play screen offers
   no way to the settings; and settings a script changes before a fresh install's code, as the bot
   does as a leg begins, reach the play screen and the clocks at once, and the first save keeps them;
 - the stall clock's hooks (`StallHooksTests`), on a play clock the tests set: a touch the play
@@ -1250,7 +1260,8 @@ tests check:
 - the screens around it, in the same kind of panel: the owner's list, built from the design's
   parts, shows COVERED LOT, the culture plate and a cell for each entry, the Example's two wide;
   an owner's switches show whole on a phone, each as wide as its words need, a development build's
-  wrapping TEST DATA and SETTINGS under FORM and CULTURE, a release build's keeping one line; Level 1's cell opens slot 0, which the
+  wrapping SETTINGS under FORM and CULTURE, a release build's keeping one line; a tester's home bar
+  holds SETTINGS and Rules, whole at 360 units, and neither the tester's tag nor TEST DATA (Q170); Level 1's cell opens slot 0, which the
   development line names; Home on the top bar returns to the
   list, and the Example opened again after a bump shows no blocker ring; Rules on the list shows
   the eight cards and Back returns to the list, and on a display 360 x 373 units, as short as a

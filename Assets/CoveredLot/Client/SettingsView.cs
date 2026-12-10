@@ -7,19 +7,24 @@ using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Settings;
+using CoveredLot.Core.Testing;
+using PuzzleCore;
 using UnityEngine.UIElements;
 
 namespace CoveredLot.Client
 {
     /// <summary>
     /// The settings (P12 item 11), which the design does not draw: built from the rules' bar, the levels' heading and the
-    /// design's plates (Q128), and plain until the user designs them. Back and "SETTINGS" on top, then each of the three
-    /// settings the design gives (U18) under its heading: Slide by, Drag or Tap; Motion speed, Slower and Faster with the
-    /// speed between them in percent, a step faded where the speed can go no further; and Reduce motion, Off or On. A
-    /// picked choice is cream with a tick, as a marked colour of the mark sheet is, the other dark. A press changes the
-    /// setting at once: the navigator keeps it in the save (Q169), and the host applies it. A press that changes nothing,
-    /// on the picked choice or on a faded step, keeps nothing. Back returns to the screen the settings were opened from, as
-    /// it was.
+    /// design's plates (Q128), and plain until the user designs them. Back and "SETTINGS" on top; under them a scroll holds
+    /// the rest, so that a display as short as the Fold's inner screen reaches all of it while Back stays in view. Settings
+    /// is the place a tester's tag and Test data share (Q170): for a tester the tag comes first, the code and the form as
+    /// the home bar showed them. Then each of the three settings the design gives (U18) under its heading: Slide by, Drag or
+    /// Tap; Motion speed, Slower and Faster with the speed between them in percent, a step faded where the speed can go no
+    /// further; and Reduce motion, Off or On. With the play data, the Test data plate follows them, as the owner's list
+    /// showed it, and Test data's Back returns here. A picked choice is cream with a tick, as a marked colour of the mark
+    /// sheet is, the other dark. A press changes the setting at once: the navigator keeps it in the save (Q169), and the
+    /// host applies it. A press that changes nothing, on the picked choice or on a faded step, keeps nothing. Back returns
+    /// to the screen the settings were opened from, as it was.
     /// </summary>
     public sealed class SettingsView : VisualElement
     {
@@ -28,6 +33,12 @@ namespace CoveredLot.Client
         private readonly Action _changed;
         private readonly Backdrop _backdrop = new(Drawing.Light.High);
         private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
+        private readonly ScrollView _scroll = new(ScrollViewMode.Vertical);
+
+        /// <summary>The row of a tester's tag, shown only while a tester plays.</summary>
+        private readonly VisualElement _tag = Classed.Element(StyleNames.SettingsTag, PickingMode.Ignore);
+        private readonly Label _testerCode = Classed.Label(StyleNames.TesterTag, PickingMode.Ignore);
+        private readonly Label _testerForm = Classed.Label(StyleNames.TesterTag, PickingMode.Ignore);
         private readonly Choice _drag;
         private readonly Choice _tap;
         private readonly Step _slower;
@@ -40,7 +51,8 @@ namespace CoveredLot.Client
         /// <param name="ink">The design's colours.</param>
         /// <param name="back">Closes the settings.</param>
         /// <param name="changed">Applies the settings the navigator keeps, after each change.</param>
-        public SettingsView(Navigator navigator, Ink ink, Action back, Action changed)
+        /// <param name="showTestData">Opens Test data, whose plate goes under the settings; None without play data, and no plate.</param>
+        public SettingsView(Navigator navigator, Ink ink, Action back, Action changed, Option<Action> showTestData)
         {
             _navigator = navigator;
             _ink = ink;
@@ -58,6 +70,19 @@ namespace CoveredLot.Client
             title.text = Copy.Caps(Copy.SettingsHeading);
             bar.Add(title);
             _column.Add(bar);
+            _scroll.AddToClassList(StyleNames.SettingsScroll);
+            _scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
+            _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
+            _column.Add(_scroll);
+
+            VisualElement testerTag = Classed.Element(StyleNames.TesterTag, PickingMode.Ignore);
+            testerTag.Add(_testerCode);
+            testerTag.Add(new SeparatorFigure(dash: false, 10f, 10f));
+            testerTag.Add(_testerForm);
+            _tag.Add(testerTag);
+            _tag.style.display = DisplayStyle.None;
+            _scroll.Add(_tag);
+
             _drag = new Choice(Copy.SlideByDrag, () => Change(Current.WithSlideBy(SlideBy.Drag)));
             _tap = new Choice(Copy.SlideByTap, () => Change(Current.WithSlideBy(SlideBy.Tap)));
             AddSetting(Copy.SlideByHeading, _drag, _tap);
@@ -67,6 +92,11 @@ namespace CoveredLot.Client
             _fullMotion = new Choice(Copy.ReduceMotionOff, () => Change(Current.WithMotion(Motion.Full)));
             _reducedMotion = new Choice(Copy.ReduceMotionOn, () => Change(Current.WithMotion(Motion.Reduced)));
             AddSetting(Copy.ReduceMotionHeading, _fullMotion, _reducedMotion);
+            if (showTestData.TryGet(out Action? openTestData))
+            {
+                _scroll.Add(TestDataRow(openTestData));
+            }
+
             Add(_backdrop);
             Add(_column);
         }
@@ -77,9 +107,20 @@ namespace CoveredLot.Client
 
         public void InkResolved() => _backdrop.Paint(_ink);
 
-        /// <summary>Shows the settings the navigator keeps.</summary>
+        /// <summary>Shows the settings the navigator keeps, under the tag of the tester who plays, if a tester does.</summary>
         public void Show()
         {
+            if (_navigator.Player.TryGet(out TestPlayer? player) && player is TestPlayer.Tester tester)
+            {
+                _testerCode.text = Copy.TesterCaption(tester.Code);
+                _testerForm.text = Copy.FormCaption(tester.Form);
+                _tag.style.display = DisplayStyle.Flex;
+            }
+            else
+            {
+                _tag.style.display = DisplayStyle.None;
+            }
+
             PlaySettings settings = Current;
             _drag.Paint(settings.SlideBy == SlideBy.Drag);
             _tap.Paint(settings.SlideBy == SlideBy.Tap);
@@ -101,8 +142,23 @@ namespace CoveredLot.Client
                 row.Add(part);
             }
 
-            _column.Add(head);
-            _column.Add(row);
+            _scroll.Add(head);
+            _scroll.Add(row);
+        }
+
+        /// <summary>The row of the Test data plate: the owner's list's bar and raised plate, which it was on before Q170.</summary>
+        private static VisualElement TestDataRow(Action openTestData)
+        {
+            VisualElement row = Classed.Element(StyleNames.ListBar, PickingMode.Ignore);
+            row.AddToClassList(StyleNames.SettingsData);
+            var testData = new PlateButton(chamfer: 7, depth: 5, openTestData);
+            testData.SetTone(PlateTone.Raised);
+            testData.AddToClassList(StyleNames.Press4);
+            Label label = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
+            label.text = Copy.Caps(Copy.TestData);
+            testData.Face.Add(label);
+            row.Add(testData);
+            return row;
         }
 
         /// <summary>A press: settings other than the kept ones are kept, shown and applied.</summary>

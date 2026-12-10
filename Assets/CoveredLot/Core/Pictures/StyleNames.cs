@@ -146,6 +146,9 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The home screen's content inside its column's padding, which its parts are placed in as the prototype places them.</summary>
         public const string HomeContent = "cl-home-content";
         public const string HomeBar = "cl-home-bar";
+
+        /// <summary>The home bar's Settings plate, beside its Rules plate (Q170).</summary>
+        public const string HomeSettings = "cl-home-settings";
         public const string TesterTag = "cl-tester-tag";
         public const string TitleRow = "cl-title-row";
         public const string TitleCovered = "cl-title-covered";
@@ -185,7 +188,6 @@ namespace CoveredLot.Core.Pictures
         public const string LevelScroll = "cl-level-scroll";
 
         public const string PlayData = "cl-play-data";
-        public const string HomeData = "cl-home-data";
         public const string Choices = "cl-choices";
         public const string Choice = "cl-choice";
         public const string ChoiceText = "cl-choice-text";
@@ -196,6 +198,14 @@ namespace CoveredLot.Core.Pictures
         public const string SettingRow = "cl-setting-row";
         public const string SettingChoice = "cl-setting-choice";
         public const string SettingValue = "cl-setting-value";
+
+        /// <summary>
+        /// The settings' parts that Q170 adds: the scroll under their bar, the row of a tester's tag over the settings, and
+        /// the row of the Test data plate under them.
+        /// </summary>
+        public const string SettingsScroll = "cl-settings-scroll";
+        public const string SettingsTag = "cl-settings-tag";
+        public const string SettingsData = "cl-settings-data";
         public const string Message = "cl-message";
         public const string ProblemLine = "cl-problem-line";
         public const string DevLine = "cl-dev-line";

@@ -24,10 +24,11 @@ namespace CoveredLot.Client
     /// then play, then the rules), taking no more touches from the moment it starts to leave. Rules shows the rules over
     /// the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both,
     /// as it tells the leave card's coming and going (<see cref="PlayCovered"/>). With the play data (P12 item 8), the
-    /// consent screen covers the home screen and the level list until the player answers, and Test data, which their
-    /// plate opens, covers them until Back (<see cref="PlayDataView"/>). The settings (P12 item 11), which the level list's
-    /// plate opens, cover it until Back, and the host applies the player's settings when it is made and after each change
-    /// (<see cref="ApplySettings"/>). It reads the design's colours from the sheet once
+    /// consent screen covers the home screen and the level list until the player answers. The settings (P12 item 11), which
+    /// the home bar's and the level list's plates open, cover them until Back, and the host applies the player's settings
+    /// when it is made and after each change (<see cref="ApplySettings"/>); with the play data, Test data, which the
+    /// settings' plate opens (Q170), covers the settings until its Back (<see cref="PlayDataView"/>). It reads the design's
+    /// colours from the sheet once
     /// (the ink) and hands them to every drawn element, runs the motion clocks from the panel's scheduler each frame,
     /// keeps every screen's column inside the display's safe area while their backgrounds stay full-bleed, and in a
     /// development build shows the development line at the foot, with the debug overlay above it while a level is in
@@ -91,7 +92,7 @@ namespace CoveredLot.Client
         /// <summary>Whether Test data is open, from its plate until Back.</summary>
         private bool _testDataShown;
 
-        /// <summary>Whether the settings are open, from their plate until Back.</summary>
+        /// <summary>Whether the settings are open, from a Settings plate until Back.</summary>
         private bool _settingsShown;
         private bool _inkMissingLogged;
         private VisualElement? _shown;
@@ -125,12 +126,12 @@ namespace CoveredLot.Client
             Option<Action> showTestData = playData.HasValue ? Option.Some<Action>(ShowTestData) : Option.None<Action>();
             _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine);
             _play.LeaveCardShown += FollowLeaveCard;
-            _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build, showTestData, ShowSettings);
+            _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build, ShowSettings);
             _problems = new ProblemView(_ink, build);
             _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
-            _home = new HomeView(navigator, _ink, _homeClock, _attractClock, Repaint, ShowRules, showTestData);
+            _home = new HomeView(navigator, _ink, _homeClock, _attractClock, Repaint, ShowRules, ShowSettings);
             _rules = new RulesView(_ink, HideRules);
-            _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings);
+            _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData);
             _dataView = playData.TryGet(out IPlayDataChoice? choice)
                 ? Option.Some(new PlayDataView(navigator, _ink, choice, HideTestData, Repaint))
                 : Option.None<PlayDataView>();
@@ -181,7 +182,7 @@ namespace CoveredLot.Client
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
         public Option<PlayDataView> DataView => _dataView;
 
-        /// <summary>The settings (P12 item 11), which the level list's plate opens.</summary>
+        /// <summary>The settings (P12 item 11), which the home bar's and the level list's plates open.</summary>
         public SettingsView SettingsView => _settings;
 
         /// <summary>The level's motion clock, whose speed and reduce motion the player's settings set.</summary>
