@@ -1,0 +1,133 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using CoveredLot.Core.Pictures;
+using CoveredLot.EditorTools;
+using CoveredLot.Tests.Support;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
+using UnityEngine.TextCore.Text;
+using UnityEngine.UIElements;
+using UnityEngine.UIElements.TestFramework;
+
+namespace CoveredLot.Tests.EditMode
+{
+    /// <summary>
+    /// The font assets the theme names in place of the game's font files (EditorTools.FontAssets). Given a font file, Unity
+    /// 6000.3 fetches the font's kerning pairs at run time and leaves their lookup flags unset; a pair whose flags come with
+    /// IgnoreSpacingAdjustments by chance loses the letter spacing on both of its sides, as the rewind caption's P and space
+    /// did on the phone (in this editor, that flag on that one pair narrows UP TO 5 MOVES from 107 units to 105). So each
+    /// font file has its font asset, the theme names the assets and no font file, every pair an asset holds is free of
+    /// lookup flags, an asset holds every pair its font gives, and it fetches none when glyphs are added to it.
+    /// </summary>
+    [HostileCulture]
+    public sealed class FontAssetTests : UITestFixture
+    {
+        private const string UiFolder = "Assets/CoveredLot/UI/";
+        private const string ThemeSheetPath = UiFolder + "CoveredLot.uss";
+        private static readonly Regex FontDefinitionRule = new Regex(@"-unity-font-definition:\s*url\(""([^""]+)""\)");
+
+        [OneTimeSetUp]
+        public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
+
+        [SetUp]
+        public void UseAPhonesPanel() => panelSize = new Vector2(360, 800);
+
+        [Test]
+        public void Each_font_file_has_its_font_asset_beside_it()
+        {
+            string[] fonts = FontAssets.FontFiles();
+
+            Assert.That(fonts, Is.Not.Empty, "the game's font files");
+            Assert.That(fonts.Where(font => AssetDatabase.LoadAssetAtPath<FontAsset>(FontAssets.AssetPathOf(font)) == null), Is.Empty, "font files with no font asset beside them");
+        }
+
+        [Test]
+        public void The_theme_names_font_assets_and_no_font_file()
+        {
+            string[] named = FontDefinitionRule.Matches(File.ReadAllText(ThemeSheetPath)).Select(match => match.Groups[1].Value).Distinct().ToArray();
+
+            Assert.That(named, Is.Not.Empty, "the fonts the theme names");
+            Assert.That(named.Where(url => AssetDatabase.LoadAssetAtPath<FontAsset>(UiFolder + url) == null), Is.Empty, "names in the theme that are no font asset");
+        }
+
+        [Test]
+        public void The_rewind_caption_takes_its_font_asset_from_the_theme()
+        {
+            var screen = new VisualElement();
+            screen.AddToClassList(StyleNames.Screen);
+            var caption = new Label("UP TO 5 MOVES");
+            caption.AddToClassList(StyleNames.OfferPrice);
+            screen.Add(caption);
+            rootVisualElement.Add(screen);
+            simulate.FrameUpdate();
+
+            FontDefinition definition = caption.resolvedStyle.unityFontDefinition;
+
+            Assert.That(definition.fontAsset, Is.SameAs(AssetDatabase.LoadAssetAtPath<FontAsset>(FontAssets.FontsFolder + "/Archivo-800.asset")), "the caption's font asset");
+            Assert.That(definition.font, Is.Null, "a font file the caption would take instead");
+        }
+
+        [Test]
+        public void No_kerning_pair_of_a_font_asset_has_a_lookup_flag()
+        {
+            FontAsset[] assets = BuiltAssets();
+
+            Assert.That(assets.Where(asset => FontAssets.LookupFlagsOf(asset).Length == 0).Select(asset => asset.name), Is.Empty, "font assets with no kerning pair");
+            Assert.That(assets.Where(asset => FontAssets.LookupFlagsOf(asset).Any(flags => flags != FontFeatureLookupFlags.None)).Select(asset => asset.name), Is.Empty, "font assets with a pair that has a lookup flag");
+        }
+
+        [Test]
+        public void The_font_assets_fetch_no_kerning_pair_when_glyphs_are_added()
+        {
+            Assert.That(BuiltAssets().Where(asset => asset.getFontFeatures).Select(asset => asset.name), Is.Empty, "font assets that fetch pairs at run time");
+        }
+
+        [Test]
+        public void Each_font_asset_holds_every_kerning_pair_its_font_gives()
+        {
+            var mismatched = new List<string>();
+            foreach (string fontPath in FontAssets.FontFiles())
+            {
+                int held = FontAssets.LookupFlagsOf(AssetDatabase.LoadAssetAtPath<FontAsset>(FontAssets.AssetPathOf(fontPath))).Length;
+                int given = PairsTheFontGives(AssetDatabase.LoadAssetAtPath<Font>(fontPath));
+                if (held != given)
+                {
+                    mismatched.Add(fontPath + " holds " + held.ToString(CultureInfo.InvariantCulture) + " of " + given.ToString(CultureInfo.InvariantCulture));
+                }
+            }
+
+            Assert.That(mismatched, Is.Empty, "font assets that hold other kerning pairs than their fonts give");
+        }
+
+        /// <summary>The font assets beside the font files; a font file with none is the first test's failure.</summary>
+        private static FontAsset[] BuiltAssets() => FontAssets.FontFiles()
+            .Select(font => AssetDatabase.LoadAssetAtPath<FontAsset>(FontAssets.AssetPathOf(font)))
+            .Where(asset => asset != null)
+            .ToArray();
+
+        /// <summary>How many kerning pairs a new font asset of the font holds, as the tool builds one, in memory.</summary>
+        private static int PairsTheFontGives(Font font)
+        {
+            FontAsset fresh = FontAssets.Create(font);
+            try
+            {
+                return FontAssets.LookupFlagsOf(fresh).Length;
+            }
+            finally
+            {
+                foreach (Texture2D atlas in fresh.atlasTextures)
+                {
+                    Object.DestroyImmediate(atlas);
+                }
+
+                Object.DestroyImmediate(fresh.material);
+                Object.DestroyImmediate(fresh);
+            }
+        }
+    }
+}
