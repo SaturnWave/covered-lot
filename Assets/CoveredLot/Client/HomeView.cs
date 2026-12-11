@@ -13,6 +13,7 @@ using CoveredLot.Core.Session;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
+using LotSize = PuzzleCore.Jam.LotSize;
 
 namespace CoveredLot.Client
 {
@@ -40,6 +41,12 @@ namespace CoveredLot.Client
 
         /// <summary>How far short of the fold's band design B's hero ends.</summary>
         private const float FoldClearance = 8f;
+
+        /// <summary>
+        /// The attract box's greatest height in design A's column on a tall window, such as a tablet upright (A's home sets
+        /// it for its tall form); on a phone the sheet's 408 holds.
+        /// </summary>
+        private const float TallAttractHeight = 520f;
 
         private readonly Navigator _navigator;
         private readonly Ink _ink;
@@ -79,6 +86,8 @@ namespace CoveredLot.Client
         private int _attractRun;
         private bool _active;
         private ScreenLayout _layout = ScreenLayout.Column;
+        private WindowForm _form = WindowForm.Phone;
+        private WindowOrientation _orientation = WindowOrientation.Upright;
         private SafeInsets _insets;
 
         /// <param name="clock">The clock of the home screen's own loops: the attract lot's turns, the LOT plate's nudge and PLAY's pulse.</param>
@@ -165,17 +174,28 @@ namespace CoveredLot.Client
             PadForLayout();
         }
 
-        /// <summary>Lays the home out for the window's shape (Q174): design A's column, or design B's page.</summary>
+        /// <summary>
+        /// Lays the home out for the window's shape (Q174): design A's column, with a taller attract box on a tall window, or
+        /// design B's page, fitted to the inner screen's fold as the window's orientation runs it.
+        /// </summary>
         public void Shape(WindowShape shape)
         {
-            if (shape.Layout == _layout)
+            if (shape.Form == _form && shape.Orientation == _orientation)
             {
                 return;
             }
 
-            _layout = shape.Layout;
-            Arrange();
-            PadForLayout();
+            _form = shape.Form;
+            _orientation = shape.Orientation;
+            if (shape.Layout != _layout)
+            {
+                _layout = shape.Layout;
+                Arrange();
+                PadForLayout();
+            }
+
+            _attract.style.maxHeight = _form == WindowForm.Tall ? new StyleLength(TallAttractHeight) : new StyleLength(StyleKeyword.Null);
+            FitHero();
         }
 
         private void PadForLayout()
@@ -253,7 +273,7 @@ namespace CoveredLot.Client
             }
 
             Set(_heroTitle.style.height, Mathf.Max(0f, Mathf.Floor((layout.height / 2f) - pageTop)), length => _heroTitle.style.height = length);
-            bool foldDown = _layout == ScreenLayout.Square && layout.width < layout.height;
+            bool foldDown = _form == WindowForm.Square && _orientation == WindowOrientation.Upright;
             float hero = _hero.layout.width;
             if (foldDown)
             {
@@ -401,7 +421,7 @@ namespace CoveredLot.Client
                 yield break;
             }
 
-            (PanelRect lot, PanelRect bays) = AttractRoom();
+            (PanelRect lot, PanelRect bays) = AttractRoom(entry.Level.Size);
             while (run == _attractRun)
             {
                 _attractSession = new GameSession(entry);
@@ -427,19 +447,22 @@ namespace CoveredLot.Client
         /// <summary>
         /// The attract lot's room in its box (Q174), the lot and its bays' 84 units together in the box's middle. Design A:
         /// the box's width, the lot as high as it is wide but no higher than the box leaves over the bays; on a phone the box
-        /// stops at its design height, 408, so the lot is today's 344 x 324. Design B: the lot square, as large as the box
-        /// allows, at its right edge, under Rules.
+        /// stops at its design height, 408, so the lot is today's 344 x 324. Design B: the lot's slot fitted as a box in what
+        /// the bays leave, as the designs' kit fits it (<see cref="LotGeometry.BoxFor"/>), at the box's right edge, under
+        /// Rules.
         /// </summary>
-        private (PanelRect Lot, PanelRect Bays) AttractRoom()
+        private (PanelRect Lot, PanelRect Bays) AttractRoom(LotSize size)
         {
             int width = Whole.Floor(_attract.layout.width);
             int height = Whole.Floor(_attract.layout.height);
-            int lotHeight = Mathf.Max(0, Mathf.Min(width, height - AttractBays));
-            int lotWidth = _layout == ScreenLayout.Column ? width : lotHeight;
-            int left = width - lotWidth;
-            int top = Mathf.Max(0, (height - lotHeight - AttractBays) / 2);
-            var lot = new PanelRect(new HorizontalPanelUnits(left), new VerticalPanelUnits(top), new PanelSize(new HorizontalPanelUnits(lotWidth), new VerticalPanelUnits(lotHeight)));
-            var bays = new PanelRect(new HorizontalPanelUnits(left), new VerticalPanelUnits(top + lotHeight), new PanelSize(new HorizontalPanelUnits(lotWidth), new VerticalPanelUnits(AttractBays)));
+            int over = Mathf.Max(0, height - AttractBays);
+            PanelSize slot = _layout == ScreenLayout.Column
+                ? new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(Mathf.Min(width, over)))
+                : LotGeometry.BoxFor(new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(over)), size, LotStage.Home);
+            int left = width - slot.Width.Value;
+            int top = Mathf.Max(0, (height - slot.Height.Value - AttractBays) / 2);
+            var lot = new PanelRect(new HorizontalPanelUnits(left), new VerticalPanelUnits(top), slot);
+            var bays = new PanelRect(new HorizontalPanelUnits(left), new VerticalPanelUnits(top + slot.Height.Value), new PanelSize(slot.Width, new VerticalPanelUnits(AttractBays)));
             return (lot, bays);
         }
 

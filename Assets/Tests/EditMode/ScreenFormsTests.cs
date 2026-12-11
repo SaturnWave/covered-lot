@@ -1,0 +1,168 @@
+using System.Globalization;
+using System.Linq;
+using CoveredLot.Client;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Core;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Layout;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Testing;
+using CoveredLot.Tests.Support;
+using NUnit.Framework;
+using PuzzleCore;
+using UnityEngine;
+using UnityEngine.UIElements;
+using UnityEngine.UIElements.TestFramework;
+using static CoveredLot.Tests.EditMode.DesignDriver;
+using PlayDataConsent = CoveredLot.Core.Data.PlayDataConsent;
+using UtcInstant = SharedClient.UtcInstant;
+
+namespace CoveredLot.Tests.EditMode
+{
+    /// <summary>
+    /// The screens' forms (Q174) on the windows of Q173's designs (docs/design-q173/tools/jobs.mjs), each with its safe area
+    /// in units: design A's column on the cover screen, the split and a tablet upright; design B's square on the inner screen
+    /// upright and sideways; B's wide on a tablet sideways. Levels 76 (covered) and 83 (no covers) open with the cells the
+    /// designs measured, and design B's home leaves the inner screen's fold clear, upright and sideways.
+    /// </summary>
+    [HostileCulture]
+    public sealed class ScreenFormsTests : UITestFixture
+    {
+        private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
+
+        [OneTimeSetUp]
+        public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
+
+        /// <summary>The designs' cells: docs/design-q173/A/notes.md for the column, B/notes.md for the square and the wide.</summary>
+        [TestCase(360, 808, 51, 0, ScreenLayout.Column, 36, 41)]
+        [TestCase(396, 800, 24, 52, ScreenLayout.Column, 31, 46)]
+        [TestCase(500, 800, 0, 40, ScreenLayout.Column, 37, 54)]
+        [TestCase(772, 800, 0, 52, ScreenLayout.Square, 62, 62)]
+        [TestCase(829, 800, 0, 52, ScreenLayout.Square, 62, 62)]
+        [TestCase(1280, 800, 0, 40, ScreenLayout.Wide, 86, 86)]
+        public void Levels_76_and_83_open_with_the_cells_the_designs_measured(int width, int height, int top, int bottom, ScreenLayout layout, int cell76, int cell83)
+        {
+            panelSize = new Vector2(width, height);
+            var navigator = new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
+            navigator.Open(76);
+            var host = new ScreenHost(navigator, BuildKind.Development);
+            rootVisualElement.Add(host);
+            host.Pad(Insets(width, height, top, bottom));
+            Settle(simulate, host);
+            int at76 = CellOf(host);
+            string rows76 = Rows(host);
+
+            navigator.Open(83);
+            host.Repaint();
+            Settle(simulate, host);
+
+            Assert.That(host.ClassListContains(StyleNames.Of(layout)), Is.True, "whether the screens show the layout " + layout);
+            Assert.That(new[] { at76, CellOf(host) }, Is.EqualTo(new[] { cell76, cell83 }), "the cells of Levels 76 and 83; the play screen's rows at 76: " + rows76);
+        }
+
+        /// <summary>
+        /// The home's attract lot takes the cells the designs measured: A's on the cover screen, the split and a tablet
+        /// upright, B's on the inner screen upright and on a tablet sideways. Sideways on the inner screen B's 81 grows to 105:
+        /// the 118 units of B's tab rail, left out until its screens exist (Q174), go to the lot.
+        /// </summary>
+        [TestCase(360, 808, 51, 0, 59)]
+        [TestCase(396, 800, 24, 52, 56)]
+        [TestCase(500, 800, 0, 40, 63)]
+        [TestCase(772, 800, 0, 52, 68)]
+        [TestCase(829, 800, 0, 52, 105)]
+        [TestCase(1280, 800, 0, 40, 109)]
+        public void The_home_s_attract_lot_takes_the_cells_the_designs_measured(int width, int height, int top, int bottom, int cell)
+        {
+            ScreenHost host = ShowTesterHome(width, height, top, bottom);
+
+            Assert.That(host.Home.Scene.Geometry.TryGet(out LotGeometry? lot) ? lot.Cell : 0, Is.EqualTo(cell), "the attract lot's cell");
+        }
+
+        /// <summary>
+        /// Upright on the inner screen the fold runs down the window's middle, in a band 24 units wide: design B's hero ends 8
+        /// units short of the band and the attract lot starts at its far edge, the title spans the hero, and no plate shows
+        /// on the band (Q174).
+        /// </summary>
+        [Test]
+        public void Upright_on_the_inner_screen_the_home_s_hero_and_attract_lot_stand_either_side_of_the_fold()
+        {
+            ScreenHost host = ShowTesterHome(772, 800, 0, 52);
+            float middle = host.worldBound.center.x;
+            Rect hero = BoundOf(host.Home, StyleNames.HomeHero);
+
+            Assert.That(host.ClassListContains(StyleNames.LayoutSquare), Is.True, "whether the screens show design B's square");
+            Assert.That(hero.xMax, Is.LessThanOrEqualTo(middle - 20f + 0.5f), "the hero's right edge, against 8 units short of the fold's band");
+            Assert.That(BoundOf(host.Home, StyleNames.Attract).xMin, Is.GreaterThanOrEqualTo(middle + 12f - 0.5f), "the attract lot's left edge, against the fold band's far edge");
+            Assert.That(BoundOf(host.Home, StyleNames.TitleRow).xMax, Is.EqualTo(hero.xMax).Within(1f), "the title's right edge, against the hero's");
+            Assert.That(PlatesOn(host, plate => plate.xMax > middle - 12f && plate.xMin < middle + 12f), Is.Empty, "the shown plates on the fold's band");
+        }
+
+        /// <summary>
+        /// Sideways on the inner screen, and letterboxed square on it, the fold runs across the window's middle: design B's
+        /// title ends 22 units over it, PLAY starts 16 under it, and no plate shows on the band (Q174).
+        /// </summary>
+        [TestCase(829, 800, 0, 52)]
+        [TestCase(800, 800, 0, 52)]
+        public void Sideways_on_the_inner_screen_the_home_s_title_and_PLAY_stand_either_side_of_the_fold(int width, int height, int top, int bottom)
+        {
+            ScreenHost host = ShowTesterHome(width, height, top, bottom);
+            float middle = host.worldBound.center.y;
+
+            Assert.That(host.ClassListContains(StyleNames.LayoutSquare), Is.True, "whether the screens show design B's square");
+            Assert.That(BoundOf(host.Home, StyleNames.TitleRow).yMax, Is.EqualTo(middle - 22f).Within(1f), "the title's foot, against 22 units over the fold");
+            Assert.That(BoundOf(host.Home, StyleNames.PlayButton).yMin, Is.EqualTo(middle + 16f).Within(1f), "PLAY's top, against 16 units under the fold");
+            Assert.That(PlatesOn(host, plate => plate.yMax > middle - 12f && plate.yMin < middle + 12f), Is.Empty, "the shown plates on the fold's band");
+        }
+
+        /// <summary>A tester's home with Level 5 next, in a window this large with these insets, every motion played out.</summary>
+        private ScreenHost ShowTesterHome(int width, int height, int top, int bottom)
+        {
+            panelSize = new Vector2(width, height);
+            TesterCode code = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? parsed) ? parsed : throw new AssertionException("K7Q2MU does not parse as a tester's code.");
+            var saves = new MemorySaves(TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(5)));
+            var navigator = new Navigator(saves, form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
+            var host = new ScreenHost(navigator, BuildKind.Release, Option.Some<IPlayDataChoice>(new AnsweredChoice()));
+            rootVisualElement.Add(host);
+            host.Pad(Insets(width, height, top, bottom));
+            Settle(simulate, host);
+            return host;
+        }
+
+        /// <summary>The insets of a window this large whose safe area leaves this many units at its top and at its foot.</summary>
+        private static SafeInsets Insets(int width, int height, int top, int bottom) => SafeInsets.ToPanel(
+            new PixelSize(new HorizontalPixels(width), new VerticalPixels(height)),
+            new PixelRect(new HorizontalPixels(0), new VerticalPixels(bottom), new PixelSize(new HorizontalPixels(width), new VerticalPixels(height - top - bottom))),
+            new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(height)));
+
+        private static int CellOf(ScreenHost host) => host.Play.Scene.Geometry.TryGet(out LotGeometry? lot) ? lot.Cell : 0;
+
+        /// <summary>The play body's rows, each by its first class name, with its height: what the lot's room was measured from.</summary>
+        private static string Rows(ScreenHost host)
+        {
+            VisualElement body = host.Play.Q(className: StyleNames.PlayBody) ?? throw new AssertionException("The play screen has no body.");
+            return string.Join(", ", body.Children().Select(row => row.GetClasses().FirstOrDefault() + " " + row.layout.height.ToString("0.##", CultureInfo.InvariantCulture)));
+        }
+
+        /// <summary>The class names of each of the home's shown plates whose bounds the test picks.</summary>
+        private static string[] PlatesOn(ScreenHost host, System.Func<Rect, bool> picked) =>
+            host.Home.Query<PlateButton>().Where(plate => ShownElements.IsShown(plate) && picked(plate.worldBound))
+                .ToList().Select(plate => string.Join(" ", plate.GetClasses())).ToArray();
+
+        private static Rect BoundOf(VisualElement within, string className) =>
+            (within.Q(className: className) ?? throw new AssertionException("Nothing shows " + className + ".")).worldBound;
+
+        /// <summary>A player's kept answer to the play data's consent, playing without sending, so that no consent screen covers the home.</summary>
+        private sealed class AnsweredChoice : IPlayDataChoice
+        {
+            public Option<PlayDataConsent> Consent { get; } =
+                Option.Some<PlayDataConsent>(new PlayDataConsent.NotSending(PlayDataConsent.CurrentNotice, new UtcInstant(1_796_000_000)));
+
+            public void SendMyPlayData() => throw new AssertionException("The home asks for no answer.");
+
+            public void PlayWithoutSending() => throw new AssertionException("The home asks for no answer.");
+
+            public void StopAndDelete() => throw new AssertionException("The home asks for no answer.");
+        }
+    }
+}

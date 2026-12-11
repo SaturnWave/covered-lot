@@ -851,6 +851,30 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(TileOf(host, 7).Faded, Is.False, "whether piece 7 is faded: unmarked, so still lit for red");
         }
 
+        /// <summary>
+        /// Unfolding the Fold mid-level turns the cover screen's column into design B's square (Q174): the lot is fitted
+        /// again, larger, with the pencil mark, the ledger's highlight and Insight's pick still on.
+        /// </summary>
+        [Test]
+        public void Unfolding_mid_level_lays_the_screen_out_as_B_s_square_and_keeps_the_mark_the_highlight_and_the_pick()
+        {
+            ScreenHost host = ShowExample();
+            MarkPieceThree(host, place: 1);
+            Click(simulate, host, host.Play, StyleNames.Pill, 0);
+            Click(simulate, host, host.Play, StyleNames.Booster, 0);
+            int cellBefore = host.Play.Scene.Geometry.TryGet(out var before) ? before.Cell : 0;
+
+            panelSize = new Vector2(772, 800);
+            Settle(simulate, host);
+
+            Assert.That(host.ClassListContains(StyleNames.LayoutSquare), Is.True, "whether the screens show design B's square once unfolded");
+            Assert.That(host.Play.Scene.Geometry.TryGet(out var after) ? after.Cell : 0, Is.GreaterThan(cellBefore), "the cell once unfolded: the lot was fitted again");
+            Assert.That(Plates(host.Play, StyleNames.Pill)[0].ClassListContains(StyleNames.ToneOn), Is.True, "whether the red pill still shows picked");
+            Assert.That(TileOf(host, 3).Faded, Is.True, "whether piece 3 is faded: marked blue only, so still not red");
+            Assert.That(TileOf(host, 7).Faded, Is.False, "whether piece 7 is faded: unmarked, so still lit for red");
+            Assert.That(Texts(host.Play, StyleNames.BoosterCaption), Is.EqualTo(new[] { "CANCEL", "MARK" }), "the boosters' captions: Insight still picks");
+        }
+
         /// <summary>A finger drifts a few units, under the move threshold, before the long press fires; the tarp goes back to rest.</summary>
         [Test]
         public void A_long_press_that_drifts_a_little_leaves_the_tarp_at_rest()
