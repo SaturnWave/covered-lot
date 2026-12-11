@@ -13,7 +13,8 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The Unity project's committed files, read as text (design sections 4 and 12): the editor version; the Input
     /// System as the only active input handling; the Android build's minimum API level, which Unity's own API cannot show
-    /// below its floor; entering Play mode reloads the domain and the scene; the engine DLLs
+    /// below its floor; the custom main manifest's switch, which no public API shows; entering Play mode reloads the domain
+    /// and the scene; the engine DLLs
     /// are referenced only by the assemblies that name them and have their references validated; the URP asset is
     /// saved in the form of the pinned URP, which would otherwise rewrite it in any editor session that does not quit
     /// at once; the package manifest holds no local package, none of the packages design section 12 removes, the
@@ -116,6 +117,17 @@ namespace CoveredLot.Core.Tests
         public void The_android_build_needs_api_level_25()
         {
             AssertSetting(new Setting(PlayerSettingsFile, "  AndroidMinSdkVersion"), "25");
+        }
+
+        /// <summary>
+        /// Player Settings' Custom Main Manifest (Q176): the build uses Assets/Plugins/Android/AndroidManifest.xml, which
+        /// launches the game's own activity. Unity 6000.3 has no public API for the switch, so ProjectSetup sets the
+        /// serialized field and only the saved value shows it; SettingsGuardTests reads the template itself.
+        /// </summary>
+        [Fact]
+        public void The_android_build_uses_the_custom_main_manifest()
+        {
+            AssertSetting(new Setting(PlayerSettingsFile, "  useCustomMainManifest"), "1");
         }
 
         /// <summary>

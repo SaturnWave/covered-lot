@@ -87,7 +87,7 @@ with the editor closed:
     unity run . --timeout 3600 -- -logFile "$(pwd -W)/artifacts/local/unity/import.log"
 
 `CoveredLot.EditorTools.ProjectSetup.Apply` applies the project settings the game pins
-(portrait, the product name, the Android development build's settings, and a domain reload
+(the orientation, the product name, the Android development build's settings, and a domain reload
 on entering Play mode) and writes the UI theme, the panel settings and the Main scene. The
 committed files already hold its result, so run it only after changing `ProjectSetup`:
 
@@ -266,14 +266,16 @@ Android Build Support module, with the SDK, NDK and OpenJDK:
 It writes `Builds/Android/CoveredLot-dev.apk` with the CLI's provenance manifest next to it, and the
 editor's log to `artifacts/local/build/android.log`. It fails when the build fails, when the APK is
 missing, when the log shows a compiler error or warning in our code, when the APK lets Android back
-the game's data up (below), or when the build changed what git sees. The first IL2CPP build compiles
+the game's data up or does not launch the game's own activity with its orientation rule (both
+below), or when the build changed what git sees. The first IL2CPP build compiles
 the C# for ARM64 and fills Unity's Gradle cache, which took about half an hour; later builds take
 minutes. Unity's Gradle and Bee caches follow `GRADLE_USER_HOME` and `BEE_CACHE_DIRECTORY`, so set
 those first to keep the caches off a small system drive. The APK runs on ARM64 phones with Android
-7.1 (API 25) or later, in portrait, and targets API 36, Google Play's requirement since 2026-08-31,
-which `ProjectSetup` pins. Its application id is `com.saturnwave.deduce.dev`: the game's package
-name, `com.saturnwave.deduce`, with `.dev`, so a development build installs beside the build Google
-Play delivers; the release build (below) takes the package name itself.
+7.1 (API 25) or later, upright on phones and free to turn on large screens (below), and targets
+API 36, Google Play's requirement since 2026-08-31, which `ProjectSetup` pins. Its application id
+is `com.saturnwave.deduce.dev`: the game's package name, `com.saturnwave.deduce`, with `.dev`, so a
+development build installs beside the build Google Play delivers; the release build (below) takes
+the package name itself.
 
 Android backs up nothing of the game's (Q131): `Assets/Plugins/Android/BackupOff.androidlib`, an
 Android library of a manifest and one resource, sets `android:allowBackup="false"`, which stops the
@@ -292,6 +294,24 @@ the rules say, and the rules, element by element. `tools/build-android.sh` runs 
 development APK, and `tools/build-release.sh` on the universal APK that bundletool builds from the
 bundle.
 
+The game turns only on large screens (Q176). `ProjectSetup` sets Auto Rotation with all four
+orientations allowed and the user's rotation lock followed, which Unity writes into the manifest as
+`fullUser`, and switches the custom main manifest on: `Assets/Plugins/Android/AndroidManifest.xml`,
+Unity's own template with its GameActivity block alone, names the game's own activity,
+`com.saturnwave.deduce.CoveredLotActivity`. That is `Assets/Plugins/Android/CoveredLotActivity.java`,
+a Java source plug-in that extends Unity's `UnityPlayerGameActivity`. It keeps the game upright on a
+display whose short side is under 600 dp, which is every phone and a foldable's cover screen, and
+lets it turn on a larger one. It chooses before the first frame and again when a fold, an unfold or
+a move to another display changes the display, and it answers every orientation request of Unity's
+player with its choice. The Game category keeps Android 16 honouring that choice on large screens.
+`SettingsGuardTests` pins the settings, the template's activity against the Java source, and the
+source's import for Android; the .NET tests pin the custom manifest's switch, which has no public
+API. `tools/check-orientation.sh` reads what a phone gets, with the SDK's aapt2: the one activity a
+launcher can start, its `fullUser` orientation, the configuration changes it handles itself, so a
+fold does not restart the game, and the Game category; then, with unzip, that the APK's code holds
+the activity's class, which Unity builds in only while the Java plug-in is enabled for Android. The
+two build scripts run it beside the backup check. Compare the template with Unity's at every editor upgrade.
+
 Install it with the Android SDK's adb, USB debugging on in the phone's developer options, start it,
 and read EngineSmokeTest's lines: `EngineSmokeTest: replaying the engine's golden records`, then
 the result; a replay that throws leaves the first line alone, with Unity's log of the exception
@@ -305,12 +325,12 @@ game first, as one already running only comes to the front and makes no new star
 the extra on the task, so starting it again from Recents after it stopped makes the run again;
 start it from the home screen to play without it:
 
-    adb shell am start -S -W -n com.saturnwave.deduce.dev/com.unity3d.player.UnityPlayerGameActivity -e covered-lot-run par-paths
+    adb shell am start -S -W -n com.saturnwave.deduce.dev/com.saturnwave.deduce.CoveredLotActivity -e covered-lot-run par-paths
     adb logcat -d -s Unity | grep ParPathReplay
 
 P13's timing run goes the same way, and its rows come off the phone with adb:
 
-    adb shell am start -S -W -n com.saturnwave.deduce.dev/com.unity3d.player.UnityPlayerGameActivity -e covered-lot-run fail-timings
+    adb shell am start -S -W -n com.saturnwave.deduce.dev/com.saturnwave.deduce.CoveredLotActivity -e covered-lot-run fail-timings
     adb logcat -d -s Unity | grep -i timing
     adb pull /storage/emulated/0/Android/data/com.saturnwave.deduce.dev/files/fail-timing.csv
 
@@ -560,7 +580,7 @@ and `form=<a|b>`, each at most once and in any order; a run that names no legs p
 `slide=` is the control mode each leg begins in: when a leg's start slides by another, the bot sets
 it in the game's settings as the settings screen does, so the save keeps it:
 
-    adb shell am start -S -W -n com.saturnwave.deduce.dev/com.unity3d.player.UnityPlayerGameActivity -e covered-lot-run bot -e covered-lot-bot seed=1,bot=planner3,legs=long-run,from=1
+    adb shell am start -S -W -n com.saturnwave.deduce.dev/com.saturnwave.deduce.CoveredLotActivity -e covered-lot-run bot -e covered-lot-bot seed=1,bot=planner3,legs=long-run,from=1
 
 The whole greybox pack in each form, as P13 plays it (Q161), is two runs: `legs=long-run` plays
 form B's and `legs=long-run,form=a` form A's.
@@ -1085,7 +1105,9 @@ tests check:
   win with a peak of 3 for three stars, and the taps 0,3,1,8 fill the bays and fail; after the
   win and after the fail, a tap is ignored as the level is over and leaves the state, the peak
   and the outcome as they were;
-- the settings that Unity reads through its own APIs: portrait, the product name
+- the settings that Unity reads through its own APIs: Auto Rotation with all four orientations
+  allowed and the user's rotation lock followed (Q176), the main manifest template's activity
+  against its Java source and that source built for Android, the product name
   `Covered Lot`, which is also the title the game shows, the Android application id
   (`com.saturnwave.deduce.dev`), IL2CPP,
   ARM64 only, API level 25 (Unity reads a lower saved level as 25, so the .NET checks pin the

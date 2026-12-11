@@ -40,6 +40,12 @@ namespace CoveredLot.EditorTools
         /// <summary>PlayerSettings.Android.appCategory parses this name, ignoring case, into Unity's Game category.</summary>
         private const string GameCategory = "game";
 
+        /// <summary>Where Unity keeps the player settings, which the editor loads as an object at this path.</summary>
+        private const string PlayerSettingsPath = "ProjectSettings/ProjectSettings.asset";
+
+        /// <summary>The serialized name of Player Settings' Custom Main Manifest switch (Publishing Settings).</summary>
+        private const string UseCustomMainManifestField = "useCustomMainManifest";
+
         private const string CoveredLotFolder = "Assets/CoveredLot";
         private const string ThemePath = CoveredLotFolder + "/UI/CoveredLotTheme.tss";
         private const string PanelPath = CoveredLotFolder + "/UI/CoveredLotPanel.asset";
@@ -78,13 +84,14 @@ namespace CoveredLot.EditorTools
         }
 
         /// <summary>
-        /// A portrait game named after the title; the Android development build uses IL2CPP for ARM64 only, from API 25,
-        /// targets API 36, sits in the Game category, strips no user code (Minimal, so no link.xml is needed), and is signed with the debug
-        /// keystore.
+        /// A game named after the title that turns only on large screens (Q176; see ApplyOrientation). The Android
+        /// development build uses IL2CPP for ARM64 only, from API 25, targets API 36, sits in the Game category, strips no
+        /// user code (Minimal, so no link.xml is needed), is signed with the debug keystore, and is launched through the
+        /// game's own main manifest template.
         /// </summary>
         private static void ApplyPlayerSettings()
         {
-            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            ApplyOrientation();
             PlayerSettings.productName = Copy.GameTitle;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidApplicationId);
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
@@ -94,6 +101,47 @@ namespace CoveredLot.EditorTools
             PlayerSettings.Android.appCategory = GameCategory;
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Minimal);
             PlayerSettings.Android.useCustomKeystore = false;
+            UseCustomMainManifest();
+        }
+
+        /// <summary>
+        /// Q176: the player may take any of the four orientations, and the game's own activity
+        /// (Assets/Plugins/Android/CoveredLotActivity.java) keeps it upright on a display under 600 dp. Auto Rotation with a
+        /// portrait side and a landscape side allowed is what Unity writes into the manifest as fullUser; all four allowed is
+        /// also Unity's workaround for UUM-99058, a Pixel 9 Pro Fold that fills the unfolded screen only after a restart.
+        /// User makes the turning follow the user's rotation lock, where Sensor would write fullSensor and ignore it. The
+        /// Game category (ApplyPlayerSettings) is what keeps Android 16 honouring the activity's choice on large screens.
+        /// </summary>
+        private static void ApplyOrientation()
+        {
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;
+            PlayerSettings.allowedAutorotateToPortrait = true;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = true;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = true;
+            PlayerSettings.allowedAutorotateToLandscapeRight = true;
+            PlayerSettings.Android.autoRotationBehavior = AndroidAutoRotationBehavior.User;
+        }
+
+        /// <summary>
+        /// Player Settings' Custom Main Manifest, so Assets/Plugins/Android/AndroidManifest.xml names the game's activity
+        /// as the launcher (Q176). Unity 6000.3 has no public API for the switch, so its serialized field is set.
+        /// </summary>
+        private static void UseCustomMainManifest()
+        {
+            PlayerSettings settings = AssetDatabase.LoadAllAssetsAtPath(PlayerSettingsPath).OfType<PlayerSettings>().SingleOrDefault()
+                ?? throw new InvalidOperationException("ProjectSetup could not load the player settings from " + PlayerSettingsPath + ".");
+            using var playerSettings = new SerializedObject(settings);
+            using SerializedProperty useCustom = playerSettings.FindProperty(UseCustomMainManifestField)
+                ?? throw new InvalidOperationException("ProjectSetup: this Unity has no " + UseCustomMainManifestField + " player setting.");
+            if (useCustom.boolValue)
+            {
+                Debug.Log("ProjectSetup: kept the custom main manifest");
+                return;
+            }
+
+            useCustom.boolValue = true;
+            playerSettings.ApplyModifiedPropertiesWithoutUndo();
+            Debug.Log("ProjectSetup: switched the custom main manifest on");
         }
 
         /// <summary>

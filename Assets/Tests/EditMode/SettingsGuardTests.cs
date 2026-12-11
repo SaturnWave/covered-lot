@@ -1,5 +1,8 @@
 using System;
+using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
 using CoveredLot.Core;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
@@ -21,10 +24,94 @@ namespace CoveredLot.Tests.EditMode
     {
         private const string MainScenePath = "Assets/CoveredLot/Scenes/Main.unity";
 
+        /// <summary>The main manifest template that Player Settings' Custom Main Manifest makes the build use (Q176).</summary>
+        private const string MainManifestPath = "Assets/Plugins/Android/AndroidManifest.xml";
+
+        /// <summary>The game's own activity, a Java source plug-in (Q176).</summary>
+        private const string ActivitySourcePath = "Assets/Plugins/Android/CoveredLotActivity.java";
+
+        private static readonly XNamespace AndroidNamespace = "http://schemas.android.com/apk/res/android";
+
+        /// <summary>A Java source's package statement, from the start of a line.</summary>
+        private static readonly Regex JavaPackage = new(@"^package\s+([A-Za-z0-9_.]+)\s*;", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+
+        /// <summary>A Java source's top-level public class, from the start of a line, final or not.</summary>
+        private static readonly Regex JavaPublicClass = new(@"^public\s+(?:final\s+)?class\s+([A-Za-z0-9_]+)", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+
+        /// <summary>
+        /// Q176: Auto Rotation, which Unity writes into the manifest as fullUser once a portrait side and a landscape side are
+        /// allowed; the game's own activity keeps every phone upright.
+        /// </summary>
         [Test]
-        public void The_default_orientation_is_portrait()
+        public void The_default_orientation_is_auto_rotation()
         {
-            Assert.That(PlayerSettings.defaultInterfaceOrientation, Is.EqualTo(UIOrientation.Portrait), "PlayerSettings.defaultInterfaceOrientation");
+            Assert.That(PlayerSettings.defaultInterfaceOrientation, Is.EqualTo(UIOrientation.AutoRotation), "PlayerSettings.defaultInterfaceOrientation");
+        }
+
+        /// <summary>
+        /// All four, so the manifest says fullUser rather than a portrait-only or landscape-only value; all four is also
+        /// Unity's workaround for UUM-99058, a Pixel 9 Pro Fold that fills its unfolded screen only after a restart.
+        /// </summary>
+        [Test]
+        public void Every_orientation_is_allowed()
+        {
+            var allowed = new (string Setting, bool Value)[]
+            {
+                ("PlayerSettings.allowedAutorotateToPortrait", PlayerSettings.allowedAutorotateToPortrait),
+                ("PlayerSettings.allowedAutorotateToPortraitUpsideDown", PlayerSettings.allowedAutorotateToPortraitUpsideDown),
+                ("PlayerSettings.allowedAutorotateToLandscapeLeft", PlayerSettings.allowedAutorotateToLandscapeLeft),
+                ("PlayerSettings.allowedAutorotateToLandscapeRight", PlayerSettings.allowedAutorotateToLandscapeRight),
+            };
+
+            Assert.That(allowed.Where(orientation => !orientation.Value).Select(orientation => orientation.Setting), Is.Empty,
+                "the orientations not allowed");
+        }
+
+        /// <summary>User follows the user's rotation lock; Sensor would write fullSensor, which turns the screen whatever the lock says.</summary>
+        [Test]
+        public void Turning_follows_the_users_rotation_lock()
+        {
+            Assert.That(PlayerSettings.Android.autoRotationBehavior, Is.EqualTo(AndroidAutoRotationBehavior.User),
+                "PlayerSettings.Android.autoRotationBehavior");
+        }
+
+        /// <summary>
+        /// The main manifest template launches the game's own activity, named as its Java source declares itself, and keeps
+        /// what Unity's template gives its GameActivity: the theme, the launcher intent and both meta-data. Unity writes the
+        /// orientation and the configuration changes only into an activity marked unityplayer.UnityActivity, and gives a
+        /// renamed one no theme of its own. The .NET UnityProjectFilesTests pin the switch that makes the build use the
+        /// template.
+        /// </summary>
+        [Test]
+        public void The_main_manifest_launches_the_games_own_activity()
+        {
+            XElement activity = XDocument.Load(MainManifestPath).Descendants("activity").Single();
+            XElement filter = activity.Elements("intent-filter").Single();
+
+            Assert.That(Android(activity, "name"), Is.EqualTo(JavaClassName(ActivitySourcePath)), "the activity's name against " + ActivitySourcePath);
+            Assert.That(Android(activity, "theme"), Is.EqualTo("@style/BaseUnityGameActivityTheme"), "the activity's theme");
+            Assert.That(filter.Elements("action").Select(action => Android(action, "name")), Is.EqualTo(new[] { "android.intent.action.MAIN" }),
+                "the intent filter's actions");
+            Assert.That(filter.Elements("category").Select(category => Android(category, "name")),
+                Is.EqualTo(new[] { "android.intent.category.LAUNCHER" }), "the intent filter's categories");
+            Assert.That(activity.Elements("meta-data").Select(data => Android(data, "name") + "=" + Android(data, "value")),
+                Is.EqualTo(new[] { "unityplayer.UnityActivity=true", "android.app.lib_name=game" }), "the activity's meta-data");
+        }
+
+        /// <summary>
+        /// The activity's Java source goes into the Android build. Left off for Android, it would leave the manifest naming
+        /// a class the APK does not hold: the build passes, and the game fails at launch.
+        /// </summary>
+        [Test]
+        public void The_activity_source_is_built_for_android()
+        {
+            if (AssetImporter.GetAtPath(ActivitySourcePath) is not PluginImporter importer)
+            {
+                Assert.Fail(ActivitySourcePath + " is not imported as a plug-in");
+                return;
+            }
+
+            Assert.That(importer.GetCompatibleWithPlatform(BuildTarget.Android), Is.True, ActivitySourcePath + " is built for Android");
         }
 
         /// <summary>
@@ -120,5 +207,18 @@ namespace CoveredLot.Tests.EditMode
 
         private static string[] Describe(EditorBuildSettingsScene[] scenes) =>
             scenes.Select(scene => scene.path + (scene.enabled ? " (enabled)" : " (disabled)")).ToArray();
+
+        /// <summary>The element's attribute in the android namespace; null when it has none.</summary>
+        private static string? Android(XElement element, string attribute) => (string?)element.Attribute(AndroidNamespace + attribute);
+
+        /// <summary>The package and the public class a Java source declares, as Android names the class.</summary>
+        private static string JavaClassName(string sourcePath)
+        {
+            string source = File.ReadAllText(sourcePath);
+            Match package = JavaPackage.Match(source);
+            Match type = JavaPublicClass.Match(source);
+            Assert.That(package.Success && type.Success, Is.True, sourcePath + " declares no package or no public class");
+            return package.Groups[1].Value + "." + type.Groups[1].Value;
+        }
     }
 }

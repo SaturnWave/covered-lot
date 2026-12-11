@@ -21,7 +21,8 @@ export LC_ALL=C LANG=C
 set -euo pipefail
 
 readonly PACKAGE=com.saturnwave.deduce.dev
-readonly ACTIVITY=com.unity3d.player.UnityPlayerGameActivity
+# The game's own activity (Q176), which the custom main manifest makes the launcher.
+readonly ACTIVITY=com.saturnwave.deduce.CoveredLotActivity
 # The bot's runs folder on the phone: Application.persistentDataPath, the app's external files folder, and bot in it
 # (BotRunHost.RunsFolderName).
 readonly RUNS=/sdcard/Android/data/$PACKAGE/files/bot

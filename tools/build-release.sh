@@ -10,7 +10,8 @@
 #     flag;
 #   - bundletool builds from the bundle the universal APK, which holds what a phone gets of the manifest and the
 #     resources, and tools/check-backup-off.sh reads it with the Android SDK's aapt2: Android may back up or move to a
-#     new phone nothing of the game's data (Q131);
+#     new phone nothing of the game's data (Q131); tools/check-orientation.sh reads it too: the game's own activity is
+#     the launcher, with Q176's orientation rule in place;
 #   - the native libraries are for arm64-v8a alone, and each LOAD segment of each is aligned to 16 KB or more (Play's page
 #     rule), as the llvm-readelf of the NDK the build used reads them;
 #   - tools/StripSignature.java takes the debug key's signature off, and jarsigner signs the bundle with the upload key,
@@ -342,8 +343,16 @@ if MSYS_NO_PATHCONV=1 "$java" -jar "$bundletool" build-apks --mode=universal --b
   elif [ "$backup_status" -ne 0 ]; then
     fail_check "the bundle's backup went unchecked (Q131): $backup_problem"
   fi
+  # Q176: tools/check-orientation.sh, with the same meaning of its exit codes.
+  orientation_status=0
+  orientation_problem="$(tools/check-orientation.sh "$aapt2" "$WORK/universal/universal.apk")" || orientation_status=$?
+  if [ "$orientation_status" -eq 1 ]; then
+    fail_check "the bundle does not launch the game's own activity with its orientation rule (Q176): $orientation_problem"
+  elif [ "$orientation_status" -ne 0 ]; then
+    fail_check "the bundle's orientation went unchecked (Q176): $orientation_problem"
+  fi
 else
-  fail_check "bundletool built no universal APK, so the backup went unchecked (Q131): $(grep -a -v '^INFO: ' "$WORK/build-apks.txt" | tr -d '\r' | head -n 2 | tr '\n' ' ')"
+  fail_check "bundletool built no universal APK, so the backup and the orientation went unchecked (Q131, Q176): $(grep -a -v '^INFO: ' "$WORK/build-apks.txt" | tr -d '\r' | head -n 2 | tr '\n' ' ')"
 fi
 bundle_files="$(unzip -Z1 "$unsigned")" || fail_check "unzip could not list the bundle's files"
 

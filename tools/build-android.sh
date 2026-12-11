@@ -13,6 +13,8 @@
 #     compile and this check has nothing to read; csc.rsp's -warnaserror+ stays the guard;
 #   - tools/check-backup-off.sh, reading the APK with aapt2 from the Android SDK Unity ships, finds that it lets Android
 #     back the game's data up or move it to a new phone (Q131), or cannot check it;
+#   - tools/check-orientation.sh, reading the APK the same way, finds that it does not launch the game's own activity
+#     with Q176's orientation rule in place, or cannot check it;
 #   - the build changed what git sees (each file's status, the diff against HEAD and the untracked files' contents, as
 #     tools/check.sh compares them), because the CLI's guard would refuse the next build. A successful build changes
 #     files when Unity writes settings on a target's first build: review them, then commit or revert them. A failed
@@ -134,6 +136,16 @@ if [ -f "$APK" ]; then
     failures=1
   elif [ "$backup_status" -ne 0 ]; then
     echo "build-android: the APK's backup went unchecked (Q131), with the aapt2 under $build_tools: $backup_problem" >&2
+    failures=1
+  fi
+  # Q176: tools/check-orientation.sh, with the same aapt2 and the same meaning of its exit codes.
+  orientation_status=0
+  orientation_problem="$(tools/check-orientation.sh "$aapt2" "$APK")" || orientation_status=$?
+  if [ "$orientation_status" -eq 1 ]; then
+    echo "build-android: the APK does not launch the game's own activity with its orientation rule (Q176): $orientation_problem" >&2
+    failures=1
+  elif [ "$orientation_status" -ne 0 ]; then
+    echo "build-android: the APK's orientation went unchecked (Q176), with the aapt2 under $build_tools: $orientation_problem" >&2
     failures=1
   fi
 fi

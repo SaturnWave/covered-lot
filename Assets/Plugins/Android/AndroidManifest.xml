@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The main manifest template (Player Settings' Custom Main Manifest, which ProjectSetup switches on): Unity 6000.3's own
+  template (PlaybackEngines/AndroidPlayer/Apk/UnityManifest.xml) with its GameActivity block alone, the activity renamed to
+  the game's CoveredLotActivity (Q176). With a custom template Unity removes no unused activity, so UnityPlayerActivity's
+  block is left out here. The meta-data unityplayer.UnityActivity makes Unity's build still write the activity's
+  screenOrientation, configChanges, launchMode, resizeableActivity, exported and the rest, as it does for its own; the
+  theme and the library name are not written for a renamed activity, so they stand here as Unity's template gives them.
+  Compare this file with Unity's template at every editor upgrade.
+-->
+<manifest
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <activity android:name="com.saturnwave.deduce.CoveredLotActivity"
+                  android:theme="@style/BaseUnityGameActivityTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="unityplayer.UnityActivity" android:value="true" />
+            <meta-data android:name="android.app.lib_name" android:value="game" />
+        </activity>
+    </application>
+</manifest>
