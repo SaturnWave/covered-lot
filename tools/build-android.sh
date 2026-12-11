@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Android development APK (design section 11, piece 12) through the Unity CLI:
 #   unity build . --target Android --execute-method CoveredLot.EditorTools.DevelopmentBuild.Android
-#     --output-path Builds/Android/CoveredLot-dev.apk --android-export-type apk --timeout 3600
+#     --output-path Builds/Android/CoveredLot-dev.apk --android-export-type apk --timeout 5400
 #     --log-file artifacts/local/build/android.log
 # The CLI refuses uncommitted changes, so a build comes from a commit; --allow-dirty-build, passed on to the CLI, skips
 # that guard. With --execute-method the CLI returns the method's exit code, and it writes its provenance manifest next to
@@ -37,9 +37,10 @@ readonly BUILD_DIR=artifacts/local/build
 readonly LOG=$BUILD_DIR/android.log
 readonly CLI_OUTPUT=$BUILD_DIR/android.cli.txt
 readonly LOCK_FILE=Temp/UnityLockfile
-# The first IL2CPP build compiles the engine's code for ARM64 and fills the Gradle cache: 29 minutes on this project's
-# first build, against a timeout of an hour.
-readonly TIMEOUT_SECONDS=3600
+# A worktree's first IL2CPP build compiles the engine's code for ARM64 (the project's first also filled the Gradle
+# cache): 29 minutes for the project's first build, and 59 for a second worktree's (Q177), whose editor the CLI's
+# timeout, then an hour, stopped as it shut down, after the APK was written. So the timeout is an hour and a half.
+readonly TIMEOUT_SECONDS=5400
 readonly METHOD=CoveredLot.EditorTools.DevelopmentBuild.Android
 readonly GENERATED=Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
 

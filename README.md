@@ -268,14 +268,15 @@ editor's log to `artifacts/local/build/android.log`. It fails when the build fai
 missing, when the log shows a compiler error or warning in our code, when the APK lets Android back
 the game's data up or does not launch the game's own activity with its orientation rule (both
 below), or when the build changed what git sees. The first IL2CPP build compiles
-the C# for ARM64 and fills Unity's Gradle cache, which took about half an hour; later builds take
-minutes. Unity's Gradle and Bee caches follow `GRADLE_USER_HOME` and `BEE_CACHE_DIRECTORY`, so set
-those first to keep the caches off a small system drive. The APK runs on ARM64 phones with Android
-7.1 (API 25) or later, upright on phones and free to turn on large screens (below), and targets
-API 36, Google Play's requirement since 2026-08-31, which `ProjectSetup` pins. Its application id
-is `com.saturnwave.deduce.dev`: the game's package name, `com.saturnwave.deduce`, with `.dev`, so a
-development build installs beside the build Google Play delivers; the release build (below) takes
-the package name itself.
+the C# for ARM64 and fills Unity's Gradle cache, which took about half an hour; a second
+worktree's first build took an hour (Q177), so the script gives the editor an hour and a half;
+later builds take minutes. Unity's Gradle and Bee caches follow `GRADLE_USER_HOME` and
+`BEE_CACHE_DIRECTORY`, so set those first to keep the caches off a small system drive. The APK
+runs on ARM64 phones with Android 7.1 (API 25) or later, upright on phones and free to turn on
+large screens (below), and targets API 36, Google Play's requirement since 2026-08-31, which
+`ProjectSetup` pins. Its application id is `com.saturnwave.deduce.dev`: the game's package name,
+`com.saturnwave.deduce`, with `.dev`, so a development build installs beside the build Google
+Play delivers; the release build (below) takes the package name itself.
 
 Android backs up nothing of the game's (Q131): `Assets/Plugins/Android/BackupOff.androidlib`, an
 Android library of a manifest and one resource, sets `android:allowBackup="false"`, which stops the

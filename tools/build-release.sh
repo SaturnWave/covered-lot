@@ -3,7 +3,7 @@
 # com.saturnwave.deduce, IL2CPP ARM64, API 25 to 36. Unity builds it signed with the debug key, through ReleaseBuild,
 # which puts the release's package and version in place for its own run only:
 #   unity build . --target Android --execute-method CoveredLot.EditorTools.ReleaseBuild.Android --android-export-type aab
-#     --output-path <work>/unsigned.aab --timeout 3600 --no-tail --log-file artifacts/local/build/release.log
+#     --output-path <work>/unsigned.aab --timeout 5400 --no-tail --log-file artifacts/local/build/release.log
 #     --args "-versionName <version> -versionCode <code> -bundleFor <play|check>"
 # Then the script checks the bundle and signs it:
 #   - bundletool, which Unity ships, reads the manifest: the package, the version's name and code, and no debuggable
@@ -57,7 +57,8 @@ readonly CLI_OUTPUT=$BUILD_DIR/release.cli.txt
 readonly WORK=$BUILD_DIR/release-work
 readonly LOCK_FILE=Temp/UnityLockfile
 readonly SETTINGS=ProjectSettings/ProjectSettings.asset
-readonly TIMEOUT_SECONDS=3600
+# tools/build-android.sh's timeout, for the same first IL2CPP build in a worktree (59 minutes in Q177's, per its note).
+readonly TIMEOUT_SECONDS=5400
 readonly METHOD=CoveredLot.EditorTools.ReleaseBuild.Android
 readonly PACKAGE=com.saturnwave.deduce
 readonly ABI=arm64-v8a
