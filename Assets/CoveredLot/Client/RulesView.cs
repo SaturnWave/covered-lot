@@ -98,10 +98,10 @@ namespace CoveredLot.Client
                 Shapes.FillRect(p, 0f, 0f, 328f, 102f, _ink.SlabTop);
                 Stroke(p, RulesArt.SlabLines, _ink.SlabLine, 1.5f, LineCap.Butt);
 
-                Fill(p, _ink.Shadow38, 2f, 9f, 46f, 25f, 62f, 25f, 70f, 33f, 70f, 95f, 38f, 95f, 38f, 33f);
-                Fill(p, _ink.RulesBlueSide, -8f, 10f, 46f, 15f, 62f, 15f, 70f, 23f, 70f, 85f, 38f, 85f, 38f, 23f);
+                Fill(context, _ink.Shadow38, 2f, 9f, 46f, 25f, 62f, 25f, 70f, 33f, 70f, 95f, 38f, 95f, 38f, 33f);
+                Fill(context, _ink.RulesBlueSide, -8f, 10f, 46f, 15f, 62f, 15f, 70f, 23f, 70f, 85f, 38f, 85f, 38f, 23f);
                 Vector2[] blue = Points(-8f, 10f, 46f, 9f, 62f, 9f, 70f, 17f, 70f, 79f, 38f, 79f, 38f, 17f);
-                Shapes.FillPolygon(p, blue, 6, Vector2.zero, _ink.TopOf(Swatch.Blue));
+                Shapes.FillPolygon(context, blue, 6, Vector2.zero, _ink.TopOf(Swatch.Blue));
                 Bevel.Draw(context, blue, blue.Length, Vector2.zero, BevelInk.Of(_ink, GroundFade.None));
                 Shapes.FillRect(p, 38f, 70f, 18f, 5.6f, _ink.Mark);
                 p.strokeColor = _ink.Cream;
@@ -109,9 +109,9 @@ namespace CoveredLot.Client
                 p.lineCap = LineCap.Round;
                 Shapes.StrokeDashedLine(p, new Vector2(46f, 14f), new Vector2(46f, 2f), 1f, 6f);
 
-                Fill(p, _ink.Shadow38, 2f, 9f, 120f, 19f, 152f, 19f, 152f, 71f, 144f, 79f, 128f, 79f, 120f, 71f);
-                Fill(p, _ink.TarpSide, 0f, 0f, 120f, 25f, 152f, 25f, 152f, 77f, 144f, 85f, 128f, 85f, 120f, 77f);
-                Fill(p, _ink.Tarp, 0f, 0f, 120f, 19f, 152f, 19f, 152f, 71f, 144f, 79f, 128f, 79f, 120f, 71f);
+                Fill(context, _ink.Shadow38, 2f, 9f, 120f, 19f, 152f, 19f, 152f, 71f, 144f, 79f, 128f, 79f, 120f, 71f);
+                Fill(context, _ink.TarpSide, 0f, 0f, 120f, 25f, 152f, 25f, 152f, 77f, 144f, 85f, 128f, 85f, 120f, 77f);
+                Fill(context, _ink.Tarp, 0f, 0f, 120f, 19f, 152f, 19f, 152f, 71f, 144f, 79f, 128f, 79f, 120f, 71f);
                 Stroke(p, RulesArt.Folds, _ink.TarpFold, 1.6f, LineCap.Round);
                 p.strokeColor = _ink.TarpStitch;
                 p.lineWidth = 1f;
@@ -138,8 +138,8 @@ namespace CoveredLot.Client
                 p.Fill();
             }
 
-            private static void Fill(Painter2D painter, Color colour, float dx, float dy, params float[] corners) =>
-                Shapes.FillPolygon(painter, Points(dx, dy, corners), corners.Length / 2, Vector2.zero, colour);
+            private static void Fill(MeshGenerationContext context, Color colour, float dx, float dy, params float[] corners) =>
+                Shapes.FillPolygon(context, Points(dx, dy, corners), corners.Length / 2, Vector2.zero, colour);
 
             private static Vector2[] Points(float dx, float dy, params float[] corners)
             {

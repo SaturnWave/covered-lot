@@ -37,7 +37,7 @@ namespace CoveredLot.Client.Drawing
         }
 
         /// <summary>Fills the word on the plate, its first letter's origin start units from the plate's west edge.</summary>
-        public void Fill(Painter2D painter, float start, float w, float h, float cut, Color ink, Color plate)
+        public void Fill(MeshGenerationContext context, float start, float w, float h, float cut, Color ink, Color plate)
         {
             if ((start, w, h, cut) != _placedFor)
             {
@@ -48,7 +48,7 @@ namespace CoveredLot.Client.Drawing
             {
                 if (!counter)
                 {
-                    Shapes.FillPolygon(painter, outline, outline.Length, Vector2.zero, ink);
+                    Shapes.FillPolygon(context, outline, outline.Length, Vector2.zero, ink);
                 }
             }
 
@@ -56,7 +56,7 @@ namespace CoveredLot.Client.Drawing
             {
                 if (counter)
                 {
-                    Shapes.FillPolygon(painter, outline, outline.Length, Vector2.zero, plate);
+                    Shapes.FillPolygon(context, outline, outline.Length, Vector2.zero, plate);
                 }
             }
         }

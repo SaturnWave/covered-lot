@@ -211,7 +211,7 @@ namespace CoveredLot.Client.Chrome
             Painter2D painter = context.painter2D;
             if (_fill.a > 0f)
             {
-                Shapes.FillPolygon(painter, _corners, _corners.Length, Vector2.zero, _fill);
+                Shapes.FillPolygon(context, _corners, _corners.Length, Vector2.zero, _fill);
             }
 
             if (_stroke.a > 0f)

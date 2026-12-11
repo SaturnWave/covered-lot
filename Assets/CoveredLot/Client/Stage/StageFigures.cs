@@ -183,7 +183,13 @@ namespace CoveredLot.Client.Stage
                 _stripe[1] = new Vector2(b - top, top) + origin;
                 _stripe[2] = new Vector2(b - bottom, bottom) + origin;
                 _stripe[3] = new Vector2(a - bottom, bottom) + origin;
-                Shapes.FillPolygon(painter, _stripe, 4, Vector2.zero, Ink.Mark);
+
+                // The painter's own fill, not Shapes.FillPolygon's mesh: the clip pushed above cuts only what the painter
+                // itself fills (Q178).
+                painter.fillColor = Ink.Mark;
+                painter.BeginPath();
+                Shapes.Polygon(painter, _stripe, 4, Vector2.zero);
+                painter.Fill();
             }
 
             painter.PopClip();
@@ -282,7 +288,7 @@ namespace CoveredLot.Client.Stage
                     new Vector2(pole + 1.5f, y - 13f), new Vector2(pole + 34f, y - 13f), new Vector2(pole + 29f, y - 5.5f),
                     new Vector2(pole + 34f, y + 2f), new Vector2(pole + 1.5f, y + 2f),
                 };
-                Shapes.FillPolygon(painter, flag, 5, Vector2.zero, Ink.Accent);
+                Shapes.FillPolygon(context, flag, 5, Vector2.zero, Ink.Accent);
             }
 
             if (_armedWell >= 0 && _armedWell < rail.Bays)

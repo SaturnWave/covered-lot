@@ -519,13 +519,13 @@ namespace CoveredLot.Client
         }
 
         /// <summary>A title plate's lit top edge: a band 2 units deep along its top, cut where the plate's nose starts.</summary>
-        private static void FillGleam(Painter2D painter, Vector2[] into, float w, Color colour)
+        private static void FillGleam(MeshGenerationContext context, Vector2[] into, float w, Color colour)
         {
             into[0] = new Vector2(0f, 0f);
             into[1] = new Vector2(w - TitleCut, 0f);
             into[2] = new Vector2(w - TitleCut + 2f, 2f);
             into[3] = new Vector2(0f, 2f);
-            Shapes.FillPolygon(painter, into, 4, Vector2.zero, colour);
+            Shapes.FillPolygon(context, into, 4, Vector2.zero, colour);
         }
 
         /// <summary>
@@ -567,18 +567,17 @@ namespace CoveredLot.Client
                     return;
                 }
 
-                Painter2D painter = context.painter2D;
                 float w = resolvedStyle.width;
                 float h = resolvedStyle.height;
                 var centre = new Vector2(w / 2f, h / 2f);
                 Shapes.Nose(_outline, w, h, Facing.East, TitleCut);
-                Shapes.FillPolygon(painter, _outline, 6, centre + new Vector2(0f, TitleDepth), _ink.AccentBase);
-                Shapes.FillPolygon(painter, _outline, 6, centre, _ink.Accent);
-                FillGleam(painter, _gleam, w, _ink.Gleam30);
+                Shapes.FillPolygon(context, _outline, 6, centre + new Vector2(0f, TitleDepth), _ink.AccentBase);
+                Shapes.FillPolygon(context, _outline, 6, centre, _ink.Accent);
+                FillGleam(context, _gleam, w, _ink.Gleam30);
                 float start = _disc.layout.xMax + _disc.resolvedStyle.marginRight;
                 if (!float.IsNaN(start))
                 {
-                    _lot.Fill(painter, start, w, h, TitleCut, _ink.White, _ink.Accent);
+                    _lot.Fill(context, start, w, h, TitleCut, _ink.White, _ink.Accent);
                 }
             }
         }
@@ -629,24 +628,24 @@ namespace CoveredLot.Client
                 float w = resolvedStyle.width;
                 float h = resolvedStyle.height;
                 var centre = new Vector2(w / 2f, h / 2f);
-                FillShadow(painter, w, h);
+                FillShadow(context, w, h);
                 Shapes.Nose(_outline, w, h, Facing.East, TitleCut);
-                Shapes.FillPolygon(painter, _outline, 6, centre + new Vector2(0f, TitleDepth), _ink.TarpSide);
-                Shapes.FillPolygon(painter, _outline, 6, centre, _ink.Tarp);
+                Shapes.FillPolygon(context, _outline, 6, centre + new Vector2(0f, TitleDepth), _ink.TarpSide);
+                Shapes.FillPolygon(context, _outline, 6, centre, _ink.Tarp);
                 StrokeFold(painter, w, h);
-                FillGleam(painter, _gleam, w, _ink.Gleam30);
+                FillGleam(context, _gleam, w, _ink.Gleam30);
                 Shapes.Nose(_stitches, w - (2f * StitchInset), h - (2f * StitchInset), Facing.East, TitleCut - StitchCutLess);
                 painter.strokeColor = _ink.TarpStitch;
                 painter.lineWidth = 1f;
                 Shapes.StrokeDashedPolygon(painter, _stitches, 6, centre, 3f, 2.5f);
-                _covered.Fill(painter, WordStart, w, h, TitleCut, _ink.Ink900, _ink.Tarp);
+                _covered.Fill(context, WordStart, w, h, TitleCut, _ink.Ink900, _ink.Tarp);
             }
 
             /// <summary>
             /// The shadow the tarp's nose casts on the red plate: the tarp's outline moved 3 units east, drawn from where the
             /// nose starts, as the rest of it lies under the tarp.
             /// </summary>
-            private void FillShadow(Painter2D painter, float w, float h)
+            private void FillShadow(MeshGenerationContext context, float w, float h)
             {
                 _shadow[0] = new Vector2(w - TitleCut, 0f);
                 _shadow[1] = new Vector2(w - TitleCut + ShadowOffset, 0f);
@@ -654,7 +653,7 @@ namespace CoveredLot.Client
                 _shadow[3] = new Vector2(w + ShadowOffset, h - TitleCut);
                 _shadow[4] = new Vector2(w - TitleCut + ShadowOffset, h);
                 _shadow[5] = new Vector2(w - TitleCut, h);
-                Shapes.FillPolygon(painter, _shadow, 6, Vector2.zero, _ink.Shadow28);
+                Shapes.FillPolygon(context, _shadow, 6, Vector2.zero, _ink.Shadow28);
             }
 
             /// <summary>

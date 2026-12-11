@@ -1997,7 +1997,7 @@ namespace CoveredLot.Client
                 _outline[3] = new Vector2(Cut, h);
                 _outline[4] = new Vector2(0f, h - Cut);
                 _outline[5] = new Vector2(0f, Cut);
-                Shapes.FillPolygon(context.painter2D, _outline, 6, Vector2.zero, _ink.White);
+                Shapes.FillPolygon(context, _outline, 6, Vector2.zero, _ink.White);
                 Shapes.FillCircle(context.painter2D, new Vector2(HoleX, h / 2f), HoleRadius, _ink.TarpSide);
             }
         }
