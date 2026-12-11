@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Q177: the library adds resources alone (the themed icon's layer and the icon files that name it), so its manifest is empty. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />

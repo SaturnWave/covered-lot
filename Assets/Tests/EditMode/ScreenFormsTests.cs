@@ -123,6 +123,28 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(PlatesOn(host, plate => plate.yMax > middle - 12f && plate.yMin < middle + 12f), Is.Empty, "the shown plates on the fold's band");
         }
 
+        /// <summary>
+        /// Q177: the title stands in L2's 316 x 46 box as the drawing has it: the tarp from the row's start to its nose's tip
+        /// 186 units in, drawn over the red LOT plate, which runs from 120 units in to the row's end, and the plate's disc
+        /// centred 202 units in. The boxes are read before the transforms that fit the title to the hero and nudge the plate.
+        /// </summary>
+        [Test]
+        public void The_home_s_title_lays_the_tarp_over_the_LOT_plate_s_back_as_L2_draws_it()
+        {
+            pixelsPerPoint = 3f;
+            ScreenHost host = ShowTesterHome(360, 808, 51, 0);
+            VisualElement row = Within(host.Home, StyleNames.TitleRow);
+            VisualElement tarp = Within(row, StyleNames.TitleTarp);
+            VisualElement plate = Within(row, StyleNames.TitleLot);
+            Vector2 disc = plate.layout.position + Within(plate, StyleNames.Token).layout.center;
+
+            Assert.That(new[] { row.layout.width, row.layout.height }, Is.EqualTo(new[] { 316f, 46f }).Within(0.5f), "the title's width and height");
+            Assert.That(Sides(tarp.layout), Is.EqualTo(new[] { 0f, 0f, 186f, 46f }).Within(0.5f), "the tarp's x, y, width and height in the title");
+            Assert.That(Sides(plate.layout), Is.EqualTo(new[] { 120f, 0f, 196f, 46f }).Within(0.5f), "the LOT plate's x, y, width and height in the title");
+            Assert.That(new[] { disc.x, disc.y }, Is.EqualTo(new[] { 202f, 23f }).Within(0.5f), "the disc's centre in the title");
+            Assert.That(row.IndexOf(tarp), Is.GreaterThan(row.IndexOf(plate)), "whether the tarp is drawn after the plate, over its back");
+        }
+
         /// <summary>A tester's home with Level 5 next, in a window this large with these insets, every motion played out.</summary>
         private ScreenHost ShowTesterHome(int width, int height, int top, int bottom)
         {
@@ -183,8 +205,14 @@ namespace CoveredLot.Tests.EditMode
             host.Home.Query<PlateButton>().Where(plate => ShownElements.IsShown(plate) && picked(plate.worldBound))
                 .ToList().Select(plate => string.Join(" ", plate.GetClasses())).ToArray();
 
-        private static Rect BoundOf(VisualElement within, string className) =>
-            (within.Q(className: className) ?? throw new AssertionException("Nothing shows " + className + ".")).worldBound;
+        /// <summary>A box's x, y, width and height.</summary>
+        private static float[] Sides(Rect box) => new[] { box.x, box.y, box.width, box.height };
+
+        /// <summary>The first element under this one that shows this class.</summary>
+        private static VisualElement Within(VisualElement within, string className) =>
+            within.Q(className: className) ?? throw new AssertionException("Nothing shows " + className + ".");
+
+        private static Rect BoundOf(VisualElement within, string className) => Within(within, className).worldBound;
 
         /// <summary>A player's kept answer to the play data's consent, playing without sending, so that no consent screen covers the home.</summary>
         private sealed class AnsweredChoice : IPlayDataChoice

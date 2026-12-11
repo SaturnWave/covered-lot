@@ -1,0 +1,15 @@
+// Q177: an Android library of resources alone, which gives the app icon a monochrome layer for Android 13's themed icons.
+// Unity 6000.3's icon settings take an adaptive icon's background and foreground alone, so the layer and the icon files
+// that name it come from here (src/main/res says how). Unity's own Gradle properties give the SDK levels, so they follow
+// the project's settings; a library needs no target SDK of its own.
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.saturnwave.deduce.themedicon'
+    compileSdk getProperty('unity.compileSdkVersion') as int
+    buildToolsVersion = getProperty('unity.buildToolsVersion')
+
+    defaultConfig {
+        minSdk getProperty('unity.minSdkVersion') as int
+    }
+}

@@ -127,8 +127,8 @@ field takes more than six characters, as the owner's code is longer: past six th
 last six, so a key pressed twice shows. A code keeps the install's save and opens its form.
 
 A tester plays the form's levels in order and has no level list. The home screen shows the
-tester's code and form, COVERED beside the red LOT plate, which nudges forward every few
-seconds, a lot that plays the form's Level 1 along its par order again and again, LEVELS with the
+tester's code and form, the title as Q177's L2 draws it, COVERED on the game's tarp over the
+back of the red LOT plate, which nudges forward every few seconds, a lot that plays the form's Level 1 along its par order again and again, LEVELS with the
 next level's line ("LEVEL 12 OF 91"), four level cells around the next level, which is the cream
 cell and the only one a press reaches, and PLAY, which pulses and opens that level, as the cream
 cell does. A won level's cell shows the stars of its best win, which the save keeps (P12 item 5).
@@ -311,6 +311,18 @@ launcher can start, its `fullUser` orientation, the configuration changes it han
 fold does not restart the game, and the Game category; then, with unzip, that the APK's code holds
 the activity's class, which Unity builds in only while the Java plug-in is enabled for Android. The
 two build scripts run it beside the backup check. Compare the template with Unity's at every editor upgrade.
+
+The app icon is Q177's L2 Tarp. `ProjectSetup` gives Unity's Android icon settings the files in
+`Assets/CoveredLot/Icons/Android`, a PNG for each layer at each size: the adaptive icon's background
+and foreground from 432 pixels down to 81, and the round and legacy icons, which Android 7.1 shows,
+from 192 down to 36. It imports each as it is, uncompressed, without mipmaps and at its own size.
+Unity's settings take no monochrome layer, which Android 13 and later tint for themed icons, so
+`Assets/Plugins/Android/ThemedIcon.androidlib`, an Android library like the backup's, gives Android
+13 icons of its own, `app_icon` and `app_icon_round` in `mipmap-anydpi-v33`: Unity's two layers by
+the names Unity's template gives them, then the library's monochrome layer at each density.
+`AppIconTests` pin the settings, each file's import and size, and the layers' names against Unity's
+template; the .NET `ThemedIconTests` pin the library's files. The PNGs were exported from the L2
+drawing, which stays with the design documents outside the repository.
 
 Install it with the Android SDK's adb, USB debugging on in the phone's developer options, start it,
 and read EngineSmokeTest's lines: `EngineSmokeTest: replaying the engine's golden records`, then
@@ -1113,6 +1125,9 @@ tests check:
   ARM64 only, API level 25 (Unity reads a lower saved level as 25, so the .NET checks pin the
   saved value), the Game category, .NET Standard 2.1, minimal stripping, editor 6000.3.29f1,
   and Main as the only scene in the build;
+- the app icon (`AppIconTests`, Q177): L2's files at every size of the adaptive, round and legacy
+  icons, each imported as it is, no other file in the icon folder, and Android 13's icons naming
+  Unity's two layers as Unity's own template does;
 - that every fixture of the test assemblies carries `[HostileCulture]`;
 - EngineSmokeTest: the engine's golden records, read through the Client's hosts from Resources as
   a development build reads them at start, each replay to the verdict, the number of events and

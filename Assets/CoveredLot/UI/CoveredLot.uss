@@ -1584,36 +1584,42 @@ Label.cl-tester-tag {
     -unity-font-definition: url("Fonts/Archivo-800.asset");
 }
 
+/* The title (Q177's L2): the tarp lettered COVERED lies over the back of the red LOT plate, in the drawing's 316 x 46 box;
+   the plates' base and side show 4 units below it (HomeView's LotPlate and TarpPlate). */
 .cl-title-row {
+    width: 316px;
+    height: 46px;
     margin: 12px 0 0 2px;
-    flex-direction: row;
-    align-items: center;
     flex-shrink: 0;
 }
 
-.cl-title-covered {
-    margin-right: 12px;
-    font-size: 28px;
-    letter-spacing: -1.5px;
-    color: #f3f2f2;
-    -unity-text-outline-color: #f3f2f2;
-    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
-}
-
+/* The red LOT plate, from 120 units in to the row's end; its disc sits 76 units in, clear of the tarp's nose. */
 .cl-title-row > .cl-title-lot {
-    width: 124px;
+    position: absolute;
+    left: 120px;
+    top: 0;
+    width: 196px;
     height: 46px;
-    padding-left: 11px;
+    padding-left: 76px;
     flex-direction: row;
     align-items: center;
 }
 
-/* The disc, then the 9-unit gap after which the plate draws LOT from its letters' outlines (HomeView's LotPlate). */
+/* The disc, then the 6.4-unit gap after which the plate draws LOT from its letters' outlines. */
 .cl-title-lot > .cl-token {
     width: 12px;
     height: 12px;
-    margin-right: 9px;
+    margin-right: 6.4px;
     flex-shrink: 0;
+}
+
+/* The tarp, from the row's start to its nose's tip 186 units in, drawn over the LOT plate's back. */
+.cl-title-row > .cl-title-tarp {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 186px;
+    height: 46px;
 }
 
 /* The attract lot's box: 8 units past the column at each side, as high as the lead leaves it up to the design's 408; the

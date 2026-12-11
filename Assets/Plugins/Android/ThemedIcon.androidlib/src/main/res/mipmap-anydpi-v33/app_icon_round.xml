@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Q177: the app icon for Android 13 (API 33) and later, which takes this file over Unity's own
+  mipmap-anydpi-v26/app_icon_round.xml in the app. It holds the same two layers Unity writes from the icon
+  settings, and this library's monochrome layer, which themed icons draw instead of them, tinted with
+  the theme's colour. Android 8 to 12 take Unity's file, and Android 7.1 the legacy and round PNGs.
+  The two layers' names are those of Unity 6000.3's template, which an EditMode test reads.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/covered_lot_icon_monochrome" />
+</adaptive-icon>

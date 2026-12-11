@@ -1,10 +1,12 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
 using CoveredLot.Client;
 using CoveredLot.Core;
 using UnityEditor;
+using UnityEditor.Android;
 using UnityEditor.Build;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -47,6 +49,9 @@ namespace CoveredLot.EditorTools
         private const string UseCustomMainManifestField = "useCustomMainManifest";
 
         private const string CoveredLotFolder = "Assets/CoveredLot";
+
+        /// <summary>The app icon's files (Q177's L2): a PNG for each layer at each size Unity's Android icon settings take.</summary>
+        private const string IconFolder = CoveredLotFolder + "/Icons/Android";
         private const string ThemePath = CoveredLotFolder + "/UI/CoveredLotTheme.tss";
         private const string PanelPath = CoveredLotFolder + "/UI/CoveredLotPanel.asset";
         private const string ScenesFolderName = "Scenes";
@@ -86,8 +91,8 @@ namespace CoveredLot.EditorTools
         /// <summary>
         /// A game named after the title that turns only on large screens (Q176; see ApplyOrientation). The Android
         /// development build uses IL2CPP for ARM64 only, from API 25, targets API 36, sits in the Game category, strips no
-        /// user code (Minimal, so no link.xml is needed), is signed with the debug keystore, and is launched through the
-        /// game's own main manifest template.
+        /// user code (Minimal, so no link.xml is needed), is signed with the debug keystore, is launched through the game's
+        /// own main manifest template, and carries the game's app icon (Q177).
         /// </summary>
         private static void ApplyPlayerSettings()
         {
@@ -102,6 +107,7 @@ namespace CoveredLot.EditorTools
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.Minimal);
             PlayerSettings.Android.useCustomKeystore = false;
             UseCustomMainManifest();
+            ApplyAndroidIcons();
         }
 
         /// <summary>
@@ -142,6 +148,67 @@ namespace CoveredLot.EditorTools
             useCustom.boolValue = true;
             playerSettings.ApplyModifiedPropertiesWithoutUndo();
             Debug.Log("ProjectSetup: switched the custom main manifest on");
+        }
+
+        /// <summary>
+        /// Q177: the app icon, L2 Tarp, at every size Unity's Android icon settings take: the adaptive icon's background and
+        /// foreground, and the round and legacy icons, which Android 7.1 (API 25, the game's lowest) takes. Unity marks the
+        /// round and legacy kinds obsolete, as Android 8 and later take the adaptive icon alone. The adaptive icon's
+        /// monochrome layer, which Android 13 draws for themed icons, comes from Assets/Plugins/Android/ThemedIcon.androidlib,
+        /// as Unity's settings take no such layer.
+        /// </summary>
+        private static void ApplyAndroidIcons()
+        {
+            SetIcons(AndroidPlatformIconKind.Adaptive, "adaptive-background", "adaptive-foreground");
+#pragma warning disable CS0618 // Obsolete in Unity's API, the round and legacy icons are what Android 7.1 shows.
+            SetIcons(AndroidPlatformIconKind.Round, "round");
+            SetIcons(AndroidPlatformIconKind.Legacy, "legacy");
+#pragma warning restore CS0618
+        }
+
+        /// <summary>Gives each size of an icon kind its layers' files, in the order Unity takes the layers.</summary>
+        private static void SetIcons(PlatformIconKind kind, params string[] layers)
+        {
+            PlatformIcon[] icons = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind);
+            foreach (PlatformIcon icon in icons)
+            {
+                icon.SetTextures(layers.Select(layer => IconTexture(layer, icon.width)).ToArray());
+            }
+
+            PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, icons);
+        }
+
+        /// <summary>
+        /// A layer's file at one size, imported as a plain texture at its own size: uncompressed, in sRGB, without mipmaps or
+        /// a power-of-two scale, so the build takes its pixels as they are.
+        /// </summary>
+        private static Texture2D IconTexture(string layer, int size)
+        {
+            string path = IconFolder + "/" + layer + "-" + size.ToString(CultureInfo.InvariantCulture) + ".png";
+            if (AssetImporter.GetAtPath(path) is not TextureImporter importer)
+            {
+                throw new InvalidOperationException("ProjectSetup found no icon file at " + path + ".");
+            }
+
+            bool importedAsItIs = importer.textureType == TextureImporterType.Default
+                && importer.npotScale == TextureImporterNPOTScale.None
+                && !importer.mipmapEnabled
+                && importer.sRGBTexture
+                && importer.alphaIsTransparency
+                && importer.textureCompression == TextureImporterCompression.Uncompressed;
+            if (!importedAsItIs)
+            {
+                importer.textureType = TextureImporterType.Default;
+                importer.npotScale = TextureImporterNPOTScale.None;
+                importer.mipmapEnabled = false;
+                importer.sRGBTexture = true;
+                importer.alphaIsTransparency = true;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path)
+                ?? throw new InvalidOperationException("ProjectSetup could not load the icon file at " + path + ".");
         }
 
         /// <summary>
