@@ -192,6 +192,18 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>The home screen's content inside its column's padding, which its parts are placed in as the prototype places them.</summary>
         public const string HomeContent = "cl-home-content";
+
+        /// <summary>Design A's lead on the home (Q174): the title over the attract lot, taking the height left.</summary>
+        public const string HomeLead = "cl-home-lead";
+
+        /// <summary>Design B's page on the home (Q174): the hero beside the attract lot.</summary>
+        public const string HomePage = "cl-home-page";
+
+        /// <summary>Design B's hero: the title over the window's middle, then PLAY and the levels.</summary>
+        public const string HomeHero = "cl-home-hero";
+
+        /// <summary>The hero's title's box, from the page's top to the window's middle.</summary>
+        public const string HeroTitle = "cl-hero-title";
         public const string HomeBar = "cl-home-bar";
 
         /// <summary>The home bar's Settings plate, beside its Rules plate (Q170).</summary>

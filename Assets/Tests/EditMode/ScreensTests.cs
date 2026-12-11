@@ -306,8 +306,8 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows");
             Assert.That(Texts(host.Home, StyleNames.LevelsHead), Is.EqualTo(new[] { "LEVELS", "LEVEL 5 OF " + Number(ListedLevelCount) }), "the home screen's levels head");
-            Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(new[] { "4", "5", "6", "7" }), "the home screen's level cells");
-            Assert.That(Plates(host.Home, StyleNames.LevelCell).Select(cell => cell.ClassListContains(StyleNames.ToneOn)), Is.EqualTo(new[] { false, true, false, false }), "which cell is the next level's");
+            Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(new[] { "2", "3", "4", "5" }), "the home screen's level cells: the three before the next level, and the next (Q174)");
+            Assert.That(Plates(host.Home, StyleNames.LevelCell).Select(cell => cell.ClassListContains(StyleNames.ToneOn)), Is.EqualTo(new[] { false, false, false, true }), "which cell is the next level's");
             Assert.That(Shows(host.Home, StyleNames.DoneNote), Is.False, "whether the note that the test is over shows");
 
             Click(simulate, host, host.Home, StyleNames.PlayButton);
@@ -336,7 +336,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(plates.Count, Is.EqualTo(2), "the home bar's plates");
             Assert.That(plates[0].ClassListContains(StyleNames.HomeSettings), Is.True, "whether the bar's first plate is SETTINGS");
             Assert.That(plates[1].ClassListContains(StyleNames.HomeBar), Is.True, "whether the bar's second plate is Rules");
-            Assert.That(Texts(bar, StyleNames.ButtonLabel), Is.EqualTo(new[] { "SETTINGS" }), "the words of the home bar's plates");
+            Assert.That(Texts(bar, StyleNames.ButtonLabel), Is.Empty, "the words of the home bar's plates, which show icons (Q174)");
             Assert.That(Texts(host.Home, StyleNames.TesterTag), Is.Empty, "the tester's tag on the home screen");
             Assert.That(plates[0].worldBound.xMax, Is.LessThanOrEqualTo(plates[1].worldBound.xMin + 0.5f), "SETTINGS's right edge, against Rules' left");
             Assert.That(plates[0].worldBound.xMin, Is.GreaterThanOrEqualTo(bar.worldBound.xMin - 0.5f), "SETTINGS's left edge, against the bar's");
@@ -391,9 +391,9 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = Show(TesterNavigator(5, out _), BuildKind.Release);
 
             List<PickingMode> picking = Plates(host.Home, StyleNames.LevelCell).Select(cell => cell.Face.pickingMode).ToList();
-            Click(simulate, host, host.Home, StyleNames.LevelCell, 1);
+            Click(simulate, host, host.Home, StyleNames.LevelCell, 3);
 
-            Assert.That(picking, Is.EqualTo(new[] { PickingMode.Ignore, PickingMode.Position, PickingMode.Ignore, PickingMode.Ignore }), "the cells' faces' picking");
+            Assert.That(picking, Is.EqualTo(new[] { PickingMode.Ignore, PickingMode.Ignore, PickingMode.Ignore, PickingMode.Position }), "the cells' faces' picking");
             Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "5" }), "the plate's number after a press on the next level's cell");
         }
 
@@ -430,11 +430,11 @@ namespace CoveredLot.Tests.EditMode
             WinTheLevelInPlay(host, navigator);
             Click(simulate, host, TopBar(host), StyleNames.Press4, 0);
 
-            Assert.That(cellsAtLaunch, Is.EqualTo(new[] { "4", "5", "6", "7" }), "the home screen's level cells at launch");
-            Assert.That(starsAtLaunch, Is.EqualTo(new[] { 2, 0, 0, 0 }), "the stars each cell shows at launch");
+            Assert.That(cellsAtLaunch, Is.EqualTo(new[] { "2", "3", "4", "5" }), "the home screen's level cells at launch");
+            Assert.That(starsAtLaunch, Is.EqualTo(new[] { 0, 0, 2, 0 }), "the stars each cell shows at launch");
             Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after Home");
-            Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(new[] { "5", "6", "7", "8" }), "the home screen's level cells after the win");
-            Assert.That(StarsInCells(host), Is.EqualTo(new[] { 3, 0, 0, 0 }), "the stars each cell shows after Level 5 was won at its par");
+            Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(new[] { "3", "4", "5", "6" }), "the home screen's level cells after the win");
+            Assert.That(StarsInCells(host), Is.EqualTo(new[] { 0, 2, 3, 0 }), "the stars each cell shows after Level 5 was won at its par");
         }
 
         [Test]

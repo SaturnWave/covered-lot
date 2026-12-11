@@ -393,9 +393,11 @@
     translate: -50% 0;
 }
 
+/* Design B's plate is 116 units wide, and wider when its words need it (the Example's name and its stars). */
 .cl-layout-square .cl-top-bar .cl-plate.cl-level-plate,
 .cl-layout-wide .cl-top-bar .cl-plate.cl-level-plate {
-    width: 116px;
+    width: auto;
+    min-width: 116px;
     height: 58px;
 }
 
@@ -409,7 +411,8 @@
 .cl-layout-wide .cl-level-plate > .cl-plate-face {
     flex-direction: row;
     padding-top: 0;
-    padding-left: 2px;
+    padding-left: 12px;
+    padding-right: 10px;
 }
 
 .cl-plate-no {
@@ -1008,13 +1011,14 @@
     -unity-text-outline-width: 0.15px;
 }
 
+/* The dim behind the cards over the whole play screen; it draws its colour around the opening it leaves lit (Dim). */
 .cl-dim {
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
     bottom: 0;
-    background-color: rgba(10, 9, 8, 0.5);
+    --cl-dim-colour: rgba(10, 9, 8, 0.5);
 }
 
 .cl-card {
@@ -1462,47 +1466,98 @@ Label.cl-sheet-colour {
     -unity-text-outline-color: #ffffff;
 }
 
-/* The home screen. */
+/* The home screen across the window's width (Q174). Design A's column on phones and tall windows: the bar, the lead (the
+   title over the attract lot, which takes the height left), the levels and PLAY, at the window's foot. Design B's page
+   on square and wide windows, under the bar: the hero (the title, PLAY and the levels) beside the attract lot. */
+
+.cl-home > .cl-column {
+    width: 100%;
+}
 
 .cl-home-content {
     flex-grow: 1;
+    flex-direction: column;
 }
 
 .cl-home-bar {
-    position: absolute;
-    left: 16px;
-    right: 16px;
-    top: 8px;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
+    flex-shrink: 0;
 }
 
-/* The bar's Rules plate: in the bar's flow, its face filling it as every plate's does. */
+/* The level list's Rules plate, which shares the class: its face filling it as every plate's does. */
 .cl-plate.cl-home-bar {
-    position: relative;
-    left: 0;
-    right: auto;
-    top: 0;
     width: 44px;
     height: 49px;
     flex-direction: column;
     align-items: stretch;
 }
 
-/* The bar's Settings plate (Q170), before its Rules plate: as high as it, its words as the list bar's. */
+/* The home bar's SETTINGS and Rules plates (Q170, Q174): 46 units, 8 apart, with their icons. */
+.cl-home .cl-plate.cl-home-bar,
 .cl-plate.cl-home-settings {
-    height: 49px;
+    width: 46px;
+    height: 51px;
+}
+
+.cl-plate.cl-home-settings {
     margin-right: 8px;
 }
 
-.cl-home-settings > .cl-plate-face {
-    padding-left: 12px;
-    padding-right: 12px;
+.cl-home-lead {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: column;
 }
 
-.cl-home-settings .cl-button-label {
-    font-size: 12px;
-    letter-spacing: 10px;
+.cl-home-page {
+    margin-top: 16px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    flex-direction: row;
+}
+
+/* The hero: 232 units on a square window, 448 on a wide one; upright on the inner screen the home widens it to the fold.
+   The title's box reaches the window's middle (the home sets its height) and the title stands 22 over its foot, scaled
+   from its foot's left to span the hero (HomeView.FitHero); PLAY starts 16 under the middle. */
+.cl-home-hero {
+    width: 232px;
+    flex-shrink: 0;
+    flex-direction: column;
+}
+
+.cl-layout-wide .cl-home-hero {
+    width: 448px;
+}
+
+.cl-hero-title {
+    padding: 0 0 22px 2px;
+    flex-shrink: 0;
+    justify-content: flex-end;
+}
+
+.cl-hero-title > .cl-title-row {
+    margin: 0;
+    align-self: flex-start;
+    transform-origin: left bottom;
+}
+
+.cl-home .cl-home-hero > .cl-plate.cl-play-button {
+    margin-top: 16px;
+}
+
+.cl-home-hero > .cl-levels {
+    margin-top: 16px;
+}
+
+/* Design B's attract lot takes the page's width the hero leaves, 22 apart; the home stands the lot square at its right
+   edge (HomeView.AttractRoom). */
+.cl-home-page > .cl-attract {
+    margin: 0 0 0 22px;
+    min-width: 0;
+    max-height: none;
 }
 
 .cl-tester-tag {
@@ -1526,11 +1581,10 @@ Label.cl-tester-tag {
 }
 
 .cl-title-row {
-    position: absolute;
-    left: 18px;
-    top: 64px;
+    margin: 12px 0 0 2px;
     flex-direction: row;
     align-items: center;
+    flex-shrink: 0;
 }
 
 .cl-title-covered {
@@ -1558,19 +1612,19 @@ Label.cl-tester-tag {
     flex-shrink: 0;
 }
 
+/* The attract lot's box: 8 units past the column at each side, as high as the lead leaves it up to the design's 408; the
+   home places the lot and its bays in its middle (HomeView.AttractRoom). */
 .cl-attract {
-    position: absolute;
-    left: 8px;
-    top: 126px;
-    width: 344px;
-    height: 412px;
+    margin: 12px -8px 0 -8px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    max-height: 408px;
 }
 
 .cl-levels {
-    position: absolute;
-    left: 16px;
-    right: 16px;
-    top: 552px;
+    margin-top: 10px;
+    flex-shrink: 0;
 }
 
 .cl-levels-head {
@@ -1593,6 +1647,10 @@ Label.cl-levels-head {
     margin-top: 12px;
     margin-left: -5px;
     margin-right: -5px;
+}
+
+.cl-home .cl-level-cells {
+    margin-top: 10px;
 }
 
 .cl-plate.cl-level-cell {
@@ -1652,9 +1710,14 @@ Label.cl-levels-head {
 .cl-plate.cl-play-button {
     margin-top: 18px;
     height: 73px;
+    flex-shrink: 0;
     --cl-drop: rgba(0, 0, 0, 0.45);
     --cl-drop-y: 12;
     --cl-drop-blur: 14;
+}
+
+.cl-home .cl-plate.cl-play-button {
+    margin-top: 14px;
 }
 
 .cl-play-button > .cl-plate-face {

@@ -44,11 +44,14 @@ namespace CoveredLot.Client
         private const int AdSeconds = 5;
         private const float LiftAndClearTogether = 1600f;
 
-        /// <summary>The phone column's width, which the cards keep in design B's layouts (<see cref="PlaceLanes"/>).</summary>
+        /// <summary>The phone column's width, which the cards keep on a wider window (<see cref="PlaceLanes"/>).</summary>
         private const float PhoneColumn = 360f;
 
         /// <summary>The gap between two pills on a line of design B's square panel (<see cref="SizePills"/>).</summary>
         private const float PillGap = 8f;
+
+        /// <summary>How far a tag row's words may reach past its end, by the layout's rounding, and still lie on one line.</summary>
+        private const float RowSlack = 0.5f;
 
         private readonly Navigator _navigator;
         private readonly Ink _ink;
@@ -115,7 +118,7 @@ namespace CoveredLot.Client
         private readonly VisualElement _toastLane = Classed.Element(StyleNames.OverlayLane, PickingMode.Ignore);
 
         private readonly VisualElement _cardLane = Classed.Element(StyleNames.OverlayLane, PickingMode.Ignore);
-        private readonly VisualElement _dim = Classed.Element(StyleNames.Dim, PickingMode.Ignore);
+        private readonly Dim _dim = new();
         private readonly PlateButton _failCard = new(chamfer: 12, depth: 0, null);
         private readonly Paragraph _failTitle = new(string.Empty);
         private readonly Paragraph _failLine = new(string.Empty);
@@ -889,13 +892,16 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Lets a tag row break its words onto more lines once it is seen to be wider than the list, as the prototype's rows
-        /// wrap; a row lies on one line until then, since Unity's layout can break a wrapping row that fits by a fraction of
-        /// a unit. A row that wraps keeps wrapping, so the check settles.
+        /// wrap, or, stretched to the list's width as design B's square panel stacks them (Q174), once its words are seen to
+        /// run past the row's end; a row lies on one line until then, since Unity's layout can break a wrapping row that
+        /// fits by a fraction of a unit. A row that wraps keeps wrapping, so the check settles.
         /// </summary>
         private void WrapIfWide(PlateButton plate, VisualElement words)
         {
             float room = _tags.contentRect.width - plate.resolvedStyle.marginLeft - plate.resolvedStyle.marginRight;
-            if (room > 0f && plate.layout.width > room)
+            bool wider = room > 0f && plate.layout.width > room;
+            bool spills = words.childCount > 0 && words[words.childCount - 1].layout.xMax > words.contentRect.width + RowSlack;
+            if (wider || spills)
             {
                 words.AddToClassList(StyleNames.TagWrap);
             }
@@ -1069,21 +1075,14 @@ namespace CoveredLot.Client
             _baysRect = RectOf(_baysBand);
             if (_lotRect.TryGet(out PanelRect lot) && _baysRect.TryGet(out PanelRect bays))
             {
-                PlayOverlays overlays = PlayOverlays.For(lot, bays, new VerticalPanelUnits(Mathf.Max(0, Mathf.FloorToInt(_column.layout.height))));
+                var screen = new PanelSize(new HorizontalPanelUnits(Whole.Floor(_column.layout.width)), new VerticalPanelUnits(Whole.Floor(_column.layout.height)));
+                PlayOverlays overlays = PlayOverlays.For(_layout, lot, bays, screen);
                 _toast.style.top = overlays.ToastTop.Value;
                 _failCard.style.top = overlays.FailCardTop.Value;
                 _adCard.style.top = overlays.FailCardTop.Value;
                 _leaveCard.style.top = overlays.FailCardTop.Value;
                 _surveyCard.style.top = overlays.FailCardTop.Value;
-                _dim.style.bottom = overlays.DimBottom.Value;
-                if (layout.width > 0f)
-                {
-                    // The dim covers the screen's whole width above the bays, as the prototype's covers its screen: on a
-                    // panel wider than the column (the Fold's inner screen, a 16:9 phone) it reaches past the column's sides.
-                    _dim.style.left = -_column.layout.x;
-                    _dim.style.right = -(layout.width - _column.layout.xMax);
-                }
-
+                _dim.Light(overlays.Lit);
                 PlaceLanes(lot);
                 if (_loaded && _session is not null && !(Same(_laidLot, lot) && Same(_laidBays, bays)))
                 {
@@ -1104,13 +1103,14 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Stands the overlays' lanes (<see cref="_toastLane"/>): across the column in design A's column, and in design B's
-        /// layouts as wide as the phone column, centred over the lot as far as the column allows.
+        /// Stands the overlays' lanes (<see cref="_toastLane"/>): across the column on a phone, and on a wider window, in
+        /// either design, as wide as the phone column, centred over the lot as far as the column allows, so a card keeps the
+        /// width the design gives it.
         /// </summary>
         private void PlaceLanes(PanelRect lot)
         {
             float column = _column.layout.width;
-            bool across = _layout == ScreenLayout.Column || !(column > PhoneColumn);
+            bool across = !(column > PhoneColumn);
             float left = across ? 0f : Mathf.Clamp(lot.X.Value + (lot.Size.Width.Value / 2f) - (PhoneColumn / 2f), 0f, column - PhoneColumn);
             float right = across ? 0f : column - left - PhoneColumn;
             foreach (VisualElement lane in new[] { _toastLane, _cardLane })

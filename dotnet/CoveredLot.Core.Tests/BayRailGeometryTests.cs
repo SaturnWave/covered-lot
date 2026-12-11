@@ -101,17 +101,31 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>
         /// The overlays of the prototype's startLevel: the toast 14 units into the lot band, the fail card 120 units above
-        /// the band's middle but never above 150, and the dim down to 6 units into the bays band.
+        /// the band's middle but never above 150, and the dim's opening from 6 units into the bays band: in design A's column
+        /// the screen's foot from there down, the prototype's dim from the top to there.
         /// </summary>
         [Fact]
         public void The_toast_the_fail_card_and_the_dim_stand_where_the_prototype_puts_them()
         {
-            PlayOverlays phone = PlayOverlays.For(Band(6, 264, 348, 368), Band(16, 700, 328, 96), Down(800));
-            PlayOverlays high = PlayOverlays.For(Band(6, 100, 348, 300), Band(16, 790, 328, 96), Down(800));
+            PlayOverlays phone = PlayOverlays.For(ScreenLayout.Column, Band(6, 264, 348, 368), Band(16, 700, 328, 96), Screen(360, 800));
+            PlayOverlays high = PlayOverlays.For(ScreenLayout.Column, Band(6, 100, 348, 300), Band(16, 790, 328, 96), Screen(360, 800));
 
-            Assert.Equal("toast 278, fail card 328, dim leaves 94", "toast " + Number(phone.ToastTop.Value) + ", fail card " + Number(phone.FailCardTop.Value) + ", dim leaves " + Number(phone.DimBottom.Value));
-            Assert.Equal("toast 114, fail card 150, dim leaves 4", "toast " + Number(high.ToastTop.Value) + ", fail card " + Number(high.FailCardTop.Value) + ", dim leaves " + Number(high.DimBottom.Value));
-            Assert.Equal(0, PlayOverlays.For(Band(6, 100, 348, 300), Band(16, 798, 328, 96), Down(800)).DimBottom.Value);
+            Assert.Equal("toast 278, fail card 328, lit (0,706,360x94)", "toast " + Number(phone.ToastTop.Value) + ", fail card " + Number(phone.FailCardTop.Value) + ", lit " + Rect(phone.Lit));
+            Assert.Equal("toast 114, fail card 150, lit (0,796,360x4)", "toast " + Number(high.ToastTop.Value) + ", fail card " + Number(high.FailCardTop.Value) + ", lit " + Rect(high.Lit));
+            Assert.Equal("(0,800,360x0)", Rect(PlayOverlays.For(ScreenLayout.Column, Band(6, 100, 348, 300), Band(16, 798, 328, 96), Screen(360, 800)).Lit));
+        }
+
+        /// <summary>
+        /// In design B's layouts (Q174) the dim leaves the bays band alone lit, from 6 units into it: the lot or the side
+        /// panel beside the bays stays dimmed behind the card.
+        /// </summary>
+        [Fact]
+        public void In_design_B_the_dim_leaves_the_bays_alone_lit()
+        {
+            PlayOverlays square = PlayOverlays.For(ScreenLayout.Square, Band(16, 70, 512, 560), Band(82, 690, 380, 96), Screen(772, 800));
+            PlayOverlays wide = PlayOverlays.For(ScreenLayout.Wide, Band(16, 16, 660, 768), Band(793, 660, 380, 96), Screen(1280, 800));
+
+            Assert.Equal("square (82,696,380x90), wide (793,666,380x90)", "square " + Rect(square.Lit) + ", wide " + Rect(wide.Lit));
         }
 
         private static string Describe(BayRailGeometry rail, int par) =>
@@ -119,6 +133,8 @@ namespace CoveredLot.Core.Tests
             + Rect(rail.WellAt(rail.Bays - 1)) + ", par " + Number(par) + " pole " + (rail.ParPoleX(par).TryGet(out HorizontalPanelUnits x) ? Number(x.Value) : "none");
 
         private static PanelRect Band(int x, int y, int width, int height) => new(Across(x), Down(y), new PanelSize(Across(width), Down(height)));
+
+        private static PanelSize Screen(int width, int height) => new(Across(width), Down(height));
 
         private static BayRailGeometry FitOrFail(PanelRect band, int bays) =>
             BayRailGeometry.Fit(band, bays).TryGet(out BayRailGeometry? rail)

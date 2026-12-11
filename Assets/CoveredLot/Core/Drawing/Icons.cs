@@ -16,15 +16,18 @@ namespace CoveredLot.Core.Drawing
         Play,
         Check,
         Star,
+
+        /// <summary>The home's SETTINGS plate in design A's bar (Q174): Lucide's settings-2, two sliders.</summary>
+        Settings,
     }
 
     /// <summary>
     /// The outlines of the design's icons, as the prototype's inline SVG gives them on a 24-unit square: Lucide's house,
-    /// circle-help's mark, rotate-ccw, eye, pencil, arrow-left, arrow-right, play and check, and the design's own star.
-    /// Each of Lucide's separate paths starts with an absolute move here, as a relative one would count from the path
-    /// before it, and the eye's outline, which ends where it starts, is closed: left open, its two round ends overlap
-    /// there, which shows as a brighter dot where Unity fades the icon (Insight with none left). The Client strokes or
-    /// fills them at the widths the design sets at each place.
+    /// circle-help's mark, rotate-ccw, eye, pencil, arrow-left, arrow-right, play, check and settings-2, and the design's
+    /// own star. Each of Lucide's separate paths starts with an absolute move here, as a relative one would count from the
+    /// path before it, a circle is two arcs, and the eye's outline, which ends where it starts, is closed: left open, its
+    /// two round ends overlap there, which shows as a brighter dot where Unity fades the icon (Insight with none left). The
+    /// Client strokes or fills them at the widths the design sets at each place.
     /// </summary>
     public static class Icons
     {
@@ -41,6 +44,7 @@ namespace CoveredLot.Core.Drawing
         private const string PlayData = "M6 3L20 12L6 21z";
         private const string CheckData = "M20 6 9 17l-5-5";
         private const string StarData = "M12 2L14.47 8.6L21.51 8.91L15.99 13.3L17.88 20.09L12 16.2L6.12 20.09L8.01 13.3L2.49 8.91L9.53 8.6z";
+        private const string SettingsData = "M14 17H5 M19 7h-9 M20 17A3 3 0 1 1 14 17A3 3 0 1 1 20 17z M10 7A3 3 0 1 1 4 7A3 3 0 1 1 10 7z";
 
         private static readonly ReadOnlyArray<PathCommand> HomePath = PathData.Parse(HomeData);
         private static readonly ReadOnlyArray<PathCommand> HelpPath = PathData.Parse(HelpData);
@@ -52,6 +56,7 @@ namespace CoveredLot.Core.Drawing
         private static readonly ReadOnlyArray<PathCommand> PlayPath = PathData.Parse(PlayData);
         private static readonly ReadOnlyArray<PathCommand> CheckPath = PathData.Parse(CheckData);
         private static readonly ReadOnlyArray<PathCommand> StarPath = PathData.Parse(StarData);
+        private static readonly ReadOnlyArray<PathCommand> SettingsPath = PathData.Parse(SettingsData);
 
         /// <summary>The icon's outline on its 24-unit square.</summary>
         public static ReadOnlyArray<PathCommand> PathOf(Icon icon) => icon switch
@@ -66,6 +71,7 @@ namespace CoveredLot.Core.Drawing
             Icon.Play => PlayPath,
             Icon.Check => CheckPath,
             Icon.Star => StarPath,
+            Icon.Settings => SettingsPath,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), "There is no outline for this icon."),
         };
     }
