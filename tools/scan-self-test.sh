@@ -56,6 +56,12 @@ c_user=""
 if [ -n "$user_name" ]; then
   c_user="$(plant "$dirty" user.txt "written by $user_name")"
 fi
+home="${USERPROFILE:-${HOME:-}}"
+c_home=""
+if [ -n "$home" ]; then
+  # In lower case, so that only a search that ignores case finds it.
+  c_home="$(plant "$dirty" home.txt "$(printf '%s' "$home" | tr '[:upper:]' '[:lower:]')")"
+fi
 c_email="$(plant "$dirty" plain.txt "nothing to see" "$outside_email")"
 c_name="$(plant "$dirty" "server.$(printf '%s' pem)" "nothing secret inside")"
 c_filled="$(plant "$dirty" Assets/CoveredLot/Core/PlayDataCopy.Filled.cs "// nothing filled inside")"
@@ -80,6 +86,11 @@ if [ -n "$c_user" ]; then
 else
   echo "skip  no USERNAME or USER in the environment, so the user-name case is not planted"
 fi
+if [ -n "$c_home" ]; then
+  expect_hit "$output" "$c_home" "home-folder"
+else
+  echo "skip  no USERPROFILE or HOME in the environment, so the home-folder case is not planted"
+fi
 expect_hit "$output" "$c_email" "author-or-committer-email"
 expect_hit "$output" "$c_name" "secret-file-name"
 expect_hit "$output" "$c_filled" "secret-file-name"
@@ -103,6 +114,25 @@ if [ "$clean_status" -eq 0 ]; then
 else
   echo "FAIL  the scan exited $clean_status on a clean repository:"
   printf '%s\n' "$clean_output"
+  failures=$((failures + 1))
+fi
+
+# A search that fails must stop the scan with 2, not pass for one that found nothing: a grep
+# that aborts, as this Git Bash's grep 3.0 does on -F with -i, stands first on the PATH. Its
+# folder is named as the shell names it: git names it from its drive letter, whose colon would
+# split the PATH.
+mkdir -p "$base/broken-grep"
+broken="$(cd "$base/broken-grep" && pwd)"
+printf '#!/usr/bin/env bash\nexit 134\n' > "$broken/grep"
+chmod +x "$broken/grep"
+set +e
+(cd "$clean" && PATH="$broken:$PATH" "$scan" > /dev/null 2>&1)
+broken_status=$?
+set -e
+if [ "$broken_status" -eq 2 ]; then
+  echo "ok    the scan exits 2 when a search fails"
+else
+  echo "FAIL  the scan exited $broken_status when a search failed"
   failures=$((failures + 1))
 fi
 

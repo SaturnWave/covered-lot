@@ -659,11 +659,14 @@ Run these from the repository root in Git Bash:
   keystore, signing and `.env` files, and a release build's C# file of the user's details),
   drive-letter paths, user, cloud-drive and app-data folders, the home folder and user name of
   whoever runs it and any non-noreply email, in HEAD and in the commits HEAD has that the remote
-  does not. It does not read author or committer names.
-- `tools/scan-self-test.sh` proves seven of these catches (a private key header, a GitHub token, a
-  drive-letter path, the user name, an outside author email, a signing file's name, and the names of
-  a release build's C# file of the user's details and of its `.meta`) and that a clean repository
-  passes; it plants none of the others.
+  does not. It does not read author or committer names. A search that fails stops it with exit
+  code 2, so a failure never passes for a search that found nothing: Git Bash's grep 3.0 aborts on
+  `-F` with `-i`, which kept the home-folder check from ever matching until it was found.
+- `tools/scan-self-test.sh` proves eight of these catches (a private key header, a GitHub token, a
+  drive-letter path, the user name, the home folder written in lower case, an outside author email,
+  a signing file's name, and the names of a release build's C# file of the user's details and of
+  its `.meta`), that a clean repository passes, and that a search that fails stops the scan with 2;
+  it plants none of the others.
 
 GitHub Actions runs `tools/check-repo.sh`, `tools/fill-blanks-self-test.sh` and
 `tools/check-dotnet.sh` on every push

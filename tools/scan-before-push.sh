@@ -9,7 +9,8 @@
 # Then it checks every file in HEAD the same way.
 #
 # A hit names the commit, the file and the pattern, never the matched text.
-# Exit codes: 0 clean, 1 hits found, 2 usage error.
+# Exit codes: 0 clean, 1 hits found, 2 usage error or a search that failed (so nothing was
+# proved clean).
 #
 # Usage: tools/scan-before-push.sh [<remote>]      (default: origin)
 #
@@ -56,10 +57,12 @@ user_name="${USERNAME:-${USER:-}}"
 if [ -n "$user_name" ]; then
   content_patterns+=("user-name|i|(^|[^A-Za-z0-9])$(escape_regex "$user_name")([^A-Za-z0-9]|$)")
 fi
-home_folders=()
+# The home folders as extended regular expressions, matched ignoring case: grep -F with -i
+# would be plainer, but this Git Bash's grep 3.0 aborts on that pair.
+home_folder_res=()
 for folder in "${USERPROFILE:-}" "${HOME:-}"; do
   if [ -n "$folder" ]; then
-    home_folders+=("$folder" "${folder//\\//}")
+    home_folder_res+=("$(escape_regex "$folder")" "$(escape_regex "${folder//\\//}")")
   fi
 done
 
@@ -74,6 +77,19 @@ report() {
   # report <where> <file> <pattern>; never the matched text.
   printf 'HIT  %s  %s  %s\n' "$1" "$2" "$3"
   hits=$((hits + 1))
+}
+
+# search <list file> <grep arguments>: grep's output into the list file. grep exits 1 when
+# it finds nothing; a status of 2 or more (an error, or a crash such as this Git Bash's
+# grep 3.0 aborting on -F with -i) stops the scan, as an empty list would read as no hit.
+search() {
+  local list="$1" status=0
+  shift
+  grep "$@" > "$list" || status=$?
+  if [ "$status" -gt 1 ]; then
+    echo "scan: a search failed (grep's status $status); push nothing until the scan runs whole." >&2
+    exit 2
+  fi
 }
 
 # Splits one content_patterns entry into the globals pattern_name, pattern_regex and
@@ -91,42 +107,51 @@ split_pattern() {
 
 # scan_tree <where> <dir>: every file under <dir>, by its name and by its bytes.
 scan_tree() {
-  local where="$1" dir="$2" entry file relative found
+  local where="$1" dir="$2" entry file relative
+  local list="$work_dir/list.txt"
   # File names: one grep per pattern over the list of names, because starting a process
   # per file and pattern is slow on Windows.
   local names="$work_dir/names.txt"
   (cd "$dir" && find . -type f) | sed 's#^\./##' > "$names"
+  search "$list" -E -i -e "$secret_file_re" "$names"
   while IFS= read -r relative; do
     report "$where" "$relative" "secret-file-name"
-  done < <(grep -E -i -e "$secret_file_re" "$names" || true)
+  done < "$list"
   for entry in "${content_patterns[@]}"; do
     split_pattern "$entry"
+    search "$list" -E "${pattern_case[@]+"${pattern_case[@]}"}" -e "$pattern_regex" "$names"
     while IFS= read -r relative; do
       report "$where" "$relative" "$pattern_name (in the file name)"
-    done < <(grep -E "${pattern_case[@]+"${pattern_case[@]}"}" -e "$pattern_regex" "$names" || true)
+    done < "$list"
   done
 
   for entry in "${content_patterns[@]}"; do
     split_pattern "$entry"
+    search "$list" -r -l -Z -a -E "${pattern_case[@]+"${pattern_case[@]}"}" -e "$pattern_regex" "$dir"
     while IFS= read -r -d '' file; do
       report "$where" "${file#"$dir"/}" "$pattern_name"
-    done < <(grep -r -l -Z -a -E "${pattern_case[@]+"${pattern_case[@]}"}" -e "$pattern_regex" "$dir" || true)
+    done < "$list"
   done
 
-  local folder
-  for folder in "${home_folders[@]+"${home_folders[@]}"}"; do
+  local folder_re
+  for folder_re in "${home_folder_res[@]+"${home_folder_res[@]}"}"; do
+    search "$list" -r -l -Z -a -E -i -e "$folder_re" "$dir"
     while IFS= read -r -d '' file; do
       report "$where" "${file#"$dir"/}" "home-folder"
-    done < <(grep -r -l -Z -a -F -i -e "$folder" "$dir" || true)
+    done < "$list"
   done
 
+  # The addresses go to files in the work folder, never printed: only whether a
+  # non-noreply address is left counts.
+  local addresses="$work_dir/addresses.txt" outside="$work_dir/outside.txt"
+  search "$list" -r -l -Z -a -E -e "$email_re" "$dir"
   while IFS= read -r -d '' file; do
-    # Kept in a variable, never printed: only whether a non-noreply address is left counts.
-    found="$(grep -o -a -E -e "$email_re" "$file" | grep -v -E -e "$allowed_email_re" || true)"
-    if [ -n "$found" ]; then
+    search "$addresses" -o -a -E -e "$email_re" "$file"
+    search "$outside" -v -E -e "$allowed_email_re" "$addresses"
+    if [ -s "$outside" ]; then
       report "$where" "${file#"$dir"/}" "email-address"
     fi
-  done < <(grep -r -l -Z -a -E -e "$email_re" "$dir" || true)
+  done < "$list"
 }
 
 commits=()
