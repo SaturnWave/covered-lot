@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -25,7 +26,7 @@ namespace CoveredLot.Core.Tests
     /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue, and the debug
     /// overlay's DeductionRung and FailCause), and Core's own.
     /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Swatch,
-    /// DevCulture, SmokeFailure, DevRun, ParPathFailure, SlideBy and Motion too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
+    /// DevCulture, SmokeFailure, DevRun, ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation and ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
     /// through its generic definition; Core's own hierarchies also by their private constructors, which keep any other
     /// assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
     /// </summary>
@@ -255,6 +256,24 @@ namespace CoveredLot.Core.Tests
         public void Motion_has_exactly_the_values_Full_and_Reduced_in_this_order()
         {
             AssertValues<Motion>("Full", "Reduced");
+        }
+
+        [Fact]
+        public void WindowForm_has_exactly_the_values_Phone_Tall_Square_and_Wide_in_this_order()
+        {
+            AssertValues<WindowForm>("Phone", "Tall", "Square", "Wide");
+        }
+
+        [Fact]
+        public void WindowOrientation_has_exactly_the_values_Upright_and_Sideways_in_this_order()
+        {
+            AssertValues<WindowOrientation>("Upright", "Sideways");
+        }
+
+        [Fact]
+        public void ScreenLayout_has_exactly_the_values_Column_Square_and_Wide_in_this_order()
+        {
+            AssertValues<ScreenLayout>("Column", "Square", "Wide");
         }
 
         [Fact]

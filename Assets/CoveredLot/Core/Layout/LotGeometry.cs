@@ -106,6 +106,22 @@ namespace CoveredLot.Core.Layout
             return new VerticalPanelUnits(frame + (longer * cell));
         }
 
+        /// <summary>
+        /// The size of a lot's slot fitted as a box (design B's square and wide windows, Q174), as the Q173 designs' kit fits
+        /// it: the largest cell for both the room's width less the pads and its height less the pads and the face, and the
+        /// slot the lot's longer side of those cells with the pads around it, and the face's room under it. A room too small
+        /// for the smallest cells gives the slot for the smallest cells all the same, as <see cref="PlayBandHeight"/> does.
+        /// </summary>
+        public static PanelSize BoxFor(PanelSize room, LotSize lot, LotStage stage)
+        {
+            int pad = PadOf(stage);
+            int faceRoom = FaceRoomOf(stage);
+            int longer = Math.Max(lot.Width, lot.Height);
+            int cell = Math.Max(SmallestCell, Math.Min(room.Width.Value - (2 * pad), room.Height.Value - (2 * pad) - faceRoom) / longer);
+            int side = (2 * pad) + (longer * cell);
+            return new PanelSize(new HorizontalPanelUnits(side), new VerticalPanelUnits(side + faceRoom));
+        }
+
         /// <summary>The rectangle of one cell, such as a pillar's, in the lot.</summary>
         public PanelRect CellRect(GridCell cell) => new PanelRect(
             new HorizontalPanelUnits(Lot.X.Value + (cell.Column.Value * Cell)),

@@ -26,6 +26,11 @@ namespace CoveredLot.Core.Tests.Support
             "top " + Number(insets.Top.Value) + ", left " + Number(insets.Left.Value) + ", bottom " + Number(insets.Bottom.Value)
             + ", right " + Number(insets.Right.Value);
 
+        /// <summary>A column's padding as the insets are written: "top 30, left 0, bottom 22, right 0".</summary>
+        public static string Padding(ColumnPadding padding) =>
+            "top " + Number(padding.Top.Value) + ", left " + Number(padding.Left.Value) + ", bottom " + Number(padding.Bottom.Value)
+            + ", right " + Number(padding.Right.Value);
+
         public static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
     }
 }
