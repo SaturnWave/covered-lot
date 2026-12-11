@@ -354,8 +354,10 @@
 }
 
 /* The top bar: Home, the level plate with the stars, Rules and Restart. Design A's column (Q174) makes it 72 high with
-   4 over its plates, so that the level plate holds the stars under its number; design B keeps 58 and keeps its plates to
-   the column's edges. */
+   4 over its plates, so that the level plate holds the stars under its number, and leaves 10 under it whether STILL
+   COVERED shows or not, as A keeps that row's place on a level with no covers (A/notes.md: Level 83 keeps the frame;
+   its lot on a tablet upright is the design's 54 that way, not 56); design B keeps 58 and keeps its plates to the
+   column's edges. */
 .cl-play-body > .cl-top-bar,
 .cl-play-side > .cl-top-bar {
     height: 58px;
@@ -368,6 +370,7 @@
 .cl-layout-column .cl-play-body > .cl-top-bar {
     height: 72px;
     padding: 4px 14px 0 14px;
+    margin-bottom: 10px;
 }
 
 .cl-top-bar > .cl-top-bar {
@@ -525,7 +528,6 @@
 }
 
 .cl-ledger {
-    margin-top: 10px;
     padding-left: 14px;
     padding-right: 14px;
     flex-direction: row;
@@ -757,21 +759,23 @@
     align-self: center;
 }
 
-/* Design A's 5-unit gap between the clues (Q174) is each row's margin of 2.5; the list takes the outer ones back. Design
-   B stacks them 6 apart on a square window and keeps the prototype's 6 in a row on a wide one. */
+/* Design A's 5-unit gap between the clues (Q174): each row stands 2.5 from its neighbours on a line and 5 over the next
+   line, and the list takes the last line's 5 back. Down the list the gap is whole units, so that the panel's pixels keep
+   it 5: a margin of 2.5 snaps to 2.67 at the cover screen's 3 pixels a unit, and three lines of clues then took a unit
+   of Level 76's cell (35 for the design's 36). Design B stacks them 6 apart on a square window and keeps the prototype's
+   6 in a row on a wide one. */
 .cl-tags {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
-    margin-top: -2.5px;
-    margin-bottom: -2.5px;
+    margin-bottom: -5px;
     padding-left: 13.5px;
     padding-right: 13.5px;
     flex-shrink: 0;
 }
 
 .cl-plate.cl-tag-row {
-    margin: 2.5px;
+    margin: 0 2.5px 5px 2.5px;
 }
 
 .cl-layout-square .cl-tags {
