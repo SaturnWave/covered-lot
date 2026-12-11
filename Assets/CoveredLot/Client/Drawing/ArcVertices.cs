@@ -20,6 +20,9 @@ namespace CoveredLot.Client.Drawing
         /// <summary>Painter2D's mark for a circle a vertex does not use: the shader leaves out any below -9999.</summary>
         private const float Unused = -9999.9f;
 
+        /// <summary>The third byte of Vertex's flags that marks a vertex as an arc's.</summary>
+        private const byte ArcMark = 1;
+
         private const BindingFlags InstanceFields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
         private ArcVertices(Vertex edge, Vertex apex, Vertex fringe)
@@ -53,11 +56,16 @@ namespace CoveredLot.Client.Drawing
             return Option.Some(new ArcVertices(Arc(flags, circle, 0f, 1f), Arc(flags, circle, 0f, 0f), Arc(flags, circle, 1f, 2f)));
         }
 
-        /// <summary>A vertex marked as an arc, its circle at (x, y) and its inner circle unused.</summary>
+        /// <summary>
+        /// A vertex marked as an arc, its circle at (x, y) and its inner circle unused. Vertex's flags are a Color32 that holds
+        /// marks, not a colour; the arc's mark is set in the new vertex's own, as the Client constructs no Color32 (its rules).
+        /// </summary>
         private static Vertex Arc(FieldInfo flags, FieldInfo circle, float x, float y)
         {
             object vertex = new Vertex();
-            flags.SetValue(vertex, new Color32(0, 0, 1, 0));
+            var marks = (Color32)flags.GetValue(vertex);
+            marks.b = ArcMark;
+            flags.SetValue(vertex, marks);
             circle.SetValue(vertex, new Vector4(x, y, Unused, Unused));
             return (Vertex)vertex;
         }

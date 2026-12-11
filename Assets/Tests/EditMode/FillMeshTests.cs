@@ -17,15 +17,19 @@ namespace CoveredLot.Tests.EditMode
     /// The polygon fill's mesh (<see cref="FillMesh"/>, Q178). Painter2D's fill cut some triangles at the middle of a side
     /// the triangle across it kept whole, and the GPU left a pixel out here and there along such a side. The mesh's
     /// triangles tile the polygon, every side two of them share running whole between them; each side on the outline is
-    /// smoothed with Painter2D's arc vertices and has Painter2D's fringe outside it; and the colour is rounded as Painter2D
-    /// rounds it. Checked on every kind of polygon the game fills: the noses, the plates, the flag, the star and each
-    /// outline of the title's letters, one of them cut by the plate's nose.
+    /// smoothed with Painter2D's arc vertices and has Painter2D's fringe outside it, by a triangle that fades no pixel past
+    /// an inner corner and, across a curved stroke, reaches in across it; and the colour is rounded as Painter2D rounds it.
+    /// Checked on every kind of polygon the game fills: the noses, the plates, the flag, the star and each outline of the
+    /// title's letters, one of them cut by the plate's nose; and on C's of a half ring, as curved as the title's letters.
     /// </summary>
     [HostileCulture]
     public sealed class FillMeshTests
     {
         /// <summary>How far a letter's chords stray from its curves at most, as the title's lettering cuts them.</summary>
         private const float ChordTolerance = 0.02f;
+
+        /// <summary>How far past an end of its side, in sides, a smoothed triangle's inner point may lie, as rounding leaves it.</summary>
+        private const float AlongSlack = 1e-3f;
 
         private const BindingFlags InstanceFields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
@@ -75,6 +79,17 @@ namespace CoveredLot.Tests.EditMode
             yield return new TestCaseData("LOT's T cut by the plate's nose", NoseCutT());
         }
 
+        /// <summary>
+        /// C's of a half ring 10 units thick and two arms, its outer and inner half circles cut into as many chords, or the
+        /// inner one into four times as many, which joins each outer corner to several inner ones, or a quarter as many.
+        /// </summary>
+        public static IEnumerable<TestCaseData> CurvedShapes()
+        {
+            yield return new TestCaseData("a C whose half circles have 48 chords each", HalfRingC(48, 48));
+            yield return new TestCaseData("a C whose inner half circle has 48 chords, its outer one 12", HalfRingC(12, 48));
+            yield return new TestCaseData("a C whose inner half circle has 12 chords, its outer one 48", HalfRingC(48, 12));
+        }
+
         [Test]
         public void This_Unity_lets_vertices_be_marked_as_arcs_as_Painter2D_marks_them()
         {
@@ -92,6 +107,7 @@ namespace CoveredLot.Tests.EditMode
         /// where the GPU could leave a pixel out between them.
         /// </summary>
         [TestCaseSource(nameof(GameShapes))]
+        [TestCaseSource(nameof(CurvedShapes))]
         public void The_triangles_tile_the_polygon_and_every_side_two_share_runs_whole_between_them(string shape, Vector2[] polygon)
         {
             FillMesh mesh = Build(polygon);
@@ -111,6 +127,7 @@ namespace CoveredLot.Tests.EditMode
         /// outside it, the side moved out by <see cref="FillMesh.FringeReach"/>.
         /// </summary>
         [TestCaseSource(nameof(GameShapes))]
+        [TestCaseSource(nameof(CurvedShapes))]
         public void Every_side_on_the_outline_is_smoothed_and_has_a_fringe_outside_it(string shape, Vector2[] polygon)
         {
             FillMesh mesh = Build(polygon);
@@ -128,6 +145,59 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(fringes.Count, Is.EqualTo(2 * outline.Count), shape + ": the fringe's triangles, two for each side on the outline");
             Assert.That(fringes.All(triangle => TwiceArea(mesh, triangle) > 0f), Is.True, shape + ": whether every fringe triangle turns clockwise on the screen");
             Assert.That(fringes.Sum(triangle => TwiceArea(mesh, triangle)) / 2f, Is.EqualTo(perimeter * FillMesh.FringeReach).Within(0.01f).Percent, shape + ": the fringe's area, the outline's length by the fringe's reach");
+        }
+
+        /// <summary>
+        /// The shader fades a smoothed triangle's pixels by how near they lie to the line along its side on the outline. Past
+        /// an inner corner, as an L's inside corner, that line runs on into the shape, so no triangle is smoothed from an inner
+        /// point that lies past an end of its side that is an inner corner: it would fade pixels well inside the shape, as it
+        /// faded one in the title's C, three pixels in from its curve.
+        /// </summary>
+        [TestCaseSource(nameof(GameShapes))]
+        [TestCaseSource(nameof(CurvedShapes))]
+        public void No_triangle_is_smoothed_from_a_point_past_an_inner_corner(string shape, Vector2[] polygon)
+        {
+            FillMesh mesh = Build(polygon);
+            HashSet<Vector2> innerCorners = InnerCorners(polygon);
+
+            var reaching = new List<string>();
+            foreach (int[] triangle in Triangles(mesh).Where(triangle => IsSmoothedAlongOneSide(mesh, triangle)))
+            {
+                (Vector2 from, Vector2 to) = EdgeSide(mesh, triangle);
+                float along = Vector2.Dot(InnerPoint(mesh, triangle) - from, to - from) / (to - from).sqrMagnitude;
+                if ((along > 1f + AlongSlack && innerCorners.Contains(to)) || (along < -AlongSlack && innerCorners.Contains(from)))
+                {
+                    reaching.Add(Describe(mesh, triangle) + string.Format(CultureInfo.InvariantCulture, ", {0:F2} of the way along", along));
+                }
+            }
+
+            Assert.That(reaching, Is.Empty, shape + ": the triangles smoothed from a point past an inner corner");
+        }
+
+        /// <summary>
+        /// A C's stroke is cut across, not along: each triangle smoothed along a side reaches at least half a unit in from the
+        /// side's line, so it fades the pixels next to the side as a sliver along the curve, from a corner far round it,
+        /// would not.
+        /// </summary>
+        [TestCaseSource(nameof(CurvedShapes))]
+        public void A_curved_stroke_is_smoothed_from_at_least_half_a_unit_in_along_every_side(string shape, Vector2[] polygon)
+        {
+            FillMesh mesh = Build(polygon);
+
+            var shallow = new List<string>();
+            foreach (int[] triangle in Triangles(mesh).Where(triangle => IsSmoothedAlongOneSide(mesh, triangle)))
+            {
+                (Vector2 from, Vector2 to) = EdgeSide(mesh, triangle);
+                Vector2 side = to - from;
+                Vector2 inward = InnerPoint(mesh, triangle) - from;
+                float depth = ((side.x * inward.y) - (side.y * inward.x)) / side.magnitude;
+                if (depth < 0.5f)
+                {
+                    shallow.Add(Describe(mesh, triangle) + string.Format(CultureInfo.InvariantCulture, ", {0:F3} in", depth));
+                }
+            }
+
+            Assert.That(shallow, Is.Empty, shape + ": the smoothed triangles that reach less than half a unit in");
         }
 
         /// <summary>
@@ -209,6 +279,56 @@ namespace CoveredLot.Tests.EditMode
         }
 
         private static Vector2[] Square(float side) => new[] { new Vector2(0f, 0f), new Vector2(side, 0f), new Vector2(side, side), new Vector2(0f, side) };
+
+        /// <summary>
+        /// A C of a half ring round the origin, 20 units out and 10 in, opening east, its arms running on 20 units east, its
+        /// outer and inner half circles cut into the given numbers of chords.
+        /// </summary>
+        private static Vector2[] HalfRingC(int outerChords, int innerChords)
+        {
+            const float outer = 20f;
+            const float inner = 10f;
+            const float arm = 20f;
+            var outline = new List<Vector2> { new(arm, -outer) };
+            for (int step = 0; step <= outerChords; step++)
+            {
+                float angle = Mathf.PI * step / outerChords;
+                outline.Add(new Vector2(-outer * Mathf.Sin(angle), -outer * Mathf.Cos(angle)));
+            }
+
+            outline.Add(new Vector2(arm, outer));
+            outline.Add(new Vector2(arm, inner));
+            for (int step = 0; step <= innerChords; step++)
+            {
+                float angle = Mathf.PI * step / innerChords;
+                outline.Add(new Vector2(-inner * Mathf.Sin(angle), inner * Mathf.Cos(angle)));
+            }
+
+            outline.Add(new Vector2(arm, -inner));
+            return outline.ToArray();
+        }
+
+        /// <summary>The polygon's inner corners, as an L's inside corner: where its outline, run clockwise on the screen, turns anticlockwise.</summary>
+        private static HashSet<Vector2> InnerCorners(Vector2[] polygon)
+        {
+            List<Vector2> corners = polygon.Where((corner, index) => corner != polygon[(index + 1) % polygon.Length]).ToList();
+            float clockwise = Mathf.Sign(Shapes.SignedArea(polygon, polygon.Length));
+            var inner = new HashSet<Vector2>();
+            for (int index = 0; index < corners.Count; index++)
+            {
+                Vector2 into = corners[index] - corners[(index + corners.Count - 1) % corners.Count];
+                Vector2 onward = corners[(index + 1) % corners.Count] - corners[index];
+                if (clockwise * ((into.x * onward.y) - (into.y * onward.x)) < 0f)
+                {
+                    inner.Add(corners[index]);
+                }
+            }
+
+            return inner;
+        }
+
+        /// <summary>A smoothed triangle's corner marked as its inner point.</summary>
+        private static Vector2 InnerPoint(FillMesh mesh, int[] triangle) => At(mesh, triangle.First(corner => MarkOf(mesh, corner) == Mark.Apex));
 
         private static IEnumerable<int[]> Triangles(FillMesh mesh)
         {
