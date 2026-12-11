@@ -24,7 +24,11 @@ namespace CoveredLot.Tests.EditMode
     /// The screens' forms (Q174) on the windows of Q173's designs (docs/design-q173/tools/jobs.mjs), each with its safe area
     /// in units: design A's column on the cover screen, the split and a tablet upright; design B's square on the inner screen
     /// upright and sideways; B's wide on a tablet sideways. Levels 76 (covered) and 83 (no covers) open with the cells the
-    /// designs measured, and design B's home leaves the inner screen's fold clear, upright and sideways.
+    /// designs measured, and design B's home leaves the inner screen's fold clear, upright and sideways. Each window is laid
+    /// out at the pixels per unit of a device that shows it, as the game's panel is (design-v2 Unity plan, section 3): the
+    /// Pixel's cover screen 3 (1080 / 360), its inner screen 2152 / 800 upright and 2076 / 800 sideways, a 1200 x 1920
+    /// tablet 2.4 upright and 1.5 sideways. The panel snaps each row to its pixels, so at one pixel a unit a row of clues
+    /// can come out a unit taller than the designs draw it, and the lot's room loses that unit once per row.
     /// </summary>
     [HostileCulture]
     public sealed class ScreenFormsTests : UITestFixture
@@ -35,14 +39,15 @@ namespace CoveredLot.Tests.EditMode
         public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
 
         /// <summary>The designs' cells: docs/design-q173/A/notes.md for the column, B/notes.md for the square and the wide.</summary>
-        [TestCase(360, 808, 51, 0, ScreenLayout.Column, 36, 41)]
-        [TestCase(396, 800, 24, 52, ScreenLayout.Column, 31, 46)]
-        [TestCase(500, 800, 0, 40, ScreenLayout.Column, 37, 54)]
-        [TestCase(772, 800, 0, 52, ScreenLayout.Square, 62, 62)]
-        [TestCase(829, 800, 0, 52, ScreenLayout.Square, 62, 62)]
-        [TestCase(1280, 800, 0, 40, ScreenLayout.Wide, 86, 86)]
-        public void Levels_76_and_83_open_with_the_cells_the_designs_measured(int width, int height, int top, int bottom, ScreenLayout layout, int cell76, int cell83)
+        [TestCase(360, 808, 51, 0, 3f, ScreenLayout.Column, 36, 41)]
+        [TestCase(396, 800, 24, 52, 2.69f, ScreenLayout.Column, 31, 46)]
+        [TestCase(500, 800, 0, 40, 2.4f, ScreenLayout.Column, 37, 54)]
+        [TestCase(772, 800, 0, 52, 2.69f, ScreenLayout.Square, 62, 62)]
+        [TestCase(829, 800, 0, 52, 2.595f, ScreenLayout.Square, 62, 62)]
+        [TestCase(1280, 800, 0, 40, 1.5f, ScreenLayout.Wide, 86, 86)]
+        public void Levels_76_and_83_open_with_the_cells_the_designs_measured(int width, int height, int top, int bottom, float pixelsPerUnit, ScreenLayout layout, int cell76, int cell83)
         {
+            pixelsPerPoint = pixelsPerUnit;
             panelSize = new Vector2(width, height);
             var navigator = new Navigator(LevelCatalogue.Load(new ResourcesLevelTexts(), TestForm.A));
             navigator.Open(76);
@@ -66,14 +71,15 @@ namespace CoveredLot.Tests.EditMode
         /// upright, B's on the inner screen upright and on a tablet sideways. Sideways on the inner screen B's 81 grows to 105:
         /// the 118 units of B's tab rail, left out until its screens exist (Q174), go to the lot.
         /// </summary>
-        [TestCase(360, 808, 51, 0, 59)]
-        [TestCase(396, 800, 24, 52, 56)]
-        [TestCase(500, 800, 0, 40, 63)]
-        [TestCase(772, 800, 0, 52, 68)]
-        [TestCase(829, 800, 0, 52, 105)]
-        [TestCase(1280, 800, 0, 40, 109)]
-        public void The_home_s_attract_lot_takes_the_cells_the_designs_measured(int width, int height, int top, int bottom, int cell)
+        [TestCase(360, 808, 51, 0, 3f, 59)]
+        [TestCase(396, 800, 24, 52, 2.69f, 56)]
+        [TestCase(500, 800, 0, 40, 2.4f, 63)]
+        [TestCase(772, 800, 0, 52, 2.69f, 68)]
+        [TestCase(829, 800, 0, 52, 2.595f, 105)]
+        [TestCase(1280, 800, 0, 40, 1.5f, 109)]
+        public void The_home_s_attract_lot_takes_the_cells_the_designs_measured(int width, int height, int top, int bottom, float pixelsPerUnit, int cell)
         {
+            pixelsPerPoint = pixelsPerUnit;
             ScreenHost host = ShowTesterHome(width, height, top, bottom);
 
             Assert.That(host.Home.Scene.Geometry.TryGet(out LotGeometry? lot) ? lot.Cell : 0, Is.EqualTo(cell), "the attract lot's cell");
@@ -87,6 +93,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void Upright_on_the_inner_screen_the_home_s_hero_and_attract_lot_stand_either_side_of_the_fold()
         {
+            pixelsPerPoint = 2.69f;
             ScreenHost host = ShowTesterHome(772, 800, 0, 52);
             float middle = host.worldBound.center.x;
             Rect hero = BoundOf(host.Home, StyleNames.HomeHero);
@@ -106,6 +113,7 @@ namespace CoveredLot.Tests.EditMode
         [TestCase(800, 800, 0, 52)]
         public void Sideways_on_the_inner_screen_the_home_s_title_and_PLAY_stand_either_side_of_the_fold(int width, int height, int top, int bottom)
         {
+            pixelsPerPoint = 2.595f;
             ScreenHost host = ShowTesterHome(width, height, top, bottom);
             float middle = host.worldBound.center.y;
 
@@ -138,8 +146,9 @@ namespace CoveredLot.Tests.EditMode
         private static int CellOf(ScreenHost host) => host.Play.Scene.Geometry.TryGet(out LotGeometry? lot) ? lot.Cell : 0;
 
         /// <summary>
-        /// The play body's rows, each by its first class name, with its height: what the lot's room was measured from; and
-        /// the first clue row's height and what its face holds, which a row of clues is as tall as.
+        /// The play body's rows, each by its first class name, with its height: what the lot's room was measured from; where
+        /// each clue row stands in the list of clues, with its margins, which set how tall the list's lines are; and what the
+        /// first clue's face holds, which a clue row is as tall as.
         /// </summary>
         private static string Rows(ScreenHost host)
         {
@@ -151,10 +160,16 @@ namespace CoveredLot.Tests.EditMode
                 return rows;
             }
 
+            string clues = string.Join(", ", host.Play.Query<PlateButton>(className: StyleNames.TagRow).ToList().Select(Placed));
             string face = string.Join(", ", clue.Face.Children().Select(Box));
             string words = clue.Face.Q(className: StyleNames.TagWords) is { } held ? string.Join(", ", held.Query<VisualElement>().ToList().Skip(1).Select(Box)) : "none";
-            return rows + "; the first clue " + Units(clue.layout.height) + ", its face holding " + face + "; its words " + words;
+            return rows + "; the clues at " + clues + "; the first clue's face holding " + face + "; its words " + words;
         }
+
+        /// <summary>Where an element stands in its parent, its size, and its top and bottom margins.</summary>
+        private static string Placed(VisualElement element) =>
+            Units(element.layout.x) + "," + Units(element.layout.y) + " " + Units(element.layout.width) + "x" + Units(element.layout.height)
+            + " (" + Units(element.resolvedStyle.marginTop) + "/" + Units(element.resolvedStyle.marginBottom) + ")";
 
         /// <summary>An element's first class, or its type's name, its height and its top and bottom margins.</summary>
         private static string Box(VisualElement element) =>
