@@ -1,0 +1,319 @@
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Reflection;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Drawing;
+using CoveredLot.Core.Drawing;
+using CoveredLot.Tests.Support;
+using NUnit.Framework;
+using PuzzleCore.Jam;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+namespace CoveredLot.Tests.EditMode
+{
+    /// <summary>
+    /// The polygon fill's mesh (<see cref="FillMesh"/>, Q178). Painter2D's fill cut some triangles at the middle of a side
+    /// the triangle across it kept whole, and the GPU left a pixel out here and there along such a side. The mesh's
+    /// triangles tile the polygon, every side two of them share running whole between them; each side on the outline is
+    /// smoothed with Painter2D's arc vertices and has Painter2D's fringe outside it; and the colour is rounded as Painter2D
+    /// rounds it. Checked on every kind of polygon the game fills: the noses, the plates, the flag, the star and each
+    /// outline of the title's letters, one of them cut by the plate's nose.
+    /// </summary>
+    [HostileCulture]
+    public sealed class FillMeshTests
+    {
+        /// <summary>How far a letter's chords stray from its curves at most, as the title's lettering cuts them.</summary>
+        private const float ChordTolerance = 0.02f;
+
+        private const BindingFlags InstanceFields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+
+        private static readonly FieldInfo CircleField = typeof(Vertex).GetField("circle", InstanceFields)!;
+        private static readonly FieldInfo FlagsField = typeof(Vertex).GetField("flags", InstanceFields)!;
+        private static readonly Color Ink = new(0.2f, 0.4f, 0.6f, 1f);
+
+        /// <summary>What the shader makes of a vertex: plain, or an arc vertex on the outline, at an inner point, or out on a fringe.</summary>
+        private enum Mark
+        {
+            Plain,
+            Edge,
+            Apex,
+            Fringe,
+        }
+
+        public static IEnumerable<TestCaseData> GameShapes()
+        {
+            foreach (Facing facing in new[] { Facing.North, Facing.East, Facing.South, Facing.West })
+            {
+                var nose = new Vector2[6];
+                Shapes.Nose(nose, 40f, 20f, facing, 6f);
+                yield return new TestCaseData("a nose facing " + facing, nose);
+            }
+
+            var octagon = new Vector2[8];
+            Shapes.Octagon(octagon, 3.25f, 4.5f, 120f, 44f, 8f);
+            yield return new TestCaseData("a plate", octagon);
+            var squareBottomed = new Vector2[8];
+            PlateButton.Plate(squareBottomed, 0f, 0f, 120f, 44f, 8f, squareBottom: true);
+            yield return new TestCaseData("a plate with square bottom corners, which it repeats", squareBottomed);
+            yield return new TestCaseData("the rail's flag", new[] { new Vector2(1.5f, -13f), new Vector2(34f, -13f), new Vector2(29f, -5.5f), new Vector2(34f, 2f), new Vector2(1.5f, 2f) });
+            yield return new TestCaseData("the star", Shapes.Contours(Icons.PathOf(Icon.Star), Vector2.zero, 2f, ChordTolerance)[0]);
+            foreach ((string name, TitleWord word) in new[] { ("COVERED", TitleWord.Covered), ("LOT", TitleWord.Lot) })
+            {
+                float scale = (float)word.Size / TitleWord.EmUnits;
+                for (int letter = 0; letter < word.Letters.Count; letter++)
+                {
+                    List<Vector2[]> outlines = Shapes.Contours(word.Letters[letter], new Vector2(word.Origins[letter] * scale, 40f), scale, ChordTolerance);
+                    for (int outline = 0; outline < outlines.Count; outline++)
+                    {
+                        yield return new TestCaseData(string.Format(CultureInfo.InvariantCulture, "{0}'s letter {1}, outline {2}", name, letter + 1, outline + 1), outlines[outline]);
+                    }
+                }
+            }
+
+            yield return new TestCaseData("LOT's T cut by the plate's nose", NoseCutT());
+        }
+
+        [Test]
+        public void This_Unity_lets_vertices_be_marked_as_arcs_as_Painter2D_marks_them()
+        {
+            Assert.That(ArcVertices.OnThisUnity.TryGet(out ArcVertices arcs), Is.True, "whether this Unity's Vertex has the flags and circle to mark arcs with");
+
+            Assert.That(Circle(arcs.Edge), Is.EqualTo(new Vector4(0f, 1f, -9999.9f, -9999.9f)), "an edge vertex's circle");
+            Assert.That(Circle(arcs.Apex), Is.EqualTo(new Vector4(0f, 0f, -9999.9f, -9999.9f)), "an inner point's circle");
+            Assert.That(Circle(arcs.Fringe), Is.EqualTo(new Vector4(1f, 2f, -9999.9f, -9999.9f)), "a fringe vertex's circle");
+            Assert.That(new[] { arcs.Edge, arcs.Apex, arcs.Fringe }.Select(Flags), Is.All.EqualTo(new Color32(0, 0, 1, 0)), "the vertices' flags, marked as arcs");
+        }
+
+        /// <summary>
+        /// The triangles inside the polygon turn clockwise and cover its area; every side of one either lies on the outline
+        /// or is a side of exactly one other, run the other way, end to end: no triangle's corner lies along another's side,
+        /// where the GPU could leave a pixel out between them.
+        /// </summary>
+        [TestCaseSource(nameof(GameShapes))]
+        public void The_triangles_tile_the_polygon_and_every_side_two_share_runs_whole_between_them(string shape, Vector2[] polygon)
+        {
+            FillMesh mesh = Build(polygon);
+
+            List<int[]> inside = Triangles(mesh).Where(triangle => triangle.All(corner => MarkOf(mesh, corner) != Mark.Fringe)).ToList();
+            List<(Vector2 From, Vector2 To)> outline = OutlineSides(mesh, inside);
+
+            Assert.That(inside.All(triangle => TwiceArea(mesh, triangle) > 0f), Is.True, shape + ": whether every triangle turns clockwise on the screen");
+            Assert.That(inside.Sum(triangle => TwiceArea(mesh, triangle)) / 2f, Is.EqualTo(Mathf.Abs(Shapes.SignedArea(polygon, polygon.Length))).Within(0.01f).Percent, shape + ": the area the triangles cover");
+            Assert.That(outline.Where(side => !LiesOnOutline(polygon, (side.From + side.To) / 2f)).Select(Describe), Is.Empty, shape + ": the sides no other triangle shares that do not lie on the outline");
+            Assert.That(outline.Sum(side => (side.To - side.From).magnitude), Is.EqualTo(Perimeter(polygon)).Within(0.01f).Percent, shape + ": the length of the outline's sides");
+        }
+
+        /// <summary>
+        /// Each triangle inside is plain, or smoothed along a side on the outline: that side's ends marked as on the outline,
+        /// its third corner as an inner point. Every side on the outline is smoothed so, and has a fringe of two triangles
+        /// outside it, the side moved out by <see cref="FillMesh.FringeReach"/>.
+        /// </summary>
+        [TestCaseSource(nameof(GameShapes))]
+        public void Every_side_on_the_outline_is_smoothed_and_has_a_fringe_outside_it(string shape, Vector2[] polygon)
+        {
+            FillMesh mesh = Build(polygon);
+
+            List<int[]> triangles = Triangles(mesh).ToList();
+            List<int[]> inside = triangles.Where(triangle => triangle.All(corner => MarkOf(mesh, corner) != Mark.Fringe)).ToList();
+            List<int[]> fringes = triangles.Except(inside).ToList();
+            List<(Vector2 From, Vector2 To)> outline = OutlineSides(mesh, inside);
+            List<int[]> smoothed = inside.Where(triangle => triangle.Any(corner => MarkOf(mesh, corner) != Mark.Plain)).ToList();
+            var smoothedSides = new HashSet<(Vector2, Vector2)>(smoothed.Select(triangle => EdgeSide(mesh, triangle)));
+            float perimeter = outline.Sum(side => (side.To - side.From).magnitude);
+
+            Assert.That(smoothed.Where(triangle => !IsSmoothedAlongOneSide(mesh, triangle)).Select(triangle => Describe(mesh, triangle)), Is.Empty, shape + ": the smoothed triangles not marked as on the outline at a side's ends and inner at their third corner");
+            Assert.That(outline.Where(side => !smoothedSides.Contains(side)).Select(Describe), Is.Empty, shape + ": the sides on the outline no triangle is smoothed along");
+            Assert.That(fringes.Count, Is.EqualTo(2 * outline.Count), shape + ": the fringe's triangles, two for each side on the outline");
+            Assert.That(fringes.All(triangle => TwiceArea(mesh, triangle) > 0f), Is.True, shape + ": whether every fringe triangle turns clockwise on the screen");
+            Assert.That(fringes.Sum(triangle => TwiceArea(mesh, triangle)) / 2f, Is.EqualTo(perimeter * FillMesh.FringeReach).Within(0.01f).Percent, shape + ": the fringe's area, the outline's length by the fringe's reach");
+        }
+
+        /// <summary>
+        /// Painter2D, filling in these colours on Unity 6000.3, set 3, 179, 129 and 71: 2.5, 178.5 (0.7 as a float, times
+        /// 255) and 128.5 rounded up. Unity's own conversion to Color32 rounds a half to the even byte: 2, 178 and 128.
+        /// </summary>
+        [Test]
+        public void The_colour_is_rounded_as_Painter2D_rounds_it_a_half_up()
+        {
+            var mesh = new FillMesh();
+
+            bool built = mesh.Build(Square(10f), 4, Vector2.zero, new Color(2.5f / 255f, 0.7f, 128.5f / 255f, 0.28f));
+
+            Assert.That(built, Is.True, "whether the mesh was built");
+            Assert.That(mesh.Vertices.Select(vertex => vertex.tint).Distinct(), Is.EqualTo(new[] { new Color32(3, 179, 129, 71) }), "the vertices' colours");
+        }
+
+        /// <summary>A plate whose bottom corners repeat, or an outline run the other way round, fills as the plain outline does.</summary>
+        [Test]
+        public void A_repeated_corner_or_an_outline_run_the_other_way_round_fills_the_same()
+        {
+            var squareBottomed = new Vector2[8];
+            PlateButton.Plate(squareBottomed, 0f, 0f, 40f, 20f, 6f, squareBottom: true);
+            Vector2[] plain = { new(6f, 0f), new(34f, 0f), new(40f, 6f), new(40f, 20f), new(0f, 20f), new(0f, 6f) };
+
+            FillMesh repeated = Build(squareBottomed);
+            List<Vector3> repeatedPositions = repeated.Vertices.Select(vertex => vertex.position).ToList();
+            List<int> repeatedIndices = repeated.Indices.Select(index => (int)index).ToList();
+            FillMesh reversed = Build(plain.Reverse().ToArray());
+            List<Vector3> reversedPositions = reversed.Vertices.Select(vertex => vertex.position).ToList();
+            FillMesh forward = Build(plain);
+
+            Assert.That(repeatedPositions, Is.EqualTo(forward.Vertices.Select(vertex => vertex.position)), "the repeated plate's vertices");
+            Assert.That(repeatedIndices, Is.EqualTo(forward.Indices.Select(index => (int)index)), "the repeated plate's triangles");
+            Assert.That(reversedPositions, Is.EqualTo(forward.Vertices.Select(vertex => vertex.position)), "the reversed outline's vertices");
+            Assert.That(reversed.Indices.Select(index => (int)index), Is.EqualTo(forward.Indices.Select(index => (int)index)), "the reversed outline's triangles");
+            Assert.That(Triangles(forward).All(triangle => TwiceArea(forward, triangle) > 0f), Is.True, "whether every triangle turns clockwise on the screen");
+        }
+
+        [Test]
+        public void An_outline_with_no_area_builds_nothing()
+        {
+            var mesh = new FillMesh();
+            Vector2[] line = { new(0f, 0f), new(5f, 5f), new(10f, 10f) };
+
+            bool built = mesh.Build(line, line.Length, Vector2.zero, Ink);
+
+            Assert.That(built, Is.True, "whether the build went through");
+            Assert.That(mesh.Vertices, Is.Empty, "the vertices");
+            Assert.That(mesh.Indices, Is.Empty, "the indices");
+        }
+
+        private static FillMesh Build(Vector2[] polygon)
+        {
+            var mesh = new FillMesh();
+            Assert.That(mesh.Build(polygon, polygon.Length, Vector2.zero, Ink), Is.True, "whether the mesh was built, not left to Painter2D");
+            return mesh;
+        }
+
+        /// <summary>LOT's T with its right arm cut along the nose of a plate that ends just short of it, as the title cuts it.</summary>
+        private static Vector2[] NoseCutT()
+        {
+            TitleWord lot = TitleWord.Lot;
+            float scale = (float)lot.Size / TitleWord.EmUnits;
+            int t = lot.Letters.Count - 1;
+            Vector2[] letter = Shapes.Contours(lot.Letters[t], new Vector2(lot.Origins[t] * scale, 40f), scale, ChordTolerance)[0];
+            float right = letter.Max(point => point.x);
+            float top = letter.Min(point => point.y) - 6f;
+            float bottom = letter.Max(point => point.y) + 6f;
+            var plate = new Vector2[6];
+            Shapes.Nose(plate, right - 1f, bottom - top, Facing.East, 12f);
+            var centre = new Vector2((right - 1f) / 2f, (top + bottom) / 2f);
+            for (int corner = 0; corner < plate.Length; corner++)
+            {
+                plate[corner] += centre;
+            }
+
+            return Shapes.ClipToConvex(letter, plate, plate.Length);
+        }
+
+        private static Vector2[] Square(float side) => new[] { new Vector2(0f, 0f), new Vector2(side, 0f), new Vector2(side, side), new Vector2(0f, side) };
+
+        private static IEnumerable<int[]> Triangles(FillMesh mesh)
+        {
+            for (int index = 0; index + 2 < mesh.Indices.Count; index += 3)
+            {
+                yield return new int[] { mesh.Indices[index], mesh.Indices[index + 1], mesh.Indices[index + 2] };
+            }
+        }
+
+        /// <summary>The sides of the triangles inside that no other of them runs the other way: those on the outline, if the triangles tile it.</summary>
+        private static List<(Vector2 From, Vector2 To)> OutlineSides(FillMesh mesh, List<int[]> inside)
+        {
+            var sides = new List<(Vector2 From, Vector2 To)>();
+            foreach (int[] triangle in inside)
+            {
+                for (int corner = 0; corner < 3; corner++)
+                {
+                    sides.Add((At(mesh, triangle[corner]), At(mesh, triangle[(corner + 1) % 3])));
+                }
+            }
+
+            Assert.That(sides.GroupBy(side => side).Where(group => group.Count() > 1).Select(group => Describe(group.Key)), Is.Empty, "the sides two triangles run the same way, which overlap");
+            var all = new HashSet<(Vector2, Vector2)>(sides);
+            return sides.Where(side => !all.Contains((side.To, side.From))).ToList();
+        }
+
+        private static bool IsSmoothedAlongOneSide(FillMesh mesh, int[] triangle)
+        {
+            Mark[] marks = triangle.Select(corner => MarkOf(mesh, corner)).ToArray();
+            return marks.Count(mark => mark == Mark.Edge) == 2 && marks.Count(mark => mark == Mark.Apex) == 1;
+        }
+
+        /// <summary>A smoothed triangle's side between its two corners marked as on the outline, in the triangle's turn.</summary>
+        private static (Vector2, Vector2) EdgeSide(FillMesh mesh, int[] triangle)
+        {
+            for (int corner = 0; corner < 3; corner++)
+            {
+                int next = triangle[(corner + 1) % 3];
+                if (MarkOf(mesh, triangle[corner]) == Mark.Edge && MarkOf(mesh, next) == Mark.Edge)
+                {
+                    return (At(mesh, triangle[corner]), At(mesh, next));
+                }
+            }
+
+            return (Vector2.zero, Vector2.zero);
+        }
+
+        private static Mark MarkOf(FillMesh mesh, int index)
+        {
+            Vertex vertex = mesh.Vertices[index];
+            if (Flags(vertex).b == 0)
+            {
+                return Mark.Plain;
+            }
+
+            Vector4 circle = Circle(vertex);
+            return circle.x > 0.5f ? Mark.Fringe : circle.y > 0.5f ? Mark.Edge : Mark.Apex;
+        }
+
+        private static Vector4 Circle(Vertex vertex) => (Vector4)CircleField.GetValue(vertex);
+
+        private static Color32 Flags(Vertex vertex) => (Color32)FlagsField.GetValue(vertex);
+
+        private static Vector2 At(FillMesh mesh, int index) => mesh.Vertices[index].position;
+
+        /// <summary>Twice the triangle's area, positive when its corners run clockwise on the screen, whose y runs down.</summary>
+        private static float TwiceArea(FillMesh mesh, int[] triangle)
+        {
+            Vector2 b = At(mesh, triangle[1]) - At(mesh, triangle[0]);
+            Vector2 c = At(mesh, triangle[2]) - At(mesh, triangle[0]);
+            return (b.x * c.y) - (b.y * c.x);
+        }
+
+        /// <summary>Whether a point lies on one of the polygon's sides, to within a ten-thousandth of a unit.</summary>
+        private static bool LiesOnOutline(Vector2[] polygon, Vector2 point)
+        {
+            for (int index = 0; index < polygon.Length; index++)
+            {
+                Vector2 from = polygon[index];
+                Vector2 along = polygon[(index + 1) % polygon.Length] - from;
+                float t = along.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(point - from, along) / along.sqrMagnitude) : 0f;
+                if ((from + (along * t) - point).magnitude <= 1e-4f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static float Perimeter(Vector2[] polygon)
+        {
+            float length = 0f;
+            for (int index = 0; index < polygon.Length; index++)
+            {
+                length += (polygon[(index + 1) % polygon.Length] - polygon[index]).magnitude;
+            }
+
+            return length;
+        }
+
+        private static string Describe((Vector2 From, Vector2 To) side) =>
+            side.From.ToString("F3", CultureInfo.InvariantCulture) + " to " + side.To.ToString("F3", CultureInfo.InvariantCulture);
+
+        private static string Describe(FillMesh mesh, int[] triangle) =>
+            string.Join(", ", triangle.Select(corner => At(mesh, corner).ToString("F3", CultureInfo.InvariantCulture) + " " + MarkOf(mesh, corner)));
+    }
+}

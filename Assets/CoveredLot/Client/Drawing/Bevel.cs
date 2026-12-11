@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -32,30 +31,7 @@ namespace CoveredLot.Client.Drawing
         public static void Draw(MeshGenerationContext context, Vector2[] outline, int count, Vector2 offset, BevelInk ink)
         {
             Mesh.Build(outline, count, offset, ink, 1f / context.visualElement.scaledPixelsPerPoint);
-            IReadOnlyList<Vertex> vertices = Mesh.Vertices;
-            IReadOnlyList<ushort> indices = Mesh.Indices;
-            if (indices.Count == 0)
-            {
-                return;
-            }
-
-            MeshWriteData data = context.Allocate(vertices.Count, indices.Count);
-            if (data.vertexCount == 0)
-            {
-                // Unity's sign that the allocation failed for want of memory: this frame goes without the bevel, as a
-                // Painter2D stroke would.
-                return;
-            }
-
-            for (int index = 0; index < vertices.Count; index++)
-            {
-                data.SetNextVertex(vertices[index]);
-            }
-
-            for (int index = 0; index < indices.Count; index++)
-            {
-                data.SetNextIndex(indices[index]);
-            }
+            Meshes.Draw(context, Mesh.Vertices, Mesh.Indices);
         }
     }
 }

@@ -180,7 +180,7 @@ namespace CoveredLot.Client
                 float w = resolvedStyle.width;
                 float h = resolvedStyle.height;
                 Shapes.Octagon(_corners, 0f, 0f, w, h, Chamfer);
-                Shapes.FillPolygon(context.painter2D, _corners, 8, Vector2.zero, _ink.CodeCell);
+                Shapes.FillPolygon(context, _corners, 8, Vector2.zero, _ink.CodeCell);
                 if (_caretShown)
                 {
                     float cut = Chamfer - CaretHeight;
@@ -188,7 +188,7 @@ namespace CoveredLot.Client
                     _caret[1] = new Vector2(w - cut, h - CaretHeight);
                     _caret[2] = new Vector2(w - Chamfer, h);
                     _caret[3] = new Vector2(Chamfer, h);
-                    Shapes.FillPolygon(context.painter2D, _caret, 4, Vector2.zero, _ink.Accent);
+                    Shapes.FillPolygon(context, _caret, 4, Vector2.zero, _ink.Accent);
                 }
             }
         }

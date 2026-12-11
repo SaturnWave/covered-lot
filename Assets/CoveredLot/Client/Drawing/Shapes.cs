@@ -26,6 +26,15 @@ namespace CoveredLot.Client.Drawing
         private const int JoinArcSteps = 6;
 
         /// <summary>
+        /// The one mesh every polygon is filled in, as every bevel is built in one (<see cref="Bevel"/>): generateVisualContent
+        /// runs on the main thread, one element at a time, and each polygon's mesh is copied out before the next is built.
+        /// </summary>
+        private static readonly FillMesh PolygonMesh = new();
+
+        /// <summary>Whether the log has been told once that a polygon's mesh could not be built, so Painter2D filled it.</summary>
+        private static bool _toldOfPainterFill;
+
+        /// <summary>
         /// The six corners of a piece's top, centred on (0,0): a w x h box whose two front corners are cut by k (the
         /// prototype's nose), k held to half of the shorter side.
         /// </summary>
@@ -81,9 +90,26 @@ namespace CoveredLot.Client.Drawing
             painter.ClosePath();
         }
 
-        /// <summary>Fills a closed polygon in one colour.</summary>
-        public static void FillPolygon(Painter2D painter, Vector2[] points, int count, Vector2 offset, Color colour)
+        /// <summary>
+        /// Fills a closed polygon of the first count points, moved by the offset, in one colour, its edges smoothed as
+        /// Painter2D smooths a fill and no pixel inside it left out (<see cref="FillMesh"/>, Q178). A polygon whose mesh
+        /// cannot be built (one that crosses itself) is filled with the context's painter, as every polygon was before.
+        /// </summary>
+        public static void FillPolygon(MeshGenerationContext context, Vector2[] points, int count, Vector2 offset, Color colour)
         {
+            if (PolygonMesh.Build(points, count, offset, colour))
+            {
+                Meshes.Draw(context, PolygonMesh.Vertices, PolygonMesh.Indices);
+                return;
+            }
+
+            if (!_toldOfPainterFill)
+            {
+                _toldOfPainterFill = true;
+                Debug.LogWarning("Shapes.FillPolygon: a polygon's mesh could not be built, so Painter2D fills it, and may leave pixels out (Q178).");
+            }
+
+            Painter2D painter = context.painter2D;
             painter.fillColor = colour;
             painter.BeginPath();
             Polygon(painter, points, count, offset);

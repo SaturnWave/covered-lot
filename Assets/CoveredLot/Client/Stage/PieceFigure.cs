@@ -272,11 +272,11 @@ namespace CoveredLot.Client.Stage
             {
                 Color shadow = _fade.Of(_ink.Shadow40);
                 shadow.a = Mathf.Max(0.1f, 0.4f - (lift * 0.014f));
-                Shapes.FillPolygon(painter, _points, 6, centre + new Vector2(2f + (lift * 0.45f), Depth + 3f + Lift + (lift * 0.5f)), shadow);
-                Shapes.FillPolygon(painter, _points, 6, centre + new Vector2(0f, Depth + Lift), side);
+                Shapes.FillPolygon(context, _points, 6, centre + new Vector2(2f + (lift * 0.45f), Depth + 3f + Lift + (lift * 0.5f)), shadow);
+                Shapes.FillPolygon(context, _points, 6, centre + new Vector2(0f, Depth + Lift), side);
             }
 
-            Shapes.FillPolygon(painter, _points, 6, centre, top);
+            Shapes.FillPolygon(context, _points, 6, centre, top);
             if (tarp)
             {
                 DrawFolds(painter, centre);
@@ -437,11 +437,11 @@ namespace CoveredLot.Client.Stage
             if (_castsShadow)
             {
                 Set(1f, 4.5f, 4.5f, 1f, 19f, 1f, 19f, 16f, 4.5f, 16f, 1f, 12.5f);
-                Shapes.FillPolygon(painter, _points, 6, new Vector2(0.8f, 1.6f), _fade.Of(_ink.Shadow28));
+                Shapes.FillPolygon(context, _points, 6, new Vector2(0.8f, 1.6f), _fade.Of(_ink.Shadow28));
             }
 
             Set(0f, 3.5f, 3.5f, 0f, 18f, 0f, 18f, 15f, 3.5f, 15f, 0f, 11.5f);
-            Shapes.FillPolygon(painter, _points, 6, Vector2.zero, _fade.Of(_ink.White));
+            Shapes.FillPolygon(context, _points, 6, Vector2.zero, _fade.Of(_ink.White));
             Shapes.FillCircle(painter, new Vector2(3.6f, 7.5f), 1.4f, _fade.Of(_ink.TarpSide));
         }
 
