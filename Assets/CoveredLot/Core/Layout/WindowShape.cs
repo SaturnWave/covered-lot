@@ -13,11 +13,20 @@ namespace CoveredLot.Core.Layout
         /// <summary>The widest window, in panel units, that the designs lay out as a phone.</summary>
         public const int WidestPhone = 480;
 
+        /// <summary>
+        /// The band down the middle of a square window held upright that design B keeps text and buttons off (Q174): such a
+        /// window can be a foldable's inner screen, whose fold runs there.
+        /// </summary>
+        public const int FoldBand = 24;
+
         private WindowShape(WindowForm form, WindowOrientation orientation)
         {
             Form = form;
             Orientation = orientation;
         }
+
+        /// <summary>A phone held upright: the shape the screens are laid out for until the host tells them their window's.</summary>
+        public static WindowShape PhoneUpright { get; } = new WindowShape(WindowForm.Phone, WindowOrientation.Upright);
 
         public WindowForm Form { get; }
 
@@ -35,6 +44,12 @@ namespace CoveredLot.Core.Layout
             WindowForm.Wide => ScreenLayout.Wide,
             _ => throw new ArgumentOutOfRangeException(nameof(Form), Form, "A window has one of four forms."),
         };
+
+        /// <summary>
+        /// Whether the window may be a foldable's inner screen held upright, whose fold runs down its middle: a square window,
+        /// upright (Q174).
+        /// </summary>
+        public bool FoldsDownTheMiddle => Form == WindowForm.Square && Orientation == WindowOrientation.Upright;
 
         /// <summary>The shape of a window whose panel has this size.</summary>
         public static WindowShape Of(PanelSize window)

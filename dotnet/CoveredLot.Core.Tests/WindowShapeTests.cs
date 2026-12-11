@@ -43,6 +43,20 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(form, WindowShape.Of(new PanelSize(Across(width), Down(800))).Form);
         }
 
+        /// <summary>The fold runs down the middle of the inner screen held upright, a square window upright, and of no other window.</summary>
+        [Theory]
+        [InlineData(772, 800, true)]
+        [InlineData(640, 700, true)]
+        [InlineData(800, 800, false)]
+        [InlineData(829, 800, false)]
+        [InlineData(360, 808, false)]
+        [InlineData(500, 800, false)]
+        [InlineData(1280, 800, false)]
+        public void Only_a_square_window_held_upright_may_have_a_fold_down_its_middle(int width, int height, bool folds)
+        {
+            Assert.Equal(folds, WindowShape.Of(new PanelSize(Across(width), Down(height))).FoldsDownTheMiddle);
+        }
+
         [Fact]
         public void Shapes_match_when_their_forms_and_orientations_do()
         {

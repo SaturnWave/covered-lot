@@ -49,6 +49,32 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(326, fit.Band.Value);
         }
 
+        /// <summary>
+        /// A level's first measure can read the rows of the level before (Q174's captures: Level 83 after Level 76 on a tablet
+        /// upright), so the next measure is taken taller as well; from then on the band only gets lower.
+        /// </summary>
+        [Fact]
+        public void A_first_fit_gives_way_to_the_next_measure_taller_or_lower_and_then_the_band_only_gets_lower()
+        {
+            LotBandFit fit = LotBandFit.First(Column, Down(326)).Next(Column, Down(366));
+            Assert.Equal(366, fit.Band.Value);
+
+            fit = fit.Next(Column, Down(374));
+            Assert.Equal(366, fit.Band.Value);
+        }
+
+        /// <summary>A column of another size starts a fit afresh, whose first measure gives way to the next as a level's does.</summary>
+        [Fact]
+        public void A_column_of_another_size_starts_a_first_fit_again()
+        {
+            var unfolded = new PanelSize(Across(420), Down(748));
+
+            LotBandFit fit = LotBandFit.First(Column, Down(326)).Next(Column, Down(318)).Next(unfolded, Down(334)).Next(unfolded, Down(366));
+
+            Assert.Equal(366, fit.Band.Value);
+            Assert.Equal(420, fit.Column.Width.Value);
+        }
+
         /// <summary>The Fold's unfolding, or a column that grows taller: the band asked for in the new column is taken, taller or not.</summary>
         [Fact]
         public void A_column_of_another_size_takes_the_band_asked_for_taller_or_lower()

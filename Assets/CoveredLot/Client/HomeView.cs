@@ -36,9 +36,6 @@ namespace CoveredLot.Client
         /// <summary>The attract lot's bays' height, as the prototype's home gives them.</summary>
         private const int AttractBays = 84;
 
-        /// <summary>The fold's band down the middle of the inner screen held upright, as design B leaves it clear (Q174).</summary>
-        private const float FoldBand = 24f;
-
         /// <summary>How far short of the fold's band design B's hero ends.</summary>
         private const float FoldClearance = 8f;
 
@@ -85,9 +82,7 @@ namespace CoveredLot.Client
         private GameSession? _attractSession;
         private int _attractRun;
         private bool _active;
-        private ScreenLayout _layout = ScreenLayout.Column;
-        private WindowForm _form = WindowForm.Phone;
-        private WindowOrientation _orientation = WindowOrientation.Upright;
+        private WindowShape _shape = WindowShape.PhoneUpright;
         private SafeInsets _insets;
 
         /// <param name="clock">The clock of the home screen's own loops: the attract lot's turns, the LOT plate's nudge and PLAY's pulse.</param>
@@ -180,27 +175,26 @@ namespace CoveredLot.Client
         /// </summary>
         public void Shape(WindowShape shape)
         {
-            if (shape.Form == _form && shape.Orientation == _orientation)
+            if (shape.Matches(_shape))
             {
                 return;
             }
 
-            _form = shape.Form;
-            _orientation = shape.Orientation;
-            if (shape.Layout != _layout)
+            bool relaid = shape.Layout != _shape.Layout;
+            _shape = shape;
+            if (relaid)
             {
-                _layout = shape.Layout;
                 Arrange();
                 PadForLayout();
             }
 
-            _attract.style.maxHeight = _form == WindowForm.Tall ? new StyleLength(TallAttractHeight) : new StyleLength(StyleKeyword.Null);
+            _attract.style.maxHeight = _shape.Form == WindowForm.Tall ? new StyleLength(TallAttractHeight) : new StyleLength(StyleKeyword.Null);
             FitHero();
         }
 
         private void PadForLayout()
         {
-            ColumnPadding padding = ColumnPadding.ForHome(_layout, _insets);
+            ColumnPadding padding = ColumnPadding.ForHome(_shape.Layout, _insets);
             _column.style.paddingTop = padding.Top.Value;
             _column.style.paddingLeft = padding.Left.Value;
             _column.style.paddingBottom = padding.Bottom.Value;
@@ -223,7 +217,7 @@ namespace CoveredLot.Client
             _hero.style.width = StyleKeyword.Null;
             _attract.style.marginLeft = StyleKeyword.Null;
             _titleRow.style.scale = StyleKeyword.Null;
-            switch (_layout)
+            switch (_shape.Layout)
             {
                 case ScreenLayout.Column:
                     Place(_lead, _titleRow, _attract);
@@ -237,7 +231,7 @@ namespace CoveredLot.Client
                     Place(_content, _bar, _page);
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(_layout), _layout, "The home has three layouts.");
+                    throw new ArgumentOutOfRangeException(nameof(_shape), _shape.Layout, "The home has three layouts.");
             }
         }
 
@@ -260,7 +254,7 @@ namespace CoveredLot.Client
         /// </summary>
         private void FitHero()
         {
-            if (_layout == ScreenLayout.Column)
+            if (_shape.Layout == ScreenLayout.Column)
             {
                 return;
             }
@@ -273,13 +267,12 @@ namespace CoveredLot.Client
             }
 
             Set(_heroTitle.style.height, Mathf.Max(0f, Mathf.Floor((layout.height / 2f) - pageTop)), length => _heroTitle.style.height = length);
-            bool foldDown = _form == WindowForm.Square && _orientation == WindowOrientation.Upright;
             float hero = _hero.layout.width;
-            if (foldDown)
+            if (_shape.FoldsDownTheMiddle)
             {
-                hero = Mathf.Floor((layout.width / 2f) - (FoldBand / 2f) - FoldClearance - pageLeft);
+                hero = Mathf.Floor((layout.width / 2f) - (WindowShape.FoldBand / 2f) - FoldClearance - pageLeft);
                 Set(_hero.style.width, hero, length => _hero.style.width = length);
-                Set(_attract.style.marginLeft, FoldBand + FoldClearance, length => _attract.style.marginLeft = length);
+                Set(_attract.style.marginLeft, WindowShape.FoldBand + FoldClearance, length => _attract.style.marginLeft = length);
             }
             else
             {
@@ -456,7 +449,7 @@ namespace CoveredLot.Client
             int width = Whole.Floor(_attract.layout.width);
             int height = Whole.Floor(_attract.layout.height);
             int over = Mathf.Max(0, height - AttractBays);
-            PanelSize slot = _layout == ScreenLayout.Column
+            PanelSize slot = _shape.Layout == ScreenLayout.Column
                 ? new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(Mathf.Min(width, over)))
                 : LotGeometry.BoxFor(new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(over)), size, LotStage.Home);
             int left = width - slot.Width.Value;

@@ -44,9 +44,6 @@ namespace CoveredLot.Client
         private const int AdSeconds = 5;
         private const float LiftAndClearTogether = 1600f;
 
-        /// <summary>The phone column's width, which the cards keep on a wider window (<see cref="PlaceLanes"/>).</summary>
-        private const float PhoneColumn = 360f;
-
         /// <summary>The gap between two pills on a line of design B's square panel (<see cref="SizePills"/>).</summary>
         private const float PillGap = 8f;
 
@@ -156,8 +153,11 @@ namespace CoveredLot.Client
         /// <summary>Whether the lot's slot has been given its size for the session and the layout, by the band's fit or the box's.</summary>
         private bool _lotFitted;
 
-        /// <summary>The layout the screen is arranged for (Q174), which the screen host follows the window's shape to set.</summary>
-        private ScreenLayout _layout = ScreenLayout.Column;
+        /// <summary>
+        /// The window's shape the screen is arranged for (Q174), which the screen host sets as it follows the window; a phone
+        /// held upright until then.
+        /// </summary>
+        private WindowShape _shape = WindowShape.PhoneUpright;
 
         /// <summary>The safe area's insets, kept so that a new layout pads the column for them.</summary>
         private SafeInsets _insets;
@@ -462,24 +462,30 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Lays the screen out for the window's shape (Q174): a new layout arranges the pieces anew and pads the column for
-        /// it; the same layout in another form or orientation changes nothing here, the sheet's rules aside.
+        /// it; in any new form or orientation the layout is checked again, as the overlays' lane keeps off the inner screen's
+        /// fold when it runs down the middle.
         /// </summary>
         public void Shape(WindowShape shape)
         {
-            if (shape.Layout == _layout)
+            if (shape.Matches(_shape))
             {
                 return;
             }
 
-            _layout = shape.Layout;
-            Arrange();
-            PadForLayout();
+            bool relaid = shape.Layout != _shape.Layout;
+            _shape = shape;
+            if (relaid)
+            {
+                Arrange();
+                PadForLayout();
+            }
+
             CheckLayoutSoon();
         }
 
         private void PadForLayout()
         {
-            ColumnPadding padding = ColumnPadding.ForPlay(_layout, _insets);
+            ColumnPadding padding = ColumnPadding.ForPlay(_shape.Layout, _insets);
             _column.style.paddingTop = padding.Top.Value;
             _column.style.paddingLeft = padding.Left.Value;
             _column.style.paddingBottom = padding.Bottom.Value;
@@ -505,7 +511,7 @@ namespace CoveredLot.Client
 
             _lotBand.style.width = StyleKeyword.Null;
             _lotBand.style.height = StyleKeyword.Null;
-            switch (_layout)
+            switch (_shape.Layout)
             {
                 case ScreenLayout.Column:
                     Place(_boosters, _insightColumn, _bayLine, _markColumn);
@@ -531,7 +537,7 @@ namespace CoveredLot.Client
                     Place(_body, _main);
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(_layout), _layout, "The play screen has three layouts.");
+                    throw new ArgumentOutOfRangeException(nameof(_shape), _shape.Layout, "The play screen has three layouts.");
             }
 
             _tags.Query(className: StyleNames.TagWords).ForEach(words => words.RemoveFromClassList(StyleNames.TagWrap));
@@ -546,7 +552,7 @@ namespace CoveredLot.Client
         /// no clues and no boosters, and a square window's bays stand under the lot (Q174). A wide window's side keeps the
         /// top bar and the bays, and design A has no side.
         /// </summary>
-        private void ShowSide() => ShowIf(_side, _layout != ScreenLayout.Square || (_session?.Entry.Level.IsCoveredLevel ?? false));
+        private void ShowSide() => ShowIf(_side, _shape.Layout != ScreenLayout.Square || (_session?.Entry.Level.IsCoveredLevel ?? false));
 
         /// <summary>
         /// Design B's square panel sets STILL COVERED's pills two to a line, 8 apart (Q174): each takes half the ledger's
@@ -555,7 +561,7 @@ namespace CoveredLot.Client
         private void SizePills()
         {
             float line = _ledger.contentRect.width;
-            StyleLength width = _layout == ScreenLayout.Square && line > 0f
+            StyleLength width = _shape.Layout == ScreenLayout.Square && line > 0f
                 ? new StyleLength(Mathf.Floor((line - PillGap) / 2f))
                 : new StyleLength(StyleKeyword.Null);
             foreach (Pill pill in _pills)
@@ -1054,7 +1060,7 @@ namespace CoveredLot.Client
         private void CheckLayout()
         {
             _layoutCheckQueued = false;
-            if (_layout == ScreenLayout.Column ? FitLotBand() : FitLotBox())
+            if (_shape.Layout == ScreenLayout.Column ? FitLotBand() : FitLotBox())
             {
                 CheckLayoutSoon();
                 return;
@@ -1076,7 +1082,7 @@ namespace CoveredLot.Client
             if (_lotRect.TryGet(out PanelRect lot) && _baysRect.TryGet(out PanelRect bays))
             {
                 var screen = new PanelSize(new HorizontalPanelUnits(Whole.Floor(_column.layout.width)), new VerticalPanelUnits(Whole.Floor(_column.layout.height)));
-                PlayOverlays overlays = PlayOverlays.For(_layout, lot, bays, screen);
+                PlayOverlays overlays = PlayOverlays.For(_shape.Layout, lot, bays, screen);
                 _toast.style.top = overlays.ToastTop.Value;
                 _failCard.style.top = overlays.FailCardTop.Value;
                 _adCard.style.top = overlays.FailCardTop.Value;
@@ -1103,20 +1109,18 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Stands the overlays' lanes (<see cref="_toastLane"/>): across the column on a phone, and on a wider window, in
-        /// either design, as wide as the phone column, centred over the lot as far as the column allows, so a card keeps the
-        /// width the design gives it.
+        /// Stands the overlays' lanes (<see cref="_toastLane"/>) where Core's <see cref="OverlayLane"/> has them: across the
+        /// column on a phone; on a wider window, in either design, as wide as the phone column, centred over the lot as far as
+        /// the column allows, so a card keeps the width the design gives it; and upright on the inner screen, on the lot's
+        /// side of the fold.
         /// </summary>
         private void PlaceLanes(PanelRect lot)
         {
-            float column = _column.layout.width;
-            bool across = !(column > PhoneColumn);
-            float left = across ? 0f : Mathf.Clamp(lot.X.Value + (lot.Size.Width.Value / 2f) - (PhoneColumn / 2f), 0f, column - PhoneColumn);
-            float right = across ? 0f : column - left - PhoneColumn;
-            foreach (VisualElement lane in new[] { _toastLane, _cardLane })
+            OverlayLane lane = OverlayLane.For(_shape, new HorizontalPanelUnits(Whole.Floor(_column.layout.width)), lot);
+            foreach (VisualElement each in new[] { _toastLane, _cardLane })
             {
-                lane.style.left = left;
-                lane.style.right = right;
+                each.style.left = lane.Left.Value;
+                each.style.right = lane.Right.Value;
             }
         }
 
@@ -1799,7 +1803,7 @@ namespace CoveredLot.Client
         /// </summary>
         private void HangLedgerCaption()
         {
-            if (_layout == ScreenLayout.Square)
+            if (_shape.Layout == ScreenLayout.Square)
             {
                 // Design B's square panel sets the caption on a line of its own, over the pills (Q174).
                 _ledgerCaption.style.translate = StyleKeyword.Null;

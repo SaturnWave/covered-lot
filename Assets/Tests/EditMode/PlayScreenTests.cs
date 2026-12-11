@@ -875,6 +875,26 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Texts(host.Play, StyleNames.BoosterCaption), Is.EqualTo(new[] { "CANCEL", "MARK" }), "the boosters' captions: Insight still picks");
         }
 
+        /// <summary>
+        /// Upright on the inner screen the fold runs down the middle (Q174): the fail card stands in the lane on the lot's
+        /// side of the fold's band, its buttons with it, where a lane centred over the lot would have crossed the band.
+        /// </summary>
+        [Test]
+        public void Upright_on_the_inner_screen_the_fail_card_stands_on_the_lot_s_side_of_the_fold()
+        {
+            ScreenHost host = ShowExample();
+            panelSize = new Vector2(772, 800);
+            Settle(simulate, host);
+
+            SlideAll(simulate, host, FailingLine);
+
+            Rect card = Plates(host.Play, StyleNames.FailCard)[0].worldBound;
+            float band = (772 / 2f) - (WindowShape.FoldBand / 2f);
+            Assert.That(host.ClassListContains(StyleNames.LayoutSquare), Is.True, "whether the screens show design B's square");
+            Assert.That(card.xMax, Is.LessThanOrEqualTo(band + 0.5f), "the fail card's right edge, short of the fold's band at " + band);
+            Assert.That(card.xMin, Is.GreaterThan(0f), "the fail card's left edge, on the screen");
+        }
+
         /// <summary>A finger drifts a few units, under the move threshold, before the long press fires; the tarp goes back to rest.</summary>
         [Test]
         public void A_long_press_that_drifts_a_little_leaves_the_tarp_at_rest()
