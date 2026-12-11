@@ -265,10 +265,21 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        /// <summary>Opens Test data as a player does since Q170: SETTINGS on the screen, then TEST DATA under the settings.</summary>
+        /// <summary>
+        /// Opens Test data as a player does since Q170: SETTINGS on the screen, the home's icon since Q174's design A or the
+        /// level list's plate, then TEST DATA under the settings.
+        /// </summary>
         private void OpenTestData(ScreenHost host, VisualElement screen)
         {
-            ClickReading(simulate, host, screen, Copy.Caps(Copy.SettingsHeading));
+            if (screen == host.Home)
+            {
+                Click(simulate, host, host.Home, StyleNames.HomeSettings);
+            }
+            else
+            {
+                ClickReading(simulate, host, screen, Copy.Caps(Copy.SettingsHeading));
+            }
+
             ClickReading(simulate, host, host.SettingsView, Copy.Caps(Copy.TestData));
         }
 

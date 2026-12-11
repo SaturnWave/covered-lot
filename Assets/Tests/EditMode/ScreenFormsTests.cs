@@ -137,12 +137,31 @@ namespace CoveredLot.Tests.EditMode
 
         private static int CellOf(ScreenHost host) => host.Play.Scene.Geometry.TryGet(out LotGeometry? lot) ? lot.Cell : 0;
 
-        /// <summary>The play body's rows, each by its first class name, with its height: what the lot's room was measured from.</summary>
+        /// <summary>
+        /// The play body's rows, each by its first class name, with its height: what the lot's room was measured from; and
+        /// the first clue row's height and what its face holds, which a row of clues is as tall as.
+        /// </summary>
         private static string Rows(ScreenHost host)
         {
             VisualElement body = host.Play.Q(className: StyleNames.PlayBody) ?? throw new AssertionException("The play screen has no body.");
-            return string.Join(", ", body.Children().Select(row => row.GetClasses().FirstOrDefault() + " " + row.layout.height.ToString("0.##", CultureInfo.InvariantCulture)));
+            string rows = string.Join(", ", body.Children().Select(row => row.GetClasses().FirstOrDefault() + " " + Units(row.layout.height)));
+            PlateButton? clue = host.Play.Q<PlateButton>(className: StyleNames.TagRow);
+            if (clue is null)
+            {
+                return rows;
+            }
+
+            string face = string.Join(", ", clue.Face.Children().Select(Box));
+            string words = clue.Face.Q(className: StyleNames.TagWords) is { } held ? string.Join(", ", held.Query<VisualElement>().ToList().Skip(1).Select(Box)) : "none";
+            return rows + "; the first clue " + Units(clue.layout.height) + ", its face holding " + face + "; its words " + words;
         }
+
+        /// <summary>An element's first class, or its type's name, its height and its top and bottom margins.</summary>
+        private static string Box(VisualElement element) =>
+            (element.GetClasses().FirstOrDefault() ?? element.GetType().Name) + " " + Units(element.layout.height)
+            + " (" + Units(element.resolvedStyle.marginTop) + "/" + Units(element.resolvedStyle.marginBottom) + ")";
+
+        private static string Units(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
         /// <summary>The class names of each of the home's shown plates whose bounds the test picks.</summary>
         private static string[] PlatesOn(ScreenHost host, System.Func<Rect, bool> picked) =>
