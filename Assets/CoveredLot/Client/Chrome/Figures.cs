@@ -167,13 +167,21 @@ namespace CoveredLot.Client.Chrome
         /// <param name="strokeWidth">The outline's width on the 24-unit square, as the design's SVG gives it.</param>
         /// <param name="join">How the outline turns at the corners, as the design's SVG at that place turns it.</param>
         public StarFigure(float size, float strokeWidth, LineJoin join)
+            : this(strokeWidth, join)
+        {
+            style.width = size;
+            style.height = size;
+        }
+
+        /// <summary>A star the sheet sizes, as the level plate's are sized for each layout (Q174).</summary>
+        /// <param name="strokeWidth">The outline's width on the 24-unit square, as the design's SVG gives it.</param>
+        /// <param name="join">How the outline turns at the corners, as the design's SVG at that place turns it.</param>
+        public StarFigure(float strokeWidth, LineJoin join)
         {
             _strokeWidth = strokeWidth;
             _join = join;
             AddToClassList(StyleNames.Star);
             pickingMode = PickingMode.Ignore;
-            style.width = size;
-            style.height = size;
             style.flexShrink = 0;
             generateVisualContent += Draw;
             RegisterCallback<CustomStyleResolvedEvent>(resolved =>

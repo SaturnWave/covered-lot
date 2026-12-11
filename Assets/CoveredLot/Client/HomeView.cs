@@ -136,6 +136,11 @@ namespace CoveredLot.Client
 
         public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);
 
+        /// <summary>Lays the home out for the window's shape (Q174): for now it keeps today's column in every layout.</summary>
+        public void Shape(WindowShape shape)
+        {
+        }
+
         public void InkResolved() => _backdrop.Paint(_ink);
 
         /// <summary>Shows the home screen, and starts its motions: the attract lot, the LOT plate's nudge and PLAY's pulse.</summary>

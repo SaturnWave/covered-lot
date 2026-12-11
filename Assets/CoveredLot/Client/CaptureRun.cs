@@ -21,22 +21,35 @@ namespace CoveredLot.Client
     /// on the Example, the slide's hint, a bump, a slide armed, a flight, a landing, a tarp yanked, a clear, a fail with
     /// its card, the mark sheet, marks on a tarp, the ledger highlight, Insight's pick and peek, Mark, and a win with its
     /// card; and the rules. Each host it shows plays from a save in a folder of its own, so the install's save is never
-    /// touched. A release build never runs it.
+    /// touched. Then the forms' captures (Q174): at each window the game lays out for, from the cover screen to a tablet
+    /// held sideways, a tester's home, Levels 76 and 83, the Example and its fail card, each PNG named after its window. A
+    /// release build never runs it.
     /// </summary>
     public static class CaptureRun
     {
-        private const int Width = 1080;
-        private const int Height = 2424;
+        /// <summary>The cover screen with the insets the prototype draws: a 30-unit status bar and 22 units for the home indicator.</summary>
+        private static readonly Window Prototype = new("prototype", 1080, 2424, top: 90, bottom: 66);
 
-        /// <summary>The cover screen's insets as the prototype draws them: a 30-unit status bar and 22 units for the home indicator.</summary>
-        private static readonly PixelSize Screen = new(new HorizontalPixels(Width), new VerticalPixels(Height));
-        private static readonly PixelRect SafeArea = new(new HorizontalPixels(0), new VerticalPixels(66), new PixelSize(new HorizontalPixels(Width), new VerticalPixels(Height - 66 - 90)));
+        /// <summary>
+        /// The windows of the forms' captures, with the sizes and insets of the designs Q173 showed (docs/design-q173/tools/
+        /// jobs.mjs): the cover screen and the letterboxed inner screen as the Fold measured them; the inner screen upright and
+        /// sideways with the taskbar measured sideways; the split's handle and the tablets' taskbars estimated.
+        /// </summary>
+        private static readonly Window[] FormWindows =
+        {
+            new("cover", 1080, 2424, top: 153, bottom: 0),
+            new("split", 1065, 2152, top: 65, bottom: 140),
+            new("inner-up", 2076, 2152, top: 0, bottom: 140),
+            new("inner-side", 2152, 2076, top: 0, bottom: 135),
+            new("letterboxed", 2076, 2076, top: 0, bottom: 136),
+            new("tablet-up", 1600, 2560, top: 0, bottom: 128),
+            new("tablet-side", 2560, 1600, top: 0, bottom: 80),
+        };
 
         public static IEnumerator Run(UIDocument document, string folder)
         {
             Directory.CreateDirectory(folder);
-            var texture = new RenderTexture(Width, Height, 24, RenderTextureFormat.ARGB32);
-            texture.Create();
+            RenderTexture texture = Prototype.NewTexture();
             PanelSettings panel = Object.Instantiate(document.panelSettings);
             panel.targetTexture = texture;
             panel.clearColor = true;
@@ -44,7 +57,7 @@ namespace CoveredLot.Client
             var shot = new Shooter(texture, folder);
             yield return null;
 
-            ScreenHost tester = Host(document, Saves(Path.Combine(folder, "save-tester"), Option.None<TestSave>()));
+            ScreenHost tester = Host(document, Saves(Path.Combine(folder, "save-tester"), Option.None<TestSave>()), Prototype);
             yield return Wait(0.8f);
             yield return shot.Take("01-first-launch");
             tester.FirstLaunch.Code.value = "K7Q2M";
@@ -59,7 +72,7 @@ namespace CoveredLot.Client
             yield return Wait(1.8f);
             yield return shot.Take("03b-tester-level-1");
 
-            ScreenHost owner = Host(document, Saves(Path.Combine(folder, "save-owner"), Option.Some(TestSave.Start(new TestPlayer.Owner(TestForm.A)))));
+            ScreenHost owner = Host(document, Saves(Path.Combine(folder, "save-owner"), Option.Some(TestSave.Start(new TestPlayer.Owner(TestForm.A)))), Prototype);
             yield return Wait(0.8f);
             yield return shot.Take("08-owner-list");
             foreach ((int entry, string name) in new[] { (2, "03-level-2"), (0, "04-example"), (14, "05-level-14"), (32, "06-level-32") })
@@ -164,8 +177,57 @@ namespace CoveredLot.Client
             yield return Still(owner);
             yield return shot.Take("41-win-card");
 
+            foreach (Window window in FormWindows)
+            {
+                RenderTexture shown = window.NewTexture();
+                panel.targetTexture = shown;
+                texture.Release();
+                texture = shown;
+                yield return null;
+                yield return null;
+                yield return Forms(document, new Shooter(shown, folder), folder, window);
+            }
+
             Debug.Log("CaptureRun: saved the design's captures in " + folder);
             Finished = true;
+        }
+
+        /// <summary>
+        /// One window's captures of the forms (Q174): a tester's home with Level 5 next, Level 76 (covered), Level 83 (no
+        /// covers) and the Example, settled, and the Example's fail card, reached as shots 20 and 21 reach it.
+        /// </summary>
+        private static IEnumerator Forms(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            if (TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? code))
+            {
+                TestSave playing = TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(5));
+                ScreenHost tester = Host(document, Saves(Path.Combine(folder, "save-tester-" + window.Name), Option.Some(playing)), window);
+                yield return Wait(1.2f);
+                yield return AtRest(tester.Home, StyleNames.PlayButton);
+                yield return shot.Take(window.Name + "-home");
+            }
+
+            ScreenHost owner = Host(document, Saves(Path.Combine(folder, "save-owner-" + window.Name), Option.Some(TestSave.Start(new TestPlayer.Owner(TestForm.A)))), window);
+            yield return Wait(0.8f);
+            foreach ((int entry, string name) in new[] { (76, "level-76"), (83, "level-83"), (0, "example") })
+            {
+                OpenEntry(owner, entry);
+                yield return Wait(1.8f);
+                yield return Still(owner);
+                yield return shot.Take(window.Name + "-" + name);
+            }
+
+            Stage.LotScene scene = owner.Play.Scene;
+            foreach (int piece in new[] { 0, 3, 1 })
+            {
+                yield return Slide(scene, piece, Away(piece), hold: 0.04f, null, string.Empty);
+                yield return Wait(1.4f);
+            }
+
+            yield return Slide(scene, 8, Away(8), hold: 0.04f, null, string.Empty);
+            yield return Wait(2.5f);
+            yield return Still(owner);
+            yield return shot.Take(window.Name + "-example-fail-card");
         }
 
         /// <summary>Whether a command line asks for the captures run (`-covered-lot-run captures`).</summary>
@@ -184,13 +246,19 @@ namespace CoveredLot.Client
             _ => new Vector2(45f, 0f),
         };
 
-        private static ScreenHost Host(UIDocument document, Navigator navigator)
+        /// <summary>
+        /// A host for the navigator on the document, padded for the window's safe area as the game pads it: in the panel's
+        /// units, read from the panel's own layout at the window's size.
+        /// </summary>
+        private static ScreenHost Host(UIDocument document, Navigator navigator, Window window)
         {
             VisualElement root = document.rootVisualElement;
             root.Clear();
             ScreenHost host = ScreenHost.ForCaptures(navigator);
             root.Add(host);
-            host.Pad(SafeInsets.ToPanel(Screen, SafeArea, new PanelSize(new HorizontalPanelUnits(360), new VerticalPanelUnits(808))));
+            Rect panel = root.panel.visualTree.layout;
+            var units = new PanelSize(new HorizontalPanelUnits(Whole.Floor(panel.width)), new VerticalPanelUnits(Whole.Floor(panel.height)));
+            host.Pad(SafeInsets.ToPanel(window.Size, window.SafeArea, units));
             return host;
         }
 
@@ -313,17 +381,50 @@ namespace CoveredLot.Client
             }
         }
 
-        /// <summary>Saves what the panel renders, at the end of a frame, as a PNG of the cover screen's size.</summary>
+        /// <summary>
+        /// A window the captures render to: its size in pixels, and its safe area's insets at the top and the bottom in
+        /// pixels, which the game gets as Unity gives a safe area, from the window's bottom left.
+        /// </summary>
+        private sealed class Window
+        {
+            public Window(string name, int width, int height, int top, int bottom)
+            {
+                Name = name;
+                Size = new PixelSize(new HorizontalPixels(width), new VerticalPixels(height));
+                SafeArea = new PixelRect(
+                    new HorizontalPixels(0),
+                    new VerticalPixels(bottom),
+                    new PixelSize(new HorizontalPixels(width), new VerticalPixels(height - bottom - top)));
+            }
+
+            /// <summary>What the window's PNGs are named after.</summary>
+            public string Name { get; }
+
+            public PixelSize Size { get; }
+
+            public PixelRect SafeArea { get; }
+
+            /// <summary>A render texture of the window's size, created; its owner releases it.</summary>
+            public RenderTexture NewTexture()
+            {
+                var texture = new RenderTexture(Size.Width.Value, Size.Height.Value, 24, RenderTextureFormat.ARGB32);
+                texture.Create();
+                return texture;
+            }
+        }
+
+        /// <summary>Saves what the panel renders, at the end of a frame, as a PNG of its texture's size.</summary>
         private sealed class Shooter
         {
             private readonly RenderTexture _texture;
             private readonly string _folder;
-            private readonly Texture2D _pixels = new(Width, Height, TextureFormat.RGBA32, false);
+            private readonly Texture2D _pixels;
 
             public Shooter(RenderTexture texture, string folder)
             {
                 _texture = texture;
                 _folder = folder;
+                _pixels = new Texture2D(texture.width, texture.height, TextureFormat.RGBA32, false);
             }
 
             /// <remarks>
@@ -336,7 +437,7 @@ namespace CoveredLot.Client
                 yield return null;
                 RenderTexture before = RenderTexture.active;
                 RenderTexture.active = _texture;
-                _pixels.ReadPixels(new Rect(0, 0, Width, Height), 0, 0);
+                _pixels.ReadPixels(new Rect(0, 0, _texture.width, _texture.height), 0, 0);
                 _pixels.Apply();
                 RenderTexture.active = before;
                 File.WriteAllBytes(Path.Combine(_folder, name + ".png"), _pixels.EncodeToPNG());

@@ -133,6 +133,21 @@
 .cl-play {
 }
 
+/* The play screen's column takes the window's width in every layout (Q174): design A's column on a phone or a tall
+   window, design B's row on a square or a wide one. */
+.cl-play > .cl-column {
+    width: 100%;
+}
+
+.cl-layout-column {
+}
+
+.cl-layout-square {
+}
+
+.cl-layout-wide {
+}
+
 .cl-home {
 }
 
@@ -328,17 +343,31 @@
     font-size: 16px;
 }
 
-/* The play screen. */
+/* The play screen. What its layout arranges fills the column; the scene, the toast, the dim, the cards and the mark
+   sheet stand over it. */
 
-.cl-play .cl-column > .cl-top-bar {
+.cl-play-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    flex-direction: column;
+}
+
+/* The top bar: Home, the level plate with the stars, Rules and Restart. Design A's column (Q174) makes it 72 high with
+   4 over its plates, so that the level plate holds the stars under its number; design B keeps 58 and keeps its plates to
+   the column's edges. */
+.cl-play-body > .cl-top-bar,
+.cl-play-side > .cl-top-bar {
     height: 58px;
-    margin-top: 4px;
-    padding-left: 14px;
-    padding-right: 14px;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
     flex-shrink: 0;
+}
+
+.cl-layout-column .cl-play-body > .cl-top-bar {
+    height: 72px;
+    padding: 4px 14px 0 14px;
 }
 
 .cl-top-bar > .cl-top-bar {
@@ -360,12 +389,58 @@
     left: 50%;
     top: 0;
     width: 104px;
-    height: 58px;
+    height: 73px;
     translate: -50% 0;
 }
 
+.cl-layout-square .cl-top-bar .cl-plate.cl-level-plate,
+.cl-layout-wide .cl-top-bar .cl-plate.cl-level-plate {
+    width: 116px;
+    height: 58px;
+}
+
+/* The level plate holds the HUD's three stars (Q174): under its number in design A, beside it in design B. */
 .cl-level-plate > .cl-plate-face {
     flex-direction: column;
+    padding-top: 1px;
+}
+
+.cl-layout-square .cl-level-plate > .cl-plate-face,
+.cl-layout-wide .cl-level-plate > .cl-plate-face {
+    flex-direction: row;
+    padding-top: 0;
+    padding-left: 2px;
+}
+
+.cl-plate-no {
+    align-items: center;
+}
+
+/* The design's gap of 4 between the stars, 6 under the number; in design B a gap of 3, 12 after the number. */
+.cl-plate-stars {
+    flex-direction: row;
+    margin-top: 6px;
+}
+
+.cl-plate-stars > .cl-star {
+    width: 14px;
+    height: 14px;
+    margin-left: 2px;
+    margin-right: 2px;
+}
+
+.cl-layout-square .cl-plate-stars,
+.cl-layout-wide .cl-plate-stars {
+    margin-top: 0;
+    margin-left: 10.5px;
+}
+
+.cl-layout-square .cl-plate-stars > .cl-star,
+.cl-layout-wide .cl-plate-stars > .cl-star {
+    width: 12px;
+    height: 12px;
+    margin-left: 1.5px;
+    margin-right: 1.5px;
 }
 
 /* The plate's kicker, number and name are as high as their fonts, the prototype's line-height of 1. */
@@ -394,25 +469,10 @@
     -unity-text-align: middle-center;
 }
 
-.cl-hud {
-    margin-top: 10px;
-    flex-shrink: 0;
-    align-items: center;
-}
-
 .cl-hud-stars {
     flex-direction: row;
     align-items: center;
     justify-content: center;
-}
-
-.cl-hud > .cl-hud-stars > .cl-star {
-    margin-left: 3px;
-    margin-right: 3px;
-}
-
-.cl-hud > .cl-hud-stars > .cl-hud-line {
-    margin-top: 6px;
 }
 
 /* As high as its font, the prototype's line-height of 1. */
@@ -427,12 +487,42 @@
     white-space: nowrap;
 }
 
-.cl-hud > .cl-hud-stars > .cl-separator {
+/* The bays line (Q174): the bays free over the most bays used and par, which left the HUD for it, its last line 8 over
+   the boosters' captions in design A and on them in design B; in one row under design B's lot on a square window. */
+.cl-bay-line {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 6px 8px 6px;
+}
+
+.cl-layout-wide .cl-bay-line {
+    padding-bottom: 0;
+}
+
+.cl-peak-line {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
     margin-top: 6px;
 }
 
+.cl-under-lot > .cl-bay-line {
+    flex-grow: 0;
+    flex-direction: row;
+    align-items: center;
+    padding: 6px 0 0 0;
+}
+
+.cl-under-lot .cl-peak-line {
+    margin-top: 0;
+    margin-left: 16px;
+}
+
 .cl-ledger {
-    margin-top: 12px;
+    margin-top: 10px;
     padding-left: 14px;
     padding-right: 14px;
     flex-direction: row;
@@ -459,11 +549,56 @@
     height: 11.4px;
 }
 
+/* Design B's panel (Q174): on a square window STILL COVERED on a line of its own over its pills in two columns, 44 high
+   and 8 apart (the play screen gives each half the line less half the gap, which a sheet cannot say); on a wide window
+   one row, as on a phone. */
+.cl-layout-square .cl-ledger {
+    margin: 0 0 12px 0;
+    padding: 0;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
+
+.cl-layout-square .cl-ledger-caption {
+    width: 100%;
+    margin: 0;
+}
+
+.cl-layout-wide .cl-ledger {
+    margin: 0;
+    padding: 0;
+}
+
 /* The design's 4-unit gap before each pill. */
 .cl-plate.cl-pill {
     height: 40px;
     min-width: 44px;
     margin-left: 4px;
+}
+
+.cl-layout-square .cl-plate.cl-pill {
+    height: 44px;
+    margin: 8px 0 0 0;
+}
+
+.cl-layout-wide .cl-plate.cl-pill {
+    height: 44px;
+    margin-left: 8px;
+}
+
+.cl-layout-square .cl-pill > .cl-plate-face {
+    justify-content: flex-start;
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.cl-layout-square .cl-pill-count {
+    margin-left: 10px;
+}
+
+.cl-layout-wide .cl-pill > .cl-plate-face {
+    padding-left: 10px;
+    padding-right: 10px;
 }
 
 .cl-pill > .cl-plate-face {
@@ -485,6 +620,88 @@
     -unity-text-outline-width: 0;
 }
 
+/* Design B (Q174): on a square window the top bar across, under it the lot's column and the side; on a wide window the
+   lot's column, and the side with the top bar over the panel at its foot. */
+.cl-play-main {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.cl-layout-square .cl-play-main {
+    padding-top: 10px;
+}
+
+.cl-lot-column {
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+}
+
+.cl-under-lot {
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: center;
+}
+
+.cl-play-side {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 200px;
+    margin-left: 16px;
+    flex-direction: column;
+}
+
+.cl-layout-wide .cl-play-side {
+    min-width: 360px;
+    margin-left: 22px;
+    padding-bottom: 16px;
+    justify-content: space-between;
+}
+
+.cl-plate.cl-play-panel {
+    flex-shrink: 0;
+}
+
+.cl-layout-square .cl-plate.cl-play-panel {
+    flex-grow: 1;
+}
+
+.cl-play-panel > .cl-plate-face {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: stretch;
+    padding: 12px 12px 8px 12px;
+}
+
+.cl-layout-wide .cl-play-panel > .cl-plate-face {
+    padding: 16px 16px 2px 16px;
+}
+
+.cl-covers {
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.cl-layout-square .cl-covers {
+    flex-grow: 1;
+}
+
+/* The panel's face is the plate colour, so INSIGHT and MARK on it take the face the pills and the clues have, and the
+   veil that fades a pill or INSIGHT is the panel's face, not the backdrop. */
+.cl-play-panel .cl-booster.cl-tone-dark > .cl-plate-face {
+    --cl-face: #2c2826;
+    --cl-gleam: rgba(255, 255, 255, 0.1);
+}
+
+.cl-play-panel .cl-veil {
+    --cl-veil-ground: #3b3633;
+}
+
 .cl-spacer {
     flex-grow: 1;
     flex-shrink: 1;
@@ -499,34 +716,79 @@
     min-height: 8px;
 }
 
+/* Design B's lot stands on the left of a square window, the space it leaves going between it and its bays. */
+.cl-lot-column > .cl-spacer {
+    flex-grow: 1;
+    min-height: 0;
+}
+
+/* Design A's lot band spans the column but 6 at each side; the play screen gives it its height, and design B's slot its
+   width as well. */
 .cl-lot-band {
-    width: 348px;
     margin-left: 6px;
+    margin-right: 6px;
     height: 368px;
     flex-shrink: 0;
 }
 
+.cl-lot-column > .cl-lot-band {
+    margin-left: 0;
+    margin-right: 0;
+}
+
 .cl-bays-band {
-    width: 328px;
     height: 96px;
     margin-top: 4px;
     margin-left: 16px;
+    margin-right: 16px;
     flex-shrink: 0;
 }
 
-/* The prototype's 6-unit gap between tag rows is each row's 3-unit margin; the list takes the outer ones back. */
+.cl-under-lot > .cl-bays-band,
+.cl-play-panel .cl-bays-band {
+    width: 380px;
+    margin: 6px 0 0 0;
+}
+
+.cl-play-panel .cl-bays-band {
+    align-self: center;
+}
+
+/* Design A's 5-unit gap between the clues (Q174) is each row's margin of 2.5; the list takes the outer ones back. Design
+   B stacks them 6 apart on a square window and keeps the prototype's 6 in a row on a wide one. */
 .cl-tags {
     flex-direction: row;
     flex-wrap: wrap;
     justify-content: center;
-    margin-top: -3px;
-    margin-bottom: -3px;
-    padding-left: 13px;
-    padding-right: 13px;
+    margin-top: -2.5px;
+    margin-bottom: -2.5px;
+    padding-left: 13.5px;
+    padding-right: 13.5px;
     flex-shrink: 0;
 }
 
 .cl-plate.cl-tag-row {
+    margin: 2.5px;
+}
+
+.cl-layout-square .cl-tags {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    margin: 0;
+    padding: 0;
+}
+
+.cl-layout-square .cl-plate.cl-tag-row {
+    margin: 0 0 6px 0;
+}
+
+.cl-layout-wide .cl-tags {
+    margin: 9px -3px -3px -3px;
+    padding: 0;
+}
+
+.cl-layout-wide .cl-plate.cl-tag-row {
     margin: 3px;
 }
 
@@ -608,9 +870,31 @@
     flex-shrink: 0;
 }
 
-/* A booster's column: its plate over its caption, both centred. */
+/* A booster's column: its plate over its caption, both centred, as wide as the plate, so that the bays line between the
+   two stands in the middle of the screen; INSIGHT's caption stands out of its column alike on both sides. */
 .cl-boosters > .cl-booster {
+    width: 54px;
     align-items: center;
+}
+
+/* Design B: INSIGHT and MARK side by side, 22 apart, at the foot of a square window's panel; at the bays line's ends,
+   12 under the clues (the covers' margin, as a level with no covers shows none), on a wide one. */
+.cl-layout-square .cl-boosters {
+    justify-content: center;
+    padding: 0;
+}
+
+.cl-layout-square .cl-boosters > .cl-booster {
+    margin-left: 11px;
+    margin-right: 11px;
+}
+
+.cl-layout-wide .cl-boosters {
+    padding: 0;
+}
+
+.cl-layout-wide .cl-covers {
+    margin-bottom: 12px;
 }
 
 .cl-plate.cl-booster {
@@ -649,15 +933,24 @@
 
 /* Its font's height over its padding, the prototype's line-height of 1. */
 .cl-free-line {
-    height: 19px;
-    flex-grow: 1;
-    padding-bottom: 8px;
+    height: 11px;
+    white-space: nowrap;
     font-size: 11px;
     letter-spacing: 14px;
     color: rgba(243, 242, 242, 0.75);
     -unity-text-outline-color: rgba(243, 242, 242, 0.75);
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
+}
+
+/* The lanes of the toast and of the cards and the sheet: the column's width in design A, the phone column's 360 units
+   over the lot in design B (the play screen places them). */
+.cl-overlay-lane {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
 }
 
 .cl-toast {

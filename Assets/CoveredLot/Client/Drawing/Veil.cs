@@ -1,4 +1,5 @@
 using CoveredLot.Core.Pictures;
+using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -13,14 +14,20 @@ namespace CoveredLot.Client.Drawing
     /// it may reach past the group's box to cover what stands out of it. It is the group's last child, hidden until the
     /// group is faded (CoveredLot.uss: the class Faded on the group shows it, and --cl-shows says how much of the group
     /// shows). It samples the backdrop's own texture where the backdrop lies under it, worked out when it is drawn, so it is
-    /// drawn again whenever the group or the veil is laid out anew, and when its owner says the screen moved.
+    /// drawn again whenever the group or the veil is laid out anew, and when its owner says the screen moved. A group that
+    /// stands on a plate, as design B's panel holds the pills and INSIGHT (Q174), lies on the plate's flat face, not on the
+    /// backdrop: the sheet then names that face's colour (--cl-veil-ground), and the veil is that colour.
     /// </summary>
     public sealed class Veil : VisualElement
     {
         private static readonly CustomStyleProperty<float> ShowsProperty = new("--cl-shows");
+        private static readonly CustomStyleProperty<Color> GroundProperty = new("--cl-veil-ground");
 
         private readonly Backdrop _backdrop;
         private float _shows = 1f;
+
+        /// <summary>The flat ground the group stands on, when the sheet names one; None over the backdrop.</summary>
+        private Option<Color> _ground;
 
         /// <param name="backdrop">The screen's backdrop, which lies under the group.</param>
         /// <param name="group">The group the veil is added to, last.</param>
@@ -33,6 +40,7 @@ namespace CoveredLot.Client.Drawing
             RegisterCallback<CustomStyleResolvedEvent>(resolved =>
             {
                 _shows = resolved.customStyle.TryGetValue(ShowsProperty, out float shows) ? Mathf.Clamp01(shows) : 1f;
+                _ground = resolved.customStyle.TryGetValue(GroundProperty, out Color ground) ? Option.Some(ground) : Option.None<Color>();
                 MarkDirtyRepaint();
             });
             RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
@@ -42,6 +50,12 @@ namespace CoveredLot.Client.Drawing
 
         private void Draw(MeshGenerationContext context)
         {
+            if (_ground.TryGet(out Color ground))
+            {
+                DrawGround(context, ground);
+                return;
+            }
+
             Texture2D? texture = _backdrop.resolvedStyle.backgroundImage.texture;
             Rect under = _backdrop.worldBound;
             float width = layout.width;
@@ -65,6 +79,29 @@ namespace CoveredLot.Client.Drawing
             mesh.SetNextIndex(0);
             mesh.SetNextIndex(2);
             mesh.SetNextIndex(3);
+        }
+
+        /// <summary>The veil over a group on a plate: the plate's face colour, at the share the fade takes away.</summary>
+        private void DrawGround(MeshGenerationContext context, Color ground)
+        {
+            float width = layout.width;
+            float height = layout.height;
+            float takes = 1f - _shows;
+            if (takes <= 0f || !(width > 0f) || !(height > 0f))
+            {
+                return;
+            }
+
+            ground.a *= takes;
+            Painter2D painter = context.painter2D;
+            painter.fillColor = ground;
+            painter.BeginPath();
+            painter.MoveTo(new Vector2(0f, 0f));
+            painter.LineTo(new Vector2(width, 0f));
+            painter.LineTo(new Vector2(width, height));
+            painter.LineTo(new Vector2(0f, height));
+            painter.ClosePath();
+            painter.Fill();
         }
 
         /// <summary>A corner of the veil, at a point of its own box, with the backdrop's texture coordinate that lies under it.</summary>

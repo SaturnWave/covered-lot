@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using CoveredLot.Core.Layout;
 using PuzzleCore;
 
 namespace CoveredLot.Core.Pictures
@@ -20,8 +21,17 @@ namespace CoveredLot.Core.Pictures
         /// <summary>A screen: its full-bleed background and its column.</summary>
         public const string View = "cl-view";
 
-        /// <summary>A screen's column: 360 units wide, centred, inside the safe area.</summary>
+        /// <summary>A screen's column: 360 units wide, centred, inside the safe area; the home's and play's take their layout's width.</summary>
         public const string Column = "cl-column";
+
+        /// <summary>The screens in a window that design A's column lays out (Q174): the phone and tall forms.</summary>
+        public const string LayoutColumn = "cl-layout-column";
+
+        /// <summary>The screens in a window that design B lays out on its square form (Q174): the inner screen.</summary>
+        public const string LayoutSquare = "cl-layout-square";
+
+        /// <summary>The screens in a window that design B lays out on its wide form (Q174): a tablet sideways.</summary>
+        public const string LayoutWide = "cl-layout-wide";
 
         public const string Play = "cl-play";
         public const string Home = "cl-home";
@@ -72,7 +82,14 @@ namespace CoveredLot.Core.Pictures
         public const string PlateKicker = "cl-plate-kicker";
         public const string PlateNumber = "cl-plate-number";
         public const string PlateName = "cl-plate-name";
-        public const string Hud = "cl-hud";
+
+        /// <summary>The level plate's kicker and number, or its name: over its stars in design A, beside them in design B.</summary>
+        public const string PlateNo = "cl-plate-no";
+
+        /// <summary>The level plate's three stars, which were the HUD's row until Q174 gave its height to the lot.</summary>
+        public const string PlateStars = "cl-plate-stars";
+
+        /// <summary>A row of figures and labels centred on one line: the mark sheet's letter and tick.</summary>
         public const string HudStars = "cl-hud-stars";
         public const string HudLine = "cl-hud-line";
         public const string Ledger = "cl-ledger";
@@ -95,6 +112,36 @@ namespace CoveredLot.Core.Pictures
         public const string BoosterCaption = "cl-booster-caption";
         public const string BoosterCount = "cl-booster-count";
         public const string FreeLine = "cl-free-line";
+
+        /// <summary>The bays line: the bays free over the most bays used and par, which moved there from the HUD (Q174).</summary>
+        public const string BayLine = "cl-bay-line";
+
+        /// <summary>The most bays used and par, side by side under the bays free.</summary>
+        public const string PeakLine = "cl-peak-line";
+
+        /// <summary>What the play screen's layout arranges inside its column, under the scene and the overlays.</summary>
+        public const string PlayBody = "cl-play-body";
+
+        /// <summary>Design B's row on a square or wide window: the lot's column and the side (Q174).</summary>
+        public const string PlayMain = "cl-play-main";
+
+        /// <summary>Design B's column of the lot, with what stands under it on a square window.</summary>
+        public const string LotColumn = "cl-lot-column";
+
+        /// <summary>What stands under design B's lot on a square window: the bays line in one row, and the bays.</summary>
+        public const string UnderLot = "cl-under-lot";
+
+        /// <summary>Design B's side of the lot, which holds the panel, and on a wide window the top bar over it.</summary>
+        public const string PlaySide = "cl-play-side";
+
+        /// <summary>Design B's panel: one plate for STILL COVERED, the clues and the boosters, and on a wide window the bays.</summary>
+        public const string PlayPanel = "cl-play-panel";
+
+        /// <summary>STILL COVERED and the clues, together in design B's panel.</summary>
+        public const string Covers = "cl-covers";
+
+        /// <summary>The lane the play screen's toast, cards and mark sheet stand in: over the lot, as wide as a phone's column, in design B.</summary>
+        public const string OverlayLane = "cl-overlay-lane";
         public const string Toast = "cl-toast";
         public const string ToastText = "cl-toast-text";
         public const string ToastBad = "cl-toast-bad";
@@ -219,6 +266,9 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The plates' tones, each a class, one at a time on a plate.</summary>
         public static ReadOnlyArray<string> Tones { get; } = ReadOnlyArray.Of(ToneDark, ToneAccent, ToneOn, ToneRaised, TonePanel);
 
+        /// <summary>The layouts' classes, one at a time on the screens' root.</summary>
+        public static ReadOnlyArray<string> Layouts { get; } = ReadOnlyArray.Of(LayoutColumn, LayoutSquare, LayoutWide);
+
         /// <summary>The element name of the figure of the lot's piece with this number, "piece-3", by which a test that references no engine finds it.</summary>
         public static string PieceElement(int piece) => "piece-" + piece.ToString(CultureInfo.InvariantCulture);
 
@@ -232,6 +282,15 @@ namespace CoveredLot.Core.Pictures
             Swatch.Pink => "cl-swatch-pink",
             Swatch.Orange => "cl-swatch-orange",
             _ => throw new ArgumentOutOfRangeException(nameof(swatch), "There is no class for this swatch."),
+        };
+
+        /// <summary>The class of a layout of the home and play screens, which the screens' root carries while it holds.</summary>
+        public static string Of(ScreenLayout layout) => layout switch
+        {
+            ScreenLayout.Column => LayoutColumn,
+            ScreenLayout.Square => LayoutSquare,
+            ScreenLayout.Wide => LayoutWide,
+            _ => throw new ArgumentOutOfRangeException(nameof(layout), "There is no class for this layout."),
         };
     }
 }

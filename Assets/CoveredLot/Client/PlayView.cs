@@ -44,6 +44,12 @@ namespace CoveredLot.Client
         private const int AdSeconds = 5;
         private const float LiftAndClearTogether = 1600f;
 
+        /// <summary>The phone column's width, which the cards keep in design B's layouts (<see cref="PlaceLanes"/>).</summary>
+        private const float PhoneColumn = 360f;
+
+        /// <summary>The gap between two pills on a line of design B's square panel (<see cref="SizePills"/>).</summary>
+        private const float PillGap = 8f;
+
         private readonly Navigator _navigator;
         private readonly Ink _ink;
         private readonly MotionClock _ui;
@@ -52,13 +58,35 @@ namespace CoveredLot.Client
         private readonly Action _laidOut;
         private readonly Backdrop _backdrop = new(Drawing.Light.Play);
         private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
+
+        /// <summary>What the layout arranges, inside the column; the scene, the toast, the dim, the cards and the sheet stand over it.</summary>
+        private readonly VisualElement _body = Classed.Element(StyleNames.PlayBody, PickingMode.Ignore);
+        private readonly VisualElement _topBar = Classed.Element(StyleNames.TopBar, PickingMode.Ignore);
+        private readonly VisualElement _plateNo = Classed.Element(StyleNames.PlateNo, PickingMode.Ignore);
+        private readonly VisualElement _plateStars = Classed.Element(StyleNames.PlateStars, PickingMode.Ignore);
+        private readonly VisualElement _spacer = Classed.Element(StyleNames.Spacer, PickingMode.Ignore);
+        private readonly VisualElement _tagsSpacer = Classed.Element(StyleNames.TagsSpacer, PickingMode.Ignore);
+        private readonly VisualElement _bayLine = Classed.Element(StyleNames.BayLine, PickingMode.Ignore);
+        private readonly VisualElement _peakLine = Classed.Element(StyleNames.PeakLine, PickingMode.Ignore);
+
+        /// <summary>Design B's row of the lot's column and the side (Q174).</summary>
+        private readonly VisualElement _main = Classed.Element(StyleNames.PlayMain, PickingMode.Ignore);
+        private readonly VisualElement _lotColumn = Classed.Element(StyleNames.LotColumn, PickingMode.Ignore);
+
+        /// <summary>What stands under design B's lot on a square window: the bays line in one row, and the bays.</summary>
+        private readonly VisualElement _under = Classed.Element(StyleNames.UnderLot, PickingMode.Ignore);
+        private readonly VisualElement _side = Classed.Element(StyleNames.PlaySide, PickingMode.Ignore);
+
+        /// <summary>Design B's panel: one plate that holds the covers' pieces and the boosters, and on a wide window the bays.</summary>
+        private readonly PlateButton _panel = new(chamfer: 10, depth: 6, null);
+        private readonly VisualElement _covers = Classed.Element(StyleNames.Covers, PickingMode.Ignore);
         private readonly PlateButton _home;
         private readonly PlateButton _restart;
         private readonly PlateButton _plate;
         private readonly Label _plateKicker = Classed.Label(StyleNames.PlateKicker, PickingMode.Ignore);
         private readonly Label _plateNumber = Classed.Label(StyleNames.PlateNumber, PickingMode.Ignore);
         private readonly Label _plateName = Classed.Label(StyleNames.PlateName, PickingMode.Ignore);
-        private readonly StarFigure[] _hudStars = { new(26f, 1.8f, LineJoin.Round), new(26f, 1.8f, LineJoin.Round), new(26f, 1.8f, LineJoin.Round) };
+        private readonly StarFigure[] _levelStars = { new(1.8f, LineJoin.Round), new(1.8f, LineJoin.Round), new(1.8f, LineJoin.Round) };
         private readonly Label _peakCaption = Classed.Label(StyleNames.HudLine, PickingMode.Ignore);
         private readonly Label _parCaption = Classed.Label(StyleNames.HudLine, PickingMode.Ignore);
         private readonly VisualElement _ledger = Classed.Element(StyleNames.Ledger, PickingMode.Ignore);
@@ -78,6 +106,15 @@ namespace CoveredLot.Client
         private readonly VisualElement _baysBand = Classed.Element(StyleNames.BaysBand, PickingMode.Ignore);
         private readonly LotScene _scene;
         private readonly Toast _toast;
+
+        /// <summary>
+        /// The lanes the toast, and over the dim the cards and the mark sheet, stand in: the column's width in design A's
+        /// column, and the phone column's 360 units over the lot in design B's layouts (Q174), so a card does not stretch
+        /// across a wide window and stays over what it is about.
+        /// </summary>
+        private readonly VisualElement _toastLane = Classed.Element(StyleNames.OverlayLane, PickingMode.Ignore);
+
+        private readonly VisualElement _cardLane = Classed.Element(StyleNames.OverlayLane, PickingMode.Ignore);
         private readonly VisualElement _dim = Classed.Element(StyleNames.Dim, PickingMode.Ignore);
         private readonly PlateButton _failCard = new(chamfer: 12, depth: 0, null);
         private readonly Paragraph _failTitle = new(string.Empty);
@@ -110,8 +147,17 @@ namespace CoveredLot.Client
         private GameSession? _session;
         private StarRating _shownRating = StarRating.Three;
 
-        /// <summary>The lot band as fitted for the session's lot, once a measure has fitted it; a fresh session starts a fit afresh.</summary>
+        /// <summary>The lot band as fitted for the session's lot in design A's column, once a measure has fitted it; a fresh session or layout starts a fit afresh.</summary>
         private Option<LotBandFit> _fit;
+
+        /// <summary>Whether the lot's slot has been given its size for the session and the layout, by the band's fit or the box's.</summary>
+        private bool _lotFitted;
+
+        /// <summary>The layout the screen is arranged for (Q174), which the screen host follows the window's shape to set.</summary>
+        private ScreenLayout _layout = ScreenLayout.Column;
+
+        /// <summary>The safe area's insets, kept so that a new layout pads the column for them.</summary>
+        private SafeInsets _insets;
 
         /// <summary>Whether a layout check waits for the panel's next update (<see cref="CheckLayoutSoon"/>).</summary>
         private bool _layoutCheckQueued;
@@ -177,42 +223,42 @@ namespace CoveredLot.Client
             _plate = new PlateButton(chamfer: 8, depth: 5, null);
             _plate.SetTone(PlateTone.Panel);
             _plate.AddToClassList(StyleNames.LevelPlate);
-            _plate.Face.Add(_plateKicker);
-            _plate.Face.Add(_plateNumber);
-            _plate.Face.Add(_plateName);
-            VisualElement topBar = Classed.Element(StyleNames.TopBar, PickingMode.Ignore);
-            topBar.Add(_home);
-            topBar.Add(_plate);
+            _plateNo.Add(_plateKicker);
+            _plateNo.Add(_plateNumber);
+            _plateNo.Add(_plateName);
+            foreach (StarFigure star in _levelStars)
+            {
+                _plateStars.Add(star);
+            }
+
+            _plate.Face.Add(_plateNo);
+            _plate.Face.Add(_plateStars);
+            _topBar.Add(_home);
+            _topBar.Add(_plate);
             VisualElement right = Classed.Element(StyleNames.TopBar, PickingMode.Ignore);
             right.Add(Square(Icon.Help, 20f, 2.4f, Rules));
             right.Add(_restart);
-            topBar.Add(right);
-            _column.Add(topBar);
+            _topBar.Add(right);
 
-            VisualElement hud = Classed.Element(StyleNames.Hud, PickingMode.Ignore);
-            VisualElement stars = Classed.Element(StyleNames.HudStars, PickingMode.Ignore);
-            foreach (StarFigure star in _hudStars)
-            {
-                stars.Add(star);
-            }
-
-            VisualElement line = Classed.Element(StyleNames.HudStars, PickingMode.Ignore);
-            line.Add(_peakCaption);
-            line.Add(new SeparatorFigure(dash: false, 12f, 10f));
-            line.Add(_parCaption);
-            hud.Add(stars);
-            hud.Add(line);
-            _column.Add(hud);
+            _peakLine.Add(_peakCaption);
+            _peakLine.Add(new SeparatorFigure(dash: false, 12f, 10f));
+            _peakLine.Add(_parCaption);
+            _bayLine.Add(_freeLine);
+            _bayLine.Add(_peakLine);
 
             _ledgerCaption.AddToClassList(StyleNames.LedgerCaption);
             _ledger.Add(_ledgerCaption);
             _ledgerCaption.RegisterCallback<GeometryChangedEvent>(_ => HangLedgerCaption());
-            _ledger.RegisterCallback<GeometryChangedEvent>(_ => HangLedgerCaption());
-            _column.Add(_ledger);
-            _column.Add(Classed.Element(StyleNames.Spacer, PickingMode.Ignore));
-            _column.Add(_lotBand);
-            _column.Add(_tags);
-            _column.Add(Classed.Element(StyleNames.TagsSpacer, PickingMode.Ignore));
+            _ledger.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                SizePills();
+                HangLedgerCaption();
+            });
+
+            _panel.SetTone(PlateTone.Dark);
+            _panel.AddToClassList(StyleNames.PlayPanel);
+            _panel.pickingMode = PickingMode.Ignore;
+            _panel.Face.pickingMode = PickingMode.Ignore;
 
             _insight = Booster(Icon.Eye, 24f, TogglePicking);
             _insight.Add(_insightCount);
@@ -224,15 +270,14 @@ namespace CoveredLot.Client
             Label markCaption = Classed.Label(StyleNames.BoosterCaption, PickingMode.Ignore);
             markCaption.text = Copy.MarkCaption;
             _markColumn.Add(markCaption);
-            _boosters.Add(_insightColumn);
-            _boosters.Add(_freeLine);
-            _boosters.Add(_markColumn);
-            _column.Add(_boosters);
-            _column.Add(_baysBand);
+            _column.Add(_body);
+            Arrange();
 
             _column.Add(_scene);
-            _column.Add(_toast);
+            _toastLane.Add(_toast);
+            _column.Add(_toastLane);
             _column.Add(_dim);
+            _column.Add(_cardLane);
 
             _failCard.SetTone(PlateTone.Panel);
             _failCard.AddToClassList(StyleNames.Card);
@@ -251,7 +296,7 @@ namespace CoveredLot.Client
             failButtons.Add(retry);
             failButtons.Add(Wide(PlateTone.Raised, Copy.Caps(Copy.Home), Leave, out _failLeaveLabel));
             _failCard.Face.Add(failButtons);
-            _column.Add(_failCard);
+            _cardLane.Add(_failCard);
 
             _adCard.SetTone(PlateTone.Panel);
             _adCard.AddToClassList(StyleNames.Card);
@@ -264,7 +309,7 @@ namespace CoveredLot.Client
             _adCard.Face.Add(adTitle);
             _adCard.Face.Add(adLine);
             _adCard.Face.Add(_adCountdown);
-            _column.Add(_adCard);
+            _cardLane.Add(_adCard);
             _navigator.FailDecided = TryShowFailCard;
 
             _leaveCard.SetTone(PlateTone.Panel);
@@ -283,7 +328,7 @@ namespace CoveredLot.Client
             leaveButtons.Add(Wide(PlateTone.Accent, Copy.Caps(Copy.Back), BackToTheLevel, out _));
             leaveButtons.Add(Wide(PlateTone.Raised, Copy.Caps(Copy.Home), LeaveAsItStands, out _leaveHomeLabel));
             _leaveCard.Face.Add(leaveButtons);
-            _column.Add(_leaveCard);
+            _cardLane.Add(_leaveCard);
 
             _surveyCard.SetTone(PlateTone.Panel);
             _surveyCard.AddToClassList(StyleNames.Card);
@@ -307,7 +352,7 @@ namespace CoveredLot.Client
             skipLabel.text = Copy.Caps(Copy.Skip);
             skip.Face.Add(skipLabel);
             _surveyCard.Face.Add(skip);
-            _column.Add(_surveyCard);
+            _cardLane.Add(_surveyCard);
 
             _winCard.SetTone(PlateTone.Panel);
             _winCard.AddToClassList(StyleNames.Card);
@@ -340,7 +385,7 @@ namespace CoveredLot.Client
             winButtons.Add(_next);
             winButtons.Add(_playAgain);
             _winCard.Face.Add(winButtons);
-            _column.Add(_winCard);
+            _cardLane.Add(_winCard);
 
             VisualElement sheetHead = Classed.Element(StyleNames.TopBar, PickingMode.Ignore);
             var sheetTitle = new Paragraph(Copy.PencilWheelHeading);
@@ -356,13 +401,13 @@ namespace CoveredLot.Client
             _sheet.Face.Add(sheetHead);
             _sheet.Face.Add(_sheetColours);
             _sheet.Face.Add(Wide(PlateTone.Accent, Copy.Caps(Copy.Done), Done, out _));
-            _column.Add(_sheetShade);
-            _column.Add(_sheet);
+            _cardLane.Add(_sheetShade);
+            _cardLane.Add(_sheet);
 
             Add(_backdrop);
             Add(_column);
             HideOverlays();
-            foreach (VisualElement reporter in new VisualElement[] { _lotBand, _baysBand, _column, _tags, _boosters })
+            foreach (VisualElement reporter in new VisualElement[] { _lotBand, _baysBand, _column, _body, _main, _under, _tags, _boosters })
             {
                 reporter.RegisterCallback<GeometryChangedEvent>(_ => CheckLayoutSoon());
             }
@@ -406,7 +451,123 @@ namespace CoveredLot.Client
         private bool SurveyAsksOrAdPlays => _failStage is FailCardStage.Surveying or FailCardStage.AdPlaying;
 
         /// <summary>Pads the column so that nothing reaches into the display's cutouts, the backdrop staying full-bleed.</summary>
-        public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);
+        public void Pad(SafeInsets insets)
+        {
+            _insets = insets;
+            PadForLayout();
+        }
+
+        /// <summary>
+        /// Lays the screen out for the window's shape (Q174): a new layout arranges the pieces anew and pads the column for
+        /// it; the same layout in another form or orientation changes nothing here, the sheet's rules aside.
+        /// </summary>
+        public void Shape(WindowShape shape)
+        {
+            if (shape.Layout == _layout)
+            {
+                return;
+            }
+
+            _layout = shape.Layout;
+            Arrange();
+            PadForLayout();
+            CheckLayoutSoon();
+        }
+
+        private void PadForLayout()
+        {
+            ColumnPadding padding = ColumnPadding.ForPlay(_layout, _insets);
+            _column.style.paddingTop = padding.Top.Value;
+            _column.style.paddingLeft = padding.Left.Value;
+            _column.style.paddingBottom = padding.Bottom.Value;
+            _column.style.paddingRight = padding.Right.Value;
+        }
+
+        /// <summary>
+        /// Puts the screen's pieces where the layout has them (Q174). Design A's column, on a phone or a tall window, keeps
+        /// today's order with the HUD row gone: the top bar, STILL COVERED, the lot, the clues, the bays line with INSIGHT
+        /// and MARK at its ends, and the bays. Design B on a square window runs the top bar across, stands the lot on the
+        /// left with the bays line in one row and the bays under it, and the panel on the right with STILL COVERED, the
+        /// clues and the two boosters; on a wide window the lot alone takes the left, and the right is the phone's column
+        /// without the lot: the top bar's plates at its top, the panel at its foot with the bays line and the bays. A tag
+        /// row that wrapped in another layout is let lie on one line again, to be measured anew, and the lot is fitted
+        /// afresh.
+        /// </summary>
+        private void Arrange()
+        {
+            foreach (VisualElement container in new[] { _body, _main, _lotColumn, _under, _side, _panel.Face, _covers, _boosters })
+            {
+                container.Clear();
+            }
+
+            _lotBand.style.width = StyleKeyword.Null;
+            _lotBand.style.height = StyleKeyword.Null;
+            switch (_layout)
+            {
+                case ScreenLayout.Column:
+                    Place(_boosters, _insightColumn, _bayLine, _markColumn);
+                    Place(_body, _topBar, _ledger, _spacer, _lotBand, _tags, _tagsSpacer, _boosters, _baysBand);
+                    break;
+                case ScreenLayout.Square:
+                    Place(_boosters, _insightColumn, _markColumn);
+                    Place(_covers, _ledger, _tags);
+                    Place(_panel.Face, _covers, _boosters);
+                    Place(_side, _panel);
+                    Place(_under, _bayLine, _baysBand);
+                    Place(_lotColumn, _lotBand, _spacer, _under);
+                    Place(_main, _lotColumn, _side);
+                    Place(_body, _topBar, _main);
+                    break;
+                case ScreenLayout.Wide:
+                    Place(_boosters, _insightColumn, _bayLine, _markColumn);
+                    Place(_covers, _ledger, _tags);
+                    Place(_panel.Face, _covers, _boosters, _baysBand);
+                    Place(_side, _topBar, _panel);
+                    Place(_lotColumn, _lotBand);
+                    Place(_main, _lotColumn, _side);
+                    Place(_body, _main);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(_layout), _layout, "The play screen has three layouts.");
+            }
+
+            _tags.Query(className: StyleNames.TagWords).ForEach(words => words.RemoveFromClassList(StyleNames.TagWrap));
+            ShowSide();
+            SizePills();
+            _fit = Option.None<LotBandFit>();
+            _lotFitted = false;
+        }
+
+        /// <summary>
+        /// Shows design B's side unless a square window would show it empty: a level with no covers has no STILL COVERED,
+        /// no clues and no boosters, and a square window's bays stand under the lot (Q174). A wide window's side keeps the
+        /// top bar and the bays, and design A has no side.
+        /// </summary>
+        private void ShowSide() => ShowIf(_side, _layout != ScreenLayout.Square || (_session?.Entry.Level.IsCoveredLevel ?? false));
+
+        /// <summary>
+        /// Design B's square panel sets STILL COVERED's pills two to a line, 8 apart (Q174): each takes half the ledger's
+        /// width less half the gap, which a sheet cannot say. In the other layouts a pill takes its own width.
+        /// </summary>
+        private void SizePills()
+        {
+            float line = _ledger.contentRect.width;
+            StyleLength width = _layout == ScreenLayout.Square && line > 0f
+                ? new StyleLength(Mathf.Floor((line - PillGap) / 2f))
+                : new StyleLength(StyleKeyword.Null);
+            foreach (Pill pill in _pills)
+            {
+                pill.style.width = width;
+            }
+        }
+
+        private static void Place(VisualElement parent, params VisualElement[] children)
+        {
+            foreach (VisualElement child in children)
+            {
+                parent.Add(child);
+            }
+        }
 
         /// <summary>Paints what is drawn from the ink, once it is resolved.</summary>
         public void InkResolved() => _backdrop.Paint(_ink);
@@ -429,7 +590,7 @@ namespace CoveredLot.Client
                 CloseLeaveCard();
                 CloseSurvey();
                 _ui.StopAll();
-                foreach (StarFigure star in _hudStars)
+                foreach (StarFigure star in _levelStars)
                 {
                     star.style.translate = StyleKeyword.Null;
                     star.style.rotate = StyleKeyword.Null;
@@ -443,6 +604,7 @@ namespace CoveredLot.Client
                 _shownRating = StarRating.Three;
                 _loaded = false;
                 _fit = Option.None<LotBandFit>();
+                _lotFitted = false;
                 HideOverlays();
                 _toast.Hide(at: false);
                 BuildTags(session);
@@ -582,8 +744,10 @@ namespace CoveredLot.Client
             PaintLedger(hud.Ledger);
             ShowIf(_restart, _navigator.CanPlayAgain);
             bool covered = session.Entry.Level.IsCoveredLevel;
+            ShowIf(_covers, covered);
             ShowIf(_insightColumn, covered);
             ShowIf(_markColumn, covered);
+            ShowSide();
             _insightColumn.style.visibility = _navigator.HasInsight ? Visibility.Visible : Visibility.Hidden;
             _picking = _picking && _navigator.CanUseInsight;
             _insight.SetTone(_picking ? PlateTone.On : PlateTone.Dark);
@@ -597,9 +761,9 @@ namespace CoveredLot.Client
         private void PaintStars(StarRating rating)
         {
             int won = Count(rating);
-            for (int index = 0; index < _hudStars.Length; index++)
+            for (int index = 0; index < _levelStars.Length; index++)
             {
-                _hudStars[index].Show(index < won);
+                _levelStars[index].Show(index < won);
             }
 
             if (rating == _shownRating)
@@ -609,9 +773,9 @@ namespace CoveredLot.Client
 
             int before = Count(_shownRating);
             _shownRating = rating;
-            for (int index = 0; index < _hudStars.Length; index++)
+            for (int index = 0; index < _levelStars.Length; index++)
             {
-                StarFigure star = _hudStars[index];
+                StarFigure star = _levelStars[index];
                 bool wasWon = index < before;
                 bool isWon = index < won;
                 if (wasWon == isWon)
@@ -643,6 +807,7 @@ namespace CoveredLot.Client
                 var pill = new Pill(_ink, _backdrop, () => PickPill(place));
                 _pills.Add(pill);
                 _ledger.Add(pill);
+                SizePills();
             }
 
             for (int index = 0; index < _pills.Count; index++)
@@ -781,7 +946,7 @@ namespace CoveredLot.Client
                 return false;
             }
 
-            float height = _column.contentRect.height;
+            float height = _body.contentRect.height;
             if (!(height > 0f))
             {
                 // Not laid out yet: an element's size is NaN before its first layout.
@@ -789,7 +954,7 @@ namespace CoveredLot.Client
             }
 
             float others = 0f;
-            foreach (VisualElement child in _column.Children())
+            foreach (VisualElement child in _body.Children())
             {
                 if (child == _lotBand || child.resolvedStyle.position == Position.Absolute || child.resolvedStyle.display == DisplayStyle.None)
                 {
@@ -806,14 +971,55 @@ namespace CoveredLot.Client
             var column = new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(Mathf.FloorToInt(height)));
             LotBandFit fit = _fit.TryGet(out LotBandFit? last) ? last.Next(column, asked) : LotBandFit.First(column, asked);
             _fit = Option.Some(fit);
-            int band = fit.Band.Value;
-            StyleLength given = _lotBand.style.height;
-            if (given.keyword == StyleKeyword.Undefined && Mathf.Approximately(given.value.value, band))
+            _lotFitted = true;
+            return Size(_lotBand.style.height, fit.Band.Value, height => _lotBand.style.height = height);
+        }
+
+        /// <summary>
+        /// Design B's lot takes the largest cells its room allows, as a box (Q174; Core's LotGeometry.BoxFor): on a square
+        /// window the room is the main row's width, less the side's least width and the gap before it while the side shows,
+        /// by the lot's column's height less what stands under the lot; on a wide window the row's width less the side's,
+        /// by the full height. The slot gets the box's size, and the side takes the rest of the row. Neither room depends on
+        /// the slot, so the fit settles at once. Says whether it gave the slot a new size.
+        /// </summary>
+        private bool FitLotBox()
+        {
+            if (_session is null)
             {
                 return false;
             }
 
-            _lotBand.style.height = band;
+            Rect main = _main.contentRect;
+            float lotColumnHeight = _lotColumn.contentRect.height;
+            if (!(main.width > 0f) || !(lotColumnHeight > 0f))
+            {
+                return false;
+            }
+
+            float side = Shows(_side) ? _side.resolvedStyle.minWidth.value + _side.resolvedStyle.marginLeft : 0f;
+            float under = _under.parent == _lotColumn ? _under.layout.height + _under.resolvedStyle.marginTop + _under.resolvedStyle.marginBottom : 0f;
+            if (float.IsNaN(under))
+            {
+                return false;
+            }
+
+            var room = new PanelSize(new HorizontalPanelUnits(Whole.Floor(main.width - side)), new VerticalPanelUnits(Whole.Floor(lotColumnHeight - under)));
+            PanelSize slot = LotGeometry.BoxFor(room, _session.Entry.Level.Size, LotStage.Play);
+            _lotFitted = true;
+            bool wider = Size(_lotBand.style.width, slot.Width.Value, width => _lotBand.style.width = width);
+            bool higher = Size(_lotBand.style.height, slot.Height.Value, height => _lotBand.style.height = height);
+            return wider || higher;
+        }
+
+        /// <summary>Gives a length of the lot's slot a whole number of units unless it has it already; says whether it changed it.</summary>
+        private static bool Size(StyleLength given, int units, Action<StyleLength> set)
+        {
+            if (given.keyword == StyleKeyword.Undefined && Mathf.Approximately(given.value.value, units))
+            {
+                return false;
+            }
+
+            set(units);
             return true;
         }
 
@@ -842,7 +1048,7 @@ namespace CoveredLot.Client
         private void CheckLayout()
         {
             _layoutCheckQueued = false;
-            if (FitLotBand())
+            if (_layout == ScreenLayout.Column ? FitLotBand() : FitLotBox())
             {
                 CheckLayoutSoon();
                 return;
@@ -877,6 +1083,8 @@ namespace CoveredLot.Client
                     _dim.style.left = -_column.layout.x;
                     _dim.style.right = -(layout.width - _column.layout.xMax);
                 }
+
+                PlaceLanes(lot);
                 if (_loaded && _session is not null && !(Same(_laidLot, lot) && Same(_laidBays, bays)))
                 {
                     _laidLot = Option.Some(lot);
@@ -895,6 +1103,23 @@ namespace CoveredLot.Client
             _laidOut();
         }
 
+        /// <summary>
+        /// Stands the overlays' lanes (<see cref="_toastLane"/>): across the column in design A's column, and in design B's
+        /// layouts as wide as the phone column, centred over the lot as far as the column allows.
+        /// </summary>
+        private void PlaceLanes(PanelRect lot)
+        {
+            float column = _column.layout.width;
+            bool across = _layout == ScreenLayout.Column || !(column > PhoneColumn);
+            float left = across ? 0f : Mathf.Clamp(lot.X.Value + (lot.Size.Width.Value / 2f) - (PhoneColumn / 2f), 0f, column - PhoneColumn);
+            float right = across ? 0f : column - left - PhoneColumn;
+            foreach (VisualElement lane in new[] { _toastLane, _cardLane })
+            {
+                lane.style.left = left;
+                lane.style.right = right;
+            }
+        }
+
         /// <summary>Whether the lot was laid out in a band at exactly this place and size.</summary>
         private static bool Same(Option<PanelRect> laid, PanelRect band) =>
             laid.TryGet(out PanelRect was)
@@ -909,7 +1134,7 @@ namespace CoveredLot.Client
         private void LoadWhenLaidOut()
         {
             if (_loaded || _session is null || !_lotRect.TryGet(out PanelRect lot) || !_baysRect.TryGet(out PanelRect bays)
-                || !_fit.HasValue)
+                || !_lotFitted)
             {
                 return;
             }
@@ -921,6 +1146,11 @@ namespace CoveredLot.Client
             Paint(_session);
         }
 
+        /// <summary>
+        /// A band's rect in the column, where the scene and the overlays stand: its layout's offsets added up through the
+        /// pieces that hold it (design B nests the bands in its row, its column and its panel). The offsets leave out the
+        /// screen host's grow and shrink as a screen comes in, which the column shares with the scene.
+        /// </summary>
         private Option<PanelRect> RectOf(VisualElement band)
         {
             Rect rect = band.layout;
@@ -930,9 +1160,20 @@ namespace CoveredLot.Client
                 return Option.None<PanelRect>();
             }
 
+            Vector2 at = rect.position;
+            for (VisualElement? holder = band.hierarchy.parent; holder is not null && holder != _column; holder = holder.hierarchy.parent)
+            {
+                at += holder.layout.position;
+            }
+
+            if (float.IsNaN(at.x) || float.IsNaN(at.y))
+            {
+                return Option.None<PanelRect>();
+            }
+
             return Option.Some(new PanelRect(
-                new HorizontalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(rect.x))),
-                new VerticalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(rect.y))),
+                new HorizontalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(at.x))),
+                new VerticalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(at.y))),
                 new PanelSize(new HorizontalPanelUnits(Mathf.RoundToInt(rect.width)), new VerticalPanelUnits(Mathf.RoundToInt(rect.height)))));
         }
 
@@ -1558,6 +1799,13 @@ namespace CoveredLot.Client
         /// </summary>
         private void HangLedgerCaption()
         {
+            if (_layout == ScreenLayout.Square)
+            {
+                // Design B's square panel sets the caption on a line of its own, over the pills (Q174).
+                _ledgerCaption.style.translate = StyleKeyword.Null;
+                return;
+            }
+
             VisualElement? first = null;
             foreach (Pill pill in _pills)
             {

@@ -98,6 +98,9 @@ namespace CoveredLot.Client
         private VisualElement? _shown;
         private long _lastTick = -1;
 
+        /// <summary>The window's shape at the host's last layout, which the home and play screens are laid out for (Q174); None before it.</summary>
+        private Option<WindowShape> _shape;
+
         /// <summary>The screens without play data: no consent screen and no Test data, as the tests have them.</summary>
         /// <param name="navigator">The game's screen flow.</param>
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
@@ -162,6 +165,8 @@ namespace CoveredLot.Client
             _devBlock.Add(_devLine);
             Add(_devBlock);
             RegisterCallback<CustomStyleResolvedEvent>(ReadInk);
+            AddToClassList(StyleNames.Of(ScreenLayout.Column));
+            RegisterCallback<GeometryChangedEvent>(_ => FollowTheWindow());
             schedule.Execute(Tick).Every(0);
             ApplySettings();
             Repaint();
@@ -260,7 +265,43 @@ namespace CoveredLot.Client
             RefreshDevLine();
         }
 
-        /// <summary>Pads every screen's column so that nothing reaches outside the display's safe area; the backgrounds stay full-bleed.</summary>
+        /// <summary>
+        /// Follows the window's shape (Q174): laid out at a size whose form or orientation differs from the last, the host
+        /// puts the layout's class on the screens, so the sheet lays the home and play screens out for it (design A's column
+        /// on a phone or a tall window, design B on a square or a wide one), and tells both screens, which pad and arrange
+        /// themselves for it. A fold, a split or a turn resizes the panel and the host with it, as the captures run's and the
+        /// tests' panels do; until the first layout the screens stand in the column.
+        /// </summary>
+        private void FollowTheWindow()
+        {
+            int width = Whole.Floor(layout.width);
+            int height = Whole.Floor(layout.height);
+            if (width == 0 || height == 0)
+            {
+                return;
+            }
+
+            WindowShape shape = WindowShape.Of(new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(height)));
+            if (_shape.TryGet(out WindowShape was) && was.Matches(shape))
+            {
+                return;
+            }
+
+            _shape = Option.Some(shape);
+            string shown = StyleNames.Of(shape.Layout);
+            foreach (string name in StyleNames.Layouts)
+            {
+                EnableInClassList(name, name == shown);
+            }
+
+            _play.Shape(shape);
+            _home.Shape(shape);
+        }
+
+        /// <summary>
+        /// Pads every screen's column so that nothing reaches outside the display's safe area, the backgrounds staying
+        /// full-bleed: the home and play screens as their layout asks (<see cref="ColumnPadding"/>), the others as before.
+        /// </summary>
         public void Pad(SafeInsets insets)
         {
             _play.Pad(insets);
