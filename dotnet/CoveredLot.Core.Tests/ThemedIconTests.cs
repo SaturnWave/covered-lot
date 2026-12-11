@@ -16,7 +16,7 @@ namespace CoveredLot.Core.Tests
     /// ThemedIcon.androidlib gives Android 13 icons of its own, app_icon and app_icon_round in mipmap-anydpi-v33, which
     /// Android takes over Unity's mipmap-anydpi-v26 ones there: Unity's two layers by name, and the library's monochrome
     /// layer, a PNG at each density. These tests read the library's files; the EditMode AppIconTests hold the layers' names
-    /// to Unity's own icon template, and ProjectSetup's icon settings to L2's files.
+    /// to Unity's own icon template, and ProjectSetup's icon settings to L3's files.
     /// </summary>
     public sealed class ThemedIconTests
     {

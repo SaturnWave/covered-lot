@@ -14,7 +14,7 @@ using UnityEngine;
 namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
-    /// Q177: the app icon is L2 Tarp at every size Unity's Android icon settings take, as ProjectSetup gives it: the
+    /// Q177: the app icon is L3 Lot at every size Unity's Android icon settings take, as ProjectSetup gives it: the
     /// adaptive icon's background and foreground, and the round and legacy icons Android 7.1 shows. Each file is imported
     /// as it is and is as large as its size, and the folder holds no other. Android 13's own icons, in
     /// Assets/Plugins/Android/ThemedIcon.androidlib, take Unity's two layers by the names Unity's own icon template gives
@@ -37,7 +37,7 @@ namespace CoveredLot.Tests.EditMode
         private static readonly int[] LegacySizes = { 192, 144, 96, 72, 48, 36 };
 
         [Test]
-        public void Each_size_of_the_adaptive_icon_takes_L2_s_background_and_foreground()
+        public void Each_size_of_the_adaptive_icon_takes_L3_s_background_and_foreground()
         {
             Assert.That(
                 FilesBySize(AndroidPlatformIconKind.Adaptive),
@@ -46,13 +46,13 @@ namespace CoveredLot.Tests.EditMode
 
 #pragma warning disable CS0618 // Obsolete in Unity's API, the round and legacy icons are what Android 7.1 shows.
         [Test]
-        public void Each_size_of_the_round_icon_takes_L2_s_round_file()
+        public void Each_size_of_the_round_icon_takes_L3_s_round_file()
         {
             Assert.That(FilesBySize(AndroidPlatformIconKind.Round), Is.EqualTo(LegacySizes.Select(size => Expected(size, "round"))));
         }
 
         [Test]
-        public void Each_size_of_the_legacy_icon_takes_L2_s_square_file()
+        public void Each_size_of_the_legacy_icon_takes_L3_s_square_file()
         {
             Assert.That(FilesBySize(AndroidPlatformIconKind.Legacy), Is.EqualTo(LegacySizes.Select(size => Expected(size, "legacy"))));
         }

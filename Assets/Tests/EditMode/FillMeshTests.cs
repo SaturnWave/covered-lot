@@ -20,13 +20,13 @@ namespace CoveredLot.Tests.EditMode
     /// smoothed with Painter2D's arc vertices and has Painter2D's fringe outside it, by a triangle that fades no pixel past
     /// an inner corner and, across a curved stroke, reaches in across it; and the colour is rounded as Painter2D rounds it.
     /// A polygon whose mesh would need more vertices than Unity allocates for one is left to Painter2D. Checked on every
-    /// kind of polygon the game fills: the noses, the plates, the flag, the star and each outline of the title's letters,
-    /// one of them cut by the plate's nose; and on C's of a half ring, as curved as the title's letters.
+    /// kind of polygon the game fills: the noses, the plates, the flag, the star and each outline of the LOT plate's
+    /// letters, its T also cut by the plate's nose; and on C's of a half ring, curved strokes like the O's.
     /// </summary>
     [HostileCulture]
     public sealed class FillMeshTests
     {
-        /// <summary>How far a letter's chords stray from its curves at most, as the title's lettering cuts them.</summary>
+        /// <summary>How far a letter's chords stray from its curves at most, as the LOT plate cuts them.</summary>
         private const float ChordTolerance = 0.02f;
 
         /// <summary>How far past an end of its side, in sides, a smoothed triangle's inner point may lie, as rounding leaves it.</summary>
@@ -64,16 +64,13 @@ namespace CoveredLot.Tests.EditMode
             yield return new TestCaseData("a plate with square bottom corners, which it repeats", squareBottomed);
             yield return new TestCaseData("the rail's flag", new[] { new Vector2(1.5f, -13f), new Vector2(34f, -13f), new Vector2(29f, -5.5f), new Vector2(34f, 2f), new Vector2(1.5f, 2f) });
             yield return new TestCaseData("the star", Shapes.Contours(Icons.PathOf(Icon.Star), Vector2.zero, 2f, ChordTolerance)[0]);
-            foreach ((string name, TitleWord word) in new[] { ("COVERED", TitleWord.Covered), ("LOT", TitleWord.Lot) })
+            const float scale = (float)LotWord.Size / LotWord.EmUnits;
+            for (int letter = 0; letter < LotWord.Letters.Count; letter++)
             {
-                float scale = (float)word.Size / TitleWord.EmUnits;
-                for (int letter = 0; letter < word.Letters.Count; letter++)
+                List<Vector2[]> outlines = Shapes.Contours(LotWord.Letters[letter], new Vector2(LotWord.Origins[letter] * scale, 40f), scale, ChordTolerance);
+                for (int outline = 0; outline < outlines.Count; outline++)
                 {
-                    List<Vector2[]> outlines = Shapes.Contours(word.Letters[letter], new Vector2(word.Origins[letter] * scale, 40f), scale, ChordTolerance);
-                    for (int outline = 0; outline < outlines.Count; outline++)
-                    {
-                        yield return new TestCaseData(string.Format(CultureInfo.InvariantCulture, "{0}'s letter {1}, outline {2}", name, letter + 1, outline + 1), outlines[outline]);
-                    }
+                    yield return new TestCaseData(string.Format(CultureInfo.InvariantCulture, "LOT's letter {0}, outline {1}", letter + 1, outline + 1), outlines[outline]);
                 }
             }
 
@@ -152,7 +149,7 @@ namespace CoveredLot.Tests.EditMode
         /// The shader fades a smoothed triangle's pixels by how near they lie to the line along its side on the outline. Past
         /// an inner corner, as an L's inside corner, that line runs on into the shape, so no triangle is smoothed from an inner
         /// point that lies past an end of its side that is an inner corner: it would fade pixels well inside the shape, as it
-        /// faded one in the title's C, three pixels in from its curve.
+        /// faded one in the C of Q177's lettered title, three pixels in from its curve.
         /// </summary>
         [TestCaseSource(nameof(GameShapes))]
         [TestCaseSource(nameof(CurvedShapes))]
@@ -288,10 +285,9 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>LOT's T with its right arm cut along the nose of a plate that ends just short of it, as the title cuts it.</summary>
         private static Vector2[] NoseCutT()
         {
-            TitleWord lot = TitleWord.Lot;
-            float scale = (float)lot.Size / TitleWord.EmUnits;
-            int t = lot.Letters.Count - 1;
-            Vector2[] letter = Shapes.Contours(lot.Letters[t], new Vector2(lot.Origins[t] * scale, 40f), scale, ChordTolerance)[0];
+            const float scale = (float)LotWord.Size / LotWord.EmUnits;
+            int t = LotWord.Letters.Count - 1;
+            Vector2[] letter = Shapes.Contours(LotWord.Letters[t], new Vector2(LotWord.Origins[t] * scale, 40f), scale, ChordTolerance)[0];
             float right = letter.Max(point => point.x);
             float top = letter.Min(point => point.y) - 6f;
             float bottom = letter.Max(point => point.y) + 6f;

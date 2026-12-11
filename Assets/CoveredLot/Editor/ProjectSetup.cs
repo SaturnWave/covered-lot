@@ -50,7 +50,7 @@ namespace CoveredLot.EditorTools
 
         private const string CoveredLotFolder = "Assets/CoveredLot";
 
-        /// <summary>The app icon's files (Q177's L2): a PNG for each layer at each size Unity's Android icon settings take.</summary>
+        /// <summary>The app icon's files (Q177's L3): a PNG for each layer at each size Unity's Android icon settings take.</summary>
         private const string IconFolder = CoveredLotFolder + "/Icons/Android";
         private const string ThemePath = CoveredLotFolder + "/UI/CoveredLotTheme.tss";
         private const string PanelPath = CoveredLotFolder + "/UI/CoveredLotPanel.asset";
@@ -151,7 +151,7 @@ namespace CoveredLot.EditorTools
         }
 
         /// <summary>
-        /// Q177: the app icon, L2 Tarp, at every size Unity's Android icon settings take: the adaptive icon's background and
+        /// Q177: the app icon, L3 Lot, at every size Unity's Android icon settings take: the adaptive icon's background and
         /// foreground, and the round and legacy icons, which Android 7.1 (API 25, the game's lowest) takes. Unity marks the
         /// round and legacy kinds obsolete, as Android 8 and later take the adaptive icon alone. The adaptive icon's
         /// monochrome layer, which Android 13 draws for themed icons, comes from Assets/Plugins/Android/ThemedIcon.androidlib,

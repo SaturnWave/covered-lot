@@ -210,10 +210,8 @@ namespace CoveredLot.Core.Pictures
         public const string HomeSettings = "cl-home-settings";
         public const string TesterTag = "cl-tester-tag";
         public const string TitleRow = "cl-title-row";
+        public const string TitleCovered = "cl-title-covered";
         public const string TitleLot = "cl-title-lot";
-
-        /// <summary>The home title's tarp, lettered COVERED, over the LOT plate's back (Q177).</summary>
-        public const string TitleTarp = "cl-title-tarp";
         public const string Attract = "cl-attract";
         public const string Levels = "cl-levels";
         public const string LevelsHead = "cl-levels-head";

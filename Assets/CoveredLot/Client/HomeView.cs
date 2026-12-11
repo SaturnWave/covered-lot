@@ -13,22 +13,21 @@ using CoveredLot.Core.Session;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
-using Facing = PuzzleCore.Jam.Facing;
 using LotSize = PuzzleCore.Jam.LotSize;
 
 namespace CoveredLot.Client
 {
     /// <summary>
     /// A tester's home screen in the user's design (Covered Lot v2: the prototype's home): Settings and Rules on top, as
-    /// plates with their icons (Q170: the tag and Test data are on the settings screen); the title (Q177's L2), COVERED on
-    /// the game's tarp, which lies over the back of the red LOT plate, a red piece with its disc that nudges forward every
-    /// few seconds; the attract lot, which plays the form's Level 1 along its par order again and again; "LEVELS" with the
-    /// next level's line, and four level cells, the last three levels before the next one and the next one, which the
-    /// cream cell is; and PLAY, which pulses and opens the next level. Once every level is played the note that the test
-    /// is over stands in PLAY's place. Testers play in order, so only the next level's cell opens a level, as PLAY does.
-    /// Q174 lays it out as design A's column on phones and tall windows (the attract lot as large as the window leaves it
-    /// up to its design size, PLAY at the window's foot), and as design B's on square and wide ones (the title over PLAY
-    /// and the levels beside the attract lot, without B's tabs, whose screens do not exist yet).
+    /// plates with their icons (Q170: the tag and Test data are on the settings screen); "COVERED" beside the red LOT plate,
+    /// itself a red piece with its disc, which nudges forward every few seconds; the attract lot, which plays the form's
+    /// Level 1 along its par order again and again; "LEVELS" with the next level's line, and four level cells, the last
+    /// three levels before the next one and the next one, which the cream cell is; and PLAY, which pulses and opens the next
+    /// level. Once every level is played the note that the test is over stands in PLAY's place. Testers play in order, so
+    /// only the next level's cell opens a level, as PLAY does. Q174 lays it out as design A's column on phones and tall
+    /// windows (the attract lot as large as the window leaves it up to its design size, PLAY at the window's foot), and as
+    /// design B's on square and wide ones (the title over PLAY and the levels beside the attract lot, without B's tabs,
+    /// whose screens do not exist yet).
     /// </summary>
     public sealed class HomeView : VisualElement, IStageEvents
     {
@@ -45,12 +44,6 @@ namespace CoveredLot.Client
         /// it for its tall form); on a phone the sheet's 408 holds.
         /// </summary>
         private const float TallAttractHeight = 520f;
-
-        /// <summary>How far a title plate's nose cuts its east corners: the LOT plate's chamfer, which the tarp shares.</summary>
-        private const float TitleCut = 15f;
-
-        /// <summary>How far below a title plate its base or side shows.</summary>
-        private const float TitleDepth = 4f;
 
         private readonly Navigator _navigator;
         private readonly Ink _ink;
@@ -113,9 +106,11 @@ namespace CoveredLot.Client
             _bar.Add(BarPlate(Icon.Settings, StyleNames.HomeSettings, 2.3f, showSettings));
             _bar.Add(BarPlate(Icon.Help, StyleNames.HomeBar, 2.4f, showRules));
 
+            Label covered = Classed.Label(StyleNames.TitleCovered, PickingMode.Ignore);
+            covered.text = Copy.TitleCovered;
+            _titleRow.Add(covered);
             _lotPlate = new LotPlate(ink);
             _titleRow.Add(_lotPlate);
-            _titleRow.Add(new TarpPlate(ink));
 
             _scene = new LotScene(ink, attractClock, this, interactive: false);
             _attract.Add(_scene);
@@ -518,29 +513,30 @@ namespace CoveredLot.Client
             _screenChanged();
         }
 
-        /// <summary>A title plate's lit top edge: a band 2 units deep along its top, cut where the plate's nose starts.</summary>
-        private static void FillGleam(MeshGenerationContext context, Vector2[] into, float w, Color colour)
-        {
-            into[0] = new Vector2(0f, 0f);
-            into[1] = new Vector2(w - TitleCut, 0f);
-            into[2] = new Vector2(w - TitleCut + 2f, 2f);
-            into[3] = new Vector2(0f, 2f);
-            Shapes.FillPolygon(context, into, 4, Vector2.zero, colour);
-        }
-
         /// <summary>
-        /// The red LOT plate of the title, which Q177's L2 keeps: a red piece whose east corners its nose cuts, on its dark
-        /// base 4 units below, with a gleam along its top, the mark colour's disc and LOT, filled from its letters' outlines
-        /// (<see cref="Lettering"/>), so the plate's nose cuts the T as the prototype's clip-path cuts it. LOT starts after
-        /// the disc and its margin, as the prototype's flex row sets it. The plate's back lies under the tarp.
+        /// The red LOT plate of the title: a red piece whose right corners are cut, on its dark base 4 units below, with a
+        /// gleam along its top, the mark colour's disc and LOT. The word is drawn from its letters' outlines (Core's
+        /// <see cref="LotWord"/>), cut by the plate's outline as the prototype's clip-path cuts it: its T runs past the cut
+        /// corner. It starts after the disc and its margin, as the prototype's flex row sets it, on the baseline of a line as
+        /// high as its size, centred on the plate.
         /// </summary>
         private sealed class LotPlate : VisualElement
         {
+            private const float Cut = 15f;
+
+            /// <summary>How far, at most, a chord of a letter's curve strays from the curve, in units: a fiftieth.</summary>
+            private const float ChordTolerance = 0.02f;
+
             private readonly Ink _ink;
             private readonly VisualElement _disc = Classed.Element(StyleNames.Token, PickingMode.Ignore);
-            private readonly Vector2[] _outline = new Vector2[6];
-            private readonly Vector2[] _gleam = new Vector2[4];
-            private readonly Lettering _lot = new(TitleWord.Lot);
+            private readonly Vector2[] _points = new Vector2[6];
+
+            /// <summary>The word's outlines as placed for the layout below, each a letter's outer outline or a counter.</summary>
+            private readonly List<(Vector2[] Outline, bool Counter)> _word = new();
+            private float _wordStart = float.NaN;
+            private float _wordBaseline;
+            private float _wordWidth;
+            private float _wordHeight;
 
             public LotPlate(Ink ink)
             {
@@ -569,107 +565,94 @@ namespace CoveredLot.Client
 
                 float w = resolvedStyle.width;
                 float h = resolvedStyle.height;
-                var centre = new Vector2(w / 2f, h / 2f);
-                Shapes.Nose(_outline, w, h, Facing.East, TitleCut);
-                Shapes.FillPolygon(context, _outline, 6, centre + new Vector2(0f, TitleDepth), _ink.AccentBase);
-                Shapes.FillPolygon(context, _outline, 6, centre, _ink.Accent);
-                FillGleam(context, _gleam, w, _ink.Gleam30);
+                SetPlate(w, h);
+                Shapes.FillPolygon(context, _points, 6, new Vector2(0f, 4f), _ink.AccentBase);
+                Shapes.FillPolygon(context, _points, 6, Vector2.zero, _ink.Accent);
+                _points[0] = new Vector2(0f, 0f);
+                _points[1] = new Vector2(w - Cut, 0f);
+                _points[2] = new Vector2(w - Cut + 2f, 2f);
+                _points[3] = new Vector2(0f, 2f);
+                Shapes.FillPolygon(context, _points, 4, Vector2.zero, _ink.Gleam30);
+                DrawWord(context, w, h);
+            }
+
+            /// <summary>
+            /// LOT in white, from the shipped font's outlines (Core's LotWord): each letter's curves cut into chords that keep
+            /// within a fiftieth of a unit of them and filled as polygons, the outer outline in white and a counter (the O's)
+            /// in the plate's red over it, so that no fill holds a hole and every edge is smoothed; the painter's own curves
+            /// came out coarser, and a filled hole lost its smoothing near where its outline closes. The T, which reaches the
+            /// plate's cut corner, is cut along the plate's outline by geometry, as the prototype's clip-path cuts it.
+            /// </summary>
+            private void DrawWord(MeshGenerationContext context, float w, float h)
+            {
                 float start = _disc.layout.xMax + _disc.resolvedStyle.marginRight;
-                if (!float.IsNaN(start))
-                {
-                    _lot.Fill(context, start, w, h, TitleCut, _ink.White, _ink.Accent);
-                }
-            }
-        }
-
-        /// <summary>
-        /// The tarp of the title (Q177's L2): the game's tarp as a plate with the LOT plate's nose and depth, lying over that
-        /// plate's back, where its nose casts a thin shadow. Its side shows 4 units below; its canvas has one fold near its
-        /// nose (the game's two would cross the letters), the lit top edge, the dashed stitches 4 units in, and COVERED in
-        /// ink, filled from its letters' outlines as LOT is.
-        /// </summary>
-        private sealed class TarpPlate : VisualElement
-        {
-            /// <summary>How far east of the tarp its shadow on the red plate falls.</summary>
-            private const float ShadowOffset = 3f;
-
-            /// <summary>How far in from the tarp's edges its stitches run.</summary>
-            private const float StitchInset = 4f;
-
-            /// <summary>How much less the stitches' nose cuts than the tarp's, as the game's tarps stitch it.</summary>
-            private const float StitchCutLess = 2.5f;
-
-            /// <summary>Where COVERED's first letter starts, from the tarp's west edge.</summary>
-            private const float WordStart = 10f;
-
-            private readonly Ink _ink;
-            private readonly Vector2[] _outline = new Vector2[6];
-            private readonly Vector2[] _stitches = new Vector2[6];
-            private readonly Vector2[] _shadow = new Vector2[6];
-            private readonly Vector2[] _gleam = new Vector2[4];
-            private readonly Lettering _covered = new(TitleWord.Covered);
-
-            public TarpPlate(Ink ink)
-            {
-                _ink = ink;
-                AddToClassList(StyleNames.TitleTarp);
-                pickingMode = PickingMode.Ignore;
-                generateVisualContent += Draw;
-            }
-
-            private void Draw(MeshGenerationContext context)
-            {
-                if (!_ink.IsResolved)
+                if (float.IsNaN(start))
                 {
                     return;
                 }
 
-                Painter2D painter = context.painter2D;
-                float w = resolvedStyle.width;
-                float h = resolvedStyle.height;
-                var centre = new Vector2(w / 2f, h / 2f);
-                FillShadow(context, w, h);
-                Shapes.Nose(_outline, w, h, Facing.East, TitleCut);
-                Shapes.FillPolygon(context, _outline, 6, centre + new Vector2(0f, TitleDepth), _ink.TarpSide);
-                Shapes.FillPolygon(context, _outline, 6, centre, _ink.Tarp);
-                StrokeFold(painter, w, h);
-                FillGleam(context, _gleam, w, _ink.Gleam30);
-                Shapes.Nose(_stitches, w - (2f * StitchInset), h - (2f * StitchInset), Facing.East, TitleCut - StitchCutLess);
-                painter.strokeColor = _ink.TarpStitch;
-                painter.lineWidth = 1f;
-                Shapes.StrokeDashedPolygon(painter, _stitches, 6, centre, 3f, 2.5f);
-                _covered.Fill(context, WordStart, w, h, TitleCut, _ink.Ink900, _ink.Tarp);
+                const float scale = (float)LotWord.Size / LotWord.EmUnits;
+                float lineTop = (h - LotWord.Size) / 2f;
+                float baseline = lineTop + ((LotWord.Size - ((LotWord.Ascent + LotWord.Descent) * scale)) / 2f) + (LotWord.Ascent * scale);
+                if (start != _wordStart || baseline != _wordBaseline || w != _wordWidth || h != _wordHeight)
+                {
+                    PlaceWord(start, baseline, w, h, scale);
+                }
+
+                foreach ((Vector2[] outline, bool counter) in _word)
+                {
+                    if (!counter)
+                    {
+                        Shapes.FillPolygon(context, outline, outline.Length, Vector2.zero, _ink.White);
+                    }
+                }
+
+                foreach ((Vector2[] outline, bool counter) in _word)
+                {
+                    if (counter)
+                    {
+                        Shapes.FillPolygon(context, outline, outline.Length, Vector2.zero, _ink.Accent);
+                    }
+                }
             }
 
-            /// <summary>
-            /// The shadow the tarp's nose casts on the red plate: the tarp's outline moved 3 units east, drawn from where the
-            /// nose starts, as the rest of it lies under the tarp.
-            /// </summary>
-            private void FillShadow(MeshGenerationContext context, float w, float h)
+            /// <summary>The letters' outlines where the plate's layout puts them, worked out again only when that layout changes.</summary>
+            private void PlaceWord(float start, float baseline, float w, float h, float scale)
             {
-                _shadow[0] = new Vector2(w - TitleCut, 0f);
-                _shadow[1] = new Vector2(w - TitleCut + ShadowOffset, 0f);
-                _shadow[2] = new Vector2(w + ShadowOffset, TitleCut);
-                _shadow[3] = new Vector2(w + ShadowOffset, h - TitleCut);
-                _shadow[4] = new Vector2(w - TitleCut + ShadowOffset, h);
-                _shadow[5] = new Vector2(w - TitleCut, h);
-                Shapes.FillPolygon(context, _shadow, 6, Vector2.zero, _ink.Shadow28);
+                _word.Clear();
+                SetPlate(w, h);
+                var plate = (Vector2[])_points.Clone();
+                for (int index = 0; index < LotWord.Letters.Count; index++)
+                {
+                    float origin = start + (LotWord.Origins[index] * scale);
+                    bool reachesCut = origin + (LotWord.Advances[index] * scale) > w - Cut;
+                    List<Vector2[]> outlines = Shapes.Contours(LotWord.Letters[index], new Vector2(origin, baseline), scale, ChordTolerance);
+                    float outward = outlines.Count > 0 ? Mathf.Sign(Shapes.SignedArea(outlines[0], outlines[0].Length)) : 1f;
+                    foreach (Vector2[] outline in outlines)
+                    {
+                        bool counter = Mathf.Sign(Shapes.SignedArea(outline, outline.Length)) != outward;
+                        Vector2[] placed = reachesCut ? Shapes.ClipToConvex(outline, plate, plate.Length) : outline;
+                        if (placed.Length >= 3)
+                        {
+                            _word.Add((placed, counter));
+                        }
+                    }
+                }
+
+                _wordStart = start;
+                _wordBaseline = baseline;
+                _wordWidth = w;
+                _wordHeight = h;
             }
 
-            /// <summary>
-            /// The fold, where the canvas bunches behind its nose: 16 units in from the nose's tip, from 8 under the top to 8
-            /// over the foot, bowed toward the tip.
-            /// </summary>
-            private void StrokeFold(Painter2D painter, float w, float h)
+            private void SetPlate(float w, float h)
             {
-                painter.strokeColor = _ink.TarpFold;
-                painter.lineWidth = 1.6f;
-                painter.lineCap = LineCap.Round;
-                painter.BeginPath();
-                painter.MoveTo(new Vector2(w - 16f, 8f));
-                painter.QuadraticCurveTo(new Vector2(w - 9f, h / 2f), new Vector2(w - 16f, h - 8f));
-                painter.Stroke();
-                painter.lineCap = LineCap.Butt;
+                _points[0] = new Vector2(0f, 0f);
+                _points[1] = new Vector2(w - Cut, 0f);
+                _points[2] = new Vector2(w, Cut);
+                _points[3] = new Vector2(w, h - Cut);
+                _points[4] = new Vector2(w - Cut, h);
+                _points[5] = new Vector2(0f, h);
             }
         }
 
