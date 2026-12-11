@@ -23,8 +23,11 @@ namespace CoveredLot.Client.Drawing
         /// <summary>How far out from a side its smoothing fringe reaches, in units, as Painter2D's does.</summary>
         public const float FringeReach = 2f;
 
-        /// <summary>The most vertices a mesh may have: its indices are 16 bits.</summary>
-        private const int MostVertices = ushort.MaxValue + 1;
+        /// <summary>
+        /// The most vertices a mesh may have: MeshGenerationContext.Allocate throws for more than
+        /// UIRenderDevice.maxVerticesPerPage, 0xFFFF on Unity 6000.3.
+        /// </summary>
+        private const int MostVertices = ushort.MaxValue;
 
         /// <summary>Corners nearer each other than this are one: a nose cut by 0 repeats its corners.</summary>
         private const float SameCorner = 1e-4f;
@@ -104,8 +107,9 @@ namespace CoveredLot.Client.Drawing
         /// <summary>
         /// Builds the fill of the closed polygon of the first count points, moved by the offset, in the colour. The polygon
         /// may run either way round and repeat a corner; one with no area builds nothing. False, with nothing built, when
-        /// the mesh cannot be made: this Unity's vertices cannot be marked as arcs, or the polygon crosses itself and has no
-        /// ear to cut; the caller then fills it with Painter2D.
+        /// the mesh cannot be made: this Unity's vertices cannot be marked as arcs, the polygon crosses itself and has no ear
+        /// to cut, or its mesh would need more vertices than Unity allocates for one (<see cref="MostVertices"/>); the caller
+        /// then fills it with Painter2D.
         /// </summary>
         public bool Build(Vector2[] points, int count, Vector2 offset, Color colour)
         {

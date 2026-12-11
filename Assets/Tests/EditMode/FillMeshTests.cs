@@ -19,8 +19,9 @@ namespace CoveredLot.Tests.EditMode
     /// triangles tile the polygon, every side two of them share running whole between them; each side on the outline is
     /// smoothed with Painter2D's arc vertices and has Painter2D's fringe outside it, by a triangle that fades no pixel past
     /// an inner corner and, across a curved stroke, reaches in across it; and the colour is rounded as Painter2D rounds it.
-    /// Checked on every kind of polygon the game fills: the noses, the plates, the flag, the star and each outline of the
-    /// title's letters, one of them cut by the plate's nose; and on C's of a half ring, as curved as the title's letters.
+    /// A polygon whose mesh would need more vertices than Unity allocates for one is left to Painter2D. Checked on every
+    /// kind of polygon the game fills: the noses, the plates, the flag, the star and each outline of the title's letters,
+    /// one of them cut by the plate's nose; and on C's of a half ring, as curved as the title's letters.
     /// </summary>
     [HostileCulture]
     public sealed class FillMeshTests
@@ -250,6 +251,33 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(mesh.Indices, Is.Empty, "the indices");
         }
 
+        /// <summary>
+        /// MeshGenerationContext.Allocate throws for more than 0xFFFF vertices, Unity 6000.3's UIRenderDevice.maxVerticesPerPage.
+        /// A convex polygon's fan takes three vertices a corner, one on the outline and two out on the fringe of the side
+        /// after it, and one inside: 21844 corners take 65533.
+        /// </summary>
+        [Test]
+        public void A_mesh_of_no_more_vertices_than_Unity_allocates_for_one_is_built()
+        {
+            FillMesh mesh = Build(ConvexOnWholeUnits(21844));
+
+            Assert.That(mesh.Vertices.Count, Is.EqualTo(65533), "the vertices, three a corner and one inside");
+        }
+
+        /// <summary>21845 corners would take 65536 vertices, one more than Unity allocates for a mesh, so Painter2D fills them.</summary>
+        [Test]
+        public void A_mesh_of_more_vertices_than_Unity_allocates_for_one_is_not_built()
+        {
+            var mesh = new FillMesh();
+            Vector2[] polygon = ConvexOnWholeUnits(21845);
+
+            bool built = mesh.Build(polygon, polygon.Length, Vector2.zero, Ink);
+
+            Assert.That(built, Is.False, "whether the mesh was built, not left to Painter2D");
+            Assert.That(mesh.Vertices, Is.Empty, "the vertices");
+            Assert.That(mesh.Indices, Is.Empty, "the indices");
+        }
+
         private static FillMesh Build(Vector2[] polygon)
         {
             var mesh = new FillMesh();
@@ -279,6 +307,100 @@ namespace CoveredLot.Tests.EditMode
         }
 
         private static Vector2[] Square(float side) => new[] { new Vector2(0f, 0f), new Vector2(side, 0f), new Vector2(side, side), new Vector2(0f, side) };
+
+        /// <summary>
+        /// A convex polygon of the given number of corners on whole units, each side running its own way, so that no corner
+        /// lies on the line between its neighbours however many there are, and every corner and step is exact as a float. Its
+        /// sides are the shortest whole steps (<see cref="ShortestSteps"/>), each with its opposite, in turn by angle, so they
+        /// close; for an odd number, two of the longest are taken as one step, their sum, which their opposites still close.
+        /// </summary>
+        private static Vector2[] ConvexOnWholeUnits(int corners)
+        {
+            List<Vector2Int> steps = ShortestSteps((corners + 1) / 2);
+            List<Vector2Int> sides = steps.Select(step => new Vector2Int(-step.x, -step.y)).ToList();
+            if (corners % 2 == 1)
+            {
+                JoinTwoLongest(steps);
+            }
+
+            sides.AddRange(steps);
+            var polygon = new Vector2[sides.Count];
+            Vector2Int at = Vector2Int.zero;
+            int corner = 0;
+            foreach (Vector2Int side in sides.OrderBy(Angle))
+            {
+                polygon[corner++] = at;
+                at += side;
+            }
+
+            return polygon;
+        }
+
+        /// <summary>
+        /// The given number of whole steps up from the x axis, or along it to the right, whose x and y have no common factor,
+        /// so that no two run the same way: the smallest |x| + y first, then by angle.
+        /// </summary>
+        private static List<Vector2Int> ShortestSteps(int count)
+        {
+            for (int reach = 1; ; reach++)
+            {
+                var steps = new List<Vector2Int>();
+                for (int y = 0; y <= reach; y++)
+                {
+                    for (int x = y - reach; x <= reach - y; x++)
+                    {
+                        if ((y > 0 || x > 0) && CommonFactor(x, y) == 1)
+                        {
+                            steps.Add(new Vector2Int(x, y));
+                        }
+                    }
+                }
+
+                if (steps.Count >= count)
+                {
+                    return steps.OrderBy(step => Mathf.Abs(step.x) + step.y).ThenBy(Angle).Take(count).ToList();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Takes two of the longest steps as one, their sum: going back from the last, the first two whose sum has no common
+        /// factor and is no step already.
+        /// </summary>
+        private static void JoinTwoLongest(List<Vector2Int> steps)
+        {
+            for (int last = steps.Count - 1; last > 0; last--)
+            {
+                for (int other = last - 1; other >= 0; other--)
+                {
+                    var joined = new Vector2Int(steps[last].x + steps[other].x, steps[last].y + steps[other].y);
+                    if (CommonFactor(joined.x, joined.y) == 1 && !steps.Contains(joined))
+                    {
+                        steps.RemoveAt(last);
+                        steps.RemoveAt(other);
+                        steps.Add(joined);
+                        return;
+                    }
+                }
+            }
+
+            Assert.Fail("no two steps join into a step of their own");
+        }
+
+        private static double Angle(Vector2Int step) => System.Math.Atan2(step.y, step.x);
+
+        /// <summary>The greatest common factor of two whole numbers, by Euclid's algorithm: that of n and 0 is |n|.</summary>
+        private static int CommonFactor(int a, int b)
+        {
+            int factor = Mathf.Abs(a);
+            int remainder = Mathf.Abs(b);
+            while (remainder != 0)
+            {
+                (factor, remainder) = (remainder, factor % remainder);
+            }
+
+            return factor;
+        }
 
         /// <summary>
         /// A C of a half ring round the origin, 20 units out and 10 in, opening east, its arms running on 20 units east, its

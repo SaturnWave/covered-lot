@@ -93,7 +93,8 @@ namespace CoveredLot.Client.Drawing
         /// <summary>
         /// Fills a closed polygon of the first count points, moved by the offset, in one colour, its edges smoothed as
         /// Painter2D smooths a fill and no pixel inside it left out (<see cref="FillMesh"/>, Q178). A polygon whose mesh
-        /// cannot be built (one that crosses itself) is filled with the context's painter, as every polygon was before.
+        /// cannot be built (one that crosses itself, or one whose mesh would need more vertices than Unity allocates for one)
+        /// is filled with the context's painter, as every polygon was before.
         /// </summary>
         public static void FillPolygon(MeshGenerationContext context, Vector2[] points, int count, Vector2 offset, Color colour)
         {
