@@ -16,13 +16,13 @@ using PuzzleCore;
 namespace CoveredLot.Bot
 {
     /// <summary>
-    /// The settings leg (P12 item 11): the owner presses SETTINGS on the level list, and the settings show the ones the leg
-    /// began with: the run's control mode, 100% and full motion. The owner picks the other control mode, slows the motion
-    /// by two steps and reduces it, and each press must show at once: the settings tick the choice or show the speed, the
-    /// save keeps it (Q169), and the play screen and both clocks take it. Back returns to the list, and the owner wins
-    /// Level 1 sending pieces out the other way. After the app starts again, the launch must have applied the saved
-    /// settings, which the settings then show; the owner puts back the ones the leg began with, press by press, and the
-    /// save keeps them.
+    /// The settings leg (P12 item 11): the owner goes from their home to the level list (Q179) and presses SETTINGS
+    /// there, and the settings show the ones the leg began with: the run's control mode, 100% and full motion. The
+    /// owner picks the other control mode, slows the motion by two steps and reduces it, and each press must show at
+    /// once: the settings tick the choice or show the speed, the save keeps it (Q169), and the play screen and both
+    /// clocks take it. Back returns to the list, and the owner wins Level 1 sending pieces out the other way. After the
+    /// app starts again, the launch must have applied the saved settings, which the settings then show; the owner puts
+    /// back the ones the leg began with, press by press, and the save keeps them.
     /// </summary>
     internal static class SettingsLeg
     {
@@ -35,7 +35,8 @@ namespace CoveredLot.Bot
         public static IEnumerator Play(BotPlayer bot, string folder)
         {
             yield return bot.BeginLeg(BotLeg.Settings, folder, BotStart.Owner);
-            if (!bot.Expect(ShownScreen.LevelList))
+            yield return bot.FromTheOwnersHomeToTheList();
+            if (bot.Stopped)
             {
                 yield break;
             }
@@ -61,7 +62,8 @@ namespace CoveredLot.Bot
             yield return LevelPlay.UntilWon(bot);
 
             yield return bot.Restart();
-            if (!bot.Expect(ShownScreen.LevelList))
+            yield return bot.FromTheOwnersHomeToTheList();
+            if (bot.Stopped)
             {
                 yield break;
             }

@@ -18,8 +18,10 @@ using LotSize = PuzzleCore.Jam.LotSize;
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// A tester's home screen in the user's design (Covered Lot v2: the prototype's home): Settings and Rules on top, as
-    /// plates with their icons (Q170: the tag and Test data are on the settings screen); "COVERED" beside the red LOT plate,
+    /// The home screen in the user's design (Covered Lot v2: the prototype's home), a tester's and the owner's (Q179):
+    /// Settings and Rules on top, as plates with their icons (Q170: the tag and Test data are on the settings screen), and
+    /// for the owner alone the LEVELS plate at the bar's left, as design C's bar has it, which opens their level list;
+    /// "COVERED" beside the red LOT plate,
     /// itself a red piece with its disc, which nudges forward every few seconds; the attract lot, which plays the form's
     /// Level 1 along its par order again and again; "LEVELS" with the next level's line, and four level cells, the last
     /// three levels before the next one and the next one, which the cream cell is; and PLAY, which pulses and opens the next
@@ -78,6 +80,9 @@ namespace CoveredLot.Client
         private readonly PlateButton _play;
         private readonly Paragraph _done = new(Copy.TestDone);
 
+        /// <summary>The owner's LEVELS plate (Q179): the grid and its word; no one else's home shows it.</summary>
+        private readonly PlateButton _levelList;
+
         private Option<CatalogueEntry> _attractEntry;
         private GameSession? _attractSession;
         private int _attractRun;
@@ -102,6 +107,16 @@ namespace CoveredLot.Client
             pickingMode = PickingMode.Ignore;
             _column.Add(_content);
 
+            _levelList = new PlateButton(chamfer: 6, depth: 5, ShowLevelList);
+            _levelList.SetTone(PlateTone.Dark);
+            _levelList.AddToClassList(StyleNames.Press4);
+            _levelList.AddToClassList(StyleNames.HomeLevels);
+            _levelList.Face.Add(new IconFigure(Icon.Levels, 19f, 2.3f, IconStroke.Round));
+            Label levelListLabel = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
+            levelListLabel.text = Copy.Caps(Copy.Levels);
+            _levelList.Face.Add(levelListLabel);
+            _levelList.style.display = DisplayStyle.None;
+            _bar.Add(_levelList);
             _bar.Add(Classed.Element(StyleNames.Spacer, PickingMode.Ignore));
             _bar.Add(BarPlate(Icon.Settings, StyleNames.HomeSettings, 2.3f, showSettings));
             _bar.Add(BarPlate(Icon.Help, StyleNames.HomeBar, 2.4f, showRules));
@@ -327,6 +342,7 @@ namespace CoveredLot.Client
 
             _play.style.display = home.Next.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             _done.style.display = home.Next.HasValue ? DisplayStyle.None : DisplayStyle.Flex;
+            _levelList.style.display = _navigator.CanShowLevelList ? DisplayStyle.Flex : DisplayStyle.None;
             _attractEntry = home.Attract;
             if (!_active)
             {
@@ -510,6 +526,12 @@ namespace CoveredLot.Client
         private void Play()
         {
             _navigator.Play();
+            _screenChanged();
+        }
+
+        private void ShowLevelList()
+        {
+            _navigator.ShowLevelList();
             _screenChanged();
         }
 

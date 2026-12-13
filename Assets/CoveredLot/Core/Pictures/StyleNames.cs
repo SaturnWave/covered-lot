@@ -208,6 +208,9 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>The home bar's Settings plate, beside its Rules plate (Q170).</summary>
         public const string HomeSettings = "cl-home-settings";
+
+        /// <summary>The owner's LEVELS plate at the home bar's left (Q179), which opens their level list.</summary>
+        public const string HomeLevels = "cl-home-levels";
         public const string TesterTag = "cl-tester-tag";
         public const string TitleRow = "cl-title-row";
         public const string TitleCovered = "cl-title-covered";
@@ -244,6 +247,9 @@ namespace CoveredLot.Core.Pictures
 
         public const string ListBar = "cl-list-bar";
         public const string ListBarWraps = "cl-list-bar-wraps";
+
+        /// <summary>The owner's way back from the level list to the home (Q179), before the list's title.</summary>
+        public const string ListHome = "cl-list-home";
         public const string LevelScroll = "cl-level-scroll";
 
         public const string PlayData = "cl-play-data";

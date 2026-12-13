@@ -23,14 +23,15 @@ using static CoveredLot.Tests.EditMode.DesignDriver;
 namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
-    /// The play data's two screens (P12 item 8), over a consent the tests keep and read back, in a 360 x 800 panel with the
-    /// game's theme. With no answer kept, the consent screen covers the owner's level list and a tester's home: its text,
-    /// then its two answers, of the same tone; each answer goes to the play data, and the screen under it shows. Test data
-    /// opens from the settings (Q170), which the list's and the home's plates open: while the game sends, its withdrawal
-    /// asks once to confirm, Cancel goes back, and "Stop and delete" withdraws and tells what follows; while it does not
-    /// send, it offers nothing to withdraw; once withdrawn, it tells what followed; Back closes it onto the settings.
-    /// Without play data, neither screen nor plate shows, on the list or in the settings. While the notice's address is a
-    /// blank, no card of the text takes a press; a card whose line links to an address opens it.
+    /// The play data's two screens (P12 item 8), over a consent the tests keep and read back, in a 360 x 800 panel with
+    /// the game's theme. With no answer kept, the consent screen covers the owner's home and a tester's (Q179): its
+    /// text, then its two answers, of the same tone; each answer goes to the play data, and the screen under it shows.
+    /// Test data opens from the settings (Q170), which the owner's list's and each home's plates open: while the game
+    /// sends, its withdrawal asks once to confirm, Cancel goes back, and "Stop and delete" withdraws and tells what
+    /// follows; while it does not send, it offers nothing to withdraw; once withdrawn, it tells what followed; Back
+    /// closes it onto the settings. Without play data, neither screen nor plate shows, on the list or in the settings.
+    /// While the notice's address is a blank, no card of the text takes a press; a card whose line links to an address
+    /// opens it.
     /// </summary>
     [HostileCulture]
     public sealed class PlayDataViewTests : UITestFixture
@@ -46,26 +47,26 @@ namespace CoveredLot.Tests.EditMode
         public void UseAPhonesPanel() => panelSize = PhonePanel;
 
         [Test]
-        public void With_no_answer_kept_the_consent_screen_covers_the_owner_s_list_and_its_first_answer_sends()
+        public void With_no_answer_kept_the_consent_screen_covers_the_owner_s_home_and_its_first_answer_sends()
         {
             var choice = new KeptChoice();
             ScreenHost host = Show(Owner, choice);
             PlayDataView view = DataViewOf(host);
 
-            bool listCovered = !Shows(host, StyleNames.LevelList);
+            bool homeCovered = !Shows(host, StyleNames.Home);
             List<string> texts = Texts(view, StyleNames.RuleText);
             List<string> answers = Texts(view, StyleNames.ChoiceText);
             List<bool> raised = Plates(view, StyleNames.Choice).Select(plate => plate.ClassListContains(StyleNames.ToneRaised)).ToList();
             bool backShown = Plates(view, StyleNames.Press4).Any(plate => !plate.ClassListContains(StyleNames.Choice));
             Click(simulate, host, view, StyleNames.Choice, 0);
 
-            Assert.That(listCovered, Is.True, "whether the consent screen covered the level list");
+            Assert.That(homeCovered, Is.True, "whether the consent screen covered the owner's home screen");
             Assert.That(texts, Is.EqualTo(Copy.ConsentLines), "the consent screen's text");
             Assert.That(answers, Is.EqualTo(new[] { "SEND MY PLAY DATA", "PLAY WITHOUT SENDING" }), "its answers");
             Assert.That(raised, Is.EqualTo(new[] { true, true }), "whether each answer has the raised tone: neither is the main one");
             Assert.That(backShown, Is.False, "whether a Back plate showed: no way past it but an answer");
             Assert.That(choice.Answers, Is.EqualTo(new[] { "send" }), "the answers given");
-            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after the answer");
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after the answer");
             Assert.That(Shows(host, StyleNames.PlayData), Is.False, "whether a play data screen shows after it");
         }
 
@@ -103,6 +104,7 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = Show(Owner, choice);
             PlayDataView view = DataViewOf(host);
 
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
             OpenTestData(host, ListOf(host));
             List<string> sending = Texts(view, StyleNames.RuleText);
             Click(simulate, host, view, StyleNames.Choice, 0);
@@ -135,6 +137,7 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = Show(Owner, choice);
             PlayDataView view = DataViewOf(host);
 
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
             OpenTestData(host, ListOf(host));
             Click(simulate, host, view, StyleNames.Choice, 0);
             Click(simulate, host, view, StyleNames.Press4);
@@ -170,10 +173,10 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = Show(Owner, choice);
             PlayDataView view = DataViewOf(host);
 
-            bool listShown = Shows(host, StyleNames.LevelList);
-            OpenTestData(host, ListOf(host));
+            bool homeShown = Shows(host, StyleNames.Home);
+            OpenTestData(host, host.Home);
 
-            Assert.That(listShown, Is.True, "whether the level list shows at the start");
+            Assert.That(homeShown, Is.True, "whether the owner's home screen shows at the start");
             Assert.That(Texts(view, StyleNames.RuleText), Is.EqualTo(Copy.DeletedLines), "Test data's text once withdrawn");
             Assert.That(Plates(view, StyleNames.Choice), Is.Empty, "the plates Test data offers once withdrawn");
         }
@@ -185,6 +188,7 @@ namespace CoveredLot.Tests.EditMode
             var host = new ScreenHost(navigator, BuildKind.Release);
             rootVisualElement.Add(host);
             Settle(simulate, host);
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
             bool listShown = Shows(host, StyleNames.LevelList);
             List<string> listLabels = Texts(ListOf(host), StyleNames.ButtonLabel);
             ClickReading(simulate, host, ListOf(host), Copy.Caps(Copy.SettingsHeading));

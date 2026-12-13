@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using CoveredLot.Client;
@@ -21,19 +22,28 @@ using UtcInstant = SharedClient.UtcInstant;
 namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
-    /// The screens' forms (Q174) on the windows of Q173's designs (docs/design-q173/tools/jobs.mjs), each with its safe area
-    /// in units: design A's column on the cover screen, the split and a tablet upright; design B's square on the inner screen
-    /// upright and sideways; B's wide on a tablet sideways. Levels 76 (covered) and 83 (no covers) open with the cells the
-    /// designs measured, and design B's home leaves the inner screen's fold clear, upright and sideways. Each window is laid
-    /// out at the pixels per unit of a device that shows it, as the game's panel is (design-v2 Unity plan, section 3): the
-    /// Pixel's cover screen 3 (1080 / 360), its inner screen 2152 / 800 upright and 2076 / 800 sideways, a 1200 x 1920
-    /// tablet 2.4 upright and 1.5 sideways. The panel snaps each row to its pixels, so at one pixel a unit a row of clues
-    /// can come out a unit taller than the designs draw it, and the lot's room loses that unit once per row.
+    /// The screens' forms (Q174) on the windows of Q173's designs (docs/design-q173/tools/jobs.mjs), each with its safe
+    /// area in units: design A's column on the cover screen, the split and a tablet upright; design B's square on the
+    /// inner screen upright and sideways; B's wide on a tablet sideways. Levels 76 (covered) and 83 (no covers) open
+    /// with the cells the designs measured, and design B's home leaves the inner screen's fold clear, upright and
+    /// sideways; the owner's home bar holds LEVELS, SETTINGS and Rules whole on every window (Q179). Each window is
+    /// laid out at the pixels per unit of a device that shows it, as the game's panel is (design-v2 Unity plan, section
+    /// 3): the Pixel's cover screen 3 (1080 / 360), its inner screen 2152 / 800 upright and 2076 / 800 sideways, a 1200
+    /// x 1920 tablet 2.4 upright and 1.5 sideways. The panel snaps each row to its pixels, so at one pixel a unit a row
+    /// of clues can come out a unit taller than the designs draw it, and the lot's room loses that unit once per row.
     /// </summary>
     [HostileCulture]
     public sealed class ScreenFormsTests : UITestFixture
     {
         private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
+
+        /// <summary>Where a window's fold runs: none on the cover screen, a tablet or the split; down the inner screen upright, across it sideways.</summary>
+        public enum Fold
+        {
+            None,
+            Down,
+            Across,
+        }
 
         [OneTimeSetUp]
         public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
@@ -123,12 +133,56 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(PlatesOn(host, plate => plate.yMax > middle - 12f && plate.yMin < middle + 12f), Is.Empty, "the shown plates on the fold's band");
         }
 
+        /// <summary>
+        /// The owner's home (Q179) on each window: its bar holds LEVELS, SETTINGS and Rules in that order, whole inside it
+        /// and apart, their words whole, and on the inner screen, upright and sideways, no plate shows on the fold's band.
+        /// </summary>
+        [TestCase(360, 808, 51, 0, 3f, Fold.None)]
+        [TestCase(396, 800, 24, 52, 2.69f, Fold.None)]
+        [TestCase(500, 800, 0, 40, 2.4f, Fold.None)]
+        [TestCase(772, 800, 0, 52, 2.69f, Fold.Down)]
+        [TestCase(829, 800, 0, 52, 2.595f, Fold.Across)]
+        [TestCase(1280, 800, 0, 40, 1.5f, Fold.None)]
+        public void The_owner_s_home_bar_holds_LEVELS_SETTINGS_and_Rules_whole_and_apart_off_the_fold(int width, int height, int top, int bottom, float pixelsPerUnit, Fold fold)
+        {
+            pixelsPerPoint = pixelsPerUnit;
+            ScreenHost host = ShowHome(TestSave.Start(new TestPlayer.Owner(TestForm.A)), width, height, top, bottom);
+            VisualElement bar = host.Home.Q(className: StyleNames.HomeBar) ?? throw new AssertionException("The home screen has no bar.");
+            List<PlateButton> plates = Plates(bar, StyleNames.Press4);
+            Vector2 middle = host.worldBound.center;
+            string[] onTheFold = fold switch
+            {
+                Fold.None => System.Array.Empty<string>(),
+                Fold.Down => PlatesOn(host, plate => plate.xMax > middle.x - 12f && plate.xMin < middle.x + 12f),
+                Fold.Across => PlatesOn(host, plate => plate.yMax > middle.y - 12f && plate.yMin < middle.y + 12f),
+                _ => throw new AssertionException("No such fold: " + fold),
+            };
+
+            Assert.That(plates.Count, Is.EqualTo(3), "the owner's home bar's plates");
+            Assert.That(
+                new[] { plates[0].ClassListContains(StyleNames.HomeLevels), plates[1].ClassListContains(StyleNames.HomeSettings), plates[2].ClassListContains(StyleNames.HomeBar) },
+                Is.EqualTo(new[] { true, true, true }),
+                "whether the bar's plates are LEVELS, SETTINGS and Rules, in that order");
+            Assert.That(plates[0].worldBound.xMin, Is.GreaterThanOrEqualTo(bar.worldBound.xMin - 0.5f), "LEVELS's left edge, against the bar's");
+            Assert.That(plates[0].worldBound.xMax, Is.LessThanOrEqualTo(plates[1].worldBound.xMin + 0.5f), "LEVELS's right edge, against SETTINGS's left");
+            Assert.That(plates[1].worldBound.xMax, Is.LessThanOrEqualTo(plates[2].worldBound.xMin + 0.5f), "SETTINGS's right edge, against Rules' left");
+            Assert.That(plates[2].worldBound.xMax, Is.LessThanOrEqualTo(bar.worldBound.xMax + 0.5f), "Rules' right edge, against the bar's");
+            Assert.That(SqueezedLabels(bar), Is.Empty, "the home bar's words with less room than they need");
+            Assert.That(onTheFold, Is.Empty, "the shown plates on the fold's band");
+        }
+
         /// <summary>A tester's home with Level 5 next, in a window this large with these insets, every motion played out.</summary>
         private ScreenHost ShowTesterHome(int width, int height, int top, int bottom)
         {
-            panelSize = new Vector2(width, height);
             TesterCode code = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? parsed) ? parsed : throw new AssertionException("K7Q2MU does not parse as a tester's code.");
-            var saves = new MemorySaves(TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(5)));
+            return ShowHome(TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(5)), width, height, top, bottom);
+        }
+
+        /// <summary>The home of the save's player, in a window this large with these insets, every motion played out.</summary>
+        private ScreenHost ShowHome(TestSave save, int width, int height, int top, int bottom)
+        {
+            panelSize = new Vector2(width, height);
+            var saves = new MemorySaves(save);
             var navigator = new Navigator(saves, form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
             var host = new ScreenHost(navigator, BuildKind.Release, Option.Some<IPlayDataChoice>(new AnsweredChoice()));
             rootVisualElement.Add(host);

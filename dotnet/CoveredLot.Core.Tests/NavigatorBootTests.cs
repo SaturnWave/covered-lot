@@ -75,7 +75,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_owner_s_code_keeps_an_owner_s_save_and_opens_form_A()
+        public void The_owner_s_code_keeps_an_owner_s_save_and_opens_the_home_screen_of_form_A_with_its_LEVELS_plate()
         {
             var saves = new MemorySaves();
             var catalogues = new RecordingCatalogues();
@@ -85,8 +85,10 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(TestSave.Start(new TestPlayer.Owner(TestForm.A)), Assert.Single(saves.Written));
             Assert.Equal(new[] { TestForm.A }, catalogues.Loaded);
-            Assert.IsType<AppScreen.LevelList>(navigator.Screen);
+            var home = Assert.IsType<AppScreen.Home>(navigator.Screen);
+            Assert.Equal((Option.Some(new LevelNumber(1)), ShippedCatalogue.ListedLevelCount), (home.Next, home.Levels));
             Assert.False(navigator.PlaysInOrder);
+            Assert.True(navigator.CanShowLevelList);
         }
 
         [Fact]
@@ -115,13 +117,13 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void With_the_owner_s_save_the_game_opens_the_level_list_of_its_form()
+        public void With_the_owner_s_save_the_game_opens_the_home_screen_of_its_form()
         {
             var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.B)));
             var catalogues = new RecordingCatalogues();
             var navigator = new Navigator(saves, catalogues.Load, TestOwner);
 
-            Assert.IsType<AppScreen.LevelList>(navigator.Screen);
+            Assert.IsType<AppScreen.Home>(navigator.Screen);
             Assert.Equal(new[] { TestForm.B }, catalogues.Loaded);
         }
 

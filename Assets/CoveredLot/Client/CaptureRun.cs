@@ -17,13 +17,14 @@ namespace CoveredLot.Client
     /// The design's captures, a development run (DevRun.Captures, Covered Lot v2): the screens are driven through the
     /// states the prototype's captures show, and each is rendered to a texture of the Pixel 9 Pro Fold's cover screen
     /// (1080 x 2424) and saved as a PNG in the app's data folder, under captures: the first launch, typed; a tester's
-    /// home and Level 1; the owner's list, the Example, Levels 2, 14 and 32 of form A (the prototype's Levels 1, 3 and 4);
-    /// on the Example, the slide's hint, a bump, a slide armed, a flight, a landing, a tarp yanked, a clear, a fail with
-    /// its card, the mark sheet, marks on a tarp, the ledger highlight, Insight's pick and peek, Mark, and a win with its
-    /// card; and the rules. Each host it shows plays from a save in a folder of its own, so the install's save is never
-    /// touched. Then the forms' captures (Q174): at each window the game lays out for, from the cover screen to a tablet
-    /// held sideways, a tester's home, Levels 76 and 83, the Example and its fail card, each PNG named after its window. A
-    /// release build never runs it.
+    /// home and Level 1; the owner's home with its LEVELS plate and the level list that plate shows (Q179), the
+    /// Example, Levels 2, 14 and 32 of form A (the prototype's Levels 1, 3 and 4); on the Example, the slide's hint, a
+    /// bump, a slide armed, a flight, a landing, a tarp yanked, a clear, a fail with its card, the mark sheet, marks on
+    /// a tarp, the ledger highlight, Insight's pick and peek, Mark, and a win with its card; and the rules. Each host
+    /// it shows plays from a save in a folder of its own, so the install's save is never touched. Then the forms'
+    /// captures (Q174): at each window the game lays out for, from the cover screen to a tablet held sideways, a
+    /// tester's home, the owner's home and list, Levels 76 and 83, the Example and its fail card, each PNG named after
+    /// its window. A release build never runs it.
     /// </summary>
     public static class CaptureRun
     {
@@ -73,8 +74,7 @@ namespace CoveredLot.Client
             yield return shot.Take("03b-tester-level-1");
 
             ScreenHost owner = Host(document, Saves(Path.Combine(folder, "save-owner"), Option.Some(TestSave.Start(new TestPlayer.Owner(TestForm.A)))), Prototype);
-            yield return Wait(0.8f);
-            yield return shot.Take("08-owner-list");
+            yield return OwnersHomeThenList(owner, shot, "08-owner-home", "08-owner-list");
             foreach ((int entry, string name) in new[] { (2, "03-level-2"), (0, "04-example"), (14, "05-level-14"), (32, "06-level-32") })
             {
                 OpenEntry(owner, entry);
@@ -193,8 +193,9 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// One window's captures of the forms (Q174): a tester's home with Level 5 next, Level 76 (covered), Level 83 (no
-        /// covers) and the Example, settled, and the Example's fail card, reached as shots 20 and 21 reach it.
+        /// One window's captures of the forms (Q174): a tester's home with Level 5 next, the owner's home and the level list
+        /// its LEVELS plate shows (Q179), Level 76 (covered), Level 83 (no covers) and the Example, settled, and the Example's
+        /// fail card, reached as shots 20 and 21 reach it.
         /// </summary>
         private static IEnumerator Forms(UIDocument document, Shooter shot, string folder, Window window)
         {
@@ -208,7 +209,7 @@ namespace CoveredLot.Client
             }
 
             ScreenHost owner = Host(document, Saves(Path.Combine(folder, "save-owner-" + window.Name), Option.Some(TestSave.Start(new TestPlayer.Owner(TestForm.A)))), window);
-            yield return Wait(0.8f);
+            yield return OwnersHomeThenList(owner, shot, window.Name + "-owner-home", window.Name + "-owner-list");
             foreach ((int entry, string name) in new[] { (76, "level-76"), (83, "level-83"), (0, "example") })
             {
                 OpenEntry(owner, entry);
@@ -228,6 +229,21 @@ namespace CoveredLot.Client
             yield return Wait(2.5f);
             yield return Still(owner);
             yield return shot.Take(window.Name + "-example-fail-card");
+        }
+
+        /// <summary>
+        /// The owner's home (Q179), where their save starts, PLAY at rest, then the level list its LEVELS plate shows, settled:
+        /// the list's capture shows the home again if no LEVELS shows.
+        /// </summary>
+        private static IEnumerator OwnersHomeThenList(ScreenHost owner, Shooter shot, string home, string list)
+        {
+            yield return Wait(1.2f);
+            yield return AtRest(owner.Home, StyleNames.PlayButton);
+            yield return shot.Take(home);
+            Press(owner.Home, StyleNames.HomeLevels);
+            yield return Wait(0.8f);
+            yield return Still(owner);
+            yield return shot.Take(list);
         }
 
         /// <summary>Whether a command line asks for the captures run (`-covered-lot-run captures`).</summary>

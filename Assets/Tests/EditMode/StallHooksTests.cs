@@ -96,7 +96,7 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>
         /// The owner's screens of form A over a play clock on the test's steady clock, with the stall hooks connected as
-        /// GameRoot connects them: on the Example in play, or on the level list.
+        /// GameRoot connects them: on the Example in play, or on the level list, which their home's LEVELS shows (Q179).
         /// </summary>
         private ScreenHost Show(bool playing, out FrontPlayClock clock)
         {
@@ -110,6 +110,10 @@ namespace CoveredLot.Tests.EditMode
             if (playing)
             {
                 navigator.Open(0);
+            }
+            else
+            {
+                navigator.ShowLevelList();
             }
 
             var host = new ScreenHost(navigator, BuildKind.Development);

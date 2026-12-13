@@ -15,7 +15,7 @@ namespace CoveredLot.Bot
         /// <summary>How to play.</summary>
         Rules,
 
-        /// <summary>The settings, over the owner's level list (P12 item 11).</summary>
+        /// <summary>The settings, over the owner's level list or a home screen (P12 item 11; Q170).</summary>
         Settings,
 
         Home,

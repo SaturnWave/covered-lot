@@ -181,7 +181,7 @@ namespace CoveredLot.Client
         /// <summary>The game's screen flow, which the development builds' captures run drives.</summary>
         internal Navigator Navigator => _navigator;
 
-        /// <summary>A tester's home screen.</summary>
+        /// <summary>The home screen, a tester's or the owner's (Q179).</summary>
         public HomeView Home => _home;
 
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>

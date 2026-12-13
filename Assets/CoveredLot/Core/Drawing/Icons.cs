@@ -19,13 +19,17 @@ namespace CoveredLot.Core.Drawing
 
         /// <summary>The home's SETTINGS plate in design A's bar (Q174): Lucide's settings-2, two sliders.</summary>
         Settings,
+
+        /// <summary>The owner's LEVELS plate on the home's bar (Q179), as design C's bar has it: the level list's grid, four rounded squares.</summary>
+        Levels,
     }
 
     /// <summary>
     /// The outlines of the design's icons, as the prototype's inline SVG gives them on a 24-unit square: Lucide's house,
-    /// circle-help's mark, rotate-ccw, eye, pencil, arrow-left, arrow-right, play, check and settings-2, and the design's
-    /// own star. Each of Lucide's separate paths starts with an absolute move here, as a relative one would count from the
-    /// path before it, a circle is two arcs, and the eye's outline, which ends where it starts, is closed: left open, its
+    /// circle-help's mark, rotate-ccw, eye, pencil, arrow-left, arrow-right, play, check and settings-2, the design's own
+    /// star, and the levels grid of the Q173 versions' kit. Each of Lucide's separate paths starts with an absolute move
+    /// here, as a relative one would count from the path before it, a circle is two arcs, a rounded square is four sides
+    /// and four corner arcs, closed, and the eye's outline, which ends where it starts, is closed: left open, its
     /// two round ends overlap there, which shows as a brighter dot where Unity fades the icon (Insight with none left). The
     /// Client strokes or fills them at the widths the design sets at each place.
     /// </summary>
@@ -46,6 +50,13 @@ namespace CoveredLot.Core.Drawing
         private const string StarData = "M12 2L14.47 8.6L21.51 8.91L15.99 13.3L17.88 20.09L12 16.2L6.12 20.09L8.01 13.3L2.49 8.91L9.53 8.6z";
         private const string SettingsData = "M14 17H5 M19 7h-9 M20 17A3 3 0 1 1 14 17A3 3 0 1 1 20 17z M10 7A3 3 0 1 1 4 7A3 3 0 1 1 10 7z";
 
+        /// <summary>The kit's four 7-unit squares at 3.5 and 13.5, their corners rounded by 1.</summary>
+        private const string LevelsData =
+            "M4.5 3.5h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z"
+            + " M14.5 3.5h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z"
+            + " M4.5 13.5h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z"
+            + " M14.5 13.5h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z";
+
         private static readonly ReadOnlyArray<PathCommand> HomePath = PathData.Parse(HomeData);
         private static readonly ReadOnlyArray<PathCommand> HelpPath = PathData.Parse(HelpData);
         private static readonly ReadOnlyArray<PathCommand> RestartPath = PathData.Parse(RestartData);
@@ -57,6 +68,7 @@ namespace CoveredLot.Core.Drawing
         private static readonly ReadOnlyArray<PathCommand> CheckPath = PathData.Parse(CheckData);
         private static readonly ReadOnlyArray<PathCommand> StarPath = PathData.Parse(StarData);
         private static readonly ReadOnlyArray<PathCommand> SettingsPath = PathData.Parse(SettingsData);
+        private static readonly ReadOnlyArray<PathCommand> LevelsPath = PathData.Parse(LevelsData);
 
         /// <summary>The icon's outline on its 24-unit square.</summary>
         public static ReadOnlyArray<PathCommand> PathOf(Icon icon) => icon switch
@@ -72,6 +84,7 @@ namespace CoveredLot.Core.Drawing
             Icon.Check => CheckPath,
             Icon.Star => StarPath,
             Icon.Settings => SettingsPath,
+            Icon.Levels => LevelsPath,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), "There is no outline for this icon."),
         };
     }

@@ -19,13 +19,15 @@ using static CoveredLot.Tests.EditMode.DesignDriver;
 namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
-    /// The first launch in the user's design (Covered Lot v2: the code ticket): without a save the screens show the code
-    /// screen, whose six cells show the code as it is typed, past six the last six; a code that is not one brings the
-    /// wrong-code line, which an edit takes away, and keeps the screen; and a tester's code keeps the save and shows the
-    /// home screen at the first level of the code's form. Every
-    /// motion plays out before a test reads the screen. The save file (FileTestSaves) writes and reads back a save in UTF-8 without a
-    /// byte-order mark, replaces it, and gives none for a missing file; a file that does not read gives none and a warning,
-    /// and a file that cannot be read or written is logged as an error. The owner's code is a test's own, as the game's is kept off the repository.
+    /// The first launch in the user's design (Covered Lot v2: the code ticket): without a save the screens show the
+    /// code screen, whose six cells show the code as it is typed, past six the last six; a code that is not one brings
+    /// the wrong-code line, which an edit takes away, and keeps the screen; a tester's code keeps the save and shows
+    /// the home screen at the first level of the code's form; and the owner's code keeps theirs and shows their home
+    /// screen, whose LEVELS plate shows the level list (Q179). Every motion plays out before a test reads the screen.
+    /// The save file (FileTestSaves) writes and reads back a save in UTF-8 without a byte-order mark, replaces it, and
+    /// gives none for a missing file; a file that does not read gives none and a warning, and a file that cannot be
+    /// read or written is logged as an error. The owner's code is a test's own, as the game's is kept off the
+    /// repository.
     /// </summary>
     [HostileCulture]
     public sealed class FirstLaunchTests : UITestFixture
@@ -152,6 +154,30 @@ namespace CoveredLot.Tests.EditMode
                 TestSaveText.Write(saves.Written[0]),
                 Is.EqualTo("covered-lot-greybox-save 4\ntester " + FormBCode + "\npack greybox-jam-1-b\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\nstars 0\nslide-by drag\nmotion-speed 100\nmotion full\n"),
                 "the save: no gold yet, the first game not played, no free spare had, no level won, the default settings");
+        }
+
+        [Test]
+        public void The_owner_s_code_keeps_the_save_and_shows_the_home_screen_whose_LEVELS_plate_shows_the_level_list()
+        {
+            var saves = new MemorySaves();
+            ScreenHost host = Show(saves);
+
+            host.FirstLaunch.Code.value = "testowner2345678";
+            Click(simulate, host, host.FirstLaunch, StyleNames.PlayButton);
+            bool codeScreen = Shows(host, StyleNames.FirstLaunch);
+            bool home = Shows(host, StyleNames.Home);
+            List<string> head = Texts(host.Home, StyleNames.LevelsHead);
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
+
+            Assert.That(codeScreen, Is.False, "whether the code screen shows after the owner's code");
+            Assert.That(home, Is.True, "whether the home screen shows after the owner's code");
+            Assert.That(head, Is.EqualTo(new[] { "LEVELS", "LEVEL 1 OF 91" }), "the home screen's levels head: form A's 91 levels, none won");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether LEVELS shows the level list");
+            Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
+            Assert.That(
+                TestSaveText.Write(saves.Written[0]),
+                Is.EqualTo("covered-lot-greybox-save 4\nowner A\npack greybox-jam-1-a\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\nstars 0\nslide-by drag\nmotion-speed 100\nmotion full\n"),
+                "the owner's save: form A, as a tester's starts");
         }
 
         [Test]

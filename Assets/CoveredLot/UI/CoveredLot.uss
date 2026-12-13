@@ -1508,6 +1508,29 @@ Label.cl-sheet-colour {
     margin-right: 8px;
 }
 
+/* The owner's LEVELS plate at the home bar's left (Q179), as design C's bar has it: the bar's height, the grid 19 units
+   and its word 7 apart, 10 units in from the plate's left and 12 from its right; the word is the Q173 kit's small word,
+   13 units of Archivo 900 at 0.1em. */
+.cl-plate.cl-home-levels {
+    height: 51px;
+}
+
+.cl-home-levels > .cl-plate-face {
+    padding-left: 10px;
+    padding-right: 12px;
+}
+
+.cl-home-levels .cl-icon {
+    margin-right: 7px;
+}
+
+.cl-home-levels .cl-button-label {
+    font-size: 13px;
+    letter-spacing: 10px;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+}
+
 .cl-home-lead {
     flex-grow: 1;
     flex-shrink: 1;
@@ -2029,6 +2052,11 @@ Label.cl-code-cell {
 .cl-list-bar > .cl-plate > .cl-plate-face {
     padding-left: 12px;
     padding-right: 12px;
+}
+
+/* The owner's way back from the list to the home (Q179): the Rules plate's width, before the title. */
+.cl-plate.cl-list-home {
+    width: 44px;
 }
 
 .cl-list-bar .cl-button-label {

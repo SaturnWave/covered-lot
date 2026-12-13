@@ -272,6 +272,27 @@ namespace CoveredLot.Bot
             }
         }
 
+        /// <summary>
+        /// From the owner's home screen, where their save starts (Q179), presses LEVELS at the left of its bar, after which
+        /// the level list must show. Records a failed check when the home, the plate or the list does not show.
+        /// </summary>
+        public IEnumerator FromTheOwnersHomeToTheList()
+        {
+            if (!Expect(ShownScreen.Home))
+            {
+                yield break;
+            }
+
+            if (!Game.HomesLevelsPlate().TryGet(out PlateButton? levels))
+            {
+                Fail("press", "the owner's home shows no LEVELS plate; the plates shown read: " + string.Join(" | ", Game.PlateWords()));
+                yield break;
+            }
+
+            yield return PressAtItsCentre(levels);
+            Expect(ShownScreen.LevelList);
+        }
+
         /// <summary>Presses the play screen's Home, at the left of its top bar: over a level the player can give up, the leave card comes.</summary>
         public IEnumerator PressTheTopBarsHome()
         {

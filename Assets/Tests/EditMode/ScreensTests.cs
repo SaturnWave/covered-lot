@@ -29,7 +29,8 @@ namespace CoveredLot.Tests.EditMode
     /// the UI Test Framework that no window shows (360 x 800 units, the design's phone; one test's is 360 x 373, as short as
     /// the Fold's inner screen held sideways), with the game's own theme, under the culture the run names. The owner's flow
     /// starts where a navigator over form A's shipped catalogue starts: on the level list, built from the design's parts;
-    /// the problem screen shows for a catalogue that did not load. A tester's flow starts from a save in memory: the home
+    /// the owner's save opens their home screen, whose LEVELS plate shows that list and whose way back shows the home again
+    /// (Q179); the problem screen shows for a catalogue that did not load. A tester's flow starts from a save in memory: the home
     /// screen at the save's next level, its bar's SETTINGS and Rules (Q170), PLAY, and the cards a tester gets (no Play
     /// again, Home for Levels). Home over a
     /// level the player can still give up shows the leave card first (P12 item 6), whose own Home or Levels leaves the
@@ -82,6 +83,7 @@ namespace CoveredLot.Tests.EditMode
             var host = new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(new AnsweredChoice()));
             rootVisualElement.Add(host);
             Settle(simulate, host);
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
 
             VisualElement row = host.Q(className: StyleNames.LevelList).Query(className: StyleNames.ListBar).AtIndex(1);
             List<VisualElement> shown = row.Children().Where(ShownElements.IsShown).ToList();
@@ -344,6 +346,54 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(SqueezedLabels(bar), Is.Empty, "the home bar's words with less room than they need");
         }
 
+        /// <summary>
+        /// The owner's save opens their home screen (Q179), whose bar holds the LEVELS plate at its left, its grid and its
+        /// word, as high as SETTINGS and Rules and whole inside the bar at 360 units, in both builds. LEVELS shows the level
+        /// list, whose top row starts with the way back, left of the title, which keeps its words whole; the way back shows
+        /// the home again, and neither keeps a save.
+        /// </summary>
+        [TestCase(BuildKind.Development)]
+        [TestCase(BuildKind.Release)]
+        public void The_owner_s_home_bar_holds_LEVELS_at_its_left_which_shows_the_list_whose_way_back_shows_the_home(BuildKind build)
+        {
+            var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
+            var navigator = new Navigator(saves, form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
+            var host = new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(new AnsweredChoice()));
+            rootVisualElement.Add(host);
+            Settle(simulate, host);
+            VisualElement bar = host.Home.Q(className: StyleNames.HomeBar) ?? throw new AssertionException("The home screen has no bar.");
+            List<PlateButton> plates = Plates(bar, StyleNames.Press4);
+            bool homeAtLaunch = Shows(host, StyleNames.Home);
+            List<string> barWords = Texts(bar, StyleNames.ButtonLabel);
+            List<string> barSqueezed = SqueezedLabels(bar);
+
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
+            bool listShown = Shows(host, StyleNames.LevelList);
+            VisualElement top = List(host).Q(className: StyleNames.ListBar) ?? throw new AssertionException("The level list has no top row.");
+            List<PlateButton> topPlates = Plates(top, StyleNames.Press4);
+            VisualElement title = top.Q(className: StyleNames.CodeTitle) ?? throw new AssertionException("The level list has no title.");
+            List<string> topSqueezed = SqueezedLabels(top);
+            Click(simulate, host, List(host), StyleNames.ListHome);
+
+            Assert.That(homeAtLaunch, Is.True, "whether the owner's save opens the home screen");
+            Assert.That(plates.Count, Is.EqualTo(3), "the owner's home bar's plates");
+            Assert.That(plates[0].ClassListContains(StyleNames.HomeLevels), Is.True, "whether the bar's first plate is LEVELS");
+            Assert.That(barWords, Is.EqualTo(new[] { "LEVELS" }), "the words of the home bar's plates");
+            Assert.That(plates[0].worldBound.xMin, Is.GreaterThanOrEqualTo(bar.worldBound.xMin - 0.5f), "LEVELS's left edge, against the bar's");
+            Assert.That(plates[0].worldBound.xMax, Is.LessThan(plates[1].worldBound.xMin), "LEVELS's right edge, left of SETTINGS");
+            Assert.That(plates[0].worldBound.height, Is.EqualTo(plates[1].worldBound.height).Within(0.5f), "LEVELS's height, against SETTINGS's");
+            Assert.That(barSqueezed, Is.Empty, "the home bar's words with less room than they need");
+            Assert.That(listShown, Is.True, "whether LEVELS shows the level list");
+            Assert.That(topPlates.Count, Is.EqualTo(2), "the plates of the list's top row");
+            Assert.That(topPlates[0].ClassListContains(StyleNames.ListHome), Is.True, "whether the top row's first plate is the way back");
+            Assert.That(topPlates[0].worldBound.xMax, Is.LessThanOrEqualTo(title.worldBound.xMin + 0.5f), "the way back's right edge, against the title's left");
+            Assert.That(title.worldBound.xMax, Is.LessThanOrEqualTo(topPlates[1].worldBound.xMin + 0.5f), "the title's right edge, against Rules' left");
+            Assert.That(topSqueezed, Is.Empty, "the top row's words with less room than they need");
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the way back shows the home again");
+            Assert.That(Shows(host, StyleNames.LevelList), Is.False, "whether the list shows after the way back");
+            Assert.That(saves.Written, Is.Empty, "the saves written");
+        }
+
         /// <summary>The attract lot's own motions run apart from the home screen's loops, which load it.</summary>
         [Test]
         public void The_tester_s_home_screen_plays_its_attract_lot()
@@ -484,6 +534,7 @@ namespace CoveredLot.Tests.EditMode
         {
             var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
             ScreenHost host = Show(new Navigator(saves, form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner), BuildKind.Release);
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
 
             List<string> before = Texts(List(host), StyleNames.ButtonLabel);
             ClickReading(simulate, host, List(host), "FORM: A");

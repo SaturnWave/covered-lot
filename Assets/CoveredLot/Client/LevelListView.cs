@@ -17,10 +17,10 @@ namespace CoveredLot.Client
 {
     /// <summary>
     /// The owner's level list, which the design does not draw (Covered Lot v2 has only a tester's home): built from the
-    /// home screen's parts, it shows Rules, "COVERED LOT" as the code screen sets it, the form button, a development build's
-    /// culture button, the Settings button (P12 item 11), which also leads to Test data (Q170), and a scrolling grid of the
-    /// home screen's level cells, the Example first in a cell two wide that holds its name, each opening its entry, as the
-    /// list always has.
+    /// home screen's parts, it shows the way back to the owner's home (Q179), the back arrow that Rules and Settings have,
+    /// Rules, "COVERED LOT" as the code screen sets it, the form button, a development build's culture button, the Settings
+    /// button (P12 item 11), which also leads to Test data (Q170), and a scrolling grid of the home screen's level cells,
+    /// the Example first in a cell two wide that holds its name, each opening its entry, as the list always has.
     /// </summary>
     public sealed class LevelListView : VisualElement
     {
@@ -29,6 +29,9 @@ namespace CoveredLot.Client
         private readonly Action _screenChanged;
         private readonly Backdrop _backdrop = new(Drawing.Light.High);
         private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
+
+        /// <summary>The owner's way back to their home (Q179); a navigator made over a catalogue has no home, and shows none.</summary>
+        private readonly PlateButton _home;
         private readonly PlateButton _form;
         private readonly Label _formLabel;
         private readonly PlateButton _culture;
@@ -47,6 +50,13 @@ namespace CoveredLot.Client
             pickingMode = PickingMode.Ignore;
 
             VisualElement bar = Classed.Element(StyleNames.ListBar, PickingMode.Ignore);
+            _home = new PlateButton(chamfer: 6, depth: 5, ShowHome);
+            _home.SetTone(PlateTone.Dark);
+            _home.AddToClassList(StyleNames.Press4);
+            _home.AddToClassList(StyleNames.ListHome);
+            _home.Face.Add(new IconFigure(Icon.Back, 20f, 2.4f, IconStroke.Round));
+            _home.style.display = DisplayStyle.None;
+            bar.Add(_home);
             VisualElement title = Classed.Element(StyleNames.CodeTitle, PickingMode.Ignore);
             Label covered = Classed.Label(StyleNames.CodeTitle, PickingMode.Ignore);
             covered.text = Copy.TitleCovered;
@@ -97,6 +107,7 @@ namespace CoveredLot.Client
 
         public void Show(AppScreen.LevelList list)
         {
+            _home.style.display = _navigator.CanShowHome ? DisplayStyle.Flex : DisplayStyle.None;
             Option<TestForm> ownersForm = _navigator.Player.TryGet(out TestPlayer? player) && player is TestPlayer.Owner owner
                 ? Option.Some(owner.Form)
                 : Option.None<TestForm>();
@@ -158,6 +169,12 @@ namespace CoveredLot.Client
         private void SwitchForm()
         {
             _navigator.SwitchForm();
+            _screenChanged();
+        }
+
+        private void ShowHome()
+        {
+            _navigator.ShowHome();
             _screenChanged();
         }
     }

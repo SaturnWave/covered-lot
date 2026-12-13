@@ -19,14 +19,15 @@ using UnityEngine.UIElements.TestFramework;
 namespace CoveredLot.Tests.PlayMode
 {
     /// <summary>
-    /// The Example played by a pointer in the Main scene in Play mode (design section 10.3; Covered Lot v2's play screen),
-    /// through the UI Test Framework's RuntimeUITestFixture on the Game object's own UIDocument (SetUIContent), under the
-    /// culture the run names: the scene loads in [UnitySetUp] over the owner's save of form A in a folder of the test's own,
-    /// GameRoot starts on the level list, as it does for the owner, and each test opens the Example with the list's first
-    /// cell, as the owner does. A piece leaves as a player sends it: pressed at its centre, dragged 40 units toward its nose
-    /// and let go, and the test waits until the screens' motions have played out. A piece's figure is found by its element
-    /// name, "piece-3", as these tests reference no engine. The game's panel settings expand the editor's 640 x 480 batch
-    /// screen to a panel 800 units high, the design's phone's height, with the 360-unit column in its middle.
+    /// The Example played by a pointer in the Main scene in Play mode (design section 10.3; Covered Lot v2's play
+    /// screen), through the UI Test Framework's RuntimeUITestFixture on the Game object's own UIDocument
+    /// (SetUIContent), under the culture the run names: the scene loads in [UnitySetUp] over the owner's save of form A
+    /// in a folder of the test's own, GameRoot starts on the owner's home screen (Q179), and each test shows the level
+    /// list with the home's LEVELS plate and opens the Example with the list's first cell, as the owner does. A piece
+    /// leaves as a player sends it: pressed at its centre, dragged 40 units toward its nose and let go, and the test
+    /// waits until the screens' motions have played out. A piece's figure is found by its element name, "piece-3", in
+    /// the play screen, as these tests reference no engine. The game's panel settings expand the editor's 640 x 480
+    /// batch screen to a panel 800 units high, the design's phone's height, with the 360-unit column in its middle.
     /// </summary>
     [HostileCulture]
     public sealed class PlayScreenInMainTests : RuntimeUITestFixture
@@ -36,6 +37,9 @@ namespace CoveredLot.Tests.PlayMode
 
         /// <summary>The Example's pieces, ids 0 to 8.</summary>
         private const int ExampleVehicles = 9;
+
+        /// <summary>The Example and the levels engine-sync.txt records for form A; a sync that changes the count changes this.</summary>
+        private const int FormAEntries = 92;
 
         /// <summary>How far a test drags a piece toward its nose: well past the 20 units that arm a slide.</summary>
         private const float DragLength = 40f;
@@ -54,6 +58,8 @@ namespace CoveredLot.Tests.PlayMode
 
         /// <summary>The debug overlay's line for the Example (P12 item 10): no grade, its PeakPar and its slack.</summary>
         private const string ExampleOverlayLine = "no grade | peak par 3 | slack 1";
+
+        private static readonly string[] Title = { "COVERED", "LOT" };
 
         private static readonly int[] WinningLine = { 0, 3, 4, 2, 8, 5, 1, 6, 7 };
 
@@ -92,7 +98,7 @@ namespace CoveredLot.Tests.PlayMode
         {
             // The owner's save of form A in a folder of the test's own, written as the save's text (the PlayMode tests
             // reference no engine DLL), with the answer "Play without sending" kept beside it, so that GameRoot starts on the
-            // level list, as it does for the owner who has answered, and no test touches a save of the editor's own play.
+            // owner's home screen, as it does for the owner who has answered, and no test touches a save of the editor's own play.
             _saveFolder = Path.Combine(Path.GetTempPath(), "covered-lot-playmode-" + System.Guid.NewGuid().ToString("N"));
             Directory.CreateDirectory(_saveFolder);
             File.WriteAllText(Path.Combine(_saveFolder, FileTestSaves.FileName), TestSaveText.Write(TestSave.Start(new TestPlayer.Owner(TestForm.A))));
@@ -113,6 +119,40 @@ namespace CoveredLot.Tests.PlayMode
             }
 
             yield break;
+        }
+
+        /// <summary>
+        /// The owner's home screen shows alone at the start (Q179); its LEVELS plate shows form A's level list alone, titled
+        /// "COVERED LOT", with a cell for the Example and one for each of the form's levels and the form plate naming form A;
+        /// the list's way back shows the home again.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator LEVELS_on_the_owner_s_home_shows_form_A_s_level_list_whose_way_back_shows_the_home_again()
+        {
+            UIDocument document = GameDocument();
+            Follow(document);
+            VisualElement root = document.rootVisualElement;
+            int homesAtStart = ShownElements.WithClass(root, StyleNames.Home).Count;
+
+            yield return ShowTheList(document);
+            List<VisualElement> lists = ShownElements.WithClass(root, StyleNames.LevelList);
+            Assert.That(lists.Count, Is.EqualTo(1), "the level lists shown after LEVELS");
+            List<string> title = LabelsOf(lists[0], StyleNames.CodeTitle);
+            int cells = ShownElements.WithClass(lists[0], StyleNames.LevelCell).Count;
+            List<string> labels = LabelsOf(root, StyleNames.ButtonLabel);
+            int homesWithTheList = ShownElements.WithClass(root, StyleNames.Home).Count;
+            List<VisualElement> back = ShownElements.WithClass(root, StyleNames.ListHome);
+            Assert.That(back.Count, Is.EqualTo(1), "the list's ways back shown");
+            Click(back[0]);
+            yield return UntilStill(document);
+
+            Assert.That(homesAtStart, Is.EqualTo(1), "the home screens shown at the start");
+            Assert.That(title, Is.EqualTo(Title), "the level list's title");
+            Assert.That(cells, Is.EqualTo(FormAEntries), "the entries' cells the level list shows");
+            Assert.That(labels, Does.Contain("FORM: A"), "the plates' labels shown with the list, which name the save's form");
+            Assert.That(homesWithTheList, Is.EqualTo(0), "the home screens shown with the list");
+            Assert.That(ShownElements.WithClass(root, StyleNames.Home).Count, Is.EqualTo(1), "the home screens shown after the way back");
+            Assert.That(ShownElements.WithClass(root, StyleNames.LevelList), Is.Empty, "the level lists shown after the way back");
         }
 
         [UnityTest]
@@ -233,17 +273,18 @@ namespace CoveredLot.Tests.PlayMode
             _ => new Vector2(1f, 0f),
         };
 
-        /// <summary>The figure of the lot's piece, by its element name.</summary>
+        /// <summary>The figure of the lot's piece, by its element name, in the play screen.</summary>
         private static VisualElement FigureOf(VisualElement root, int piece) =>
-            root.Q<PieceFigure>(StyleNames.PieceElement(piece)) ?? throw new AssertionException("No figure of piece " + Number(piece) + " stands in the lot.");
+            PlayScreen(root).Q<PieceFigure>(StyleNames.PieceElement(piece)) ?? throw new AssertionException("No figure of piece " + Number(piece) + " stands in the lot.");
 
-        /// <summary>The pieces in the lot that a player can touch, by their element names' numbers, in order.</summary>
+        /// <summary>The pieces in the play screen's lot that a player can touch, by their element names' numbers, in order.</summary>
         private static List<int> PiecesInTheLot(VisualElement root)
         {
+            VisualElement play = PlayScreen(root);
             var pieces = new List<int>();
             for (int piece = 0; piece < ExampleVehicles; piece++)
             {
-                if (root.Q<PieceFigure>(StyleNames.PieceElement(piece)) is { } figure && figure.ClassListContains(StyleNames.Tile) && ShownElements.IsShown(figure))
+                if (play.Q<PieceFigure>(StyleNames.PieceElement(piece)) is { } figure && figure.ClassListContains(StyleNames.Tile) && ShownElements.IsShown(figure))
                 {
                     pieces.Add(piece);
                 }
@@ -285,10 +326,29 @@ namespace CoveredLot.Tests.PlayMode
 
         private static string Number(float value) => value.ToString("0.#", CultureInfo.InvariantCulture);
 
-        /// <summary>Opens the Example with the list's first cell and waits for its lot to drop in.</summary>
+        /// <summary>
+        /// The play screen of the document's screen host, where the tests look for the lot's pieces: the home screen's
+        /// attract lot, which the owner's home plays since Q179, names its pieces as a level's are named, and stands before
+        /// the play screen in the tree.
+        /// </summary>
+        private static VisualElement PlayScreen(VisualElement root) =>
+            root.Q<ScreenHost>()?.Play ?? throw new AssertionException("The document holds no screen host.");
+
+        /// <summary>Shows the level list with the owner's home's LEVELS plate (Q179) and waits for the screens' motions to play out.</summary>
+        private IEnumerator ShowTheList(UIDocument document)
+        {
+            List<VisualElement> plates = ShownElements.WithClass(document.rootVisualElement, StyleNames.HomeLevels);
+            Assert.That(plates.Count, Is.EqualTo(1), "the LEVELS plates shown on the owner's home");
+            Click(plates[0]);
+            yield return UntilStill(document);
+        }
+
+        /// <summary>Shows the level list, opens the Example with the list's first cell and waits for its lot to drop in.</summary>
         private IEnumerator OpenTheExample(UIDocument document)
         {
-            List<VisualElement> cells = ShownElements.WithClass(document.rootVisualElement, StyleNames.LevelCell);
+            yield return ShowTheList(document);
+            VisualElement list = document.rootVisualElement.Q(className: StyleNames.LevelList) ?? throw new AssertionException("The document holds no level list.");
+            List<VisualElement> cells = ShownElements.WithClass(list, StyleNames.LevelCell);
             Assert.That(cells.Count, Is.GreaterThan(0), "the level cells shown on the list");
             Click(cells[0]);
             yield return UntilStill(document);

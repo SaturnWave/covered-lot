@@ -8,8 +8,8 @@ into the Unity project as DLLs.
 
 Status: pre-production. The client has a simple, playable UI for P12's greybox test: a code
 screen at the first launch, a tester's home screen that plays the levels of the tester's form
-in order, the owner's level list of either form, the rules, the board, the bays, the covers,
-the tags and the ledger, and a win or fail card. It has no money, offers or meta, and its look
+in order, the owner's home screen, whose LEVELS plate opens their level list of either form,
+the rules, the board, the bays, the covers, the tags and the ledger, and a win or fail card. It has no money, offers or meta, and its look
 is a placeholder until the designs arrive.
 
 ## The engine and the levels
@@ -139,15 +139,19 @@ Home, on the top bar and the fail card, goes back to the home screen, through th
 while the level is not won (below). After the last level the home screen reads "You have played
 every level. Thank you for testing!" in PLAY's place.
 
-The owner plays freely: the level list, which the design does not draw, is built from its parts:
-COVERED LOT, Rules, the form plate, which names the form played now ("FORM: A") and switches to
+The owner starts on the same home screen (Q179), where PLAY opens the first level they have not
+won and LEVELS, at the left of its bar, opens their level list; leaving a level goes back where it
+was opened from: the home for a level PLAY opened, the list for one the list opened. The owner
+plays freely: the level list, which the design does not draw, is built from its parts: the way
+back to the home, COVERED LOT, Rules, the form plate, which names the form played now ("FORM: A") and switches to
 the other form, then a grid of level cells, the Example's (a covered 6x6 lot) two wide, then
 Levels 1 to 91 in the order the form's `presentation.json` lists them. The save keeps the other
 form only once its levels have loaded.
 
 Rules ("HOW TO PLAY": a drawing of a lot and eight numbered cards) opens from the list, the home
 screen and a level's top bar, and Back returns to the list, the home screen or the level as it
-was. A level shows its top bar (Home, which is Levels for the owner, the level's plate, Rules and
+was. A level shows its top bar (Home, which is Levels for a level the owner opened from the list,
+the level's plate, Rules and
 Restart), three stars that fall as the most bays used passes the par ("MOST BAYS USED 2", "PAR
 3"), the lot on its slab, with its pillars, and the dock of bays under it, the par's flag on its
 rail, with the bays free above it. A covered level (the Example is one, Level 1 is not) also
@@ -193,8 +197,8 @@ is), and the player's settings (P12 item 11, Q169): how a piece is sent out (`sl
 of 5) and reduce motion (`motion full` or `motion reduced`), in UTF-8 without a byte-order mark,
 written beside the file and put in its place once it has reached the disk. A save of an earlier
 format still reads: format 3's with the default settings (Drag, 100 and full motion), format 2's with
-no stars either, and format 1's with no gold either, its first game over once a level was won. At each later launch the game opens the save's form at once: a
-tester's home screen at the next level, or the owner's level list. A save of a pack the game no
+no stars either, and format 1's with no gold either, its first game over once a level was won. At each later launch the game opens the save's form at once: its
+home screen, at a tester's next level or the first level the owner has not won (Q179). A save of a pack the game no
 longer ships starts its player again from Level 1 of the shipped one, kept at once. A file that does
 not read as a save is logged as a warning and one that cannot be read as an error, and the game
 starts on the code screen; a save that cannot be written is logged as an error, and the game goes on
@@ -241,7 +245,8 @@ measure play's frame times on a release build (the `fail-timings` run goes befor
 screen, so no reading slows it).
 
 A development build also has the design's captures run (`captures`): it drives the screens
-through the states the design's prototype shows (the first launch, the home screen, four levels,
+through the states the design's prototype shows (the first launch, the home screen, the owner's
+home and the level list its LEVELS opens, four levels,
 the rules, and on the Example a tap's hint, a bump, a slide armed, a flight, a landing, a tarp
 yanked, a clear, a fail, the mark sheet, the ledger's highlight, Insight, Mark and a win) and
 saves each, rendered at the Fold's cover screen's 1080 x 2424 pixels, as a PNG in the app's data
@@ -435,7 +440,8 @@ throws leaves its detail unlogged and rethrows at the next frame, so no tap or b
 the log.
 
 Once a player whose play data is logged chooses on a fail's card, RETRY, an option or the leave
-card's HOME (LEVELS for the owner), a card in the fail card's place asks "Whose fault was it?" with
+card's HOME (LEVELS for a level the owner opened from the list), a card in the fail card's place
+asks "Whose fault was it?" with
 MY MISTAKE, UNFAIR and I DIDN'T KNOW, and a small SKIP under them (P12 item 8, Q98); the choice is
 made at the answer or at SKIP, and the dim takes every press above the bays until then. The log
 keeps the answer as `self_blame`, after the choice's own events, with the survey's rate, every fail
@@ -470,7 +476,7 @@ While it is a blank, no card takes a press.
 
 The design gives three settings (U18) in its settings panel and draws no screen for them, so
 `SettingsView` builds one from the rules' bar, the levels' heading and the design's plates, plain
-until the user designs it (Q128). SETTINGS on the owner's list and on a tester's home bar opens
+until the user designs it (Q128). SETTINGS on the owner's list and on the home bar opens
 it, and Back closes it. It is the place a tester's tag and Test data share (Q170): everything under
 its bar scrolls, so that a display as short as a folding phone's inner screen reaches all of it
 while Back stays in view; for a tester, the tag comes first, the code and the form; then SLIDE BY,
@@ -529,7 +535,8 @@ the fail card's place (P12 item 6; the design shows none, so it is built plainly
 Q128): "Leave the level?", on a tester's next level a line that tells what GIVE UP does ("Give up
 and go on to the next level. Home keeps this level for later.", or on the last level "Give up
 and finish the test: this is the last level. Home keeps this level for later."), and GIVE UP,
-BACK and HOME (LEVELS for the owner). It closes an open mark sheet and lets go of a press another
+BACK and HOME (LEVELS for a level the owner opened from the list). It closes an open mark sheet
+and lets go of a press another
 finger still holds on the lot, so nothing moves under it; the top bar's Rules lets such a press
 go too. While it shows, the dim takes every press above the bays
 and the play clock stands still, as under the rules (`ScreenHost.PlayCovered`). GIVE UP ends the
@@ -567,8 +574,9 @@ its legs one after another, each from a save of its own in a folder of its own:
   checks 3 and 4);
 - `offers`: the tester at Level 12 with gold takes each option of the fail screen, the spare and
   the rewind, for gold and for the ad;
-- `stars`: the owner wins Level 1 with two stars, three, then two again, and the save keeps three;
-- `settings`: the owner changes each setting on the settings screen, which shows each change at
+- `stars`: the owner goes from their home to the list (Q179), wins Level 1 with two stars, three,
+  then two again, and the save keeps three; after a restart their home plays Level 2;
+- `settings`: from the list, the owner changes each setting on the settings screen, which shows each change at
   once while the save keeps it and the play screen and its clocks take it, wins Level 1 so, finds
   the settings applied after the app starts again, then puts them back;
 - `long-run`: a tester who sends play data wins every level of the tester's form in turn, from the
@@ -811,12 +819,13 @@ check:
   do not leave, with no catalogue loaded and no save written; a wrong code (`K7Q2MV`) asks again
   and keeps nothing; a tester's code typed as `k7q2-mu` keeps a save of `K7Q2MU` with Level 1
   next, loads form B alone and shows its home screen at Level 1 of 91; the owner's code, typed
-  in lower case, keeps an owner's save of form A and shows form A's level list; and a tester's
+  in lower case, keeps an owner's save of form A and shows form A's home screen with its LEVELS
+  plate (Q179); and a tester's
   code whose form does not load keeps its save and shows the problem screen. With a tester's
   save at Level 5 it shows form B's home screen at Level 5 at once, where a code changes
   nothing; with a save of a pack the game no longer ships (`greybox-jam-0-b`, Level 40) the
   tester starts again from Level 1 of the shipped pack, kept at once; and with the owner's save
-  of form B it shows form B's level list;
+  of form B it shows form B's home screen;
 - a tester's play in order: Play opens the save's next level, Level 5, and leaving it goes home,
   where `Open` changes nothing; until the level is won there is no `Next`, and `Again` starts it
   again with a fresh session, a failed one too (Level 1 after the taps 0, 5, 6, 8 and 3 fill its
@@ -827,6 +836,14 @@ check:
   and forth, keeps each form in the save, while a tester's changes nothing; and a switch to a form
   that does not load shows the problem screen and leaves the form before in the save, which the next
   launch opens;
+- the owner's home screen (`NavigatorOwnerHomeTests`, Q179): its LEVELS plate shows the level list
+  and the list's way back shows the home, keeping no save and telling the log nothing; its Play
+  opens the first level the owner has not won (Level 3 after wins of 1, 2 and 4); a level Play
+  opened goes back home, Next level and Again keeping it so, the save's next level staying 1; a
+  level the list opened goes back to the list, even when opened from the home, given up too; a
+  form switch stays on the list, whose way back shows the other form's home; and neither move
+  applies to a tester, a navigator over a catalogue, the code or problem screen, or a screen it
+  does not start from;
 - the codes (`TesterCode`, `CodeEntry`, `OwnerCode`, P12): a tester's code is six characters of
   a 31-character alphabet of digits and capitals without 0, 1, I, L and O, the last the check
   character: the alphabet's character at the sum, modulo 31, of the first five characters'
@@ -993,8 +1010,8 @@ check:
   format 3 read with the default settings, format 2 with no stars and format 1's first game over
   once a level was won, and `TestSave.At`, which only the tests
   call, keeping the stars while the pack stays (`TestSaveTests`); the stars of the levels won, a win
-  earning one to three, and equal stars hashing alike however many levels are won
-  (`LevelStarsTests`); through the navigator (`NavigatorStarsTests`): a win keeping its level's
+  earning one to three, equal stars hashing alike however many levels are won, and the first level
+  not won, which the owner's home plays (`LevelStarsTests`); through the navigator (`NavigatorStarsTests`): a win keeping its level's
   stars in the save at once with its gold, the home screen's cells showing them after a relaunch
   too, a later win with fewer stars keeping the most, a win after a rewind earning the stars of the
   attempt's peak and their gold (Q123), the Example keeping none and the owner's other form starting
@@ -1202,7 +1219,7 @@ tests check:
   and a bundle for Play is refused while a text blank is unfilled, naming each, as the shipped
   texts' four are, while a check is made;
 - the play data's screens (`PlayDataViewTests`), over a consent the tests keep: with no answer
-  kept, the consent screen covers the owner's list and a tester's home, with its text and its two
+  kept, the consent screen covers the owner's home and a tester's (Q179), with its text and its two
   answers of the same tone and no Back; each answer goes to the play data, and the screen under it
   shows, and the code screen's START takes a new tester to it; Test data opens from the settings,
   which the list's and the home's plates open (Q170), and its Back returns to them: while the game
@@ -1214,7 +1231,7 @@ tests check:
   it when pressed, answering nothing, and the card above it takes no press;
 - the settings (`SettingsViewTests`), over a save the tests keep: a launch applies the save's
   settings to the play screen and to the level's and the home screen's demo clocks; SETTINGS on the
-  owner's list shows them, the picked choices cream with a tick, and Back returns to the list, as
+  owner's list, which their home's LEVELS shows, shows them, the picked choices cream with a tick, and Back returns to the list, as
   SETTINGS on a tester's home shows them under the tag `TESTER K7Q2MU` and `FORM B` and Back returns
   home (Q170), while the owner's show no tag; with the play data, TEST DATA under them opens Test
   data, whose Back returns to them; each press changes its setting at once, which the save keeps
@@ -1305,7 +1322,10 @@ tests check:
   parts, shows COVERED LOT, the culture plate and a cell for each entry, the Example's two wide;
   an owner's switches show whole on a phone, each as wide as its words need, a development build's
   wrapping SETTINGS under FORM and CULTURE, a release build's keeping one line; a tester's home bar
-  holds SETTINGS and Rules, whole at 360 units, and neither the tester's tag nor TEST DATA (Q170); Level 1's cell opens slot 0, which the
+  holds SETTINGS and Rules, whole at 360 units, and neither the tester's tag nor TEST DATA (Q170);
+  the owner's home bar holds LEVELS at its left, whole and as high as SETTINGS and Rules, and LEVELS
+  shows the list, whose way back, left of the title, shows the home again, keeping no save (Q179);
+  Level 1's cell opens slot 0, which the
   development line names; Home on the top bar returns to the
   list, and the Example opened again after a bump shows no blocker ring; Rules on the list shows
   the eight cards and Back returns to the list, and on a display 360 x 373 units, as short as a
@@ -1327,7 +1347,9 @@ tests check:
   `covered-lot-greybox-save 4`, `tester K7Q2MU`, `pack greybox-jam-1-b`, `next 1`, `gold 0`,
   `first-game in-progress`, `free-spares 0`, `stars 0`, `slide-by drag`, `motion-speed 100` and
   `motion full`, and show the home screen, with `LEVELS`
-  and `LEVEL 1 OF 91`, form B's 91 levels;
+  and `LEVEL 1 OF 91`, form B's 91 levels; the owner's code, typed in lower case, writes the same
+  save for `owner A` and `pack greybox-jam-1-a` and shows their home screen at form A's Level 1,
+  whose LEVELS plate shows the level list (Q179);
 - the save file (`FileTestSaves`), in a folder of the test's own: it gives no save before one is
   written, reads back the save it wrote and then the one that replaced it, holds that save's text
   in UTF-8 without a byte-order mark, and leaves no other file in the folder; a file that does
@@ -1348,8 +1370,8 @@ tests check:
   which leaves to the home screen; a covered level shows a tester Mark and leaves Insight's place
   empty; past the last level the home screen shows
   `You have played every level. Thank you for testing!` and `ALL 91 PLAYED`, without PLAY; and over
-  the owner's save of form A the list shows the form plate `FORM: A`, which switches to `FORM: B`
-  and writes one save;
+  the owner's save of form A the list their home's LEVELS shows has the form plate `FORM: A`, which
+  switches to `FORM: B` and writes one save;
 - how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, 0
   for a NaN, a negative value or zero, and the largest int for a value beyond it.
 
@@ -1358,12 +1380,14 @@ GameRoot's save in a folder of the test's own under the system's temporary folde
 deletes afterwards (`GameRoot.SaveFolderForTests`, which the Client opens to the PlayMode tests
 alone), so that no test touches a save of the editor's own play. Its Game object's UIDocument
 is then attached to a panel. Without a save it shows the code screen alone, titled COVERED LOT,
-with one code field; with the owner's save of form A and an answer on the play data kept, form
-A's level list alone, with the same title, a cell for the Example and one for each of the form's
-91 levels, and the form plate `FORM: A`; with a tester's save of `K7Q2MU` with Level 3 next and an
-answer kept, the home screen alone, with `LEVEL 3 OF 91` and PLAY; and with a save and no answer
-kept, the consent screen over the list, headed PLAY DATA, with its two answers. Driven through the UI Test Framework on that document, over the owner's
-save of form A, the Example opens from the list's first cell, and a pointer slides its pieces out
+with one code field; with the owner's save of form A and an answer on the play data kept, their
+home screen alone (Q179), with `LEVEL 1 OF 91` and the LEVELS plate; with a tester's save of
+`K7Q2MU` with Level 3 next and an answer kept, the home screen alone, with `LEVEL 3 OF 91` and PLAY
+and no LEVELS plate; and with a save and no answer kept, the consent screen over the home screen,
+headed PLAY DATA, with its two answers. Driven through the UI Test Framework on that document, over
+the owner's save of form A, LEVELS on their home shows form A's level list alone, with the same
+title, a cell for the Example and one for each of the form's 91 levels, and the form plate
+`FORM: A`, and the list's way back shows the home again; the Example opens from the list's first cell, and a pointer slides its pieces out
 along the winning line, each pressed at its centre, dragged 40 units toward its nose and let go,
 the test waiting each time until the screens' motions have played out; the win card shows
 `CLEARED!`, `3 stars` and `Most bays used: 3 (par 3)`, and PLAY AGAIN brings back all nine pieces

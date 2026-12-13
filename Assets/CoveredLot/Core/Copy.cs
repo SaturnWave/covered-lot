@@ -29,7 +29,10 @@ namespace CoveredLot.Core
         /// <summary>The problem screen's one sentence for players, whatever the catalogue's problems are.</summary>
         public const string LevelsNotLoaded = "Some levels could not be loaded.";
 
-        /// <summary>The button that goes back to the level list: on the top bar, and on the win card, the fail card and the leave card.</summary>
+        /// <summary>
+        /// The button that goes to the level list: on the top bar, and on the win card, the fail card and the leave card;
+        /// and the owner's plate on the home's bar (Q179).
+        /// </summary>
         public const string Levels = "Levels";
 
         /// <summary>The top bar's button that starts the level again.</summary>

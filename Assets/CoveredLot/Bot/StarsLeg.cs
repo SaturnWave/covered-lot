@@ -12,14 +12,17 @@ using PuzzleMeta;
 namespace CoveredLot.Bot
 {
     /// <summary>
-    /// The stars leg: the owner, whose level list replays any level, opens Level 1 and wins it three times, with Play again
-    /// between the wins: with two stars, then three, then two again, each with moves the win planner finds. Each win's card
-    /// must say its stars, its gold must be paid, and the save must keep the most stars Level 1 has earned: two, then three,
-    /// and three still after the last win. After the app starts again, the save is unchanged and still holds three.
+    /// The stars leg: the owner goes from their home to their level list (Q179), which replays any level, opens Level 1 and
+    /// wins it three times, with Play again between the wins: with two stars, then three, then two again, each with moves
+    /// the win planner finds. Each win's card must say its stars, its gold must be paid, and the save must keep the most
+    /// stars Level 1 has earned: two, then three, and three still after the last win. After the app starts again, the save
+    /// is unchanged and still holds three, and the owner's home plays Level 2, the first level not won.
     /// </summary>
     internal static class StarsLeg
     {
         private static readonly LevelNumber LevelOne = new(1);
+
+        private static readonly LevelNumber LevelTwo = new(2);
 
         private static readonly (StarRating Won, StarRating Kept)[] Wins =
         {
@@ -31,11 +34,7 @@ namespace CoveredLot.Bot
         public static IEnumerator Play(BotPlayer bot, string folder)
         {
             yield return bot.BeginLeg(BotLeg.Stars, folder, BotStart.Owner);
-            if (!bot.Expect(ShownScreen.LevelList))
-            {
-                yield break;
-            }
-
+            yield return bot.FromTheOwnersHomeToTheList();
             yield return bot.Press(Copy.LevelNumberText(LevelOne));
             for (int win = 0; win < Wins.Length && !bot.Stopped; win++)
             {
@@ -91,7 +90,10 @@ namespace CoveredLot.Bot
             }
         }
 
-        /// <summary>After the app starts again on the level list, the save is unchanged and still keeps three stars for Level 1.</summary>
+        /// <summary>
+        /// After the app starts again on the owner's home, the save is unchanged and still keeps three stars for Level 1, and
+        /// the home plays Level 2, the first level not won (Q179).
+        /// </summary>
         private static IEnumerator TheStarsAreKept(BotPlayer bot)
         {
             if (bot.Stopped)
@@ -106,7 +108,7 @@ namespace CoveredLot.Bot
             }
 
             yield return bot.Restart();
-            if (!bot.Expect(ShownScreen.LevelList))
+            if (!bot.Expect(ShownScreen.Home))
             {
                 yield break;
             }
@@ -114,6 +116,12 @@ namespace CoveredLot.Bot
             if (!BotSaves.Read(bot.Folder).TryGet(out TestSave? after) || !after.Equals(before) || !after.Stars.Of(LevelOne).TryGet(out StarRating held) || held != StarRating.Three)
             {
                 bot.Fail("restart", "after the restart the save changed, or keeps no three stars for Level 1");
+                yield break;
+            }
+
+            if (!(bot.Game.Navigator.Screen is AppScreen.Home home) || !home.Next.Equals(Option.Some(LevelTwo)))
+            {
+                bot.Fail("home", "after the restart the owner's home does not play Level 2, the first level not won");
             }
         }
 

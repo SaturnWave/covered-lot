@@ -18,9 +18,10 @@ namespace CoveredLot.Core.Navigation
     /// <summary>
     /// The game's screen flow (design section 7; P12).
     /// <list type="bullet">
-    /// <item><description>Launch: the game's navigator starts from the install's save: with one, on the catalogue of the
-    /// form its player plays; without one, on the first launch's code screen, where <see cref="EnterCode"/> takes the typed
-    /// code, keeps the new save and opens the code's form (a tester's code picks it; the owner's code opens form A). A save
+    /// <item><description>Launch: the game's navigator starts from the install's save: with one, on the home screen of the
+    /// form its player plays, the owner's too (Q179); without one, on the first launch's code screen, where
+    /// <see cref="EnterCode"/> takes the typed code, keeps the new save and opens the code's form (a tester's code picks it;
+    /// the owner's code opens form A). A save
     /// of a pack the game no longer ships starts its player again from Level 1 of the shipped one, and is kept so at once.
     /// A catalogue that did not load shows the problem screen, which no action leaves.</description></item>
     /// <item><description>A tester plays the form's levels in order (Q88): the home screen shows the next level, Play opens
@@ -29,7 +30,10 @@ namespace CoveredLot.Core.Navigation
     /// won, and leaving a level goes home.</description></item>
     /// <item><description>The owner, and a navigator made over a catalogue, play freely: the level list, Open, Next, Again
     /// (the win card's Play again, the fail card's Retry and the top bar's Restart) and BackToList; the owner also switches
-    /// between the forms, and the save keeps a form only once its catalogue has loaded.</description></item>
+    /// between the forms, and the save keeps a form only once its catalogue has loaded. The owner starts on the home screen
+    /// as a tester does (Q179), where Play opens the first level they have not won, and goes from it to the level list and
+    /// back (<see cref="ShowLevelList"/>, <see cref="ShowHome"/>); leaving a level takes them back where they came from:
+    /// the home screen for a level Play opened, and the list for one Open opened (<see cref="LeavesHome"/>).</description></item>
     /// </list>
     /// Every level it opens, the same one again included, gets a new session: a fresh attempt with nothing seen but the
     /// level's Insight cover, if it has used its Insight (once per level, Q28, carried over to every new session, Q42;
@@ -67,8 +71,15 @@ namespace CoveredLot.Core.Navigation
         /// <summary>Who plays; None for a navigator made over a catalogue, and on the code screen.</summary>
         private Option<TestPlayer> _player;
 
-        /// <summary>The next level a tester plays, from the save; the owner's is kept but not used.</summary>
+        /// <summary>The next level a tester plays, from the save; the owner's is kept but not used: their home screen plays the first level they have not won.</summary>
         private LevelNumber _next = new(1);
+
+        /// <summary>
+        /// Whether the owner came to the screen they are on from the home screen (Q179): they start there, ShowHome takes
+        /// them back and Play opens a level from it; the level list (ShowLevelList), a level opened by its index (Open) and
+        /// a form switch take them to the list. Leaving a level goes back to the one they came from (<see cref="LeavesHome"/>).
+        /// </summary>
+        private bool _ownerFromHome;
 
         /// <summary>
         /// The cover each level's Insight showed, by the level's index in the list of the catalogue open: once per level
@@ -307,8 +318,29 @@ namespace CoveredLot.Core.Navigation
         /// <summary>Who plays: None for a navigator made over a catalogue, and on the code screen.</summary>
         public Option<TestPlayer> Player => _player;
 
-        /// <summary>Whether the levels are played in order: a tester's, who has a home screen and no list or Play again.</summary>
+        /// <summary>Whether the levels are played in order: a tester's, who has no level list and no Play again.</summary>
         public bool PlaysInOrder => _player.TryGet(out TestPlayer? player) && player is TestPlayer.Tester;
+
+        /// <summary>
+        /// Whether leaving the level in play goes to the home screen rather than the level list: a tester's always does, and
+        /// the owner's when they came from the home screen (Q179). The play screen's ways out read Home then, and Levels
+        /// otherwise.
+        /// </summary>
+        public bool LeavesHome => PlaysInOrder || (IsOwner && _ownerFromHome);
+
+        /// <summary>
+        /// Whether <see cref="ShowLevelList"/> would show the level list: on the owner's home screen (Q179), which shows its
+        /// LEVELS plate only then.
+        /// </summary>
+        public bool CanShowLevelList => Screen is AppScreen.Home && IsOwner;
+
+        /// <summary>
+        /// Whether <see cref="ShowHome"/> would show the home screen: on the owner's level list (Q179), which shows its way
+        /// back only then.
+        /// </summary>
+        public bool CanShowHome => Screen is AppScreen.LevelList && IsOwner;
+
+        private bool IsOwner => _player.TryGet(out TestPlayer? player) && player is TestPlayer.Owner;
 
         /// <summary>
         /// Whether Next would play an entry: a level is in play and another entry follows it; for a tester, only once the
@@ -361,8 +393,8 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// On the code screen, reads the typed code: a tester's code or the owner's code is kept as the install's new save,
-        /// with Level 1 next, and opens the form's catalogue; anything else shows the code screen again, saying the code was
-        /// not one. On any other screen it changes nothing.
+        /// with Level 1 next, and opens the form's catalogue on its home screen; anything else shows the code screen again,
+        /// saying the code was not one. On any other screen it changes nothing.
         /// </summary>
         public void EnterCode(string typed)
         {
@@ -390,7 +422,10 @@ namespace CoveredLot.Core.Navigation
             Screen = Begin(save.Player, save.Next, install.CatalogueOf(save.Player.Form));
         }
 
-        /// <summary>On a tester's home screen, plays the next level with a new session; once every level is done, or elsewhere, it changes nothing.</summary>
+        /// <summary>
+        /// On the home screen, plays its next level with a new session: a tester's next, or the first level the owner has
+        /// not won (Q179). Once every level is done, or elsewhere, it changes nothing.
+        /// </summary>
         public void Play()
         {
             if (Screen is AppScreen.Home home && home.Next.TryGet(out LevelNumber next))
@@ -400,14 +435,42 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// Plays the entry at this index of the level list, from any screen of a catalogue that loaded, with a new session.
-        /// An index outside the list changes nothing, and so does any index on the problem or code screen, or a tester's.
+        /// Plays the entry at this index of the level list, from any screen of a catalogue that loaded, with a new session;
+        /// leaving it goes to the list. An index outside the list changes nothing, and so does any index on the problem or
+        /// code screen, or a tester's.
         /// </summary>
         public void Open(int index)
         {
             if (!PlaysInOrder && IsEntry(index))
             {
+                _ownerFromHome = false;
                 Show(PlayingAt(index), EndedBy.Quit);
+            }
+        }
+
+        /// <summary>
+        /// On the owner's home screen, shows the form's level list (Q179), from which leaving a level comes back to it. For
+        /// a tester, or on any other screen, it changes nothing.
+        /// </summary>
+        public void ShowLevelList()
+        {
+            if (CanShowLevelList && _list.TryGet(out AppScreen.LevelList? list))
+            {
+                _ownerFromHome = false;
+                Show(list, EndedBy.Quit);
+            }
+        }
+
+        /// <summary>
+        /// On the owner's level list, shows their home screen again (Q179), from which leaving a level comes back to it. For
+        /// a tester, or on any other screen, it changes nothing.
+        /// </summary>
+        public void ShowHome()
+        {
+            if (CanShowHome)
+            {
+                _ownerFromHome = true;
+                Show(HomeScreen(), EndedBy.Quit);
             }
         }
 
@@ -437,8 +500,8 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// Leaves the level: a tester's home screen, with the next level as the save keeps it, or the level list. On the
-        /// problem or code screen it changes nothing: neither has a place to go back to.
+        /// Leaves the level: the home screen when <see cref="LeavesHome"/>, with a tester's next level as the save keeps it,
+        /// or the level list. On the problem or code screen it changes nothing: neither has a place to go back to.
         /// </summary>
         public void BackToList()
         {
@@ -447,7 +510,7 @@ namespace CoveredLot.Core.Navigation
                 return;
             }
 
-            Show(PlaysInOrder ? HomeScreen() : list, EndedBy.Quit);
+            Show(LeavesHome ? HomeScreen() : list, EndedBy.Quit);
         }
 
         /// <summary>
@@ -496,7 +559,7 @@ namespace CoveredLot.Core.Navigation
                 KeepSave();
             }
 
-            Show(PlaysInOrder ? HomeScreen() : list, EndedBy.Concede);
+            Show(LeavesHome ? HomeScreen() : list, EndedBy.Concede);
             return true;
         }
 
@@ -531,16 +594,22 @@ namespace CoveredLot.Core.Navigation
                 install.Saves.Write(SaveOf(other, _next));
             }
 
-            Show(Begin(other, _next, catalogue), EndedBy.Quit);
+            _player = Option.Some<TestPlayer>(other);
+            _ownerFromHome = false;
+            Show(Opened(catalogue), EndedBy.Quit);
         }
 
-        /// <summary>The first screen of the player's form: a tester's home screen, or the level list; the problem screen when the catalogue did not load.</summary>
+        /// <summary>
+        /// The first screen of the player's form: the home screen, the owner's too (Q179); the problem screen when the
+        /// catalogue did not load.
+        /// </summary>
         private AppScreen Begin(TestPlayer player, LevelNumber next, CatalogueResult catalogue)
         {
             _player = Option.Some(player);
             _next = next;
+            _ownerFromHome = true;
             AppScreen opened = Opened(catalogue);
-            return opened is AppScreen.LevelList && PlaysInOrder ? HomeScreen() : opened;
+            return opened is AppScreen.LevelList ? HomeScreen() : opened;
         }
 
         /// <summary>
@@ -572,11 +641,16 @@ namespace CoveredLot.Core.Navigation
             return screen;
         }
 
-        /// <summary>A tester's home screen: the next level, or None once it is past the last, and Level 1 for its attract lot.</summary>
+        /// <summary>
+        /// The player's home screen: a tester's next level, or the first level the owner has not won (Q179), None once past
+        /// the last; and Level 1 for its attract lot.
+        /// </summary>
         private AppScreen.Home HomeScreen()
         {
             int levels = Entries.Count - 1;
-            Option<LevelNumber> next = _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
+            Option<LevelNumber> next = IsOwner
+                ? _stars.FirstNotWon(levels)
+                : _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
             Option<CatalogueEntry> attract = levels >= 1 ? Option.Some(Entries[1]) : Option.None<CatalogueEntry>();
             return new AppScreen.Home(next, levels, attract, _stars);
         }

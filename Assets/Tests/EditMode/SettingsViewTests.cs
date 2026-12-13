@@ -21,20 +21,21 @@ using UtcInstant = SharedClient.UtcInstant;
 namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
-    /// The settings (P12 item 11), in a 360 x 800 panel with the game's theme, over a save the tests keep and read back. A
-    /// launch over a save's settings applies them before any screen opens: the play screen sends a piece out as they say,
-    /// and the level's and the home screen's demo clocks run at their speed and reduce motion as they say. The owner's level
-    /// list and a tester's home open the settings, which show the save's, a picked choice cream with a tick and the other
-    /// dark, and Back returns to the screen they were opened from. They are the place a tester's tag and Test data share
-    /// (Q170): over a tester's settings the tag names the tester's code and form, and none shows over the owner's; with the
-    /// play data, TEST DATA under the settings opens Test data, whose Back returns to the settings. A press changes its
-    /// setting at once: the save keeps it (Q169), and the play screen and the clocks take it. Slower fades at the slowest
-    /// speed and Faster at the fastest, and a press on a faded step or on the picked choice keeps nothing. Every plate and
-    /// the speed lie whole inside the column, each as wide as its words need, in a release and in a development build, a
-    /// tester's tag over the settings and TEST DATA under them. On a display as short as the Fold's inner screen the
-    /// settings scroll down to TEST DATA, which then takes a press, while Back stays in view. The play screen offers no way
-    /// to the settings. Settings a script changes, as the bot does as a leg begins, take the same path: before a fresh
-    /// install's code they reach the play screen and the clocks at once, and the first save keeps them.
+    /// The settings (P12 item 11), in a 360 x 800 panel with the game's theme, over a save the tests keep and read
+    /// back. A launch over a save's settings applies them before any screen opens: the play screen sends a piece out as
+    /// they say, and the level's and the home screen's demo clocks run at their speed and reduce motion as they say.
+    /// The owner's level list, which their home's LEVELS plate shows (Q179), and a tester's home open the settings,
+    /// which show the save's, a picked choice cream with a tick and the other dark, and Back returns to the screen they
+    /// were opened from. They are the place a tester's tag and Test data share (Q170): over a tester's settings the tag
+    /// names the tester's code and form, and none shows over the owner's; with the play data, TEST DATA under the
+    /// settings opens Test data, whose Back returns to the settings. A press changes its setting at once: the save
+    /// keeps it (Q169), and the play screen and the clocks take it. Slower fades at the slowest speed and Faster at the
+    /// fastest, and a press on a faded step or on the picked choice keeps nothing. Every plate and the speed lie whole
+    /// inside the column, each as wide as its words need, in a release and in a development build, a tester's tag over
+    /// the settings and TEST DATA under them. On a display as short as the Fold's inner screen the settings scroll down
+    /// to TEST DATA, which then takes a press, while Back stays in view. The play screen offers no way to the settings.
+    /// Settings a script changes, as the bot does as a leg begins, take the same path: before a fresh install's code
+    /// they reach the play screen and the clocks at once, and the first save keeps them.
     /// </summary>
     [HostileCulture]
     public sealed class SettingsViewTests : UITestFixture
@@ -64,6 +65,7 @@ namespace CoveredLot.Tests.EditMode
             (float Speed, bool Reduced) sceneAtLaunch = (host.SceneClock.Speed, host.SceneClock.Reduced);
             (float Speed, bool Reduced) attractAtLaunch = (host.AttractClock.Speed, host.AttractClock.Reduced);
 
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
             ClickReading(simulate, host, ListOf(host), "SETTINGS");
             bool listCovered = !Shows(host, StyleNames.LevelList);
             List<string> tag = Texts(host.SettingsView, StyleNames.TesterTag);
@@ -114,6 +116,7 @@ namespace CoveredLot.Tests.EditMode
         public void With_the_play_data_TEST_DATA_under_the_settings_opens_Test_data_whose_Back_returns_to_the_settings()
         {
             ScreenHost host = Show(new MemorySaves(TestSave.Start(Owner)), BuildKind.Release, Option.Some<IPlayDataChoice>(new AnsweredChoice()));
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
             ClickReading(simulate, host, ListOf(host), "SETTINGS");
             List<string> words = Texts(host.SettingsView, StyleNames.ButtonLabel);
             List<VisualElement> rows = host.SettingsView.Query(className: StyleNames.SettingRow).ToList();
@@ -140,6 +143,7 @@ namespace CoveredLot.Tests.EditMode
         {
             var saves = new MemorySaves(TestSave.Start(Owner));
             ScreenHost host = Show(saves, BuildKind.Release);
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
             ClickReading(simulate, host, ListOf(host), "SETTINGS");
             int writtenBefore = saves.Written.Count;
 
@@ -168,6 +172,7 @@ namespace CoveredLot.Tests.EditMode
         {
             var saves = new MemorySaves(TestSave.Start(Owner).WithSettings(PlaySettings.Default.WithSpeed(Speed(percent))));
             ScreenHost host = Show(saves, BuildKind.Release);
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
             ClickReading(simulate, host, ListOf(host), "SETTINGS");
             List<string> faded = Plates(host.SettingsView, StyleNames.SettingChoice)
                 .Where(plate => plate.ClassListContains(StyleNames.Faded))
@@ -189,6 +194,7 @@ namespace CoveredLot.Tests.EditMode
         public void Every_plate_and_the_speed_lie_whole_inside_the_column_a_row_apart_and_their_words_fit(BuildKind build)
         {
             ScreenHost host = Show(new MemorySaves(TestSave.Start(Owner)), build);
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
             ClickReading(simulate, host, ListOf(host), "SETTINGS");
 
             VisualElement column = host.SettingsView.Q(className: StyleNames.Column) ?? throw new AssertionException("The settings have no column.");
@@ -282,6 +288,7 @@ namespace CoveredLot.Tests.EditMode
         {
             ScreenHost host = Show(new MemorySaves(TestSave.Start(Owner)), BuildKind.Release);
 
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
             Click(simulate, host, ListOf(host), StyleNames.LevelCell, 1);
 
             Assert.That(Shows(host, StyleNames.Play), Is.True, "whether a level is in play");

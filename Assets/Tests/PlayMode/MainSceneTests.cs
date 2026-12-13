@@ -15,24 +15,22 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Tests.PlayMode
 {
     /// <summary>
-    /// The Main scene in Play mode (design section 10.3; P12; Covered Lot v2's screens): it loads by name, as Main is the one
-    /// scene in the build, and once it has loaded and run a frame, the Game object's UIDocument is attached to a panel,
-    /// which it is only with its panel settings. Without a save it shows the first launch's code screen alone, titled
-    /// "COVERED LOT"; with the owner's save of form A and an answer on the play data kept, it shows that form's level list
-    /// alone, with the same title, a cell for the Example and one for each of the form's levels, and the form plate naming
-    /// form A; with a tester's save and an answer kept, the home screen alone, at the save's next level; with a save and no
-    /// answer kept, the consent screen over the level list, with its two answers (P12 item 8). Each test points GameRoot's save at a folder of its own, so no test
-    /// touches a save of the editor's own play. The scene loads inside [HostileCulture], so GameRoot runs under the test
-    /// culture as well.
+    /// The Main scene in Play mode (design section 10.3; P12; Covered Lot v2's screens): it loads by name, as Main is
+    /// the one scene in the build, and once it has loaded and run a frame, the Game object's UIDocument is attached to
+    /// a panel, which it is only with its panel settings. Without a save it shows the first launch's code screen alone,
+    /// titled "COVERED LOT"; with the owner's save of form A and an answer on the play data kept, it shows their home
+    /// screen alone (Q179), at form A's first level, with the LEVELS plate only the owner's home has
+    /// (PlayScreenInMainTests presses it); with a tester's save and an answer kept, the home screen alone, at the
+    /// save's next level, with no LEVELS plate; with a save and no answer kept, the consent screen over the home
+    /// screen, with its two answers (P12 item 8). Each test points GameRoot's save at a folder of its own, so no test
+    /// touches a save of the editor's own play. The scene loads inside [HostileCulture], so GameRoot runs under the
+    /// test culture as well.
     /// </summary>
     [HostileCulture]
     public sealed class MainSceneTests
     {
         private const string MainScene = "Main";
         private const string GameObjectName = "Game";
-
-        /// <summary>The Example and the levels engine-sync.txt records for form A; a sync that changes the count changes this.</summary>
-        private const int FormAEntries = 92;
 
         private static readonly string[] Title = { "COVERED", "LOT" };
 
@@ -73,7 +71,7 @@ namespace CoveredLot.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator With_the_owner_s_save_of_form_A_the_game_shows_its_level_list_alone()
+        public IEnumerator With_the_owner_s_save_of_form_A_the_game_shows_their_home_screen_alone_with_the_LEVELS_plate()
         {
             // Written as the save's text, as the PlayMode tests reference no engine DLL (ITestSaves' Read gives an Option).
             File.WriteAllText(Path.Combine(_saveFolder, FileTestSaves.FileName), TestSaveText.Write(TestSave.Start(new TestPlayer.Owner(TestForm.A))));
@@ -81,12 +79,12 @@ namespace CoveredLot.Tests.PlayMode
             yield return LoadMain();
 
             VisualElement root = ShownRoot();
-            List<VisualElement> lists = ShownElements.WithClass(root, StyleNames.LevelList);
+            List<VisualElement> homes = ShownElements.WithClass(root, StyleNames.Home);
 
-            Assert.That(lists.Count, Is.EqualTo(1), "the level lists shown");
-            Assert.That(LabelsOf(lists[0], StyleNames.CodeTitle), Is.EqualTo(Title), "the level list's title");
-            Assert.That(ShownElements.WithClass(lists[0], StyleNames.LevelCell).Count, Is.EqualTo(FormAEntries), "the entries' cells the level list shows");
-            Assert.That(LabelsOf(root, StyleNames.ButtonLabel), Does.Contain("FORM: A"), "the plates' labels shown, which name the save's form");
+            Assert.That(homes.Count, Is.EqualTo(1), "the home screens shown");
+            Assert.That(LabelsOf(homes[0], StyleNames.LevelsHead), Is.EqualTo(new[] { "LEVELS", "LEVEL 1 OF 91" }), "the home screen's levels head: form A's first level, none won");
+            Assert.That(ShownElements.WithClass(homes[0], StyleNames.HomeLevels).Count, Is.EqualTo(1), "the LEVELS plates shown");
+            Assert.That(ShownElements.WithClass(root, StyleNames.LevelList), Is.Empty, "the level lists shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.FirstLaunch), Is.Empty, "the code screens shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.Play), Is.Empty, "the play screens shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.Problems), Is.Empty, "the problem screens shown");
@@ -106,12 +104,13 @@ namespace CoveredLot.Tests.PlayMode
             Assert.That(homes.Count, Is.EqualTo(1), "the home screens shown");
             Assert.That(LabelsOf(homes[0], StyleNames.LevelsHead), Is.EqualTo(new[] { "LEVELS", "LEVEL 3 OF 91" }), "the home screen's levels head");
             Assert.That(ShownElements.WithClass(homes[0], StyleNames.PlayButton).Count, Is.EqualTo(1), "the PLAY plates shown");
+            Assert.That(ShownElements.WithClass(homes[0], StyleNames.HomeLevels), Is.Empty, "the LEVELS plates shown, which only the owner's home has");
             Assert.That(ShownElements.WithClass(root, StyleNames.LevelList), Is.Empty, "the level lists shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.FirstLaunch), Is.Empty, "the code screens shown");
         }
 
         [UnityTest]
-        public IEnumerator With_a_save_and_no_answer_kept_the_consent_screen_covers_the_level_list()
+        public IEnumerator With_a_save_and_no_answer_kept_the_consent_screen_covers_the_home_screen()
         {
             File.WriteAllText(Path.Combine(_saveFolder, FileTestSaves.FileName), TestSaveText.Write(TestSave.Start(new TestPlayer.Owner(TestForm.A))));
             yield return LoadMain();
@@ -121,6 +120,7 @@ namespace CoveredLot.Tests.PlayMode
             Assert.That(ShownElements.WithClass(root, StyleNames.PlayData).Count, Is.EqualTo(1), "the play data's screens shown");
             Assert.That(LabelsOf(root, StyleNames.RulesTitle), Is.EqualTo(new[] { "PLAY DATA" }), "the shown screen's heading");
             Assert.That(ShownElements.WithClass(root, StyleNames.Choice).Count, Is.EqualTo(2), "the answers shown");
+            Assert.That(ShownElements.WithClass(root, StyleNames.Home), Is.Empty, "the home screens shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.LevelList), Is.Empty, "the level lists shown");
         }
 

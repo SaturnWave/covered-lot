@@ -155,7 +155,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.IsType<AppScreen.Problems>(navigator.Screen);
             Assert.Empty(saves.Written);
-            Assert.IsType<AppScreen.LevelList>(new Navigator(saves, FormBBroken, TestOwner).Screen);
+            Assert.IsType<AppScreen.Home>(new Navigator(saves, FormBBroken, TestOwner).Screen);
         }
 
         [Fact]

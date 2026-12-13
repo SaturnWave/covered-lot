@@ -184,11 +184,13 @@ namespace CoveredLot.Bot
             Host.Q<FirstLaunchView>() is { } view && Elements.IsShown(view) ? Option.Some(view.Code) : Option.None<TextField>();
 
         /// <summary>Home's rules plate, the one plate of its bar with the bar's class; None while home does not show it.</summary>
-        public Option<PlateButton> HomesRulesPlate()
-        {
-            List<PlateButton> plates = Elements.ShownWithClass(Host, StyleNames.HomeBar).OfType<PlateButton>().ToList();
-            return plates.Count == 1 ? Option.Some(plates[0]) : Option.None<PlateButton>();
-        }
+        public Option<PlateButton> HomesRulesPlate() => OnePlate(StyleNames.HomeBar);
+
+        /// <summary>The owner's LEVELS at the left of the home's bar (Q179); None while the home does not show it.</summary>
+        public Option<PlateButton> HomesLevelsPlate() => OnePlate(StyleNames.HomeLevels);
+
+        /// <summary>The level list's way back to the owner's home, left of its title (Q179); None while the list does not show it.</summary>
+        public Option<PlateButton> ListsWayHome() => OnePlate(StyleNames.ListHome);
 
         /// <summary>The rules' Back, the plate of their bar; None while the rules do not show.</summary>
         public Option<PlateButton> RulesBack() =>
@@ -230,6 +232,13 @@ namespace CoveredLot.Bot
             }
 
             return words;
+        }
+
+        /// <summary>The one shown plate of the class; None when none or more than one shows.</summary>
+        private Option<PlateButton> OnePlate(string className)
+        {
+            List<PlateButton> plates = Elements.ShownWithClass(Host, className).OfType<PlateButton>().ToList();
+            return plates.Count == 1 ? Option.Some(plates[0]) : Option.None<PlateButton>();
         }
 
         private ShownScreen CardOverTheLot()

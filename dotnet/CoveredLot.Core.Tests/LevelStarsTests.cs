@@ -8,7 +8,8 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The stars of each level won (P12 item 5's win screen): none at first; a win gives its level its one to three
-    /// stars, and a later win keeps the most of the level's wins; the highest level won counts them. Two are equal by
+    /// stars, and a later win keeps the most of the level's wins; the highest level won counts them, and the first level
+    /// not won is the one the owner's home screen plays next (Q179). Two are equal by
     /// the stars they hold, and hash alike, however many levels are won. How the save writes and reads them,
     /// TestSaveTests.
     /// </summary>
@@ -22,6 +23,19 @@ namespace CoveredLot.Core.Tests
         {
             Assert.False(LevelStars.None.HighestWon.HasValue);
             Assert.False(LevelStars.None.Of(new LevelNumber(1)).HasValue);
+        }
+
+        [Fact]
+        public void The_first_level_not_won_is_the_first_gap_or_the_one_after_the_highest_won_and_none_once_all_are()
+        {
+            LevelStars won = LevelStars.None.Won(new LevelNumber(1), StarRating.Three).Won(Two, StarRating.One).Won(new LevelNumber(4), StarRating.Two);
+            LevelStars upToFour = won.Won(new LevelNumber(3), StarRating.One);
+
+            Assert.Equal(Option.Some(new LevelNumber(1)), LevelStars.None.FirstNotWon(91));
+            Assert.Equal(Option.Some(new LevelNumber(3)), won.FirstNotWon(91));
+            Assert.Equal(Option.Some(Five), upToFour.FirstNotWon(91));
+            Assert.False(upToFour.FirstNotWon(4).HasValue);
+            Assert.False(LevelStars.None.FirstNotWon(0).HasValue);
         }
 
         [Fact]

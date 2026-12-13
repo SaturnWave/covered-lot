@@ -40,6 +40,23 @@ namespace CoveredLot.Core.Session
                 : Option.None<StarRating>();
 
         /// <summary>
+        /// The first of Level 1 to <paramref name="levels"/> never won, which the owner's home screen plays next (Q179); None
+        /// once every one of them is won.
+        /// </summary>
+        public Option<LevelNumber> FirstNotWon(int levels)
+        {
+            for (int level = 1; level <= levels; level++)
+            {
+                if (level > _stars.Length || _stars[level - 1] == 0)
+                {
+                    return Option.Some(new LevelNumber(level));
+                }
+            }
+
+            return Option.None<LevelNumber>();
+        }
+
+        /// <summary>
         /// These stars with a win of the level that earned <paramref name="rating"/>: the level keeps the most stars of
         /// its wins. A win earns one to three stars; any other rating throws.
         /// </summary>

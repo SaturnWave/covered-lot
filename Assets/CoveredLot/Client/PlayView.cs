@@ -31,10 +31,11 @@ namespace CoveredLot.Client
     /// the navigator's session, as the game always has; the screen follows what the scene plays. Restart, Play again,
     /// Retry, Next level and Home go through the navigator, after which the screen host repaints. Over a level the player
     /// can still give up, in play or on its fail, Home, on the top bar or the fail card, first shows the leave card (P12
-    /// item 6): Give up, Back to the level, or Home (Levels for the owner), which leaves it as it stands. Once the player
-    /// chooses on a fail's card, Retry, an option or the leave card's Home, a player whose play data is logged is asked
-    /// whose fault the fail was, and the choice is made at the answer or at SKIP (P12 item 8, Q98); Give up and the top
-    /// bar's Restart ask nothing. A tester has no Play again and, once the level is won, no Restart.
+    /// item 6): Give up, Back to the level, or Home (Levels when leaving goes to the level list), which leaves it as it
+    /// stands. Once the player chooses on a fail's card, Retry, an option or the leave card's Home, a player whose play
+    /// data is logged is asked whose fault the fail was, and the choice is made at the answer or at SKIP (P12 item 8,
+    /// Q98); Give up and the top bar's Restart ask nothing. A tester has no Play again and, once the level is won, no
+    /// Restart.
     /// </summary>
     public sealed class PlayView : VisualElement, IStageEvents
     {
@@ -585,13 +586,13 @@ namespace CoveredLot.Client
         /// Shows the session. A session it has not shown before starts with the sheet closed, no picking, no highlight, no
         /// card and its three stars upright, every motion of the session before it stopped, and its lot drops in once the
         /// bands are laid out; the same session shown again, as Back from the rules shows it, keeps all of it. Home reads
-        /// Levels for the owner.
+        /// Levels when leaving goes to the level list (the owner's, from the list: Q179).
         /// </summary>
         public void Show(GameSession session)
         {
             bool fresh = session != _session;
             _session = session;
-            string leave = Copy.Caps(_navigator.PlaysInOrder ? Copy.Home : Copy.Levels);
+            string leave = Copy.Caps(_navigator.LeavesHome ? Copy.Home : Copy.Levels);
             _failLeaveLabel.text = leave;
             _leaveHomeLabel.text = leave;
             if (fresh)
@@ -1295,7 +1296,7 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The leave card's Home (Levels for the owner): the card goes, and the level is left as it stands; on a fail, once
+        /// The leave card's Home (Levels when leaving goes to the level list): the card goes, and the level is left as it stands; on a fail, once
         /// the survey has its answer or its skip (P12 item 8).
         /// </summary>
         private void LeaveAsItStands()
@@ -1733,7 +1734,7 @@ namespace CoveredLot.Client
             _winStarsLine.text = cleared.StarsLine;
             _winPeakLine.text = cleared.PeakLine;
             bool hasNext = _navigator.HasNext;
-            _nextLabel.text = Copy.Caps(hasNext ? Copy.NextLevel : _navigator.PlaysInOrder ? Copy.Home : Copy.Levels);
+            _nextLabel.text = Copy.Caps(hasNext ? Copy.NextLevel : _navigator.LeavesHome ? Copy.Home : Copy.Levels);
             ShowIf(_nextArrow, hasNext);
             ShowIf(_playAgain, _navigator.CanPlayAgain);
             int won = Count(cleared.Rating);
