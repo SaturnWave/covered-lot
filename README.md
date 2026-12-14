@@ -1372,11 +1372,12 @@ tests check:
   win card with NEXT LEVEL alone and no Restart, and NEXT LEVEL opens Level 6, with Restart back; on
   Level 1 the slides 0, 5, 6, 8 and 3 fill its five bays and show the fail card with RETRY and HOME,
   the top bar keeping Restart, RETRY plays Level 1 again with no card, and HOME returns home; the
-  last level won shows HOME, with no arrow, which leaves to the home screen; a covered level shows a
-  tester Mark and leaves Insight's place empty; past the last level the home screen shows
-  `You have played every level. Thank you for testing!` and `ALL 91 PLAYED`, without PLAY; and over
-  the owner's save of form A the list their home's LEVELS shows has the form plate `FORM: A`, which
-  switches to `FORM: B` and writes one save;
+  last level won shows HOME, with no arrow, which leaves to the home screen, and on a wide window,
+  as PlayMode's editor window is, to design C's menu with the note in the place of the ticket and
+  PLAY (Q180); a covered level shows a tester Mark and leaves Insight's place empty; past the last
+  level the home screen shows `You have played every level. Thank you for testing!` and
+  `ALL 91 PLAYED`, without PLAY; and over the owner's save of form A the list their home's LEVELS
+  shows has the form plate `FORM: A`, which switches to `FORM: B` and writes one save;
 - the screens on the windows of Q173's designs (`ScreenFormsTests`, Q174), each at the pixels per
   unit of a device that shows it: Levels 76 and 83 open with the cells the designs measured, and
   the home's attract lot takes cells of 59, 56 and 63 on the cover screen, the split and a tablet
@@ -1387,8 +1388,9 @@ tests check:
   fifth cell cream; the CAMPAIGN ticket reads `5` and the nine stars of Levels 1 to 4 over a PLAY
   that reads PLAY alone; the bar runs across the inner screen and tops the menu on a tablet
   sideways; opening and closing the phone lays the home out again with four, twelve and four cells;
-  past the last level the menu shows the note in the ticket's place and the last twelve levels,
-  none cream; and the owner's home bar holds LEVELS, SETTINGS and Rules whole and apart on every
+  past the last level the menu shows the note in the ticket's place and the last twelve levels, none
+  cream, and on a tablet sideways and in PlayMode's editor window the last sixteen, its layout
+  settled; and the owner's home bar holds LEVELS, SETTINGS and Rules whole and apart on every
   window, off the fold (Q179, Q180);
 - how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, 0
   for a NaN, a negative value or zero, and the largest int for a value beyond it.

@@ -192,8 +192,8 @@ namespace CoveredLot.Client
                 FitMenu();
                 StartAttract();
             });
-            _menu.RegisterCallback<GeometryChangedEvent>(_ => FitTitle());
-            _titleRow.RegisterCallback<GeometryChangedEvent>(_ => FitTitle());
+            _menu.RegisterCallback<GeometryChangedEvent>(FitTitleToNewWidth);
+            _titleRow.RegisterCallback<GeometryChangedEvent>(FitTitleToNewWidth);
         }
 
         /// <summary>A 46-unit plate of the bar with its icon, at the design's 20 units (Q174's design A).</summary>
@@ -393,6 +393,22 @@ namespace CoveredLot.Client
             foreach (VisualElement child in children)
             {
                 parent.Add(child);
+            }
+        }
+
+        /// <summary>
+        /// Fits the title again when the menu's width or the title row's changes, never when only a height does: the scale
+        /// follows the widths alone. The title's box takes the row's height as laid out, rounded to the screen's pixels from
+        /// where the row stands. A wide window's menu shares its free height out above and below the part that holds the
+        /// title, so a box of a new height moves the row, and the row's height, rounded from its new place, can come out a
+        /// pixel off; fitting to that height would move the row back, and so on for ever (Q180: Unity's "Layout update is
+        /// struggling" on a wide window once every level was played).
+        /// </summary>
+        private void FitTitleToNewWidth(GeometryChangedEvent changed)
+        {
+            if (!Mathf.Approximately(changed.oldRect.width, changed.newRect.width))
+            {
+                FitTitle();
             }
         }
 

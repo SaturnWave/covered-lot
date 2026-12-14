@@ -239,6 +239,24 @@ namespace CoveredLot.Tests.EditMode
         }
 
         /// <summary>
+        /// Once every level is played, a wide window's home settles with the note in the ticket's place and the last sixteen
+        /// levels in its strip (Q180): on a tablet sideways and in PlayMode's editor window, 1067 x 800 units. In the editor's
+        /// window it once never settled, as the title's box followed the title row's height, rounded to the pixels, up and
+        /// down.
+        /// </summary>
+        [TestCase(1280, 800, 0, 40, 1.5f)]
+        [TestCase(1067, 800, 0, 0, 0.6f)]
+        public void After_the_last_level_a_wide_window_s_menu_shows_the_note_and_the_last_sixteen_levels(int width, int height, int top, int bottom, float pixelsPerUnit)
+        {
+            pixelsPerPoint = pixelsPerUnit;
+            ScreenHost host = ShowHome(TesterAt(FormBLevels + 1), width, height, top, bottom);
+
+            Assert.That(host.ClassListContains(StyleNames.LayoutWide), Is.True, "whether the screens show the wide layout");
+            Assert.That(Texts(host.Home, StyleNames.DoneNote), Is.EqualTo(new[] { Copy.TestDone }), "the note that the test is over");
+            Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(Numbers(FormBLevels - 15, 16)), "the strip's level cells: the last sixteen");
+        }
+
+        /// <summary>
         /// The owner's home (Q179) on each window: its bar holds LEVELS, SETTINGS and Rules in that order, whole inside it
         /// and apart, their words whole, and on the inner screen, upright and sideways, no plate shows on the fold's band.
         /// </summary>

@@ -65,8 +65,16 @@ namespace CoveredLot.Tests.EditMode
         [OneTimeSetUp]
         public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
 
+        /// <summary>
+        /// A phone's panel at the fixture's one pixel a unit. The fixture keeps its panel from test to test, density and all,
+        /// so a test that sets its own density keeps it to itself.
+        /// </summary>
         [SetUp]
-        public void UseAPhonesPanel() => panelSize = PhonePanel;
+        public void UseAPhonesPanel()
+        {
+            panelSize = PhonePanel;
+            pixelsPerPoint = 1f;
+        }
 
         /// <summary>
         /// The owner's list shows each of its switches whole on the phone (P12's phone check), each plate as wide as its words
@@ -577,6 +585,26 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(arrow, Is.False, "whether HOME shows the next level's arrow");
             Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after HOME");
             Assert.That(Texts(host.Home, StyleNames.DoneNote), Is.EqualTo(new[] { Copy.TestDone }), "the note that the test is over");
+        }
+
+        /// <summary>
+        /// On a wide window, as PlayMode's editor window is (1067 x 800 units), the last level won leaves through HOME to design
+        /// C's menu, which settles with the note in the ticket's and PLAY's place (Q180).
+        /// </summary>
+        [Test]
+        public void On_a_wide_window_the_last_level_s_HOME_leaves_to_C_s_menu_with_the_note()
+        {
+            pixelsPerPoint = 0.6f;
+            panelSize = new Vector2(1067, 800);
+            ScreenHost host = Show(TesterNavigator(ListedLevelCount, out Navigator navigator), BuildKind.Release);
+            Click(simulate, host, host.Home, StyleNames.PlayButton);
+
+            WinTheLevelInPlay(host, navigator);
+            ClickReading(simulate, host, Plates(host.Play, StyleNames.WinCard)[0], "HOME");
+
+            Assert.That(host.ClassListContains(StyleNames.LayoutWide), Is.True, "whether the screens show the wide layout");
+            Assert.That(Texts(host.Home, StyleNames.DoneNote), Is.EqualTo(new[] { Copy.TestDone }), "the note that the test is over");
+            Assert.That(Plates(host.Home, StyleNames.PlayButton), Is.Empty, "the PLAY plates shown");
         }
 
         /// <summary>
