@@ -311,6 +311,8 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(new[] { "2", "3", "4", "5" }), "the home screen's level cells: the three before the next level, and the next (Q174)");
             Assert.That(Plates(host.Home, StyleNames.LevelCell).Select(cell => cell.ClassListContains(StyleNames.ToneOn)), Is.EqualTo(new[] { false, false, false, true }), "which cell is the next level's");
             Assert.That(Shows(host.Home, StyleNames.DoneNote), Is.False, "whether the note that the test is over shows");
+            Assert.That(Texts(host.Home, StyleNames.PlayLine), Is.EqualTo(new[] { "LEVEL 5" }), "the line under PLAY: the next level (Q180)");
+            Assert.That(Shows(host.Home, StyleNames.Ticket), Is.False, "whether design C's CAMPAIGN ticket shows on a phone");
 
             Click(simulate, host, host.Home, StyleNames.PlayButton);
 

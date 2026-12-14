@@ -33,6 +33,24 @@ namespace CoveredLot.Core.Session
         public Option<LevelNumber> HighestWon =>
             _stars.Length > 0 ? Option.Some(new LevelNumber(_stars.Length)) : Option.None<LevelNumber>();
 
+        /// <summary>
+        /// The stars of every level won, together: what the CAMPAIGN ticket of design C's home counts (Q180). At most three
+        /// a level, so no pack's count comes near an overflow.
+        /// </summary>
+        public int Total
+        {
+            get
+            {
+                int total = 0;
+                foreach (byte stars in _stars)
+                {
+                    total += stars;
+                }
+
+                return total;
+            }
+        }
+
         /// <summary>The most stars a win of the level earned; None when it was never won.</summary>
         public Option<StarRating> Of(LevelNumber level) =>
             level.Value <= _stars.Length && _stars[level.Value - 1] > 0

@@ -25,7 +25,7 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            yield return bot.Press(Copy.Caps(Copy.Play));
+            yield return bot.PressPlay();
             if (!bot.Expect(ShownScreen.InPlay))
             {
                 yield break;
@@ -45,7 +45,7 @@ namespace CoveredLot.Bot
 
             yield return bot.Press(Copy.Caps(Copy.GiveUp));
             yield return HomeCheck.OffersKept(bot, Six, "after Level 5 was given up,");
-            yield return bot.Press(Copy.Caps(Copy.Play));
+            yield return bot.PressPlay();
             if (!bot.Expect(ShownScreen.InPlay))
             {
                 yield break;

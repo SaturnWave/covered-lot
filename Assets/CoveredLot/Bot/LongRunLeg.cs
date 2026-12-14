@@ -28,7 +28,7 @@ namespace CoveredLot.Bot
             }
 
             int levels = home.Levels;
-            yield return bot.Press(Copy.Caps(Copy.Play));
+            yield return bot.PressPlay();
             for (int level = from.Value; level <= levels && !bot.Stopped; level++)
             {
                 yield return LevelPlay.UntilWon(bot);

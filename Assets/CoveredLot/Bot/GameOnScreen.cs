@@ -189,6 +189,9 @@ namespace CoveredLot.Bot
         /// <summary>The owner's LEVELS at the left of the home's bar (Q179); None while the home does not show it.</summary>
         public Option<PlateButton> HomesLevelsPlate() => OnePlate(StyleNames.HomeLevels);
 
+        /// <summary>The home's PLAY, which opens the next level; None while the home does not show it, as once every level is played.</summary>
+        public Option<PlateButton> HomesPlay() => OnePlate(Host.Home, StyleNames.PlayButton);
+
         /// <summary>The level list's way back to the owner's home, left of its title (Q179); None while the list does not show it.</summary>
         public Option<PlateButton> ListsWayHome() => OnePlate(StyleNames.ListHome);
 
@@ -235,9 +238,12 @@ namespace CoveredLot.Bot
         }
 
         /// <summary>The one shown plate of the class; None when none or more than one shows.</summary>
-        private Option<PlateButton> OnePlate(string className)
+        private Option<PlateButton> OnePlate(string className) => OnePlate(Host, className);
+
+        /// <summary>The one shown plate of the class under the element; None when none or more than one shows.</summary>
+        private static Option<PlateButton> OnePlate(VisualElement within, string className)
         {
-            List<PlateButton> plates = Elements.ShownWithClass(Host, className).OfType<PlateButton>().ToList();
+            List<PlateButton> plates = Elements.ShownWithClass(within, className).OfType<PlateButton>().ToList();
             return plates.Count == 1 ? Option.Some(plates[0]) : Option.None<PlateButton>();
         }
 

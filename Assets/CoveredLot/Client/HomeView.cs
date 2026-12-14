@@ -18,34 +18,45 @@ using LotSize = PuzzleCore.Jam.LotSize;
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// The home screen in the user's design (Covered Lot v2: the prototype's home), a tester's and the owner's (Q179):
-    /// Settings and Rules on top, as plates with their icons (Q170: the tag and Test data are on the settings screen), and
-    /// for the owner alone the LEVELS plate at the bar's left, as design C's bar has it, which opens their level list;
-    /// "COVERED" beside the red LOT plate,
-    /// itself a red piece with its disc, which nudges forward every few seconds; the attract lot, which plays the form's
-    /// Level 1 along its par order again and again; "LEVELS" with the next level's line, and four level cells, the last
-    /// three levels before the next one and the next one, which the cream cell is; and PLAY, which pulses and opens the next
-    /// level. Once every level is played the note that the test is over stands in PLAY's place. Testers play in order, so
-    /// only the next level's cell opens a level, as PLAY does. Q174 lays it out as design A's column on phones and tall
-    /// windows (the attract lot as large as the window leaves it up to its design size, PLAY at the window's foot), and as
-    /// design B's on square and wide ones (the title over PLAY and the levels beside the attract lot, without B's tabs,
-    /// whose screens do not exist yet).
+    /// The home screen in the user's design (Covered Lot v2: the prototype's home), a tester's and the owner's (Q179), laid
+    /// out as Q173's design C in its early form (Q180), before the gold, the shop and the daily and duel tickets exist:
+    /// Settings and Rules on the bar, as plates with their icons (Q170: the tag and Test data are on the settings screen),
+    /// and for the owner alone the LEVELS plate at the bar's left, which opens their level list; "COVERED" beside the red
+    /// LOT plate, itself a red piece with its disc, which nudges forward every few seconds; the attract lot, which plays the
+    /// form's Level 1 along its par order again and again; "LEVELS" with the next level's line over a strip of level cells,
+    /// the next level's the cream one (<see cref="LevelStrip"/>); and PLAY, which pulses and opens the next level. On
+    /// phones and tall windows the home stays design A's column (Q174): the attract lot as large as the window leaves it up
+    /// to its design size, and PLAY at the window's foot, the next level's line under its word. On square and wide windows
+    /// design C's menu stands beside the attract lot: the title, the CAMPAIGN ticket (the next level and the stars won)
+    /// over PLAY, and the strip's rows at its foot; on a wide window the bar tops the menu. Once every level is played the
+    /// note that the test is over stands in PLAY's place, and in the ticket's. Testers play in order, so only the next
+    /// level's cell opens a level, as PLAY does.
     /// </summary>
     public sealed class HomeView : VisualElement, IStageEvents
     {
-        private const int Cells = 4;
-
         /// <summary>The attract lot's bays' height, as the prototype's home gives them.</summary>
         private const int AttractBays = 84;
 
-        /// <summary>How far short of the fold's band design B's hero ends.</summary>
-        private const float FoldClearance = 8f;
+        /// <summary>
+        /// The room between the bar and the attract lot that design C's kit fits the lot with on a square window; the lot and
+        /// its bays then stand in the middle of the height under the bar (Q180).
+        /// </summary>
+        private const int SquareBarGap = 12;
+
+        /// <summary>The title's scale in design C's menu on a square window, where it fills the menu's 250 units.</summary>
+        private const float SquareTitleScale = 0.8f;
+
+        /// <summary>The title's scale in design C's menu on a wide window.</summary>
+        private const float WideTitleScale = 1.2f;
 
         /// <summary>
         /// The attract box's greatest height in design A's column on a tall window, such as a tablet upright (A's home sets
         /// it for its tall form); on a phone the sheet's 408 holds.
         /// </summary>
         private const float TallAttractHeight = 520f;
+
+        /// <summary>The wide window's strip, the largest: the home makes its cells and rows once, and each layout places as many as its strip holds.</summary>
+        private static readonly LevelStrip Largest = LevelStrip.Of(ScreenLayout.Wide);
 
         private readonly Navigator _navigator;
         private readonly Ink _ink;
@@ -63,26 +74,44 @@ namespace CoveredLot.Client
         /// </summary>
         private readonly VisualElement _lead = Classed.Element(StyleNames.HomeLead, PickingMode.Ignore);
 
-        /// <summary>Design B's page (Q174): the hero beside the attract lot.</summary>
+        /// <summary>Design C's page (Q180): the menu beside the attract lot.</summary>
         private readonly VisualElement _page = Classed.Element(StyleNames.HomePage, PickingMode.Ignore);
 
-        /// <summary>Design B's hero: the title, over the window's middle, then PLAY, the levels and the note under it.</summary>
-        private readonly VisualElement _hero = Classed.Element(StyleNames.HomeHero, PickingMode.Ignore);
+        /// <summary>Design C's menu: on a wide window the bar, then the upper part and the levels at its foot.</summary>
+        private readonly VisualElement _menu = Classed.Element(StyleNames.HomeMenu, PickingMode.Ignore);
 
-        /// <summary>The hero's title's box, from the page's top to the window's middle (<see cref="FitHero"/>).</summary>
-        private readonly VisualElement _heroTitle = Classed.Element(StyleNames.HeroTitle, PickingMode.Ignore);
+        /// <summary>The menu's upper part: the title's box, the CAMPAIGN ticket with PLAY, and the note in their place.</summary>
+        private readonly VisualElement _upper = Classed.Element(StyleNames.HomeUpper, PickingMode.Ignore);
+
+        /// <summary>The box of the menu's title, as high as the title is scaled (<see cref="FitTitle"/>).</summary>
+        private readonly VisualElement _titleBox = Classed.Element(StyleNames.TitleBox, PickingMode.Ignore);
+
+        /// <summary>The CAMPAIGN ticket with PLAY under it, which the note replaces once every level is played.</summary>
+        private readonly VisualElement _campaign = Classed.Element(StyleNames.Campaign, PickingMode.Ignore);
         private readonly VisualElement _levels = Classed.Element(StyleNames.Levels, PickingMode.Ignore);
+        private readonly VisualElement _levelsHead = Classed.Element(StyleNames.LevelsHead, PickingMode.Ignore);
+        private readonly List<VisualElement> _rows = new();
         private readonly VisualElement _lotPlate;
         private readonly VisualElement _attract = Classed.Element(StyleNames.Attract, PickingMode.Ignore);
         private readonly LotScene _scene;
         private readonly Label _levelsLine = Classed.Label(StyleNames.LevelsHead, PickingMode.Ignore);
         private readonly List<LevelCellButton> _cells = new();
-        private readonly PlateButton _play;
+
+        /// <summary>PLAY in design A's column, its words over the next level's line (Q180).</summary>
+        private readonly PlateButton _columnPlay;
+        private readonly Label _playLine = Classed.Label(StyleNames.PlayLine, PickingMode.Ignore);
+
+        /// <summary>PLAY in design C's menu, under the CAMPAIGN ticket.</summary>
+        private readonly PlateButton _menuPlay;
+        private readonly Label _nextLevel = Classed.Label(StyleNames.TicketValue, PickingMode.Ignore);
+        private readonly Label _starsWon = Classed.Label(StyleNames.TicketTotal, PickingMode.Ignore);
         private readonly Paragraph _done = new(Copy.TestDone);
 
         /// <summary>The owner's LEVELS plate (Q179): the grid and its word; no one else's home shows it.</summary>
         private readonly PlateButton _levelList;
 
+        /// <summary>The home last shown, which a change of layout paints again: each layout's strip shows its own levels.</summary>
+        private Option<AppScreen.Home> _shown;
         private Option<CatalogueEntry> _attractEntry;
         private GameSession? _attractSession;
         private int _attractRun;
@@ -130,38 +159,41 @@ namespace CoveredLot.Client
             _scene = new LotScene(ink, attractClock, this, interactive: false);
             _attract.Add(_scene);
 
-            VisualElement head = Classed.Element(StyleNames.LevelsHead, PickingMode.Ignore);
-            Label caption = Classed.Label(StyleNames.LevelsHead, PickingMode.Ignore);
-            caption.text = Copy.LevelsHeading;
-            head.Add(caption);
-            head.Add(_levelsLine);
-            _levels.Add(head);
-            VisualElement cells = Classed.Element(StyleNames.LevelCells, PickingMode.Ignore);
-            for (int index = 0; index < Cells; index++)
+            _levelsHead.Add(Text(StyleNames.LevelsHead, Copy.LevelsHeading));
+            _levelsHead.Add(_levelsLine);
+            for (int row = 0; row < Largest.Rows; row++)
             {
-                var cell = new LevelCellButton(Play);
-                _cells.Add(cell);
-                cells.Add(cell);
+                _rows.Add(Classed.Element(StyleNames.LevelCells, PickingMode.Ignore));
             }
 
-            _levels.Add(cells);
-            _play = new PlateButton(chamfer: 10, depth: 7, Play);
-            _play.SetTone(PlateTone.Accent);
-            _play.AddToClassList(StyleNames.PlayButton);
-            _play.AddToClassList(StyleNames.Press6);
-            _play.Face.Add(new IconFigure(Icon.Play, 22f, 0f, IconStroke.Filled));
-            Label playLabel = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
-            playLabel.text = Copy.Caps(Copy.Play);
-            _play.Face.Add(playLabel);
+            for (int index = 0; index < Largest.Cells; index++)
+            {
+                _cells.Add(new LevelCellButton(Play));
+            }
+
+            _columnPlay = PlayPlate(chamfer: 10, depth: 7, StyleNames.Press6);
+            VisualElement stack = Classed.Element(StyleNames.PlayStack, PickingMode.Ignore);
+            VisualElement words = Classed.Element(StyleNames.PlayWords, PickingMode.Ignore);
+            AddPlayWords(words, icon: 22f);
+            stack.Add(words);
+            stack.Add(_playLine);
+            _columnPlay.Face.Add(stack);
+            _menuPlay = PlayPlate(chamfer: 8, depth: 6, StyleNames.Press5);
+            AddPlayWords(_menuPlay.Face, icon: 20f);
+            _campaign.Add(CampaignTicket(ink));
+            _campaign.Add(_menuPlay);
             _done.AddToClassList(StyleNames.DoneNote);
 
             Add(_backdrop);
             Add(_column);
             Arrange();
-            _attract.RegisterCallback<GeometryChangedEvent>(_ => StartAttract());
-            _page.RegisterCallback<GeometryChangedEvent>(_ => FitHero());
-            _hero.RegisterCallback<GeometryChangedEvent>(_ => FitHero());
-            _titleRow.RegisterCallback<GeometryChangedEvent>(_ => FitHero());
+            _attract.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                FitMenu();
+                StartAttract();
+            });
+            _menu.RegisterCallback<GeometryChangedEvent>(_ => FitTitle());
+            _titleRow.RegisterCallback<GeometryChangedEvent>(_ => FitTitle());
         }
 
         /// <summary>A 46-unit plate of the bar with its icon, at the design's 20 units (Q174's design A).</summary>
@@ -175,6 +207,72 @@ namespace CoveredLot.Client
             return plate;
         }
 
+        /// <summary>
+        /// PLAY: a red plate that opens the next level. Design A's, in the column, is 66 units with a base of 7 and corners
+        /// cut 10; design C's, in the menu, is the first launch's START plate, 60 units with a base of 6 and corners cut 8.
+        /// </summary>
+        private PlateButton PlayPlate(int chamfer, int depth, string press)
+        {
+            var plate = new PlateButton(chamfer: chamfer, depth: depth, Play);
+            plate.SetTone(PlateTone.Accent);
+            plate.AddToClassList(StyleNames.PlayButton);
+            plate.AddToClassList(press);
+            return plate;
+        }
+
+        /// <summary>PLAY's words: the triangle at this size, then PLAY.</summary>
+        private static void AddPlayWords(VisualElement parent, float icon)
+        {
+            parent.Add(new IconFigure(Icon.Play, icon, 0f, IconStroke.Filled));
+            Label word = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
+            word.text = Copy.Caps(Copy.Play);
+            parent.Add(word);
+        }
+
+        /// <summary>
+        /// Design C's CAMPAIGN ticket (Q180), the first launch's code ticket at the menu's width, turned the same way:
+        /// CAMPAIGN and its number over the dashed line, then NEXT LEVEL over the next level's number at the left and STARS
+        /// over a star and the stars won at the right. It only shows; PLAY under it plays.
+        /// </summary>
+        private PlateButton CampaignTicket(Ink ink)
+        {
+            var ticket = new PlateButton(chamfer: 14, depth: 0, null);
+            ticket.SetTone(PlateTone.On);
+            ticket.AddToClassList(StyleNames.Ticket);
+            ticket.pickingMode = PickingMode.Ignore;
+            ticket.Face.pickingMode = PickingMode.Ignore;
+            VisualElement head = Classed.Element(StyleNames.TicketHead, PickingMode.Ignore);
+            head.Add(Text(StyleNames.TicketHead, Copy.CampaignHeading));
+            head.Add(Text(StyleNames.TicketNumber, Copy.TicketNumber));
+            ticket.Face.Add(head);
+            ticket.Face.Add(new DashedRule(ink));
+
+            VisualElement next = Classed.Element(StyleNames.TicketEntry, PickingMode.Ignore);
+            next.Add(Text(StyleNames.TicketKicker, Copy.NextLevelKicker));
+            next.Add(_nextLevel);
+            VisualElement stars = Classed.Element(StyleNames.TicketEntry, PickingMode.Ignore);
+            stars.AddToClassList(StyleNames.TicketStars);
+            stars.Add(Text(StyleNames.TicketKicker, Copy.StarsKicker));
+            VisualElement count = Classed.Element(StyleNames.TicketCount, PickingMode.Ignore);
+            var star = new StarFigure(15f, 1.8f, LineJoin.Round);
+            star.Show(won: true);
+            count.Add(star);
+            count.Add(_starsWon);
+            stars.Add(count);
+            VisualElement columns = Classed.Element(StyleNames.TicketColumns, PickingMode.Ignore);
+            columns.Add(next);
+            columns.Add(stars);
+            ticket.Face.Add(columns);
+            return ticket;
+        }
+
+        private static Label Text(string className, string text)
+        {
+            Label label = Classed.Label(className, PickingMode.Ignore);
+            label.text = text;
+            return label;
+        }
+
         /// <summary>The attract lot.</summary>
         public LotScene Scene => _scene;
 
@@ -185,8 +283,8 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Lays the home out for the window's shape (Q174): design A's column, with a taller attract box on a tall window, or
-        /// design B's page, fitted to the inner screen's fold as the window's orientation runs it.
+        /// Lays the home out for the window's shape: design A's column (Q174), with a taller attract box on a tall window, or
+        /// design C's page (Q180), and paints the last home shown again, as the layout's strip shows its own levels.
         /// </summary>
         public void Shape(WindowShape shape)
         {
@@ -201,10 +299,15 @@ namespace CoveredLot.Client
             {
                 Arrange();
                 PadForLayout();
+                if (_shown.TryGet(out AppScreen.Home? home))
+                {
+                    Paint(home);
+                }
             }
 
             _attract.style.maxHeight = _shape.Form == WindowForm.Tall ? new StyleLength(TallAttractHeight) : new StyleLength(StyleKeyword.Null);
-            FitHero();
+            FitTitle();
+            FitMenu();
         }
 
         private void PadForLayout()
@@ -217,37 +320,72 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Builds the home's tree for its layout. Design A's column: the bar, the lead (the title over the attract lot), the
-        /// levels and PLAY, or the note in PLAY's place. Design B's page, under the bar: the hero (the title, then PLAY or
-        /// the note, and the levels) beside the attract lot.
+        /// Builds the home's tree for its layout, with as many rows of level cells as its strip holds. Design A's column: the
+        /// bar, the lead (the title over the attract lot), the levels and PLAY, or the note in PLAY's place. Design C's page:
+        /// the menu (the title, the CAMPAIGN ticket with PLAY or the note in their place, and the levels) beside the attract
+        /// lot, under the bar on a square window and with the bar at the menu's top on a wide one.
         /// </summary>
         private void Arrange()
         {
-            foreach (VisualElement container in new[] { _content, _lead, _page, _hero, _heroTitle })
+            foreach (VisualElement container in new[] { _content, _lead, _page, _menu, _upper, _titleBox, _levels })
             {
                 container.Clear();
             }
 
-            _heroTitle.style.height = StyleKeyword.Null;
-            _hero.style.width = StyleKeyword.Null;
-            _attract.style.marginLeft = StyleKeyword.Null;
+            _titleBox.style.height = StyleKeyword.Null;
+            _menu.style.minHeight = StyleKeyword.Null;
             _titleRow.style.scale = StyleKeyword.Null;
+            _columnPlay.style.scale = new Scale(Vector2.one);
+            _menuPlay.style.scale = new Scale(Vector2.one);
+            PlaceTheStrip(LevelStrip.Of(_shape.Layout));
             switch (_shape.Layout)
             {
                 case ScreenLayout.Column:
                     Place(_lead, _titleRow, _attract);
-                    Place(_content, _bar, _lead, _levels, _play, _done);
+                    Place(_content, _bar, _lead, _levels, _columnPlay, _done);
                     break;
                 case ScreenLayout.Square:
-                case ScreenLayout.Wide:
-                    Place(_heroTitle, _titleRow);
-                    Place(_hero, _heroTitle, _play, _done, _levels);
-                    Place(_page, _hero, _attract);
+                    PlaceTheUpperMenu();
+                    Place(_menu, _upper, _levels);
+                    Place(_page, _menu, _attract);
                     Place(_content, _bar, _page);
+                    break;
+                case ScreenLayout.Wide:
+                    PlaceTheUpperMenu();
+                    Place(_menu, _bar, _upper, _levels);
+                    Place(_page, _menu, _attract);
+                    Place(_content, _page);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(_shape), _shape.Layout, "The home has three layouts.");
             }
+        }
+
+        /// <summary>The levels: their head, then the strip's rows, four cells each.</summary>
+        private void PlaceTheStrip(LevelStrip strip)
+        {
+            _levels.Add(_levelsHead);
+            for (int row = 0; row < _rows.Count; row++)
+            {
+                _rows[row].Clear();
+                if (row >= strip.Rows)
+                {
+                    continue;
+                }
+
+                _levels.Add(_rows[row]);
+                for (int place = 0; place < LevelStrip.RowLength; place++)
+                {
+                    _rows[row].Add(_cells[(row * LevelStrip.RowLength) + place]);
+                }
+            }
+        }
+
+        /// <summary>The menu's upper part: the title's box, then the CAMPAIGN ticket with PLAY, and the note.</summary>
+        private void PlaceTheUpperMenu()
+        {
+            Place(_titleBox, _titleRow);
+            Place(_upper, _titleBox, _campaign, _done);
         }
 
         private static void Place(VisualElement parent, params VisualElement[] children)
@@ -259,52 +397,49 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Fits design B's hero to the window (Q174). Its title ends 22 units over the window's middle and PLAY starts 16
-        /// under it, so that sideways on the inner screen the fold runs between them: the title's box reaches from the page's
-        /// top to the middle, and the title stands on its foot. Upright on the inner screen the fold runs down the middle
-        /// instead: the hero there reaches to 8 units short of the fold's band and the attract lot starts at the band's far
-        /// edge, so the fold runs between them, where design B's tab rail, left out until its screens exist, kept the hero
-        /// at the sheet's 232 units. The title spans the hero's width, as design B scales it to 0.74 at 232 units and to
-        /// 1.43 at 448. The offsets leave out the screen host's motions as a screen comes in.
+        /// Scales the title for design C's menu (Q180), from its top left: to 0.8 on a square window, where it fills the
+        /// menu's 250 units, and to 1.2 on a wide one, never wider than the menu. Its box takes the scaled height, as a scale
+        /// moves nothing laid out around it.
         /// </summary>
-        private void FitHero()
+        private void FitTitle()
         {
             if (_shape.Layout == ScreenLayout.Column)
             {
                 return;
             }
 
-            float pageTop = _column.layout.y + _content.layout.y + _page.layout.y;
-            float pageLeft = _column.layout.x + _content.layout.x + _page.layout.x;
-            if (float.IsNaN(pageTop) || float.IsNaN(pageLeft) || !(layout.width > 0f) || !(layout.height > 0f))
+            float width = _titleRow.layout.width;
+            float height = _titleRow.layout.height;
+            float menu = _menu.layout.width;
+            if (!(width > 0f) || !(height > 0f) || !(menu > 0f))
             {
                 return;
             }
 
-            Set(_heroTitle.style.height, Mathf.Max(0f, Mathf.Floor((layout.height / 2f) - pageTop)), length => _heroTitle.style.height = length);
-            float hero = _hero.layout.width;
-            if (_shape.FoldsDownTheMiddle)
+            float scale = Mathf.Min(_shape.Layout == ScreenLayout.Square ? SquareTitleScale : WideTitleScale, menu / width);
+            if (!Mathf.Approximately(_titleRow.resolvedStyle.scale.value.x, scale))
             {
-                hero = Mathf.Floor((layout.width / 2f) - (WindowShape.FoldBand / 2f) - FoldClearance - pageLeft);
-                Set(_hero.style.width, hero, length => _hero.style.width = length);
-                Set(_attract.style.marginLeft, WindowShape.FoldBand + FoldClearance, length => _attract.style.marginLeft = length);
-            }
-            else
-            {
-                _hero.style.width = StyleKeyword.Null;
-                _attract.style.marginLeft = StyleKeyword.Null;
+                _titleRow.style.scale = new Scale(new Vector2(scale, scale));
             }
 
-            float title = _titleRow.layout.width;
-            float room = hero - _heroTitle.resolvedStyle.paddingLeft;
-            if (title > 0f && room > 0f)
+            Set(_titleBox.style.height, height * scale, length => _titleBox.style.height = length);
+        }
+
+        /// <summary>
+        /// Stands design C's menu beside the attract lot on a square window (Q180): at least as high as the lot and its bays
+        /// together, so that its title stands level with the lot's top and its levels' foot level with the bays' foot, as
+        /// C's kit lines them up. Both stand in the middle of the height under the bar, so a menu taller than the lot and its
+        /// bays keeps its own height. On a wide window the menu runs the content's height.
+        /// </summary>
+        private void FitMenu()
+        {
+            if (_shape.Layout != ScreenLayout.Square || !_attractEntry.TryGet(out CatalogueEntry? entry) || !(_attract.layout.width > 0f))
             {
-                float scale = room / title;
-                if (!Mathf.Approximately(_titleRow.resolvedStyle.scale.value.x, scale))
-                {
-                    _titleRow.style.scale = new Scale(new Vector2(scale, scale));
-                }
+                return;
             }
+
+            (PanelRect lot, PanelRect bays) = AttractRoom(entry.Level.Size);
+            Set(_menu.style.minHeight, lot.Size.Height.Value + bays.Size.Height.Value, length => _menu.style.minHeight = length);
         }
 
         /// <summary>Gives a length its value unless it has it already, so that a fit run again changes nothing.</summary>
@@ -323,27 +458,11 @@ namespace CoveredLot.Client
         /// <summary>Shows the home screen, and starts its motions: the attract lot, the LOT plate's nudge and PLAY's pulse.</summary>
         public void Show(AppScreen.Home home)
         {
-            int levels = home.Levels;
-            int next = home.Next.TryGet(out LevelNumber number) ? number.Value : levels + 1;
-            _levelsLine.text = home.Next.TryGet(out LevelNumber shown) ? Copy.Caps(Copy.HomeLine(shown, levels)) : Copy.AllPlayedLine(levels);
-            int first = Mathf.Max(1, Mathf.Min(next - (Cells - 1), levels - (Cells - 1)));
-            for (int index = 0; index < Cells; index++)
-            {
-                int level = first + index;
-                LevelCellButton cell = _cells[index];
-                bool exists = level >= 1 && level <= levels;
-                cell.style.visibility = exists ? Visibility.Visible : Visibility.Hidden;
-                if (exists)
-                {
-                    var levelNumber = new LevelNumber(level);
-                    cell.Paint(Copy.LevelNumberText(levelNumber), current: level == next, home.Stars.Of(levelNumber));
-                }
-            }
-
-            _play.style.display = home.Next.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
-            _done.style.display = home.Next.HasValue ? DisplayStyle.None : DisplayStyle.Flex;
+            _shown = Option.Some(home);
+            Paint(home);
             _levelList.style.display = _navigator.CanShowLevelList ? DisplayStyle.Flex : DisplayStyle.None;
             _attractEntry = home.Attract;
+            FitMenu();
             if (!_active)
             {
                 _active = true;
@@ -351,6 +470,42 @@ namespace CoveredLot.Client
                 _clock.Start(Nudge());
                 _clock.Start(Pulse());
             }
+        }
+
+        /// <summary>
+        /// Paints the home's levels: their line, the cells of the layout's strip, PLAY's line and the CAMPAIGN ticket, or the
+        /// note in PLAY's and the ticket's place once every level is played.
+        /// </summary>
+        private void Paint(AppScreen.Home home)
+        {
+            int levels = home.Levels;
+            bool playing = home.Next.TryGet(out LevelNumber next);
+            _levelsLine.text = playing ? Copy.Caps(Copy.HomeLine(next, levels)) : Copy.AllPlayedLine(levels);
+            LevelStrip strip = LevelStrip.Of(_shape.Layout);
+            int first = strip.First(home.Next, levels).Value;
+            for (int index = 0; index < strip.Cells; index++)
+            {
+                int level = first + index;
+                LevelCellButton cell = _cells[index];
+                bool exists = level <= levels;
+                cell.style.visibility = exists ? Visibility.Visible : Visibility.Hidden;
+                if (exists)
+                {
+                    var levelNumber = new LevelNumber(level);
+                    cell.Paint(Copy.LevelNumberText(levelNumber), current: playing && level == next.Value, home.Stars.Of(levelNumber));
+                }
+            }
+
+            if (playing)
+            {
+                _playLine.text = Copy.PlayLine(next);
+                _nextLevel.text = Copy.LevelNumberText(next);
+            }
+
+            _starsWon.text = Copy.StarsWonText(home.Stars);
+            _columnPlay.style.display = playing ? DisplayStyle.Flex : DisplayStyle.None;
+            _campaign.style.display = playing ? DisplayStyle.Flex : DisplayStyle.None;
+            _done.style.display = playing ? DisplayStyle.None : DisplayStyle.Flex;
         }
 
         /// <summary>Stops the home screen's motions, as the screen is left.</summary>
@@ -361,8 +516,12 @@ namespace CoveredLot.Client
             _scene.StopAll();
             _clock.StopAll();
             _lotPlate.style.translate = new Translate(0, 0);
-            _play.style.scale = new Scale(Vector2.one);
+            _columnPlay.style.scale = new Scale(Vector2.one);
+            _menuPlay.style.scale = new Scale(Vector2.one);
         }
+
+        /// <summary>The PLAY the layout shows: design A's in the column, design C's in the menu.</summary>
+        private PlateButton PlacedPlay => _shape.Layout == ScreenLayout.Column ? _columnPlay : _menuPlay;
 
         // ----- IStageEvents: the attract lot plays its own session -----
 
@@ -454,21 +613,25 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The attract lot's room in its box (Q174), the lot and its bays' 84 units together in the box's middle. Design A:
+        /// The attract lot's room in its box, the lot and its bays' 84 units together in the box's middle. Design A (Q174):
         /// the box's width, the lot as high as it is wide but no higher than the box leaves over the bays; on a phone the box
-        /// stops at its design height, 408, so the lot is today's 344 x 324. Design B: the lot's slot fitted as a box in what
-        /// the bays leave, as the designs' kit fits it (<see cref="LotGeometry.BoxFor"/>), at the box's right edge, under
-        /// Rules.
+        /// stops at its design height, 408, so the lot is today's 344 x 324. Design C (Q180): the lot's slot fitted as a box
+        /// in what the bays leave, as the designs' kit fits it (<see cref="LotGeometry.BoxFor"/>), in the middle of the box's
+        /// width; on a square window the kit fits it 12 units short of the height under the bar.
         /// </summary>
         private (PanelRect Lot, PanelRect Bays) AttractRoom(LotSize size)
         {
             int width = Whole.Floor(_attract.layout.width);
             int height = Whole.Floor(_attract.layout.height);
             int over = Mathf.Max(0, height - AttractBays);
-            PanelSize slot = _shape.Layout == ScreenLayout.Column
-                ? new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(Mathf.Min(width, over)))
-                : LotGeometry.BoxFor(new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(over)), size, LotStage.Home);
-            int left = width - slot.Width.Value;
+            PanelSize slot = _shape.Layout switch
+            {
+                ScreenLayout.Column => new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(Mathf.Min(width, over))),
+                ScreenLayout.Square => LotGeometry.BoxFor(new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(Mathf.Max(0, over - SquareBarGap))), size, LotStage.Home),
+                ScreenLayout.Wide => LotGeometry.BoxFor(new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(over)), size, LotStage.Home),
+                _ => throw new ArgumentOutOfRangeException(nameof(_shape), _shape.Layout, "The home has three layouts."),
+            };
+            int left = (width - slot.Width.Value) / 2;
             int top = Mathf.Max(0, (height - slot.Height.Value - AttractBays) / 2);
             var lot = new PanelRect(new HorizontalPanelUnits(left), new VerticalPanelUnits(top), slot);
             var bays = new PanelRect(new HorizontalPanelUnits(left), new VerticalPanelUnits(top + slot.Height.Value), new PanelSize(slot.Width, new VerticalPanelUnits(AttractBays)));
@@ -517,7 +680,7 @@ namespace CoveredLot.Client
                     (t, _) =>
                     {
                         float grown = t < 0.5f ? 0.03f * (t / 0.5f) : 0.03f * (1f - ((t - 0.5f) / 0.5f));
-                        _play.style.scale = new Scale(Vector2.one * (1f + grown));
+                        PlacedPlay.style.scale = new Scale(Vector2.one * (1f + grown));
                     },
                     ease);
             }

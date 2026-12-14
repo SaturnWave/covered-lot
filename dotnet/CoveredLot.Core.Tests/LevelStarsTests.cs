@@ -9,7 +9,8 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The stars of each level won (P12 item 5's win screen): none at first; a win gives its level its one to three
     /// stars, and a later win keeps the most of the level's wins; the highest level won counts them, and the first level
-    /// not won is the one the owner's home screen plays next (Q179). Two are equal by
+    /// not won is the one the owner's home screen plays next (Q179), and the total counts the stars of every level, as
+    /// the home's CAMPAIGN ticket shows them (Q180). Two are equal by
     /// the stars they hold, and hash alike, however many levels are won. How the save writes and reads them,
     /// TestSaveTests.
     /// </summary>
@@ -51,6 +52,17 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Option.Some(StarRating.Two), fewer.Of(Five));
             Assert.Equal(Option.Some(StarRating.Three), more.Of(Five));
             Assert.False(won.Of(new LevelNumber(6)).HasValue);
+        }
+
+        [Fact]
+        public void The_total_counts_the_stars_every_level_keeps()
+        {
+            LevelStars won = LevelStars.None.Won(new LevelNumber(1), StarRating.Two).Won(Two, StarRating.One).Won(Five, StarRating.Three);
+
+            Assert.Equal(0, LevelStars.None.Total);
+            Assert.Equal(6, won.Total);
+            Assert.Equal(6, won.Won(Five, StarRating.One).Total);
+            Assert.Equal(7, won.Won(Two, StarRating.Two).Total);
         }
 
         [Fact]

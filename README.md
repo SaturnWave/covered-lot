@@ -129,15 +129,23 @@ last six, so a key pressed twice shows. A code keeps the install's save and open
 A tester plays the form's levels in order and has no level list. The home screen shows the
 tester's code and form, COVERED beside the red LOT plate, which nudges forward every few
 seconds, a lot that plays the form's Level 1 along its par order again and again, LEVELS with the
-next level's line ("LEVEL 12 OF 91"), four level cells around the next level, which is the cream
-cell and the only one a press reaches, and PLAY, which pulses and opens that level, as the cream
-cell does. A won level's cell shows the stars of its best win, which the save keeps (P12 item 5).
+next level's line ("LEVEL 12 OF 91"), four level cells, the three before the next level and the
+next, which is the cream cell and the only one a press reaches, and PLAY, which pulses and opens
+that level, as the cream cell does, with the next level's line under its word ("LEVEL 12", Q180).
+A won level's cell shows the stars of its best win, which the save keeps (P12 item 5). On a
+square window, such as a foldable's inner screen, and on a wide one, such as a tablet turned
+sideways, the home is design C's in its early form (Q180, docs/design-q173/C in the planning
+folder): a menu column, 250 units wide on a square window and 385 on a wide one, stands beside the
+attract lot, whose bays lie under it. It holds the title, the CAMPAIGN ticket, which reads the
+next level under NEXT LEVEL and the stars of every level won under STARS, PLAY under the ticket,
+and at its foot LEVELS over a strip of 12 cells on a square window and 16 on a wide one
+(`LevelStrip`); on a wide window the bar tops the menu.
 Winning the level makes the one after it the next, which the save keeps at once and
 the win card's NEXT LEVEL opens; a tester's win card has no PLAY AGAIN, and Restart, on the top
 bar, hides once the level is won. RETRY and Restart start the level again until it is won, and
 Home, on the top bar and the fail card, goes back to the home screen, through the leave card
 while the level is not won (below). After the last level the home screen reads "You have played
-every level. Thank you for testing!" in PLAY's place.
+every level. Thank you for testing!" in PLAY's place, and in the ticket's beside the attract lot.
 
 The owner starts on the same home screen (Q179), where PLAY opens the first level they have not won
 and LEVELS, at the left of its bar, opens their level list; leaving a level goes back where it was
@@ -781,9 +789,14 @@ check:
   what the state's bays hold, its ledger counts the vehicles the engine's rules call covered,
   and each tile lies over exactly its vehicle's footprint;
 - the greybox test's own words (`Copy.HomeLine`, `Copy.FormButton`, P12): the home screen's line
-  reads `Level 1 of 91`, `Level 12 of 91` and `Level 1234 of 5678`, and the owner's form button
-  `Form: A` and `Form: B`, while any other form throws; the fail survey offers every `self_blame`
-  answer once, each with words of its own (`Copy.SurveyAnswers`, P12 item 8);
+  reads `Level 1 of 91`, `Level 12 of 91` and `Level 1234 of 5678`; the line under PLAY reads
+  `LEVEL 1`, `LEVEL 7` and `LEVEL 1234`, and the CAMPAIGN ticket counts `0` stars before any win
+  and `5` after Level 1's two and Level 3's three (`Copy.PlayLine`, `Copy.StarsWonText`, Q180),
+  as `LevelStars.Total` adds them, a worse win of a level keeping its best; the strip of the
+  home's level cells starts three levels before the next one on a phone and six on a larger
+  window, never running past the last level nor starting before Level 1 (`LevelStrip`); and the
+  owner's form button `Form: A` and `Form: B`, while any other form throws; the fail survey offers
+  every `self_blame` answer once, each with words of its own (`Copy.SurveyAnswers`, P12 item 8);
 - the screen flow, the lot's and the dock's geometry, the safe area and the development line
   (`Navigator`, `LotGeometry`, `BayRailGeometry`, `SafeInsets`, `DevFacts`). A navigator made over a catalogue
   that loads starts on the level list, and one over a broken catalogue on the problem screen,
@@ -1352,18 +1365,31 @@ tests check:
   is B: the home screen's attract lot plays, pieces leaving it within five seconds, and paints no
   picture of its floor's veil ahead of a fade, as it only wins; at a launch onto the home screen its
   first cycle plays the lot once; at Level 5 the home screen shows `LEVELS` and `LEVEL 5 OF 91`, the
-  cells 4 to 7, of which 5 is the cream one and the only one a press reaches, and PLAY opens Level 5
-  with Home, Rules and Restart on its top bar; a save keeping Level 4's two stars shows them in its
-  cell from the launch, and Level 5 won at its par shows its three once home (P12 item 5); Level 5
-  won along the par search's winning order shows the win card with NEXT LEVEL alone and no Restart,
-  and NEXT LEVEL opens Level 6, with Restart back; on Level 1 the slides 0, 5, 6, 8 and 3 fill its
-  five bays and show the fail card with RETRY and HOME, the top bar keeping Restart, RETRY plays
-  Level 1 again with no card, and HOME returns home; the last level won shows HOME, with no arrow,
-  which leaves to the home screen; a covered level shows a tester Mark and leaves Insight's place
-  empty; past the last level the home screen shows
+  cells 2 to 5, of which 5 is the cream one and the only one a press reaches, `LEVEL 5` under PLAY
+  and no CAMPAIGN ticket, and PLAY opens Level 5 with Home, Rules and Restart on its top bar; a save
+  keeping Level 4's two stars shows them in its cell from the launch, and Level 5 won at its par
+  shows its three once home (P12 item 5); Level 5 won along the par search's winning order shows the
+  win card with NEXT LEVEL alone and no Restart, and NEXT LEVEL opens Level 6, with Restart back; on
+  Level 1 the slides 0, 5, 6, 8 and 3 fill its five bays and show the fail card with RETRY and HOME,
+  the top bar keeping Restart, RETRY plays Level 1 again with no card, and HOME returns home; the
+  last level won shows HOME, with no arrow, which leaves to the home screen; a covered level shows a
+  tester Mark and leaves Insight's place empty; past the last level the home screen shows
   `You have played every level. Thank you for testing!` and `ALL 91 PLAYED`, without PLAY; and over
   the owner's save of form A the list their home's LEVELS shows has the form plate `FORM: A`, which
   switches to `FORM: B` and writes one save;
+- the screens on the windows of Q173's designs (`ScreenFormsTests`, Q174), each at the pixels per
+  unit of a device that shows it: Levels 76 and 83 open with the cells the designs measured, and
+  the home's attract lot takes cells of 59, 56 and 63 on the cover screen, the split and a tablet
+  upright, 90 and 101 on the inner screen upright and sideways, and 124 on a tablet sideways; on
+  the inner screen design C's menu ends short of the fold's band upright and, sideways, its title,
+  ticket and PLAY end over the band and its level cells start under it, with no plate on the band
+  either way; its strip shows Levels 1 to 12 there and 1 to 16 on a tablet sideways at Level 5, the
+  fifth cell cream; the CAMPAIGN ticket reads `5` and the nine stars of Levels 1 to 4 over a PLAY
+  that reads PLAY alone; the bar runs across the inner screen and tops the menu on a tablet
+  sideways; opening and closing the phone lays the home out again with four, twelve and four cells;
+  past the last level the menu shows the note in the ticket's place and the last twelve levels,
+  none cream; and the owner's home bar holds LEVELS, SETTINGS and Rules whole and apart on every
+  window, off the fold (Q179, Q180);
 - how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, 0
   for a NaN, a negative value or zero, and the largest int for a value beyond it.
 

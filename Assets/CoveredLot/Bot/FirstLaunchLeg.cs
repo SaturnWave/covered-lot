@@ -39,7 +39,7 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            yield return bot.Press(Copy.Caps(Copy.Play));
+            yield return bot.PressPlay();
             yield return AFailAsksNothing(bot);
             for (int level = 1; level <= LevelsPlayed && !bot.Stopped; level++)
             {

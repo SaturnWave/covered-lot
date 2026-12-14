@@ -1,6 +1,5 @@
 using System.Collections;
 using System.Globalization;
-using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
@@ -28,7 +27,7 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            yield return bot.Press(Copy.Caps(Copy.Play));
+            yield return bot.PressPlay();
             yield return LevelPlay.UntilWon(bot);
             yield return TheWinIsKept(bot);
         }

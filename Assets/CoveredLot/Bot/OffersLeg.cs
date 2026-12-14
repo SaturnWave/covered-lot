@@ -44,7 +44,7 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            yield return bot.Press(Copy.Caps(Copy.Play));
+            yield return bot.PressPlay();
             yield return LevelPlay.ToAFail(bot, 1, WantedFail.NearMissAndRewind);
             Sells(bot, "a near miss a rewind wins too", PaidOption.SpareForGold, PaidOption.RewindForGold, PaidOption.AdForSpare);
             yield return FailCardChoices.TakeTheSpare(bot, PaidOption.SpareForGold);

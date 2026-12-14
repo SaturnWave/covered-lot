@@ -1470,9 +1470,10 @@ Label.cl-sheet-colour {
     -unity-text-outline-color: #ffffff;
 }
 
-/* The home screen across the window's width (Q174). Design A's column on phones and tall windows: the bar, the lead (the
-   title over the attract lot, which takes the height left), the levels and PLAY, at the window's foot. Design B's page
-   on square and wide windows, under the bar: the hero (the title, PLAY and the levels) beside the attract lot. */
+/* The home screen across the window's width (Q174, Q180). Design A's column on phones and tall windows: the bar, the
+   lead (the title over the attract lot, which takes the height left), the levels and PLAY, at the window's foot. Design
+   C's page on square and wide windows: the menu (the title, the CAMPAIGN ticket over PLAY, and the levels) beside the
+   attract lot, under the bar on a square window and with the bar at the menu's top on a wide one. */
 
 .cl-home > .cl-column {
     width: 100%;
@@ -1538,49 +1539,148 @@ Label.cl-sheet-colour {
     flex-direction: column;
 }
 
+/* Design C's page on square and wide windows (Q180): the menu beside the attract lot, under the bar on a square window,
+   the whole content on a wide one. */
 .cl-home-page {
-    margin-top: 16px;
     flex-grow: 1;
     flex-shrink: 1;
     min-height: 0;
     flex-direction: row;
 }
 
-/* The hero: 232 units on a square window, 448 on a wide one; upright on the inner screen the home widens it to the fold.
-   The title's box reaches the window's middle (the home sets its height) and the title stands 22 over its foot, scaled
-   from its foot's left to span the hero (HomeView.FitHero); PLAY starts 16 under the middle. */
-.cl-home-hero {
-    width: 232px;
+/* The menu: 250 units on a square window, in the middle of the height under the bar and at least as high as the attract
+   lot and its bays (HomeView.FitMenu); 385 on a wide window, from the content's top to its foot, the bar at its top. Its
+   upper part stands at its top and the levels at its foot, at least 22 units apart. */
+.cl-home-menu {
+    width: 250px;
+    flex-shrink: 0;
+    flex-direction: column;
+    justify-content: space-between;
+    align-self: center;
+}
+
+.cl-layout-wide .cl-home-menu {
+    width: 385px;
+    align-self: stretch;
+}
+
+.cl-home-menu > .cl-levels,
+.cl-layout-wide .cl-home-menu > .cl-home-upper {
+    margin-top: 22px;
+}
+
+.cl-home-upper {
     flex-shrink: 0;
     flex-direction: column;
 }
 
-.cl-layout-wide .cl-home-hero {
-    width: 448px;
-}
-
-.cl-hero-title {
-    padding: 0 0 22px 2px;
+/* The menu's title, scaled from its top left to 0.8 on a square window and 1.2 on a wide one; its box is as high as the
+   scaled title (HomeView.FitTitle). */
+.cl-title-box {
     flex-shrink: 0;
-    justify-content: flex-end;
 }
 
-.cl-hero-title > .cl-title-row {
+.cl-title-box > .cl-title-row {
     margin: 0;
     align-self: flex-start;
-    transform-origin: left bottom;
+    transform-origin: left top;
 }
 
-.cl-home .cl-home-hero > .cl-plate.cl-play-button {
+/* The CAMPAIGN ticket with PLAY, or the note in their place, 16 units under the title, 22 on a wide window. */
+.cl-home-upper > .cl-campaign,
+.cl-home-upper > .cl-done-note {
     margin-top: 16px;
 }
 
-.cl-home-hero > .cl-levels {
-    margin-top: 16px;
+.cl-layout-wide .cl-home-upper > .cl-campaign,
+.cl-layout-wide .cl-home-upper > .cl-done-note {
+    margin-top: 22px;
 }
 
-/* Design B's attract lot takes the page's width the hero leaves, 22 apart; the home stands the lot square at its right
-   edge (HomeView.AttractRoom). */
+.cl-campaign {
+    flex-shrink: 0;
+    flex-direction: column;
+}
+
+/* The CAMPAIGN ticket: the code ticket at the menu's width, its padding and its line's margins the first launch's on a
+   wide window and closer on a square one. Its body: NEXT LEVEL over the next level's number at the left, STARS over a
+   star and their count at the right, the two on one foot. */
+.cl-campaign > .cl-plate.cl-ticket {
+    width: auto;
+    margin-top: 0;
+}
+
+.cl-layout-square .cl-campaign > .cl-ticket > .cl-plate-face {
+    padding: 18px 18px 20px 18px;
+}
+
+.cl-layout-square .cl-campaign .cl-ticket-rule {
+    margin: 12px -18px 14px -18px;
+}
+
+.cl-ticket-columns {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.cl-ticket-entry {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.cl-ticket-entry.cl-ticket-stars {
+    align-items: flex-end;
+}
+
+/* The small words, as high as their font. */
+.cl-ticket-kicker {
+    height: 9.5px;
+    -unity-text-align: middle-left;
+    font-size: 9.5px;
+    letter-spacing: 14px;
+    color: #9b9797;
+    -unity-text-outline-color: #9b9797;
+    -unity-text-outline-width: 0;
+}
+
+.cl-ticket-value {
+    height: 26px;
+    margin-top: 6px;
+    -unity-text-align: middle-left;
+    font-size: 26px;
+    letter-spacing: 2px;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-ticket-count {
+    margin-top: 6px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-ticket-count > .cl-star.cl-won {
+    --cl-star-fill: #201e1d;
+    --cl-star-stroke: #201e1d;
+}
+
+.cl-ticket-total {
+    height: 18px;
+    margin-left: 5px;
+    -unity-text-align: middle-left;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
+}
+
+/* Design C's attract lot takes the page's width the menu leaves, 22 apart; the home stands the lot in its middle
+   (HomeView.AttractRoom). */
 .cl-home-page > .cl-attract {
     margin: 0 0 0 22px;
     min-width: 0;
@@ -1770,6 +1870,57 @@ Label.cl-levels-head {
     margin-right: -1.56px;
     -unity-text-align: middle-left;
     translate: 0 -0.33px;
+}
+
+/* PLAY's face on a phone or a tall window (Q180): its words in a row over the next level's line, 4 units apart and each
+   as high as its font, in the face's middle. The line is set from the left and pulled back by its spacing (0.18em: 1.8
+   units here), as PLAY's word is. */
+.cl-play-stack {
+    flex-direction: column;
+    align-items: center;
+}
+
+.cl-play-words {
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-play-words > .cl-button-label {
+    height: 26px;
+}
+
+.cl-play-line {
+    height: 10px;
+    margin-top: 4px;
+    margin-right: -1.8px;
+    -unity-text-align: middle-left;
+    font-size: 10px;
+    letter-spacing: 18px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+}
+
+/* Design C's PLAY in the menu (Q180): the first launch's START plate, 60 units with a base of 6, its soft shadow and its
+   2-unit gleam, 12 units under the ticket and 16 on a wide window, where the longer ticket's turn drops 5 units at its
+   left end; the triangle 20 units, 8 from the word. */
+.cl-campaign > .cl-plate.cl-play-button {
+    height: 66px;
+    margin-top: 12px;
+    --cl-drop: rgba(0, 0, 0, 0.4);
+    --cl-drop-y: 10;
+    --cl-drop-blur: 12;
+}
+
+.cl-layout-wide .cl-campaign > .cl-plate.cl-play-button {
+    margin-top: 16px;
+}
+
+.cl-campaign > .cl-play-button > .cl-plate-face {
+    --cl-gleam-depth: 2;
+}
+
+.cl-campaign .cl-play-button .cl-icon {
+    margin-right: 8px;
 }
 
 .cl-done-note {

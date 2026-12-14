@@ -247,6 +247,27 @@ namespace CoveredLot.Bot
             yield return PressAtItsCentre(plate);
         }
 
+        /// <summary>
+        /// Presses the home's PLAY at its centre, the one plate of the home with PLAY's class, and waits until the screens are
+        /// still. It is found by its class, as the bar's plates are: on a phone its words are PLAY over the next level's line
+        /// (Q180), and in design C's menu PLAY alone.
+        /// </summary>
+        public IEnumerator PressPlay()
+        {
+            if (Stopped)
+            {
+                yield break;
+            }
+
+            if (!Game.HomesPlay().TryGet(out PlateButton? play))
+            {
+                Fail("press", "the home shows no one PLAY; the plates shown read: " + string.Join(" | ", Game.PlateWords()));
+                yield break;
+            }
+
+            yield return PressAtItsCentre(play);
+        }
+
         /// <summary>Presses the element at its centre, which a press there must reach, and waits until the screens are still.</summary>
         public IEnumerator PressAtItsCentre(VisualElement element) => PressWatching(element, () => { });
 

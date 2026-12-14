@@ -28,7 +28,7 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            yield return bot.Press(Copy.Caps(Copy.Play));
+            yield return bot.PressPlay();
             var told = new List<SelfBlameAnswer>();
             int attempt = 1;
             foreach (SelfBlameAnswer answer in Copy.SurveyAnswers)

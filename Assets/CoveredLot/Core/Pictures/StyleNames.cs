@@ -196,14 +196,20 @@ namespace CoveredLot.Core.Pictures
         /// <summary>Design A's lead on the home (Q174): the title over the attract lot, taking the height left.</summary>
         public const string HomeLead = "cl-home-lead";
 
-        /// <summary>Design B's page on the home (Q174): the hero beside the attract lot.</summary>
+        /// <summary>Design C's page on the home's square and wide windows (Q180): the menu beside the attract lot.</summary>
         public const string HomePage = "cl-home-page";
 
-        /// <summary>Design B's hero: the title over the window's middle, then PLAY and the levels.</summary>
-        public const string HomeHero = "cl-home-hero";
+        /// <summary>Design C's menu: the title, the CAMPAIGN ticket and PLAY at its top, the levels at its foot; on a wide window the bar over them.</summary>
+        public const string HomeMenu = "cl-home-menu";
 
-        /// <summary>The hero's title's box, from the page's top to the window's middle.</summary>
-        public const string HeroTitle = "cl-hero-title";
+        /// <summary>The menu's upper part: the title, then the CAMPAIGN ticket with PLAY, or the note once every level is played.</summary>
+        public const string HomeUpper = "cl-home-upper";
+
+        /// <summary>The box of the menu's scaled title, as large as the title is scaled to.</summary>
+        public const string TitleBox = "cl-title-box";
+
+        /// <summary>The CAMPAIGN ticket with PLAY under it.</summary>
+        public const string Campaign = "cl-campaign";
         public const string HomeBar = "cl-home-bar";
 
         /// <summary>The home bar's Settings plate, beside its Rules plate (Q170).</summary>
@@ -224,6 +230,14 @@ namespace CoveredLot.Core.Pictures
         public const string CellWide = "cl-cell-wide";
         public const string CellStars = "cl-cell-stars";
         public const string PlayButton = "cl-play-button";
+
+        /// <summary>
+        /// PLAY's face on a phone or a tall window (Q180): its words, the triangle and PLAY in a row, over the line that names
+        /// the next level.
+        /// </summary>
+        public const string PlayStack = "cl-play-stack";
+        public const string PlayWords = "cl-play-words";
+        public const string PlayLine = "cl-play-line";
         public const string DoneNote = "cl-done-note";
 
         public const string RulesBar = "cl-rules-bar";
@@ -240,6 +254,18 @@ namespace CoveredLot.Core.Pictures
         public const string TicketNumber = "cl-ticket-number";
         public const string TicketRule = "cl-ticket-rule";
         public const string TicketPrompt = "cl-ticket-prompt";
+
+        /// <summary>
+        /// The CAMPAIGN ticket's body (Q180): two entries, each its small words over its value, the next level's number at
+        /// the left, and at the right the stars, a star beside their count.
+        /// </summary>
+        public const string TicketColumns = "cl-ticket-columns";
+        public const string TicketEntry = "cl-ticket-entry";
+        public const string TicketStars = "cl-ticket-stars";
+        public const string TicketKicker = "cl-ticket-kicker";
+        public const string TicketValue = "cl-ticket-value";
+        public const string TicketCount = "cl-ticket-count";
+        public const string TicketTotal = "cl-ticket-total";
         public const string CodeCells = "cl-code-cells";
         public const string CodeCell = "cl-code-cell";
         public const string CodeField = "cl-code-field";

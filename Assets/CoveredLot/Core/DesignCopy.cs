@@ -28,8 +28,17 @@ namespace CoveredLot.Core
         /// <summary>The code ticket's heading, beside its number.</summary>
         public const string TicketHeading = "COVERED LOT";
 
-        /// <summary>The code ticket's number.</summary>
+        /// <summary>The code ticket's number, and the CAMPAIGN ticket's, the home's first ticket (Q180).</summary>
         public const string TicketNumber = "01";
+
+        /// <summary>The heading of the CAMPAIGN ticket on design C's home on a square or wide window (Q180), beside its number.</summary>
+        public const string CampaignHeading = "CAMPAIGN";
+
+        /// <summary>The CAMPAIGN ticket's small words over the next level's number.</summary>
+        public const string NextLevelKicker = "NEXT LEVEL";
+
+        /// <summary>The CAMPAIGN ticket's small word over the stars won.</summary>
+        public const string StarsKicker = "STARS";
 
         /// <summary>The home screen's heading over the level cells.</summary>
         public const string LevelsHeading = "LEVELS";
@@ -84,6 +93,12 @@ namespace CoveredLot.Core
 
         /// <summary>The number on a level's plate or cell: "12".</summary>
         public static string LevelNumberText(LevelNumber number) => Number(number.Value);
+
+        /// <summary>The line under PLAY on design C's home on a phone or a tall window (Q180): the next level, "LEVEL 7".</summary>
+        public static string PlayLine(LevelNumber next) => PlateKicker + " " + Number(next.Value);
+
+        /// <summary>The CAMPAIGN ticket's count of stars (Q180): every level's stars together, "14".</summary>
+        public static string StarsWonText(LevelStars stars) => Number(stars.Total);
 
         /// <summary>The home screen's line once every level is played: "ALL 91 PLAYED".</summary>
         public static string AllPlayedLine(int levels) => "ALL " + Number(levels) + " PLAYED";

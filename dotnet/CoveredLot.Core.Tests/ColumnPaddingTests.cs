@@ -6,8 +6,8 @@ using static CoveredLot.Core.Tests.Support.Units;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The home and play screens' padding in each layout (Q174), from the Q173 designs' stylesheets (docs/design-q173/A and
-    /// B), with the safe areas the designs were drawn with (docs/design-q173/README.md): the cover screen's 51 units at the
+    /// The home and play screens' padding in each layout (Q174, Q180), from the Q173 designs' stylesheets
+    /// (docs/design-q173/A, B and C), with the safe areas the designs were drawn with (docs/design-q173/README.md): the cover screen's 51 units at the
     /// top, the split screen's estimated 24 at the top and 52 at the foot, and the inner screen's 52 at the foot. The insets
     /// are made on a screen of one pixel a unit, so each is the pixels outside the safe area on its side.
     /// </summary>
@@ -61,14 +61,20 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("top 16, left 21, bottom 56, right 16", Padding(padding));
         }
 
-        [Theory]
-        [InlineData(ScreenLayout.Square)]
-        [InlineData(ScreenLayout.Wide)]
-        public void Design_Bs_home_keeps_16_units_over_every_inset(ScreenLayout layout)
+        [Fact]
+        public void Design_Cs_home_on_a_square_window_stands_10_units_under_the_top_inset_16_over_the_foot_and_16_in_from_the_sides()
         {
-            ColumnPadding padding = ColumnPadding.ForHome(layout, InsetsOf(829, 800, top: 3, bottom: 52, left: 4, right: 7));
+            ColumnPadding padding = ColumnPadding.ForHome(ScreenLayout.Square, InsetsOf(829, 800, top: 3, bottom: 52, left: 4, right: 7));
 
-            Assert.Equal("top 19, left 20, bottom 68, right 23", Padding(padding));
+            Assert.Equal("top 13, left 20, bottom 68, right 23", Padding(padding));
+        }
+
+        [Fact]
+        public void Design_Cs_home_on_a_wide_window_stands_22_units_in_from_the_sides()
+        {
+            ColumnPadding padding = ColumnPadding.ForHome(ScreenLayout.Wide, InsetsOf(1280, 800, top: 3, bottom: 40, left: 4, right: 7));
+
+            Assert.Equal("top 13, left 26, bottom 56, right 29", Padding(padding));
         }
 
         /// <summary>The insets of a screen of one pixel a unit whose safe area leaves this many pixels outside it on each side.</summary>

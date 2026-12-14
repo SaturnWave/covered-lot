@@ -37,7 +37,7 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            yield return bot.Press(Copy.Caps(Copy.Play));
+            yield return bot.PressPlay();
             yield return LevelPlay.ToAFail(bot, 1, WantedFail.NearMiss);
             FreeSparesHad(bot, 1);
             yield return FailCardChoices.TakeTheFreeSpare(bot);

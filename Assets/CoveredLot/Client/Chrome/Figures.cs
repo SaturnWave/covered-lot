@@ -296,4 +296,34 @@ namespace CoveredLot.Client.Chrome
             }
         }
     }
+
+    /// <summary>
+    /// A ticket's dashed line, from edge to edge, dashed as the browser dashes a 2-unit border: 6-unit dashes, a dash at
+    /// each end, and gaps as near 4 units as a whole number of dashes allows (Shapes.StrokeBorderDashes); the code ticket's
+    /// and the home's CAMPAIGN ticket's (Q180).
+    /// </summary>
+    public sealed class DashedRule : VisualElement
+    {
+        private const float Thickness = 2f;
+
+        private readonly Ink _ink;
+
+        public DashedRule(Ink ink)
+        {
+            _ink = ink;
+            AddToClassList(StyleNames.TicketRule);
+            pickingMode = PickingMode.Ignore;
+            generateVisualContent += context =>
+            {
+                if (!_ink.IsResolved)
+                {
+                    return;
+                }
+
+                context.painter2D.strokeColor = _ink.TicketDash;
+                context.painter2D.lineWidth = Thickness;
+                Shapes.StrokeBorderDashes(context.painter2D, new Vector2(0f, Thickness / 2f), new Vector2(resolvedStyle.width, Thickness / 2f), Thickness);
+            };
+        }
+    }
 }

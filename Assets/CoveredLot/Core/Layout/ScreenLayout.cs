@@ -2,8 +2,9 @@ namespace CoveredLot.Core.Layout
 {
     /// <summary>
     /// How the home and play screens are laid out in a window (Q174): design A's column on the narrow windows, and design
-    /// B's two columns, the lot beside a panel, on the square and wide ones (docs/design-q173/A and B). The other screens
-    /// keep the 360-unit column on every window.
+    /// B's two columns, the lot beside a panel, on the square and wide ones (docs/design-q173/A and B); since Q180 the home
+    /// on those is design C's, its menu beside the attract lot (docs/design-q173/C). The other screens keep the 360-unit
+    /// column on every window.
     /// </summary>
     public enum ScreenLayout
     {
