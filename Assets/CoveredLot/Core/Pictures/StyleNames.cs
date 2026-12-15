@@ -229,6 +229,15 @@ namespace CoveredLot.Core.Pictures
         public const string CellNumber = "cl-cell-number";
         public const string CellWide = "cl-cell-wide";
         public const string CellStars = "cl-cell-stars";
+
+        /// <summary>The home strip's window (Q181), which shows its rows and clips the cells sliding in and out.</summary>
+        public const string LevelWindow = "cl-level-window";
+
+        /// <summary>The track in the home strip's window, which holds the cells and moves as the strip slides.</summary>
+        public const string LevelTrack = "cl-level-track";
+
+        /// <summary>The lock in a locked cell's stars' place (Q181).</summary>
+        public const string CellLock = "cl-cell-lock";
         public const string PlayButton = "cl-play-button";
 
         /// <summary>

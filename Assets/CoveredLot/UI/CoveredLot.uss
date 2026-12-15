@@ -1776,8 +1776,27 @@ Label.cl-levels-head {
     margin-right: -5px;
 }
 
-.cl-home .cl-level-cells {
+/* The home's strip (Q181): a window as high as its rows, set from code, that clips the cells sliding in and out of it,
+   and the track in it, which holds the cells, each placed from code, and moves as the strip slides. */
+.cl-level-window {
     margin-top: 10px;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.cl-level-track {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cl-level-track > .cl-plate.cl-level-cell {
+    position: absolute;
+    margin-left: 0;
+    margin-right: 0;
+    flex-grow: 0;
 }
 
 .cl-plate.cl-level-cell {
@@ -1832,6 +1851,12 @@ Label.cl-levels-head {
 
 .cl-tone-on .cl-cell-stars > .cl-star.cl-won {
     --cl-star-fill: #201e1d;
+}
+
+/* A locked cell's lock (Q181), in its stars' place, in the colour of a star not won. */
+.cl-icon.cl-cell-lock {
+    margin-top: 5px;
+    --cl-icon: rgba(243, 242, 242, 0.55);
 }
 
 .cl-plate.cl-play-button {

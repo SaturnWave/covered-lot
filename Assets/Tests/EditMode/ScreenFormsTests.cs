@@ -222,7 +222,8 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>
         /// Once every level is played, design C's menu shows the note that the test is over in the CAMPAIGN ticket's and
-        /// PLAY's place, and its strip the last twelve levels, none of them cream (Q180).
+        /// PLAY's place (Q180), and its strip its last three rows, Levels 81 to 91, none of them cream and none locked
+        /// (Q181).
         /// </summary>
         [Test]
         public void After_the_last_level_design_C_s_menu_shows_the_note_in_the_ticket_s_place()
@@ -234,26 +235,27 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Shows(host.Home, StyleNames.Ticket), Is.False, "whether the CAMPAIGN ticket shows");
             Assert.That(Plates(host.Home, StyleNames.PlayButton), Is.Empty, "the PLAY plates shown");
             Assert.That(Texts(host.Home, StyleNames.LevelsHead), Is.EqualTo(new[] { Copy.LevelsHeading, Copy.AllPlayedLine(FormBLevels) }), "the levels head");
-            Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(Numbers(FormBLevels - 11, 12)), "the strip's level cells: the last twelve");
+            Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(Numbers(FormBLevels - 10, 11)), "the strip's level cells: the last three rows");
             Assert.That(Plates(host.Home, StyleNames.LevelCell).Where(cell => cell.ClassListContains(StyleNames.ToneOn)), Is.Empty, "the cream cells");
+            Assert.That(ShownElements.WithClass(host.Home, StyleNames.CellLock), Is.Empty, "the locks shown");
         }
 
         /// <summary>
-        /// Once every level is played, a wide window's home settles with the note in the ticket's place and the last sixteen
-        /// levels in its strip (Q180): on a tablet sideways and in PlayMode's editor window, 1067 x 800 units. In the editor's
-        /// window it once never settled, as the title's box followed the title row's height, rounded to the pixels, up and
-        /// down.
+        /// Once every level is played, a wide window's home settles with the note in the ticket's place and its strip's last
+        /// four rows, Levels 77 to 91 (Q180, Q181): on a tablet sideways and in PlayMode's editor window, 1067 x 800 units.
+        /// In the editor's window it once never settled, as the title's box followed the title row's height, rounded to the
+        /// pixels, up and down.
         /// </summary>
         [TestCase(1280, 800, 0, 40, 1.5f)]
         [TestCase(1067, 800, 0, 0, 0.6f)]
-        public void After_the_last_level_a_wide_window_s_menu_shows_the_note_and_the_last_sixteen_levels(int width, int height, int top, int bottom, float pixelsPerUnit)
+        public void After_the_last_level_a_wide_window_s_menu_shows_the_note_and_the_last_four_rows(int width, int height, int top, int bottom, float pixelsPerUnit)
         {
             pixelsPerPoint = pixelsPerUnit;
             ScreenHost host = ShowHome(TesterAt(FormBLevels + 1), width, height, top, bottom);
 
             Assert.That(host.ClassListContains(StyleNames.LayoutWide), Is.True, "whether the screens show the wide layout");
             Assert.That(Texts(host.Home, StyleNames.DoneNote), Is.EqualTo(new[] { Copy.TestDone }), "the note that the test is over");
-            Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(Numbers(FormBLevels - 15, 16)), "the strip's level cells: the last sixteen");
+            Assert.That(Texts(host.Home, StyleNames.CellNumber), Is.EqualTo(Numbers(FormBLevels - 14, 15)), "the strip's level cells: the last four rows");
         }
 
         /// <summary>

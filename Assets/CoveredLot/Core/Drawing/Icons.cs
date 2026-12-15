@@ -22,12 +22,15 @@ namespace CoveredLot.Core.Drawing
 
         /// <summary>The owner's LEVELS plate on the home's bar (Q179), as design C's bar has it: the level list's grid, four rounded squares.</summary>
         Levels,
+
+        /// <summary>A level the home's strip shows locked, in its stars' place (Q181): Lucide's lock.</summary>
+        Lock,
     }
 
     /// <summary>
     /// The outlines of the design's icons, as the prototype's inline SVG gives them on a 24-unit square: Lucide's house,
-    /// circle-help's mark, rotate-ccw, eye, pencil, arrow-left, arrow-right, play, check and settings-2, the design's own
-    /// star, and the levels grid of the Q173 versions' kit. Each of Lucide's separate paths starts with an absolute move
+    /// circle-help's mark, rotate-ccw, eye, pencil, arrow-left, arrow-right, play, check, settings-2 and lock, the design's
+    /// own star, and the levels grid of the Q173 versions' kit. Each of Lucide's separate paths starts with an absolute move
     /// here, as a relative one would count from the path before it, a circle is two arcs, a rounded square is four sides
     /// and four corner arcs, closed, and the eye's outline, which ends where it starts, is closed: left open, its
     /// two round ends overlap there, which shows as a brighter dot where Unity fades the icon (Insight with none left). The
@@ -57,6 +60,9 @@ namespace CoveredLot.Core.Drawing
             + " M4.5 13.5h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z"
             + " M14.5 13.5h5a1 1 0 0 1 1 1v5a1 1 0 0 1-1 1h-5a1 1 0 0 1-1-1v-5a1 1 0 0 1 1-1z";
 
+        /// <summary>Lucide's lock: its body, an 18 x 11 square at 3, 11 with corners rounded by 2, then its shackle.</summary>
+        private const string LockData = "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z M7 11V7a5 5 0 0 1 10 0v4";
+
         private static readonly ReadOnlyArray<PathCommand> HomePath = PathData.Parse(HomeData);
         private static readonly ReadOnlyArray<PathCommand> HelpPath = PathData.Parse(HelpData);
         private static readonly ReadOnlyArray<PathCommand> RestartPath = PathData.Parse(RestartData);
@@ -69,6 +75,7 @@ namespace CoveredLot.Core.Drawing
         private static readonly ReadOnlyArray<PathCommand> StarPath = PathData.Parse(StarData);
         private static readonly ReadOnlyArray<PathCommand> SettingsPath = PathData.Parse(SettingsData);
         private static readonly ReadOnlyArray<PathCommand> LevelsPath = PathData.Parse(LevelsData);
+        private static readonly ReadOnlyArray<PathCommand> LockPath = PathData.Parse(LockData);
 
         /// <summary>The icon's outline on its 24-unit square.</summary>
         public static ReadOnlyArray<PathCommand> PathOf(Icon icon) => icon switch
@@ -85,6 +92,7 @@ namespace CoveredLot.Core.Drawing
             Icon.Star => StarPath,
             Icon.Settings => SettingsPath,
             Icon.Levels => LevelsPath,
+            Icon.Lock => LockPath,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), "There is no outline for this icon."),
         };
     }

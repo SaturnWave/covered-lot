@@ -53,6 +53,23 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>The stars of each level the player has won, the most of its wins, which the level cells show (item 5's win screen).</summary>
             public LevelStars Stars { get; }
+
+            /// <summary>
+            /// How the strip shows the level's cell (Q181): the next level's cream; passed, with its stars, for a level before
+            /// the next one, which a tester has passed in order, and for one won, as the owner wins levels from their list too;
+            /// locked for the rest. Once every level is done, none is locked.
+            /// </summary>
+            public HomeCell CellOf(LevelNumber level)
+            {
+                if (!Next.TryGet(out LevelNumber next))
+                {
+                    return HomeCell.Passed;
+                }
+
+                return level.Value == next.Value ? HomeCell.Next
+                    : level.Value < next.Value || Stars.Of(level).HasValue ? HomeCell.Passed
+                    : HomeCell.Locked;
+            }
         }
 
         /// <summary>The problem screen of a catalogue that did not load: one sentence, and a line for each problem in development builds.</summary>

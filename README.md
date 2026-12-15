@@ -132,14 +132,21 @@ seconds, a lot that plays the form's Level 1 along its par order again and again
 next level's line ("LEVEL 12 OF 91"), four level cells, the three before the next level and the
 next, which is the cream cell and the only one a press reaches, and PLAY, which pulses and opens
 that level, as the cream cell does, with the next level's line under its word ("LEVEL 12", Q180).
-A won level's cell shows the stars of its best win, which the save keeps (P12 item 5). On a
+A won level's cell shows the stars of its best win, which the save keeps (P12 item 5), and a
+level not yet reached shows a lock in their place (Q181). The strip slides under a finger
+(Q181): sideways a cell at a time on a phone, up and down a row at a time on the larger windows
+below; it follows the finger past an 8-unit slop, gives like a band past either end, settles on a
+whole step, further on after a flick, and holds still under a touch while it settles. It opens
+on the next level each time the home shows, and only the next level's cell takes a press, only
+while the strip is still, so a slide that starts on it plays nothing (`LevelStripView`). On a
 square window, such as a foldable's inner screen, and on a wide one, such as a tablet turned
 sideways, the home is design C's in its early form (Q180, docs/design-q173/C in the planning
 folder): a menu column, 250 units wide on a square window and 385 on a wide one, stands beside the
 attract lot, whose bays lie under it. It holds the title, the CAMPAIGN ticket, which reads the
 next level under NEXT LEVEL and the stars of every level won under STARS, PLAY under the ticket,
-and at its foot LEVELS over a strip of 12 cells on a square window and 16 on a wide one
-(`LevelStrip`); on a wide window the bar tops the menu.
+and at its foot LEVELS over a strip of 12 cells, three rows, on a square window and 16, four
+rows, on a wide one, which opens with the next level's row the second (`LevelStrip`); on a wide
+window the bar tops the menu.
 Winning the level makes the one after it the next, which the save keeps at once and
 the win card's NEXT LEVEL opens; a tester's win card has no PLAY AGAIN, and Restart, on the top
 bar, hides once the level is won. RETRY and Restart start the level again until it is won, and
@@ -793,8 +800,12 @@ check:
   `LEVEL 1`, `LEVEL 7` and `LEVEL 1234`, and the CAMPAIGN ticket counts `0` stars before any win
   and `5` after Level 1's two and Level 3's three (`Copy.PlayLine`, `Copy.StarsWonText`, Q180),
   as `LevelStars.Total` adds them, a worse win of a level keeping its best; the strip of the
-  home's level cells starts three levels before the next one on a phone and six on a larger
-  window, never running past the last level nor starting before Level 1 (`LevelStrip`); and the
+  home's level cells slides sideways a cell at a time on a phone and up and down a row of four
+  at a time on a larger window, opening three levels before the next one on a phone and a row
+  before the next one's on a larger window, never past the last level nor before Level 1, and
+  each slot holds the level its step and place give it (`LevelStrip`, Q181); each cell shows the
+  next level, a level passed, or a lock for one not reached, none once every level is played
+  (`AppScreen.Home.CellOf`); and the
   owner's form button `Form: A` and `Form: B`, while any other form throws; the fail survey offers
   every `self_blame` answer once, each with words of its own (`Copy.SurveyAnswers`, P12 item 8);
 - the screen flow, the lot's and the dock's geometry, the safe area and the development line

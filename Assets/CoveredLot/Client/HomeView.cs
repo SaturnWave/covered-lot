@@ -24,7 +24,8 @@ namespace CoveredLot.Client
     /// and for the owner alone the LEVELS plate at the bar's left, which opens their level list; "COVERED" beside the red
     /// LOT plate, itself a red piece with its disc, which nudges forward every few seconds; the attract lot, which plays the
     /// form's Level 1 along its par order again and again; "LEVELS" with the next level's line over a strip of level cells,
-    /// the next level's the cream one (<see cref="LevelStrip"/>); and PLAY, which pulses and opens the next level. On
+    /// the next level's the cream one, which slides under a finger (<see cref="LevelStripView"/>, Q181); and PLAY, which
+    /// pulses and opens the next level. On
     /// phones and tall windows the home stays design A's column (Q174): the attract lot as large as the window leaves it up
     /// to its design size, and PLAY at the window's foot, the next level's line under its word. On square and wide windows
     /// design C's menu stands beside the attract lot: the title, the CAMPAIGN ticket (the next level and the stars won)
@@ -54,9 +55,6 @@ namespace CoveredLot.Client
         /// it for its tall form); on a phone the sheet's 408 holds.
         /// </summary>
         private const float TallAttractHeight = 520f;
-
-        /// <summary>The wide window's strip, the largest: the home makes its cells and rows once, and each layout places as many as its strip holds.</summary>
-        private static readonly LevelStrip Largest = LevelStrip.Of(ScreenLayout.Wide);
 
         private readonly Navigator _navigator;
         private readonly Ink _ink;
@@ -90,12 +88,13 @@ namespace CoveredLot.Client
         private readonly VisualElement _campaign = Classed.Element(StyleNames.Campaign, PickingMode.Ignore);
         private readonly VisualElement _levels = Classed.Element(StyleNames.Levels, PickingMode.Ignore);
         private readonly VisualElement _levelsHead = Classed.Element(StyleNames.LevelsHead, PickingMode.Ignore);
-        private readonly List<VisualElement> _rows = new();
+
+        /// <summary>The strip of level cells under the levels' head, which slides under a finger (Q181).</summary>
+        private readonly LevelStripView _strip;
         private readonly VisualElement _lotPlate;
         private readonly VisualElement _attract = Classed.Element(StyleNames.Attract, PickingMode.Ignore);
         private readonly LotScene _scene;
         private readonly Label _levelsLine = Classed.Label(StyleNames.LevelsHead, PickingMode.Ignore);
-        private readonly List<LevelCellButton> _cells = new();
 
         /// <summary>PLAY in design A's column, its words over the next level's line (Q180).</summary>
         private readonly PlateButton _columnPlay;
@@ -161,15 +160,7 @@ namespace CoveredLot.Client
 
             _levelsHead.Add(Text(StyleNames.LevelsHead, Copy.LevelsHeading));
             _levelsHead.Add(_levelsLine);
-            for (int row = 0; row < Largest.Rows; row++)
-            {
-                _rows.Add(Classed.Element(StyleNames.LevelCells, PickingMode.Ignore));
-            }
-
-            for (int index = 0; index < Largest.Cells; index++)
-            {
-                _cells.Add(new LevelCellButton(Play));
-            }
+            _strip = new LevelStripView(clock, Play);
 
             _columnPlay = PlayPlate(chamfer: 10, depth: 7, StyleNames.Press6);
             VisualElement stack = Classed.Element(StyleNames.PlayStack, PickingMode.Ignore);
@@ -361,24 +352,12 @@ namespace CoveredLot.Client
             }
         }
 
-        /// <summary>The levels: their head, then the strip's rows, four cells each.</summary>
+        /// <summary>The levels: their head, then the strip, laid out for the layout's rows and way of sliding.</summary>
         private void PlaceTheStrip(LevelStrip strip)
         {
             _levels.Add(_levelsHead);
-            for (int row = 0; row < _rows.Count; row++)
-            {
-                _rows[row].Clear();
-                if (row >= strip.Rows)
-                {
-                    continue;
-                }
-
-                _levels.Add(_rows[row]);
-                for (int place = 0; place < LevelStrip.RowLength; place++)
-                {
-                    _rows[row].Add(_cells[(row * LevelStrip.RowLength) + place]);
-                }
-            }
+            _levels.Add(_strip);
+            _strip.Lay(strip);
         }
 
         /// <summary>The menu's upper part: the title's box, then the CAMPAIGN ticket with PLAY, and the note.</summary>
@@ -497,21 +476,7 @@ namespace CoveredLot.Client
             int levels = home.Levels;
             bool playing = home.Next.TryGet(out LevelNumber next);
             _levelsLine.text = playing ? Copy.Caps(Copy.HomeLine(next, levels)) : Copy.AllPlayedLine(levels);
-            LevelStrip strip = LevelStrip.Of(_shape.Layout);
-            int first = strip.First(home.Next, levels).Value;
-            for (int index = 0; index < strip.Cells; index++)
-            {
-                int level = first + index;
-                LevelCellButton cell = _cells[index];
-                bool exists = level <= levels;
-                cell.style.visibility = exists ? Visibility.Visible : Visibility.Hidden;
-                if (exists)
-                {
-                    var levelNumber = new LevelNumber(level);
-                    cell.Paint(Copy.LevelNumberText(levelNumber), current: playing && level == next.Value, home.Stars.Of(levelNumber));
-                }
-            }
-
+            _strip.Show(home);
             if (playing)
             {
                 _playLine.text = Copy.PlayLine(next);
@@ -530,6 +495,7 @@ namespace CoveredLot.Client
             _active = false;
             _attractRun++;
             _scene.StopAll();
+            _strip.Stop();
             _clock.StopAll();
             _lotPlate.style.translate = new Translate(0, 0);
             _columnPlay.style.scale = new Scale(Vector2.one);
@@ -854,49 +820,6 @@ namespace CoveredLot.Client
                 _points[3] = new Vector2(w, h - Cut);
                 _points[4] = new Vector2(w - Cut, h);
                 _points[5] = new Vector2(0f, h);
-            }
-        }
-
-        /// <summary>
-        /// A level cell of the home screen: the level's number over three small stars; cream for the next level, the one
-        /// cell a press reaches, which plays it as PLAY does.
-        /// </summary>
-        private sealed class LevelCellButton : PlateButton
-        {
-            private readonly Label _number = Classed.Label(StyleNames.CellNumber, PickingMode.Ignore);
-            private readonly StarFigure[] _stars = { new(11f, 2.4f, LineJoin.Miter), new(11f, 2.4f, LineJoin.Miter), new(11f, 2.4f, LineJoin.Miter) };
-
-            public LevelCellButton(Action open)
-                : base(chamfer: 7, depth: 5, open)
-            {
-                AddToClassList(StyleNames.LevelCell);
-                AddToClassList(StyleNames.Press4);
-                Face.Add(_number);
-                VisualElement row = Classed.Element(StyleNames.CellStars, PickingMode.Ignore);
-                foreach (StarFigure star in _stars)
-                {
-                    row.Add(star);
-                }
-
-                Face.Add(row);
-            }
-
-            public void Paint(string number, bool current, Option<StarRating> stars)
-            {
-                _number.text = number;
-                SetTone(current ? PlateTone.On : PlateTone.Dark);
-                pickingMode = current ? PickingMode.Position : PickingMode.Ignore;
-                Face.pickingMode = pickingMode;
-                int won = stars.TryGet(out StarRating rating) ? rating switch
-                {
-                    StarRating.One => 1,
-                    StarRating.Two => 2,
-                    _ => 3,
-                } : 0;
-                for (int index = 0; index < _stars.Length; index++)
-                {
-                    _stars[index].Show(index < won);
-                }
             }
         }
     }
