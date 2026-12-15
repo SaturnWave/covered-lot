@@ -31,9 +31,10 @@ namespace CoveredLot.Core.Navigation
     /// <item><description>The owner, and a navigator made over a catalogue, play freely: the level list, Open, Next, Again
     /// (the win card's Play again, the fail card's Retry and the top bar's Restart) and BackToList; the owner also switches
     /// between the forms, and the save keeps a form only once its catalogue has loaded. The owner starts on the home screen
-    /// as a tester does (Q179), where Play opens the first level they have not won, and goes from it to the level list and
-    /// back (<see cref="ShowLevelList"/>, <see cref="ShowHome"/>); leaving a level takes them back where they came from:
-    /// the home screen for a level Play opened, and the list for one Open opened (<see cref="LeavesHome"/>).</description></item>
+    /// as a tester does (Q179), where Play opens the first level they have not won and a passed level's cell that level
+    /// (Q181), and goes from it to the level list and back (<see cref="ShowLevelList"/>, <see cref="ShowHome"/>); leaving a
+    /// level takes them back where they came from: the home screen for a level the home opened, and the list for one Open
+    /// opened (<see cref="LeavesHome"/>).</description></item>
     /// </list>
     /// Every level it opens, the same one again included, gets a new session: a fresh attempt with nothing seen but the
     /// level's Insight cover, if it has used its Insight (once per level, Q28, carried over to every new session, Q42;
@@ -76,8 +77,9 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Whether the owner came to the screen they are on from the home screen (Q179): they start there, ShowHome takes
-        /// them back and Play opens a level from it; the level list (ShowLevelList), a level opened by its index (Open) and
-        /// a form switch take them to the list. Leaving a level goes back to the one they came from (<see cref="LeavesHome"/>).
+        /// them back and Play opens a level from it, its level cells too; the level list (ShowLevelList), a level opened by
+        /// its index (Open) and a form switch take them to the list. Leaving a level goes back to the one they came from
+        /// (<see cref="LeavesHome"/>).
         /// </summary>
         private bool _ownerFromHome;
 
@@ -435,6 +437,19 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
+        /// On the home screen, plays the level of a level cell that plays it (<see cref="AppScreen.Home.Plays"/>, Q181) with a
+        /// new session: the next level, as <see cref="Play()"/> does, or a level the owner has passed. Leaving it goes back
+        /// home. A locked level, a level a tester has passed, or any other screen changes nothing.
+        /// </summary>
+        public void Play(LevelNumber level)
+        {
+            if (Screen is AppScreen.Home home && home.Plays(level))
+            {
+                Show(PlayingAt(level.Value), EndedBy.Quit);
+            }
+        }
+
+        /// <summary>
         /// Plays the entry at this index of the level list, from any screen of a catalogue that loaded, with a new session;
         /// leaving it goes to the list. An index outside the list changes nothing, and so does any index on the problem or
         /// code screen, or a tester's.
@@ -643,7 +658,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The player's home screen: a tester's next level, or the first level the owner has not won (Q179), None once past
-        /// the last; and Level 1 for its attract lot.
+        /// the last; Level 1 for its attract lot; and whether its passed levels' cells play nothing, as a tester's do (Q181).
         /// </summary>
         private AppScreen.Home HomeScreen()
         {
@@ -652,7 +667,7 @@ namespace CoveredLot.Core.Navigation
                 ? _stars.FirstNotWon(levels)
                 : _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
             Option<CatalogueEntry> attract = levels >= 1 ? Option.Some(Entries[1]) : Option.None<CatalogueEntry>();
-            return new AppScreen.Home(next, levels, attract, _stars);
+            return new AppScreen.Home(next, levels, attract, _stars, PlaysInOrder);
         }
 
         /// <summary>

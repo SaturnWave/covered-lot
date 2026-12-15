@@ -13,10 +13,11 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The owner's home screen (Q179): their save opens it as a tester's does (their code, NavigatorBootTests); its LEVELS
     /// plate shows the level list and the list's way back shows the home again, neither keeping a save nor telling the log
-    /// anything; its Play opens the first level they have not won; and leaving a level goes back where they came from: the
-    /// home for a level Play opened, Next level and Again keeping it so, and the list for one Open opened, even from the
-    /// home, given up or left. A form switch stays on the list. Neither move applies to a tester, to a navigator made over
-    /// a catalogue, to the code or problem screen, or to a screen it does not start from.
+    /// anything; its Play opens the first level they have not won, and a passed level's cell that level (Q181), while a
+    /// locked level's cell plays nothing; and leaving a level goes back where they came from: the home for a level the home
+    /// opened, Next level and Again keeping it so, and the list for one Open opened, even from the home, given up or left.
+    /// A form switch stays on the list. Neither move applies to a tester, to a navigator made over a catalogue, to the
+    /// code or problem screen, or to a screen it does not start from.
     /// </summary>
     public sealed class NavigatorOwnerHomeTests
     {
@@ -62,6 +63,30 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Option.Some(new LevelNumber(3)), home.Next);
             Assert.Equal(Option.Some(StarRating.Two), home.Stars.Of(new LevelNumber(4)));
             Assert.Equal(3, Assert.IsType<AppScreen.Playing>(navigator.Screen).Index);
+        }
+
+        [Fact]
+        public void A_passed_level_s_cell_plays_that_level_which_goes_back_home_and_a_locked_level_s_plays_nothing()
+        {
+            TestSave save = TestSave.Start(new TestPlayer.Owner(TestForm.A))
+                .WithLevelWon(new LevelNumber(1), StarRating.Three)
+                .WithLevelWon(new LevelNumber(2), StarRating.One);
+            var saves = new MemorySaves(save);
+            var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
+            AppScreen home = navigator.Screen;
+
+            navigator.Play(new LevelNumber(4));
+            AppScreen afterLocked = navigator.Screen;
+            navigator.Play(new LevelNumber(2));
+            AppScreen.Playing playing = Assert.IsType<AppScreen.Playing>(navigator.Screen);
+            bool leavesHome = navigator.LeavesHome;
+            navigator.BackToList();
+
+            Assert.Same(home, afterLocked);
+            Assert.Equal(2, playing.Index);
+            Assert.True(leavesHome);
+            Assert.Equal(Option.Some(new LevelNumber(3)), Assert.IsType<AppScreen.Home>(navigator.Screen).Next);
+            Assert.Empty(saves.Written);
         }
 
         [Fact]

@@ -21,8 +21,9 @@ namespace CoveredLot.Client
     /// past the slop along it, gives as a band does past either end, and once let go settles on a whole step, further on
     /// after a flick; a touch while it settles holds it where it is. It opens where <see cref="LevelStrip"/> says, the next
     /// level's cell in view, whenever the home is shown or laid out again. A cell shows its level's number over the stars
-    /// its wins earned, or over a lock for a level not reached. Only the next level's cell, the cream one, plays a level, as
-    /// PLAY does, and only while the strip stands still: a slide that starts on it plays nothing.
+    /// its wins earned, or over a lock for a level not reached. A press reaches only a cell that plays its level
+    /// (<see cref="AppScreen.Home.Plays"/>): the next level's, the cream one, as PLAY does, and on the owner's home a
+    /// passed level's too; and only while the strip stands still, so a slide that starts on a cell plays nothing.
     /// </summary>
     public sealed class LevelStripView : VisualElement
     {
@@ -59,6 +60,7 @@ namespace CoveredLot.Client
         private static readonly int MostSlots = LevelStrip.Of(ScreenLayout.Wide).Slots;
 
         private readonly MotionClock _clock;
+        private readonly Action<LevelNumber> _play;
         private readonly VisualElement _track = Classed.Element(StyleNames.LevelTrack, PickingMode.Ignore);
         private readonly List<LevelCellButton> _slots = new();
 
@@ -92,10 +94,11 @@ namespace CoveredLot.Client
         private float _placedWidth = -1f;
 
         /// <param name="clock">The home's clock: it runs the strip's settle and times the finger's speed.</param>
-        /// <param name="play">Plays the next level, as PLAY does: a press on its cell.</param>
-        public LevelStripView(MotionClock clock, Action play)
+        /// <param name="play">Plays a level, as PLAY plays the next one: a press on a cell that plays its level.</param>
+        public LevelStripView(MotionClock clock, Action<LevelNumber> play)
         {
             _clock = clock;
+            _play = play;
             _levels = _strip.Over(0);
             _filled = new bool[MostSlots];
             AddToClassList(StyleNames.LevelWindow);
@@ -103,8 +106,9 @@ namespace CoveredLot.Client
             Add(_track);
             for (int slot = 0; slot < MostSlots; slot++)
             {
-                var cell = new LevelCellButton(play);
-                // The next level's cell holds the pointer it is pressed by, so its finger's moves and release go to it alone.
+                int pressed = slot;
+                var cell = new LevelCellButton(() => PlayCell(pressed));
+                // A cell that plays holds the pointer it is pressed by, so its finger's moves and release go to it alone.
                 cell.RegisterCallback<PointerMoveEvent>(moved => FollowHeld(cell, moved.pointerId, moved.position), TrickleDown.TrickleDown);
                 cell.RegisterCallback<PointerUpEvent>(up => LetGoHeld(cell, up.pointerId, up.position), TrickleDown.TrickleDown);
                 cell.RegisterCallback<PointerCancelEvent>(cancelled => CancelHeld(cell, cancelled.pointerId), TrickleDown.TrickleDown);
@@ -123,10 +127,10 @@ namespace CoveredLot.Client
         /// <summary>What the strip is doing. Closed set.</summary>
         private enum Motion
         {
-            /// <summary>Still on a whole step: the next level's cell takes a press.</summary>
+            /// <summary>Still on a whole step: the cells that play their levels take a press.</summary>
             Resting,
 
-            /// <summary>A finger is down and has not moved past the slop: its press on the next level's cell may still play it.</summary>
+            /// <summary>A finger is down and has not moved past the slop: its press on a cell that plays may still play its level.</summary>
             Pressed,
 
             /// <summary>A finger slides the strip.</summary>
@@ -256,7 +260,7 @@ namespace CoveredLot.Client
             }
         }
 
-        /// <summary>A move of the finger the strip follows, heard where the pointer is held: by the next level's cell or by the window.</summary>
+        /// <summary>A move of the finger the strip follows, heard where the pointer is held: by the cell pressed or by the window.</summary>
         private void FollowHeld(VisualElement hearer, int pointer, Vector2 position)
         {
             if (Hears(hearer, pointer))
@@ -322,7 +326,7 @@ namespace CoveredLot.Client
 
                 if (Mathf.Abs(across) > Mathf.Abs(along))
                 {
-                    // The finger goes across the strip, not along it: no slide, and a press on the next level's cell stays one.
+                    // The finger goes across the strip, not along it: no slide, and a press on a cell that plays stays one.
                     _motion = Motion.Resting;
                     Unhold();
                     return;
@@ -340,9 +344,9 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Starts a slide: the window holds the pointer, which takes it from the next level's cell if that held it, so the
-        /// cell's press ends without playing; no cell takes a press until the strip rests again. The finger's speed is
-        /// measured from the samples taken from here on.
+        /// Starts a slide: the window holds the pointer, which takes it from the cell pressed if that held it, so the cell's
+        /// press ends without playing; no cell takes a press until the strip rests again. The finger's speed is measured from
+        /// the samples taken from here on.
         /// </summary>
         private void StartSliding()
         {
@@ -363,7 +367,7 @@ namespace CoveredLot.Client
             switch (_motion)
             {
                 case Motion.Pressed:
-                    // A tap: a press on the next level's cell plays it.
+                    // A tap: the cell pressed plays its level, if it plays one.
                     _motion = Motion.Resting;
                     Unhold();
                     break;
@@ -402,8 +406,8 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The window lost the pointer it held to something else: the strip lets the finger go where it is. A capture's loss
-        /// passes the elements above the one that lost it, so the next level's cell losing the pointer to the window, as a
-        /// slide starts on it, reaches the window too, and is not the window's.
+        /// passes the elements above the one that lost it, so a cell losing the pointer to the window, as a slide starts on
+        /// it, reaches the window too, and is not the window's.
         /// </summary>
         private void LoseHold(PointerCaptureOutEvent lost)
         {
@@ -560,9 +564,18 @@ namespace CoveredLot.Client
             {
                 if (_levels.At(new StripStep(step), slot).TryGet(out LevelNumber level))
                 {
-                    _slots[slot].Paint(level, home.CellOf(level), home.Stars.Of(level), presses);
+                    _slots[slot].Paint(home, level, presses);
                     _filled[slot] = true;
                 }
+            }
+        }
+
+        /// <summary>A press on the cell in this slot: plays the level painted in it, which the navigator plays only if its cell plays it.</summary>
+        private void PlayCell(int slot)
+        {
+            if (_paintedStep >= 0 && _levels.At(new StripStep(_paintedStep), slot).TryGet(out LevelNumber level))
+            {
+                _play(level);
             }
         }
 
@@ -630,7 +643,7 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// A level cell: the level's number over its stars, or over a lock for a level not reached (Q181); cream for the next
-        /// level, the one cell a press reaches, which plays it as PLAY does.
+        /// level. A press reaches it only if it plays its level (<see cref="AppScreen.Home.Plays"/>).
         /// </summary>
         private sealed class LevelCellButton : PlateButton
         {
@@ -638,7 +651,7 @@ namespace CoveredLot.Client
             private readonly VisualElement _starsRow = Classed.Element(StyleNames.CellStars, PickingMode.Ignore);
             private readonly StarFigure[] _stars = { new(11f, 2.4f, LineJoin.Miter), new(11f, 2.4f, LineJoin.Miter), new(11f, 2.4f, LineJoin.Miter) };
             private readonly IconFigure _lock = new(Icon.Lock, 13f, 2.4f, IconStroke.Round);
-            private HomeCell _kind = HomeCell.Locked;
+            private bool _plays;
 
             public LevelCellButton(Action open)
                 : base(chamfer: 7, depth: 5, open)
@@ -656,15 +669,16 @@ namespace CoveredLot.Client
                 Face.Add(_lock);
             }
 
-            public void Paint(LevelNumber level, HomeCell kind, Option<StarRating> stars, bool presses)
+            public void Paint(AppScreen.Home home, LevelNumber level, bool presses)
             {
-                _kind = kind;
+                HomeCell kind = home.CellOf(level);
+                _plays = home.Plays(level);
                 _number.text = Copy.LevelNumberText(level);
                 SetTone(kind == HomeCell.Next ? PlateTone.On : PlateTone.Dark);
                 bool locked = kind == HomeCell.Locked;
                 _starsRow.style.display = locked ? DisplayStyle.None : DisplayStyle.Flex;
                 _lock.style.display = locked ? DisplayStyle.Flex : DisplayStyle.None;
-                int won = stars.TryGet(out StarRating rating) ? rating switch
+                int won = home.Stars.Of(level).TryGet(out StarRating rating) ? rating switch
                 {
                     StarRating.One => 1,
                     StarRating.Two => 2,
@@ -678,10 +692,10 @@ namespace CoveredLot.Client
                 TakePresses(presses);
             }
 
-            /// <summary>Whether a press reaches the cell: only the next level's, and only while the strip lets cells take presses.</summary>
+            /// <summary>Whether a press reaches the cell: only if it plays its level, and only while the strip lets cells take presses.</summary>
             public void TakePresses(bool presses)
             {
-                pickingMode = presses && _kind == HomeCell.Next ? PickingMode.Position : PickingMode.Ignore;
+                pickingMode = presses && _plays ? PickingMode.Position : PickingMode.Ignore;
                 Face.pickingMode = pickingMode;
             }
         }

@@ -8,6 +8,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
@@ -25,8 +26,10 @@ namespace CoveredLot.Tests.EditMode
     /// The home's strip of level cells under a finger (Q181), a tester's with Level 5 next. On the cover screen it slides
     /// sideways and rests on whole cells, further on after a flick; it gives past Level 1 and springs back once let go; a
     /// touch while it settles holds it, and plays nothing; a slide that starts on the next level's cell plays nothing, and a
-    /// tap on that cell still plays it. On the inner screen it slides up and down by rows, and a sideways slide leaves it
-    /// where it is. The levels past the next one show a lock in their stars' place.
+    /// tap on that cell still plays it, while a tap on a passed level's cell plays nothing. On the inner screen it slides up
+    /// and down by rows, and a sideways slide leaves it where it is. The levels past the next one show a lock in their stars'
+    /// place. On the owner's home, with Levels 1 to 4 won, a slide that starts on a passed level's cell plays nothing, and a
+    /// tap on one plays that level.
     /// </summary>
     [HostileCulture]
     public sealed class HomeStripTests : UITestFixture
@@ -154,10 +157,43 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        public void On_a_tester_s_home_a_tap_on_a_passed_level_s_cell_plays_nothing()
+        {
+            ScreenHost host = ShowCoverScreen();
+
+            simulate.Click(CellShowing(host, "3"));
+            Settle(simulate, host);
+
+            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home still shows after a tap on Level 3's cell");
+            Assert.That(CellNumbers(host), Is.EqualTo(new[] { "2", "3", "4", "5" }), "the cells after the tap");
+        }
+
+        [Test]
+        public void On_the_owner_s_home_a_slide_that_starts_on_a_passed_level_s_cell_plays_nothing_and_a_tap_on_one_plays_that_level()
+        {
+            pixelsPerPoint = 3f;
+            ScreenHost host = ShowHome(OwnerWithFourWon(), 360, 808, 51, 0);
+            float pitch = Pitch(host);
+            List<string> opened = CellNumbers(host);
+            Vector2 three = CellShowing(host, "3").worldBound.center;
+
+            SlideSlowly(host, three, three + new Vector2(pitch, 0f));
+            List<string> slid = CellNumbers(host);
+            bool homeAfterSlide = Shows(host, StyleNames.Home);
+            simulate.Click(CellShowing(host, "2"));
+            Settle(simulate, host);
+
+            Assert.That(opened, Is.EqualTo(new[] { "2", "3", "4", "5" }), "the cells the owner's strip opens with");
+            Assert.That(homeAfterSlide, Is.True, "whether the home still shows after a slide that started on Level 3's cell");
+            Assert.That(slid, Is.EqualTo(new[] { "1", "2", "3", "4" }), "the cells after a slide of a cell to the right");
+            Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "2" }), "the plate's number after a tap on Level 2's cell");
+        }
+
+        [Test]
         public void On_the_inner_screen_the_strip_slides_up_and_down_by_rows_and_a_sideways_slide_leaves_it()
         {
             pixelsPerPoint = 2.69f;
-            ScreenHost host = ShowHome(5, 772, 800, 0, 52);
+            ScreenHost host = ShowHome(TesterAt(5), 772, 800, 0, 52);
             Vector2 centre = Window(host).worldBound.center;
             float row = Cells(host)[LevelStrip.RowLength].worldBound.yMin - Cells(host)[0].worldBound.yMin;
 
@@ -171,18 +207,33 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Cells(host)[0].worldBound.yMin, Is.EqualTo(Window(host).worldBound.yMin).Within(0.5f), "the first row's top, against the window's");
         }
 
+        /// <summary>The cover screen's home of a tester with Level 5 next.</summary>
         private ScreenHost ShowCoverScreen()
         {
             pixelsPerPoint = 3f;
-            return ShowHome(5, 360, 808, 51, 0);
+            return ShowHome(TesterAt(5), 360, 808, 51, 0);
         }
 
-        /// <summary>The home of a tester (code K7Q2MU, form B) with this level next, no level won, in a window this large with these insets.</summary>
-        private ScreenHost ShowHome(int next, int width, int height, int top, int bottom)
+        /// <summary>A tester's save (code K7Q2MU, form B) with this level next and no level won.</summary>
+        private static TestSave TesterAt(int next)
+        {
+            TesterCode code = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? parsed) ? parsed : throw new AssertionException("K7Q2MU does not parse as a tester's code.");
+            return TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(next));
+        }
+
+        /// <summary>The owner's save of form A with Levels 1 to 4 won, so that Level 5 is the first not won.</summary>
+        private static TestSave OwnerWithFourWon() =>
+            TestSave.Start(new TestPlayer.Owner(TestForm.A))
+                .WithLevelWon(new LevelNumber(1), StarRating.Three)
+                .WithLevelWon(new LevelNumber(2), StarRating.One)
+                .WithLevelWon(new LevelNumber(3), StarRating.Two)
+                .WithLevelWon(new LevelNumber(4), StarRating.Three);
+
+        /// <summary>The home of this save in a window this large with these insets.</summary>
+        private ScreenHost ShowHome(TestSave save, int width, int height, int top, int bottom)
         {
             panelSize = new Vector2(width, height);
-            TesterCode code = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? parsed) ? parsed : throw new AssertionException("K7Q2MU does not parse as a tester's code.");
-            var saves = new MemorySaves(TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(next)));
+            var saves = new MemorySaves(save);
             var navigator = new Navigator(saves, form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
             var host = new ScreenHost(navigator, BuildKind.Release, Option.Some<IPlayDataChoice>(new AnsweredChoice()));
             rootVisualElement.Add(host);
@@ -219,6 +270,10 @@ namespace CoveredLot.Tests.EditMode
         private static List<PlateButton> Cells(ScreenHost host) => Plates(host.Home, StyleNames.LevelCell);
 
         private static PlateButton NextCell(ScreenHost host) => Cells(host).Single(cell => cell.ClassListContains(StyleNames.ToneOn));
+
+        /// <summary>The shown cell of the level with this number.</summary>
+        private static PlateButton CellShowing(ScreenHost host, string number) =>
+            Cells(host).Single(cell => Texts(cell, StyleNames.CellNumber).SequenceEqual(new[] { number }));
 
         private static List<string> CellNumbers(ScreenHost host) => Texts(host.Home, StyleNames.CellNumber);
 

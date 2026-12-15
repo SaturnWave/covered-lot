@@ -1,3 +1,4 @@
+using System;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Session;
 using PuzzleCore;
@@ -30,16 +31,18 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// The home screen (P12), the owner's too (Q179): the number of the next level of the form's levels, a tester's
         /// next or the first level the owner has not won, and Play, which opens it; once every level is done, the line that
-        /// the test is over in their place. Testers have no level list; the owner goes to theirs from here.
+        /// the test is over in their place. Testers have no level list; the owner goes to theirs from here. The level cells
+        /// play the levels <see cref="Plays"/> names.
         /// </summary>
         public sealed class Home : AppScreen
         {
-            internal Home(Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars)
+            internal Home(Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars, bool playsInOrder)
             {
                 Next = next;
                 Levels = levels;
                 Attract = attract;
                 Stars = stars;
+                PlaysInOrder = playsInOrder;
             }
 
             /// <summary>The level Play opens; None once every level is done.</summary>
@@ -53,6 +56,9 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>The stars of each level the player has won, the most of its wins, which the level cells show (item 5's win screen).</summary>
             public LevelStars Stars { get; }
+
+            /// <summary>Whether the player plays the levels in order, as a tester does: a level passed is not played again.</summary>
+            public bool PlaysInOrder { get; }
 
             /// <summary>
             /// How the strip shows the level's cell (Q181): the next level's cream; passed, with its stars, for a level before
@@ -69,6 +75,22 @@ namespace CoveredLot.Core.Navigation
                 return level.Value == next.Value ? HomeCell.Next
                     : level.Value < next.Value || Stars.Of(level).HasValue ? HomeCell.Passed
                     : HomeCell.Locked;
+            }
+
+            /// <summary>
+            /// Whether the level's cell plays it (Q181): the next level's, as Play does; a passed level's when the player does
+            /// not play in order, the owner, whose level list plays any level; a locked level's never.
+            /// </summary>
+            public bool Plays(LevelNumber level)
+            {
+                HomeCell cell = CellOf(level);
+                return cell switch
+                {
+                    HomeCell.Next => true,
+                    HomeCell.Passed => !PlaysInOrder,
+                    HomeCell.Locked => false,
+                    _ => throw new ArgumentOutOfRangeException(nameof(level), cell, "A level's cell is one of three kinds: the set is closed."),
+                };
             }
         }
 

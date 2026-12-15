@@ -11,11 +11,12 @@ using Xunit;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// A tester plays the form's levels in order (P12, Q88): the home screen's Play opens the next level, winning it
-    /// keeps the one after in the save at once and opens it with Next, the level in play starts again only until it is
-    /// won (a failed one too), and leaving goes home; after the last level the home screen says the test is over. The
-    /// owner's wins keep their gold and stars but no next level, and a won level plays again; the owner switches forms,
-    /// which the save keeps once the form has loaded. A session tells its owner once, at the tap that wins.
+    /// A tester plays the form's levels in order (P12, Q88): the home screen's Play opens the next level, as its cell does,
+    /// the one cell of the home's that plays (Q181); winning it keeps the one after in the save at once and opens it with
+    /// Next, the level in play starts again only until it is won (a failed one too), and leaving goes home; after the last
+    /// level the home screen says the test is over. The owner's wins keep their gold and stars but no next level, and a
+    /// won level plays again; the owner switches forms, which the save keeps once the form has loaded. A session tells its
+    /// owner once, at the tap that wins.
     /// </summary>
     public sealed class NavigatorInOrderTests
     {
@@ -43,6 +44,22 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(5, playing.Index);
             Assert.Equal("Level 5", CatalogueDescriptions.Entry(playing.Session.Entry).Split(',')[0]);
             Assert.Equal(Option.Some(new LevelNumber(5)), Assert.IsType<AppScreen.Home>(navigator.Screen).Next);
+            Assert.Empty(saves.Written);
+        }
+
+        [Fact]
+        public void On_the_home_the_next_level_s_cell_plays_it_and_neither_a_passed_level_s_nor_a_locked_level_s_plays_anything()
+        {
+            Navigator navigator = TesterAt(5, out MemorySaves saves);
+            AppScreen home = navigator.Screen;
+
+            navigator.Play(new LevelNumber(4));
+            navigator.Play(new LevelNumber(6));
+            AppScreen afterOthers = navigator.Screen;
+            navigator.Play(new LevelNumber(5));
+
+            Assert.Same(home, afterOthers);
+            Assert.Equal(5, Assert.IsType<AppScreen.Playing>(navigator.Screen).Index);
             Assert.Empty(saves.Written);
         }
 

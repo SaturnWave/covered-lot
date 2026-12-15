@@ -137,8 +137,9 @@ level not yet reached shows a lock in their place (Q181). The strip slides under
 (Q181): sideways a cell at a time on a phone, up and down a row at a time on the larger windows
 below; it follows the finger past an 8-unit slop, gives like a band past either end, settles on a
 whole step, further on after a flick, and holds still under a touch while it settles. It opens
-on the next level each time the home shows, and only the next level's cell takes a press, only
-while the strip is still, so a slide that starts on it plays nothing (`LevelStripView`). On a
+on the next level each time the home shows. A press reaches only a cell that plays its level, on a
+tester's home the next level's alone, and only while the strip is still, so a slide that starts on
+a cell plays nothing (`LevelStripView`). On a
 square window, such as a foldable's inner screen, and on a wide one, such as a tablet turned
 sideways, the home is design C's in its early form (Q180, docs/design-q173/C in the planning
 folder): a menu column, 250 units wide on a square window and 385 on a wide one, stands beside the
@@ -154,9 +155,10 @@ Home, on the top bar and the fail card, goes back to the home screen, through th
 while the level is not won (below). After the last level the home screen reads "You have played
 every level. Thank you for testing!" in PLAY's place, and in the ticket's beside the attract lot.
 
-The owner starts on the same home screen (Q179), where PLAY opens the first level they have not won
-and LEVELS, at the left of its bar, opens their level list; leaving a level goes back where it was
-opened from: the home for a level PLAY opened, the list for one the list opened. The owner plays
+The owner starts on the same home screen (Q179), where PLAY opens the first level they have not won,
+a passed level's cell opens that level (Q181), and LEVELS, at the left of its bar, opens their level
+list; leaving a level goes back where it was opened from: the home for a level the home opened, the
+list for one the list opened. The owner plays
 freely: the level list, which the design does not draw, is built from its parts: the way back to the
 home, COVERED LOT, Rules, the form plate, which names the form played now ("FORM: A") and switches
 to the other form, then a grid of level cells, the Example's (a covered 6x6 lot) two wide, then
@@ -805,7 +807,8 @@ check:
   before the next one's on a larger window, never past the last level nor before Level 1, and
   each slot holds the level its step and place give it (`LevelStrip`, Q181); each cell shows the
   next level, a level passed, or a lock for one not reached, none once every level is played
-  (`AppScreen.Home.CellOf`); and the
+  (`AppScreen.Home.CellOf`), and plays its level when it is the next level's, or a passed level's
+  on the owner's home, a locked level's never (`AppScreen.Home.Plays`); and the
   owner's form button `Form: A` and `Form: B`, while any other form throws; the fail survey offers
   every `self_blame` answer once, each with words of its own (`Copy.SurveyAnswers`, P12 item 8);
 - the screen flow, the lot's and the dock's geometry, the safe area and the development line
@@ -844,7 +847,8 @@ check:
   starts again from Level 1 of the shipped pack, kept at once; and with the owner's save of form B
   it shows form B's home screen;
 - a tester's play in order: Play opens the save's next level, Level 5, and leaving it goes home,
-  where `Open` changes nothing; until the level is won there is no `Next`, and `Again` starts it
+  where `Open` changes nothing; the home's cells play Level 5 alone, neither the passed Level 4 nor
+  the locked Level 6 (Q181); until the level is won there is no `Next`, and `Again` starts it
   again with a fresh session, a failed one too (Level 1 after the taps 0, 5, 6, 8 and 3 fill its
   five bays), with no save written; winning it keeps Level 6 in the save at once, after which `Next`
   opens Level 6 and `Again` changes nothing; and after the last level the save keeps Level 92 next
@@ -855,8 +859,9 @@ check:
   launch opens;
 - the owner's home screen (`NavigatorOwnerHomeTests`, Q179): its LEVELS plate shows the level list
   and the list's way back shows the home, keeping no save and telling the log nothing; its Play
-  opens the first level the owner has not won (Level 3 after wins of 1, 2 and 4); a level Play
-  opened goes back home, Next level and Again keeping it so, the save's next level staying 1; a
+  opens the first level the owner has not won (Level 3 after wins of 1, 2 and 4); a passed level's
+  cell plays that level, which goes back home, and a locked level's plays nothing (Q181); a level
+  Play opened goes back home, Next level and Again keeping it so, the save's next level staying 1; a
   level the list opened goes back to the list, even when opened from the home, given up too; a form
   switch stays on the list, whose way back shows the other form's home; and neither move applies to
   a tester, a navigator over a catalogue, the code or problem screen, or a screen it does not start
@@ -1403,6 +1408,16 @@ tests check:
   cream, and on a tablet sideways and in PlayMode's editor window the last sixteen, its layout
   settled; and the owner's home bar holds LEVELS, SETTINGS and Rules whole and apart on every
   window, off the fold (Q179, Q180);
+- the home's strip under a finger (`HomeStripTests`, Q181), a tester's with Level 5 next: on the
+  cover screen a slide of 2.3 cells to the left moves it from Levels 2 to 5 to Levels 4 to 7, at
+  rest on whole cells, Levels 6 and 7 locked; a flick of 90 units carries it at least three cells
+  on, where a slow slide of the same length moves it one; past Level 1 it gives less than the finger
+  and springs back once let go; a touch while it settles holds it and plays nothing; a slide that
+  starts on the next level's cell plays nothing, and a tap on that cell then plays Level 5, while a
+  tap on a passed level's cell plays nothing; on the inner screen a sideways slide leaves Levels 1
+  to 12, and a slide of 1.4 rows up shows Levels 5 to 16, the levels past 5 locked; and on the
+  owner's home, with Levels 1 to 4 won, a slide that starts on Level 3's cell plays nothing, and a
+  tap on Level 2's cell plays Level 2;
 - how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, 0
   for a NaN, a negative value or zero, and the largest int for a value beyond it.
 

@@ -30,8 +30,8 @@ namespace CoveredLot.Client
     /// to its design size, and PLAY at the window's foot, the next level's line under its word. On square and wide windows
     /// design C's menu stands beside the attract lot: the title, the CAMPAIGN ticket (the next level and the stars won)
     /// over PLAY, and the strip's rows at its foot; on a wide window the bar tops the menu. Once every level is played the
-    /// note that the test is over stands in PLAY's place, and in the ticket's. Testers play in order, so only the next
-    /// level's cell opens a level, as PLAY does.
+    /// note that the test is over stands in PLAY's place, and in the ticket's. Testers play in order, so on their home only
+    /// the next level's cell opens a level, as PLAY does; on the owner's a passed level's cell opens that level too.
     /// </summary>
     public sealed class HomeView : VisualElement, IStageEvents
     {
@@ -160,7 +160,7 @@ namespace CoveredLot.Client
 
             _levelsHead.Add(Text(StyleNames.LevelsHead, Copy.LevelsHeading));
             _levelsHead.Add(_levelsLine);
-            _strip = new LevelStripView(clock, Play);
+            _strip = new LevelStripView(clock, PlayLevel);
 
             _columnPlay = PlayPlate(chamfer: 10, depth: 7, StyleNames.Press6);
             VisualElement stack = Classed.Element(StyleNames.PlayStack, PickingMode.Ignore);
@@ -671,6 +671,13 @@ namespace CoveredLot.Client
         private void Play()
         {
             _navigator.Play();
+            _screenChanged();
+        }
+
+        /// <summary>A press on a level cell that plays its level: the next level's, or on the owner's home a passed level's (Q181).</summary>
+        private void PlayLevel(LevelNumber level)
+        {
+            _navigator.Play(level);
             _screenChanged();
         }
 
