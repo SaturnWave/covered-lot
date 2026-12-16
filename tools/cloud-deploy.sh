@@ -6,6 +6,12 @@
 # nothing else in the project changes. The UGS tool must already be signed in; this script never reads its login. Set
 # UGS to the tool's path when it is not on PATH.
 #
+# Two limits of Unity's side shape the files. The board has no buckets: the UGS tool 2.1.0 sends a bucket size as a
+# decimal, 30.0, and the Leaderboards service refuses anything but a whole number. The rule denies players every
+# Leaderboards write (urn:ugs:leaderboards:*, as Unity's Leaderboards building block does): with only the add-score
+# pattern of Unity's Cloud Code docs, a test player's own score write still went through, and the broad pattern denied it
+# within a minute of its deploy.
+#
 # Usage: tools/cloud-deploy.sh [--dry-run]
 # Exit codes: 0 when the deploy, or with --dry-run the dry run, succeeded; 1 otherwise.
 export LC_ALL=C LANG=C
