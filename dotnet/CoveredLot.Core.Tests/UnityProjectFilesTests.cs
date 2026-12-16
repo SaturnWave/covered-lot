@@ -19,10 +19,10 @@ namespace CoveredLot.Core.Tests
     /// saved in the form of the pinned URP, which would otherwise rewrite it in any editor session that does not quit
     /// at once; the package manifest holds no local package, none of the packages design section 12 removes, the
     /// pinned test frameworks and the UI Toolkit module; and every Assets path that a project setting names exists. Because the
-    /// repository is public, the project is also linked to no Unity Cloud project, keeps no keystore of its own,
-    /// keeps the package policy that was decoded and reviewed, and holds no drive-letter path or user folder in any
-    /// text file. The other settings that ProjectSetup applies through the PlayerSettings API are pinned inside Unity, by
-    /// the EditMode SettingsGuardTests.
+    /// repository is public, the project is also linked to no Unity Cloud project but CoveredLot, by ids alone (Q171),
+    /// keeps no keystore of its own, keeps the package policy that was decoded and reviewed, and holds no drive-letter
+    /// path or user folder in any text file. The other settings that ProjectSetup applies through the PlayerSettings
+    /// API are pinned inside Unity, by the EditMode SettingsGuardTests.
     /// </summary>
     public sealed class UnityProjectFilesTests
     {
@@ -45,6 +45,12 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>How many leading bytes git reads to decide that a file is binary: one NUL among them makes it so.</summary>
         private const int BinaryProbeLength = 8000;
+
+        /// <summary>Q171: the id of the game's Unity Cloud project, CoveredLot, whose production environment serves development and the release (U30).</summary>
+        private const string CoveredLotCloudProjectId = "ca8d2f03-6b49-45f5-aea9-bec9276599ae";
+
+        /// <summary>The cloud project's name, as Unity Cloud shows it.</summary>
+        private const string CoveredLotCloudProjectName = "CoveredLot";
 
         private static readonly ProjectFile ProjectVersionFile = new("ProjectSettings/ProjectVersion.txt");
         private static readonly ProjectFile PlayerSettingsFile = new("ProjectSettings/ProjectSettings.asset");
@@ -75,6 +81,9 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>A path into the Assets folder, from "Assets/" to a quote or the end of the line.</summary>
         private static readonly Regex AssetsPath = new(@"(?<![A-Za-z0-9._/-])Assets/[^'""\r\n]*", RegexOptions.CultureInvariant);
+
+        /// <summary>An id as Unity Cloud makes it: a random UUID in lower case, which carries no name.</summary>
+        private static readonly Regex CloudUuid = new("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOptions.CultureInvariant);
 
         public static TheoryData<string> EngineDllMetas => new()
         {
@@ -245,19 +254,21 @@ namespace CoveredLot.Core.Tests
         }
 
         /// <summary>
-        /// Linking the project to Unity Cloud writes its project id, name and organisation here. The failure names the
-        /// key, never the value.
+        /// Q171: the game is linked to its Unity Cloud project, CoveredLot, and the repository is public. The link is the
+        /// project's id, its name and its organisation's id, written here; before it was committed the lead checked it for
+        /// personal data, and both ids are random UUIDs. A link to another project fails, and so does an organisation
+        /// known by a slug, which can carry a person's name. The failures over the ids name the key, never the value.
         /// </summary>
-        [Theory]
-        [InlineData("  cloudProjectId")]
-        [InlineData("  projectName")]
-        [InlineData("  organizationId")]
-        public void The_project_is_linked_to_no_unity_cloud_project(string indentedKey)
+        [Fact]
+        public void The_project_is_linked_to_the_covered_lot_cloud_project_by_ids_alone()
         {
-            string value = ValueOf(new Setting(PlayerSettingsFile, indentedKey));
+            var projectId = new Setting(PlayerSettingsFile, "  cloudProjectId");
+            var organizationId = new Setting(PlayerSettingsFile, "  organizationId");
 
-            Assert.True(value.Length == 0, PlayerSettingsFile.RelativePath + " sets '" + indentedKey.Trim()
-                + "': the project is linked to Unity Cloud, and the repository is public. Decide what of the link may be committed before committing it.");
+            Assert.True(ValueOf(projectId) == CoveredLotCloudProjectId, projectId + " names a Unity Cloud project other than CoveredLot.");
+            AssertSetting(new Setting(PlayerSettingsFile, "  projectName"), CoveredLotCloudProjectName);
+            Assert.True(CloudUuid.IsMatch(ValueOf(organizationId)), organizationId
+                + " is not a random UUID: an organisation known by a slug can carry a person's name, and the repository is public.");
         }
 
         /// <summary>Design section 12: the development build signs with Unity's debug keystore, and no keystore path is committed.</summary>

@@ -98,6 +98,16 @@ open and a `unity test` run change none of them. A test run matters here because
 `unity run`, it lets the editor go on after the import, and an asset that a package upgrades
 on load is saved only then.
 
+The project is linked to its Unity Cloud project, CoveredLot (Q171), whose production
+environment serves development, the tests and the release (U30). The link is three
+settings in `ProjectSettings/ProjectSettings.asset`: `cloudProjectId`, `projectName` and
+`organizationId`. It was made with the Unity CLI and no editor open: `unity projects add .`
+registers the folder, then `unity projects link cloud . --cloud-org <organization>
+--cloud-project CoveredLot` links it. The CLI wrote the folder's name as `projectName`,
+which was set back to `CoveredLot`, the name Unity Cloud shows. The repository is public,
+so `UnityProjectFilesTests` pins the link to that project and fails on an organisation id
+that is not a random UUID.
+
 Without the CLI, start `<editor>` with `-batchmode -quit -projectPath <repo> -logFile <log>`,
 plus the `-executeMethod` argument for the setup; from PowerShell, start it through
 `Start-Process -Wait`, because the editor is a GUI program.
@@ -1119,10 +1129,12 @@ check:
   floor, the domain reload on entering Play mode, the engine DLLs' import settings, the
   URP asset saved in the pinned URP's form, the package manifest, and that every `Assets/`
   path a project setting names exists;
-- what the public repository must not hold: a Unity Cloud link, a keystore of its own, a
-  package policy other than the reviewed default, or a drive-letter path, network share or
-  user folder in a text file under `Assets/`, `Packages/` or `ProjectSettings/`
-  (`MachinePathsTests` proves the two path patterns);
+- what the public repository must not hold: a Unity Cloud link to any project but
+  CoveredLot, or one whose organisation id is not a random UUID, since a slug can carry a
+  person's name (Q171); a keystore of its own; a package policy other than the reviewed
+  default; or a drive-letter path, network share or user folder in a text file under
+  `Assets/`, `Packages/` or `ProjectSettings/` (`MachinePathsTests` proves the two path
+  patterns);
 - the fonts' licence (`FontLicenceTests`): every font under `Assets/` is a cut of Archivo, and
   the build carries the OFL text, `Assets/StreamingAssets/Licences/Archivo-OFL.txt`, byte for
   byte the one beside the fonts, which names Archivo's authors;
