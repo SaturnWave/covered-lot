@@ -33,6 +33,10 @@ must_be_ignored=(
   dotnet/CoveredLot.UnityChecks/obj/x
   dotnet/CoveredLot.PlayDataCheck/bin/Release/x.dll
   dotnet/CoveredLot.PlayDataCheck/obj/x
+  dotnet/CoveredLotCloud/bin/Release/x.dll
+  dotnet/CoveredLotCloud/obj/x
+  dotnet/CoveredLotCloud.Check/bin/Release/x.dll
+  dotnet/CoveredLotCloud.Check/obj/x
   CoveredLot.Core.csproj
   Assembly-CSharp.csproj
   covered-lot.sln
@@ -56,6 +60,10 @@ must_be_tracked=(
   dotnet/CoveredLot.Core.Tests/CoveredLot.Core.Tests.csproj
   dotnet/CoveredLot.UnityChecks/CoveredLot.UnityChecks.csproj
   dotnet/CoveredLot.PlayDataCheck/CoveredLot.PlayDataCheck.csproj
+  dotnet/CoveredLotCloud/CoveredLotCloud.csproj
+  dotnet/CoveredLotCloud.Check/CoveredLotCloud.Check.csproj
+  cloud/test-bracket.lb
+  cloud/players-cannot-write-scores.ac
   dotnet/Shared/Samples/UnityReports/passed.xml
   dotnet/Shared/Samples/UnityLogs/clean.txt
   Assets/Tests/EditMode/CoreInUnityTests.cs
@@ -63,6 +71,7 @@ must_be_tracked=(
   Assets/CoveredLot/Editor/Build/Probe.cs
   Assets/CoveredLot/Logs/Probe.cs
   Assets/Generated/PuzzleCore/PuzzleCore.dll
+  Assets/Generated/CloudCode~/PuzzleCore.Validation.dll
   Assets/Generated/Resources/Levels/greybox-jam-1-a/greybox-jam-1-a-0000.txt
   Assets/Generated/Resources/Levels/greybox-jam-1-b/presentation.json
   Assets/Generated/Resources/Golden/six-by-six-win.pc-record.json

@@ -16,6 +16,10 @@
     <ProjectReference Include="..\CoveredLot.Core\CoveredLot.Core.csproj" />
     <!-- The schema test of the play data's events, which tools/validate-records.sh runs. -->
     <ProjectReference Include="..\CoveredLot.PlayDataCheck\CoveredLot.PlayDataCheck.csproj" />
+    <!-- The Cloud Code module and its live check, whose server check, stored bests, answers and records are tested
+         offline here (Q171). -->
+    <ProjectReference Include="..\CoveredLotCloud\CoveredLotCloud.csproj" />
+    <ProjectReference Include="..\CoveredLotCloud.Check\CoveredLotCloud.Check.csproj" />
   </ItemGroup>
   <!-- The tests also call the engine themselves, on the same shipped DLLs that Core is built against. -->
   <ItemGroup>
@@ -27,6 +31,10 @@
     </Reference>
     <Reference Include="PuzzleMeta">
       <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleMeta.dll</HintPath>
+    </Reference>
+    <!-- The engine's replay validator, which the module judges with, from the folder Unity does not import. -->
+    <Reference Include="PuzzleCore.Validation">
+      <HintPath>..\..\Assets\Generated\CloudCode~\PuzzleCore.Validation.dll</HintPath>
     </Reference>
   </ItemGroup>
   <ItemGroup>

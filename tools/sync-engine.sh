@@ -5,6 +5,9 @@
 #     PuzzleMeta.dll (no PDBs); the shared client package references PuzzleMeta.dll for the gold
 #     and money its analytics events carry (P12 item 8), and the development builds' game bot
 #     plays the engine's bots from PuzzleCore.Bot.dll, whose .meta keeps it out of release builds;
+#   - the Release build of PuzzleCore.Validation.dll, the engine's replay validator, with which the
+#     Cloud Code module (dotnet/CoveredLotCloud) judges records (Q171). It goes to CloudCode~, a
+#     folder Unity never imports because its name ends in a tilde, so the game does not change;
 #   - the greybox test's two forms (P12): the canonical level texts and the presentation file
 #     of each, as the engine's own greybox command writes them from the engine's greybox plan,
 #     checked byte for byte against the forms the engine commits and pins;
@@ -73,7 +76,7 @@ work=artifacts/local/engine-sync
 archive="$work/$commit"
 stage="$work/$commit-stage"
 rm -rf "$archive" "$stage"
-mkdir -p "$archive" "$stage/gen" "$stage/out/PuzzleCore" "$stage/out/Resources/Levels" "$stage/out/Resources/Golden" "$stage/out/SharedClient/Tests"
+mkdir -p "$archive" "$stage/gen" "$stage/out/PuzzleCore" "$stage/out/CloudCode~" "$stage/out/Resources/Levels" "$stage/out/Resources/Golden" "$stage/out/SharedClient/Tests"
 trap 'rm -rf "$archive" "$stage"' EXIT
 
 # 2. Unpack the commit. The archive is read from stdin: GNU tar would take a "D:" file
@@ -129,6 +132,7 @@ cp "$archive/src/PuzzleCore/bin/Release/netstandard2.1/PuzzleCore.dll" "$out/Puz
 cp "$archive/src/PuzzleCore.Jam/bin/Release/netstandard2.1/PuzzleCore.Jam.dll" "$out/PuzzleCore/"
 cp "$archive/src/PuzzleCore.Bot/bin/Release/netstandard2.1/PuzzleCore.Bot.dll" "$out/PuzzleCore/"
 cp "$archive/src/PuzzleMeta/bin/Release/netstandard2.1/PuzzleMeta.dll" "$out/PuzzleCore/"
+cp "$archive/src/PuzzleCore.Validation/bin/Release/netstandard2.1/PuzzleCore.Validation.dll" "$out/CloudCode~/"
 for form in "${FORMS[@]}"; do
   mkdir -p "$out/Resources/Levels/$form"
   while IFS= read -r id; do

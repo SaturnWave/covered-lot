@@ -210,7 +210,7 @@ namespace CoveredLot.Core.Session
             };
             if (LastTap is TapFeedback.Moved moved)
             {
-                Peak = PeakAfter(Peak, moved.Events);
+                Peak = Peak.After(moved.Events);
             }
 
             bool wasInPlay = Outcome is Outcome.InPlay;
@@ -420,28 +420,6 @@ namespace CoveredLot.Core.Session
             }
 
             return false;
-        }
-
-        /// <summary>
-        /// The peak after a move with these events: the vehicle that exited parked in the bay its Exited event names, and
-        /// every other kind of event leaves the peak as it is. Every kind is named, so that a kind a later engine adds
-        /// reaches the discard arm instead of passing unseen; the pin tests catch it at the next sync first.
-        /// </summary>
-        private static Peak PeakAfter(Peak peak, ReadOnlyArray<PuzzleEvent> events)
-        {
-            Peak after = peak;
-            foreach (PuzzleEvent item in events)
-            {
-                after = item switch
-                {
-                    PuzzleEvent.Exited exited => after.Including(exited.Slot),
-                    PuzzleEvent.CoverLifted or PuzzleEvent.SetCleared or PuzzleEvent.SpareAdded or PuzzleEvent.Rewound
-                        or PuzzleEvent.Won or PuzzleEvent.Failed => after,
-                    var other => throw new UnknownEngineCaseException(other),
-                };
-            }
-
-            return after;
         }
     }
 }

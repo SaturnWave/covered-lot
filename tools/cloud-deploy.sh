@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# Deploys the Cloud Code module dotnet/CoveredLotCloud, the test board cloud/test-bracket.lb and the access rule
+# cloud/players-cannot-write-scores.ac to the production environment of the game's Unity Cloud project, the one the game
+# is linked to in ProjectSettings.asset (Q171, U30). It publishes the module for linux-x64 and zips the output into
+# artifacts/local/cloud/CoveredLotCloud.ccm, shows the UGS tool's dry run, then deploys. It never passes --reconcile, so
+# nothing else in the project changes. The UGS tool must already be signed in; this script never reads its login. Set
+# UGS to the tool's path when it is not on PATH.
+#
+# Usage: tools/cloud-deploy.sh [--dry-run]
+# Exit codes: 0 when the deploy, or with --dry-run the dry run, succeeded; 1 otherwise.
+export LC_ALL=C LANG=C
+set -euo pipefail
+
+readonly ENVIRONMENT=production
+ugs="${UGS:-ugs}"
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+project_id="$(sed -n 's/^  cloudProjectId: \([0-9a-f-]*\)$/\1/p' ProjectSettings/ProjectSettings.asset)"
+if [ -z "$project_id" ]; then
+  echo "cloud-deploy: ProjectSettings.asset names no cloud project" >&2
+  exit 1
+fi
+
+# MSBuild and the UGS tool are Windows programs on Windows: hand them Windows paths there.
+native_path() {
+  if command -v cygpath > /dev/null; then cygpath -m "$1"; else printf '%s' "$1"; fi
+}
+
+archive="$(pwd)/artifacts/local/cloud/CoveredLotCloud.ccm"
+mkdir -p "$(dirname "$archive")"
+rm -f "$archive"
+(cd dotnet && dotnet publish CoveredLotCloud -c Release -r linux-x64 --self-contained false -nologo \
+  -p:ModuleArchive="$(native_path "$archive")")
+if [ ! -f "$archive" ]; then
+  echo "cloud-deploy: the publish made no module archive" >&2
+  exit 1
+fi
+
+files=("$(native_path "$archive")" cloud/test-bracket.lb cloud/players-cannot-write-scores.ac)
+"$ugs" deploy "${files[@]}" -p "$project_id" -e "$ENVIRONMENT" --dry-run
+if [ "${1:-}" = "--dry-run" ]; then
+  exit 0
+fi
+"$ugs" deploy "${files[@]}" -p "$project_id" -e "$ENVIRONMENT"
+echo "cloud-deploy: deployed to $ENVIRONMENT"

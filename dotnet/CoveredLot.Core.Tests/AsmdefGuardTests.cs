@@ -30,8 +30,9 @@ namespace CoveredLot.Core.Tests
     /// engine under Assets/Generated (P11), and no asmref sits anywhere under Assets, so Unity compiles each source into
     /// one of those nine assemblies: none into Assembly-CSharp, and none into a package's assembly. Nor does Unity find code
     /// anywhere else: the Packages folder holds only the manifest and its lock file, so no embedded package is compiled,
-    /// and no DLL lies under Assets but the four engine DLLs. Every walk compares extensions in any letter case, as MSBuild
-    /// on Windows takes Copy.CS for a C# source.
+    /// and no DLL lies under Assets but the four engine DLLs and the engine's replay validator, which lies in a folder Unity
+    /// does not import. Every walk compares extensions in any letter case, as MSBuild on Windows takes Copy.CS for a C#
+    /// source.
     /// </summary>
     public sealed class AsmdefGuardTests
     {
@@ -71,6 +72,12 @@ namespace CoveredLot.Core.Tests
             "Assets/Generated/PuzzleCore/PuzzleCore.Bot.dll",
             "Assets/Generated/PuzzleCore/PuzzleMeta.dll",
         };
+
+        /// <summary>
+        /// The engine's replay validator, which tools/sync-engine.sh stages from the same commit for the Cloud Code module
+        /// (dotnet/CoveredLotCloud, Q171) alone, in a folder whose name ends in '~', which Unity never imports.
+        /// </summary>
+        private const string CloudCodeDll = "Assets/Generated/CloudCode~/PuzzleCore.Validation.dll";
 
         /// <summary>Core's asmdef, property by property, each value in compact JSON.</summary>
         private static readonly IReadOnlyDictionary<string, string> ExpectedCoreAsmdef = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -380,14 +387,17 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>
         /// Unity loads every DLL under Assets as a plug-in that any assembly may be given, and no check reads its code; so no
-        /// build output may land there, and the engine's four DLLs are the only ones.
+        /// build output may land there, the engine's four DLLs are the only ones Unity loads, and the replay validator lies
+        /// where Unity does not.
         /// </summary>
         [Fact]
-        public void No_dll_lies_under_Assets_but_the_engine_dlls()
+        public void No_dll_lies_under_Assets_but_the_engine_dlls_and_the_hidden_replay_validator()
         {
             IReadOnlyList<string> dlls = Sorted(RepositoryLayout.FilesWithExtension("Assets", FileExtension.Dll).Select(path => RepositoryLayout.Relative(path)));
 
-            Assert.Equal(Sorted(EngineDlls), dlls);
+            Assert.Equal(Sorted(EngineDlls.Append(CloudCodeDll)), dlls);
+            Assert.True(UnityAssets.IsHidden(CloudCodeDll));
+            Assert.All(EngineDlls, dll => Assert.False(UnityAssets.IsHidden(dll)));
         }
 
         [Fact]

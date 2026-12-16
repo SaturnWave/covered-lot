@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Cloud Code module CoveredLotCloud (Q171): it judges a won level's record with the engine's replay validator and
+       the game's own Core, keeps the player's best stars in Protected Cloud Save and writes their total to the test
+       board. .NET 9, which a .NET 9 or a .NET 10 module host loads. tools/cloud-deploy.sh publishes it for linux-x64 and
+       zips the output into CoveredLotCloud.ccm; Cloud Code names the module after that file, so the project, the
+       assembly and the archive keep one name. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <RootNamespace>CoveredLotCloud</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Com.Unity.Services.CloudCode.Apis" />
+    <PackageReference Include="Com.Unity.Services.CloudCode.Core" />
+    <!-- The stored best stars and the answer are Newtonsoft JSON, the library the two packages read and write with. -->
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+  <!-- The game's Core, built from the same files Unity compiles: the forms' levels, the pars, the peak and the stars. -->
+  <ItemGroup>
+    <ProjectReference Include="..\CoveredLot.Core\CoveredLot.Core.csproj" />
+  </ItemGroup>
+  <!-- The engine DLLs the game ships, and the engine's replay validator, which tools/sync-engine.sh stages from the same
+       engine commit into CloudCode~, a folder Unity never imports. -->
+  <ItemGroup>
+    <Reference Include="PuzzleCore">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleCore.Jam">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.Jam.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleCore.Validation">
+      <HintPath>..\..\Assets\Generated\CloudCode~\PuzzleCore.Validation.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleMeta">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleMeta.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <!-- The level texts the game ships, embedded under "Levels/" and the path the sync gives them, so the module reads no
+       file. EmbeddedLevelTexts reads them by that name. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\Assets\Generated\Resources\Levels\**\*.txt;..\..\Assets\Generated\Resources\Levels\**\*.json"
+                      LogicalName="Levels/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <!-- tools/cloud-deploy.sh passes ModuleArchive: the publish output, zipped, is the .ccm that ugs deploy sends. -->
+  <Target Name="PackModuleArchive" AfterTargets="Publish" Condition="'$(ModuleArchive)' != ''">
+    <ZipDirectory SourceDirectory="$(PublishDir)" DestinationFile="$(ModuleArchive)" Overwrite="true" />
+  </Target>
+</Project>

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The live check of the Cloud Code module (Q171, docs/unity-cloud-lead-part.md section 5), which tools/cloud-check.sh
+       runs on demand against production, never in tools/check.sh: it makes an anonymous test player, sends records made
+       by the game's own Core, checks the answers, the player's Cloud Save item and the test board, and deletes the
+       player's Cloud Save data. The .NET tests check its records against the module offline. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CoveredLotCloud.Check</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CoveredLot.Core\CoveredLot.Core.csproj" />
+    <ProjectReference Include="..\CoveredLotCloud\CoveredLotCloud.csproj" />
+  </ItemGroup>
+  <!-- The engine DLLs the game ships, which the records and the module's answers are made with. -->
+  <ItemGroup>
+    <Reference Include="PuzzleCore">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleCore.Jam">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.Jam.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleMeta">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleMeta.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

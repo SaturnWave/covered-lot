@@ -12,7 +12,8 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 4
 
-[*.{json,yml,yaml,props,targets,csproj,html,css,uss,tss}]
+# The UGS tool's .lb (Leaderboards) and .ac (Access Control) files under cloud/ are JSON as well.
+[*.{json,lb,ac,yml,yaml,props,targets,csproj,html,css,uss,tss}]
 indent_size = 2
 
 [*.md]
