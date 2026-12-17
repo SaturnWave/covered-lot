@@ -1,0 +1,26 @@
+{
+    "name": "CoveredLot.Tests.Online",
+    "rootNamespace": "CoveredLot.Tests.Online",
+    "references": [
+        "CoveredLot.Core",
+        "CoveredLot.Client",
+        "CoveredLot.Online",
+        "CoveredLot.Tests.Support",
+        "UnityEngine.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "PuzzleCore.dll",
+        "PuzzleCore.Jam.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

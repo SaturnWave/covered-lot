@@ -1,0 +1,22 @@
+{
+    "name": "CoveredLot.Online",
+    "rootNamespace": "CoveredLot.Online",
+    "references": [
+        "CoveredLot.Core",
+        "Unity.Services.Core",
+        "Unity.Services.Core.Environments",
+        "Unity.Services.Authentication"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "PuzzleCore.dll",
+        "PuzzleCore.Jam.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

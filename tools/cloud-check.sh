@@ -15,67 +15,19 @@
 export LC_ALL=C LANG=C
 set -euo pipefail
 
-readonly ENVIRONMENT=production
-readonly BOARD=test-bracket
+readonly SCRIPT_NAME=cloud-check
 readonly PLAYER_FILE=artifacts/local/cloud/test-player.txt
 readonly LOG=artifacts/local/cloud/cloud-check.txt
-ugs="${UGS:-ugs}"
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-
-project_id="$(sed -n 's/^  cloudProjectId: \([0-9a-f-]*\)$/\1/p' ProjectSettings/ProjectSettings.asset)"
-if [ -z "$project_id" ]; then
-  echo "cloud-check: ProjectSettings.asset names no cloud project" >&2
-  exit 1
-fi
-
-# mask <id>: the id cut to its first four characters.
-mask() {
-  printf '%s...' "${1:0:4}"
-}
-
-# quietly <id> <command>...: runs the command and shows its output only when it fails, with the id cut short, since the
-# UGS tool names the player in full.
-quietly() {
-  local id="$1" output status=0
-  shift
-  output="$("$@" 2>&1)" || status=$?
-  if [ "$status" -ne 0 ]; then
-    head -n 5 <<< "${output//$id/$(mask "$id")}" >&2
-  fi
-  return "$status"
-}
-
-# gone <what> <id> <command>...: succeeds when the command fails because what it asks for is not found. Any other
-# failure, and a success, means that the data may still be there.
-gone() {
-  local what="$1" id="$2" output status=0
-  shift 2
-  output="$("$@" 2>&1)" || status=$?
-  if [ "$status" -eq 0 ]; then
-    echo "cloud-check: test player $(mask "$id") still has $what" >&2
-    return 1
-  fi
-  if ! grep -q -E -i 'not ?found|404' <<< "$output"; then
-    echo "cloud-check: could not tell whether $what of test player $(mask "$id") is gone:" >&2
-    head -n 3 <<< "${output//$id/$(mask "$id")}" >&2
-    return 1
-  fi
-}
+# shellcheck source=tools/cloud-test-player.sh
+source tools/cloud-test-player.sh
 
 # delete_player <id>: deletes the player's board scores, then the account, and checks that each is gone.
 delete_player() {
   local id="$1"
-  if ! quietly "$id" "$ugs" leaderboards scores purge "$id" -p "$project_id" -e "$ENVIRONMENT"; then
-    echo "cloud-check: the board scores of test player $(mask "$id") were not purged" >&2
-    return 1
-  fi
-  gone "a board score" "$id" "$ugs" leaderboards scores get "$BOARD" "$id" -p "$project_id" -e "$ENVIRONMENT" || return 1
-  if ! quietly "$id" "$ugs" player delete "$id" -p "$project_id"; then
-    echo "cloud-check: the account of test player $(mask "$id") was not deleted" >&2
-    return 1
-  fi
-  gone "an account" "$id" "$ugs" player get "$id" -p "$project_id" || return 1
+  purge_board_scores "$id" || return 1
+  delete_account "$id" || return 1
   echo "cloud-check: test player $(mask "$id"): board scores and account deleted"
 }
 

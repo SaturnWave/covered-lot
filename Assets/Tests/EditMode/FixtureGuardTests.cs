@@ -13,7 +13,8 @@ namespace CoveredLot.Tests.EditMode
     /// base class, so no test runs under this machine's culture by accident. A fixture is a class that carries a fixture
     /// attribute such as [TestFixture], or has a test method: one marked with any attribute that makes NUnit or Unity build a
     /// test ([Test], [TestCase], [TestCaseSource], [Theory], [UnityTest] and the like), declared or inherited. The editor
-    /// loads the PlayMode tests as well, so this one EditMode guard sees both test assemblies and the support assembly. A type
+    /// loads the PlayMode test assemblies as well, the sign-in test's among them, so this one EditMode guard sees all three
+    /// test assemblies and the support assembly. A type
     /// of theirs that does not load fails the guard, which names its assembly.
     /// </summary>
     [HostileCulture]
@@ -22,6 +23,10 @@ namespace CoveredLot.Tests.EditMode
         private const string TestAssemblyPrefix = "CoveredLot.Tests.";
         private const string EditModeAssembly = "CoveredLot.Tests.EditMode";
         private const string PlayModeAssembly = "CoveredLot.Tests.PlayMode";
+        private const string OnlineAssembly = "CoveredLot.Tests.Online";
+
+        /// <summary>The test assemblies the editor may not have loaded: the PlayMode tests and the sign-in test.</summary>
+        private static readonly string[] PlayModeAssemblies = { PlayModeAssembly, OnlineAssembly };
 
         private const BindingFlags AnyMethod = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
@@ -47,18 +52,22 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(FixtureNamesIn(fixtures, EditModeAssembly), Is.Not.Empty, "the fixtures found in " + EditModeAssembly);
             Assert.That(FixtureNamesIn(fixtures, PlayModeAssembly), Is.Not.Empty, "the fixtures found in " + PlayModeAssembly);
+            Assert.That(FixtureNamesIn(fixtures, OnlineAssembly), Is.Not.Empty, "the fixtures found in " + OnlineAssembly);
             Assert.That(unguarded, Is.Empty, "these fixtures do not carry [HostileCulture]");
         }
 
-        /// <summary>The loaded CoveredLot.Tests assemblies, the PlayMode tests' loaded by name if the editor has not loaded them.</summary>
+        /// <summary>The loaded CoveredLot.Tests assemblies, each PlayMode one loaded by name if the editor has not loaded it.</summary>
         private static IReadOnlyList<Assembly> TestAssemblies()
         {
             List<Assembly> loaded = AppDomain.CurrentDomain.GetAssemblies()
                 .Where(assembly => NameOf(assembly).StartsWith(TestAssemblyPrefix, StringComparison.Ordinal))
                 .ToList();
-            if (!loaded.Any(assembly => NameOf(assembly) == PlayModeAssembly))
+            foreach (string playMode in PlayModeAssemblies)
             {
-                loaded.Add(Assembly.Load(PlayModeAssembly));
+                if (!loaded.Any(assembly => NameOf(assembly) == playMode))
+                {
+                    loaded.Add(Assembly.Load(playMode));
+                }
             }
 
             return loaded;

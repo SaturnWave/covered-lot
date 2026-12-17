@@ -5,7 +5,8 @@
 #      tools/build-release.sh makes of the blanks file and the keystore before it starts Unity;
 #   3. tools/check-dotnet.sh: the .NET tests of the Unity-free Core, under tr-TR and under sv-SE;
 #   4. the Unity tests, EditMode and PlayMode, each under tr-TR and under sv-SE, through `unity test`, which waits for
-#      the editor and never passes -quit. Each run writes its NUnit report and editor log to
+#      the editor and never passes -quit; the PlayMode runs name their test assembly, so the sign-in test, which makes a
+#      player in production, stays out of them (Q171). Each run writes its NUnit report and editor log to
 #      artifacts/local/unity/<mode>-<culture>.xml and .log. This script first deletes:
 #      - the old reports and logs, so one of an earlier run can never stand in for a run that wrote none;
 #      - Unity's build of the CoveredLot assemblies and of the shared client package's (Shared.Client and its tests,
@@ -98,12 +99,17 @@ step() {
 
 # unity_tests <mode> <culture> <timeout seconds>: one Unity test run. The CLI's own output goes to <run>.cli.txt next to
 # the report; when the CLI stops an editor at the timeout, only that file says so, not the editor's log. A run that the
-# CLI ended (exit code 6) can leave Temp/UnityLockfile behind; the editor of the next run starts all the same.
+# CLI ended (exit code 6) can leave Temp/UnityLockfile behind; the editor of the next run starts all the same. A PlayMode
+# run names its test assembly, CoveredLot.Tests.PlayMode, because the sign-in test is a PlayMode assembly too, which
+# tools/cloud-play-test.sh alone runs, since it makes a player in production (Q171).
 unity_tests() {
   local mode="$1" culture="$2" timeout_seconds="$3"
-  local run="$mode-$culture" status=0 started=$SECONDS
+  local run="$mode-$culture" status=0 started=$SECONDS only=()
+  if [ "$mode" = PlayMode ]; then
+    only=(-assemblyNames CoveredLot.Tests.PlayMode)
+  fi
   PUZZLE_TEST_CULTURE="$culture" unity test . --mode "$mode" --output "$repo_root/$RUNS_DIR/$run.xml" \
-    --timeout "$timeout_seconds" --no-banner -- -logFile "$repo_root/$RUNS_DIR/$run.log" \
+    --timeout "$timeout_seconds" --no-banner -- -logFile "$repo_root/$RUNS_DIR/$run.log" "${only[@]}" \
     > "$RUNS_DIR/$run.cli.txt" 2>&1 || status=$?
   case "$status" in
     0) echo "check: the $run run ended with exit code 0; UnityChecks reads its report" ;;

@@ -18,7 +18,8 @@ namespace CoveredLot.Core.Tests
     /// are referenced only by the assemblies that name them and have their references validated; the URP asset is
     /// saved in the form of the pinned URP, which would otherwise rewrite it in any editor session that does not quit
     /// at once; the package manifest holds no local package, none of the packages design section 12 removes, the
-    /// pinned test frameworks and the UI Toolkit module; and every Assets path that a project setting names exists. Because the
+    /// pinned test frameworks and sign-in, and the UI Toolkit module; of Unity's services the lock file holds only the
+    /// sign-in, Authentication, and the Services Core it needs (Q171); and every Assets path that a project setting names exists. Because the
     /// repository is public, the project is also linked to no Unity Cloud project but CoveredLot, by ids alone (Q171),
     /// keeps no keystore of its own, keeps the package policy that was decoded and reviewed, and holds no drive-letter
     /// path or user folder in any text file. The other settings that ProjectSetup applies through the PlayerSettings
@@ -58,6 +59,7 @@ namespace CoveredLot.Core.Tests
         private static readonly ProjectFile PackagePolicyFile = new("ProjectSettings/PackageManager.policy");
         private static readonly ProjectFile UrpAssetFile = new("Assets/Settings/UniversalRP.asset");
         private static readonly ProjectFile ManifestFile = new("Packages/manifest.json");
+        private static readonly ProjectFile LockFile = new("Packages/packages-lock.json");
 
         /// <summary>The packages design section 12 removes: the template's authoring packages, and one that -createProject adds.</summary>
         private static readonly string[] RemovedPackages =
@@ -103,6 +105,7 @@ namespace CoveredLot.Core.Tests
         {
             { "com.unity.test-framework", "1.6.0" },
             { "com.unity.ui.test-framework", "6.3.0" },
+            { "com.unity.services.authentication", "3.9.1" },
         };
 
         [Fact]
@@ -217,10 +220,23 @@ namespace CoveredLot.Core.Tests
 
         [Theory]
         [MemberData(nameof(PinnedPackages))]
-        public void The_manifest_pins_the_test_framework_versions(string package, string version)
+        public void The_manifest_pins_the_test_frameworks_and_the_sign_in_at_their_versions(string package, string version)
         {
             Assert.True(ManifestDependencies().TryGetValue(package, out string? actual), ManifestFile.RelativePath + " has no " + package);
             Assert.True(actual == version, ManifestFile.RelativePath + " pins " + package + " at " + actual + ", not " + version);
+        }
+
+        /// <summary>
+        /// Q171: of Unity's services the project installs only the sign-in, Authentication, and the Services Core it needs.
+        /// The game calls its Cloud Code module over HTTPS, so the Cloud Code client package, which would bring Wire's
+        /// websocket, is not installed, and any other service would send what the data-safety form does not declare.
+        /// </summary>
+        [Fact]
+        public void Of_Unitys_services_the_lock_file_holds_only_Authentication_and_the_Services_Core_it_needs()
+        {
+            IReadOnlyList<string> services = LockedPackages().Where(package => package.StartsWith("com.unity.services.", StringComparison.Ordinal)).ToList();
+
+            Assert.Equal(new[] { "com.unity.services.authentication", "com.unity.services.core" }, services);
         }
 
         [Fact]
@@ -339,6 +355,16 @@ namespace CoveredLot.Core.Tests
             using JsonDocument manifest = JsonDocument.Parse(File.ReadAllText(ManifestFile.FullPath));
             return manifest.RootElement.GetProperty("dependencies").EnumerateObject()
                 .ToDictionary(dependency => dependency.Name, dependency => dependency.Value.GetString() ?? string.Empty, StringComparer.Ordinal);
+        }
+
+        /// <summary>The name of every package the lock file holds, the manifest's and the ones they need, in ordinal order.</summary>
+        private static IReadOnlyList<string> LockedPackages()
+        {
+            using JsonDocument lockFile = JsonDocument.Parse(File.ReadAllText(LockFile.FullPath));
+            return lockFile.RootElement.GetProperty("dependencies").EnumerateObject()
+                .Select(package => package.Name)
+                .OrderBy(name => name, StringComparer.Ordinal)
+                .ToList();
         }
 
         /// <summary>Every path into Assets that the file names, as written.</summary>

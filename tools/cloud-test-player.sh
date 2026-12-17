@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# What tools/cloud-check.sh and tools/cloud-play-test.sh share about a test player in production (Q171): both source
+# this file from the repository root, after they set SCRIPT_NAME, the name their messages start with. It names the
+# environment and the test board, finds the UGS tool (set UGS to its path when it is not on PATH) and the project, and
+# defines the checks and deletions of a test player's data, which go in the order the phone deletes it: its Cloud Save
+# data first, then its board scores, its account last (the stats map's consequence 2). The UGS tool names a player in
+# full, so every output these functions show has the player's id cut short. It is meant to be sourced, not run.
+export LC_ALL=C LANG=C
+
+readonly ENVIRONMENT=production
+readonly BOARD=test-bracket
+# The Cloud Save access classes the UGS tool lists: the module writes a Protected item, a player may write the other
+# two, and the module writes no Private item, which the tool cannot list.
+readonly CLOUD_SAVE_VISIBILITIES=(default protected public)
+ugs="${UGS:-ugs}"
+
+project_id="$(sed -n 's/^  cloudProjectId: \([0-9a-f-]*\)$/\1/p' ProjectSettings/ProjectSettings.asset)"
+if [ -z "$project_id" ]; then
+  echo "$SCRIPT_NAME: ProjectSettings.asset names no cloud project" >&2
+  exit 1
+fi
+
+# mask <id>: the id cut to its first four characters.
+mask() {
+  printf '%s...' "${1:0:4}"
+}
+
+# quietly <id> <command>...: runs the command and shows its output only when it fails, with the id cut short.
+quietly() {
+  local id="$1" output status=0
+  shift
+  output="$("$@" 2>&1)" || status=$?
+  if [ "$status" -ne 0 ]; then
+    head -n 5 <<< "${output//$id/$(mask "$id")}" >&2
+  fi
+  return "$status"
+}
+
+# gone <what> <id> <command>...: succeeds when the command fails because what it asks for is not found. Any other
+# failure, and a success, means that the data may still be there.
+gone() {
+  local what="$1" id="$2" output status=0
+  shift 2
+  output="$("$@" 2>&1)" || status=$?
+  if [ "$status" -eq 0 ]; then
+    echo "$SCRIPT_NAME: test player $(mask "$id") still has $what" >&2
+    return 1
+  fi
+  if ! grep -q -E -i 'not ?found|404' <<< "$output"; then
+    echo "$SCRIPT_NAME: could not tell whether $what of test player $(mask "$id") is gone:" >&2
+    head -n 3 <<< "${output//$id/$(mask "$id")}" >&2
+    return 1
+  fi
+}
+
+# no_cloud_save_items <id>: succeeds when the player holds no Cloud Save item in any class the UGS tool lists. The tool
+# answers an empty list for a player it does not know, so this holds after the account is deleted too. It never shows
+# an item's value.
+no_cloud_save_items() {
+  local id="$1" visibility output status
+  for visibility in "${CLOUD_SAVE_VISIBILITIES[@]}"; do
+    status=0
+    output="$("$ugs" cloud-save data player get --player-id "$id" --visibility "$visibility" \
+      -p "$project_id" -e "$ENVIRONMENT" --json < /dev/null 2>&1)" || status=$?
+    if [ "$status" -ne 0 ]; then
+      echo "$SCRIPT_NAME: could not list the $visibility Cloud Save items of test player $(mask "$id"):" >&2
+      head -n 3 <<< "${output//$id/$(mask "$id")}" >&2
+      return 1
+    fi
+    if [[ "$(tr -d ' \t\r\n' <<< "$output")" != *'"Items":[]'* ]]; then
+      echo "$SCRIPT_NAME: test player $(mask "$id") still has $visibility Cloud Save items" >&2
+      return 1
+    fi
+  done
+}
+
+# purge_board_scores <id>: deletes the player's scores from every board and checks that the test board holds none of
+# them. The UGS tool purges a player with no score as well.
+purge_board_scores() {
+  local id="$1"
+  if ! quietly "$id" "$ugs" leaderboards scores purge "$id" -p "$project_id" -e "$ENVIRONMENT"; then
+    echo "$SCRIPT_NAME: the board scores of test player $(mask "$id") were not purged" >&2
+    return 1
+  fi
+  gone "a board score" "$id" "$ugs" leaderboards scores get "$BOARD" "$id" -p "$project_id" -e "$ENVIRONMENT"
+}
+
+# delete_account <id>: deletes the player's account and checks that it is gone. It goes last, once the rest is gone.
+delete_account() {
+  local id="$1"
+  if ! quietly "$id" "$ugs" player delete "$id" -p "$project_id"; then
+    echo "$SCRIPT_NAME: the account of test player $(mask "$id") was not deleted" >&2
+    return 1
+  fi
+  gone "an account" "$id" "$ugs" player get "$id" -p "$project_id"
+}
+
+# account_gone <id>: succeeds when the player's account is gone.
+account_gone() {
+  gone "an account" "$1" "$ugs" player get "$1" -p "$project_id"
+}
