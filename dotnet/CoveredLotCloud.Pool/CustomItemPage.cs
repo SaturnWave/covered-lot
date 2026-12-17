@@ -12,21 +12,24 @@ namespace CoveredLotCloud.Pool
 
     /// <summary>
     /// One page of the items of a custom item, as the UGS tool's <c>cloud-save data custom get --json</c> prints it:
-    /// <c>{"Items":[{"key":"…","value":…,"writeLock":"…","modified":{"date":"…"},"created":{"date":"…"}}],"Next":null}</c>
-    /// (the page's members are capitalised, an item's are not). <see cref="Next"/> is the key to pass as
-    /// <c>--after</c> for the next page, or none on the last page. Only the members this tool uses are read.
+    /// <c>{"Items":[{"key":"…","value":…,"writeLock":"…","modified":{"date":"…"},"created":{"date":"…"}}],"Next":…}</c>
+    /// (the page's members are capitalised, an item's are not). A page holds 20 items at most. Next is null on the last
+    /// page, and otherwise the service's link to the next page, <c>/v1/data/projects/…/items?after=2027-01-05</c>, whose
+    /// <c>after</c> is the key to pass as <c>--after</c>: <see cref="After"/>. Only the members this tool uses are read.
     /// </summary>
-    public sealed record CustomItemPage(IReadOnlyList<CustomItem> Items, Option<string> Next)
+    public sealed record CustomItemPage(IReadOnlyList<CustomItem> Items, Option<string> After)
     {
         // The members of the UGS tool's output, which only happen to share names with this record's.
         private const string ItemsMember = "Items";
         private const string NextMember = "Next";
         private const string KeyMember = "key";
         private const string ValueMember = "value";
+        private const string AfterParameter = "after=";
 
         /// <summary>
         /// Reads the UGS tool's output. Throws <see cref="FormatException"/> when it is not a page of that shape; the message
-        /// quotes none of it. Strings stay strings: a day's key such as "2026-12-17" is not read as a date.
+        /// quotes none of it (the link names the project). Strings stay strings: a day's key such as "2026-12-17" is not
+        /// read as a date.
         /// </summary>
         public static CustomItemPage Read(string output)
         {
@@ -63,7 +66,23 @@ namespace CoveredLotCloud.Pool
                 read.Add(new CustomItem(key, value));
             }
 
-            return new CustomItemPage(read, next.Value is string after && after.Length > 0 ? Option.Some(after) : Option.None<string>());
+            return new CustomItemPage(read, next.Value is string link && link.Length > 0 ? Option.Some(AfterIn(link)) : Option.None<string>());
+        }
+
+        /// <summary>The key the link's query gives as <c>after</c>, unescaped. Throws <see cref="FormatException"/> when it gives none.</summary>
+        private static string AfterIn(string link)
+        {
+            int query = link.IndexOf('?', StringComparison.Ordinal);
+            string[] parameters = query < 0 ? Array.Empty<string>() : link.Substring(query + 1).Split('&');
+            foreach (string parameter in parameters)
+            {
+                if (parameter.StartsWith(AfterParameter, StringComparison.Ordinal) && parameter.Length > AfterParameter.Length)
+                {
+                    return Uri.UnescapeDataString(parameter.AsSpan(AfterParameter.Length));
+                }
+            }
+
+            throw new FormatException("The UGS tool's link to the next page names no key to start after.");
         }
     }
 }

@@ -18,7 +18,7 @@ namespace CoveredLotCloud.Pool
     {
         private const string Visibility = "private";
 
-        /// <summary>A bound on the pages of one item, far over the 2000 keys an item holds, so a cursor that never ends stops.</summary>
+        /// <summary>A bound on the pages of one item, far over the 100 pages of 20 that its 2000 keys fill, so a cursor that never ends stops.</summary>
         private const int MostPages = 1000;
 
         private readonly PoolOptions _options;
@@ -49,7 +49,7 @@ namespace CoveredLotCloud.Pool
 
                 CustomItemPage read = PageOf(Call(arguments, "the read of " + customId), customId);
                 items.AddRange(read.Items);
-                if (!read.Next.TryGet(out string? next))
+                if (!read.After.TryGet(out string? next))
                 {
                     return items;
                 }

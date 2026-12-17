@@ -26,17 +26,26 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(JTokenType.String, at.Type);
             Assert.Equal("2026-12-17T10:00:00Z", (string?)at);
             Assert.Equal(JTokenType.String, page.Items[1].Value.Type);
-            Assert.Equal(Option.None<string>(), page.Next);
+            Assert.Equal(Option.None<string>(), page.After);
+        }
+
+        [Theory]
+        [InlineData("/v1/data/projects/p/environments/e/custom/test-daily-pool/private/items?after=2027-01-05", "2027-01-05")]
+        [InlineData("/v1/data/projects/p/environments/e/custom/test-daily-pool/private/items?limit=20&after=2027-01-05", "2027-01-05")]
+        [InlineData("/v1/items?after=a%2Fb%20c&limit=20", "a/b c")]
+        public void The_key_to_start_the_next_page_after_is_the_after_of_the_next_page_s_link(string link, string after)
+        {
+            CustomItemPage page = CustomItemPage.Read("{\"Items\": [], \"Next\": \"" + link + "\"}\r\n");
+
+            Assert.Empty(page.Items);
+            Assert.Equal(Option.Some(after), page.After);
         }
 
         [Fact]
-        public void A_page_with_a_cursor_gives_it_as_the_next_page_s_and_an_empty_page_has_no_items()
+        public void A_page_with_no_link_or_an_empty_one_is_the_last()
         {
-            CustomItemPage page = CustomItemPage.Read("{\"Items\": [], \"Next\": \"2026-12-17\"}\r\n");
-
-            Assert.Empty(page.Items);
-            Assert.Equal(Option.Some("2026-12-17"), page.Next);
-            Assert.Equal(Option.None<string>(), CustomItemPage.Read("{\"Items\":[],\"Next\":\"\"}").Next);
+            Assert.Equal(Option.None<string>(), CustomItemPage.Read("{\"Items\":[],\"Next\":null}").After);
+            Assert.Equal(Option.None<string>(), CustomItemPage.Read("{\"Items\":[],\"Next\":\"\"}").After);
         }
 
         [Theory]
@@ -55,6 +64,10 @@ namespace CoveredLot.Core.Tests
         [InlineData("{\"Items\":[{\"key\":\"2026-12-17\"}],\"Next\":null}")]
         [InlineData("{\"Items\":[{\"Key\":\"2026-12-17\",\"Value\":\"secret-board\"}],\"Next\":null}")]
         [InlineData("{\"items\":[],\"next\":null}")]
+        [InlineData("{\"Items\":[],\"Next\":\"2026-12-17\"}")]
+        [InlineData("{\"Items\":[],\"Next\":\"/v1/items?limit=20\"}")]
+        [InlineData("{\"Items\":[],\"Next\":\"/v1/items?after=\"}")]
+        [InlineData("{\"Items\":[],\"Next\":\"/v1/items?before=2026-12-17\"}")]
         public void Output_of_another_shape_does_not_read_and_the_message_quotes_none_of_it(string output)
         {
             FormatException refused = Assert.Throws<FormatException>(() => CustomItemPage.Read(output));
