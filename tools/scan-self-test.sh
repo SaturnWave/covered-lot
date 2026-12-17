@@ -66,13 +66,17 @@ c_email="$(plant "$dirty" plain.txt "nothing to see" "$outside_email")"
 c_name="$(plant "$dirty" "server.$(printf '%s' pem)" "nothing secret inside")"
 c_filled="$(plant "$dirty" Assets/CoveredLot/Core/PlayDataCopy.Filled.cs "// nothing filled inside")"
 c_filled_meta="$(plant "$dirty" Assets/CoveredLot/Core/PlayDataCopy.Filled.cs.meta "guid: 0")"
-# The Daily Lot's secrets (Q99): a pool run's pack id, a board file, and a board's text, raw and escaped in a string,
-# outside the places the game keeps its levels' texts. The header is put together here, as the pack id is.
+# The Daily Lot's secrets (Q99): a pool run's pack id, a board file, and a board's text, raw, indented in a raw string
+# and escaped in a string, outside the places where the game or the engine keeps its own boards, and a board in a place
+# that only looks like the engine's. The header is put together here, as the pack id is.
 board_header="$(printf '%s%s' pc- lot)"
+board_text="$(printf '%s\nr=1\nsize=8x8' "$board_header")"
 c_pool_pack="$(plant "$dirty" run.txt "made under $(printf 'dailypool-%s' "$(printf '0123456789abcdef%.0s' 1 2)")")"
 c_board_file="$(plant "$dirty" "boards/day.$board_header" "nothing inside")"
-c_board_raw="$(plant "$dirty" notes/day.txt "$(printf '%s\nr=1\nsize=8x8' "$board_header")")"
+c_board_raw="$(plant "$dirty" notes/day.txt "$board_text")"
+c_board_indented="$(plant "$dirty" dotnet/Daily/PoolTests.cs "$(printf '        """\n        %s\n        r=1\n        """' "$board_header")")"
 c_board_escaped="$(plant "$dirty" dotnet/Daily/Pool.json "{\"text\":\"$board_header\\nr=1\\nsize=8x8\"}")"
+c_board_near="$(plant "$dirty" "packs/jam/golden/day.$board_header" "$board_text")"
 
 set +e
 output="$(cd "$dirty" && "$scan" 2>&1)"
@@ -103,9 +107,12 @@ expect_hit "$output" "$c_name" "secret-file-name"
 expect_hit "$output" "$c_filled" "secret-file-name"
 expect_hit "$output" "$c_filled_meta" "secret-file-name"
 expect_hit "$output" "$c_pool_pack" "daily-pool-pack"
-expect_hit "$output" "$c_board_file" "secret-file-name"
+expect_hit "$output" "$c_board_file" "board-file"
 expect_hit "$output" "$c_board_raw" "board-text"
+expect_hit "$output" "$c_board_indented" "board-text"
 expect_hit "$output" "$c_board_escaped" "board-text"
+expect_hit "$output" "$c_board_near" "board-file"
+expect_hit "$output" "$c_board_near" "board-text"
 if grep -F -q -e "$outside_email" <<< "$output"; then
   echo "FAIL  the scan printed a matched value"
   failures=$((failures + 1))
@@ -116,13 +123,15 @@ fi
 clean="$base/clean"
 new_repo "$clean"
 plant "$clean" readme.txt "A clean file." > /dev/null
-plant "$clean" Assets/Generated/Resources/Levels/form/level.txt "$(printf '%s\nr=1\nsize=8x8' "$board_header")" > /dev/null
+plant "$clean" Assets/Generated/Resources/Levels/form/level.txt "$board_text" > /dev/null
+plant "$clean" "packs/jam/golden/six-by-six.$board_header" "$board_text" > /dev/null
+plant "$clean" tests/PuzzleCore.Tests/Jam/LotTextTests.cs "const string Text = \"$board_header\\nr=1\\n\";" > /dev/null
 set +e
 clean_output="$(cd "$clean" && "$scan" 2>&1)"
 clean_status=$?
 set -e
 if [ "$clean_status" -eq 0 ]; then
-  echo "ok    the scan exits 0 on a clean repository, a board's text among the levels' texts"
+  echo "ok    the scan exits 0 on a clean repository, with boards where the game and the engine keep their own"
 else
   echo "FAIL  the scan exited $clean_status on a clean repository:"
   printf '%s\n' "$clean_output"

@@ -6,9 +6,10 @@
 #   - the author and committer emails must be GitHub noreply addresses;
 #   - the commit message, the names of added or changed files and their bytes (text and
 #     binary alike) must hold no secret and no personal data;
-#   - none may publish a Daily Lot board before its day (Q99): no board file the engine's gen
-#     writes (*.pc-lot), no pack id of a pool run (tools/daily-pool.sh), and no board's text,
-#     raw or escaped in a string, outside the places the game keeps its own levels' texts.
+#   - none may publish a Daily Lot board before its day (Q99): no pack id of a pool run
+#     (tools/daily-pool.sh), and no board file the engine's gen writes (*.pc-lot) or board's
+#     text, raw or escaped in a string, outside the places where the game or the engine keeps
+#     its own boards. The engine has no scan of its own and runs this one.
 # Then it checks every file in HEAD the same way.
 #
 # A hit names the commit, the file and the pattern, never the matched text.
@@ -74,12 +75,25 @@ email_re='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
 allowed_email_re='(^([0-9]+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com$)|(^noreply@(anthropic|github)\.com$)'
 commit_email_re='^([0-9]+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com$'
 # Signing and environment files, and the C# file of the user's details that a release build writes, with its .meta.
-secret_file_re='(\.(keystore|jks|p12|p8|pfx|pem|mobileprovision)$)|((^|/)\.env$)|((^|/)PlayDataCopy\.Filled\.cs(\.meta)?$)|(\.pc-lot$)'
-# A board's text: its header line alone on a line, or followed by an escaped line break in a string. The header is split
-# in two so that this file does not match. A board's text may only be where the game keeps its own levels' texts: the
-# texts the engine sync writes, the fail-timing positions, and two test fixtures of broken and sized texts.
-board_text_re='(^pc-''lot[[:space:]]*$)|(pc-''lot\\[nr])'
-board_text_places_re='Assets/Generated/Resources/Levels/.+|Assets/CoveredLot/Resources/FailTiming/fail-positions\.json|dotnet/CoveredLot\.Core\.Tests/Support/(BrokenTexts|LotsOfEverySize)\.cs'
+secret_file_re='(\.(keystore|jks|p12|p8|pfx|pem|mobileprovision)$)|((^|/)\.env$)|((^|/)PlayDataCopy\.Filled\.cs(\.meta)?$)'
+# A board: a file the engine's gen writes, or a board's text, its header alone on a line (indented or not) or followed by
+# an escaped line break in a string. The header is split in two so that this file does not match. A board may only be
+# where one of the two repositories keeps its own, which are public: the engine has no scan of its own and runs this one.
+board_file_re='\.pc-lot$'
+board_text_re='(^[[:space:]]*pc-''lot[[:space:]]*$)|(pc-''lot\\[nr])'
+board_places=(
+  # The game's: the level texts that the engine sync writes, the fail-timing positions, and two test fixtures of broken
+  # and sized texts.
+  'Assets/Generated/Resources/Levels/.+'
+  'Assets/CoveredLot/Resources/FailTiming/fail-positions\.json'
+  'dotnet/CoveredLot\.Core\.Tests/Support/(BrokenTexts|LotsOfEverySize)\.cs'
+  # The engine's: its golden board, its playtest's levels, the pack format's example, and three tests.
+  'packs/jam/golden/six-by-six\.pc-lot'
+  'clients/Playtest/Game/PlaytestLevels\.cs'
+  'src/PuzzleCore/Packs/PackJson\.cs'
+  'tests/PuzzleCore\.Tests/Jam/(LotCluesTests|LotPackLoaderTests|LotTextTests)\.cs'
+)
+board_places_re="^($(IFS='|'; printf '%s' "${board_places[*]}"))\$"
 
 hits=0
 report() {
@@ -142,12 +156,18 @@ scan_tree() {
     done < "$list"
   done
 
-  # The places are matched by the shell itself, since a process per file is slow on Windows.
-  local places_re="^(${board_text_places_re})\$"
+  # Boards, by their names and by their bytes. The places are matched by the shell itself, since a process per file is
+  # slow on Windows.
+  search "$list" -E -i -e "$board_file_re" "$names"
+  while IFS= read -r relative; do
+    if ! [[ "$relative" =~ $board_places_re ]]; then
+      report "$where" "$relative" "board-file"
+    fi
+  done < "$list"
   search "$list" -r -l -Z -a -E -e "$board_text_re" "$dir"
   while IFS= read -r -d '' file; do
     relative="${file#"$dir"/}"
-    if ! [[ "$relative" =~ $places_re ]]; then
+    if ! [[ "$relative" =~ $board_places_re ]]; then
       report "$where" "$relative" "board-text"
     fi
   done < "$list"
