@@ -1,0 +1,62 @@
+using System;
+using System.Globalization;
+using PuzzleCore;
+
+namespace CoveredLotCloud
+{
+    /// <summary>
+    /// A day of the Daily Lot: a calendar day in UTC. The daily rolls over at 00:00 UTC by the server's clock, never the
+    /// phone's (E1). The day's key, <c>yyyy-MM-dd</c> in invariant digits, names its board in the hidden pool and its shared
+    /// figures (<see cref="DailyBoard"/>, <see cref="DailyFigures"/>).
+    /// </summary>
+    public readonly struct DailyDay : IEquatable<DailyDay>, IComparable<DailyDay>
+    {
+        private const string KeyFormat = "yyyy-MM-dd";
+
+        private readonly DateOnly _date;
+
+        private DailyDay(DateOnly date) => _date = date;
+
+        /// <summary>The day's key: <c>yyyy-MM-dd</c>, in invariant digits.</summary>
+        public string Key => _date.ToString(KeyFormat, CultureInfo.InvariantCulture);
+
+        /// <summary>The UTC day the clock is in.</summary>
+        public static DailyDay Today(TimeProvider clock)
+        {
+            ArgumentNullException.ThrowIfNull(clock);
+            return new DailyDay(DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime));
+        }
+
+        /// <summary>The day a key names. Only the key's own form reads: <c>yyyy-MM-dd</c> exactly, of a real date.</summary>
+        public static Option<DailyDay> Parse(string key)
+        {
+            bool isDate = DateOnly.TryParseExact(key, KeyFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateOnly date);
+            return isDate && new DailyDay(date).Key == key ? Option.Some(new DailyDay(date)) : Option.None<DailyDay>();
+        }
+
+        /// <summary>The day the given number of days after this one, or before it when the number is negative.</summary>
+        public DailyDay Plus(int days) => new(_date.AddDays(days));
+
+        public bool Equals(DailyDay other) => _date == other._date;
+
+        public override bool Equals(object? obj) => obj is DailyDay other && Equals(other);
+
+        public override int GetHashCode() => _date.GetHashCode();
+
+        public int CompareTo(DailyDay other) => _date.CompareTo(other._date);
+
+        public override string ToString() => Key;
+
+        public static bool operator ==(DailyDay left, DailyDay right) => left.Equals(right);
+
+        public static bool operator !=(DailyDay left, DailyDay right) => !left.Equals(right);
+
+        public static bool operator <(DailyDay left, DailyDay right) => left.CompareTo(right) < 0;
+
+        public static bool operator <=(DailyDay left, DailyDay right) => left.CompareTo(right) <= 0;
+
+        public static bool operator >(DailyDay left, DailyDay right) => left.CompareTo(right) > 0;
+
+        public static bool operator >=(DailyDay left, DailyDay right) => left.CompareTo(right) >= 0;
+    }
+}

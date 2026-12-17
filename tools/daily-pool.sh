@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# Fills the Daily Lot's hidden pool (Q99, Q182) in the production environment of the game's Unity Cloud project, the one
+# the game is linked to in ProjectSettings.asset (U30): a board for each day from today (UTC) on, up to <days> days, that
+# has none yet. The engine's generator, built at the engine commit the game is synced to (tools/engine-cli.sh), makes the
+# boards by dotnet/CoveredLotCloud.Pool/daily-jam.plan.json under a pack id drawn at random for each run. The boards are
+# made into a folder of their own in <pool-dir>, which must be outside every repository, and stay there. The engine builds
+# a board from public inputs only, so that pack id is what keeps a board unknown until its day; it is never shown.
+# dotnet/CoveredLotCloud.Pool checks each board, then writes it, with the day's figures at zero, into the Private custom
+# items test-daily-pool and test-daily-figures through the UGS tool, as new items, so no day already written changes; then
+# it reads every written day back. With --dry-run it generates and checks the boards, and writes nothing. Nothing it prints
+# holds a board or a run's pack id; a failed UGS call's output goes to <pool-dir>/ugs-errors.txt. It never runs in
+# tools/check.sh. The UGS tool must already be signed in; this script never reads its login. Set UGS to the tool's path
+# when it is not on PATH.
+#
+# Usage: tools/daily-pool.sh <engine-dir> <pool-dir> <days> [--dry-run]
+# Exit codes: 0 the pool holds a board for every day asked for (with --dry-run: each day without one got a checked
+# board); 1 a step failed, or some days still have no board; 2 bad arguments, or a pool folder inside a repository.
+export LC_ALL=C LANG=C
+set -euo pipefail
+
+readonly ENVIRONMENT=production
+readonly PLAN=dotnet/CoveredLotCloud.Pool/daily-jam.plan.json
+readonly TOOL=dotnet/CoveredLotCloud.Pool/bin/Release/net10.0/CoveredLotCloud.Pool.dll
+readonly WORK=artifacts/local/daily-pool
+ugs="${UGS:-ugs}"
+
+usage() {
+  echo "usage: tools/daily-pool.sh <engine-dir> <pool-dir> <days> [--dry-run]" >&2
+  exit 2
+}
+refuse() {
+  echo "daily-pool: $1" >&2
+  exit 1
+}
+
+dry_run=()
+if [ "$#" -eq 4 ] && [ "$4" = --dry-run ]; then
+  dry_run=(--dry-run)
+elif [ "$#" -ne 3 ]; then
+  usage
+fi
+engine="$1"
+days="$3"
+mkdir -p "$2"
+pool_dir="$(cd "$2" && pwd)"
+if git -C "$pool_dir" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
+  echo "daily-pool: $pool_dir is inside a git repository; the boards must stay outside every repository" >&2
+  exit 2
+fi
+
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+project_id="$(sed -n 's/^  cloudProjectId: \([0-9a-f-]*\)$/\1/p' ProjectSettings/ProjectSettings.asset)"
+[ -n "$project_id" ] || refuse "ProjectSettings.asset names no cloud project"
+
+# The .NET tool and the UGS tool are Windows programs on Windows: hand them Windows paths there.
+native_path() {
+  if command -v cygpath > /dev/null; then cygpath -m "$1"; else printf '%s' "$1"; fi
+}
+if [[ "$ugs" == */* ]]; then
+  ugs="$(native_path "$ugs")"
+fi
+
+source tools/engine-cli.sh
+build_engine_cli "$engine"
+
+mkdir -p "$WORK"
+if ! (cd dotnet && dotnet build CoveredLotCloud.Pool -c Release -nologo) > "$WORK/build.log" 2>&1; then
+  tail -n 40 "$WORK/build.log" >&2
+  refuse "dotnet/CoveredLotCloud.Pool did not build"
+fi
+
+dotnet "$TOOL" --engine-cli "$(native_path "$(pwd)/$engine_cli")" --plan "$(native_path "$(pwd)/$PLAN")" \
+  --pool-dir "$(native_path "$pool_dir")" --days "$days" --ugs "$ugs" --project-id "$project_id" \
+  --environment "$ENVIRONMENT" "${dry_run[@]+"${dry_run[@]}"}"

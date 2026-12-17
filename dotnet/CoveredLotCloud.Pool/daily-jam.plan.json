@@ -1,0 +1,22 @@
+{
+  "format": "pc-lot-plan",
+  "formatVersion": 1,
+  "generatorVersion": 1,
+  "triesPerSlot": 60,
+  "boards": [
+    {"name": "eight-easy", "width": 8, "height": 8, "colours": 5, "sets": 7, "bays": 6, "minSlack": 3, "maxSlack": 3, "vanShare": 250, "pillars": 3, "minBlocked": 450},
+    {"name": "eight-normal", "width": 8, "height": 8, "colours": 5, "sets": 7, "bays": 6, "minSlack": 2, "maxSlack": 2, "vanShare": 250, "pillars": 3, "minBlocked": 450}
+  ],
+  "segments": [
+    {
+      "cycle": [
+        {"board": "eight-normal", "covers": {"count": 4, "rung": "D3", "tags": ["Not", "Ahead", "Touch"]}, "gates": {"greedyAtMost": 700, "planner3AtLeast": 500}},
+        {"board": "eight-easy", "covers": {"count": 4, "rung": "D2", "tags": ["Not", "Ahead", "Touch"]}, "gates": {"greedyAtMost": 700, "planner3AtLeast": 500}},
+        {"board": "eight-normal", "covers": {"count": 5, "rung": "D3", "tags": ["Not", "Ahead", "Touch"]}, "gates": {"greedyAtMost": 700, "planner3AtLeast": 500}},
+        {"board": "eight-normal", "covers": {"count": 4, "rung": "D2", "tags": ["Not", "Ahead", "Touch"]}, "gates": {"greedyAtMost": 700, "planner3AtLeast": 500}},
+        {"board": "eight-easy", "covers": {"count": 5, "rung": "D3", "tags": ["Not", "Ahead", "Touch"]}, "gates": {"greedyAtMost": 700, "planner3AtLeast": 500}},
+        {"board": "eight-normal", "covers": {"count": 3, "rung": "D2", "tags": ["Not", "Ahead", "Touch"]}, "gates": {"greedyAtMost": 700, "planner3AtLeast": 500}}
+      ]
+    }
+  ]
+}

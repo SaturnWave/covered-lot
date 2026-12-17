@@ -5,7 +5,10 @@
 # It checks every commit that the remote does not have yet:
 #   - the author and committer emails must be GitHub noreply addresses;
 #   - the commit message, the names of added or changed files and their bytes (text and
-#     binary alike) must hold no secret and no personal data.
+#     binary alike) must hold no secret and no personal data;
+#   - none may publish a Daily Lot board before its day (Q99): no board file the engine's gen
+#     writes (*.pc-lot), no pack id of a pool run (tools/daily-pool.sh), and no board's text,
+#     raw or escaped in a string, outside the places the game keeps its own levels' texts.
 # Then it checks every file in HEAD the same way.
 #
 # A hit names the commit, the file and the pattern, never the matched text.
@@ -46,6 +49,7 @@ content_patterns=(
   "users-folder|s|/User""s/"
   "one-drive-folder|i|one""drive"
   "app-data-folder|i|app""data"
+  'daily-pool-pack|s|dailypool-[0-9a-f]{32}'
 )
 
 # Personal data of whoever runs the scan, read from the environment at run time and never
@@ -70,7 +74,12 @@ email_re='[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
 allowed_email_re='(^([0-9]+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com$)|(^noreply@(anthropic|github)\.com$)'
 commit_email_re='^([0-9]+\+)?[A-Za-z0-9-]+@users\.noreply\.github\.com$'
 # Signing and environment files, and the C# file of the user's details that a release build writes, with its .meta.
-secret_file_re='(\.(keystore|jks|p12|p8|pfx|pem|mobileprovision)$)|((^|/)\.env$)|((^|/)PlayDataCopy\.Filled\.cs(\.meta)?$)'
+secret_file_re='(\.(keystore|jks|p12|p8|pfx|pem|mobileprovision)$)|((^|/)\.env$)|((^|/)PlayDataCopy\.Filled\.cs(\.meta)?$)|(\.pc-lot$)'
+# A board's text: its header line alone on a line, or followed by an escaped line break in a string. The header is split
+# in two so that this file does not match. A board's text may only be where the game keeps its own levels' texts: the
+# texts the engine sync writes, the fail-timing positions, and two test fixtures of broken and sized texts.
+board_text_re='(^pc-''lot[[:space:]]*$)|(pc-''lot\\[nr])'
+board_text_places_re='Assets/Generated/Resources/Levels/.+|Assets/CoveredLot/Resources/FailTiming/fail-positions\.json|dotnet/CoveredLot\.Core\.Tests/Support/(BrokenTexts|LotsOfEverySize)\.cs'
 
 hits=0
 report() {
@@ -132,6 +141,16 @@ scan_tree() {
       report "$where" "${file#"$dir"/}" "$pattern_name"
     done < "$list"
   done
+
+  # The places are matched by the shell itself, since a process per file is slow on Windows.
+  local places_re="^(${board_text_places_re})\$"
+  search "$list" -r -l -Z -a -E -e "$board_text_re" "$dir"
+  while IFS= read -r -d '' file; do
+    relative="${file#"$dir"/}"
+    if ! [[ "$relative" =~ $places_re ]]; then
+      report "$where" "$relative" "board-text"
+    fi
+  done < "$list"
 
   local folder_re
   for folder_re in "${home_folder_res[@]+"${home_folder_res[@]}"}"; do

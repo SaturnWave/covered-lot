@@ -1,0 +1,41 @@
+using System.Collections.Generic;
+using System.Linq;
+using CoveredLot.Core.Catalogue;
+using CoveredLotCloud;
+using PuzzleCore;
+using PuzzleCore.Packs;
+using Xunit.Sdk;
+
+namespace CoveredLot.Core.Tests.Support
+{
+    /// <summary>
+    /// Boards of the Daily Lot's pool for the tests, made from the levels the game ships, so that no board's text is written
+    /// into a test (tools/scan-before-push.sh refuses one outside the places the game keeps its levels' texts).
+    /// </summary>
+    internal static class DailyBoards
+    {
+        /// <summary>The level text the game ships for a listed level, and the listing.</summary>
+        public static (string Text, PresentationLevel Listed) Shipped(int index)
+        {
+            PresentationLevel listed = ShippedLevels.Listed()[index];
+            return (ShippedLevels.Text(listed.Level.Value), listed);
+        }
+
+        /// <summary>The board of the shipped level at the index, with the par its listing gives.</summary>
+        public static DailyBoard Board(int index)
+        {
+            (string text, PresentationLevel listed) = Shipped(index);
+            return DailyBoard.Of(text, ParOf(listed));
+        }
+
+        /// <summary>The boards of the first shipped levels, one per level, in their order.</summary>
+        public static IReadOnlyList<DailyBoard> Boards(int count) => Enumerable.Range(0, count).Select(Board).ToList();
+
+        public static PeakPar ParOf(PresentationLevel listed) =>
+            listed.Grade.Plan.PeakPar.TryGet(out CapacityCount bays)
+                ? new PeakPar(bays)
+                : throw new XunitException(listed.Level.Value + " is listed with no par.");
+
+        public static PeakPar Par(int bays) => new(new CapacityCount(bays));
+    }
+}

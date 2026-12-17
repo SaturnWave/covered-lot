@@ -20,6 +20,8 @@
          offline here (Q171). -->
     <ProjectReference Include="..\CoveredLotCloud\CoveredLotCloud.csproj" />
     <ProjectReference Include="..\CoveredLotCloud.Check\CoveredLotCloud.Check.csproj" />
+    <!-- The Daily Lot's pool tool, whose readers and checks are tested offline here; its fill runs only by hand. -->
+    <ProjectReference Include="..\CoveredLotCloud.Pool\CoveredLotCloud.Pool.csproj" />
   </ItemGroup>
   <!-- The tests also call the engine themselves, on the same shipped DLLs that Core is built against. -->
   <ItemGroup>

@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Daily Lot's pool tool, which tools/daily-pool.sh builds and runs on demand, never tools/check.sh, because it
+       writes to production: it has the engine's generator make the boards under a pack id drawn at random for the run,
+       checks them, and writes each missing day's board and zero figures into the Private custom items through the UGS
+       tool. The .NET tests check what it reads and decides offline. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CoveredLotCloud.Pool</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CoveredLot.Core\CoveredLot.Core.csproj" />
+    <ProjectReference Include="..\CoveredLotCloud\CoveredLotCloud.csproj" />
+  </ItemGroup>
+  <!-- The engine DLLs the game ships: the boards are read with the engine the module judges them with. -->
+  <ItemGroup>
+    <Reference Include="PuzzleCore">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleCore.Jam">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.Jam.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>
