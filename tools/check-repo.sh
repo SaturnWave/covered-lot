@@ -68,6 +68,7 @@ must_be_tracked=(
   dotnet/CoveredLotCloud.Pool/daily-jam.plan.json
   cloud/test-bracket.lb
   cloud/players-cannot-write-scores.ac
+  cloud/players-cannot-reach-game-data.ac
   dotnet/Shared/Samples/UnityReports/passed.xml
   dotnet/Shared/Samples/UnityLogs/clean.txt
   Assets/Tests/EditMode/CoreInUnityTests.cs

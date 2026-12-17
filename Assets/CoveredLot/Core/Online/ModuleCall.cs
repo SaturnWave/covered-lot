@@ -5,10 +5,10 @@ using PuzzleCore.Records;
 namespace CoveredLot.Core.Online
 {
     /// <summary>
-    /// A call to the game's Cloud Code module (Q171) as Cloud Code's public client API takes one: a POST to the function's
-    /// address in the game's Unity Cloud project, made with the signed-in player's token, whose body holds the function's
-    /// parameters as <c>{"params":{…}}</c>. The module's functions take these names and this parameter; the .NET tests
-    /// hold the module to them.
+    /// A call to the game's Cloud Code module (Q171, and the Daily Lot's two, Q182) as Cloud Code's public client API
+    /// takes one: a POST to the function's address in the game's Unity Cloud project, made with the signed-in player's
+    /// token, whose body holds the function's parameters as <c>{"params":{…}}</c>. The module's functions take these
+    /// names and this parameter; the .NET tests hold the module to them.
     /// </summary>
     public sealed class ModuleCall
     {
@@ -18,11 +18,17 @@ namespace CoveredLot.Core.Online
         /// <summary>The function that judges a won level's record and keeps what the win earned.</summary>
         public const string SubmitWinFunction = "SubmitWin";
 
-        /// <summary>SubmitWin's parameter: the record, as the text RecordJson writes.</summary>
+        /// <summary>SubmitWin's and SubmitDaily's parameter: the record, as the text RecordJson writes.</summary>
         public const string RecordParameter = "record";
 
         /// <summary>The function that deletes the caller's Cloud Save data.</summary>
         public const string DeleteMyDataFunction = "DeleteMyData";
+
+        /// <summary>The function that serves today's Daily Lot board and opens the caller's counted attempt of the day (Q182).</summary>
+        public const string GetDailyFunction = "GetDaily";
+
+        /// <summary>The function that judges the record of a Daily Lot counted attempt and counts it.</summary>
+        public const string SubmitDailyFunction = "SubmitDaily";
 
         private const string ParametersMember = "params";
 
@@ -38,14 +44,22 @@ namespace CoveredLot.Core.Online
         public string Body { get; }
 
         /// <summary>SubmitWin with a record as the game's session makes it.</summary>
-        public static ModuleCall SubmitWin(ActionRecord<Exit> record) =>
-            new(SubmitWinFunction, BodyOf(new JsonMember(RecordParameter, new JsonString(RecordJson.Write(record, ExitJson.Instance)))));
+        public static ModuleCall SubmitWin(ActionRecord<Exit> record) => new(SubmitWinFunction, BodyOf(RecordMember(record)));
 
         public static ModuleCall DeleteMyData() => new(DeleteMyDataFunction, BodyOf());
+
+        /// <summary>GetDaily, which takes no parameter: the day is the server's.</summary>
+        public static ModuleCall GetDaily() => new(GetDailyFunction, BodyOf());
+
+        /// <summary>SubmitDaily with the record of a Daily Lot counted attempt, in DailyProof mode.</summary>
+        public static ModuleCall SubmitDaily(ActionRecord<Exit> record) => new(SubmitDailyFunction, BodyOf(RecordMember(record)));
 
         /// <summary>The function's address in the Unity Cloud project of the id: the game's own, Application.cloudProjectId.</summary>
         public string AddressIn(string cloudProjectId) =>
             "https://cloud-code.services.api.unity.com/v1/projects/" + cloudProjectId + "/modules/" + ModuleName + "/" + Function;
+
+        private static JsonMember RecordMember(ActionRecord<Exit> record) =>
+            new(RecordParameter, new JsonString(RecordJson.Write(record, ExitJson.Instance)));
 
         private static string BodyOf(params JsonMember[] parameters) =>
             JsonWriter.Canonical(new JsonObject(new[] { new JsonMember(ParametersMember, new JsonObject(parameters)) }));

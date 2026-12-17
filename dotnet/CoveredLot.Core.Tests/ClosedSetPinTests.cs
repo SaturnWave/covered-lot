@@ -26,7 +26,7 @@ namespace CoveredLot.Core.Tests
     /// events that the catalogue, the session and the pictures switch over, the values their cases carry (FailKind,
     /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue, and the debug
     /// overlay's DeductionRung and FailCause), and Core's own.
-    /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal, Swatch,
+    /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal, DailyRefusal, DailyEnd, Swatch,
     /// DevCulture, SmokeFailure, DevRun, ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation and ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
     /// through its generic definition; Core's own hierarchies also by their private constructors, which keep any other
     /// assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
@@ -233,6 +233,18 @@ namespace CoveredLot.Core.Tests
             AssertCoreCases(typeof(WinAnswer), "Accepted", "Refused");
         }
 
+        [Fact]
+        public void DailyAnswer_is_closed_with_exactly_the_cases_Counted_NoBoard_and_Open()
+        {
+            AssertCoreCases(typeof(DailyAnswer), "Counted", "NoBoard", "Open");
+        }
+
+        [Fact]
+        public void DailyRecordAnswer_is_closed_with_exactly_the_cases_Counted_and_Refused()
+        {
+            AssertCoreCases(typeof(DailyRecordAnswer), "Counted", "Refused");
+        }
+
         /// <summary>A player is a value anyone may make (a save names one), so only its cases are pinned, not who makes them.</summary>
         [Fact]
         public void TestPlayer_is_closed_with_exactly_the_cases_Owner_and_Tester()
@@ -251,6 +263,19 @@ namespace CoveredLot.Core.Tests
         public void DevCulture_has_exactly_the_values_Device_Turkish_and_Swedish_in_this_order()
         {
             AssertValues<DevCulture>("Device", "Turkish", "Swedish");
+        }
+
+        [Fact]
+        public void DailyRefusal_has_exactly_its_nine_values_in_the_order_the_module_checks_them()
+        {
+            AssertValues<DailyRefusal>(
+                "Malformed", "UnsupportedVersion", "NotDaily", "TooLate", "UnknownBoard", "NotOpened", "AlreadyCounted", "InvalidReplay", "NotFinished");
+        }
+
+        [Fact]
+        public void DailyEnd_has_exactly_the_values_Won_Failed_and_Conceded_in_this_order()
+        {
+            AssertValues<DailyEnd>("Won", "Failed", "Conceded");
         }
 
         [Fact]

@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Deploys the Cloud Code module dotnet/CoveredLotCloud, the test board cloud/test-bracket.lb and the access rule
-# cloud/players-cannot-write-scores.ac to the production environment of the game's Unity Cloud project, the one the game
-# is linked to in ProjectSettings.asset (Q171, U30). It publishes the module for linux-x64 and zips the output into
+# Deploys the Cloud Code module dotnet/CoveredLotCloud, the test board cloud/test-bracket.lb and the access rules
+# cloud/players-cannot-write-scores.ac and cloud/players-cannot-reach-game-data.ac to the production environment of the
+# game's Unity Cloud project, the one the game is linked to in ProjectSettings.asset (Q171, Q182, U30). It publishes the module for linux-x64 and zips the output into
 # artifacts/local/cloud/CoveredLotCloud.ccm, shows the UGS tool's dry run, then deploys. It never passes --reconcile, so
 # nothing else in the project changes. The UGS tool must already be signed in; this script never reads its login. Set
 # UGS to the tool's path when it is not on PATH.
 #
 # Two limits of Unity's side shape the files. The board has no buckets: the UGS tool 2.1.0 sends a bucket size as a
-# decimal, 30.0, and the Leaderboards service refuses anything but a whole number. The rule denies players every
+# decimal, 30.0, and the Leaderboards service refuses anything but a whole number. The first rule denies players every
 # Leaderboards write (urn:ugs:leaderboards:*, as Unity's Leaderboards building block does): with only the add-score
 # pattern of Unity's Cloud Code docs, a test player's own score write still went through, and the broad pattern denied it
-# within a minute of its deploy.
+# within a minute of its deploy. The second denies players every call on Cloud Save's game data, the custom items that
+# hold the Daily Lot's pool and figures (docs/daily-lot-server.md), on top of their Private access class; the module
+# reaches them with its service token, which no player rule touches.
 #
 # Usage: tools/cloud-deploy.sh [--dry-run]
 # Exit codes: 0 when the deploy, or with --dry-run the dry run, succeeded; 1 otherwise.
@@ -43,7 +45,7 @@ if [ ! -f "$archive" ]; then
   exit 1
 fi
 
-files=("$(native_path "$archive")" cloud/test-bracket.lb cloud/players-cannot-write-scores.ac)
+files=("$(native_path "$archive")" cloud/test-bracket.lb cloud/players-cannot-write-scores.ac cloud/players-cannot-reach-game-data.ac)
 "$ugs" deploy "${files[@]}" -p "$project_id" -e "$ENVIRONMENT" --dry-run
 if [ "${1:-}" = "--dry-run" ]; then
   exit 0

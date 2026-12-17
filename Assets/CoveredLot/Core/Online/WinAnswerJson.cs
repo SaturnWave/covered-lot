@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Globalization;
 using CoveredLot.Core.Session;
 using PuzzleCore;
 using PuzzleCore.Json;
@@ -17,7 +15,7 @@ namespace CoveredLot.Core.Online
     public static class WinAnswerJson
     {
         /// <summary>The member of Cloud Code's reply that holds a function's answer.</summary>
-        public const string OutputMember = "output";
+        public const string OutputMember = ModuleReply.OutputMember;
 
         public const string VerdictMember = "verdict";
 
@@ -78,25 +76,7 @@ namespace CoveredLot.Core.Online
         /// level id, the attempt's stars and the level's best stars, each 1 to 3 and the best no lower than the attempt's,
         /// and a total of best stars no lower than the level's best; a refused one holds the name of a refusal.
         /// </summary>
-        public static FileLoadResult<WinAnswer> Read(string reply)
-        {
-            var problems = new List<FileProblem>();
-            JsonParseResult parse = JsonReader.Parse(reply);
-            if (!(parse is JsonParseResult.Parsed parsed))
-            {
-                string where = parse is JsonParseResult.Failed failed
-                    ? "line " + failed.Position.Line.ToString(CultureInfo.InvariantCulture) + ", column " + failed.Position.Column.ToString(CultureInfo.InvariantCulture) + ": " + failed.Message
-                    : "the reply is not JSON";
-                problems.Add(new FileProblem("$", where));
-                return new FileLoadResult<WinAnswer>.Invalid(problems);
-            }
-
-            JsonFields? answer = JsonFields.Of(parsed.Value, "$", problems)?.RequiredObject(OutputMember);
-            WinAnswer? read = answer == null ? null : AnswerOf(answer);
-            return read != null && problems.Count == 0
-                ? new FileLoadResult<WinAnswer>.Loaded(read)
-                : new FileLoadResult<WinAnswer>.Invalid(problems);
-        }
+        public static FileLoadResult<WinAnswer> Read(string reply) => ModuleReply.Read(reply, AnswerOf);
 
         /// <summary>The answer the fields hold; null after reporting each problem.</summary>
         private static WinAnswer? AnswerOf(JsonFields answer)

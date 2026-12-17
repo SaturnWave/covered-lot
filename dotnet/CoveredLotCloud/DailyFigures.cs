@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using CoveredLot.Core.Online;
 using Newtonsoft.Json.Linq;
 using PuzzleCore;
 
@@ -58,6 +59,29 @@ namespace CoveredLotCloud
         /// <summary>The wins at each peak, in ascending order of the peak.</summary>
         public IReadOnlyDictionary<CapacityCount, int> WinsByPeak => _winsByPeak;
 
+        /// <summary>These figures with one more counted attempt opened.</summary>
+        public DailyFigures WithOneMoreOpened() => new(checked(Opened + 1), Won, Failed, Conceded, _winsByPeak);
+
+        /// <summary>
+        /// These figures with a counted attempt's result: its end counted, and a win at its peak. Throws when every opened
+        /// attempt has ended already: the module counts a result only for an attempt the figures counted as opened.
+        /// </summary>
+        public DailyFigures With(DailyResult result)
+        {
+            if ((long)Won + Failed + Conceded >= Opened)
+            {
+                throw new InvalidOperationException("A result is counted only for an opened attempt, and every opened attempt has ended.");
+            }
+
+            return result.End switch
+            {
+                DailyEnd.Won => new DailyFigures(Opened, Won + 1, Failed, Conceded, WinsWithOneAt(result.Peak.Bays)),
+                DailyEnd.Failed => new DailyFigures(Opened, Won, Failed + 1, Conceded, _winsByPeak),
+                DailyEnd.Conceded => new DailyFigures(Opened, Won, Failed, Conceded + 1, _winsByPeak),
+                _ => throw new ArgumentOutOfRangeException(nameof(result), result.End, "Not an end of a counted attempt."),
+            };
+        }
+
         public JObject ToJson()
         {
             var peaks = new JObject();
@@ -111,6 +135,14 @@ namespace CoveredLotCloud
             }
 
             return new DailyFigures(opened, won, failed, conceded, winsByPeak);
+        }
+
+        /// <summary>The wins at each peak with one more win at the given peak. The figures never change a dictionary they hold.</summary>
+        private SortedDictionary<CapacityCount, int> WinsWithOneAt(CapacityCount peak)
+        {
+            var wins = new SortedDictionary<CapacityCount, int>(_winsByPeak);
+            wins[peak] = wins.TryGetValue(peak, out int count) ? checked(count + 1) : 1;
+            return wins;
         }
 
         /// <summary>The named field's value as a count: an integer from 0 to int.MaxValue. Throws FormatException otherwise.</summary>

@@ -19,11 +19,11 @@ using Xunit.Sdk;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The phone's calls to the Cloud Code module (Q171). SubmitWin's body holds, under the one parameter the module's
-    /// function takes, the record as RecordJson writes it, and the module accepts the record a won Level 1 sends;
-    /// DeleteMyData's body holds no parameter; each call goes to its function in the project's module. The module offers
-    /// exactly these two functions, under these names and with these parameters, and its assembly and the deploy script's
-    /// archive carry the module's name, which Cloud Code takes from the archive.
+    /// The phone's calls to the Cloud Code module (Q171, Q182). SubmitWin's and SubmitDaily's bodies hold, under the one
+    /// parameter the module's functions take, the record as RecordJson writes it, and the module accepts the record a won
+    /// Level 1 sends; DeleteMyData's and GetDaily's bodies hold no parameter; each call goes to its function in the
+    /// project's module. The module offers exactly these four functions, under these names and with these parameters, and
+    /// its assembly and the deploy script's archive carry the module's name, which Cloud Code takes from the archive.
     /// </summary>
     public sealed class ModuleCallTests
     {
@@ -47,6 +47,19 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void SubmitDaily_s_body_holds_the_record_as_RecordJson_writes_it_under_the_record_parameter()
+        {
+            ActionRecord<Exit> record = WonLevelOneRecord() with { Mode = PlayMode.DailyProof };
+
+            JObject body = JObject.Parse(ModuleCall.SubmitDaily(record).Body);
+
+            Assert.Equal(new[] { "params" }, body.Properties().Select(member => member.Name));
+            JObject parameters = Assert.IsType<JObject>(body["params"]);
+            Assert.Equal(new[] { ModuleCall.RecordParameter }, parameters.Properties().Select(member => member.Name));
+            Assert.Equal(RecordJson.Write(record, ExitJson.Instance), parameters.Value<string>(ModuleCall.RecordParameter));
+        }
+
+        [Fact]
         public void The_module_accepts_the_record_a_won_Level_1_sends()
         {
             JObject body = JObject.Parse(ModuleCall.SubmitWin(WonLevelOneRecord()).Body);
@@ -56,9 +69,10 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DeleteMyData_s_body_holds_no_parameter()
+        public void DeleteMyData_s_and_GetDaily_s_bodies_hold_no_parameter()
         {
             Assert.Equal("{\"params\":{}}", ModuleCall.DeleteMyData().Body);
+            Assert.Equal("{\"params\":{}}", ModuleCall.GetDaily().Body);
         }
 
         [Fact]
@@ -66,20 +80,28 @@ namespace CoveredLot.Core.Tests
         {
             Assert.Equal(ModuleAddress + "SubmitWin", ModuleCall.SubmitWin(WonLevelOneRecord()).AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "DeleteMyData", ModuleCall.DeleteMyData().AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "GetDaily", ModuleCall.GetDaily().AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "SubmitDaily", ModuleCall.SubmitDaily(WonLevelOneRecord() with { Mode = PlayMode.DailyProof }).AddressIn(ProjectId));
         }
 
         [Fact]
-        public void The_module_offers_exactly_SubmitWin_and_DeleteMyData_with_the_parameters_the_calls_fill()
+        public void The_module_offers_exactly_DeleteMyData_GetDaily_SubmitDaily_and_SubmitWin_with_the_parameters_the_calls_fill()
         {
             MethodInfo[] functions = typeof(CoveredLotCloudModule).GetMethods()
                 .Where(method => method.GetCustomAttribute<CloudCodeFunctionAttribute>() != null)
                 .OrderBy(method => method.Name, StringComparer.Ordinal)
                 .ToArray();
 
-            Assert.Equal(new[] { ModuleCall.DeleteMyDataFunction, ModuleCall.SubmitWinFunction }, functions.Select(FunctionName));
-            Assert.Equal(new[] { typeof(IExecutionContext) }, functions[0].GetParameters().Select(parameter => parameter.ParameterType));
-            Assert.Equal(new[] { typeof(IExecutionContext), typeof(string) }, functions[1].GetParameters().Select(parameter => parameter.ParameterType));
-            Assert.Equal(ModuleCall.RecordParameter, functions[1].GetParameters()[1].Name);
+            Assert.Equal(
+                new[] { ModuleCall.DeleteMyDataFunction, ModuleCall.GetDailyFunction, ModuleCall.SubmitDailyFunction, ModuleCall.SubmitWinFunction },
+                functions.Select(FunctionName));
+            Assert.Equal(functions.Select(function => function.Name), functions.Select(FunctionName));
+            Assert.All(functions.Take(2), function => Assert.Equal(new[] { typeof(IExecutionContext) }, function.GetParameters().Select(parameter => parameter.ParameterType)));
+            Assert.All(functions.Skip(2), function =>
+            {
+                Assert.Equal(new[] { typeof(IExecutionContext), typeof(string) }, function.GetParameters().Select(parameter => parameter.ParameterType));
+                Assert.Equal(ModuleCall.RecordParameter, function.GetParameters()[1].Name);
+            });
         }
 
         [Fact]
