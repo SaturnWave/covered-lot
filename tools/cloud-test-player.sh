@@ -99,3 +99,20 @@ delete_account() {
 account_gone() {
   gone "an account" "$1" "$ugs" player get "$1" -p "$project_id"
 }
+
+# delete_left_player <id>: deletes what an earlier run left of the player in the phone's order, once its Cloud Save data
+# is gone: its board scores, then its account, unless that is gone already.
+delete_left_player() {
+  local id="$1"
+  if ! no_cloud_save_items "$id"; then
+    echo "$SCRIPT_NAME: delete the Cloud Save data of test player $(mask "$id") on the dashboard, then run with --delete-left-player again" >&2
+    return 1
+  fi
+  purge_board_scores "$id" || return 1
+  if "$ugs" player get "$id" -p "$project_id" > /dev/null 2>&1; then
+    delete_account "$id" || return 1
+  elif ! account_gone "$id"; then
+    return 1
+  fi
+  echo "$SCRIPT_NAME: test player $(mask "$id"): nothing left, the account included"
+}

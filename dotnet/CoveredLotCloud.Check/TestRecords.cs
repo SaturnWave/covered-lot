@@ -117,14 +117,8 @@ namespace CoveredLotCloud.Check
                 ? record with { Level = record.Level with { Level = unlisted } }
                 : throw new InvalidOperationException("The pack's slot 9999 has no level id.");
 
-        private static ActionRecord<Exit> Refingerprinted(ActionRecord<Exit> record)
-        {
-            string hex = record.Level.Fingerprint.Hex;
-            string changed = string.Concat(hex[0] == '0' ? "1" : "0", hex.AsSpan(1));
-            return LevelFingerprint.Parse(changed).TryGet(out LevelFingerprint fingerprint)
-                ? record with { Level = record.Level with { Fingerprint = fingerprint } }
-                : throw new InvalidOperationException("A fingerprint with one digit changed does not parse.");
-        }
+        private static ActionRecord<Exit> Refingerprinted(ActionRecord<Exit> record) =>
+            record with { Level = record.Level with { Fingerprint = Fingerprints.OneDigitChanged(record.Level.Fingerprint) } };
 
         private static string Write(ActionRecord<Exit> record) => RecordJson.Write(record, ExitJson.Instance);
     }

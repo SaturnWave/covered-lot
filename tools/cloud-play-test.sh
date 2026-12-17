@@ -106,23 +106,6 @@ run_under() {
   echo "$SCRIPT_NAME: the $run run passed"
 }
 
-# delete_left_player <id>: deletes what an earlier run left of the player in the phone's order, once its Cloud Save data
-# is gone: its board scores, then its account, unless the test deleted that already.
-delete_left_player() {
-  local id="$1"
-  if ! no_cloud_save_items "$id"; then
-    echo "$SCRIPT_NAME: delete the Cloud Save data of test player $(mask "$id") on the dashboard, then run with --delete-left-player again" >&2
-    return 1
-  fi
-  purge_board_scores "$id" || return 1
-  if "$ugs" player get "$id" -p "$project_id" > /dev/null 2>&1; then
-    delete_account "$id" || return 1
-  elif ! account_gone "$id"; then
-    return 1
-  fi
-  echo "$SCRIPT_NAME: test player $(mask "$id"): nothing left, the account included"
-}
-
 if [ -e "$LOCK_FILE" ]; then
   echo "$SCRIPT_NAME: $LOCK_FILE exists: close the Unity editor, or delete the file when no editor has the project open" >&2
   exit 2

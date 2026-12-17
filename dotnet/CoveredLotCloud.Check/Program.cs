@@ -1,69 +1,107 @@
 using System;
-using System.IO;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Threading.Tasks;
 using CoveredLotCloud;
 using CoveredLotCloud.Check;
 
-// The live check (tools/cloud-check.sh): makes an anonymous test player in production, writes its id to the player file
-// before anything else, runs the steps, and deletes the player's Cloud Save data even when a step failed. The board score
-// and the account are deleted afterwards by the script, with the UGS tool. Exit codes: 0 every expectation held; 1 one
-// failed or no player was made, and no Cloud Save data is left; 2 wrong arguments; 3 the Cloud Save data may be left.
-if (args.Length != 4 || args[0] != "--project-id" || args[2] != "--player-file")
+// The live check and the bots' run against production (tools/cloud-check.sh; docs/unity-cloud-lead-part.md section 5,
+// docs/daily-lot-server.md sections 3 and 4). Each test player's id goes to the player file before the player is used.
+// The live check runs the win's steps, the access probes and the Daily Lot's steps; the bots' run plays today's test
+// board with the number of bots given. Then every player's Cloud Save data is deleted, even when a step failed, broke off
+// or ended the run with a defect; the script deletes the board scores and the accounts afterwards, with the UGS tool.
+// Exit codes: 0 every expectation held; 1 one failed, a step broke off or no player was made, and no player's Cloud Save
+// data is left; 2 wrong arguments; 3 a player's Cloud Save data may be left.
+if (!CheckOptions.Parse(args).TryGet(out CheckOptions? options))
 {
-    Console.Error.WriteLine("usage: CoveredLotCloud.Check --project-id <id> --player-file <path>");
+    Console.Error.WriteLine(CheckOptions.Usage);
     return 2;
 }
 
-string projectId = args[1];
-string playerFile = args[3];
-TestRecords records = TestRecords.OfLevelOne(new EmbeddedLevelTexts());
-var judge = new WinCheck(ServerLevels.Load(new EmbeddedLevelTexts()));
-
 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-var ugs = new UgsRest(http, projectId);
-TestPlayer? player = null;
-string? noPlayer = await RunStepAsync(async () => player = await ugs.SignUpAsync());
-if (noPlayer is not null || player is null)
+var ugs = new UgsRest(http, options.ProjectId);
+var players = new TestPlayers(ugs, options.PlayerFile);
+var report = new CheckReport(players);
+var brokeOff = new List<string>();
+var deletion = new CheckReport(players);
+var deletionBrokeOff = new List<string>();
+try
 {
-    Console.WriteLine("FAILED: no test player: " + noPlayer);
-    return 1;
+    switch (options.Run)
+    {
+        case CheckRun.Live:
+            await RunTheLiveCheckAsync();
+            break;
+        case CheckRun.Bots bots:
+            await RunStepAsync("the bots' run", () => new BotsRun(ugs, players, report).RunAsync(bots.Count), brokeOff);
+            break;
+        default:
+            throw new InvalidOperationException("The options give no run this program knows.");
+    }
+}
+finally
+{
+    foreach (TestPlayer player in players.Made)
+    {
+        await RunStepAsync("the Cloud Save deletion of " + player, () => CloudSaveDeletion.RunAsync(ugs, player, deletion), deletionBrokeOff);
+    }
 }
 
-string? folder = Path.GetDirectoryName(Path.GetFullPath(playerFile));
-if (folder is not null)
-{
-    Directory.CreateDirectory(folder);
-}
-
-File.WriteAllText(playerFile, player.Id + "\n");
-Console.WriteLine("made " + player);
-
-var check = new LiveCheck(ugs, player, records, judge);
-string? brokeOff = await RunStepAsync(check.RunAsync);
-string? deletionBrokeOff = await RunStepAsync(check.DeleteCloudSaveAsync);
-
-foreach (string failure in check.Failures)
+foreach (string failure in report.Failures)
 {
     Console.WriteLine("failure: " + failure);
 }
 
-if (deletionBrokeOff is not null)
+foreach (string failure in deletion.Failures)
 {
-    Console.WriteLine("FAILED: the Cloud Save deletion broke off: " + deletionBrokeOff);
+    Console.WriteLine("failure: " + failure);
+}
+
+if (deletion.Failures.Count > 0 || deletionBrokeOff.Count > 0)
+{
     return 3;
 }
 
-if (brokeOff is not null)
+if (players.Made.Count == 0)
 {
-    Console.WriteLine("FAILED: the steps broke off: " + brokeOff);
+    Console.WriteLine("FAILED: no test player was made");
+    return 1;
 }
 
-return brokeOff is null && check.Failures.Count == 0 ? 0 : 1;
+return report.Failures.Count == 0 && brokeOff.Count == 0 ? 0 : 1;
 
-// Runs a step: the reason it broke off (no player from the sign-up, a network failure or a timeout), or null when it ran
-// to its end. Every other exception is a defect of the check and ends the run.
-static async Task<string?> RunStepAsync(Func<Task> step)
+// The live check: the first test player is made once the records are, then the steps run in turn, each one even when
+// the one before broke off.
+async Task RunTheLiveCheckAsync()
+{
+    TestRecords records = TestRecords.OfLevelOne(new EmbeddedLevelTexts());
+    var judge = new WinCheck(ServerLevels.Load(new EmbeddedLevelTexts()));
+    TestPlayer? signedUp = null;
+    await RunStepAsync("the sign-up", async () => signedUp = await players.SignUpAsync(), brokeOff);
+    if (signedUp is not TestPlayer first)
+    {
+        return;
+    }
+
+    await RunStepAsync("the win's steps", () => new LiveCheck(ugs, first, records, judge, report).RunAsync(), brokeOff);
+    await RunStepAsync("the access probes", () => new GameDataProbes(ugs, report).RunAsync(first, DailyDay.Today(TimeProvider.System)), brokeOff);
+    await RunStepAsync("the Daily Lot's steps", () => new DailyCheck(ugs, players, report).RunAsync(first), brokeOff);
+}
+
+// Runs a step and, when it broke off, shows why and adds that to the list.
+async Task RunStepAsync(string name, Func<Task> step, List<string> brokeOffSteps)
+{
+    if (await BrokeOffAsync(step) is string reason)
+    {
+        string line = name + " broke off: " + players.Mask(reason);
+        Console.WriteLine("FAILED: " + line);
+        brokeOffSteps.Add(line);
+    }
+}
+
+// Runs a step: the reason it broke off (a step after which it cannot go on, a network failure or a timeout), or null when
+// it ran to its end. Every other exception is a defect of the check and ends the run.
+static async Task<string?> BrokeOffAsync(Func<Task> step)
 {
     try
     {

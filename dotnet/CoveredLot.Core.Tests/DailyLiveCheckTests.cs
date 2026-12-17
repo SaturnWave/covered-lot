@@ -1,0 +1,255 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Threading.Tasks;
+using CoveredLot.Core.Online;
+using CoveredLot.Core.Tests.Support;
+using CoveredLotCloud;
+using CoveredLotCloud.Check;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using PuzzleCore;
+using PuzzleCore.Jam;
+using Xunit;
+using Xunit.Sdk;
+
+namespace CoveredLot.Core.Tests
+{
+    /// <summary>
+    /// The live check's Daily Lot steps and the bots' run (docs/daily-lot-server.md sections 3 and 4), offline on a Cloud
+    /// Save kept in memory. Each answer the live check expects from the server is the one the module's own code gives,
+    /// read from the reply as the phone reads it, the win sent twice at once included; each planner bot's run is a finished
+    /// attempt that the module counts at the result its judgement gives; the records break off on a served par that is not
+    /// the par path's peak; a failure's line never shows a board's text or a body that is not JSON, and a refused call's
+    /// line shows only its status and error code; each access probe names only the game data, writes only an id the game
+    /// never reads and deletes only a key; and the run's options are read as the usage gives them.
+    /// </summary>
+    public sealed class DailyLiveCheckTests
+    {
+        private const string First = "first-player-of-the-test";
+        private const string Second = "second-player-of-the-test";
+
+        /// <summary>Noon of the test's today, in UTC.</summary>
+        private static readonly DateTimeOffset Noon = new(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
+
+        private static readonly DailyDay TwoDaysAgo = Day("2026-12-15");
+        private static readonly DailyDay Today = Day("2026-12-17");
+        private static readonly DailyDay Tomorrow = Day("2026-12-18");
+
+        private readonly MemoryDailyCloud _cloud = new();
+
+        [Fact]
+        public async Task The_first_player_s_steps_get_the_answers_the_live_check_expects()
+        {
+            PoolTheBoardFrom(TwoDaysAgo, through: Tomorrow);
+            ServedBoard board = Opened(await OpenAsync(First));
+            DailyRecords records = DailyRecords.Of(board);
+            Assert.Equal(Today.Key, board.Day);
+
+            Reply[] answers = await SendTwiceAtOnceAsync(First, records.Won);
+            Assert.Single(answers, answer => DailyReplies.CountedIn(answer).TryGet(out DailyRecordAnswer.Counted? counted)
+                && DailyResults.Same(counted.Result, records.Win) && DailyReplies.CountsTheWin(counted.Figures, records.Win));
+            Assert.Single(answers, answer => DailyReplies.IsRefusedAs(answer, DailyRefusal.AlreadyCounted));
+            Assert.True(DailyReplies.IsRefusedAs(await SubmitAsync(First, records.Won), DailyRefusal.AlreadyCounted));
+            JObject counted = PlayerDaily.None.Opening(Today).Counting(Today, records.Win).ToJson();
+            Assert.True(JToken.DeepEquals(counted, _cloud.RecordOf(First).ToJson()));
+
+            Reply again = await OpenAsync(First);
+            Assert.True(DailyReplies.CountedDayIn(again).TryGet(out DailyAnswer.Counted? served), again.Describe());
+            Assert.True(DailyReplies.SameBoard(served.Board, board));
+            Assert.True(DailyResults.Same(served.Result, records.Win));
+            Assert.True(DailyReplies.CountsTheWin(served.Figures, records.Win));
+
+            Assert.True(DailyReplies.IsRefusedAs(await SubmitAsync(First, records.InCampaign), DailyRefusal.NotDaily));
+            Assert.True(DailyReplies.IsRefusedAs(await SubmitAsync(First, records.ChangedFingerprint), DailyRefusal.UnknownBoard));
+            Assert.True(DailyReplies.IsRefusedAs(await SubmitAsync(First, records.ForTomorrow), DailyRefusal.UnknownBoard));
+            Assert.True(DailyReplies.IsRefusedAs(await SubmitAsync(First, records.TooOld), DailyRefusal.TooLate));
+            Assert.True(JToken.DeepEquals(counted, _cloud.RecordOf(First).ToJson()));
+            Assert.Equal((1, 1, 0, 0), Counts(_cloud.FiguresOn(Today)));
+        }
+
+        [Fact]
+        public async Task The_second_player_s_steps_get_the_answers_the_live_check_expects()
+        {
+            PoolTheBoardFrom(TwoDaysAgo, through: Tomorrow);
+            ServedBoard board = Opened(await OpenAsync(First));
+            DailyRecords records = DailyRecords.Of(board);
+
+            Assert.True(DailyReplies.IsRefusedAs(await SubmitAsync(Second, records.Won), DailyRefusal.NotOpened));
+            Assert.True(DailyReplies.SameBoard(board, Opened(await OpenAsync(Second))));
+            Assert.True(DailyReplies.IsRefusedAs(await SubmitAsync(Second, records.CutShort), DailyRefusal.NotFinished));
+            Assert.True(DailyReplies.IsRefusedAs(await SubmitAsync(Second, records.WithASpare), DailyRefusal.InvalidReplay));
+            Assert.True(JToken.DeepEquals(PlayerDaily.None.Opening(Today).ToJson(), _cloud.RecordOf(Second).ToJson()));
+            Assert.Equal((2, 0, 0, 0), Counts(_cloud.FiguresOn(Today)));
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        [InlineData(2)]
+        public async Task Each_planner_bot_s_run_is_counted_at_the_result_the_module_s_judgement_gives(int level)
+        {
+            _cloud.Pool(Today, DailyBoards.Board(level));
+            const int Bots = 4;
+            var ends = new List<DailyEnd>();
+            for (int run = 0; run < Bots; run++)
+            {
+                string player = "bot-of-the-test-" + run.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var bot = BotBoard.Of(Opened(await OpenAsync(player)));
+                string record = DailyRecords.Played(bot.Served, bot.MovesOf(run % 2 == 0 ? PlannerBot.Planner3 : PlannerBot.Planner1, run));
+                DailyResult judged = Assert.IsType<DailyJudgement.Finished>(DailyJudgement.Of(record, bot.Served.Level, bot.Loaded)).Result;
+
+                Reply answer = await SubmitAsync(player, record);
+
+                Assert.True(DailyReplies.CountedIn(answer).TryGet(out DailyRecordAnswer.Counted? counted), answer.Describe());
+                Assert.True(DailyResults.Same(judged, counted.Result));
+                ends.Add(judged.End);
+            }
+
+            Assert.Equal(
+                (Bots, ends.Count(end => end == DailyEnd.Won), ends.Count(end => end == DailyEnd.Failed), 0),
+                Counts(_cloud.FiguresOn(Today)));
+        }
+
+        [Fact]
+        public void The_records_break_off_when_the_served_par_is_not_the_peak_of_the_board_s_par_path()
+        {
+            DailyBoard listed = DailyBoards.Board(0);
+            int par = listed.Par.Bays.Value;
+            Assert.True(par > 1);
+            DailyBoard misjudged = DailyBoard.Of(listed.Text, DailyBoards.Par(par - 1));
+
+            ServedBoard served = Opened(Answer(GetDailyAnswer.Open(Today, misjudged)));
+
+            _ = Assert.Throws<CheckBrokeOffException>(() => DailyRecords.Of(served));
+            _ = Assert.Throws<CheckBrokeOffException>(() => BotBoard.Of(served));
+        }
+
+        [Fact]
+        public void A_failure_s_line_shows_no_board_s_text_and_no_body_that_is_not_json()
+        {
+            DailyBoard board = DailyBoards.Board(0);
+            string par = board.Par.Bays.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+            Assert.Equal(
+                "200 {\"output\":{\"state\":\"open\",\"day\":\"2026-12-17\",\"text\":\"<board>\",\"par\":" + par + "}}",
+                Answer(GetDailyAnswer.Open(Today, board)).Describe());
+            Assert.Equal("200 {\"text\":\"<board>\",\"rest\":1}", new Reply(HttpStatusCode.OK, "{\"text\":\"" + new string('x', 400) + "\",\"rest\":1}").Describe());
+            Assert.Equal("502 (12 characters, not JSON)", new Reply(HttpStatusCode.BadGateway, "<html></html").Describe());
+            Assert.Equal("204 (no body)", new Reply(HttpStatusCode.NoContent, "").Describe());
+            Assert.Equal(4 + 300 + 3, new Reply(HttpStatusCode.OK, "{\"long\":\"" + new string('x', 400) + "\"}").Describe().Length);
+        }
+
+        [Fact]
+        public void A_refused_call_s_line_shows_only_its_status_and_error_code()
+        {
+            const string Denied = "{\"title\":\"Forbidden\",\"detail\":\"Access has been restricted\",\"code\":56,\"status\":403}";
+
+            Assert.Equal("403, code 56", new Reply(HttpStatusCode.Forbidden, Denied).StatusAndCode());
+            Assert.Equal("401", new Reply(HttpStatusCode.Unauthorized, "").StatusAndCode());
+            Assert.Equal("403", new Reply(HttpStatusCode.Forbidden, "{\"code\":\"56\"}").StatusAndCode());
+            Assert.Equal("200", new Reply(HttpStatusCode.OK, "{\"results\":[{\"key\":\"2026-12-17\"}]}").StatusAndCode());
+        }
+
+        [Fact]
+        public void The_access_probes_name_only_game_data_write_only_an_unused_id_and_delete_only_a_key()
+        {
+            IReadOnlyList<GameDataProbe> probes = GameDataProbes.For(Today);
+            string unused = "custom/" + GameDataProbes.UnusedCustomId + "/";
+
+            Assert.DoesNotContain(GameDataProbes.UnusedCustomId, new[] { DailyBoard.CustomId, DailyFigures.CustomId, PlayerDaily.Key, BestStars.Key });
+            Assert.All(probes, probe => Assert.StartsWith("custom", probe.Path, StringComparison.Ordinal));
+            Assert.All(probes.Where(probe => probe.Kind == ProbeKind.Write), probe => Assert.StartsWith(unused, probe.Path, StringComparison.Ordinal));
+            Assert.All(probes.Where(probe => probe.Kind == ProbeKind.Read), probe => Assert.DoesNotContain(GameDataProbes.UnusedCustomId, probe.Path, StringComparison.Ordinal));
+            Assert.All(probes.Where(probe => probe.Method == HttpMethod.Delete), probe => Assert.Matches("^custom/[a-z-]+/private/items/[a-z]+\\?writeLock=0{32}$", probe.Path));
+            Assert.All(probes.Where(probe => probe.Body is not null && probe.Kind == ProbeKind.Write),
+                probe => Assert.Contains("\"writeLock\":\"00000000000000000000000000000000\"", probe.Body!.ToString(Formatting.None), StringComparison.Ordinal));
+            foreach (string id in new[] { DailyBoard.CustomId, DailyFigures.CustomId })
+            {
+                Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/items?keys=2026-12-17" && probe.Refusal == ProbeRefusal.AccessRule);
+                Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/keys" && probe.Refusal == ProbeRefusal.AccessRule);
+                Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/private/items?keys=2026-12-17");
+                Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/private/keys");
+                Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/all/item-request" && probe.Method == HttpMethod.Post);
+            }
+
+            Assert.Equal(probes.Count, probes.Select(probe => probe.What).Distinct().Count());
+        }
+
+        [Fact]
+        public void The_options_give_the_live_check_or_the_bots_run_as_the_usage_names_them()
+        {
+            CheckOptions live = Parsed("--project-id", "the-project", "--player-file", "the-file");
+            CheckOptions bots = Parsed("--bots", "20", "--player-file", "the-file", "--project-id", "the-project");
+
+            Assert.Equal(("the-project", "the-file"), (live.ProjectId, live.PlayerFile));
+            _ = Assert.IsType<CheckRun.Live>(live.Run);
+            Assert.Equal(("the-project", "the-file"), (bots.ProjectId, bots.PlayerFile));
+            Assert.Equal(new CheckRun.Bots(20), bots.Run);
+            Assert.Equal(new CheckRun.Bots(CheckOptions.FewestBots), Parsed("--project-id", "p", "--player-file", "f", "--bots", "2").Run);
+            Assert.Equal(new CheckRun.Bots(CheckOptions.MostBots), Parsed("--project-id", "p", "--player-file", "f", "--bots", "100").Run);
+        }
+
+        [Theory]
+        [InlineData]
+        [InlineData("--project-id", "p")]
+        [InlineData("--project-id", "p", "--player-file")]
+        [InlineData("--project-id", "", "--player-file", "f")]
+        [InlineData("--project-id", "p", "--project-id", "q", "--player-file", "f")]
+        [InlineData("--project", "p", "--player-file", "f")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "1")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "101")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "+5")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--bots", " 5")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "0x14")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "-3")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "5", "--bots", "6")]
+        public void Options_the_usage_does_not_give_are_refused(params string[] arguments) =>
+            Assert.False(CheckOptions.Parse(arguments).HasValue);
+
+        private static CheckOptions Parsed(params string[] arguments) =>
+            CheckOptions.Parse(arguments).TryGet(out CheckOptions? options) ? options : throw new XunitException("The options are refused.");
+
+        /// <summary>Puts the same board into the pool for each day from the first through the last, as the test's whole pool.</summary>
+        private void PoolTheBoardFrom(DailyDay first, DailyDay through)
+        {
+            DailyBoard board = DailyBoards.Board(0);
+            for (DailyDay day = first; day <= through; day = day.Plus(1))
+            {
+                _cloud.Pool(day, board);
+            }
+        }
+
+        /// <summary>
+        /// The record sent twice at once by the player: the second call counts it between the first call's read of the
+        /// player's record and its write, as two calls that reach the server together can.
+        /// </summary>
+        private async Task<Reply[]> SendTwiceAtOnceAsync(string player, string record)
+        {
+            Task<Reply>? second = null;
+            _cloud.BeforeNextRecordWrite(() => second = SubmitAsync(player, record));
+            Reply first = await SubmitAsync(player, record);
+            Assert.NotNull(second);
+            return new[] { first, await second };
+        }
+
+        private async Task<Reply> OpenAsync(string player) => Answer(await LotOf(player).OpenAsync());
+
+        private async Task<Reply> SubmitAsync(string player, string record) => Answer(await LotOf(player).SubmitAsync(record));
+
+        private DailyLot LotOf(string player) => new(_cloud.StoreOf(player), new FixedTimeProvider(Noon));
+
+        /// <summary>The module's answer as Cloud Code's reply carries it.</summary>
+        private static Reply Answer(object answer) => new(HttpStatusCode.OK, "{\"output\":" + JsonConvert.SerializeObject(answer) + "}");
+
+        private static ServedBoard Opened(Reply reply) =>
+            DailyReplies.OpenIn(reply).TryGet(out ServedBoard? board) ? board : throw new XunitException("GetDaily opened no board: " + reply.Describe());
+
+        private static (int Opened, int Won, int Failed, int Conceded) Counts(DailyFigures figures) =>
+            (figures.Opened, figures.Won, figures.Failed, figures.Conceded);
+
+        private static DailyDay Day(string key) => DailyDay.Parse(key).TryGet(out DailyDay day) ? day : throw new XunitException(key + " is no day.");
+    }
+}

@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The live check of the Cloud Code module (Q171, docs/unity-cloud-lead-part.md section 5), which tools/cloud-check.sh
-       runs on demand against production, never in tools/check.sh: it makes an anonymous test player, sends records made
-       by the game's own Core, checks the answers, the player's Cloud Save item and the test board, and deletes the
-       player's Cloud Save data. The .NET tests check its records against the module offline. -->
+  <!-- The live check of the Cloud Code module (Q171, docs/unity-cloud-lead-part.md section 5; the Daily Lot's,
+       docs/daily-lot-server.md section 4) and the bots' run (section 3), which tools/cloud-check.sh runs on demand against
+       production, never in tools/check.sh: it makes anonymous test players, sends records made by the game's own Core and
+       by the engine's planner bots, checks the answers, the players' Cloud Save items and the test board, checks that a
+       player reaches no game data, and deletes the players' Cloud Save data. The .NET tests check its records against the
+       module offline. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
@@ -12,13 +14,16 @@
     <ProjectReference Include="..\CoveredLot.Core\CoveredLot.Core.csproj" />
     <ProjectReference Include="..\CoveredLotCloud\CoveredLotCloud.csproj" />
   </ItemGroup>
-  <!-- The engine DLLs the game ships, which the records and the module's answers are made with. -->
+  <!-- The engine DLLs the game ships, which the records, the bots' moves and the module's answers are made with. -->
   <ItemGroup>
     <Reference Include="PuzzleCore">
       <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
     </Reference>
     <Reference Include="PuzzleCore.Jam">
       <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.Jam.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleCore.Bot">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.Bot.dll</HintPath>
     </Reference>
     <Reference Include="PuzzleMeta">
       <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleMeta.dll</HintPath>
