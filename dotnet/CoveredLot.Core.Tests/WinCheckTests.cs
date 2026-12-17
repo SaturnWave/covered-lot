@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Tests.Support;
 using CoveredLotCloud;

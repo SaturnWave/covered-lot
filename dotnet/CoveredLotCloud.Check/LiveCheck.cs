@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
+using CoveredLot.Core.Online;
 using Newtonsoft.Json.Linq;
 
 namespace CoveredLotCloud.Check
@@ -17,9 +18,6 @@ namespace CoveredLotCloud.Check
     /// </summary>
     public sealed class LiveCheck
     {
-        private const string SubmitWin = "SubmitWin";
-        private const string DeleteMyData = "DeleteMyData";
-
         private readonly UgsRest _ugs;
         private readonly TestPlayer _player;
         private readonly TestRecords _records;
@@ -48,7 +46,7 @@ namespace CoveredLotCloud.Check
         /// <summary>Step 6's Cloud Save part: DeleteMyData, then no item in any access class the player reads.</summary>
         public async Task DeleteCloudSaveAsync()
         {
-            Reply deleted = await _ugs.CallAsync(_player, DeleteMyData, new JObject());
+            Reply deleted = await _ugs.CallAsync(_player, ModuleCall.DeleteMyDataFunction, new JObject());
             Expect(deleted.Status == HttpStatusCode.OK, "DeleteMyData answers 200", deleted);
             foreach (string accessClass in new[] { "", "protected/", "public/" })
             {
@@ -85,7 +83,7 @@ namespace CoveredLotCloud.Check
                     ?? throw new InvalidOperationException("The module's own check does not refuse " + name + ".");
                 Reply answer = await SubmitAsync(record);
                 Expect(answer.Status == HttpStatusCode.OK && JToken.DeepEquals(Output(answer), JToken.FromObject(SubmitWinAnswer.Refused(refused.Reason))),
-                    name + " is refused as " + SubmitWinAnswer.WireName(refused.Reason), answer);
+                    name + " is refused as " + WinAnswerJson.NameOf(refused.Reason), answer);
             }
 
             await ExpectStoredAsync(earned, "after the refused records");
@@ -112,7 +110,7 @@ namespace CoveredLotCloud.Check
                 "the board score is " + best.Total.ToString(CultureInfo.InvariantCulture) + " " + when, score);
         }
 
-        private Task<Reply> SubmitAsync(string record) => _ugs.CallAsync(_player, SubmitWin, new JObject { ["record"] = record });
+        private Task<Reply> SubmitAsync(string record) => _ugs.CallAsync(_player, ModuleCall.SubmitWinFunction, new JObject { [ModuleCall.RecordParameter] = record });
 
         /// <summary>The "output" of a Cloud Code answer; null when the body has none.</summary>
         private static JToken? Output(Reply answer) => answer.Json() is JObject body ? body["output"] : null;

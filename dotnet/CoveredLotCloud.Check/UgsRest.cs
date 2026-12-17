@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Threading.Tasks;
+using CoveredLot.Core.Online;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 
@@ -17,7 +18,6 @@ namespace CoveredLotCloud.Check
     public sealed class UgsRest
     {
         private const string Environment = "production";
-        private const string Module = "CoveredLotCloud";
 
         private readonly HttpClient _http;
         private readonly string _projectId;
@@ -50,7 +50,7 @@ namespace CoveredLotCloud.Check
         /// <summary>Calls one of the module's endpoints as the player.</summary>
         public Task<Reply> CallAsync(TestPlayer player, string endpoint, JObject parameters) =>
             SendAsync(player, HttpMethod.Post,
-                "https://cloud-code.services.api.unity.com/v1/projects/" + _projectId + "/modules/" + Module + "/" + endpoint,
+                "https://cloud-code.services.api.unity.com/v1/projects/" + _projectId + "/modules/" + ModuleCall.ModuleName + "/" + endpoint,
                 new JObject { ["params"] = parameters });
 
         /// <summary>The player's items of an access class a player reads: "" for Default, "protected/" or "public/".</summary>

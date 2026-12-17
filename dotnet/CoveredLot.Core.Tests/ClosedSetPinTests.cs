@@ -7,6 +7,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Online;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
@@ -25,7 +26,7 @@ namespace CoveredLot.Core.Tests
     /// events that the catalogue, the session and the pictures switch over, the values their cases carry (FailKind,
     /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue, and the debug
     /// overlay's DeductionRung and FailCause), and Core's own.
-    /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Swatch,
+    /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal, Swatch,
     /// DevCulture, SmokeFailure, DevRun, ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation and ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
     /// through its generic definition; Core's own hierarchies also by their private constructors, which keep any other
     /// assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
@@ -226,6 +227,12 @@ namespace CoveredLot.Core.Tests
             AssertCoreCases(typeof(CoveredLot.Core.Testing.CodeEntry), "NotACode", "Owner", "Tester");
         }
 
+        [Fact]
+        public void WinAnswer_is_closed_with_exactly_the_cases_Accepted_and_Refused()
+        {
+            AssertCoreCases(typeof(WinAnswer), "Accepted", "Refused");
+        }
+
         /// <summary>A player is a value anyone may make (a save names one), so only its cases are pinned, not who makes them.</summary>
         [Fact]
         public void TestPlayer_is_closed_with_exactly_the_cases_Owner_and_Tester()
@@ -244,6 +251,12 @@ namespace CoveredLot.Core.Tests
         public void DevCulture_has_exactly_the_values_Device_Turkish_and_Swedish_in_this_order()
         {
             AssertValues<DevCulture>("Device", "Turkish", "Swedish");
+        }
+
+        [Fact]
+        public void Refusal_has_exactly_the_values_Malformed_UnsupportedVersion_UnknownLevel_NotCampaign_InvalidReplay_and_NotWon_in_this_order()
+        {
+            AssertValues<Refusal>("Malformed", "UnsupportedVersion", "UnknownLevel", "NotCampaign", "InvalidReplay", "NotWon");
         }
 
         [Fact]

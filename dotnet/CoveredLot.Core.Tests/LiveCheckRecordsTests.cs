@@ -1,3 +1,4 @@
+using CoveredLot.Core.Online;
 using CoveredLotCloud;
 using CoveredLotCloud.Check;
 using Xunit;

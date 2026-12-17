@@ -1,6 +1,7 @@
 using System;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
 using PuzzleCore.Jam;
 using PuzzleCore.Play;

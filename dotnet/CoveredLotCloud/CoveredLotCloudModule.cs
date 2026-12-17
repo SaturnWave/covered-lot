@@ -1,5 +1,6 @@
 using System;
 using System.Threading.Tasks;
+using CoveredLot.Core.Online;
 using Unity.Services.CloudCode.Apis;
 using Unity.Services.CloudCode.Core;
 
@@ -22,7 +23,7 @@ namespace CoveredLotCloud
         /// Judges the record, a pc-record as the phone's GameSession writes it. A refused record changes nothing; an accepted
         /// one raises the level's best and writes the total to the test board.
         /// </summary>
-        [CloudCodeFunction("SubmitWin")]
+        [CloudCodeFunction(ModuleCall.SubmitWinFunction)]
         public async Task<SubmitWinAnswer> SubmitWin(IExecutionContext context, string record)
         {
             switch (Check.Value.Judge(record))
@@ -38,7 +39,7 @@ namespace CoveredLotCloud
         }
 
         /// <summary>Deletes the caller's Cloud Save data in each access class. The board score and the account go by other paths.</summary>
-        [CloudCodeFunction("DeleteMyData")]
+        [CloudCodeFunction(ModuleCall.DeleteMyDataFunction)]
         public Task DeleteMyData(IExecutionContext context) => _store.DeleteCloudSaveAsync(PlayerCall.Of(context));
     }
 }
