@@ -1,10 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The live check of the Cloud Code module (Q171, docs/unity-cloud-lead-part.md section 5; the Daily Lot's,
-       docs/daily-lot-server.md section 4) and the bots' run (section 3), which tools/cloud-check.sh runs on demand against
+       docs/daily-lot-server.md section 4; the league's, docs/league-server.md section 8), the bots' run (the Daily Lot
+       note's section 3) and the week's close of the bots a run kept, which tools/cloud-check.sh runs on demand against
        production, never in tools/check.sh: it makes anonymous test players, sends records made by the game's own Core and
-       by the engine's planner bots, checks the answers, the players' Cloud Save items and the test board, checks that a
-       player reaches no game data, and deletes the players' Cloud Save data. The .NET tests check its records against the
-       module offline. -->
+       by the engine's planner bots, checks the answers, the players' Cloud Save items, the league's tables and the test
+       board, checks that a player reaches no game data, and deletes the players' Cloud Save data. The .NET tests check its
+       records and its expectations against the module offline. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>

@@ -159,14 +159,23 @@ namespace CoveredLot.Core.Tests
             IReadOnlyList<GameDataProbe> probes = GameDataProbes.For(Today);
             string unused = "custom/" + GameDataProbes.UnusedCustomId + "/";
 
-            Assert.DoesNotContain(GameDataProbes.UnusedCustomId, new[] { DailyBoard.CustomId, FiguresParts.CustomIdOf(Today), PlayerDaily.Key, BestStars.Key });
+            Assert.DoesNotContain(GameDataProbes.UnusedCustomId, new[] { DailyBoard.CustomId, FiguresParts.CustomIdOf(Today), PlayerDaily.Key, BestStars.Key, LeagueRecord.Key });
+            Assert.False(GameDataProbes.UnusedCustomId.StartsWith(LeagueItems.Start, StringComparison.Ordinal));
             Assert.All(probes, probe => Assert.StartsWith("custom", probe.Path, StringComparison.Ordinal));
             Assert.All(probes.Where(probe => probe.Kind == ProbeKind.Write), probe => Assert.StartsWith(unused, probe.Path, StringComparison.Ordinal));
             Assert.All(probes.Where(probe => probe.Kind == ProbeKind.Read), probe => Assert.DoesNotContain(GameDataProbes.UnusedCustomId, probe.Path, StringComparison.Ordinal));
             Assert.All(probes.Where(probe => probe.Method == HttpMethod.Delete), probe => Assert.Matches("^custom/[a-z-]+/private/items/[a-z]+\\?writeLock=0{32}$", probe.Path));
             Assert.All(probes.Where(probe => probe.Body is not null && probe.Kind == ProbeKind.Write),
                 probe => Assert.Contains("\"writeLock\":\"00000000000000000000000000000000\"", probe.Body!.ToString(Formatting.None), StringComparison.Ordinal));
-            foreach ((string id, string key) in new[] { (DailyBoard.CustomId, "2026-12-17"), ("test-daily-figures-2026-12", "2026-12-17_0") })
+            var named = new[]
+            {
+                (DailyBoard.CustomId, "2026-12-17"),
+                ("test-daily-figures-2026-12", "2026-12-17_0"),
+                ("test-league-week-2026-12-14", "part-0"),
+                ("test-league-month-2026-12", "part-0"),
+                ("test-league-week-2026-12-14-g0000", "probe"),
+            };
+            foreach ((string id, string key) in named)
             {
                 Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/items?keys=" + key && probe.Refusal == ProbeRefusal.AccessRule);
                 Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/keys" && probe.Refusal == ProbeRefusal.AccessRule);
@@ -179,17 +188,21 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_options_give_the_live_check_or_the_bots_run_as_the_usage_names_them()
+        public void The_options_give_the_live_check_the_bots_run_or_the_week_s_close_as_the_usage_names_them()
         {
             CheckOptions live = Parsed("--project-id", "the-project", "--player-file", "the-file");
             CheckOptions bots = Parsed("--bots", "20", "--player-file", "the-file", "--project-id", "the-project");
+            CheckOptions kept = Parsed("--project-id", "p", "--close-file", "the-close", "--player-file", "f", "--bots", "31");
+            CheckOptions close = Parsed("--project-id", "p", "--player-file", "f", "--league-close", "the-close");
 
             Assert.Equal(("the-project", "the-file"), (live.ProjectId, live.PlayerFile));
             _ = Assert.IsType<CheckRun.Live>(live.Run);
             Assert.Equal(("the-project", "the-file"), (bots.ProjectId, bots.PlayerFile));
-            Assert.Equal(new CheckRun.Bots(20), bots.Run);
-            Assert.Equal(new CheckRun.Bots(CheckOptions.FewestBots), Parsed("--project-id", "p", "--player-file", "f", "--bots", "2").Run);
-            Assert.Equal(new CheckRun.Bots(CheckOptions.MostBots), Parsed("--project-id", "p", "--player-file", "f", "--bots", "100").Run);
+            Assert.Equal(new CheckRun.Bots(20, Option.None<string>()), bots.Run);
+            Assert.Equal(new CheckRun.Bots(CheckOptions.FewestBots, Option.None<string>()), Parsed("--project-id", "p", "--player-file", "f", "--bots", "2").Run);
+            Assert.Equal(new CheckRun.Bots(CheckOptions.MostBots, Option.None<string>()), Parsed("--project-id", "p", "--player-file", "f", "--bots", "100").Run);
+            Assert.Equal(new CheckRun.Bots(31, Option.Some("the-close")), kept.Run);
+            Assert.Equal(new CheckRun.LeagueClose("the-close"), close.Run);
         }
 
         [Theory]
@@ -206,6 +219,12 @@ namespace CoveredLot.Core.Tests
         [InlineData("--project-id", "p", "--player-file", "f", "--bots", "0x14")]
         [InlineData("--project-id", "p", "--player-file", "f", "--bots", "-3")]
         [InlineData("--project-id", "p", "--player-file", "f", "--bots", "5", "--bots", "6")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--close-file", "c")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "5", "--close-file", "")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--league-close", "c", "--bots", "5")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--league-close", "c", "--close-file", "c")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--league-close", "c", "--league-close", "d")]
+        [InlineData("--project-id", "p", "--league-close", "c")]
         public void Options_the_usage_does_not_give_are_refused(params string[] arguments) =>
             Assert.False(CheckOptions.Parse(arguments).HasValue);
 

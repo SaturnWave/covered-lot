@@ -36,22 +36,32 @@ namespace CoveredLotCloud.Check
         private string CloudSaveProject => "https://cloud-save.services.api.unity.com/v1/data/projects/" + _projectId + "/";
 
         /// <summary>A new anonymous player; throws <see cref="CheckBrokeOffException"/> when the sign-up gives none.</summary>
-        public async Task<TestPlayer> SignUpAsync()
+        public Task<TestPlayer> SignUpAsync() => AuthenticateAsync("anonymous", new JObject(), "The anonymous sign-up");
+
+        /// <summary>
+        /// The player whose session token this is, signed in again with a new token; throws
+        /// <see cref="CheckBrokeOffException"/> when the sign-in gives none.
+        /// </summary>
+        public Task<TestPlayer> SignInAsync(string session) =>
+            AuthenticateAsync("session-token", new JObject { ["sessionToken"] = session }, "The session token's sign-in");
+
+        /// <summary>The player an authentication call gives: its id, its token and its session token.</summary>
+        private async Task<TestPlayer> AuthenticateAsync(string way, JObject body, string what)
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post, "https://player-auth.services.api.unity.com/v1/authentication/anonymous");
+            using var request = new HttpRequestMessage(HttpMethod.Post, "https://player-auth.services.api.unity.com/v1/authentication/" + way);
             request.Headers.Add("ProjectId", _projectId);
             request.Headers.Add("UnityEnvironment", Environment);
-            request.Content = JsonContent(new JObject());
+            request.Content = JsonContent(body);
             Reply reply = await SendAsync(request);
-            if (reply.Status != HttpStatusCode.OK || !(reply.Json() is JObject body)
-                || !(body.Value<string>("userId") is string id) || !(body.Value<string>("idToken") is string token))
+            if (reply.Status != HttpStatusCode.OK || !(reply.Json() is JObject answer)
+                || !(answer.Value<string>("userId") is string id) || !(answer.Value<string>("idToken") is string token)
+                || !(answer.Value<string>("sessionToken") is string session))
             {
-                // The body is not shown: a sign-up that half worked may still hold the player's tokens.
-                throw new CheckBrokeOffException(
-                    "The anonymous sign-up answered " + ((int)reply.Status).ToString(CultureInfo.InvariantCulture) + " with no player.");
+                // The body is not shown: an answer that half worked may still hold the player's tokens.
+                throw new CheckBrokeOffException(what + " answered " + ((int)reply.Status).ToString(CultureInfo.InvariantCulture) + " with no player.");
             }
 
-            return new TestPlayer(id, token);
+            return new TestPlayer(id, token, session);
         }
 
         /// <summary>Calls one of the module's endpoints as the player.</summary>

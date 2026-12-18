@@ -1,31 +1,43 @@
 #!/usr/bin/env bash
 # The live check of the Cloud Code module against production (Q171, docs/unity-cloud-lead-part.md section 5; the Daily
-# Lot's, docs/daily-lot-server.md section 4) and the bots' run (that note's section 3), run on demand and never by
-# tools/check.sh, because they make players in production. dotnet/CoveredLotCloud.Check makes anonymous test players and
-# writes each one's id to artifacts/local/cloud/test-player.txt, a line each, before it uses the player. In the live
-# check, the first player sends a won level's record and four the server must refuse, checks the answers, its Protected
-# item and board score, and that it can write no score and reach no game data; then it opens today's test board, sends
-# the par path's win twice at once and copies the server must refuse; and a second player sends records the server must
-# refuse before and after it opens the day. With --bots <count>, that many players instead play today's test board with
-# the engine's planner bots and send their attempts, and the day's figures must grow by exactly theirs. Either way the
-# program then deletes every player's Cloud Save data; the day's figures keep their counts, which are counts only, in
-# the test pool's figures. This script then deletes each player's board scores and, last, the account (the stats map's
-# consequence 2), checks that each is gone, and takes the player's line out of the player file. The console log,
-# artifacts/local/cloud/cloud-check.txt or cloud-bots.txt, shows each player's id cut short and no board's text; the
-# full ids stay in the player file only, and no token is written anywhere. When a player may still hold Cloud Save
-# data, its line and its account stay, which stops the next run: run with --delete-left-player, which deletes what is
-# left of each player once its Cloud Save data is gone (delete that on the dashboard when it is not). Today's test
-# board must be in the pool (tools/daily-pool.sh). The UGS tool must already be signed in; set UGS to its path when it
-# is not on PATH.
+# Lot's, docs/daily-lot-server.md section 4; the league's, docs/league-server.md section 8) and the bots' run (the Daily
+# Lot note's section 3), run on demand and never by tools/check.sh, because they make players in production.
+# dotnet/CoveredLotCloud.Check makes anonymous test players and writes each one's id to
+# artifacts/local/cloud/test-player.txt, a line each, before it uses the player. In the live check, the first player
+# sends a won level's record and four the server must refuse, checks the answers, its Protected item and board score,
+# and that it can write no score and reach no game data; then it opens today's test board, sends the par path's win
+# twice at once and copies the server must refuse; a second player sends records the server must refuse before and after
+# it opens the day; and two more meet the league: one with no daily, one that wins today's board, joins, leaves and is
+# deleted. With --bots <count>, that many players instead play today's test board with the engine's planner bots and
+# send their attempts, the day's figures must grow by exactly theirs, and each joins this week's and this month's
+# league. Either way the program then deletes every player's Cloud Save data; the day's figures keep their counts, which
+# are counts only, in the test pool's figures. This script then deletes each player's board scores and, last, the
+# account (the stats map's consequence 2), checks that each is gone, and takes the player's line out of the player file.
+# The console log, artifacts/local/cloud/cloud-check.txt or cloud-bots.txt, shows each player's id cut short and no
+# board's text; the full ids stay in the player file only. When a player may still hold Cloud Save data, its line and
+# its account stay, which stops the next run: run with --delete-left-player, which deletes what is left of each player
+# once its Cloud Save data is gone (delete that on the dashboard when it is not). Today's test board must be in the pool
+# (tools/daily-pool.sh). The UGS tool must already be signed in; set UGS to its path when it is not on PATH.
 #
-# Usage: tools/cloud-check.sh [--bots <count>] | --delete-left-player
-# Exit codes: 0 when every check held and each test player is deleted; 1 otherwise; 2 on wrong arguments.
+# With --bots <count> --keep-for-close, a run in which every expectation held, and whose first bot signs in again with
+# its session token as the close will, keeps its bots for their week's close instead of deleting them:
+# artifacts/local/cloud/league-close.json holds each bot's id, its session token and the week's result its standings
+# gave it, and league-close-players.txt holds the ids; both are ignored by git, and these are the only tokens a run
+# writes, test players' only. Once the week is final, from the Tuesday after it at 00:00 UTC, --league-close signs each
+# kept bot in again, checks that its week's close gives it that result, and deletes it as above; then both files go. A
+# close that could not sign in every kept bot keeps them all, to run again.
+#
+# Usage: tools/cloud-check.sh [--bots <count> [--keep-for-close]] | --league-close | --delete-left-player
+# Exit codes: 0 when every check held and each test player is deleted or kept for its close; 1 otherwise; 2 on wrong
+# arguments.
 export LC_ALL=C LANG=C
 set -euo pipefail
 
 readonly SCRIPT_NAME=cloud-check
 readonly PLAYER_FILE=artifacts/local/cloud/test-player.txt
-readonly USAGE="usage: tools/cloud-check.sh [--bots <count>] | --delete-left-player"
+readonly CLOSE_FILE=artifacts/local/cloud/league-close.json
+readonly CLOSE_PLAYER_FILE=artifacts/local/cloud/league-close-players.txt
+readonly USAGE="usage: tools/cloud-check.sh [--bots <count> [--keep-for-close]] | --league-close | --delete-left-player"
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # shellcheck source=tools/cloud-test-player.sh
@@ -39,45 +51,92 @@ delete_player() {
   echo "$SCRIPT_NAME: test player $(mask "$id"): board scores and account deleted"
 }
 
-# delete_each <function>: runs the function on each id in the player file, in order, keeps in the file only the ids it
-# failed on, and removes the file when it failed on none. Fails when it failed on any.
+# delete_each <function> <file> <next step>: runs the function on each id in the file, in order, keeps in the file only
+# the ids it failed on, and removes the file when it failed on none. Fails, naming the next step, when it failed on any.
 delete_each() {
-  local delete="$1" id
+  local delete="$1" file="$2" next="$3" id
   local ids=() left=()
-  mapfile -t ids < "$PLAYER_FILE"
+  mapfile -t ids < "$file"
   for id in ${ids[@]+"${ids[@]}"}; do
     if [ -n "$id" ] && ! "$delete" "$id"; then
       left+=("$id")
     fi
   done
   if [ "${#left[@]}" -eq 0 ]; then
-    rm -f "$PLAYER_FILE"
+    rm -f "$file"
     return 0
   fi
-  printf '%s\n' "${left[@]}" > "$PLAYER_FILE"
-  echo "$SCRIPT_NAME: ${#left[@]} test player(s) left in $PLAYER_FILE; run with --delete-left-player" >&2
+  printf '%s\n' "${left[@]}" > "$file"
+  echo "$SCRIPT_NAME: ${#left[@]} test player(s) left in $file; $next" >&2
   return 1
+}
+
+# run_check <log> <argument>...: runs the program with the project, the player file and the arguments, its output shown
+# and kept in the log, and sets status to its exit code.
+run_check() {
+  local log="$1"
+  shift
+  mkdir -p "$(dirname "$log")"
+  status=0
+  (cd dotnet && dotnet run --project CoveredLotCloud.Check -c Release -v q -- \
+    --project-id "$project_id" --player-file "../$PLAYER_FILE" "$@") 2>&1 | tee "$log" || status=$?
+}
+
+# close_league: the week's close of the bots an earlier run kept, then their deletion. The kept bots' accounts go only
+# when the program signed every one of them in again and deleted its Cloud Save data.
+close_league() {
+  if [ ! -f "$CLOSE_FILE" ] || [ ! -f "$CLOSE_PLAYER_FILE" ]; then
+    echo "$SCRIPT_NAME: no run keeps test players for a week's close" >&2
+    exit 1
+  fi
+  run_check artifacts/local/cloud/cloud-close.txt --league-close "../$CLOSE_FILE"
+  if [ "$status" -ne 0 ] && [ "$status" -ne 1 ]; then
+    echo "$SCRIPT_NAME: the close ended with $status, and the kept test players may still hold Cloud Save data, so they stay kept; run with --league-close again" >&2
+    exit 1
+  fi
+  if ! delete_each delete_player "$CLOSE_PLAYER_FILE" "run with --league-close again"; then
+    exit 1
+  fi
+  rm -f "$CLOSE_FILE"
+  if [ "$status" -ne 0 ]; then
+    echo "$SCRIPT_NAME: some checks of the close failed (see artifacts/local/cloud/cloud-close.txt)" >&2
+    exit 1
+  fi
+  echo "$SCRIPT_NAME: the week's close is green, and its test players are deleted"
+  exit 0
 }
 
 run_arguments=()
 log=artifacts/local/cloud/cloud-check.txt
 delete_left=false
+keep=false
 case "$#" in
   0) ;;
   1)
-    if [ "$1" != --delete-left-player ]; then
-      echo "$USAGE" >&2
-      exit 2
-    fi
-    delete_left=true
+    case "$1" in
+      --delete-left-player) delete_left=true ;;
+      --league-close) close_league ;;
+      *)
+        echo "$USAGE" >&2
+        exit 2
+        ;;
+    esac
     ;;
-  2)
-    if [ "$1" != --bots ]; then
+  2 | 3)
+    if [ "$1" != --bots ] || { [ "$#" -eq 3 ] && [ "$3" != --keep-for-close ]; }; then
       echo "$USAGE" >&2
       exit 2
     fi
     run_arguments=(--bots "$2")
     log=artifacts/local/cloud/cloud-bots.txt
+    if [ "$#" -eq 3 ]; then
+      if [ -f "$CLOSE_FILE" ] || [ -f "$CLOSE_PLAYER_FILE" ]; then
+        echo "$SCRIPT_NAME: an earlier run keeps test players for a week's close; run with --league-close once that week is final" >&2
+        exit 1
+      fi
+      keep=true
+      run_arguments+=(--close-file "../$CLOSE_FILE")
+    fi
     ;;
   *)
     echo "$USAGE" >&2
@@ -90,7 +149,7 @@ if [ -f "$PLAYER_FILE" ]; then
     echo "$SCRIPT_NAME: an earlier run left $(grep -c . "$PLAYER_FILE" || true) test player(s) in $PLAYER_FILE; run with --delete-left-player" >&2
     exit 1
   fi
-  delete_each delete_left_player
+  delete_each delete_left_player "$PLAYER_FILE" "run with --delete-left-player"
   exit 0
 fi
 if [ "$delete_left" = true ]; then
@@ -98,10 +157,7 @@ if [ "$delete_left" = true ]; then
   exit 0
 fi
 
-mkdir -p "$(dirname "$log")"
-status=0
-(cd dotnet && dotnet run --project CoveredLotCloud.Check -c Release -v q -- \
-  --project-id "$project_id" --player-file "../$PLAYER_FILE" ${run_arguments[@]+"${run_arguments[@]}"}) 2>&1 | tee "$log" || status=$?
+run_check "$log" ${run_arguments[@]+"${run_arguments[@]}"}
 
 if [ ! -f "$PLAYER_FILE" ]; then
   if [ "$status" -eq 2 ]; then
@@ -116,7 +172,17 @@ if [ "$status" -ne 0 ] && [ "$status" -ne 1 ]; then
   exit 1
 fi
 
-delete_each delete_player
+if [ "$keep" = true ] && [ -f "$CLOSE_FILE" ]; then
+  # The program wrote the close file, so it kept every bot's Cloud Save data: the bots wait for their week's close.
+  mv "$PLAYER_FILE" "$CLOSE_PLAYER_FILE"
+  if [ "$status" -ne 0 ]; then
+    echo "$SCRIPT_NAME: some checks failed (see $log), and the bots stay kept; run with --league-close once their week is final" >&2
+    exit 1
+  fi
+  echo "$SCRIPT_NAME: green; the bots stay kept for their week's close: run with --league-close once that week is final"
+  exit 0
+fi
+delete_each delete_player "$PLAYER_FILE" "run with --delete-left-player"
 if [ "$status" -ne 0 ]; then
   echo "$SCRIPT_NAME: some checks failed (see $log)" >&2
   exit 1

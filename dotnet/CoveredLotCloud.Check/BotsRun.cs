@@ -1,7 +1,5 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Globalization;
 using System.Linq;
 using System.Net;
@@ -80,22 +78,26 @@ namespace CoveredLotCloud.Check
         };
     }
 
+    /// <summary>A bot of the bots' run: its test player, and its result when its attempt was counted.</summary>
+    public sealed record PlayedBot(TestPlayer Bot, Option<DailyResult> Counted);
+
     /// <summary>
     /// The bots' run (docs/daily-lot-server.md section 3), Q182's multiplayer test on one board: fresh test players play
     /// today's test board with the engine's planner bots, Planner3 and Planner1 by turns, and each sends its counted attempt,
     /// which the module must count as its own code judges the record offline. The first bot plays alone, so its answer gives
     /// the day's figures before the others play; the others then open, play and send at once, and the first bot's next
     /// GetDaily must find the figures grown by exactly their attempts: less means an update was lost, more that another
-    /// player changed them meanwhile. The run shows how long GetDaily and SubmitDaily took. It runs before the release only,
-    /// since the release's figures never hold a bot (Q101).
+    /// player changed them meanwhile. The run shows how long GetDaily and SubmitDaily took, and gives each bot's counted
+    /// result to the league's part (<see cref="LeagueBots"/>). It runs before the release only, since the release's figures
+    /// never hold a bot (Q101).
     /// </summary>
     public sealed class BotsRun
     {
         private readonly UgsRest _ugs;
         private readonly TestPlayers _players;
         private readonly CheckReport _report;
-        private readonly ConcurrentBag<TimedAnswer> _getDailyAnswers = new();
-        private readonly ConcurrentBag<TimedAnswer> _submitDailyAnswers = new();
+        private readonly TimedCalls _getDaily = new(ModuleCall.GetDailyFunction);
+        private readonly TimedCalls _submitDaily = new(ModuleCall.SubmitDailyFunction);
 
         public BotsRun(UgsRest ugs, TestPlayers players, CheckReport report)
         {
@@ -104,8 +106,11 @@ namespace CoveredLotCloud.Check
             _report = report;
         }
 
-        /// <summary>The run with this many bots, each a new test player, made one after another before any plays.</summary>
-        public async Task RunAsync(int count)
+        /// <summary>
+        /// The run with this many bots, each a new test player, made one after another before any plays: each bot, in the
+        /// order made, with its result when its attempt was counted.
+        /// </summary>
+        public async Task<IReadOnlyList<PlayedBot>> RunAsync(int count)
         {
             var bots = new List<TestPlayer>();
             for (int index = 0; index < count; index++)
@@ -122,14 +127,16 @@ namespace CoveredLotCloud.Check
 
             BotAttempt[] others = await Task.WhenAll(bots.Skip(1).Select((bot, offset) => OpenAndPlayAsync(bot, offset + 1, board)));
             await ExpectTheFiguresGrewAsync(bots[0], board, first.Figures, others);
-            Console.WriteLine(AnswersOf(ModuleCall.GetDailyFunction, _getDailyAnswers));
-            Console.WriteLine(AnswersOf(ModuleCall.SubmitDailyFunction, _submitDailyAnswers));
+            Console.WriteLine(_getDaily);
+            Console.WriteLine(_submitDaily);
+            BotAttempt[] attempts = others.Prepend(alone).ToArray();
+            return bots.Select((bot, index) => new PlayedBot(bot, attempts[index].Result)).ToList();
         }
 
         /// <summary>The first bot's GetDaily, which must open today's board: the board every bot then plays.</summary>
         private async Task<BotBoard> OpenFirstAsync(TestPlayer bot)
         {
-            Reply reply = await TimedAsync(_getDailyAnswers, () => GetDailyAsync(bot));
+            Reply reply = await _getDaily.TimeAsync(() => GetDailyAsync(bot));
             if (DailyReplies.IsNoBoard(reply))
             {
                 throw new CheckBrokeOffException("The pool holds no board for today: fill it with tools/daily-pool.sh, then run again.");
@@ -153,7 +160,7 @@ namespace CoveredLotCloud.Check
             Reply reply;
             try
             {
-                reply = await TimedAsync(_getDailyAnswers, () => GetDailyAsync(bot));
+                reply = await _getDaily.TimeAsync(() => GetDailyAsync(bot));
             }
             catch (HttpRequestException failed)
             {
@@ -185,7 +192,7 @@ namespace CoveredLotCloud.Check
             Reply reply;
             try
             {
-                reply = await TimedAsync(_submitDailyAnswers, () => _ugs.CallAsync(bot, ModuleCall.SubmitDailyFunction,
+                reply = await _submitDaily.TimeAsync(() => _ugs.CallAsync(bot, ModuleCall.SubmitDailyFunction,
                     new JObject { [ModuleCall.RecordParameter] = record }));
             }
             catch (HttpRequestException failed)
@@ -210,7 +217,7 @@ namespace CoveredLotCloud.Check
         /// </summary>
         private async Task ExpectTheFiguresGrewAsync(TestPlayer firstBot, BotBoard board, DailyTally before, IReadOnlyCollection<BotAttempt> others)
         {
-            Reply reply = await TimedAsync(_getDailyAnswers, () => GetDailyAsync(firstBot));
+            Reply reply = await _getDaily.TimeAsync(() => GetDailyAsync(firstBot));
             if (!DailyReplies.CountedDayIn(reply).TryGet(out DailyAnswer.Counted? counted) || !DailyReplies.SameBoard(counted.Board, board.Served))
             {
                 _report.Expect(false, "the first bot's next GetDaily serves its counted attempt and the day's figures", reply);
@@ -235,45 +242,16 @@ namespace CoveredLotCloud.Check
                 var other => throw new ArgumentOutOfRangeException(nameof(index), other, "Not a planner bot."),
             } + ", " + bot + ")";
 
-        /// <summary>The call's answer, its status and time noted once it answered.</summary>
-        private static async Task<Reply> TimedAsync(ConcurrentBag<TimedAnswer> answers, Func<Task<Reply>> call)
-        {
-            long started = Stopwatch.GetTimestamp();
-            Reply reply = await call();
-            answers.Add(new TimedAnswer(reply.Status, Stopwatch.GetElapsedTime(started).TotalMilliseconds));
-            return reply;
-        }
-
-        /// <summary>
-        /// How many of the function's calls answered with each status, the median time they took and the longest. A call
-        /// whose writes other calls kept changing until it ran out of tries answers with an error status.
-        /// </summary>
-        private static string AnswersOf(string function, IReadOnlyCollection<TimedAnswer> answers)
-        {
-            if (answers.Count == 0)
-            {
-                return function + ": no call answered";
-            }
-
-            double[] sorted = answers.Select(answer => answer.Milliseconds).Order().ToArray();
-            int middle = sorted.Length / 2;
-            double median = sorted.Length % 2 == 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
-            string statuses = string.Join(", ", answers.GroupBy(answer => (int)answer.Status).OrderBy(group => group.Key)
-                .Select(group => group.Count().ToString(CultureInfo.InvariantCulture) + " answered " + group.Key.ToString(CultureInfo.InvariantCulture)));
-            return function + ": " + statuses + "; median " + Shown(median) + ", longest " + Shown(sorted[^1]);
-        }
-
-        private static string Shown(double milliseconds) => Math.Round(milliseconds).ToString("0", CultureInfo.InvariantCulture) + " ms";
-
-        /// <summary>A call's answer: its status, and how long it took from the call to the answer.</summary>
-        private sealed record TimedAnswer(HttpStatusCode Status, double Milliseconds);
-
         /// <summary>How far a bot got: whether GetDaily opened the board for it, and the answer that counted its record, if one did.</summary>
         private sealed record BotAttempt(bool Opened, Option<DailyRecordAnswer.Counted> Counted)
         {
             public static BotAttempt NotOpened { get; } = new(false, Option.None<DailyRecordAnswer.Counted>());
 
             public static BotAttempt OpenedOnly { get; } = new(true, Option.None<DailyRecordAnswer.Counted>());
+
+            /// <summary>The result the answer counted; none when no answer counted the record.</summary>
+            public Option<DailyResult> Result =>
+                Counted.TryGet(out DailyRecordAnswer.Counted? counted) ? Option.Some(counted.Result) : Option.None<DailyResult>();
         }
 
         /// <summary>

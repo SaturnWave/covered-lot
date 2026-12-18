@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Threading.Tasks;
+using CoveredLot.Core.Online;
 using Newtonsoft.Json.Linq;
 
 namespace CoveredLotCloud.Check
@@ -31,9 +32,10 @@ namespace CoveredLotCloud.Check
     public sealed record GameDataProbe(string What, ProbeKind Kind, HttpMethod Method, string Path, JObject? Body, ProbeRefusal Refusal);
 
     /// <summary>
-    /// The live check's access probes (docs/daily-lot-server.md section 4, item 3): as a test player, each route Cloud Save
-    /// documents to a project's custom items is tried on the pool and on the item of the figures' parts of today's month,
-    /// and each must be refused. A probe's line shows its status and error code only, never a body, since a read that got
+    /// The live check's access probes (docs/daily-lot-server.md section 4, item 3; docs/league-server.md section 8): as a
+    /// test player, each route Cloud Save documents to a project's custom items is tried on the pool, on the item of the
+    /// figures' parts of today's month, on the items of this week's and this month's join counts and on the item of the
+    /// week's first group, and each must be refused. A probe's line shows its status and error code only, never a body, since a read that got
     /// through would answer with boards. Writes go to <see cref="UnusedCustomId"/> only, an id the game never reads, each
     /// with a write lock that matches no item, so a write that got through would still change nothing; no probe deletes all
     /// of an item's keys.
@@ -61,16 +63,23 @@ namespace CoveredLotCloud.Check
         }
 
         /// <summary>
-        /// Every probe. The reads name keys that the pool's tool writes for <paramref name="today"/>, a day the pool holds a
-        /// board for: the day's key in the pool, and the key of the day's first part in its month's item of the figures.
+        /// Every probe. The reads name keys that the module writes for <paramref name="today"/>, a day the pool holds a board
+        /// for: the day's key in the pool, the key of the day's first part in its month's item of the figures, the first part
+        /// of this week's and this month's join counts, and a key in the week's first group, whose entries hold player ids.
         /// </summary>
         public static IReadOnlyList<GameDataProbe> For(DailyDay today)
         {
             var probes = new List<GameDataProbe>();
+            LeaguePeriod week = LeaguePeriod.Of(LeagueKind.Weekly, today);
+            LeaguePeriod month = LeaguePeriod.Of(LeagueKind.Monthly, today);
+            string firstJoinPart = JoinParts.KeyOf(PartNumber.Of(0));
             var gameData = new[]
             {
                 ("the pool", "the pool's", DailyBoard.CustomId, today.Key),
                 ("the figures", "the figures'", FiguresParts.CustomIdOf(today), FiguresParts.KeyOf(today, PartNumber.Of(0))),
+                ("the week's join count", "the week's join count's", LeagueItems.OfPeriod(week), firstJoinPart),
+                ("the month's join count", "the month's join count's", LeagueItems.OfPeriod(month), firstJoinPart),
+                ("a week's group", "a week's group's", LeagueItems.OfGroup(new LeagueGroup(week, 0)), ProbeKey),
             };
             foreach ((string name, string owner, string id, string key) in gameData)
             {

@@ -28,19 +28,20 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_test_player_s_text_shows_its_id_cut_short_and_never_its_token()
+        public void The_test_player_s_text_shows_its_id_cut_short_and_never_a_token()
         {
-            var player = new TestPlayer("abcdefghijkl", "the-token");
+            var player = new TestPlayer("abcdefghijkl", "the-token", "the-session");
 
             Assert.Equal("test player abcd...", player.ToString());
             Assert.DoesNotContain("the-token", player.ToString(), System.StringComparison.Ordinal);
+            Assert.DoesNotContain("the-session", player.ToString(), System.StringComparison.Ordinal);
             Assert.DoesNotContain("efgh", player.ToString(), System.StringComparison.Ordinal);
         }
 
         [Fact]
         public void An_answer_that_names_the_test_player_in_full_shows_its_id_cut_short()
         {
-            var player = new TestPlayer("abcdefghijkl", "the-token");
+            var player = new TestPlayer("abcdefghijkl", "the-token", "the-session");
 
             Assert.Equal("200 {\"playerId\":\"abcd...\",\"score\":99}", player.Mask("200 {\"playerId\":\"abcdefghijkl\",\"score\":99}"));
         }
