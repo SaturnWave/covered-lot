@@ -114,7 +114,7 @@ namespace CoveredLotCloud.Pool
         /// <summary>Writes at zero each part of its figures the day lacked when the state was read.</summary>
         private static void WriteMissingParts(UgsCustomItems items, PoolState before, DailyDay day)
         {
-            foreach (FiguresPartNumber part in before.MissingParts(day))
+            foreach (PartNumber part in before.MissingParts(day))
             {
                 items.Create(FiguresParts.CustomIdOf(day), FiguresParts.KeyOf(day, part), FiguresPart.Zero.ToJson());
             }

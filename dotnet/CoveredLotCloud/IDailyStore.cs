@@ -22,7 +22,7 @@ namespace CoveredLotCloud
         Task<FiguresParts> FiguresAsync(DailyDay day);
 
         /// <summary>Writes one part of the day's figures, carrying the lock it was read with.</summary>
-        Task<bool> TryWriteFiguresPartAsync(DailyDay day, FiguresPartNumber part, Stored<FiguresPart> read, FiguresPart changed);
+        Task<bool> TryWriteFiguresPartAsync(DailyDay day, PartNumber part, Stored<FiguresPart> read, FiguresPart changed);
 
         /// <summary>The player's daily record; <see cref="PlayerDaily.None"/>, with no lock, when the player has none.</summary>
         Task<Stored<PlayerDaily>> PlayerAsync();

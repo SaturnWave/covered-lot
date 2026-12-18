@@ -65,6 +65,6 @@ namespace CoveredLotCloud
 
         /// <summary>The Daily Lot for the caller, on the server's clock, with the figures' writes spread at random.</summary>
         private DailyLot DailyOf(IExecutionContext context) =>
-            new(new CloudDailyStore(_client, PlayerCall.Of(context)), TimeProvider.System, RandomFiguresSpread.Shared);
+            new(new CloudDailyStore(_client, PlayerCall.Of(context)), TimeProvider.System, RandomPartSpread.Shared);
     }
 }

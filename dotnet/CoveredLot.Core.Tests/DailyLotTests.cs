@@ -60,7 +60,7 @@ namespace CoveredLot.Core.Tests
         private readonly MemoryDailyCloud _cloud = new();
 
         /// <summary>The spread of the calls' writes of the figures: every call starts at part 3, unless a test sets others.</summary>
-        private ScriptedFiguresSpread _spread = new(Part(3));
+        private ScriptedPartSpread _spread = new(Part(3));
 
         private static DailyBoard BoardOne => LevelOneBoard.Value;
 
@@ -292,7 +292,7 @@ namespace CoveredLot.Core.Tests
         public async Task Each_call_writes_the_part_it_picks_and_answers_with_every_part_added_up()
         {
             _cloud.Pool(Today, BoardOne);
-            _spread = new ScriptedFiguresSpread(Part(5), Part(2));
+            _spread = new ScriptedPartSpread(Part(5), Part(2));
             _ = await OpenAsync(Noon, OtherPlayer);
             _ = await OpenAsync(Noon);
 
@@ -312,7 +312,7 @@ namespace CoveredLot.Core.Tests
         public async Task A_result_counts_in_the_part_its_call_picks_whichever_part_holds_its_opening()
         {
             _cloud.Pool(Today, BoardOne);
-            _spread = new ScriptedFiguresSpread(Part(3), Part(6));
+            _spread = new ScriptedPartSpread(Part(3), Part(6));
             _ = await OpenAsync(Noon);
 
             SubmitDailyAnswer counted = await SubmitAsync(Noon, DailyRecord(WonAlongTheParPath(), Today));
@@ -335,7 +335,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(OpenText(Today), AnswerText(await OpenAsync(Noon)));
             Assert.Equal(writtenFirst + 1, _cloud.FiguresOn(Today).Opened);
-            Assert.Equal(Enumerable.Range(3, writtenFirst + 1).Select(part => Part(part % FiguresPartNumber.Count)), _cloud.PartWrites);
+            Assert.Equal(Enumerable.Range(3, writtenFirst + 1).Select(part => Part(part % PartNumber.Count)), _cloud.PartWrites);
             Assert.Equal(Enumerable.Range(1, writtenFirst), _spread.Pauses);
         }
 
@@ -528,7 +528,7 @@ namespace CoveredLot.Core.Tests
 
         private static DailyDay Day(string key) => DailyDay.Parse(key).TryGet(out DailyDay day) ? day : throw new XunitException(key + " is no day.");
 
-        private static FiguresPartNumber Part(int value) => FiguresPartNumber.Of(value);
+        private static PartNumber Part(int value) => PartNumber.Of(value);
 
         private static string OpenText(DailyDay day) =>
             "{\"state\":\"open\",\"day\":\"" + day.Key + "\",\"text\":" + JsonConvert.ToString(BoardOne.Text) + ",\"par\":" + N(Par) + "}";

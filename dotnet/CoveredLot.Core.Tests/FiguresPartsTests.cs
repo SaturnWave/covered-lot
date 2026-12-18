@@ -27,9 +27,9 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void The_parts_are_numbered_0_to_7_and_the_part_after_the_last_is_the_first()
         {
-            Assert.Equal(Enumerable.Range(0, 8), FiguresPartNumber.All.Select(part => part.Value));
-            Assert.Throws<ArgumentOutOfRangeException>(() => FiguresPartNumber.Of(8));
-            Assert.Throws<ArgumentOutOfRangeException>(() => FiguresPartNumber.Of(-1));
+            Assert.Equal(Enumerable.Range(0, 8), PartNumber.All.Select(part => part.Value));
+            Assert.Throws<ArgumentOutOfRangeException>(() => PartNumber.Of(8));
+            Assert.Throws<ArgumentOutOfRangeException>(() => PartNumber.Of(-1));
             Assert.Equal(Part(0), Part(7).Plus(1));
             Assert.Equal(Part(2), Part(5).Plus(5));
             Assert.Equal(Part(7), Part(0).Plus(-1));
@@ -47,9 +47,9 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_part_s_key_reads_back_to_its_day_and_part()
         {
-            foreach (FiguresPartNumber part in FiguresPartNumber.All)
+            foreach (PartNumber part in PartNumber.All)
             {
-                Assert.True(FiguresParts.ParseKey(FiguresParts.KeyOf(Day, part)).TryGet(out (DailyDay Day, FiguresPartNumber Part) named));
+                Assert.True(FiguresParts.ParseKey(FiguresParts.KeyOf(Day, part)).TryGet(out (DailyDay Day, PartNumber Part) named));
                 Assert.Equal((Day, part), named);
             }
         }
@@ -108,7 +108,7 @@ namespace CoveredLot.Core.Tests
         private static FiguresParts PartsOf(params (int Part, string Stored)[] given)
         {
             var parts = new List<Stored<FiguresPart>>();
-            foreach (FiguresPartNumber part in FiguresPartNumber.All)
+            foreach (PartNumber part in PartNumber.All)
             {
                 FiguresPart value = given.Where(entry => entry.Part == part.Value).Select(entry => FiguresPart.FromJson(JToken.Parse(entry.Stored))).SingleOrDefault()
                     ?? FiguresPart.Zero;
@@ -118,7 +118,7 @@ namespace CoveredLot.Core.Tests
             return new FiguresParts(parts);
         }
 
-        private static FiguresPartNumber Part(int value) => FiguresPartNumber.Of(value);
+        private static PartNumber Part(int value) => PartNumber.Of(value);
 
         /// <summary>A result on a board whose par is 4 bays, at the peak.</summary>
         private static DailyResult Result(DailyEnd end, int peak) => new(end, new Peak(new CapacityCount(peak)), new PeakPar(new CapacityCount(4)));

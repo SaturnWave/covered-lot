@@ -239,7 +239,7 @@ namespace CoveredLot.Core.Tests
 
         private async Task<Reply> SubmitAsync(string player, string record) => Answer(await LotOf(player).SubmitAsync(record));
 
-        private DailyLot LotOf(string player) => new(_cloud.StoreOf(player), new FixedTimeProvider(Noon), new ScriptedFiguresSpread(FiguresPartNumber.Of(0)));
+        private DailyLot LotOf(string player) => new(_cloud.StoreOf(player), new FixedTimeProvider(Noon), new ScriptedPartSpread(PartNumber.Of(0)));
 
         /// <summary>The module's answer as Cloud Code's reply carries it.</summary>
         private static Reply Answer(object answer) => new(HttpStatusCode.OK, "{\"output\":" + JsonConvert.SerializeObject(answer) + "}");

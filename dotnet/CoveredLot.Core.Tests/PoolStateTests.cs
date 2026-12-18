@@ -24,7 +24,7 @@ namespace CoveredLot.Core.Tests
 
         private static readonly DailyDay Today = DailyDayTests.Day("2026-12-17");
 
-        private static readonly IEnumerable<int> AllParts = Enumerable.Range(0, FiguresPartNumber.Count);
+        private static readonly IEnumerable<int> AllParts = Enumerable.Range(0, PartNumber.Count);
 
         [Fact]
         public void The_state_holds_each_board_by_its_day_and_adds_up_the_figures_of_each_day_with_every_part()
@@ -45,9 +45,9 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { Today }, state.Figures.Keys);
             Assert.Equal((3, 1, 1, 0), (figures.Opened, figures.Won, figures.Failed, figures.Conceded));
             Assert.Equal(new[] { tomorrow }, state.BoardDaysMissingParts());
-            Assert.Equal(new[] { FiguresPartNumber.Of(7) }, state.MissingParts(tomorrow));
+            Assert.Equal(new[] { PartNumber.Of(7) }, state.MissingParts(tomorrow));
             Assert.Empty(state.MissingParts(Today));
-            Assert.Equal(FiguresPartNumber.All, state.MissingParts(Today.Plus(2)));
+            Assert.Equal(PartNumber.All, state.MissingParts(Today.Plus(2)));
         }
 
         [Fact]
@@ -190,7 +190,7 @@ namespace CoveredLot.Core.Tests
             numbers.Select(number => (
                 FiguresParts.CustomIdOf(day),
                 new CustomItem(
-                    FiguresParts.KeyOf(day, FiguresPartNumber.Of(number)),
+                    FiguresParts.KeyOf(day, PartNumber.Of(number)),
                     JToken.Parse(given.Where(entry => entry.Part == number).Select(entry => entry.Stored).SingleOrDefault() ?? ZeroPart))));
 
         private static CustomItem BoardItem(DailyDay day, DailyBoard board) => new(day.Key, board.ToJson());

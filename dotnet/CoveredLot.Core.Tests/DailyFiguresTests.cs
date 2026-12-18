@@ -16,7 +16,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_new_day_s_eight_parts_add_up_to_zero_figures_with_no_open_attempt()
         {
-            DailyFigures zero = DailyFigures.Of(Enumerable.Repeat(FiguresPart.Zero, FiguresPartNumber.Count));
+            DailyFigures zero = DailyFigures.Of(Enumerable.Repeat(FiguresPart.Zero, PartNumber.Count));
 
             Assert.Equal((0, 0, 0, 0), (zero.Opened, zero.Won, zero.Failed, zero.Conceded));
             Assert.Empty(zero.WinsByPeak);

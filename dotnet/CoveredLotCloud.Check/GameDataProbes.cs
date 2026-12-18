@@ -70,7 +70,7 @@ namespace CoveredLotCloud.Check
             var gameData = new[]
             {
                 ("the pool", "the pool's", DailyBoard.CustomId, today.Key),
-                ("the figures", "the figures'", FiguresParts.CustomIdOf(today), FiguresParts.KeyOf(today, FiguresPartNumber.Of(0))),
+                ("the figures", "the figures'", FiguresParts.CustomIdOf(today), FiguresParts.KeyOf(today, PartNumber.Of(0))),
             };
             foreach ((string name, string owner, string id, string key) in gameData)
             {

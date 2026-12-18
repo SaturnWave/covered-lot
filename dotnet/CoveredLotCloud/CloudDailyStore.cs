@@ -52,7 +52,7 @@ namespace CoveredLotCloud
             return new FiguresParts(parts);
         }
 
-        public Task<bool> TryWriteFiguresPartAsync(DailyDay day, FiguresPartNumber part, Stored<FiguresPart> read, FiguresPart changed)
+        public Task<bool> TryWriteFiguresPartAsync(DailyDay day, PartNumber part, Stored<FiguresPart> read, FiguresPart changed)
         {
             IExecutionContext context = _call.Context;
             SetItemBody body = BodyOf(FiguresParts.KeyOf(day, part), changed.ToJson(), read.WriteLock);

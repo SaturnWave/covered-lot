@@ -30,9 +30,9 @@ namespace CoveredLotCloud
 
         private readonly IDailyStore _store;
         private readonly TimeProvider _clock;
-        private readonly IFiguresSpread _spread;
+        private readonly IPartSpread _spread;
 
-        public DailyLot(IDailyStore store, TimeProvider clock, IFiguresSpread spread)
+        public DailyLot(IDailyStore store, TimeProvider clock, IPartSpread spread)
         {
             _store = store;
             _clock = clock;
@@ -158,9 +158,9 @@ namespace CoveredLotCloud
         /// the call waits a little and tries another part (Q185). Answers the day's figures as written: the parts read, with
         /// the changed part in place of the one read.
         /// </summary>
-        private async Task<DailyFigures> ChangeFiguresAsync(DailyDay day, Func<FiguresParts, FiguresPartNumber, FiguresPart> change)
+        private async Task<DailyFigures> ChangeFiguresAsync(DailyDay day, Func<FiguresParts, PartNumber, FiguresPart> change)
         {
-            FiguresPartNumber part = _spread.FirstPart();
+            PartNumber part = _spread.FirstPart();
             for (int pass = 1; pass <= FiguresWriteAttempts; pass++)
             {
                 if (pass > 1)

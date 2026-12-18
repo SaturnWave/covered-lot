@@ -14,11 +14,11 @@ namespace CoveredLotCloud.Pool
     public sealed class PoolState
     {
         /// <summary>The parts each day holds, by its day; a day that holds none has no entry.</summary>
-        private readonly IReadOnlyDictionary<DailyDay, Dictionary<FiguresPartNumber, FiguresPart>> _parts;
+        private readonly IReadOnlyDictionary<DailyDay, Dictionary<PartNumber, FiguresPart>> _parts;
 
         private PoolState(
             IReadOnlyDictionary<DailyDay, DailyBoard> boards,
-            IReadOnlyDictionary<DailyDay, Dictionary<FiguresPartNumber, FiguresPart>> parts,
+            IReadOnlyDictionary<DailyDay, Dictionary<PartNumber, FiguresPart>> parts,
             IReadOnlyDictionary<DailyDay, DailyFigures> figures)
         {
             Boards = boards;
@@ -47,7 +47,7 @@ namespace CoveredLotCloud.Pool
         public static PoolState Of(IEnumerable<CustomItem> boards, Func<string, IReadOnlyList<CustomItem>> partsOf, IEnumerable<DailyDay> asked)
         {
             IReadOnlyDictionary<DailyDay, DailyBoard> boardsByDay = BoardsByDay(boards);
-            var parts = new Dictionary<DailyDay, Dictionary<FiguresPartNumber, FiguresPart>>();
+            var parts = new Dictionary<DailyDay, Dictionary<PartNumber, FiguresPart>>();
             IEnumerable<string> partItems = boardsByDay.Keys.Concat(asked)
                 .Select(FiguresParts.CustomIdOf)
                 .Distinct(StringComparer.Ordinal)
@@ -58,7 +58,7 @@ namespace CoveredLotCloud.Pool
             }
 
             Dictionary<DailyDay, DailyFigures> figures = parts
-                .Where(day => day.Value.Count == FiguresPartNumber.Count)
+                .Where(day => day.Value.Count == PartNumber.Count)
                 .ToDictionary(day => day.Key, day => FiguresOf(day.Key, day.Value.Values));
             return new PoolState(boardsByDay, parts, figures);
         }
@@ -72,8 +72,8 @@ namespace CoveredLotCloud.Pool
             Boards.Keys.Where(day => !Figures.ContainsKey(day)).OrderBy(day => day).ToList();
 
         /// <summary>The parts of its figures the day lacks, in the order of their numbers.</summary>
-        public IReadOnlyList<FiguresPartNumber> MissingParts(DailyDay day) =>
-            FiguresPartNumber.All.Where(part => !(_parts.TryGetValue(day, out Dictionary<FiguresPartNumber, FiguresPart>? held) && held.ContainsKey(part))).ToList();
+        public IReadOnlyList<PartNumber> MissingParts(DailyDay day) =>
+            PartNumber.All.Where(part => !(_parts.TryGetValue(day, out Dictionary<PartNumber, FiguresPart>? held) && held.ContainsKey(part))).ToList();
 
         /// <summary>How many days in a row the pool holds a board for, from today on: 0 when it has none for today.</summary>
         public int DaysAhead(DailyDay today)
@@ -117,12 +117,12 @@ namespace CoveredLotCloud.Pool
             return byDay;
         }
 
-        private static void AddParts(Dictionary<DailyDay, Dictionary<FiguresPartNumber, FiguresPart>> parts, string customId, IEnumerable<CustomItem> items)
+        private static void AddParts(Dictionary<DailyDay, Dictionary<PartNumber, FiguresPart>> parts, string customId, IEnumerable<CustomItem> items)
         {
             foreach (CustomItem item in items)
             {
                 // The key is not quoted, as in the pool's item.
-                if (!FiguresParts.ParseKey(item.Key).TryGet(out (DailyDay Day, FiguresPartNumber Part) named) || FiguresParts.CustomIdOf(named.Day) != customId)
+                if (!FiguresParts.ParseKey(item.Key).TryGet(out (DailyDay Day, PartNumber Part) named) || FiguresParts.CustomIdOf(named.Day) != customId)
                 {
                     throw new PoolException("The custom item " + customId + " holds a key that is not a part of a day of its month.");
                 }
@@ -137,9 +137,9 @@ namespace CoveredLotCloud.Pool
                     throw new PoolException("Part " + named.Part + " of " + named.Day.Key + " in " + customId + " does not read: " + unreadable.Message, unreadable);
                 }
 
-                if (!parts.TryGetValue(named.Day, out Dictionary<FiguresPartNumber, FiguresPart>? held))
+                if (!parts.TryGetValue(named.Day, out Dictionary<PartNumber, FiguresPart>? held))
                 {
-                    held = new Dictionary<FiguresPartNumber, FiguresPart>();
+                    held = new Dictionary<PartNumber, FiguresPart>();
                     parts.Add(named.Day, held);
                 }
 

@@ -19,32 +19,32 @@ namespace CoveredLot.Core.Tests.Support
     internal sealed class MemoryDailyCloud
     {
         private readonly Dictionary<DailyDay, DailyBoard> _pool = new();
-        private readonly Dictionary<(DailyDay Day, FiguresPartNumber Part), Stored<FiguresPart>> _parts = new();
+        private readonly Dictionary<(DailyDay Day, PartNumber Part), Stored<FiguresPart>> _parts = new();
         private readonly Dictionary<string, Stored<PlayerDaily>> _records = new(StringComparer.Ordinal);
-        private readonly Queue<Action<FiguresPartNumber>> _beforePartWrites = new();
+        private readonly Queue<Action<PartNumber>> _beforePartWrites = new();
         private readonly Queue<Action> _beforeRecordWrites = new();
         private readonly List<DailyDay> _boardReads = new();
-        private readonly List<FiguresPartNumber> _partWrites = new();
+        private readonly List<PartNumber> _partWrites = new();
         private int _locksGiven;
 
         /// <summary>The days whose boards the calls read, in the order they read them.</summary>
         public IReadOnlyList<DailyDay> BoardReads => _boardReads;
 
         /// <summary>The parts the calls tried to write, in order, whether or not the write was taken.</summary>
-        public IReadOnlyList<FiguresPartNumber> PartWrites => _partWrites;
+        public IReadOnlyList<PartNumber> PartWrites => _partWrites;
 
         /// <summary>Puts the day's board into the pool with every part of the day's figures at zero, as the pool's tool does.</summary>
-        public void Pool(DailyDay day, DailyBoard board) => PoolWithParts(day, board, FiguresPartNumber.All);
+        public void Pool(DailyDay day, DailyBoard board) => PoolWithParts(day, board, PartNumber.All);
 
         /// <summary>Puts the day's board into the pool with every part of its figures but one, which the pool's tool never leaves.</summary>
-        public void PoolWithoutPart(DailyDay day, DailyBoard board, FiguresPartNumber missing) =>
-            PoolWithParts(day, board, FiguresPartNumber.All.Where(part => part != missing));
+        public void PoolWithoutPart(DailyDay day, DailyBoard board, PartNumber missing) =>
+            PoolWithParts(day, board, PartNumber.All.Where(part => part != missing));
 
         /// <summary>The day's figures: its parts added up.</summary>
-        public DailyFigures FiguresOn(DailyDay day) => DailyFigures.Of(FiguresPartNumber.All.Select(part => PartOn(day, part)));
+        public DailyFigures FiguresOn(DailyDay day) => DailyFigures.Of(PartNumber.All.Select(part => PartOn(day, part)));
 
         /// <summary>A part of the day's figures as stored.</summary>
-        public FiguresPart PartOn(DailyDay day, FiguresPartNumber part) => _parts[(day, part)].Value;
+        public FiguresPart PartOn(DailyDay day, PartNumber part) => _parts[(day, part)].Value;
 
         /// <summary>
         /// Every part of every day's figures and every player's record as stored, each with its write lock, in a fixed order:
@@ -66,22 +66,22 @@ namespace CoveredLot.Core.Tests.Support
         /// Has another call write, once, right before the next write of any part of any day's figures; the write is given
         /// the part that the next write names.
         /// </summary>
-        public void BeforeNextFiguresWrite(Action<FiguresPartNumber> write) => _beforePartWrites.Enqueue(write);
+        public void BeforeNextFiguresWrite(Action<PartNumber> write) => _beforePartWrites.Enqueue(write);
 
         /// <summary>Has another call write, once, right before the next write of any player's record.</summary>
         public void BeforeNextRecordWrite(Action write) => _beforeRecordWrites.Enqueue(write);
 
         /// <summary>Another call's change of a part of the day's figures.</summary>
-        public void ChangePart(DailyDay day, FiguresPartNumber part, Func<FiguresPart, FiguresPart> change) =>
+        public void ChangePart(DailyDay day, PartNumber part, Func<FiguresPart, FiguresPart> change) =>
             _parts[(day, part)] = Stamped(change(PartOn(day, part)));
 
         /// <summary>Another call's change of the player's record.</summary>
         public void ChangeRecord(string player, Func<PlayerDaily, PlayerDaily> change) => _records[player] = Stamped(change(RecordOf(player)));
 
-        private void PoolWithParts(DailyDay day, DailyBoard board, IEnumerable<FiguresPartNumber> parts)
+        private void PoolWithParts(DailyDay day, DailyBoard board, IEnumerable<PartNumber> parts)
         {
             _pool.Add(day, board);
-            foreach (FiguresPartNumber part in parts)
+            foreach (PartNumber part in parts)
             {
                 _parts.Add((day, part), Stamped(FiguresPart.Zero));
             }
@@ -112,7 +112,7 @@ namespace CoveredLot.Core.Tests.Support
             public Task<FiguresParts> FiguresAsync(DailyDay day)
             {
                 var parts = new List<Stored<FiguresPart>>();
-                foreach (FiguresPartNumber part in FiguresPartNumber.All)
+                foreach (PartNumber part in PartNumber.All)
                 {
                     if (!_cloud._parts.TryGetValue((day, part), out Stored<FiguresPart>? stored))
                     {
@@ -125,7 +125,7 @@ namespace CoveredLot.Core.Tests.Support
                 return Task.FromResult(new FiguresParts(parts));
             }
 
-            public Task<bool> TryWriteFiguresPartAsync(DailyDay day, FiguresPartNumber part, Stored<FiguresPart> read, FiguresPart changed)
+            public Task<bool> TryWriteFiguresPartAsync(DailyDay day, PartNumber part, Stored<FiguresPart> read, FiguresPart changed)
             {
                 _cloud._partWrites.Add(part);
                 if (_cloud._beforePartWrites.Count > 0)
