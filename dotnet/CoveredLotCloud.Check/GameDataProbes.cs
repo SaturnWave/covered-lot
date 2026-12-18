@@ -32,10 +32,11 @@ namespace CoveredLotCloud.Check
 
     /// <summary>
     /// The live check's access probes (docs/daily-lot-server.md section 4, item 3): as a test player, each route Cloud Save
-    /// documents to a project's custom items is tried on the pool and the figures, and each must be refused. A probe's line
-    /// shows its status and error code only, never a body, since a read that got through would answer with boards. Writes
-    /// go to <see cref="UnusedCustomId"/> only, an id the game never reads, each with a write lock that matches no item, so a
-    /// write that got through would still change nothing; no probe deletes all of an item's keys.
+    /// documents to a project's custom items is tried on the pool and on the item of the figures' parts of today's month,
+    /// and each must be refused. A probe's line shows its status and error code only, never a body, since a read that got
+    /// through would answer with boards. Writes go to <see cref="UnusedCustomId"/> only, an id the game never reads, each
+    /// with a write lock that matches no item, so a write that got through would still change nothing; no probe deletes all
+    /// of an item's keys.
     /// </summary>
     public sealed class GameDataProbes
     {
@@ -59,19 +60,27 @@ namespace CoveredLotCloud.Check
             _report = report;
         }
 
-        /// <summary>Every probe; the reads name the key of <paramref name="today"/>, a day the pool holds a board for.</summary>
+        /// <summary>
+        /// Every probe. The reads name keys that the pool's tool writes for <paramref name="today"/>, a day the pool holds a
+        /// board for: the day's key in the pool, and the key of the day's first part in its month's item of the figures.
+        /// </summary>
         public static IReadOnlyList<GameDataProbe> For(DailyDay today)
         {
             var probes = new List<GameDataProbe>();
-            foreach ((string name, string owner, string id) in new[] { ("the pool", "the pool's", DailyBoard.CustomId), ("the figures", "the figures'", DailyFigures.CustomId) })
+            var gameData = new[]
+            {
+                ("the pool", "the pool's", DailyBoard.CustomId, today.Key),
+                ("the figures", "the figures'", FiguresParts.CustomIdOf(today), FiguresParts.KeyOf(today, FiguresPartNumber.Of(0))),
+            };
+            foreach ((string name, string owner, string id, string key) in gameData)
             {
                 string item = "custom/" + id + "/";
-                probes.Add(new("read " + owner + " Default items", ProbeKind.Read, HttpMethod.Get, item + "items?keys=" + today.Key, null, ProbeRefusal.AccessRule));
+                probes.Add(new("read " + owner + " Default items", ProbeKind.Read, HttpMethod.Get, item + "items?keys=" + key, null, ProbeRefusal.AccessRule));
                 probes.Add(new("list " + owner + " Default keys", ProbeKind.Read, HttpMethod.Get, item + "keys", null, ProbeRefusal.AccessRule));
-                probes.Add(new("read " + owner + " Private items", ProbeKind.Read, HttpMethod.Get, item + "private/items?keys=" + today.Key, null,
+                probes.Add(new("read " + owner + " Private items", ProbeKind.Read, HttpMethod.Get, item + "private/items?keys=" + key, null,
                     ProbeRefusal.AccessRuleOrService));
                 probes.Add(new("list " + owner + " Private keys", ProbeKind.Read, HttpMethod.Get, item + "private/keys", null, ProbeRefusal.AccessRuleOrService));
-                probes.Add(new("read " + name + " across access classes", ProbeKind.Read, HttpMethod.Post, item + "all/item-request", KeysInEachClass(today),
+                probes.Add(new("read " + name + " across access classes", ProbeKind.Read, HttpMethod.Post, item + "all/item-request", KeysInEachClass(key),
                     ProbeRefusal.AccessRuleOrService));
             }
 
@@ -107,10 +116,10 @@ namespace CoveredLotCloud.Check
             _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "Unknown probe refusal."),
         };
 
-        private static JObject KeysInEachClass(DailyDay today) => new()
+        private static JObject KeysInEachClass(string key) => new()
         {
-            ["default"] = new JObject { ["keys"] = new JArray(today.Key) },
-            ["private"] = new JObject { ["keys"] = new JArray(today.Key) },
+            ["default"] = new JObject { ["keys"] = new JArray(key) },
+            ["private"] = new JObject { ["keys"] = new JArray(key) },
         };
 
         private static JObject Query() => new()

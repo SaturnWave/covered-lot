@@ -159,18 +159,18 @@ namespace CoveredLot.Core.Tests
             IReadOnlyList<GameDataProbe> probes = GameDataProbes.For(Today);
             string unused = "custom/" + GameDataProbes.UnusedCustomId + "/";
 
-            Assert.DoesNotContain(GameDataProbes.UnusedCustomId, new[] { DailyBoard.CustomId, DailyFigures.CustomId, PlayerDaily.Key, BestStars.Key });
+            Assert.DoesNotContain(GameDataProbes.UnusedCustomId, new[] { DailyBoard.CustomId, FiguresParts.CustomIdOf(Today), PlayerDaily.Key, BestStars.Key });
             Assert.All(probes, probe => Assert.StartsWith("custom", probe.Path, StringComparison.Ordinal));
             Assert.All(probes.Where(probe => probe.Kind == ProbeKind.Write), probe => Assert.StartsWith(unused, probe.Path, StringComparison.Ordinal));
             Assert.All(probes.Where(probe => probe.Kind == ProbeKind.Read), probe => Assert.DoesNotContain(GameDataProbes.UnusedCustomId, probe.Path, StringComparison.Ordinal));
             Assert.All(probes.Where(probe => probe.Method == HttpMethod.Delete), probe => Assert.Matches("^custom/[a-z-]+/private/items/[a-z]+\\?writeLock=0{32}$", probe.Path));
             Assert.All(probes.Where(probe => probe.Body is not null && probe.Kind == ProbeKind.Write),
                 probe => Assert.Contains("\"writeLock\":\"00000000000000000000000000000000\"", probe.Body!.ToString(Formatting.None), StringComparison.Ordinal));
-            foreach (string id in new[] { DailyBoard.CustomId, DailyFigures.CustomId })
+            foreach ((string id, string key) in new[] { (DailyBoard.CustomId, "2026-12-17"), ("test-daily-figures-2026-12", "2026-12-17_0") })
             {
-                Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/items?keys=2026-12-17" && probe.Refusal == ProbeRefusal.AccessRule);
+                Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/items?keys=" + key && probe.Refusal == ProbeRefusal.AccessRule);
                 Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/keys" && probe.Refusal == ProbeRefusal.AccessRule);
-                Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/private/items?keys=2026-12-17");
+                Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/private/items?keys=" + key);
                 Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/private/keys");
                 Assert.Contains(probes, probe => probe.Path == "custom/" + id + "/all/item-request" && probe.Method == HttpMethod.Post);
             }
@@ -239,7 +239,7 @@ namespace CoveredLot.Core.Tests
 
         private async Task<Reply> SubmitAsync(string player, string record) => Answer(await LotOf(player).SubmitAsync(record));
 
-        private DailyLot LotOf(string player) => new(_cloud.StoreOf(player), new FixedTimeProvider(Noon));
+        private DailyLot LotOf(string player) => new(_cloud.StoreOf(player), new FixedTimeProvider(Noon), new ScriptedFiguresSpread(FiguresPartNumber.Of(0)));
 
         /// <summary>The module's answer as Cloud Code's reply carries it.</summary>
         private static Reply Answer(object answer) => new(HttpStatusCode.OK, "{\"output\":" + JsonConvert.SerializeObject(answer) + "}");

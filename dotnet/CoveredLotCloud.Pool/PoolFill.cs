@@ -10,10 +10,13 @@ namespace CoveredLotCloud.Pool
     public sealed record DayBoard(DailyDay Day, DailyBoard Board);
 
     /// <summary>
-    /// One fill of the Daily Lot's pool (tools/daily-pool.sh). It reads and checks what the pool and the figures hold, has
-    /// the engine generate a board for each day from today on that has none, and checks the boards. Then, for each such day
-    /// in order, it writes the day's figures at zero when the day has none, and the day's board, so that no day already
-    /// written changes and no two days share a board; and it reads the whole state back. It prints days and counts, never a board or the run's pack id.
+    /// One fill of the Daily Lot's pool (tools/daily-pool.sh). It reads and checks what the pool and the figures' parts hold,
+    /// and has the engine generate a board for each day from today on that has none, and checks the boards. Then it writes
+    /// at zero each part of the figures that a day with a board lacks (Q185); and for each new day in order, the parts it
+    /// lacks first and then its board, so that the module never meets a board without its parts, no day already written
+    /// changes, and no two days share a board. Last it reads the whole state back. A part is written only where the state
+    /// read holds none, and the module writes no part of a day that lacks one, so the fill never overwrites a count. It
+    /// prints days and counts, never a board or the run's pack id.
     /// </summary>
     public static class PoolFill
     {
@@ -21,27 +24,23 @@ namespace CoveredLotCloud.Pool
         public static int Run(PoolOptions options, TimeProvider clock, TextWriter output)
         {
             DailyDay today = DailyDay.Today(clock);
+            List<DailyDay> asked = Enumerable.Range(0, options.Days).Select(today.Plus).ToList();
             var items = new UgsCustomItems(options);
-            PoolState before = PoolState.Read(items);
+            PoolState before = PoolState.Read(items, asked);
             IReadOnlyList<DailyDay> missing = before.MissingBoards(today, options.Days);
+            IReadOnlyList<DailyDay> unfinished = before.BoardDaysMissingParts();
             output.WriteLine(
-                "Today is " + today.Key + " (UTC). The pool holds " + Count(before.Boards.Count) + " boards and " + Count(before.Figures.Count)
-                + " days' figures, all of which read; it has a board for " + Count(options.Days - missing.Count) + " of the " + Count(options.Days)
-                + " days from today on.");
-            if (missing.Count == 0)
+                "Today is " + today.Key + " (UTC). The pool holds " + Count(before.Boards.Count) + " boards and every part of the figures of "
+                + Count(before.Figures.Count) + " days, all of which read and add up. It has a board for " + Count(options.Days - missing.Count)
+                + " of the " + Count(options.Days) + " days from today on, and " + Count(unfinished.Count) + " days with a board lack parts of their figures.");
+            if (missing.Count == 0 && unfinished.Count == 0)
             {
                 output.WriteLine(Ahead(today, before));
                 return 0;
             }
 
-            PoolRun run = PoolRun.Start(options.PoolDirectory, clock);
-            output.WriteLine("Generating " + Count(missing.Count) + " boards into " + run.Folder + ".");
-            EngineGen.Generate(options, run, missing.Count);
-            IReadOnlyList<DailyBoard> boards = GeneratedBoards.Read(run.Folder, run.Pack);
-            RefuseRepeats(before, boards);
-            output.WriteLine("The engine made " + Count(boards.Count) + " boards, all of them checked; it rejected " + Count(missing.Count - boards.Count) + " slots.");
-            List<DayBoard> given = missing.Zip(boards, (day, board) => new DayBoard(day, board)).ToList();
-            if (given.Count == 0)
+            IReadOnlyList<DayBoard> given = missing.Count == 0 ? Array.Empty<DayBoard>() : BoardsFor(missing, before, options, clock, output);
+            if (given.Count == 0 && unfinished.Count == 0)
             {
                 output.WriteLine("No board to write: run the fill again.");
                 return 1;
@@ -49,27 +48,38 @@ namespace CoveredLotCloud.Pool
 
             if (options.DryRun)
             {
-                output.WriteLine("Dry run: nothing written. The fill would write " + Count(given.Count) + " days, " + given[0].Day.Key + " to " + given[^1].Day.Key + ".");
+                int parts = unfinished.Concat(given.Select(entry => entry.Day)).Sum(day => before.MissingParts(day).Count);
+                string days = given.Count == 0 ? "no new day" : Count(given.Count) + " new days, " + given[0].Day.Key + " to " + given[^1].Day.Key;
+                output.WriteLine("Dry run: nothing written. The fill would write " + Count(parts) + " parts of the figures, for "
+                    + Count(unfinished.Count) + " days with a board and the new days, and " + days + ".");
                 return given.Count == missing.Count ? 0 : 1;
+            }
+
+            foreach (DailyDay day in unfinished)
+            {
+                WriteMissingParts(items, before, day);
+                output.WriteLine("Wrote the missing parts of the figures of " + day.Key + ".");
             }
 
             foreach (DayBoard entry in given)
             {
-                if (!before.Figures.ContainsKey(entry.Day))
-                {
-                    items.Create(DailyFigures.CustomId, entry.Day.Key, DailyFigures.Zero.ToJson());
-                }
-
+                WriteMissingParts(items, before, entry.Day);
                 items.Create(DailyBoard.CustomId, entry.Day.Key, entry.Board.ToJson());
                 output.WriteLine("Wrote " + entry.Day.Key + ".");
             }
 
-            PoolState after = PoolState.Read(items);
+            PoolState after = PoolState.Read(items, asked);
+            IReadOnlyList<DailyDay> lacking = after.BoardDaysMissingParts();
+            if (lacking.Count > 0)
+            {
+                throw new PoolException("The figures of " + lacking[0].Key + " lack parts after the write.");
+            }
+
             foreach (DayBoard entry in given)
             {
-                if (!after.Boards.TryGetValue(entry.Day, out DailyBoard? stored) || !after.Figures.ContainsKey(entry.Day))
+                if (!after.Boards.TryGetValue(entry.Day, out DailyBoard? stored))
                 {
-                    throw new PoolException("The board or the figures of " + entry.Day.Key + " are not there after the write.");
+                    throw new PoolException("The board of " + entry.Day.Key + " is not there after the write.");
                 }
 
                 if (!stored.Fingerprint.Equals(entry.Board.Fingerprint))
@@ -78,7 +88,7 @@ namespace CoveredLotCloud.Pool
                 }
             }
 
-            output.WriteLine("Read back: every board and day's figures reads, and each board written is there with its fingerprint.");
+            output.WriteLine("Read back: every board and part reads, every day with a board holds every part of its figures, and each board written is there with its fingerprint.");
             output.WriteLine(Ahead(today, after));
             if (given.Count < missing.Count)
             {
@@ -87,6 +97,27 @@ namespace CoveredLotCloud.Pool
             }
 
             return 0;
+        }
+
+        /// <summary>Has the engine generate a board for each missing day, checks them, and gives them to the days in order.</summary>
+        private static IReadOnlyList<DayBoard> BoardsFor(IReadOnlyList<DailyDay> missing, PoolState before, PoolOptions options, TimeProvider clock, TextWriter output)
+        {
+            PoolRun run = PoolRun.Start(options.PoolDirectory, clock);
+            output.WriteLine("Generating " + Count(missing.Count) + " boards into " + run.Folder + ".");
+            EngineGen.Generate(options, run, missing.Count);
+            IReadOnlyList<DailyBoard> boards = GeneratedBoards.Read(run.Folder, run.Pack);
+            RefuseRepeats(before, boards);
+            output.WriteLine("The engine made " + Count(boards.Count) + " boards, all of them checked; it rejected " + Count(missing.Count - boards.Count) + " slots.");
+            return missing.Zip(boards, (day, board) => new DayBoard(day, board)).ToList();
+        }
+
+        /// <summary>Writes at zero each part of its figures the day lacked when the state was read.</summary>
+        private static void WriteMissingParts(UgsCustomItems items, PoolState before, DailyDay day)
+        {
+            foreach (FiguresPartNumber part in before.MissingParts(day))
+            {
+                items.Create(FiguresParts.CustomIdOf(day), FiguresParts.KeyOf(day, part), FiguresPart.Zero.ToJson());
+            }
         }
 
         /// <summary>No two days may share a board: a board the pool holds already, or one the run made twice, stops the fill.</summary>

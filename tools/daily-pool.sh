@@ -5,12 +5,13 @@
 # boards by dotnet/CoveredLotCloud.Pool/daily-jam.plan.json under a pack id drawn at random for each run. The boards are
 # made into a folder of their own in <pool-dir>, which must be outside every repository, and stay there. The engine builds
 # a board from public inputs only, so that pack id is what keeps a board unknown until its day; it is never shown.
-# dotnet/CoveredLotCloud.Pool checks each board, then writes it, with the day's figures at zero, into the Private custom
-# items test-daily-pool and test-daily-figures through the UGS tool, as new items, so no day already written changes; then
-# it reads every written day back. With --dry-run it generates and checks the boards, and writes nothing. Nothing it prints
-# holds a board or a run's pack id; a failed UGS call's output goes to <pool-dir>/ugs-errors.txt. It never runs in
-# tools/check.sh. The UGS tool must already be signed in; this script never reads its login. Set UGS to the tool's path
-# when it is not on PATH.
+# dotnet/CoveredLotCloud.Pool checks each board. Through the UGS tool it then writes at zero each part of the figures that
+# a day with a board lacks, into the Private custom item of the day's month (test-daily-figures-<yyyy-MM>, Q185); and for
+# each new day the parts it lacks and then its board, into the Private custom item test-daily-pool, so no day already
+# written changes. Then it reads every day back. With --dry-run it generates and checks the boards, and writes nothing.
+# Nothing it prints holds a board or a run's pack id; a failed UGS call's output goes to <pool-dir>/ugs-errors.txt. It
+# never runs in tools/check.sh. The UGS tool must already be signed in; this script never reads its login. Set UGS to the
+# tool's path when it is not on PATH.
 #
 # Usage: tools/daily-pool.sh <engine-dir> <pool-dir> <days> [--dry-run]
 # Exit codes: 0 the pool holds a board for every day asked for (with --dry-run: each day without one got a checked

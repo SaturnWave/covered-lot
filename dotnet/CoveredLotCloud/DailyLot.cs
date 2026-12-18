@@ -14,6 +14,8 @@ namespace CoveredLotCloud
     /// The day's figures count an opened attempt before the player's record says opened, and a result after the record
     /// says counted. A call that fails between its two writes therefore leaves the figures one opened attempt over, or one
     /// result short, and never with more results than opened attempts. A failed call is no answer; the phone asks again.
+    /// The figures are kept in parts (Q185, <see cref="FiguresParts"/>): a call adds to one part, so that the day's players
+    /// seldom write the same stored value at once, and answers the parts added up.
     /// </summary>
     public sealed class DailyLot
     {
@@ -21,18 +23,20 @@ namespace CoveredLotCloud
         public const int PlayerWriteAttempts = 3;
 
         /// <summary>
-        /// How many times the day's figures are written when other calls keep changing them between read and write. Every
-        /// player of the day writes the one key; piece 3's bots measure how often they meet.
+        /// How many times a call tries to write a part of the day's figures when other calls keep writing the part it chose
+        /// between its read and its write. After each such conflict it waits a little and tries another part (Q185).
         /// </summary>
         public const int FiguresWriteAttempts = 10;
 
         private readonly IDailyStore _store;
         private readonly TimeProvider _clock;
+        private readonly IFiguresSpread _spread;
 
-        public DailyLot(IDailyStore store, TimeProvider clock)
+        public DailyLot(IDailyStore store, TimeProvider clock, IFiguresSpread spread)
         {
             _store = store;
             _clock = clock;
+            _spread = spread;
         }
 
         /// <summary>GetDaily: today's board and the player's counted attempt, which their first call of the day opens.</summary>
@@ -47,7 +51,7 @@ namespace CoveredLotCloud
             return await AttemptOpenedOnAsync(today) switch
             {
                 DailyAttempt.Opened => GetDailyAnswer.Open(today, board),
-                DailyAttempt.Counted counted => GetDailyAnswer.Counted(today, board, counted.Result, (await _store.FiguresAsync(today)).Value),
+                DailyAttempt.Counted counted => GetDailyAnswer.Counted(today, board, counted.Result, (await _store.FiguresAsync(today)).Figures),
                 var other => throw new InvalidOperationException("Not a state of a counted attempt: " + other + "."),
             };
         }
@@ -82,7 +86,7 @@ namespace CoveredLotCloud
 
                 if (!openingCounted)
                 {
-                    await ChangeFiguresAsync(day, figures => figures.WithOneMoreOpened());
+                    await ChangeFiguresAsync(day, (parts, part) => parts.OpeningIn(part));
                     openingCounted = true;
                 }
 
@@ -124,7 +128,7 @@ namespace CoveredLotCloud
                     case DailyJudgement.Finished finished:
                         if (await _store.TryWritePlayerAsync(player, player.Value.Counting(claim.Day, finished.Result)))
                         {
-                            DailyFigures figures = await ChangeFiguresAsync(claim.Day, current => current.With(finished.Result));
+                            DailyFigures figures = await ChangeFiguresAsync(claim.Day, (parts, part) => parts.CountingIn(part, finished.Result));
                             return SubmitDailyAnswer.Counted(finished.Result, figures);
                         }
 
@@ -149,22 +153,32 @@ namespace CoveredLotCloud
         }
 
         /// <summary>
-        /// Writes the change into the day's figures under Cloud Save's write lock, reading them again and redoing the change
-        /// when another call wrote them first, since Cloud Save has no atomic add. Answers the figures written.
+        /// Writes the change into one part of the day's figures under Cloud Save's write lock, since Cloud Save has no atomic
+        /// add. Each try reads every part, changes the part chosen and writes it; when another call wrote that part first,
+        /// the call waits a little and tries another part (Q185). Answers the day's figures as written: the parts read, with
+        /// the changed part in place of the one read.
         /// </summary>
-        private async Task<DailyFigures> ChangeFiguresAsync(DailyDay day, Func<DailyFigures, DailyFigures> change)
+        private async Task<DailyFigures> ChangeFiguresAsync(DailyDay day, Func<FiguresParts, FiguresPartNumber, FiguresPart> change)
         {
+            FiguresPartNumber part = _spread.FirstPart();
             for (int pass = 1; pass <= FiguresWriteAttempts; pass++)
             {
-                Stored<DailyFigures> figures = await _store.FiguresAsync(day);
-                DailyFigures changed = change(figures.Value);
-                if (await _store.TryWriteFiguresAsync(day, figures, changed))
+                if (pass > 1)
                 {
-                    return changed;
+                    int conflicts = pass - 1;
+                    await Task.Delay(_spread.PauseAfter(conflicts), _clock);
+                    part = _spread.PartAfter(part);
+                }
+
+                FiguresParts parts = await _store.FiguresAsync(day);
+                FiguresPart changed = change(parts, part);
+                if (await _store.TryWriteFiguresPartAsync(day, part, parts[part], changed))
+                {
+                    return parts.FiguresWith(part, changed);
                 }
             }
 
-            throw new InvalidOperationException("Other calls changed the day's figures before every write.");
+            throw new InvalidOperationException("Other calls wrote the parts of the day's figures before every write.");
         }
     }
 }

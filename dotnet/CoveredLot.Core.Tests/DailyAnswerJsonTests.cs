@@ -93,8 +93,11 @@ namespace CoveredLot.Core.Tests
         {
             DailyBoard board = DailyBoards.Board(1);
             int par = board.Par.Bays.Value;
-            DailyFigures figures = DailyFigures.Zero.WithOneMoreOpened().WithOneMoreOpened().WithOneMoreOpened()
-                .With(Result(DailyEnd.Won, par + 2, par)).With(Result(DailyEnd.Won, par, par)).With(Result(DailyEnd.Conceded, 1, par));
+            DailyFigures figures = DailyFigures.Of(new[]
+            {
+                FiguresPart.Zero.WithOneMoreOpened().WithOneMoreOpened().With(Result(DailyEnd.Won, par + 2, par)),
+                FiguresPart.Zero.WithOneMoreOpened().With(Result(DailyEnd.Won, par, par)).With(Result(DailyEnd.Conceded, 1, par)),
+            });
 
             DailyAnswer.Counted counted = Assert.IsType<DailyAnswer.Counted>(
                 LoadedDaily(Reply(GetDailyAnswer.Counted(Day("2026-12-16"), board, Result(DailyEnd.Won, par + 2, par), figures))));
@@ -113,7 +116,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_counted_record_answer_reads_back_to_the_result_and_the_figures()
         {
-            DailyFigures figures = DailyFigures.Zero.WithOneMoreOpened().WithOneMoreOpened().With(Result(DailyEnd.Failed, 9, 4));
+            DailyFigures figures = DailyFigures.Of(new[] { FiguresPart.Zero.WithOneMoreOpened().WithOneMoreOpened().With(Result(DailyEnd.Failed, 9, 4)) });
 
             DailyRecordAnswer.Counted counted = Assert.IsType<DailyRecordAnswer.Counted>(
                 LoadedRecordAnswer(Reply(SubmitDailyAnswer.Counted(Result(DailyEnd.Failed, 9, 4), figures))));

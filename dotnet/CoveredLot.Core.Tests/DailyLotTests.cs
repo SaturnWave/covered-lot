@@ -26,8 +26,9 @@ namespace CoveredLot.Core.Tests
     /// reaches, with the board's par, in the player's record and then in the day's figures, and GetDaily then answers with
     /// the result and the figures. A record is refused at the first check it fails, in DailyRefusal's order, and a refused
     /// record changes nothing; a day after today is refused before the pool is read. A day's attempt is taken until the
-    /// next UTC day ends. A write another call makes first is read again and redone, up to a set number of tries, and a
-    /// wrong par in the pool fails the call.
+    /// next UTC day ends. A call adds to one part of the day's figures and answers with every part added up (Q185); when
+    /// another call writes that part first, it waits and tries another part, up to a set number of tries. A record another
+    /// call writes first is read again and redone, and a wrong par in the pool fails the call.
     /// </summary>
     public sealed class DailyLotTests
     {
@@ -57,6 +58,9 @@ namespace CoveredLot.Core.Tests
                 : throw new XunitException("No par path through " + CatalogueDescriptions.Entry(LevelOne.Value.Entry) + "."));
 
         private readonly MemoryDailyCloud _cloud = new();
+
+        /// <summary>The spread of the calls' writes of the figures: every call starts at part 3, unless a test sets others.</summary>
+        private ScriptedFiguresSpread _spread = new(Part(3));
 
         private static DailyBoard BoardOne => LevelOneBoard.Value;
 
@@ -284,46 +288,85 @@ namespace CoveredLot.Core.Tests
             await AssertRefusedAsync(Noon, Json(rewound with { Actions = ReadOnlyArray.CopyOf(rewound.Actions.Take(rewound.Actions.Count - 1)) }), DailyRefusal.InvalidReplay);
         }
 
+        [Fact]
+        public async Task Each_call_writes_the_part_it_picks_and_answers_with_every_part_added_up()
+        {
+            _cloud.Pool(Today, BoardOne);
+            _spread = new ScriptedFiguresSpread(Part(5), Part(2));
+            _ = await OpenAsync(Noon, OtherPlayer);
+            _ = await OpenAsync(Noon);
+
+            SubmitDailyAnswer counted = await SubmitAsync(Noon, DailyRecord(WonAlongTheParPath(), Today));
+            GetDailyAnswer afterwards = await OpenAsync(Noon);
+
+            string figures = FiguresText(2, 1, 0, 0, "{\"" + N(Par) + "\":1}");
+            Assert.Equal(CountedText("won", Par, figures), AnswerText(counted));
+            Assert.Equal(CountedDailyText(Today, "won", Par, figures), AnswerText(afterwards));
+            Assert.Equal(new[] { Part(5), Part(2), Part(2) }, _cloud.PartWrites);
+            Assert.Equal(PartText(1, 0, "{}"), StoredText(_cloud.PartOn(Today, Part(5))));
+            Assert.Equal(PartText(1, 1, "{\"" + N(Par) + "\":1}"), StoredText(_cloud.PartOn(Today, Part(2))));
+            Assert.Empty(_spread.Pauses);
+        }
+
+        [Fact]
+        public async Task A_result_counts_in_the_part_its_call_picks_whichever_part_holds_its_opening()
+        {
+            _cloud.Pool(Today, BoardOne);
+            _spread = new ScriptedFiguresSpread(Part(3), Part(6));
+            _ = await OpenAsync(Noon);
+
+            SubmitDailyAnswer counted = await SubmitAsync(Noon, DailyRecord(WonAlongTheParPath(), Today));
+
+            Assert.Equal(CountedText("won", Par, FiguresText(1, 1, 0, 0, "{\"" + N(Par) + "\":1}")), AnswerText(counted));
+            Assert.Equal(PartText(1, 0, "{}"), StoredText(_cloud.PartOn(Today, Part(3))));
+            Assert.Equal(PartText(0, 1, "{\"" + N(Par) + "\":1}"), StoredText(_cloud.PartOn(Today, Part(6))));
+        }
+
         [Theory]
         [InlineData(1)]
         [InlineData(DailyLot.FiguresWriteAttempts - 1)]
-        public async Task Figures_another_call_writes_first_are_read_again_and_the_change_redone(int writtenFirst)
+        public async Task A_part_another_call_writes_first_sends_the_call_on_to_another_part_after_a_pause(int writtenFirst)
         {
             _cloud.Pool(Today, BoardOne);
             for (int write = 0; write < writtenFirst; write++)
             {
-                _cloud.BeforeNextFiguresWrite(() => _cloud.ChangeFigures(Today, figures => figures.WithOneMoreOpened()));
+                _cloud.BeforeNextFiguresWrite(part => _cloud.ChangePart(Today, part, other => other.WithOneMoreOpened()));
             }
 
             Assert.Equal(OpenText(Today), AnswerText(await OpenAsync(Noon)));
             Assert.Equal(writtenFirst + 1, _cloud.FiguresOn(Today).Opened);
+            Assert.Equal(Enumerable.Range(3, writtenFirst + 1).Select(part => Part(part % FiguresPartNumber.Count)), _cloud.PartWrites);
+            Assert.Equal(Enumerable.Range(1, writtenFirst), _spread.Pauses);
         }
 
         [Fact]
-        public async Task A_count_another_call_beats_to_the_figures_is_redone_on_the_figures_that_call_wrote()
+        public async Task A_count_another_call_beats_to_its_part_is_redone_in_another_part_and_answers_every_part_added_up()
         {
             _cloud.Pool(Today, BoardOne);
             _ = await OpenAsync(Noon);
-            _cloud.BeforeNextFiguresWrite(() => _cloud.ChangeFigures(Today, figures => figures.WithOneMoreOpened()));
+            _cloud.BeforeNextFiguresWrite(part => _cloud.ChangePart(Today, part, other => other.WithOneMoreOpened()));
 
             SubmitDailyAnswer counted = await SubmitAsync(Noon, DailyRecord(WonAlongTheParPath(), Today));
 
             Assert.Equal(CountedText("won", Par, FiguresText(2, 1, 0, 0, "{\"" + N(Par) + "\":1}")), AnswerText(counted));
+            Assert.Equal(PartText(2, 0, "{}"), StoredText(_cloud.PartOn(Today, Part(3))));
+            Assert.Equal(PartText(0, 1, "{\"" + N(Par) + "\":1}"), StoredText(_cloud.PartOn(Today, Part(4))));
         }
 
         [Fact]
-        public async Task Figures_other_calls_write_first_at_every_try_fail_the_call_before_the_player_s_record_is_written()
+        public async Task Parts_other_calls_write_first_at_every_try_fail_the_call_before_the_player_s_record_is_written()
         {
             _cloud.Pool(Today, BoardOne);
             for (int write = 0; write < DailyLot.FiguresWriteAttempts; write++)
             {
-                _cloud.BeforeNextFiguresWrite(() => _cloud.ChangeFigures(Today, figures => figures.WithOneMoreOpened()));
+                _cloud.BeforeNextFiguresWrite(part => _cloud.ChangePart(Today, part, other => other.WithOneMoreOpened()));
             }
 
             _ = await Assert.ThrowsAsync<InvalidOperationException>(() => OpenAsync(Noon));
 
             Assert.Equal(StoredText(PlayerDaily.None), StoredText(_cloud.RecordOf(Player)));
             Assert.Equal(DailyLot.FiguresWriteAttempts, _cloud.FiguresOn(Today).Opened);
+            Assert.Equal(DailyLot.FiguresWriteAttempts - 1, _spread.Pauses.Count);
         }
 
         [Fact]
@@ -334,7 +377,7 @@ namespace CoveredLot.Core.Tests
             _ = await OpenAsync(Noon.AddDays(-1));
             _cloud.BeforeNextRecordWrite(() =>
             {
-                _cloud.ChangeFigures(Today, figures => figures.WithOneMoreOpened());
+                _cloud.ChangePart(Today, Part(6), part => part.WithOneMoreOpened());
                 _cloud.ChangeRecord(Player, record => record.Opening(Today));
             });
 
@@ -380,13 +423,14 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public async Task A_day_the_pool_holds_a_board_for_but_no_figures_fails_the_call()
+        public async Task A_day_the_pool_holds_a_board_for_but_not_every_part_of_its_figures_fails_the_call()
         {
-            _cloud.PoolWithoutFigures(Today, BoardOne);
+            _cloud.PoolWithoutPart(Today, BoardOne, Part(7));
 
             _ = await Assert.ThrowsAsync<InvalidOperationException>(() => OpenAsync(Noon));
 
             Assert.False(_cloud.RecordOf(Player).On(Today).HasValue);
+            Assert.Empty(_cloud.PartWrites);
         }
 
         [Fact]
@@ -417,7 +461,7 @@ namespace CoveredLot.Core.Tests
 
         private Task<SubmitDailyAnswer> SubmitAsync(DateTimeOffset now, string record, string player = Player) => LotOf(now, player).SubmitAsync(record);
 
-        private DailyLot LotOf(DateTimeOffset now, string player) => new(_cloud.StoreOf(player), new FixedTimeProvider(now));
+        private DailyLot LotOf(DateTimeOffset now, string player) => new(_cloud.StoreOf(player), new FixedTimeProvider(now), _spread);
 
         private static GameSession WonAlongTheParPath()
         {
@@ -484,6 +528,8 @@ namespace CoveredLot.Core.Tests
 
         private static DailyDay Day(string key) => DailyDay.Parse(key).TryGet(out DailyDay day) ? day : throw new XunitException(key + " is no day.");
 
+        private static FiguresPartNumber Part(int value) => FiguresPartNumber.Of(value);
+
         private static string OpenText(DailyDay day) =>
             "{\"state\":\"open\",\"day\":\"" + day.Key + "\",\"text\":" + JsonConvert.ToString(BoardOne.Text) + ",\"par\":" + N(Par) + "}";
 
@@ -499,13 +545,17 @@ namespace CoveredLot.Core.Tests
         private static string FiguresText(int opened, int won, int failed, int conceded, string peaks) =>
             "{\"opened\":" + N(opened) + ",\"won\":" + N(won) + ",\"failed\":" + N(failed) + ",\"conceded\":" + N(conceded) + ",\"peaks\":" + peaks + "}";
 
+        /// <summary>A part as stored, with no failed or conceded attempt.</summary>
+        private static string PartText(int opened, int won, string peaks) =>
+            "{\"v\":1,\"opened\":" + N(opened) + ",\"won\":" + N(won) + ",\"failed\":0,\"conceded\":0,\"peaks\":" + peaks + "}";
+
         private static string FiguresAnswerText(DailyFigures figures) => AnswerText(FiguresAnswer.Of(figures));
 
         private static string AnswerText(object answer) => JsonConvert.SerializeObject(answer);
 
         private static string StoredText(PlayerDaily record) => record.ToJson().ToString(Formatting.None);
 
-        private static string StoredText(DailyFigures figures) => figures.ToJson().ToString(Formatting.None);
+        private static string StoredText(FiguresPart part) => part.ToJson().ToString(Formatting.None);
 
         private static string N(int value) => value.ToString(CultureInfo.InvariantCulture);
     }
