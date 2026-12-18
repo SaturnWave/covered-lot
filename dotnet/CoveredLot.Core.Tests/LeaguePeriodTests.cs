@@ -12,9 +12,10 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// A league period (Q184, Q189): a week runs Monday to Monday in UTC and a month is a calendar month in UTC; a day falls
-    /// in one of each, keyed by its Monday or its month, across months, years and leap days; a period's places are final at
-    /// the end of the day after it; and a player's points in it are their best counted days of it, an opened attempt
-    /// scoring nothing.
+    /// in one of each, keyed by its Monday or its month, across months, years and leap days, and read back from its key and
+    /// from no other text; a period's places are final at the end of the day after it; a day counts the days until a later
+    /// one; and a player's points in it are their best counted days of it, an opened attempt scoring nothing and not
+    /// joining them to it.
     /// </summary>
     public sealed class LeaguePeriodTests
     {
@@ -138,6 +139,52 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(new LeaguePoints(43), record.PointsIn(LeaguePeriod.Of(LeagueKind.Monthly, Day("2026-12-16"))));
             Assert.Equal(new LeaguePoints(3), record.PointsIn(LeaguePeriod.Of(LeagueKind.Monthly, Day("2026-11-16"))));
+        }
+
+        [Theory]
+        [InlineData(LeagueKind.Weekly, "2026-12-14")]
+        [InlineData(LeagueKind.Weekly, "2026-12-28")]
+        [InlineData(LeagueKind.Weekly, "2028-02-28")]
+        [InlineData(LeagueKind.Monthly, "2026-12")]
+        [InlineData(LeagueKind.Monthly, "2028-02")]
+        public void A_period_reads_back_from_its_key(LeagueKind kind, string key)
+        {
+            Assert.True(LeaguePeriod.Parse(kind, key).TryGet(out LeaguePeriod? period), key + " reads.");
+            Assert.Equal((kind, key), (period!.Kind, period.Key));
+        }
+
+        [Theory]
+        [InlineData(LeagueKind.Weekly, "2026-12-15")]
+        [InlineData(LeagueKind.Weekly, "2026-12")]
+        [InlineData(LeagueKind.Weekly, "2026-12-14 ")]
+        [InlineData(LeagueKind.Weekly, "2026-02-30")]
+        [InlineData(LeagueKind.Monthly, "2026-12-01")]
+        [InlineData(LeagueKind.Monthly, "2026-13")]
+        [InlineData(LeagueKind.Monthly, "2026-1")]
+        [InlineData(LeagueKind.Monthly, "")]
+        public void A_period_reads_from_no_text_but_its_key(LeagueKind kind, string text) =>
+            Assert.False(LeaguePeriod.Parse(kind, text).TryGet(out LeaguePeriod? _), "'" + text + "' reads.");
+
+        [Fact]
+        public void A_day_counts_the_days_until_a_later_one_and_none_until_an_earlier_one()
+        {
+            Assert.Equal(0, Day("2026-12-16").DaysUntil(Day("2026-12-16")));
+            Assert.Equal(1, Day("2026-12-31").DaysUntil(Day("2027-01-01")));
+            Assert.Equal(366, Day("2028-01-01").DaysUntil(Day("2029-01-01")));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Day("2026-12-16").DaysUntil(Day("2026-12-15")));
+        }
+
+        [Fact]
+        public void A_counted_day_of_any_end_joins_a_player_to_its_periods_and_an_opened_one_does_not()
+        {
+            PlayerDaily opened = PlayerDaily.None.Opening(Day("2026-12-16"));
+            PlayerDaily failed = opened.Counting(Day("2026-12-16"), Ended(DailyEnd.Failed));
+            LeaguePeriod week = LeaguePeriod.Of(LeagueKind.Weekly, Day("2026-12-16"));
+
+            Assert.False(opened.HasCountedDayIn(week));
+            Assert.True(failed.HasCountedDayIn(week));
+            Assert.True(failed.HasCountedDayIn(LeaguePeriod.Of(LeagueKind.Monthly, Day("2026-12-16"))));
+            Assert.False(failed.HasCountedDayIn(week.Previous()));
         }
 
         [Fact]

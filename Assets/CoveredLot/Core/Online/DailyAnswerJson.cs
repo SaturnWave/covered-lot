@@ -92,7 +92,7 @@ namespace CoveredLot.Core.Online
         };
 
         /// <summary>The refusal the answer spells so; None for any other text.</summary>
-        public static Option<DailyRefusal> RefusalNamed(string name) => Named(Refusals, NameOf, name);
+        public static Option<DailyRefusal> RefusalNamed(string name) => WireNames.Named(Refusals, NameOf, name);
 
         /// <summary>The end as the answer spells it.</summary>
         public static string NameOf(DailyEnd end) => end switch
@@ -104,7 +104,7 @@ namespace CoveredLot.Core.Online
         };
 
         /// <summary>The end the answer spells so; None for any other text.</summary>
-        public static Option<DailyEnd> EndNamed(string name) => Named(Ends, NameOf, name);
+        public static Option<DailyEnd> EndNamed(string name) => WireNames.Named(Ends, NameOf, name);
 
         /// <summary>
         /// GetDaily's answer in Cloud Code's reply, or every problem found, each with its path. The answer, the module's own,
@@ -331,18 +331,5 @@ namespace CoveredLot.Core.Online
         private static bool IsCanonicalCount(string text, out int count) =>
             int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out count)
             && count.ToString(CultureInfo.InvariantCulture) == text;
-
-        private static Option<T> Named<T>(ReadOnlyArray<T> cases, Func<T, string> nameOf, string name)
-        {
-            foreach (T item in cases)
-            {
-                if (string.Equals(nameOf(item), name, StringComparison.Ordinal))
-                {
-                    return Option.Some(item);
-                }
-            }
-
-            return Option.None<T>();
-        }
     }
 }

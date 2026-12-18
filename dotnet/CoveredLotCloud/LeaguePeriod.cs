@@ -1,5 +1,6 @@
 using System;
 using CoveredLot.Core.Online;
+using PuzzleCore;
 
 namespace CoveredLotCloud
 {
@@ -49,5 +50,17 @@ namespace CoveredLotCloud
         };
 
         public bool Contains(DailyDay day) => First <= day && day < Next;
+
+        /// <summary>The period of the kind that a key names, exactly as <see cref="Key"/> writes it; None for any other text.</summary>
+        public static Option<LeaguePeriod> Parse(LeagueKind kind, string key)
+        {
+            Option<DailyDay> first = kind switch
+            {
+                LeagueKind.Weekly => DailyDay.Parse(key),
+                LeagueKind.Monthly => DailyDay.Parse(key + "-01"),
+                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a kind of league."),
+            };
+            return first.TryGet(out DailyDay day) && Of(kind, day).Key == key ? Option.Some(Of(kind, day)) : Option.None<LeaguePeriod>();
+        }
     }
 }

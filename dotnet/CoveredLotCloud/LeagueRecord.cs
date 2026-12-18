@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using CoveredLot.Core.Online;
+using Newtonsoft.Json.Linq;
+using PuzzleCore;
+
+namespace CoveredLotCloud
+{
+    /// <summary>
+    /// A player's league record, the Protected Cloud Save item <see cref="Key"/> beside their daily record, which the player
+    /// can read and only a server can write (docs/league-server.md): their name, drawn at their first join; the groups they
+    /// joined, one for each period, which stay listed when they leave the league, so that coming back puts them in the same
+    /// groups, and which the close takes off when it writes the period's result; and their closed periods' results, each
+    /// with whether GetLeague has answered it.
+    /// <c>{"v":1,"name":[12,345],"groups":[{"kind":"weekly","period":"2026-12-14","group":3}],"results":[{"kind":"weekly","period":"2026-12-07","place":3,"size":30,"points":12,"band":"third","seen":true}]}</c>.
+    /// A record is first written at its player's first join, so every stored record has a name. Only the module writes it,
+    /// so a stored value of another shape does not read.
+    /// </summary>
+    public sealed class LeagueRecord
+    {
+        /// <summary>The Protected Cloud Save key. "test-" because only test players and bots play before the release (U30).</summary>
+        public const string Key = "test-league";
+
+        private const string GroupsField = "groups";
+        private const string ResultsField = "results";
+        private const string GroupField = "group";
+        private const string SeenField = "seen";
+        private const int RecordFieldCount = 4;
+        private const int GroupFieldCount = 3;
+        private const int ResultFieldCount = 7;
+        private const string What = "The player's league record";
+
+        private LeagueRecord(Option<LeagueName> name, IReadOnlyList<LeagueGroup> groups, IReadOnlyList<KeptResult> results)
+        {
+            if (!name.HasValue && (groups.Count > 0 || results.Count > 0))
+            {
+                throw new ArgumentException("A player in a group, or with a result, was named at their first join.", nameof(name));
+            }
+
+            Name = name;
+            Groups = groups;
+            Results = results;
+        }
+
+        /// <summary>The record of a player who never joined a group.</summary>
+        public static LeagueRecord None { get; } = new(Option.None<LeagueName>(), Array.Empty<LeagueGroup>(), Array.Empty<KeptResult>());
+
+        /// <summary>The player's name; None before their first join.</summary>
+        public Option<LeagueName> Name { get; }
+
+        /// <summary>The groups the player joined and the close has not taken off yet, in the order they joined them.</summary>
+        public IReadOnlyList<LeagueGroup> Groups { get; }
+
+        /// <summary>The player's closed periods' results, in the order the closes wrote them.</summary>
+        public IReadOnlyList<KeptResult> Results { get; }
+
+        /// <summary>The results GetLeague has not answered yet, in their order.</summary>
+        public IReadOnlyList<LeagueResult> Unseen => Results.Where(kept => !kept.Seen).Select(kept => kept.Result).ToList();
+
+        /// <summary>The group the player joined in the period; None before they join it.</summary>
+        public Option<LeagueGroup> GroupIn(LeaguePeriod period)
+        {
+            LeagueGroup? group = Groups.FirstOrDefault(listed => listed.Period == period);
+            return group is null ? Option.None<LeagueGroup>() : Option.Some(group);
+        }
+
+        /// <summary>
+        /// This record with the player in the group, named with the name given when they had none. Throws when they are in a
+        /// group of the period already: a period has one group for each player.
+        /// </summary>
+        public LeagueRecord Joining(LeagueGroup group, LeagueName drawn)
+        {
+            if (GroupIn(group.Period).HasValue)
+            {
+                throw new InvalidOperationException("The player is in a group of the period already.");
+            }
+
+            return new LeagueRecord(Name.HasValue ? Name : Option.Some(drawn), Groups.Append(group).ToList(), Results);
+        }
+
+        /// <summary>This record with every result answered.</summary>
+        public LeagueRecord WithEveryResultSeen() =>
+            new(Name, Groups, Results.Select(kept => kept with { Seen = true }).ToList());
+
+        /// <summary>The player's entry in a group of theirs: their name, with the points given. Throws for a player never named, who is in no group.</summary>
+        public LeagueEntry EntryWith(LeaguePoints points) =>
+            Name.TryGet(out LeagueName name)
+                ? new LeagueEntry(name, points)
+                : throw new InvalidOperationException("Only a player in a group has an entry, and their first join named them.");
+
+        /// <summary>The record as stored. Throws for the record of a player never named, which is never written.</summary>
+        public JObject ToJson()
+        {
+            if (!Name.TryGet(out LeagueName name))
+            {
+                throw new InvalidOperationException("A league record is first written at its player's first join, which names them.");
+            }
+
+            return new JObject
+            {
+                [LeagueJson.VersionField] = LeagueJson.Version,
+                [LeagueAnswerJson.NameMember] = LeagueJson.ArrayOf(name),
+                [GroupsField] = new JArray(Groups.Select(GroupJson)),
+                [ResultsField] = new JArray(Results.Select(ResultJson)),
+            };
+        }
+
+        /// <summary>
+        /// Reads a stored record. Throws <see cref="FormatException"/> for any other shape than <see cref="ToJson"/> writes,
+        /// or one that lists two groups of a period.
+        /// </summary>
+        public static LeagueRecord FromJson(JToken stored)
+        {
+            JObject record = LeagueJson.ObjectOf(stored, RecordFieldCount, What);
+            if (!(record[GroupsField] is JArray groups) || !(record[ResultsField] is JArray results))
+            {
+                throw new FormatException(What + " has no groups and results arrays.");
+            }
+
+            List<LeagueGroup> read = groups.Select(GroupOf).ToList();
+            if (read.Select(group => group.Period).Distinct().Count() != read.Count)
+            {
+                throw new FormatException(What + " lists two groups of one period.");
+            }
+
+            return new LeagueRecord(Option.Some(LeagueJson.NameIn(record, What)), read, results.Select(ResultOf).ToList());
+        }
+
+        private static JObject GroupJson(LeagueGroup group) => new()
+        {
+            [LeagueAnswerJson.KindMember] = LeagueAnswerJson.NameOf(group.Period.Kind),
+            [LeagueAnswerJson.PeriodMember] = group.Period.Key,
+            [GroupField] = group.Number,
+        };
+
+        private static LeagueGroup GroupOf(JToken stored)
+        {
+            JObject group = ObjectOf(stored, GroupFieldCount, "A group of the player's league record");
+            LeaguePeriod period = PeriodIn(group);
+            return new LeagueGroup(period, LeagueJson.CountIn(group, GroupField, int.MaxValue, What));
+        }
+
+        private static JObject ResultJson(KeptResult kept) => new()
+        {
+            [LeagueAnswerJson.KindMember] = LeagueAnswerJson.NameOf(kept.Result.Kind),
+            [LeagueAnswerJson.PeriodMember] = kept.Result.Period,
+            [LeagueAnswerJson.PlaceMember] = kept.Result.Place.Value,
+            [LeagueAnswerJson.SizeMember] = kept.Result.Size,
+            [LeagueAnswerJson.PointsMember] = kept.Result.Points.Value,
+            [LeagueAnswerJson.BandMember] = LeagueAnswerJson.NameOf(kept.Result.Band),
+            [SeenField] = kept.Seen,
+        };
+
+        private static KeptResult ResultOf(JToken stored)
+        {
+            const string what = "A result of the player's league record";
+            JObject result = ObjectOf(stored, ResultFieldCount, what);
+            LeaguePeriod period = PeriodIn(result);
+            int place = LeagueJson.CountIn(result, LeagueAnswerJson.PlaceMember, int.MaxValue, what);
+            int size = LeagueJson.CountIn(result, LeagueAnswerJson.SizeMember, int.MaxValue, what);
+            int points = LeagueJson.CountIn(result, LeagueAnswerJson.PointsMember, LeagueRules.MostPoints(period.Kind).Value, what);
+            LeagueBand band = LeagueJson.NamedIn(result, LeagueAnswerJson.BandMember, LeagueAnswerJson.BandNamed, what);
+            if (place < 1 || size < place)
+            {
+                throw new FormatException(what + " has a place below 1 or above its group's size.");
+            }
+
+            var read = new LeagueResult(period.Kind, period.Key, new LeaguePlace(place), size, new LeaguePoints(points), band);
+            return new KeptResult(read, LeagueJson.FlagIn(result, SeenField, what));
+        }
+
+        /// <summary>
+        /// The value as an object of exactly the fields counted, with no version field: a group's and a result's are parts of
+        /// the record, whose own version covers them.
+        /// </summary>
+        private static JObject ObjectOf(JToken value, int fieldCount, string what) =>
+            value is JObject fields && fields.Count == fieldCount ? fields : throw new FormatException(what + " is not an object of its fields.");
+
+        /// <summary>The period that the object's kind and key name.</summary>
+        private static LeaguePeriod PeriodIn(JObject owner)
+        {
+            LeagueKind kind = LeagueJson.NamedIn(owner, LeagueAnswerJson.KindMember, LeagueAnswerJson.KindNamed, What);
+            return LeaguePeriod.Parse(kind, LeagueJson.TextIn(owner, LeagueAnswerJson.PeriodMember, What)).TryGet(out LeaguePeriod? period)
+                ? period
+                : throw new FormatException(What + " has a period that is not a key of its kind.");
+        }
+    }
+
+    /// <summary>A closed period's result as a league record keeps it: the result, and whether GetLeague has answered it.</summary>
+    public sealed record KeptResult(LeagueResult Result, bool Seen);
+}

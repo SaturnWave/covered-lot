@@ -19,11 +19,12 @@ using Xunit.Sdk;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The phone's calls to the Cloud Code module (Q171, Q182). SubmitWin's and SubmitDaily's bodies hold, under the one
-    /// parameter the module's functions take, the record as RecordJson writes it, and the module accepts the record a won
-    /// Level 1 sends; DeleteMyData's and GetDaily's bodies hold no parameter; each call goes to its function in the
-    /// project's module. The module offers exactly these four functions, under these names and with these parameters, and
-    /// its assembly and the deploy script's archive carry the module's name, which Cloud Code takes from the archive.
+    /// The phone's calls to the Cloud Code module (Q171, Q182, docs/league-server.md). SubmitWin's and SubmitDaily's bodies
+    /// hold, under their one parameter, the record as RecordJson writes it, and the module accepts the record a won Level 1
+    /// sends; GetLeague's holds whether it asks for the month; DeleteMyData's, GetDaily's and LeaveLeague's hold no
+    /// parameter; each call goes to its function in the project's module. The module offers exactly these six functions,
+    /// under these names and with these parameters, and its assembly and the deploy script's archive carry the module's
+    /// name, which Cloud Code takes from the archive.
     /// </summary>
     public sealed class ModuleCallTests
     {
@@ -69,10 +70,18 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DeleteMyData_s_and_GetDaily_s_bodies_hold_no_parameter()
+        public void GetLeague_s_body_holds_whether_it_asks_for_the_month_under_the_month_parameter()
+        {
+            Assert.Equal("{\"params\":{\"month\":true}}", ModuleCall.GetLeague(true).Body);
+            Assert.Equal("{\"params\":{\"month\":false}}", ModuleCall.GetLeague(false).Body);
+        }
+
+        [Fact]
+        public void DeleteMyData_s_GetDaily_s_and_LeaveLeague_s_bodies_hold_no_parameter()
         {
             Assert.Equal("{\"params\":{}}", ModuleCall.DeleteMyData().Body);
             Assert.Equal("{\"params\":{}}", ModuleCall.GetDaily().Body);
+            Assert.Equal("{\"params\":{}}", ModuleCall.LeaveLeague().Body);
         }
 
         [Fact]
@@ -82,10 +91,12 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(ModuleAddress + "DeleteMyData", ModuleCall.DeleteMyData().AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "GetDaily", ModuleCall.GetDaily().AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "SubmitDaily", ModuleCall.SubmitDaily(WonLevelOneRecord() with { Mode = PlayMode.DailyProof }).AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "GetLeague", ModuleCall.GetLeague(true).AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "LeaveLeague", ModuleCall.LeaveLeague().AddressIn(ProjectId));
         }
 
         [Fact]
-        public void The_module_offers_exactly_DeleteMyData_GetDaily_SubmitDaily_and_SubmitWin_with_the_parameters_the_calls_fill()
+        public void The_module_offers_exactly_its_six_functions_with_the_parameters_the_calls_fill()
         {
             MethodInfo[] functions = typeof(CoveredLotCloudModule).GetMethods()
                 .Where(method => method.GetCustomAttribute<CloudCodeFunctionAttribute>() != null)
@@ -93,15 +104,17 @@ namespace CoveredLot.Core.Tests
                 .ToArray();
 
             Assert.Equal(
-                new[] { ModuleCall.DeleteMyDataFunction, ModuleCall.GetDailyFunction, ModuleCall.SubmitDailyFunction, ModuleCall.SubmitWinFunction },
-                functions.Select(FunctionName));
+                new[]
+                {
+                    ModuleCall.DeleteMyDataFunction + "(IExecutionContext)",
+                    ModuleCall.GetDailyFunction + "(IExecutionContext)",
+                    ModuleCall.GetLeagueFunction + "(IExecutionContext, Boolean " + ModuleCall.MonthParameter + ")",
+                    ModuleCall.LeaveLeagueFunction + "(IExecutionContext)",
+                    ModuleCall.SubmitDailyFunction + "(IExecutionContext, String " + ModuleCall.RecordParameter + ")",
+                    ModuleCall.SubmitWinFunction + "(IExecutionContext, String " + ModuleCall.RecordParameter + ")",
+                },
+                functions.Select(Signature));
             Assert.Equal(functions.Select(function => function.Name), functions.Select(FunctionName));
-            Assert.All(functions.Take(2), function => Assert.Equal(new[] { typeof(IExecutionContext) }, function.GetParameters().Select(parameter => parameter.ParameterType)));
-            Assert.All(functions.Skip(2), function =>
-            {
-                Assert.Equal(new[] { typeof(IExecutionContext), typeof(string) }, function.GetParameters().Select(parameter => parameter.ParameterType));
-                Assert.Equal(ModuleCall.RecordParameter, function.GetParameters()[1].Name);
-            });
         }
 
         [Fact]
@@ -112,6 +125,14 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(ModuleCall.ModuleName, typeof(CoveredLotCloudModule).Assembly.GetName().Name);
             Assert.Contains("/artifacts/local/cloud/" + ModuleCall.ModuleName + ".ccm\"", deployScript, StringComparison.Ordinal);
         }
+
+        /// <summary>
+        /// The function as Cloud Code calls it: its name, then its parameters' types, the first being the call's context, and
+        /// the names that the call's body gives the others.
+        /// </summary>
+        private static string Signature(MethodInfo function) =>
+            FunctionName(function) + "(" + string.Join(", ", function.GetParameters().Select(parameter =>
+                parameter.Position == 0 ? parameter.ParameterType.Name : parameter.ParameterType.Name + " " + parameter.Name)) + ")";
 
         /// <summary>The name Cloud Code calls the function by: its attribute's argument.</summary>
         private static string? FunctionName(MethodInfo function) =>

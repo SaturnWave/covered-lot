@@ -57,6 +57,12 @@ namespace CoveredLotCloud
         /// <summary>The day the given number of days after this one, or before it when the number is negative.</summary>
         public DailyDay Plus(int days) => new(_date.AddDays(days));
 
+        /// <summary>How many days a later day comes after this one: 0 for this day itself. Throws for an earlier day.</summary>
+        public int DaysUntil(DailyDay later) =>
+            later >= this
+                ? later._date.DayNumber - _date.DayNumber
+                : throw new ArgumentOutOfRangeException(nameof(later), later.Key, "The day comes before this one.");
+
         public bool Equals(DailyDay other) => _date == other._date;
 
         public override bool Equals(object? obj) => obj is DailyDay other && Equals(other);

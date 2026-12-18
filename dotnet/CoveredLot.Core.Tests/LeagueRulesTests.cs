@@ -11,8 +11,9 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The league's rules (docs/league-server.md): a day's points by the star rule, and none for a fail or a concession
-    /// (Q184); a week's points are its best 5 days' and a month's its best 20 days' (Q184, Q189); equal points share a place,
-    /// and the next place counts every player above it (Q187); and a place's band, the same for both kinds (Q186, Q189).
+    /// (Q184); a week's points are its best 5 days' and a month's its best 20 days' (Q184, Q189), so at most 15 and 60; a
+    /// week's groups are filled with 30 players and a month's with 100 (Q186, Q189); equal points share a place, and the
+    /// next place counts every player above it (Q187); and a place's band, the same for both kinds (Q186, Q189).
     /// </summary>
     public sealed class LeagueRulesTests
     {
@@ -109,6 +110,22 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_kind_that_is_not_a_league_s_counts_no_days() =>
             Assert.Throws<ArgumentOutOfRangeException>(() => LeagueRules.DaysCounted((LeagueKind)2));
+
+        [Fact]
+        public void A_week_s_groups_are_filled_with_30_players_and_a_month_s_with_100()
+        {
+            Assert.Equal(30, LeagueRules.GroupSize(LeagueKind.Weekly));
+            Assert.Equal(100, LeagueRules.GroupSize(LeagueKind.Monthly));
+            Assert.Throws<ArgumentOutOfRangeException>(() => LeagueRules.GroupSize((LeagueKind)2));
+        }
+
+        [Fact]
+        public void A_week_scores_at_most_15_points_and_a_month_60()
+        {
+            Assert.Equal(new LeaguePoints(15), LeagueRules.MostPoints(LeagueKind.Weekly));
+            Assert.Equal(new LeaguePoints(60), LeagueRules.MostPoints(LeagueKind.Monthly));
+            Assert.Equal(LeagueRules.MostPoints(LeagueKind.Weekly), LeagueRules.TotalOf(LeagueKind.Weekly, Points(Enumerable.Repeat(3, 7))));
+        }
 
         private static IEnumerable<LeaguePoints> Points(IEnumerable<int> values) => values.Select(value => new LeaguePoints(value));
 

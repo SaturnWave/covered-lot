@@ -245,6 +245,12 @@ namespace CoveredLot.Core.Tests
             AssertCoreCases(typeof(DailyRecordAnswer), "Counted", "Refused");
         }
 
+        [Fact]
+        public void LeagueTable_is_closed_with_exactly_the_cases_NotStarted_and_Standings()
+        {
+            AssertCoreCases(typeof(LeagueTable), "NotStarted", "Standings");
+        }
+
         /// <summary>A player is a value anyone may make (a save names one), so only its cases are pinned, not who makes them.</summary>
         [Fact]
         public void TestPlayer_is_closed_with_exactly_the_cases_Owner_and_Tester()

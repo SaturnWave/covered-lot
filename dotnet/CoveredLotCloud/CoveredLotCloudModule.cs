@@ -9,8 +9,9 @@ namespace CoveredLotCloud
     /// <summary>
     /// The Cloud Code module's endpoints (Q171). SubmitWin judges a won level's record and keeps what it earned; DeleteMyData
     /// deletes the caller's Cloud Save data. GetDaily and SubmitDaily are the Daily Lot's (Q182): today's board and the
-    /// caller's counted attempt, and that attempt's record. A player reaches only their own data: the id comes from their
-    /// token.
+    /// caller's counted attempt, and that attempt's record. GetLeague and LeaveLeague are the league's
+    /// (docs/league-server.md): the caller's tables and results, and leaving. A player reaches only their own data, and
+    /// their own entry in a league group: the id comes from their token.
     /// </summary>
     public sealed class CoveredLotCloudModule
     {
@@ -45,9 +46,17 @@ namespace CoveredLotCloud
             }
         }
 
-        /// <summary>Deletes the caller's Cloud Save data in each access class. The board score and the account go by other paths.</summary>
+        /// <summary>
+        /// Deletes the caller's entries in the league's groups, which are the project's items, then the caller's Cloud Save
+        /// data in each access class, their league record with it. The board score and the account go by other paths.
+        /// </summary>
         [CloudCodeFunction(ModuleCall.DeleteMyDataFunction)]
-        public Task DeleteMyData(IExecutionContext context) => _store.DeleteCloudSaveAsync(PlayerCall.Of(context));
+        public async Task DeleteMyData(IExecutionContext context)
+        {
+            PlayerCall call = PlayerCall.Of(context);
+            await LeagueOf(call).DeleteEntriesAsync();
+            await _store.DeleteCloudSaveAsync(call);
+        }
 
         /// <summary>
         /// Serves today's Daily Lot board from the hidden pool, with the caller's counted attempt of the day, which their
@@ -63,8 +72,24 @@ namespace CoveredLotCloud
         [CloudCodeFunction(ModuleCall.SubmitDailyFunction)]
         public Task<SubmitDailyAnswer> SubmitDaily(IExecutionContext context, string record) => DailyOf(context).SubmitAsync(record);
 
+        /// <summary>
+        /// Answers the caller's league: this week's table, this month's when <paramref name="month"/> asks for it (Q189), and
+        /// the results of closed periods not shown before. The caller's first call after their first counted daily of a
+        /// period joins them to it (Q188, Q190).
+        /// </summary>
+        [CloudCodeFunction(ModuleCall.GetLeagueFunction)]
+        public Task<GetLeagueAnswer> GetLeague(IExecutionContext context, bool month) => LeagueOf(PlayerCall.Of(context)).GetAsync(month);
+
+        /// <summary>Takes the caller's entries out of the groups of this week and this month (Q190). Their league record stays.</summary>
+        [CloudCodeFunction(ModuleCall.LeaveLeagueFunction)]
+        public Task LeaveLeague(IExecutionContext context) => LeagueOf(PlayerCall.Of(context)).LeaveAsync();
+
         /// <summary>The Daily Lot for the caller, on the server's clock, with the figures' writes spread at random.</summary>
         private DailyLot DailyOf(IExecutionContext context) =>
             new(new CloudDailyStore(_client, PlayerCall.Of(context)), TimeProvider.System, RandomPartSpread.Shared);
+
+        /// <summary>The league for the caller, on the server's clock, with the join counts' writes spread at random.</summary>
+        private League LeagueOf(PlayerCall call) =>
+            new(new CloudLeagueStore(_client, call.Context), call.PlayerId, TimeProvider.System, RandomPartSpread.Shared, LeagueNames.Shared);
     }
 }

@@ -1,13 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CoveredLot.Core.Session;
 
 namespace CoveredLot.Core.Online
 {
     /// <summary>
     /// The league's rules as the user decided them (docs/league-server.md): how many of its days a period counts (Q184,
-    /// Q189), a period's points from its days' (Q184), the places of a group's points (Q187), and a place's band (Q186,
-    /// Q189). The module ranks with them, and the phone shows what they gave.
+    /// Q189) and the most points it can score, how many players a group is filled with (Q186, Q189), a period's points
+    /// from its days' (Q184), the places of a group's points (Q187), and a place's band (Q186, Q189). The module ranks with
+    /// them, and the phone shows what they gave.
     /// </summary>
     public static class LeagueRules
     {
@@ -16,6 +18,21 @@ namespace CoveredLot.Core.Online
         {
             LeagueKind.Weekly => 5,
             LeagueKind.Monthly => 20,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a kind of league."),
+        };
+
+        /// <summary>The most points a period can score: 3, a win at par, on each day it counts, so 15 a week and 60 a month.</summary>
+        public static LeaguePoints MostPoints(LeagueKind kind) => new((int)StarRating.Three * DaysCounted(kind));
+
+        /// <summary>
+        /// How many players a group is filled with (Q186, Q189): about 30 a week and about 100 a month. Players fill a period's
+        /// groups in the order they join it, so a group holds this many, or a few more when calls of a rush meet at the first
+        /// write of a part of the period's join count (<c>JoinParts</c> in the module).
+        /// </summary>
+        public static int GroupSize(LeagueKind kind) => kind switch
+        {
+            LeagueKind.Weekly => 30,
+            LeagueKind.Monthly => 100,
             _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a kind of league."),
         };
 

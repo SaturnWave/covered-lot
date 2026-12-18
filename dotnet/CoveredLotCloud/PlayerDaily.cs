@@ -78,6 +78,13 @@ namespace CoveredLotCloud
                 .OfType<DailyAttempt.Counted>()
                 .Select(counted => LeaguePoints.Of(counted.Result)));
 
+        /// <summary>
+        /// Whether the player has a counted result of a day of the period, of any end: their first one joins them to the
+        /// period (Q188, Q190). An attempt opened and never counted does not.
+        /// </summary>
+        public bool HasCountedDayIn(LeaguePeriod period) =>
+            _days.Any(day => period.Contains(day.Key) && day.Value is DailyAttempt.Counted);
+
         public JObject ToJson()
         {
             var days = new JObject();
