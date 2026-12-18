@@ -35,6 +35,15 @@ namespace CoveredLotCloud
         /// <summary>The part as read, with its write lock.</summary>
         public Stored<JoinPart> this[PartNumber part] => _parts[part.Value];
 
+        /// <summary>The arrivals the parts counted, added up.</summary>
+        public int Total => PartNumber.All.Sum(number => this[number].Value.Joined);
+
+        /// <summary>
+        /// Whether a call has written a part: false for a period that no player joined and the cleanup did not prepare, and
+        /// for one whose join item the cleanup deleted.
+        /// </summary>
+        public bool IsWritten => PartNumber.All.Any(number => this[number].WriteLock is not null);
+
         public static string KeyOf(PartNumber part) => KeyStart + part.ToString();
 
         /// <summary>

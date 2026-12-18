@@ -83,6 +83,14 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("2026-12-17", today.ToString());
         }
 
+        [Fact]
+        public void An_instant_s_day_is_its_UTC_day()
+        {
+            Assert.Equal("2026-12-17", DailyDay.Of(new DateTimeOffset(2026, 12, 16, 23, 59, 59, TimeSpan.FromHours(-5))).Key);
+            Assert.Equal("2026-12-16", DailyDay.Of(new DateTimeOffset(2026, 12, 17, 2, 59, 59, TimeSpan.FromHours(3))).Key);
+            Assert.Equal("2026-12-16", DailyDay.Of(new DateTimeOffset(2026, 12, 16, 0, 0, 0, TimeSpan.Zero)).Key);
+        }
+
         /// <summary>The day of a key the test knows is one.</summary>
         internal static DailyDay Day(string key) =>
             DailyDay.Parse(key).TryGet(out DailyDay day) ? day : throw new XunitException(key + " is not a day's key.");

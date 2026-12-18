@@ -10,10 +10,11 @@ namespace CoveredLot.Core.Tests.Support
 {
     /// <summary>
     /// Cloud Save as the league uses it, kept in memory, beside the daily's (<see cref="MemoryDailyCloud"/>), whose player
-    /// records it reads: each player's league record, the periods' join counts in parts, and the groups' entries, every
-    /// player's calls sharing them. Each write gives the value a new write lock; a write that carries another lock than the
-    /// value's is refused, and one that carries none is unconditional, as in Cloud Save. A test can have another call write
-    /// between a call's read and its write, and read the calls' reads and writes in order.
+    /// records it reads: each player's league record, the periods' join counts in parts with the cleanup's marks, and the
+    /// groups' entries, every player's calls sharing them. Each write gives the value a new write lock; a write that
+    /// carries another lock than the value's is refused, and one that carries none is unconditional, as in Cloud Save. A
+    /// test can have another call write between a call's read and its write, have each call take time, and read the
+    /// calls' reads, writes and deletes in order.
     /// </summary>
     internal sealed class MemoryLeagueCloud : ILeagueStore
     {
@@ -21,18 +22,22 @@ namespace CoveredLot.Core.Tests.Support
         private readonly Dictionary<string, Stored<LeagueRecord>> _records = new(StringComparer.Ordinal);
         private readonly Dictionary<(string Item, PartNumber Part), Stored<JoinPart>> _joinParts = new();
         private readonly Dictionary<string, SortedDictionary<string, LeagueEntry>> _groups = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, CloseMark> _marks = new(StringComparer.Ordinal);
         private readonly Queue<Action> _beforeRecordWrites = new();
         private readonly Queue<Action<PartNumber>> _beforeJoinWrites = new();
         private readonly List<string> _calls = new();
         private int _locksGiven;
+        private Action _eachCall = () => { };
 
         public MemoryLeagueCloud(MemoryDailyCloud daily) => _daily = daily;
 
         /// <summary>
-        /// Every read and write the calls made, in order, each as "read" or "write", what it reached, and for a group's
-        /// item its name: "read player p1", "write record p1", "read join test-league-week-2026-12-14",
+        /// Every read, write and delete the calls made, in order, each as "read", "write" or "delete", what it reached, and
+        /// the item's name: "read player p1", "write record p1", "read join test-league-week-2026-12-14",
         /// "write join test-league-week-2026-12-14 part-3", "read members test-league-week-2026-12-14-g0000",
-        /// "read entry test-league-month-2026-12-g0000 p1", "write entry … p1", "delete entry … p1".
+        /// "read entry test-league-month-2026-12-g0000 p1", "write entry … p1", "delete entry … p1",
+        /// "delete group test-league-week-2026-12-07-g0000", "read mark test-league-week-2026-12-07",
+        /// "write mark test-league-week-2026-12-07 1", "delete join test-league-week-2026-12-07".
         /// </summary>
         public IReadOnlyList<string> Calls => _calls;
 
@@ -49,6 +54,20 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>The period's join count: its parts added up.</summary>
         public int JoinedIn(LeaguePeriod period) =>
             PartNumber.All.Sum(part => _joinParts.TryGetValue((LeagueItems.OfPeriod(period), part), out Stored<JoinPart>? stored) ? stored.Value.Joined : 0);
+
+        /// <summary>Whether the period's join item holds anything: a part or the cleanup's mark.</summary>
+        public bool HasJoinItem(LeaguePeriod period)
+        {
+            string item = LeagueItems.OfPeriod(period);
+            return _marks.ContainsKey(item) || _joinParts.Keys.Any(key => key.Item == item);
+        }
+
+        /// <summary>The cleanup's mark in the period's join item; None when there is none.</summary>
+        public Option<CloseMark> MarkOf(LeaguePeriod period) =>
+            _marks.TryGetValue(LeagueItems.OfPeriod(period), out CloseMark? mark) ? Option.Some(mark) : Option.None<CloseMark>();
+
+        /// <summary>Has each call do this as well from now on, after it is counted: a test's clock moving on, say.</summary>
+        public void OnEachCall(Action call) => _eachCall = call;
 
         /// <summary>Has another call write, once, right before the next write of any player's league record.</summary>
         public void BeforeNextRecordWrite(Action write) => _beforeRecordWrites.Enqueue(write);
@@ -72,7 +91,7 @@ namespace CoveredLot.Core.Tests.Support
 
         public Task<LeaguePlayer> PlayerAsync(string player)
         {
-            _calls.Add("read player " + player);
+            Call("read player " + player);
             Stored<LeagueRecord> record = _records.TryGetValue(player, out Stored<LeagueRecord>? stored)
                 ? stored
                 : new Stored<LeagueRecord>(LeagueRecord.None, null);
@@ -86,7 +105,7 @@ namespace CoveredLot.Core.Tests.Support
                 _beforeRecordWrites.Dequeue()();
             }
 
-            _calls.Add("write record " + player);
+            Call("write record " + player);
             string? current = _records.TryGetValue(player, out Stored<LeagueRecord>? stored) ? stored.WriteLock : null;
             if (!Takes(read.WriteLock, current))
             {
@@ -101,7 +120,7 @@ namespace CoveredLot.Core.Tests.Support
         public Task<JoinParts> JoinPartsAsync(LeaguePeriod period)
         {
             string item = LeagueItems.OfPeriod(period);
-            _calls.Add("read join " + item);
+            Call("read join " + item);
             List<Stored<JoinPart>> parts = PartNumber.All
                 .Select(part => _joinParts.TryGetValue((item, part), out Stored<JoinPart>? stored) ? stored : new Stored<JoinPart>(JoinPart.Zero, null))
                 .ToList();
@@ -116,7 +135,7 @@ namespace CoveredLot.Core.Tests.Support
             }
 
             string item = LeagueItems.OfPeriod(period);
-            _calls.Add("write join " + item + " " + JoinParts.KeyOf(part));
+            Call("write join " + item + " " + JoinParts.KeyOf(part));
             string? current = _joinParts.TryGetValue((item, part), out Stored<JoinPart>? stored) ? stored.WriteLock : null;
             if (!Takes(read.WriteLock, current))
             {
@@ -129,14 +148,14 @@ namespace CoveredLot.Core.Tests.Support
 
         public Task<IReadOnlyList<LeagueMember>> MembersAsync(LeagueGroup group)
         {
-            _calls.Add("read members " + LeagueItems.OfGroup(group));
+            Call("read members " + LeagueItems.OfGroup(group));
             return Task.FromResult(MembersOf(group));
         }
 
         public Task<Option<LeagueEntry>> EntryAsync(LeagueGroup group, string player)
         {
             string item = LeagueItems.OfGroup(group);
-            _calls.Add("read entry " + item + " " + player);
+            Call("read entry " + item + " " + player);
             return Task.FromResult(_groups.TryGetValue(item, out SortedDictionary<string, LeagueEntry>? entries) && entries.TryGetValue(player, out LeagueEntry? entry)
                 ? Option.Some(entry)
                 : Option.None<LeagueEntry>());
@@ -145,7 +164,7 @@ namespace CoveredLot.Core.Tests.Support
         public Task WriteEntryAsync(LeagueGroup group, string player, LeagueEntry entry)
         {
             string item = LeagueItems.OfGroup(group);
-            _calls.Add("write entry " + item + " " + player);
+            Call("write entry " + item + " " + player);
             EntriesOf(item)[player] = LeagueEntry.FromJson(entry.ToJson());
             return Task.CompletedTask;
         }
@@ -153,13 +172,55 @@ namespace CoveredLot.Core.Tests.Support
         public Task DeleteEntryAsync(LeagueGroup group, string player)
         {
             string item = LeagueItems.OfGroup(group);
-            _calls.Add("delete entry " + item + " " + player);
+            Call("delete entry " + item + " " + player);
             if (_groups.TryGetValue(item, out SortedDictionary<string, LeagueEntry>? entries))
             {
                 entries.Remove(player);
             }
 
             return Task.CompletedTask;
+        }
+
+        public Task DeleteGroupAsync(LeagueGroup group)
+        {
+            string item = LeagueItems.OfGroup(group);
+            Call("delete group " + item);
+            _groups.Remove(item);
+            return Task.CompletedTask;
+        }
+
+        public Task<CloseMark> CloseMarkAsync(LeaguePeriod period)
+        {
+            string item = LeagueItems.OfPeriod(period);
+            Call("read mark " + item);
+            return Task.FromResult(_marks.TryGetValue(item, out CloseMark? mark) ? mark : CloseMark.First);
+        }
+
+        public Task WriteCloseMarkAsync(LeaguePeriod period, CloseMark mark)
+        {
+            string item = LeagueItems.OfPeriod(period);
+            Call("write mark " + item + " " + mark.Group.ToString(CultureInfo.InvariantCulture));
+            _marks[item] = CloseMark.FromJson(mark.ToJson());
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteJoinCountAsync(LeaguePeriod period)
+        {
+            string item = LeagueItems.OfPeriod(period);
+            Call("delete join " + item);
+            _marks.Remove(item);
+            foreach (PartNumber part in PartNumber.All)
+            {
+                _joinParts.Remove((item, part));
+            }
+
+            return Task.CompletedTask;
+        }
+
+        private void Call(string call)
+        {
+            _calls.Add(call);
+            _eachCall();
         }
 
         private SortedDictionary<string, LeagueEntry> EntriesOf(string item)

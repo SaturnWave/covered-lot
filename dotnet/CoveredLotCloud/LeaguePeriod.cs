@@ -41,6 +41,9 @@ namespace CoveredLotCloud
         /// <summary>The period of its kind just before this one. A method, as a record prints its properties: a property would print its own.</summary>
         public LeaguePeriod Previous() => Of(Kind, First.Plus(-1));
 
+        /// <summary>The period of its kind just after this one; a method, as <see cref="Previous"/> is.</summary>
+        public LeaguePeriod Following() => Of(Kind, Next);
+
         /// <summary>The period of the kind that the day falls in.</summary>
         public static LeaguePeriod Of(LeagueKind kind, DailyDay day) => kind switch
         {

@@ -13,8 +13,8 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The league's stored values and their parts (docs/league-server.md): the items' names, within Cloud Save's rule for a
     /// custom id; the groups that arrivals fill; a join count's parts and the arrival number a write gives; a group entry,
-    /// a part and a player's league record, each read back from what it writes and refused in any other shape; a record's
-    /// joins, results shown and entry; and a name's two numbers and a result's place.
+    /// a part, the cleanup's mark and a player's league record, each read back from what it writes and refused in any other
+    /// shape; a record's joins, results shown, entry and closes; and a name's two numbers and a result's place.
     /// </summary>
     public sealed class LeagueStoredTests
     {
@@ -67,6 +67,33 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(28, counted.ArrivalWith(PartNumber.Of(3), counted[PartNumber.Of(3)].Value.WithOneMore()));
             Assert.Equal(0, none.ArrivalWith(PartNumber.Of(5), JoinPart.Zero.WithOneMore()));
             Assert.Throws<ArgumentException>(() => new JoinParts(PartNumber.All.Skip(1).Select(part => new Stored<JoinPart>(JoinPart.Zero, null)).ToList()));
+        }
+
+        [Fact]
+        public void A_join_count_s_total_adds_its_parts_up_and_a_count_with_a_part_written_at_zero_is_written()
+        {
+            var counted = new JoinParts(PartNumber.All.Select(part => new Stored<JoinPart>(new JoinPart(part.Value), "lock")).ToList());
+            var none = new JoinParts(PartNumber.All.Select(part => new Stored<JoinPart>(JoinPart.Zero, null)).ToList());
+            var prepared = new JoinParts(PartNumber.All.Select(part => new Stored<JoinPart>(JoinPart.Zero, part.Value == 6 ? "lock" : null)).ToList());
+
+            Assert.Equal(28, counted.Total);
+            Assert.True(counted.IsWritten);
+            Assert.Equal(0, none.Total);
+            Assert.False(none.IsWritten);
+            Assert.Equal(0, prepared.Total);
+            Assert.True(prepared.IsWritten);
+        }
+
+        [Fact]
+        public void The_cleanup_s_mark_reads_back_and_no_other_shape_reads()
+        {
+            Assert.Equal("next-group", CloseMark.Key);
+            Assert.Equal("{\"v\":1,\"group\":12}", new CloseMark(12).ToJson().ToString(Formatting.None));
+            Assert.Equal(new CloseMark(12), CloseMark.FromJson(new CloseMark(12).ToJson()));
+            Assert.Equal(new CloseMark(1), CloseMark.First.Past());
+            Assert.All(
+                new[] { "{\"v\":1}", "{\"v\":2,\"group\":1}", "{\"v\":1,\"group\":-1}", "{\"v\":1,\"group\":\"1\"}", "{\"v\":1,\"group\":1,\"more\":1}", "[]" },
+                text => Assert.Throws<FormatException>(() => CloseMark.FromJson(JToken.Parse(text))));
         }
 
         [Fact]
@@ -182,6 +209,30 @@ namespace CoveredLot.Core.Tests
         public void Each_number_of_a_name_is_drawn_below_65536()
         {
             Assert.Equal(new LeagueName(65535, 65535), new LeagueNames(bound => bound - 1).Draw());
+        }
+
+        [Fact]
+        public void A_close_puts_the_group_s_result_in_its_place_not_yet_shown_and_takes_off_groups_closed_without_the_player()
+        {
+            var lastWeek = LeaguePeriod.Of(LeagueKind.Weekly, Day("2026-12-07"));
+            var closed = new LeagueGroup(lastWeek, 2);
+            LeagueRecord record = LeagueRecord.None
+                .Joining(closed, new LeagueName(12, 345))
+                .Joining(new LeagueGroup(Month, 0), new LeagueName(1, 1))
+                .Joining(new LeagueGroup(Week, 3), new LeagueName(1, 1));
+            var result = new LeagueResult(LeagueKind.Weekly, "2026-12-07", new LeaguePlace(2), 30, new LeaguePoints(14), LeagueBand.Second);
+
+            LeagueRecord after = record.Closing(closed, result);
+
+            Assert.Equal(new[] { new LeagueGroup(Month, 0), new LeagueGroup(Week, 3) }, after.Groups);
+            Assert.Equal(Option.Some(result), after.ResultIn(lastWeek));
+            Assert.Equal(new[] { result }, after.Unseen);
+            Assert.Equal(Option.None<LeagueResult>(), record.ResultIn(lastWeek));
+            Assert.Equal(Option.None<LeagueResult>(), after.ResultIn(Week));
+            Assert.Throws<InvalidOperationException>(() => after.Closing(closed, result));
+            Assert.Throws<ArgumentException>(() => record.Closing(new LeagueGroup(Week, 3), result));
+            Assert.Equal(new[] { new LeagueGroup(Week, 3) }, after.Without(new[] { new LeagueGroup(Month, 0), new LeagueGroup(Month, 1) }).Groups);
+            Assert.Same(after, after.Without(new[] { closed }));
         }
 
         [Fact]

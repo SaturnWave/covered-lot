@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ugs-config-schemas.unity3d.com/v1/project-access-policy.schema.json",
+  "Statements": [
+    {
+      "Sid": "deny_players_close_leagues",
+      "Action": [
+        "*"
+      ],
+      "Effect": "Deny",
+      "Principal": "Player",
+      "Resource": "urn:ugs:cloud-code:/v1/projects/*/modules/CoveredLotCloud/CloseLeagues",
+      "Version": "1.0.0"
+    }
+  ]
+}

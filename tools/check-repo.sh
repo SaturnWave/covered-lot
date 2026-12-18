@@ -69,6 +69,9 @@ must_be_tracked=(
   cloud/test-bracket.lb
   cloud/players-cannot-write-scores.ac
   cloud/players-cannot-reach-game-data.ac
+  cloud/players-cannot-close-leagues.ac
+  cloud/close-leagues.sched
+  cloud/close-leagues.tr
   dotnet/Shared/Samples/UnityReports/passed.xml
   dotnet/Shared/Samples/UnityLogs/clean.txt
   Assets/Tests/EditMode/CoreInUnityTests.cs

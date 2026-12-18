@@ -195,6 +195,20 @@ namespace CoveredLot.Core.Tests
 
         private static DailyResult Ended(DailyEnd end) => new(end, new Peak(new CapacityCount(4)), new PeakPar(new CapacityCount(4)));
 
+        [Theory]
+        [InlineData(LeagueKind.Weekly, "2026-12-20", "2026-12-21")]
+        [InlineData(LeagueKind.Weekly, "2026-12-28", "2027-01-04")]
+        [InlineData(LeagueKind.Monthly, "2026-12-01", "2027-01")]
+        [InlineData(LeagueKind.Monthly, "2027-02-28", "2027-03")]
+        public void The_following_period_is_the_one_its_end_starts(LeagueKind kind, string day, string followingKey)
+        {
+            LeaguePeriod period = LeaguePeriod.Of(kind, Day(day));
+
+            Assert.Equal(followingKey, period.Following().Key);
+            Assert.Equal(period.Next, period.Following().First);
+            Assert.Equal(period, period.Following().Previous());
+        }
+
         private static DailyDay Day(string key) => DailyDay.Parse(key).TryGet(out DailyDay day) ? day : throw new XunitException(key + " is no day.");
 
         private static DateTime Calendar(DailyDay day) => DateTime.ParseExact(day.Key, "yyyy-MM-dd", CultureInfo.InvariantCulture);

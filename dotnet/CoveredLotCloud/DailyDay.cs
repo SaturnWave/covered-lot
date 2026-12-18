@@ -29,8 +29,11 @@ namespace CoveredLotCloud
         public static DailyDay Today(TimeProvider clock)
         {
             ArgumentNullException.ThrowIfNull(clock);
-            return new DailyDay(DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime));
+            return Of(clock.GetUtcNow());
         }
+
+        /// <summary>The UTC day the instant falls in.</summary>
+        public static DailyDay Of(DateTimeOffset instant) => new(DateOnly.FromDateTime(instant.UtcDateTime));
 
         /// <summary>The day a key names. Only the key's own form reads: <c>yyyy-MM-dd</c> exactly, of a real date.</summary>
         public static Option<DailyDay> Parse(string key)

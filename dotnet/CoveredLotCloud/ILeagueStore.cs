@@ -6,8 +6,9 @@ namespace CoveredLotCloud
 {
     /// <summary>
     /// The league's store (docs/league-server.md): each player's league record beside their daily record, the periods'
-    /// join counts in parts, and the groups' entries, each member's under their player id. A player's call reaches its own
-    /// player's; the module's endpoints take that id from the caller's token. A write under a write lock gives false when
+    /// join counts in parts with the hourly cleanup's mark, and the groups' entries, each member's under their player id. A
+    /// player's call reaches its own player's, and the records of the members of a group it closes; the module's endpoints
+    /// take the caller's id from their token. A write under a write lock gives false when
     /// another call wrote the value first, as in Cloud Save. <see cref="CloudLeagueStore"/> is the module's; the tests use a
     /// stand-in.
     /// </summary>
@@ -36,6 +37,18 @@ namespace CoveredLotCloud
 
         /// <summary>Deletes the player's entry in the group; nothing to do when the group's item or the entry is gone already.</summary>
         Task DeleteEntryAsync(LeagueGroup group, string player);
+
+        /// <summary>Deletes the group's item with every entry in it; nothing to do when it is gone already.</summary>
+        Task DeleteGroupAsync(LeagueGroup group);
+
+        /// <summary>The hourly cleanup's mark in the period's join item; <see cref="CloseMark.First"/> before its first close there.</summary>
+        Task<CloseMark> CloseMarkAsync(LeaguePeriod period);
+
+        /// <summary>Writes the cleanup's mark in the period's join item, unconditionally: only the cleanup writes it.</summary>
+        Task WriteCloseMarkAsync(LeaguePeriod period, CloseMark mark);
+
+        /// <summary>Deletes the period's join item, its parts and the cleanup's mark with it; nothing to do when it is gone already.</summary>
+        Task DeleteJoinCountAsync(LeaguePeriod period);
     }
 
     /// <summary>A player as the league reads them: their league record with its write lock, and their daily record.</summary>

@@ -31,6 +31,9 @@ namespace CoveredLot.Core.Tests
         /// <summary>A Wednesday: its week runs from Monday 14 December 2026, five days left, and its month has 16 days left.</summary>
         private static readonly DateTimeOffset WednesdayNoon = new(2026, 12, 16, 12, 0, 0, TimeSpan.Zero);
 
+        /// <summary>The Monday of that week, when the week before is not final yet: a call then closes none of its groups.</summary>
+        private static readonly DateTimeOffset MondayNoon = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
+
         private static readonly DailyDay LastMonday = Day("2026-12-07");
         private static readonly DailyDay Monday = Day("2026-12-14");
         private static readonly DailyDay Tuesday = Day("2026-12-15");
@@ -181,11 +184,11 @@ namespace CoveredLot.Core.Tests
         {
             Count(Player, LastMonday, DailyEnd.Won, 4);
             await LeagueOf(Player, WednesdayNoon.AddDays(-9)).GetAsync(withMonth: false);
-            Count(Player, Wednesday, DailyEnd.Won, 4);
+            Count(Player, Monday, DailyEnd.Won, 4);
             _cloud.BeforeNextRecordWrite(() => _cloud.ChangeRecord(Player, record => record));
             int before = _cloud.Calls.Count;
 
-            await LeagueOf(Player).GetAsync(withMonth: false);
+            await LeagueOf(Player, MondayNoon).GetAsync(withMonth: false);
 
             Assert.Equal(1, _cloud.JoinedIn(Week));
             Assert.Equal(2, _cloud.Calls.Skip(before).Count(call => call == "write record " + Player));
@@ -197,13 +200,13 @@ namespace CoveredLot.Core.Tests
         {
             Count(Player, LastMonday, DailyEnd.Won, 4);
             await LeagueOf(Player, WednesdayNoon.AddDays(-9)).GetAsync(withMonth: false);
-            Count(Player, Wednesday, DailyEnd.Won, 4);
+            Count(Player, Monday, DailyEnd.Won, 4);
             for (int write = 1; write <= League.PlayerWriteAttempts; write++)
             {
                 _cloud.BeforeNextRecordWrite(() => _cloud.ChangeRecord(Player, record => record));
             }
 
-            await Assert.ThrowsAsync<InvalidOperationException>(() => LeagueOf(Player).GetAsync(withMonth: false));
+            await Assert.ThrowsAsync<InvalidOperationException>(() => LeagueOf(Player, MondayNoon).GetAsync(withMonth: false));
             Assert.Equal(1, _cloud.JoinedIn(Week));
         }
 
@@ -253,10 +256,10 @@ namespace CoveredLot.Core.Tests
         {
             Count(Player, LastMonday, DailyEnd.Won, 4);
             await LeagueOf(Player, WednesdayNoon.AddDays(-9)).GetAsync(withMonth: false);
-            Count(Player, Wednesday, DailyEnd.Won, 4);
-            await LeagueOf(Player).GetAsync(withMonth: false);
+            Count(Player, Monday, DailyEnd.Won, 4);
+            await LeagueOf(Player, MondayNoon).GetAsync(withMonth: false);
 
-            await LeagueOf(Player).DeleteEntriesAsync();
+            await LeagueOf(Player, MondayNoon).DeleteEntriesAsync();
 
             LeagueGroup[] groups = { new(LastWeek, 0), new(Month, 0), new(Week, 0) };
             Assert.All(groups, group => Assert.Empty(_cloud.MembersOf(group)));

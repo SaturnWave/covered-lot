@@ -13,13 +13,14 @@ using Unity.Services.CloudSave.Model;
 namespace CoveredLotCloud
 {
     /// <summary>
-    /// The league's store in Unity's Cloud Save, read and written with the module's service token (docs/league-server.md).
+    /// The league's store in Unity's Cloud Save, read and written with the call's service token (docs/league-server.md), for
+    /// a player's call and for the schedule's.
     /// A player's league record is a Protected item beside their daily record, which only a server writes; the periods'
     /// join counts and the groups are Private custom items, which only a server reaches (<see cref="LeagueItems"/>).
     /// A custom item no call has written yet holds nothing. Cloud Save's references list 404 among the reads' answers
     /// without saying when it comes, and its command line reads such an item as an empty page, so either answer reads as
-    /// nothing here. They list no 404 for a delete: a delete of a key that is gone already is taken to succeed, which
-    /// piece 4's live check tries.
+    /// nothing here. They list no 404 for a delete: a delete of a key, or of a whole item, that is gone already is taken to
+    /// succeed, which piece 4's live check tries.
     /// </summary>
     public sealed class CloudLeagueStore : ILeagueStore
     {
@@ -94,6 +95,23 @@ namespace CoveredLotCloud
 
         public Task DeleteEntryAsync(LeagueGroup group, string player) =>
             _client.CloudSaveData.DeletePrivateCustomItemAsync(_context, _context.ServiceToken, _context.ProjectId, LeagueItems.OfGroup(group), player);
+
+        public Task DeleteGroupAsync(LeagueGroup group) =>
+            _client.CloudSaveData.DeletePrivateCustomItemsAsync(_context, _context.ServiceToken, _context.ProjectId, LeagueItems.OfGroup(group));
+
+        public async Task<CloseMark> CloseMarkAsync(LeaguePeriod period)
+        {
+            Page page = await PageAsync(LeagueItems.OfPeriod(period), new List<string> { CloseMark.Key });
+            Item? mark = ItemIn(page.Items, CloseMark.Key);
+            return mark is null ? CloseMark.First : CloseMark.FromJson(ValueOf(mark));
+        }
+
+        public Task WriteCloseMarkAsync(LeaguePeriod period, CloseMark mark) =>
+            _client.CloudSaveData.SetPrivateCustomItemAsync(
+                _context, _context.ServiceToken, _context.ProjectId, LeagueItems.OfPeriod(period), new SetItemBody(CloseMark.Key, mark.ToJson()));
+
+        public Task DeleteJoinCountAsync(LeaguePeriod period) =>
+            _client.CloudSaveData.DeletePrivateCustomItemsAsync(_context, _context.ServiceToken, _context.ProjectId, LeagueItems.OfPeriod(period));
 
         /// <summary>The custom item's values under the keys, in one read of a page, which holds 20.</summary>
         private Task<Page> PageAsync(string customId, List<string> keys) =>

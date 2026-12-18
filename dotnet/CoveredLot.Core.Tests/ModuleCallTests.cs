@@ -22,9 +22,10 @@ namespace CoveredLot.Core.Tests
     /// The phone's calls to the Cloud Code module (Q171, Q182, docs/league-server.md). SubmitWin's and SubmitDaily's bodies
     /// hold, under their one parameter, the record as RecordJson writes it, and the module accepts the record a won Level 1
     /// sends; GetLeague's holds whether it asks for the month; DeleteMyData's, GetDaily's and LeaveLeague's hold no
-    /// parameter; each call goes to its function in the project's module. The module offers exactly these six functions,
-    /// under these names and with these parameters, and its assembly and the deploy script's archive carry the module's
-    /// name, which Cloud Code takes from the archive.
+    /// parameter; each call goes to its function in the project's module. The module offers exactly these six functions and
+    /// the league's CloseLeagues, under these names and with these parameters, and its assembly and the deploy script's
+    /// archive carry the module's name, which Cloud Code takes from the archive. The schedule's trigger calls CloseLeagues
+    /// each hour, players are denied it, and the deploy script deploys the three files that say so.
     /// </summary>
     public sealed class ModuleCallTests
     {
@@ -96,7 +97,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_module_offers_exactly_its_six_functions_with_the_parameters_the_calls_fill()
+        public void The_module_offers_exactly_its_seven_functions_with_the_parameters_the_calls_fill()
         {
             MethodInfo[] functions = typeof(CoveredLotCloudModule).GetMethods()
                 .Where(method => method.GetCustomAttribute<CloudCodeFunctionAttribute>() != null)
@@ -106,6 +107,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(
                 new[]
                 {
+                    LeagueCleanup.FunctionName + "(IExecutionContext)",
                     ModuleCall.DeleteMyDataFunction + "(IExecutionContext)",
                     ModuleCall.GetDailyFunction + "(IExecutionContext)",
                     ModuleCall.GetLeagueFunction + "(IExecutionContext, Boolean " + ModuleCall.MonthParameter + ")",
@@ -124,6 +126,46 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(ModuleCall.ModuleName, typeof(CoveredLotCloudModule).Assembly.GetName().Name);
             Assert.Contains("/artifacts/local/cloud/" + ModuleCall.ModuleName + ".ccm\"", deployScript, StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void The_schedule_s_trigger_calls_CloseLeagues_each_hour_and_players_are_denied_it()
+        {
+            JObject schedule = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath("cloud/close-leagues.sched")));
+            JObject trigger = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath("cloud/close-leagues.tr")));
+            JObject rule = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath("cloud/players-cannot-close-leagues.ac")));
+            string deployScript = File.ReadAllText(RepositoryLayout.FullPath("tools/cloud-deploy.sh"));
+            int filesStart = deployScript.IndexOf("files=(", StringComparison.Ordinal);
+            string deployed = deployScript[filesStart..deployScript.IndexOf(")\n", filesStart, StringComparison.Ordinal)];
+
+            JObject fired = (JObject)Assert.Single(((JObject)schedule["Configs"]!).Properties()).Value;
+            Assert.Equal(
+                "{\"EventName\":\"close-leagues\",\"Type\":\"recurring\",\"Schedule\":\"5 * * * *\",\"PayloadVersion\":1,\"Payload\":\"{}\"}",
+                fired.ToString(Newtonsoft.Json.Formatting.None));
+            JObject called = (JObject)Assert.Single((JArray)trigger["Configs"]!);
+            Assert.Equal("com.unity.services.scheduler.close-leagues.v1", (string?)called["EventType"]);
+            Assert.Equal("cloud-code", (string?)called["ActionType"]);
+            Assert.Equal("urn:ugs:cloud-code:" + ModuleCall.ModuleName + "/" + LeagueCleanup.FunctionName, (string?)called["ActionUrn"]);
+            Assert.Null(called["ActionScopeType"]);
+            Assert.Null(called["Filter"]);
+            JObject denied = (JObject)Assert.Single((JArray)rule["Statements"]!);
+            Assert.Equal("Deny", (string?)denied["Effect"]);
+            Assert.Equal("Player", (string?)denied["Principal"]);
+            Assert.Equal(
+                "urn:ugs:cloud-code:/v1/projects/*/modules/" + ModuleCall.ModuleName + "/" + LeagueCleanup.FunctionName,
+                (string?)denied["Resource"]);
+            Assert.All(
+                new[] { "cloud/close-leagues.sched", "cloud/close-leagues.tr", "cloud/players-cannot-close-leagues.ac" },
+                file => Assert.Contains(" " + file, deployed, StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void Only_a_call_without_a_player_is_the_schedule_s()
+        {
+            var scheduled = new CallContext(playerId: string.Empty);
+
+            Assert.Same(scheduled, ScheduledCall.Of(scheduled));
+            Assert.Throws<InvalidOperationException>(() => ScheduledCall.Of(new CallContext(playerId: "player-of-the-test")));
         }
 
         /// <summary>

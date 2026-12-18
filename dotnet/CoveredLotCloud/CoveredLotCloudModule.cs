@@ -10,8 +10,9 @@ namespace CoveredLotCloud
     /// The Cloud Code module's endpoints (Q171). SubmitWin judges a won level's record and keeps what it earned; DeleteMyData
     /// deletes the caller's Cloud Save data. GetDaily and SubmitDaily are the Daily Lot's (Q182): today's board and the
     /// caller's counted attempt, and that attempt's record. GetLeague and LeaveLeague are the league's
-    /// (docs/league-server.md): the caller's tables and results, and leaving. A player reaches only their own data, and
-    /// their own entry in a league group: the id comes from their token.
+    /// (docs/league-server.md): the caller's tables and results, and leaving; CloseLeagues is its hourly cleanup, which only
+    /// Unity's Scheduler calls. A player's call reaches their own data and their own entries in the league's groups, and,
+    /// when it closes their group, the results of its members: the caller's id comes from their token.
     /// </summary>
     public sealed class CoveredLotCloudModule
     {
@@ -83,6 +84,14 @@ namespace CoveredLotCloud
         /// <summary>Takes the caller's entries out of the groups of this week and this month (Q190). Their league record stays.</summary>
         [CloudCodeFunction(ModuleCall.LeaveLeagueFunction)]
         public Task LeaveLeague(IExecutionContext context) => LeagueOf(PlayerCall.Of(context)).LeaveAsync();
+
+        /// <summary>
+        /// The league's hourly cleanup (<see cref="LeagueCleanup"/>), which Unity's Scheduler calls through the trigger of
+        /// cloud/close-leagues.tr, as a service with no player (<see cref="ScheduledCall"/>).
+        /// </summary>
+        [CloudCodeFunction(LeagueCleanup.FunctionName)]
+        public Task CloseLeagues(IExecutionContext context) =>
+            new LeagueCleanup(new CloudLeagueStore(_client, ScheduledCall.Of(context)), TimeProvider.System).RunAsync();
 
         /// <summary>The Daily Lot for the caller, on the server's clock, with the figures' writes spread at random.</summary>
         private DailyLot DailyOf(IExecutionContext context) =>

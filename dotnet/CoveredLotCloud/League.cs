@@ -11,7 +11,8 @@ namespace CoveredLotCloud
     /// The league's server side for one player's call (docs/league-server.md). GetLeague joins the player to the week's and
     /// the month's group once they have a counted daily in the period (Q188, Q189), keeps their entries' points equal to
     /// what their daily record gives, and answers the week's standings, the month's when asked, and the closed periods'
-    /// results not shown before. LeaveLeague takes the player's entries out of this period's groups (Q190); DeleteMyData
+    /// results not shown before. Once a period is final, the first member back closes their group (<see cref="LeagueClose"/>)
+    /// and is answered their result. LeaveLeague takes the player's entries out of this period's groups (Q190); DeleteMyData
     /// takes them out of every group their record lists. Today is the server's UTC day.
     /// A join writes the period's join count first, then the player's record, then their entry. A call that fails between
     /// them leaves an arrival counted for no one, which only makes a group a player short, or a record with a group and no
@@ -38,6 +39,7 @@ namespace CoveredLotCloud
         private readonly TimeProvider _clock;
         private readonly IPartSpread _spread;
         private readonly LeagueNames _names;
+        private readonly LeagueClose _close;
 
         public League(ILeagueStore store, string player, TimeProvider clock, IPartSpread spread, LeagueNames names)
         {
@@ -46,17 +48,27 @@ namespace CoveredLotCloud
             _clock = clock;
             _spread = spread;
             _names = names;
+            _close = new LeagueClose(store);
         }
 
         /// <summary>
-        /// GetLeague: the player joined to each period of today they have a counted daily in, their entries' points kept,
-        /// the week's table, the month's when asked for (Q189), and the results not shown before. Without the month's table,
-        /// the call still keeps the player's month entry, reading that entry alone.
+        /// GetLeague: the player's groups of final periods closed first, as the first member back closes each; then the
+        /// player joined to each period of today they have a counted daily in, their entries' points kept, the week's table,
+        /// the month's when asked for (Q189), and the results not shown before. Without the month's table, the call still
+        /// keeps the player's month entry, reading that entry alone.
         /// </summary>
         public async Task<GetLeagueAnswer> GetAsync(bool withMonth)
         {
-            DailyDay today = DailyDay.Today(_clock);
-            Settled settled = await SettleAsync(today);
+            DateTimeOffset now = _clock.GetUtcNow();
+            DailyDay today = DailyDay.Of(now);
+            LeaguePlayer read = await _store.PlayerAsync(_player);
+            List<LeagueGroup> closed = read.Record.Value.Groups.Where(group => group.Period.FinalAt <= now).ToList();
+            foreach (LeagueGroup group in closed)
+            {
+                await _close.CloseAsync(group);
+            }
+
+            Settled settled = await SettleAsync(today, closed.Count == 0 ? Option.Some(read) : Option.None<LeaguePlayer>(), closed);
             LeagueTableAnswer week = await TableAsync(settled, LeaguePeriod.Of(LeagueKind.Weekly, today), today);
             LeaguePeriod month = LeaguePeriod.Of(LeagueKind.Monthly, today);
             if (withMonth)
@@ -96,19 +108,20 @@ namespace CoveredLotCloud
         }
 
         /// <summary>
-        /// The player's record as written with them joined to each period of today they have a counted daily in, and every
-        /// result not shown before marked shown; with their daily record, and the results to show. A call counts its
-        /// arrival in a period once, however many times its write of the record meets another call's. The name drawn for
-        /// the call is kept only by a record that has none.
+        /// The player's record as written with the groups this call closed taken off when they closed without the player in
+        /// them, the player joined to each period of today they have a counted daily in, and every result not shown before
+        /// marked shown; with their daily record, and the results to show. The call's first read serves the first pass when
+        /// no close followed it. A call counts its arrival in a period once, however many times its write of the record
+        /// meets another call's. The name drawn for the call is kept only by a record that has none.
         /// </summary>
-        private async Task<Settled> SettleAsync(DailyDay today)
+        private async Task<Settled> SettleAsync(DailyDay today, Option<LeaguePlayer> firstRead, IReadOnlyCollection<LeagueGroup> closed)
         {
             LeagueName drawn = _names.Draw();
             var joined = new List<LeagueGroup>();
             for (int pass = 1; pass <= PlayerWriteAttempts; pass++)
             {
-                LeaguePlayer player = await _store.PlayerAsync(_player);
-                LeagueRecord changed = player.Record.Value;
+                LeaguePlayer player = pass == 1 && firstRead.TryGet(out LeaguePlayer? first) ? first : await _store.PlayerAsync(_player);
+                LeagueRecord changed = player.Record.Value.Without(closed);
                 foreach (LeaguePeriod period in Kinds.Select(kind => LeaguePeriod.Of(kind, today)))
                 {
                     if (player.Daily.HasCountedDayIn(period) && !changed.GroupIn(period).HasValue)

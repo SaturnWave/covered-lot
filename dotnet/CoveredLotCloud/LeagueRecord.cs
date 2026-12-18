@@ -83,6 +83,42 @@ namespace CoveredLotCloud
         public LeagueRecord WithEveryResultSeen() =>
             new(Name, Groups, Results.Select(kept => kept with { Seen = true }).ToList());
 
+        /// <summary>The player's result of the period; None before a close writes it.</summary>
+        public Option<LeagueResult> ResultIn(LeaguePeriod period)
+        {
+            KeptResult? kept = Results.FirstOrDefault(listed => listed.Result.Kind == period.Kind && listed.Result.Period == period.Key);
+            return kept is null ? Option.None<LeagueResult>() : Option.Some(kept.Result);
+        }
+
+        /// <summary>
+        /// This record with the group's result, not shown yet, in place of the group: the close of a period that the player
+        /// stood in to its end (<see cref="LeagueClose"/>). Throws when the record does not list the group, or when the result
+        /// is of another period.
+        /// </summary>
+        public LeagueRecord Closing(LeagueGroup group, LeagueResult result)
+        {
+            if (!Groups.Contains(group))
+            {
+                throw new InvalidOperationException("Only a group the record lists closes into it.");
+            }
+
+            if (result.Kind != group.Period.Kind || result.Period != group.Period.Key)
+            {
+                throw new ArgumentException("The result is of another period than the group's.", nameof(result));
+            }
+
+            return new LeagueRecord(Name, Groups.Where(listed => listed != group).ToList(), Results.Append(new KeptResult(result, false)).ToList());
+        }
+
+        /// <summary>
+        /// This record without those of the groups given that it lists: groups that closed without the player in them,
+        /// because they had left the league or their entry was never written. The record itself when it lists none of them.
+        /// </summary>
+        public LeagueRecord Without(IReadOnlyCollection<LeagueGroup> closed) =>
+            Groups.Any(listed => closed.Contains(listed))
+                ? new LeagueRecord(Name, Groups.Where(listed => !closed.Contains(listed)).ToList(), Results)
+                : this;
+
         /// <summary>The player's entry in a group of theirs: their name, with the points given. Throws for a player never named, who is in no group.</summary>
         public LeagueEntry EntryWith(LeaguePoints points) =>
             Name.TryGet(out LeagueName name)
