@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
@@ -64,6 +65,18 @@ namespace CoveredLotCloud
 
             return new PlayerDaily(new SortedDictionary<DailyDay, DailyAttempt>(_days) { [day] = new DailyAttempt.Counted(result) });
         }
+
+        /// <summary>
+        /// The player's points in a league period (Q184, Q189): the points of their counted results of its days, of which
+        /// the period counts its best days (<see cref="LeagueRules.TotalOf"/>). An attempt opened and never counted scores
+        /// nothing, as a day not played does.
+        /// </summary>
+        public LeaguePoints PointsIn(LeaguePeriod period) =>
+            LeagueRules.TotalOf(period.Kind, _days
+                .Where(day => period.Contains(day.Key))
+                .Select(day => day.Value)
+                .OfType<DailyAttempt.Counted>()
+                .Select(counted => LeaguePoints.Of(counted.Result)));
 
         public JObject ToJson()
         {

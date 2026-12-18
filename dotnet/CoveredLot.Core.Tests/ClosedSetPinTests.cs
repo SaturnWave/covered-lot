@@ -26,7 +26,7 @@ namespace CoveredLot.Core.Tests
     /// events that the catalogue, the session and the pictures switch over, the values their cases carry (FailKind,
     /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue, and the debug
     /// overlay's DeductionRung and FailCause), and Core's own.
-    /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal, DailyRefusal, DailyEnd, Swatch,
+    /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal, DailyRefusal, DailyEnd, LeagueKind, LeagueBand, Swatch,
     /// DevCulture, SmokeFailure, DevRun, ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation and ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
     /// through its generic definition; Core's own hierarchies also by their private constructors, which keep any other
     /// assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
@@ -276,6 +276,18 @@ namespace CoveredLot.Core.Tests
         public void DailyEnd_has_exactly_the_values_Won_Failed_and_Conceded_in_this_order()
         {
             AssertValues<DailyEnd>("Won", "Failed", "Conceded");
+        }
+
+        [Fact]
+        public void LeagueKind_has_exactly_the_values_Weekly_and_Monthly_in_this_order()
+        {
+            AssertValues<LeagueKind>("Weekly", "Monthly");
+        }
+
+        [Fact]
+        public void LeagueBand_has_exactly_its_six_bands_in_the_order_of_their_places()
+        {
+            AssertValues<LeagueBand>("First", "Second", "Third", "FourthToTenth", "EleventhToTwentieth", "TwentyFirstOn");
         }
 
         [Fact]

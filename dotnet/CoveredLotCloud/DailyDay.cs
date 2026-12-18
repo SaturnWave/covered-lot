@@ -39,6 +39,21 @@ namespace CoveredLotCloud
             return isDate && new DailyDay(date).Key == key ? Option.Some(new DailyDay(date)) : Option.None<DailyDay>();
         }
 
+        /// <summary>The Monday of the day's week: a league week runs Monday to Monday in UTC (Q184, <see cref="LeaguePeriod"/>).</summary>
+        public DailyDay WeekStart => Plus(-DaysSinceMonday);
+
+        /// <summary>The first day of the day's month.</summary>
+        public DailyDay MonthStart => new(new DateOnly(_date.Year, _date.Month, 1));
+
+        /// <summary>The first day of the month after the day's.</summary>
+        public DailyDay NextMonthStart => new(new DateOnly(_date.Year, _date.Month, 1).AddMonths(1));
+
+        /// <summary>The moment the day starts: 00:00 UTC.</summary>
+        public DateTimeOffset Start => new(_date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+
+        /// <summary>How many days the day comes after its week's Monday: 0 on a Monday, 6 on a Sunday.</summary>
+        private int DaysSinceMonday => ((int)_date.DayOfWeek + 6) % 7;
+
         /// <summary>The day the given number of days after this one, or before it when the number is negative.</summary>
         public DailyDay Plus(int days) => new(_date.AddDays(days));
 
