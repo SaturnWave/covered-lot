@@ -16,17 +16,15 @@ namespace CoveredLotCloud.Check
     /// the Tuesday after it at 00:00 UTC. One after another, each is signed in again with its session token, and GetLeague
     /// must show it its week's result as its standings gave it at the end of the bots' run: its place, the group's size,
     /// its points and the place's band. The first member back closes the group within that call, unless the hourly cleanup
-    /// closed it first (section 3): the run shows how long each call that closed a group took, and how long the calls
-    /// took in all, each within Cloud Code's 15 seconds. Each record
-    /// must then hold the result, seen, and no longer list the week's group. A result already seen before the call, after a
-    /// run that broke off, is checked in the record alone. A sign-in that gives a new session token is kept in the close
-    /// file at once, so that a run again can sign the player in.
+    /// closed it first (section 3). The run shows how long a call that closed a group took, and how long the calls took in
+    /// all. Those times hold the network too and, for a call that met the module idle, the module's start, so the run does
+    /// not hold them to Cloud Code's limit: a call the module could not finish answers with an error, which fails the
+    /// check. Each record must then hold the result, seen, and no longer list the week's group. A result already seen
+    /// before the call, after a run that broke off, is checked in the record alone. A sign-in that gives a new session token
+    /// is kept in the close file at once, so that a run again can sign the player in.
     /// </summary>
     public sealed class LeagueCloseCheck
     {
-        /// <summary>Cloud Code's limit on a call, in milliseconds.</summary>
-        private const double CloudCodeLimit = 15_000;
-
         private readonly UgsRest _ugs;
         private readonly TestPlayers _players;
         private readonly CheckReport _report;
@@ -66,9 +64,6 @@ namespace CoveredLotCloud.Check
             }
 
             Console.WriteLine(_getLeague);
-            _report.Expect(_getLeague.LongestMilliseconds < CloudCodeLimit,
-                "every GetLeague of the close answered within Cloud Code's 15 seconds, the first one back closing its group unless the cleanup had",
-                "the longest took " + TimedCalls.Shown(_getLeague.LongestMilliseconds));
         }
 
         /// <summary>The players the close file keeps; breaks off when the file is not one a bots' run wrote.</summary>
