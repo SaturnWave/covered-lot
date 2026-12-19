@@ -43,10 +43,10 @@ namespace CoveredLotCloud
         [JsonProperty(DailyAnswerJson.FiguresMember, NullValueHandling = NullValueHandling.Ignore)]
         public FiguresAnswer? Figures { get; }
 
-        public static GetDailyAnswer Open(DailyDay day, DailyBoard board) =>
+        public static GetDailyAnswer Open(DailyDay day, PoolBoard board) =>
             new(DailyAnswerJson.OpenState, day.Key, board.Text, board.Par.Bays.Value, null, null, null);
 
-        public static GetDailyAnswer Counted(DailyDay day, DailyBoard board, DailyResult result, DailyFigures figures) =>
+        public static GetDailyAnswer Counted(DailyDay day, PoolBoard board, DailyResult result, DailyFigures figures) =>
             new(DailyAnswerJson.CountedState, day.Key, board.Text, board.Par.Bays.Value, DailyAnswerJson.NameOf(result.End),
                 result.Peak.Bays.Value, FiguresAnswer.Of(figures));
 

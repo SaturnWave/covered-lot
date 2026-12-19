@@ -7,7 +7,7 @@ namespace CoveredLotCloud
     /// <summary>
     /// A day of the Daily Lot: a calendar day in UTC. The daily rolls over at 00:00 UTC by the server's clock, never the
     /// phone's (E1). The day's key, <c>yyyy-MM-dd</c> in invariant digits, names its board in the hidden pool and the parts
-    /// of its shared figures, and its month's key names the custom item those parts are kept in (<see cref="DailyBoard"/>,
+    /// of its shared figures, and its month's key names the custom item those parts are kept in (<see cref="PoolBoard"/>,
     /// <see cref="FiguresParts"/>).
     /// </summary>
     public readonly struct DailyDay : IEquatable<DailyDay>, IComparable<DailyDay>

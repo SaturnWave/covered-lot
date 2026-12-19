@@ -81,7 +81,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void An_open_answer_reads_back_to_the_board_named_as_the_day_s_level_with_the_board_s_fingerprint()
         {
-            DailyBoard board = DailyBoards.Board(0);
+            PoolBoard board = PoolBoards.Board(0);
 
             DailyAnswer.Open open = Assert.IsType<DailyAnswer.Open>(LoadedDaily(Reply(GetDailyAnswer.Open(Day("2026-12-17"), board))));
 
@@ -91,7 +91,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_counted_answer_reads_back_to_the_board_the_result_and_the_figures()
         {
-            DailyBoard board = DailyBoards.Board(1);
+            PoolBoard board = PoolBoards.Board(1);
             int par = board.Par.Bays.Value;
             DailyFigures figures = DailyFigures.Of(new[]
             {
@@ -187,7 +187,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { path }, invalid.Problems.Select(problem => problem.Path));
         }
 
-        private static void AssertServed(DailyBoard board, string day, ServedBoard served)
+        private static void AssertServed(PoolBoard board, string day, ServedBoard served)
         {
             PackId pack = DailyLevel.PackOf(day).TryGet(out PackId parsed) ? parsed : throw new XunitException(day + " names no pack.");
             LevelId level = DailyLevel.LevelOf(pack).TryGet(out LevelId slotZero) ? slotZero : throw new XunitException(day + " names no level.");
@@ -229,7 +229,7 @@ namespace CoveredLot.Core.Tests
         private static string Reply(object answer) => "{\"output\":" + JsonConvert.SerializeObject(answer) + "}";
 
         /// <summary>The reply with a shipped level's text where it holds <see cref="TextToken"/>, so that no level's text is written here.</summary>
-        private static string WithText(string reply) => reply.Replace(TextToken, JsonConvert.ToString(DailyBoards.Board(0).Text), StringComparison.Ordinal);
+        private static string WithText(string reply) => reply.Replace(TextToken, JsonConvert.ToString(PoolBoards.Board(0).Text), StringComparison.Ordinal);
 
         private static DailyResult Result(DailyEnd end, int peak, int par) => new(end, new Peak(new CapacityCount(peak)), new PeakPar(new CapacityCount(par)));
 

@@ -75,7 +75,7 @@ namespace CoveredLotCloud.Check
             string firstJoinPart = JoinParts.KeyOf(PartNumber.Of(0));
             var gameData = new[]
             {
-                ("the pool", "the pool's", DailyBoard.CustomId, today.Key),
+                ("the pool", "the pool's", DailyPoolItem.CustomId, today.Key),
                 ("the figures", "the figures'", FiguresParts.CustomIdOf(today), FiguresParts.KeyOf(today, PartNumber.Of(0))),
                 ("the week's join count", "the week's join count's", LeagueItems.OfPeriod(week), firstJoinPart),
                 ("the month's join count", "the month's join count's", LeagueItems.OfPeriod(month), firstJoinPart),

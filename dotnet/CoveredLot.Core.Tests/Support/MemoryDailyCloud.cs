@@ -18,7 +18,7 @@ namespace CoveredLot.Core.Tests.Support
     /// </summary>
     internal sealed class MemoryDailyCloud
     {
-        private readonly Dictionary<DailyDay, DailyBoard> _pool = new();
+        private readonly Dictionary<DailyDay, PoolBoard> _pool = new();
         private readonly Dictionary<(DailyDay Day, PartNumber Part), Stored<FiguresPart>> _parts = new();
         private readonly Dictionary<string, Stored<PlayerDaily>> _records = new(StringComparer.Ordinal);
         private readonly Queue<Action<PartNumber>> _beforePartWrites = new();
@@ -34,10 +34,10 @@ namespace CoveredLot.Core.Tests.Support
         public IReadOnlyList<PartNumber> PartWrites => _partWrites;
 
         /// <summary>Puts the day's board into the pool with every part of the day's figures at zero, as the pool's tool does.</summary>
-        public void Pool(DailyDay day, DailyBoard board) => PoolWithParts(day, board, PartNumber.All);
+        public void Pool(DailyDay day, PoolBoard board) => PoolWithParts(day, board, PartNumber.All);
 
         /// <summary>Puts the day's board into the pool with every part of its figures but one, which the pool's tool never leaves.</summary>
-        public void PoolWithoutPart(DailyDay day, DailyBoard board, PartNumber missing) =>
+        public void PoolWithoutPart(DailyDay day, PoolBoard board, PartNumber missing) =>
             PoolWithParts(day, board, PartNumber.All.Where(part => part != missing));
 
         /// <summary>The day's figures: its parts added up.</summary>
@@ -78,7 +78,7 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>Another call's change of the player's record.</summary>
         public void ChangeRecord(string player, Func<PlayerDaily, PlayerDaily> change) => _records[player] = Stamped(change(RecordOf(player)));
 
-        private void PoolWithParts(DailyDay day, DailyBoard board, IEnumerable<PartNumber> parts)
+        private void PoolWithParts(DailyDay day, PoolBoard board, IEnumerable<PartNumber> parts)
         {
             _pool.Add(day, board);
             foreach (PartNumber part in parts)
@@ -103,10 +103,10 @@ namespace CoveredLot.Core.Tests.Support
                 _player = player;
             }
 
-            public Task<Option<DailyBoard>> BoardAsync(DailyDay day)
+            public Task<Option<PoolBoard>> BoardAsync(DailyDay day)
             {
                 _cloud._boardReads.Add(day);
-                return Task.FromResult(_cloud._pool.TryGetValue(day, out DailyBoard? board) ? Option.Some(board) : Option.None<DailyBoard>());
+                return Task.FromResult(_cloud._pool.TryGetValue(day, out PoolBoard? board) ? Option.Some(board) : Option.None<PoolBoard>());
             }
 
             public Task<FiguresParts> FiguresAsync(DailyDay day)

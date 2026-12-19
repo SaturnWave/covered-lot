@@ -91,7 +91,7 @@ namespace CoveredLot.Core.Tests
         [InlineData(2)]
         public async Task Each_planner_bot_s_run_is_counted_at_the_result_the_module_s_judgement_gives(int level)
         {
-            _cloud.Pool(Today, DailyBoards.Board(level));
+            _cloud.Pool(Today, PoolBoards.Board(level));
             const int Bots = 4;
             var ends = new List<DailyEnd>();
             for (int run = 0; run < Bots; run++)
@@ -116,10 +116,10 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void The_records_break_off_when_the_served_par_is_not_the_peak_of_the_board_s_par_path()
         {
-            DailyBoard listed = DailyBoards.Board(0);
+            PoolBoard listed = PoolBoards.Board(0);
             int par = listed.Par.Bays.Value;
             Assert.True(par > 1);
-            DailyBoard misjudged = DailyBoard.Of(listed.Text, DailyBoards.Par(par - 1));
+            PoolBoard misjudged = PoolBoard.Of(listed.Text, PoolBoards.Par(par - 1));
 
             ServedBoard served = Opened(Answer(GetDailyAnswer.Open(Today, misjudged)));
 
@@ -130,7 +130,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_failure_s_line_shows_no_board_s_text_and_no_body_that_is_not_json()
         {
-            DailyBoard board = DailyBoards.Board(0);
+            PoolBoard board = PoolBoards.Board(0);
             string par = board.Par.Bays.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
             Assert.Equal(
@@ -159,7 +159,7 @@ namespace CoveredLot.Core.Tests
             IReadOnlyList<GameDataProbe> probes = GameDataProbes.For(Today);
             string unused = "custom/" + GameDataProbes.UnusedCustomId + "/";
 
-            Assert.DoesNotContain(GameDataProbes.UnusedCustomId, new[] { DailyBoard.CustomId, FiguresParts.CustomIdOf(Today), PlayerDaily.Key, BestStars.Key, LeagueRecord.Key });
+            Assert.DoesNotContain(GameDataProbes.UnusedCustomId, new[] { DailyPoolItem.CustomId, FiguresParts.CustomIdOf(Today), PlayerDaily.Key, BestStars.Key, LeagueRecord.Key });
             Assert.False(GameDataProbes.UnusedCustomId.StartsWith(LeagueItems.Start, StringComparison.Ordinal));
             Assert.All(probes, probe => Assert.StartsWith("custom", probe.Path, StringComparison.Ordinal));
             Assert.All(probes.Where(probe => probe.Kind == ProbeKind.Write), probe => Assert.StartsWith(unused, probe.Path, StringComparison.Ordinal));
@@ -169,7 +169,7 @@ namespace CoveredLot.Core.Tests
                 probe => Assert.Contains("\"writeLock\":\"00000000000000000000000000000000\"", probe.Body!.ToString(Formatting.None), StringComparison.Ordinal));
             var named = new[]
             {
-                (DailyBoard.CustomId, "2026-12-17"),
+                (DailyPoolItem.CustomId, "2026-12-17"),
                 ("test-daily-figures-2026-12", "2026-12-17_0"),
                 ("test-league-week-2026-12-14", "part-0"),
                 ("test-league-month-2026-12", "part-0"),
@@ -234,7 +234,7 @@ namespace CoveredLot.Core.Tests
         /// <summary>Puts the same board into the pool for each day from the first through the last, as the test's whole pool.</summary>
         private void PoolTheBoardFrom(DailyDay first, DailyDay through)
         {
-            DailyBoard board = DailyBoards.Board(0);
+            PoolBoard board = PoolBoards.Board(0);
             for (DailyDay day = first; day <= through; day = day.Plus(1))
             {
                 _cloud.Pool(day, board);

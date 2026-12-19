@@ -9,10 +9,11 @@ using Xunit.Sdk;
 namespace CoveredLot.Core.Tests.Support
 {
     /// <summary>
-    /// Boards of the Daily Lot's pool for the tests, made from the levels the game ships, so that no board's text is written
-    /// into a test (tools/scan-before-push.sh refuses one outside the places the game keeps its levels' texts).
+    /// Boards of the hidden pools for the tests, made from the levels the game ships, so that no board's text is
+    /// written into a test (tools/scan-before-push.sh refuses one outside the places the game keeps its levels'
+    /// texts).
     /// </summary>
-    internal static class DailyBoards
+    internal static class PoolBoards
     {
         /// <summary>The level text the game ships for a listed level, and the listing.</summary>
         public static (string Text, PresentationLevel Listed) Shipped(int index)
@@ -22,14 +23,14 @@ namespace CoveredLot.Core.Tests.Support
         }
 
         /// <summary>The board of the shipped level at the index, with the par its listing gives.</summary>
-        public static DailyBoard Board(int index)
+        public static PoolBoard Board(int index)
         {
             (string text, PresentationLevel listed) = Shipped(index);
-            return DailyBoard.Of(text, ParOf(listed));
+            return PoolBoard.Of(text, ParOf(listed));
         }
 
         /// <summary>The boards of the first shipped levels, one per level, in their order.</summary>
-        public static IReadOnlyList<DailyBoard> Boards(int count) => Enumerable.Range(0, count).Select(Board).ToList();
+        public static IReadOnlyList<PoolBoard> Boards(int count) => Enumerable.Range(0, count).Select(Board).ToList();
 
         public static PeakPar ParOf(PresentationLevel listed) =>
             listed.Grade.Plan.PeakPar.TryGet(out CapacityCount bays)

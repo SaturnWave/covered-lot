@@ -24,10 +24,10 @@ namespace CoveredLotCloud
         /// <summary>The mark once the cleanup has closed this group.</summary>
         public CloseMark Past() => new(Group + 1);
 
-        public JObject ToJson() => new() { [LeagueJson.VersionField] = LeagueJson.Version, [GroupField] = Group };
+        public JObject ToJson() => new() { [StoredJson.VersionField] = StoredJson.Version, [GroupField] = Group };
 
         /// <summary>Reads a stored mark. Throws <see cref="System.FormatException"/> for any other shape than <see cref="ToJson"/> writes.</summary>
         public static CloseMark FromJson(JToken stored) =>
-            new(LeagueJson.CountIn(LeagueJson.ObjectOf(stored, FieldCount, What), GroupField, int.MaxValue, What));
+            new(StoredJson.CountIn(StoredJson.ObjectOf(stored, FieldCount, What), GroupField, int.MaxValue, What));
     }
 }

@@ -43,7 +43,7 @@ namespace CoveredLotCloud
         public async Task<GetDailyAnswer> OpenAsync()
         {
             DailyDay today = DailyDay.Today(_clock);
-            if (!(await _store.BoardAsync(today)).TryGet(out DailyBoard? board))
+            if (!(await _store.BoardAsync(today)).TryGet(out PoolBoard? board))
             {
                 return GetDailyAnswer.NoBoard();
             }
@@ -107,7 +107,7 @@ namespace CoveredLotCloud
         private async Task<SubmitDailyAnswer> CountAsync(string recordJson, DailyClaim.OnDay claim)
         {
             LevelRef level = claim.Record.Level;
-            if (!(await _store.BoardAsync(claim.Day)).TryGet(out DailyBoard? board) || board.Fingerprint.Hex != level.Fingerprint.Hex)
+            if (!(await _store.BoardAsync(claim.Day)).TryGet(out PoolBoard? board) || board.Fingerprint.Hex != level.Fingerprint.Hex)
             {
                 return SubmitDailyAnswer.Refused(DailyRefusal.UnknownBoard);
             }

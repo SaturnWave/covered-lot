@@ -7,7 +7,7 @@ using System.Linq;
 namespace CoveredLotCloud.Pool
 {
     /// <summary>A missing day and the board the fill gives it.</summary>
-    public sealed record DayBoard(DailyDay Day, DailyBoard Board);
+    public sealed record DayBoard(DailyDay Day, PoolBoard Board);
 
     /// <summary>
     /// One fill of the Daily Lot's pool (tools/daily-pool.sh). It reads and checks what the pool and the figures' parts hold,
@@ -64,7 +64,7 @@ namespace CoveredLotCloud.Pool
             foreach (DayBoard entry in given)
             {
                 WriteMissingParts(items, before, entry.Day);
-                items.Create(DailyBoard.CustomId, entry.Day.Key, entry.Board.ToJson());
+                items.Create(DailyPoolItem.CustomId, entry.Day.Key, entry.Board.ToJson());
                 output.WriteLine("Wrote " + entry.Day.Key + ".");
             }
 
@@ -77,7 +77,7 @@ namespace CoveredLotCloud.Pool
 
             foreach (DayBoard entry in given)
             {
-                if (!after.Boards.TryGetValue(entry.Day, out DailyBoard? stored))
+                if (!after.Boards.TryGetValue(entry.Day, out PoolBoard? stored))
                 {
                     throw new PoolException("The board of " + entry.Day.Key + " is not there after the write.");
                 }
@@ -105,7 +105,7 @@ namespace CoveredLotCloud.Pool
             PoolRun run = PoolRun.Start(options.PoolDirectory, clock);
             output.WriteLine("Generating " + Count(missing.Count) + " boards into " + run.Folder + ".");
             EngineGen.Generate(options, run, missing.Count);
-            IReadOnlyList<DailyBoard> boards = GeneratedBoards.Read(run.Folder, run.Pack);
+            IReadOnlyList<PoolBoard> boards = GeneratedBoards.Read(run.Folder, run.Pack);
             RefuseRepeats(before, boards);
             output.WriteLine("The engine made " + Count(boards.Count) + " boards, all of them checked; it rejected " + Count(missing.Count - boards.Count) + " slots.");
             return missing.Zip(boards, (day, board) => new DayBoard(day, board)).ToList();
@@ -121,7 +121,7 @@ namespace CoveredLotCloud.Pool
         }
 
         /// <summary>No two days may share a board: a board the pool holds already, or one the run made twice, stops the fill.</summary>
-        private static void RefuseRepeats(PoolState before, IReadOnlyList<DailyBoard> boards)
+        private static void RefuseRepeats(PoolState before, IReadOnlyList<PoolBoard> boards)
         {
             var seen = new HashSet<string>(before.Boards.Values.Select(board => board.Fingerprint.Hex), StringComparer.Ordinal);
             if (!boards.All(board => seen.Add(board.Fingerprint.Hex)))

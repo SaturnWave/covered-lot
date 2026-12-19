@@ -49,8 +49,8 @@ namespace CoveredLot.Core.Tests
         /// <summary>Form A's Level 1, which the sessions play and whose board the pool serves.</summary>
         private static readonly Lazy<ListedLevel> LevelOne = new(() => ShippedCatalogue.Listed()[0]);
 
-        private static readonly Lazy<DailyBoard> LevelOneBoard = new(() => DailyBoard.Of(
-            ShippedLevels.Text(LevelOne.Value.Presentation.Level.Value), DailyBoards.ParOf(LevelOne.Value.Presentation)));
+        private static readonly Lazy<PoolBoard> LevelOneBoard = new(() => PoolBoard.Of(
+            ShippedLevels.Text(LevelOne.Value.Presentation.Level.Value), PoolBoards.ParOf(LevelOne.Value.Presentation)));
 
         private static readonly Lazy<ReadOnlyArray<Exit>> LevelOneParPath = new(() =>
             LotSolver.PeakPar(LevelOne.Value.Entry.Level, LevelOne.Value.Entry.Level.Bays.AsCapacity, LotBudgets.PeakPar) is PeakParResult.Found found
@@ -62,7 +62,7 @@ namespace CoveredLot.Core.Tests
         /// <summary>The spread of the calls' writes of the figures: every call starts at part 3, unless a test sets others.</summary>
         private ScriptedPartSpread _spread = new(Part(3));
 
-        private static DailyBoard BoardOne => LevelOneBoard.Value;
+        private static PoolBoard BoardOne => LevelOneBoard.Value;
 
         private static int Par => BoardOne.Par.Bays.Value;
 
@@ -226,7 +226,7 @@ namespace CoveredLot.Core.Tests
             _cloud.Pool(Today, BoardOne);
             _ = await OpenAsync(Noon);
             ActionRecord<Exit> won = DailyRecordOf(WonAlongTheParPath(), Today);
-            LevelFingerprint levelTwo = DailyBoards.Board(1).Fingerprint;
+            LevelFingerprint levelTwo = PoolBoards.Board(1).Fingerprint;
 
             Assert.NotEqual(BoardOne.Fingerprint, levelTwo);
             await AssertRefusedAsync(Noon, DailyRecord(WonAlongTheParPath(), Yesterday), DailyRefusal.UnknownBoard);
@@ -276,7 +276,7 @@ namespace CoveredLot.Core.Tests
             ActionRecord<Exit> won = DailyRecordOf(WonAlongTheParPath(), Today);
             ActionRecord<Exit> rewound = DailyRecordOf(WonAfterARewind(), Today);
             ActionRecord<Exit> twoDaysAgo = DailyRecordOf(WonAlongTheParPath(), TwoDaysAgo);
-            LevelFingerprint levelTwo = DailyBoards.Board(1).Fingerprint;
+            LevelFingerprint levelTwo = PoolBoards.Board(1).Fingerprint;
 
             await AssertRefusedAsync(Noon, Json(won with { RulesVersion = won.RulesVersion + 1, Mode = PlayMode.Campaign }), DailyRefusal.UnsupportedVersion);
             await AssertRefusedAsync(Noon, Json(twoDaysAgo with { Mode = PlayMode.Campaign }), DailyRefusal.NotDaily);
@@ -436,7 +436,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public async Task A_win_below_the_pool_s_par_fails_the_call_and_writes_nothing()
         {
-            DailyBoard wrongPar = DailyBoard.Of(BoardOne.Text, DailyBoards.Par(Par + 1));
+            PoolBoard wrongPar = PoolBoard.Of(BoardOne.Text, PoolBoards.Par(Par + 1));
             _cloud.Pool(Today, wrongPar);
             _ = await OpenAsync(Noon);
             string before = _cloud.Contents();

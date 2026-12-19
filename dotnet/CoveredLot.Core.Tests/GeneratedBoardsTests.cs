@@ -37,13 +37,13 @@ namespace CoveredLot.Core.Tests
         {
             IReadOnlyList<PresentationLevel> listed = ShippedLevels.Listed();
 
-            IReadOnlyList<DailyBoard> boards = GeneratedBoards.Read(_folder.FullName, ShippedLevels.Pack);
+            IReadOnlyList<PoolBoard> boards = GeneratedBoards.Read(_folder.FullName, ShippedLevels.Pack);
 
             Assert.Equal(listed.Count, boards.Count);
             for (int index = 0; index < listed.Count; index++)
             {
                 Assert.Equal(listed[index].Fingerprint, boards[index].Fingerprint);
-                Assert.Equal(DailyBoards.ParOf(listed[index]).Bays, boards[index].Par.Bays);
+                Assert.Equal(PoolBoards.ParOf(listed[index]).Bays, boards[index].Par.Bays);
             }
         }
 

@@ -16,10 +16,10 @@ namespace CoveredLotCloud
 
         public JoinPart WithOneMore() => new(Joined + 1);
 
-        public JObject ToJson() => new() { [LeagueJson.VersionField] = LeagueJson.Version, [JoinedField] = Joined };
+        public JObject ToJson() => new() { [StoredJson.VersionField] = StoredJson.Version, [JoinedField] = Joined };
 
         /// <summary>Reads a stored part. Throws <see cref="System.FormatException"/> for any other shape than <see cref="ToJson"/> writes.</summary>
         public static JoinPart FromJson(JToken stored) =>
-            new(LeagueJson.CountIn(LeagueJson.ObjectOf(stored, FieldCount, What), JoinedField, int.MaxValue, What));
+            new(StoredJson.CountIn(StoredJson.ObjectOf(stored, FieldCount, What), JoinedField, int.MaxValue, What));
     }
 }

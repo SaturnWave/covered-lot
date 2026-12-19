@@ -135,8 +135,8 @@ namespace CoveredLotCloud
 
             return new JObject
             {
-                [LeagueJson.VersionField] = LeagueJson.Version,
-                [LeagueAnswerJson.NameMember] = LeagueJson.ArrayOf(name),
+                [StoredJson.VersionField] = StoredJson.Version,
+                [LeagueAnswerJson.NameMember] = StoredJson.ArrayOf(name),
                 [GroupsField] = new JArray(Groups.Select(GroupJson)),
                 [ResultsField] = new JArray(Results.Select(ResultJson)),
             };
@@ -148,7 +148,7 @@ namespace CoveredLotCloud
         /// </summary>
         public static LeagueRecord FromJson(JToken stored)
         {
-            JObject record = LeagueJson.ObjectOf(stored, RecordFieldCount, What);
+            JObject record = StoredJson.ObjectOf(stored, RecordFieldCount, What);
             if (!(record[GroupsField] is JArray groups) || !(record[ResultsField] is JArray results))
             {
                 throw new FormatException(What + " has no groups and results arrays.");
@@ -160,7 +160,7 @@ namespace CoveredLotCloud
                 throw new FormatException(What + " lists two groups of one period.");
             }
 
-            return new LeagueRecord(Option.Some(LeagueJson.NameIn(record, What)), read, results.Select(ResultOf).ToList());
+            return new LeagueRecord(Option.Some(StoredJson.NameIn(record, What)), read, results.Select(ResultOf).ToList());
         }
 
         private static JObject GroupJson(LeagueGroup group) => new()
@@ -174,7 +174,7 @@ namespace CoveredLotCloud
         {
             JObject group = ObjectOf(stored, GroupFieldCount, "A group of the player's league record");
             LeaguePeriod period = PeriodIn(group);
-            return new LeagueGroup(period, LeagueJson.CountIn(group, GroupField, int.MaxValue, What));
+            return new LeagueGroup(period, StoredJson.CountIn(group, GroupField, int.MaxValue, What));
         }
 
         private static JObject ResultJson(KeptResult kept) => new()
@@ -193,17 +193,17 @@ namespace CoveredLotCloud
             const string what = "A result of the player's league record";
             JObject result = ObjectOf(stored, ResultFieldCount, what);
             LeaguePeriod period = PeriodIn(result);
-            int place = LeagueJson.CountIn(result, LeagueAnswerJson.PlaceMember, int.MaxValue, what);
-            int size = LeagueJson.CountIn(result, LeagueAnswerJson.SizeMember, int.MaxValue, what);
-            int points = LeagueJson.CountIn(result, LeagueAnswerJson.PointsMember, LeagueRules.MostPoints(period.Kind).Value, what);
-            LeagueBand band = LeagueJson.NamedIn(result, LeagueAnswerJson.BandMember, LeagueAnswerJson.BandNamed, what);
+            int place = StoredJson.CountIn(result, LeagueAnswerJson.PlaceMember, int.MaxValue, what);
+            int size = StoredJson.CountIn(result, LeagueAnswerJson.SizeMember, int.MaxValue, what);
+            int points = StoredJson.CountIn(result, LeagueAnswerJson.PointsMember, LeagueRules.MostPoints(period.Kind).Value, what);
+            LeagueBand band = StoredJson.NamedIn(result, LeagueAnswerJson.BandMember, LeagueAnswerJson.BandNamed, what);
             if (place < 1 || size < place)
             {
                 throw new FormatException(what + " has a place below 1 or above its group's size.");
             }
 
             var read = new LeagueResult(period.Kind, period.Key, new LeaguePlace(place), size, new LeaguePoints(points), band);
-            return new KeptResult(read, LeagueJson.FlagIn(result, SeenField, what));
+            return new KeptResult(read, StoredJson.FlagIn(result, SeenField, what));
         }
 
         /// <summary>
@@ -216,8 +216,8 @@ namespace CoveredLotCloud
         /// <summary>The period that the object's kind and key name.</summary>
         private static LeaguePeriod PeriodIn(JObject owner)
         {
-            LeagueKind kind = LeagueJson.NamedIn(owner, LeagueAnswerJson.KindMember, LeagueAnswerJson.KindNamed, What);
-            return LeaguePeriod.Parse(kind, LeagueJson.TextIn(owner, LeagueAnswerJson.PeriodMember, What)).TryGet(out LeaguePeriod? period)
+            LeagueKind kind = StoredJson.NamedIn(owner, LeagueAnswerJson.KindMember, LeagueAnswerJson.KindNamed, What);
+            return LeaguePeriod.Parse(kind, StoredJson.TextIn(owner, LeagueAnswerJson.PeriodMember, What)).TryGet(out LeaguePeriod? period)
                 ? period
                 : throw new FormatException(What + " has a period that is not a key of its kind.");
         }

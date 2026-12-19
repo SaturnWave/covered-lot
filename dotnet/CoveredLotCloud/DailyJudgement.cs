@@ -32,7 +32,7 @@ namespace CoveredLotCloud
         /// and the board has the fingerprint the record names, so nothing a record holds makes this throw: a throw is a defect
         /// of the module or of the pool.
         /// </summary>
-        public static DailyJudgement Of(string recordJson, LevelRef level, DailyBoard board)
+        public static DailyJudgement Of(string recordJson, LevelRef level, PoolBoard board)
         {
             var validator = new LotReplayValidator(new HandMadeLotLevels(new HandMadeLotLevel(level.Pack, level.Level, board.Level)));
             if (!(validator.Check(recordJson) is LotCheck.Replayed replayed))

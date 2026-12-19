@@ -13,7 +13,7 @@ namespace CoveredLotCloud
     public interface IDailyStore
     {
         /// <summary>The pool's board of the day; None when the pool has none.</summary>
-        Task<Option<DailyBoard>> BoardAsync(DailyDay day);
+        Task<Option<PoolBoard>> BoardAsync(DailyDay day);
 
         /// <summary>
         /// The day's figures: every part, each with its write lock, in one read. Throws when the day lacks a part: the pool's

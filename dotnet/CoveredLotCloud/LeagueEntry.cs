@@ -16,16 +16,16 @@ namespace CoveredLotCloud
 
         public JObject ToJson() => new()
         {
-            [LeagueJson.VersionField] = LeagueJson.Version,
-            [LeagueAnswerJson.NameMember] = LeagueJson.ArrayOf(Name),
+            [StoredJson.VersionField] = StoredJson.Version,
+            [LeagueAnswerJson.NameMember] = StoredJson.ArrayOf(Name),
             [LeagueAnswerJson.PointsMember] = Points.Value,
         };
 
         /// <summary>Reads a stored entry. Throws <see cref="System.FormatException"/> for any other shape than <see cref="ToJson"/> writes.</summary>
         public static LeagueEntry FromJson(JToken stored)
         {
-            JObject entry = LeagueJson.ObjectOf(stored, FieldCount, What);
-            return new LeagueEntry(LeagueJson.NameIn(entry, What), new LeaguePoints(LeagueJson.CountIn(entry, LeagueAnswerJson.PointsMember, MostPoints, What)));
+            JObject entry = StoredJson.ObjectOf(stored, FieldCount, What);
+            return new LeagueEntry(StoredJson.NameIn(entry, What), new LeaguePoints(StoredJson.CountIn(entry, LeagueAnswerJson.PointsMember, MostPoints, What)));
         }
 
         /// <summary>The most points an entry holds: a month's (Q189), the larger of the two kinds'.</summary>

@@ -93,11 +93,11 @@ namespace CoveredLotCloud.Check
         /// The served board as the module loads it from the pool. Throws <see cref="CheckBrokeOffException"/> when its text
         /// is not a level's canonical text.
         /// </summary>
-        public static DailyBoard Loaded(ServedBoard board)
+        public static PoolBoard Loaded(ServedBoard board)
         {
             try
             {
-                return DailyBoard.Of(board.Text, board.Par);
+                return PoolBoard.Of(board.Text, board.Par);
             }
             catch (FormatException notALevel)
             {
@@ -109,7 +109,7 @@ namespace CoveredLotCloud.Check
         /// The board's par path, as the engine's peak-par search finds it. Throws <see cref="CheckBrokeOffException"/> when
         /// the search finds none, or one that does not peak at the board's par.
         /// </summary>
-        public static PeakParResult.Found SolvedParPath(DailyBoard board) =>
+        public static PeakParResult.Found SolvedParPath(PoolBoard board) =>
             LotSolver.PeakPar(board.Level, board.Level.Bays.AsCapacity, LotBudgets.PeakPar) switch
             {
                 PeakParResult.Found found when found.Peak.Value == board.Par.Bays.Value => found,

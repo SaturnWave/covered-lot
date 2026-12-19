@@ -6,11 +6,12 @@ using PuzzleCore;
 namespace CoveredLotCloud
 {
     /// <summary>
-    /// The league's stored values in JSON (docs/league-server.md), each an object with a version field "v" 1 among the names
-    /// <see cref="LeagueAnswerJson"/> spells. Only the module writes them, so the readers here throw
-    /// <see cref="FormatException"/>, with the text given, for any other shape.
+    /// The stored values of the league (docs/league-server.md) and the duels (docs/duel-server.md) in JSON, each an
+    /// object with a version field "v" 1 among its names, the league's as <see cref="LeagueAnswerJson"/> spells them.
+    /// Only the module and its tools write them, so the readers here throw <see cref="FormatException"/>, with the text
+    /// given, for any other shape.
     /// </summary>
-    internal static class LeagueJson
+    internal static class StoredJson
     {
         public const string VersionField = "v";
 

@@ -20,7 +20,7 @@ namespace CoveredLotCloud.Pool
     public static class GeneratedBoards
     {
         /// <summary>The pack's boards in slot order. Throws <see cref="PoolException"/> naming the first board that fails a check, by its slot.</summary>
-        public static IReadOnlyList<DailyBoard> Read(string folder, PackId pack)
+        public static IReadOnlyList<PoolBoard> Read(string folder, PackId pack)
         {
             PresentationFile presentation = PresentationJson.Read(TextOf(folder, pack.Value + ".presentation.json")) switch
             {
@@ -34,7 +34,7 @@ namespace CoveredLotCloud.Pool
                 throw new PoolException("The engine's presentation file is not of the run's Jam pack.");
             }
 
-            var boards = new List<DailyBoard>();
+            var boards = new List<PoolBoard>();
             foreach (PresentationLevel level in presentation.Levels)
             {
                 boards.Add(BoardOf(folder, level));
@@ -43,7 +43,7 @@ namespace CoveredLotCloud.Pool
             return boards;
         }
 
-        private static DailyBoard BoardOf(string folder, PresentationLevel level)
+        private static PoolBoard BoardOf(string folder, PresentationLevel level)
         {
             string slot = "slot " + level.Slot.Value.ToString(CultureInfo.InvariantCulture);
             if (!level.Grade.Plan.PeakPar.TryGet(out CapacityCount peakPar))
@@ -51,10 +51,10 @@ namespace CoveredLotCloud.Pool
                 throw new PoolException("The board of " + slot + " has no par in the presentation file.");
             }
 
-            DailyBoard board;
+            PoolBoard board;
             try
             {
-                board = DailyBoard.Of(TextOf(folder, level.Level.Value + ".pc-lot"), new PeakPar(peakPar));
+                board = PoolBoard.Of(TextOf(folder, level.Level.Value + ".pc-lot"), new PeakPar(peakPar));
             }
             catch (FormatException broken)
             {

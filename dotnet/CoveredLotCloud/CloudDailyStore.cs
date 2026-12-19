@@ -16,7 +16,7 @@ namespace CoveredLotCloud
     /// The Daily Lot's store in Unity's Cloud Save for one player's call, read and written with the module's service token.
     /// The pool and the figures' parts are Private custom items, which only a server reaches: the pool has one key per day,
     /// and each month's parts one key per day and part. The player's record is a Protected item, which only a server
-    /// writes (<see cref="DailyBoard"/>, <see cref="FiguresParts"/>, <see cref="PlayerDaily"/>). The player is the caller:
+    /// writes (<see cref="PoolBoard"/>, <see cref="FiguresParts"/>, <see cref="PlayerDaily"/>). The player is the caller:
     /// the id comes from their own token.
     /// </summary>
     public sealed class CloudDailyStore : IDailyStore
@@ -30,11 +30,11 @@ namespace CoveredLotCloud
             _call = call;
         }
 
-        public async Task<Option<DailyBoard>> BoardAsync(DailyDay day)
+        public async Task<Option<PoolBoard>> BoardAsync(DailyDay day)
         {
-            ApiResponse<GetItemsResponse> response = await PrivateItemsAsync(DailyBoard.CustomId, new List<string> { day.Key });
+            ApiResponse<GetItemsResponse> response = await PrivateItemsAsync(DailyPoolItem.CustomId, new List<string> { day.Key });
             Item? item = ItemIn(response, day.Key);
-            return item is null ? Option.None<DailyBoard>() : Option.Some(DailyBoard.FromJson(ValueOf(item)));
+            return item is null ? Option.None<PoolBoard>() : Option.Some(PoolBoard.FromJson(ValueOf(item)));
         }
 
         public async Task<FiguresParts> FiguresAsync(DailyDay day)

@@ -9,18 +9,15 @@ using PuzzleCore.Records;
 namespace CoveredLotCloud
 {
     /// <summary>
-    /// One day's board in the Daily Lot's hidden pool (Q99): a level the engine generated offline under a pack id kept
-    /// secret, with its par. tools/daily-pool.sh writes it into the Private custom item <see cref="CustomId"/> under its
-    /// day's key (<see cref="DailyDay.Key"/>), and the module serves it on that day alone:
-    /// <c>{"v":1,"text":"…","fingerprint":"…","par":4}</c>. The text is the level's canonical text, so its
-    /// fingerprint is the one a record of the board names. Only a server writes the item, so a stored value of another
-    /// shape is a defect and does not read. Messages never quote a board's text: a future day's board is a secret.
+    /// A board of a hidden pool (Q99, Q182): a level the engine generated offline under a pack id kept secret, with its
+    /// par, <c>{"v":1,"text":"…","fingerprint":"…","par":4}</c>. The Daily Lot's pool holds one for each day
+    /// (<see cref="DailyPoolItem"/>), which the module serves on that day alone; the duels' pool holds them in numbered
+    /// slots (docs/duel-server.md), each served to one duel. The text is the level's canonical text, so its fingerprint
+    /// is the one a record of the board names. Only a server writes a pool, so a stored value of another shape is a
+    /// defect and does not read. Messages never quote a board's text: a board not yet served is a secret.
     /// </summary>
-    public sealed class DailyBoard
+    public sealed class PoolBoard
     {
-        /// <summary>The pool's Private custom item, one key per day. "test-" because only test players and bots play it before the release (U30).</summary>
-        public const string CustomId = "test-daily-pool";
-
         private const int Version = 1;
         private const string VersionField = "v";
         private const string TextField = "text";
@@ -28,7 +25,7 @@ namespace CoveredLotCloud
         private const string ParField = "par";
         private const int FieldCount = 4;
 
-        private DailyBoard(LotLevel level, string text, PeakPar par)
+        private PoolBoard(LotLevel level, string text, PeakPar par)
         {
             Level = level;
             Text = text;
@@ -49,7 +46,7 @@ namespace CoveredLotCloud
         /// The board of a level's canonical text and its par. Throws <see cref="FormatException"/> when the text is not a
         /// level's canonical text, or the par is more bays than the level has.
         /// </summary>
-        public static DailyBoard Of(string text, PeakPar par)
+        public static PoolBoard Of(string text, PeakPar par)
         {
             ArgumentNullException.ThrowIfNull(text);
             LotLevel level = LotText.Read(text) switch
@@ -68,7 +65,7 @@ namespace CoveredLotCloud
                 throw new FormatException("The board's par is more bays than its level has.");
             }
 
-            return new DailyBoard(level, text, par);
+            return new PoolBoard(level, text, par);
         }
 
         public JObject ToJson() => new()
@@ -83,7 +80,7 @@ namespace CoveredLotCloud
         /// Reads a stored value. Throws <see cref="FormatException"/> when it is not the entry's shape, its text is not a
         /// level's canonical text, or its fingerprint or par does not fit the level.
         /// </summary>
-        public static DailyBoard FromJson(JToken value)
+        public static PoolBoard FromJson(JToken value)
         {
             if (!(value is JObject entry) || entry.Count != FieldCount
                 || !(entry[VersionField] is JValue { Type: JTokenType.Integer, Value: long version }) || version != Version
@@ -94,7 +91,7 @@ namespace CoveredLotCloud
                 throw new FormatException("The pool entry is not an object of v 1, a text, a fingerprint and a par.");
             }
 
-            DailyBoard board = Of(text, new PeakPar(new CapacityCount((int)bays)));
+            PoolBoard board = Of(text, new PeakPar(new CapacityCount((int)bays)));
             if (board.Fingerprint.Hex != fingerprint)
             {
                 throw new FormatException("The pool entry's fingerprint is not its text's.");

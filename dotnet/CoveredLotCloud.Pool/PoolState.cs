@@ -17,7 +17,7 @@ namespace CoveredLotCloud.Pool
         private readonly IReadOnlyDictionary<DailyDay, Dictionary<PartNumber, FiguresPart>> _parts;
 
         private PoolState(
-            IReadOnlyDictionary<DailyDay, DailyBoard> boards,
+            IReadOnlyDictionary<DailyDay, PoolBoard> boards,
             IReadOnlyDictionary<DailyDay, Dictionary<PartNumber, FiguresPart>> parts,
             IReadOnlyDictionary<DailyDay, DailyFigures> figures)
         {
@@ -27,7 +27,7 @@ namespace CoveredLotCloud.Pool
         }
 
         /// <summary>The pool's boards by their days.</summary>
-        public IReadOnlyDictionary<DailyDay, DailyBoard> Boards { get; }
+        public IReadOnlyDictionary<DailyDay, PoolBoard> Boards { get; }
 
         /// <summary>The figures of each day that holds every part, by its day: the parts added up.</summary>
         public IReadOnlyDictionary<DailyDay, DailyFigures> Figures { get; }
@@ -37,7 +37,7 @@ namespace CoveredLotCloud.Pool
         /// for. Throws <see cref="PoolException"/> when a call fails, a value does not read, or a day's parts do not add up.
         /// </summary>
         public static PoolState Read(UgsCustomItems items, IEnumerable<DailyDay> asked) =>
-            Of(items.Items(DailyBoard.CustomId), items.Items, asked);
+            Of(items.Items(DailyPoolItem.CustomId), items.Items, asked);
 
         /// <summary>
         /// The state of the pool's items, and of the parts' items that <paramref name="partsOf"/> gives by their custom ids:
@@ -46,7 +46,7 @@ namespace CoveredLotCloud.Pool
         /// </summary>
         public static PoolState Of(IEnumerable<CustomItem> boards, Func<string, IReadOnlyList<CustomItem>> partsOf, IEnumerable<DailyDay> asked)
         {
-            IReadOnlyDictionary<DailyDay, DailyBoard> boardsByDay = BoardsByDay(boards);
+            IReadOnlyDictionary<DailyDay, PoolBoard> boardsByDay = BoardsByDay(boards);
             var parts = new Dictionary<DailyDay, Dictionary<PartNumber, FiguresPart>>();
             IEnumerable<string> partItems = boardsByDay.Keys.Concat(asked)
                 .Select(FiguresParts.CustomIdOf)
@@ -87,30 +87,30 @@ namespace CoveredLotCloud.Pool
             return ahead;
         }
 
-        private static IReadOnlyDictionary<DailyDay, DailyBoard> BoardsByDay(IEnumerable<CustomItem> items)
+        private static IReadOnlyDictionary<DailyDay, PoolBoard> BoardsByDay(IEnumerable<CustomItem> items)
         {
-            var byDay = new Dictionary<DailyDay, DailyBoard>();
+            var byDay = new Dictionary<DailyDay, PoolBoard>();
             foreach (CustomItem item in items)
             {
                 // The key is not quoted: only this tool and the module write these items, so it may be anything.
                 if (!DailyDay.Parse(item.Key).TryGet(out DailyDay day))
                 {
-                    throw new PoolException("The custom item " + DailyBoard.CustomId + " holds a key that is not a day's key.");
+                    throw new PoolException("The custom item " + DailyPoolItem.CustomId + " holds a key that is not a day's key.");
                 }
 
-                DailyBoard board;
+                PoolBoard board;
                 try
                 {
-                    board = DailyBoard.FromJson(item.Value);
+                    board = PoolBoard.FromJson(item.Value);
                 }
                 catch (FormatException unreadable)
                 {
-                    throw new PoolException("The value of " + day.Key + " in " + DailyBoard.CustomId + " does not read: " + unreadable.Message, unreadable);
+                    throw new PoolException("The value of " + day.Key + " in " + DailyPoolItem.CustomId + " does not read: " + unreadable.Message, unreadable);
                 }
 
                 if (!byDay.TryAdd(day, board))
                 {
-                    throw new PoolException("The custom item " + DailyBoard.CustomId + " gave the key " + day.Key + " twice.");
+                    throw new PoolException("The custom item " + DailyPoolItem.CustomId + " gave the key " + day.Key + " twice.");
                 }
             }
 

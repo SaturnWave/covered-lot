@@ -37,7 +37,7 @@ namespace CoveredLotCloud.Check
 
         private readonly BuiltLevel _built;
 
-        private BotBoard(ServedBoard served, DailyBoard loaded, BuiltLevel built)
+        private BotBoard(ServedBoard served, PoolBoard loaded, BuiltLevel built)
         {
             Served = served;
             Loaded = loaded;
@@ -46,12 +46,12 @@ namespace CoveredLotCloud.Check
 
         public ServedBoard Served { get; }
 
-        public DailyBoard Loaded { get; }
+        public PoolBoard Loaded { get; }
 
         /// <summary>The served board, its par path solved. Throws <see cref="CheckBrokeOffException"/> as <see cref="DailyRecords.Of"/> does.</summary>
         public static BotBoard Of(ServedBoard served)
         {
-            DailyBoard loaded = DailyRecords.Loaded(served);
+            PoolBoard loaded = DailyRecords.Loaded(served);
             PeakParResult.Found found = DailyRecords.SolvedParPath(loaded);
             return new BotBoard(served, loaded, new BuiltLevel(loaded.Level, found.Peak, found.Path, Option.None<DeductionGrade.Graded>()));
         }
