@@ -51,6 +51,7 @@ content_patterns=(
   "one-drive-folder|i|one""drive"
   "app-data-folder|i|app""data"
   'daily-pool-pack|s|dailypool-[0-9a-f]{32}'
+  'duel-pool-pack|s|duelpool-[0-9a-f]{32}'
 )
 
 # Personal data of whoever runs the scan, read from the environment at run time and never

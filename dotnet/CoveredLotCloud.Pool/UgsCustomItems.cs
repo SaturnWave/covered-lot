@@ -66,7 +66,15 @@ namespace CoveredLotCloud.Pool
         }
 
         /// <summary>Writes the key's value with no write lock, which Cloud Save takes as a new item; the caller knows the key is free.</summary>
-        public void Create(string customId, string key, JObject value) =>
+        public void Create(string customId, string key, JObject value) => Set(customId, key, value);
+
+        /// <summary>
+        /// Writes the key's value with no write lock over the value it holds, which Cloud Save does without a check of who
+        /// wrote it last; the caller is the value's only writer.
+        /// </summary>
+        public void Overwrite(string customId, string key, JObject value) => Set(customId, key, value);
+
+        private void Set(string customId, string key, JObject value) =>
             Call(
                 new List<string>
                 {

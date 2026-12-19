@@ -20,19 +20,19 @@ namespace CoveredLotCloud.Pool
     /// </summary>
     public static class PoolFill
     {
-        /// <summary>Runs the fill: 0 when the pool holds a board for every day asked for, 1 when some still have none.</summary>
-        public static int Run(PoolOptions options, TimeProvider clock, TextWriter output)
+        /// <summary>Runs the fill for the days asked for: 0 when the pool holds a board for every one, 1 when some still have none.</summary>
+        public static int Run(PoolOptions options, int days, TimeProvider clock, TextWriter output)
         {
             DailyDay today = DailyDay.Today(clock);
-            List<DailyDay> asked = Enumerable.Range(0, options.Days).Select(today.Plus).ToList();
+            List<DailyDay> asked = Enumerable.Range(0, days).Select(today.Plus).ToList();
             var items = new UgsCustomItems(options);
             PoolState before = PoolState.Read(items, asked);
-            IReadOnlyList<DailyDay> missing = before.MissingBoards(today, options.Days);
+            IReadOnlyList<DailyDay> missing = before.MissingBoards(today, days);
             IReadOnlyList<DailyDay> unfinished = before.BoardDaysMissingParts();
             output.WriteLine(
                 "Today is " + today.Key + " (UTC). The pool holds " + Count(before.Boards.Count) + " boards and every part of the figures of "
-                + Count(before.Figures.Count) + " days, all of which read and add up. It has a board for " + Count(options.Days - missing.Count)
-                + " of the " + Count(options.Days) + " days from today on, and " + Count(unfinished.Count) + " days with a board lack parts of their figures.");
+                + Count(before.Figures.Count) + " days, all of which read and add up. It has a board for " + Count(days - missing.Count)
+                + " of the " + Count(days) + " days from today on, and " + Count(unfinished.Count) + " days with a board lack parts of their figures.");
             if (missing.Count == 0 && unfinished.Count == 0)
             {
                 output.WriteLine(Ahead(today, before));
@@ -49,9 +49,9 @@ namespace CoveredLotCloud.Pool
             if (options.DryRun)
             {
                 int parts = unfinished.Concat(given.Select(entry => entry.Day)).Sum(day => before.MissingParts(day).Count);
-                string days = given.Count == 0 ? "no new day" : Count(given.Count) + " new days, " + given[0].Day.Key + " to " + given[^1].Day.Key;
+                string newDays = given.Count == 0 ? "no new day" : Count(given.Count) + " new days, " + given[0].Day.Key + " to " + given[^1].Day.Key;
                 output.WriteLine("Dry run: nothing written. The fill would write " + Count(parts) + " parts of the figures, for "
-                    + Count(unfinished.Count) + " days with a board and the new days, and " + days + ".");
+                    + Count(unfinished.Count) + " days with a board and the new days, and " + newDays + ".");
                 return given.Count == missing.Count ? 0 : 1;
             }
 
@@ -102,7 +102,7 @@ namespace CoveredLotCloud.Pool
         /// <summary>Has the engine generate a board for each missing day, checks them, and gives them to the days in order.</summary>
         private static IReadOnlyList<DayBoard> BoardsFor(IReadOnlyList<DailyDay> missing, PoolState before, PoolOptions options, TimeProvider clock, TextWriter output)
         {
-            PoolRun run = PoolRun.Start(options.PoolDirectory, clock);
+            PoolRun run = PoolRun.Start(options.PoolDirectory, options.Ask, clock);
             output.WriteLine("Generating " + Count(missing.Count) + " boards into " + run.Folder + ".");
             EngineGen.Generate(options, run, missing.Count);
             IReadOnlyList<PoolBoard> boards = GeneratedBoards.Read(run.Folder, run.Pack);

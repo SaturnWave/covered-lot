@@ -1,36 +1,42 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using PuzzleCore;
 
 namespace CoveredLotCloud.Pool
 {
     /// <summary>
-    /// The fill's settings, each named on the command line that tools/daily-pool.sh gives (<see cref="Usage"/>). Every
-    /// option but --dry-run is required, once.
+    /// The fill's settings, each named on the command line that tools/daily-pool.sh or tools/duel-pool.sh gives
+    /// (<see cref="Usage"/>). Every option but --dry-run is required, once, and so is one of --days and --duel-boards.
     /// </summary>
     public sealed class PoolOptions
     {
         public const string Usage =
-            "usage: CoveredLotCloud.Pool --engine-cli <PuzzleCore.Cli.dll> --plan <plan.json> --pool-dir <folder> --days <n>"
-            + " --ugs <UGS tool> --project-id <id> --environment <name> [--dry-run]";
+            "usage: CoveredLotCloud.Pool --engine-cli <PuzzleCore.Cli.dll> --plan <plan.json> --pool-dir <folder>"
+            + " (--days <n> | --duel-boards <n>) --ugs <UGS tool> --project-id <id> --environment <name> [--dry-run]";
 
         /// <summary>The most keys Cloud Save keeps in one custom item's access class, and so the most days a pool can hold.</summary>
         public const int MostDays = 2000;
 
+        /// <summary>The most boards one fill leaves the duels' pool with: an item's slots, written in about an hour, one board to a UGS call.</summary>
+        public const int MostDuelBoards = DuelPoolItems.SlotsPerItem;
+
         private const string DryRunFlag = "--dry-run";
+        private const string DaysName = "--days";
+        private const string DuelBoardsName = "--duel-boards";
 
         private static readonly string[] Names =
         {
-            "--engine-cli", "--plan", "--pool-dir", "--days", "--ugs", "--project-id", "--environment",
+            "--engine-cli", "--plan", "--pool-dir", "--ugs", "--project-id", "--environment",
         };
 
-        private PoolOptions(IReadOnlyDictionary<string, string> values, int days, bool dryRun)
+        private PoolOptions(IReadOnlyDictionary<string, string> values, PoolAsk ask, bool dryRun)
         {
             EngineCli = values["--engine-cli"];
             Plan = values["--plan"];
             PoolDirectory = values["--pool-dir"];
-            Days = days;
+            Ask = ask;
             Ugs = values["--ugs"];
             ProjectId = values["--project-id"];
             Environment = values["--environment"];
@@ -46,8 +52,8 @@ namespace CoveredLotCloud.Pool
         /// <summary>The folder, outside every repository, that each run's boards are generated into and kept in.</summary>
         public string PoolDirectory { get; }
 
-        /// <summary>How many days, today's first, the pool should hold a board for.</summary>
-        public int Days { get; }
+        /// <summary>Which pool the fill fills, and up to how much.</summary>
+        public PoolAsk Ask { get; }
 
         public string Ugs { get; }
 
@@ -70,8 +76,8 @@ namespace CoveredLotCloud.Pool
                 {
                     dryRun = true;
                 }
-                else if (Array.IndexOf(Names, name) < 0 || values.ContainsKey(name) || index + 1 == arguments.Count
-                    || arguments[index + 1].Length == 0)
+                else if ((Array.IndexOf(Names, name) < 0 && name != DaysName && name != DuelBoardsName) || values.ContainsKey(name)
+                    || index + 1 == arguments.Count || arguments[index + 1].Length == 0)
                 {
                     return Option.None<PoolOptions>();
                 }
@@ -82,14 +88,31 @@ namespace CoveredLotCloud.Pool
                 }
             }
 
-            // Only the names are taken, each once, so a full count means every one is there.
-            if (values.Count != Names.Length
-                || !int.TryParse(values["--days"], NumberStyles.None, CultureInfo.InvariantCulture, out int days) || days < 1 || days > MostDays)
+            // Only the names and the two counts are taken, each once: every name and one more is one of the two counts.
+            if (!Names.All(values.ContainsKey) || values.Count != Names.Length + 1 || !AskOf(values).TryGet(out PoolAsk? ask))
             {
                 return Option.None<PoolOptions>();
             }
 
-            return Option.Some(new PoolOptions(values, days, dryRun));
+            return Option.Some(new PoolOptions(values, ask, dryRun));
         }
+
+        /// <summary>The pool the count names and the count, when it is a whole number from 1 to that pool's most.</summary>
+        private static Option<PoolAsk> AskOf(IReadOnlyDictionary<string, string> values)
+        {
+            if (values.TryGetValue(DaysName, out string? days))
+            {
+                return CountOf(days, MostDays).TryGet(out int count) ? Option.Some<PoolAsk>(new PoolAsk.Days(count)) : Option.None<PoolAsk>();
+            }
+
+            return values.TryGetValue(DuelBoardsName, out string? boards) && CountOf(boards, MostDuelBoards).TryGet(out int left)
+                ? Option.Some<PoolAsk>(new PoolAsk.DuelBoards(left))
+                : Option.None<PoolAsk>();
+        }
+
+        private static Option<int> CountOf(string text, int most) =>
+            int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out int count) && count >= 1 && count <= most
+                ? Option.Some(count)
+                : Option.None<int>();
     }
 }

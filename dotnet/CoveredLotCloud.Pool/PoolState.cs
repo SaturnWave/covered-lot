@@ -63,6 +63,12 @@ namespace CoveredLotCloud.Pool
             return new PoolState(boardsByDay, parts, figures);
         }
 
+        /// <summary>
+        /// The pool's boards by their days as the UGS tool reads them now, without the figures' parts. Throws
+        /// <see cref="PoolException"/> when a call fails or a value does not read.
+        /// </summary>
+        public static IReadOnlyDictionary<DailyDay, PoolBoard> ReadBoards(UgsCustomItems items) => BoardsByDay(items.Items(DailyPoolItem.CustomId));
+
         /// <summary>The days from today on, today included, up to the given number of days, that have no board, in order.</summary>
         public IReadOnlyList<DailyDay> MissingBoards(DailyDay today, int days) =>
             Enumerable.Range(0, days).Select(today.Plus).Where(day => !Boards.ContainsKey(day)).ToList();

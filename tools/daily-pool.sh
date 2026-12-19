@@ -13,9 +13,18 @@
 # never runs in tools/check.sh. The UGS tool must already be signed in; this script never reads its login. Set UGS to the
 # tool's path when it is not on PATH.
 #
+# With --duels first, as tools/duel-pool.sh gives it, it fills the duels' pool instead (docs/duel-server.md section 1),
+# the same way and by the same plan, under a pack id of the duels' own: boards in numbered slots, 2,000 to the Private
+# custom item test-duel-pool-<nnnn>, until at least <boards> are left to hand out. None may be a board of either pool.
+# It writes at zero each part of the count that the item test-duel-pool-count lacks, then the new boards in the slots
+# from the slots made on, reads them back, and only then raises the slots made, so that no duel gets a slot before its
+# board is there. Run one fill of the duels' pool at a time: two would write the same new slots.
+#
 # Usage: tools/daily-pool.sh <engine-dir> <pool-dir> <days> [--dry-run]
-# Exit codes: 0 the pool holds a board for every day asked for (with --dry-run: each day without one got a checked
-# board); 1 a step failed, or some days still have no board; 2 bad arguments, or a pool folder inside a repository.
+#        tools/daily-pool.sh --duels <engine-dir> <pool-dir> <boards> [--dry-run]
+# Exit codes: 0 the pool holds a board for every day asked for, or the boards asked for are left (with --dry-run: a
+# checked board was made for each one it lacks); 1 a step failed, or the pool still lacks some; 2 bad arguments, or a
+# pool folder inside a repository.
 export LC_ALL=C LANG=C
 set -euo pipefail
 
@@ -27,6 +36,7 @@ ugs="${UGS:-ugs}"
 
 usage() {
   echo "usage: tools/daily-pool.sh <engine-dir> <pool-dir> <days> [--dry-run]" >&2
+  echo "       tools/daily-pool.sh --duels <engine-dir> <pool-dir> <boards> [--dry-run]" >&2
   exit 2
 }
 refuse() {
@@ -34,6 +44,11 @@ refuse() {
   exit 1
 }
 
+count_option=--days
+if [ "$#" -ge 1 ] && [ "$1" = --duels ]; then
+  count_option=--duel-boards
+  shift
+fi
 dry_run=()
 if [ "$#" -eq 4 ] && [ "$4" = --dry-run ]; then
   dry_run=(--dry-run)
@@ -41,7 +56,7 @@ elif [ "$#" -ne 3 ]; then
   usage
 fi
 engine="$1"
-days="$3"
+count="$3"
 mkdir -p "$2"
 pool_dir="$(cd "$2" && pwd)"
 if git -C "$pool_dir" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
@@ -71,5 +86,5 @@ if ! (cd dotnet && dotnet build CoveredLotCloud.Pool -c Release -nologo) > "$WOR
 fi
 
 dotnet "$TOOL" --engine-cli "$(native_path "$(pwd)/$engine_cli")" --plan "$(native_path "$(pwd)/$PLAN")" \
-  --pool-dir "$(native_path "$pool_dir")" --days "$days" --ugs "$ugs" --project-id "$project_id" \
+  --pool-dir "$(native_path "$pool_dir")" "$count_option" "$count" --ugs "$ugs" --project-id "$project_id" \
   --environment "$ENVIRONMENT" "${dry_run[@]+"${dry_run[@]}"}"
