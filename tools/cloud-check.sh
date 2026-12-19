@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The live check of the Cloud Code module against production (Q171, docs/unity-cloud-lead-part.md section 5; the Daily
-# Lot's, docs/daily-lot-server.md section 4; the league's, docs/league-server.md section 8) and the bots' run (the Daily
+# Lot's, docs/daily-lot-server.md section 4; the league's, docs/league-server.md section 8; the duels',
+# docs/duel-server.md section 12) and the bots' run (the Daily
 # Lot note's section 3), run on demand and never by tools/check.sh, because they make players in production.
 # dotnet/CoveredLotCloud.Check makes anonymous test players and writes each one's id to
 # artifacts/local/cloud/test-player.txt, a line each, before it uses the player. In the live check, the first player
@@ -8,7 +9,9 @@
 # and that it can write no score and reach no game data; then it opens today's test board, sends the par path's win
 # twice at once and copies the server must refuse; a second player sends records the server must refuse before and after
 # it opens the day; and two more meet the league: one with no daily, one that wins today's board, joins, leaves and is
-# deleted. With --bots <count>, that many players instead play today's test board with the engine's planner bots and
+# deleted; and two more duel: the first opens a duel and plays it first, the second takes its result, and both see the
+# result, their changed ratings and each other's replay, while neither reaches the duel's item nor the first its own
+# Private items. With --bots <count>, that many players instead play today's test board with the engine's planner bots and
 # send their attempts, the day's figures must grow by exactly theirs, and each joins this week's and this month's
 # league. Either way the program then deletes every player's Cloud Save data; the day's figures keep their counts, which
 # are counts only, in the test pool's figures. This script then deletes each player's board scores and, last, the

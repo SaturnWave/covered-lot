@@ -26,7 +26,7 @@ namespace CoveredLotCloud
     /// holds other players' ids (docs/duel-server.md section 1): their rating with the moment of its last change, their open
     /// attempt (at most one), the duels whose first result is theirs and has not ended (at most 3, oldest first), their last
     /// 100 results (newest first), and the players they blocked (at most 200, oldest first).
-    /// <c>{"v":1,"rating":{…},"changed":"…","open":{"duel":"…","seat":"first"},"waiting":["…"],"results":[{"duel":"…","at":"…","mine":{…},"theirs":{…},"opponent":{"player":"…","name":[12,345]},"rating":{"before":1500,"after":1662},"seen":true}],"blocked":["…"]}</c>,
+    /// <c>{"v":1,"rating":{…},"changed":1797782400,"open":{"duel":"…","seat":"first"},"waiting":["…"],"results":[{"duel":"…","at":1797782400,"mine":{…},"theirs":{…},"opponent":{"player":"…","name":[12,345]},"rating":{"before":1500,"after":1662},"seen":true}],"blocked":["…"]}</c>,
     /// "changed" absent before the first change, "open" while no attempt is open. A duel's end changes the record once:
     /// <see cref="Settling"/> moves the duel from the open attempt or the waiting results into the results. Only the
     /// module writes it, so a stored value reads only when writing it back gives the same value

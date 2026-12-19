@@ -8,10 +8,11 @@ namespace CoveredLotCloud
     /// <summary>
     /// A duel as its item's state key holds it (docs/duel-server.md section 1): its progress, its first player, and its
     /// second player once one took it. Stored as
-    /// <c>{"v":1,"kind":"rated","opened":"…","stage":"waiting","since":"…","first":{"player":"…","name":[12,345],"rating":{…},"play":{…}}}</c>,
+    /// <c>{"v":1,"kind":"rated","opened":1797768000,"stage":"waiting","since":1797771600,"first":{"player":"…","name":[12,345],"rating":{…},"play":{…}}}</c>,
     /// with the moments the stage knows: "since" while the first result waits for its opponent's, "second-opened" while
     /// the second attempt is open, and "at" once the duel ended or went void; and each side's play once the stage knows
-    /// it. Only the module writes it, so a stored value reads only when writing it back gives the same value.
+    /// it. Moments are Unix seconds (<see cref="DuelJson.MomentJson"/>). Only the module writes it, so a stored value reads
+    /// only when writing it back gives the same value.
     /// </summary>
     public sealed class DuelState
     {
