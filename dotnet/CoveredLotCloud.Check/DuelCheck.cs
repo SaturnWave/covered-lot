@@ -16,9 +16,10 @@ namespace CoveredLotCloud.Check
     /// The module refuses the first's records in Campaign mode, of a duel nobody plays, with a changed fingerprint, with a
     /// spare and cut short; it counts the par path's win, which then waits, refuses the win sent again, shows no replay yet,
     /// and refuses the win from the second, who does not play in the duel. The second's StartDuel takes the waiting result,
-    /// with the same board; its concession ends the duel, and the answer shows the first's win, name and replay. Both are
-    /// shown the result once as new, with their ratings changed as Glicko-2 changes them, and each other's replay; the
-    /// second blocks the first, and nothing else. Last, the first can neither read nor write its own Private items, which
+    /// with the same board; its concession ends the duel, and the answer shows the first's win, name and replay. GetDuels
+    /// then shows the second the result as seen, since that answer showed it, and the first once as new, then as seen, both
+    /// with their ratings changed as Glicko-2 changes them; each is shown the other's replay; the second blocks the first,
+    /// and nothing else. Last, the first can neither read nor write its own Private items, which
     /// hold its duel record. A StartDuel that gives either player another player's result, which an earlier run that broke
     /// off left waiting, or that does not give the second the first's, is played out with a concession and breaks the steps
     /// off: run the check again.
@@ -68,8 +69,8 @@ namespace CoveredLotCloud.Check
             LeagueName firstName = await NameOfAsync(first);
             LeagueName secondName = await NameOfAsync(second);
             await ExpectEndedAsync(second, duel, records, firstName);
-            await ExpectResultAsync(second, duel, DuelOutcome.Lost, firstName);
-            await ExpectResultAsync(first, duel, DuelOutcome.Won, secondName);
+            await ExpectResultAsync(second, duel, DuelOutcome.Lost, firstName, Shown.BySubmitDuel);
+            await ExpectResultAsync(first, duel, DuelOutcome.Won, secondName, Shown.NotYet);
             await ExpectReplaysAsync(first, duel, records.Won, records.Conceded);
             await ExpectReplaysAsync(second, duel, records.Conceded, records.Won);
             await ExpectBlockAsync(second, duel, DuelBlockKind.Blocked, "the first player, its opponent in the duel");
@@ -179,11 +180,15 @@ namespace CoveredLotCloud.Check
             }
         }
 
-        /// <summary>GetDuels shows the duel's result once as new, then as seen, with the rating it changed.</summary>
-        private async Task ExpectResultAsync(TestPlayer player, DuelId duel, DuelOutcome outcome, LeagueName opponent)
+        /// <summary>
+        /// GetDuels shows the duel's result with the rating it changed: once as new while no answer has shown it, then as seen;
+        /// only as seen once the player's SubmitDuel answer showed it.
+        /// </summary>
+        private async Task ExpectResultAsync(TestPlayer player, DuelId duel, DuelOutcome outcome, LeagueName opponent, Shown shown)
         {
             int rating = ShownAfter(outcome);
-            foreach (bool isNew in new[] { true, false })
+            string asSeen = shown == Shown.NotYet ? "then as seen" : "as seen, since its SubmitDuel answer showed it";
+            foreach (bool isNew in shown == Shown.NotYet ? new[] { true, false } : new[] { false })
             {
                 Reply reply = await GetDuelsAsync(player);
                 bool held = DuelsIn(reply).TryGet(out DuelsAnswer? answer)
@@ -192,7 +197,7 @@ namespace CoveredLotCloud.Check
                     && ResultHolds(played, duel, outcome, opponent);
                 _report.Expect(held,
                     "GetDuels shows " + player + " the duel's result, " + DuelAnswerJson.NameOf(outcome) + " against the opponent's name, "
-                    + (isNew ? "as new" : "then as seen") + ", its rating " + rating.ToString(CultureInfo.InvariantCulture) + "?",
+                    + (isNew ? "as new" : asSeen) + ", its rating " + rating.ToString(CultureInfo.InvariantCulture) + "?",
                     reply);
             }
         }
@@ -284,6 +289,16 @@ namespace CoveredLotCloud.Check
         {
             Blocked,
             Unknown,
+        }
+
+        /// <summary>Whether an answer showed the player the duel's result before their GetDuels.</summary>
+        private enum Shown
+        {
+            /// <summary>No answer has: the first player's, whose opponent's attempt ended the duel.</summary>
+            NotYet,
+
+            /// <summary>The player's SubmitDuel answer, which ended the duel, showed it.</summary>
+            BySubmitDuel,
         }
     }
 }

@@ -19,8 +19,9 @@ namespace CoveredLotCloud
     /// join counts and the groups are Private custom items, which only a server reaches (<see cref="LeagueItems"/>).
     /// A custom item no call has written yet holds nothing. Cloud Save's references list 404 among the reads' answers
     /// without saying when it comes, and its command line reads such an item as an empty page, so either answer reads as
-    /// nothing here. They list no 404 for a delete: a delete of a key, or of a whole item, that is gone already is taken to
-    /// succeed, which piece 4's live check tries.
+    /// nothing here. They list no 404 for a delete either, but Cloud Save answers a delete of a key that is gone with 404
+    /// (the live check, 2026-12-19), so a delete of a key or of a whole item answered with 404 counts as done: what it
+    /// deletes is gone.
     /// </summary>
     public sealed class CloudLeagueStore : ILeagueStore
     {
@@ -94,10 +95,10 @@ namespace CoveredLotCloud
                 _context, _context.ServiceToken, _context.ProjectId, LeagueItems.OfGroup(group), new SetItemBody(player, entry.ToJson()));
 
         public Task DeleteEntryAsync(LeagueGroup group, string player) =>
-            _client.CloudSaveData.DeletePrivateCustomItemAsync(_context, _context.ServiceToken, _context.ProjectId, LeagueItems.OfGroup(group), player);
+            DeleteAsync(context => _client.CloudSaveData.DeletePrivateCustomItemAsync(context, context.ServiceToken, context.ProjectId, LeagueItems.OfGroup(group), player));
 
         public Task DeleteGroupAsync(LeagueGroup group) =>
-            _client.CloudSaveData.DeletePrivateCustomItemsAsync(_context, _context.ServiceToken, _context.ProjectId, LeagueItems.OfGroup(group));
+            DeleteAsync(context => _client.CloudSaveData.DeletePrivateCustomItemsAsync(context, context.ServiceToken, context.ProjectId, LeagueItems.OfGroup(group)));
 
         public async Task<CloseMark> CloseMarkAsync(LeaguePeriod period)
         {
@@ -111,7 +112,7 @@ namespace CoveredLotCloud
                 _context, _context.ServiceToken, _context.ProjectId, LeagueItems.OfPeriod(period), new SetItemBody(CloseMark.Key, mark.ToJson()));
 
         public Task DeleteJoinCountAsync(LeaguePeriod period) =>
-            _client.CloudSaveData.DeletePrivateCustomItemsAsync(_context, _context.ServiceToken, _context.ProjectId, LeagueItems.OfPeriod(period));
+            DeleteAsync(context => _client.CloudSaveData.DeletePrivateCustomItemsAsync(context, context.ServiceToken, context.ProjectId, LeagueItems.OfPeriod(period)));
 
         /// <summary>The custom item's values under the keys, in one read of a page, which holds 20.</summary>
         private Task<Page> PageAsync(string customId, List<string> keys) =>
@@ -156,6 +157,19 @@ namespace CoveredLotCloud
         /// <summary>The write of the value under the key, carrying the lock it was read with; unconditional when there was none.</summary>
         private static SetItemBody BodyOf(string key, JObject value, string? writeLock) =>
             writeLock is null ? new SetItemBody(key, value) : new SetItemBody(key, value, writeLock);
+
+        /// <summary>Runs the delete of a key or of a whole item; one that Cloud Save answers with 404 is done, as what it deletes is gone.</summary>
+        private async Task DeleteAsync(Func<IExecutionContext, Task> delete)
+        {
+            try
+            {
+                await delete(_context);
+            }
+            catch (ApiException gone) when (gone.Response?.StatusCode == HttpStatusCode.NotFound)
+            {
+                // Nothing is left to do: the key or the item is gone, as the delete asks. Every other refusal still throws.
+            }
+        }
 
         /// <summary>Runs the write; false when Cloud Save refused it for its lock, because another call wrote the value first.</summary>
         private static async Task<bool> TryWriteAsync(Func<Task> write)

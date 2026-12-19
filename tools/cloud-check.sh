@@ -28,7 +28,9 @@
 # gave it, and league-close-players.txt holds the ids; both are ignored by git, and these are the only tokens a run
 # writes, test players' only. Once the week is final, from the Tuesday after it at 00:00 UTC, --league-close signs each
 # kept bot in again, checks that its week's close gives it that result, and deletes it as above; then both files go. A
-# close that could not sign in every kept bot keeps them all, to run again.
+# close that could not sign in every kept bot keeps them all, to run again. While bots are kept, a live check or a bots'
+# run that starts in their week is refused, since its league steps would join that week and change the bots' standings;
+# from the Monday after it, at 00:00 UTC, its players join the next week.
 #
 # Usage: tools/cloud-check.sh [--bots <count> [--keep-for-close]] | --league-close | --delete-left-player
 # Exit codes: 0 when every check held and each test player is deleted or kept for its close; 1 otherwise; 2 on wrong
@@ -72,6 +74,22 @@ delete_each() {
   printf '%s\n' "${left[@]}" > "$file"
   echo "$SCRIPT_NAME: ${#left[@]} test player(s) left in $file; $next" >&2
   return 1
+}
+
+# refuse_kept_week: exits with 1 when an earlier run keeps bots for the close of the week that is this one in UTC, or of
+# a week the close file does not name in its shape, since this run's league steps would join that week. Reads only the
+# week from the close file, never its tokens.
+refuse_kept_week() {
+  local kept_week this_week
+  if [ ! -f "$CLOSE_FILE" ]; then
+    return 0
+  fi
+  kept_week=$(grep -o '"week": *"[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}"' "$CLOSE_FILE" | grep -o '[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}' || true)
+  this_week=$(date -u -d "$(date -u +%F) -$(( $(date -u +%u) - 1 )) days" +%F)
+  if [ -z "$kept_week" ] || [ "$kept_week" = "$this_week" ]; then
+    echo "$SCRIPT_NAME: an earlier run keeps bots for the close of the week of ${kept_week:-(unread)}, which this run's league steps would join; run from the Monday after it, at 00:00 UTC" >&2
+    exit 1
+  fi
 }
 
 # run_check <log> <argument>...: runs the program with the project, the player file and the arguments, its output shown
@@ -160,6 +178,7 @@ if [ "$delete_left" = true ]; then
   exit 0
 fi
 
+refuse_kept_week
 run_check "$log" ${run_arguments[@]+"${run_arguments[@]}"}
 
 if [ ! -f "$PLAYER_FILE" ]; then
