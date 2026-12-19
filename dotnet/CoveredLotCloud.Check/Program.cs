@@ -7,9 +7,9 @@ using CoveredLotCloud;
 using CoveredLotCloud.Check;
 
 // The live check, the bots' run and the week's close against production (tools/cloud-check.sh;
-// docs/unity-cloud-lead-part.md section 5, docs/daily-lot-server.md sections 3 and 4, docs/league-server.md section 8).
-// Each test player's id goes to the player file before the player is used. The live check runs the win's steps, the
-// access probes, the Daily Lot's steps and the league's steps; the bots' run plays today's test board with the number of
+// docs/unity-cloud-lead-part.md section 5, docs/daily-lot-server.md sections 3 and 4, docs/league-server.md section 8,
+// docs/duel-server.md section 12). Each test player's id goes to the player file before the player is used. The live
+// check runs the win's steps, the access probes, the Daily Lot's steps, the league's steps and the duels' steps; the bots' run plays today's test board with the number of
 // bots given and joins them to the league; the week's close signs in again the bots a run kept for it. Then every
 // player's Cloud Save data is deleted, even when a step failed, broke off or ended the run with a defect, except after a
 // bots' run that keeps its bots for their week's close, when every expectation held, and after a week's close that did
@@ -111,6 +111,7 @@ async Task RunTheLiveCheckAsync()
     await RunStepAsync("the access probes", () => new GameDataProbes(ugs, report).RunAsync(first, DailyDay.Today(TimeProvider.System)), brokeOff);
     await RunStepAsync("the Daily Lot's steps", () => new DailyCheck(ugs, players, report).RunAsync(first), brokeOff);
     await RunStepAsync("the league's steps", () => new LeagueCheck(ugs, players, report).RunAsync(first), brokeOff);
+    await RunStepAsync("the duels' steps", () => new DuelCheck(ugs, players, report).RunAsync(), brokeOff);
 }
 
 // The bots' run, then the bots' league. With a close file, when every expectation held and every bot was kept, the first

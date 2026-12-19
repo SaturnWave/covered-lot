@@ -99,7 +99,7 @@ namespace CoveredLot.Core.Tests
                 string player = "bot-of-the-test-" + run.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 var bot = BotBoard.Of(Opened(await OpenAsync(player)));
                 string record = DailyRecords.Played(bot.Served, bot.MovesOf(run % 2 == 0 ? PlannerBot.Planner3 : PlannerBot.Planner1, run));
-                DailyResult judged = Assert.IsType<DailyJudgement.Finished>(DailyJudgement.Of(record, bot.Served.Level, bot.Loaded)).Result;
+                DailyResult judged = Assert.IsType<AttemptJudgement.Finished>(AttemptJudgement.Of(record, bot.Served.Level, bot.Loaded)).Result;
 
                 Reply answer = await SubmitAsync(player, record);
 
@@ -174,6 +174,8 @@ namespace CoveredLot.Core.Tests
                 ("test-league-week-2026-12-14", "part-0"),
                 ("test-league-month-2026-12", "part-0"),
                 ("test-league-week-2026-12-14-g0000", "probe"),
+                ("test-duel-pool-0000", "slot-0"),
+                ("test-duel-pool-count", "made"),
             };
             foreach ((string id, string key) in named)
             {
@@ -185,6 +187,26 @@ namespace CoveredLot.Core.Tests
             }
 
             Assert.Equal(probes.Count, probes.Select(probe => probe.What).Distinct().Count());
+        }
+
+        [Fact]
+        public void The_duel_steps_probes_read_a_duel_s_board_and_the_player_s_own_Private_items_and_write_only_a_key_no_item_has()
+        {
+            DuelId duel = DuelId.Parse("0123456789abcdef0123456789abcdef").TryGet(out DuelId? parsed) ? parsed : throw new XunitException("No duel's id.");
+
+            IReadOnlyList<GameDataProbe> ofDuel = GameDataProbes.OfDuel(duel);
+            IReadOnlyList<GameDataProbe> own = GameDataProbes.OfOwnPrivateItems(First);
+
+            Assert.Equal(5, ofDuel.Count);
+            Assert.All(ofDuel, probe => Assert.Equal(ProbeKind.Read, probe.Kind));
+            Assert.All(ofDuel, probe => Assert.StartsWith("custom/test-duel-0123456789abcdef0123456789abcdef/", probe.Path, StringComparison.Ordinal));
+            Assert.Contains(ofDuel, probe => probe.Path.EndsWith("items?keys=board", StringComparison.Ordinal) && probe.Refusal == ProbeRefusal.AccessRule);
+            Assert.Equal(
+                new[] { (ProbeKind.Read, HttpMethod.Get), (ProbeKind.Write, HttpMethod.Post) },
+                own.Select(probe => (probe.Kind, probe.Method)));
+            Assert.All(own, probe => Assert.Equal("players/" + First + "/private/items", probe.Path));
+            Assert.Contains("\"writeLock\":\"00000000000000000000000000000000\"", own[1].Body!.ToString(Formatting.None), StringComparison.Ordinal);
+            Assert.Contains("\"key\":\"probe\"", own[1].Body!.ToString(Formatting.None), StringComparison.Ordinal);
         }
 
         [Fact]

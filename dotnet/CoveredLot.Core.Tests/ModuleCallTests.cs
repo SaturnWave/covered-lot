@@ -19,17 +19,20 @@ using Xunit.Sdk;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The phone's calls to the Cloud Code module (Q171, Q182, docs/league-server.md). SubmitWin's and SubmitDaily's bodies
-    /// hold, under their one parameter, the record as RecordJson writes it, and the module accepts the record a won Level 1
-    /// sends; GetLeague's holds whether it asks for the month; DeleteMyData's, GetDaily's and LeaveLeague's hold no
-    /// parameter; each call goes to its function in the project's module. The module offers exactly these six functions and
-    /// the league's CloseLeagues, under these names and with these parameters, and its assembly and the deploy script's
+    /// The phone's calls to the Cloud Code module (Q171, Q182, docs/league-server.md, docs/duel-server.md). SubmitWin's,
+    /// SubmitDaily's and SubmitDuel's bodies hold, under their one parameter, the record as RecordJson writes it, and the
+    /// module accepts the record a won Level 1 sends; GetLeague's holds whether it asks for the month; GetDuel's and
+    /// BlockOpponent's hold the duel's id; DeleteMyData's, GetDaily's, LeaveLeague's, StartDuel's and GetDuels' hold no
+    /// parameter; each call goes to its function in the project's module. The module offers exactly these eleven functions
+    /// and the league's CloseLeagues, under these names and with these parameters, and its assembly and the deploy script's
     /// archive carry the module's name, which Cloud Code takes from the archive. The schedule's trigger calls CloseLeagues
     /// each hour, players are denied it, and the deploy script deploys the three files that say so.
     /// </summary>
     public sealed class ModuleCallTests
     {
         private const string ProjectId = "project-of-the-test";
+
+        private const string DuelHex = "0123456789abcdef0123456789abcdef";
 
         private const string ModuleAddress = "https://cloud-code.services.api.unity.com/v1/projects/" + ProjectId + "/modules/CoveredLotCloud/";
 
@@ -86,6 +89,22 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void The_duels_bodies_hold_the_record_or_the_duel_s_id_or_no_parameter()
+        {
+            ActionRecord<Exit> record = WonLevelOneRecord() with { Mode = PlayMode.Competitive };
+            DuelId duel = DuelId.Parse(DuelHex).TryGet(out DuelId? parsed) ? parsed : throw new XunitException(DuelHex + " is no duel's id.");
+
+            JObject parameters = Assert.IsType<JObject>(JObject.Parse(ModuleCall.SubmitDuel(record).Body)["params"]);
+
+            Assert.Equal(new[] { ModuleCall.RecordParameter }, parameters.Properties().Select(member => member.Name));
+            Assert.Equal(RecordJson.Write(record, ExitJson.Instance), parameters.Value<string>(ModuleCall.RecordParameter));
+            Assert.Equal("{\"params\":{}}", ModuleCall.StartDuel().Body);
+            Assert.Equal("{\"params\":{}}", ModuleCall.GetDuels().Body);
+            Assert.Equal("{\"params\":{\"duel\":\"" + DuelHex + "\"}}", ModuleCall.GetDuel(duel).Body);
+            Assert.Equal("{\"params\":{\"duel\":\"" + DuelHex + "\"}}", ModuleCall.BlockOpponent(duel).Body);
+        }
+
+        [Fact]
         public void Each_call_goes_to_its_function_in_the_project_s_module()
         {
             Assert.Equal(ModuleAddress + "SubmitWin", ModuleCall.SubmitWin(WonLevelOneRecord()).AddressIn(ProjectId));
@@ -94,10 +113,16 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(ModuleAddress + "SubmitDaily", ModuleCall.SubmitDaily(WonLevelOneRecord() with { Mode = PlayMode.DailyProof }).AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "GetLeague", ModuleCall.GetLeague(true).AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "LeaveLeague", ModuleCall.LeaveLeague().AddressIn(ProjectId));
+            DuelId duel = DuelId.Parse(DuelHex).TryGet(out DuelId? parsed) ? parsed : throw new XunitException(DuelHex + " is no duel's id.");
+            Assert.Equal(ModuleAddress + "StartDuel", ModuleCall.StartDuel().AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "SubmitDuel", ModuleCall.SubmitDuel(WonLevelOneRecord() with { Mode = PlayMode.Competitive }).AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "GetDuels", ModuleCall.GetDuels().AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "GetDuel", ModuleCall.GetDuel(duel).AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "BlockOpponent", ModuleCall.BlockOpponent(duel).AddressIn(ProjectId));
         }
 
         [Fact]
-        public void The_module_offers_exactly_its_seven_functions_with_the_parameters_the_calls_fill()
+        public void The_module_offers_exactly_its_twelve_functions_with_the_parameters_the_calls_fill()
         {
             MethodInfo[] functions = typeof(CoveredLotCloudModule).GetMethods()
                 .Where(method => method.GetCustomAttribute<CloudCodeFunctionAttribute>() != null)
@@ -107,12 +132,17 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(
                 new[]
                 {
+                    ModuleCall.BlockOpponentFunction + "(IExecutionContext, String " + ModuleCall.DuelParameter + ")",
                     LeagueCleanup.FunctionName + "(IExecutionContext)",
                     ModuleCall.DeleteMyDataFunction + "(IExecutionContext)",
                     ModuleCall.GetDailyFunction + "(IExecutionContext)",
+                    ModuleCall.GetDuelFunction + "(IExecutionContext, String " + ModuleCall.DuelParameter + ")",
+                    ModuleCall.GetDuelsFunction + "(IExecutionContext)",
                     ModuleCall.GetLeagueFunction + "(IExecutionContext, Boolean " + ModuleCall.MonthParameter + ")",
                     ModuleCall.LeaveLeagueFunction + "(IExecutionContext)",
+                    ModuleCall.StartDuelFunction + "(IExecutionContext)",
                     ModuleCall.SubmitDailyFunction + "(IExecutionContext, String " + ModuleCall.RecordParameter + ")",
+                    ModuleCall.SubmitDuelFunction + "(IExecutionContext, String " + ModuleCall.RecordParameter + ")",
                     ModuleCall.SubmitWinFunction + "(IExecutionContext, String " + ModuleCall.RecordParameter + ")",
                 },
                 functions.Select(Signature));

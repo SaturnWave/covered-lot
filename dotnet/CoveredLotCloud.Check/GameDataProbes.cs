@@ -32,11 +32,13 @@ namespace CoveredLotCloud.Check
     public sealed record GameDataProbe(string What, ProbeKind Kind, HttpMethod Method, string Path, JObject? Body, ProbeRefusal Refusal);
 
     /// <summary>
-    /// The live check's access probes (docs/daily-lot-server.md section 4, item 3; docs/league-server.md section 8): as a
-    /// test player, each route Cloud Save documents to a project's custom items is tried on the pool, on the item of the
-    /// figures' parts of today's month, on the items of this week's and this month's join counts and on the item of the
-    /// week's first group, and each must be refused. A probe's line shows its status and error code only, never a body, since a read that got
-    /// through would answer with boards. Writes go to <see cref="UnusedCustomId"/> only, an id the game never reads, each
+    /// The live check's access probes (docs/daily-lot-server.md section 4, item 3; docs/league-server.md section 8;
+    /// docs/duel-server.md section 12): as a test player, each route Cloud Save documents to a project's custom items is
+    /// tried on the pool, on the item of the figures' parts of today's month, on the items of this week's and this month's
+    /// join counts, on the item of the week's first group, on the duels' first pool item and on their pool's count, and
+    /// each must be refused; the duel steps try the reads on a duel's item too, and a player's reads and writes of its own
+    /// Private items, where its duel record lies. A probe's line shows its status and error code only, never a body, since
+    /// a read that got through would answer with boards. Writes go to <see cref="UnusedCustomId"/> only, an id the game never reads, each
     /// with a write lock that matches no item, so a write that got through would still change nothing; no probe deletes all
     /// of an item's keys.
     /// </summary>
@@ -80,17 +82,12 @@ namespace CoveredLotCloud.Check
                 ("the week's join count", "the week's join count's", LeagueItems.OfPeriod(week), firstJoinPart),
                 ("the month's join count", "the month's join count's", LeagueItems.OfPeriod(month), firstJoinPart),
                 ("a week's group", "a week's group's", LeagueItems.OfGroup(new LeagueGroup(week, 0)), ProbeKey),
+                ("the duels' pool", "the duels' pool's", DuelPoolItems.OfSlot(new DuelSlot(0)), DuelPoolItems.KeyOf(new DuelSlot(0))),
+                ("the duels' pool count", "the duels' pool count's", DuelPoolItems.Count, DuelPoolItems.MadeKey),
             };
             foreach ((string name, string owner, string id, string key) in gameData)
             {
-                string item = "custom/" + id + "/";
-                probes.Add(new("read " + owner + " Default items", ProbeKind.Read, HttpMethod.Get, item + "items?keys=" + key, null, ProbeRefusal.AccessRule));
-                probes.Add(new("list " + owner + " Default keys", ProbeKind.Read, HttpMethod.Get, item + "keys", null, ProbeRefusal.AccessRule));
-                probes.Add(new("read " + owner + " Private items", ProbeKind.Read, HttpMethod.Get, item + "private/items?keys=" + key, null,
-                    ProbeRefusal.AccessRuleOrService));
-                probes.Add(new("list " + owner + " Private keys", ProbeKind.Read, HttpMethod.Get, item + "private/keys", null, ProbeRefusal.AccessRuleOrService));
-                probes.Add(new("read " + name + " across access classes", ProbeKind.Read, HttpMethod.Post, item + "all/item-request", KeysInEachClass(key),
-                    ProbeRefusal.AccessRuleOrService));
+                probes.AddRange(ReadsOf(name, owner, id, key));
             }
 
             probes.Add(new("query the Default game data", ProbeKind.Read, HttpMethod.Post, "custom/query", Query(), ProbeRefusal.AccessRule));
@@ -107,15 +104,51 @@ namespace CoveredLotCloud.Check
             return probes;
         }
 
-        /// <summary>Makes each probe as the player; each must be refused.</summary>
-        public async Task RunAsync(TestPlayer player, DailyDay today)
+        /// <summary>The reads of a duel's item, which only the module reaches: a player gets its board through StartDuel alone.</summary>
+        public static IReadOnlyList<GameDataProbe> OfDuel(DuelId duel) => ReadsOf("a duel", "a duel's", DuelItems.Of(duel), DuelItems.BoardKey);
+
+        /// <summary>
+        /// A read and a write of the player's own Private items, where the module keeps their duel record with their opponents'
+        /// ids: Cloud Save takes server credentials only there. The write names <see cref="ProbeKey"/> with a write lock that
+        /// matches no item, so that a write that got through would still change nothing.
+        /// </summary>
+        public static IReadOnlyList<GameDataProbe> OfOwnPrivateItems(string playerId)
         {
-            foreach (GameDataProbe probe in For(today))
+            string items = "players/" + playerId + "/private/items";
+            return new GameDataProbe[]
+            {
+                new("read its own Private items", ProbeKind.Read, HttpMethod.Get, items, null, ProbeRefusal.AccessRuleOrService),
+                new("write its own Private items", ProbeKind.Write, HttpMethod.Post, items, Item(), ProbeRefusal.AccessRuleOrService),
+            };
+        }
+
+        /// <summary>Makes each probe of <see cref="For"/> as the player; each must be refused.</summary>
+        public Task RunAsync(TestPlayer player, DailyDay today) => RunAsync(player, For(today));
+
+        /// <summary>Makes each probe as the player; each must be refused.</summary>
+        public async Task RunAsync(TestPlayer player, IEnumerable<GameDataProbe> probes)
+        {
+            foreach (GameDataProbe probe in probes)
             {
                 Reply answer = await _ugs.GameDataAsync(player, probe.Method, probe.Path, probe.Body);
                 string seen = answer.StatusAndCode();
                 _report.Expect(IsRefused(answer, probe.Refusal), "a player cannot " + probe.What + " (" + seen + ")", seen);
             }
+        }
+
+        /// <summary>The reads of a custom item's key along each route Cloud Save documents.</summary>
+        private static IReadOnlyList<GameDataProbe> ReadsOf(string name, string owner, string customId, string key)
+        {
+            string item = "custom/" + customId + "/";
+            return new GameDataProbe[]
+            {
+                new("read " + owner + " Default items", ProbeKind.Read, HttpMethod.Get, item + "items?keys=" + key, null, ProbeRefusal.AccessRule),
+                new("list " + owner + " Default keys", ProbeKind.Read, HttpMethod.Get, item + "keys", null, ProbeRefusal.AccessRule),
+                new("read " + owner + " Private items", ProbeKind.Read, HttpMethod.Get, item + "private/items?keys=" + key, null, ProbeRefusal.AccessRuleOrService),
+                new("list " + owner + " Private keys", ProbeKind.Read, HttpMethod.Get, item + "private/keys", null, ProbeRefusal.AccessRuleOrService),
+                new("read " + name + " across access classes", ProbeKind.Read, HttpMethod.Post, item + "all/item-request", KeysInEachClass(key),
+                    ProbeRefusal.AccessRuleOrService),
+            };
         }
 
         private static bool IsRefused(Reply answer, ProbeRefusal refusal) => refusal switch

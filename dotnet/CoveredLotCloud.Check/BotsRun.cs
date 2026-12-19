@@ -185,7 +185,7 @@ namespace CoveredLotCloud.Check
         private async Task<BotAttempt> PlayAsync(TestPlayer bot, int index, BotBoard board)
         {
             string record = DailyRecords.Played(board.Served, board.MovesOf(PlannerOf(index), index));
-            DailyResult judged = DailyJudgement.Of(record, board.Served.Level, board.Loaded) is DailyJudgement.Finished finished
+            DailyResult judged = AttemptJudgement.Of(record, board.Served.Level, board.Loaded) is AttemptJudgement.Finished finished
                 ? finished.Result
                 : throw new InvalidOperationException("The module's own judgement does not count a bot's finished run.");
             string expectation = NameOf(index, bot) + " is counted as " + DailyResults.Describe(judged) + ", as the module judges its record offline";

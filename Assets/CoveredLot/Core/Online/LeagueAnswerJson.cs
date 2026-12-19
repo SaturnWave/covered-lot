@@ -172,7 +172,7 @@ namespace CoveredLot.Core.Online
         /// <summary>The table's rows, after the checks across them: from the most points down, each at its points' place, one the player's own.</summary>
         private static List<LeagueRow>? RowsOf(JsonFields table, LeagueKind kind, List<FileProblem> problems)
         {
-            if (!(ObjectsOf(table, RowsMember, problems, fields => RowOf(fields, kind)) is List<LeagueRow> rows))
+            if (!(AnswerFields.ObjectsOf(table, RowsMember, problems, fields => RowOf(fields, kind)) is List<LeagueRow> rows))
             {
                 return null;
             }
@@ -202,7 +202,7 @@ namespace CoveredLot.Core.Online
 
         private static LeagueRow? RowOf(JsonFields row, LeagueKind kind)
         {
-            Option<LeagueName> name = NameIn(row);
+            Option<LeagueName> name = AnswerFields.NameIn(row, NameMember);
             long? points = row.RequiredInteger(PointsMember, 0, LeagueRules.MostPoints(kind).Value);
             long? place = row.RequiredInteger(PlaceMember, 1, int.MaxValue);
             bool? isYou = YouIn(row);
@@ -210,28 +210,6 @@ namespace CoveredLot.Core.Online
             return name.TryGet(out LeagueName named) && points != null && place != null && isYou != null
                 ? new LeagueRow(named, new LeaguePoints((int)points.Value), new LeaguePlace((int)place.Value), isYou.Value)
                 : null;
-        }
-
-        /// <summary>The name the object holds, two numbers each below <see cref="LeagueName.NumberCount"/>; None after reporting why not.</summary>
-        private static Option<LeagueName> NameIn(JsonFields fields)
-        {
-            if (!(fields.RequiredArray(NameMember) is JsonArray numbers))
-            {
-                return Option.None<LeagueName>();
-            }
-
-            if (numbers.Items.Count != 2)
-            {
-                fields.Report(NameMember, "does not hold two numbers");
-                return Option.None<LeagueName>();
-            }
-
-            string path = fields.PathOf(NameMember);
-            long? first = fields.AsInteger(numbers.Items[0], JsonPath.Index(path, 0), 0, LeagueName.NumberCount - 1);
-            long? second = fields.AsInteger(numbers.Items[1], JsonPath.Index(path, 1), 0, LeagueName.NumberCount - 1);
-            return first != null && second != null
-                ? Option.Some(new LeagueName((int)first.Value, (int)second.Value))
-                : Option.None<LeagueName>();
         }
 
         /// <summary>Whether the row is the player's own: true when it holds "you", which must then be true; null after reporting another value.</summary>
@@ -253,16 +231,16 @@ namespace CoveredLot.Core.Online
         }
 
         private static List<LeagueResult>? ResultsOf(JsonFields answer, List<FileProblem> problems) =>
-            ObjectsOf(answer, ResultsMember, problems, ResultOf);
+            AnswerFields.ObjectsOf(answer, ResultsMember, problems, ResultOf);
 
         private static LeagueResult? ResultOf(JsonFields result)
         {
-            Option<LeagueKind> kind = NamedIn(result, KindMember, KindNamed, "names no kind of league");
+            Option<LeagueKind> kind = AnswerFields.NamedIn(result, KindMember, KindNamed, "names no kind of league");
             string? period = result.RequiredString(PeriodMember);
             long? place = result.RequiredInteger(PlaceMember, 1, int.MaxValue);
             long? size = result.RequiredInteger(SizeMember, 1, int.MaxValue);
             long? points = result.RequiredInteger(PointsMember, 0, int.MaxValue);
-            Option<LeagueBand> band = NamedIn(result, BandMember, BandNamed, "names no band of the league");
+            Option<LeagueBand> band = AnswerFields.NamedIn(result, BandMember, BandNamed, "names no band of the league");
             result.RejectUnknownFields();
             if (!kind.TryGet(out LeagueKind kindRead) || period == null || place == null || size == null || points == null || !band.TryGet(out LeagueBand bandRead))
             {
@@ -301,54 +279,6 @@ namespace CoveredLot.Core.Online
             }
 
             return period;
-        }
-
-        /// <summary>The closed set's value that the member names; None after reporting a missing member or a name of no value.</summary>
-        private static Option<T> NamedIn<T>(JsonFields fields, string member, Func<string, Option<T>> named, string problem)
-        {
-            string? name = fields.RequiredString(member);
-            if (name == null)
-            {
-                return Option.None<T>();
-            }
-
-            Option<T> value = named(name);
-            if (!value.HasValue)
-            {
-                fields.Report(member, problem);
-            }
-
-            return value;
-        }
-
-        /// <summary>
-        /// The values that <paramref name="read"/> reads from each object of the member's array, in its order; null when the
-        /// member is no array, or after any item's problems are reported, each with its path.
-        /// </summary>
-        private static List<T>? ObjectsOf<T>(JsonFields fields, string member, List<FileProblem> problems, Func<JsonFields, T?> read)
-            where T : class
-        {
-            if (!(fields.RequiredArray(member) is JsonArray items))
-            {
-                return null;
-            }
-
-            var values = new List<T>(items.Items.Count);
-            bool allRead = true;
-            for (int index = 0; index < items.Items.Count; index++)
-            {
-                JsonFields? item = JsonFields.Of(items.Items[index], JsonPath.Index(fields.PathOf(member), index), problems);
-                if (item != null && read(item) is T value)
-                {
-                    values.Add(value);
-                }
-                else
-                {
-                    allRead = false;
-                }
-            }
-
-            return allRead ? values : null;
         }
     }
 }

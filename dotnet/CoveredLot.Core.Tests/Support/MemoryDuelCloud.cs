@@ -1,0 +1,249 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using CoveredLot.Core.Online;
+using CoveredLotCloud;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using PuzzleCore;
+
+namespace CoveredLot.Core.Tests.Support
+{
+    /// <summary>
+    /// Cloud Save as the duels use it, kept in memory: each player's duel record and league record, and the duels' items,
+    /// every player's calls sharing them. Each write gives the value a new write lock; a write that carries another lock
+    /// than the value's is refused, and one that carries none is unconditional, as in Cloud Save. Every value comes back as
+    /// Cloud Save may give it, a whole number without its ".0". A duel's batch is taken whole or not at all, and the
+    /// waiting search reads the items' waiting keys as the index does. A test can have another
+    /// call write between a call's read and its write, have each call take time, and read the calls' reads and writes in
+    /// order.
+    /// </summary>
+    internal sealed class MemoryDuelCloud : IDuelStore
+    {
+        private readonly Dictionary<string, Stored<DuelRecord>> _records = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, Stored<LeagueRecord>> _leagueRecords = new(StringComparer.Ordinal);
+        private readonly Dictionary<DuelId, DuelItem> _duels = new();
+        private readonly Queue<Action> _beforeRecordWrites = new();
+        private readonly Queue<Action> _beforeDuelWrites = new();
+        private readonly List<string> _calls = new();
+        private int _locksGiven;
+        private Action _eachCall = () => { };
+
+        /// <summary>
+        /// Every read and write the calls made, in order: "read record p1", "write record p1", "read league p1",
+        /// "write league p1", "read duel {id}", "create duel {id}", "write duel {id}", "search waiting {Unix seconds}".
+        /// </summary>
+        public IReadOnlyList<string> Calls => _calls;
+
+        /// <summary>The duels that have an item, in the order of their ids.</summary>
+        public IReadOnlyList<DuelId> Duels => _duels.Keys.OrderBy(duel => duel.Hex, StringComparer.Ordinal).ToList();
+
+        /// <summary>The player's duel record; <see cref="DuelRecord.New"/> when they have none.</summary>
+        public DuelRecord RecordOf(string player) =>
+            _records.TryGetValue(player, out Stored<DuelRecord>? record) ? record.Value : DuelRecord.New;
+
+        /// <summary>Whether the player has a duel record.</summary>
+        public bool HasRecord(string player) => _records.ContainsKey(player);
+
+        /// <summary>The player's league record; <see cref="LeagueRecord.None"/> when they have none.</summary>
+        public LeagueRecord LeagueRecordOf(string player) =>
+            _leagueRecords.TryGetValue(player, out Stored<LeagueRecord>? record) ? record.Value : LeagueRecord.None;
+
+        /// <summary>The duel's stored state. Fails the test when the duel has no item.</summary>
+        public DuelState StateOf(DuelId duel) => ItemOf(duel).State.Value;
+
+        /// <summary>The duel's stored board. Fails the test when the duel has no item.</summary>
+        public PoolBoard BoardOf(DuelId duel) => ItemOf(duel).Board;
+
+        /// <summary>The duel's stored waiting key. Fails the test when the duel has no item.</summary>
+        public long WaitingKeyOf(DuelId duel) => ItemOf(duel).Waiting;
+
+        /// <summary>The record the seat sent, as the duel's item keeps it; None before it sent one.</summary>
+        public Option<string> SentRecordOf(DuelId duel, DuelSeat seat) => ItemOf(duel).RecordOf(seat);
+
+        /// <summary>Has each call do this as well from now on, after it is counted: a test's clock moving on, say.</summary>
+        public void OnEachCall(Action call) => _eachCall = call;
+
+        /// <summary>Has another call write, once, right before the next write of any player's duel record.</summary>
+        public void BeforeNextRecordWrite(Action write) => _beforeRecordWrites.Enqueue(write);
+
+        /// <summary>Has another call write, once, right before the next write of any duel's state.</summary>
+        public void BeforeNextDuelWrite(Action write) => _beforeDuelWrites.Enqueue(write);
+
+        /// <summary>Another call's change of the player's duel record.</summary>
+        public void ChangeRecord(string player, Func<DuelRecord, DuelRecord> change) => _records[player] = Stamped(change(RecordOf(player)));
+
+        /// <summary>Another call's write of the player's league record.</summary>
+        public void WriteLeagueRecord(string player, LeagueRecord record) => _leagueRecords[player] = Stamped(record);
+
+        /// <summary>Another call's change of the duel's state, with its waiting key.</summary>
+        public void ChangeDuel(DuelId duel, Func<DuelState, DuelState> change)
+        {
+            DuelItem item = ItemOf(duel);
+            DuelState changed = change(item.State.Value);
+            _duels[duel] = item with { State = Stamped(changed), Waiting = changed.WaitingKey };
+        }
+
+        /// <summary>Another call's new duel, as its batch writes it.</summary>
+        public void WriteDuel(DuelId duel, DuelState state, PoolBoard board) =>
+            _duels[duel] = new DuelItem(Stamped(state), board, state.WaitingKey, Option.None<string>(), Option.None<string>());
+
+        /// <summary>The duel's item gone, as the hourly cleanup deletes it.</summary>
+        public void DeleteDuel(DuelId duel) => _duels.Remove(duel);
+
+        public Task<Stored<DuelRecord>> RecordAsync(string player)
+        {
+            Call("read record " + player);
+            return Task.FromResult(_records.TryGetValue(player, out Stored<DuelRecord>? stored) ? stored : new Stored<DuelRecord>(DuelRecord.New, null));
+        }
+
+        public Task<Option<Stored<DuelRecord>>> TryWriteRecordAsync(string player, Stored<DuelRecord> read, DuelRecord changed)
+        {
+            if (_beforeRecordWrites.Count > 0)
+            {
+                _beforeRecordWrites.Dequeue()();
+            }
+
+            Call("write record " + player);
+            string? current = _records.TryGetValue(player, out Stored<DuelRecord>? stored) ? stored.WriteLock : null;
+            if (!Takes(read.WriteLock, current))
+            {
+                return Task.FromResult(Option.None<Stored<DuelRecord>>());
+            }
+
+            Stored<DuelRecord> written = Stamped(DuelRecord.FromJson(GivenBack(changed.ToJson())));
+            _records[player] = written;
+            return Task.FromResult(Option.Some(written));
+        }
+
+        public Task<Stored<LeagueRecord>> LeagueRecordAsync(string player)
+        {
+            Call("read league " + player);
+            return Task.FromResult(_leagueRecords.TryGetValue(player, out Stored<LeagueRecord>? stored)
+                ? stored
+                : new Stored<LeagueRecord>(LeagueRecord.None, null));
+        }
+
+        public Task<bool> TryWriteLeagueRecordAsync(string player, Stored<LeagueRecord> read, LeagueRecord changed)
+        {
+            Call("write league " + player);
+            string? current = _leagueRecords.TryGetValue(player, out Stored<LeagueRecord>? stored) ? stored.WriteLock : null;
+            if (!Takes(read.WriteLock, current))
+            {
+                return Task.FromResult(false);
+            }
+
+            _leagueRecords[player] = Stamped(LeagueRecord.FromJson(changed.ToJson()));
+            return Task.FromResult(true);
+        }
+
+        public Task<Option<StoredDuel>> DuelAsync(DuelId duel)
+        {
+            Call("read duel " + duel.Hex);
+            return Task.FromResult(_duels.TryGetValue(duel, out DuelItem? item)
+                ? Option.Some(new StoredDuel(duel, item.State, item.Board, item.First, item.Second))
+                : Option.None<StoredDuel>());
+        }
+
+        public Task<Stored<DuelState>> CreateDuelAsync(DuelId duel, DuelState state, PoolBoard board)
+        {
+            Call("create duel " + duel.Hex);
+            if (_duels.ContainsKey(duel))
+            {
+                throw new InvalidOperationException("A new duel's id is another duel's: " + duel.Hex + ".");
+            }
+
+            Stored<DuelState> written = Stamped(DuelState.FromJson(GivenBack(state.ToJson())));
+            _duels[duel] = new DuelItem(written, PoolBoard.FromJson(GivenBack(board.ToJson())), state.WaitingKey, Option.None<string>(), Option.None<string>());
+            return Task.FromResult(written);
+        }
+
+        public Task<Option<Stored<DuelState>>> TryWriteDuelAsync(DuelId duel, Stored<DuelState> read, DuelState changed, Option<SentRecord> sent)
+        {
+            if (_beforeDuelWrites.Count > 0)
+            {
+                _beforeDuelWrites.Dequeue()();
+            }
+
+            Call("write duel " + duel.Hex);
+            if (read.WriteLock is null)
+            {
+                throw new InvalidOperationException("A duel's state is written under the lock it was read with.");
+            }
+
+            if (!_duels.TryGetValue(duel, out DuelItem? item) || !Takes(read.WriteLock, item.State.WriteLock))
+            {
+                return Task.FromResult(Option.None<Stored<DuelState>>());
+            }
+
+            Stored<DuelState> written = Stamped(DuelState.FromJson(GivenBack(changed.ToJson())));
+            DuelItem changedItem = item with { State = written, Waiting = changed.WaitingKey };
+            if (sent.TryGet(out SentRecord? record))
+            {
+                changedItem = record.Seat == DuelSeat.First
+                    ? changedItem with { First = Option.Some(record.Json) }
+                    : changedItem with { Second = Option.Some(record.Json) };
+            }
+
+            _duels[duel] = changedItem;
+            return Task.FromResult(Option.Some(written));
+        }
+
+        public Task<IReadOnlyList<WaitingDuel>> WaitingSinceAsync(DateTimeOffset from)
+        {
+            long since = from.ToUnixTimeSeconds();
+            Call("search waiting " + since.ToString(CultureInfo.InvariantCulture));
+            IReadOnlyList<WaitingDuel> waiting = _duels
+                .Where(pair => pair.Value.Waiting >= since)
+                .OrderBy(pair => pair.Value.Waiting)
+                .ThenBy(pair => pair.Key.Hex, StringComparer.Ordinal)
+                .Take(DuelItems.MostWaitingRead)
+                .Select(pair => new WaitingDuel(pair.Key, pair.Value.State))
+                .ToList();
+            return Task.FromResult(waiting);
+        }
+
+        private DuelItem ItemOf(DuelId duel) =>
+            _duels.TryGetValue(duel, out DuelItem? item) ? item : throw new Xunit.Sdk.XunitException("The duel " + duel.Hex + " has no item.");
+
+        private void Call(string call)
+        {
+            _calls.Add(call);
+            _eachCall();
+        }
+
+        private Stored<T> Stamped<T>(T value) => new(value, (++_locksGiven).ToString(CultureInfo.InvariantCulture));
+
+        /// <summary>
+        /// The value as the module's Cloud Save SDK gives it back: each whole number without its ".0", as Cloud Save may give
+        /// it, read with Newtonsoft's defaults, as the SDK reads it, so that a text that looks like a date and a time reads
+        /// as a date.
+        /// </summary>
+        public static JToken GivenBack(JToken written)
+        {
+            JToken given = written.DeepClone();
+            IEnumerable<JToken> tokens = given is JContainer container ? container.DescendantsAndSelf() : new[] { given };
+            foreach (JValue number in tokens.OfType<JValue>().Where(IsWholeFloat).ToList())
+            {
+                number.Value = (long)(double)number;
+            }
+
+            return JsonConvert.DeserializeObject<JToken>(given.ToString(Formatting.None)) is JToken read
+                ? read
+                : throw new InvalidOperationException("A stored value read back as nothing.");
+        }
+
+        private static bool IsWholeFloat(JValue value) => value.Type == JTokenType.Float && Math.Floor((double)value) == (double)value;
+
+        /// <summary>Whether a write that carries the lock is taken by a value whose lock is the current one: always when it carries none.</summary>
+        private static bool Takes(string? carried, string? current) => carried is null || string.Equals(carried, current, StringComparison.Ordinal);
+
+        /// <summary>A duel's item: its state with its lock, its board, its waiting key, and the record each seat sent.</summary>
+        private sealed record DuelItem(Stored<DuelState> State, PoolBoard Board, long Waiting, Option<string> First, Option<string> Second)
+        {
+            public Option<string> RecordOf(DuelSeat seat) => seat == DuelSeat.First ? First : Second;
+        }
+    }
+}

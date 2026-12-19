@@ -1,0 +1,253 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Online;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Tests.Support;
+using CoveredLotCloud;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using PuzzleCore;
+using PuzzleCore.Jam;
+using Xunit;
+using Xunit.Sdk;
+
+namespace CoveredLot.Core.Tests
+{
+    /// <summary>
+    /// The duels' stored values (docs/duel-server.md): a duel's state at every stage, rated and a friend's, and a player's
+    /// duel record, new and full. Each reads back from what it writes after Cloud Save and the module's SDK give it back,
+    /// whole numbers without their ".0" and a text that looks like a date and a time read as a date, which is why moments are
+    /// stored as their Unix seconds; and each is refused in any other shape. Only a rated duel's waiting stage has a waiting
+    /// key, the second its result began to wait. A record holds at most 3 waiting results, 100 results and 200 blocked
+    /// players and never a duel both open and waiting; it opens one attempt at a time, and blocks a player once, unblocking
+    /// the first blocked past 200.
+    /// </summary>
+    public sealed class DuelStoredTests
+    {
+        private static readonly DateTimeOffset Noon = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+        private static readonly TimeSpan Hour = TimeSpan.FromHours(1);
+        private static readonly TimeSpan Day = TimeSpan.FromDays(1);
+
+        private static readonly DuelSide First = new("player-one-of-the-test", new LeagueName(12, 345), DuelRatings.Start);
+        private static readonly DuelSide Second = new("player-two-of-the-test", new LeagueName(0, 65535), DuelRatings.Start with { Value = new RatingValue(1662.5) });
+
+        private static readonly DailyResult Won = new(DailyEnd.Won, new Peak(new CapacityCount(4)), new PeakPar(new CapacityCount(4)));
+        private static readonly DailyResult Failed = new(DailyEnd.Failed, new Peak(new CapacityCount(3)), new PeakPar(new CapacityCount(4)));
+
+        [Fact]
+        public void The_stand_in_gives_a_value_back_as_Cloud_Save_and_the_module_s_SDK_do()
+        {
+            Assert.Equal(JTokenType.Date, MemoryDuelCloud.GivenBack(new JValue("2026-12-20T12:00:00Z")).Type);
+            Assert.Equal(JTokenType.String, MemoryDuelCloud.GivenBack(new JValue("2026-12-20")).Type);
+            Assert.Equal(JTokenType.Integer, MemoryDuelCloud.GivenBack(new JValue(1500.0)).Type);
+            Assert.Equal(JTokenType.Float, MemoryDuelCloud.GivenBack(new JValue(0.09)).Type);
+            Assert.Equal(JTokenType.Integer, MemoryDuelCloud.GivenBack(new JObject { ["rating"] = new JObject { ["value"] = 1500.0 } })["rating"]!["value"]!.Type);
+        }
+
+        [Fact]
+        public void A_duel_s_state_at_every_stage_reads_back_from_what_it_writes()
+        {
+            IReadOnlyList<DuelState> states = States();
+
+            IReadOnlyList<DuelState> read = states.Select(state => DuelState.FromJson(MemoryDuelCloud.GivenBack(state.ToJson()))).ToList();
+
+            Assert.Equal(
+                new[]
+                {
+                    DuelStage.FirstPlaying, DuelStage.Waiting, DuelStage.SecondPlaying, DuelStage.Ended, DuelStage.Unanswered,
+                    DuelStage.Withdrawn, DuelStage.Waiting, DuelStage.Ended, DuelStage.Waiting,
+                },
+                read.Select(state => state.Progress.Stage));
+            Assert.All(states.Zip(read), pair => Assert.True(
+                JToken.DeepEquals(pair.First.ToJson(), pair.Second.ToJson()), pair.First.ToJson().ToString(Formatting.None)));
+            Assert.Equal(DuelKind.Friend, read[^1].Progress.Kind);
+            Assert.Equal(Second, Some(read[3].Second));
+            Assert.Equal((Noon + Hour).ToUnixTimeSeconds(), (long)states[1].ToJson()["since"]!);
+        }
+
+        [Fact]
+        public void Only_a_rated_duel_s_waiting_stage_has_a_waiting_key_the_second_its_result_began_to_wait()
+        {
+            IReadOnlyList<DuelState> states = States();
+
+            Assert.Equal(
+                new[] { 0, (Noon + Hour).ToUnixTimeSeconds(), 0, 0, 0, 0, (Noon + Day).ToUnixTimeSeconds(), 0, 0 },
+                states.Select(state => state.WaitingKey));
+        }
+
+        [Fact]
+        public void A_stored_state_in_any_other_shape_is_refused()
+        {
+            IReadOnlyList<DuelState> states = States();
+            JObject waiting = states[1].ToJson();
+            JToken secondSide = states[3].ToJson()["second"]!;
+
+            JToken[] shapes =
+            {
+                new JValue("waiting"),
+                With(waiting, "v", 2),
+                With(waiting, "kind", "ranked"),
+                With(waiting, "stage", "paused"),
+                With(waiting, "since", "2026-12-20T13:00:00Z"),
+                With(waiting, "since", -1),
+                With(waiting, "opened", 1.5),
+                With(waiting, "since", long.MaxValue),
+                With(waiting, "more", 1),
+                Without(waiting, "since"),
+                Without(waiting, "first"),
+                With(waiting, "second", secondSide),
+                Without(states[3].ToJson(), "second"),
+                With(waiting, "at", Noon.ToUnixTimeSeconds()),
+            };
+
+            Assert.All(shapes, shape => Assert.Throws<FormatException>(() => DuelState.FromJson(shape)));
+        }
+
+        [Fact]
+        public void A_new_record_holds_the_start_rating_and_nothing_else_and_reads_back()
+        {
+            JObject written = DuelRecord.New.ToJson();
+
+            DuelRecord read = DuelRecord.FromJson(MemoryDuelCloud.GivenBack(written));
+
+            Assert.Equal(
+                "{\"v\":1,\"rating\":{\"value\":1500.0,\"deviation\":500.0,\"volatility\":0.09},\"waiting\":[],\"results\":[],\"blocked\":[]}",
+                written.ToString(Formatting.None));
+            Assert.True(JToken.DeepEquals(written, read.ToJson()));
+            Assert.Equal(DuelRatings.Start, read.Rating);
+            Assert.False(read.Changed.HasValue);
+            Assert.False(read.Open.HasValue);
+        }
+
+        [Fact]
+        public void A_full_record_reads_back_from_what_it_writes()
+        {
+            JObject written = FullRecord();
+
+            DuelRecord read = DuelRecord.FromJson(MemoryDuelCloud.GivenBack(written));
+
+            Assert.True(JToken.DeepEquals(written, read.ToJson()), read.ToJson().ToString(Formatting.None));
+            Assert.Equal((1662.5, 120.0, 0.0899), (read.Rating.Value.Points, read.Rating.Deviation.Points, read.Rating.Volatility.Value));
+            Assert.Equal(Noon, Some(read.Changed));
+            Assert.Equal(new OpenAttempt(Id('a'), DuelSeat.Second), Some(read.Open));
+            Assert.Equal(new[] { Id('b'), Id('c'), Id('d') }, read.Waiting);
+            Assert.Equal(new[] { Id('e'), Id('f') }, read.Results.Select(result => result.Duel));
+            KeptDuel played = read.Results[0];
+            Assert.Equal((Noon, false), (played.At, played.Seen));
+            Assert.Equal(new DuelOpponent("opponent-of-the-test", new LeagueName(7, 9)), Some(played.Opponent));
+            Assert.Equal((1500, 1662), (Some(played.Rating).Before, Some(played.Rating).After));
+            Assert.IsType<DuelPlay.Unsent>(read.Results[1].Mine);
+            Assert.False(read.Results[1].Theirs.HasValue);
+            Assert.Equal(new[] { "blocked-player-of-the-test" }, read.Blocked);
+        }
+
+        [Fact]
+        public void A_stored_record_in_any_other_shape_is_refused()
+        {
+            JObject full = FullRecord();
+            JObject result = (JObject)full["results"]![0]!;
+
+            JToken[] shapes =
+            {
+                new JArray(),
+                With(full, "v", 2),
+                With(full, "changed", "2026-12-20T12:00:00Z"),
+                With(full, "waiting", new JArray(Hex('b'), Hex('c'), Hex('d'), Hex('9'))),
+                With(full, "waiting", new JArray(Hex('a'))),
+                With(full, "waiting", new JArray("not a duel")),
+                With(full, "blocked", new JArray(Enumerable.Range(0, DuelRecord.MostBlocked + 1).Select(index => "player-" + index.ToString(CultureInfo.InvariantCulture)))),
+                With(full, "results", new JArray(Enumerable.Repeat(result, DuelRules.ResultsKept + 1))),
+                With(full, "results", new JArray(Without(result, "seen"))),
+                With(full, "results", new JArray(With(result, "opponent", new JObject { ["player"] = "p", ["name"] = new JArray(7) }))),
+                With(full, "results", new JArray(With(result, "at", 1.5))),
+                With(full, "open", new JObject { ["duel"] = Hex('a'), ["seat"] = "third" }),
+                With(full, "rating", new JObject { ["value"] = 1500.0, ["deviation"] = 0.0, ["volatility"] = 0.09 }),
+                With(full, "rating", new JObject { ["value"] = 1500.0, ["deviation"] = 500.0 }),
+                With(full, "more", 1),
+                Without(full, "blocked"),
+            };
+
+            Assert.All(shapes, shape => Assert.Throws<FormatException>(() => DuelRecord.FromJson(shape)));
+        }
+
+        [Fact]
+        public void A_record_opens_one_attempt_at_a_time_and_blocks_a_player_once_unblocking_the_first_blocked_past_200()
+        {
+            DuelRecord open = DuelRecord.New.Opening(new OpenAttempt(Id('a'), DuelSeat.First));
+            DuelRecord blocked = Enumerable.Range(0, DuelRecord.MostBlocked + 1)
+                .Aggregate(DuelRecord.New, (record, index) => record.Blocking("player-" + index.ToString(CultureInfo.InvariantCulture)));
+
+            Assert.Throws<InvalidOperationException>(() => open.Opening(new OpenAttempt(Id('b'), DuelSeat.Second)));
+            Assert.Same(blocked, blocked.Blocking("player-200"));
+            Assert.Equal(DuelRecord.MostBlocked, blocked.Blocked.Count);
+            Assert.False(blocked.HasBlocked("player-0"));
+            Assert.Equal(new[] { "player-1", "player-200" }, new[] { blocked.Blocked[0], blocked.Blocked[^1] });
+            Assert.Equal(new[] { Id('a') }, open.Unsettled);
+            Assert.Empty(open.Dropping(Id('a')).Unsettled);
+        }
+
+        /// <summary>
+        /// A duel at every stage: opened; the first result waiting; taken; ended; void; withdrawn; waiting with the first's
+        /// attempt not sent; ended with the second's not sent; and a friend's duel waiting.
+        /// </summary>
+        private static IReadOnlyList<DuelState> States()
+        {
+            DuelState opened = DuelState.Opened(DuelKind.Rated, First, Noon);
+            DuelState waiting = Some(opened.SentBy(DuelSeat.First, Won, Noon + Hour));
+            DuelState taken = Some(waiting.TakenBy(Second, Noon + 2 * Hour));
+            DuelState ended = Some(taken.SentBy(DuelSeat.Second, Failed, Noon + 3 * Hour));
+            DuelState friend = Some(DuelState.Opened(DuelKind.Friend, First, Noon).SentBy(DuelSeat.First, Won, Noon + Hour));
+            return new[]
+            {
+                opened,
+                waiting,
+                taken,
+                ended,
+                waiting.ReadAt(Noon + Hour + DuelDeadlines.WaitTime),
+                opened.WithdrawnAt(Noon + TimeSpan.FromMinutes(1)),
+                opened.ReadAt(Noon + Day),
+                taken.ReadAt(Noon + 2 * Hour + Day),
+                friend,
+            };
+        }
+
+        /// <summary>A record with a changed rating, an open attempt, 3 waiting results, a played result and a void one, and a block.</summary>
+        private static JObject FullRecord()
+        {
+            string noon = Noon.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+            string dayBefore = (Noon - Day).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+            return JObject.Parse(
+                "{\"v\":1,\"rating\":{\"value\":1662.5,\"deviation\":120.0,\"volatility\":0.0899},\"changed\":" + noon
+                + ",\"open\":{\"duel\":\"" + Hex('a') + "\",\"seat\":\"second\"},\"waiting\":[\"" + Hex('b') + "\",\"" + Hex('c') + "\",\"" + Hex('d') + "\"],"
+                + "\"results\":[{\"duel\":\"" + Hex('e') + "\",\"at\":" + noon + ",\"mine\":{\"end\":\"won\",\"peak\":4,\"par\":4},"
+                + "\"theirs\":{\"end\":\"failed\",\"peak\":3,\"par\":4},\"opponent\":{\"player\":\"opponent-of-the-test\",\"name\":[7,9]},"
+                + "\"rating\":{\"before\":1500,\"after\":1662},\"seen\":false},"
+                + "{\"duel\":\"" + Hex('f') + "\",\"at\":" + dayBefore + ",\"mine\":{\"end\":\"unsent\"},\"seen\":true}],"
+                + "\"blocked\":[\"blocked-player-of-the-test\"]}");
+        }
+
+        private static JObject With(JObject value, string field, JToken replacement)
+        {
+            var changed = (JObject)value.DeepClone();
+            changed[field] = replacement;
+            return changed;
+        }
+
+        private static JObject Without(JObject value, string field)
+        {
+            var changed = (JObject)value.DeepClone();
+            Assert.True(changed.Remove(field), field + " is not there to take out.");
+            return changed;
+        }
+
+        private static string Hex(char digit) => new(digit, DuelId.Length);
+
+        private static DuelId Id(char digit) =>
+            DuelId.Parse(Hex(digit)).TryGet(out DuelId? duel) ? duel : throw new XunitException(digit + " gives no duel's id.");
+
+        private static T Some<T>(Option<T> option) => option.TryGet(out T? value) ? value : throw new XunitException("There is no value.");
+    }
+}

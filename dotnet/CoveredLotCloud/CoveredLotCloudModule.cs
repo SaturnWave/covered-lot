@@ -11,8 +11,11 @@ namespace CoveredLotCloud
     /// deletes the caller's Cloud Save data. GetDaily and SubmitDaily are the Daily Lot's (Q182): today's board and the
     /// caller's counted attempt, and that attempt's record. GetLeague and LeaveLeague are the league's
     /// (docs/league-server.md): the caller's tables and results, and leaving; CloseLeagues is its hourly cleanup, which only
-    /// Unity's Scheduler calls. A player's call reaches their own data and their own entries in the league's groups, and,
-    /// when it closes their group, the results of its members: the caller's id comes from their token.
+    /// Unity's Scheduler calls. StartDuel, SubmitDuel, GetDuels, GetDuel and BlockOpponent are the rated duels'
+    /// (docs/duel-server.md): the caller's attempt, its record, their rating and results, a closed duel's replays, and
+    /// blocking an opponent. A player's call reaches their own data, their own entries in the league's groups, and, when it
+    /// closes their group, the results of its members; and the duels they play, the duels that wait for an opponent, and,
+    /// when their result ends a duel, their opponent's duel record: the caller's id comes from their token.
     /// </summary>
     public sealed class CoveredLotCloudModule
     {
@@ -93,6 +96,32 @@ namespace CoveredLotCloud
         public Task CloseLeagues(IExecutionContext context) =>
             new LeagueCleanup(new CloudLeagueStore(_client, ScheduledCall.Of(context)), TimeProvider.System).RunAsync();
 
+        /// <summary>
+        /// Starts the caller's rated duel, or resumes their open attempt (Q191): the oldest waiting result that fits them, or a
+        /// new duel with a board from the pool, which they play first.
+        /// </summary>
+        [CloudCodeFunction(ModuleCall.StartDuelFunction)]
+        public Task<StartDuelAnswer> StartDuel(IExecutionContext context) => DuelsOf(PlayerCall.Of(context)).StartAsync();
+
+        /// <summary>
+        /// Judges the record of the caller's open attempt, a pc-record in Competitive mode, and counts it (Q192). A refused
+        /// record changes nothing.
+        /// </summary>
+        [CloudCodeFunction(ModuleCall.SubmitDuelFunction)]
+        public Task<SubmitDuelAnswer> SubmitDuel(IExecutionContext context, string record) => DuelsOf(PlayerCall.Of(context)).SubmitAsync(record);
+
+        /// <summary>Answers the caller's rating, open attempt, waiting results and last results (Q194).</summary>
+        [CloudCodeFunction(ModuleCall.GetDuelsFunction)]
+        public Task<GetDuelsAnswer> GetDuels(IExecutionContext context) => DuelsOf(PlayerCall.Of(context)).GetAsync();
+
+        /// <summary>Answers the records a closed duel of the caller's kept, as the duel's id names it.</summary>
+        [CloudCodeFunction(ModuleCall.GetDuelFunction)]
+        public Task<GetDuelAnswer> GetDuel(IExecutionContext context, string duel) => DuelsOf(PlayerCall.Of(context)).ReplaysAsync(duel);
+
+        /// <summary>Blocks the opponent of the caller's result of the duel, so that the two are never paired again.</summary>
+        [CloudCodeFunction(ModuleCall.BlockOpponentFunction)]
+        public Task<BlockOpponentAnswer> BlockOpponent(IExecutionContext context, string duel) => DuelsOf(PlayerCall.Of(context)).BlockAsync(duel);
+
         /// <summary>The Daily Lot for the caller, on the server's clock, with the figures' writes spread at random.</summary>
         private DailyLot DailyOf(IExecutionContext context) =>
             new(new CloudDailyStore(_client, PlayerCall.Of(context)), TimeProvider.System, RandomPartSpread.Shared);
@@ -100,5 +129,18 @@ namespace CoveredLotCloud
         /// <summary>The league for the caller, on the server's clock, with the join counts' writes spread at random.</summary>
         private League LeagueOf(PlayerCall call) =>
             new(new CloudLeagueStore(_client, call.Context), call.PlayerId, TimeProvider.System, RandomPartSpread.Shared, LeagueNames.Shared);
+
+        /// <summary>
+        /// The rated duels for the caller, on the server's clock, with boards taken from the pool's parts at random, names
+        /// drawn at random, and new duels' ids from the system's cryptographic generator.
+        /// </summary>
+        private Duels DuelsOf(PlayerCall call) =>
+            new(
+                new CloudDuelStore(_client, call.Context),
+                new DuelPool(new CloudDuelPoolStore(_client, call.Context), RandomPartSpread.Shared, TimeProvider.System),
+                call.PlayerId,
+                TimeProvider.System,
+                LeagueNames.Shared,
+                DuelIds.New);
     }
 }

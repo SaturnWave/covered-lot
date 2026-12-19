@@ -101,12 +101,13 @@ namespace CoveredLotCloud
         /// that moment, no first result waits.
         /// </summary>
         public Option<DuelProgress> Take(DateTimeOffset now) => ReadAt(now) is Waiting waiting
-            ? Option.Some<DuelProgress>(new SecondPlaying(Kind, Opened, waiting.First, now))
+            ? Option.Some<DuelProgress>(new SecondPlaying(Kind, Opened, waiting.First, waiting.Since, now))
             : Option.None<DuelProgress>();
 
         /// <summary>
-        /// The progress once one of its players deletes their online data at the moment (Q115): void, with no result and no
-        /// rating change, unless it had ended or gone void by then, which stays as it was.
+        /// The progress once the duel is withdrawn at the moment: one of its players deleted their online data (Q115), or the
+        /// call that opened it lost the race to open its player's attempt. Void, with no result and no rating change, unless
+        /// it had ended or gone void by then, which stays as it was.
         /// </summary>
         public DuelProgress Withdraw(DateTimeOffset now) => ReadAt(now) switch
         {
@@ -150,17 +151,24 @@ namespace CoveredLotCloud
             public DateTimeOffset Since { get; }
         }
 
-        /// <summary>The second player's attempt is open, since the moment they took the duel.</summary>
+        /// <summary>
+        /// The second player's attempt is open, since the moment they took the duel; the first result still waits for its
+        /// opponent's, since the moment it came to be.
+        /// </summary>
         public sealed record SecondPlaying : DuelProgress
         {
-            internal SecondPlaying(DuelKind kind, DateTimeOffset opened, DuelPlay first, DateTimeOffset secondOpened)
+            internal SecondPlaying(DuelKind kind, DateTimeOffset opened, DuelPlay first, DateTimeOffset since, DateTimeOffset secondOpened)
                 : base(kind, opened)
             {
                 First = first;
+                Since = since;
                 SecondOpened = secondOpened;
             }
 
             public DuelPlay First { get; }
+
+            /// <summary>The moment the first result came to be, as it was while it waited: its send, or its attempt's deadline.</summary>
+            public DateTimeOffset Since { get; }
 
             public DateTimeOffset SecondOpened { get; }
         }

@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using CoveredLot.Core.Online;
+using PuzzleCore;
+
+namespace CoveredLotCloud
+{
+    /// <summary>
+    /// The duels' store (docs/duel-server.md section 1): each player's duel record, the league record that holds their
+    /// name, and the duels' items (<see cref="DuelItems"/>). A write under a write lock fails when another call wrote the
+    /// value first, as in Cloud Save; a duel's state is always written under its lock, so two calls never both change a
+    /// duel. <see cref="CloudDuelStore"/> is the module's; the tests use a stand-in.
+    /// </summary>
+    public interface IDuelStore
+    {
+        /// <summary>The player's duel record with its write lock; <see cref="DuelRecord.New"/> with no lock before its first write.</summary>
+        Task<Stored<DuelRecord>> RecordAsync(string player);
+
+        /// <summary>
+        /// Writes the player's duel record under the lock it was read with, unconditionally when it had none; the record as
+        /// written with its new lock, or None when another call wrote it first.
+        /// </summary>
+        Task<Option<Stored<DuelRecord>>> TryWriteRecordAsync(string player, Stored<DuelRecord> read, DuelRecord changed);
+
+        /// <summary>The player's league record, which holds their name, with its write lock; <see cref="LeagueRecord.None"/> with no lock before its first write.</summary>
+        Task<Stored<LeagueRecord>> LeagueRecordAsync(string player);
+
+        /// <summary>Writes the player's league record under the lock it was read with, unconditionally when it had none; false when another call wrote it first.</summary>
+        Task<bool> TryWriteLeagueRecordAsync(string player, Stored<LeagueRecord> read, LeagueRecord changed);
+
+        /// <summary>The duel's item: its state with its write lock, its board and the records sent; None when there is no item.</summary>
+        Task<Option<StoredDuel>> DuelAsync(DuelId duel);
+
+        /// <summary>Writes a new duel's item, its state, its board and its waiting key in one batch; the state with its write lock.</summary>
+        Task<Stored<DuelState>> CreateDuelAsync(DuelId duel, DuelState state, PoolBoard board);
+
+        /// <summary>
+        /// Writes the duel's changed state and its waiting key in one batch under the state's lock, with the record a seat
+        /// sent when one is given; the state as written with its new lock, or None when another call wrote it first.
+        /// </summary>
+        Task<Option<Stored<DuelState>>> TryWriteDuelAsync(DuelId duel, Stored<DuelState> read, DuelState changed, Option<SentRecord> sent);
+
+        /// <summary>
+        /// The rated duels whose first result has waited since the moment given or later, the oldest first, at most
+        /// <see cref="DuelItems.MostWaitingRead"/>, each with its state's write lock, as the index on the waiting key finds them.
+        /// </summary>
+        Task<IReadOnlyList<WaitingDuel>> WaitingSinceAsync(DateTimeOffset from);
+    }
+
+    /// <summary>A duel's item as read: the duel, its state with its write lock, its board, and the record each seat sent, None before it sent one.</summary>
+    public sealed record StoredDuel(DuelId Duel, Stored<DuelState> State, PoolBoard Board, Option<string> FirstRecord, Option<string> SecondRecord)
+    {
+        /// <summary>The record the seat sent; None before it sent one.</summary>
+        public Option<string> RecordOf(DuelSeat seat) => seat switch
+        {
+            DuelSeat.First => FirstRecord,
+            DuelSeat.Second => SecondRecord,
+            _ => throw new ArgumentOutOfRangeException(nameof(seat), seat, "Not a seat of a duel."),
+        };
+    }
+
+    /// <summary>A duel the waiting search found, with its state and the state's write lock.</summary>
+    public sealed record WaitingDuel(DuelId Duel, Stored<DuelState> State);
+
+    /// <summary>The record of a seat's attempt, as the player sent it, which the duel's item keeps with the result it gave.</summary>
+    public sealed record SentRecord(DuelSeat Seat, string Json);
+}

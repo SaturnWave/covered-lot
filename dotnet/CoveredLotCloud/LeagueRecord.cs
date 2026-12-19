@@ -14,8 +14,8 @@ namespace CoveredLotCloud
     /// groups, and which the close takes off when it writes the period's result; and their closed periods' results, each
     /// with whether GetLeague has answered it.
     /// <c>{"v":1,"name":[12,345],"groups":[{"kind":"weekly","period":"2026-12-14","group":3}],"results":[{"kind":"weekly","period":"2026-12-07","place":3,"size":30,"points":12,"band":"third","seen":true}]}</c>.
-    /// A record is first written at its player's first join, so every stored record has a name. Only the module writes it,
-    /// so a stored value of another shape does not read.
+    /// A record is first written at its player's first join or first duel (<see cref="Named"/>), so every stored record has
+    /// a name. Only the module writes it, so a stored value of another shape does not read.
     /// </summary>
     public sealed class LeagueRecord
     {
@@ -78,6 +78,12 @@ namespace CoveredLotCloud
 
             return new LeagueRecord(Name.HasValue ? Name : Option.Some(drawn), Groups.Append(group).ToList(), Results);
         }
+
+        /// <summary>
+        /// This record with the name given when it has none, as a duel call names a player who has not joined the league yet
+        /// (docs/duel-server.md section 8); this same record when it has a name.
+        /// </summary>
+        public LeagueRecord Named(LeagueName drawn) => Name.HasValue ? this : new LeagueRecord(Option.Some(drawn), Groups, Results);
 
         /// <summary>This record with every result answered.</summary>
         public LeagueRecord WithEveryResultSeen() =>

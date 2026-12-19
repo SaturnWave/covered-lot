@@ -114,9 +114,9 @@ namespace CoveredLotCloud.Check
             {
                 PeakParResult.Found found when found.Peak.Value == board.Par.Bays.Value => found,
                 PeakParResult.Found found => throw new CheckBrokeOffException(
-                    "Today's board's par path peaks at " + found.Peak.Value.ToString(CultureInfo.InvariantCulture)
+                    "The served board's par path peaks at " + found.Peak.Value.ToString(CultureInfo.InvariantCulture)
                     + " bays, but the pool gives it a par of " + board.Par.Bays.Value.ToString(CultureInfo.InvariantCulture) + "."),
-                _ => throw new CheckBrokeOffException("The peak-par search finds no path through today's board."),
+                _ => throw new CheckBrokeOffException("The peak-par search finds no path through the served board."),
             };
 
         /// <summary>The UTC day of the served board, whose key Core's reader has checked.</summary>

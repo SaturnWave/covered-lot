@@ -112,7 +112,7 @@ namespace CoveredLotCloud
                 return SubmitDailyAnswer.Refused(DailyRefusal.UnknownBoard);
             }
 
-            DailyJudgement judgement = DailyJudgement.Of(recordJson, level, board);
+            AttemptJudgement judgement = AttemptJudgement.Of(recordJson, level, board);
             for (int pass = 1; pass <= PlayerWriteAttempts; pass++)
             {
                 Stored<PlayerDaily> player = await _store.PlayerAsync();
@@ -123,9 +123,9 @@ namespace CoveredLotCloud
 
                 switch (judgement)
                 {
-                    case DailyJudgement.Refused refused:
-                        return SubmitDailyAnswer.Refused(refused.Reason);
-                    case DailyJudgement.Finished finished:
+                    case AttemptJudgement.Refused refused:
+                        return SubmitDailyAnswer.Refused(RefusalOf(refused.Fault));
+                    case AttemptJudgement.Finished finished:
                         if (await _store.TryWritePlayerAsync(player, player.Value.Counting(claim.Day, finished.Result)))
                         {
                             DailyFigures figures = await ChangeFiguresAsync(claim.Day, (parts, part) => parts.CountingIn(part, finished.Result));
@@ -140,6 +140,14 @@ namespace CoveredLotCloud
 
             throw new InvalidOperationException("Another call changed the player's daily record before every write.");
         }
+
+        /// <summary>The daily's refusal for the replay's fault.</summary>
+        private static DailyRefusal RefusalOf(AttemptFault fault) => fault switch
+        {
+            AttemptFault.InvalidReplay => DailyRefusal.InvalidReplay,
+            AttemptFault.NotFinished => DailyRefusal.NotFinished,
+            _ => throw new ArgumentOutOfRangeException(nameof(fault), fault, "Not a fault of a replay."),
+        };
 
         /// <summary>The refusal the player's record gives a record of the day: not opened, or counted already. None when the attempt is open.</summary>
         private static Option<DailyRefusal> RefusalBy(PlayerDaily player, DailyDay day)
