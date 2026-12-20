@@ -136,8 +136,8 @@ namespace CoveredLotCloud
         /// This record in line with the duel's stored state, the player being in the seat: once the first result is in, the
         /// player's first attempt moves to the waiting results; once the duel ended or went void, it moves from the open
         /// attempt or the waiting results into the results, marked seen as given, and a rated duel that ended changes the
-        /// rating, at the moment it ended. The same record when the duel is neither open nor waiting here, so that a duel's
-        /// end changes the record once.
+        /// rating, at the moment it ended; one that ended before the last rated duel leaves that one the last. The same record
+        /// when the duel is neither open nor waiting here, so that a duel's end changes the record once.
         /// </summary>
         public DuelRecord Settling(DuelId duel, DuelState stored, DuelSeat seat, bool seen)
         {
@@ -171,7 +171,7 @@ namespace CoveredLotCloud
                 {
                     rating = DuelRatings.After(Rating, Changed, Glicko2Game.Against(side.Rating, ended.OutcomeFor(seat)), at);
                     change = Option.Some(new DuelRatingChange(ShownRating, DuelRatings.Shown(rating.Value)));
-                    lastRated = Option.Some(new LastRatedDuel(Changed.TryGet(out DateTimeOffset last) && last > at ? last : at, own.Name));
+                    lastRated = LastRated.TryGet(out LastRatedDuel? last) && last.At > at ? LastRated : Option.Some(new LastRatedDuel(at, own.Name));
                 }
             }
 

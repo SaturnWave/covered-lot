@@ -40,6 +40,7 @@ namespace CoveredLot.Core.Tests
             Put("player-high", 2100, new LeagueName(9, 9), Noon - Hour);
             Put("player-same", 1840, new LeagueName(3, 0), Noon - Day);
             Put(One, 1840, new LeagueName(3, 1), Noon - 2 * Day);
+            Put("player-same-too", 1840, new LeagueName(2, 7), Noon - 3 * Day);
             Put("player-a-week-ago", 1790, new LeagueName(1, 1), Noon - Week);
             Put("player-longer-ago", 2500, new LeagueName(2, 2), Noon - Week - Second);
             Cloud.ChangeRecord("player-unsettled", _ => Rated(2400, Noon - Hour, 75.5, new LeagueName(4, 4)));
@@ -47,8 +48,8 @@ namespace CoveredLot.Core.Tests
             string answer = await BoardAsync(One, Noon);
 
             Assert.Equal(
-                BoardText(1840, "top", RowText(new LeagueName(9, 9), 2100, 1), RowText(new LeagueName(3, 0), 1840, 2), RowText(new LeagueName(3, 1), 1840, 2, isYou: true),
-                    RowText(new LeagueName(1, 1), 1790, 4)),
+                BoardText(1840, "top", RowText(new LeagueName(9, 9), 2100, 1), RowText(new LeagueName(2, 7), 1840, 2), RowText(new LeagueName(3, 0), 1840, 2),
+                    RowText(new LeagueName(3, 1), 1840, 2, isYou: true), RowText(new LeagueName(1, 1), 1790, 5)),
                 answer);
         }
 
@@ -102,12 +103,14 @@ namespace CoveredLot.Core.Tests
         public async Task A_player_whose_last_rated_duel_ended_more_than_7_days_ago_is_inactive_and_their_rating_turns_provisional_with_the_years()
         {
             Put(One, 1840, new LeagueName(1, 2), Noon - Week - Second);
-            Put(Two, 1700, new LeagueName(3, 4), Noon - Hour);
+            Put(Two, 1700, new LeagueName(3, 4), Noon - Week);
 
             string now = await BoardAsync(One, Noon);
+            string exactlyAWeek = await BoardAsync(Two, Noon);
             string twoYearsLater = await BoardAsync(One, Noon + 730 * Day);
 
             Assert.Equal(BoardText(1840, "inactive", RowText(new LeagueName(3, 4), 1700, 1)), now);
+            Assert.Equal(BoardText(1700, "top", RowText(new LeagueName(3, 4), 1700, 1, isYou: true)), exactlyAWeek);
             Assert.Equal("{\"rating\":1840,\"provisional\":true,\"standing\":\"inactive\",\"top\":[]}", twoYearsLater);
         }
 

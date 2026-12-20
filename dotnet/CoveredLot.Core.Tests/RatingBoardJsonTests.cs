@@ -101,6 +101,7 @@ namespace CoveredLot.Core.Tests
             { Board("top", new[] { Own, Own }), "$.output.top" },
             { Board("inactive", new[] { Own }), "$.output.top" },
             { Board("top", new[] { Own, Row(1900, 1) }), "$.output.top" },
+            { Board("top", new[] { Row(Mine, 2, isYou: true), Row(1900, 1) }), "$.output.top" },
             { Board("top", new[] { Row(1900, 1), Row(Mine, 3, isYou: true) }), "$.output.top" },
             { Board("top", new[] { Row(Mine, null, isYou: true) }), "$.output.top" },
             { Board("unsettled", Enumerable.Repeat(Row(1900, 1), 101)), "$.output.top" },

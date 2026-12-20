@@ -170,6 +170,23 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public async Task A_rated_duel_settled_after_one_that_ended_later_changes_the_rating_and_leaves_the_later_one_the_last()
+        {
+            await PlayToAnEndAsync(One, Two, Noon);
+            DuelState ended = Cloud.StateOf(Id(1));
+            var attempt = new OpenAttempt(Id(1), DuelSeat.First);
+            DuelRecord changedLater = Rated(1700, Noon + 5 * Hour);
+            DuelRecord changedBefore = Rated(1700, Noon + Hour);
+
+            DuelRecord settledLate = changedLater.Opening(attempt).Settling(Id(1), ended, DuelSeat.First, seen: false);
+            DuelRecord settledInOrder = changedBefore.Opening(attempt).Settling(Id(1), ended, DuelSeat.First, seen: false);
+
+            Assert.Equal(changedLater.LastRated, settledLate.LastRated);
+            Assert.True(settledLate.Rating.Value.Points > changedLater.Rating.Value.Points, "The win raised no rating.");
+            Assert.Equal(new LastRatedDuel(Noon + 2 * Hour, NameOf(One)), Some(settledInOrder.LastRated));
+        }
+
+        [Fact]
         public async Task A_player_who_never_duelled_has_the_start_rating_shown_provisional_and_GetDuels_writes_nothing()
         {
             string answer = await GetAsync(One, Noon);

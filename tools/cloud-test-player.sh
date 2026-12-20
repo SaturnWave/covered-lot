@@ -73,16 +73,23 @@ no_items() {
   fi
 }
 
+# no_duel_record <id>: succeeds when no duel record of the player is left. The program's own check of a deletion cannot
+# tell, since it reads as the player, and no player may read the item. The tool answers an empty list for a custom item
+# it does not know.
+no_duel_record() {
+  no_items "$1" "a duel record" "$ugs" cloud-save data custom get --custom-id "$DUEL_PLAYER_ITEM$1" --visibility private
+}
+
 # no_cloud_save_items <id>: succeeds when the player holds no Cloud Save item in any class the UGS tool lists, and no
-# duel record. The tool answers an empty list for a player or a custom item it does not know, so this holds after the
-# account is deleted too.
+# duel record. The tool answers an empty list for a player it does not know, so this holds after the account is deleted
+# too.
 no_cloud_save_items() {
   local id="$1" visibility
   for visibility in "${CLOUD_SAVE_VISIBILITIES[@]}"; do
     no_items "$id" "$visibility Cloud Save items" \
       "$ugs" cloud-save data player get --player-id "$id" --visibility "$visibility" || return 1
   done
-  no_items "$id" "duel record" "$ugs" cloud-save data custom get --custom-id "$DUEL_PLAYER_ITEM$id" --visibility private
+  no_duel_record "$id"
 }
 
 # purge_board_scores <id>: deletes the player's scores from every board and checks that the test board holds none of

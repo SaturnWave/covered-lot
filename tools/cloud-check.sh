@@ -15,8 +15,8 @@
 # players instead play today's test board with the engine's planner bots and send their attempts, the day's figures must
 # grow by exactly theirs, and each joins this week's and this month's league. In each case the program then deletes
 # every player's Cloud Save data; the day's figures keep their counts, which are counts only, in the test pool's
-# figures. This script then deletes each player's board scores and, last, the account (the stats map's consequence 2),
-# checks that each is gone, and takes the player's line out of the player file.
+# figures. This script then checks that each player's duel record is gone, deletes their board scores and, last, the
+# account (the stats map's consequence 2), checks that each is gone, and takes the player's line out of the player file.
 # The console log, artifacts/local/cloud/cloud-check.txt, cloud-duels.txt or cloud-bots.txt, shows each player's id cut
 # short and no board's text; the full ids stay in the player file only. When a player may still hold Cloud Save data,
 # its line and its account stay, which stops the next run: run with --delete-left-player, which deletes what is left of
@@ -50,12 +50,14 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # shellcheck source=tools/cloud-test-player.sh
 source tools/cloud-test-player.sh
 
-# delete_player <id>: deletes the player's board scores, then the account, and checks that each is gone.
+# delete_player <id>: checks that the program's DeleteMyData took the player's duel record, then deletes their board
+# scores and the account, and checks that each is gone.
 delete_player() {
   local id="$1"
+  no_duel_record "$id" || return 1
   purge_board_scores "$id" || return 1
   delete_account "$id" || return 1
-  echo "$SCRIPT_NAME: test player $(mask "$id"): board scores and account deleted"
+  echo "$SCRIPT_NAME: test player $(mask "$id"): no duel record left, board scores and account deleted"
 }
 
 # delete_each <function> <file> <next step>: runs the function on each id in the file, in order, keeps in the file only
