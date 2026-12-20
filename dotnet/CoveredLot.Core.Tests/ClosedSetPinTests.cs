@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
@@ -26,10 +27,13 @@ namespace CoveredLot.Core.Tests
     /// events that the catalogue, the session and the pictures switch over, the values their cases carry (FailKind,
     /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue, and the debug
     /// overlay's DeductionRung and FailCause), and Core's own.
-    /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal, DailyRefusal, DailyEnd, LeagueKind, LeagueBand, Swatch,
-    /// DevCulture, SmokeFailure, DevRun, ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation and ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
-    /// through its generic definition; Core's own hierarchies also by their private constructors, which keep any other
-    /// assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
+    /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal,
+    /// DailyRefusal, DailyEnd, DailyMark, DailyNotice, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook,
+    /// LeagueKind, LeagueBand, Swatch, DevCulture, SmokeFailure, DevRun, ParPathFailure, SlideBy, Motion, WindowForm,
+    /// WindowOrientation and ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives
+    /// from them, a generic one through its generic definition; Core's own hierarchies also by their private constructors,
+    /// which keep any other assembly from adding a case, and by the cases' constructors, none of them public, since only
+    /// Core makes them.
     /// </summary>
     public sealed class ClosedSetPinTests
     {
@@ -157,9 +161,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void EntryTitle_is_closed_with_exactly_the_cases_Example_and_Numbered()
+        public void EntryTitle_is_closed_with_exactly_the_cases_Daily_Example_and_Numbered()
         {
-            AssertCoreCases(typeof(EntryTitle), "Example", "Numbered");
+            AssertCoreCases(typeof(EntryTitle), "Daily", "Example", "Numbered");
         }
 
         [Fact]
@@ -216,9 +220,57 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void AppScreen_is_closed_with_exactly_the_cases_FirstLaunch_Home_Problems_LevelList_and_Playing()
+        public void AppScreen_is_closed_with_exactly_its_seven_screens()
         {
-            AssertCoreCases(typeof(AppScreen), "FirstLaunch", "Home", "LevelList", "Playing", "Problems");
+            AssertCoreCases(typeof(AppScreen), "Daily", "FirstLaunch", "Home", "LevelList", "Playing", "PlayingDaily", "Problems");
+        }
+
+        [Fact]
+        public void LevelPlate_is_closed_with_exactly_the_cases_Dated_Named_and_Numbered()
+        {
+            AssertCoreCases(typeof(LevelPlate), "Dated", "Named", "Numbered");
+        }
+
+        [Fact]
+        public void DailyStanding_is_closed_with_exactly_the_cases_NotPlayed_Open_and_Played()
+        {
+            AssertCoreCases(typeof(DailyStanding), "NotPlayed", "Open", "Played");
+        }
+
+        [Fact]
+        public void DailyFigures_is_closed_with_exactly_the_cases_Awaited_Given_and_Refused()
+        {
+            AssertCoreCases(typeof(DailyFigures), "Awaited", "Given", "Refused");
+        }
+
+        [Fact]
+        public void DailyTry_is_closed_with_exactly_the_cases_Counted_Ended_Open_and_Refused()
+        {
+            AssertCoreCases(typeof(DailyTry), "Counted", "Ended", "Open", "Refused");
+        }
+
+        [Fact]
+        public void DailyAsk_is_closed_with_exactly_the_cases_NoAnswer_NoLot_Open_and_Played()
+        {
+            AssertCoreCases(typeof(DailyAsk), "NoAnswer", "NoLot", "Open", "Played");
+        }
+
+        [Fact]
+        public void DailyFacePicture_is_closed_with_exactly_its_five_faces()
+        {
+            AssertCoreCases(typeof(DailyFacePicture), "Covered", "NotSolved", "Solved", "SolvedLater", "TryOpen");
+        }
+
+        [Fact]
+        public void EveryonePicture_is_closed_with_exactly_the_cases_Figures_Later_and_NotCounted()
+        {
+            AssertCoreCases(typeof(EveryonePicture), "Figures", "Later", "NotCounted");
+        }
+
+        [Fact]
+        public void DailyDaysPicture_is_closed_with_exactly_the_cases_FirstDay_and_Running()
+        {
+            AssertCoreCases(typeof(DailyDaysPicture), "FirstDay", "Running");
         }
 
         [Fact]
@@ -288,6 +340,49 @@ namespace CoveredLot.Core.Tests
         public void DailyEnd_has_exactly_the_values_Won_Failed_and_Conceded_in_this_order()
         {
             AssertValues<DailyEnd>("Won", "Failed", "Conceded");
+        }
+
+        /// <summary>The phone keeps each day's mark as its value's digit, so a value never changes its place.</summary>
+        [Fact]
+        public void DailyMark_has_exactly_its_six_values_in_the_order_the_phone_keeps_them()
+        {
+            AssertValues<DailyMark>("NotPlayed", "NotSolved", "SolvedLater", "SolvedForOnePoint", "SolvedForTwoPoints", "SolvedForThreePoints");
+        }
+
+        [Fact]
+        public void DailyNotice_has_exactly_the_values_None_Asking_NoConnection_and_NoLot()
+        {
+            AssertValues<DailyNotice>("None", "Asking", "NoConnection", "NoLot");
+        }
+
+        [Fact]
+        public void LeavingTheTry_has_exactly_the_values_StaysOpen_and_IsLost()
+        {
+            AssertValues<LeavingTheTry>("StaysOpen", "IsLost");
+        }
+
+        [Fact]
+        public void RowDayPlace_has_exactly_the_values_Past_Today_and_ToCome()
+        {
+            AssertValues<RowDayPlace>("Past", "Today", "ToCome");
+        }
+
+        [Fact]
+        public void DayHole_has_exactly_the_values_None_Ring_and_Punched()
+        {
+            AssertValues<DayHole>("None", "Ring", "Punched");
+        }
+
+        [Fact]
+        public void SlipAct_has_exactly_the_values_TryAgain_Back_KeepPlaying_Leave_and_GiveUp()
+        {
+            AssertValues<SlipAct>("TryAgain", "Back", "KeepPlaying", "Leave", "GiveUp");
+        }
+
+        [Fact]
+        public void SlipPlateLook_has_exactly_the_values_Main_Plain_and_Quiet()
+        {
+            AssertValues<SlipPlateLook>("Main", "Plain", "Quiet");
         }
 
         [Fact]

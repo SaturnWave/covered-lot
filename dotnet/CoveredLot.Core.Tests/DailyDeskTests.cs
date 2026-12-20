@@ -1,0 +1,654 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
+using CoveredLot.Core.Online;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Tests.Support;
+using CoveredLotCloud;
+using PuzzleCore;
+using PuzzleCore.Jam;
+using PuzzleCore.Play;
+using PuzzleCore.Rules;
+using SharedClient;
+using Xunit;
+using Xunit.Sdk;
+using DailyFigures = CoveredLot.Core.Daily.DailyFigures;
+
+namespace CoveredLot.Core.Tests
+{
+    /// <summary>
+    /// The player's Daily Lot on the phone (Q182), against the module's own code in memory. The server is asked for a lot only
+    /// when the player wants to play it; the first try counts, pays 30 gold when it solves the lot, goes on from where it was
+    /// left, also after a new start of the game, and its record reaches the server whenever the phone is online in time; a
+    /// later try is practice, which pays nothing but still solves the day. A total of 7, 30, 100 or 365 days solved pays its
+    /// gold at the solve that reaches it.
+    /// </summary>
+    public sealed class DailyDeskTests
+    {
+        private const string TodayKey = "2026-12-17";
+        private const string TomorrowKey = "2026-12-18";
+        private const string AfterTomorrowKey = "2026-12-19";
+
+        private static readonly UtcDay Yesterday = Day("2026-12-16");
+        private static readonly UtcDay Today = Day(TodayKey);
+        private static readonly UtcDay Tomorrow = Day(TomorrowKey);
+
+        private static readonly DateTimeOffset Noon = new(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
+
+        /// <summary>The vehicle of each move in a kept book, whose text escapes the quotes of the record it holds.</summary>
+        private static readonly Regex VehiclesMoved = new("piece\\\\\":[0-9]+", RegexOptions.CultureInvariant);
+
+        private static readonly PoolBoard TodaysBoard = PoolBoards.WithACover();
+
+        private readonly ModuleDailyServer _server = new(Noon);
+        private readonly MemoryDailyBooks _books = new();
+        private readonly List<int> _earned = new();
+
+        /// <summary>What the phone's clock reads; the server's is the server's own.</summary>
+        private DateTimeOffset _phone = Noon;
+
+        private int _changes;
+
+        public DailyDeskTests()
+        {
+            _server.Pool(TodayKey, TodaysBoard);
+            _server.Pool(TomorrowKey, PoolBoards.Board(1));
+        }
+
+        [Fact]
+        public void A_player_comes_to_know_the_Daily_Lot_on_its_page_for_good()
+        {
+            DailyDesk desk = Desk();
+            bool knownBefore = desk.IsKnown;
+            bool newBefore = desk.PageOf(Today).IsNew;
+
+            desk.PageShown(Today);
+
+            Assert.False(knownBefore);
+            Assert.True(newBefore);
+            Assert.True(desk.IsKnown);
+            Assert.False(desk.PageOf(Today).IsNew);
+            Assert.True(Desk().IsKnown);
+            Assert.False(Desk().PageOf(Today).IsNew);
+        }
+
+        [Fact]
+        public void The_server_is_asked_for_the_lot_only_when_the_player_wants_to_play_it()
+        {
+            DailyDesk desk = Desk();
+
+            desk.PageShown(Today);
+            desk.SendWaiting();
+            Assert.False(desk.Begin(Today).HasValue);
+            Assert.IsType<DailyStanding.NotPlayed>(desk.PageOf(Today).Standing);
+            Assert.Empty(_server.Calls);
+            DailyAsk asked = AskForToday(desk);
+
+            Assert.Equal(Today, Assert.IsType<DailyAsk.Open>(asked).Day);
+            Assert.Equal(new[] { "GetDaily" }, _server.Calls);
+            Assert.IsType<DailyStanding.Open>(desk.PageOf(Today).Standing);
+            DailyPlay play = Begun(desk, Today);
+            Assert.True(play.Counts);
+            Assert.Equal(TodaysBoard.Text, play.Lot.Board.Text);
+            Assert.Equal(Today, play.Lot.Day);
+            Assert.Equal(0, play.Session.MovesMade.Value);
+        }
+
+        [Fact]
+        public void A_first_try_that_solves_the_lot_pays_30_gold_and_the_server_counts_it()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            DailyPlay play = Begun(desk, Today);
+
+            LotPlays.WinAtPar(play.Session);
+            desk.Leave();
+            desk.SendWaiting();
+
+            DailyPage page = desk.PageOf(Today);
+            DailyStanding.Played played = Assert.IsType<DailyStanding.Played>(page.Standing);
+            Assert.Equal(DailyEnd.Won, played.Result.End);
+            Assert.Equal(played.Result.Par.Bays, played.Result.Peak.Bays);
+            Assert.Equal(play.Lot.Entry.Level.Bays, played.Bays);
+            Assert.False(played.IsSolvedLater);
+            DailyTally tally = Assert.IsType<DailyFigures.Given>(played.Figures).Tally;
+            Assert.Equal((1, 1, 0, 0), (tally.Opened, tally.Won, tally.Failed, tally.Conceded));
+            Assert.Equal(DailyMark.SolvedForThreePoints, page.Mark);
+            Assert.Equal((1, 1, 1), (page.Counts.Solved, page.Counts.Running, page.Counts.Best));
+            Assert.Equal(new[] { 30 }, _earned);
+            Assert.Equal(new[] { "GetDaily", "SubmitDaily" }, _server.Calls);
+            Assert.Equal(1, _changes);
+        }
+
+        [Fact]
+        public void A_first_try_that_fails_pays_nothing_and_a_practice_that_solves_the_lot_counts_the_day_but_no_gold()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.Lose(Begun(desk, Today).Session);
+            DailyPage failed = desk.PageOf(Today);
+
+            DailyPlay practice = Begun(desk, Today);
+            LotPlays.WinAtPar(practice.Session);
+
+            DailyPage solved = desk.PageOf(Today);
+            Assert.Equal(DailyMark.NotSolved, failed.Mark);
+            Assert.Equal(0, failed.Counts.Solved);
+            Assert.False(practice.Counts);
+            Assert.Equal(DailyMark.SolvedLater, solved.Mark);
+            Assert.Equal(1, solved.Counts.Solved);
+            DailyStanding.Played played = Assert.IsType<DailyStanding.Played>(solved.Standing);
+            Assert.Equal(DailyEnd.Failed, played.Result.End);
+            Assert.True(played.IsSolvedLater);
+            Assert.Equal(1, Assert.IsType<DailyFigures.Given>(played.Figures).Tally.Failed);
+            Assert.Empty(_earned);
+            Assert.Equal(new[] { "GetDaily", "SubmitDaily" }, _server.Calls);
+        }
+
+        [Fact]
+        public void A_practice_after_a_win_changes_nothing_however_it_goes()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+            Option<string> kept = _books.Kept;
+
+            LotPlays.Lose(Begun(desk, Today).Session);
+            DailyMark afterALoss = desk.PageOf(Today).Mark;
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+
+            Assert.Equal(DailyMark.SolvedForThreePoints, afterALoss);
+            Assert.Equal(DailyMark.SolvedForThreePoints, desk.PageOf(Today).Mark);
+            Assert.Equal(kept, _books.Kept);
+            Assert.Equal(new[] { 30 }, _earned);
+        }
+
+        [Fact]
+        public void A_try_left_goes_on_from_where_it_was_even_after_a_new_start_of_the_game_offline()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            DailyPlay before = Begun(desk, Today);
+            LotPlays.PlayTheFirst(2, before.Session);
+            (PieceId piece, ColourId colour) = Marked(before.Session);
+            desk.Leave();
+            _server.IsOffline = true;
+            DailyDesk startedAgain = Desk();
+
+            DailyPlay after = Begun(startedAgain, Today);
+            int moves = after.Session.MovesMade.Value;
+            LotPlays.WinAtPar(after.Session);
+
+            Assert.IsType<DailyStanding.Open>(desk.PageOf(Today).Standing);
+            Assert.True(after.Counts);
+            Assert.Equal(2, moves);
+            Assert.Equal(new[] { colour }, after.Session.MarksOn(piece).Colours);
+            Assert.Equal(new[] { 30 }, _earned);
+            _server.IsOffline = false;
+            startedAgain.SendWaiting();
+            DailyStanding.Played played = Assert.IsType<DailyStanding.Played>(startedAgain.PageOf(Today).Standing);
+            Assert.Equal(1, Assert.IsType<DailyFigures.Given>(played.Figures).Tally.Won);
+        }
+
+        [Fact]
+        public void A_first_try_in_play_is_kept_as_it_stands_and_a_practice_is_not()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession first = Begun(desk, Today).Session;
+            LotPlays.PlayTheFirst(1, first);
+
+            desk.KeepTheTry();
+            int movesKept = Begun(Desk(), Today).Session.MovesMade.Value;
+            LotPlays.WinAtPar(first);
+            int writes = _books.Writes;
+            desk.KeepTheTry();
+            LotPlays.PlayTheFirst(1, Begun(desk, Today).Session);
+            desk.KeepTheTry();
+            desk.Leave();
+
+            Assert.Equal(1, movesKept);
+            Assert.Equal(writes, _books.Writes);
+            Assert.Equal(0, Begun(desk, Today).Session.MovesMade.Value);
+        }
+
+        [Fact]
+        public void A_kept_try_that_its_lot_cannot_go_on_from_begins_again()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.PlayTheFirst(2, Begun(desk, Today).Session);
+            desk.Leave();
+            MatchCollection moves = VehiclesMoved.Matches(Kept());
+
+            // The first vehicle leaves twice, which no lot allows.
+            _books.Kept = Option.Some(VehiclesMoved.Replace(Kept(), moves[0].Value));
+            DailyPlay again = Begun(Desk(), Today);
+
+            Assert.Equal(2, moves.Select(move => move.Value).Distinct().Count());
+            Assert.True(again.Counts);
+            Assert.Equal(0, again.Session.MovesMade.Value);
+        }
+
+        [Fact]
+        public void Offline_the_result_stands_and_its_record_is_sent_when_the_player_next_comes_by()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession session = Begun(desk, Today).Session;
+            _server.IsOffline = true;
+
+            LotPlays.WinAtPar(session);
+            desk.PageShown(Today);
+            DailyStanding.Played waiting = Assert.IsType<DailyStanding.Played>(desk.PageOf(Today).Standing);
+            int changesOffline = _changes;
+            _server.IsOffline = false;
+            desk.PageShown(Today);
+
+            Assert.IsType<DailyFigures.Awaited>(waiting.Figures);
+            Assert.Equal(DailyEnd.Won, waiting.Result.End);
+            Assert.Equal(new[] { 30 }, _earned);
+            Assert.Equal(0, changesOffline);
+            Assert.Equal(1, _changes);
+            Assert.Equal(1, Tally(desk, Today).Won);
+        }
+
+        [Fact]
+        public void A_record_whose_answer_was_lost_is_settled_by_asking_for_the_lot_again()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession session = Begun(desk, Today).Session;
+            _server.LosesAnswers = true;
+            LotPlays.WinAtPar(session);
+            _server.LosesAnswers = false;
+
+            desk.SendWaiting();
+
+            Assert.Equal(new[] { "GetDaily", "SubmitDaily", "SubmitDaily", "GetDaily" }, _server.Calls);
+            DailyTally tally = Tally(desk, Today);
+            Assert.Equal((1, 1), (tally.Opened, tally.Won));
+            Assert.Equal(1, _changes);
+            Assert.Equal(new[] { 30 }, _earned);
+        }
+
+        [Fact]
+        public void One_record_is_on_its_way_at_a_time()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession session = Begun(desk, Today).Session;
+            _server.HoldsAnswers = true;
+
+            LotPlays.WinAtPar(session);
+            desk.SendWaiting();
+            desk.SendWaiting();
+            string[] callsWhileWaiting = _server.Calls.ToArray();
+            _server.LetOneAnswerCome();
+
+            Assert.Equal(new[] { "GetDaily", "SubmitDaily" }, callsWhileWaiting);
+            Assert.Equal(1, Tally(desk, Today).Won);
+        }
+
+        [Fact]
+        public void Yesterday_s_record_waits_on_behind_today_s_lot_and_is_sent_with_the_day_still_open_at_the_server()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession session = Begun(desk, Today).Session;
+            _server.IsOffline = true;
+            LotPlays.WinAtPar(session);
+            TurnTheDay(1);
+            _server.IsOffline = false;
+
+            DailyAsk asked = AskForToday(desk);
+            string[] callsBeforeSending = _server.Calls.ToArray();
+            desk.SendWaiting();
+            desk.SendWaiting();
+
+            Assert.Equal(Tomorrow, Assert.IsType<DailyAsk.Open>(asked).Day);
+            Assert.Equal(new[] { "GetDaily", "SubmitDaily", "GetDaily" }, callsBeforeSending);
+            Assert.Equal(new[] { "GetDaily", "SubmitDaily", "GetDaily", "SubmitDaily" }, _server.Calls);
+            Assert.DoesNotContain("unsent", Kept(), StringComparison.Ordinal);
+            Assert.IsType<DailyStanding.Open>(desk.PageOf(Tomorrow).Standing);
+            Assert.Equal(DailyMark.SolvedForThreePoints, desk.PageOf(Tomorrow).Row[0].Mark);
+        }
+
+        [Fact]
+        public void Two_records_that_wait_are_sent_the_earlier_day_s_first()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession first = Begun(desk, Today).Session;
+            _server.IsOffline = true;
+            LotPlays.WinAtPar(first);
+            TurnTheDay(1);
+            _server.IsOffline = false;
+            _ = AskForToday(desk);
+            GameSession second = Begun(desk, Tomorrow).Session;
+            _server.IsOffline = true;
+            LotPlays.Lose(second);
+            string kept = Kept();
+            _server.IsOffline = false;
+
+            desk.SendWaiting();
+
+            Assert.Contains("unsent", kept, StringComparison.Ordinal);
+            Assert.DoesNotContain("unsent", Kept(), StringComparison.Ordinal);
+            Assert.Equal(1, Tally(desk, Tomorrow).Failed);
+            Assert.Equal(new[] { 30 }, _earned);
+        }
+
+        [Fact]
+        public void A_record_the_server_takes_no_more_is_not_sent_again_and_its_result_stands_on_the_phone()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession session = Begun(desk, Today).Session;
+            _server.IsOffline = true;
+            LotPlays.WinAtPar(session);
+            _server.Now = Noon.AddDays(2);
+            _server.IsOffline = false;
+
+            desk.SendWaiting();
+            int calls = _server.Calls.Count;
+            desk.SendWaiting();
+
+            DailyStanding.Played played = Assert.IsType<DailyStanding.Played>(desk.PageOf(Today).Standing);
+            Assert.IsType<DailyFigures.Refused>(played.Figures);
+            Assert.Equal(DailyEnd.Won, played.Result.End);
+            Assert.Equal(1, desk.PageOf(Today).Counts.Solved);
+            Assert.Equal(calls, _server.Calls.Count);
+            Assert.IsType<DailyFigures.Refused>(Assert.IsType<DailyStanding.Played>(Desk().PageOf(Today).Standing).Figures);
+        }
+
+        [Fact]
+        public void A_try_still_open_when_the_next_day_s_lot_comes_is_over_with_its_day()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.PlayTheFirst(1, Begun(desk, Today).Session);
+            desk.Leave();
+            TurnTheDay(1);
+
+            DailyPage nextDay = desk.PageOf(Tomorrow);
+            _ = AskForToday(desk);
+
+            Assert.IsType<DailyStanding.NotPlayed>(nextDay.Standing);
+            Assert.IsType<DailyStanding.Open>(desk.PageOf(Tomorrow).Standing);
+            Assert.False(desk.Begin(Today).HasValue);
+            Assert.Equal(DailyMark.NotPlayed, desk.PageOf(Today).Mark);
+            Assert.DoesNotContain("unsent", Kept(), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void Giving_the_first_try_up_ends_it_not_solved_and_the_server_counts_it_so()
+        {
+            DailyDesk desk = Desk();
+            bool beforeAnyTry = desk.GiveUp();
+            _ = AskForToday(desk);
+            LotPlays.PlayTheFirst(1, Begun(desk, Today).Session);
+
+            bool givenUp = desk.GiveUp();
+            bool twice = desk.GiveUp();
+            GameSession practice = Begun(desk, Today).Session;
+            bool practiceGivenUp = desk.GiveUp();
+
+            Assert.False(beforeAnyTry);
+            Assert.True(givenUp);
+            Assert.False(twice);
+            Assert.False(practiceGivenUp);
+            Assert.False(practice.Conceded);
+            DailyPage page = desk.PageOf(Today);
+            Assert.Equal(DailyEnd.Conceded, Assert.IsType<DailyStanding.Played>(page.Standing).Result.End);
+            Assert.Equal(DailyMark.NotSolved, page.Mark);
+            Assert.Equal(1, Tally(desk, Today).Conceded);
+            Assert.Empty(_earned);
+        }
+
+        [Fact]
+        public void A_try_the_player_has_left_is_the_desk_s_no_more()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession left = Begun(desk, Today).Session;
+            desk.Leave();
+
+            LotPlays.WinAtPar(left);
+
+            Assert.IsType<DailyStanding.Open>(desk.PageOf(Today).Standing);
+            Assert.Empty(_earned);
+        }
+
+        [Fact]
+        public void A_phone_without_its_book_learns_what_was_counted_and_pays_nothing_for_it()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+            _books.Kept = Option.None<string>();
+            _earned.Clear();
+            DailyDesk newPhone = Desk();
+
+            DailyAsk asked = AskForToday(newPhone);
+
+            Assert.Equal(Today, Assert.IsType<DailyAsk.Played>(asked).Day);
+            DailyPage page = newPhone.PageOf(Today);
+            Assert.Equal(DailyMark.SolvedForThreePoints, page.Mark);
+            Assert.Equal(1, Tally(newPhone, Today).Won);
+            Assert.False(Begun(newPhone, Today).Counts);
+            Assert.Empty(_earned);
+        }
+
+        [Fact]
+        public void The_phone_s_own_open_try_stays_when_the_server_says_the_lot_is_open()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.PlayTheFirst(2, Begun(desk, Today).Session);
+            desk.Leave();
+
+            DailyAsk again = AskForToday(desk);
+
+            Assert.IsType<DailyAsk.Open>(again);
+            Assert.Equal(2, Begun(desk, Today).Session.MovesMade.Value);
+        }
+
+        /// <summary>The phone's clock was a day ahead, so it asked for a lot whose first try its own player has ended already.</summary>
+        [Fact]
+        public void A_lot_open_at_the_server_whose_first_try_has_ended_on_the_phone_is_played()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession session = Begun(desk, Today).Session;
+            _server.IsOffline = true;
+            LotPlays.WinAtPar(session);
+            _server.IsOffline = false;
+
+            DailyAsk asked = AskForToday(desk);
+
+            Assert.Equal(Today, Assert.IsType<DailyAsk.Played>(asked).Day);
+            Assert.Equal(DailyEnd.Won, Assert.IsType<DailyStanding.Played>(desk.PageOf(Today).Standing).Result.End);
+        }
+
+        [Fact]
+        public void Without_an_answer_or_without_a_lot_the_day_stays_not_played()
+        {
+            DailyDesk desk = Desk();
+            _server.IsOffline = true;
+            DailyAsk offline = AskForToday(desk);
+            _server.IsOffline = false;
+            TurnTheDay(2);
+            DailyAsk withoutALot = AskForToday(desk);
+
+            Assert.IsType<DailyAsk.NoAnswer>(offline);
+            Assert.IsType<DailyAsk.NoLot>(withoutALot);
+            Assert.IsType<DailyStanding.NotPlayed>(desk.PageOf(Today).Standing);
+            Assert.IsType<DailyStanding.NotPlayed>(desk.PageOf(Day(AfterTomorrowKey)).Standing);
+            Assert.Equal(0, _books.Writes);
+        }
+
+        [Fact]
+        public void The_lot_s_day_is_the_server_s_when_the_phone_s_clock_is_a_day_behind()
+        {
+            _phone = Noon.AddDays(-1);
+            DailyDesk desk = Desk();
+            UtcDay before = desk.Today;
+
+            DailyAsk asked = AskForToday(desk);
+
+            Assert.Equal(Yesterday, before);
+            Assert.Equal(Today, Assert.IsType<DailyAsk.Open>(asked).Day);
+            Assert.Equal(Today, desk.Today);
+        }
+
+        [Fact]
+        public void Everyone_s_figures_are_asked_for_again_when_the_player_comes_back_to_a_day_the_server_has_counted()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+            DailyPage first = desk.PageOf(Today);
+            PeakPar par = Assert.IsType<DailyStanding.Played>(first.Standing).Result.Par;
+            _server.OthersPlayed(TodayKey, new DailyResult(DailyEnd.Failed, new Peak(par.Bays), par), new DailyResult(DailyEnd.Won, new Peak(par.Bays), par));
+            _changes = 0;
+
+            desk.PageShown(Today);
+
+            Assert.Equal(new[] { "GetDaily", "SubmitDaily", "GetDaily" }, _server.Calls);
+            DailyTally tally = Tally(desk, Today);
+            Assert.Equal((3, 2, 1), (tally.Opened, tally.Won, tally.Failed));
+            Assert.Equal(1, _changes);
+            Assert.Equal(new[] { 30 }, _earned);
+        }
+
+        [Fact]
+        public void An_answer_for_the_next_day_says_nothing_about_this_one()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+            string kept = Kept();
+            _changes = 0;
+            _server.Now = Noon.AddDays(1);
+
+            desk.PageShown(Today);
+
+            Assert.Equal(1, Tally(desk, Today).Won);
+            Assert.Equal(0, _changes);
+            Assert.Equal(kept.Replace("\"pageSeen\":false", "\"pageSeen\":true", StringComparison.Ordinal), Kept());
+        }
+
+        [Fact]
+        public void The_seventh_day_solved_pays_its_reward_beside_the_win_s_gold()
+        {
+            _books.Kept = SixDaysSolvedUntil(Yesterday);
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+
+            Assert.Equal(7, desk.PageOf(Today).Counts.Solved);
+            Assert.Equal(new[] { 130 }, _earned);
+        }
+
+        [Fact]
+        public void A_practice_that_solves_the_seventh_day_pays_the_reward_alone()
+        {
+            _books.Kept = SixDaysSolvedUntil(Yesterday);
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.Lose(Begun(desk, Today).Session);
+
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+
+            Assert.Equal(new[] { 100 }, _earned);
+        }
+
+        /// <summary>The book is kept before the gold is paid: whoever stops the game between the two never has it paid twice.</summary>
+        [Fact]
+        public void The_end_of_a_try_is_kept_before_its_gold_is_paid()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession session = Begun(desk, Today).Session;
+            string keptWhenPaid = string.Empty;
+            desk.Earned = _ => keptWhenPaid = Kept();
+
+            LotPlays.WinAtPar(session);
+
+            Assert.Contains("\"marks\":\"5\"", keptWhenPaid, StringComparison.Ordinal);
+            Assert.Contains("\"end\":\"won\"", keptWhenPaid, StringComparison.Ordinal);
+        }
+
+        [Theory]
+        [InlineData(0)]
+        [InlineData(1)]
+        public void No_try_at_the_Daily_Lot_takes_an_Insight_a_spare_or_a_rewind(int earlierTries)
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            for (int lost = 0; lost < earlierTries; lost++)
+            {
+                LotPlays.Lose(Begun(desk, Today).Session);
+            }
+
+            GameSession session = Begun(desk, Today).Session;
+            PieceId covered = session.Entry.Level.Vehicles.First(vehicle => session.IsShownCovered(vehicle.Id)).Id;
+            bool insight = session.UseInsight(covered);
+            LotPlays.Lose(session);
+
+            Assert.False(insight);
+            Assert.False(session.TakeSpare());
+            Assert.False(session.Rewind(new MoveCount(1)));
+        }
+
+        private DailyDesk Desk() => new(_books, _server, () => new UtcInstant(_phone.ToUnixTimeSeconds()), new ManualClock(0))
+        {
+            Earned = gold => _earned.Add(gold.Value),
+            Changed = () => _changes++,
+        };
+
+        /// <summary>The server's clock and the phone's go on by whole days.</summary>
+        private void TurnTheDay(int days)
+        {
+            _server.Now = _server.Now.AddDays(days);
+            _phone = _phone.AddDays(days);
+        }
+
+        private string Kept() => _books.Kept.TryGet(out string? text) ? text : throw new XunitException("No book is kept.");
+
+        private static DailyAsk AskForToday(DailyDesk desk)
+        {
+            DailyAsk? answer = null;
+            desk.AskForToday(ask => answer = ask);
+            return answer ?? throw new XunitException("The desk gave no answer.");
+        }
+
+        private static DailyPlay Begun(DailyDesk desk, UtcDay day) =>
+            desk.Begin(day).TryGet(out DailyPlay? play) ? play : throw new XunitException("The desk has no lot of the day.");
+
+        private static DailyTally Tally(DailyDesk desk, UtcDay day) =>
+            Assert.IsType<DailyFigures.Given>(Assert.IsType<DailyStanding.Played>(desk.PageOf(day).Standing).Figures).Tally;
+
+        /// <summary>Marks the first covered vehicle of the session with the level's first colour.</summary>
+        private static (PieceId Piece, ColourId Colour) Marked(GameSession session)
+        {
+            Vehicle covered = session.Entry.Level.Vehicles.First(vehicle => session.IsShownCovered(vehicle.Id));
+            ColourId colour = session.Entry.Level.Vehicles[0].Colour;
+            Assert.True(session.ToggleMark(covered.Id, colour));
+            return (covered.Id, colour);
+        }
+
+        private static Option<string> SixDaysSolvedUntil(UtcDay last) => Option.Some(
+            "{\"days\":{\"first\":\"" + DailyLevel.KeyOf(new UtcDay(last.Number - 5)) + "\",\"marks\":\"555555\"},"
+            + "\"format\":\"covered-lot-daily\",\"formatVersion\":1,\"pageSeen\":true}");
+
+        private static UtcDay Day(string key) => DailyLevel.DayOf(key).TryGet(out UtcDay day) ? day : throw new XunitException(key + " is no day.");
+    }
+}

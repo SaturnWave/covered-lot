@@ -12,20 +12,20 @@ namespace CoveredLot.Core.Session
 {
     /// <summary>
     /// One attempt at the level of a catalogue entry (design section 8.2): the engine's Attempt over JamRules, in Campaign
-    /// mode. A tap goes to the engine, which decides whether the vehicle leaves, what blocks it, which bay it takes, which
-    /// sets clear, which covers lift and whether the level is won or failed. The session keeps only what the screen shows of
-    /// the attempt: the last tap's feedback, the peak of bays in use, the outcome and which vehicles are shown covered,
-    /// and the player's pencil marks on the covers, which the engine never sees. It has no retry: Again, Retry and Restart
-    /// each make a new session, with a fresh attempt, nothing seen yet and no marks, so every cover comes back (design
-    /// section 7; Q42). A fail may go on with what the fail screen sells (P12 item 5): the attempt's one spare bay, or a
-    /// rewind of up to <see cref="RewindLimit"/> moves, after which the level is in play again. The player may give the
-    /// level up, in play or on a fail (P12 item 6, <see cref="Concede"/>), which ends the attempt. It keeps the attempt's
-    /// record too (P12 item 8): each action the attempt applied, with the play time since the one before, which the play
-    /// clock the session was made with gives; and the player's last touch of the level, from which a stall is told. While
-    /// the level is won, failed or given up, nothing the play log reads of the attempt changes: the engine and the session
-    /// refuse every move, mark and Insight, and the play time stops at the tap that ended it, or at the concede in play,
-    /// leaving out the time on a fail the attempt then went on from, so the log may write the end once the fail analysis
-    /// has run (<see cref="FailToAnalyse"/>).
+    /// mode, or in the Daily Lot's, where nothing may help the player (K7). A tap goes to the engine, which decides whether
+    /// the vehicle leaves, what blocks it, which bay it takes, which sets clear, which covers lift and whether the level is
+    /// won or failed. The session keeps only what the screen shows of the attempt: the last tap's feedback, the peak of bays
+    /// in use, the outcome and which vehicles are shown covered, and the player's pencil marks on the covers, which the
+    /// engine never sees. It has no retry: Again, Retry and Restart each make a new session, with a fresh attempt, nothing
+    /// seen yet and no marks, so every cover comes back (design section 7; Q42). A fail may go on with what the fail screen
+    /// sells (P12 item 5): the attempt's one spare bay, or a rewind of up to <see cref="RewindLimit"/> moves, after which
+    /// the level is in play again. The player may give the level up, in play or on a fail (P12 item 6,
+    /// <see cref="Concede"/>), which ends the attempt. It keeps the attempt's record too (P12 item 8): each action the
+    /// attempt applied, with the play time since the one before, which the play clock the session was made with gives; and
+    /// the player's last touch of the level, from which a stall is told. While the level is won, failed or given up, nothing
+    /// the play log reads of the attempt changes: the engine and the session refuse every move, mark and Insight, and the
+    /// play time stops at the tap that ended it, or at the concede in play, leaving out the time on a fail the attempt then
+    /// went on from, so the log may write the end once the fail analysis has run (<see cref="FailToAnalyse"/>).
     /// </summary>
     public sealed class GameSession
     {
@@ -67,10 +67,20 @@ namespace CoveredLot.Core.Session
         {
         }
 
+        /// <summary>A session of the campaign, whose fail may go on with a spare or a rewind, and which has an Insight.</summary>
         /// <param name="entry">The entry the session plays.</param>
         /// <param name="clock">The play clock the record's times come from, read once now and once at each recorded action.</param>
         /// <param name="ended">What to do right after each tap that wins or fails the level, with the outcome.</param>
         public GameSession(CatalogueEntry entry, IPlayClock clock, Action<Outcome> ended)
+            : this(entry, PlayMode.Campaign, clock, ended)
+        {
+        }
+
+        /// <param name="entry">The entry the session plays.</param>
+        /// <param name="mode">The attempt's mode. In any but Campaign the engine refuses the Insight, the spare and a rewind (K7), so a fail ends the attempt.</param>
+        /// <param name="clock">The play clock the record's times come from, read once now and once at each recorded action.</param>
+        /// <param name="ended">What to do right after each tap that wins or fails the level, with the outcome.</param>
+        public GameSession(CatalogueEntry entry, PlayMode mode, IPlayClock clock, Action<Outcome> ended)
         {
             Entry = entry;
             _ended = ended;
@@ -79,14 +89,31 @@ namespace CoveredLot.Core.Session
             _lastAction = _began;
             LastTouch = _began;
             _rules = new JamRules(entry.Level);
-            _attempt = new Attempt<LotState, Exit, ExitRejection>(_rules, _rules.Start, PlayMode.Campaign);
+            _attempt = new Attempt<LotState, Exit, ExitRejection>(_rules, _rules.Start, mode);
             Outcome = _attempt.Outcome;
             LastTap = new TapFeedback.None();
             _marks = new MarkedColours[entry.Level.VehicleCount];
         }
 
+        /// <summary>
+        /// The session that goes on with an attempt the phone kept (<see cref="Kept"/>): its moves are played again at once,
+        /// keeping their times, and the pencil marks are back on their covers. The play time, the marks placed and the last
+        /// touch count from now on. None when the level cannot go on from what was kept: an action is not a move the level
+        /// allows there, the level is over after them, or the marks are not of its vehicles and colours.
+        /// </summary>
+        public static Option<GameSession> Resumed(CatalogueEntry entry, PlayMode mode, IPlayClock clock, Action<Outcome> ended, KeptAttempt kept)
+        {
+            var session = new GameSession(entry, mode, clock, ended);
+            return session.PlaysAgain(kept.Actions) && session.TakesBack(kept.Marks)
+                ? Option.Some(session)
+                : Option.None<GameSession>();
+        }
+
         /// <summary>The catalogue entry this session plays: its title, its slot, its level and its par.</summary>
         public CatalogueEntry Entry { get; }
+
+        /// <summary>The attempt so far as the phone keeps it, to go on with later (<see cref="Resumed"/>).</summary>
+        public KeptAttempt Kept => new(ReadOnlyArray.CopyOf(_actions), ReadOnlyArray.CopyOf(_marks));
 
         /// <summary>The attempt's current state: which vehicles have left the lot and what waits in the bays.</summary>
         public LotState State => _attempt.Current;
@@ -114,7 +141,7 @@ namespace CoveredLot.Core.Session
         public const long LongestGapMs = 86_400_000L;
 
         /// <summary>
-        /// The play time since the session began, by its play clock, until the tap that won or failed the level or its
+        /// The play time since the session began or was resumed, by its play clock, until the tap that won or failed the level or its
         /// concede in play, after which it no longer changes while the level stays over; the time on a fail the attempt
         /// went on from is left out. Never below zero.
         /// </summary>
@@ -163,15 +190,15 @@ namespace CoveredLot.Core.Session
         public bool InsightUsedByPlayer { get; private set; }
 
         /// <summary>
-        /// The attempt so far as the pc-record contract (format 1) records it: Jam, Campaign, the level's reference, the
-        /// rules version of the level texts, and each action the attempt applied, a move for each vehicle that left, the
-        /// Insight, the spare, each rewind and the concede, with the play time since the action before it, the first since
-        /// the session began, at most
+        /// The attempt so far as the pc-record contract (format 1) records it: Jam, the attempt's mode, the level's
+        /// reference, the rules version of the level texts, and each action the attempt applied, a move for each vehicle that
+        /// left, the Insight, the spare, each rewind and the concede, with the play time since the action before it, the
+        /// first since the session began or was resumed, at most
         /// <see cref="LongestGapMs"/>. None for the Example, which belongs to no pack.
         /// </summary>
         public Option<ActionRecord<Exit>> Record =>
-            Entry.Listing.TryGet(out LevelListing? listing)
-                ? Option.Some(new ActionRecord<Exit>(GameKind.Jam, PlayMode.Campaign, listing.Reference, LotText.RulesVersion, ReadOnlyArray.CopyOf(_actions)))
+            Entry.Reference.TryGet(out LevelRef? reference)
+                ? Option.Some(new ActionRecord<Exit>(GameKind.Jam, _attempt.Mode, reference, LotText.RulesVersion, ReadOnlyArray.CopyOf(_actions)))
                 : Option.None<ActionRecord<Exit>>();
 
         /// <summary>
@@ -307,7 +334,7 @@ namespace CoveredLot.Core.Session
         /// tells.
         /// </summary>
         public Option<FailedAttempt> FailToAnalyse() =>
-            FailedAttempt.Replayed(Entry.Level, PlayMode.Campaign, ReadOnlyArray.CopyOf(Conceded ? _actions.GetRange(0, _actions.Count - 1) : _actions));
+            FailedAttempt.Replayed(Entry.Level, _attempt.Mode, ReadOnlyArray.CopyOf(Conceded ? _actions.GetRange(0, _actions.Count - 1) : _actions));
 
         /// <summary>
         /// Shows the vehicle's colour through its cover with the attempt's one Insight (CoveredLot.md, "Insight"; P12 item
@@ -361,6 +388,48 @@ namespace CoveredLot.Core.Session
             }
 
             return canMark;
+        }
+
+        /// <summary>Plays the kept actions on this new attempt, keeping their times; whether each is a move the level allows and the level is still in play after them.</summary>
+        private bool PlaysAgain(ReadOnlyArray<RecordAction<Exit>> actions)
+        {
+            foreach (RecordAction<Exit> action in actions)
+            {
+                if (!(action is RecordAction<Exit>.Move move) || !(_attempt.Move(move.Played) is StepResult<ExitRejection>.Done done))
+                {
+                    return false;
+                }
+
+                _actions.Add(move);
+                Peak = Peak.After(done.Events);
+            }
+
+            Outcome = _attempt.Outcome;
+            return IsPlayable;
+        }
+
+        /// <summary>Puts the kept pencil marks back on the covers; whether there is one set for each vehicle, each of the level's colours.</summary>
+        private bool TakesBack(ReadOnlyArray<MarkedColours> marks)
+        {
+            if (marks.Count != _marks.Length)
+            {
+                return false;
+            }
+
+            for (int vehicle = 0; vehicle < _marks.Length; vehicle++)
+            {
+                foreach (ColourId colour in marks[vehicle].Colours)
+                {
+                    if (!IsAColourOfTheLevel(colour))
+                    {
+                        return false;
+                    }
+                }
+
+                _marks[vehicle] = marks[vehicle];
+            }
+
+            return true;
         }
 
         /// <summary>Whether the level can still be played: it is in play, and not given up, which leaves its outcome as it was.</summary>
