@@ -1,9 +1,6 @@
-using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Net;
 using System.Reflection;
-using System.Threading.Tasks;
 using Unity.Services.CloudCode.Apis;
 using Unity.Services.CloudCode.Core;
 using Unity.Services.CloudCode.Shared;
@@ -36,33 +33,10 @@ namespace CoveredLot.Core.Tests.Support
 
         private object Refuse(MethodInfo method, object?[] arguments)
         {
-            _calls.Add(Described(method, arguments));
+            _calls.Add(AnsweringCloudSave.Described(method, arguments));
             IApiResponse answer = AnsweringProxy.Of<IApiResponse>((member, _) =>
                 member.Name == "get_" + nameof(IApiResponse.StatusCode) ? _status : throw AnsweringCloudSave.Unexpected(member));
-            return FaultedAs(method.ReturnType, new ApiException(ApiExceptionType.Http, "Cloud Save answered " + (int)_status, answer));
-        }
-
-        /// <summary>The call's name, then the custom item and the key it named, when it named them: "DeletePrivateCustomItemAsync test-league-… player-1".</summary>
-        private static string Described(MethodInfo method, object?[] arguments)
-        {
-            IEnumerable<string> named = method.GetParameters()
-                .Zip(arguments, (parameter, value) => (parameter.Name, Value: value))
-                .Where(argument => argument.Name is "customId" or "key")
-                .Select(argument => (string)argument.Value!);
-            return string.Join(" ", named.Prepend(method.Name));
-        }
-
-        /// <summary>The task the SDK's call returns, failed with the exception.</summary>
-        private static object FaultedAs(Type taskType, Exception exception)
-        {
-            if (!taskType.IsGenericType || taskType.GetGenericTypeDefinition() != typeof(Task<>))
-            {
-                throw new NotSupportedException("A Cloud Save call of the SDK returns a Task of its answer; " + taskType + " is not one.");
-            }
-
-            MethodInfo fromException = typeof(Task).GetMethods(BindingFlags.Public | BindingFlags.Static)
-                .Single(candidate => candidate.Name == nameof(Task.FromException) && candidate.IsGenericMethodDefinition);
-            return fromException.MakeGenericMethod(taskType.GetGenericArguments()).Invoke(null, new object[] { exception })!;
+            return AnsweringCloudSave.Failed(method, new ApiException(ApiExceptionType.Http, "Cloud Save answered " + (int)_status, answer));
         }
     }
 }
