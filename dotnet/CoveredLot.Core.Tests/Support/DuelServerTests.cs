@@ -103,6 +103,35 @@ namespace CoveredLot.Core.Tests.Support
             Cloud.ChangeRecord(player, record => record.Opening(new OpenAttempt(duel, DuelSeat.First)));
         }
 
+        /// <summary>
+        /// The player opens the friend duel of the number at the moment and sends a win along the par path, which then waits for
+        /// a friend with the code of the same number, unless another is given; the record sent.
+        /// </summary>
+        private protected async Task<string> WaitForAFriendAsync(string player, DateTimeOffset at, int duel, int? code = null)
+        {
+            Assert.Equal(PlayingText(Id(duel), "first", at + Day, DuelKind.Friend), await CreateFriendAsync(player, at));
+            string record = DuelRecordJson(WonAlongTheParPath(), Id(duel));
+            string waiting = FriendWaitingText(Id(duel), WonPlay, at, Option.Some(Code(code ?? duel)));
+            Assert.Equal("{\"verdict\":\"waiting\",\"waiting\":" + waiting + "}", await SubmitAsync(player, at, record));
+            return record;
+        }
+
+        /// <summary>Has another call change the player's duel record right before each write that one change of it tries, so that none is taken.</summary>
+        private protected void BeatEveryWriteOf(string player)
+        {
+            for (int write = 1; write <= Duels.RecordWriteAttempts; write++)
+            {
+                Cloud.BeforeNextRecordWrite(() => Cloud.ChangeRecord(player, record => record));
+            }
+        }
+
+        /// <summary>The hourly cleanup run at the moment.</summary>
+        private protected Task CleanAsync(DateTimeOffset now) => new DuelCleanup(Cloud, new FixedTimeProvider(now)).RunAsync();
+
+        /// <summary>DeleteMyData's part for the duels, for the player at the moment.</summary>
+        private protected Task DeleteDataAsync(string player, DateTimeOffset now) =>
+            new DuelDeletion(Cloud, player, new FixedTimeProvider(now)).RunAsync();
+
         private protected async Task<string> StartAsync(string player, DateTimeOffset now) =>
             Read(AnswerText(await DuelsOf(player, now).StartAsync()), DuelAnswerJson.ReadStart);
 
@@ -142,8 +171,11 @@ namespace CoveredLot.Core.Tests.Support
         private protected OpenAttempt OpenOf(string player) =>
             Cloud.RecordOf(player).Open.TryGet(out OpenAttempt? open) ? open : throw new XunitException(player + " has no open attempt.");
 
-        private protected DuelSide SecondOf(DuelId duel) =>
-            Cloud.StateOf(duel).Second.TryGet(out DuelSide? second) ? second : throw new XunitException(duel + " has no second player.");
+        /// <summary>Who plays the duel second, as its item names them.</summary>
+        private protected DuelOpponent SecondOf(DuelId duel) =>
+            Cloud.StateOf(duel).Second.TryGet(out DuelSide? second) && second.Who.TryGet(out DuelOpponent? who)
+                ? who
+                : throw new XunitException(duel + " names no second player.");
 
         private protected string Sent(DuelId duel, DuelSeat seat) =>
             Cloud.SentRecordOf(duel, seat).TryGet(out string? record) ? record : throw new XunitException(duel + " keeps no record of that seat.");
@@ -176,6 +208,9 @@ namespace CoveredLot.Core.Tests.Support
             kept.Rating.TryGet(out DuelRatingChange change) ? (change.Before, change.After) : throw new XunitException(kept.Duel + " changed no rating.");
 
         private protected RatingValue RatingOf(string player) => Cloud.RecordOf(player).Rating.Value;
+
+        /// <summary>The player's duel record as it is stored, to compare it whole or to look for a player's id in it.</summary>
+        private protected string RecordText(string player) => Cloud.RecordOf(player).ToJson().ToString(Formatting.None);
 
         private protected static DateTimeOffset ChangedOf(DuelRecord record) =>
             record.Changed.TryGet(out DateTimeOffset changed) ? changed : throw new XunitException("The rating never changed.");
@@ -284,7 +319,11 @@ namespace CoveredLot.Core.Tests.Support
 
         /// <summary>The result of a duel nobody took in its 7 days.</summary>
         private protected static string VoidText(DuelId duel, string mine, DateTimeOffset at, bool isNew, DuelKind kind = DuelKind.Rated) =>
-            "{" + DuelText(duel, kind) + ",\"outcome\":\"void\",\"mine\":" + mine + ",\"at\":\"" + Time(at) + "\"" + (isNew ? ",\"new\":true" : string.Empty) + "}";
+            NoOutcomeText("void", duel, mine, at, isNew, kind);
+
+        /// <summary>The result of a duel whose opponent deleted their online data before it ended.</summary>
+        private protected static string WithdrawnText(DuelId duel, string mine, DateTimeOffset at, bool isNew, DuelKind kind = DuelKind.Rated) =>
+            NoOutcomeText("withdrawn", duel, mine, at, isNew, kind);
 
         /// <summary>GetDuels' answer for a player whose rating never changed.</summary>
         private protected static string UnratedText(string? attempt, string? waiting, string? result) =>
@@ -303,6 +342,9 @@ namespace CoveredLot.Core.Tests.Support
         private protected static string ReplaysText(string mine, string theirs) =>
             "{\"state\":\"replays\",\"mine\":" + JsonConvert.ToString(mine) + ",\"theirs\":" + JsonConvert.ToString(theirs) + "}";
 
+        private static string NoOutcomeText(string why, DuelId duel, string mine, DateTimeOffset at, bool isNew, DuelKind kind) =>
+            "{" + DuelText(duel, kind) + ",\"outcome\":\"" + why + "\",\"mine\":" + mine + ",\"at\":\"" + Time(at) + "\"" + (isNew ? ",\"new\":true" : string.Empty) + "}";
+
         /// <summary>The members every attempt, waiting result and result starts with: the duel and its kind.</summary>
         private static string DuelText(DuelId duel, DuelKind kind) =>
             "\"duel\":\"" + duel.Hex + "\",\"kind\":\"" + (kind == DuelKind.Friend ? "friend" : "rated") + "\"";
@@ -314,6 +356,9 @@ namespace CoveredLot.Core.Tests.Support
         private protected static string AnswerText(object answer) => JsonConvert.SerializeObject(answer);
 
         private protected static string Time(DateTimeOffset moment) => DuelTimes.Text(moment);
+
+        /// <summary>The moment's Unix seconds, as the in-memory Cloud Save names them in a search's call.</summary>
+        private protected static string Seconds(DateTimeOffset moment) => moment.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
 
         private protected static string N(int value) => value.ToString(CultureInfo.InvariantCulture);
     }

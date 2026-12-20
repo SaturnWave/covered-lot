@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Creates the Cloud Save indexes that the module's searches need, on the production environment of the game's Unity Cloud
-# project, the one the game is linked to in ProjectSettings.asset (U30; docs/duel-server.md section 1). Both are the
+# project, the one the game is linked to in ProjectSettings.asset (U30; docs/duel-server.md section 1). All three are the
 # duels', on Private custom items: the key "waiting", ascending, which StartDuel searches for the results that wait for an
-# opponent; and the keys "rating" and "last-duel", in that order, both descending, which GetRatingBoard searches for the
-# highest ratings, and for those just above and just below a player's. An index covers only what is written after it
+# opponent; the keys "rating" and "last-duel", in that order, both descending, which GetRatingBoard searches for the
+# highest ratings, and for those just above and just below a player's; and the key "due", ascending, which the hourly
+# CleanDuels searches for the duels it has something to do with. An index covers only what is written after it
 # exists, so this runs before the module that writes its keys is deployed. It reads the project's indexes first and
 # creates only those it does not find, so a second run changes nothing. An index is taken as there when the list names its
 # first key: every index of the project is this script's, each on a first key of its own. The UGS tool must already be
@@ -65,3 +66,4 @@ fi
 listed="$(indexes)"
 ensure_index waiting '[{"key":"waiting","asc":true}]'
 ensure_index rating '[{"key":"rating","asc":false},{"key":"last-duel","asc":false}]'
+ensure_index due '[{"key":"due","asc":true}]'

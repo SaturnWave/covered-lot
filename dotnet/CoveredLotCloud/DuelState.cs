@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Online;
 using Newtonsoft.Json.Linq;
 using PuzzleCore;
@@ -12,8 +14,9 @@ namespace CoveredLotCloud
     /// with "code" in a friend duel, always and only there (<see cref="FriendCode"/>), and the moments the stage knows: "since"
     /// while the first result waits for its opponent's, "second-opened" while
     /// the second attempt is open, and "at" once the duel ended or went void; and each side's play once the stage knows
-    /// it. Moments are Unix seconds (<see cref="DuelJson.MomentJson"/>). Only the module writes it, so a stored value reads
-    /// only when writing it back gives the same value.
+    /// it. A side has no "player" and no "name" once its player deleted their online data, which only a duel that ended or
+    /// went void can lose (Q115). Moments are Unix seconds (<see cref="DuelJson.MomentJson"/>). Only the module writes it, so
+    /// a stored value reads only when writing it back gives the same value.
     /// </summary>
     public sealed class DuelState
     {
@@ -44,11 +47,14 @@ namespace CoveredLotCloud
                 throw new ArgumentException("A friend duel has its code, and a rated duel none.", nameof(code));
             }
 
-            bool takesSecond = progress.Stage is DuelStage.SecondPlaying or DuelStage.Ended;
-            bool hasNoSecond = progress.Stage is DuelStage.FirstPlaying or DuelStage.Waiting or DuelStage.Unanswered;
-            if ((takesSecond && !second.HasValue) || (hasNoSecond && second.HasValue))
+            if (!HasItsSides(progress, second))
             {
                 throw new ArgumentException("A duel has a second player once one took it, and none before.", nameof(second));
+            }
+
+            if (!NamesItsPlayers(progress, first, second))
+            {
+                throw new ArgumentException("A duel names each of its players while it is open.", nameof(first));
             }
 
             Progress = progress;
@@ -74,6 +80,22 @@ namespace CoveredLotCloud
         /// </summary>
         public long WaitingKey =>
             Progress is DuelProgress.Waiting waiting && Progress.Kind == DuelKind.Rated ? waiting.Since.ToUnixTimeSeconds() : 0;
+
+        /// <summary>
+        /// The value of the item's due key, which the hourly cleanup searches (<see cref="DuelCleanup"/>): the Unix seconds of
+        /// the moment it has something to do with the duel, the stored stage's deadline while the duel is open, and then the
+        /// moment until which the duel is kept.
+        /// </summary>
+        public long DueKey =>
+            Progress.Due.TryGet(out DateTimeOffset due) ? due.ToUnixTimeSeconds()
+            : Progress.KeptUntil.TryGet(out DateTimeOffset until) ? until.ToUnixTimeSeconds()
+            : throw new InvalidOperationException("The duel has neither a deadline nor a moment until which it is kept.");
+
+        /// <summary>The players the duel names: those who took part, but for one who deleted their online data.</summary>
+        public IReadOnlyList<DuelOpponent> Players =>
+            new[] { Option.Some(First), Second }
+                .SelectMany(side => side.TryGet(out DuelSide? taken) && taken.Who.TryGet(out DuelOpponent? who) ? new[] { who } : Array.Empty<DuelOpponent>())
+                .ToList();
 
         /// <summary>A rated duel opened at the moment by its first player, whose attempt opens with it.</summary>
         public static DuelState OpenedRated(DuelSide first, DateTimeOffset now) =>
@@ -104,18 +126,36 @@ namespace CoveredLotCloud
         /// </summary>
         public DuelState WithdrawnAt(DateTimeOffset now) => new(Progress.Withdraw(now), Code, First, Second);
 
-        /// <summary>The seat the player has in the duel; None when they are not one of its players.</summary>
+        /// <summary>
+        /// This duel, which ended or went void, without the player, who deleted their online data: their side keeps its rating
+        /// and its play and no longer says whose they were.
+        /// </summary>
+        public DuelState Without(string player) => new(
+            Progress,
+            Code,
+            Unnamed(First, player),
+            Second.TryGet(out DuelSide? second) ? Option.Some(Unnamed(second, player)) : Option.None<DuelSide>());
+
+        /// <summary>The seat the player has in the duel; None when it does not name them.</summary>
         public Option<DuelSeat> SeatOf(string player)
         {
-            if (string.Equals(First.Player, player, StringComparison.Ordinal))
+            if (First.IsOf(player))
             {
                 return Option.Some(DuelSeat.First);
             }
 
-            return Second.TryGet(out DuelSide? second) && string.Equals(second.Player, player, StringComparison.Ordinal)
-                ? Option.Some(DuelSeat.Second)
-                : Option.None<DuelSeat>();
+            return Second.TryGet(out DuelSide? second) && second.IsOf(player) ? Option.Some(DuelSeat.Second) : Option.None<DuelSeat>();
         }
+
+        /// <summary>
+        /// The player's opponent; None before a second player took the duel, once the opponent deleted their online data, and
+        /// when the duel does not name the player.
+        /// </summary>
+        public Option<DuelOpponent> OpponentOf(string player) =>
+            SeatOf(player).TryGet(out DuelSeat seat) && SideIn(OtherSeat(seat)).TryGet(out DuelSide? other) ? other.Who : Option.None<DuelOpponent>();
+
+        /// <summary>The seat across from this one.</summary>
+        public static DuelSeat OtherSeat(DuelSeat seat) => seat == DuelSeat.First ? DuelSeat.Second : DuelSeat.First;
 
         /// <summary>The player in the seat; None for the second seat before a second player took the duel.</summary>
         public Option<DuelSide> SideIn(DuelSeat seat) => seat switch
@@ -127,7 +167,7 @@ namespace CoveredLotCloud
 
         /// <summary>
         /// The play of the seat as the stage knows it: its counted result, or an attempt not sent in time; None while that
-        /// seat's attempt is open or has not opened, and in a withdrawn duel, which keeps no play.
+        /// seat's attempt is open or has not opened, and when a withdrawn duel went void before it was in.
         /// </summary>
         public Option<DuelPlay> PlayOf(DuelSeat seat) => (Progress, seat) switch
         {
@@ -136,6 +176,7 @@ namespace CoveredLotCloud
             (DuelProgress.Ended ended, DuelSeat.First) => Option.Some(ended.First),
             (DuelProgress.Ended ended, DuelSeat.Second) => Option.Some(ended.Second),
             (DuelProgress.Unanswered unanswered, DuelSeat.First) => Option.Some(unanswered.First),
+            (DuelProgress.Withdrawn withdrawn, DuelSeat.First) => withdrawn.First,
             _ => Option.None<DuelPlay>(),
         };
 
@@ -200,7 +241,8 @@ namespace CoveredLotCloud
                 EndedStage => new DuelProgress.Ended(
                     kind, opened, FirstPlay(first), DuelJson.PlayIn(SecondOf(second), PlayField, What), DuelJson.MomentIn(state, AtField, What)),
                 UnansweredStage => new DuelProgress.Unanswered(kind, opened, FirstPlay(first), DuelJson.MomentIn(state, AtField, What)),
-                WithdrawnStage => new DuelProgress.Withdrawn(kind, opened, DuelJson.MomentIn(state, AtField, What)),
+                WithdrawnStage => new DuelProgress.Withdrawn(
+                    kind, opened, first[PlayField] is null ? Option.None<DuelPlay>() : Option.Some(FirstPlay(first)), DuelJson.MomentIn(state, AtField, What)),
                 _ => throw new FormatException(What + " has a stage that names none."),
             };
 
@@ -215,19 +257,30 @@ namespace CoveredLotCloud
         }
 
         private static DuelState TryRead(DuelProgress progress, Option<FriendCode> code, DuelSide first, Option<DuelSide> second) =>
-            (progress.Stage is DuelStage.SecondPlaying or DuelStage.Ended) == second.HasValue
-            || progress.Stage == DuelStage.Withdrawn
+            HasItsSides(progress, second) && NamesItsPlayers(progress, first, second)
                 ? new DuelState(progress, code, first, second)
-                : throw new FormatException(What + " has a second player at a stage that has none, or none at a stage that has one.");
+                : throw new FormatException(What + " has other players than its stage has, or an open duel's player without their name.");
+
+        /// <summary>Whether a second player is there exactly when the stage has one, which a withdrawn duel may or may not.</summary>
+        private static bool HasItsSides(DuelProgress progress, Option<DuelSide> second) =>
+            progress.Stage == DuelStage.Withdrawn || (progress.Stage is DuelStage.SecondPlaying or DuelStage.Ended) == second.HasValue;
+
+        /// <summary>Whether each player there is named, as every player of an open duel is; one who leaves it has it withdrawn first.</summary>
+        private static bool NamesItsPlayers(DuelProgress progress, DuelSide first, Option<DuelSide> second) =>
+            progress.ClosedAt.HasValue || (first.Who.HasValue && (!second.TryGet(out DuelSide? taker) || taker.Who.HasValue));
+
+        private static DuelSide Unnamed(DuelSide side, string player) => side.IsOf(player) ? side with { Who = Option.None<DuelOpponent>() } : side;
 
         private static JObject SideJson(DuelSide side, Option<DuelPlay> play)
         {
-            var json = new JObject
+            var json = new JObject();
+            if (side.Who.TryGet(out DuelOpponent? who))
             {
-                [PlayerField] = side.Player,
-                [LeagueAnswerJson.NameMember] = StoredJson.ArrayOf(side.Name),
-                [RatingField] = DuelJson.RatingJson(side.Rating),
-            };
+                json[PlayerField] = who.Player;
+                json[LeagueAnswerJson.NameMember] = StoredJson.ArrayOf(who.Name);
+            }
+
+            json[RatingField] = DuelJson.RatingJson(side.Rating);
             if (play.TryGet(out DuelPlay? played))
             {
                 json[PlayField] = DuelJson.PlayJson(played);
@@ -245,8 +298,9 @@ namespace CoveredLotCloud
         private static DuelPlay FirstPlay(JObject first) => DuelJson.PlayIn(first, PlayField, What);
 
         private static DuelSide SideOf(JObject side) => new(
-            StoredJson.TextIn(side, PlayerField, What),
-            StoredJson.NameIn(side, What),
+            side[PlayerField] is null
+                ? Option.None<DuelOpponent>()
+                : Option.Some(new DuelOpponent(StoredJson.TextIn(side, PlayerField, What), StoredJson.NameIn(side, What))),
             DuelJson.RatingIn(side, RatingField, What));
 
         private static FriendCode CodeIn(JObject state) =>

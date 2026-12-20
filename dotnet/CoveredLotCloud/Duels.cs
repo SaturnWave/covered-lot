@@ -18,11 +18,12 @@ namespace CoveredLotCloud
     /// and last results; GetDuel a closed duel's replays; BlockOpponent keeps a result's opponent from ever playing the player
     /// again. Every moment is the server's, to the whole second.
     /// A duel's item is the truth; each player's record follows it. The calls that open an attempt and GetDuels read the duels
-    /// the record lists first, store each deadline passed (Q193), and bring the record in line, so that a duel's end changes a
-    /// record once, whoever's call stores it. A write that fails between the duel's and a record's is mended so at that
-    /// player's next call. A player's first call that opens an attempt writes their record before anything else, since Cloud
-    /// Save's first write of an item can carry no lock: every write that opens an attempt then carries one. A failed call is
-    /// no answer; the phone asks again.
+    /// the record lists first, store each deadline passed (Q193), and bring the record in line, the opponent's first in a duel
+    /// that is over, so that a duel's end changes a record once, whoever's call stores it; the hourly cleanup does the same
+    /// for players who make no call (<see cref="DuelCleanup"/>). A write that fails between the duel's and a record's is
+    /// mended so at that player's next call. A player's first call that opens an attempt writes their record before anything
+    /// else, since Cloud Save's first write of an item can carry no lock: every write that opens an attempt then carries one.
+    /// A failed call is no answer; the phone asks again.
     /// </summary>
     public sealed class Duels
     {
@@ -42,6 +43,7 @@ namespace CoveredLotCloud
         private const int CodeDraws = 3;
 
         private readonly IDuelStore _store;
+        private readonly DuelRecords _records;
         private readonly DuelPool _pool;
 
         /// <summary>The caller's player id, which the endpoint took from their token.</summary>
@@ -56,6 +58,7 @@ namespace CoveredLotCloud
             IDuelStore store, DuelPool pool, string player, TimeProvider clock, LeagueNames names, Func<DuelId> newId, Func<FriendCode> newCode)
         {
             _store = store;
+            _records = new DuelRecords(store);
             _pool = pool;
             _player = player;
             _clock = clock;
@@ -253,7 +256,7 @@ namespace CoveredLotCloud
                 return GetDuelAnswer.Unknown();
             }
 
-            Option<string> theirs = state.Progress is DuelProgress.Ended ? read.RecordOf(OtherSeat(seat)) : Option.None<string>();
+            Option<string> theirs = state.Progress is DuelProgress.Ended ? read.RecordOf(DuelState.OtherSeat(seat)) : Option.None<string>();
             return GetDuelAnswer.Replays(read.RecordOf(seat), theirs);
         }
 
@@ -287,13 +290,12 @@ namespace CoveredLotCloud
             throw new InvalidOperationException("Other calls changed the player's duel record before every write of the block.");
         }
 
-        /// <summary>DeleteMyData's part for the duels: the player's duel record deleted, and their row of the rating board with it.</summary>
-        public Task DeleteRecordAsync() => _store.DeleteRecordAsync(_player);
-
         /// <summary>
         /// The player's record brought in line with every duel it lists, each read and its passed deadlines stored first;
         /// written as the purpose asks, unless nothing changed. Shown is the record before any result was marked seen. A duel
-        /// whose item is gone, or that does not name the player, is no longer theirs and leaves the record.
+        /// whose item is gone, or that does not name the player, is no longer theirs and leaves the record. The opponent's
+        /// record follows a duel that is over before the player's does, which lists the duel until then, so that a call that
+        /// fails on the way leaves both to the player's next one.
         /// </summary>
         private async Task<Settled> SettleAsync(DateTimeOffset now, Purpose purpose)
         {
@@ -315,6 +317,7 @@ namespace CoveredLotCloud
                     }
                 }
 
+                await FollowOpponentsAsync(duels.Values);
                 DuelRecord marked = purpose == Purpose.Answer ? settled.WithEveryResultSeen() : settled;
                 bool created = purpose != Purpose.Start || read.WriteLock is not null;
                 if (created && JToken.DeepEquals(marked.ToJson(), read.Value.ToJson()))
@@ -329,6 +332,18 @@ namespace CoveredLotCloud
             }
 
             throw new InvalidOperationException("Other calls changed the player's duel record before every write of its duels.");
+        }
+
+        /// <summary>The record of the player's opponent brought in line with each of the duels that is over, as the first call to find it so leaves it.</summary>
+        private async Task FollowOpponentsAsync(IEnumerable<StoredDuel> duels)
+        {
+            foreach (StoredDuel duel in duels.Where(duel => duel.State.Value.Progress.ClosedAt.HasValue))
+            {
+                if (duel.State.Value.OpponentOf(_player).TryGet(out DuelOpponent? opponent))
+                {
+                    await _records.FollowAsync(opponent.Player, new[] { new DuelAt(duel.Duel, duel.State.Value) }, seen: false);
+                }
+            }
         }
 
         /// <summary>
@@ -370,17 +385,17 @@ namespace CoveredLotCloud
             var paired = new HashSet<string>(record.OpponentsSince(now - DuelDeadlines.SamePairGap), StringComparer.Ordinal);
             foreach (StoredDuel own in settled.Duels.Values)
             {
-                if (own.State.Value.Second.TryGet(out DuelSide? taker))
+                if (own.State.Value.OpponentOf(_player).TryGet(out DuelOpponent? taker))
                 {
                     paired.Add(taker.Player);
                 }
             }
 
             int tries = 0;
-            foreach (WaitingDuel candidate in await _store.WaitingSinceAsync(now - DuelDeadlines.WaitTime))
+            foreach (FoundDuel candidate in await _store.WaitingSinceAsync(now - DuelDeadlines.WaitTime))
             {
                 DuelState waiting = candidate.State.Value;
-                if (!Fits(waiting, me, record, paired, now))
+                if (!FirstOfFitting(waiting, me, record, paired, now).TryGet(out DuelOpponent? first))
                 {
                     continue;
                 }
@@ -391,7 +406,7 @@ namespace CoveredLotCloud
                 }
 
                 tries++;
-                if ((await _store.RecordAsync(waiting.First.Player)).Value.HasBlocked(_player)
+                if ((await _store.RecordAsync(first.Player)).Value.HasBlocked(_player)
                     || !waiting.TakenBy(me, now).TryGet(out DuelState? taken)
                     || !(await _store.TryWriteDuelAsync(candidate.Duel, candidate.State, taken, Option.None<SentRecord>())).TryGet(out Stored<DuelState>? claimed))
                 {
@@ -407,14 +422,17 @@ namespace CoveredLotCloud
             return new Tried.Nothing();
         }
 
-        /// <summary>Whether the waiting result fits the player (<see cref="StartAsync"/>), all but the first player's own blocks, which their record holds.</summary>
-        private bool Fits(DuelState waiting, DuelSide me, DuelRecord record, IReadOnlySet<string> paired, DateTimeOffset now) =>
+        /// <summary>The first player of a waiting result that fits the player (<see cref="StartAsync"/>), all but the first player's own blocks, which their record holds; None when it does not fit.</summary>
+        private Option<DuelOpponent> FirstOfFitting(DuelState waiting, DuelSide me, DuelRecord record, IReadOnlySet<string> paired, DateTimeOffset now) =>
             waiting.Progress is DuelProgress.Waiting stage
             && stage.Kind == DuelKind.Rated
-            && !string.Equals(waiting.First.Player, _player, StringComparison.Ordinal)
-            && !record.HasBlocked(waiting.First.Player)
-            && !paired.Contains(waiting.First.Player)
-            && DuelPairing.InWindow(waiting.First.Rating.Value, me.Rating.Value, now - stage.Since);
+            && waiting.First.Who.TryGet(out DuelOpponent? first)
+            && !string.Equals(first.Player, _player, StringComparison.Ordinal)
+            && !record.HasBlocked(first.Player)
+            && !paired.Contains(first.Player)
+            && DuelPairing.InWindow(waiting.First.Rating.Value, me.Rating.Value, now - stage.Since)
+                ? waiting.First.Who
+                : Option.None<DuelOpponent>();
 
         /// <summary>
         /// A new duel of the kind with a board from the pool, the player its first player; or no board, when the pool has none
@@ -457,14 +475,16 @@ namespace CoveredLotCloud
         /// <summary>
         /// The refusal the code's duel, read at the moment, gives the player, in <see cref="DuelJoinRefusal"/>'s order; None when
         /// they play it second: it waits for a friend, or they took it and their attempt is open, and no other attempt of theirs
-        /// is. A code whose first result is not in yet was never shown, so it is no code; and between two players one of whom
-        /// blocked the other, which neither is told, it is none either.
+        /// is. A code whose first result is not in yet was never shown, so it is no code; one whose first player deleted their
+        /// online data is no code any more; and between two players one of whom blocked the other, which neither is told, it is
+        /// none either.
         /// </summary>
         private async Task<Option<DuelJoinRefusal>> JoinRefusalOfAsync(DuelId duel, DuelState state, DuelRecord record)
         {
             Option<DuelSeat> seat = state.SeatOf(_player);
             if (state.Progress is DuelProgress.FirstPlaying or DuelProgress.Withdrawn
-                || (!seat.HasValue && (record.HasBlocked(state.First.Player) || (await _store.RecordAsync(state.First.Player)).Value.HasBlocked(_player))))
+                || !state.First.Who.TryGet(out DuelOpponent? first)
+                || (!seat.HasValue && (record.HasBlocked(first.Player) || (await _store.RecordAsync(first.Player)).Value.HasBlocked(_player))))
             {
                 return Option.Some(DuelJoinRefusal.UnknownCode);
             }
@@ -591,36 +611,16 @@ namespace CoveredLotCloud
         private async Task<SubmitDuelAnswer> AnswerSentAsync(StoredDuel duel, DuelSeat seat)
         {
             DuelState state = duel.State.Value;
-            DuelRecord mine = await FollowAsync(_player, duel.Duel, state, seat, seen: seat == DuelSeat.Second);
+            RecordChange followed = await _records.FollowAsync(_player, new[] { new DuelAt(duel.Duel, state) }, seen: seat == DuelSeat.Second);
             if (seat == DuelSeat.First)
             {
                 return SubmitDuelAnswer.Waited(DuelWaitingAnswer.Of(duel.Duel, state));
             }
 
-            await FollowAsync(state.First.Player, duel.Duel, state, DuelSeat.First, seen: false);
-            KeptDuel result = mine.Results.FirstOrDefault(kept => kept.Duel.Equals(duel.Duel))
+            await FollowOpponentsAsync(new[] { duel });
+            KeptDuel result = followed.Record.Value.Results.FirstOrDefault(kept => kept.Duel.Equals(duel.Duel))
                 ?? throw new InvalidOperationException("The player's record did not list the duel whose attempt they sent.");
             return SubmitDuelAnswer.Ended(DuelResultAnswer.Of(result), duel.FirstRecord);
-        }
-
-        /// <summary>
-        /// The player's record brought in line with the duel, written unless nothing changed; the record as this call left it,
-        /// written or not, when other calls changed it before every write.
-        /// </summary>
-        private async Task<DuelRecord> FollowAsync(string player, DuelId duel, DuelState state, DuelSeat seat, bool seen)
-        {
-            DuelRecord followed = DuelRecord.New;
-            for (int pass = 1; pass <= RecordWriteAttempts; pass++)
-            {
-                Stored<DuelRecord> read = await _store.RecordAsync(player);
-                followed = read.Value.Settling(duel, state, seat, seen);
-                if (ReferenceEquals(followed, read.Value) || (await _store.TryWriteRecordAsync(player, read, followed)).HasValue)
-                {
-                    return followed;
-                }
-            }
-
-            return followed;
         }
 
         /// <summary>The name the player's league record holds, drawn and kept there first when it holds none (docs/duel-server.md section 8).</summary>
@@ -650,8 +650,6 @@ namespace CoveredLotCloud
 
         private DuelSeat SeatIn(DuelState state) =>
             state.SeatOf(_player).TryGet(out DuelSeat seat) ? seat : throw new InvalidOperationException("The player is not one of the duel's players.");
-
-        private static DuelSeat OtherSeat(DuelSeat seat) => seat == DuelSeat.First ? DuelSeat.Second : DuelSeat.First;
 
         /// <summary>What a try to start came to, its attempt kept or overtaken (<see cref="KeepAsync"/>).</summary>
         private static Tried TriedBy(Option<DuelAttemptAnswer> kept) =>

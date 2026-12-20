@@ -7,8 +7,9 @@ namespace CoveredLotCloud
     /// <summary>
     /// The duels' items in Cloud Save (docs/duel-server.md section 1), Private custom items, which only a server reaches. One
     /// for each duel, <c>test-duel-{id}</c>, whose keys are the state (<see cref="DuelState"/>), the board
-    /// (<see cref="PoolBoard"/>), the waiting key, which an index searches (<see cref="DuelState.WaitingKey"/>), and the record
-    /// each seat sent. One for each friend duel's code, <c>test-duel-code-{code}</c>, whose one key names the duel
+    /// (<see cref="PoolBoard"/>), the waiting key and the due key, which an index each searches
+    /// (<see cref="DuelState.WaitingKey"/>, <see cref="DuelState.DueKey"/>), and the record each seat sent. One for each
+    /// friend duel's code, <c>test-duel-code-{code}</c>, whose one key names the duel
     /// (<see cref="FriendCodeDuel"/>). And one for each player, <c>test-duel-player-{player id}</c>, whose keys are their duel
     /// record (<see cref="DuelRecord"/>) and, once their rating has settled, their row of the rating board, which the board's
     /// index searches (<see cref="BoardRow"/>). "test-" because only test players and bots play before the release (U30). The
@@ -33,6 +34,9 @@ namespace CoveredLotCloud
         /// <summary>The key of a duel's item that the index of the waiting results searches (docs/duel-server.md section 1).</summary>
         public const string WaitingKey = "waiting";
 
+        /// <summary>The key of a duel's item that the index of the hourly cleanup searches (docs/duel-server.md section 4).</summary>
+        public const string DueKey = "due";
+
         public const string FirstRecordKey = "record-first";
 
         public const string SecondRecordKey = "record-second";
@@ -49,8 +53,8 @@ namespace CoveredLotCloud
         /// <summary>The key of the player's name in their row of the rating board.</summary>
         public const string NameKey = LeagueAnswerJson.NameMember;
 
-        /// <summary>The most waiting duels one search reads: Cloud Save's most for a query.</summary>
-        public const int MostWaitingRead = 100;
+        /// <summary>The most duels one search finds: Cloud Save's most for a query.</summary>
+        public const int MostFound = 100;
 
         public static string Of(DuelId duel) => Prefix + duel.Hex;
 

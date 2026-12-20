@@ -15,18 +15,26 @@ namespace CoveredLotCloud.Check
     /// the host's waiting result then shows no code. The friend's concession ends the duel: its answer shows the host's win,
     /// name and replay and no rating change, GetDuels shows each player the result, as seen to the friend and as new to the
     /// host, both with their ratings as they started, and the friend is refused the code it used.
+    /// Last, the host deletes its online data (docs/duel-server.md section 9) with a duel in every stage: the ended one; a
+    /// second, which the friend plays; a third, which waits for a friend; and a fourth, which it plays itself. GetDuels then
+    /// shows the friend the second withdrawn, as new, with no attempt open, and the ended one without the host's name. The
+    /// friend's attempt and the codes of the second and the third are refused, GetDuel shows the friend its own replay of the
+    /// ended duel alone, and there is nobody left in it to block. That no item of these duels is left once the friend's data is
+    /// deleted too, tools/cloud-check.sh looks itself (<see cref="MadeItems"/>).
     /// </summary>
     public sealed class FriendDuelCheck
     {
         private readonly UgsRest _ugs;
         private readonly DuelCalls _calls;
+        private readonly DuelExpectations _expect;
         private readonly TestPlayers _players;
         private readonly CheckReport _report;
 
-        public FriendDuelCheck(UgsRest ugs, TestPlayers players, CheckReport report)
+        public FriendDuelCheck(UgsRest ugs, TestPlayers players, MadeItems items, CheckReport report)
         {
             _ugs = ugs;
-            _calls = new DuelCalls(ugs);
+            _calls = new DuelCalls(ugs, items);
+            _expect = new DuelExpectations(_calls, report);
             _players = players;
             _report = report;
         }
@@ -37,7 +45,7 @@ namespace CoveredLotCloud.Check
             TestPlayer friend = await _players.SignUpAsync();
 
             DateTimeOffset asked = DateTimeOffset.UtcNow;
-            DuelAttempt opened = await CreateAsync(host, "opens a friend duel, which it plays first", attempt => attempt.Kind == DuelKind.Friend && attempt.Seat == DuelSeat.First);
+            DuelAttempt opened = await CreateAsync(host, "opens a friend duel, which it plays first", IsToPlayFirst);
             ExpectDue(host, opened, asked, DateTimeOffset.UtcNow);
             await CreateAsync(host, "resumes its open attempt", attempt => DuelCalls.SameAttempt(attempt, opened));
             await ExpectRefusedAsync(friend, FriendCodes.New(), DuelJoinRefusal.UnknownCode, "a code no duel has");
@@ -49,8 +57,7 @@ namespace CoveredLotCloud.Check
             await ExpectRefusedAsync(host, code, DuelJoinRefusal.OwnCode, "its own code");
 
             asked = DateTimeOffset.UtcNow;
-            DuelAttempt joined = await JoinAsync(friend, code, "gives it the host's board to play second",
-                attempt => attempt.Kind == DuelKind.Friend && attempt.Seat == DuelSeat.Second && DuelCalls.SameBoard(attempt.Board, opened.Board));
+            DuelAttempt joined = await JoinAsync(friend, code, "gives it the host's board to play second", attempt => IsToPlaySecond(attempt, opened));
             ExpectDue(friend, joined, asked, DateTimeOffset.UtcNow);
             await JoinAsync(friend, code, "called again resumes that attempt", attempt => DuelCalls.SameAttempt(attempt, joined));
             await ExpectWaitingAsync(host, opened.Board.Duel, Option.None<FriendCode>(), "without the code, since the friend took the duel");
@@ -61,7 +68,50 @@ namespace CoveredLotCloud.Check
             await ExpectResultAsync(friend, opened.Board.Duel, DuelOutcome.Lost, hostName, isNew: false);
             await ExpectResultAsync(host, opened.Board.Duel, DuelOutcome.Won, friendName, isNew: true);
             await ExpectRefusedAsync(friend, code, DuelJoinRefusal.Taken, "the code it used");
+            await ExpectDeletionAsync(host, friend, opened.Board.Duel, records);
         }
+
+        /// <summary>The host's deletion with a duel in every stage, and what the friend then sees of them.</summary>
+        private async Task ExpectDeletionAsync(TestPlayer host, TestPlayer friend, DuelId ended, DuelRecords endedRecords)
+        {
+            DuelAttempt played = await CreateAsync(host, "opens a second friend duel", IsToPlayFirst);
+            DuelRecords records = DuelRecords.Of(played.Board);
+            FriendCode playedCode = await ExpectCodeAsync(host, played.Board.Duel, records);
+            await JoinAsync(friend, playedCode, "gives it the second duel's board to play", attempt => IsToPlaySecond(attempt, played));
+            DuelAttempt waiting = await CreateAsync(host, "opens a third friend duel", IsToPlayFirst);
+            FriendCode waitingCode = await ExpectCodeAsync(host, waiting.Board.Duel, DuelRecords.Of(waiting.Board));
+            await CreateAsync(host, "opens a fourth friend duel, which it does not send", IsToPlayFirst);
+
+            await CloudSaveDeletion.RunAsync(_ugs, host, _report);
+            await ExpectWithdrawnAsync(friend, played.Board.Duel, ended);
+            await _expect.RefusedAsync(friend, records.Won, DuelRefusal.UnknownDuel, "its attempt in the duel the host's deletion withdrew");
+            await ExpectRefusedAsync(friend, playedCode, DuelJoinRefusal.UnknownCode, "the code of the duel it was playing");
+            await ExpectRefusedAsync(friend, waitingCode, DuelJoinRefusal.UnknownCode, "the code of the duel that waited");
+            await _expect.ReplaysAsync(
+                friend, ended, mine: Option.Some(endedRecords.Conceded), theirs: Option.None<string>(), "its own replay of the ended duel alone, the host's deleted");
+            await _expect.BlockAsync(friend, ended, DuelBlockKind.Unknown, "the ended duel, whose host deleted its data");
+        }
+
+        /// <summary>
+        /// GetDuels of the friend once the host deleted its data: no attempt open; the duel it was playing withdrawn, as new, its
+        /// attempt not sent; and the duel that had ended, without the host's name.
+        /// </summary>
+        private async Task ExpectWithdrawnAsync(TestPlayer player, DuelId played, DuelId ended)
+        {
+            Reply reply = await _calls.GetDuelsAsync(player);
+            bool held = DuelCalls.DuelsIn(reply).TryGet(out DuelsAnswer? duels)
+                && !duels.Open.HasValue && duels.Waiting.Count == 0 && duels.Results.Count == 2
+                && duels.Results[0] is DuelResult.Withdrawn { IsNew: true, Kind: DuelKind.Friend, Mine: DuelPlay.Unsent } withdrawn && withdrawn.Duel.Equals(played)
+                && duels.Results[1] is DuelResult.Played { IsNew: false } result && ResultHolds(result, ended, DuelOutcome.Lost, Option.None<LeagueName>());
+            _report.Expect(held, "GetDuels shows " + player + " the duel it was playing withdrawn, as new, with no attempt open, and the ended one without the host's name", reply);
+        }
+
+        /// <summary>Whether the attempt is the first of a friend duel.</summary>
+        private static bool IsToPlayFirst(DuelAttempt attempt) => attempt.Kind == DuelKind.Friend && attempt.Seat == DuelSeat.First;
+
+        /// <summary>Whether the attempt is the second of the friend duel the host opened.</summary>
+        private static bool IsToPlaySecond(DuelAttempt attempt, DuelAttempt opened) =>
+            attempt.Kind == DuelKind.Friend && attempt.Seat == DuelSeat.Second && DuelCalls.SameBoard(attempt.Board, opened.Board);
 
         /// <summary>CreateFriendDuel as the player, whose answer must be an attempt as the check says. Breaks the steps off when it is not.</summary>
         private async Task<DuelAttempt> CreateAsync(TestPlayer player, string what, Func<DuelAttempt, bool> expected)
@@ -139,7 +189,7 @@ namespace CoveredLotCloud.Check
         {
             Reply reply = await _calls.SubmitAsync(player, records.Conceded);
             DuelRecordAnswer.Ended? end = DuelCalls.RecordAnswerIn(reply).TryGet(out DuelRecordAnswer? answer) ? answer as DuelRecordAnswer.Ended : null;
-            bool held = end is not null && ResultHolds(end.Result, duel, DuelOutcome.Lost, opponent) && end.TheirReplay.TryGet(out string? replay) && replay == records.Won;
+            bool held = end is not null && ResultHolds(end.Result, duel, DuelOutcome.Lost, Option.Some(opponent)) && end.TheirReplay.TryGet(out string? replay) && replay == records.Won;
             _report.Expect(held, "the concession of " + player + " ends the friend duel, its answer showing the host's win, name and replay, and no rating change", reply);
             if (end is null)
             {
@@ -152,19 +202,19 @@ namespace CoveredLotCloud.Check
             Reply reply = await _calls.GetDuelsAsync(player);
             bool held = DuelCalls.DuelsIn(reply).TryGet(out DuelsAnswer? answer)
                 && answer.Rating == DuelCalls.StartShown && answer.IsProvisional && !answer.Open.HasValue && answer.Waiting.Count == 0
-                && answer.Results.Count == 1 && answer.Results[0] is DuelResult.Played played && played.IsNew == isNew && ResultHolds(played, duel, outcome, opponent);
+                && answer.Results.Count == 1 && answer.Results[0] is DuelResult.Played played && played.IsNew == isNew && ResultHolds(played, duel, outcome, Option.Some(opponent));
             _report.Expect(held,
                 "GetDuels shows " + player + " the friend duel's result, " + DuelAnswerJson.NameOf(outcome) + " against the opponent's name, as "
                 + (isNew ? "new" : "seen") + ", its rating still " + DuelCalls.StartShown.ToString(CultureInfo.InvariantCulture) + "?",
                 reply);
         }
 
-        /// <summary>Whether the result is the friend duel's, ended as given against the opponent's name, with no rating change.</summary>
-        private static bool ResultHolds(DuelResult.Played result, DuelId duel, DuelOutcome outcome, LeagueName opponent) =>
+        /// <summary>Whether the result is the friend duel's, ended as given against the opponent's name, or against one who deleted their data, with no rating change.</summary>
+        private static bool ResultHolds(DuelResult.Played result, DuelId duel, DuelOutcome outcome, Option<LeagueName> opponent) =>
             result.Duel.Equals(duel)
             && result.Kind == DuelKind.Friend
             && DuelRules.Compare(result.Mine, result.Theirs) == outcome
-            && result.Opponent.TryGet(out LeagueName name) && name == opponent
+            && result.Opponent.Equals(opponent)
             && !result.Rating.HasValue;
     }
 }

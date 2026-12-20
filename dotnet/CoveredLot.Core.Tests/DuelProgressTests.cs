@@ -13,8 +13,8 @@ namespace CoveredLot.Core.Tests
     /// in time moves it on, and one sent at or after its deadline is refused; an attempt not sent in time counts as a
     /// concession from its deadline on; a first result waits 7 days for a second player, and the duel is void after them;
     /// a duel nobody reads has passed every deadline due by the moment it is read; each seat sends only its own open attempt,
-    /// once, and only a waiting result can be taken; a deletion leaves an open duel void and a closed one as it was; and a
-    /// closed duel is kept for 30 days.
+    /// once, and only a waiting result can be taken; a deletion leaves an open duel void, with the first player's play when it
+    /// was in, and a closed one as it was; and a closed duel is kept for 30 days.
     /// </summary>
     public sealed class DuelProgressTests
     {
@@ -170,20 +170,22 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_deletion_leaves_an_open_duel_void_from_its_moment()
+        public void A_deletion_leaves_an_open_duel_void_from_its_moment_with_the_first_player_s_play_when_it_was_in()
         {
             DuelProgress first = DuelProgress.Open(DuelKind.Rated, Opened);
             DuelProgress waiting = Sent(first, DuelSeat.First, Won(4), Opened.AddHours(1));
             DuelProgress second = Taken(waiting, Opened.AddHours(2));
             DateTimeOffset deleted = Opened.AddHours(3);
+            Option<DuelPlay> sent = Option.Some(Assert.IsType<DuelProgress.Waiting>(waiting).First);
 
-            foreach (DuelProgress open in new[] { first, waiting, second })
+            foreach ((DuelProgress open, Option<DuelPlay> play) in new[] { (first, Option.None<DuelPlay>()), (waiting, sent), (second, sent) })
             {
                 DuelProgress duel = open.Withdraw(deleted);
 
                 DuelProgress.Withdrawn withdrawn = Assert.IsType<DuelProgress.Withdrawn>(duel);
                 Assert.Equal(DuelStage.Withdrawn, duel.Stage);
                 Assert.Equal(deleted, withdrawn.At);
+                Assert.Equal(play, withdrawn.First);
                 Assert.Equal(Opened, duel.Opened);
                 Assert.Equal(Option.None<DateTimeOffset>(), duel.Due);
                 Assert.Equal(Option.Some(deleted.AddDays(30)), duel.KeptUntil);

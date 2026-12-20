@@ -20,9 +20,6 @@ namespace CoveredLotCloud
     /// </summary>
     public sealed class LeagueClose
     {
-        /// <summary>How many members' records a close reads, and then writes, at once.</summary>
-        public const int CallsAtOnce = 10;
-
         private readonly ILeagueStore _store;
 
         public LeagueClose(ILeagueStore store) => _store = store;
@@ -36,7 +33,7 @@ namespace CoveredLotCloud
                 return;
             }
 
-            IReadOnlyList<LeaguePlayer> read = await InBatchesAsync(members, member => _store.PlayerAsync(member.Key));
+            IReadOnlyList<LeaguePlayer> read = await CallBatches.RunAsync(members, member => _store.PlayerAsync(member.Key));
             List<Standing> standings = members
                 .Select((member, index) => new Standing(member.Key, read[index]))
                 .Where(standing => CountsIn(standing.Read.Record.Value, group))
@@ -48,7 +45,7 @@ namespace CoveredLotCloud
                     standing,
                     new LeagueResult(group.Period.Kind, group.Period.Key, places[index], standings.Count, points[index], LeagueRules.BandOf(places[index]))))
                 .ToList();
-            await InBatchesAsync(closings, closing => KeepResultAsync(closing, group));
+            await CallBatches.RunAsync(closings, closing => KeepResultAsync(closing, group));
             await _store.DeleteGroupAsync(group);
         }
 
@@ -79,27 +76,6 @@ namespace CoveredLotCloud
             }
 
             throw new InvalidOperationException("Another call changed a member's league record before every write of their result.");
-        }
-
-        /// <summary>The calls for the items, <see cref="CallsAtOnce"/> at a time, with their answers in the items' order.</summary>
-        private static async Task<IReadOnlyList<TAnswer>> InBatchesAsync<TItem, TAnswer>(IReadOnlyList<TItem> items, Func<TItem, Task<TAnswer>> call)
-        {
-            var answers = new List<TAnswer>(items.Count);
-            foreach (TItem[] batch in items.Chunk(CallsAtOnce))
-            {
-                answers.AddRange(await Task.WhenAll(batch.Select(call)));
-            }
-
-            return answers;
-        }
-
-        /// <summary>The calls for the items, <see cref="CallsAtOnce"/> at a time.</summary>
-        private static async Task InBatchesAsync<TItem>(IReadOnlyList<TItem> items, Func<TItem, Task> call)
-        {
-            foreach (TItem[] batch in items.Chunk(CallsAtOnce))
-            {
-                await Task.WhenAll(batch.Select(call));
-            }
         }
 
         /// <summary>A member as the close read them: their player id, and their league and daily records.</summary>

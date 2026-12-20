@@ -5,8 +5,9 @@ namespace CoveredLot.Core.Online
     /// <summary>
     /// A duel of the player's that is over, as SubmitDuel and GetDuels show it (Q192 to Q194, Q196). Closed set: played, with
     /// both plays, the outcome they give (<see cref="DuelRules.Compare"/>), the opponent's name and a rated duel's change to
-    /// the rating; or void, when no second player took it within 7 days, which changes no rating. Only
-    /// <see cref="DuelAnswerJson"/> makes one, from Cloud Code's reply.
+    /// the rating; or void, which changes no rating, because no second player took it within 7 days, or withdrawn, because the
+    /// opponent deleted their online data before it ended. Only <see cref="DuelAnswerJson"/> makes one, from Cloud Code's
+    /// reply.
     /// </summary>
     public abstract class DuelResult
     {
@@ -60,6 +61,18 @@ namespace CoveredLot.Core.Online
         public sealed class Voided : DuelResult
         {
             internal Voided(DuelId duel, DuelKind kind, DuelPlay mine, string at, bool isNew)
+                : base(duel, kind, mine, at, isNew)
+            {
+            }
+        }
+
+        /// <summary>
+        /// The opponent deleted their online data before the duel ended: it is void, and no rating changes (Q115). The player's
+        /// play is their result when they had sent one, and an attempt not sent when theirs was still open.
+        /// </summary>
+        public sealed class Withdrawn : DuelResult
+        {
+            internal Withdrawn(DuelId duel, DuelKind kind, DuelPlay mine, string at, bool isNew)
                 : base(duel, kind, mine, at, isNew)
             {
             }

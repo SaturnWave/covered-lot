@@ -37,14 +37,20 @@ namespace CoveredLotCloud
         /// <summary>The duel's item: its state with its write lock, its board and the records sent; None when there is no item.</summary>
         Task<Option<StoredDuel>> DuelAsync(DuelId duel);
 
-        /// <summary>Writes a new duel's item, its state, its board and its waiting key in one batch; the state with its write lock.</summary>
+        /// <summary>Writes a new duel's item, its state, its board and its searched keys in one batch; the state with its write lock.</summary>
         Task<Stored<DuelState>> CreateDuelAsync(DuelId duel, DuelState state, PoolBoard board);
 
         /// <summary>
-        /// Writes the duel's changed state and its waiting key in one batch under the state's lock, with the record a seat
+        /// Writes the duel's changed state and its searched keys in one batch under the state's lock, with the record a seat
         /// sent when one is given; the state as written with its new lock, or None when another call wrote it first.
         /// </summary>
         Task<Option<Stored<DuelState>>> TryWriteDuelAsync(DuelId duel, Stored<DuelState> read, DuelState changed, Option<SentRecord> sent);
+
+        /// <summary>Deletes the record the seat sent from the duel's item; done as well when there is none.</summary>
+        Task DeleteSentRecordAsync(DuelId duel, DuelSeat seat);
+
+        /// <summary>Deletes the duel's item; done as well when it is gone.</summary>
+        Task DeleteDuelAsync(DuelId duel);
 
         /// <summary>The friend duel the code leads to; None when no duel has the code.</summary>
         Task<Option<DuelId>> DuelOfCodeAsync(FriendCode code);
@@ -52,11 +58,21 @@ namespace CoveredLotCloud
         /// <summary>Writes the item that leads from the friend duel's code to the duel.</summary>
         Task WriteCodeAsync(FriendCode code, DuelId duel);
 
+        /// <summary>Deletes the item of the friend duel's code; done as well when it is gone.</summary>
+        Task DeleteCodeAsync(FriendCode code);
+
         /// <summary>
         /// The rated duels whose first result has waited since the moment given or later, the oldest first, at most
-        /// <see cref="DuelItems.MostWaitingRead"/>, each with its state's write lock, as the index on the waiting key finds them.
+        /// <see cref="DuelItems.MostFound"/>, each with its state's write lock, as the index on the waiting key finds them.
         /// </summary>
-        Task<IReadOnlyList<WaitingDuel>> WaitingSinceAsync(DateTimeOffset from);
+        Task<IReadOnlyList<FoundDuel>> WaitingSinceAsync(DateTimeOffset from);
+
+        /// <summary>
+        /// The duels whose due key is the moment given or earlier (<see cref="DuelState.DueKey"/>), the longest due first, at most
+        /// <see cref="DuelItems.MostFound"/>, each with its state's write lock, as the index on the due key finds them. The index
+        /// follows the writes about a second late, so a duel just written or deleted may still be found as it was.
+        /// </summary>
+        Task<IReadOnlyList<FoundDuel>> DueAsync(DateTimeOffset now);
 
         /// <summary>
         /// The players on the rating board whose rating is the one given or lower and whose last rated duel ended at the moment
@@ -80,8 +96,8 @@ namespace CoveredLotCloud
         };
     }
 
-    /// <summary>A duel the waiting search found, with its state and the state's write lock.</summary>
-    public sealed record WaitingDuel(DuelId Duel, Stored<DuelState> State);
+    /// <summary>A duel a search found, with its state and the state's write lock.</summary>
+    public sealed record FoundDuel(DuelId Duel, Stored<DuelState> State);
 
     /// <summary>A player a search of the rating board found, with their row.</summary>
     public sealed record RatedPlayer(string Player, BoardRow Row);

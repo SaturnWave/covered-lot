@@ -21,12 +21,15 @@ namespace CoveredLot.Core.Tests
     /// duel record, new and full. Each reads back from what it writes after Cloud Save and the module's SDK give it back,
     /// whole numbers without their ".0" and a text that looks like a date and a time read as a date, which is why moments are
     /// stored as their Unix seconds; and each is refused in any other shape. Only a rated duel's waiting stage has a waiting
-    /// key, the second its result began to wait. A record holds at most 3 waiting results, 100 results and 200 blocked
-    /// players and never a duel both open and waiting; it opens one attempt at a time, and blocks a player once, unblocking
-    /// the first blocked past 200. A friend duel's state holds its code, and a rated one's none; a result names its kind only
-    /// when it is a friend's, so that the records written before friend duels read as they are; and a code's item names its
-    /// duel. A record gives a row of the rating board, with the name of the last rated duel, once its rating has settled, and
-    /// the row's keys read back as the row, or as none under the rating that takes a player off the board.
+    /// key, the second its result began to wait; every duel has a due key, its deadline while it is open and then the moment
+    /// until which it is kept. A player who deleted their online data leaves a closed duel their rating and their play alone,
+    /// and their opponent's record no trace of who they were. A record holds at most 3 waiting results, 100 results and 200
+    /// blocked players and never a duel both open and waiting; it opens one attempt at a time, and blocks a player once,
+    /// unblocking the first blocked past 200. A friend duel's state holds its code, and a rated one's none; a result names its
+    /// kind only when it is a friend's, so that the records written before friend duels read as they are, and says it was
+    /// withdrawn only when it was; and a code's item names its duel. A record gives a row of the rating board, with the name of
+    /// the last rated duel, once its rating has settled, and the row's keys read back as the row, or as none under the rating
+    /// that takes a player off the board.
     /// </summary>
     public sealed class DuelStoredTests
     {
@@ -36,8 +39,11 @@ namespace CoveredLot.Core.Tests
 
         private static readonly FriendCode Code = Some(FriendCode.Parse("7KQ4MXT9"));
 
-        private static readonly DuelSide First = new("player-one-of-the-test", new LeagueName(12, 345), DuelRatings.Start);
-        private static readonly DuelSide Second = new("player-two-of-the-test", new LeagueName(0, 65535), DuelRatings.Start with { Value = new RatingValue(1662.5) });
+        private const string PlayerOne = "player-one-of-the-test";
+        private const string PlayerTwo = "player-two-of-the-test";
+
+        private static readonly DuelSide First = new(PlayerOne, new LeagueName(12, 345), DuelRatings.Start);
+        private static readonly DuelSide Second = new(PlayerTwo, new LeagueName(0, 65535), DuelRatings.Start with { Value = new RatingValue(1662.5) });
 
         private static readonly DailyResult Won = new(DailyEnd.Won, new Peak(new CapacityCount(4)), new PeakPar(new CapacityCount(4)));
         private static readonly DailyResult Failed = new(DailyEnd.Failed, new Peak(new CapacityCount(3)), new PeakPar(new CapacityCount(4)));
@@ -63,7 +69,8 @@ namespace CoveredLot.Core.Tests
                 new[]
                 {
                     DuelStage.FirstPlaying, DuelStage.Waiting, DuelStage.SecondPlaying, DuelStage.Ended, DuelStage.Unanswered,
-                    DuelStage.Withdrawn, DuelStage.Waiting, DuelStage.Ended, DuelStage.Waiting,
+                    DuelStage.Withdrawn, DuelStage.Waiting, DuelStage.Ended, DuelStage.Withdrawn, DuelStage.Withdrawn, DuelStage.Ended,
+                    DuelStage.Waiting,
                 },
                 read.Select(state => state.Progress.Stage));
             Assert.All(states.Zip(read), pair => Assert.True(
@@ -80,8 +87,43 @@ namespace CoveredLot.Core.Tests
             IReadOnlyList<DuelState> states = States();
 
             Assert.Equal(
-                new[] { 0, (Noon + Hour).ToUnixTimeSeconds(), 0, 0, 0, 0, (Noon + Day).ToUnixTimeSeconds(), 0, 0 },
+                new[] { 0, (Noon + Hour).ToUnixTimeSeconds(), 0, 0, 0, 0, (Noon + Day).ToUnixTimeSeconds(), 0, 0, 0, 0, 0 },
                 states.Select(state => state.WaitingKey));
+        }
+
+        [Fact]
+        public void A_duel_s_due_key_is_its_deadline_while_it_is_open_and_then_the_moment_until_which_it_is_kept()
+        {
+            TimeSpan kept = DuelDeadlines.KeptAfterEnd;
+
+            Assert.Equal(
+                new[]
+                {
+                    Noon + Day, Noon + Hour + DuelDeadlines.WaitTime, Noon + 2 * Hour + Day, Noon + 3 * Hour + kept,
+                    Noon + Hour + DuelDeadlines.WaitTime + kept, Noon + TimeSpan.FromMinutes(1) + kept, Noon + Day + DuelDeadlines.WaitTime,
+                    Noon + 2 * Hour + Day + kept, Noon + 2 * Hour + kept, Noon + 3 * Hour + kept, Noon + 3 * Hour + kept,
+                    Noon + Hour + DuelDeadlines.WaitTime,
+                }.Select(due => due.ToUnixTimeSeconds()),
+                States().Select(state => state.DueKey));
+        }
+
+        [Fact]
+        public void A_player_who_deleted_their_data_leaves_a_closed_duel_their_rating_and_their_play_alone()
+        {
+            IReadOnlyList<DuelState> states = States();
+            DuelState ended = states[3];
+
+            DuelState left = ended.Without(PlayerOne);
+
+            Assert.Equal(
+                "{\"rating\":{\"value\":1500.0,\"deviation\":500.0,\"volatility\":0.09},\"play\":{\"end\":\"won\",\"peak\":4,\"par\":4}}",
+                left.ToJson()["first"]!.ToString(Formatting.None));
+            Assert.True(JToken.DeepEquals(ended.ToJson()["second"], left.ToJson()["second"]));
+            Assert.Equal(new[] { PlayerTwo }, left.Players.Select(player => player.Player));
+            Assert.False(left.SeatOf(PlayerOne).HasValue);
+            Assert.Equal((DuelSeat.Second, false), (Some(left.SeatOf(PlayerTwo)), left.OpponentOf(PlayerTwo).HasValue));
+            Assert.Equal((PlayerTwo, PlayerOne), (Some(ended.OpponentOf(PlayerOne)).Player, Some(ended.OpponentOf(PlayerTwo)).Player));
+            Assert.All(states.Take(3), open => Assert.Throws<ArgumentException>(() => open.Without(PlayerOne)));
         }
 
         [Fact]
@@ -90,7 +132,10 @@ namespace CoveredLot.Core.Tests
             IReadOnlyList<DuelState> states = States();
             JObject waiting = states[1].ToJson();
             JObject friend = states[^1].ToJson();
-            JToken secondSide = states[3].ToJson()["second"]!;
+            JObject ended = states[3].ToJson();
+            JToken secondSide = ended["second"]!;
+            var firstSide = (JObject)ended["first"]!;
+            JObject withdrawn = states[9].ToJson();
 
             JToken[] shapes =
             {
@@ -113,6 +158,11 @@ namespace CoveredLot.Core.Tests
                 With(friend, "code", "7KQ4 MXT9"),
                 With(friend, "code", 7),
                 With(friend, "kind", "rated"),
+                With(waiting, "first", Without(Without(firstSide, "player"), "name")),
+                With(ended, "first", Without(firstSide, "player")),
+                With(ended, "first", Without(firstSide, "name")),
+                With(ended, "first", Without(firstSide, "play")),
+                With(withdrawn, "second", secondSide),
             };
 
             Assert.All(shapes, shape => Assert.Throws<FormatException>(() => DuelState.FromJson(shape)));
@@ -148,8 +198,12 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new OpenAttempt(Id('a'), DuelSeat.Second), Some(read.Open));
             Assert.Equal(new[] { Id('b'), Id('c'), Id('d') }, read.Waiting);
             Assert.Equal(
-                new[] { (Id('e'), DuelKind.Rated), (Id('f'), DuelKind.Rated), (Id('8'), DuelKind.Friend) },
-                read.Results.Select(result => (result.Duel, result.Kind)));
+                new[]
+                {
+                    (Id('e'), DuelKind.Rated, DuelStage.Ended), (Id('f'), DuelKind.Rated, DuelStage.Unanswered),
+                    (Id('8'), DuelKind.Friend, DuelStage.Ended), (Id('7'), DuelKind.Rated, DuelStage.Withdrawn),
+                },
+                read.Results.Select(result => (result.Duel, result.Kind, result.Stage)));
             KeptDuel played = read.Results[0];
             Assert.Equal((Noon, false), (played.At, played.Seen));
             Assert.Equal(new DuelOpponent("opponent-of-the-test", new LeagueName(7, 9)), Some(played.Opponent));
@@ -164,6 +218,7 @@ namespace CoveredLot.Core.Tests
         {
             JObject full = FullRecord();
             JObject result = (JObject)full["results"]![0]!;
+            JObject voided = (JObject)full["results"]![1]!;
 
             JToken[] shapes =
             {
@@ -184,6 +239,9 @@ namespace CoveredLot.Core.Tests
                 With(full, "results", new JArray(With(result, "at", 1.5))),
                 With(full, "results", new JArray(With(result, "kind", "rated"))),
                 With(full, "results", new JArray(With(result, "kind", "ranked"))),
+                With(full, "results", new JArray(With(result, "withdrawn", true))),
+                With(full, "results", new JArray(With(voided, "withdrawn", false))),
+                With(full, "results", new JArray(With(voided, "withdrawn", 1))),
                 With(full, "open", new JObject { ["duel"] = Hex('a'), ["seat"] = "third" }),
                 With(full, "rating", new JObject { ["value"] = 1500.0, ["deviation"] = 0.0, ["volatility"] = 0.09 }),
                 With(full, "rating", new JObject { ["value"] = 1500.0, ["deviation"] = 500.0 }),
@@ -293,9 +351,29 @@ namespace CoveredLot.Core.Tests
             Assert.Empty(open.Dropping(Id('a')).Unsettled);
         }
 
+        [Fact]
+        public void A_record_forgets_a_player_as_an_opponent_and_among_the_blocked_and_is_the_same_when_it_does_not_name_them()
+        {
+            const string gone = "opponent-of-the-test";
+            DuelRecord record = DuelRecord.FromJson(With(FullRecord(), "blocked", new JArray("blocked-player-of-the-test", gone)));
+
+            DuelRecord forgetting = record.Forgetting(gone);
+
+            Assert.Equal(record.Results.Select(result => result with { Opponent = Option.None<DuelOpponent>() }), forgetting.Results);
+            Assert.Equal(new[] { "blocked-player-of-the-test" }, forgetting.Blocked);
+            Assert.Equal((record.Rating, record.Open, record.LastRated), (forgetting.Rating, forgetting.Open, forgetting.LastRated));
+            Assert.Equal(record.Waiting, forgetting.Waiting);
+            JObject written = forgetting.ToJson();
+            Assert.DoesNotContain(gone, written.ToString(Formatting.None), StringComparison.Ordinal);
+            Assert.True(JToken.DeepEquals(written, DuelRecord.FromJson(MemoryDuelCloud.GivenBack(written)).ToJson()));
+            Assert.Same(forgetting, forgetting.Forgetting(gone));
+            Assert.Equal(new[] { gone }, record.Forgetting("blocked-player-of-the-test").Blocked);
+        }
+
         /// <summary>
         /// A duel at every stage: opened; the first result waiting; taken; ended; void; withdrawn; waiting with the first's
-        /// attempt not sent; ended with the second's not sent; and a friend's duel waiting.
+        /// attempt not sent; ended with the second's not sent; withdrawn once the first result was in, its player gone, and once
+        /// it was taken, its second player gone; ended with neither player left; and a friend's duel waiting.
         /// </summary>
         private static IReadOnlyList<DuelState> States()
         {
@@ -314,11 +392,14 @@ namespace CoveredLot.Core.Tests
                 opened.WithdrawnAt(Noon + TimeSpan.FromMinutes(1)),
                 opened.ReadAt(Noon + Day),
                 taken.ReadAt(Noon + 2 * Hour + Day),
+                waiting.WithdrawnAt(Noon + 2 * Hour).Without(PlayerOne),
+                taken.WithdrawnAt(Noon + 3 * Hour).Without(PlayerTwo),
+                ended.Without(PlayerOne).Without(PlayerTwo),
                 friend,
             };
         }
 
-        /// <summary>A record with a changed rating, an open attempt, 3 waiting results, a played result, a void one and a friend duel's, and a block.</summary>
+        /// <summary>A record with a changed rating, an open attempt, 3 waiting results, a played result, a void one, a friend duel's and a withdrawn one, and a block.</summary>
         private static JObject FullRecord()
         {
             string noon = Noon.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
@@ -331,7 +412,8 @@ namespace CoveredLot.Core.Tests
                 + "\"rating\":{\"before\":1500,\"after\":1662},\"seen\":false},"
                 + "{\"duel\":\"" + Hex('f') + "\",\"at\":" + dayBefore + ",\"mine\":{\"end\":\"unsent\"},\"seen\":true},"
                 + "{\"duel\":\"" + Hex('8') + "\",\"at\":" + dayBefore + ",\"mine\":{\"end\":\"won\",\"peak\":4,\"par\":4},\"kind\":\"friend\","
-                + "\"theirs\":{\"end\":\"unsent\"},\"opponent\":{\"player\":\"opponent-of-the-test\",\"name\":[7,9]},\"seen\":true}],"
+                + "\"theirs\":{\"end\":\"unsent\"},\"opponent\":{\"player\":\"opponent-of-the-test\",\"name\":[7,9]},\"seen\":true},"
+                + "{\"duel\":\"" + Hex('7') + "\",\"at\":" + dayBefore + ",\"mine\":{\"end\":\"unsent\"},\"withdrawn\":true,\"seen\":false}],"
                 + "\"blocked\":[\"blocked-player-of-the-test\"]}");
         }
 

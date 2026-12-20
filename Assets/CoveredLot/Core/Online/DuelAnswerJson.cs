@@ -21,7 +21,8 @@ namespace CoveredLot.Core.Online
     /// GetDuels answers <c>{"rating":1500,"provisional":true,"open":{…},"waiting":[…],"results":[…]}</c>, "open" being there only
     /// while the player has an open attempt. A result is
     /// <c>{"duel":"…","kind":"rated","outcome":"won","mine":{…},"theirs":{…},"opponent":[12,345],"rating":{"before":1500,"after":1662},"at":"…","new":true}</c>,
-    /// or <c>{"duel":"…","kind":"rated","outcome":"void","mine":{…},"at":"…"}</c>: "opponent" is absent when the opponent deleted
+    /// or <c>{"duel":"…","kind":"rated","outcome":"void","mine":{…},"at":"…"}</c> for a duel nobody took in its time, and the same
+    /// with the outcome "withdrawn" for one the opponent left by deleting their data: "opponent" is absent when the opponent deleted
     /// their data, "rating" in a friend duel, which changes none, and "new" unless the answer shows the result for the first time. A play is
     /// <c>{"end":"won","peak":5,"par":4}</c>, or <c>{"end":"unsent"}</c> for an attempt not sent in its time. GetDuel answers
     /// <c>{"state":"replays","mine":"…","theirs":"…"}</c>, a side's replay absent when it sent no attempt, or
@@ -102,10 +103,17 @@ namespace CoveredLot.Core.Online
         /// <summary>The player's last results, the newest first.</summary>
         public const string ResultsMember = "results";
 
-        /// <summary>A result's outcome for the player (<see cref="NameOf(DuelOutcome)"/>), or <see cref="VoidOutcome"/>.</summary>
+        /// <summary>
+        /// A result's outcome for the player (<see cref="NameOf(DuelOutcome)"/>), or why the duel is void:
+        /// <see cref="VoidOutcome"/> or <see cref="WithdrawnOutcome"/>.
+        /// </summary>
         public const string OutcomeMember = "outcome";
 
+        /// <summary>The duel went void because no second player took it in its time (<see cref="DuelResult.Voided"/>).</summary>
         public const string VoidOutcome = "void";
+
+        /// <summary>The duel went void because the opponent deleted their online data (<see cref="DuelResult.Withdrawn"/>).</summary>
+        public const string WithdrawnOutcome = "withdrawn";
 
         /// <summary>The player's own play, or in GetDuel's answer their own replay.</summary>
         public const string MineMember = "mine";
@@ -227,7 +235,7 @@ namespace CoveredLot.Core.Online
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Not an outcome of a duel."),
         };
 
-        /// <summary>The outcome the answer spells so; None for any other text, <see cref="VoidOutcome"/> among them.</summary>
+        /// <summary>The outcome the answer spells so; None for any other text, a void duel's two among them.</summary>
         public static Option<DuelOutcome> OutcomeNamed(string name) => WireNames.Named(Outcomes, NameOf, name);
 
         /// <summary>
@@ -490,9 +498,9 @@ namespace CoveredLot.Core.Online
         }
 
         /// <summary>
-        /// The result the object holds; null after reporting each problem. A void result holds only the duel, its kind, the
-        /// player's play, the time and the new mark; a played one also the opponent's play, the outcome the two plays give and,
-        /// in a rated duel alone, the change to the rating.
+        /// The result the object holds; null after reporting each problem. A void or withdrawn result holds only the duel, its
+        /// kind, the player's play, the time and the new mark; a played one also the opponent's play, the outcome the two plays
+        /// give and, in a rated duel alone, the change to the rating.
         /// </summary>
         private static DuelResult? ResultOf(JsonFields result)
         {
@@ -502,12 +510,17 @@ namespace CoveredLot.Core.Online
             DuelPlay? mine = PlayIn(result, MineMember);
             string? at = TimeIn(result, AtMember);
             bool? isNew = AnswerFields.MarkIn(result, NewMember, "is not true, which only a result shown for the first time holds");
-            if (outcomeName == VoidOutcome)
+            if (outcomeName == VoidOutcome || outcomeName == WithdrawnOutcome)
             {
                 result.RejectUnknownFields();
-                return duel.TryGet(out DuelId? voided) && kindRead.TryGet(out DuelKind voidedKind) && mine != null && at != null && isNew != null
-                    ? new DuelResult.Voided(voided, voidedKind, mine, at, isNew.Value)
-                    : null;
+                if (!duel.TryGet(out DuelId? over) || !kindRead.TryGet(out DuelKind overKind) || mine == null || at == null || isNew == null)
+                {
+                    return null;
+                }
+
+                return outcomeName == VoidOutcome
+                    ? new DuelResult.Voided(over, overKind, mine, at, isNew.Value)
+                    : new DuelResult.Withdrawn(over, overKind, mine, at, isNew.Value);
             }
 
             Option<DuelOutcome> outcome = outcomeName == null ? Option.None<DuelOutcome>() : OutcomeNamed(outcomeName);

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -15,14 +14,14 @@ namespace CoveredLotCloud.Check
     public sealed class TestPlayers
     {
         private readonly UgsRest _ugs;
-        private readonly string _file;
+        private readonly LineFile _file;
         private readonly List<TestPlayer> _made = new();
         private readonly Lock _gate = new();
 
         public TestPlayers(UgsRest ugs, string file)
         {
             _ugs = ugs;
-            _file = file;
+            _file = new LineFile(file);
         }
 
         /// <summary>Every player made or signed in again so far, in that order, each once with its latest tokens.</summary>
@@ -46,13 +45,7 @@ namespace CoveredLotCloud.Check
             TestPlayer player = await _ugs.SignUpAsync();
             lock (_gate)
             {
-                string? folder = Path.GetDirectoryName(Path.GetFullPath(_file));
-                if (folder is not null)
-                {
-                    Directory.CreateDirectory(folder);
-                }
-
-                File.AppendAllText(_file, player.Id + "\n");
+                _file.Add(player.Id);
                 _made.Add(player);
             }
 

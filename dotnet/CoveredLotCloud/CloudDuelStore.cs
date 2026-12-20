@@ -17,9 +17,9 @@ namespace CoveredLotCloud
     /// The duels' store in Unity's Cloud Save, read and written with the call's service token (docs/duel-server.md section 1).
     /// The duels, the friend duels' codes and the players' duel records are Private custom items, which only a server reaches
     /// (<see cref="DuelItems"/>); a player's league record, which holds their name, is the Protected item the league keeps. A
-    /// duel's state, waiting key and sent record are written in one batch, and so are a player's duel record and their row of
+    /// duel's state, searched keys and sent record are written in one batch, and so are a player's duel record and their row of
     /// the rating board: Cloud Save applies a custom item's batch whole or not at all. An item no call has written yet reads
-    /// as nothing, whether Cloud Save answers 404 or an empty page.
+    /// as nothing, whether Cloud Save answers 404 or an empty page, and a delete of what is gone is done.
     /// </summary>
     public sealed class CloudDuelStore : IDuelStore
     {
@@ -52,17 +52,7 @@ namespace CoveredLotCloud
             return written.TryGet(out string? writeLock) ? Option.Some(new Stored<DuelRecord>(changed, writeLock)) : Option.None<Stored<DuelRecord>>();
         }
 
-        public async Task DeleteRecordAsync(string player)
-        {
-            try
-            {
-                await _client.CloudSaveData.DeletePrivateCustomItemsAsync(_context, _context.ServiceToken, _context.ProjectId, DuelItems.OfPlayer(player));
-            }
-            catch (ApiException gone) when (gone.Response?.StatusCode == HttpStatusCode.NotFound)
-            {
-                // Nothing to do: the player has no item, which is what the delete is for. Every other refusal still throws.
-            }
-        }
+        public Task DeleteRecordAsync(string player) => DeleteItemAsync(DuelItems.OfPlayer(player));
 
         public async Task<Stored<LeagueRecord>> LeagueRecordAsync(string player)
         {
@@ -109,6 +99,7 @@ namespace CoveredLotCloud
                 new(DuelItems.StateKey, state.ToJson()),
                 new(DuelItems.BoardKey, board.ToJson()),
                 new(DuelItems.WaitingKey, state.WaitingKey),
+                new(DuelItems.DueKey, state.DueKey),
             });
             ApiResponse<SetItemBatchResponse> response = await _client.CloudSaveData.SetPrivateCustomItemBatchAsync(
                 _context, _context.ServiceToken, _context.ProjectId, DuelItems.Of(duel), body);
@@ -122,6 +113,7 @@ namespace CoveredLotCloud
             {
                 new(DuelItems.StateKey, changed.ToJson(), writeLock),
                 new(DuelItems.WaitingKey, changed.WaitingKey),
+                new(DuelItems.DueKey, changed.DueKey),
             };
             if (sent.TryGet(out SentRecord? record))
             {
@@ -131,6 +123,12 @@ namespace CoveredLotCloud
             Option<string> written = await TryWriteBatchAsync(DuelItems.Of(duel), items, DuelItems.StateKey);
             return written.TryGet(out string? newLock) ? Option.Some(new Stored<DuelState>(changed, newLock)) : Option.None<Stored<DuelState>>();
         }
+
+        public Task DeleteSentRecordAsync(DuelId duel, DuelSeat seat) =>
+            DeleteAsync(() => _client.CloudSaveData.DeletePrivateCustomItemAsync(
+                _context, _context.ServiceToken, _context.ProjectId, DuelItems.Of(duel), DuelItems.RecordKeyOf(seat)));
+
+        public Task DeleteDuelAsync(DuelId duel) => DeleteItemAsync(DuelItems.Of(duel));
 
         public async Task<Option<DuelId>> DuelOfCodeAsync(FriendCode code)
         {
@@ -145,33 +143,38 @@ namespace CoveredLotCloud
                 _context, _context.ServiceToken, _context.ProjectId, DuelItems.OfCode(code),
                 new SetItemBody(DuelItems.CodeDuelKey, new FriendCodeDuel(duel).ToJson()));
 
-        /// <summary>One query of the index on the waiting key, the oldest first, which returns each duel's state with its write lock.</summary>
-        public async Task<IReadOnlyList<WaitingDuel>> WaitingSinceAsync(DateTimeOffset from)
-        {
-            var query = new QueryIndexBody(
-                new List<FieldFilter> { new(DuelItems.WaitingKey, from.ToUnixTimeSeconds(), FieldFilter.OpEnum.GE, asc: true) },
-                new List<string> { DuelItems.StateKey },
-                limit: DuelItems.MostWaitingRead);
-            ApiResponse<QueryIndexResponse> response = await _client.CloudSaveData.QueryPrivateCustomDataAsync(
-                _context, _context.ServiceToken, _context.ProjectId, query);
-            var waiting = new List<WaitingDuel>();
-            foreach (QueryIndexResponseResultsInner result in response.Data.Results ?? new List<QueryIndexResponseResultsInner>())
-            {
-                Item? state = ItemIn(result.Data ?? new List<Item>(), DuelItems.StateKey);
-                if (DuelItems.DuelOf(result.Id?.GetString() ?? string.Empty).TryGet(out DuelId? duel) && state is not null)
-                {
-                    waiting.Add(new WaitingDuel(duel, new Stored<DuelState>(DuelState.FromJson(ValueOf(state)), state.WriteLock)));
-                }
-            }
+        public Task DeleteCodeAsync(FriendCode code) => DeleteItemAsync(DuelItems.OfCode(code));
 
-            return waiting;
-        }
+        public Task<IReadOnlyList<FoundDuel>> WaitingSinceAsync(DateTimeOffset from) =>
+            FoundAsync(new FieldFilter(DuelItems.WaitingKey, from.ToUnixTimeSeconds(), FieldFilter.OpEnum.GE, asc: true));
+
+        public Task<IReadOnlyList<FoundDuel>> DueAsync(DateTimeOffset now) =>
+            FoundAsync(new FieldFilter(DuelItems.DueKey, now.ToUnixTimeSeconds(), FieldFilter.OpEnum.LE, asc: true));
 
         public Task<IReadOnlyList<RatedPlayer>> RatedUpToAsync(int rating, DateTimeOffset since, int most) =>
             RatedAsync(rating, FieldFilter.OpEnum.LE, since, most, lowestFirst: false);
 
         public Task<IReadOnlyList<RatedPlayer>> RatedAboveAsync(int rating, DateTimeOffset since, int most) =>
             RatedAsync(rating, FieldFilter.OpEnum.GT, since, most, lowestFirst: true);
+
+        /// <summary>One query of the index on the filter's key, in the filter's order, which returns each duel's state with its write lock.</summary>
+        private async Task<IReadOnlyList<FoundDuel>> FoundAsync(FieldFilter filter)
+        {
+            var query = new QueryIndexBody(new List<FieldFilter> { filter }, new List<string> { DuelItems.StateKey }, limit: DuelItems.MostFound);
+            ApiResponse<QueryIndexResponse> response = await _client.CloudSaveData.QueryPrivateCustomDataAsync(
+                _context, _context.ServiceToken, _context.ProjectId, query);
+            var found = new List<FoundDuel>();
+            foreach (QueryIndexResponseResultsInner result in response.Data.Results ?? new List<QueryIndexResponseResultsInner>())
+            {
+                Item? state = ItemIn(result.Data ?? new List<Item>(), DuelItems.StateKey);
+                if (DuelItems.DuelOf(result.Id?.GetString() ?? string.Empty).TryGet(out DuelId? duel) && state is not null)
+                {
+                    found.Add(new FoundDuel(duel, new Stored<DuelState>(DuelState.FromJson(ValueOf(state)), state.WriteLock)));
+                }
+            }
+
+            return found;
+        }
 
         /// <summary>
         /// One query of the rating board's index, which holds each player's rating and then their last duel, so the query names
@@ -212,6 +215,22 @@ namespace CoveredLotCloud
                 (await _client.CloudSaveData.SetPrivateCustomItemBatchAsync(
                     _context, _context.ServiceToken, _context.ProjectId, customId, new SetItemBatchBody(items))).Data,
                 lockedKey));
+
+        /// <summary>Deletes the custom item, every key of it.</summary>
+        private Task DeleteItemAsync(string customId) =>
+            DeleteAsync(() => _client.CloudSaveData.DeletePrivateCustomItemsAsync(_context, _context.ServiceToken, _context.ProjectId, customId));
+
+        private static async Task DeleteAsync(Func<Task> delete)
+        {
+            try
+            {
+                await delete();
+            }
+            catch (ApiException gone) when (gone.Response?.StatusCode == HttpStatusCode.NotFound)
+            {
+                // Nothing to do: what the delete is for is gone already. Every other refusal still throws.
+            }
+        }
 
         private async Task<List<Item>> ItemsAsync(string customId, List<string> keys)
         {

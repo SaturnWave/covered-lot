@@ -10,16 +10,17 @@ namespace CoveredLotCloud
     /// <summary>The player's open attempt: the duel, and their seat in it.</summary>
     public sealed record OpenAttempt(DuelId Duel, DuelSeat Seat);
 
-    /// <summary>An opponent as a kept result remembers them: their player id, which pairing and blocking read and no answer carries, and their name.</summary>
+    /// <summary>A player of a duel as the other player knows them: their player id, which pairing and blocking read and no answer carries, and their name.</summary>
     public sealed record DuelOpponent(string Player, LeagueName Name);
 
     /// <summary>
-    /// A duel's result as the player's record keeps it: the duel's kind, the moment it ended or went void, the player's play,
-    /// the opponent's play (None for a void duel), the opponent (None for a duel nobody took), the rating change (a rated duel
-    /// that ended), and whether an answer has shown it.
+    /// A duel's result as the player's record keeps it: the duel's kind, the stage it closed at (ended, or void: unanswered, or
+    /// withdrawn because the opponent deleted their online data) and the moment it did, the player's play, the opponent's play
+    /// (None for a void duel), the opponent (None for a duel nobody took, and once the opponent deleted their online data), the
+    /// rating change (a rated duel that ended), and whether an answer has shown it.
     /// </summary>
     public sealed record KeptDuel(
-        DuelId Duel, DuelKind Kind, DateTimeOffset At, DuelPlay Mine, Option<DuelPlay> Theirs, Option<DuelOpponent> Opponent,
+        DuelId Duel, DuelKind Kind, DuelStage Stage, DateTimeOffset At, DuelPlay Mine, Option<DuelPlay> Theirs, Option<DuelOpponent> Opponent,
         Option<DuelRatingChange> Rating, bool Seen);
 
     /// <summary>The last rated duel that changed a player's rating: the moment of the change, and the name the player had in that duel.</summary>
@@ -32,7 +33,8 @@ namespace CoveredLotCloud
     /// oldest first), their last 100 results (newest first), and the players they blocked (at most 200, oldest first).
     /// <c>{"v":1,"rating":{…},"changed":1797782400,"name":[12,345],"open":{"duel":"…","seat":"first"},"waiting":["…"],"results":[{"duel":"…","at":1797782400,"mine":{…},"theirs":{…},"opponent":{"player":"…","name":[12,345]},"rating":{"before":1500,"after":1662},"seen":true}],"blocked":["…"]}</c>,
     /// "changed" and "name" absent before the first change, "open" while no attempt is open; a friend duel's result also has
-    /// <c>"kind":"friend"</c>, which no rated duel's names. A duel's end changes the record once:
+    /// <c>"kind":"friend"</c>, which no rated duel's names, and a withdrawn one's <c>"withdrawn":true</c>. "opponent" is absent
+    /// when the opponent deleted their online data (<see cref="Forgetting"/>). A duel's end changes the record once:
     /// <see cref="Settling"/> moves the duel from the open attempt or the waiting results into the results. The record gives
     /// the player's row of the rating board (<see cref="BoardRow"/>), which is written with it. Only the module writes it, so
     /// a stored value reads only when writing it back gives the same value (<see cref="DuelJson.SameAsWritten"/>).
@@ -59,6 +61,7 @@ namespace CoveredLotCloud
         private const string PlayerField = "player";
         private const string BeforeField = "before";
         private const string AfterField = "after";
+        private const string WithdrawnField = "withdrawn";
         private const string SeenField = "seen";
 
         private DuelRecord(
@@ -155,27 +158,25 @@ namespace CoveredLotCloud
                     : this;
             }
 
-            DuelSeat other = seat == DuelSeat.First ? DuelSeat.Second : DuelSeat.First;
-            Option<DuelOpponent> opponent = stored.SideIn(other).TryGet(out DuelSide? side)
-                ? Option.Some(new DuelOpponent(side.Player, side.Name))
-                : Option.None<DuelOpponent>();
+            DuelSeat other = DuelState.OtherSeat(seat);
+            Option<DuelOpponent> opponent = stored.SideIn(other).TryGet(out DuelSide? side) ? side.Who : Option.None<DuelOpponent>();
             DuelPlay mine = stored.PlayOf(seat).Or(new DuelPlay.Unsent());
             DuelRating rating = Rating;
             Option<LastRatedDuel> lastRated = LastRated;
             Option<DuelRatingChange> change = Option.None<DuelRatingChange>();
             Option<DuelPlay> theirs = Option.None<DuelPlay>();
-            if (stored.Progress is DuelProgress.Ended ended && side is not null && stored.SideIn(seat).TryGet(out DuelSide? own))
+            if (stored.Progress is DuelProgress.Ended ended && side is not null)
             {
                 theirs = stored.PlayOf(other);
                 if (ended.Kind == DuelKind.Rated)
                 {
                     rating = DuelRatings.After(Rating, Changed, Glicko2Game.Against(side.Rating, ended.OutcomeFor(seat)), at);
                     change = Option.Some(new DuelRatingChange(ShownRating, DuelRatings.Shown(rating.Value)));
-                    lastRated = LastRated.TryGet(out LastRatedDuel? last) && last.At > at ? LastRated : Option.Some(new LastRatedDuel(at, own.Name));
+                    lastRated = LastRated.TryGet(out LastRatedDuel? last) && last.At > at ? LastRated : Option.Some(new LastRatedDuel(at, NameIn(stored, seat)));
                 }
             }
 
-            var kept = new KeptDuel(duel, stored.Progress.Kind, at, mine, theirs, opponent, change, seen);
+            var kept = new KeptDuel(duel, stored.Progress.Kind, stored.Progress.Stage, at, mine, theirs, opponent, change, seen);
             List<KeptDuel> results = Results.Prepend(kept).OrderByDescending(result => result.At).Take(DuelRules.ResultsKept).ToList();
             return new DuelRecord(
                 rating, lastRated, isOpen ? Option.None<OpenAttempt>() : Open, Waiting.Where(waiting => !waiting.Equals(duel)).ToList(), results, Blocked);
@@ -197,6 +198,23 @@ namespace CoveredLotCloud
                 : new DuelRecord(Rating, LastRated, Open, Waiting, Results, Blocked.Append(player).TakeLast(MostBlocked).ToList());
 
         public bool HasBlocked(string player) => Blocked.Contains(player, StringComparer.Ordinal);
+
+        /// <summary>
+        /// This record without the player, who deleted their online data (Q115): no result keeps them as its opponent, and they
+        /// are no longer blocked. The same record when it does not name them.
+        /// </summary>
+        public DuelRecord Forgetting(string player)
+        {
+            bool IsAgainst(KeptDuel result) =>
+                result.Opponent.TryGet(out DuelOpponent? opponent) && string.Equals(opponent.Player, player, StringComparison.Ordinal);
+
+            return HasBlocked(player) || Results.Any(IsAgainst)
+                ? new DuelRecord(
+                    Rating, LastRated, Open, Waiting,
+                    Results.Select(result => IsAgainst(result) ? result with { Opponent = Option.None<DuelOpponent>() } : result).ToList(),
+                    Blocked.Where(blocked => !string.Equals(blocked, player, StringComparison.Ordinal)).ToList())
+                : this;
+        }
 
         /// <summary>The opponents of the results that ended or went void at the moment given or later.</summary>
         public IEnumerable<string> OpponentsSince(DateTimeOffset from) =>
@@ -258,6 +276,12 @@ namespace CoveredLotCloud
             return read;
         }
 
+        /// <summary>The name the player had in the duel, which names them for as long as they have a record to follow it.</summary>
+        private static LeagueName NameIn(DuelState stored, DuelSeat seat) =>
+            stored.SideIn(seat).TryGet(out DuelSide? own) && own.Who.TryGet(out DuelOpponent? me)
+                ? me.Name
+                : throw new InvalidOperationException("The duel does not name the player whose record follows it.");
+
         private static JObject ResultJson(KeptDuel result)
         {
             var json = new JObject
@@ -286,6 +310,11 @@ namespace CoveredLotCloud
                 json[RatingField] = new JObject { [BeforeField] = change.Before, [AfterField] = change.After };
             }
 
+            if (result.Stage == DuelStage.Withdrawn)
+            {
+                json[WithdrawnField] = true;
+            }
+
             json[SeenField] = result.Seen;
             return json;
         }
@@ -306,9 +335,11 @@ namespace CoveredLotCloud
                 ? Option.Some(new DuelRatingChange(
                     StoredJson.CountIn(rating, BeforeField, int.MaxValue, what), StoredJson.CountIn(rating, AfterField, int.MaxValue, what)))
                 : Option.None<DuelRatingChange>();
+            DuelStage voidAt = result[WithdrawnField] is null ? DuelStage.Unanswered : DuelStage.Withdrawn;
             return new KeptDuel(
                 DuelJson.DuelIn(result, DuelField, what),
                 result[KindField] is null ? DuelKind.Rated : StoredJson.NamedIn(result, KindField, DuelAnswerJson.KindNamed, what),
+                theirs.HasValue ? DuelStage.Ended : voidAt,
                 DuelJson.MomentIn(result, AtField, what),
                 DuelJson.PlayIn(result, MineField, what),
                 theirs,

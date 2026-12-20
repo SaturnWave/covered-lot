@@ -106,12 +106,14 @@ namespace CoveredLotCloud
 
         /// <summary>
         /// The progress once the duel is withdrawn at the moment: one of its players deleted their online data (Q115), or the
-        /// call that opened it lost the race to open its player's attempt. Void, with no result and no rating change, unless
-        /// it had ended or gone void by then, which stays as it was.
+        /// call that opened it lost the race to open its player's attempt. Void, with no result and no rating change, the first
+        /// player's play kept when it was in, unless it had ended or gone void by then, which stays as it was.
         /// </summary>
         public DuelProgress Withdraw(DateTimeOffset now) => ReadAt(now) switch
         {
-            FirstPlaying or Waiting or SecondPlaying => new Withdrawn(Kind, Opened, now),
+            FirstPlaying => new Withdrawn(Kind, Opened, Option.None<DuelPlay>(), now),
+            Waiting waiting => new Withdrawn(Kind, Opened, Option.Some(waiting.First), now),
+            SecondPlaying second => new Withdrawn(Kind, Opened, Option.Some(second.First), now),
             var closed => closed,
         };
 
@@ -219,11 +221,15 @@ namespace CoveredLotCloud
         /// <summary>Void: one of its players deleted their online data before it ended (Q115).</summary>
         public sealed record Withdrawn : DuelProgress
         {
-            internal Withdrawn(DuelKind kind, DateTimeOffset opened, DateTimeOffset at)
+            internal Withdrawn(DuelKind kind, DateTimeOffset opened, Option<DuelPlay> first, DateTimeOffset at)
                 : base(kind, opened)
             {
+                First = first;
                 At = at;
             }
+
+            /// <summary>The first player's play; None when their attempt was still open.</summary>
+            public Option<DuelPlay> First { get; }
 
             /// <summary>The moment it went void: the deletion's.</summary>
             public DateTimeOffset At { get; }

@@ -37,14 +37,14 @@ namespace CoveredLotCloud.Check
 
     /// <summary>
     /// The run's settings, each named on the command line that tools/cloud-check.sh gives (<see cref="Usage"/>): the
-    /// project and the player file, required once each; --bots, once at most, for the bots' run, and --close-file with it
-    /// to keep the bots for their week's close; --league-close, alone, for the close's run; or --only duels, alone, for the
-    /// live check's duel steps.
+    /// project, the player file and the item file, required once each; --bots, once at most, for the bots' run, and
+    /// --close-file with it to keep the bots for their week's close; --league-close, alone, for the close's run; or --only
+    /// duels, alone, for the live check's duel steps.
     /// </summary>
     public sealed class CheckOptions
     {
         public const string Usage =
-            "usage: CoveredLotCloud.Check --project-id <id> --player-file <path>"
+            "usage: CoveredLotCloud.Check --project-id <id> --player-file <path> --item-file <path>"
             + " [--bots <count> [--close-file <path>] | --league-close <path> | --only duels]";
 
         /// <summary>The fewest bots a run takes: one that plays alone first, then at least one more.</summary>
@@ -55,18 +55,20 @@ namespace CoveredLotCloud.Check
 
         private const string ProjectIdName = "--project-id";
         private const string PlayerFileName = "--player-file";
+        private const string ItemFileName = "--item-file";
         private const string BotsName = "--bots";
         private const string CloseFileName = "--close-file";
         private const string LeagueCloseName = "--league-close";
         private const string OnlyName = "--only";
         private const string OnlyDuels = "duels";
 
-        private static readonly string[] Names = { ProjectIdName, PlayerFileName, BotsName, CloseFileName, LeagueCloseName, OnlyName };
+        private static readonly string[] Names = { ProjectIdName, PlayerFileName, ItemFileName, BotsName, CloseFileName, LeagueCloseName, OnlyName };
 
-        private CheckOptions(string projectId, string playerFile, CheckRun run)
+        private CheckOptions(string projectId, string playerFile, string itemFile, CheckRun run)
         {
             ProjectId = projectId;
             PlayerFile = playerFile;
+            ItemFile = itemFile;
             Run = run;
         }
 
@@ -75,6 +77,9 @@ namespace CoveredLotCloud.Check
 
         /// <summary>The file each test player's id is written to, a line each, before the run uses the player.</summary>
         public string PlayerFile { get; }
+
+        /// <summary>The file the id of each item of the run's duels is written to, a line each, as soon as an answer names the duel (<see cref="MadeItems"/>).</summary>
+        public string ItemFile { get; }
 
         public CheckRun Run { get; }
 
@@ -98,13 +103,15 @@ namespace CoveredLotCloud.Check
                 }
             }
 
-            if (!values.TryGetValue(ProjectIdName, out string? projectId) || !values.TryGetValue(PlayerFileName, out string? playerFile))
+            if (!values.TryGetValue(ProjectIdName, out string? projectId)
+                || !values.TryGetValue(PlayerFileName, out string? playerFile)
+                || !values.TryGetValue(ItemFileName, out string? itemFile))
             {
                 return Option.None<CheckOptions>();
             }
 
             return RunOf(values).TryGet(out CheckRun? run)
-                ? Option.Some(new CheckOptions(projectId, playerFile, run))
+                ? Option.Some(new CheckOptions(projectId, playerFile, itemFile, run))
                 : Option.None<CheckOptions>();
         }
 

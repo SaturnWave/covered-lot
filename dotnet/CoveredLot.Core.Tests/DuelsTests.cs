@@ -31,6 +31,7 @@ namespace CoveredLot.Core.Tests
     /// at the moment a call reads a duel (Q193): an attempt not sent in 24 hours is a concession, and a result no one takes
     /// in 7 days leaves the duel void. GetDuels answers the rating, open attempt, waiting results and results, each result
     /// new once; GetDuel answers a closed duel's replays to its players; BlockOpponent keeps two players apart either way.
+    /// A deadline that one player's call stores reaches the other's record in the same call, before the player's own.
     /// A claim another call beats moves on, and an attempt another call of the player opens first is the one answered,
     /// with the duel this call took put back. Every answer reads with the phone's reader.
     /// </summary>
@@ -84,9 +85,9 @@ namespace CoveredLot.Core.Tests
             _ = await StartAsync(One, Noon);
             _ = await StartAsync(Two, Noon);
 
-            Assert.Equal(new LeagueName(12, 345), Cloud.StateOf(Id(1)).First.Name);
+            Assert.Equal(new LeagueName(12, 345), Some(Cloud.StateOf(Id(1)).First.Who).Name);
             Assert.Equal(new LeagueName(0, 1), NameOf(Two));
-            Assert.Equal(new LeagueName(0, 1), Cloud.StateOf(Id(2)).First.Name);
+            Assert.Equal(new LeagueName(0, 1), Some(Cloud.StateOf(Id(2)).First.Who).Name);
         }
 
         [Fact]
@@ -373,7 +374,7 @@ namespace CoveredLot.Core.Tests
             string answer = await StartAsync(Two, Noon + Hour);
 
             Assert.Equal(PlayingText(Id(2), "second", Noon + Hour + Day), answer);
-            Assert.Equal(other.Player, SecondOf(Id(1)).Player);
+            Assert.Equal(Some(other.Who), SecondOf(Id(1)));
         }
 
         [Fact]
@@ -441,6 +442,35 @@ namespace CoveredLot.Core.Tests
             string result = ResultText(
                 Id(1), "won", WonPlay, PlayText("failed", failed.Peak.Bays.Value), NameOf(Two), (1500, DuelRatings.Shown(won.Value)), Noon + 2 * Hour, isNew: true);
             Assert.Equal(DuelsText(won, Noon + 2 * Hour, Noon + 3 * Hour, null, null, result), shown);
+        }
+
+        [Fact]
+        public async Task A_deadline_one_player_s_call_stores_reaches_the_other_s_record_in_that_call_before_the_player_s_own()
+        {
+            _ = await WaitWithAWinAsync(One, Noon, Id(1));
+            _ = await StartAsync(Two, Noon + Hour);
+            DateTimeOffset due = Noon + Hour + Day;
+            int before = Cloud.Calls.Count;
+
+            string first = await GetAsync(One, due);
+            string[] calls = Cloud.Calls.Skip(before).ToArray();
+            string second = await GetAsync(Two, due + Hour);
+
+            Assert.Equal(
+                new[]
+                {
+                    "read record " + One, "read duel " + Id(1).Hex, "write duel " + Id(1).Hex, "read record " + Two, "write record " + Two,
+                    "write record " + One,
+                },
+                calls);
+            DuelRating won = After(DuelOutcome.Won, due);
+            DuelRating lost = After(DuelOutcome.Lost, due);
+            string wonResult = ResultText(
+                Id(1), "won", WonPlay, UnsentPlay, NameOf(Two), (1500, DuelRatings.Shown(won.Value)), due, isNew: true);
+            string lostResult = ResultText(
+                Id(1), "lost", UnsentPlay, WonPlay, NameOf(One), (1500, DuelRatings.Shown(lost.Value)), due, isNew: true);
+            Assert.Equal(DuelsText(won, due, due, null, null, wonResult), first);
+            Assert.Equal(DuelsText(lost, due, due + Hour, null, null, lostResult), second);
         }
 
         [Fact]

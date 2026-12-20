@@ -214,50 +214,61 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void The_options_give_the_live_check_its_duel_steps_the_bots_run_or_the_week_s_close_as_the_usage_names_them()
         {
-            CheckOptions live = Parsed("--project-id", "the-project", "--player-file", "the-file");
-            CheckOptions bots = Parsed("--bots", "20", "--player-file", "the-file", "--project-id", "the-project");
-            CheckOptions kept = Parsed("--project-id", "p", "--close-file", "the-close", "--player-file", "f", "--bots", "31");
-            CheckOptions close = Parsed("--project-id", "p", "--player-file", "f", "--league-close", "the-close");
-            CheckOptions duels = Parsed("--project-id", "p", "--player-file", "f", "--only", "duels");
+            CheckOptions live = Parsed("--project-id", "the-project", "--player-file", "the-file", "--item-file", "the-items");
+            CheckOptions bots = Parsed("--bots", "20", "--item-file", "the-items", "--player-file", "the-file", "--project-id", "the-project");
 
-            Assert.Equal(("the-project", "the-file"), (live.ProjectId, live.PlayerFile));
+            Assert.Equal(("the-project", "the-file", "the-items"), (live.ProjectId, live.PlayerFile, live.ItemFile));
             _ = Assert.IsType<CheckRun.Live>(live.Run);
-            Assert.Equal(("the-project", "the-file"), (bots.ProjectId, bots.PlayerFile));
+            Assert.Equal(("the-project", "the-file", "the-items"), (bots.ProjectId, bots.PlayerFile, bots.ItemFile));
             Assert.Equal(new CheckRun.Bots(20, Option.None<string>()), bots.Run);
-            Assert.Equal(new CheckRun.Bots(CheckOptions.FewestBots, Option.None<string>()), Parsed("--project-id", "p", "--player-file", "f", "--bots", "2").Run);
-            Assert.Equal(new CheckRun.Bots(CheckOptions.MostBots, Option.None<string>()), Parsed("--project-id", "p", "--player-file", "f", "--bots", "100").Run);
-            Assert.Equal(new CheckRun.Bots(31, Option.Some("the-close")), kept.Run);
-            Assert.Equal(new CheckRun.LeagueClose("the-close"), close.Run);
-            _ = Assert.IsType<CheckRun.Duels>(duels.Run);
+            Assert.Equal(new CheckRun.Bots(CheckOptions.FewestBots, Option.None<string>()), ParsedWithItsFiles("--bots", "2").Run);
+            Assert.Equal(new CheckRun.Bots(CheckOptions.MostBots, Option.None<string>()), ParsedWithItsFiles("--bots", "100").Run);
+            Assert.Equal(new CheckRun.Bots(31, Option.Some("the-close")), ParsedWithItsFiles("--close-file", "the-close", "--bots", "31").Run);
+            Assert.Equal(new CheckRun.LeagueClose("the-close"), ParsedWithItsFiles("--league-close", "the-close").Run);
+            _ = Assert.IsType<CheckRun.Duels>(ParsedWithItsFiles("--only", "duels").Run);
         }
 
         [Theory]
         [InlineData]
-        [InlineData("--project-id", "p")]
-        [InlineData("--project-id", "p", "--player-file")]
-        [InlineData("--project-id", "", "--player-file", "f")]
-        [InlineData("--project-id", "p", "--project-id", "q", "--player-file", "f")]
-        [InlineData("--project", "p", "--player-file", "f")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "1")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "101")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "+5")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--bots", " 5")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "0x14")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "-3")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "5", "--bots", "6")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--close-file", "c")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--bots", "5", "--close-file", "")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--league-close", "c", "--bots", "5")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--league-close", "c", "--close-file", "c")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--league-close", "c", "--league-close", "d")]
-        [InlineData("--project-id", "p", "--league-close", "c")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--only", "league")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--only")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--only", "duels", "--bots", "5")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--only", "duels", "--close-file", "c")]
-        [InlineData("--project-id", "p", "--player-file", "f", "--only", "duels", "--league-close", "c")]
-        public void Options_the_usage_does_not_give_are_refused(params string[] arguments) =>
+        [InlineData("--project-id", "p", "--player-file", "f")]
+        [InlineData("--project-id", "p", "--item-file", "i")]
+        [InlineData("--player-file", "f", "--item-file", "i")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--item-file")]
+        [InlineData("--project-id", "", "--player-file", "f", "--item-file", "i")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--item-file", "")]
+        [InlineData("--project", "p", "--player-file", "f", "--item-file", "i")]
+        public void Options_without_the_project_and_both_files_are_refused(params string[] arguments) =>
             Assert.False(CheckOptions.Parse(arguments).HasValue);
+
+        [Theory]
+        [InlineData("--project-id", "q")]
+        [InlineData("--item-file", "j")]
+        [InlineData("--other", "o")]
+        [InlineData("--bots", "1")]
+        [InlineData("--bots", "101")]
+        [InlineData("--bots", "+5")]
+        [InlineData("--bots", " 5")]
+        [InlineData("--bots", "0x14")]
+        [InlineData("--bots", "-3")]
+        [InlineData("--bots", "5", "--bots", "6")]
+        [InlineData("--close-file", "c")]
+        [InlineData("--bots", "5", "--close-file", "")]
+        [InlineData("--league-close", "c", "--bots", "5")]
+        [InlineData("--league-close", "c", "--close-file", "c")]
+        [InlineData("--league-close", "c", "--league-close", "d")]
+        [InlineData("--only", "league")]
+        [InlineData("--only")]
+        [InlineData("--only", "duels", "--bots", "5")]
+        [InlineData("--only", "duels", "--close-file", "c")]
+        [InlineData("--only", "duels", "--league-close", "c")]
+        public void Options_the_usage_does_not_give_beside_the_project_and_both_files_are_refused(params string[] arguments) =>
+            Assert.False(CheckOptions.Parse(WithItsFiles(arguments)).HasValue);
+
+        private static CheckOptions ParsedWithItsFiles(params string[] arguments) => Parsed(WithItsFiles(arguments));
+
+        /// <summary>The arguments after a project and both files, which every run takes.</summary>
+        private static string[] WithItsFiles(IEnumerable<string> arguments) =>
+            new[] { "--project-id", "p", "--player-file", "f", "--item-file", "i" }.Concat(arguments).ToArray();
 
         private static CheckOptions Parsed(params string[] arguments) =>
             CheckOptions.Parse(arguments).TryGet(out CheckOptions? options) ? options : throw new XunitException("The options are refused.");

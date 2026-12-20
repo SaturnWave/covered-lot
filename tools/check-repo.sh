@@ -72,6 +72,9 @@ must_be_tracked=(
   cloud/players-cannot-close-leagues.ac
   cloud/close-leagues.sched
   cloud/close-leagues.tr
+  cloud/players-cannot-clean-duels.ac
+  cloud/clean-duels.sched
+  cloud/clean-duels.tr
   dotnet/Shared/Samples/UnityReports/passed.xml
   dotnet/Shared/Samples/UnityLogs/clean.txt
   Assets/Tests/EditMode/CoreInUnityTests.cs

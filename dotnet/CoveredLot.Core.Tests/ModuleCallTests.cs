@@ -24,10 +24,10 @@ namespace CoveredLot.Core.Tests
     /// module accepts the record a won Level 1 sends; GetLeague's holds whether it asks for the month; GetDuel's and
     /// BlockOpponent's hold the duel's id, and JoinFriendDuel's the friend's code; DeleteMyData's, GetDaily's, LeaveLeague's,
     /// StartDuel's, CreateFriendDuel's, GetDuels' and GetRatingBoard's hold no parameter; each call goes to its function in
-    /// the project's module. The module offers exactly these fourteen functions and the league's CloseLeagues, under these
-    /// names and with these parameters, and its assembly and the deploy script's archive carry the module's name, which Cloud
-    /// Code takes from the archive. The schedule's trigger calls CloseLeagues each hour, players are denied it, and the deploy
-    /// script deploys the three files that say so.
+    /// the project's module. The module offers exactly these fourteen functions, the league's CloseLeagues and the duels'
+    /// CleanDuels, under these names and with these parameters, and its assembly and the deploy script's archive carry the
+    /// module's name, which Cloud Code takes from the archive. A schedule's trigger calls each of those two every hour, at a
+    /// minute of its own, players are denied them, and the deploy script deploys the files that say so.
     /// </summary>
     public sealed class ModuleCallTests
     {
@@ -131,7 +131,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_module_offers_exactly_its_fifteen_functions_with_the_parameters_the_calls_fill()
+        public void The_module_offers_exactly_its_sixteen_functions_with_the_parameters_the_calls_fill()
         {
             MethodInfo[] functions = typeof(CoveredLotCloudModule).GetMethods()
                 .Where(method => method.GetCustomAttribute<CloudCodeFunctionAttribute>() != null)
@@ -142,6 +142,7 @@ namespace CoveredLot.Core.Tests
                 new[]
                 {
                     ModuleCall.BlockOpponentFunction + "(IExecutionContext, String " + ModuleCall.DuelParameter + ")",
+                    DuelCleanup.FunctionName + "(IExecutionContext)",
                     LeagueCleanup.FunctionName + "(IExecutionContext)",
                     ModuleCall.CreateFriendDuelFunction + "(IExecutionContext)",
                     ModuleCall.DeleteMyDataFunction + "(IExecutionContext)",
@@ -170,35 +171,37 @@ namespace CoveredLot.Core.Tests
             Assert.Contains("/artifacts/local/cloud/" + ModuleCall.ModuleName + ".ccm\"", deployScript, StringComparison.Ordinal);
         }
 
-        [Fact]
-        public void The_schedule_s_trigger_calls_CloseLeagues_each_hour_and_players_are_denied_it()
+        [Theory]
+        [InlineData("close-leagues", LeagueCleanup.FunctionName, "5 * * * *")]
+        [InlineData("clean-duels", DuelCleanup.FunctionName, "20 * * * *")]
+        public void A_schedule_s_trigger_calls_its_function_each_hour_and_players_are_denied_it(string name, string function, string minute)
         {
-            JObject schedule = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath("cloud/close-leagues.sched")));
-            JObject trigger = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath("cloud/close-leagues.tr")));
-            JObject rule = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath("cloud/players-cannot-close-leagues.ac")));
+            string[] files = { "cloud/" + name + ".sched", "cloud/" + name + ".tr", "cloud/players-cannot-" + name + ".ac" };
+            JObject schedule = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath(files[0])));
+            JObject trigger = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath(files[1])));
+            JObject rule = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath(files[2])));
             string deployScript = File.ReadAllText(RepositoryLayout.FullPath("tools/cloud-deploy.sh"));
             int filesStart = deployScript.IndexOf("files=(", StringComparison.Ordinal);
             string deployed = deployScript[filesStart..deployScript.IndexOf(")\n", filesStart, StringComparison.Ordinal)];
 
             JObject fired = (JObject)Assert.Single(((JObject)schedule["Configs"]!).Properties()).Value;
             Assert.Equal(
-                "{\"EventName\":\"close-leagues\",\"Type\":\"recurring\",\"Schedule\":\"5 * * * *\",\"PayloadVersion\":1,\"Payload\":\"{}\"}",
+                "{\"EventName\":\"" + name + "\",\"Type\":\"recurring\",\"Schedule\":\"" + minute + "\",\"PayloadVersion\":1,\"Payload\":\"{}\"}",
                 fired.ToString(Newtonsoft.Json.Formatting.None));
             JObject called = (JObject)Assert.Single((JArray)trigger["Configs"]!);
-            Assert.Equal("com.unity.services.scheduler.close-leagues.v1", (string?)called["EventType"]);
+            Assert.Equal("com.unity.services.scheduler." + name + ".v1", (string?)called["EventType"]);
             Assert.Equal("cloud-code", (string?)called["ActionType"]);
-            Assert.Equal("urn:ugs:cloud-code:" + ModuleCall.ModuleName + "/" + LeagueCleanup.FunctionName, (string?)called["ActionUrn"]);
+            Assert.Equal("urn:ugs:cloud-code:" + ModuleCall.ModuleName + "/" + function, (string?)called["ActionUrn"]);
             Assert.Null(called["ActionScopeType"]);
             Assert.Null(called["Filter"]);
             JObject denied = (JObject)Assert.Single((JArray)rule["Statements"]!);
             Assert.Equal("Deny", (string?)denied["Effect"]);
             Assert.Equal("Player", (string?)denied["Principal"]);
             Assert.Equal(
-                "urn:ugs:cloud-code:/v1/projects/*/modules/" + ModuleCall.ModuleName + "/" + LeagueCleanup.FunctionName,
+                "urn:ugs:cloud-code:/v1/projects/*/modules/" + ModuleCall.ModuleName + "/" + function,
                 (string?)denied["Resource"]);
-            Assert.All(
-                new[] { "cloud/close-leagues.sched", "cloud/close-leagues.tr", "cloud/players-cannot-close-leagues.ac" },
-                file => Assert.Contains(" " + file, deployed, StringComparison.Ordinal));
+            Assert.Equal("deny_players_" + name.Replace('-', '_'), (string?)denied["Sid"]);
+            Assert.All(files, file => Assert.Contains(" " + file, deployed, StringComparison.Ordinal));
         }
 
         [Fact]

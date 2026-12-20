@@ -12,7 +12,8 @@ namespace CoveredLotCloud.Check
     /// <summary>
     /// The duels' functions as the live check calls them for a test player (docs/duel-server.md section 12), their answers as
     /// the phone's readers read them, and what both duel checks ask of an attempt. An answer is None when the call failed or
-    /// its reply does not read.
+    /// its reply does not read. Each duel and each friend's code that an answer names is noted, so that the script can look
+    /// for what is left of them (<see cref="MadeItems"/>).
     /// </summary>
     public sealed class DuelCalls
     {
@@ -20,18 +21,31 @@ namespace CoveredLotCloud.Check
         private static readonly TimeSpan ClockSkew = TimeSpan.FromMinutes(2);
 
         private readonly UgsRest _ugs;
+        private readonly MadeItems _items;
 
-        public DuelCalls(UgsRest ugs) => _ugs = ugs;
+        public DuelCalls(UgsRest ugs, MadeItems items)
+        {
+            _ugs = ugs;
+            _items = items;
+        }
 
-        public Task<Reply> StartAsync(TestPlayer player) => _ugs.CallAsync(player, ModuleCall.StartDuelFunction, new JObject());
+        public Task<Reply> StartAsync(TestPlayer player) => OpenedAsync(player, ModuleCall.StartDuelFunction);
 
-        public Task<Reply> CreateFriendAsync(TestPlayer player) => _ugs.CallAsync(player, ModuleCall.CreateFriendDuelFunction, new JObject());
+        public Task<Reply> CreateFriendAsync(TestPlayer player) => OpenedAsync(player, ModuleCall.CreateFriendDuelFunction);
 
         public Task<Reply> JoinFriendAsync(TestPlayer player, FriendCode code) =>
             _ugs.CallAsync(player, ModuleCall.JoinFriendDuelFunction, new JObject { [ModuleCall.CodeParameter] = code.Text });
 
-        public Task<Reply> SubmitAsync(TestPlayer player, string record) =>
-            _ugs.CallAsync(player, ModuleCall.SubmitDuelFunction, new JObject { [ModuleCall.RecordParameter] = record });
+        public async Task<Reply> SubmitAsync(TestPlayer player, string record)
+        {
+            Reply reply = await _ugs.CallAsync(player, ModuleCall.SubmitDuelFunction, new JObject { [ModuleCall.RecordParameter] = record });
+            if (RecordAnswerIn(reply).TryGet(out DuelRecordAnswer? answer) && answer is DuelRecordAnswer.Waiting waiting && waiting.Result.Code.TryGet(out FriendCode? code))
+            {
+                _items.Add(code);
+            }
+
+            return reply;
+        }
 
         public Task<Reply> GetDuelsAsync(TestPlayer player) => _ugs.CallAsync(player, ModuleCall.GetDuelsFunction, new JObject());
 
@@ -92,6 +106,18 @@ namespace CoveredLotCloud.Check
         /// <summary>The attempt in words, for a failure's line: its duel, its kind, its seat and when it is due, never its board.</summary>
         public static string Describe(DuelAttempt attempt) =>
             DuelAnswerJson.NameOf(attempt.Kind) + " duel " + attempt.Board.Duel.Hex + ", seat " + DuelAnswerJson.NameOf(attempt.Seat) + ", due " + attempt.Due;
+
+        /// <summary>The function that opens an attempt called for the player, the attempt's duel noted.</summary>
+        private async Task<Reply> OpenedAsync(TestPlayer player, string function)
+        {
+            Reply reply = await _ugs.CallAsync(player, function, new JObject());
+            if (StartedIn(reply).TryGet(out DuelAttempt? attempt))
+            {
+                _items.Add(attempt.Board.Duel);
+            }
+
+            return reply;
+        }
 
         private static Option<T> AnswerIn<T>(Reply reply, Func<string, FileLoadResult<T>> read)
             where T : class =>

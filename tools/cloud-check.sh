@@ -10,18 +10,22 @@
 # refuse before and after it opens the day; and two more meet the league: one with no daily, one that wins today's
 # board, joins, leaves and is deleted; and two more duel: the first opens a duel and plays it first, the second takes
 # its result, and both see the result, their changed ratings and each other's replay, and the rating board without
-# themselves on it, while neither reaches the duel's item nor the first its own duel record; and the last two play a
-# friend duel by its code. With --duels, the program runs the two duels' steps alone. With --bots <count>, that many
-# players instead play today's test board with the engine's planner bots and send their attempts, the day's figures must
-# grow by exactly theirs, and each joins this week's and this month's league. In each case the program then deletes
-# every player's Cloud Save data; the day's figures keep their counts, which are counts only, in the test pool's
-# figures. This script then checks that each player's duel record is gone, deletes their board scores and, last, the
-# account (the stats map's consequence 2), checks that each is gone, and takes the player's line out of the player file.
-# The console log, artifacts/local/cloud/cloud-check.txt, cloud-duels.txt or cloud-bots.txt, shows each player's id cut
-# short and no board's text; the full ids stay in the player file only. When a player may still hold Cloud Save data,
-# its line and its account stay, which stops the next run: run with --delete-left-player, which deletes what is left of
-# each player once its Cloud Save data is gone (delete that on the dashboard when it is not). Today's test board must be
-# in the pool (tools/daily-pool.sh). The UGS tool must already be signed in; set UGS to its path when it is not on PATH.
+# themselves on it, while neither reaches the duel's item nor the first its own duel record, nor may it call the duels'
+# hourly cleanup; and the last two play a friend duel by its code, and then the one who opened it deletes its data with
+# a duel in every stage, which the other sees withdrawn. With --duels, the program runs the two duels' steps alone. With
+# --bots <count>, that many players instead play today's test board with the engine's planner bots and send their
+# attempts, the day's figures must grow by exactly theirs, and each joins this week's and this month's league. In each
+# case the program then deletes every player's Cloud Save data; the day's figures keep their counts, which are counts
+# only, in the test pool's figures. This script then checks that no item of the duels is left, whose ids the program
+# writes to artifacts/local/cloud/duel-items.txt, a line each, and that each player's duel record is gone, deletes the
+# players' board scores and, last, the accounts (the stats map's consequence 2), checks that each is gone, and takes
+# each player's line out of the player file. A duel's item that is left goes in the hourly cleanup, 30 days after the
+# duel ended. The console log, artifacts/local/cloud/cloud-check.txt, cloud-duels.txt or cloud-bots.txt, shows each
+# player's id cut short and no board's text; the full ids stay in the player file only. When a player may still hold
+# Cloud Save data, its line and its account stay, which stops the next run: run with --delete-left-player, which deletes
+# what is left of each player once its Cloud Save data is gone (delete that on the dashboard when it is not). Today's
+# test board must be in the pool (tools/daily-pool.sh). The UGS tool must already be signed in; set UGS to its path when
+# it is not on PATH.
 #
 # With --bots <count> --keep-for-close, a run in which every expectation held, and whose first bot signs in again with
 # its session token as the close will, keeps its bots for their week's close instead of deleting them:
@@ -42,6 +46,7 @@ set -euo pipefail
 
 readonly SCRIPT_NAME=cloud-check
 readonly PLAYER_FILE=artifacts/local/cloud/test-player.txt
+readonly DUEL_ITEM_FILE=artifacts/local/cloud/duel-items.txt
 readonly CLOSE_FILE=artifacts/local/cloud/league-close.json
 readonly CLOSE_PLAYER_FILE=artifacts/local/cloud/league-close-players.txt
 readonly USAGE="usage: tools/cloud-check.sh [--duels | --bots <count> [--keep-for-close]] | --league-close | --delete-left-player"
@@ -60,14 +65,14 @@ delete_player() {
   echo "$SCRIPT_NAME: test player $(mask "$id"): no duel record left, board scores and account deleted"
 }
 
-# delete_each <function> <file> <next step>: runs the function on each id in the file, in order, keeps in the file only
+# clear_each <function> <file> <next step>: runs the function on each id in the file, in order, keeps in the file only
 # the ids it failed on, and removes the file when it failed on none. Fails, naming the next step, when it failed on any.
-delete_each() {
-  local delete="$1" file="$2" next="$3" id
+clear_each() {
+  local clear="$1" file="$2" next="$3" id
   local ids=() left=()
   mapfile -t ids < "$file"
   for id in ${ids[@]+"${ids[@]}"}; do
-    if [ -n "$id" ] && ! "$delete" "$id"; then
+    if [ -n "$id" ] && ! "$clear" "$id"; then
       left+=("$id")
     fi
   done
@@ -76,8 +81,20 @@ delete_each() {
     return 0
   fi
   printf '%s\n' "${left[@]}" > "$file"
-  echo "$SCRIPT_NAME: ${#left[@]} test player(s) left in $file; $next" >&2
+  echo "$SCRIPT_NAME: ${#left[@]} left in $file; $next" >&2
   return 1
+}
+
+# no_duel_items: succeeds when no item of the run's duels is left, now that every player of the run deleted their data,
+# and when the run made none.
+no_duel_items() {
+  local made
+  if [ ! -f "$DUEL_ITEM_FILE" ]; then
+    return 0
+  fi
+  made="$(grep -c . "$DUEL_ITEM_FILE")"
+  clear_each no_duel_item "$DUEL_ITEM_FILE" "the hourly cleanup deletes a duel 30 days after it ended" || return 1
+  echo "$SCRIPT_NAME: none of the $made items of the run's duels and codes is left"
 }
 
 # refuse_kept_week: exits with 1 when an earlier run keeps bots for the close of the week that is this one in UTC, or of
@@ -96,15 +113,16 @@ refuse_kept_week() {
   fi
 }
 
-# run_check <log> <argument>...: runs the program with the project, the player file and the arguments, its output shown
-# and kept in the log, and sets status to its exit code.
+# run_check <log> <argument>...: runs the program with the project, the player file, a new item file and the arguments,
+# its output shown and kept in the log, and sets status to its exit code.
 run_check() {
   local log="$1"
   shift
   mkdir -p "$(dirname "$log")"
+  rm -f "$DUEL_ITEM_FILE"
   status=0
   (cd dotnet && dotnet run --project CoveredLotCloud.Check -c Release -v q -- \
-    --project-id "$project_id" --player-file "../$PLAYER_FILE" "$@") 2>&1 | tee "$log" || status=$?
+    --project-id "$project_id" --player-file "../$PLAYER_FILE" --item-file "../$DUEL_ITEM_FILE" "$@") 2>&1 | tee "$log" || status=$?
 }
 
 # close_league: the week's close of the bots an earlier run kept, then their deletion. The kept bots' accounts go only
@@ -119,7 +137,7 @@ close_league() {
     echo "$SCRIPT_NAME: the close ended with $status, and the kept test players may still hold Cloud Save data, so they stay kept; run with --league-close again" >&2
     exit 1
   fi
-  if ! delete_each delete_player "$CLOSE_PLAYER_FILE" "run with --league-close again"; then
+  if ! clear_each delete_player "$CLOSE_PLAYER_FILE" "run with --league-close again"; then
     exit 1
   fi
   rm -f "$CLOSE_FILE"
@@ -180,7 +198,7 @@ if [ -f "$PLAYER_FILE" ]; then
     echo "$SCRIPT_NAME: an earlier run left $(grep -c . "$PLAYER_FILE" || true) test player(s) in $PLAYER_FILE; run with --delete-left-player" >&2
     exit 1
   fi
-  delete_each delete_left_player "$PLAYER_FILE" "run with --delete-left-player"
+  clear_each delete_left_player "$PLAYER_FILE" "run with --delete-left-player"
   exit 0
 fi
 if [ "$delete_left" = true ]; then
@@ -216,7 +234,13 @@ if [ "$keep" = true ] && [ -f "$CLOSE_FILE" ]; then
   echo "$SCRIPT_NAME: green; the bots stay kept for their week's close: run with --league-close once that week is final"
   exit 0
 fi
-delete_each delete_player "$PLAYER_FILE" "run with --delete-left-player"
+duel_items_left=false
+no_duel_items || duel_items_left=true
+clear_each delete_player "$PLAYER_FILE" "run with --delete-left-player"
+if [ "$duel_items_left" = true ]; then
+  echo "$SCRIPT_NAME: the run's duels left items behind (see $DUEL_ITEM_FILE)" >&2
+  exit 1
+fi
 if [ "$status" -ne 0 ]; then
   echo "$SCRIPT_NAME: some checks failed (see $log)" >&2
   exit 1

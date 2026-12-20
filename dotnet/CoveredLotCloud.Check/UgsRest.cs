@@ -116,6 +116,9 @@ namespace CoveredLotCloud.Check
     /// <summary>A service's answer: its status and its body as sent.</summary>
     public sealed class Reply
     {
+        /// <summary>Access Control's error code for a call a project's access rule denies.</summary>
+        private const long AccessRuleCode = 56;
+
         /// <summary>The most characters of a body that <see cref="Describe"/> shows.</summary>
         private const int MostShown = 300;
 
@@ -131,6 +134,9 @@ namespace CoveredLotCloud.Check
         public HttpStatusCode Status { get; }
 
         public string Text { get; }
+
+        /// <summary>Whether a project's access rule denied the call: 403 with Access Control's code, the only proof that a rule matches the path.</summary>
+        public bool IsDeniedByAccessRule => Status == HttpStatusCode.Forbidden && ErrorCode().TryGet(out long code) && code == AccessRuleCode;
 
         /// <summary>The body as JSON; a JSON null when it is empty or not JSON.</summary>
         public JToken Json() => Parsed(Text) ?? JValue.CreateNull();

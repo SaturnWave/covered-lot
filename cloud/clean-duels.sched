@@ -1,0 +1,12 @@
+{
+  "$schema": "https://ugs-config-schemas.unity3d.com/v1/schedules.schema.json",
+  "Configs": {
+    "clean-duels": {
+      "EventName": "clean-duels",
+      "Type": "recurring",
+      "Schedule": "20 * * * *",
+      "PayloadVersion": 1,
+      "Payload": "{}"
+    }
+  }
+}

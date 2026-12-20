@@ -18,10 +18,11 @@ namespace CoveredLot.Core.Tests
     /// out of its time. JoinFriendDuel gives the duel to the friend who types the code in, who plays second, and resumes their
     /// attempt when they type it again. The friend's result ends the duel for both players and changes no rating. A code is
     /// refused at the first check it fails, in DuelJoinRefusal's order, which leaves the duel as it is: one that leads to no
-    /// result yet, or between two players one of whom blocked the other, is unknown; one's own; one a friend took; one nobody
-    /// took in 7 days; and any code while another attempt is open. No rated StartDuel takes a friend duel, but its two players
-    /// are not paired in a rated one within a day. A friend another call beats is told so, and an attempt another call of the
-    /// player opens first stands, with the duel this call took or opened put back.
+    /// result yet, or to a duel whose first player deleted their online data, or between two players one of whom blocked the
+    /// other, is unknown; one's own; one a friend took; one nobody took in 7 days; and any code while another attempt is open.
+    /// No rated StartDuel takes a friend duel, but its two players are not paired in a rated one within a day. A friend another
+    /// call beats is told so, and an attempt another call of the player opens first stands, with the duel this call took or
+    /// opened put back.
     /// </summary>
     public sealed class FriendDuelsTests : DuelServerTests
     {
@@ -391,17 +392,20 @@ namespace CoveredLot.Core.Tests
             await AssertRefusedAsync(Two, Noon + Hour, Code(1).Text, DuelJoinRefusal.UnknownCode);
         }
 
-        /// <summary>
-        /// The player opens the friend duel of the number at the moment and sends a win along the par path, which then waits for
-        /// a friend with the code of the same number, unless another is given; the record sent.
-        /// </summary>
-        private async Task<string> WaitForAFriendAsync(string player, DateTimeOffset at, int duel, int? code = null)
+        [Fact]
+        public async Task A_duel_whose_first_player_deleted_their_data_after_the_code_was_read_is_as_unknown_as_its_code()
         {
-            Assert.Equal(PlayingText(Id(duel), "first", at + Day, DuelKind.Friend), await CreateFriendAsync(player, at));
-            string record = DuelRecordJson(WonAlongTheParPath(), Id(duel));
-            string waiting = FriendWaitingText(Id(duel), WonPlay, at, Option.Some(Code(code ?? duel)));
-            Assert.Equal("{\"verdict\":\"waiting\",\"waiting\":" + waiting + "}", await SubmitAsync(player, at, record));
-            return record;
+            await WaitForAFriendAsync(One, Noon, 1);
+            _ = await JoinFriendAsync(Two, Noon + Hour, Code(1).Text);
+            _ = await SubmitAsync(Two, Noon + 2 * Hour, DuelRecordJson(FailedAlongALosingOrder(), Id(1)));
+            await DeleteDataAsync(One, Noon + 3 * Hour);
+            bool hasCode = Cloud.HasCode(Code(1));
+
+            Cloud.WriteCode(Code(1), Id(1));
+
+            Assert.False(hasCode);
+            await AssertRefusedAsync(Three, Noon + 4 * Hour, Code(1).Text, DuelJoinRefusal.UnknownCode);
+            await AssertRefusedAsync(Two, Noon + 4 * Hour, Code(1).Text, DuelJoinRefusal.UnknownCode);
         }
 
         private async Task AssertRefusedAsync(string player, DateTimeOffset now, string code, DuelJoinRefusal reason) =>

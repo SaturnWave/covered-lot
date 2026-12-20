@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
 using CoveredLot.Core.Online;
@@ -145,8 +144,8 @@ namespace CoveredLot.Core.Tests
             Put(One, 1840, new LeagueName(1, 2), Noon - Hour);
             Put(Two, 1700, new LeagueName(3, 4), Noon - Hour);
 
-            await DuelsOf(One, Noon).DeleteRecordAsync();
-            await DuelsOf(One, Noon).DeleteRecordAsync();
+            await DeleteDataAsync(One, Noon);
+            await DeleteDataAsync(One, Noon);
 
             Assert.False(Cloud.HasRecord(One));
             Assert.Equal(BoardText(1700, "top", RowText(new LeagueName(3, 4), 1700, 1, isYou: true)), await BoardAsync(Two, Noon));
@@ -174,7 +173,5 @@ namespace CoveredLot.Core.Tests
             + (isYou ? ",\"you\":true" : string.Empty) + "}";
 
         private static string TopSearch(DateTimeOffset now) => "search rated up to 2147483647 since " + Seconds(now - Week) + " most 100";
-
-        private static string Seconds(DateTimeOffset moment) => moment.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
     }
 }

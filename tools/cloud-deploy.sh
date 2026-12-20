@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Deploys the Cloud Code module dotnet/CoveredLotCloud, the test board cloud/test-bracket.lb, the access rules
-# cloud/players-cannot-write-scores.ac, cloud/players-cannot-reach-game-data.ac and cloud/players-cannot-close-leagues.ac,
-# and the league's hourly schedule cloud/close-leagues.sched with its trigger cloud/close-leagues.tr
-# (docs/league-server.md) to the production environment of the game's Unity Cloud project, the one the game is linked
-# to in ProjectSettings.asset (Q171, Q182, U30). It publishes the
-# module for linux-x64 and zips the output into artifacts/local/cloud/CoveredLotCloud.ccm, shows the UGS tool's dry run,
-# then deploys. It never passes --reconcile, so nothing else in the project changes. The UGS tool must already be signed
-# in; this script never reads its login. Set UGS to the tool's path when it is not on PATH.
+# cloud/players-cannot-write-scores.ac, cloud/players-cannot-reach-game-data.ac, cloud/players-cannot-close-leagues.ac
+# and cloud/players-cannot-clean-duels.ac, the league's hourly schedule cloud/close-leagues.sched with its trigger
+# cloud/close-leagues.tr (docs/league-server.md), and the duels' hourly schedule cloud/clean-duels.sched with its trigger
+# cloud/clean-duels.tr (docs/duel-server.md) to the production environment of the game's Unity Cloud project, the one the
+# game is linked to in ProjectSettings.asset (Q171, Q182, U30). It publishes the module for linux-x64 and zips the output
+# into artifacts/local/cloud/CoveredLotCloud.ccm, shows the UGS tool's dry run, then deploys. It never passes --reconcile,
+# so nothing else in the project changes. The UGS tool must already be signed in; this script never reads its login. Set
+# UGS to the tool's path when it is not on PATH.
 #
 # Two limits of Unity's side shape the files. The board has no buckets: the UGS tool 2.1.0 sends a bucket size as a
 # decimal, 30.0, and the Leaderboards service refuses anything but a whole number. The first rule denies players every
@@ -14,8 +15,8 @@
 # pattern of Unity's Cloud Code docs, a test player's own score write still went through, and the broad pattern denied it
 # within a minute of its deploy. The second denies players every call on Cloud Save's game data, the custom items that
 # hold the Daily Lot's pool and figures (docs/daily-lot-server.md), on top of their Private access class; the module
-# reaches them with its service token, which no player rule touches. The third denies players the module's
-# CloseLeagues, which only the schedule's trigger calls.
+# reaches them with its service token, which no player rule touches. The third and the fourth deny players the module's
+# CloseLeagues and CleanDuels, which only the schedules' triggers call.
 #
 # The UGS tool deploys a schedule and a trigger anew each time: Unity's Scheduler and Triggers keep no change of a
 # config in place. The service account needs the roles Scheduler Configuration Editor and Triggers Configuration Editor
@@ -53,7 +54,8 @@ if [ ! -f "$archive" ]; then
 fi
 
 files=("$(native_path "$archive")" cloud/test-bracket.lb cloud/players-cannot-write-scores.ac cloud/players-cannot-reach-game-data.ac
-  cloud/players-cannot-close-leagues.ac cloud/close-leagues.sched cloud/close-leagues.tr)
+  cloud/players-cannot-close-leagues.ac cloud/close-leagues.sched cloud/close-leagues.tr
+  cloud/players-cannot-clean-duels.ac cloud/clean-duels.sched cloud/clean-duels.tr)
 "$ugs" deploy "${files[@]}" -p "$project_id" -e "$ENVIRONMENT" --dry-run
 if [ "${1:-}" = "--dry-run" ]; then
   exit 0

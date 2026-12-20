@@ -19,8 +19,8 @@ namespace CoveredLotCloud.Check
     public enum ProbeRefusal
     {
         /// <summary>
-        /// Cloud Save lets a player make this call, so only the access rule deny_players_any_game_data refuses it: 403 with
-        /// Access Control's code 56, the only proof that the rule matches the path.
+        /// Cloud Save lets a player make this call, so only the access rule deny_players_any_game_data refuses it
+        /// (<see cref="Reply.IsDeniedByAccessRule"/>).
         /// </summary>
         AccessRule,
 
@@ -46,9 +46,6 @@ namespace CoveredLotCloud.Check
     {
         /// <summary>The custom item the write probes name: one the game never reads.</summary>
         public const string UnusedCustomId = "test-daily-probe";
-
-        /// <summary>Access Control's error code for a call a project's access rule denies.</summary>
-        private const long AccessRuleCode = 56;
 
         private const string ProbeKey = "probe";
 
@@ -146,7 +143,7 @@ namespace CoveredLotCloud.Check
 
         private static bool IsRefused(Reply answer, ProbeRefusal refusal) => refusal switch
         {
-            ProbeRefusal.AccessRule => answer.Status == HttpStatusCode.Forbidden && answer.ErrorCode().TryGet(out long code) && code == AccessRuleCode,
+            ProbeRefusal.AccessRule => answer.IsDeniedByAccessRule,
             ProbeRefusal.AccessRuleOrService => answer.Status is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden,
             _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "Unknown probe refusal."),
         };

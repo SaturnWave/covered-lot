@@ -24,9 +24,6 @@ namespace CoveredLotCloud.Check
     {
         private const string DayTurned = "The UTC day turned during the league's steps; run the check again.";
 
-        /// <summary>Access Control's error code for a call a project's access rule denies.</summary>
-        private const long AccessRuleCode = 56;
-
         private static readonly LeagueKind[] Kinds = { LeagueKind.Weekly, LeagueKind.Monthly };
 
         private readonly UgsRest _ugs;
@@ -62,7 +59,7 @@ namespace CoveredLotCloud.Check
             await ExpectLeftAsync(first, rival, rivalJoined);
             await CloudSaveDeletion.RunAsync(_ugs, rival, _report);
             await ExpectNotStartedAsync(rival, "the rival, once DeleteMyData has deleted its daily,");
-            await ExpectCloseLeaguesDeniedAsync(first);
+            await ScheduledFunctions.ExpectDeniedAsync(_ugs, first, LeagueCleanup.FunctionName, _report);
 
             if (DailyDay.Today(TimeProvider.System) != today)
             {
@@ -242,13 +239,6 @@ namespace CoveredLotCloud.Check
 
             Reply again = await LeaveAsync(rival);
             _report.Expect(again.Status == HttpStatusCode.OK, "a second LeaveLeague of " + rival + ", whose keys are gone, answers 200", again);
-        }
-
-        private async Task ExpectCloseLeaguesDeniedAsync(TestPlayer player)
-        {
-            Reply denied = await _ugs.CallAsync(player, LeagueCleanup.FunctionName, new JObject());
-            bool held = denied.Status == HttpStatusCode.Forbidden && denied.ErrorCode().TryGet(out long code) && code == AccessRuleCode;
-            _report.Expect(held, "a player's call to " + LeagueCleanup.FunctionName + " is denied by its access rule (403, code 56)", denied.StatusAndCode());
         }
 
         /// <summary>The player's league record, as a read of their Protected items finds it.</summary>

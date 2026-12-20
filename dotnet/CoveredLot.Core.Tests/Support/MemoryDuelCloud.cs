@@ -16,9 +16,10 @@ namespace CoveredLot.Core.Tests.Support
     /// record, the duels' items and the friend duels' codes, every player's calls sharing them. Each write gives the value a
     /// new write lock; a write that carries another lock than the value's is refused, and one that carries none is
     /// unconditional, as in Cloud Save. Every value comes back as Cloud Save may give it, a whole number without its ".0". A
-    /// duel's batch is taken whole or not at all, the waiting search reads the items' waiting keys as the index does, and the
-    /// rating board's searches read the rows in the order of its index. A test can have another call write between a call's
-    /// read and its write, have each call take time, and read the calls' reads and writes in order.
+    /// duel's batch is taken whole or not at all, the waiting and the due search read the items' keys as their indexes do, and
+    /// the rating board's searches read the rows in the order of its index. A test can have another call write between a
+    /// call's read and its write, have each call take time, have the due index lag behind every write, and read the calls'
+    /// reads and writes in order.
     /// </summary>
     internal sealed class MemoryDuelCloud : IDuelStore
     {
@@ -31,11 +32,13 @@ namespace CoveredLot.Core.Tests.Support
         private readonly List<string> _calls = new();
         private int _locksGiven;
         private Action _eachCall = () => { };
+        private IReadOnlyDictionary<DuelId, DuelItem>? _laggingIndex;
 
         /// <summary>
         /// Every read and write the calls made, in order: "read record p1", "write record p1", "delete record p1",
-        /// "read league p1", "write league p1", "read duel {id}", "create duel {id}", "write duel {id}", "read code {code}",
-        /// "write code {code}", "search waiting {Unix seconds}", "search rated up to {rating} since {Unix seconds} most {n}",
+        /// "read league p1", "write league p1", "read duel {id}", "create duel {id}", "write duel {id}", "delete duel {id}",
+        /// "delete sent {id} first", "read code {code}", "write code {code}", "delete code {code}",
+        /// "search waiting {Unix seconds}", "search due {Unix seconds}", "search rated up to {rating} since {Unix seconds} most {n}",
         /// "search rated above {rating} since {Unix seconds} most {n}".
         /// </summary>
         public IReadOnlyList<string> Calls => _calls;
@@ -63,6 +66,12 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>The duel's stored waiting key. Fails the test when the duel has no item.</summary>
         public long WaitingKeyOf(DuelId duel) => ItemOf(duel).Waiting;
 
+        /// <summary>The duel's stored due key. Fails the test when the duel has no item.</summary>
+        public long DueKeyOf(DuelId duel) => ItemOf(duel).Due;
+
+        /// <summary>Whether a friend duel's code leads to a duel.</summary>
+        public bool HasCode(FriendCode code) => _codes.ContainsKey(code);
+
         /// <summary>The record the seat sent, as the duel's item keeps it; None before it sent one.</summary>
         public Option<string> SentRecordOf(DuelId duel, DuelSeat seat) => ItemOf(duel).RecordOf(seat);
 
@@ -81,17 +90,23 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>Another call's write of the player's league record.</summary>
         public void WriteLeagueRecord(string player, LeagueRecord record) => _leagueRecords[player] = Stamped(record);
 
-        /// <summary>Another call's change of the duel's state, with its waiting key.</summary>
+        /// <summary>Has the due search find the duels as they are now from now on, whatever the calls write or delete after it.</summary>
+        public void LeaveDueIndexBehind() => _laggingIndex = new Dictionary<DuelId, DuelItem>(_duels);
+
+        /// <summary>The duel's due key set by hand, as for a duel written before the key was: its state stays as it is.</summary>
+        public void SetDueKey(DuelId duel, DateTimeOffset due) => _duels[duel] = ItemOf(duel) with { Due = due.ToUnixTimeSeconds() };
+
+        /// <summary>Another call's change of the duel's state, with its searched keys.</summary>
         public void ChangeDuel(DuelId duel, Func<DuelState, DuelState> change)
         {
             DuelItem item = ItemOf(duel);
             DuelState changed = change(item.State.Value);
-            _duels[duel] = item with { State = Stamped(changed), Waiting = changed.WaitingKey };
+            _duels[duel] = item with { State = Stamped(changed), Waiting = changed.WaitingKey, Due = changed.DueKey };
         }
 
         /// <summary>Another call's new duel, as its batch writes it.</summary>
         public void WriteDuel(DuelId duel, DuelState state, PoolBoard board) =>
-            _duels[duel] = new DuelItem(Stamped(state), board, state.WaitingKey, Option.None<string>(), Option.None<string>());
+            _duels[duel] = new DuelItem(Stamped(state), board, state.WaitingKey, state.DueKey, Option.None<string>(), Option.None<string>());
 
         /// <summary>Another call's write of a friend duel's code.</summary>
         public void WriteCode(FriendCode code, DuelId duel) => _codes[code] = new FriendCodeDuel(duel).ToJson();
@@ -169,7 +184,8 @@ namespace CoveredLot.Core.Tests.Support
             }
 
             Stored<DuelState> written = Stamped(DuelState.FromJson(GivenBack(state.ToJson())));
-            _duels[duel] = new DuelItem(written, PoolBoard.FromJson(GivenBack(board.ToJson())), state.WaitingKey, Option.None<string>(), Option.None<string>());
+            _duels[duel] = new DuelItem(
+                written, PoolBoard.FromJson(GivenBack(board.ToJson())), state.WaitingKey, state.DueKey, Option.None<string>(), Option.None<string>());
             return Task.FromResult(written);
         }
 
@@ -192,7 +208,7 @@ namespace CoveredLot.Core.Tests.Support
             }
 
             Stored<DuelState> written = Stamped(DuelState.FromJson(GivenBack(changed.ToJson())));
-            DuelItem changedItem = item with { State = written, Waiting = changed.WaitingKey };
+            DuelItem changedItem = item with { State = written, Waiting = changed.WaitingKey, Due = changed.DueKey };
             if (sent.TryGet(out SentRecord? record))
             {
                 changedItem = record.Seat == DuelSeat.First
@@ -202,6 +218,24 @@ namespace CoveredLot.Core.Tests.Support
 
             _duels[duel] = changedItem;
             return Task.FromResult(Option.Some(written));
+        }
+
+        public Task DeleteSentRecordAsync(DuelId duel, DuelSeat seat)
+        {
+            Call("delete sent " + duel.Hex + " " + DuelAnswerJson.NameOf(seat));
+            if (_duels.TryGetValue(duel, out DuelItem? item))
+            {
+                _duels[duel] = seat == DuelSeat.First ? item with { First = Option.None<string>() } : item with { Second = Option.None<string>() };
+            }
+
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteDuelAsync(DuelId duel)
+        {
+            Call("delete duel " + duel.Hex);
+            _duels.Remove(duel);
+            return Task.CompletedTask;
         }
 
         public Task<Option<DuelId>> DuelOfCodeAsync(FriendCode code)
@@ -219,18 +253,25 @@ namespace CoveredLot.Core.Tests.Support
             return Task.CompletedTask;
         }
 
-        public Task<IReadOnlyList<WaitingDuel>> WaitingSinceAsync(DateTimeOffset from)
+        public Task DeleteCodeAsync(FriendCode code)
+        {
+            Call("delete code " + code.Text);
+            _codes.Remove(code);
+            return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<FoundDuel>> WaitingSinceAsync(DateTimeOffset from)
         {
             long since = from.ToUnixTimeSeconds();
             Call("search waiting " + since.ToString(CultureInfo.InvariantCulture));
-            IReadOnlyList<WaitingDuel> waiting = _duels
-                .Where(pair => pair.Value.Waiting >= since)
-                .OrderBy(pair => pair.Value.Waiting)
-                .ThenBy(pair => pair.Key.Hex, StringComparer.Ordinal)
-                .Take(DuelItems.MostWaitingRead)
-                .Select(pair => new WaitingDuel(pair.Key, pair.Value.State))
-                .ToList();
-            return Task.FromResult(waiting);
+            return Task.FromResult(Found(_duels.Where(pair => pair.Value.Waiting >= since), item => item.Waiting));
+        }
+
+        public Task<IReadOnlyList<FoundDuel>> DueAsync(DateTimeOffset now)
+        {
+            long moment = now.ToUnixTimeSeconds();
+            Call("search due " + moment.ToString(CultureInfo.InvariantCulture));
+            return Task.FromResult(Found((_laggingIndex ?? _duels).Where(pair => pair.Value.Due <= moment), item => item.Due));
         }
 
         public Task<IReadOnlyList<RatedPlayer>> RatedUpToAsync(int rating, DateTimeOffset since, int most)
@@ -258,6 +299,14 @@ namespace CoveredLot.Core.Tests.Support
                 .ToList();
             return Task.FromResult(found);
         }
+
+        /// <summary>The duels as a search over a key finds them: the lowest key first, at most Cloud Save's most for a query.</summary>
+        private static IReadOnlyList<FoundDuel> Found(IEnumerable<KeyValuePair<DuelId, DuelItem>> duels, Func<DuelItem, long> key) =>
+            duels.OrderBy(pair => key(pair.Value))
+                .ThenBy(pair => pair.Key.Hex, StringComparer.Ordinal)
+                .Take(DuelItems.MostFound)
+                .Select(pair => new FoundDuel(pair.Key, pair.Value.State))
+                .ToList();
 
         /// <summary>The players on the rating board whose last rated duel ended at the moment or later.</summary>
         private IEnumerable<RatedPlayer> RatedSince(DateTimeOffset since)
@@ -310,8 +359,8 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>Whether a write that carries the lock is taken by a value whose lock is the current one: always when it carries none.</summary>
         private static bool Takes(string? carried, string? current) => carried is null || string.Equals(carried, current, StringComparison.Ordinal);
 
-        /// <summary>A duel's item: its state with its lock, its board, its waiting key, and the record each seat sent.</summary>
-        private sealed record DuelItem(Stored<DuelState> State, PoolBoard Board, long Waiting, Option<string> First, Option<string> Second)
+        /// <summary>A duel's item: its state with its lock, its board, its waiting and due keys, and the record each seat sent.</summary>
+        private sealed record DuelItem(Stored<DuelState> State, PoolBoard Board, long Waiting, long Due, Option<string> First, Option<string> Second)
         {
             public Option<string> RecordOf(DuelSeat seat) => seat == DuelSeat.First ? First : Second;
         }

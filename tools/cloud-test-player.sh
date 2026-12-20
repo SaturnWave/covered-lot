@@ -56,19 +56,19 @@ gone() {
   fi
 }
 
-# no_items <id> <what> <command>...: succeeds when the command, which lists the what of the player, lists none. It never
-# shows an item's value.
+# no_items <id> <what> <command>...: succeeds when the command, which lists the what named, lists none. It shows the id
+# it is given cut short, and never an item's value.
 no_items() {
   local id="$1" what="$2" output status=0
   shift 2
   output="$("$@" -p "$project_id" -e "$ENVIRONMENT" --json < /dev/null 2>&1)" || status=$?
   if [ "$status" -ne 0 ]; then
-    echo "$SCRIPT_NAME: could not list the $what of test player $(mask "$id"):" >&2
+    echo "$SCRIPT_NAME: could not look for $what:" >&2
     head -n 3 <<< "${output//$id/$(mask "$id")}" >&2
     return 1
   fi
   if [[ "$(tr -d ' \t\r\n' <<< "$output")" != *'"Items":[]'* ]]; then
-    echo "$SCRIPT_NAME: test player $(mask "$id") still has $what" >&2
+    echo "$SCRIPT_NAME: still there: $what" >&2
     return 1
   fi
 }
@@ -77,7 +77,14 @@ no_items() {
 # tell, since it reads as the player, and no player may read the item. The tool answers an empty list for a custom item
 # it does not know.
 no_duel_record() {
-  no_items "$1" "a duel record" "$ugs" cloud-save data custom get --custom-id "$DUEL_PLAYER_ITEM$1" --visibility private
+  no_items "$1" "the duel record of test player $(mask "$1")" \
+    "$ugs" cloud-save data custom get --custom-id "$DUEL_PLAYER_ITEM$1" --visibility private
+}
+
+# no_duel_item <custom id>: succeeds when the item of a duel or of a friend duel's code, which holds no player's id in its
+# own, is gone.
+no_duel_item() {
+  no_items "$1" "the duels' item ${1:0:20}..." "$ugs" cloud-save data custom get --custom-id "$1" --visibility private
 }
 
 # no_cloud_save_items <id>: succeeds when the player holds no Cloud Save item in any class the UGS tool lists, and no
@@ -86,7 +93,7 @@ no_duel_record() {
 no_cloud_save_items() {
   local id="$1" visibility
   for visibility in "${CLOUD_SAVE_VISIBILITIES[@]}"; do
-    no_items "$id" "$visibility Cloud Save items" \
+    no_items "$id" "the $visibility Cloud Save items of test player $(mask "$id")" \
       "$ugs" cloud-save data player get --player-id "$id" --visibility "$visibility" || return 1
   done
   no_duel_record "$id"
