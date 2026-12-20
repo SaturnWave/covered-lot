@@ -36,9 +36,9 @@ namespace CoveredLotCloud.Check
     /// docs/duel-server.md section 12): as a test player, each route Cloud Save documents to a project's custom items is
     /// tried on the pool, on the item of the figures' parts of today's month, on the items of this week's and this month's
     /// join counts, on the item of the week's first group, on the duels' first pool item and on their pool's count, and
-    /// each must be refused; the duel steps try the reads on a duel's item and a friend duel's code's item too, and a player's
-    /// reads and writes of its own Private items, where its duel record lies. A probe's line shows its status and error code only, never a body, since
-    /// a read that got through would answer with boards. Writes go to <see cref="UnusedCustomId"/> only, an id the game never reads, each
+    /// each must be refused; the duel steps try the reads on a duel's item, on a friend duel's code's item and on the item of
+    /// the player's own duel record too. A probe's line shows its status and error code only, never a body, since a read that
+    /// got through would answer with boards. Writes go to <see cref="UnusedCustomId"/> only, an id the game never reads, each
     /// with a write lock that matches no item, so a write that got through would still change nothing; no probe deletes all
     /// of an item's keys.
     /// </summary>
@@ -111,20 +111,9 @@ namespace CoveredLotCloud.Check
         public static IReadOnlyList<GameDataProbe> OfCode(FriendCode code) =>
             ReadsOf("a friend duel's code", "a friend duel's code's", DuelItems.OfCode(code), DuelItems.CodeDuelKey);
 
-        /// <summary>
-        /// A read and a write of the player's own Private items, where the module keeps their duel record with their opponents'
-        /// ids: Cloud Save takes server credentials only there. The write names <see cref="ProbeKey"/> with a write lock that
-        /// matches no item, so that a write that got through would still change nothing.
-        /// </summary>
-        public static IReadOnlyList<GameDataProbe> OfOwnPrivateItems(string playerId)
-        {
-            string items = "players/" + playerId + "/private/items";
-            return new GameDataProbe[]
-            {
-                new("read its own Private items", ProbeKind.Read, HttpMethod.Get, items, null, ProbeRefusal.AccessRuleOrService),
-                new("write its own Private items", ProbeKind.Write, HttpMethod.Post, items, Item(), ProbeRefusal.AccessRuleOrService),
-            };
-        }
+        /// <summary>The reads of the item of the player's own duel record, which holds their opponents' ids: they see their results through GetDuels alone.</summary>
+        public static IReadOnlyList<GameDataProbe> OfOwnDuelRecord(string playerId) =>
+            ReadsOf("its own duel record", "its own duel record's", DuelItems.OfPlayer(playerId), DuelItems.PlayerRecordKey);
 
         /// <summary>Makes each probe of <see cref="For"/> as the player; each must be refused.</summary>
         public Task RunAsync(TestPlayer player, DailyDay today) => RunAsync(player, For(today));

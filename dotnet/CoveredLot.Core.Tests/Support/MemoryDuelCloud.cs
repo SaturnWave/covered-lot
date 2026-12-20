@@ -12,13 +12,13 @@ using PuzzleCore;
 namespace CoveredLot.Core.Tests.Support
 {
     /// <summary>
-    /// Cloud Save as the duels use it, kept in memory: each player's duel record and league record, the duels' items and the
-    /// friend duels' codes, every player's calls sharing them. Each write gives the value a new write lock; a write that carries another lock
-    /// than the value's is refused, and one that carries none is unconditional, as in Cloud Save. Every value comes back as
-    /// Cloud Save may give it, a whole number without its ".0". A duel's batch is taken whole or not at all, and the
-    /// waiting search reads the items' waiting keys as the index does. A test can have another
-    /// call write between a call's read and its write, have each call take time, and read the calls' reads and writes in
-    /// order.
+    /// Cloud Save as the duels use it, kept in memory: each player's duel record, with its row of the rating board, and league
+    /// record, the duels' items and the friend duels' codes, every player's calls sharing them. Each write gives the value a
+    /// new write lock; a write that carries another lock than the value's is refused, and one that carries none is
+    /// unconditional, as in Cloud Save. Every value comes back as Cloud Save may give it, a whole number without its ".0". A
+    /// duel's batch is taken whole or not at all, the waiting search reads the items' waiting keys as the index does, and the
+    /// rating board's searches read the rows in the order of its index. A test can have another call write between a call's
+    /// read and its write, have each call take time, and read the calls' reads and writes in order.
     /// </summary>
     internal sealed class MemoryDuelCloud : IDuelStore
     {
@@ -33,9 +33,10 @@ namespace CoveredLot.Core.Tests.Support
         private Action _eachCall = () => { };
 
         /// <summary>
-        /// Every read and write the calls made, in order: "read record p1", "write record p1", "read league p1",
-        /// "write league p1", "read duel {id}", "create duel {id}", "write duel {id}", "read code {code}", "write code {code}",
-        /// "search waiting {Unix seconds}".
+        /// Every read and write the calls made, in order: "read record p1", "write record p1", "delete record p1",
+        /// "read league p1", "write league p1", "read duel {id}", "create duel {id}", "write duel {id}", "read code {code}",
+        /// "write code {code}", "search waiting {Unix seconds}", "search rated up to {rating} since {Unix seconds} most {n}",
+        /// "search rated above {rating} since {Unix seconds} most {n}".
         /// </summary>
         public IReadOnlyList<string> Calls => _calls;
 
@@ -121,6 +122,13 @@ namespace CoveredLot.Core.Tests.Support
             Stored<DuelRecord> written = Stamped(DuelRecord.FromJson(GivenBack(changed.ToJson())));
             _records[player] = written;
             return Task.FromResult(Option.Some(written));
+        }
+
+        public Task DeleteRecordAsync(string player)
+        {
+            Call("delete record " + player);
+            _records.Remove(player);
+            return Task.CompletedTask;
         }
 
         public Task<Stored<LeagueRecord>> LeagueRecordAsync(string player)
@@ -224,6 +232,48 @@ namespace CoveredLot.Core.Tests.Support
                 .ToList();
             return Task.FromResult(waiting);
         }
+
+        public Task<IReadOnlyList<RatedPlayer>> RatedUpToAsync(int rating, DateTimeOffset since, int most)
+        {
+            Call("search rated up to " + SearchText(rating, since, most));
+            IReadOnlyList<RatedPlayer> found = RatedSince(since)
+                .Where(player => player.Row.Rating <= rating)
+                .OrderByDescending(player => player.Row.Rating)
+                .ThenByDescending(player => player.Row.LastDuel)
+                .ThenBy(player => player.Player, StringComparer.Ordinal)
+                .Take(most)
+                .ToList();
+            return Task.FromResult(found);
+        }
+
+        public Task<IReadOnlyList<RatedPlayer>> RatedAboveAsync(int rating, DateTimeOffset since, int most)
+        {
+            Call("search rated above " + SearchText(rating, since, most));
+            IReadOnlyList<RatedPlayer> found = RatedSince(since)
+                .Where(player => player.Row.Rating > rating)
+                .OrderBy(player => player.Row.Rating)
+                .ThenBy(player => player.Row.LastDuel)
+                .ThenBy(player => player.Player, StringComparer.Ordinal)
+                .Take(most)
+                .ToList();
+            return Task.FromResult(found);
+        }
+
+        /// <summary>The players on the rating board whose last rated duel ended at the moment or later.</summary>
+        private IEnumerable<RatedPlayer> RatedSince(DateTimeOffset since)
+        {
+            foreach ((string player, Stored<DuelRecord> record) in _records)
+            {
+                if (record.Value.BoardRow.TryGet(out BoardRow? row) && row.LastDuel >= since)
+                {
+                    yield return new RatedPlayer(player, row);
+                }
+            }
+        }
+
+        private static string SearchText(int rating, DateTimeOffset since, int most) =>
+            rating.ToString(CultureInfo.InvariantCulture) + " since " + since.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)
+            + " most " + most.ToString(CultureInfo.InvariantCulture);
 
         private DuelItem ItemOf(DuelId duel) =>
             _duels.TryGetValue(duel, out DuelItem? item) ? item : throw new Xunit.Sdk.XunitException("The duel " + duel.Hex + " has no item.");

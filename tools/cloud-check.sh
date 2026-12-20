@@ -1,26 +1,27 @@
 #!/usr/bin/env bash
 # The live check of the Cloud Code module against production (Q171, docs/unity-cloud-lead-part.md section 5; the Daily
 # Lot's, docs/daily-lot-server.md section 4; the league's, docs/league-server.md section 8; the duels',
-# docs/duel-server.md section 12) and the bots' run (the Daily
-# Lot note's section 3), run on demand and never by tools/check.sh, because they make players in production.
-# dotnet/CoveredLotCloud.Check makes anonymous test players and writes each one's id to
-# artifacts/local/cloud/test-player.txt, a line each, before it uses the player. In the live check, the first player
-# sends a won level's record and four the server must refuse, checks the answers, its Protected item and board score,
-# and that it can write no score and reach no game data; then it opens today's test board, sends the par path's win
-# twice at once and copies the server must refuse; a second player sends records the server must refuse before and after
-# it opens the day; and two more meet the league: one with no daily, one that wins today's board, joins, leaves and is
-# deleted; and two more duel: the first opens a duel and plays it first, the second takes its result, and both see the
-# result, their changed ratings and each other's replay, while neither reaches the duel's item nor the first its own
-# Private items. With --bots <count>, that many players instead play today's test board with the engine's planner bots and
-# send their attempts, the day's figures must grow by exactly theirs, and each joins this week's and this month's
-# league. Either way the program then deletes every player's Cloud Save data; the day's figures keep their counts, which
-# are counts only, in the test pool's figures. This script then deletes each player's board scores and, last, the
-# account (the stats map's consequence 2), checks that each is gone, and takes the player's line out of the player file.
-# The console log, artifacts/local/cloud/cloud-check.txt or cloud-bots.txt, shows each player's id cut short and no
-# board's text; the full ids stay in the player file only. When a player may still hold Cloud Save data, its line and
-# its account stay, which stops the next run: run with --delete-left-player, which deletes what is left of each player
-# once its Cloud Save data is gone (delete that on the dashboard when it is not). Today's test board must be in the pool
-# (tools/daily-pool.sh). The UGS tool must already be signed in; set UGS to its path when it is not on PATH.
+# docs/duel-server.md section 12) and the bots' run (the Daily Lot note's section 3), run on demand and never by
+# tools/check.sh, because they make players in production. dotnet/CoveredLotCloud.Check makes anonymous test players and
+# writes each one's id to artifacts/local/cloud/test-player.txt, a line each, before it uses the player. In the live
+# check, the first player sends a won level's record and four the server must refuse, checks the answers, its Protected
+# item and board score, and that it can write no score and reach no game data; then it opens today's test board, sends
+# the par path's win twice at once and copies the server must refuse; a second player sends records the server must
+# refuse before and after it opens the day; and two more meet the league: one with no daily, one that wins today's
+# board, joins, leaves and is deleted; and two more duel: the first opens a duel and plays it first, the second takes
+# its result, and both see the result, their changed ratings and each other's replay, and the rating board without
+# themselves on it, while neither reaches the duel's item nor the first its own duel record; and the last two play a
+# friend duel by its code. With --duels, the program runs the two duels' steps alone. With --bots <count>, that many
+# players instead play today's test board with the engine's planner bots and send their attempts, the day's figures must
+# grow by exactly theirs, and each joins this week's and this month's league. In each case the program then deletes
+# every player's Cloud Save data; the day's figures keep their counts, which are counts only, in the test pool's
+# figures. This script then deletes each player's board scores and, last, the account (the stats map's consequence 2),
+# checks that each is gone, and takes the player's line out of the player file.
+# The console log, artifacts/local/cloud/cloud-check.txt, cloud-duels.txt or cloud-bots.txt, shows each player's id cut
+# short and no board's text; the full ids stay in the player file only. When a player may still hold Cloud Save data,
+# its line and its account stay, which stops the next run: run with --delete-left-player, which deletes what is left of
+# each player once its Cloud Save data is gone (delete that on the dashboard when it is not). Today's test board must be
+# in the pool (tools/daily-pool.sh). The UGS tool must already be signed in; set UGS to its path when it is not on PATH.
 #
 # With --bots <count> --keep-for-close, a run in which every expectation held, and whose first bot signs in again with
 # its session token as the close will, keeps its bots for their week's close instead of deleting them:
@@ -30,9 +31,10 @@
 # kept bot in again, checks that its week's close gives it that result, and deletes it as above; then both files go. A
 # close that could not sign in every kept bot keeps them all, to run again. While bots are kept, a live check or a bots'
 # run that starts in their week is refused, since its league steps would join that week and change the bots' standings;
-# from the Monday after it, at 00:00 UTC, its players join the next week.
+# from the Monday after it, at 00:00 UTC, its players join the next week. The duels' steps join no league, so --duels
+# runs in any week.
 #
-# Usage: tools/cloud-check.sh [--bots <count> [--keep-for-close]] | --league-close | --delete-left-player
+# Usage: tools/cloud-check.sh [--duels | --bots <count> [--keep-for-close]] | --league-close | --delete-left-player
 # Exit codes: 0 when every check held and each test player is deleted or kept for its close; 1 otherwise; 2 on wrong
 # arguments.
 export LC_ALL=C LANG=C
@@ -42,7 +44,7 @@ readonly SCRIPT_NAME=cloud-check
 readonly PLAYER_FILE=artifacts/local/cloud/test-player.txt
 readonly CLOSE_FILE=artifacts/local/cloud/league-close.json
 readonly CLOSE_PLAYER_FILE=artifacts/local/cloud/league-close-players.txt
-readonly USAGE="usage: tools/cloud-check.sh [--bots <count> [--keep-for-close]] | --league-close | --delete-left-player"
+readonly USAGE="usage: tools/cloud-check.sh [--duels | --bots <count> [--keep-for-close]] | --league-close | --delete-left-player"
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 # shellcheck source=tools/cloud-test-player.sh
@@ -131,12 +133,18 @@ run_arguments=()
 log=artifacts/local/cloud/cloud-check.txt
 delete_left=false
 keep=false
+joins_league=true
 case "$#" in
   0) ;;
   1)
     case "$1" in
       --delete-left-player) delete_left=true ;;
       --league-close) close_league ;;
+      --duels)
+        run_arguments=(--only duels)
+        log=artifacts/local/cloud/cloud-duels.txt
+        joins_league=false
+        ;;
       *)
         echo "$USAGE" >&2
         exit 2
@@ -178,7 +186,9 @@ if [ "$delete_left" = true ]; then
   exit 0
 fi
 
-refuse_kept_week
+if [ "$joins_league" = true ]; then
+  refuse_kept_week
+fi
 run_check "$log" ${run_arguments[@]+"${run_arguments[@]}"}
 
 if [ ! -f "$PLAYER_FILE" ]; then

@@ -41,6 +41,8 @@ namespace CoveredLotCloud.Check
         public Task<Reply> BlockAsync(TestPlayer player, DuelId duel) =>
             _ugs.CallAsync(player, ModuleCall.BlockOpponentFunction, new JObject { [ModuleCall.DuelParameter] = duel.Hex });
 
+        public Task<Reply> GetRatingBoardAsync(TestPlayer player) => _ugs.CallAsync(player, ModuleCall.GetRatingBoardFunction, new JObject());
+
         /// <summary>The name the player's first duel call gave it, as its league record keeps it. Breaks the steps off when it has none.</summary>
         public async Task<LeagueName> NameOfAsync(TestPlayer player)
         {
@@ -66,6 +68,8 @@ namespace CoveredLotCloud.Check
         public static Option<DuelReplaysAnswer> ReplaysIn(Reply reply) => AnswerIn(reply, DuelAnswerJson.ReadReplays);
 
         public static Option<DuelBlockAnswer> BlockIn(Reply reply) => AnswerIn(reply, DuelAnswerJson.ReadBlock);
+
+        public static Option<RatingBoardAnswer> RatingBoardIn(Reply reply) => AnswerIn(reply, RatingBoardJson.ReadBoard);
 
         /// <summary>The rating a player shows before their first rated duel.</summary>
         public static int StartShown => DuelRatings.Shown(DuelRatings.Start.Value);

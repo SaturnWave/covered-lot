@@ -152,6 +152,24 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public async Task A_rated_duel_s_end_leaves_both_records_the_name_each_played_it_under_and_a_friend_duel_s_end_none()
+        {
+            await PlayToAnEndAsync(One, Two, Noon);
+
+            Assert.Equal(new LastRatedDuel(Noon + 2 * Hour, NameOf(One)), Some(Cloud.RecordOf(One).LastRated));
+            Assert.Equal(new LastRatedDuel(Noon + 2 * Hour, NameOf(Two)), Some(Cloud.RecordOf(Two).LastRated));
+
+            _ = await CreateFriendAsync(Three, Noon);
+            _ = await SubmitAsync(Three, Noon, DuelRecordJson(WonAlongTheParPath(), Id(2)));
+            Assert.Contains("\"state\":\"playing\"", await JoinFriendAsync(Two, Noon + 3 * Hour, Code(1).Text), StringComparison.Ordinal);
+            _ = await SubmitAsync(Two, Noon + 4 * Hour, DuelRecordJson(WonAlongTheParPath(), Id(2)));
+
+            Assert.Equal(new[] { DuelKind.Friend, DuelKind.Rated }, Cloud.RecordOf(Two).Results.Select(result => result.Kind));
+            Assert.Equal(new LastRatedDuel(Noon + 2 * Hour, NameOf(Two)), Some(Cloud.RecordOf(Two).LastRated));
+            Assert.False(Cloud.RecordOf(Three).LastRated.HasValue);
+        }
+
+        [Fact]
         public async Task A_player_who_never_duelled_has_the_start_rating_shown_provisional_and_GetDuels_writes_nothing()
         {
             string answer = await GetAsync(One, Noon);

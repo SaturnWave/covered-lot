@@ -6,9 +6,9 @@ using PuzzleCore.Json;
 namespace CoveredLot.Core.Online
 {
     /// <summary>
-    /// What the readers of the module's answers read alike (<see cref="LeagueAnswerJson"/>, <see cref="DuelAnswerJson"/>):
-    /// a generated name, a member that names a value of a closed set, and an array of objects. Each reports every problem it
-    /// finds, with its path, as the readers do.
+    /// What the readers of the module's answers read alike (<see cref="LeagueAnswerJson"/>, <see cref="DuelAnswerJson"/>,
+    /// <see cref="RatingBoardJson"/>): a generated name, a member that names a value of a closed set, a flag, a mark, and an
+    /// array of objects. Each reports every problem it finds, with its path, as the readers do.
     /// </summary>
     internal static class AnswerFields
     {
@@ -50,6 +50,42 @@ namespace CoveredLot.Core.Online
             }
 
             return value;
+        }
+
+        /// <summary>The member's true or false; null after reporting a missing member or another value.</summary>
+        internal static bool? BooleanIn(JsonFields fields, string member)
+        {
+            JsonValue? value = fields.Required(member);
+            if (value == null)
+            {
+                return null;
+            }
+
+            if (value is JsonBoolean boolean)
+            {
+                return boolean.Value;
+            }
+
+            fields.Report(member, "is not true or false");
+            return null;
+        }
+
+        /// <summary>Whether the object holds the mark, a member that is true where it is there; null after reporting another value as the problem.</summary>
+        internal static bool? MarkIn(JsonFields fields, string member, string problem)
+        {
+            JsonValue? mark = fields.Optional(member);
+            if (mark == null)
+            {
+                return false;
+            }
+
+            if (mark is JsonBoolean { Value: true })
+            {
+                return true;
+            }
+
+            fields.Report(member, problem);
+            return null;
         }
 
         /// <summary>

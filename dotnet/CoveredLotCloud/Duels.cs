@@ -227,8 +227,8 @@ namespace CoveredLotCloud
                 ? DuelAttemptAnswer.Of(settled.Duels[attempt.Duel], attempt.Seat)
                 : null;
             return new GetDuelsAnswer(
-                DuelRatings.Shown(shown.Rating.Value),
-                DuelRatings.IsProvisional(DuelRatings.DeviationAt(shown.Rating, shown.Changed, now)),
+                shown.ShownRating,
+                shown.IsProvisionalAt(now),
                 open,
                 shown.Waiting.Select(duel => DuelWaitingAnswer.Of(duel, settled.Duels[duel].State.Value)).ToList(),
                 shown.Results.Select(DuelResultAnswer.Of).ToList());
@@ -286,6 +286,9 @@ namespace CoveredLotCloud
 
             throw new InvalidOperationException("Other calls changed the player's duel record before every write of the block.");
         }
+
+        /// <summary>DeleteMyData's part for the duels: the player's duel record deleted, and their row of the rating board with it.</summary>
+        public Task DeleteRecordAsync() => _store.DeleteRecordAsync(_player);
 
         /// <summary>
         /// The player's record brought in line with every duel it lists, each read and its passed deadlines stored first;

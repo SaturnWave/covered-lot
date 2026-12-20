@@ -124,6 +124,9 @@ namespace CoveredLot.Core.Tests.Support
         private protected async Task<string> BlockAsync(string player, DateTimeOffset now, string duel) =>
             Read(AnswerText(await DuelsOf(player, now).BlockAsync(duel)), DuelAnswerJson.ReadBlock);
 
+        private protected async Task<string> BoardAsync(string player, DateTimeOffset now) =>
+            Read(AnswerText(await new RatingBoard(Cloud, player, new FixedTimeProvider(now)).GetAsync()), RatingBoardJson.ReadBoard);
+
         private protected async Task AssertRefusedAsync(string player, DateTimeOffset now, string record, DuelRefusal reason) =>
             Assert.Equal("{\"verdict\":\"refused\",\"refusal\":\"" + DuelAnswerJson.NameOf(reason) + "\"}", await SubmitAsync(player, now, record));
 
@@ -161,9 +164,13 @@ namespace CoveredLot.Core.Tests.Support
             DuelRatings.After(DuelRatings.Start, Option.None<DateTimeOffset>(), Glicko2Game.Against(DuelRatings.Start, outcome), at);
 
         /// <summary>A record of a player rated so, settled, whose rating last changed at the moment.</summary>
-        private protected static DuelRecord Rated(int value, DateTimeOffset changed) => DuelRecord.FromJson(JObject.Parse(
-            "{\"v\":1,\"rating\":{\"value\":" + N(value) + ".0,\"deviation\":60.0,\"volatility\":0.06},\"changed\":"
-            + changed.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) + ",\"waiting\":[],\"results\":[],\"blocked\":[]}"));
+        private protected static DuelRecord Rated(int value, DateTimeOffset changed) => Rated(value, changed, 60, new LeagueName(1, 1));
+
+        /// <summary>A record of a player rated so with the deviation, whose rating last changed at the moment, in a duel they played under the name.</summary>
+        private protected static DuelRecord Rated(int value, DateTimeOffset changed, double deviation, LeagueName name) => DuelRecord.FromJson(JObject.Parse(
+            "{\"v\":1,\"rating\":{\"value\":" + N(value) + ".0,\"deviation\":" + deviation.ToString("0.0", CultureInfo.InvariantCulture)
+            + ",\"volatility\":0.06},\"changed\":" + changed.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)
+            + ",\"name\":[" + N(name.First) + "," + N(name.Second) + "],\"waiting\":[],\"results\":[],\"blocked\":[]}"));
 
         private protected static (int Before, int After) ChangeOf(KeptDuel kept) =>
             kept.Rating.TryGet(out DuelRatingChange change) ? (change.Before, change.After) : throw new XunitException(kept.Duel + " changed no rating.");

@@ -22,23 +22,23 @@ namespace CoveredLotCloud
         DuelId Duel, DuelKind Kind, DateTimeOffset At, DuelPlay Mine, Option<DuelPlay> Theirs, Option<DuelOpponent> Opponent,
         Option<DuelRatingChange> Rating, bool Seen);
 
+    /// <summary>The last rated duel that changed a player's rating: the moment of the change, and the name the player had in that duel.</summary>
+    public sealed record LastRatedDuel(DateTimeOffset At, LeagueName Name);
+
     /// <summary>
-    /// A player's duel record, the Private Cloud Save item <see cref="Key"/>, which only a server reads and writes, since it
-    /// holds other players' ids (docs/duel-server.md section 1): their rating with the moment of its last change, their open
-    /// attempt (at most one), the duels whose first result is theirs and has not ended (at most 3, oldest first), their last
-    /// 100 results (newest first), and the players they blocked (at most 200, oldest first).
-    /// <c>{"v":1,"rating":{…},"changed":1797782400,"open":{"duel":"…","seat":"first"},"waiting":["…"],"results":[{"duel":"…","at":1797782400,"mine":{…},"theirs":{…},"opponent":{"player":"…","name":[12,345]},"rating":{"before":1500,"after":1662},"seen":true}],"blocked":["…"]}</c>,
-    /// "changed" absent before the first change, "open" while no attempt is open; a friend duel's result also has
+    /// A player's duel record, in the player's own Private custom item (<see cref="DuelItems.OfPlayer"/>), which only a server
+    /// reaches, since it holds other players' ids (docs/duel-server.md section 1): their rating with the last rated duel that
+    /// changed it, their open attempt (at most one), the duels whose first result is theirs and has not ended (at most 3,
+    /// oldest first), their last 100 results (newest first), and the players they blocked (at most 200, oldest first).
+    /// <c>{"v":1,"rating":{…},"changed":1797782400,"name":[12,345],"open":{"duel":"…","seat":"first"},"waiting":["…"],"results":[{"duel":"…","at":1797782400,"mine":{…},"theirs":{…},"opponent":{"player":"…","name":[12,345]},"rating":{"before":1500,"after":1662},"seen":true}],"blocked":["…"]}</c>,
+    /// "changed" and "name" absent before the first change, "open" while no attempt is open; a friend duel's result also has
     /// <c>"kind":"friend"</c>, which no rated duel's names. A duel's end changes the record once:
-    /// <see cref="Settling"/> moves the duel from the open attempt or the waiting results into the results. Only the
-    /// module writes it, so a stored value reads only when writing it back gives the same value
-    /// (<see cref="DuelJson.SameAsWritten"/>).
+    /// <see cref="Settling"/> moves the duel from the open attempt or the waiting results into the results. The record gives
+    /// the player's row of the rating board (<see cref="BoardRow"/>), which is written with it. Only the module writes it, so
+    /// a stored value reads only when writing it back gives the same value (<see cref="DuelJson.SameAsWritten"/>).
     /// </summary>
     public sealed class DuelRecord
     {
-        /// <summary>The Private Cloud Save key. "test-" because only test players and bots play before the release (U30).</summary>
-        public const string Key = "test-duel";
-
         /// <summary>The most players one player blocks: past these, the first blocked are unblocked.</summary>
         public const int MostBlocked = 200;
 
@@ -62,7 +62,7 @@ namespace CoveredLotCloud
         private const string SeenField = "seen";
 
         private DuelRecord(
-            DuelRating rating, Option<DateTimeOffset> changed, Option<OpenAttempt> open, IReadOnlyList<DuelId> waiting,
+            DuelRating rating, Option<LastRatedDuel> lastRated, Option<OpenAttempt> open, IReadOnlyList<DuelId> waiting,
             IReadOnlyList<KeptDuel> results, IReadOnlyList<string> blocked)
         {
             if (waiting.Count > DuelRules.MostWaiting || results.Count > DuelRules.ResultsKept || blocked.Count > MostBlocked)
@@ -76,7 +76,7 @@ namespace CoveredLotCloud
             }
 
             Rating = rating;
-            Changed = changed;
+            LastRated = lastRated;
             Open = open;
             Waiting = waiting;
             Results = results;
@@ -85,12 +85,28 @@ namespace CoveredLotCloud
 
         /// <summary>The record of a player who never duelled: the start rating (Q194), and nothing else.</summary>
         public static DuelRecord New { get; } = new(
-            DuelRatings.Start, Option.None<DateTimeOffset>(), Option.None<OpenAttempt>(), Array.Empty<DuelId>(), Array.Empty<KeptDuel>(), Array.Empty<string>());
+            DuelRatings.Start, Option.None<LastRatedDuel>(), Option.None<OpenAttempt>(), Array.Empty<DuelId>(), Array.Empty<KeptDuel>(), Array.Empty<string>());
 
         public DuelRating Rating { get; }
 
+        /// <summary>The last rated duel that changed the rating; None before the first.</summary>
+        public Option<LastRatedDuel> LastRated { get; }
+
         /// <summary>The moment of the rating's last change; None before the first.</summary>
-        public Option<DateTimeOffset> Changed { get; }
+        public Option<DateTimeOffset> Changed =>
+            LastRated.TryGet(out LastRatedDuel? last) ? Option.Some(last.At) : Option.None<DateTimeOffset>();
+
+        /// <summary>The rating as the phone shows it, a whole number (Q194).</summary>
+        public int ShownRating => DuelRatings.Shown(Rating.Value);
+
+        /// <summary>
+        /// The player's row of the rating board (Q194); None while their rating is not settled, as it stood at its last change:
+        /// the board shows nobody whose last rated duel is more than a week old, and in a week a settled deviation hardly grows.
+        /// </summary>
+        public Option<BoardRow> BoardRow =>
+            LastRated.TryGet(out LastRatedDuel? last) && DuelRatings.IsSettled(Rating.Deviation)
+                ? Option.Some(new BoardRow(last.Name, ShownRating, last.At))
+                : Option.None<BoardRow>();
 
         public Option<OpenAttempt> Open { get; }
 
@@ -107,11 +123,14 @@ namespace CoveredLotCloud
         public IReadOnlyList<DuelId> Unsettled =>
             (Open.TryGet(out OpenAttempt? attempt) ? new[] { attempt.Duel } : Array.Empty<DuelId>()).Concat(Waiting).ToList();
 
+        /// <summary>Whether the phone shows the rating with a "?" at the moment (Q194), its deviation grown with the time since its last change.</summary>
+        public bool IsProvisionalAt(DateTimeOffset now) => DuelRatings.IsProvisional(DuelRatings.DeviationAt(Rating, Changed, now));
+
         /// <summary>This record with the attempt open. Throws when one is open already (Q193: at most one).</summary>
         public DuelRecord Opening(OpenAttempt attempt) =>
             Open.HasValue
                 ? throw new InvalidOperationException("The player has an attempt open already.")
-                : new DuelRecord(Rating, Changed, Option.Some(attempt), Waiting, Results, Blocked);
+                : new DuelRecord(Rating, LastRated, Option.Some(attempt), Waiting, Results, Blocked);
 
         /// <summary>
         /// This record in line with the duel's stored state, the player being in the seat: once the first result is in, the
@@ -132,7 +151,7 @@ namespace CoveredLotCloud
             {
                 bool firstResultIn = stored.Progress.Stage is DuelStage.Waiting or DuelStage.SecondPlaying;
                 return isOpen && seat == DuelSeat.First && firstResultIn
-                    ? new DuelRecord(Rating, Changed, Option.None<OpenAttempt>(), Waiting.Append(duel).ToList(), Results, Blocked)
+                    ? new DuelRecord(Rating, LastRated, Option.None<OpenAttempt>(), Waiting.Append(duel).ToList(), Results, Blocked)
                     : this;
             }
 
@@ -142,40 +161,40 @@ namespace CoveredLotCloud
                 : Option.None<DuelOpponent>();
             DuelPlay mine = stored.PlayOf(seat).Or(new DuelPlay.Unsent());
             DuelRating rating = Rating;
-            Option<DateTimeOffset> changed = Changed;
+            Option<LastRatedDuel> lastRated = LastRated;
             Option<DuelRatingChange> change = Option.None<DuelRatingChange>();
             Option<DuelPlay> theirs = Option.None<DuelPlay>();
-            if (stored.Progress is DuelProgress.Ended ended && side is not null)
+            if (stored.Progress is DuelProgress.Ended ended && side is not null && stored.SideIn(seat).TryGet(out DuelSide? own))
             {
                 theirs = stored.PlayOf(other);
                 if (ended.Kind == DuelKind.Rated)
                 {
                     rating = DuelRatings.After(Rating, Changed, Glicko2Game.Against(side.Rating, ended.OutcomeFor(seat)), at);
-                    change = Option.Some(new DuelRatingChange(DuelRatings.Shown(Rating.Value), DuelRatings.Shown(rating.Value)));
-                    changed = Option.Some(Changed.TryGet(out DateTimeOffset last) && last > at ? last : at);
+                    change = Option.Some(new DuelRatingChange(ShownRating, DuelRatings.Shown(rating.Value)));
+                    lastRated = Option.Some(new LastRatedDuel(Changed.TryGet(out DateTimeOffset last) && last > at ? last : at, own.Name));
                 }
             }
 
             var kept = new KeptDuel(duel, stored.Progress.Kind, at, mine, theirs, opponent, change, seen);
             List<KeptDuel> results = Results.Prepend(kept).OrderByDescending(result => result.At).Take(DuelRules.ResultsKept).ToList();
             return new DuelRecord(
-                rating, changed, isOpen ? Option.None<OpenAttempt>() : Open, Waiting.Where(waiting => !waiting.Equals(duel)).ToList(), results, Blocked);
+                rating, lastRated, isOpen ? Option.None<OpenAttempt>() : Open, Waiting.Where(waiting => !waiting.Equals(duel)).ToList(), results, Blocked);
         }
 
         /// <summary>This record without the duel in its open attempt or waiting results, for a duel whose item is gone.</summary>
         public DuelRecord Dropping(DuelId duel) => new(
-            Rating, Changed, Open.TryGet(out OpenAttempt? attempt) && attempt.Duel.Equals(duel) ? Option.None<OpenAttempt>() : Open,
+            Rating, LastRated, Open.TryGet(out OpenAttempt? attempt) && attempt.Duel.Equals(duel) ? Option.None<OpenAttempt>() : Open,
             Waiting.Where(waiting => !waiting.Equals(duel)).ToList(), Results, Blocked);
 
         /// <summary>This record with every result shown.</summary>
         public DuelRecord WithEveryResultSeen() =>
-            new(Rating, Changed, Open, Waiting, Results.Select(result => result with { Seen = true }).ToList(), Blocked);
+            new(Rating, LastRated, Open, Waiting, Results.Select(result => result with { Seen = true }).ToList(), Blocked);
 
         /// <summary>This record with the player blocked, the first blocked unblocked past <see cref="MostBlocked"/>; the same record when they are blocked already.</summary>
         public DuelRecord Blocking(string player) =>
             HasBlocked(player)
                 ? this
-                : new DuelRecord(Rating, Changed, Open, Waiting, Results, Blocked.Append(player).TakeLast(MostBlocked).ToList());
+                : new DuelRecord(Rating, LastRated, Open, Waiting, Results, Blocked.Append(player).TakeLast(MostBlocked).ToList());
 
         public bool HasBlocked(string player) => Blocked.Contains(player, StringComparer.Ordinal);
 
@@ -192,9 +211,10 @@ namespace CoveredLotCloud
                 [StoredJson.VersionField] = StoredJson.Version,
                 [RatingField] = DuelJson.RatingJson(Rating),
             };
-            if (Changed.TryGet(out DateTimeOffset changed))
+            if (LastRated.TryGet(out LastRatedDuel? last))
             {
-                record[ChangedField] = DuelJson.MomentJson(changed);
+                record[ChangedField] = DuelJson.MomentJson(last.At);
+                record[LeagueAnswerJson.NameMember] = StoredJson.ArrayOf(last.Name);
             }
 
             if (Open.TryGet(out OpenAttempt? attempt))
@@ -216,7 +236,9 @@ namespace CoveredLotCloud
                 throw new FormatException(What + " is not an object of v 1.");
             }
 
-            Option<DateTimeOffset> changed = record[ChangedField] is null ? Option.None<DateTimeOffset>() : Option.Some(DuelJson.MomentIn(record, ChangedField, What));
+            Option<LastRatedDuel> lastRated = record[ChangedField] is null
+                ? Option.None<LastRatedDuel>()
+                : Option.Some(new LastRatedDuel(DuelJson.MomentIn(record, ChangedField, What), StoredJson.NameIn(record, What)));
             Option<OpenAttempt> open = record[OpenField] is null ? Option.None<OpenAttempt>() : Option.Some(OpenOf(record));
             List<DuelId> waiting = ArrayIn(record, WaitingField).Select(DuelOf).ToList();
             List<KeptDuel> results = ArrayIn(record, ResultsField).Select(ResultOf).ToList();
@@ -227,7 +249,7 @@ namespace CoveredLotCloud
                 throw new FormatException(What + " holds more than its limits, or a duel both open and waiting.");
             }
 
-            var read = new DuelRecord(DuelJson.RatingIn(record, RatingField, What), changed, open, waiting, results, blocked);
+            var read = new DuelRecord(DuelJson.RatingIn(record, RatingField, What), lastRated, open, waiting, results, blocked);
             if (!DuelJson.SameAsWritten(read.ToJson(), record))
             {
                 throw new FormatException(What + " holds other fields than its rating, attempts, results and blocked players.");

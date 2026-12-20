@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CoveredLot.Core.Session;
 
 namespace CoveredLot.Core.Online
@@ -53,6 +54,12 @@ namespace CoveredLot.Core.Online
             DuelOutcome.Lost => DuelOutcome.Won,
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "Not an outcome of a duel."),
         };
+
+        /// <summary>
+        /// The place of each rating of the board's top, in their order (Q194): one more than how many ratings are above it, so
+        /// that equal ratings share a place, as the league's points do (Q187). 1840, 1840 and 1790 place 1, 1 and 3.
+        /// </summary>
+        public static IReadOnlyList<LeaguePlace> PlacesOf(IReadOnlyList<int> ratings) => SharedPlaces.Of(ratings);
 
         /// <summary>Two wins: the fewer bays in use at the peak wins, and equal peaks draw (Q168).</summary>
         private static DuelOutcome ByPeaks(Peak mine, Peak theirs) => mine.Bays.Value.CompareTo(theirs.Bays.Value) switch

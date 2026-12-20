@@ -4,8 +4,9 @@ using System.Globalization;
 namespace CoveredLot.Core.Online
 {
     /// <summary>
-    /// A place in a league group's standings, from 1 for the most points (<see cref="LeagueRules.PlacesOf"/>). A type of its
-    /// own, so that a place cannot take the place of points or of a count of players. default(LeaguePlace) is no place:
+    /// A place in a league group's standings, from 1 for the most points (<see cref="LeagueRules.PlacesOf"/>), or on the
+    /// duels' rating board, from 1 for the highest rating (<see cref="DuelRules.PlacesOf"/>). A type of its own, so that a
+    /// place cannot take the place of points, of a rating or of a count of players. default(LeaguePlace) is no place:
     /// <see cref="LeagueRules.BandOf"/> refuses it.
     /// </summary>
     public readonly struct LeaguePlace : IEquatable<LeaguePlace>

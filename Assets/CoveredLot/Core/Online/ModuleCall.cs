@@ -73,6 +73,12 @@ namespace CoveredLot.Core.Online
         /// <summary>The function that blocks the opponent of a duel of the caller's, so that the two are never paired again.</summary>
         public const string BlockOpponentFunction = "BlockOpponent";
 
+        /// <summary>
+        /// The function that answers the rating board (Q194): its top, and the players just above and below the caller when they
+        /// stand below it.
+        /// </summary>
+        public const string GetRatingBoardFunction = "GetRatingBoard";
+
         /// <summary>GetDuel's and BlockOpponent's parameter: the duel's id, its 32 digits (<see cref="DuelId"/>).</summary>
         public const string DuelParameter = "duel";
 
@@ -128,6 +134,9 @@ namespace CoveredLot.Core.Online
 
         /// <summary>BlockOpponent with the duel's id.</summary>
         public static ModuleCall BlockOpponent(DuelId duel) => new(BlockOpponentFunction, BodyOf(DuelMember(duel)));
+
+        /// <summary>GetRatingBoard, which takes no parameter.</summary>
+        public static ModuleCall GetRatingBoard() => new(GetRatingBoardFunction, BodyOf());
 
         /// <summary>The function's address in the Unity Cloud project of the id: the game's own, Application.cloudProjectId.</summary>
         public string AddressIn(string cloudProjectId) =>

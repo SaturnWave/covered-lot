@@ -25,7 +25,8 @@ namespace CoveredLot.Core.Tests
     /// players and never a duel both open and waiting; it opens one attempt at a time, and blocks a player once, unblocking
     /// the first blocked past 200. A friend duel's state holds its code, and a rated one's none; a result names its kind only
     /// when it is a friend's, so that the records written before friend duels read as they are; and a code's item names its
-    /// duel.
+    /// duel. A record gives a row of the rating board, with the name of the last rated duel, once its rating has settled, and
+    /// the row's keys read back as the row, or as none under the rating that takes a player off the board.
     /// </summary>
     public sealed class DuelStoredTests
     {
@@ -142,6 +143,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.True(JToken.DeepEquals(written, read.ToJson()), read.ToJson().ToString(Formatting.None));
             Assert.Equal((1662.5, 120.0, 0.0899), (read.Rating.Value.Points, read.Rating.Deviation.Points, read.Rating.Volatility.Value));
+            Assert.Equal(new LastRatedDuel(Noon, new LeagueName(3, 21)), Some(read.LastRated));
             Assert.Equal(Noon, Some(read.Changed));
             Assert.Equal(new OpenAttempt(Id('a'), DuelSeat.Second), Some(read.Open));
             Assert.Equal(new[] { Id('b'), Id('c'), Id('d') }, read.Waiting);
@@ -168,6 +170,10 @@ namespace CoveredLot.Core.Tests
                 new JArray(),
                 With(full, "v", 2),
                 With(full, "changed", "2026-12-20T12:00:00Z"),
+                Without(full, "name"),
+                Without(full, "changed"),
+                With(full, "name", new JArray(3)),
+                With(full, "name", "Teal Trailer"),
                 With(full, "waiting", new JArray(Hex('b'), Hex('c'), Hex('d'), Hex('9'))),
                 With(full, "waiting", new JArray(Hex('a'))),
                 With(full, "waiting", new JArray("not a duel")),
@@ -186,6 +192,66 @@ namespace CoveredLot.Core.Tests
             };
 
             Assert.All(shapes, shape => Assert.Throws<FormatException>(() => DuelRecord.FromJson(shape)));
+        }
+
+        [Theory]
+        [InlineData(75.0, true)]
+        [InlineData(75.1, false)]
+        [InlineData(500.0, false)]
+        public void A_record_gives_a_row_of_the_rating_board_once_its_rating_has_settled(double deviation, bool onTheBoard)
+        {
+            JObject stored = With(FullRecord(), "rating", new JObject { ["value"] = 1839.6, ["deviation"] = deviation, ["volatility"] = 0.06 });
+
+            Option<BoardRow> row = DuelRecord.FromJson(stored).BoardRow;
+
+            Assert.Equal(onTheBoard ? Option.Some(new BoardRow(new LeagueName(3, 21), 1840, Noon)) : Option.None<BoardRow>(), row);
+        }
+
+        [Fact]
+        public void A_record_whose_rating_never_changed_gives_no_row() => Assert.False(DuelRecord.New.BoardRow.HasValue);
+
+        [Fact]
+        public void A_row_s_keys_hold_its_rating_its_last_duel_and_its_name_and_read_back_as_the_row()
+        {
+            var row = new BoardRow(new LeagueName(3, 21), 1840, Noon);
+
+            var keys = new JObject(BoardRow.KeysOf(Option.Some(row)));
+
+            Assert.Equal(
+                "{\"rating\":1840,\"last-duel\":" + Noon.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) + ",\"name\":[3,21]}",
+                keys.ToString(Formatting.None));
+            Assert.Equal(row, Some(BoardRow.Of((JObject)MemoryDuelCloud.GivenBack(keys))));
+        }
+
+        [Fact]
+        public void No_row_is_a_rating_of_0_alone_which_reads_back_as_no_row_whatever_the_other_keys_still_hold()
+        {
+            var none = new JObject(BoardRow.KeysOf(Option.None<BoardRow>()));
+            var left = new JObject(BoardRow.KeysOf(Option.Some(new BoardRow(new LeagueName(3, 21), 1840, Noon)))) { ["rating"] = 0 };
+
+            Assert.Equal("{\"rating\":0}", none.ToString(Formatting.None));
+            Assert.False(BoardRow.Of((JObject)MemoryDuelCloud.GivenBack(none)).HasValue);
+            Assert.False(BoardRow.Of(left).HasValue);
+        }
+
+        [Fact]
+        public void A_row_s_keys_in_any_other_shape_are_refused()
+        {
+            var keys = (JObject)MemoryDuelCloud.GivenBack(new JObject(BoardRow.KeysOf(Option.Some(new BoardRow(new LeagueName(3, 21), 1840, Noon)))));
+            Assert.True(BoardRow.Of(keys).HasValue);
+            JObject[] shapes =
+            {
+                Without(keys, "rating"),
+                With(keys, "rating", -1),
+                With(keys, "rating", 1840.5),
+                With(keys, "rating", "1840"),
+                Without(keys, "last-duel"),
+                With(keys, "last-duel", "2026-12-20T12:00:00Z"),
+                Without(keys, "name"),
+                With(keys, "name", new JArray(3)),
+            };
+
+            Assert.All(shapes, shape => Assert.Throws<FormatException>(() => BoardRow.Of(shape)));
         }
 
         [Fact]
@@ -259,7 +325,7 @@ namespace CoveredLot.Core.Tests
             string dayBefore = (Noon - Day).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
             return JObject.Parse(
                 "{\"v\":1,\"rating\":{\"value\":1662.5,\"deviation\":120.0,\"volatility\":0.0899},\"changed\":" + noon
-                + ",\"open\":{\"duel\":\"" + Hex('a') + "\",\"seat\":\"second\"},\"waiting\":[\"" + Hex('b') + "\",\"" + Hex('c') + "\",\"" + Hex('d') + "\"],"
+                + ",\"name\":[3,21],\"open\":{\"duel\":\"" + Hex('a') + "\",\"seat\":\"second\"},\"waiting\":[\"" + Hex('b') + "\",\"" + Hex('c') + "\",\"" + Hex('d') + "\"],"
                 + "\"results\":[{\"duel\":\"" + Hex('e') + "\",\"at\":" + noon + ",\"mine\":{\"end\":\"won\",\"peak\":4,\"par\":4},"
                 + "\"theirs\":{\"end\":\"failed\",\"peak\":3,\"par\":4},\"opponent\":{\"player\":\"opponent-of-the-test\",\"name\":[7,9]},"
                 + "\"rating\":{\"before\":1500,\"after\":1662},\"seen\":false},"

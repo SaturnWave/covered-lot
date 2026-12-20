@@ -23,11 +23,11 @@ namespace CoveredLot.Core.Tests
     /// SubmitDaily's and SubmitDuel's bodies hold, under their one parameter, the record as RecordJson writes it, and the
     /// module accepts the record a won Level 1 sends; GetLeague's holds whether it asks for the month; GetDuel's and
     /// BlockOpponent's hold the duel's id, and JoinFriendDuel's the friend's code; DeleteMyData's, GetDaily's, LeaveLeague's,
-    /// StartDuel's, CreateFriendDuel's and GetDuels' hold no parameter; each call goes to its function in the project's
-    /// module. The module offers exactly these thirteen functions
-    /// and the league's CloseLeagues, under these names and with these parameters, and its assembly and the deploy script's
-    /// archive carry the module's name, which Cloud Code takes from the archive. The schedule's trigger calls CloseLeagues
-    /// each hour, players are denied it, and the deploy script deploys the three files that say so.
+    /// StartDuel's, CreateFriendDuel's, GetDuels' and GetRatingBoard's hold no parameter; each call goes to its function in
+    /// the project's module. The module offers exactly these fourteen functions and the league's CloseLeagues, under these
+    /// names and with these parameters, and its assembly and the deploy script's archive carry the module's name, which Cloud
+    /// Code takes from the archive. The schedule's trigger calls CloseLeagues each hour, players are denied it, and the deploy
+    /// script deploys the three files that say so.
     /// </summary>
     public sealed class ModuleCallTests
     {
@@ -107,6 +107,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("{\"params\":{}}", ModuleCall.GetDuels().Body);
             Assert.Equal("{\"params\":{\"duel\":\"" + DuelHex + "\"}}", ModuleCall.GetDuel(duel).Body);
             Assert.Equal("{\"params\":{\"duel\":\"" + DuelHex + "\"}}", ModuleCall.BlockOpponent(duel).Body);
+            Assert.Equal("{\"params\":{}}", ModuleCall.GetRatingBoard().Body);
         }
 
         [Fact]
@@ -126,10 +127,11 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(ModuleAddress + "GetDuels", ModuleCall.GetDuels().AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "GetDuel", ModuleCall.GetDuel(duel).AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "BlockOpponent", ModuleCall.BlockOpponent(duel).AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "GetRatingBoard", ModuleCall.GetRatingBoard().AddressIn(ProjectId));
         }
 
         [Fact]
-        public void The_module_offers_exactly_its_fourteen_functions_with_the_parameters_the_calls_fill()
+        public void The_module_offers_exactly_its_fifteen_functions_with_the_parameters_the_calls_fill()
         {
             MethodInfo[] functions = typeof(CoveredLotCloudModule).GetMethods()
                 .Where(method => method.GetCustomAttribute<CloudCodeFunctionAttribute>() != null)
@@ -147,6 +149,7 @@ namespace CoveredLot.Core.Tests
                     ModuleCall.GetDuelFunction + "(IExecutionContext, String " + ModuleCall.DuelParameter + ")",
                     ModuleCall.GetDuelsFunction + "(IExecutionContext)",
                     ModuleCall.GetLeagueFunction + "(IExecutionContext, Boolean " + ModuleCall.MonthParameter + ")",
+                    ModuleCall.GetRatingBoardFunction + "(IExecutionContext)",
                     ModuleCall.JoinFriendDuelFunction + "(IExecutionContext, String " + ModuleCall.CodeParameter + ")",
                     ModuleCall.LeaveLeagueFunction + "(IExecutionContext)",
                     ModuleCall.StartDuelFunction + "(IExecutionContext)",

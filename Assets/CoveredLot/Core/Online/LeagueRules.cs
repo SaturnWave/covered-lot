@@ -49,7 +49,7 @@ namespace CoveredLot.Core.Online
         /// (Q187).
         /// </summary>
         public static IReadOnlyList<LeaguePlace> PlacesOf(IReadOnlyList<LeaguePoints> group) =>
-            group.Select(points => new LeaguePlace(1 + group.Count(other => other.Value > points.Value))).ToList();
+            SharedPlaces.Of(group.Select(points => points.Value).ToList());
 
         /// <summary>The band of a place (Q186, Q189): 1st, 2nd, 3rd, 4th to 10th, 11th to 20th, or 21st and later.</summary>
         public static LeagueBand BandOf(LeaguePlace place) => place.Value switch

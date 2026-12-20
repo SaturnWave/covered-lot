@@ -4,7 +4,7 @@ using PuzzleCore;
 
 namespace CoveredLotCloud.Check
 {
-    /// <summary>What one run of the program does: the live check, the bots' run with its number of bots, or the week's close.</summary>
+    /// <summary>What one run of the program does: the live check, its duel steps alone, the bots' run with its number of bots, or the week's close.</summary>
     public abstract record CheckRun
     {
         private CheckRun()
@@ -13,10 +13,16 @@ namespace CoveredLotCloud.Check
 
         /// <summary>
         /// The live check (docs/unity-cloud-lead-part.md section 5, docs/daily-lot-server.md section 4,
-        /// docs/league-server.md section 8): the win's steps, the access probes, the Daily Lot's steps with two test players,
-        /// and the league's steps with two more.
+        /// docs/league-server.md section 8, docs/duel-server.md section 12): the win's steps, the access probes, the Daily
+        /// Lot's steps with two test players, the league's steps with two more, and the duels' steps.
         /// </summary>
         public sealed record Live : CheckRun;
+
+        /// <summary>
+        /// The live check's duel steps alone (docs/duel-server.md section 12), each with two test players of its own. They
+        /// join no league, so they run while bots are kept for their week's close.
+        /// </summary>
+        public sealed record Duels : CheckRun;
 
         /// <summary>
         /// The bots' run (docs/daily-lot-server.md section 3, docs/league-server.md section 8): this many test players play
@@ -32,12 +38,14 @@ namespace CoveredLotCloud.Check
     /// <summary>
     /// The run's settings, each named on the command line that tools/cloud-check.sh gives (<see cref="Usage"/>): the
     /// project and the player file, required once each; --bots, once at most, for the bots' run, and --close-file with it
-    /// to keep the bots for their week's close; or --league-close, alone, for the close's run.
+    /// to keep the bots for their week's close; --league-close, alone, for the close's run; or --only duels, alone, for the
+    /// live check's duel steps.
     /// </summary>
     public sealed class CheckOptions
     {
         public const string Usage =
-            "usage: CoveredLotCloud.Check --project-id <id> --player-file <path> [--bots <count> [--close-file <path>] | --league-close <path>]";
+            "usage: CoveredLotCloud.Check --project-id <id> --player-file <path>"
+            + " [--bots <count> [--close-file <path>] | --league-close <path> | --only duels]";
 
         /// <summary>The fewest bots a run takes: one that plays alone first, then at least one more.</summary>
         public const int FewestBots = 2;
@@ -50,8 +58,10 @@ namespace CoveredLotCloud.Check
         private const string BotsName = "--bots";
         private const string CloseFileName = "--close-file";
         private const string LeagueCloseName = "--league-close";
+        private const string OnlyName = "--only";
+        private const string OnlyDuels = "duels";
 
-        private static readonly string[] Names = { ProjectIdName, PlayerFileName, BotsName, CloseFileName, LeagueCloseName };
+        private static readonly string[] Names = { ProjectIdName, PlayerFileName, BotsName, CloseFileName, LeagueCloseName, OnlyName };
 
         private CheckOptions(string projectId, string playerFile, CheckRun run)
         {
@@ -98,14 +108,25 @@ namespace CoveredLotCloud.Check
                 : Option.None<CheckOptions>();
         }
 
-        /// <summary>The run the names give: the close's alone, the bots' with or without a close file, or the live check with neither.</summary>
+        /// <summary>
+        /// The run the names give: the duel steps' or the close's alone, the bots' with or without a close file, or the live
+        /// check with none of them.
+        /// </summary>
         private static Option<CheckRun> RunOf(IReadOnlyDictionary<string, string> values)
         {
             bool hasBots = values.TryGetValue(BotsName, out string? bots);
             bool hasCloseFile = values.TryGetValue(CloseFileName, out string? closeFile);
-            if (values.TryGetValue(LeagueCloseName, out string? leagueClose))
+            bool hasLeagueClose = values.TryGetValue(LeagueCloseName, out string? leagueClose);
+            if (values.TryGetValue(OnlyName, out string? only))
             {
-                return hasBots || hasCloseFile ? Option.None<CheckRun>() : Option.Some<CheckRun>(new CheckRun.LeagueClose(leagueClose));
+                return only != OnlyDuels || hasBots || hasCloseFile || hasLeagueClose
+                    ? Option.None<CheckRun>()
+                    : Option.Some<CheckRun>(new CheckRun.Duels());
+            }
+
+            if (hasLeagueClose)
+            {
+                return hasBots || hasCloseFile ? Option.None<CheckRun>() : Option.Some<CheckRun>(new CheckRun.LeagueClose(leagueClose!));
             }
 
             if (!hasBots)

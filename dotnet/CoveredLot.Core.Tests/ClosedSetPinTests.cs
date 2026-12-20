@@ -251,6 +251,12 @@ namespace CoveredLot.Core.Tests
             AssertCoreCases(typeof(LeagueTable), "NotStarted", "Standings");
         }
 
+        [Fact]
+        public void RatingBoardStanding_is_closed_with_exactly_the_cases_Below_InTop_Inactive_and_Unsettled()
+        {
+            AssertCoreCases(typeof(RatingBoardStanding), "Below", "InTop", "Inactive", "Unsettled");
+        }
+
         /// <summary>A player is a value anyone may make (a save names one), so only its cases are pinned, not who makes them.</summary>
         [Fact]
         public void TestPlayer_is_closed_with_exactly_the_cases_Owner_and_Tester()

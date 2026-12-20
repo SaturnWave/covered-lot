@@ -190,14 +190,14 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_duel_steps_probes_read_a_duel_s_board_a_code_s_duel_and_the_player_s_own_Private_items_and_write_only_a_key_no_item_has()
+        public void The_duel_steps_probes_read_a_duel_s_board_a_code_s_duel_and_the_player_s_own_duel_record_and_write_nothing()
         {
             DuelId duel = DuelId.Parse("0123456789abcdef0123456789abcdef").TryGet(out DuelId? parsed) ? parsed : throw new XunitException("No duel's id.");
             FriendCode code = FriendCode.Parse("7KQ4MXT9").TryGet(out FriendCode? read) ? read : throw new XunitException("No friend duel's code.");
 
             IReadOnlyList<GameDataProbe> ofDuel = GameDataProbes.OfDuel(duel);
             IReadOnlyList<GameDataProbe> ofCode = GameDataProbes.OfCode(code);
-            IReadOnlyList<GameDataProbe> own = GameDataProbes.OfOwnPrivateItems(First);
+            IReadOnlyList<GameDataProbe> own = GameDataProbes.OfOwnDuelRecord(First);
 
             Assert.Equal(5, ofDuel.Count);
             Assert.All(ofDuel, probe => Assert.Equal(ProbeKind.Read, probe.Kind));
@@ -206,21 +206,19 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(ofDuel.Select(probe => (probe.Kind, probe.Method, probe.Refusal)), ofCode.Select(probe => (probe.Kind, probe.Method, probe.Refusal)));
             Assert.All(ofCode, probe => Assert.StartsWith("custom/test-duel-code-7KQ4MXT9/", probe.Path, StringComparison.Ordinal));
             Assert.Contains(ofCode, probe => probe.Path.EndsWith("items?keys=duel", StringComparison.Ordinal) && probe.Refusal == ProbeRefusal.AccessRule);
-            Assert.Equal(
-                new[] { (ProbeKind.Read, HttpMethod.Get), (ProbeKind.Write, HttpMethod.Post) },
-                own.Select(probe => (probe.Kind, probe.Method)));
-            Assert.All(own, probe => Assert.Equal("players/" + First + "/private/items", probe.Path));
-            Assert.Contains("\"writeLock\":\"00000000000000000000000000000000\"", own[1].Body!.ToString(Formatting.None), StringComparison.Ordinal);
-            Assert.Contains("\"key\":\"probe\"", own[1].Body!.ToString(Formatting.None), StringComparison.Ordinal);
+            Assert.Equal(ofDuel.Select(probe => (probe.Kind, probe.Method, probe.Refusal)), own.Select(probe => (probe.Kind, probe.Method, probe.Refusal)));
+            Assert.All(own, probe => Assert.StartsWith("custom/test-duel-player-" + First + "/", probe.Path, StringComparison.Ordinal));
+            Assert.Contains(own, probe => probe.Path.EndsWith("items?keys=record", StringComparison.Ordinal) && probe.Refusal == ProbeRefusal.AccessRule);
         }
 
         [Fact]
-        public void The_options_give_the_live_check_the_bots_run_or_the_week_s_close_as_the_usage_names_them()
+        public void The_options_give_the_live_check_its_duel_steps_the_bots_run_or_the_week_s_close_as_the_usage_names_them()
         {
             CheckOptions live = Parsed("--project-id", "the-project", "--player-file", "the-file");
             CheckOptions bots = Parsed("--bots", "20", "--player-file", "the-file", "--project-id", "the-project");
             CheckOptions kept = Parsed("--project-id", "p", "--close-file", "the-close", "--player-file", "f", "--bots", "31");
             CheckOptions close = Parsed("--project-id", "p", "--player-file", "f", "--league-close", "the-close");
+            CheckOptions duels = Parsed("--project-id", "p", "--player-file", "f", "--only", "duels");
 
             Assert.Equal(("the-project", "the-file"), (live.ProjectId, live.PlayerFile));
             _ = Assert.IsType<CheckRun.Live>(live.Run);
@@ -230,6 +228,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new CheckRun.Bots(CheckOptions.MostBots, Option.None<string>()), Parsed("--project-id", "p", "--player-file", "f", "--bots", "100").Run);
             Assert.Equal(new CheckRun.Bots(31, Option.Some("the-close")), kept.Run);
             Assert.Equal(new CheckRun.LeagueClose("the-close"), close.Run);
+            _ = Assert.IsType<CheckRun.Duels>(duels.Run);
         }
 
         [Theory]
@@ -252,6 +251,11 @@ namespace CoveredLot.Core.Tests
         [InlineData("--project-id", "p", "--player-file", "f", "--league-close", "c", "--close-file", "c")]
         [InlineData("--project-id", "p", "--player-file", "f", "--league-close", "c", "--league-close", "d")]
         [InlineData("--project-id", "p", "--league-close", "c")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--only", "league")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--only")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--only", "duels", "--bots", "5")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--only", "duels", "--close-file", "c")]
+        [InlineData("--project-id", "p", "--player-file", "f", "--only", "duels", "--league-close", "c")]
         public void Options_the_usage_does_not_give_are_refused(params string[] arguments) =>
             Assert.False(CheckOptions.Parse(arguments).HasValue);
 

@@ -7,38 +7,29 @@ using System.Threading.Tasks;
 using Unity.Services.CloudCode.Apis;
 using Unity.Services.CloudCode.Core;
 using Unity.Services.CloudCode.Shared;
-using Unity.Services.CloudSave.Api;
 
 namespace CoveredLot.Core.Tests.Support
 {
     /// <summary>
     /// Unity's Cloud Code SDK as a module's store meets it when Cloud Save refuses its calls: <see cref="Client"/>'s Cloud
     /// Save API fails every call as the SDK fails a request that Cloud Save refused, with an <see cref="ApiException"/>
-    /// that carries the answer's status, and notes the call; <see cref="Context"/> gives a call's service token and project
-    /// id. Every other API and member throws, so a test meets only what the store reaches.
+    /// that carries the answer's status, and notes the call.
     /// </summary>
     internal sealed class RefusingCloudSave
     {
         private readonly List<string> _calls = new();
         private readonly HttpStatusCode _status;
+        private readonly AnsweringCloudSave _cloudSave;
 
         public RefusingCloudSave(HttpStatusCode status)
         {
             _status = status;
-            ICloudSaveDataApi cloudSave = AnsweringProxy.Of<ICloudSaveDataApi>(Refuse);
-            Client = AnsweringProxy.Of<IGameApiClient>((method, _) =>
-                method.Name == "get_" + nameof(IGameApiClient.CloudSaveData) ? cloudSave : throw Unexpected(method));
-            Context = AnsweringProxy.Of<IExecutionContext>((method, _) => method.Name switch
-            {
-                "get_" + nameof(IExecutionContext.ServiceToken) => "service-token",
-                "get_" + nameof(IExecutionContext.ProjectId) => "project-id",
-                _ => throw Unexpected(method),
-            });
+            _cloudSave = new AnsweringCloudSave(Refuse);
         }
 
-        public IGameApiClient Client { get; }
+        public IGameApiClient Client => _cloudSave.Client;
 
-        public IExecutionContext Context { get; }
+        public IExecutionContext Context => _cloudSave.Context;
 
         /// <summary>The Cloud Save calls made, in order, each as its name and the custom item and the key it named.</summary>
         public IReadOnlyList<string> Calls => _calls;
@@ -47,7 +38,7 @@ namespace CoveredLot.Core.Tests.Support
         {
             _calls.Add(Described(method, arguments));
             IApiResponse answer = AnsweringProxy.Of<IApiResponse>((member, _) =>
-                member.Name == "get_" + nameof(IApiResponse.StatusCode) ? _status : throw Unexpected(member));
+                member.Name == "get_" + nameof(IApiResponse.StatusCode) ? _status : throw AnsweringCloudSave.Unexpected(member));
             return FaultedAs(method.ReturnType, new ApiException(ApiExceptionType.Http, "Cloud Save answered " + (int)_status, answer));
         }
 
@@ -73,26 +64,5 @@ namespace CoveredLot.Core.Tests.Support
                 .Single(candidate => candidate.Name == nameof(Task.FromException) && candidate.IsGenericMethodDefinition);
             return fromException.MakeGenericMethod(taskType.GetGenericArguments()).Invoke(null, new object[] { exception })!;
         }
-
-        private static NotSupportedException Unexpected(MethodInfo method) =>
-            new(method.DeclaringType?.Name + "." + method.Name + " is not part of the refusing Cloud Save stand-in.");
-    }
-
-    /// <summary>An interface whose every member answers as its handler says, given the member and the call's arguments.</summary>
-    public class AnsweringProxy : DispatchProxy
-    {
-        private Func<MethodInfo, object?[], object?> _answer = (method, _) =>
-            throw new InvalidOperationException(method.Name + " was called before the proxy had its handler.");
-
-        public static T Of<T>(Func<MethodInfo, object?[], object?> answer)
-            where T : class
-        {
-            T proxy = Create<T, AnsweringProxy>();
-            ((AnsweringProxy)(object)proxy)._answer = answer;
-            return proxy;
-        }
-
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            _answer(targetMethod ?? throw new ArgumentNullException(nameof(targetMethod)), args ?? Array.Empty<object?>());
     }
 }

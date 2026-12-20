@@ -205,29 +205,11 @@ namespace CoveredLot.Core.Online
             Option<LeagueName> name = AnswerFields.NameIn(row, NameMember);
             long? points = row.RequiredInteger(PointsMember, 0, LeagueRules.MostPoints(kind).Value);
             long? place = row.RequiredInteger(PlaceMember, 1, int.MaxValue);
-            bool? isYou = YouIn(row);
+            bool? isYou = AnswerFields.MarkIn(row, YouMember, "is not true, which only the player's own row holds");
             row.RejectUnknownFields();
             return name.TryGet(out LeagueName named) && points != null && place != null && isYou != null
                 ? new LeagueRow(named, new LeaguePoints((int)points.Value), new LeaguePlace((int)place.Value), isYou.Value)
                 : null;
-        }
-
-        /// <summary>Whether the row is the player's own: true when it holds "you", which must then be true; null after reporting another value.</summary>
-        private static bool? YouIn(JsonFields row)
-        {
-            JsonValue? you = row.Optional(YouMember);
-            if (you == null)
-            {
-                return false;
-            }
-
-            if (you is JsonBoolean { Value: true })
-            {
-                return true;
-            }
-
-            row.Report(YouMember, "is not true, which only the player's own row holds");
-            return null;
         }
 
         private static List<LeagueResult>? ResultsOf(JsonFields answer, List<FileProblem> problems) =>

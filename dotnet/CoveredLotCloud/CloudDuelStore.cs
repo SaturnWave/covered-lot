@@ -15,11 +15,11 @@ namespace CoveredLotCloud
 {
     /// <summary>
     /// The duels' store in Unity's Cloud Save, read and written with the call's service token (docs/duel-server.md section 1).
-    /// A player's duel record is a Private item, which only a server reaches; their league record, which holds their name,
-    /// is the Protected item the league keeps. Each duel is a Private custom item (<see cref="DuelItems"/>), whose state,
-    /// waiting key and sent record are written in one batch, which Cloud Save applies whole or not at all; each friend
-    /// duel's code is a Private custom item that names its duel. An item no call has written yet reads as nothing, whether
-    /// Cloud Save answers 404 or an empty page.
+    /// The duels, the friend duels' codes and the players' duel records are Private custom items, which only a server reaches
+    /// (<see cref="DuelItems"/>); a player's league record, which holds their name, is the Protected item the league keeps. A
+    /// duel's state, waiting key and sent record are written in one batch, and so are a player's duel record and their row of
+    /// the rating board: Cloud Save applies a custom item's batch whole or not at all. An item no call has written yet reads
+    /// as nothing, whether Cloud Save answers 404 or an empty page.
     /// </summary>
     public sealed class CloudDuelStore : IDuelStore
     {
@@ -34,20 +34,34 @@ namespace CoveredLotCloud
 
         public async Task<Stored<DuelRecord>> RecordAsync(string player)
         {
-            ApiResponse<GetItemsResponse> response = await _client.CloudSaveData.GetPrivateItemsAsync(
-                _context, _context.ServiceToken, _context.ProjectId, player, new List<string> { DuelRecord.Key });
-            Item? record = ItemIn(response.Data.Results ?? new List<Item>(), DuelRecord.Key);
-            return record is null
-                ? new Stored<DuelRecord>(DuelRecord.New, null)
-                : new Stored<DuelRecord>(DuelRecord.FromJson(ValueOf(record)), record.WriteLock);
+            List<Item> items = await ItemsAsync(DuelItems.OfPlayer(player), new List<string> { DuelItems.PlayerRecordKey });
+            return ItemIn(items, DuelItems.PlayerRecordKey) is Item record
+                ? new Stored<DuelRecord>(DuelRecord.FromJson(ValueOf(record)), record.WriteLock)
+                : new Stored<DuelRecord>(DuelRecord.New, null);
         }
 
         public async Task<Option<Stored<DuelRecord>>> TryWriteRecordAsync(string player, Stored<DuelRecord> read, DuelRecord changed)
         {
-            SetItemBody body = BodyOf(DuelRecord.Key, changed.ToJson(), read.WriteLock);
-            Option<string> written = await TryWriteAsync(async () =>
-                (await _client.CloudSaveData.SetPrivateItemAsync(_context, _context.ServiceToken, _context.ProjectId, player, body)).Data.WriteLock);
+            var items = new List<SetItemBody> { BodyOf(DuelItems.PlayerRecordKey, changed.ToJson(), read.WriteLock) };
+            if (changed.BoardRow != read.Value.BoardRow)
+            {
+                items.AddRange(BoardRow.KeysOf(changed.BoardRow).Select(key => new SetItemBody(key.Name, key.Value)));
+            }
+
+            Option<string> written = await TryWriteBatchAsync(DuelItems.OfPlayer(player), items, DuelItems.PlayerRecordKey);
             return written.TryGet(out string? writeLock) ? Option.Some(new Stored<DuelRecord>(changed, writeLock)) : Option.None<Stored<DuelRecord>>();
+        }
+
+        public async Task DeleteRecordAsync(string player)
+        {
+            try
+            {
+                await _client.CloudSaveData.DeletePrivateCustomItemsAsync(_context, _context.ServiceToken, _context.ProjectId, DuelItems.OfPlayer(player));
+            }
+            catch (ApiException gone) when (gone.Response?.StatusCode == HttpStatusCode.NotFound)
+            {
+                // Nothing to do: the player has no item, which is what the delete is for. Every other refusal still throws.
+            }
         }
 
         public async Task<Stored<LeagueRecord>> LeagueRecordAsync(string player)
@@ -114,10 +128,7 @@ namespace CoveredLotCloud
                 items.Add(new SetItemBody(DuelItems.RecordKeyOf(record.Seat), record.Json));
             }
 
-            Option<string> written = await TryWriteAsync(async () => LockOf(
-                (await _client.CloudSaveData.SetPrivateCustomItemBatchAsync(
-                    _context, _context.ServiceToken, _context.ProjectId, DuelItems.Of(duel), new SetItemBatchBody(items))).Data,
-                DuelItems.StateKey));
+            Option<string> written = await TryWriteBatchAsync(DuelItems.Of(duel), items, DuelItems.StateKey);
             return written.TryGet(out string? newLock) ? Option.Some(new Stored<DuelState>(changed, newLock)) : Option.None<Stored<DuelState>>();
         }
 
@@ -155,6 +166,52 @@ namespace CoveredLotCloud
 
             return waiting;
         }
+
+        public Task<IReadOnlyList<RatedPlayer>> RatedUpToAsync(int rating, DateTimeOffset since, int most) =>
+            RatedAsync(rating, FieldFilter.OpEnum.LE, since, most, lowestFirst: false);
+
+        public Task<IReadOnlyList<RatedPlayer>> RatedAboveAsync(int rating, DateTimeOffset since, int most) =>
+            RatedAsync(rating, FieldFilter.OpEnum.GT, since, most, lowestFirst: true);
+
+        /// <summary>
+        /// One query of the rating board's index, which holds each player's rating and then their last duel, so the query names
+        /// both keys in that order. A player off the board has a rating below every other, <see cref="BoardRow.OffTheBoard"/>,
+        /// so the highest first reach them only after every row of the board, and they are left out of the answer.
+        /// </summary>
+        private async Task<IReadOnlyList<RatedPlayer>> RatedAsync(int rating, FieldFilter.OpEnum compared, DateTimeOffset since, int most, bool lowestFirst)
+        {
+            var query = new QueryIndexBody(
+                new List<FieldFilter>
+                {
+                    new(DuelItems.RatingKey, rating, compared, asc: lowestFirst),
+                    new(DuelItems.LastDuelKey, since.ToUnixTimeSeconds(), FieldFilter.OpEnum.GE, asc: lowestFirst),
+                },
+                new List<string> { DuelItems.RatingKey, DuelItems.LastDuelKey, DuelItems.NameKey },
+                limit: most);
+            ApiResponse<QueryIndexResponse> response = await _client.CloudSaveData.QueryPrivateCustomDataAsync(
+                _context, _context.ServiceToken, _context.ProjectId, query);
+            var found = new List<RatedPlayer>();
+            foreach (QueryIndexResponseResultsInner result in response.Data.Results ?? new List<QueryIndexResponseResultsInner>())
+            {
+                var keys = new JObject((result.Data ?? new List<Item>()).Select(item => new JProperty(item.Key, ValueOf(item))));
+                if (DuelItems.PlayerOf(result.Id?.GetString() ?? string.Empty).TryGet(out string? player) && BoardRow.Of(keys).TryGet(out BoardRow? row))
+                {
+                    found.Add(new RatedPlayer(player, row));
+                }
+            }
+
+            return found;
+        }
+
+        /// <summary>
+        /// Writes the values of the custom item in one batch, the locked key's under the lock its value carries, if any; that
+        /// key's new lock, or None when another call wrote it first.
+        /// </summary>
+        private Task<Option<string>> TryWriteBatchAsync(string customId, List<SetItemBody> items, string lockedKey) =>
+            TryWriteAsync(async () => LockOf(
+                (await _client.CloudSaveData.SetPrivateCustomItemBatchAsync(
+                    _context, _context.ServiceToken, _context.ProjectId, customId, new SetItemBatchBody(items))).Data,
+                lockedKey));
 
         private async Task<List<Item>> ItemsAsync(string customId, List<string> keys)
         {

@@ -7,19 +7,21 @@ using PuzzleCore;
 namespace CoveredLotCloud.Check
 {
     /// <summary>
-    /// The live check's duel steps (docs/duel-server.md section 12), for two new test players, the first and the second. The
-    /// first has no rating change, attempt or result yet. Its StartDuel opens a new duel, which it plays first, due 24 hours
-    /// later; a second StartDuel resumes the same attempt, which GetDuels shows open. The second cannot read the duel's item.
-    /// The module refuses the first's records in Campaign mode, of a duel nobody plays, with a changed fingerprint, with a
-    /// spare and cut short; it counts the par path's win, which then waits, refuses the win sent again, shows no replay yet,
-    /// and refuses the win from the second, who does not play in the duel. The second's StartDuel takes the waiting result,
-    /// with the same board; its concession ends the duel, and the answer shows the first's win, name and replay. GetDuels
-    /// then shows the second the result as seen, since that answer showed it, and the first once as new, then as seen, both
-    /// with their ratings changed as Glicko-2 changes them; each is shown the other's replay; the second blocks the first,
-    /// and nothing else. Last, the first can neither read nor write its own Private items, which
-    /// hold its duel record. A StartDuel that gives either player another player's result, which an earlier run that broke
-    /// off left waiting, or that does not give the second the first's, is played out with a concession and breaks the steps
-    /// off: run the check again.
+    /// The live check's duel steps (docs/duel-server.md section 12), for two new test players, the first and the
+    /// second. The first has no rating change, attempt or result yet, and its rating is not settled, so it is not on
+    /// the rating board, whose top it still sees. Its StartDuel opens a new duel, which it plays first, due 24 hours
+    /// later; a second StartDuel resumes the same attempt, which GetDuels shows open. The second cannot read the duel's
+    /// item. The module refuses the first's records in Campaign mode, of a duel nobody plays, with a changed
+    /// fingerprint, with a spare and cut short; it counts the par path's win, which then waits, refuses the win sent
+    /// again, shows no replay yet, and refuses the win from the second, who does not play in the duel. The second's
+    /// StartDuel takes the waiting result, with the same board; its concession ends the duel, and the answer shows the
+    /// first's win, name and replay. GetDuels then shows the second the result as seen, since that answer showed it,
+    /// and the first once as new, then as seen, both with their ratings changed as Glicko-2 changes them, which one
+    /// duel does not settle: the rating board gives the first its new rating and no place; each is shown the other's
+    /// replay; the second blocks the first, and nothing else. Last, the first cannot read the item of its own duel
+    /// record. A StartDuel that gives either player another player's result, which an earlier run that broke off left
+    /// waiting, or that does not give the second the first's, is played out with a concession and breaks the steps off:
+    /// run the check again.
     /// </summary>
     public sealed class DuelCheck
     {
@@ -41,6 +43,7 @@ namespace CoveredLotCloud.Check
             TestPlayer first = await _players.SignUpAsync();
             TestPlayer second = await _players.SignUpAsync();
             await ExpectNoDuelAsync(first);
+            await ExpectUnsettledAsync(first, DuelCalls.StartShown);
 
             DateTimeOffset asked = DateTimeOffset.UtcNow;
             DuelAttempt opened = await StartAsync(first, "opens a new duel, which it plays first", attempt => attempt.Kind == DuelKind.Rated && attempt.Seat == DuelSeat.First);
@@ -68,11 +71,12 @@ namespace CoveredLotCloud.Check
             await ExpectEndedAsync(second, duel, records, firstName);
             await ExpectResultAsync(second, duel, DuelOutcome.Lost, firstName, Shown.BySubmitDuel);
             await ExpectResultAsync(first, duel, DuelOutcome.Won, secondName, Shown.NotYet);
+            await ExpectUnsettledAsync(first, ShownAfter(DuelOutcome.Won));
             await ExpectReplaysAsync(first, duel, records.Won, records.Conceded);
             await ExpectReplaysAsync(second, duel, records.Conceded, records.Won);
             await ExpectBlockAsync(second, duel, DuelBlockKind.Blocked, "the first player, its opponent in the duel");
             await ExpectBlockAsync(second, Id(DuelRecords.NoDuelHex), DuelBlockKind.Unknown, "the opponent of a duel it did not play");
-            await new GameDataProbes(_ugs, _report).RunAsync(first, GameDataProbes.OfOwnPrivateItems(first.Id));
+            await new GameDataProbes(_ugs, _report).RunAsync(first, GameDataProbes.OfOwnDuelRecord(first.Id));
         }
 
         /// <summary>GetDuels as a player with no duel yet: the starting rating, shown as provisional, and nothing else.</summary>
@@ -82,6 +86,16 @@ namespace CoveredLotCloud.Check
             bool held = DuelCalls.DuelsIn(reply).TryGet(out DuelsAnswer? answer)
                 && answer.Rating == DuelCalls.StartShown && answer.IsProvisional && !answer.Open.HasValue && answer.Waiting.Count == 0 && answer.Results.Count == 0;
             _report.Expect(held, "GetDuels answers " + player + " the starting rating " + DuelCalls.StartShown + "?, with no attempt and no result", reply);
+        }
+
+        /// <summary>GetRatingBoard as a player whose rating has not settled: the rating, shown as provisional, and no row of the player's own.</summary>
+        private async Task ExpectUnsettledAsync(TestPlayer player, int rating)
+        {
+            Reply reply = await _calls.GetRatingBoardAsync(player);
+            bool held = DuelCalls.RatingBoardIn(reply).TryGet(out RatingBoardAnswer? board)
+                && board.Standing is RatingBoardStanding.Unsettled && board.Rating == rating && board.IsProvisional;
+            _report.Expect(held, "GetRatingBoard answers " + player + " the board's top, not on the board itself, its rating "
+                + rating.ToString(CultureInfo.InvariantCulture) + "? not settled", reply);
         }
 
         /// <summary>

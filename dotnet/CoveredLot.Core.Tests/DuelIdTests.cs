@@ -16,7 +16,8 @@ namespace CoveredLot.Core.Tests
     /// A duel's id, its level and its items (docs/duel-server.md). An id is 32 digits of 0-9 and a-f, which reads back from
     /// its text, and no other text is one; the ids the module draws are such ids and differ. A duel's level is its one-level
     /// pack's slot 0, which reads back to the duel, and no other level is a duel's. A duel's item is named after its id,
-    /// within Cloud Save's rule for a custom id, and reads back to it, and each seat's record has its own key.
+    /// within Cloud Save's rule for a custom id, and reads back to it, and each seat's record has its own key. A player's
+    /// item is named after their id in the same way, and is no duel's.
     /// </summary>
     public sealed class DuelIdTests
     {
@@ -100,6 +101,22 @@ namespace CoveredLot.Core.Tests
             Assert.False(DuelItems.DuelOf("test-duel-" + Hex[..31]).HasValue);
             Assert.False(DuelItems.DuelOf("test-league-week-2026-12-14").HasValue);
             Assert.Equal(new[] { "record-first", "record-second" }, new[] { DuelItems.RecordKeyOf(DuelSeat.First), DuelItems.RecordKeyOf(DuelSeat.Second) });
+        }
+
+        [Fact]
+        public void A_player_s_item_is_named_after_their_id_within_Cloud_Save_s_rule_reads_back_to_it_and_is_no_duel_s()
+        {
+            const string player = "Ab0123456789Cd0123456789EfGh";
+
+            string item = DuelItems.OfPlayer(player);
+
+            Assert.Equal("test-duel-player-" + player, item);
+            Assert.Matches("^[A-Za-z0-9_-]{1,50}$", item);
+            Assert.Equal(player, Some(DuelItems.PlayerOf(item)));
+            Assert.False(DuelItems.DuelOf(item).HasValue);
+            Assert.All(
+                new[] { DuelItems.Of(Id(Hex)), "test-duel-code-7KQ4MXT9", "test-duel-pool-count", player, string.Empty },
+                other => Assert.False(DuelItems.PlayerOf(other).HasValue));
         }
 
         private static DuelId Id(string hex) => DuelId.Parse(hex).TryGet(out DuelId? duel) ? duel : throw new XunitException(hex + " is no duel's id.");

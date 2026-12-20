@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
@@ -10,7 +11,8 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The duels' rules (docs/duel-server.md): a win beats a fail, a concession or an unsent attempt; between two wins the
     /// fewer bays at the peak wins and equal peaks draw; two plays that are not wins draw whatever their peaks (Q192); the
-    /// other player's outcome mirrors a player's; and the limits are the ones the user decided (Q193, Q194).
+    /// other player's outcome mirrors a player's; equal ratings share a place on the rating board; and the limits are the ones
+    /// the user decided (Q193, Q194).
     /// </summary>
     public sealed class DuelRulesTests
     {
@@ -89,6 +91,14 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void An_outcome_outside_the_set_has_no_mirror() =>
             Assert.Throws<ArgumentOutOfRangeException>(() => DuelRules.ForOpponent((DuelOutcome)3));
+
+        [Theory]
+        [InlineData(new[] { 2100, 1840, 1840, 1790 }, new[] { 1, 2, 2, 4 })]
+        [InlineData(new[] { 1840, 1840, 1840 }, new[] { 1, 1, 1 })]
+        [InlineData(new[] { 1500 }, new[] { 1 })]
+        [InlineData(new int[0], new int[0])]
+        public void Equal_ratings_share_a_place_and_the_next_place_counts_every_player_above_it(int[] ratings, int[] places) =>
+            Assert.Equal(places.Select(place => new LeaguePlace(place)), DuelRules.PlacesOf(ratings));
 
         [Fact]
         public void The_limits_are_the_ones_the_user_decided()

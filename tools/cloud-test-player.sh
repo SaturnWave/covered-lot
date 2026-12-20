@@ -12,6 +12,9 @@ readonly BOARD=test-bracket
 # The Cloud Save access classes the UGS tool lists: the module writes a Protected item, a player may write the other
 # two, and the module writes no Private item, which the tool cannot list.
 readonly CLOUD_SAVE_VISIBILITIES=(default protected public)
+# The start of the name of the Private custom item that holds a player's duel record, before the player's id
+# (DuelItems.PlayerPrefix of dotnet/CoveredLotCloud).
+readonly DUEL_PLAYER_ITEM=test-duel-player-
 ugs="${UGS:-ugs}"
 
 project_id="$(sed -n 's/^  cloudProjectId: \([0-9a-f-]*\)$/\1/p' ProjectSettings/ProjectSettings.asset)"
@@ -53,25 +56,33 @@ gone() {
   fi
 }
 
-# no_cloud_save_items <id>: succeeds when the player holds no Cloud Save item in any class the UGS tool lists. The tool
-# answers an empty list for a player it does not know, so this holds after the account is deleted too. It never shows
-# an item's value.
+# no_items <id> <what> <command>...: succeeds when the command, which lists the what of the player, lists none. It never
+# shows an item's value.
+no_items() {
+  local id="$1" what="$2" output status=0
+  shift 2
+  output="$("$@" -p "$project_id" -e "$ENVIRONMENT" --json < /dev/null 2>&1)" || status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "$SCRIPT_NAME: could not list the $what of test player $(mask "$id"):" >&2
+    head -n 3 <<< "${output//$id/$(mask "$id")}" >&2
+    return 1
+  fi
+  if [[ "$(tr -d ' \t\r\n' <<< "$output")" != *'"Items":[]'* ]]; then
+    echo "$SCRIPT_NAME: test player $(mask "$id") still has $what" >&2
+    return 1
+  fi
+}
+
+# no_cloud_save_items <id>: succeeds when the player holds no Cloud Save item in any class the UGS tool lists, and no
+# duel record. The tool answers an empty list for a player or a custom item it does not know, so this holds after the
+# account is deleted too.
 no_cloud_save_items() {
-  local id="$1" visibility output status
+  local id="$1" visibility
   for visibility in "${CLOUD_SAVE_VISIBILITIES[@]}"; do
-    status=0
-    output="$("$ugs" cloud-save data player get --player-id "$id" --visibility "$visibility" \
-      -p "$project_id" -e "$ENVIRONMENT" --json < /dev/null 2>&1)" || status=$?
-    if [ "$status" -ne 0 ]; then
-      echo "$SCRIPT_NAME: could not list the $visibility Cloud Save items of test player $(mask "$id"):" >&2
-      head -n 3 <<< "${output//$id/$(mask "$id")}" >&2
-      return 1
-    fi
-    if [[ "$(tr -d ' \t\r\n' <<< "$output")" != *'"Items":[]'* ]]; then
-      echo "$SCRIPT_NAME: test player $(mask "$id") still has $visibility Cloud Save items" >&2
-      return 1
-    fi
+    no_items "$id" "$visibility Cloud Save items" \
+      "$ugs" cloud-save data player get --player-id "$id" --visibility "$visibility" || return 1
   done
+  no_items "$id" "duel record" "$ugs" cloud-save data custom get --custom-id "$DUEL_PLAYER_ITEM$id" --visibility private
 }
 
 # purge_board_scores <id>: deletes the player's scores from every board and checks that the test board holds none of

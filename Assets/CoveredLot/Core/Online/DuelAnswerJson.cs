@@ -26,7 +26,7 @@ namespace CoveredLot.Core.Online
     /// <c>{"end":"won","peak":5,"par":4}</c>, or <c>{"end":"unsent"}</c> for an attempt not sent in its time. GetDuel answers
     /// <c>{"state":"replays","mine":"…","theirs":"…"}</c>, a side's replay absent when it sent no attempt, or
     /// <c>{"state":"unknown"}</c>; BlockOpponent answers <c>{"state":"blocked"}</c> or <c>{"state":"unknown"}</c>. Times are UTC,
-    /// written <c>yyyy-MM-ddTHH:mm:ssZ</c>, by the server's clock.
+    /// written <c>yyyy-MM-ddTHH:mm:ssZ</c>, by the server's clock. GetRatingBoard's answer is <see cref="RatingBoardJson"/>'s.
     /// </summary>
     public static class DuelAnswerJson
     {
@@ -374,7 +374,7 @@ namespace CoveredLot.Core.Online
         private static DuelsAnswer? DuelsOf(JsonFields answer, List<FileProblem> problems)
         {
             long? rating = answer.RequiredInteger(RatingMember, 0, int.MaxValue);
-            bool? isProvisional = BooleanIn(answer, ProvisionalMember);
+            bool? isProvisional = AnswerFields.BooleanIn(answer, ProvisionalMember);
             bool hasOpen = answer.Optional(OpenMember) != null;
             DuelAttempt? open = hasOpen && answer.RequiredObject(OpenMember) is JsonFields fields ? AttemptOf(fields) : null;
             List<DuelWaiting>? waiting = AnswerFields.ObjectsOf(answer, WaitingMember, problems, WaitingOf);
@@ -501,7 +501,7 @@ namespace CoveredLot.Core.Online
             string? outcomeName = result.RequiredString(OutcomeMember);
             DuelPlay? mine = PlayIn(result, MineMember);
             string? at = TimeIn(result, AtMember);
-            bool? isNew = NewIn(result);
+            bool? isNew = AnswerFields.MarkIn(result, NewMember, "is not true, which only a result shown for the first time holds");
             if (outcomeName == VoidOutcome)
             {
                 result.RejectUnknownFields();
@@ -717,41 +717,6 @@ namespace CoveredLot.Core.Online
 
             change = Option.Some(new DuelRatingChange((int)before.Value, (int)after.Value));
             return true;
-        }
-
-        /// <summary>Whether the result is new: true when it holds "new", which must then be true; null after reporting another value.</summary>
-        private static bool? NewIn(JsonFields result)
-        {
-            JsonValue? isNew = result.Optional(NewMember);
-            if (isNew == null)
-            {
-                return false;
-            }
-
-            if (isNew is JsonBoolean { Value: true })
-            {
-                return true;
-            }
-
-            result.Report(NewMember, "is not true, which only a result shown for the first time holds");
-            return null;
-        }
-
-        private static bool? BooleanIn(JsonFields fields, string member)
-        {
-            JsonValue? value = fields.Required(member);
-            if (value == null)
-            {
-                return null;
-            }
-
-            if (value is JsonBoolean boolean)
-            {
-                return boolean.Value;
-            }
-
-            fields.Report(member, "is not true or false");
-            return null;
         }
 
         /// <summary>The number the two ASCII digits at the index write; null when one is not a digit.</summary>

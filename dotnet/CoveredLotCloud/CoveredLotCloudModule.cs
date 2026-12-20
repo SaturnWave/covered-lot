@@ -11,13 +11,13 @@ namespace CoveredLotCloud
     /// deletes the caller's Cloud Save data. GetDaily and SubmitDaily are the Daily Lot's (Q182): today's board and the
     /// caller's counted attempt, and that attempt's record. GetLeague and LeaveLeague are the league's
     /// (docs/league-server.md): the caller's tables and results, and leaving; CloseLeagues is its hourly cleanup, which only
-    /// Unity's Scheduler calls. StartDuel, CreateFriendDuel, JoinFriendDuel, SubmitDuel, GetDuels, GetDuel and BlockOpponent
-    /// are the duels' (docs/duel-server.md): the caller's attempt in a rated duel, in a friend duel of their own and in the
-    /// one a friend's code leads to, an attempt's record, their rating and results, a closed duel's replays, and blocking an
-    /// opponent. A player's call reaches their own data, their own entries in the league's groups, and, when it closes their
-    /// group, the results of its members; and the duels they play, the duels that wait for an opponent, the duel of a code
-    /// they were given, whether its first player blocked them, and, when their result ends a duel, their opponent's duel
-    /// record: the caller's id comes from their token.
+    /// Unity's Scheduler calls. StartDuel, CreateFriendDuel, JoinFriendDuel, SubmitDuel, GetDuels, GetDuel, BlockOpponent and
+    /// GetRatingBoard are the duels' (docs/duel-server.md): the caller's attempt in a rated duel, in a friend duel of their own
+    /// and in the one a friend's code leads to, an attempt's record, their rating and results, a closed duel's replays,
+    /// blocking an opponent, and the rating board. A player's call reaches their own data, their own entries in the league's
+    /// groups, and, when it closes their group, the results of its members; and the duels they play, the duels that wait for an
+    /// opponent, the duel of a code they were given, whether its first player blocked them, when their result ends a duel,
+    /// their opponent's duel record, and the rating board's rows: the caller's id comes from their token.
     /// </summary>
     public sealed class CoveredLotCloudModule
     {
@@ -53,14 +53,16 @@ namespace CoveredLotCloud
         }
 
         /// <summary>
-        /// Deletes the caller's entries in the league's groups, which are the project's items, then the caller's Cloud Save
-        /// data in each access class, their league record with it. The board score and the account go by other paths.
+        /// Deletes the caller's entries in the league's groups and their duel record with their row of the rating board, which
+        /// are the project's items, then the caller's Cloud Save data in each access class, their league record with it. The
+        /// board score and the account go by other paths.
         /// </summary>
         [CloudCodeFunction(ModuleCall.DeleteMyDataFunction)]
         public async Task DeleteMyData(IExecutionContext context)
         {
             PlayerCall call = PlayerCall.Of(context);
             await LeagueOf(call).DeleteEntriesAsync();
+            await DuelsOf(call).DeleteRecordAsync();
             await _store.DeleteCloudSaveAsync(call);
         }
 
@@ -136,6 +138,10 @@ namespace CoveredLotCloud
         [CloudCodeFunction(ModuleCall.BlockOpponentFunction)]
         public Task<BlockOpponentAnswer> BlockOpponent(IExecutionContext context, string duel) => DuelsOf(PlayerCall.Of(context)).BlockAsync(duel);
 
+        /// <summary>Answers the rating board's top and where the caller stands on the board (Q194).</summary>
+        [CloudCodeFunction(ModuleCall.GetRatingBoardFunction)]
+        public Task<GetRatingBoardAnswer> GetRatingBoard(IExecutionContext context) => RatingBoardOf(PlayerCall.Of(context)).GetAsync();
+
         /// <summary>The Daily Lot for the caller, on the server's clock, with the figures' writes spread at random.</summary>
         private DailyLot DailyOf(IExecutionContext context) =>
             new(new CloudDailyStore(_client, PlayerCall.Of(context)), TimeProvider.System, RandomPartSpread.Shared);
@@ -157,5 +163,8 @@ namespace CoveredLotCloud
                 LeagueNames.Shared,
                 DuelIds.New,
                 FriendCodes.New);
+
+        /// <summary>The rating board for the caller, on the server's clock.</summary>
+        private RatingBoard RatingBoardOf(PlayerCall call) => new(new CloudDuelStore(_client, call.Context), call.PlayerId, TimeProvider.System);
     }
 }

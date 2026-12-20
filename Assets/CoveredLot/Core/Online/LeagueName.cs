@@ -4,10 +4,11 @@ using System.Globalization;
 namespace CoveredLot.Core.Online
 {
     /// <summary>
-    /// A player's name in the league (Q101, docs/league-server.md): two numbers, each the place of a word in a list that
-    /// comes with the user's screens, so that no name is text a player typed and nothing needs a filter. The phone shows
-    /// each list's word at the number modulo the list's length, in the player's language (Q117); until the lists come, the
-    /// tests show the numbers. The module draws a player's name at their first join and keeps it in their league record.
+    /// A player's name in the league and the duels (Q101, docs/league-server.md, docs/duel-server.md): two numbers, each the
+    /// place of a word in a list that comes with the user's screens, so that no name is text a player typed and nothing needs
+    /// a filter. The phone shows each list's word at the number modulo the list's length, in the player's language (Q117);
+    /// until the lists come, the tests show the numbers. The module draws a player's name at their first join or duel and
+    /// keeps it in their league record.
     /// </summary>
     public readonly struct LeagueName : IEquatable<LeagueName>
     {
