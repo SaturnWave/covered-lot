@@ -11,16 +11,18 @@ namespace CoveredLot.Core.Online
 {
     /// <summary>
     /// The duels on the wire (docs/duel-server.md), spelt here once for both ends: the module writes its answers with these
-    /// names, and the phone reads Cloud Code's replies with this class's readers. StartDuel answers
-    /// <c>{"state":"playing","attempt":{"duel":"…","seat":"first","text":"…","par":4,"due":"2026-12-21T09:30:00Z"}}</c>,
-    /// <c>{"state":"full"}</c> or <c>{"state":"no-board"}</c>. SubmitDuel answers
-    /// <c>{"verdict":"waiting","waiting":{"duel":"…","mine":{…},"since":"…"}}</c>, <c>{"verdict":"ended","result":{…},"replay":"…"}</c>,
-    /// whose replay is the first player's record and is absent when they sent none, or <c>{"verdict":"refused","refusal":"too-late"}</c>.
+    /// names, and the phone reads Cloud Code's replies with this class's readers. StartDuel and CreateFriendDuel answer
+    /// <c>{"state":"playing","attempt":{"duel":"…","kind":"rated","seat":"first","text":"…","par":4,"due":"2026-12-21T09:30:00Z"}}</c>,
+    /// <c>{"state":"full"}</c> or <c>{"state":"no-board"}</c>; JoinFriendDuel answers the same playing attempt, or
+    /// <c>{"state":"refused","refusal":"taken"}</c>. SubmitDuel answers
+    /// <c>{"verdict":"waiting","waiting":{"duel":"…","kind":"friend","mine":{…},"since":"…","code":"7KQ4MXT9"}}</c>, whose code is
+    /// there only in a friend duel no friend has taken, <c>{"verdict":"ended","result":{…},"replay":"…"}</c>, whose replay is
+    /// the first player's record and is absent when they sent none, or <c>{"verdict":"refused","refusal":"too-late"}</c>.
     /// GetDuels answers <c>{"rating":1500,"provisional":true,"open":{…},"waiting":[…],"results":[…]}</c>, "open" being there only
     /// while the player has an open attempt. A result is
-    /// <c>{"duel":"…","outcome":"won","mine":{…},"theirs":{…},"opponent":[12,345],"rating":{"before":1500,"after":1662},"at":"…","new":true}</c>,
-    /// or <c>{"duel":"…","outcome":"void","mine":{…},"at":"…"}</c>: "opponent" is absent when the opponent deleted their data,
-    /// "rating" when the duel changes no rating, and "new" unless the answer shows the result for the first time. A play is
+    /// <c>{"duel":"…","kind":"rated","outcome":"won","mine":{…},"theirs":{…},"opponent":[12,345],"rating":{"before":1500,"after":1662},"at":"…","new":true}</c>,
+    /// or <c>{"duel":"…","kind":"rated","outcome":"void","mine":{…},"at":"…"}</c>: "opponent" is absent when the opponent deleted
+    /// their data, "rating" in a friend duel, which changes none, and "new" unless the answer shows the result for the first time. A play is
     /// <c>{"end":"won","peak":5,"par":4}</c>, or <c>{"end":"unsent"}</c> for an attempt not sent in its time. GetDuel answers
     /// <c>{"state":"replays","mine":"…","theirs":"…"}</c>, a side's replay absent when it sent no attempt, or
     /// <c>{"state":"unknown"}</c>; BlockOpponent answers <c>{"state":"blocked"}</c> or <c>{"state":"unknown"}</c>. Times are UTC,
@@ -28,7 +30,7 @@ namespace CoveredLot.Core.Online
     /// </summary>
     public static class DuelAnswerJson
     {
-        /// <summary>StartDuel's, GetDuel's and BlockOpponent's answer: what came of the call.</summary>
+        /// <summary>StartDuel's, CreateFriendDuel's, JoinFriendDuel's, GetDuel's and BlockOpponent's answer: what came of the call.</summary>
         public const string StateMember = "state";
 
         public const string PlayingState = "playing";
@@ -36,6 +38,9 @@ namespace CoveredLot.Core.Online
         public const string FullState = "full";
 
         public const string NoBoardState = "no-board";
+
+        /// <summary>JoinFriendDuel gave no attempt: the answer names the refusal (<see cref="NameOf(DuelJoinRefusal)"/>).</summary>
+        public const string RefusedState = "refused";
 
         public const string ReplaysState = "replays";
 
@@ -48,6 +53,9 @@ namespace CoveredLot.Core.Online
 
         /// <summary>A duel's id, its 32 digits (<see cref="DuelId"/>).</summary>
         public const string DuelMember = "duel";
+
+        /// <summary>The duel's kind (<see cref="NameOf(DuelKind)"/>): an attempt, a waiting result and a result each name it.</summary>
+        public const string KindMember = "kind";
 
         /// <summary>The player's seat in the duel (<see cref="NameOf(DuelSeat)"/>).</summary>
         public const string SeatMember = "seat";
@@ -70,7 +78,7 @@ namespace CoveredLot.Core.Online
 
         public const string RefusedVerdict = "refused";
 
-        /// <summary>A refused answer's other member: the name of the first check the record failed.</summary>
+        /// <summary>A refused answer's other member: the name of the first check the record, or the friend's code, failed.</summary>
         public const string RefusalMember = "refusal";
 
         /// <summary>A result that waits for an opponent: in SubmitDuel's answer one, in GetDuels' an array, the oldest first.</summary>
@@ -121,6 +129,9 @@ namespace CoveredLot.Core.Online
         /// <summary>When a result began to wait for an opponent.</summary>
         public const string SinceMember = "since";
 
+        /// <summary>A friend duel's code (<see cref="FriendCode"/>), in its waiting result until a friend takes the duel.</summary>
+        public const string CodeMember = "code";
+
         /// <summary>How a play ended: a counted attempt's end (<see cref="DailyAnswerJson.NameOf(DailyEnd)"/>), or <see cref="UnsentEnd"/>.</summary>
         public const string EndMember = "end";
 
@@ -140,6 +151,14 @@ namespace CoveredLot.Core.Online
             DuelRefusal.Malformed, DuelRefusal.UnsupportedVersion, DuelRefusal.NotDuel, DuelRefusal.UnknownDuel, DuelRefusal.UnknownBoard,
             DuelRefusal.AlreadySent, DuelRefusal.TooLate, DuelRefusal.InvalidReplay, DuelRefusal.NotFinished,
         });
+
+        /// <summary>Every refusal of a friend's code, in the order of the module's checks.</summary>
+        private static readonly ReadOnlyArray<DuelJoinRefusal> JoinRefusals = ReadOnlyArray.CopyOf(new[]
+        {
+            DuelJoinRefusal.UnknownCode, DuelJoinRefusal.OwnCode, DuelJoinRefusal.Taken, DuelJoinRefusal.Expired, DuelJoinRefusal.AttemptOpen,
+        });
+
+        private static readonly ReadOnlyArray<DuelKind> Kinds = ReadOnlyArray.CopyOf(new[] { DuelKind.Rated, DuelKind.Friend });
 
         private static readonly ReadOnlyArray<DuelSeat> Seats = ReadOnlyArray.CopyOf(new[] { DuelSeat.First, DuelSeat.Second });
 
@@ -162,6 +181,31 @@ namespace CoveredLot.Core.Online
 
         /// <summary>The refusal the answer spells so; None for any other text.</summary>
         public static Option<DuelRefusal> RefusalNamed(string name) => WireNames.Named(Refusals, NameOf, name);
+
+        /// <summary>The refusal of a friend's code as the answer spells it.</summary>
+        public static string NameOf(DuelJoinRefusal reason) => reason switch
+        {
+            DuelJoinRefusal.UnknownCode => "unknown-code",
+            DuelJoinRefusal.OwnCode => "own-code",
+            DuelJoinRefusal.Taken => "taken",
+            DuelJoinRefusal.Expired => "expired",
+            DuelJoinRefusal.AttemptOpen => "attempt-open",
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "Not a refusal of a friend's code."),
+        };
+
+        /// <summary>The refusal of a friend's code the answer spells so; None for any other text.</summary>
+        public static Option<DuelJoinRefusal> JoinRefusalNamed(string name) => WireNames.Named(JoinRefusals, NameOf, name);
+
+        /// <summary>The duel's kind as the answers and the module's stored values spell it.</summary>
+        public static string NameOf(DuelKind kind) => kind switch
+        {
+            DuelKind.Rated => "rated",
+            DuelKind.Friend => "friend",
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Not a kind of duel."),
+        };
+
+        /// <summary>The duel's kind spelt so; None for any other text.</summary>
+        public static Option<DuelKind> KindNamed(string name) => WireNames.Named(Kinds, NameOf, name);
 
         /// <summary>The seat as the answer spells it.</summary>
         public static string NameOf(DuelSeat seat) => seat switch
@@ -197,8 +241,14 @@ namespace CoveredLot.Core.Online
             && TwoDigits(text, 14) is int minutes && minutes < 60
             && TwoDigits(text, 17) is int seconds && seconds < 60;
 
-        /// <summary>StartDuel's answer in Cloud Code's reply, or every problem found, each with its path. Read strictly, as every answer here is.</summary>
+        /// <summary>
+        /// StartDuel's or CreateFriendDuel's answer in Cloud Code's reply, or every problem found, each with its path. Read
+        /// strictly, as every answer here is.
+        /// </summary>
         public static FileLoadResult<DuelStartAnswer> ReadStart(string reply) => ModuleReply.Read(reply, StartOf);
+
+        /// <summary>JoinFriendDuel's answer in Cloud Code's reply, or every problem found.</summary>
+        public static FileLoadResult<DuelJoinAnswer> ReadJoin(string reply) => ModuleReply.Read(reply, JoinOf);
 
         /// <summary>
         /// SubmitDuel's answer in Cloud Code's reply, or every problem found. A result that ended a duel is played, not void,
@@ -238,6 +288,30 @@ namespace CoveredLot.Core.Online
                     return null;
                 default:
                     answer.Report(StateMember, "is none of " + PlayingState + ", " + FullState + " and " + NoBoardState);
+                    return null;
+            }
+
+            answer.RejectUnknownFields();
+            return read;
+        }
+
+        private static DuelJoinAnswer? JoinOf(JsonFields answer)
+        {
+            DuelJoinAnswer? read;
+            switch (answer.RequiredString(StateMember))
+            {
+                case PlayingState:
+                    DuelAttempt? attempt = answer.RequiredObject(AttemptMember) is JsonFields fields ? AttemptOf(fields) : null;
+                    read = attempt == null ? null : new DuelJoinAnswer.Playing(attempt);
+                    break;
+                case RefusedState:
+                    Option<DuelJoinRefusal> reason = AnswerFields.NamedIn(answer, RefusalMember, JoinRefusalNamed, "names no refusal of a friend's code");
+                    read = reason.TryGet(out DuelJoinRefusal refusal) ? new DuelJoinAnswer.Refused(refusal) : null;
+                    break;
+                case null:
+                    return null;
+                default:
+                    answer.Report(StateMember, "is neither " + PlayingState + " nor " + RefusedState);
                     return null;
             }
 
@@ -380,32 +454,50 @@ namespace CoveredLot.Core.Online
         private static DuelAttempt? AttemptOf(JsonFields attempt)
         {
             Option<DuelId> duel = DuelIn(attempt);
+            Option<DuelKind> kindRead = KindIn(attempt);
             Option<DuelSeat> seat = AnswerFields.NamedIn(attempt, SeatMember, SeatNamed, "names no seat of a duel");
             string? text = TextIn(attempt);
             PeakPar? par = ParIn(attempt);
             string? due = TimeIn(attempt, DueMember);
             attempt.RejectUnknownFields();
-            return duel.TryGet(out DuelId? id) && seat.TryGet(out DuelSeat played) && text != null && par != null && due != null
-                ? new DuelAttempt(new DuelBoard(id, text, par.Value), played, due)
+            return duel.TryGet(out DuelId? id) && kindRead.TryGet(out DuelKind kind) && seat.TryGet(out DuelSeat played)
+                && text != null && par != null && due != null
+                ? new DuelAttempt(new DuelBoard(id, text, par.Value), kind, played, due)
                 : null;
         }
 
+        /// <summary>The waiting result the object holds; null after reporting each problem. Only a friend duel's holds a code.</summary>
         private static DuelWaiting? WaitingOf(JsonFields waiting)
         {
             Option<DuelId> duel = DuelIn(waiting);
+            Option<DuelKind> kindRead = KindIn(waiting);
             DuelPlay? mine = PlayIn(waiting, MineMember);
             string? since = TimeIn(waiting, SinceMember);
+            bool codeRead = OptionalCodeIn(waiting, out Option<FriendCode> code);
             waiting.RejectUnknownFields();
-            return duel.TryGet(out DuelId? id) && mine != null && since != null ? new DuelWaiting(id, mine, since) : null;
+            if (!duel.TryGet(out DuelId? id) || !kindRead.TryGet(out DuelKind kind) || mine == null || since == null || !codeRead)
+            {
+                return null;
+            }
+
+            if (kind == DuelKind.Rated && code.HasValue)
+            {
+                waiting.Report(CodeMember, "is there in a rated duel, which has none");
+                return null;
+            }
+
+            return new DuelWaiting(id, kind, mine, since, code);
         }
 
         /// <summary>
-        /// The result the object holds; null after reporting each problem. A void result holds only the duel, the player's
-        /// play, the time and the new mark; a played one also the opponent's play, and the outcome the two plays give.
+        /// The result the object holds; null after reporting each problem. A void result holds only the duel, its kind, the
+        /// player's play, the time and the new mark; a played one also the opponent's play, the outcome the two plays give and,
+        /// in a rated duel alone, the change to the rating.
         /// </summary>
         private static DuelResult? ResultOf(JsonFields result)
         {
             Option<DuelId> duel = DuelIn(result);
+            Option<DuelKind> kindRead = KindIn(result);
             string? outcomeName = result.RequiredString(OutcomeMember);
             DuelPlay? mine = PlayIn(result, MineMember);
             string? at = TimeIn(result, AtMember);
@@ -413,8 +505,8 @@ namespace CoveredLot.Core.Online
             if (outcomeName == VoidOutcome)
             {
                 result.RejectUnknownFields();
-                return duel.TryGet(out DuelId? voided) && mine != null && at != null && isNew != null
-                    ? new DuelResult.Voided(voided, mine, at, isNew.Value)
+                return duel.TryGet(out DuelId? voided) && kindRead.TryGet(out DuelKind voidedKind) && mine != null && at != null && isNew != null
+                    ? new DuelResult.Voided(voided, voidedKind, mine, at, isNew.Value)
                     : null;
             }
 
@@ -428,13 +520,20 @@ namespace CoveredLot.Core.Online
             bool opponentRead = OptionalNameIn(result, OpponentMember, out Option<LeagueName> opponent);
             bool ratingRead = OptionalChangeIn(result, RatingMember, out Option<DuelRatingChange> rating);
             result.RejectUnknownFields();
-            if (!duel.TryGet(out DuelId? id) || !outcome.TryGet(out DuelOutcome named) || mine == null || theirs == null || at == null
-                || isNew == null || !opponentRead || !ratingRead)
+            if (!duel.TryGet(out DuelId? id) || !kindRead.TryGet(out DuelKind kind) || !outcome.TryGet(out DuelOutcome named) || mine == null
+                || theirs == null || at == null || isNew == null || !opponentRead || !ratingRead)
             {
                 return null;
             }
 
-            var played = new DuelResult.Played(id, mine, at, isNew.Value, theirs, opponent, rating);
+            bool isRated = kind == DuelKind.Rated;
+            if (rating.HasValue != isRated)
+            {
+                result.Report(RatingMember, isRated ? "is missing in a rated duel" : "is there in a friend duel, which changes no rating");
+                return null;
+            }
+
+            var played = new DuelResult.Played(id, kind, mine, at, isNew.Value, theirs, opponent, rating);
             if (played.Outcome != named)
             {
                 result.Report(OutcomeMember, "is not the outcome that the two plays give");
@@ -499,6 +598,29 @@ namespace CoveredLot.Core.Online
             }
 
             return duel;
+        }
+
+        private static Option<DuelKind> KindIn(JsonFields fields) => AnswerFields.NamedIn(fields, KindMember, KindNamed, "names no kind of duel");
+
+        /// <summary>Whether the optional code member reads: absent, as None, or a friend duel's code.</summary>
+        private static bool OptionalCodeIn(JsonFields fields, out Option<FriendCode> code)
+        {
+            code = Option.None<FriendCode>();
+            if (fields.Optional(CodeMember) == null)
+            {
+                return true;
+            }
+
+            if (fields.RequiredString(CodeMember) is string text)
+            {
+                code = FriendCode.Parse(text);
+                if (!code.HasValue)
+                {
+                    fields.Report(CodeMember, "is not a friend duel's code");
+                }
+            }
+
+            return code.HasValue;
         }
 
         private static string? TextIn(JsonFields fields)

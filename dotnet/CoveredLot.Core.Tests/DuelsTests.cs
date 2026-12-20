@@ -34,63 +34,18 @@ namespace CoveredLot.Core.Tests
     /// A claim another call beats moves on, and an attempt another call of the player opens first is the one answered,
     /// with the duel this call took put back. Every answer reads with the phone's reader.
     /// </summary>
-    public sealed class DuelsTests
+    public sealed class DuelsTests : DuelServerTests
     {
-        private const string One = "player-one-of-the-test";
-        private const string Two = "player-two-of-the-test";
-        private const string Three = "player-three-of-the-test";
-
-        private const string Unknown = "{\"state\":\"unknown\"}";
-        private const string Blocked = "{\"state\":\"blocked\"}";
-
-        /// <summary>Noon of the test's day, in UTC.</summary>
-        private static readonly DateTimeOffset Noon = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
-
-        private static readonly TimeSpan Minute = TimeSpan.FromMinutes(1);
-        private static readonly TimeSpan Hour = TimeSpan.FromHours(1);
-        private static readonly TimeSpan Day = TimeSpan.FromDays(1);
-        private static readonly TimeSpan Week = TimeSpan.FromDays(7);
-
-        /// <summary>Form A's Level 1, which the sessions play and whose board the pool serves.</summary>
-        private static readonly Lazy<ListedLevel> LevelOne = new(() => ShippedCatalogue.Listed()[0]);
-
-        private static readonly Lazy<PoolBoard> LevelOneBoard = new(() => PoolBoard.Of(
-            ShippedLevels.Text(LevelOne.Value.Presentation.Level.Value), PoolBoards.ParOf(LevelOne.Value.Presentation)));
-
-        private static readonly Lazy<ReadOnlyArray<Exit>> LevelOneParPath = new(() =>
-            LotSolver.PeakPar(LevelOne.Value.Entry.Level, LevelOne.Value.Entry.Level.Bays.AsCapacity, LotBudgets.PeakPar) is PeakParResult.Found found
-                ? found.Path
-                : throw new XunitException("No par path through " + CatalogueDescriptions.Entry(LevelOne.Value.Entry) + "."));
-
-        private readonly MemoryDuelCloud _cloud = new();
-        private readonly ScriptedPartSpread _spread = new(PartNumber.Of(0));
-        private readonly LeagueNames _names;
-        private MemoryDuelPool _pool = new();
-        private int _idsGiven;
-        private int _numbersDrawn;
-
-        public DuelsTests()
-        {
-            _pool.Fill(Enumerable.Repeat(BoardOne, 16));
-            _names = new LeagueNames(count => _numbersDrawn++ % count);
-        }
-
-        private static PoolBoard BoardOne => LevelOneBoard.Value;
-
-        private static int Par => BoardOne.Par.Bays.Value;
-
-        private static string WonPlay => PlayText("won", Par);
-
         [Fact]
         public async Task With_an_empty_pool_and_no_waiting_result_StartDuel_says_no_board_and_opens_no_duel()
         {
-            _pool = new MemoryDuelPool();
+            Pool = new MemoryDuelPool();
 
             string answer = await StartAsync(One, Noon);
 
             Assert.Equal("{\"state\":\"no-board\"}", answer);
-            Assert.Empty(_cloud.Duels);
-            Assert.False(_cloud.RecordOf(One).Open.HasValue);
+            Assert.Empty(Cloud.Duels);
+            Assert.False(Cloud.RecordOf(One).Open.HasValue);
         }
 
         [Fact]
@@ -99,15 +54,15 @@ namespace CoveredLot.Core.Tests
             string answer = await StartAsync(One, Noon);
 
             Assert.Equal(PlayingText(Id(1), "first", Noon + Day), answer);
-            DuelState state = _cloud.StateOf(Id(1));
+            DuelState state = Cloud.StateOf(Id(1));
             Assert.Equal(DuelStage.FirstPlaying, state.Progress.Stage);
             Assert.Equal(DuelKind.Rated, state.Progress.Kind);
             Assert.Equal(new DuelSide(One, NameOf(One), DuelRatings.Start), state.First);
             Assert.False(state.Second.HasValue);
-            Assert.Equal(0, _cloud.WaitingKeyOf(Id(1)));
-            Assert.Equal(BoardOne.Fingerprint.Hex, _cloud.BoardOf(Id(1)).Fingerprint.Hex);
+            Assert.Equal(0, Cloud.WaitingKeyOf(Id(1)));
+            Assert.Equal(BoardOne.Fingerprint.Hex, Cloud.BoardOf(Id(1)).Fingerprint.Hex);
             Assert.Equal(new OpenAttempt(Id(1), DuelSeat.First), OpenOf(One));
-            Assert.Equal(15, _pool.Slots.Count);
+            Assert.Equal(15, Pool.Slots.Count);
         }
 
         [Fact]
@@ -117,21 +72,21 @@ namespace CoveredLot.Core.Tests
             string again = await StartAsync(One, Noon + Hour);
 
             Assert.Equal(first, again);
-            Assert.Equal(new[] { Id(1) }, _cloud.Duels);
-            Assert.Equal(15, _pool.Slots.Count);
+            Assert.Equal(new[] { Id(1) }, Cloud.Duels);
+            Assert.Equal(15, Pool.Slots.Count);
         }
 
         [Fact]
         public async Task A_player_duels_under_the_name_their_league_record_holds_and_one_with_none_gets_one_drawn_and_kept()
         {
-            _cloud.WriteLeagueRecord(One, LeagueRecord.None.Named(new LeagueName(12, 345)));
+            Cloud.WriteLeagueRecord(One, LeagueRecord.None.Named(new LeagueName(12, 345)));
 
             _ = await StartAsync(One, Noon);
             _ = await StartAsync(Two, Noon);
 
-            Assert.Equal(new LeagueName(12, 345), _cloud.StateOf(Id(1)).First.Name);
+            Assert.Equal(new LeagueName(12, 345), Cloud.StateOf(Id(1)).First.Name);
             Assert.Equal(new LeagueName(0, 1), NameOf(Two));
-            Assert.Equal(new LeagueName(0, 1), _cloud.StateOf(Id(2)).First.Name);
+            Assert.Equal(new LeagueName(0, 1), Cloud.StateOf(Id(2)).First.Name);
         }
 
         [Fact]
@@ -143,11 +98,11 @@ namespace CoveredLot.Core.Tests
             string answer = await SubmitAsync(One, Noon + Hour, record);
 
             Assert.Equal(WaitedText(Id(1), WonPlay, Noon + Hour), answer);
-            Assert.Equal(DuelStage.Waiting, _cloud.StateOf(Id(1)).Progress.Stage);
-            Assert.Equal((Noon + Hour).ToUnixTimeSeconds(), _cloud.WaitingKeyOf(Id(1)));
+            Assert.Equal(DuelStage.Waiting, Cloud.StateOf(Id(1)).Progress.Stage);
+            Assert.Equal((Noon + Hour).ToUnixTimeSeconds(), Cloud.WaitingKeyOf(Id(1)));
             Assert.Equal(record, Sent(Id(1), DuelSeat.First));
-            Assert.False(_cloud.RecordOf(One).Open.HasValue);
-            Assert.Equal(new[] { Id(1) }, _cloud.RecordOf(One).Waiting);
+            Assert.False(Cloud.RecordOf(One).Open.HasValue);
+            Assert.Equal(new[] { Id(1) }, Cloud.RecordOf(One).Waiting);
         }
 
         [Fact]
@@ -161,12 +116,12 @@ namespace CoveredLot.Core.Tests
             string answer = await StartAsync(Two, Noon + Hour);
 
             Assert.Equal(PlayingText(Id(2), "second", Noon + Hour + Day), answer);
-            Assert.Equal(DuelStage.SecondPlaying, _cloud.StateOf(Id(2)).Progress.Stage);
+            Assert.Equal(DuelStage.SecondPlaying, Cloud.StateOf(Id(2)).Progress.Stage);
             Assert.Equal(Two, SecondOf(Id(2)).Player);
-            Assert.Equal(0, _cloud.WaitingKeyOf(Id(2)));
+            Assert.Equal(0, Cloud.WaitingKeyOf(Id(2)));
             Assert.Equal(new OpenAttempt(Id(2), DuelSeat.Second), OpenOf(Two));
-            Assert.Equal(DuelStage.Waiting, _cloud.StateOf(Id(1)).Progress.Stage);
-            Assert.Equal(14, _pool.Slots.Count);
+            Assert.Equal(DuelStage.Waiting, Cloud.StateOf(Id(1)).Progress.Stage);
+            Assert.Equal(14, Pool.Slots.Count);
         }
 
         [Fact]
@@ -182,15 +137,15 @@ namespace CoveredLot.Core.Tests
             string failedPlay = PlayText("failed", failed.Peak.Bays.Value);
             int lost = DuelRatings.Shown(After(DuelOutcome.Lost, end).Value);
             Assert.Equal(EndedText(ResultText(Id(1), "lost", failedPlay, WonPlay, NameOf(One), (1500, lost), end, isNew: false), firstRecord), answer);
-            Assert.Equal(DuelStage.Ended, _cloud.StateOf(Id(1)).Progress.Stage);
-            DuelRecord first = _cloud.RecordOf(One);
+            Assert.Equal(DuelStage.Ended, Cloud.StateOf(Id(1)).Progress.Stage);
+            DuelRecord first = Cloud.RecordOf(One);
             Assert.Empty(first.Waiting);
             KeptDuel won = Assert.Single(first.Results);
             Assert.Equal((1500, DuelRatings.Shown(After(DuelOutcome.Won, end).Value)), ChangeOf(won));
             Assert.False(won.Seen);
             Assert.Equal(After(DuelOutcome.Won, end), first.Rating);
             Assert.Equal(end, ChangedOf(first));
-            DuelRecord second = _cloud.RecordOf(Two);
+            DuelRecord second = Cloud.RecordOf(Two);
             Assert.False(second.Open.HasValue);
             Assert.True(Assert.Single(second.Results).Seen);
             Assert.Equal(After(DuelOutcome.Lost, end), second.Rating);
@@ -201,8 +156,8 @@ namespace CoveredLot.Core.Tests
         {
             string answer = await GetAsync(One, Noon);
 
-            Assert.Equal("{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[]}", answer);
-            Assert.False(_cloud.HasRecord(One));
+            Assert.Equal(UnratedText(null, null, null), answer);
+            Assert.False(Cloud.HasRecord(One));
         }
 
         [Fact]
@@ -238,8 +193,7 @@ namespace CoveredLot.Core.Tests
             _ = await StartAsync(Two, Noon + Day + Hour);
             string ended = await SubmitAsync(Two, Noon + Day + 2 * Hour, DuelRecordJson(WonAlongTheParPath(), Id(1)));
 
-            Assert.Equal(
-                "{\"rating\":1500,\"provisional\":true,\"waiting\":[" + WaitingText(Id(1), UnsentPlay, Noon + Day) + "],\"results\":[]}", answer);
+            Assert.Equal(UnratedText(null, WaitingText(Id(1), UnsentPlay, Noon + Day), null), answer);
             int won = DuelRatings.Shown(After(DuelOutcome.Won, Noon + Day + 2 * Hour).Value);
             Assert.Equal(
                 EndedText(ResultText(Id(1), "won", WonPlay, UnsentPlay, NameOf(One), (1500, won), Noon + Day + 2 * Hour, isNew: false), Option.None<string>()),
@@ -253,11 +207,10 @@ namespace CoveredLot.Core.Tests
 
             string answer = await GetAsync(One, Noon + Week);
 
-            string result = "{\"duel\":\"" + Id(1).Hex + "\",\"outcome\":\"void\",\"mine\":" + WonPlay + ",\"at\":\"" + Time(Noon + Week) + "\",\"new\":true}";
-            Assert.Equal("{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + result + "]}", answer);
-            Assert.Equal(DuelStage.Unanswered, _cloud.StateOf(Id(1)).Progress.Stage);
-            Assert.Equal(0, _cloud.WaitingKeyOf(Id(1)));
-            Assert.False(_cloud.RecordOf(One).Changed.HasValue);
+            Assert.Equal(UnratedText(null, null, VoidText(Id(1), WonPlay, Noon + Week, isNew: true)), answer);
+            Assert.Equal(DuelStage.Unanswered, Cloud.StateOf(Id(1)).Progress.Stage);
+            Assert.Equal(0, Cloud.WaitingKeyOf(Id(1)));
+            Assert.False(Cloud.RecordOf(One).Changed.HasValue);
         }
 
         [Fact]
@@ -288,7 +241,7 @@ namespace CoveredLot.Core.Tests
             string answer = await StartAsync(One, Noon + Hour);
 
             Assert.Equal(PlayingText(Id(2), "first", Noon + Hour + Day), answer);
-            Assert.Equal(DuelStage.Waiting, _cloud.StateOf(Id(1)).Progress.Stage);
+            Assert.Equal(DuelStage.Waiting, Cloud.StateOf(Id(1)).Progress.Stage);
         }
 
         [Fact]
@@ -346,7 +299,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public async Task A_result_outside_the_rating_window_is_passed_over_until_it_has_waited_long_enough_for_the_window_to_reach_it()
         {
-            _cloud.ChangeRecord(One, _ => Rated(1900, Noon - Day));
+            Cloud.ChangeRecord(One, _ => Rated(1900, Noon - Day));
             _ = await WaitWithAWinAsync(One, Noon, Id(1));
 
             string oneHourLater = await StartAsync(Two, Noon + Hour);
@@ -362,7 +315,7 @@ namespace CoveredLot.Core.Tests
             _ = await WaitWithAWinAsync(One, Noon, Id(1));
             _ = await WaitWithAWinAsync(One, Noon + Minute, Id(2));
             _ = await WaitWithAWinAsync(One, Noon + 2 * Minute, Id(3));
-            _cloud.ChangeRecord(Two, _ => Rated(1900, Noon - Day));
+            Cloud.ChangeRecord(Two, _ => Rated(1900, Noon - Day));
 
             string full = await StartAsync(One, Noon + 3 * Minute);
             _ = await WaitWithAWinAsync(Two, Noon + 4 * Minute, Id(4));
@@ -380,7 +333,7 @@ namespace CoveredLot.Core.Tests
             _ = await SubmitAsync(One, Noon + Minute, DuelRecordJson(WonAlongTheParPath(), Id(1)));
             _ = await SubmitAsync(Three, Noon + 2 * Minute, DuelRecordJson(WonAlongTheParPath(), Id(2)));
             var other = new DuelSide("player-four-of-the-test", new LeagueName(9, 9), DuelRatings.Start);
-            _cloud.BeforeNextDuelWrite(() => _cloud.ChangeDuel(Id(1), state => Some(state.TakenBy(other, Noon + Hour))));
+            Cloud.BeforeNextDuelWrite(() => Cloud.ChangeDuel(Id(1), state => Some(state.TakenBy(other, Noon + Hour))));
 
             string answer = await StartAsync(Two, Noon + Hour);
 
@@ -393,16 +346,16 @@ namespace CoveredLot.Core.Tests
         {
             _ = await WaitWithAWinAsync(One, Noon, Id(1));
             DuelId elsewhere = Id(99);
-            _cloud.BeforeNextRecordWrite(() => { });
-            _cloud.BeforeNextRecordWrite(() => OpenElsewhere(Two, elsewhere, Noon + Hour));
+            Cloud.BeforeNextRecordWrite(() => { });
+            Cloud.BeforeNextRecordWrite(() => OpenElsewhere(Two, elsewhere, Noon + Hour));
 
             string answer = await StartAsync(Two, Noon + Hour);
 
             Assert.Equal(PlayingText(elsewhere, "first", Noon + Hour + Day), answer);
-            DuelState waiting = _cloud.StateOf(Id(1));
+            DuelState waiting = Cloud.StateOf(Id(1));
             Assert.Equal(DuelStage.Waiting, waiting.Progress.Stage);
             Assert.False(waiting.Second.HasValue);
-            Assert.Equal(Noon.ToUnixTimeSeconds(), _cloud.WaitingKeyOf(Id(1)));
+            Assert.Equal(Noon.ToUnixTimeSeconds(), Cloud.WaitingKeyOf(Id(1)));
             Assert.Equal(new OpenAttempt(elsewhere, DuelSeat.First), OpenOf(Two));
         }
 
@@ -410,13 +363,13 @@ namespace CoveredLot.Core.Tests
         public async Task When_another_call_of_the_player_opens_an_attempt_first_a_duel_this_call_opened_is_withdrawn()
         {
             DuelId elsewhere = Id(99);
-            _cloud.BeforeNextRecordWrite(() => { });
-            _cloud.BeforeNextRecordWrite(() => OpenElsewhere(One, elsewhere, Noon));
+            Cloud.BeforeNextRecordWrite(() => { });
+            Cloud.BeforeNextRecordWrite(() => OpenElsewhere(One, elsewhere, Noon));
 
             string answer = await StartAsync(One, Noon);
 
             Assert.Equal(PlayingText(elsewhere, "first", Noon + Day), answer);
-            Assert.Equal(DuelStage.Withdrawn, _cloud.StateOf(Id(1)).Progress.Stage);
+            Assert.Equal(DuelStage.Withdrawn, Cloud.StateOf(Id(1)).Progress.Stage);
             Assert.Equal(new OpenAttempt(elsewhere, DuelSeat.First), OpenOf(One));
         }
 
@@ -427,8 +380,8 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(
                 new[] { "read record " + One, "write record " + One, "read league " + One, "write league " + One },
-                _cloud.Calls.Take(4));
-            Assert.Equal(2, _cloud.Calls.Count(call => call == "write record " + One));
+                Cloud.Calls.Take(4));
+            Assert.Equal(2, Cloud.Calls.Count(call => call == "write record " + One));
         }
 
         [Fact]
@@ -436,15 +389,15 @@ namespace CoveredLot.Core.Tests
         {
             _ = await WaitWithAWinAsync(One, Noon, Id(1));
             _ = await StartAsync(Two, Noon + Hour);
-            _cloud.BeforeNextRecordWrite(() => { });
+            Cloud.BeforeNextRecordWrite(() => { });
             for (int write = 0; write < Duels.RecordWriteAttempts; write++)
             {
-                _cloud.BeforeNextRecordWrite(() => _cloud.ChangeRecord(One, record => record));
+                Cloud.BeforeNextRecordWrite(() => Cloud.ChangeRecord(One, record => record));
             }
 
             GameSession failed = FailedAlongALosingOrder();
             string answer = await SubmitAsync(Two, Noon + 2 * Hour, DuelRecordJson(failed, Id(1)));
-            IReadOnlyList<DuelId> stillWaiting = _cloud.RecordOf(One).Waiting.ToList();
+            IReadOnlyList<DuelId> stillWaiting = Cloud.RecordOf(One).Waiting.ToList();
             string shown = await GetAsync(One, Noon + 3 * Hour);
 
             Assert.Contains("\"verdict\":\"ended\"", answer, StringComparison.Ordinal);
@@ -473,7 +426,7 @@ namespace CoveredLot.Core.Tests
             await AssertRefusedAsync(One, Noon, Json(won with { Mode = PlayMode.DailyProof }), DuelRefusal.NotDuel);
             await AssertRefusedAsync(One, Noon, Json(won with { Level = shipped }), DuelRefusal.NotDuel);
 
-            Assert.Empty(_cloud.Calls);
+            Assert.Empty(Cloud.Calls);
         }
 
         [Fact]
@@ -484,10 +437,10 @@ namespace CoveredLot.Core.Tests
 
             await AssertRefusedAsync(Two, Noon, won, DuelRefusal.UnknownDuel);
             await AssertRefusedAsync(One, Noon, DuelRecordJson(WonAlongTheParPath(), Id(7)), DuelRefusal.UnknownDuel);
-            _cloud.ChangeRecord(One, record => record.Dropping(Id(1)));
+            Cloud.ChangeRecord(One, record => record.Dropping(Id(1)));
             await AssertRefusedAsync(One, Noon, won, DuelRefusal.UnknownDuel);
 
-            Assert.Equal(DuelStage.FirstPlaying, _cloud.StateOf(Id(1)).Progress.Stage);
+            Assert.Equal(DuelStage.FirstPlaying, Cloud.StateOf(Id(1)).Progress.Stage);
         }
 
         [Fact]
@@ -522,7 +475,7 @@ namespace CoveredLot.Core.Tests
             await AssertRefusedAsync(One, Noon, DuelRecordJson(WonAfterARewind(), Id(1)), DuelRefusal.InvalidReplay);
             await AssertRefusedAsync(One, Noon, DuelRecordJson(cutShort, Id(1)), DuelRefusal.NotFinished);
 
-            Assert.Equal(DuelStage.FirstPlaying, _cloud.StateOf(Id(1)).Progress.Stage);
+            Assert.Equal(DuelStage.FirstPlaying, Cloud.StateOf(Id(1)).Progress.Stage);
             Assert.Equal(new OpenAttempt(Id(1), DuelSeat.First), OpenOf(One));
         }
 
@@ -567,209 +520,8 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Blocked, await BlockAsync(One, Noon + 4 * Hour + Week, Id(1).Hex));
             Assert.Equal(Blocked, await BlockAsync(One, Noon + 5 * Hour + Week, Id(1).Hex));
 
-            Assert.Equal(new[] { Two }, _cloud.RecordOf(One).Blocked);
-            Assert.Empty(_cloud.RecordOf(Two).Blocked);
+            Assert.Equal(new[] { Two }, Cloud.RecordOf(One).Blocked);
+            Assert.Empty(Cloud.RecordOf(Two).Blocked);
         }
-
-        /// <summary>The first player opens a duel at the moment and sends a win along the par path, which then waits; the record sent.</summary>
-        private async Task<string> WaitWithAWinAsync(string player, DateTimeOffset at, DuelId expected, bool takes = false)
-        {
-            string started = await StartAsync(player, at);
-            Assert.Equal(PlayingText(expected, takes ? "second" : "first", at + Day), started);
-            if (takes)
-            {
-                return string.Empty;
-            }
-
-            string record = DuelRecordJson(WonAlongTheParPath(), expected);
-            Assert.Equal(WaitedText(expected, WonPlay, at), await SubmitAsync(player, at, record));
-            return record;
-        }
-
-        /// <summary>Duel 1: the first player wins at noon, the second takes it an hour later and fails an hour after that.</summary>
-        private async Task PlayToAnEndAsync(string first, string second, DateTimeOffset noon)
-        {
-            _ = await WaitWithAWinAsync(first, noon, Id(1));
-            Assert.Equal(PlayingText(Id(1), "second", noon + Hour + Day), await StartAsync(second, noon + Hour));
-            Assert.Contains(
-                "\"verdict\":\"ended\"", await SubmitAsync(second, noon + 2 * Hour, DuelRecordJson(FailedAlongALosingOrder(), Id(1))), StringComparison.Ordinal);
-        }
-
-        /// <summary>Another call of the player opening an attempt of theirs first: its duel's item, and the record that holds it open.</summary>
-        private void OpenElsewhere(string player, DuelId duel, DateTimeOffset at)
-        {
-            _cloud.WriteDuel(duel, DuelState.Opened(DuelKind.Rated, new DuelSide(player, NameOf(player), DuelRatings.Start), at), BoardOne);
-            _cloud.ChangeRecord(player, record => record.Opening(new OpenAttempt(duel, DuelSeat.First)));
-        }
-
-        private async Task<string> StartAsync(string player, DateTimeOffset now) =>
-            Read(AnswerText(await DuelsOf(player, now).StartAsync()), DuelAnswerJson.ReadStart);
-
-        private async Task<string> SubmitAsync(string player, DateTimeOffset now, string record) =>
-            Read(AnswerText(await DuelsOf(player, now).SubmitAsync(record)), DuelAnswerJson.ReadRecordAnswer);
-
-        private async Task<string> GetAsync(string player, DateTimeOffset now) =>
-            Read(AnswerText(await DuelsOf(player, now).GetAsync()), DuelAnswerJson.ReadDuels);
-
-        private async Task<string> ReplaysAsync(string player, DateTimeOffset now, string duel) =>
-            Read(AnswerText(await DuelsOf(player, now).ReplaysAsync(duel)), DuelAnswerJson.ReadReplays);
-
-        private async Task<string> BlockAsync(string player, DateTimeOffset now, string duel) =>
-            Read(AnswerText(await DuelsOf(player, now).BlockAsync(duel)), DuelAnswerJson.ReadBlock);
-
-        private async Task AssertRefusedAsync(string player, DateTimeOffset now, string record, DuelRefusal reason) =>
-            Assert.Equal("{\"verdict\":\"refused\",\"refusal\":\"" + DuelAnswerJson.NameOf(reason) + "\"}", await SubmitAsync(player, now, record));
-
-        private Duels DuelsOf(string player, DateTimeOffset now)
-        {
-            var clock = new FixedTimeProvider(now);
-            return new Duels(_cloud, new DuelPool(_pool, _spread, clock), player, clock, _names, () => Id(++_idsGiven));
-        }
-
-        private LeagueName NameOf(string player) =>
-            _cloud.LeagueRecordOf(player).Name.TryGet(out LeagueName name) ? name : throw new XunitException(player + " has no name.");
-
-        private OpenAttempt OpenOf(string player) =>
-            _cloud.RecordOf(player).Open.TryGet(out OpenAttempt? open) ? open : throw new XunitException(player + " has no open attempt.");
-
-        private DuelSide SecondOf(DuelId duel) =>
-            _cloud.StateOf(duel).Second.TryGet(out DuelSide? second) ? second : throw new XunitException(duel + " has no second player.");
-
-        private string Sent(DuelId duel, DuelSeat seat) =>
-            _cloud.SentRecordOf(duel, seat).TryGet(out string? record) ? record : throw new XunitException(duel + " keeps no record of that seat.");
-
-        /// <summary>The phone's reader of the answer reads it: the answer, as text.</summary>
-        private static string Read<T>(string answer, Func<string, FileLoadResult<T>> read)
-            where T : class =>
-            read("{\"output\":" + answer + "}") switch
-            {
-                FileLoadResult<T>.Loaded => answer,
-                FileLoadResult<T>.Invalid invalid => throw new XunitException(
-                    answer + " does not read: " + string.Join("; ", invalid.Problems.Select(problem => problem.Path + " " + problem.Message))),
-                var other => throw new XunitException(answer + " reads as " + other.GetType().Name + "."),
-            };
-
-        /// <summary>A rating that changed once from the start rating at the moment, against a player at the start rating.</summary>
-        private static DuelRating After(DuelOutcome outcome, DateTimeOffset at) =>
-            DuelRatings.After(DuelRatings.Start, Option.None<DateTimeOffset>(), Glicko2Game.Against(DuelRatings.Start, outcome), at);
-
-        /// <summary>A record of a player rated so, settled, whose rating last changed at the moment.</summary>
-        private static DuelRecord Rated(int value, DateTimeOffset changed) => DuelRecord.FromJson(JObject.Parse(
-            "{\"v\":1,\"rating\":{\"value\":" + N(value) + ".0,\"deviation\":60.0,\"volatility\":0.06},\"changed\":"
-            + changed.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) + ",\"waiting\":[],\"results\":[],\"blocked\":[]}"));
-
-        private static (int Before, int After) ChangeOf(KeptDuel kept) =>
-            kept.Rating.TryGet(out DuelRatingChange change) ? (change.Before, change.After) : throw new XunitException(kept.Duel + " changed no rating.");
-
-        private RatingValue RatingOf(string player) => _cloud.RecordOf(player).Rating.Value;
-
-        private static DateTimeOffset ChangedOf(DuelRecord record) =>
-            record.Changed.TryGet(out DateTimeOffset changed) ? changed : throw new XunitException("The rating never changed.");
-
-        private static T Some<T>(Option<T> value) => value.TryGet(out T? some) ? some : throw new XunitException("Nothing where something was expected.");
-
-        private static GameSession WonAlongTheParPath()
-        {
-            GameSession session = PlayedAlong(LevelOneParPath.Value);
-            Assert.IsType<Outcome.Won>(session.Outcome);
-            Assert.Equal(Par, session.Peak.Bays.Value);
-            return session;
-        }
-
-        private static GameSession FailedAlongALosingOrder()
-        {
-            var session = new GameSession(LevelOne.Value.Entry);
-            LosingOrders.Play(session, LosingOrders.For(LevelOne.Value.Entry));
-            Assert.IsType<Outcome.Failed>(session.Outcome);
-            return session;
-        }
-
-        /// <summary>Level 1 lost along a losing order, every move of it taken back, then won along its par path.</summary>
-        private static GameSession WonAfterARewind()
-        {
-            GameSession session = FailedAlongALosingOrder();
-            Assert.True(session.Rewind(new MoveCount(LosingOrders.For(LevelOne.Value.Entry).Count)));
-            foreach (Exit exit in LevelOneParPath.Value)
-            {
-                _ = session.Tap(exit.Piece);
-            }
-
-            Assert.IsType<Outcome.Won>(session.Outcome);
-            return session;
-        }
-
-        private static GameSession PlayedAlong(ReadOnlyArray<Exit> path)
-        {
-            var session = new GameSession(LevelOne.Value.Entry);
-            foreach (Exit exit in path)
-            {
-                _ = session.Tap(exit.Piece);
-            }
-
-            return session;
-        }
-
-        /// <summary>The record of the session as the record of an attempt at the duel, on Level 1's board.</summary>
-        private static string DuelRecordJson(GameSession session, DuelId duel) => Json(DuelRecordOf(session, duel));
-
-        /// <summary>The session's record moved to the duel's level, named with Level 1's board's fingerprint, in Competitive mode.</summary>
-        private static ActionRecord<Exit> DuelRecordOf(GameSession session, DuelId duel)
-        {
-            ActionRecord<Exit> record = session.Record.TryGet(out ActionRecord<Exit>? made)
-                ? made
-                : throw new XunitException(CatalogueDescriptions.Entry(session.Entry) + " makes no record.");
-            return record with { Mode = PlayMode.Competitive, Level = new LevelRef(DuelLevel.PackOf(duel), DuelLevel.LevelOf(duel), BoardOne.Fingerprint) };
-        }
-
-        private static string Json(ActionRecord<Exit> record) => RecordJson.Write(record, ExitJson.Instance);
-
-        private static DuelId Id(int number) =>
-            DuelId.Parse(number.ToString("x32", CultureInfo.InvariantCulture)).TryGet(out DuelId? duel) ? duel : throw new XunitException(number + " gives no id.");
-
-        private static string PlayingText(DuelId duel, string seat, DateTimeOffset due) =>
-            "{\"state\":\"playing\",\"attempt\":" + AttemptText(duel, seat, due) + "}";
-
-        private static string AttemptText(DuelId duel, string seat, DateTimeOffset due) =>
-            "{\"duel\":\"" + duel.Hex + "\",\"seat\":\"" + seat + "\",\"text\":" + JsonConvert.ToString(BoardOne.Text) + ",\"par\":" + N(Par)
-            + ",\"due\":\"" + Time(due) + "\"}";
-
-        private static string WaitedText(DuelId duel, string mine, DateTimeOffset since) =>
-            "{\"verdict\":\"waiting\",\"waiting\":" + WaitingText(duel, mine, since) + "}";
-
-        private static string WaitingText(DuelId duel, string mine, DateTimeOffset since) =>
-            "{\"duel\":\"" + duel.Hex + "\",\"mine\":" + mine + ",\"since\":\"" + Time(since) + "\"}";
-
-        private static string EndedText(string result, Option<string> replay) =>
-            "{\"verdict\":\"ended\",\"result\":" + result + (replay.TryGet(out string? record) ? ",\"replay\":" + JsonConvert.ToString(record) : string.Empty) + "}";
-
-        private static string EndedText(string result, string replay) => EndedText(result, Option.Some(replay));
-
-        private static string ResultText(
-            DuelId duel, string outcome, string mine, string theirs, LeagueName opponent, (int Before, int After) rating, DateTimeOffset at, bool isNew) =>
-            "{\"duel\":\"" + duel.Hex + "\",\"outcome\":\"" + outcome + "\",\"mine\":" + mine + ",\"theirs\":" + theirs
-            + ",\"opponent\":[" + N(opponent.First) + "," + N(opponent.Second) + "],\"rating\":{\"before\":" + N(rating.Before) + ",\"after\":" + N(rating.After)
-            + "},\"at\":\"" + Time(at) + "\"" + (isNew ? ",\"new\":true" : string.Empty) + "}";
-
-        /// <summary>GetDuels' answer at the moment, for a player rated so whose rating last changed at the moment given.</summary>
-        private static string DuelsText(DuelRating rating, DateTimeOffset changed, DateTimeOffset now, string? attempt, string? waiting, string result)
-        {
-            bool provisional = DuelRatings.IsProvisional(DuelRatings.DeviationAt(rating, Option.Some(changed), now));
-            return "{\"rating\":" + N(DuelRatings.Shown(rating.Value)) + ",\"provisional\":" + (provisional ? "true" : "false")
-                + (attempt is null ? string.Empty : ",\"open\":" + attempt)
-                + ",\"waiting\":[" + (waiting ?? string.Empty) + "],\"results\":[" + result + "]}";
-        }
-
-        private static string ReplaysText(string mine, string theirs) =>
-            "{\"state\":\"replays\",\"mine\":" + JsonConvert.ToString(mine) + ",\"theirs\":" + JsonConvert.ToString(theirs) + "}";
-
-        private static string PlayText(string end, int peak) => "{\"end\":\"" + end + "\",\"peak\":" + N(peak) + ",\"par\":" + N(Par) + "}";
-
-        private static string UnsentPlay => "{\"end\":\"unsent\"}";
-
-        private static string AnswerText(object answer) => JsonConvert.SerializeObject(answer);
-
-        private static string Time(DateTimeOffset moment) => DuelTimes.Text(moment);
-
-        private static string N(int value) => value.ToString(CultureInfo.InvariantCulture);
     }
 }

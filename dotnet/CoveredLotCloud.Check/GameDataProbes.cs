@@ -36,8 +36,8 @@ namespace CoveredLotCloud.Check
     /// docs/duel-server.md section 12): as a test player, each route Cloud Save documents to a project's custom items is
     /// tried on the pool, on the item of the figures' parts of today's month, on the items of this week's and this month's
     /// join counts, on the item of the week's first group, on the duels' first pool item and on their pool's count, and
-    /// each must be refused; the duel steps try the reads on a duel's item too, and a player's reads and writes of its own
-    /// Private items, where its duel record lies. A probe's line shows its status and error code only, never a body, since
+    /// each must be refused; the duel steps try the reads on a duel's item and a friend duel's code's item too, and a player's
+    /// reads and writes of its own Private items, where its duel record lies. A probe's line shows its status and error code only, never a body, since
     /// a read that got through would answer with boards. Writes go to <see cref="UnusedCustomId"/> only, an id the game never reads, each
     /// with a write lock that matches no item, so a write that got through would still change nothing; no probe deletes all
     /// of an item's keys.
@@ -106,6 +106,10 @@ namespace CoveredLotCloud.Check
 
         /// <summary>The reads of a duel's item, which only the module reaches: a player gets its board through StartDuel alone.</summary>
         public static IReadOnlyList<GameDataProbe> OfDuel(DuelId duel) => ReadsOf("a duel", "a duel's", DuelItems.Of(duel), DuelItems.BoardKey);
+
+        /// <summary>The reads of the item of a friend duel's code, which names the duel: a player gets there through JoinFriendDuel alone.</summary>
+        public static IReadOnlyList<GameDataProbe> OfCode(FriendCode code) =>
+            ReadsOf("a friend duel's code", "a friend duel's code's", DuelItems.OfCode(code), DuelItems.CodeDuelKey);
 
         /// <summary>
         /// A read and a write of the player's own Private items, where the module keeps their duel record with their opponents'

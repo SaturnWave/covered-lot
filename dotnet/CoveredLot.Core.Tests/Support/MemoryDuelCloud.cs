@@ -12,8 +12,8 @@ using PuzzleCore;
 namespace CoveredLot.Core.Tests.Support
 {
     /// <summary>
-    /// Cloud Save as the duels use it, kept in memory: each player's duel record and league record, and the duels' items,
-    /// every player's calls sharing them. Each write gives the value a new write lock; a write that carries another lock
+    /// Cloud Save as the duels use it, kept in memory: each player's duel record and league record, the duels' items and the
+    /// friend duels' codes, every player's calls sharing them. Each write gives the value a new write lock; a write that carries another lock
     /// than the value's is refused, and one that carries none is unconditional, as in Cloud Save. Every value comes back as
     /// Cloud Save may give it, a whole number without its ".0". A duel's batch is taken whole or not at all, and the
     /// waiting search reads the items' waiting keys as the index does. A test can have another
@@ -25,6 +25,7 @@ namespace CoveredLot.Core.Tests.Support
         private readonly Dictionary<string, Stored<DuelRecord>> _records = new(StringComparer.Ordinal);
         private readonly Dictionary<string, Stored<LeagueRecord>> _leagueRecords = new(StringComparer.Ordinal);
         private readonly Dictionary<DuelId, DuelItem> _duels = new();
+        private readonly Dictionary<FriendCode, JToken> _codes = new();
         private readonly Queue<Action> _beforeRecordWrites = new();
         private readonly Queue<Action> _beforeDuelWrites = new();
         private readonly List<string> _calls = new();
@@ -33,7 +34,8 @@ namespace CoveredLot.Core.Tests.Support
 
         /// <summary>
         /// Every read and write the calls made, in order: "read record p1", "write record p1", "read league p1",
-        /// "write league p1", "read duel {id}", "create duel {id}", "write duel {id}", "search waiting {Unix seconds}".
+        /// "write league p1", "read duel {id}", "create duel {id}", "write duel {id}", "read code {code}", "write code {code}",
+        /// "search waiting {Unix seconds}".
         /// </summary>
         public IReadOnlyList<string> Calls => _calls;
 
@@ -89,6 +91,9 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>Another call's new duel, as its batch writes it.</summary>
         public void WriteDuel(DuelId duel, DuelState state, PoolBoard board) =>
             _duels[duel] = new DuelItem(Stamped(state), board, state.WaitingKey, Option.None<string>(), Option.None<string>());
+
+        /// <summary>Another call's write of a friend duel's code.</summary>
+        public void WriteCode(FriendCode code, DuelId duel) => _codes[code] = new FriendCodeDuel(duel).ToJson();
 
         /// <summary>The duel's item gone, as the hourly cleanup deletes it.</summary>
         public void DeleteDuel(DuelId duel) => _duels.Remove(duel);
@@ -189,6 +194,21 @@ namespace CoveredLot.Core.Tests.Support
 
             _duels[duel] = changedItem;
             return Task.FromResult(Option.Some(written));
+        }
+
+        public Task<Option<DuelId>> DuelOfCodeAsync(FriendCode code)
+        {
+            Call("read code " + code.Text);
+            return Task.FromResult(_codes.TryGetValue(code, out JToken? stored)
+                ? Option.Some(FriendCodeDuel.FromJson(GivenBack(stored)).Duel)
+                : Option.None<DuelId>());
+        }
+
+        public Task WriteCodeAsync(FriendCode code, DuelId duel)
+        {
+            Call("write code " + code.Text);
+            WriteCode(code, duel);
+            return Task.CompletedTask;
         }
 
         public Task<IReadOnlyList<WaitingDuel>> WaitingSinceAsync(DateTimeOffset from)

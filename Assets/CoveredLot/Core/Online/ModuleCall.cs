@@ -49,6 +49,18 @@ namespace CoveredLot.Core.Online
         /// </summary>
         public const string StartDuelFunction = "StartDuel";
 
+        /// <summary>
+        /// The function that gives the caller a friend duel to play first, on a fresh board (Q196), or the attempt they have
+        /// open. Its code comes with the result they send, which then waits for the friend.
+        /// </summary>
+        public const string CreateFriendDuelFunction = "CreateFriendDuel";
+
+        /// <summary>The function that gives the caller the friend duel of the code, to play second (Q196).</summary>
+        public const string JoinFriendDuelFunction = "JoinFriendDuel";
+
+        /// <summary>JoinFriendDuel's parameter: the friend's code, its eight characters (<see cref="FriendCode"/>).</summary>
+        public const string CodeParameter = "code";
+
         /// <summary>The function that judges the record of the caller's attempt in a duel, which the record's level names, and counts it.</summary>
         public const string SubmitDuelFunction = "SubmitDuel";
 
@@ -97,6 +109,13 @@ namespace CoveredLot.Core.Online
 
         /// <summary>StartDuel, which takes no parameter: the module chooses the duel.</summary>
         public static ModuleCall StartDuel() => new(StartDuelFunction, BodyOf());
+
+        /// <summary>CreateFriendDuel, which takes no parameter.</summary>
+        public static ModuleCall CreateFriendDuel() => new(CreateFriendDuelFunction, BodyOf());
+
+        /// <summary>JoinFriendDuel with the friend's code.</summary>
+        public static ModuleCall JoinFriendDuel(FriendCode code) =>
+            new(JoinFriendDuelFunction, BodyOf(new JsonMember(CodeParameter, new JsonString(code.Text))));
 
         /// <summary>SubmitDuel with the record of the caller's attempt in a duel, in Competitive mode, whose level names the duel.</summary>
         public static ModuleCall SubmitDuel(ActionRecord<Exit> record) => new(SubmitDuelFunction, BodyOf(RecordMember(record)));

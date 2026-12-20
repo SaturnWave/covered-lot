@@ -23,13 +23,17 @@ namespace CoveredLot.Core.Tests
     /// stored as their Unix seconds; and each is refused in any other shape. Only a rated duel's waiting stage has a waiting
     /// key, the second its result began to wait. A record holds at most 3 waiting results, 100 results and 200 blocked
     /// players and never a duel both open and waiting; it opens one attempt at a time, and blocks a player once, unblocking
-    /// the first blocked past 200.
+    /// the first blocked past 200. A friend duel's state holds its code, and a rated one's none; a result names its kind only
+    /// when it is a friend's, so that the records written before friend duels read as they are; and a code's item names its
+    /// duel.
     /// </summary>
     public sealed class DuelStoredTests
     {
         private static readonly DateTimeOffset Noon = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
         private static readonly TimeSpan Hour = TimeSpan.FromHours(1);
         private static readonly TimeSpan Day = TimeSpan.FromDays(1);
+
+        private static readonly FriendCode Code = Some(FriendCode.Parse("7KQ4MXT9"));
 
         private static readonly DuelSide First = new("player-one-of-the-test", new LeagueName(12, 345), DuelRatings.Start);
         private static readonly DuelSide Second = new("player-two-of-the-test", new LeagueName(0, 65535), DuelRatings.Start with { Value = new RatingValue(1662.5) });
@@ -63,7 +67,8 @@ namespace CoveredLot.Core.Tests
                 read.Select(state => state.Progress.Stage));
             Assert.All(states.Zip(read), pair => Assert.True(
                 JToken.DeepEquals(pair.First.ToJson(), pair.Second.ToJson()), pair.First.ToJson().ToString(Formatting.None)));
-            Assert.Equal(DuelKind.Friend, read[^1].Progress.Kind);
+            Assert.Equal((DuelKind.Friend, Code), (read[^1].Progress.Kind, Some(read[^1].Code)));
+            Assert.All(read.Take(read.Count - 1), state => Assert.False(state.Code.HasValue));
             Assert.Equal(Second, Some(read[3].Second));
             Assert.Equal((Noon + Hour).ToUnixTimeSeconds(), (long)states[1].ToJson()["since"]!);
         }
@@ -83,6 +88,7 @@ namespace CoveredLot.Core.Tests
         {
             IReadOnlyList<DuelState> states = States();
             JObject waiting = states[1].ToJson();
+            JObject friend = states[^1].ToJson();
             JToken secondSide = states[3].ToJson()["second"]!;
 
             JToken[] shapes =
@@ -101,6 +107,11 @@ namespace CoveredLot.Core.Tests
                 With(waiting, "second", secondSide),
                 Without(states[3].ToJson(), "second"),
                 With(waiting, "at", Noon.ToUnixTimeSeconds()),
+                With(waiting, "code", Code.Text),
+                Without(friend, "code"),
+                With(friend, "code", "7KQ4 MXT9"),
+                With(friend, "code", 7),
+                With(friend, "kind", "rated"),
             };
 
             Assert.All(shapes, shape => Assert.Throws<FormatException>(() => DuelState.FromJson(shape)));
@@ -134,7 +145,9 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Noon, Some(read.Changed));
             Assert.Equal(new OpenAttempt(Id('a'), DuelSeat.Second), Some(read.Open));
             Assert.Equal(new[] { Id('b'), Id('c'), Id('d') }, read.Waiting);
-            Assert.Equal(new[] { Id('e'), Id('f') }, read.Results.Select(result => result.Duel));
+            Assert.Equal(
+                new[] { (Id('e'), DuelKind.Rated), (Id('f'), DuelKind.Rated), (Id('8'), DuelKind.Friend) },
+                read.Results.Select(result => (result.Duel, result.Kind)));
             KeptDuel played = read.Results[0];
             Assert.Equal((Noon, false), (played.At, played.Seen));
             Assert.Equal(new DuelOpponent("opponent-of-the-test", new LeagueName(7, 9)), Some(played.Opponent));
@@ -163,6 +176,8 @@ namespace CoveredLot.Core.Tests
                 With(full, "results", new JArray(Without(result, "seen"))),
                 With(full, "results", new JArray(With(result, "opponent", new JObject { ["player"] = "p", ["name"] = new JArray(7) }))),
                 With(full, "results", new JArray(With(result, "at", 1.5))),
+                With(full, "results", new JArray(With(result, "kind", "rated"))),
+                With(full, "results", new JArray(With(result, "kind", "ranked"))),
                 With(full, "open", new JObject { ["duel"] = Hex('a'), ["seat"] = "third" }),
                 With(full, "rating", new JObject { ["value"] = 1500.0, ["deviation"] = 0.0, ["volatility"] = 0.09 }),
                 With(full, "rating", new JObject { ["value"] = 1500.0, ["deviation"] = 500.0 }),
@@ -171,6 +186,29 @@ namespace CoveredLot.Core.Tests
             };
 
             Assert.All(shapes, shape => Assert.Throws<FormatException>(() => DuelRecord.FromJson(shape)));
+        }
+
+        [Fact]
+        public void A_code_s_item_names_its_duel_and_is_refused_in_any_other_shape()
+        {
+            var stored = new FriendCodeDuel(Id('a'));
+            JObject written = stored.ToJson();
+
+            Assert.Equal("{\"v\":1,\"duel\":\"" + Hex('a') + "\"}", written.ToString(Formatting.None));
+            Assert.Equal(stored, FriendCodeDuel.FromJson(MemoryDuelCloud.GivenBack(written)));
+            Assert.All(
+                new JToken[] { new JValue(Hex('a')), With(written, "v", 2), With(written, "duel", "a duel"), With(written, "more", 1), Without(written, "duel") },
+                shape => Assert.Throws<FormatException>(() => FriendCodeDuel.FromJson(shape)));
+        }
+
+        [Fact]
+        public void A_friend_duel_has_a_code_and_a_rated_one_none()
+        {
+            DuelState friend = DuelState.OpenedForFriend(Code, First, Noon);
+            DuelState rated = DuelState.OpenedRated(First, Noon);
+
+            Assert.Throws<ArgumentException>(() => new DuelState(friend.Progress, Option.None<FriendCode>(), First, Option.None<DuelSide>()));
+            Assert.Throws<ArgumentException>(() => new DuelState(rated.Progress, Option.Some(Code), First, Option.None<DuelSide>()));
         }
 
         [Fact]
@@ -195,11 +233,11 @@ namespace CoveredLot.Core.Tests
         /// </summary>
         private static IReadOnlyList<DuelState> States()
         {
-            DuelState opened = DuelState.Opened(DuelKind.Rated, First, Noon);
+            DuelState opened = DuelState.OpenedRated(First, Noon);
             DuelState waiting = Some(opened.SentBy(DuelSeat.First, Won, Noon + Hour));
             DuelState taken = Some(waiting.TakenBy(Second, Noon + 2 * Hour));
             DuelState ended = Some(taken.SentBy(DuelSeat.Second, Failed, Noon + 3 * Hour));
-            DuelState friend = Some(DuelState.Opened(DuelKind.Friend, First, Noon).SentBy(DuelSeat.First, Won, Noon + Hour));
+            DuelState friend = Some(DuelState.OpenedForFriend(Code, First, Noon).SentBy(DuelSeat.First, Won, Noon + Hour));
             return new[]
             {
                 opened,
@@ -214,7 +252,7 @@ namespace CoveredLot.Core.Tests
             };
         }
 
-        /// <summary>A record with a changed rating, an open attempt, 3 waiting results, a played result and a void one, and a block.</summary>
+        /// <summary>A record with a changed rating, an open attempt, 3 waiting results, a played result, a void one and a friend duel's, and a block.</summary>
         private static JObject FullRecord()
         {
             string noon = Noon.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
@@ -225,7 +263,9 @@ namespace CoveredLot.Core.Tests
                 + "\"results\":[{\"duel\":\"" + Hex('e') + "\",\"at\":" + noon + ",\"mine\":{\"end\":\"won\",\"peak\":4,\"par\":4},"
                 + "\"theirs\":{\"end\":\"failed\",\"peak\":3,\"par\":4},\"opponent\":{\"player\":\"opponent-of-the-test\",\"name\":[7,9]},"
                 + "\"rating\":{\"before\":1500,\"after\":1662},\"seen\":false},"
-                + "{\"duel\":\"" + Hex('f') + "\",\"at\":" + dayBefore + ",\"mine\":{\"end\":\"unsent\"},\"seen\":true}],"
+                + "{\"duel\":\"" + Hex('f') + "\",\"at\":" + dayBefore + ",\"mine\":{\"end\":\"unsent\"},\"seen\":true},"
+                + "{\"duel\":\"" + Hex('8') + "\",\"at\":" + dayBefore + ",\"mine\":{\"end\":\"won\",\"peak\":4,\"par\":4},\"kind\":\"friend\","
+                + "\"theirs\":{\"end\":\"unsent\"},\"opponent\":{\"player\":\"opponent-of-the-test\",\"name\":[7,9]},\"seen\":true}],"
                 + "\"blocked\":[\"blocked-player-of-the-test\"]}");
         }
 

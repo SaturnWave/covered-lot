@@ -17,8 +17,9 @@ namespace CoveredLotCloud
     /// The duels' store in Unity's Cloud Save, read and written with the call's service token (docs/duel-server.md section 1).
     /// A player's duel record is a Private item, which only a server reaches; their league record, which holds their name,
     /// is the Protected item the league keeps. Each duel is a Private custom item (<see cref="DuelItems"/>), whose state,
-    /// waiting key and sent record are written in one batch, which Cloud Save applies whole or not at all. An item no call
-    /// has written yet reads as nothing, whether Cloud Save answers 404 or an empty page.
+    /// waiting key and sent record are written in one batch, which Cloud Save applies whole or not at all; each friend
+    /// duel's code is a Private custom item that names its duel. An item no call has written yet reads as nothing, whether
+    /// Cloud Save answers 404 or an empty page.
     /// </summary>
     public sealed class CloudDuelStore : IDuelStore
     {
@@ -119,6 +120,19 @@ namespace CoveredLotCloud
                 DuelItems.StateKey));
             return written.TryGet(out string? newLock) ? Option.Some(new Stored<DuelState>(changed, newLock)) : Option.None<Stored<DuelState>>();
         }
+
+        public async Task<Option<DuelId>> DuelOfCodeAsync(FriendCode code)
+        {
+            List<Item> items = await ItemsAsync(DuelItems.OfCode(code), new List<string> { DuelItems.CodeDuelKey });
+            return ItemIn(items, DuelItems.CodeDuelKey) is Item item
+                ? Option.Some(FriendCodeDuel.FromJson(ValueOf(item)).Duel)
+                : Option.None<DuelId>();
+        }
+
+        public async Task WriteCodeAsync(FriendCode code, DuelId duel) =>
+            await _client.CloudSaveData.SetPrivateCustomItemAsync(
+                _context, _context.ServiceToken, _context.ProjectId, DuelItems.OfCode(code),
+                new SetItemBody(DuelItems.CodeDuelKey, new FriendCodeDuel(duel).ToJson()));
 
         /// <summary>One query of the index on the waiting key, the oldest first, which returns each duel's state with its write lock.</summary>
         public async Task<IReadOnlyList<WaitingDuel>> WaitingSinceAsync(DateTimeOffset from)

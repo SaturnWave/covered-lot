@@ -154,7 +154,7 @@ namespace CoveredLot.Core
         /// </summary>
         public static ReadOnlyArray<string> CodeCells(string typed)
         {
-            string code = TesterCode.Normalized(typed);
+            string code = TypedCode.Normalized(typed);
             int first = Math.Max(0, code.Length - TesterCode.Length);
             var cells = new List<string>();
             for (int index = first; index < first + TesterCode.Length; index++)
@@ -168,7 +168,7 @@ namespace CoveredLot.Core
         /// <summary>Where the code ticket's caret stands: under the first empty cell, or none (-1) once six or more are typed.</summary>
         public static int CodeCaret(string typed)
         {
-            int length = TesterCode.Normalized(typed).Length;
+            int length = TypedCode.Normalized(typed).Length;
             return length < TesterCode.Length ? length : -1;
         }
 

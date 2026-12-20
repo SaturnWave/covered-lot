@@ -17,12 +17,15 @@ using Xunit.Sdk;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The duels' answers as the phone reads them from Cloud Code's replies (docs/duel-server.md). Every refusal, seat and
-    /// outcome has its own name, which reads back. A time reads only as a real day and a time of day to the second in UTC,
-    /// written <c>yyyy-MM-ddTHH:mm:ssZ</c>. Each answer the module writes reads back to the same answer: StartDuel's attempt,
-    /// full and no board; SubmitDuel's waiting result, a duel ended with the first player's replay and one ended without it,
-    /// and every refusal; GetDuels' rating, open attempt, waiting results and results, played and void; GetDuel's replays and
-    /// unknown; and BlockOpponent's blocked and unknown. A reply out of the contract is invalid at the path of its fault.
+    /// The duels' answers as the phone reads them from Cloud Code's replies (docs/duel-server.md). Every refusal, seat, kind
+    /// and outcome has its own name, which reads back. A time reads only as a real day and a time of day to the second in UTC,
+    /// written <c>yyyy-MM-ddTHH:mm:ssZ</c>. Each answer the module writes reads back to the same answer: StartDuel's and
+    /// CreateFriendDuel's attempt, full and no board; JoinFriendDuel's attempt and every refusal of a code; SubmitDuel's
+    /// waiting result, a friend duel's with its code, a duel ended with the first player's replay and one ended without it,
+    /// and every refusal; GetDuels' rating, open attempt, waiting results and results, rated, a friend's and void; GetDuel's
+    /// replays and unknown; and BlockOpponent's blocked and unknown. Only a friend duel's waiting result holds a code, until
+    /// a friend took the duel, and only a rated duel's result a change to the rating. A reply out of the contract is invalid
+    /// at the path of its fault.
     /// </summary>
     public sealed class DuelAnswerJsonTests
     {
@@ -31,14 +34,22 @@ namespace CoveredLot.Core.Tests
         private const string Won = "{\"end\":\"won\",\"peak\":4,\"par\":4}";
         private const string Failed = "{\"end\":\"failed\",\"peak\":3,\"par\":4}";
         private const string Unsent = "{\"end\":\"unsent\"}";
-        private const string Waiting = "{\"duel\":\"" + Hex + "\",\"mine\":" + Won + ",\"since\":\"" + Due + "\"}";
+        private const string Waiting = "{\"duel\":\"" + Hex + "\",\"kind\":\"rated\",\"mine\":" + Won + ",\"since\":\"" + Due + "\"}";
+        private const string FriendWaiting =
+            "{\"duel\":\"" + Hex + "\",\"kind\":\"friend\",\"mine\":" + Won + ",\"since\":\"" + Due + "\",\"code\":\"7KQ4MXT9\"}";
         private const string Played =
-            "{\"duel\":\"" + Hex + "\",\"outcome\":\"won\",\"mine\":" + Won + ",\"theirs\":" + Failed
+            "{\"duel\":\"" + Hex + "\",\"kind\":\"rated\",\"outcome\":\"won\",\"mine\":" + Won + ",\"theirs\":" + Failed
             + ",\"opponent\":[12,345],\"rating\":{\"before\":1500,\"after\":1662},\"at\":\"" + Due + "\"}";
 
         private static readonly DateTimeOffset Noon = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
 
         private static readonly DuelId Duel = Parsed(Hex);
+
+        private static readonly FriendCode Code = Some(FriendCode.Parse("7KQ4MXT9"));
+
+        private static readonly DuelSide Player = new("player-of-the-test", new LeagueName(12, 345), DuelRatings.Start);
+
+        private static readonly DuelSide Other = new("other-player-of-the-test", new LeagueName(7, 9), DuelRatings.Start);
 
         private static readonly DuelPlay WonPlay = Counted(DailyEnd.Won, 4, 4);
 
@@ -59,6 +70,7 @@ namespace CoveredLot.Core.Tests
         public enum DuelCall
         {
             StartDuel,
+            JoinFriendDuel,
             SubmitDuel,
             GetDuels,
             GetDuel,
@@ -66,19 +78,27 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void Every_refusal_seat_and_outcome_has_its_own_name_which_reads_back()
+        public void Every_refusal_seat_kind_and_outcome_has_its_own_name_which_reads_back()
         {
             DuelRefusal[] refusals = Enum.GetValues<DuelRefusal>();
+            DuelJoinRefusal[] joins = Enum.GetValues<DuelJoinRefusal>();
+            DuelKind[] kinds = Enum.GetValues<DuelKind>();
             DuelSeat[] seats = Enum.GetValues<DuelSeat>();
             DuelOutcome[] outcomes = Enum.GetValues<DuelOutcome>();
 
             Assert.Equal(refusals, refusals.Select(reason => Some(DuelAnswerJson.RefusalNamed(DuelAnswerJson.NameOf(reason)))));
+            Assert.Equal(joins, joins.Select(reason => Some(DuelAnswerJson.JoinRefusalNamed(DuelAnswerJson.NameOf(reason)))));
+            Assert.Equal(kinds, kinds.Select(kind => Some(DuelAnswerJson.KindNamed(DuelAnswerJson.NameOf(kind)))));
             Assert.Equal(seats, seats.Select(seat => Some(DuelAnswerJson.SeatNamed(DuelAnswerJson.NameOf(seat)))));
             Assert.Equal(outcomes, outcomes.Select(outcome => Some(DuelAnswerJson.OutcomeNamed(DuelAnswerJson.NameOf(outcome)))));
             Assert.Equal(refusals.Length, refusals.Select(DuelAnswerJson.NameOf).Distinct(StringComparer.Ordinal).Count());
+            Assert.Equal(new[] { "unknown-code", "own-code", "taken", "expired", "attempt-open" }, joins.Select(DuelAnswerJson.NameOf));
+            Assert.Equal(new[] { "rated", "friend" }, kinds.Select(DuelAnswerJson.NameOf));
             Assert.Equal(new[] { "first", "second" }, seats.Select(DuelAnswerJson.NameOf));
             Assert.Equal(new[] { "won", "drawn", "lost" }, outcomes.Select(DuelAnswerJson.NameOf));
             Assert.False(DuelAnswerJson.RefusalNamed("late").HasValue);
+            Assert.False(DuelAnswerJson.JoinRefusalNamed("too-late").HasValue);
+            Assert.False(DuelAnswerJson.KindNamed("Friend").HasValue);
             Assert.False(DuelAnswerJson.SeatNamed("First").HasValue);
             Assert.False(DuelAnswerJson.OutcomeNamed(DuelAnswerJson.VoidOutcome).HasValue);
         }
@@ -99,12 +119,16 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(isTime, DuelAnswerJson.IsTime(text));
 
         [Fact]
-        public void StartDuel_s_answers_read_back_as_the_module_wrote_them()
+        public void StartDuel_s_and_CreateFriendDuel_s_answers_read_back_as_the_module_wrote_them()
         {
             PoolBoard board = PoolBoards.Board(1);
+            DuelState taken = Some(Sent(DuelState.OpenedRated(Player, Noon)).TakenBy(Other, Noon));
+            DuelState created = DuelState.OpenedForFriend(Code, Player, Noon);
 
             DuelAttempt attempt = Assert.IsType<DuelStartAnswer.Playing>(
-                Loaded(DuelAnswerJson.ReadStart, StartDuelAnswer.Playing(Duel, DuelSeat.Second, board, Noon + TimeSpan.FromDays(1)))).Attempt;
+                Loaded(DuelAnswerJson.ReadStart, StartDuelAnswer.Playing(DuelAttemptAnswer.Of(StoredOn(board, taken), DuelSeat.Second)))).Attempt;
+            DuelAttempt friend = Assert.IsType<DuelStartAnswer.Playing>(
+                Loaded(DuelAnswerJson.ReadStart, StartDuelAnswer.Playing(DuelAttemptAnswer.Of(StoredOn(board, created), DuelSeat.First)))).Attempt;
 
             Assert.Equal(Hex, attempt.Board.Duel.Hex);
             Assert.Equal(board.Text, attempt.Board.Text);
@@ -112,27 +136,60 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(
                 (DuelLevel.PackOf(Duel), DuelLevel.LevelOf(Duel), board.Fingerprint.Hex),
                 (attempt.Board.Level.Pack, attempt.Board.Level.Level, attempt.Board.Level.Fingerprint.Hex));
-            Assert.Equal((DuelSeat.Second, Due), (attempt.Seat, attempt.Due));
+            Assert.Equal((DuelKind.Rated, DuelSeat.Second, Due), (attempt.Kind, attempt.Seat, attempt.Due));
+            Assert.Equal((DuelKind.Friend, DuelSeat.First, Due), (friend.Kind, friend.Seat, friend.Due));
             Assert.IsType<DuelStartAnswer.Full>(Loaded(DuelAnswerJson.ReadStart, StartDuelAnswer.Full()));
             Assert.IsType<DuelStartAnswer.NoBoard>(Loaded(DuelAnswerJson.ReadStart, StartDuelAnswer.NoBoard()));
         }
 
         [Fact]
+        public void JoinFriendDuel_s_answers_read_back_as_the_module_wrote_them()
+        {
+            PoolBoard board = PoolBoards.Board(1);
+            DuelState taken = Some(Sent(DuelState.OpenedForFriend(Code, Player, Noon)).TakenBy(Other, Noon));
+
+            DuelAttempt attempt = Assert.IsType<DuelJoinAnswer.Playing>(
+                Loaded(DuelAnswerJson.ReadJoin, JoinFriendDuelAnswer.Playing(DuelAttemptAnswer.Of(StoredOn(board, taken), DuelSeat.Second)))).Attempt;
+
+            Assert.Equal(
+                (Hex, board.Text, DuelKind.Friend, DuelSeat.Second, Due),
+                (attempt.Board.Duel.Hex, attempt.Board.Text, attempt.Kind, attempt.Seat, attempt.Due));
+            foreach (DuelJoinRefusal reason in Enum.GetValues<DuelJoinRefusal>())
+            {
+                Assert.Equal(reason, Assert.IsType<DuelJoinAnswer.Refused>(Loaded(DuelAnswerJson.ReadJoin, JoinFriendDuelAnswer.Refused(reason))).Reason);
+            }
+        }
+
+        [Fact]
+        public void Only_a_duel_with_an_attempt_open_gives_an_attempt_s_answer()
+        {
+            DuelState waiting = Sent(DuelState.OpenedRated(Player, Noon));
+
+            Assert.Throws<ArgumentException>(() => DuelAttemptAnswer.Of(StoredOn(PoolBoards.Board(1), waiting), DuelSeat.First));
+        }
+
+        [Fact]
         public void SubmitDuel_s_answers_read_back_as_the_module_wrote_them()
         {
-            var side = new DuelSide("player-of-the-test", new LeagueName(12, 345), DuelRatings.Start);
-            DuelState waitingState = Some(DuelState.Opened(DuelKind.Rated, side, Noon).SentBy(DuelSeat.First, ResultOf(WonPlay), Noon + TimeSpan.FromHours(1)));
+            DuelState waitingState = Sent(DuelState.OpenedRated(Player, Noon));
+            DuelState friendState = Sent(DuelState.OpenedForFriend(Code, Player, Noon));
             KeptDuel kept = Kept(isSeen: false);
             KeptDuel conceded = Kept(isSeen: true) with { Theirs = Option.Some<DuelPlay>(new DuelPlay.Unsent()) };
 
             DuelWaiting waiting = Assert.IsType<DuelRecordAnswer.Waiting>(
                 Loaded(DuelAnswerJson.ReadRecordAnswer, SubmitDuelAnswer.Waited(DuelWaitingAnswer.Of(Duel, waitingState)))).Result;
+            DuelWaiting friendWaiting = Assert.IsType<DuelRecordAnswer.Waiting>(
+                Loaded(DuelAnswerJson.ReadRecordAnswer, SubmitDuelAnswer.Waited(DuelWaitingAnswer.Of(Duel, friendState)))).Result;
             DuelRecordAnswer.Ended ended = Assert.IsType<DuelRecordAnswer.Ended>(
                 Loaded(DuelAnswerJson.ReadRecordAnswer, SubmitDuelAnswer.Ended(DuelResultAnswer.Of(kept), Option.Some(Record.Value))));
             DuelRecordAnswer.Ended unanswered = Assert.IsType<DuelRecordAnswer.Ended>(
                 Loaded(DuelAnswerJson.ReadRecordAnswer, SubmitDuelAnswer.Ended(DuelResultAnswer.Of(conceded), Option.None<string>())));
 
-            Assert.Equal((Hex, "2026-12-20T13:00:00Z", (DailyEnd.Won, 4, 4)), (waiting.Duel.Hex, waiting.Since, Shape(waiting.Mine)));
+            Assert.Equal(
+                (Hex, DuelKind.Rated, "2026-12-20T12:00:00Z", (DailyEnd.Won, 4, 4)),
+                (waiting.Duel.Hex, waiting.Kind, waiting.Since, Shape(waiting.Mine)));
+            Assert.False(waiting.Code.HasValue);
+            Assert.Equal((Hex, DuelKind.Friend, Code), (friendWaiting.Duel.Hex, friendWaiting.Kind, Some(friendWaiting.Code)));
             Assert.Equal(PlayedShape(kept, DuelOutcome.Won), PlayedShape(ended.Result));
             Assert.Equal(Record.Value, Some(ended.TheirReplay));
             Assert.Equal((DuelOutcome.Won, false), (unanswered.Result.Outcome, unanswered.Result.IsNew));
@@ -148,28 +205,40 @@ namespace CoveredLot.Core.Tests
         public void GetDuels_answer_reads_back_as_the_module_wrote_it()
         {
             PoolBoard board = PoolBoards.Board(2);
-            var side = new DuelSide("player-of-the-test", new LeagueName(12, 345), DuelRatings.Start);
-            DuelState waitingState = Some(DuelState.Opened(DuelKind.Rated, side, Noon).SentBy(DuelSeat.First, ResultOf(FailedPlay), Noon));
+            DuelState waitingState = Some(DuelState.OpenedRated(Player, Noon).SentBy(DuelSeat.First, ResultOf(FailedPlay), Noon));
+            DuelState friendTaken = Some(Sent(DuelState.OpenedForFriend(Code, Player, Noon)).TakenBy(Other, Noon));
             KeptDuel kept = Kept(isSeen: false);
-            KeptDuel voided = new(Parsed(new string('f', DuelId.Length)), Noon, WonPlay, Option.None<DuelPlay>(), Option.None<DuelOpponent>(), Option.None<DuelRatingChange>(), Seen: true);
+            KeptDuel friend = Kept(isSeen: true) with
+            {
+                Duel = Parsed(new string('e', DuelId.Length)), Kind = DuelKind.Friend, Rating = Option.None<DuelRatingChange>(),
+            };
+            KeptDuel voided = new(
+                Parsed(new string('f', DuelId.Length)), DuelKind.Friend, Noon, WonPlay, Option.None<DuelPlay>(), Option.None<DuelOpponent>(),
+                Option.None<DuelRatingChange>(), Seen: true);
             var answer = new GetDuelsAnswer(
                 1662,
                 isProvisional: false,
-                DuelAttemptAnswer.Of(Duel, DuelSeat.First, board, Noon),
-                new[] { DuelWaitingAnswer.Of(Duel, waitingState) },
-                new[] { DuelResultAnswer.Of(kept), DuelResultAnswer.Of(voided) });
+                DuelAttemptAnswer.Of(StoredOn(board, DuelState.OpenedForFriend(Code, Player, Noon)), DuelSeat.First),
+                new[] { DuelWaitingAnswer.Of(Duel, waitingState), DuelWaitingAnswer.Of(Duel, friendTaken) },
+                new[] { DuelResultAnswer.Of(kept), DuelResultAnswer.Of(friend), DuelResultAnswer.Of(voided) });
 
             DuelsAnswer read = Loaded(DuelAnswerJson.ReadDuels, answer);
             DuelsAnswer fresh = Loaded(DuelAnswerJson.ReadDuels, new GetDuelsAnswer(1500, isProvisional: true, null, Array.Empty<DuelWaitingAnswer>(), Array.Empty<DuelResultAnswer>()));
 
             Assert.Equal((1662, false), (read.Rating, read.IsProvisional));
             DuelAttempt open = Some(read.Open);
-            Assert.Equal((Hex, DuelSeat.First, "2026-12-20T12:00:00Z", board.Text), (open.Board.Duel.Hex, open.Seat, open.Due, open.Board.Text));
-            DuelWaiting waiting = Assert.Single(read.Waiting);
-            Assert.Equal((Hex, "2026-12-20T12:00:00Z", (DailyEnd.Failed, 3, 4)), (waiting.Duel.Hex, waiting.Since, Shape(waiting.Mine)));
-            Assert.Equal(2, read.Results.Count);
+            Assert.Equal(
+                (Hex, DuelKind.Friend, DuelSeat.First, Due, board.Text),
+                (open.Board.Duel.Hex, open.Kind, open.Seat, open.Due, open.Board.Text));
+            Assert.Equal(new[] { DuelKind.Rated, DuelKind.Friend }, read.Waiting.Select(waiting => waiting.Kind));
+            Assert.Equal(
+                (Hex, "2026-12-20T12:00:00Z", (DailyEnd.Failed, 3, 4)),
+                (read.Waiting[0].Duel.Hex, read.Waiting[0].Since, Shape(read.Waiting[0].Mine)));
+            Assert.All(read.Waiting, waiting => Assert.False(waiting.Code.HasValue));
+            Assert.Equal(new[] { DuelKind.Rated, DuelKind.Friend, DuelKind.Friend }, read.Results.Select(result => result.Kind));
+            Assert.False(Assert.IsType<DuelResult.Played>(read.Results[1]).Rating.HasValue);
             Assert.Equal(PlayedShape(kept, DuelOutcome.Won), PlayedShape(Assert.IsType<DuelResult.Played>(read.Results[0])));
-            DuelResult.Voided voidRead = Assert.IsType<DuelResult.Voided>(read.Results[1]);
+            DuelResult.Voided voidRead = Assert.IsType<DuelResult.Voided>(read.Results[2]);
             Assert.Equal((new string('f', DuelId.Length), "2026-12-20T12:00:00Z", false, (DailyEnd.Won, 4, 4)), (voidRead.Duel.Hex, voidRead.At, voidRead.IsNew, Shape(voidRead.Mine)));
             Assert.Equal((1500, true, false, 0, 0), (fresh.Rating, fresh.IsProvisional, fresh.Open.HasValue, fresh.Waiting.Count, fresh.Results.Count));
         }
@@ -198,9 +267,11 @@ namespace CoveredLot.Core.Tests
         /// <summary>Each answer breaks the contract once, at the path given; a board's text and a record are made at run time.</summary>
         public static TheoryData<DuelCall, string, string> AnswersOutOfTheContract()
         {
-            string attempt = "{\"duel\":\"" + Hex + "\",\"seat\":\"first\",\"text\":" + JsonConvert.ToString(PoolBoards.Board(1).Text) + ",\"par\":4,\"due\":\"" + Due + "\"}";
+            string attempt = "{\"duel\":\"" + Hex + "\",\"kind\":\"rated\",\"seat\":\"first\",\"text\":" + JsonConvert.ToString(PoolBoards.Board(1).Text) + ",\"par\":4,\"due\":\"" + Due + "\"}";
             string record = JsonConvert.ToString(Record.Value);
             string unsentTheirs = Played.Replace("\"theirs\":" + Failed, "\"theirs\":" + Unsent, StringComparison.Ordinal);
+            string friendPlayed = Played.Replace("\"rated\"", "\"friend\"", StringComparison.Ordinal);
+            string unratedPlayed = Played.Replace("\"rating\":{\"before\":1500,\"after\":1662},", string.Empty, StringComparison.Ordinal);
             return new TheoryData<DuelCall, string, string>
             {
                 { DuelCall.StartDuel, "{}", "$.output.state" },
@@ -213,12 +284,24 @@ namespace CoveredLot.Core.Tests
                 { DuelCall.StartDuel, "{\"state\":\"playing\",\"attempt\":" + attempt.Replace(Due, "2026-12-21 12:00:00Z", StringComparison.Ordinal) + "}", "$.output.attempt.due" },
                 { DuelCall.StartDuel, "{\"state\":\"playing\",\"attempt\":" + attempt.Replace("\"par\":4", "\"par\":-1", StringComparison.Ordinal) + "}", "$.output.attempt.par" },
                 { DuelCall.StartDuel, "{\"state\":\"playing\",\"attempt\":" + attempt.Replace("{\"duel\"", "{\"player\":\"p\",\"duel\"", StringComparison.Ordinal) + "}", "$.output.attempt.player" },
+                { DuelCall.StartDuel, "{\"state\":\"playing\",\"attempt\":" + attempt.Replace("\"rated\"", "\"ranked\"", StringComparison.Ordinal) + "}", "$.output.attempt.kind" },
+                { DuelCall.StartDuel, "{\"state\":\"playing\",\"attempt\":" + attempt.Replace("\"kind\":\"rated\",", string.Empty, StringComparison.Ordinal) + "}", "$.output.attempt.kind" },
+                { DuelCall.JoinFriendDuel, "{}", "$.output.state" },
+                { DuelCall.JoinFriendDuel, "{\"state\":\"full\"}", "$.output.state" },
+                { DuelCall.JoinFriendDuel, "{\"state\":\"playing\"}", "$.output.attempt" },
+                { DuelCall.JoinFriendDuel, "{\"state\":\"refused\"}", "$.output.refusal" },
+                { DuelCall.JoinFriendDuel, "{\"state\":\"refused\",\"refusal\":\"too-late\"}", "$.output.refusal" },
+                { DuelCall.JoinFriendDuel, "{\"state\":\"refused\",\"refusal\":\"taken\",\"attempt\":" + attempt + "}", "$.output.attempt" },
                 { DuelCall.SubmitDuel, "{\"verdict\":\"counted\"}", "$.output.verdict" },
                 { DuelCall.SubmitDuel, "{\"verdict\":\"refused\",\"refusal\":\"late\"}", "$.output.refusal" },
                 { DuelCall.SubmitDuel, "{\"verdict\":\"waiting\",\"waiting\":" + Waiting.Replace(Due, "yesterday", StringComparison.Ordinal) + "}", "$.output.waiting.since" },
                 { DuelCall.SubmitDuel, "{\"verdict\":\"waiting\",\"waiting\":" + Waiting.Replace("\"peak\":4", "\"peak\":3", StringComparison.Ordinal) + "}", "$.output.waiting.mine.peak" },
                 { DuelCall.SubmitDuel, "{\"verdict\":\"waiting\",\"waiting\":" + Waiting.Replace("\"won\"", "\"lost\"", StringComparison.Ordinal) + "}", "$.output.waiting.mine.end" },
-                { DuelCall.SubmitDuel, "{\"verdict\":\"ended\",\"result\":{\"duel\":\"" + Hex + "\",\"outcome\":\"void\",\"mine\":" + Won + ",\"at\":\"" + Due + "\"}}", "$.output.result" },
+                { DuelCall.SubmitDuel, "{\"verdict\":\"waiting\",\"waiting\":" + Waiting.Replace("\"rated\"", "\"ranked\"", StringComparison.Ordinal) + "}", "$.output.waiting.kind" },
+                { DuelCall.SubmitDuel, "{\"verdict\":\"waiting\",\"waiting\":" + FriendWaiting.Replace("\"friend\"", "\"rated\"", StringComparison.Ordinal) + "}", "$.output.waiting.code" },
+                { DuelCall.SubmitDuel, "{\"verdict\":\"waiting\",\"waiting\":" + FriendWaiting.Replace("7KQ4MXT9", "7KQ4MXT0", StringComparison.Ordinal) + "}", "$.output.waiting.code" },
+                { DuelCall.SubmitDuel, "{\"verdict\":\"waiting\",\"waiting\":" + FriendWaiting.Replace("\"7KQ4MXT9\"", "7", StringComparison.Ordinal) + "}", "$.output.waiting.code" },
+                { DuelCall.SubmitDuel, "{\"verdict\":\"ended\",\"result\":{\"duel\":\"" + Hex + "\",\"kind\":\"rated\",\"outcome\":\"void\",\"mine\":" + Won + ",\"at\":\"" + Due + "\"}}", "$.output.result" },
                 { DuelCall.SubmitDuel, "{\"verdict\":\"ended\",\"result\":" + Played + "}", "$.output.replay" },
                 { DuelCall.SubmitDuel, "{\"verdict\":\"ended\",\"result\":" + unsentTheirs + ",\"replay\":" + record + "}", "$.output.replay" },
                 { DuelCall.SubmitDuel, "{\"verdict\":\"ended\",\"result\":" + Played + ",\"replay\":\"not a record\"}", "$.output.replay" },
@@ -229,7 +312,10 @@ namespace CoveredLot.Core.Tests
                 { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + Played[..^1] + ",\"new\":false}]}", "$.output.results[0].new" },
                 { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + Played.Replace("[12,345]", "[12]", StringComparison.Ordinal) + "]}", "$.output.results[0].opponent" },
                 { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + Played.Replace(",\"after\":1662", string.Empty, StringComparison.Ordinal) + "]}", "$.output.results[0].rating.after" },
-                { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[{\"duel\":\"" + Hex + "\",\"outcome\":\"void\",\"mine\":" + Won + ",\"theirs\":" + Failed + ",\"at\":\"" + Due + "\"}]}", "$.output.results[0].theirs" },
+                { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[{\"duel\":\"" + Hex + "\",\"kind\":\"friend\",\"outcome\":\"void\",\"mine\":" + Won + ",\"theirs\":" + Failed + ",\"at\":\"" + Due + "\"}]}", "$.output.results[0].theirs" },
+                { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + friendPlayed + "]}", "$.output.results[0].rating" },
+                { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + unratedPlayed + "]}", "$.output.results[0].rating" },
+                { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + Played.Replace("\"kind\":\"rated\",", string.Empty, StringComparison.Ordinal) + "]}", "$.output.results[0].kind" },
                 { DuelCall.GetDuel, "{\"state\":\"blocked\"}", "$.output.state" },
                 { DuelCall.GetDuel, "{\"state\":\"replays\",\"mine\":\"not a record\"}", "$.output.mine" },
                 { DuelCall.GetDuel, "{\"state\":\"unknown\",\"mine\":" + record + "}", "$.output.mine" },
@@ -241,6 +327,7 @@ namespace CoveredLot.Core.Tests
         private static IEnumerable<string> ProblemsOf(DuelCall call, string reply) => call switch
         {
             DuelCall.StartDuel => PathsOf(DuelAnswerJson.ReadStart(reply)),
+            DuelCall.JoinFriendDuel => PathsOf(DuelAnswerJson.ReadJoin(reply)),
             DuelCall.SubmitDuel => PathsOf(DuelAnswerJson.ReadRecordAnswer(reply)),
             DuelCall.GetDuels => PathsOf(DuelAnswerJson.ReadDuels(reply)),
             DuelCall.GetDuel => PathsOf(DuelAnswerJson.ReadReplays(reply)),
@@ -266,9 +353,17 @@ namespace CoveredLot.Core.Tests
             };
         }
 
+        /// <summary>The duel once its first player sent a win, at the moment they opened it.</summary>
+        private static DuelState Sent(DuelState opened) => Some(opened.SentBy(DuelSeat.First, ResultOf(WonPlay), Noon));
+
+        /// <summary>The test's duel on the board in the state, as a call reads it.</summary>
+        private static StoredDuel StoredOn(PoolBoard board, DuelState state) =>
+            new(Duel, new Stored<DuelState>(state, "lock-of-the-test"), board, Option.None<string>(), Option.None<string>());
+
         /// <summary>A rated duel the player won at noon against a failed play, shown before and after its rating change.</summary>
         private static KeptDuel Kept(bool isSeen) => new(
             Duel,
+            DuelKind.Rated,
             Noon,
             WonPlay,
             Option.Some(FailedPlay),

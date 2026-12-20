@@ -1,0 +1,96 @@
+using System;
+using System.Globalization;
+using System.Net;
+using System.Threading.Tasks;
+using CoveredLot.Core.Online;
+using Newtonsoft.Json.Linq;
+using PuzzleCore;
+using PuzzleCore.Json;
+
+namespace CoveredLotCloud.Check
+{
+    /// <summary>
+    /// The duels' functions as the live check calls them for a test player (docs/duel-server.md section 12), their answers as
+    /// the phone's readers read them, and what both duel checks ask of an attempt. An answer is None when the call failed or
+    /// its reply does not read.
+    /// </summary>
+    public sealed class DuelCalls
+    {
+        /// <summary>How far the module's clock may be from this machine's when an answer's moment is checked.</summary>
+        private static readonly TimeSpan ClockSkew = TimeSpan.FromMinutes(2);
+
+        private readonly UgsRest _ugs;
+
+        public DuelCalls(UgsRest ugs) => _ugs = ugs;
+
+        public Task<Reply> StartAsync(TestPlayer player) => _ugs.CallAsync(player, ModuleCall.StartDuelFunction, new JObject());
+
+        public Task<Reply> CreateFriendAsync(TestPlayer player) => _ugs.CallAsync(player, ModuleCall.CreateFriendDuelFunction, new JObject());
+
+        public Task<Reply> JoinFriendAsync(TestPlayer player, FriendCode code) =>
+            _ugs.CallAsync(player, ModuleCall.JoinFriendDuelFunction, new JObject { [ModuleCall.CodeParameter] = code.Text });
+
+        public Task<Reply> SubmitAsync(TestPlayer player, string record) =>
+            _ugs.CallAsync(player, ModuleCall.SubmitDuelFunction, new JObject { [ModuleCall.RecordParameter] = record });
+
+        public Task<Reply> GetDuelsAsync(TestPlayer player) => _ugs.CallAsync(player, ModuleCall.GetDuelsFunction, new JObject());
+
+        public Task<Reply> GetDuelAsync(TestPlayer player, DuelId duel) =>
+            _ugs.CallAsync(player, ModuleCall.GetDuelFunction, new JObject { [ModuleCall.DuelParameter] = duel.Hex });
+
+        public Task<Reply> BlockAsync(TestPlayer player, DuelId duel) =>
+            _ugs.CallAsync(player, ModuleCall.BlockOpponentFunction, new JObject { [ModuleCall.DuelParameter] = duel.Hex });
+
+        /// <summary>The name the player's first duel call gave it, as its league record keeps it. Breaks the steps off when it has none.</summary>
+        public async Task<LeagueName> NameOfAsync(TestPlayer player)
+        {
+            RecordRead record = RecordRead.In(await _ugs.ItemsAsync(player, "protected/"));
+            return record.Record.TryGet(out LeagueRecord? read) && read.Name.TryGet(out LeagueName name)
+                ? name
+                : throw new CheckBrokeOffException(
+                    "the record " + LeagueRecord.Key + " of " + player + " keeps no name, so its opponent's answers cannot be checked: " + record.Seen);
+        }
+
+        /// <summary>The attempt StartDuel or CreateFriendDuel answered; None for any other answer.</summary>
+        public static Option<DuelAttempt> StartedIn(Reply reply) =>
+            AnswerIn(reply, DuelAnswerJson.ReadStart).TryGet(out DuelStartAnswer? answer) && answer is DuelStartAnswer.Playing playing
+                ? Option.Some(playing.Attempt)
+                : Option.None<DuelAttempt>();
+
+        public static Option<DuelJoinAnswer> JoinIn(Reply reply) => AnswerIn(reply, DuelAnswerJson.ReadJoin);
+
+        public static Option<DuelRecordAnswer> RecordAnswerIn(Reply reply) => AnswerIn(reply, DuelAnswerJson.ReadRecordAnswer);
+
+        public static Option<DuelsAnswer> DuelsIn(Reply reply) => AnswerIn(reply, DuelAnswerJson.ReadDuels);
+
+        public static Option<DuelReplaysAnswer> ReplaysIn(Reply reply) => AnswerIn(reply, DuelAnswerJson.ReadReplays);
+
+        public static Option<DuelBlockAnswer> BlockIn(Reply reply) => AnswerIn(reply, DuelAnswerJson.ReadBlock);
+
+        /// <summary>The rating a player shows before their first rated duel.</summary>
+        public static int StartShown => DuelRatings.Shown(DuelRatings.Start.Value);
+
+        /// <summary>Whether the attempt is due a day after it opened: after the call was made and before its answer came, give or take the clocks' skew.</summary>
+        public static bool IsDueADayAfter(DuelAttempt attempt, DateTimeOffset asked, DateTimeOffset answered) =>
+            DateTimeOffset.TryParseExact(
+                attempt.Due, "yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTimeOffset due)
+            && due >= asked + DuelDeadlines.AttemptTime - ClockSkew
+            && due <= answered + DuelDeadlines.AttemptTime + ClockSkew;
+
+        public static bool SameAttempt(DuelAttempt attempt, DuelAttempt opened) =>
+            attempt.Kind == opened.Kind && attempt.Seat == opened.Seat && attempt.Due == opened.Due && SameBoard(attempt.Board, opened.Board);
+
+        public static bool SameBoard(DuelBoard left, DuelBoard right) =>
+            left.Duel.Equals(right.Duel) && left.Text == right.Text && left.Par.Bays.Value == right.Par.Bays.Value && left.Level.Equals(right.Level);
+
+        public static bool SameWin(DuelPlay play, DailyResult win) => play is DuelPlay.Counted counted && DailyResults.Same(counted.Result, win);
+
+        /// <summary>The attempt in words, for a failure's line: its duel, its kind, its seat and when it is due, never its board.</summary>
+        public static string Describe(DuelAttempt attempt) =>
+            DuelAnswerJson.NameOf(attempt.Kind) + " duel " + attempt.Board.Duel.Hex + ", seat " + DuelAnswerJson.NameOf(attempt.Seat) + ", due " + attempt.Due;
+
+        private static Option<T> AnswerIn<T>(Reply reply, Func<string, FileLoadResult<T>> read)
+            where T : class =>
+            reply.Status == HttpStatusCode.OK && read(reply.Text) is FileLoadResult<T>.Loaded { Value: T answer } ? Option.Some(answer) : Option.None<T>();
+    }
+}

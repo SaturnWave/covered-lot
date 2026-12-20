@@ -22,8 +22,9 @@ namespace CoveredLot.Core.Tests
     /// The phone's calls to the Cloud Code module (Q171, Q182, docs/league-server.md, docs/duel-server.md). SubmitWin's,
     /// SubmitDaily's and SubmitDuel's bodies hold, under their one parameter, the record as RecordJson writes it, and the
     /// module accepts the record a won Level 1 sends; GetLeague's holds whether it asks for the month; GetDuel's and
-    /// BlockOpponent's hold the duel's id; DeleteMyData's, GetDaily's, LeaveLeague's, StartDuel's and GetDuels' hold no
-    /// parameter; each call goes to its function in the project's module. The module offers exactly these eleven functions
+    /// BlockOpponent's hold the duel's id, and JoinFriendDuel's the friend's code; DeleteMyData's, GetDaily's, LeaveLeague's,
+    /// StartDuel's, CreateFriendDuel's and GetDuels' hold no parameter; each call goes to its function in the project's
+    /// module. The module offers exactly these thirteen functions
     /// and the league's CloseLeagues, under these names and with these parameters, and its assembly and the deploy script's
     /// archive carry the module's name, which Cloud Code takes from the archive. The schedule's trigger calls CloseLeagues
     /// each hour, players are denied it, and the deploy script deploys the three files that say so.
@@ -33,6 +34,8 @@ namespace CoveredLot.Core.Tests
         private const string ProjectId = "project-of-the-test";
 
         private const string DuelHex = "0123456789abcdef0123456789abcdef";
+
+        private const string CodeText = "7KQ4MXT9";
 
         private const string ModuleAddress = "https://cloud-code.services.api.unity.com/v1/projects/" + ProjectId + "/modules/CoveredLotCloud/";
 
@@ -89,7 +92,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_duels_bodies_hold_the_record_or_the_duel_s_id_or_no_parameter()
+        public void The_duels_bodies_hold_the_record_the_duel_s_id_a_friend_s_code_or_no_parameter()
         {
             ActionRecord<Exit> record = WonLevelOneRecord() with { Mode = PlayMode.Competitive };
             DuelId duel = DuelId.Parse(DuelHex).TryGet(out DuelId? parsed) ? parsed : throw new XunitException(DuelHex + " is no duel's id.");
@@ -99,6 +102,8 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { ModuleCall.RecordParameter }, parameters.Properties().Select(member => member.Name));
             Assert.Equal(RecordJson.Write(record, ExitJson.Instance), parameters.Value<string>(ModuleCall.RecordParameter));
             Assert.Equal("{\"params\":{}}", ModuleCall.StartDuel().Body);
+            Assert.Equal("{\"params\":{}}", ModuleCall.CreateFriendDuel().Body);
+            Assert.Equal("{\"params\":{\"code\":\"" + CodeText + "\"}}", ModuleCall.JoinFriendDuel(Code()).Body);
             Assert.Equal("{\"params\":{}}", ModuleCall.GetDuels().Body);
             Assert.Equal("{\"params\":{\"duel\":\"" + DuelHex + "\"}}", ModuleCall.GetDuel(duel).Body);
             Assert.Equal("{\"params\":{\"duel\":\"" + DuelHex + "\"}}", ModuleCall.BlockOpponent(duel).Body);
@@ -115,6 +120,8 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(ModuleAddress + "LeaveLeague", ModuleCall.LeaveLeague().AddressIn(ProjectId));
             DuelId duel = DuelId.Parse(DuelHex).TryGet(out DuelId? parsed) ? parsed : throw new XunitException(DuelHex + " is no duel's id.");
             Assert.Equal(ModuleAddress + "StartDuel", ModuleCall.StartDuel().AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "CreateFriendDuel", ModuleCall.CreateFriendDuel().AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "JoinFriendDuel", ModuleCall.JoinFriendDuel(Code()).AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "SubmitDuel", ModuleCall.SubmitDuel(WonLevelOneRecord() with { Mode = PlayMode.Competitive }).AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "GetDuels", ModuleCall.GetDuels().AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "GetDuel", ModuleCall.GetDuel(duel).AddressIn(ProjectId));
@@ -122,7 +129,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_module_offers_exactly_its_twelve_functions_with_the_parameters_the_calls_fill()
+        public void The_module_offers_exactly_its_fourteen_functions_with_the_parameters_the_calls_fill()
         {
             MethodInfo[] functions = typeof(CoveredLotCloudModule).GetMethods()
                 .Where(method => method.GetCustomAttribute<CloudCodeFunctionAttribute>() != null)
@@ -134,11 +141,13 @@ namespace CoveredLot.Core.Tests
                 {
                     ModuleCall.BlockOpponentFunction + "(IExecutionContext, String " + ModuleCall.DuelParameter + ")",
                     LeagueCleanup.FunctionName + "(IExecutionContext)",
+                    ModuleCall.CreateFriendDuelFunction + "(IExecutionContext)",
                     ModuleCall.DeleteMyDataFunction + "(IExecutionContext)",
                     ModuleCall.GetDailyFunction + "(IExecutionContext)",
                     ModuleCall.GetDuelFunction + "(IExecutionContext, String " + ModuleCall.DuelParameter + ")",
                     ModuleCall.GetDuelsFunction + "(IExecutionContext)",
                     ModuleCall.GetLeagueFunction + "(IExecutionContext, Boolean " + ModuleCall.MonthParameter + ")",
+                    ModuleCall.JoinFriendDuelFunction + "(IExecutionContext, String " + ModuleCall.CodeParameter + ")",
                     ModuleCall.LeaveLeagueFunction + "(IExecutionContext)",
                     ModuleCall.StartDuelFunction + "(IExecutionContext)",
                     ModuleCall.SubmitDailyFunction + "(IExecutionContext, String " + ModuleCall.RecordParameter + ")",
@@ -211,6 +220,9 @@ namespace CoveredLot.Core.Tests
             function.GetCustomAttributesData()
                 .Single(attribute => attribute.AttributeType == typeof(CloudCodeFunctionAttribute))
                 .ConstructorArguments[0].Value as string;
+
+        private static FriendCode Code() =>
+            FriendCode.Parse(CodeText).TryGet(out FriendCode? code) ? code : throw new XunitException(CodeText + " is no friend duel's code.");
 
         /// <summary>The record of form A's Level 1 won along its par path.</summary>
         private static ActionRecord<Exit> WonLevelOneRecord()

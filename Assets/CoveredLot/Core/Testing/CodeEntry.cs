@@ -29,7 +29,7 @@ namespace CoveredLot.Core.Testing
         /// <summary>The owner's code of the game the repository builds.</summary>
         public static OwnerCode Shipped { get; } = new("40e2cb116771c47af113efd21c6a7161ec0cd8192f76dd705f61017953b414ab");
 
-        /// <summary>Whether the code, as TesterCode.Normalized leaves it (in capitals, without spaces, dashes or format characters), has this SHA-256.</summary>
+        /// <summary>Whether the code, as <see cref="TypedCode"/> leaves it (in capitals, without spaces, dashes or format characters), has this SHA-256.</summary>
         public bool Matches(string normalized) => string.Equals(Sha256Of(normalized), _sha256, StringComparison.Ordinal);
 
         /// <summary>The SHA-256 of the text's UTF-8 bytes, as lower-case hex.</summary>
@@ -76,7 +76,7 @@ namespace CoveredLot.Core.Testing
         /// </summary>
         public static CodeEntry Read(string typed, OwnerCode owner)
         {
-            if (owner.Matches(TesterCode.Normalized(typed)))
+            if (owner.Matches(TypedCode.Normalized(typed)))
             {
                 return new Owner();
             }

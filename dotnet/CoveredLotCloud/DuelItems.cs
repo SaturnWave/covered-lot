@@ -8,14 +8,20 @@ namespace CoveredLotCloud
     /// The duels' items in Cloud Save (docs/duel-server.md section 1): one Private custom item for each duel,
     /// <c>test-duel-{id}</c>, which only a server reaches. Its keys: the state (<see cref="DuelState"/>), the board
     /// (<see cref="PoolBoard"/>), the waiting key, which the index searches (<see cref="DuelState.WaitingKey"/>), and the
-    /// record each seat sent. "test-" because only test players and bots play before the release (U30). The pool's items,
-    /// <c>test-duel-pool-…</c>, share the start, but no duel's id is "pool-…".
+    /// record each seat sent. Each friend duel's code has an item too, <c>test-duel-code-{code}</c>, whose one key names the
+    /// duel (<see cref="FriendCodeDuel"/>). "test-" because only test players and bots play before the release (U30). The
+    /// codes' items and the pool's, <c>test-duel-pool-…</c>, share the start, but no duel's id is "code-…" or "pool-…".
     /// </summary>
     public static class DuelItems
     {
         public const string Prefix = "test-duel-";
 
+        public const string CodePrefix = Prefix + "code-";
+
         public const string StateKey = "duel";
+
+        /// <summary>The one key of a code's item: the duel the code leads to.</summary>
+        public const string CodeDuelKey = "duel";
 
         public const string BoardKey = "board";
 
@@ -30,6 +36,9 @@ namespace CoveredLotCloud
         public const int MostWaitingRead = 100;
 
         public static string Of(DuelId duel) => Prefix + duel.Hex;
+
+        /// <summary>The item of a friend duel's code.</summary>
+        public static string OfCode(FriendCode code) => CodePrefix + code.Text;
 
         /// <summary>The duel whose item the custom id names; None for any other item.</summary>
         public static Option<DuelId> DuelOf(string customId) =>

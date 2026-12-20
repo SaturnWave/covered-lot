@@ -9,18 +9,20 @@ using PuzzleCore;
 namespace CoveredLotCloud
 {
     /// <summary>
-    /// The rated duels' server side for one player's call (docs/duel-server.md). StartDuel resumes the player's open attempt,
-    /// or takes the oldest waiting result that fits them (Q191), or opens a new duel with a board from the pool, which they
-    /// play first. SubmitDuel judges the record of the open attempt and counts it: the first result then waits, hidden, and
-    /// the second ends the duel (Q192), which changes both ratings (Q194). GetDuels answers the player's rating, open
-    /// attempt, waiting results and last results; GetDuel a closed duel's replays; BlockOpponent keeps a result's opponent
-    /// from ever being paired with the player again. Every moment is the server's, to the whole second.
-    /// A duel's item is the truth; each player's record follows it. StartDuel and GetDuels read the duels the record lists
-    /// first, store each deadline passed (Q193), and bring the record in line, so that a duel's end changes a record once,
-    /// whoever's call stores it. A write that fails between the duel's and a record's is mended so at that player's next
-    /// call. A player's first StartDuel writes their record before anything else, since Cloud Save's first write of an item
-    /// can carry no lock: every write that opens an attempt then carries one. A failed call is no answer; the phone asks
-    /// again.
+    /// The duels' server side for one player's call (docs/duel-server.md). StartDuel resumes the player's open attempt, or
+    /// takes the oldest waiting result that fits them (Q191), or opens a new rated duel with a board from the pool, which they
+    /// play first. CreateFriendDuel resumes the open attempt too, or opens a new friend duel the same way, whose code the
+    /// answers show once its first result is in, and JoinFriendDuel takes the duel of a friend's code (Q196). SubmitDuel judges
+    /// the record of the open attempt and counts it: the first result then waits, hidden, and the second ends the duel (Q192),
+    /// which changes both ratings when it is rated (Q194). GetDuels answers the player's rating, open attempt, waiting results
+    /// and last results; GetDuel a closed duel's replays; BlockOpponent keeps a result's opponent from ever playing the player
+    /// again. Every moment is the server's, to the whole second.
+    /// A duel's item is the truth; each player's record follows it. The calls that open an attempt and GetDuels read the duels
+    /// the record lists first, store each deadline passed (Q193), and bring the record in line, so that a duel's end changes a
+    /// record once, whoever's call stores it. A write that fails between the duel's and a record's is mended so at that
+    /// player's next call. A player's first call that opens an attempt writes their record before anything else, since Cloud
+    /// Save's first write of an item can carry no lock: every write that opens an attempt then carries one. A failed call is
+    /// no answer; the phone asks again.
     /// </summary>
     public sealed class Duels
     {
@@ -33,8 +35,11 @@ namespace CoveredLotCloud
         /// <summary>The most fitting waiting results one StartDuel tries to take before it opens a new duel.</summary>
         public const int MostTries = 5;
 
-        /// <summary>How many times StartDuel starts over when another call of the same player opened an attempt first.</summary>
+        /// <summary>How many times StartDuel and CreateFriendDuel start over when another call of the same player opened an attempt first.</summary>
         private const int StartRounds = 2;
+
+        /// <summary>How many codes CreateFriendDuel draws to find one that no duel has: with 28^8 codes, the first is free but for a freak chance.</summary>
+        private const int CodeDraws = 3;
 
         private readonly IDuelStore _store;
         private readonly DuelPool _pool;
@@ -45,8 +50,10 @@ namespace CoveredLotCloud
         private readonly TimeProvider _clock;
         private readonly LeagueNames _names;
         private readonly Func<DuelId> _newId;
+        private readonly Func<FriendCode> _newCode;
 
-        public Duels(IDuelStore store, DuelPool pool, string player, TimeProvider clock, LeagueNames names, Func<DuelId> newId)
+        public Duels(
+            IDuelStore store, DuelPool pool, string player, TimeProvider clock, LeagueNames names, Func<DuelId> newId, Func<FriendCode> newCode)
         {
             _store = store;
             _pool = pool;
@@ -54,6 +61,7 @@ namespace CoveredLotCloud
             _clock = clock;
             _names = names;
             _newId = newId;
+            _newCode = newCode;
         }
 
         /// <summary>
@@ -62,7 +70,57 @@ namespace CoveredLotCloud
         /// when it is rated, not the player's own, its first player and they have not blocked one another and were not paired
         /// in the last 24 hours, and its first player's rating lies within the window for the time it has waited.
         /// </summary>
-        public async Task<StartDuelAnswer> StartAsync()
+        public Task<StartDuelAnswer> StartAsync() => PlayAsync(DuelKind.Rated);
+
+        /// <summary>
+        /// CreateFriendDuel: the player's open attempt, of either kind, resumed; or else, with fewer than 3 of their own results
+        /// waiting, a new friend duel with a board from the pool, which they play first (Q196). The duel's code is drawn with it,
+        /// and the answers show it once the first result is in, so that no friend plays before it.
+        /// </summary>
+        public Task<StartDuelAnswer> CreateFriendAsync() => PlayAsync(DuelKind.Friend);
+
+        /// <summary>
+        /// JoinFriendDuel: the friend duel the code leads to, taken, which the player then plays second (Q196). The first check
+        /// that the code fails, in <see cref="DuelJoinRefusal"/>'s order, refuses it, which leaves the duel as it is. The player's own
+        /// open attempt in the duel is resumed, and opened in their record first when the call that took the duel failed before
+        /// that write.
+        /// </summary>
+        public async Task<JoinFriendDuelAnswer> JoinFriendAsync(string code)
+        {
+            DateTimeOffset now = DuelTimes.Now(_clock);
+            if (!FriendCode.Parse(code).TryGet(out FriendCode? typed) || !(await _store.DuelOfCodeAsync(typed)).TryGet(out DuelId? duel))
+            {
+                return JoinFriendDuelAnswer.Refused(DuelJoinRefusal.UnknownCode);
+            }
+
+            for (int round = 1; round <= DuelWriteAttempts; round++)
+            {
+                Settled settled = await SettleAsync(now, Purpose.Start);
+                if (!(await _store.DuelAsync(duel)).TryGet(out StoredDuel? read))
+                {
+                    return JoinFriendDuelAnswer.Refused(DuelJoinRefusal.UnknownCode);
+                }
+
+                DuelState state = read.State.Value.ReadAt(now);
+                if ((await JoinRefusalOfAsync(duel, state, settled.Record.Value)).TryGet(out DuelJoinRefusal reason))
+                {
+                    return JoinFriendDuelAnswer.Refused(reason);
+                }
+
+                Option<DuelAttemptAnswer> opened = state.SeatOf(_player).HasValue
+                    ? await ResumeFriendAsync(settled.Record, read)
+                    : await TakeFriendAsync(settled.Record, read, state, now);
+                if (opened.TryGet(out DuelAttemptAnswer? attempt))
+                {
+                    return JoinFriendDuelAnswer.Playing(attempt);
+                }
+            }
+
+            throw new InvalidOperationException("Other calls changed the friend duel or the player's duel record before every write of the attempt.");
+        }
+
+        /// <summary>The rounds of StartDuel and CreateFriendDuel: only a rated duel's start searches the waiting results.</summary>
+        private async Task<StartDuelAnswer> PlayAsync(DuelKind kind)
         {
             DateTimeOffset now = DuelTimes.Now(_clock);
             for (int round = 1; round <= StartRounds; round++)
@@ -71,17 +129,16 @@ namespace CoveredLotCloud
                 DuelRecord record = settled.Record.Value;
                 if (record.Open.TryGet(out OpenAttempt? open))
                 {
-                    StoredDuel duel = settled.Duels[open.Duel];
-                    return StartDuelAnswer.Playing(open.Duel, open.Seat, duel.Board, DueOf(duel.State.Value));
+                    return StartDuelAnswer.Playing(DuelAttemptAnswer.Of(settled.Duels[open.Duel], open.Seat));
                 }
 
                 var me = new DuelSide(_player, await NameAsync(), RatingAt(record, now));
-                Tried tried = await TakeWaitingAsync(settled, me, now);
+                Tried tried = kind == DuelKind.Rated ? await TakeWaitingAsync(settled, me, now) : new Tried.Nothing();
                 if (tried is Tried.Nothing)
                 {
                     tried = record.Waiting.Count >= DuelRules.MostWaiting
                         ? new Tried.Answered(StartDuelAnswer.Full())
-                        : await OpenNewAsync(settled.Record, me, now);
+                        : await OpenNewAsync(kind, settled.Record, me, now);
                 }
 
                 if (tried is Tried.Answered answered)
@@ -167,7 +224,7 @@ namespace CoveredLotCloud
             Settled settled = await SettleAsync(now, Purpose.Answer);
             DuelRecord shown = settled.Shown;
             DuelAttemptAnswer? open = shown.Open.TryGet(out OpenAttempt? attempt)
-                ? DuelAttemptAnswer.Of(attempt.Duel, attempt.Seat, settled.Duels[attempt.Duel].Board, DueOf(settled.Duels[attempt.Duel].State.Value))
+                ? DuelAttemptAnswer.Of(settled.Duels[attempt.Duel], attempt.Seat)
                 : null;
             return new GetDuelsAnswer(
                 DuelRatings.Shown(shown.Rating.Value),
@@ -202,8 +259,8 @@ namespace CoveredLotCloud
 
         /// <summary>
         /// BlockOpponent: the opponent of the player's result of the duel, as its text gives the duel's id, blocked, so that
-        /// the two are never paired again either way (docs/duel-server.md section 8). Unknown when no result of the player's
-        /// is of that duel with an opponent.
+        /// the two never play one another again, by the pairing or by a code, either way (docs/duel-server.md section 8). Unknown
+        /// when no result of the player's is of that duel with an opponent.
         /// </summary>
         public async Task<BlockOpponentAnswer> BlockAsync(string duel)
         {
@@ -341,7 +398,7 @@ namespace CoveredLotCloud
                 StoredDuel read = (await _store.DuelAsync(candidate.Duel)).TryGet(out StoredDuel? item)
                     ? item
                     : throw new InvalidOperationException("A duel this call had just taken has no item.");
-                return await KeepAsync(settled.Record, new OpenAttempt(candidate.Duel, DuelSeat.Second), read with { State = claimed }, waiting);
+                return TriedBy(await KeepAsync(settled.Record, new OpenAttempt(candidate.Duel, DuelSeat.Second), read with { State = claimed }, waiting));
             }
 
             return new Tried.Nothing();
@@ -356,8 +413,11 @@ namespace CoveredLotCloud
             && !paired.Contains(waiting.First.Player)
             && DuelPairing.InWindow(waiting.First.Rating.Value, me.Rating.Value, now - stage.Since);
 
-        /// <summary>A new rated duel with a board from the pool, the player its first player; or no board, when the pool has none left.</summary>
-        private async Task<Tried> OpenNewAsync(Stored<DuelRecord> record, DuelSide me, DateTimeOffset now)
+        /// <summary>
+        /// A new duel of the kind with a board from the pool, the player its first player; or no board, when the pool has none
+        /// left. A friend duel's code leads to it before the player's record lists it, so that a listed duel's code always works.
+        /// </summary>
+        private async Task<Tried> OpenNewAsync(DuelKind kind, Stored<DuelRecord> record, DuelSide me, DateTimeOffset now)
         {
             if (!(await _pool.TakeAsync()).TryGet(out TakenBoard? taken))
             {
@@ -365,17 +425,98 @@ namespace CoveredLotCloud
             }
 
             DuelId duel = _newId();
-            Stored<DuelState> created = await _store.CreateDuelAsync(duel, DuelState.Opened(DuelKind.Rated, me, now), taken.Board);
+            DuelState opened = kind == DuelKind.Friend ? DuelState.OpenedForFriend(await UnusedCodeAsync(), me, now) : DuelState.OpenedRated(me, now);
+            Stored<DuelState> created = await _store.CreateDuelAsync(duel, opened, taken.Board);
+            if (opened.Code.TryGet(out FriendCode? code))
+            {
+                await _store.WriteCodeAsync(code, duel);
+            }
+
             var stored = new StoredDuel(duel, created, taken.Board, Option.None<string>(), Option.None<string>());
-            return await KeepAsync(record, new OpenAttempt(duel, DuelSeat.First), stored, created.Value.WithdrawnAt(now));
+            return TriedBy(await KeepAsync(record, new OpenAttempt(duel, DuelSeat.First), stored, created.Value.WithdrawnAt(now)));
+        }
+
+        /// <summary>A drawn code that leads to no duel.</summary>
+        private async Task<FriendCode> UnusedCodeAsync()
+        {
+            for (int draw = 1; draw <= CodeDraws; draw++)
+            {
+                FriendCode code = _newCode();
+                if (!(await _store.DuelOfCodeAsync(code)).HasValue)
+                {
+                    return code;
+                }
+            }
+
+            throw new InvalidOperationException("Every friend duel's code drawn was another duel's.");
         }
 
         /// <summary>
-        /// The attempt written into the player's record as their open one, and answered. When another call of the player
-        /// opened an attempt first, the duel goes back as it was before this call (<paramref name="undone"/>): a claimed result
-        /// waits again, and a new duel is withdrawn, as nobody will play it.
+        /// The refusal the code's duel, read at the moment, gives the player, in <see cref="DuelJoinRefusal"/>'s order; None when
+        /// they play it second: it waits for a friend, or they took it and their attempt is open, and no other attempt of theirs
+        /// is. A code whose first result is not in yet was never shown, so it is no code; and between two players one of whom
+        /// blocked the other, which neither is told, it is none either.
         /// </summary>
-        private async Task<Tried> KeepAsync(Stored<DuelRecord> read, OpenAttempt attempt, StoredDuel duel, DuelState undone)
+        private async Task<Option<DuelJoinRefusal>> JoinRefusalOfAsync(DuelId duel, DuelState state, DuelRecord record)
+        {
+            Option<DuelSeat> seat = state.SeatOf(_player);
+            if (state.Progress is DuelProgress.FirstPlaying or DuelProgress.Withdrawn
+                || (!seat.HasValue && (record.HasBlocked(state.First.Player) || (await _store.RecordAsync(state.First.Player)).Value.HasBlocked(_player))))
+            {
+                return Option.Some(DuelJoinRefusal.UnknownCode);
+            }
+
+            if (seat.TryGet(out DuelSeat own) && own == DuelSeat.First)
+            {
+                return Option.Some(DuelJoinRefusal.OwnCode);
+            }
+
+            if (state.Progress is DuelProgress.Ended || (state.Progress is DuelProgress.SecondPlaying && !seat.HasValue))
+            {
+                return Option.Some(DuelJoinRefusal.Taken);
+            }
+
+            if (state.Progress is DuelProgress.Unanswered)
+            {
+                return Option.Some(DuelJoinRefusal.Expired);
+            }
+
+            return record.Open.TryGet(out OpenAttempt? open) && !open.Duel.Equals(duel)
+                ? Option.Some(DuelJoinRefusal.AttemptOpen)
+                : Option.None<DuelJoinRefusal>();
+        }
+
+        /// <summary>
+        /// The player's open attempt in the friend duel they took, opened in their record first when it lists none; None when
+        /// another call changed the record before that write.
+        /// </summary>
+        private async Task<Option<DuelAttemptAnswer>> ResumeFriendAsync(Stored<DuelRecord> record, StoredDuel duel)
+        {
+            bool isListed = record.Value.Open.HasValue
+                || (await _store.TryWriteRecordAsync(_player, record, record.Value.Opening(new OpenAttempt(duel.Duel, DuelSeat.Second)))).HasValue;
+            return isListed ? Option.Some(DuelAttemptAnswer.Of(duel, DuelSeat.Second)) : Option.None<DuelAttemptAnswer>();
+        }
+
+        /// <summary>
+        /// The friend duel taken by the player under the lock it was read with, and their attempt opened; None when another call
+        /// changed the duel first, or opened another attempt of the player's.
+        /// </summary>
+        private async Task<Option<DuelAttemptAnswer>> TakeFriendAsync(Stored<DuelRecord> record, StoredDuel read, DuelState state, DateTimeOffset now)
+        {
+            var me = new DuelSide(_player, await NameAsync(), RatingAt(record.Value, now));
+            return state.TakenBy(me, now).TryGet(out DuelState? taken)
+                && (await _store.TryWriteDuelAsync(read.Duel, read.State, taken, Option.None<SentRecord>())).TryGet(out Stored<DuelState>? claimed)
+                    ? await KeepAsync(record, new OpenAttempt(read.Duel, DuelSeat.Second), read with { State = claimed }, state)
+                    : Option.None<DuelAttemptAnswer>();
+        }
+
+        /// <summary>
+        /// The attempt written into the player's record as their open one. None when another call of the player opened another
+        /// attempt first: the duel then goes back as it was before this call (<paramref name="undone"/>), so that a claimed
+        /// result waits again, and a new duel is withdrawn, as nobody will play it. A record that holds this very attempt already,
+        /// as a second call with the same friend's code leaves it (<see cref="ResumeFriendAsync"/>), keeps it.
+        /// </summary>
+        private async Task<Option<DuelAttemptAnswer>> KeepAsync(Stored<DuelRecord> read, OpenAttempt attempt, StoredDuel duel, DuelState undone)
         {
             Stored<DuelRecord> record = read;
             for (int pass = 1; pass <= RecordWriteAttempts; pass++)
@@ -385,15 +526,16 @@ namespace CoveredLotCloud
                     record = await _store.RecordAsync(_player);
                 }
 
-                if (record.Value.Open.HasValue)
+                bool hasOpen = record.Value.Open.TryGet(out OpenAttempt? open);
+                if (hasOpen && open != attempt)
                 {
                     await UndoAsync(duel, undone);
-                    return new Tried.Overtaken();
+                    return Option.None<DuelAttemptAnswer>();
                 }
 
-                if ((await _store.TryWriteRecordAsync(_player, record, record.Value.Opening(attempt))).HasValue)
+                if (hasOpen || (await _store.TryWriteRecordAsync(_player, record, record.Value.Opening(attempt))).HasValue)
                 {
-                    return new Tried.Answered(StartDuelAnswer.Playing(attempt.Duel, attempt.Seat, duel.Board, DueOf(duel.State.Value)));
+                    return Option.Some(DuelAttemptAnswer.Of(duel, attempt.Seat));
                 }
             }
 
@@ -506,10 +648,11 @@ namespace CoveredLotCloud
         private DuelSeat SeatIn(DuelState state) =>
             state.SeatOf(_player).TryGet(out DuelSeat seat) ? seat : throw new InvalidOperationException("The player is not one of the duel's players.");
 
-        private static DateTimeOffset DueOf(DuelState state) =>
-            state.Progress.Due.TryGet(out DateTimeOffset due) ? due : throw new InvalidOperationException("An open attempt's duel has a deadline.");
-
         private static DuelSeat OtherSeat(DuelSeat seat) => seat == DuelSeat.First ? DuelSeat.Second : DuelSeat.First;
+
+        /// <summary>What a try to start came to, its attempt kept or overtaken (<see cref="KeepAsync"/>).</summary>
+        private static Tried TriedBy(Option<DuelAttemptAnswer> kept) =>
+            kept.TryGet(out DuelAttemptAnswer? attempt) ? new Tried.Answered(StartDuelAnswer.Playing(attempt)) : new Tried.Overtaken();
 
         /// <summary>The duels' refusal for the replay's fault.</summary>
         private static DuelRefusal RefusalOf(AttemptFault fault) => fault switch
@@ -522,7 +665,7 @@ namespace CoveredLotCloud
         /// <summary>What a call brings the player's record in line for. Closed set.</summary>
         private enum Purpose
         {
-            /// <summary>StartDuel's: a record the player does not have yet is written, so that the write that opens an attempt carries a lock.</summary>
+            /// <summary>To open an attempt: a record the player does not have yet is written, so that the write that opens the attempt carries a lock.</summary>
             Start,
 
             /// <summary>GetDuels': every result is marked seen, since the answer shows them all.</summary>

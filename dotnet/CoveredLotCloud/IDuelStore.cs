@@ -8,7 +8,7 @@ namespace CoveredLotCloud
 {
     /// <summary>
     /// The duels' store (docs/duel-server.md section 1): each player's duel record, the league record that holds their
-    /// name, and the duels' items (<see cref="DuelItems"/>). A write under a write lock fails when another call wrote the
+    /// name, the duels' items and the friend duels' codes (<see cref="DuelItems"/>). A write under a write lock fails when another call wrote the
     /// value first, as in Cloud Save; a duel's state is always written under its lock, so two calls never both change a
     /// duel. <see cref="CloudDuelStore"/> is the module's; the tests use a stand-in.
     /// </summary>
@@ -40,6 +40,12 @@ namespace CoveredLotCloud
         /// sent when one is given; the state as written with its new lock, or None when another call wrote it first.
         /// </summary>
         Task<Option<Stored<DuelState>>> TryWriteDuelAsync(DuelId duel, Stored<DuelState> read, DuelState changed, Option<SentRecord> sent);
+
+        /// <summary>The friend duel the code leads to; None when no duel has the code.</summary>
+        Task<Option<DuelId>> DuelOfCodeAsync(FriendCode code);
+
+        /// <summary>Writes the item that leads from the friend duel's code to the duel.</summary>
+        Task WriteCodeAsync(FriendCode code, DuelId duel);
 
         /// <summary>
         /// The rated duels whose first result has waited since the moment given or later, the oldest first, at most

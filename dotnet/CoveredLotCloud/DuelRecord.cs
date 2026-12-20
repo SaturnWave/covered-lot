@@ -14,12 +14,13 @@ namespace CoveredLotCloud
     public sealed record DuelOpponent(string Player, LeagueName Name);
 
     /// <summary>
-    /// A duel's result as the player's record keeps it: the moment the duel ended or went void, the player's play, the
-    /// opponent's play (None for a void duel), the opponent (None for a duel nobody took), the rating change (a rated duel
+    /// A duel's result as the player's record keeps it: the duel's kind, the moment it ended or went void, the player's play,
+    /// the opponent's play (None for a void duel), the opponent (None for a duel nobody took), the rating change (a rated duel
     /// that ended), and whether an answer has shown it.
     /// </summary>
     public sealed record KeptDuel(
-        DuelId Duel, DateTimeOffset At, DuelPlay Mine, Option<DuelPlay> Theirs, Option<DuelOpponent> Opponent, Option<DuelRatingChange> Rating, bool Seen);
+        DuelId Duel, DuelKind Kind, DateTimeOffset At, DuelPlay Mine, Option<DuelPlay> Theirs, Option<DuelOpponent> Opponent,
+        Option<DuelRatingChange> Rating, bool Seen);
 
     /// <summary>
     /// A player's duel record, the Private Cloud Save item <see cref="Key"/>, which only a server reads and writes, since it
@@ -27,7 +28,8 @@ namespace CoveredLotCloud
     /// attempt (at most one), the duels whose first result is theirs and has not ended (at most 3, oldest first), their last
     /// 100 results (newest first), and the players they blocked (at most 200, oldest first).
     /// <c>{"v":1,"rating":{…},"changed":1797782400,"open":{"duel":"…","seat":"first"},"waiting":["…"],"results":[{"duel":"…","at":1797782400,"mine":{…},"theirs":{…},"opponent":{"player":"…","name":[12,345]},"rating":{"before":1500,"after":1662},"seen":true}],"blocked":["…"]}</c>,
-    /// "changed" absent before the first change, "open" while no attempt is open. A duel's end changes the record once:
+    /// "changed" absent before the first change, "open" while no attempt is open; a friend duel's result also has
+    /// <c>"kind":"friend"</c>, which no rated duel's names. A duel's end changes the record once:
     /// <see cref="Settling"/> moves the duel from the open attempt or the waiting results into the results. Only the
     /// module writes it, so a stored value reads only when writing it back gives the same value
     /// (<see cref="DuelJson.SameAsWritten"/>).
@@ -48,6 +50,7 @@ namespace CoveredLotCloud
         private const string ResultsField = "results";
         private const string BlockedField = "blocked";
         private const string DuelField = "duel";
+        private const string KindField = "kind";
         private const string SeatField = "seat";
         private const string AtField = "at";
         private const string MineField = "mine";
@@ -153,7 +156,7 @@ namespace CoveredLotCloud
                 }
             }
 
-            var kept = new KeptDuel(duel, at, mine, theirs, opponent, change, seen);
+            var kept = new KeptDuel(duel, stored.Progress.Kind, at, mine, theirs, opponent, change, seen);
             List<KeptDuel> results = Results.Prepend(kept).OrderByDescending(result => result.At).Take(DuelRules.ResultsKept).ToList();
             return new DuelRecord(
                 rating, changed, isOpen ? Option.None<OpenAttempt>() : Open, Waiting.Where(waiting => !waiting.Equals(duel)).ToList(), results, Blocked);
@@ -241,6 +244,11 @@ namespace CoveredLotCloud
                 [AtField] = DuelJson.MomentJson(result.At),
                 [MineField] = DuelJson.PlayJson(result.Mine),
             };
+            if (result.Kind != DuelKind.Rated)
+            {
+                json[KindField] = DuelAnswerJson.NameOf(result.Kind);
+            }
+
             if (result.Theirs.TryGet(out DuelPlay? theirs))
             {
                 json[TheirsField] = DuelJson.PlayJson(theirs);
@@ -278,6 +286,7 @@ namespace CoveredLotCloud
                 : Option.None<DuelRatingChange>();
             return new KeptDuel(
                 DuelJson.DuelIn(result, DuelField, what),
+                result[KindField] is null ? DuelKind.Rated : StoredJson.NamedIn(result, KindField, DuelAnswerJson.KindNamed, what),
                 DuelJson.MomentIn(result, AtField, what),
                 DuelJson.PlayIn(result, MineField, what),
                 theirs,

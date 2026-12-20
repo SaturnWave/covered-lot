@@ -6,17 +6,19 @@ using PuzzleCore;
 namespace CoveredLotCloud
 {
     /// <summary>
-    /// A result in the duels' answers, <c>{"duel":"…","outcome":"won","mine":{…},"theirs":{…},"opponent":[12,345],"rating":{"before":1500,"after":1662},"at":"…","new":true}</c>,
-    /// or for a void duel <c>{"duel":"…","outcome":"void","mine":{…},"at":"…"}</c>. "opponent" is absent when the result
-    /// keeps no opponent, "rating" when the duel changed no rating, and "new" unless the answer shows the result for the
+    /// A result in the duels' answers, <c>{"duel":"…","kind":"rated","outcome":"won","mine":{…},"theirs":{…},"opponent":[12,345],"rating":{"before":1500,"after":1662},"at":"…","new":true}</c>,
+    /// or for a void duel <c>{"duel":"…","kind":"rated","outcome":"void","mine":{…},"at":"…"}</c>. "opponent" is absent when the result
+    /// keeps no opponent, "rating" in a friend duel, which changes none, and "new" unless the answer shows the result for the
     /// first time.
     /// </summary>
     public sealed class DuelResultAnswer
     {
         private DuelResultAnswer(
-            string duel, string outcome, DuelPlayAnswer mine, DuelPlayAnswer? theirs, IReadOnlyList<int>? opponent, RatingChangeAnswer? rating, string at, bool? isNew)
+            string duel, string kind, string outcome, DuelPlayAnswer mine, DuelPlayAnswer? theirs, IReadOnlyList<int>? opponent, RatingChangeAnswer? rating,
+            string at, bool? isNew)
         {
             Duel = duel;
+            Kind = kind;
             Outcome = outcome;
             Mine = mine;
             Theirs = theirs;
@@ -28,6 +30,9 @@ namespace CoveredLotCloud
 
         [JsonProperty(DuelAnswerJson.DuelMember)]
         public string Duel { get; }
+
+        [JsonProperty(DuelAnswerJson.KindMember)]
+        public string Kind { get; }
 
         [JsonProperty(DuelAnswerJson.OutcomeMember)]
         public string Outcome { get; }
@@ -55,17 +60,18 @@ namespace CoveredLotCloud
         /// <summary>The kept result as the player's answer shows it, new when it was not seen before.</summary>
         public static DuelResultAnswer Of(KeptDuel kept)
         {
+            string kind = DuelAnswerJson.NameOf(kept.Kind);
             string at = DuelTimes.Text(kept.At);
             bool? isNew = kept.Seen ? null : true;
             if (!kept.Theirs.TryGet(out DuelPlay? theirs))
             {
-                return new DuelResultAnswer(kept.Duel.Hex, DuelAnswerJson.VoidOutcome, DuelPlayAnswer.Of(kept.Mine), null, null, null, at, isNew);
+                return new DuelResultAnswer(kept.Duel.Hex, kind, DuelAnswerJson.VoidOutcome, DuelPlayAnswer.Of(kept.Mine), null, null, null, at, isNew);
             }
 
             IReadOnlyList<int>? opponent = kept.Opponent.TryGet(out DuelOpponent? named) ? new[] { named.Name.First, named.Name.Second } : null;
             RatingChangeAnswer? rating = kept.Rating.TryGet(out DuelRatingChange change) ? new RatingChangeAnswer(change.Before, change.After) : null;
             return new DuelResultAnswer(
-                kept.Duel.Hex, DuelAnswerJson.NameOf(DuelRules.Compare(kept.Mine, theirs)), DuelPlayAnswer.Of(kept.Mine), DuelPlayAnswer.Of(theirs),
+                kept.Duel.Hex, kind, DuelAnswerJson.NameOf(DuelRules.Compare(kept.Mine, theirs)), DuelPlayAnswer.Of(kept.Mine), DuelPlayAnswer.Of(theirs),
                 opponent, rating, at, isNew);
         }
 
