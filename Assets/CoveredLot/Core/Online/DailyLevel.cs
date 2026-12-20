@@ -1,7 +1,10 @@
 using System;
+using System.Globalization;
+using CoveredLot.Core.Daily;
 using PuzzleCore;
 using PuzzleCore.Randomness;
 using PuzzleCore.Records;
+using SharedClient;
 
 namespace CoveredLot.Core.Online
 {
@@ -19,8 +22,6 @@ namespace CoveredLot.Core.Online
         /// <summary>A day's key is its date written <c>yyyy-MM-dd</c>: ten characters.</summary>
         private const int DayKeyLength = 10;
 
-        private const int MonthsInYear = 12;
-
         private static readonly LevelIndex OnlySlot = new LevelIndex(0);
 
         /// <summary>
@@ -28,10 +29,18 @@ namespace CoveredLot.Core.Online
         /// in ASCII digits, as the module's <c>DailyDay</c> writes it. It is read digit by digit, since Core's platform
         /// allowlist holds no date type.
         /// </summary>
-        public static bool IsDayKey(string text) =>
-            text.Length == DayKeyLength && text[4] == '-' && text[7] == '-'
-            && NumberAt(text, 0, 4).TryGet(out int year) && NumberAt(text, 5, 2).TryGet(out int month) && NumberAt(text, 8, 2).TryGet(out int day)
-            && year >= 1 && month >= 1 && month <= MonthsInYear && day >= 1 && day <= DaysIn(year, month);
+        public static bool IsDayKey(string text) => IsDayKey(text, out _, out _, out _);
+
+        /// <summary>The UTC day the key names; None when the text is no day's key, or its date is before 1970, where no UTC day is counted.</summary>
+        public static Option<UtcDay> DayOf(string dayKey) =>
+            IsDayKey(dayKey, out int year, out int month, out int dayOfMonth) ? CalendarDate.DayOf(year, month, dayOfMonth) : Option.None<UtcDay>();
+
+        /// <summary>The key of the UTC day, of the years 1970 to 9999.</summary>
+        public static string KeyOf(UtcDay day)
+        {
+            CalendarDate date = CalendarDate.Of(day);
+            return Digits(date.Year, "D4") + "-" + Digits((int)date.Month, "D2") + "-" + Digits(date.DayOfMonth, "D2");
+        }
 
         /// <summary>The pack of the day the key names; None when the text is no day's key.</summary>
         public static Option<PackId> PackOf(string dayKey) =>
@@ -56,6 +65,19 @@ namespace CoveredLot.Core.Online
             return IsDayKey(dayKey) && LevelOf(level.Pack) == Option.Some(level.Level) ? Option.Some(dayKey) : Option.None<string>();
         }
 
+        /// <summary>Whether the text is a day's key (<see cref="IsDayKey(string)"/>), and the numbers of its date when it is.</summary>
+        private static bool IsDayKey(string text, out int year, out int month, out int dayOfMonth)
+        {
+            year = 0;
+            month = 0;
+            dayOfMonth = 0;
+            return text.Length == DayKeyLength && text[4] == '-' && text[7] == '-'
+                && NumberAt(text, 0, 4).TryGet(out year) && NumberAt(text, 5, 2).TryGet(out month) && NumberAt(text, 8, 2).TryGet(out dayOfMonth)
+                && CalendarDate.IsDate(year, month, dayOfMonth);
+        }
+
+        private static string Digits(int number, string format) => number.ToString(format, CultureInfo.InvariantCulture);
+
         /// <summary>The number the text's ASCII digits write from the start, for the length; None when one is not a digit.</summary>
         private static Option<int> NumberAt(string text, int start, int length)
         {
@@ -73,15 +95,5 @@ namespace CoveredLot.Core.Online
 
             return Option.Some(number);
         }
-
-        /// <summary>The days of the month in the Gregorian calendar.</summary>
-        private static int DaysIn(int year, int month) => month switch
-        {
-            2 => IsLeapYear(year) ? 29 : 28,
-            4 or 6 or 9 or 11 => 30,
-            _ => 31,
-        };
-
-        private static bool IsLeapYear(int year) => year % 4 == 0 && (year % 100 != 0 || year % 400 == 0);
     }
 }

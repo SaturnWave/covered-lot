@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Session;
 using CoveredLotCloud;
 using PuzzleCore;
 using PuzzleCore.Packs;
@@ -28,6 +29,10 @@ namespace CoveredLot.Core.Tests.Support
             (string text, PresentationLevel listed) = Shipped(index);
             return PoolBoard.Of(text, ParOf(listed));
         }
+
+        /// <summary>The board of the first shipped level that has a covered vehicle.</summary>
+        public static PoolBoard WithACover() => Board(ShippedCatalogue.Listed().ToList()
+            .FindIndex(listed => listed.Entry.Level.Vehicles.Any(vehicle => new GameSession(listed.Entry).IsShownCovered(vehicle.Id))));
 
         /// <summary>The boards of the first shipped levels, one per level, in their order.</summary>
         public static IReadOnlyList<PoolBoard> Boards(int count) => Enumerable.Range(0, count).Select(Board).ToList();

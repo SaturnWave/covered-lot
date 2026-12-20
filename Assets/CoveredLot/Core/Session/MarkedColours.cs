@@ -21,6 +21,9 @@ namespace CoveredLot.Core.Session
 
         public bool IsEmpty => _bits == 0;
 
+        /// <summary>The marks as the phone keeps them: one bit for each colour id, bit n for colour n.</summary>
+        internal int Bits => _bits;
+
         /// <summary>The marked colours in ascending order of their ids.</summary>
         public ReadOnlyArray<ColourId> Colours
         {
@@ -40,6 +43,18 @@ namespace CoveredLot.Core.Session
         }
 
         public bool Contains(ColourId colour) => (_bits & BitOf(colour.Value)) != 0;
+
+        /// <summary>The marks these bits stand for (<see cref="Bits"/>); None when one of them is no colour id's.</summary>
+        internal static Option<MarkedColours> OfBits(long bits)
+        {
+            long colours = 0;
+            for (byte value = ColourId.MinValue; value <= ColourId.MaxValue; value++)
+            {
+                colours |= (long)BitOf(value);
+            }
+
+            return (bits & ~colours) == 0 ? Option.Some(new MarkedColours((ushort)bits)) : Option.None<MarkedColours>();
+        }
 
         /// <summary>The marks with the colour added, or taken out when it was marked.</summary>
         public MarkedColours Toggled(ColourId colour) => new((ushort)(_bits ^ BitOf(colour.Value)));

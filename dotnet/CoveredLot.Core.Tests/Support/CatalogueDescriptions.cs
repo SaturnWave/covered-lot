@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Online;
 using PuzzleCore;
 using Xunit.Sdk;
 
@@ -65,6 +66,7 @@ namespace CoveredLot.Core.Tests.Support
         {
             EntryTitle.Example => "Example",
             EntryTitle.Numbered numbered => "Level " + Number(numbered.Number.Value),
+            EntryTitle.Daily daily => "the Daily Lot of " + DailyLevel.KeyOf(daily.Day),
             _ => throw new ArgumentOutOfRangeException(nameof(title), "No description for " + title.GetType().Name + "."),
         };
 

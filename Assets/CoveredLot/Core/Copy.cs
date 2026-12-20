@@ -119,6 +119,9 @@ namespace CoveredLot.Core
         private const string PresentationLabel = "presentation";
         private const string ExampleLabel = "example";
 
+        /// <summary>What the development lines call a day's Daily Lot, which has no slot either.</summary>
+        private const string DailyLabel = "daily";
+
         /// <summary>What stands between the tags of one row of the tags list, as in "not R, not Y".</summary>
         private const string TagSeparator = ", ";
 
@@ -146,11 +149,12 @@ namespace CoveredLot.Core
             "Press and hold a tarp to mark the colours it could be. Tap a colour under \"Still covered\" to outline the tarps with no marks or marked with that colour.",
             "\"Most bays used\" counts the most bays full at once. Match the par for 3 stars.");
 
-        /// <summary>What the level list and the top bar call an entry: "Example", or "Level 12" for the twelfth listed level.</summary>
+        /// <summary>What the level list and the top bar call an entry: "Example", "Level 12" for the twelfth listed level, or "Daily Lot".</summary>
         public static string TitleOf(EntryTitle title) => title switch
         {
             EntryTitle.Example => "Example",
             EntryTitle.Numbered numbered => "Level " + Number(numbered.Number.Value),
+            EntryTitle.Daily => "Daily Lot",
             _ => throw new ArgumentOutOfRangeException(nameof(title), "Copy has no title for this kind of entry."),
         };
 
@@ -245,17 +249,17 @@ namespace CoveredLot.Core
         /// <summary>
         /// The development line (design section 9), which only development builds show, its parts joined by " | ": in a
         /// level, "slot 0024 | par 4 | tr-TR | 1080x2400 | safe 0 63 1080 2247 | cell 47". It names the level by its slot in
-        /// four digits or more, or as "example", then its par, the culture, the screen's width and height in pixels, the
-        /// safe area as Screen.safeArea gives it (its left, its bottom, its width and its height, in pixels) and the side
-        /// of the board's cells in panel units. Off a level it starts at the culture, and before the board's first layout it
-        /// has no cell. An empty culture name, the invariant culture's, reads "invariant".
+        /// four digits or more, or as "example" or "daily", then its par, the culture, the screen's width and height in
+        /// pixels, the safe area as Screen.safeArea gives it (its left, its bottom, its width and its height, in pixels) and
+        /// the side of the board's cells in panel units. Off a level it starts at the culture, and before the board's first
+        /// layout it has no cell. An empty culture name, the invariant culture's, reads "invariant".
         /// </summary>
         public static string DevLine(DevFacts facts)
         {
             var parts = new List<string>();
             if (facts.Entry.TryGet(out CatalogueEntry? entry))
             {
-                parts.Add(entry.Slot.TryGet(out LevelIndex slot) ? SlotLabel(slot) : ExampleLabel);
+                parts.Add(entry.Slot.TryGet(out LevelIndex slot) ? SlotLabel(slot) : entry.Title is EntryTitle.Daily ? DailyLabel : ExampleLabel);
                 parts.Add("par " + Number(entry.PeakPar.Bays.Value));
             }
 

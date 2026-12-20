@@ -198,14 +198,14 @@ namespace CoveredLot.Core.Online
         }
 
         /// <summary>The par the answer holds; null after reporting why not.</summary>
-        private static PeakPar? ParOf(JsonFields answer)
+        internal static PeakPar? ParOf(JsonFields answer)
         {
             long? bays = answer.RequiredInteger(ParMember, 0, int.MaxValue);
             return bays == null ? (PeakPar?)null : new PeakPar(new CapacityCount((int)bays.Value));
         }
 
         /// <summary>The board the answer holds, with the par read before; null after reporting each problem.</summary>
-        private static ServedBoard? BoardOf(JsonFields answer, PeakPar? par)
+        internal static ServedBoard? BoardOf(JsonFields answer, PeakPar? par)
         {
             string? day = answer.RequiredString(DayMember);
             string? text = answer.RequiredString(TextMember);
@@ -228,7 +228,7 @@ namespace CoveredLot.Core.Online
         /// The result the answer holds, with the par read before; null after reporting each problem. A win's peak is never
         /// below the par, which is the lowest peak over every winning order.
         /// </summary>
-        private static DailyResult? ResultOf(JsonFields answer, PeakPar? par)
+        internal static DailyResult? ResultOf(JsonFields answer, PeakPar? par)
         {
             string? endName = answer.RequiredString(EndMember);
             long? peak = answer.RequiredInteger(PeakMember, 0, int.MaxValue);
@@ -256,7 +256,7 @@ namespace CoveredLot.Core.Online
         /// The day's figures the answer holds; null after reporting each problem. Their counts add up: no more attempts ended
         /// than were opened, and the wins at each peak add up to the wins.
         /// </summary>
-        private static DailyTally? FiguresOf(JsonFields answer)
+        internal static DailyTally? FiguresOf(JsonFields answer)
         {
             JsonFields? figures = answer.RequiredObject(FiguresMember);
             if (figures == null)

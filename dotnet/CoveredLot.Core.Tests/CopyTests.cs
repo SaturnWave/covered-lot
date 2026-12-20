@@ -40,7 +40,7 @@ namespace CoveredLot.Core.Tests
         /// and two steps; and the CAMPAIGN ticket's three (Q180): its heading and the small words over its two counts. The four
         /// blanks are properties, as a release build fills them (P12-8).
         /// </summary>
-        private const int PublicStringConstants = 74;
+        private const int PublicStringConstants = 120;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {

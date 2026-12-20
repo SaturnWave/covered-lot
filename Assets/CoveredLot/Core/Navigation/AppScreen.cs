@@ -1,5 +1,6 @@
 using System;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Session;
 using PuzzleCore;
 
@@ -7,14 +8,23 @@ namespace CoveredLot.Core.Navigation
 {
     /// <summary>
     /// The screen the game shows (design section 7): the first launch's code screen (P12), the problem screen when the
-    /// catalogue did not load, the home screen (P12), the level list, or a level in play. The end card is no screen of its own: the play screen
-    /// shows it whenever its session's outcome is not InPlay. Closed; only the navigator makes screens.
+    /// catalogue did not load, the home screen (P12), the level list, a level in play, or the Daily Lot's page and a try at
+    /// its lot (Q182). The end card is no screen of its own: the play screen shows it whenever its session's outcome is not
+    /// InPlay. Closed; only the navigator makes screens.
     /// </summary>
     public abstract class AppScreen
     {
         private AppScreen()
         {
         }
+
+        /// <summary>The session the play screen plays, a level's or a try's at the Daily Lot; None on a screen with no lot in play.</summary>
+        public Option<GameSession> SessionInPlay => this switch
+        {
+            Playing level => Option.Some(level.Session),
+            PlayingDaily daily => Option.Some(daily.Play.Session),
+            _ => Option.None<GameSession>(),
+        };
 
         /// <summary>
         /// The first launch's screen (P12): a field for the tester code from the invitation, and Start. After a code that is
@@ -36,13 +46,14 @@ namespace CoveredLot.Core.Navigation
         /// </summary>
         public sealed class Home : AppScreen
         {
-            internal Home(Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars, bool playsInOrder)
+            internal Home(Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars, bool playsInOrder, Option<DailyPage> dailyTicket)
             {
                 Next = next;
                 Levels = levels;
                 Attract = attract;
                 Stars = stars;
                 PlaysInOrder = playsInOrder;
+                DailyTicket = dailyTicket;
             }
 
             /// <summary>The level Play opens; None once every level is done.</summary>
@@ -59,6 +70,9 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>Whether the player plays the levels in order, as a tester does: a level passed is not played again.</summary>
             public bool PlaysInOrder { get; }
+
+            /// <summary>Today's Daily Lot, which its ticket shows in short and opens (Q182); None while it is not open to the player.</summary>
+            public Option<DailyPage> DailyTicket { get; }
 
             /// <summary>
             /// How the strip shows the level's cell (Q181): the next level's cream; passed, with its stars, for a level before
@@ -125,6 +139,28 @@ namespace CoveredLot.Core.Navigation
             public int Index { get; }
 
             public GameSession Session { get; }
+        }
+
+        /// <summary>The Daily Lot's page (Q182): a day as the player stands with it, and what the page says over it.</summary>
+        public sealed class Daily : AppScreen
+        {
+            internal Daily(DailyPage page, DailyNotice notice)
+            {
+                Page = page;
+                Notice = notice;
+            }
+
+            public DailyPage Page { get; }
+
+            public DailyNotice Notice { get; }
+        }
+
+        /// <summary>A try at a day's lot in play (Q182): the first, which counts, or a practice.</summary>
+        public sealed class PlayingDaily : AppScreen
+        {
+            internal PlayingDaily(DailyPlay play) => Play = play;
+
+            public DailyPlay Play { get; }
         }
     }
 }

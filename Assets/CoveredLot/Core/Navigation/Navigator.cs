@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Testing;
@@ -51,10 +52,10 @@ namespace CoveredLot.Core.Navigation
     /// <see cref="Concede"/>): the attempt ends as a concede, with no offer shown; a tester's next level opens as on a win
     /// (Q88), but with no gold and the first game going on (Q97). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
-    /// starts again from Level 1 of a new pack, or the owner switching forms, keeps theirs. An action that does not apply
-    /// to the screen shown, or to the player, changes nothing.
+    /// starts again from Level 1 of a new pack, or the owner switching forms, keeps theirs. The Daily Lot's screens are the
+    /// other part of the class. An action that does not apply to the screen shown, or to the player, changes nothing.
     /// </summary>
-    public sealed class Navigator
+    public sealed partial class Navigator
     {
         /// <summary>
         /// The survey's rate, which self_blame carries (P12 item 8, Q121): how many fails in a thousand are asked whose
@@ -135,18 +136,31 @@ namespace CoveredLot.Core.Navigation
         {
         }
 
+        /// <summary>The game's navigator with no Daily Lot.</summary>
+        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst)
+            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, Option.None<DailyDesk>())
+        {
+        }
+
         /// <summary>
         /// The game's navigator: from the install's save, or on the first launch's code screen without one. Its sessions'
         /// records take their times from <paramref name="clock"/>; it tells <paramref name="attempts"/> each attempt it
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
-        /// offers, and has <paramref name="analyst"/> work out each fail's facts.
+        /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player the Daily Lot of
+        /// <paramref name="daily"/> once it is open to them.
         /// </summary>
-        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst)
+        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Option<DailyDesk> daily)
         {
             _clock = clock;
             _attempts = attempts;
             _book = book;
             _analyst = analyst;
+            _daily = daily;
+            if (daily.TryGet(out DailyDesk? desk))
+            {
+                Follow(desk);
+            }
+
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? kept))
             {
@@ -167,6 +181,7 @@ namespace CoveredLot.Core.Navigation
             _attempts = NoAttemptLog.Instance;
             _book = NoOfferBook.Instance;
             _analyst = AnalystOnTheSpot.Instance;
+            _daily = Option.None<DailyDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }
@@ -516,11 +531,13 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Leaves the level: the home screen when <see cref="LeavesHome"/>, with a tester's next level as the save keeps it,
-        /// or the level list. On the problem or code screen it changes nothing: neither has a place to go back to.
+        /// or the level list. On the problem or code screen it changes nothing, as neither has a place to go back to, nor on
+        /// the Daily Lot's screens, which have their own ways back (<see cref="LeaveTheTry"/>, <see cref="LeaveDaily"/>).
         /// </summary>
         public void BackToList()
         {
-            if (Screen is AppScreen.Problems || Screen is AppScreen.FirstLaunch || !_list.TryGet(out AppScreen.LevelList? list))
+            if (Screen is AppScreen.Problems or AppScreen.FirstLaunch or AppScreen.Daily or AppScreen.PlayingDaily
+                || !_list.TryGet(out AppScreen.LevelList? list))
             {
                 return;
             }
@@ -658,7 +675,8 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The player's home screen: a tester's next level, or the first level the owner has not won (Q179), None once past
-        /// the last; Level 1 for its attract lot; and whether its passed levels' cells play nothing, as a tester's do (Q181).
+        /// the last; Level 1 for its attract lot; whether its passed levels' cells play nothing, as a tester's do (Q181); and
+        /// today's Daily Lot, once it is open to the player.
         /// </summary>
         private AppScreen.Home HomeScreen()
         {
@@ -667,7 +685,8 @@ namespace CoveredLot.Core.Navigation
                 ? _stars.FirstNotWon(levels)
                 : _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
             Option<CatalogueEntry> attract = levels >= 1 ? Option.Some(Entries[1]) : Option.None<CatalogueEntry>();
-            return new AppScreen.Home(next, levels, attract, _stars, PlaysInOrder);
+            Option<DailyPage> daily = OpenDaily.TryGet(out DailyDesk? desk) ? Option.Some(desk.PageOf(desk.Today)) : Option.None<DailyPage>();
+            return new AppScreen.Home(next, levels, attract, _stars, PlaysInOrder, daily);
         }
 
         /// <summary>
@@ -809,8 +828,9 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// Shows <paramref name="next"/>, then tells the log: the attempt of the level left ends as <paramref name="leftAs"/>
         /// when it is still in play, or on its fail, when the fail's end is not told yet, as a concede when it was given up
-        /// (P12 item 6) and as its fail otherwise; and the attempt of a level shown starts, with no rewarded ad watched. The
-        /// screen changes first, so the navigator is never caught between two screens.
+        /// (P12 item 6) and as its fail otherwise; and the attempt of a level shown starts, with no rewarded ad watched. A try
+        /// at the Daily Lot left in play is the desk's to keep. The screen changes first, so the navigator is never caught
+        /// between two screens.
         /// </summary>
         private void Show(AppScreen next, EndedBy leftAs)
         {
@@ -828,6 +848,11 @@ namespace CoveredLot.Core.Navigation
                 {
                     EndTheFail(leftFail, left.Session.Conceded ? EndedBy.Concede : leftFail.EndedBy);
                 }
+            }
+
+            if (before is AppScreen.PlayingDaily && _daily.TryGet(out DailyDesk? desk))
+            {
+                desk.Leave();
             }
 
             if (next is AppScreen.Playing playing && !(before is AppScreen.Playing same && ReferenceEquals(same.Session, playing.Session)))

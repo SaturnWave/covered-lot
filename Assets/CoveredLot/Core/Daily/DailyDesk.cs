@@ -1,0 +1,361 @@
+using System;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Online;
+using CoveredLot.Core.Session;
+using PuzzleCore;
+using PuzzleCore.Jam;
+using PuzzleCore.Records;
+using PuzzleCore.Rules;
+using PuzzleMeta;
+using SharedClient;
+
+namespace CoveredLot.Core.Daily
+{
+    /// <summary>
+    /// The player's Daily Lot on the phone (Q182): it fetches each day's lot from the server, gives out the tries at it,
+    /// keeps what comes of them (<see cref="DailyBook"/>), and passes the first try's record on to the server, which alone
+    /// counts it.
+    /// <list type="bullet">
+    /// <item><description>The server is asked for a lot only when the player wants to play it, since its answer opens the
+    /// first try there. A try that was left goes on from the phone, with no server.</description></item>
+    /// <item><description>The first try counts; once it has ended, every later one is practice on the same lot. A practice
+    /// can still solve the day.</description></item>
+    /// <item><description>A record the server has not answered for is sent again whenever the player comes by
+    /// (<see cref="SendWaiting"/>).</description></item>
+    /// <item><description>Gold is earned when the phone sees the end itself. The book is kept before the gold is paid, so
+    /// a game stopped between the two may lose the gold, and never pays it twice.</description></item>
+    /// </list>
+    /// </summary>
+    public sealed class DailyDesk
+    {
+        private readonly IDailyBooks _books;
+        private readonly IDailyServer _server;
+        private readonly Func<UtcInstant> _now;
+        private readonly IPlayClock _clock;
+
+        private DailyBook _book;
+
+        /// <summary>The try in play; None when none is.</summary>
+        private Option<DailyPlay> _inPlay;
+
+        /// <summary>Whether a record is on its way to the server: one goes at a time.</summary>
+        private bool _isSending;
+
+        /// <param name="books">Where the book is kept.</param>
+        /// <param name="server">The game's module on Unity Cloud.</param>
+        /// <param name="now">The UTC time, as well as the phone knows it (<see cref="CorrectedClock"/>).</param>
+        /// <param name="clock">The play clock the records take their times from.</param>
+        public DailyDesk(IDailyBooks books, IDailyServer server, Func<UtcInstant> now, IPlayClock clock)
+        {
+            _books = books;
+            _server = server;
+            _now = now;
+            _clock = clock;
+            _book = books.Read().TryGet(out DailyBook? kept) ? kept : DailyBook.Empty;
+        }
+
+        /// <summary>The gold a first try that solves the lot pays (Q35).</summary>
+        public static Gold WinGold { get; } = new(30);
+
+        /// <summary>What to do when an answer of the server changed what a page shows. Nothing by default.</summary>
+        public Action Changed { get; set; } = () => { };
+
+        /// <summary>What to do with gold the player has just earned. Nothing by default.</summary>
+        public Action<Gold> Earned { get; set; } = _ => { };
+
+        /// <summary>The day whose lot the player plays now: today, or the day of the newest lot served when the phone's clock is behind it.</summary>
+        public UtcDay Today
+        {
+            get
+            {
+                UtcDay today = _now().Day;
+                return _book.Newest.TryGet(out DailyTry? newest) && newest.Day > today ? newest.Day : today;
+            }
+        }
+
+        /// <summary>Whether the player has come to know the Daily Lot: they have been on its page, or have played a day's lot.</summary>
+        public bool IsKnown => _book.PageSeen || !_book.Days.IsEmpty;
+
+        /// <summary>The day as its page shows it.</summary>
+        public DailyPage PageOf(UtcDay day) => DailyPage.Of(day, StandingOn(day), _book);
+
+        /// <summary>
+        /// The player comes to the day's page: its ticket is new no more, a record that waits for the server is sent, and
+        /// today's figures are asked for again when the server has given them before, as others have played since.
+        /// </summary>
+        public void PageShown(UtcDay day)
+        {
+            bool hasFigures = day == Today && TryOn(day).TryGet(out DailyTry? attempt) && attempt is DailyTry.Counted;
+            if (!_book.PageSeen)
+            {
+                Keep(_book.WithPageSeen());
+            }
+
+            SendWaiting();
+            if (hasFigures)
+            {
+                AskAgainFor(day);
+            }
+        }
+
+        /// <summary>
+        /// Asks the server for today's lot, and says what came of it. An answer is kept even when the player has gone on to
+        /// another screen meanwhile, as it has opened their first try.
+        /// </summary>
+        public void AskForToday(Action<DailyAsk> answered) => _server.GetDaily(answer => answered(TakeIn(answer)));
+
+        /// <summary>
+        /// Begins a try at the day's lot, when the phone has it: the first, from where it was left, or a practice once the
+        /// first has ended. None while the phone has no lot of the day: the server is asked first
+        /// (<see cref="AskForToday"/>).
+        /// </summary>
+        public Option<DailyPlay> Begin(UtcDay day)
+        {
+            if (!TryOn(day).TryGet(out DailyTry? attempt))
+            {
+                return Option.None<DailyPlay>();
+            }
+
+            DailyPlay play = attempt is DailyTry.Open open ? FirstTry(open) : Practice(attempt.Lot);
+            _inPlay = Option.Some(play);
+            return _inPlay;
+        }
+
+        /// <summary>Keeps the first try in play as it stands, for the game may be stopped at any moment now; a practice is not kept.</summary>
+        public void KeepTheTry()
+        {
+            if (_inPlay.TryGet(out DailyPlay? play) && play.Counts && IsUnfinished(play.Session))
+            {
+                Keep(_book.WithTry(new DailyTry.Open(play.Lot, play.Session.Kept)));
+            }
+        }
+
+        /// <summary>The player leaves the try: the first stays open, to go on with, and a practice is over.</summary>
+        public void Leave()
+        {
+            KeepTheTry();
+            _inPlay = Option.None<DailyPlay>();
+        }
+
+        /// <summary>
+        /// The player gives the first try up: it has ended, unsolved, and the server counts it so. A practice has nothing to
+        /// give up, nor has a try that has ended. Returns whether it was given up.
+        /// </summary>
+        public bool GiveUp()
+        {
+            if (!_inPlay.TryGet(out DailyPlay? play) || !play.Counts || !play.Session.Concede())
+            {
+                return false;
+            }
+
+            Ended(play, DailyEnd.Conceded);
+            return true;
+        }
+
+        /// <summary>
+        /// Sends the records the server has not answered for, the earlier day's first. Called whenever the player comes by:
+        /// with no answer, a record waits for the next time.
+        /// </summary>
+        public void SendWaiting()
+        {
+            if (!_isSending && NextToSend().TryGet(out DailyTry.Ended? next))
+            {
+                _isSending = true;
+                _server.SubmitDaily(next.Record, answer => Sent(next, answer));
+            }
+        }
+
+        private DailyStanding StandingOn(UtcDay day)
+        {
+            if (!TryOn(day).TryGet(out DailyTry? attempt))
+            {
+                return new DailyStanding.NotPlayed();
+            }
+
+            return attempt switch
+            {
+                DailyTry.Open => new DailyStanding.Open(),
+                DailyTry.Ended ended => Played(ended.Lot, ended.Result, new DailyFigures.Awaited()),
+                DailyTry.Counted counted => Played(counted.Lot, counted.Result, new DailyFigures.Given(counted.Figures)),
+                DailyTry.Refused refused => Played(refused.Lot, refused.Result, new DailyFigures.Refused()),
+                _ => throw new ArgumentOutOfRangeException(nameof(day), "The desk has no standing for this kind of try."),
+            };
+        }
+
+        private DailyStanding.Played Played(DailyLot lot, DailyResult result, DailyFigures figures) =>
+            new(result, lot.Entry.Level.Bays, _book.Days.Of(lot.Day) == DailyMark.SolvedLater, figures);
+
+        /// <summary>The first try at the day's lot; None when the phone has no lot of the day.</summary>
+        private Option<DailyTry> TryOn(UtcDay day) =>
+            _book.Newest.TryGet(out DailyTry? newest) && newest.Day == day ? _book.Newest : Option.None<DailyTry>();
+
+        private DailyPlay FirstTry(DailyTry.Open open)
+        {
+            DailyPlay? made = null;
+            void EndsWith(Outcome outcome) => EndedAtATap(made, outcome);
+
+            // A kept try that the lot cannot go on from, which only a changed file holds, begins again.
+            GameSession session = GameSession.Resumed(open.Lot.Entry, PlayMode.DailyProof, _clock, EndsWith, open.SoFar).TryGet(out GameSession? resumed)
+                ? resumed
+                : new GameSession(open.Lot.Entry, PlayMode.DailyProof, _clock, EndsWith);
+            made = new DailyPlay(open.Lot, session, counts: true);
+            return made;
+        }
+
+        /// <summary>A practice is played in the first try's mode, so it helps the player no more than that did; its record goes nowhere.</summary>
+        private DailyPlay Practice(DailyLot lot)
+        {
+            DailyPlay? made = null;
+            var session = new GameSession(lot.Entry, PlayMode.DailyProof, _clock, outcome => EndedAtATap(made, outcome));
+            made = new DailyPlay(lot, session, counts: false);
+            return made;
+        }
+
+        /// <summary>The try in play was won or failed at a tap; a try the player has left is the desk's no more.</summary>
+        private void EndedAtATap(DailyPlay? play, Outcome outcome)
+        {
+            if (_inPlay.TryGet(out DailyPlay? inPlay) && ReferenceEquals(inPlay, play))
+            {
+                Ended(inPlay, outcome is Outcome.Won ? DailyEnd.Won : DailyEnd.Failed);
+            }
+        }
+
+        private void Ended(DailyPlay play, DailyEnd end)
+        {
+            _inPlay = Option.None<DailyPlay>();
+            int solvedBefore = SolvedDays;
+            if (play.Counts)
+            {
+                var result = new DailyResult(end, play.Session.Peak, play.Lot.Board.Par);
+                ActionRecord<Exit> record = play.Lot.RecordOf(play.Session.Kept.Actions);
+                Keep(_book.WithTry(new DailyTry.Ended(play.Lot, record, result)).WithDays(_book.Days.With(play.Lot.Day, DailyMarks.Of(result))));
+            }
+            else if (end == DailyEnd.Won)
+            {
+                Keep(_book.WithDays(_book.Days.With(play.Lot.Day, DailyMark.SolvedLater)));
+            }
+
+            int solved = SolvedDays;
+            int gold = play.Counts && end == DailyEnd.Won ? WinGold.Value : 0;
+            gold += solved > solvedBefore && DailyReward.At(solved).TryGet(out DailyReward? reward) ? reward.Gold.Value : 0;
+            if (gold > 0)
+            {
+                Earned(new Gold(gold));
+            }
+
+            SendWaiting();
+        }
+
+        private int SolvedDays => _book.Days.CountsOn(Today).Solved;
+
+        /// <summary>Whether the session can be gone on with: its level is neither over nor given up.</summary>
+        private static bool IsUnfinished(GameSession session) => session.Outcome is Outcome.InPlay && !session.Conceded;
+
+        /// <summary>The server's answer to what today's lot is, kept in the book.</summary>
+        private DailyAsk TakeIn(Option<DailyAnswer> answer)
+        {
+            if (!answer.TryGet(out DailyAnswer? given))
+            {
+                return new DailyAsk.NoAnswer();
+            }
+
+            return given switch
+            {
+                DailyAnswer.Open open => DailyLot.Of(open.Board).TryGet(out DailyLot? lot) ? Opened(lot) : new DailyAsk.NoLot(),
+                DailyAnswer.Counted counted => DailyLot.Of(counted.Board).TryGet(out DailyLot? lot) ? CountedAs(lot, counted) : new DailyAsk.NoLot(),
+                DailyAnswer.NoBoard => new DailyAsk.NoLot(),
+                _ => throw new ArgumentOutOfRangeException(nameof(answer), "The desk has no step for this kind of answer."),
+            };
+        }
+
+        /// <summary>The lot is open at the server. The phone's own try at it, open or ended, knows more than the server, and stays.</summary>
+        private DailyAsk Opened(DailyLot lot)
+        {
+            if (TryOn(lot.Day).TryGet(out DailyTry? theirs) && !(theirs is DailyTry.Open))
+            {
+                return new DailyAsk.Played(lot.Day);
+            }
+
+            if (theirs is null)
+            {
+                Keep(_book.WithTry(new DailyTry.Open(lot, KeptAttempt.NotBegun(lot.Entry.Level))));
+            }
+
+            return new DailyAsk.Open(lot.Day);
+        }
+
+        private DailyAsk CountedAs(DailyLot lot, DailyAnswer.Counted counted)
+        {
+            Keep(_book
+                .WithTry(new DailyTry.Counted(lot, counted.Result, counted.Figures))
+                .WithDays(_book.Days.With(lot.Day, DailyMarks.Of(counted.Result))));
+            return new DailyAsk.Played(lot.Day);
+        }
+
+        /// <summary>
+        /// Asks for the day's lot again for what the server has counted: the figures, and the result it took. An answer for
+        /// another day, when the day has just turned over, says nothing about this one.
+        /// </summary>
+        private void AskAgainFor(UtcDay day) => _server.GetDaily(answer =>
+        {
+            if (answer.TryGet(out DailyAnswer? given) && given is DailyAnswer.Counted counted && DailyLevel.DayOf(counted.Board.Day) == Option.Some(day))
+            {
+                _ = TakeIn(answer);
+                Changed();
+            }
+        });
+
+        private Option<DailyTry.Ended> NextToSend() =>
+            _book.Unsent.HasValue ? _book.Unsent
+            : _book.Newest.TryGet(out DailyTry? newest) && newest is DailyTry.Ended ended ? Option.Some(ended)
+            : Option.None<DailyTry.Ended>();
+
+        /// <summary>
+        /// The server's answer to a record. With none, the record waits. Counted or refused, it is not sent again, and the
+        /// next one goes; a record the server had counted before, when its answer was lost, brings today's figures by asking
+        /// for the lot again.
+        /// </summary>
+        private void Sent(DailyTry.Ended sent, Option<DailyRecordAnswer> answer)
+        {
+            _isSending = false;
+            switch (answer.TryGet(out DailyRecordAnswer? given) ? given : null)
+            {
+                case null:
+                    return;
+                case DailyRecordAnswer.Counted counted:
+                    Settle(sent, new DailyTry.Counted(sent.Lot, counted.Result, counted.Figures));
+                    break;
+                case DailyRecordAnswer.Refused { Reason: DailyRefusal.AlreadyCounted } when sent.Day == Today:
+                    AskAgainFor(sent.Day);
+                    return;
+                case DailyRecordAnswer.Refused:
+                    Settle(sent, new DailyTry.Refused(sent.Lot, sent.Result));
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(answer), "The desk has no step for this kind of answer.");
+            }
+
+            SendWaiting();
+        }
+
+        /// <summary>The try the server has answered for takes its settled form in the book: an earlier day's leaves it.</summary>
+        private void Settle(DailyTry.Ended sent, DailyTry settled)
+        {
+            if (_book.Unsent.TryGet(out DailyTry.Ended? unsent) && ReferenceEquals(unsent, sent))
+            {
+                Keep(_book.WithNothingUnsent());
+            }
+            else if (_book.Newest.TryGet(out DailyTry? newest) && ReferenceEquals(newest, sent))
+            {
+                Keep(_book.WithTry(settled));
+                Changed();
+            }
+        }
+
+        private void Keep(DailyBook book)
+        {
+            _book = book;
+            _books.Write(book);
+        }
+    }
+}

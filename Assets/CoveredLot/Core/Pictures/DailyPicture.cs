@@ -1,0 +1,76 @@
+using System;
+using CoveredLot.Core.Daily;
+using CoveredLot.Core.Navigation;
+using PuzzleCore;
+
+namespace CoveredLot.Core.Pictures
+{
+    /// <summary>
+    /// What the Daily Lot's page shows (Q182), as the design the user picked draws it (Q199,
+    /// docs/design-q198/pick/daily.html): the day's ticket with its date, what stands on it, everyone's first tries once the
+    /// player's has ended, the player's days, the page's plate, and the slip that lies over the page when there is no lot to
+    /// play. It holds every string the page shows.
+    /// </summary>
+    public sealed class DailyPicture
+    {
+        private DailyPicture(DailyPage page, DailyNotice notice)
+        {
+            CalendarDate date = CalendarDate.Of(page.Day);
+            Weekday = Copy.NameOf(date.Weekday);
+            DayOfMonth = Copy.DailyNumber(date.DayOfMonth);
+            Month = Copy.NameOf(date.Month);
+            Face = DailyFacePicture.Of(page.Standing);
+            Everyone = page.Standing is DailyStanding.Played played ? Option.Some(EveryonePicture.Of(played)) : Option.None<EveryonePicture>();
+            Days = DailyDaysPicture.Of(page);
+            IsAsking = notice == DailyNotice.Asking;
+            Plate = page.Standing switch
+            {
+                DailyStanding.NotPlayed => Copy.DailyPlay,
+                DailyStanding.Open => Copy.DailyContinue,
+                DailyStanding.Played => Copy.DailyPlayAgain,
+                _ => throw new ArgumentOutOfRangeException(nameof(page), "The page's plate has no word for this standing."),
+            };
+            Slip = notice switch
+            {
+                DailyNotice.None or DailyNotice.Asking => Option.None<SlipPicture>(),
+                DailyNotice.NoConnection => Option.Some(SlipPicture.NoConnection),
+                DailyNotice.NoLot => Option.Some(SlipPicture.NoLot),
+                _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, "The page has no slip for this notice."),
+            };
+        }
+
+        /// <summary>The page's title, beside its way back.</summary>
+        public string Title { get; } = Copy.DailyTitle;
+
+        /// <summary>"THURSDAY", over the number.</summary>
+        public string Weekday { get; }
+
+        /// <summary>"17", the ticket's largest figure.</summary>
+        public string DayOfMonth { get; }
+
+        /// <summary>"DECEMBER", under the number.</summary>
+        public string Month { get; }
+
+        /// <summary>What stands on the ticket with its date.</summary>
+        public DailyFacePicture Face { get; }
+
+        /// <summary>Everyone's first tries; None until the player's own has ended.</summary>
+        public Option<EveryonePicture> Everyone { get; }
+
+        public DailyDaysPicture Days { get; }
+
+        /// <summary>The page's plate: "PLAY", "CONTINUE" or "PLAY AGAIN".</summary>
+        public string Plate { get; }
+
+        /// <summary>Whether the server is being asked for the lot: the plate stays down and takes no press until it answers.</summary>
+        public bool IsAsking { get; }
+
+        /// <summary>The plate's word once the answer takes a while: "ONE MOMENT".</summary>
+        public string AskingPlate { get; } = Copy.DailyAsking;
+
+        /// <summary>The slip over the page; None when nothing is to be said.</summary>
+        public Option<SlipPicture> Slip { get; }
+
+        public static DailyPicture Of(AppScreen.Daily screen) => new(screen.Page, screen.Notice);
+    }
+}

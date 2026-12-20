@@ -1,0 +1,98 @@
+using System.Collections.Generic;
+using PuzzleCore;
+using SharedClient;
+
+namespace CoveredLot.Core.Daily
+{
+    /// <summary>Where a day of the page's row stands to the page's own day.</summary>
+    public enum RowDayPlace
+    {
+        Past,
+
+        /// <summary>The page's own day.</summary>
+        Today,
+
+        ToCome,
+    }
+
+    /// <summary>A day in the page's row of seven.</summary>
+    public sealed class DailyRowDay
+    {
+        internal DailyRowDay(UtcDay day, RowDayPlace place, DailyMark mark)
+        {
+            Day = day;
+            Place = place;
+            Mark = mark;
+        }
+
+        public UtcDay Day { get; }
+
+        public RowDayPlace Place { get; }
+
+        public DailyMark Mark { get; }
+    }
+
+    /// <summary>
+    /// A day of the Daily Lot as its page shows it, and the home's ticket in short: how the player stands with the day's lot,
+    /// their totals, and the row of seven days.
+    /// </summary>
+    public sealed class DailyPage
+    {
+        private const int DaysInRow = 7;
+
+        private DailyPage(UtcDay day, DailyStanding standing, DailyMark mark, DailyCounts counts, ReadOnlyArray<DailyRowDay> row, bool isFirstLot, bool isNew)
+        {
+            Day = day;
+            Standing = standing;
+            Mark = mark;
+            Counts = counts;
+            Row = row;
+            IsFirstLot = isFirstLot;
+            IsNew = isNew;
+        }
+
+        public UtcDay Day { get; }
+
+        public DailyStanding Standing { get; }
+
+        /// <summary>What the day has come to, later tries included.</summary>
+        public DailyMark Mark { get; }
+
+        public DailyCounts Counts { get; }
+
+        /// <summary>The seven days the page shows (<see cref="DailyDays.RowStartOn"/>).</summary>
+        public ReadOnlyArray<DailyRowDay> Row { get; }
+
+        /// <summary>Whether no try of the player's has ended yet, at this day's lot or any other.</summary>
+        public bool IsFirstLot { get; }
+
+        /// <summary>Whether the player has never been on the page, which the home's ticket says.</summary>
+        public bool IsNew { get; }
+
+        /// <param name="day">The page's day.</param>
+        /// <param name="standing">How the player stands with its lot.</param>
+        /// <param name="book">The player's book, for their days and whether they have been on the page.</param>
+        internal static DailyPage Of(UtcDay day, DailyStanding standing, DailyBook book)
+        {
+            UtcDay first = book.Days.RowStartOn(day);
+            var row = new List<DailyRowDay>(DaysInRow);
+            for (int index = 0; index < DaysInRow; index++)
+            {
+                var rowDay = new UtcDay(first.Number + index);
+                row.Add(new DailyRowDay(rowDay, PlaceOf(rowDay, day), book.Days.Of(rowDay)));
+            }
+
+            return new DailyPage(
+                day,
+                standing,
+                book.Days.Of(day),
+                book.Days.CountsOn(day),
+                ReadOnlyArray.CopyOf(row),
+                isFirstLot: book.Days.IsEmpty,
+                isNew: !book.PageSeen);
+        }
+
+        private static RowDayPlace PlaceOf(UtcDay rowDay, UtcDay today) =>
+            rowDay == today ? RowDayPlace.Today : rowDay < today ? RowDayPlace.Past : RowDayPlace.ToCome;
+    }
+}
