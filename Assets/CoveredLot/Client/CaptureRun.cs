@@ -6,6 +6,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
@@ -53,6 +54,9 @@ namespace CoveredLot.Client
         /// no insets, as the game shows full screen.
         /// </summary>
         private static readonly Window Store = new("store", 1080, 1920, top: 0, bottom: 0);
+
+        /// <summary>The store's screenshots' tester: a code of form A, whose first character's place in the alphabet is even.</summary>
+        private const string StoreTester = "A7Q2MJ";
 
         public static IEnumerator Run(UIDocument document, string folder)
         {
@@ -304,20 +308,23 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The store's screenshots (Q200), as a tester sees the game in the closed test's release build
-        /// (<see cref="ReleaseHost"/>), sliding by tap: the home with Level 24 next and Level 24 in play; Level 76, covered,
-        /// as it opens and after two, four and six taps, of which the ones on blocked pieces bump; the rules over it; and
-        /// the settings, with the privacy policy's plate, for the user to see where it sits.
+        /// The store's screenshots (Q200), as a tester of form A sees the game in the closed test's release build
+        /// (<see cref="ReleaseHost"/>), sliding by tap, with every level before the next one won (<see cref="Cleared"/>):
+        /// the home with Level 24 next and Level 24 in play, covered; Level 76, covered, as it opens and after two, four and
+        /// six taps, of which the ones on blocked pieces bump; the rules over it; and the settings, with the privacy policy's
+        /// plate, for the user to see where it sits. Form A covers the first board of each couple and form B the second, so
+        /// both levels show their tarps only in form A.
         /// </summary>
         private static IEnumerator StoreShots(UIDocument document, Shooter shot, string folder)
         {
-            if (!TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? code))
+            if (!(TesterCode.Parse(StoreTester).TryGet(out TesterCode? code) && code.Form == TestForm.A))
             {
+                Debug.LogError("CaptureRun: the store's tester code " + StoreTester + " is not a code of form A, so the store's screenshots were not taken.");
                 yield break;
             }
 
             PlaySettings byTap = PlaySettings.Default.WithSlideBy(SlideBy.Tap);
-            TestSave AtLevel(int next) => TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(next)).WithSettings(byTap);
+            TestSave AtLevel(int next) => Cleared(TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(next)), next).WithSettings(byTap);
 
             ScreenHost early = ReleaseHost(document, Saves(Path.Combine(folder, "save-store-24"), Option.Some(AtLevel(24))), Store);
             yield return Wait(1.2f);
@@ -357,6 +364,20 @@ namespace CoveredLot.Client
             yield return Wait(1.0f);
             yield return Still(release);
             yield return shot.Take("store-6-settings");
+        }
+
+        /// <summary>
+        /// The save with each level before <paramref name="next"/> won, so the home's cells show their stars as a player who
+        /// reached it has them: three, and two on Level 2 and every fifth level after it.
+        /// </summary>
+        private static TestSave Cleared(TestSave save, int next)
+        {
+            for (int level = 1; level < next; level++)
+            {
+                save = save.WithLevelWon(new LevelNumber(level), level % 5 == 2 ? StarRating.Two : StarRating.Three);
+            }
+
+            return save;
         }
 
         private static Navigator Saves(string folder, Option<TestSave> save)
