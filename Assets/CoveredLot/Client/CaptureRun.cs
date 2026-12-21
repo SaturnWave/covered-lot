@@ -6,6 +6,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Settings;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using UnityEngine;
@@ -24,7 +25,7 @@ namespace CoveredLot.Client
     /// it shows plays from a save in a folder of its own, so the install's save is never touched. Then the forms'
     /// captures (Q174): at each window the game lays out for, from the cover screen to a tablet held sideways, a
     /// tester's home, the owner's home and list, Levels 76 and 83, the Example and its fail card, each PNG named after
-    /// its window. A release build never runs it.
+    /// its window. Last, the store's phone screenshots, at 1080 x 1920 (Q200). A release build never runs it.
     /// </summary>
     public static class CaptureRun
     {
@@ -46,6 +47,12 @@ namespace CoveredLot.Client
             new("tablet-up", 1600, 2560, top: 0, bottom: 128),
             new("tablet-side", 2560, 1600, top: 0, bottom: 80),
         };
+
+        /// <summary>
+        /// The window of the store's phone screenshots (Q200): 1080 x 1920, the 9:16 Play asks of a game's screenshots, with
+        /// no insets, as the game shows full screen.
+        /// </summary>
+        private static readonly Window Store = new("store", 1080, 1920, top: 0, bottom: 0);
 
         public static IEnumerator Run(UIDocument document, string folder)
         {
@@ -188,6 +195,14 @@ namespace CoveredLot.Client
                 yield return Forms(document, new Shooter(shown, folder), folder, window);
             }
 
+            RenderTexture storeTexture = Store.NewTexture();
+            panel.targetTexture = storeTexture;
+            texture.Release();
+            texture = storeTexture;
+            yield return null;
+            yield return null;
+            yield return StoreShots(document, new Shooter(storeTexture, folder), folder);
+
             Debug.Log("CaptureRun: saved the design's captures in " + folder);
             Finished = true;
         }
@@ -266,16 +281,76 @@ namespace CoveredLot.Client
         /// A host for the navigator on the document, padded for the window's safe area as the game pads it: in the panel's
         /// units, read from the panel's own layout at the window's size.
         /// </summary>
-        private static ScreenHost Host(UIDocument document, Navigator navigator, Window window)
+        private static ScreenHost Host(UIDocument document, Navigator navigator, Window window) =>
+            Shown(document, ScreenHost.ForCaptures(navigator), window);
+
+        /// <summary>The host alone on the document, padded for the window's safe area as <see cref="Host"/> pads it.</summary>
+        private static ScreenHost Shown(UIDocument document, ScreenHost host, Window window)
         {
             VisualElement root = document.rootVisualElement;
             root.Clear();
-            ScreenHost host = ScreenHost.ForCaptures(navigator);
             root.Add(host);
             Rect panel = root.panel.visualTree.layout;
             var units = new PanelSize(new HorizontalPanelUnits(Whole.Floor(panel.width)), new VerticalPanelUnits(Whole.Floor(panel.height)));
             host.Pad(SafeInsets.ToPanel(window.Size, window.SafeArea, units));
             return host;
+        }
+
+        /// <summary>
+        /// The store's screenshots (Q200), as a tester sees the game in the closed test's release build, sliding by tap:
+        /// the home with Level 24 next and Level 24 in play; Level 76, covered, as it opens and after two, four and six
+        /// taps, of which the ones on blocked pieces bump; the rules over it; and the release build's settings, with the
+        /// privacy notice's plate, for the user to see where it sits.
+        /// </summary>
+        private static IEnumerator StoreShots(UIDocument document, Shooter shot, string folder)
+        {
+            if (!TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? code))
+            {
+                yield break;
+            }
+
+            PlaySettings byTap = PlaySettings.Default.WithSlideBy(SlideBy.Tap);
+            TestSave AtLevel(int next) => TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(next)).WithSettings(byTap);
+
+            ScreenHost early = Host(document, Saves(Path.Combine(folder, "save-store-24"), Option.Some(AtLevel(24))), Store);
+            yield return Wait(1.2f);
+            yield return AtRest(early.Home, StyleNames.PlayButton);
+            yield return shot.Take("store-1-home");
+            Press(early.Home, StyleNames.PlayButton);
+            yield return Wait(1.8f);
+            yield return Still(early);
+            yield return shot.Take("store-2-level-24");
+
+            ScreenHost late = Host(document, Saves(Path.Combine(folder, "save-store-76"), Option.Some(AtLevel(76))), Store);
+            yield return Wait(1.2f);
+            Press(late.Home, StyleNames.PlayButton);
+            yield return Wait(1.8f);
+            yield return Still(late);
+            yield return shot.Take("store-3-level-76");
+            Stage.LotScene scene = late.Play.Scene;
+            for (int piece = 0; piece < 6; piece++)
+            {
+                Tap(scene, piece);
+                yield return Wait(1.0f);
+                if (piece % 2 == 1)
+                {
+                    yield return Still(late);
+                    yield return shot.Take("store-4-level-76-tap-" + (piece + 1));
+                }
+            }
+
+            late.ScriptShowRules();
+            yield return Wait(0.8f);
+            yield return shot.Take("store-5-rules");
+            late.ScriptHideRules();
+
+            Navigator closedTest = Saves(Path.Combine(folder, "save-store-settings"), Option.Some(AtLevel(24)));
+            ScreenHost release = Shown(document, new ScreenHost(closedTest, BuildKind.Release, TesterIdentity.Hidden, Option.Some("https://example.com/privacy"), _ => { }), Store);
+            yield return Wait(1.2f);
+            Press(release.Home, StyleNames.HomeSettings);
+            yield return Wait(1.0f);
+            yield return Still(release);
+            yield return shot.Take("store-6-settings");
         }
 
         private static Navigator Saves(string folder, Option<TestSave> save)

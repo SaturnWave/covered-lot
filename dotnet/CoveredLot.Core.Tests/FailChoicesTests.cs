@@ -53,6 +53,16 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_build_with_no_rewarded_ads_offers_the_same_screen_without_its_ad()
+        {
+            var screen = Assert.IsType<FailChoices.Screen>(
+                FailChoices.For(Option.Some(new LevelNumber(12)), NearMissAndRewind, 2, spareUsed: false, new OfferCount(0), AdsOpen, RewardedAds.None));
+
+            Assert.Equal(new[] { PaidOption.SpareForGold, PaidOption.RewindForGold }, screen.Paid);
+            Assert.Equal(4, screen.RewindLimit.Value);
+        }
+
+        [Fact]
         public void A_hopeless_fail_from_Level_12_still_shows_its_screen_with_no_option()
         {
             var screen = Assert.IsType<FailChoices.Screen>(Choose(Option.Some(new LevelNumber(40)), Hopeless, freeSparesHad: 0, spareUsed: false, screens: 0));
@@ -65,6 +75,6 @@ namespace CoveredLot.Core.Tests
             Assert.IsType<FailChoices.RetryOnly>(Choose(Option.Some(new LevelNumber(12)), NearMissAndRewind, freeSparesHad: 0, spareUsed: false, screens: FailOffer.ScreensPerSession));
 
         private static FailChoices Choose(Option<LevelNumber> level, OfferFacts facts, int freeSparesHad, bool spareUsed, int screens) =>
-            FailChoices.For(level, facts, freeSparesHad, spareUsed, new OfferCount(screens), AdsOpen);
+            FailChoices.For(level, facts, freeSparesHad, spareUsed, new OfferCount(screens), AdsOpen, RewardedAds.Simulated);
     }
 }

@@ -4,6 +4,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using UnityEngine;
@@ -18,7 +19,8 @@ namespace CoveredLot.Client
     /// forms' catalogues, loaded through ResourcesLevelTexts when the navigator asks, and the owner's code: it starts on the
     /// first launch's code screen without a save (P12); with one, on the home screen of the save's form, a tester's or the
     /// owner's (Q179), or on the problem screen when that catalogue did not load. A release build passes the code screen
-    /// and the consent screen at once (<see cref="ClosedTestStart"/>, Q200), and its screens show no tester code. It
+    /// and the consent screen at once (<see cref="ClosedTestStart"/>, Q200); its screens show no tester code, and its
+    /// fail screens no rewarded ad. It
     /// builds the screens once, with the development line and the
     /// culture button only in a development build (Debug.isDebugBuild), which also replays the engine's golden records once
     /// and logs the result (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
@@ -94,7 +96,8 @@ namespace CoveredLot.Client
                 playData.Clock,
                 playData,
                 playData.Offers,
-                analyst);
+                analyst,
+                build == BuildKind.Release ? RewardedAds.None : RewardedAds.Simulated);
             if (build == BuildKind.Release)
             {
                 ClosedTestStart.Settle(navigator, playData);
