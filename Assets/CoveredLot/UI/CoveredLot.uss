@@ -2386,7 +2386,8 @@ Label.cl-code-cell {
     flex-shrink: 0;
 }
 
-/* The Test data plate's row under the settings (Q170): the list bar it was in, set apart from the settings above it. */
+/* The Test data plate's row under the settings (Q170), and the privacy notice's plate in the closed test's release build
+   (Q200): the list bar it was in, set apart from the settings above it. */
 .cl-settings-data {
     margin-top: 30px;
 }

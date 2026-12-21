@@ -117,7 +117,37 @@ namespace CoveredLot.Client
         {
         }
 
+        /// <summary>
+        /// The screens of the release build in Play's closed test (Q200): no consent screen and no Test data, as this build
+        /// sends nothing; no tester's tag; and under the settings the privacy notice's plate, once the notice has an address.
+        /// </summary>
+        /// <param name="navigator">The game's screen flow.</param>
+        /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
+        /// <param name="identity">Whether the settings show the tester's tag.</param>
+        public ScreenHost(Navigator navigator, BuildKind build, TesterIdentity identity)
+            : this(navigator, build, identity, Copy.NoticeLink, UnityEngine.Application.OpenURL)
+        {
+        }
+
+        /// <summary>The closed test's screens, with the privacy notice's address and what opens it given, as the tests give them.</summary>
+        internal ScreenHost(Navigator navigator, BuildKind build, TesterIdentity identity, Option<string> privacyNotice, Action<string> open)
+            : this(navigator, build, Option.None<IPlayDataChoice>(), DevOverlay.Shown, identity, privacyNotice, open)
+        {
+        }
+
         private ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, DevOverlay overlay)
+            : this(navigator, build, playData, overlay, TesterIdentity.Shown, Copy.NoticeLink, UnityEngine.Application.OpenURL)
+        {
+        }
+
+        private ScreenHost(
+            Navigator navigator,
+            BuildKind build,
+            Option<IPlayDataChoice> playData,
+            DevOverlay overlay,
+            TesterIdentity identity,
+            Option<string> privacyNotice,
+            Action<string> open)
         {
             _navigator = navigator;
             _build = build;
@@ -134,7 +164,7 @@ namespace CoveredLot.Client
             _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
             _home = new HomeView(navigator, _ink, _homeClock, _attractClock, Repaint, ShowRules, ShowSettings);
             _rules = new RulesView(_ink, HideRules);
-            _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData);
+            _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData, identity, privacyNotice, open);
             _dataView = playData.TryGet(out IPlayDataChoice? choice)
                 ? Option.Some(new PlayDataView(navigator, _ink, choice, HideTestData, Repaint))
                 : Option.None<PlayDataView>();

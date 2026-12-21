@@ -37,10 +37,11 @@ namespace CoveredLot.Core.Tests
         /// simulated ad's heading and line (P12 item 5); the leave card's heading, its two lines (the second on the last
         /// level) and Give up (P12 item 6); the fail survey's question, its three answers and its Skip (P12 item 8, Q98);
         /// and the settings screen's ten (P12 item 11): its heading, the three settings' headings, and their four choices
-        /// and two steps; and the CAMPAIGN ticket's three (Q180): its heading and the small words over its two counts. The four
-        /// blanks are properties, as a release build fills them (P12-8).
+        /// and two steps; and the CAMPAIGN ticket's three (Q180): its heading and the small words over its two counts; and the
+        /// privacy notice's plate under the settings in the closed test's release build (Q200). The four blanks are
+        /// properties, as a release build fills them (P12-8).
         /// </summary>
-        private const int PublicStringConstants = 74;
+        private const int PublicStringConstants = 75;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {

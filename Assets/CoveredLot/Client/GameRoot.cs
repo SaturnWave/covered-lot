@@ -17,7 +17,9 @@ namespace CoveredLot.Client
     /// makes the navigator over the install's save (<see cref="FileTestSaves"/>, in Application.persistentDataPath), the
     /// forms' catalogues, loaded through ResourcesLevelTexts when the navigator asks, and the owner's code: it starts on the
     /// first launch's code screen without a save (P12); with one, on the home screen of the save's form, a tester's or the
-    /// owner's (Q179), or on the problem screen when that catalogue did not load. It builds the screens once, with the development line and the
+    /// owner's (Q179), or on the problem screen when that catalogue did not load. A release build passes the code screen
+    /// and the consent screen at once (<see cref="ClosedTestStart"/>, Q200), and its screens show no tester code. It
+    /// builds the screens once, with the development line and the
     /// culture button only in a development build (Debug.isDebugBuild), which also replays the engine's golden records once
     /// and logs the result (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
     /// (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the document's root, its
@@ -93,6 +95,11 @@ namespace CoveredLot.Client
                 playData,
                 playData.Offers,
                 analyst);
+            if (build == BuildKind.Release)
+            {
+                ClosedTestStart.Settle(navigator, playData);
+            }
+
             _screens = new DocumentScreens(document, navigator, build, playData);
             if (build == BuildKind.Development)
             {
@@ -259,7 +266,9 @@ namespace CoveredLot.Client
             {
                 _document = document;
                 _navigator = navigator;
-                _host = new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData));
+                _host = build == BuildKind.Release
+                    ? new ScreenHost(navigator, build, TesterIdentity.Hidden)
+                    : new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData));
                 StallHooks.Connect(_host, playData.Clock);
             }
 
