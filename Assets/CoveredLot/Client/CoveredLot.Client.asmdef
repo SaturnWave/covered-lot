@@ -3,7 +3,8 @@
     "rootNamespace": "CoveredLot.Client",
     "references": [
         "CoveredLot.Core",
-        "Shared.Client"
+        "Shared.Client",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

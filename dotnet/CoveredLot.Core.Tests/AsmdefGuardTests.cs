@@ -93,7 +93,8 @@ namespace CoveredLot.Core.Tests
         /// The Client's asmdef: it references Core and overrides the precompiled references with the two engine DLLs alone,
         /// since the pictures and the session it shows hand it the engine's types (PieceId, Option, ReadOnlyArray); piece
         /// 11 named them here and in the asmdef in one commit. It references the shared client package too, whose outbox,
-        /// sink and moments the play data keeps (P12 item 8). Without the override, Unity hands the game code the package
+        /// sink and moments the play data keeps (P12 item 8), and the Input System, whose keyboard brings Android's Back
+        /// (Q200). Without the override, Unity hands the game code the package
         /// DLLs whose import settings leave Auto Reference on, NUnit and Mono.Cecil among them (seen in Unity's response
         /// file for the Client when piece 9 was reviewed).
         /// </summary>
@@ -101,7 +102,7 @@ namespace CoveredLot.Core.Tests
         {
             ["name"] = "\"CoveredLot.Client\"",
             ["rootNamespace"] = "\"CoveredLot.Client\"",
-            ["references"] = "[\"CoveredLot.Core\",\"Shared.Client\"]",
+            ["references"] = "[\"CoveredLot.Core\",\"Shared.Client\",\"Unity.InputSystem\"]",
             ["includePlatforms"] = "[]",
             ["excludePlatforms"] = "[]",
             ["allowUnsafeCode"] = "false",

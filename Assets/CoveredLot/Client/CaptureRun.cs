@@ -284,6 +284,13 @@ namespace CoveredLot.Client
         private static ScreenHost Host(UIDocument document, Navigator navigator, Window window) =>
             Shown(document, ScreenHost.ForCaptures(navigator), window);
 
+        /// <summary>
+        /// A host as the closed test's release build makes it, padded as <see cref="Host"/> pads it: no development line, no
+        /// tester code, and the settings' privacy policy plate, whose link opens nothing here.
+        /// </summary>
+        private static ScreenHost ReleaseHost(UIDocument document, Navigator navigator, Window window) =>
+            Shown(document, new ScreenHost(navigator, BuildKind.Release, TesterIdentity.Hidden, Option.Some("https://example.com/privacy"), _ => { }), window);
+
         /// <summary>The host alone on the document, padded for the window's safe area as <see cref="Host"/> pads it.</summary>
         private static ScreenHost Shown(UIDocument document, ScreenHost host, Window window)
         {
@@ -297,10 +304,10 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The store's screenshots (Q200), as a tester sees the game in the closed test's release build, sliding by tap:
-        /// the home with Level 24 next and Level 24 in play; Level 76, covered, as it opens and after two, four and six
-        /// taps, of which the ones on blocked pieces bump; the rules over it; and the release build's settings, with the
-        /// privacy notice's plate, for the user to see where it sits.
+        /// The store's screenshots (Q200), as a tester sees the game in the closed test's release build
+        /// (<see cref="ReleaseHost"/>), sliding by tap: the home with Level 24 next and Level 24 in play; Level 76, covered,
+        /// as it opens and after two, four and six taps, of which the ones on blocked pieces bump; the rules over it; and
+        /// the settings, with the privacy policy's plate, for the user to see where it sits.
         /// </summary>
         private static IEnumerator StoreShots(UIDocument document, Shooter shot, string folder)
         {
@@ -312,7 +319,7 @@ namespace CoveredLot.Client
             PlaySettings byTap = PlaySettings.Default.WithSlideBy(SlideBy.Tap);
             TestSave AtLevel(int next) => TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(next)).WithSettings(byTap);
 
-            ScreenHost early = Host(document, Saves(Path.Combine(folder, "save-store-24"), Option.Some(AtLevel(24))), Store);
+            ScreenHost early = ReleaseHost(document, Saves(Path.Combine(folder, "save-store-24"), Option.Some(AtLevel(24))), Store);
             yield return Wait(1.2f);
             yield return AtRest(early.Home, StyleNames.PlayButton);
             yield return shot.Take("store-1-home");
@@ -321,7 +328,7 @@ namespace CoveredLot.Client
             yield return Still(early);
             yield return shot.Take("store-2-level-24");
 
-            ScreenHost late = Host(document, Saves(Path.Combine(folder, "save-store-76"), Option.Some(AtLevel(76))), Store);
+            ScreenHost late = ReleaseHost(document, Saves(Path.Combine(folder, "save-store-76"), Option.Some(AtLevel(76))), Store);
             yield return Wait(1.2f);
             Press(late.Home, StyleNames.PlayButton);
             yield return Wait(1.8f);
@@ -344,8 +351,7 @@ namespace CoveredLot.Client
             yield return shot.Take("store-5-rules");
             late.ScriptHideRules();
 
-            Navigator closedTest = Saves(Path.Combine(folder, "save-store-settings"), Option.Some(AtLevel(24)));
-            ScreenHost release = Shown(document, new ScreenHost(closedTest, BuildKind.Release, TesterIdentity.Hidden, Option.Some("https://example.com/privacy"), _ => { }), Store);
+            ScreenHost release = ReleaseHost(document, Saves(Path.Combine(folder, "save-store-settings"), Option.Some(AtLevel(24))), Store);
             yield return Wait(1.2f);
             Press(release.Home, StyleNames.HomeSettings);
             yield return Wait(1.0f);

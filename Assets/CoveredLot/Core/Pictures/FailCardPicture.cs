@@ -11,8 +11,9 @@ namespace CoveredLot.Core.Pictures
     /// <summary>
     /// What the fail card shows under its sentence (P12 item 5), from the fail's choices: a row for each choice beyond the
     /// free retry and leaving, in the screen's order (the spare and the rewind for test gold, then the rewarded ad), or the
-    /// onboarding's free spare; and on a fail screen, the player's gold. A rewind's row offers its lengths, 1 to the
-    /// limit, under its line. The user's design shows no such card, so it is built from the design's parts (Q128).
+    /// onboarding's free spare; and on a fail screen that sells something, the player's gold. A rewind's row offers its
+    /// lengths, 1 to the limit, under its line. The user's design shows no such card, so it is built from the design's
+    /// parts (Q128).
     /// </summary>
     public sealed class FailCardPicture
     {
@@ -25,7 +26,10 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The rows, in the order the card stacks them; none when the fail offers only the free retry.</summary>
         public ReadOnlyArray<OfferRowPicture> Rows { get; }
 
-        /// <summary>"Your gold: 230" on a fail screen; None otherwise.</summary>
+        /// <summary>
+        /// "Your gold: 230" on a fail screen that sells something; None otherwise, and on a fail screen that sells nothing
+        /// (neither a near miss nor a rewind that wins), where the gold would stand alone with nothing to spend it on.
+        /// </summary>
         public Option<string> GoldLine { get; }
 
         /// <summary>The card of the fail the navigator shows now, with the player's gold; None while no fail shows its choices.</summary>
@@ -50,7 +54,8 @@ namespace CoveredLot.Core.Pictures
                         rows.Add(OfferRowPicture.Selling(option, screen.RewindLimit, affordable(option)));
                     }
 
-                    return new FailCardPicture(ReadOnlyArray.CopyOf(rows), Option.Some(Copy.GoldLine(balance)));
+                    Option<string> goldLine = rows.Count > 0 ? Option.Some(Copy.GoldLine(balance)) : Option.None<string>();
+                    return new FailCardPicture(ReadOnlyArray.CopyOf(rows), goldLine);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(choices), "The fail card has no picture for this kind of fail choices.");
             }

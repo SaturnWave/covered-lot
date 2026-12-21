@@ -398,6 +398,55 @@ namespace CoveredLot.Client
             }
         }
 
+        /// <summary>
+        /// Android's Back, the system's back gesture or key (<see cref="GameRoot"/>): the screen steps back as its own plates
+        /// would, and the result tells whether it did. The rules close, then Test data; the consent screen, which waits for
+        /// the player's answer, takes nothing; the settings close; over a level the play view steps back
+        /// (<see cref="PlayView.Back"/>); and the owner's level list goes home. The home screen, the code screen and the
+        /// problem screen have nothing behind them, so they take nothing, and the game goes to the background as Android's
+        /// own Back does at an app's first screen.
+        /// </summary>
+        internal bool Back()
+        {
+            if (_rulesShown)
+            {
+                HideRules();
+                return true;
+            }
+
+            if (_testDataShown)
+            {
+                HideTestData();
+                return true;
+            }
+
+            if (ConsentAsks)
+            {
+                return false;
+            }
+
+            if (_settingsShown)
+            {
+                HideSettings();
+                return true;
+            }
+
+            if (_navigator.Screen is AppScreen.Playing)
+            {
+                _play.Back();
+                return true;
+            }
+
+            if (_navigator.CanShowHome)
+            {
+                _navigator.ShowHome();
+                Repaint();
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Shows the rules, as Rules does: the development builds' captures run opens them.</summary>
         internal void ScriptShowRules() => ShowRules();
 
@@ -442,7 +491,7 @@ namespace CoveredLot.Client
                 return Option.Some(view);
             }
 
-            if (!choice.Consent.HasValue && _navigator.Screen is AppScreen.Home or AppScreen.LevelList)
+            if (ConsentAsks)
             {
                 view.ShowConsent();
                 return Option.Some(view);
@@ -450,6 +499,14 @@ namespace CoveredLot.Client
 
             return Option.None<PlayDataView>();
         }
+
+        /// <summary>
+        /// Whether the consent screen waits for the player's answer: the game keeps play data, the player has not answered,
+        /// and the home screen or the level list is on screen (consent.md's P12-1).
+        /// </summary>
+        private bool ConsentAsks =>
+            _dataView.HasValue && _choice.TryGet(out IPlayDataChoice? choice) && !choice.Consent.HasValue
+            && _navigator.Screen is AppScreen.Home or AppScreen.LevelList;
 
         private void ShowTestData()
         {

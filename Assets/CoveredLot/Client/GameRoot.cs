@@ -8,6 +8,7 @@ using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 namespace CoveredLot.Client
@@ -26,7 +27,7 @@ namespace CoveredLot.Client
     /// and logs the result (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
     /// (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the document's root, its
     /// safe-area padding current, the development line told of each change of the display and the debug overlay of each
-    /// fail's reading once it is done (P12 item 10), and the screen awake while a level is open
+    /// fail's reading once it is done (P12 item 10), the screen awake while a level is open, and Android's Back followed
     /// (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back. The play data
     /// (P12 item 8, <see cref="PlayDataKeeper"/>) opens beside the save once a captures run, which plays nothing, has gone
     /// its own way; the navigator takes its play clock and tells it each attempt, the play screen's touches and the Rules
@@ -191,6 +192,7 @@ namespace CoveredLot.Client
                 _screens.KeepInDocument();
                 _screens.KeepUpWithTheDisplay();
                 _screens.KeepAwakeWhileALevelIsOpen();
+                _screens.FollowBack();
             }
 
             _playData?.EachFrame();
@@ -248,6 +250,8 @@ namespace CoveredLot.Client
         /// give the play data the player's answers (<see cref="PlayDataView"/>).</description></item>
         /// <item><description>The debug overlay of a development build (P12 item 10): each frame the host takes in the
         /// reading of the fail on screen once it is done (<see cref="DevFailReader"/>).</description></item>
+        /// <item><description>Android's Back: the screens step back (<see cref="ScreenHost.Back"/>), or the game goes to
+        /// the background.</description></item>
         /// </list>
         /// </summary>
         private sealed class DocumentScreens
@@ -330,6 +334,34 @@ namespace CoveredLot.Client
 
             /// <summary>Takes in, in a development build, the debug overlay's reading of the fail on screen once it is done.</summary>
             public void EachFrame() => _host.EachFrame();
+
+            /// <summary>
+            /// Android's Back, the system's back gesture or key, which reaches the game as the Escape key of the Input
+            /// System's keyboard: the screens step back (<see cref="ScreenHost.Back"/>), and when they have nothing to step
+            /// back from, the game goes to the background, as Android's own Back does at an app's first screen since Android
+            /// 12. The manifest keeps the back key coming to the game: Unity's predictive back support is off, so it sets
+            /// enableOnBackInvokedCallback to false, which Android 16 heeds for an app that targets it.
+            /// </summary>
+            public void FollowBack()
+            {
+                if (Keyboard.current is not { } keyboard || !keyboard.escapeKey.wasPressedThisFrame || _host.Back())
+                {
+                    return;
+                }
+
+                ToTheBackground();
+            }
+
+            /// <summary>
+            /// Moves the game's task behind the others, as Android does for Back at an app's first screen; the activity's
+            /// object is Unity's, which keeps it, so it is not disposed here. The editor has no task to move.
+            /// </summary>
+            private static void ToTheBackground()
+            {
+#if UNITY_ANDROID && !UNITY_EDITOR
+                UnityEngine.Android.AndroidApplication.currentActivity.Call<bool>("moveTaskToBack", true);
+#endif
+            }
 
             /// <summary>The panel's size in its own units, as its root's layout gives it: at least 360 wide and 800 high.</summary>
             private static PanelSize PanelSizeOf(IPanel panel)
