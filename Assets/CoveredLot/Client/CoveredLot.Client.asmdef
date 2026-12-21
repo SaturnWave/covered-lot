@@ -3,6 +3,7 @@
     "rootNamespace": "CoveredLot.Client",
     "references": [
         "CoveredLot.Core",
+        "CoveredLot.Online",
         "Shared.Client"
     ],
     "includePlatforms": [],

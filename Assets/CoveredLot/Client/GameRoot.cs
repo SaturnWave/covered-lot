@@ -1,10 +1,12 @@
 using System;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Testing;
+using CoveredLot.Online;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -22,13 +24,17 @@ namespace CoveredLot.Client
     /// and logs the result (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
     /// (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the document's root, its
     /// safe-area padding current, the development line told of each change of the display and the debug overlay of each
-    /// fail's reading once it is done (P12 item 10), and the screen awake while a level is open
+    /// fail's reading once it is done (P12 item 10), and the screen awake while a level or the Daily Lot is in play
     /// (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back. The play data
     /// (P12 item 8, <see cref="PlayDataKeeper"/>) opens beside the save once a captures run, which plays nothing, has gone
     /// its own way; the navigator takes its play clock and tells it each attempt, the play screen's touches and the Rules
     /// view's cover reach the session in play and that clock (<see cref="StallHooks"/>), and this object tells it when the
     /// app goes to the background and back, and calls it each frame, to log a fail once its analysis is done and to watch
-    /// for a stall.
+    /// for a stall. The navigator offers the owner the Daily Lot (Q182) through a desk over the player's book beside the
+    /// save (<see cref="FileDailyBooks"/>), which asks the game's module on Unity Cloud (<see cref="CloudDaily"/>) and
+    /// reads the day from the phone's clock as the server's answers correct it, or, over the tests' and the bot's
+    /// folders, a server that never answers (<see cref="OfflineDailyServer"/>). This object tells the navigator, too,
+    /// when the app goes to the background and back, and when it has just started.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
@@ -40,6 +46,9 @@ namespace CoveredLot.Client
 
         /// <summary>The fails' analyst (P12 item 5), whose facts go back to the navigator each frame.</summary>
         private FailAnalystOnAWorker? _analyst;
+
+        /// <summary>The game's screen flow, which Awake makes; null before, and in a captures or bot run, which go their own way.</summary>
+        private Navigator? _navigator;
 
         /// <summary>
         /// The folder of the install's save in place of Application.persistentDataPath, which the PlayMode tests set to a
@@ -81,19 +90,23 @@ namespace CoveredLot.Client
                 return;
             }
 
-            PlayDataKeeper playData = PlayDataKeeper.Open(SaveFolderForTests ?? Application.persistentDataPath, Application.version);
+            string folder = SaveFolderForTests ?? Application.persistentDataPath;
+            PlayDataKeeper playData = PlayDataKeeper.Open(folder, Application.version);
             _playData = playData;
             var analyst = new FailAnalystOnAWorker();
             _analyst = analyst;
             var navigator = new Navigator(
-                new FileTestSaves(SaveFolderForTests ?? Application.persistentDataPath),
+                new FileTestSaves(folder),
                 form => LevelCatalogue.Load(new ResourcesLevelTexts(), form),
                 OwnerCode.Shipped,
                 playData.Clock,
                 playData,
                 playData.Offers,
-                analyst);
+                analyst,
+                Option.Some(DailyDeskIn(folder, playData)));
+            _navigator = navigator;
             _screens = new DocumentScreens(document, navigator, build, playData);
+            navigator.ComesToTheFront();
             if (build == BuildKind.Development)
             {
                 LogEngineSmoke();
@@ -102,6 +115,20 @@ namespace CoveredLot.Client
                     Run(run);
                 }
             }
+        }
+
+        /// <summary>
+        /// The Daily Lot's desk over the player's book in the save's folder (Q182). It asks the game's module on Unity
+        /// Cloud, whose answers' clock corrects the phone's for the day the desk reads; over a folder of the tests' or the
+        /// bot's own it asks a server that never answers, so that they never reach Unity Cloud.
+        /// </summary>
+        private DailyDesk DailyDeskIn(string folder, PlayDataKeeper playData)
+        {
+            var clock = new CorrectedClock(PhoneClock.Now);
+            IDailyServer server = SaveFolderForTests is null
+                ? new CloudDaily(routine => StartCoroutine(routine), clock.ServerSaid)
+                : OfflineDailyServer.Instance;
+            return new DailyDesk(new FileDailyBooks(folder), server, () => clock.Now, playData.Clock);
         }
 
         /// <summary>
@@ -200,9 +227,22 @@ namespace CoveredLot.Client
         /// <summary>
         /// The app went to the background or came back (P12 item 8): the play data's clock stops or runs again, its
         /// game-session counts follow, and going to the background sends its pending batches, the moment Android may stop
-        /// the app.
+        /// the app. Going there, the Daily Lot's first try in play is kept as it stands; coming back, a record that waits
+        /// is sent and the Daily Lot's pages turn over to a new day that began meanwhile.
         /// </summary>
-        private void OnApplicationPause(bool paused) => _playData?.Paused(paused);
+        private void OnApplicationPause(bool paused)
+        {
+            if (paused)
+            {
+                _navigator?.GoesToTheBackground();
+            }
+            else
+            {
+                _navigator?.ComesToTheFront();
+            }
+
+            _playData?.Paused(paused);
+        }
 
         /// <summary>The game lost or gained the focus, as under the notification shade: the play data's clock stops or runs again.</summary>
         private void OnApplicationFocus(bool focused) => _playData?.Focused(focused);
@@ -230,8 +270,8 @@ namespace CoveredLot.Client
         /// units, made whole and non-negative (<see cref="Whole"/>), give SafeInsets, which the host takes as its padding
         /// whenever it differs from the padding it has. When the screen's size or safe area differs from the last seen,
         /// the host also writes its development line again.</description></item>
-        /// <item><description>The sleep timeout: NeverSleep while a level is open, and the device's own setting on any
-        /// other screen, set whenever it should change.</description></item>
+        /// <item><description>The sleep timeout: NeverSleep while a level or the Daily Lot is in play, and the device's own
+        /// setting on any other screen, set whenever it should change.</description></item>
         /// <item><description>The stall clock's hooks: the play screen's touches and the Rules view's cover of a level in
         /// play reach the session in play and the play data's clock (<see cref="StallHooks"/>).</description></item>
         /// <item><description>The play data's screens: the consent screen until the player answers, and Test data, which
@@ -302,7 +342,7 @@ namespace CoveredLot.Client
 
             public void KeepAwakeWhileALevelIsOpen()
             {
-                int wanted = _navigator.Screen is AppScreen.Playing ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
+                int wanted = _navigator.Screen.SessionInPlay.HasValue ? SleepTimeout.NeverSleep : SleepTimeout.SystemSetting;
                 if (!_sleepTimeout.TryGet(out int current) || current != wanted)
                 {
                     Screen.sleepTimeout = wanted;

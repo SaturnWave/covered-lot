@@ -36,9 +36,9 @@ namespace CoveredLot.Client
         /// <summary>The play screen was touched: the session in play, if any, takes the touch.</summary>
         private void Touched()
         {
-            if (_navigator.Screen is AppScreen.Playing playing)
+            if (_navigator.Screen.SessionInPlay.TryGet(out GameSession? session))
             {
-                playing.Session.Touched();
+                session.Touched();
             }
         }
 

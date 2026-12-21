@@ -183,7 +183,7 @@ namespace CoveredLot.Client
 
             var steady = System.Diagnostics.Stopwatch.StartNew();
             var clock = new FrontPlayClock(() => steady.ElapsedMilliseconds);
-            return new PlayDataKeeper(folder, build, clock, new PhoneFolderSink(System.IO.Path.Combine(folder, SinkFolderName)), PhoneNow, AnalyseOnAWorker);
+            return new PlayDataKeeper(folder, build, clock, new PhoneFolderSink(System.IO.Path.Combine(folder, SinkFolderName)), PhoneClock.Now, AnalyseOnAWorker);
         }
 
         /// <summary>
@@ -328,9 +328,6 @@ namespace CoveredLot.Client
 
         /// <summary>"Stop and delete": the withdrawal, at the phone's moment.</summary>
         public void StopAndDelete() => Answered(new PlayDataConsent.Withdrawn(_now()));
-
-        /// <summary>The phone's clock as a UTC moment, never before 1970.</summary>
-        private static UtcInstant PhoneNow() => new UtcInstant(Math.Max(0L, DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
 
         /// <summary>The engine's fail analysis of the attempt, on a worker thread of the thread pool.</summary>
         private static Task<FailFacts> AnalyseOnAWorker(FailedAttempt failed) => Task.Run(() => failed.Analyse());

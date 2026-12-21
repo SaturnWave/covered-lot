@@ -66,10 +66,14 @@ namespace CoveredLot.Core
         /// <summary>In place of everyone's figures when the server refused the player's try.</summary>
         public const string DailyNotCounted = "This try could not be counted.";
 
-        /// <summary>The totals' words: the days solved, the running count, and the longest run.</summary>
-        public const string DailyDaysSolved = "DAYS SOLVED";
+        /// <summary>The totals' words: the days solved and the running count, each on two lines, and the longest run.</summary>
+        public const string DailyDaysSolvedTop = "DAYS";
 
-        public const string DailyInARow = "IN A ROW";
+        public const string DailyDaysSolvedBottom = "SOLVED";
+
+        public const string DailyInARowTop = "IN A";
+
+        public const string DailyInARowBottom = "ROW";
 
         public const string DailyBest = "BEST";
 

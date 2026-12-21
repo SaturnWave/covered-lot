@@ -11,29 +11,31 @@ using Xunit;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The Unity side of the compile rules (design sections 3, 8.1, 8.7 and 10a). The five CoveredLot assemblies are Core,
-    /// the Client, the Editor, the Bot and Online, and each asmdef is pinned property by property: Core's keeps it Unity-free and
-    /// lets it see only the engine DLLs it names and the shared client package, and the .NET build of Core references no
-    /// more; the Client's overrides the precompiled references with the two engine DLLs alone, whose types Core's pictures
-    /// and session hand it, and names the shared client package, whose outbox and sink the play data keeps (P12 item 8);
-    /// the Editor's with none, so it does not compile against the engine DLLs; and the Bot's, the game bot that plays the
-    /// screens with the engine's bots (Q160), builds only in the editor and in development builds, so no release build
-    /// holds it, and names the engine's bot DLL besides the Client's and Core's; and Online's, the game's player on Unity
-    /// Cloud (Q171), names Core, the two engine DLLs and only the three services assemblies it calls. The four test
-    /// assemblies under Assets/Tests (Support, EditMode, PlayMode and Online, the sign-in test that runs on demand) are
-    /// pinned the same way: each is built only with the tests (UNITY_INCLUDE_TESTS), referenced by no assembly that does not name it, and given NUnit, and the engine DLLs
-    /// where its tests call the engine, by name. No other asmdef may sit under Assets/CoveredLot or Assets/Tests. No
-    /// assembly allows unsafe code, and every assembly of both folders carries its own csc.rsp, because a csc.rsp at the
-    /// Assets root would apply to every package as well. Unity and the .NET build compile the same files into Core: the
-    /// .NET build takes every .cs under Assets/CoveredLot/Core, so no other asmdef or asmref may move files in or out of
-    /// Core in Unity, and no source may sit where Unity does not import it. Every C# source under Assets lies in the
-    /// folder of one of the nine asmdefs or of the shared client package's two, which tools/sync-engine.sh stages from the
-    /// engine under Assets/Generated (P11), and no asmref sits anywhere under Assets, so Unity compiles each source into
-    /// one of those eleven assemblies: none into Assembly-CSharp, and none into a package's assembly. Nor does Unity find code
-    /// anywhere else: the Packages folder holds only the manifest and its lock file, so no embedded package is compiled,
-    /// and no DLL lies under Assets but the four engine DLLs and the engine's replay validator, which lies in a folder Unity
-    /// does not import. Every walk compares extensions in any letter case, as MSBuild on Windows takes Copy.CS for a C#
-    /// source.
+    /// The Unity side of the compile rules (design sections 3, 8.1, 8.7 and 10a). The five CoveredLot assemblies are
+    /// Core, the Client, the Editor, the Bot and Online, and each asmdef is pinned property by property: Core's keeps
+    /// it Unity-free and lets it see only the engine DLLs it names and the shared client package, and the .NET build of
+    /// Core references no more; the Client's overrides the precompiled references with the two engine DLLs alone, whose
+    /// types Core's pictures and session hand it, and names the shared client package, whose outbox and sink the play
+    /// data keeps (P12 item 8), and Online, through which the Daily Lot reaches Unity Cloud (Q182); the Editor's with
+    /// none, so it does not compile against the engine DLLs; and the Bot's, the game bot that plays the screens with
+    /// the engine's bots (Q160), builds only in the editor and in development builds, so no release build holds it, and
+    /// names the engine's bot DLL besides the Client's and Core's; and Online's, the game's player on Unity Cloud
+    /// (Q171), names Core, the shared client package, the two engine DLLs and only the three services assemblies it
+    /// calls. The four test assemblies under Assets/Tests (Support, EditMode, PlayMode and Online, the sign-in test
+    /// that runs on demand) are pinned the same way: each is built only with the tests (UNITY_INCLUDE_TESTS),
+    /// referenced by no assembly that does not name it, and given NUnit, and the engine DLLs where its tests call the
+    /// engine, by name. No other asmdef may sit under Assets/CoveredLot or Assets/Tests. No assembly allows unsafe
+    /// code, and every assembly of both folders carries its own csc.rsp, because a csc.rsp at the Assets root would
+    /// apply to every package as well. Unity and the .NET build compile the same files into Core: the .NET build takes
+    /// every .cs under Assets/CoveredLot/Core, so no other asmdef or asmref may move files in or out of Core in Unity,
+    /// and no source may sit where Unity does not import it. Every C# source under Assets lies in the folder of one of
+    /// the nine asmdefs or of the shared client package's two, which tools/sync-engine.sh stages from the engine under
+    /// Assets/Generated (P11), and no asmref sits anywhere under Assets, so Unity compiles each source into one of
+    /// those eleven assemblies: none into Assembly-CSharp, and none into a package's assembly. Nor does Unity find code
+    /// anywhere else: the Packages folder holds only the manifest and its lock file, so no embedded package is
+    /// compiled, and no DLL lies under Assets but the four engine DLLs and the engine's replay validator, which lies in
+    /// a folder Unity does not import. Every walk compares extensions in any letter case, as MSBuild on Windows takes
+    /// Copy.CS for a C# source.
     /// </summary>
     public sealed class AsmdefGuardTests
     {
@@ -103,7 +105,8 @@ namespace CoveredLot.Core.Tests
         /// The Client's asmdef: it references Core and overrides the precompiled references with the two engine DLLs alone,
         /// since the pictures and the session it shows hand it the engine's types (PieceId, Option, ReadOnlyArray); piece
         /// 11 named them here and in the asmdef in one commit. It references the shared client package too, whose outbox,
-        /// sink and moments the play data keeps (P12 item 8). Without the override, Unity hands the game code the package
+        /// sink and moments the play data keeps (P12 item 8), and the Online assembly, whose server the Daily Lot's desk
+        /// asks for the day's lot and sends its record to (Q182). Without the override, Unity hands the game code the package
         /// DLLs whose import settings leave Auto Reference on, NUnit and Mono.Cecil among them (seen in Unity's response
         /// file for the Client when piece 9 was reviewed).
         /// </summary>
@@ -111,7 +114,7 @@ namespace CoveredLot.Core.Tests
         {
             ["name"] = "\"CoveredLot.Client\"",
             ["rootNamespace"] = "\"CoveredLot.Client\"",
-            ["references"] = "[\"CoveredLot.Core\",\"Shared.Client\"]",
+            ["references"] = "[\"CoveredLot.Core\",\"CoveredLot.Online\",\"Shared.Client\"]",
             ["includePlatforms"] = "[]",
             ["excludePlatforms"] = "[]",
             ["allowUnsafeCode"] = "false",
@@ -169,16 +172,17 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>
         /// The Online assembly, the game's player on Unity Cloud (Q171): every platform, Core and the two engine DLLs whose
-        /// types a won level's record carries, and of Unity's services only the three assemblies it calls: Services Core,
-        /// which starts them, its Environments, which names the project's one environment, and Authentication, which signs
-        /// the player in. It calls the game's Cloud Code module over HTTPS, so no Cloud Code client assembly is named. Of
-        /// the other assemblies only the sign-in test's names it, since the first online feature is P15's.
+        /// types a won level's record carries, the shared client package, whose instant the server's clock is read into,
+        /// and of Unity's services only the three assemblies it calls: Services Core, which starts them, its Environments,
+        /// which names the project's one environment, and Authentication, which signs the player in. It calls the game's
+        /// Cloud Code module over HTTPS, so no Cloud Code client assembly is named. Of the other assemblies the Client names
+        /// it, for the Daily Lot (Q182), and so does the sign-in test's.
         /// </summary>
         private static readonly IReadOnlyDictionary<string, string> ExpectedOnlineAsmdef = new Dictionary<string, string>(StringComparer.Ordinal)
         {
             ["name"] = "\"CoveredLot.Online\"",
             ["rootNamespace"] = "\"CoveredLot.Online\"",
-            ["references"] = "[\"CoveredLot.Core\",\"Unity.Services.Core\",\"Unity.Services.Core.Environments\",\"Unity.Services.Authentication\"]",
+            ["references"] = "[\"CoveredLot.Core\",\"Shared.Client\",\"Unity.Services.Core\",\"Unity.Services.Core.Environments\",\"Unity.Services.Authentication\"]",
             ["includePlatforms"] = "[]",
             ["excludePlatforms"] = "[]",
             ["allowUnsafeCode"] = "false",
@@ -283,7 +287,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_client_asmdef_references_Core_and_only_the_two_engine_dlls()
+        public void The_client_asmdef_references_Core_Online_the_shared_client_and_only_the_two_engine_dlls()
         {
             AssertAsmdefHolds(ClientAsmdef, ExpectedClientAsmdef);
         }
@@ -301,7 +305,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_online_asmdef_references_Core_the_two_engine_dlls_and_only_the_three_services_assemblies_it_calls()
+        public void The_online_asmdef_references_Core_the_shared_client_the_two_engine_dlls_and_only_the_three_services_assemblies_it_calls()
         {
             AssertAsmdefHolds(OnlineAsmdef, ExpectedOnlineAsmdef);
         }

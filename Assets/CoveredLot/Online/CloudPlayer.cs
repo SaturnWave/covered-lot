@@ -5,9 +5,11 @@ using System.Text;
 using System.Threading.Tasks;
 using CoveredLot.Core;
 using CoveredLot.Core.Online;
+using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Json;
 using PuzzleCore.Records;
+using SharedClient;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Core.Environments;
@@ -20,9 +22,11 @@ namespace CoveredLot.Online
     /// The game's player on Unity Cloud (Q171): an anonymous account in the project's one environment, production (U30),
     /// signed in through Unity's Authentication package with Targeting off, so signing in sends no device attributes. The
     /// player calls the game's Cloud Code module over HTTPS with its own token, which is Cloud Code's public client API, and
-    /// deletes its own data and its account as the phone will. Nothing in play uses it yet, since the first online feature
-    /// is P15's: only the sign-in test, which runs on demand. Each call is a coroutine that reports its outcome once, when
-    /// it ends; the player's token is read when a request is made and is never kept or logged.
+    /// deletes its own data and its account as the phone will. The Daily Lot signs in the installation's player
+    /// (<see cref="SignIn"/>, through <see cref="CloudDaily"/>); the sign-in test, which runs on demand, signs in new ones.
+    /// Each call is a coroutine that reports its outcome once, when it ends; the player's token is read when a request is
+    /// made and is never kept or logged. Each answer's Date header, the server's clock, goes to
+    /// <see cref="ServerClockRead"/>.
     /// </summary>
     public sealed class CloudPlayer
     {
@@ -34,10 +38,84 @@ namespace CoveredLot.Online
 
         private const long HttpOk = 200;
 
+        /// <summary>The profile the installation's player is kept in: Unity's own default, which a game that names none uses.</summary>
+        private const string InstallationProfile = "default";
+
+        /// <summary>How long starting Unity's services, or a sign-in, may take before the game stops waiting for it.</summary>
+        private const float SignInSeconds = 30f;
+
+        /// <summary>The HTTP header that carries the server's clock, as RFC 1123 writes it.</summary>
+        private const string DateHeader = "Date";
+
         private CloudPlayer(string id) => Id = id;
 
         /// <summary>The account's id, which names the player's data in every service.</summary>
         public string Id { get; }
+
+        /// <summary>What to do with the server's clock, as each answer's Date header gives it, to the second. Nothing by default.</summary>
+        public Action<UtcInstant> ServerClockRead { get; set; } = _ => { };
+
+        /// <summary>Whether this player is the one signed in, with a sign-in that still holds.</summary>
+        public bool IsAuthorized
+        {
+            get
+            {
+                IAuthenticationService authentication = AuthenticationService.Instance;
+                return authentication.IsAuthorized && string.Equals(authentication.PlayerId, Id, StringComparison.Ordinal);
+            }
+        }
+
+        /// <summary>
+        /// Starts Unity's services if they have not started, then signs in the installation's player, keeping its session
+        /// (Q114): the first sign-in makes the anonymous account, and every later one signs the same account in again from
+        /// the session its profile keeps. The player signed in already, with a sign-in that holds, is reported at once; one
+        /// whose sign-in has lapsed, or a player of another profile, is signed out first, keeping its session. Starting the
+        /// services and signing in each fail once they have taken 30 seconds; Unity's task goes on, and a later sign-in finds
+        /// what it did.
+        /// </summary>
+        public static IEnumerator SignIn(Action<CloudOutcome<CloudPlayer>> report)
+        {
+            if (UnityServices.State != ServicesInitializationState.Initialized)
+            {
+                Task start = UnityServices.InitializeAsync(new InitializationOptions().SetEnvironmentName(Environment).SetProfile(InstallationProfile));
+                yield return WaitAtMost(start, SignInSeconds);
+                if (EndOf(start, "Unity's services did not start") is CloudOutcome.Failed notStarted)
+                {
+                    report(new CloudOutcome<CloudPlayer>.Failed(notStarted.Reason));
+                    yield break;
+                }
+            }
+
+            IAuthenticationService authentication = AuthenticationService.Instance;
+            authentication.Targeting.SetEnabled(false);
+            bool inItsProfile = string.Equals(authentication.Profile, InstallationProfile, StringComparison.Ordinal);
+            if (inItsProfile && authentication.IsAuthorized)
+            {
+                report(new CloudOutcome<CloudPlayer>.Done(new CloudPlayer(authentication.PlayerId)));
+                yield break;
+            }
+
+            if (authentication.IsSignedIn)
+            {
+                authentication.SignOut(clearCredentials: false);
+            }
+
+            if (!inItsProfile)
+            {
+                authentication.SwitchProfile(InstallationProfile);
+            }
+
+            Task signIn = authentication.SignInAnonymouslyAsync();
+            yield return WaitAtMost(signIn, SignInSeconds);
+            if (EndOf(signIn, "The installation's player was not signed in") is CloudOutcome.Failed notSignedIn)
+            {
+                report(new CloudOutcome<CloudPlayer>.Failed(notSignedIn.Reason));
+            }
+            else
+            {
+                report(new CloudOutcome<CloudPlayer>.Done(new CloudPlayer(authentication.PlayerId)));
+            }
+        }
 
         /// <summary>
         /// Starts Unity's services if they have not started, then signs in a new anonymous player in the profile, the
@@ -104,6 +182,27 @@ namespace CoveredLot.Online
             });
         }
 
+        /// <summary>
+        /// Asks the module's GetDaily for the lot of the server's day, which opens the player's first try at it unless it is
+        /// open or counted (Q182), and reports the answer as the phone reads it.
+        /// </summary>
+        public IEnumerator GetDaily(Action<CloudOutcome<DailyAnswer>> report)
+        {
+            ModuleCall call = ModuleCall.GetDaily();
+            CloudOutcome<string> reply = Unanswered(call);
+            yield return Send(call, outcome => reply = outcome);
+            report(Read(call, reply, DailyAnswerJson.ReadDaily));
+        }
+
+        /// <summary>Sends the record of a first try at the Daily Lot that has ended to the module's SubmitDaily, and reports its answer.</summary>
+        public IEnumerator SubmitDaily(ActionRecord<Exit> record, Action<CloudOutcome<DailyRecordAnswer>> report)
+        {
+            ModuleCall call = ModuleCall.SubmitDaily(record);
+            CloudOutcome<string> reply = Unanswered(call);
+            yield return Send(call, outcome => reply = outcome);
+            report(Read(call, reply, DailyAnswerJson.ReadRecordAnswer));
+        }
+
         /// <summary>Deletes the player's Cloud Save data, in each access class, through the module's DeleteMyData.</summary>
         public IEnumerator DeleteMyData(Action<CloudOutcome> report)
         {
@@ -133,9 +232,10 @@ namespace CoveredLot.Online
 
         /// <summary>
         /// Posts the call to the module with the signed-in player's token and reports the body of a 200 answer. Any other
-        /// answer fails with its status and Cloud Code's error text, and no answer with the request's error.
+        /// answer fails with its status and Cloud Code's error text, and no answer with the request's error. The clock of
+        /// any answer with a Date header that reads goes to <see cref="ServerClockRead"/> first.
         /// </summary>
-        private static IEnumerator Send(ModuleCall call, Action<CloudOutcome<string>> report)
+        private IEnumerator Send(ModuleCall call, Action<CloudOutcome<string>> report)
         {
             string projectId = Application.cloudProjectId;
             if (string.IsNullOrEmpty(projectId))
@@ -160,6 +260,11 @@ namespace CoveredLot.Online
             request.SetRequestHeader("Content-Type", "application/json");
             request.SetRequestHeader("Authorization", "Bearer " + authentication.AccessToken);
             yield return request.SendWebRequest();
+            if (ServerClockOf(request).TryGet(out UtcInstant serverNow))
+            {
+                ServerClockRead(serverNow);
+            }
+
             if (request.result == UnityWebRequest.Result.Success && request.responseCode == HttpOk)
             {
                 report(new CloudOutcome<string>.Done(request.downloadHandler.text));
@@ -174,6 +279,60 @@ namespace CoveredLot.Online
                 report(new CloudOutcome<string>.Failed(call.Function + " got no answer: " + request.error));
             }
         }
+
+        /// <summary>The server's clock as the answer's Date header gives it (RFC 1123, in UTC), to the second; None without a header that reads.</summary>
+        private static Option<UtcInstant> ServerClockOf(UnityWebRequest request)
+        {
+            string? date = request.GetResponseHeader(DateHeader);
+            return date is not null
+                && DateTimeOffset.TryParseExact(date, "r", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out DateTimeOffset at)
+                ? Option.Some(new UtcInstant(at.ToUnixTimeSeconds()))
+                : Option.None<UtcInstant>();
+        }
+
+        /// <summary>
+        /// The answer in a call's reply, as the reader reads it; a reply that does not read fails with the paths of the
+        /// problems found, but not their wording, which may quote what the answer holds, such as a lot's text.
+        /// </summary>
+        private static CloudOutcome<T> Read<T>(ModuleCall call, CloudOutcome<string> reply, Func<string, FileLoadResult<T>> read)
+            where T : class
+        {
+            switch (reply)
+            {
+                case CloudOutcome<string>.Failed failed:
+                    return new CloudOutcome<T>.Failed(failed.Reason);
+                case CloudOutcome<string>.Done done:
+                    switch (read(done.Value))
+                    {
+                        case FileLoadResult<T>.Loaded loaded:
+                            return new CloudOutcome<T>.Done(loaded.Value);
+                        case FileLoadResult<T>.Invalid invalid:
+                            var paths = new StringBuilder(call.Function + "'s answer does not read at:");
+                            foreach (FileProblem problem in invalid.Problems)
+                            {
+                                paths.Append(' ').Append(problem.Path).Append(';');
+                            }
+
+                            return new CloudOutcome<T>.Failed(paths.ToString());
+                        case var other:
+                            throw new UnknownEngineCaseException(other);
+                    }
+
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(reply), reply, "A call reports done or failed.");
+            }
+        }
+
+        /// <summary>Waits until the task ends or the seconds have passed, by the real time since the game started.</summary>
+        private static IEnumerator WaitAtMost(Task task, float seconds)
+        {
+            float until = Time.realtimeSinceStartup + seconds;
+            yield return new WaitUntil(() => task.IsCompleted || Time.realtimeSinceStartup > until);
+        }
+
+        /// <summary>The outcome of a task waited for at most a while: failed when it has not ended, otherwise as it ended.</summary>
+        private static CloudOutcome EndOf(Task task, string failure) =>
+            task.IsCompleted ? OutcomeOf(task, failure) : new CloudOutcome.Failed(failure + ": it took more than 30 seconds.");
 
         /// <summary>What a call reports until its request ends: it has had no answer.</summary>
         private static CloudOutcome<string> Unanswered(ModuleCall call) =>

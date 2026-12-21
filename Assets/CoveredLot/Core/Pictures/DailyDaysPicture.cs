@@ -64,10 +64,11 @@ namespace CoveredLot.Core.Pictures
 
             public ReadOnlyArray<DailyDayPicture> Row { get; }
 
-            /// <summary>"0", before <see cref="SolvedWord"/>.</summary>
+            /// <summary>"0", before <see cref="SolvedWords"/>.</summary>
             public string Solved { get; }
 
-            public string SolvedWord { get; } = Copy.DailyDaysSolved;
+            /// <summary>"DAYS" over "SOLVED".</summary>
+            public ReadOnlyArray<string> SolvedWords { get; } = ReadOnlyArray.Of(Copy.DailyDaysSolvedTop, Copy.DailyDaysSolvedBottom);
 
             /// <summary>The first reward; None when none is left.</summary>
             public Option<RewardLine> Reward { get; }
@@ -89,15 +90,17 @@ namespace CoveredLot.Core.Pictures
 
             public ReadOnlyArray<DailyDayPicture> Row { get; }
 
-            /// <summary>"23", before <see cref="SolvedWord"/>.</summary>
+            /// <summary>"23", before <see cref="SolvedWords"/>.</summary>
             public string Solved { get; }
 
-            public string SolvedWord { get; } = Copy.DailyDaysSolved;
+            /// <summary>"DAYS" over "SOLVED".</summary>
+            public ReadOnlyArray<string> SolvedWords { get; } = ReadOnlyArray.Of(Copy.DailyDaysSolvedTop, Copy.DailyDaysSolvedBottom);
 
-            /// <summary>"6", before <see cref="InARowWord"/>.</summary>
+            /// <summary>"6", before <see cref="InARowWords"/>.</summary>
             public string InARow { get; }
 
-            public string InARowWord { get; } = Copy.DailyInARow;
+            /// <summary>"IN A" over "ROW".</summary>
+            public ReadOnlyArray<string> InARowWords { get; } = ReadOnlyArray.Of(Copy.DailyInARowTop, Copy.DailyInARowBottom);
 
             /// <summary>"11", after <see cref="BestWord"/>.</summary>
             public string Best { get; }

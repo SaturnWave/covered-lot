@@ -42,7 +42,7 @@ namespace CoveredLot.Core.Tests
             Assert.False(page.Slip.HasValue);
             DailyDaysPicture.FirstDay days = Assert.IsType<DailyDaysPicture.FirstDay>(page.Days);
             Assert.Equal("THU o|FRI o|SAT o|SUN o|MON o|TUE o|WED o", Row(days.Row));
-            Assert.Equal("0 DAYS SOLVED", days.Solved + " " + days.SolvedWord);
+            Assert.Equal("0 DAYS SOLVED", days.Solved + " " + string.Join(" ", days.SolvedWords));
             Assert.Equal("At 7 days: 100 gold.", Line(days.Reward));
         }
 
@@ -179,8 +179,8 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal("FRI *1|SAT|SUN|MON *0|TUE *3|WED *2|THU o", Row(days.Row));
             Assert.Equal(new[] { 6 }, IndicesOf(days.Row, day => day.IsToday));
-            Assert.Equal("6 DAYS SOLVED", days.Solved + " " + days.SolvedWord);
-            Assert.Equal("IN A ROW", days.InARowWord);
+            Assert.Equal("6 DAYS SOLVED", days.Solved + " " + string.Join(" ", days.SolvedWords));
+            Assert.Equal(new[] { "IN A", "ROW" }, days.InARowWords);
             Assert.Equal("BEST", days.BestWord);
             Assert.Equal("At 7 days: 100 gold.", Line(days.Reward));
         }

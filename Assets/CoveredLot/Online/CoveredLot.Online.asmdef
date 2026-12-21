@@ -3,6 +3,7 @@
     "rootNamespace": "CoveredLot.Online",
     "references": [
         "CoveredLot.Core",
+        "Shared.Client",
         "Unity.Services.Core",
         "Unity.Services.Core.Environments",
         "Unity.Services.Authentication"
