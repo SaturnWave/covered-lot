@@ -19,7 +19,8 @@
 #     rule), as the llvm-readelf of the NDK the build used reads them;
 #   - tools/StripSignature.java takes the debug key's signature off, and jarsigner signs the bundle with the upload key,
 #     asking in this terminal for the passwords itself: they pass through neither this script, Unity, a file nor a log.
-#     jarsigner -verify then checks the signature, and that the debug key's is gone.
+#     It gets three tries, since the work folder goes when the script ends, built bundle and all. jarsigner -verify
+#     then checks the signature, and that the debug key's is gone.
 # The upload keystore lives outside every repo and every synced folder, with an encrypted copy in the user's cloud
 # storage (Q86); the script never makes one, and refuses one inside a git repository, or where git cannot tell, or
 # inside a folder that the cloud drive's client syncs, as Windows names those in the environment (another sync client
@@ -407,9 +408,22 @@ if [ "$check" -eq 1 ]; then
   mv "$unsigned" "$bundle"
 else
   "$java" "$(windows_path tools/StripSignature.java)" "$(windows_path "$unsigned")" "$(windows_path "$WORK/stripped.aab")"
-  echo "build-release: jarsigner asks for the upload key's passwords"
-  "$jarsigner" -keystore "$keystore" -sigalg SHA256withRSA -digestalg SHA-256 \
-    -signedjar "$(windows_path "$bundle")" "$(windows_path "$WORK/stripped.aab")" "$alias_name"
+  # Three tries: finish deletes the work folder, built bundle and all, when the script ends.
+  echo "build-release: jarsigner asks for the upload key's passwords, up to three tries"
+  signed=0
+  for try in 1 2 3; do
+    if "$jarsigner" -keystore "$keystore" -sigalg SHA256withRSA -digestalg SHA-256 \
+      -signedjar "$(windows_path "$bundle")" "$(windows_path "$WORK/stripped.aab")" "$alias_name"; then
+      signed=1
+      break
+    fi
+    rm -f "$bundle"
+    echo "build-release: jarsigner signed nothing (try $try of 3)" >&2
+  done
+  if [ "$signed" -ne 1 ]; then
+    echo "build-release: jarsigner signed nothing in three tries" >&2
+    exit 1
+  fi
   verified="$("$jarsigner" -verify -verbose -certs "$(windows_path "$bundle")" | tr -d '\r')"
   grep -q -x 'jar verified.' <<< "$verified" || { echo "build-release: jarsigner did not verify the signed bundle" >&2; exit 1; }
   if grep -q 'CN=Android Debug' <<< "$verified"; then
