@@ -4,6 +4,7 @@ using CoveredLot.Client.Chrome;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
