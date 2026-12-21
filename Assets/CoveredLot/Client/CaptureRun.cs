@@ -58,6 +58,12 @@ namespace CoveredLot.Client
         /// <summary>The store's screenshots' tester: a code of form A, whose first character's place in the alphabet is even.</summary>
         private const string StoreTester = "A7Q2MJ";
 
+        /// <summary>
+        /// The names of Level 76's store shots after two, four and six taps, written out: the Client formats no number
+        /// (UnityChecks).
+        /// </summary>
+        private static readonly ReadOnlyArray<string> AfterTaps = ReadOnlyArray.Of("store-4-level-76-tap-2", "store-4-level-76-tap-4", "store-4-level-76-tap-6");
+
         public static IEnumerator Run(UIDocument document, string folder)
         {
             Directory.CreateDirectory(folder);
@@ -349,7 +355,7 @@ namespace CoveredLot.Client
                 if (piece % 2 == 1)
                 {
                     yield return Still(late);
-                    yield return shot.Take("store-4-level-76-tap-" + (piece + 1));
+                    yield return shot.Take(AfterTaps[piece / 2]);
                 }
             }
 
