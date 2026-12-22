@@ -277,7 +277,7 @@ namespace CoveredLotCloud
             if (side.Who.TryGet(out DuelOpponent? who))
             {
                 json[PlayerField] = who.Player;
-                json[LeagueAnswerJson.NameMember] = StoredJson.ArrayOf(who.Name);
+                StoredJson.AddBadge(json, who.Badge);
             }
 
             json[RatingField] = DuelJson.RatingJson(side.Rating);
@@ -300,7 +300,7 @@ namespace CoveredLotCloud
         private static DuelSide SideOf(JObject side) => new(
             side[PlayerField] is null
                 ? Option.None<DuelOpponent>()
-                : Option.Some(new DuelOpponent(StoredJson.TextIn(side, PlayerField, What), StoredJson.NameIn(side, What))),
+                : Option.Some(new DuelOpponent(StoredJson.TextIn(side, PlayerField, What), StoredJson.BadgeIn(side, What))),
             DuelJson.RatingIn(side, RatingField, What));
 
         private static FriendCode CodeIn(JObject state) =>

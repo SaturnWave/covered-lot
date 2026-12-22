@@ -73,8 +73,8 @@ namespace CoveredLotCloud
         /// <summary>From the highest rating down, equal ratings in the order of their names, then of their ids, so that every call shows one order.</summary>
         private static IEnumerable<RatedPlayer> InOrder(IEnumerable<RatedPlayer> players) =>
             players.OrderByDescending(player => player.Row.Rating)
-                .ThenBy(player => player.Row.Name.First)
-                .ThenBy(player => player.Row.Name.Second)
+                .ThenBy(player => player.Row.Badge.Name.First)
+                .ThenBy(player => player.Row.Badge.Name.Second)
                 .ThenBy(player => player.Player, StringComparer.Ordinal);
 
         /// <summary>The top's rows, each at the place its rating gives.</summary>

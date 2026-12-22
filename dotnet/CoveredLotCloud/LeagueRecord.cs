@@ -9,13 +9,14 @@ namespace CoveredLotCloud
 {
     /// <summary>
     /// A player's league record, the Protected Cloud Save item <see cref="Key"/> beside their daily record, which the player
-    /// can read and only a server can write (docs/league-server.md): their name, drawn at their first join; the groups they
-    /// joined, one for each period, which stay listed when they leave the league, so that coming back puts them in the same
-    /// groups, and which the close takes off when it writes the period's result; and their closed periods' results, each
-    /// with whether GetLeague has answered it.
-    /// <c>{"v":1,"name":[12,345],"groups":[{"kind":"weekly","period":"2026-12-14","group":3}],"results":[{"kind":"weekly","period":"2026-12-07","place":3,"size":30,"points":12,"band":"third","seen":true}]}</c>.
-    /// A record is first written at its player's first join or first duel (<see cref="Named"/>), so every stored record has
-    /// a name. Only the module writes it, so a stored value of another shape does not read.
+    /// can read and only a server can write (docs/league-server.md): their badge, its name drawn at their first join and its
+    /// sign chosen by them; the groups they joined, one for each period, which stay listed when they leave the league, so that
+    /// coming back puts them in the same groups, and which the close takes off when it writes the period's result; and their
+    /// closed periods' results, each with whether GetLeague has answered it.
+    /// <c>{"v":1,"name":[12,345],"sign":"snail","groups":[{"kind":"weekly","period":"2026-12-14","group":3}],"results":[{"kind":"weekly","period":"2026-12-07","place":3,"size":30,"points":12,"band":"third","seen":true}]}</c>,
+    /// "sign" only while the player stands one beside their name.
+    /// A record is first written at its player's first join, first duel or first choice of a sign (<see cref="Named"/>), so
+    /// every stored record has a name. Only the module writes it, so a stored value of another shape does not read.
     /// </summary>
     public sealed class LeagueRecord
     {
@@ -26,28 +27,31 @@ namespace CoveredLotCloud
         private const string ResultsField = "results";
         private const string GroupField = "group";
         private const string SeenField = "seen";
-        private const int RecordFieldCount = 4;
+
+        /// <summary>The version, the name, the groups and the results, which every record holds; a sign comes beside them.</summary>
+        private const int LeastRecordFieldCount = 4;
+
         private const int GroupFieldCount = 3;
         private const int ResultFieldCount = 7;
         private const string What = "The player's league record";
 
-        private LeagueRecord(Option<LeagueName> name, IReadOnlyList<LeagueGroup> groups, IReadOnlyList<KeptResult> results)
+        private LeagueRecord(Option<PlayerBadge> badge, IReadOnlyList<LeagueGroup> groups, IReadOnlyList<KeptResult> results)
         {
-            if (!name.HasValue && (groups.Count > 0 || results.Count > 0))
+            if (!badge.HasValue && (groups.Count > 0 || results.Count > 0))
             {
-                throw new ArgumentException("A player in a group, or with a result, was named at their first join.", nameof(name));
+                throw new ArgumentException("A player in a group, or with a result, was named at their first join.", nameof(badge));
             }
 
-            Name = name;
+            Badge = badge;
             Groups = groups;
             Results = results;
         }
 
         /// <summary>The record of a player who never joined a group.</summary>
-        public static LeagueRecord None { get; } = new(Option.None<LeagueName>(), Array.Empty<LeagueGroup>(), Array.Empty<KeptResult>());
+        public static LeagueRecord None { get; } = new(Option.None<PlayerBadge>(), Array.Empty<LeagueGroup>(), Array.Empty<KeptResult>());
 
-        /// <summary>The player's name; None before their first join.</summary>
-        public Option<LeagueName> Name { get; }
+        /// <summary>The player's badge: their name, and the sign they chose; None before a call names them (<see cref="Named"/>).</summary>
+        public Option<PlayerBadge> Badge { get; }
 
         /// <summary>The groups the player joined and the close has not taken off yet, in the order they joined them.</summary>
         public IReadOnlyList<LeagueGroup> Groups { get; }
@@ -76,18 +80,33 @@ namespace CoveredLotCloud
                 throw new InvalidOperationException("The player is in a group of the period already.");
             }
 
-            return new LeagueRecord(Name.HasValue ? Name : Option.Some(drawn), Groups.Append(group).ToList(), Results);
+            return new LeagueRecord(Named(drawn).Badge, Groups.Append(group).ToList(), Results);
         }
 
         /// <summary>
-        /// This record with the name given when it has none, as a duel call names a player who has not joined the league yet
-        /// (docs/duel-server.md section 8); this same record when it has a name.
+        /// This record with the name given, and no sign, when it has none, as a duel call names a player who has not joined the
+        /// league yet (docs/duel-server.md section 8); this same record when it has a name.
         /// </summary>
-        public LeagueRecord Named(LeagueName drawn) => Name.HasValue ? this : new LeagueRecord(Option.Some(drawn), Groups, Results);
+        public LeagueRecord Named(LeagueName drawn) =>
+            Badge.HasValue ? this : new LeagueRecord(Option.Some(PlayerBadge.Plain(drawn)), Groups, Results);
+
+        /// <summary>
+        /// This record with the sign, or none, beside the player's name; this same record when it stands there already. Throws
+        /// for a player never named.
+        /// </summary>
+        public LeagueRecord WithSign(Option<PlayerSign> sign)
+        {
+            if (!Badge.TryGet(out PlayerBadge badge))
+            {
+                throw new InvalidOperationException("A sign stands beside a name, and the player has none yet.");
+            }
+
+            return badge.Sign == sign ? this : new LeagueRecord(Option.Some(new PlayerBadge(badge.Name, sign)), Groups, Results);
+        }
 
         /// <summary>This record with every result answered.</summary>
         public LeagueRecord WithEveryResultSeen() =>
-            new(Name, Groups, Results.Select(kept => kept with { Seen = true }).ToList());
+            new(Badge, Groups, Results.Select(kept => kept with { Seen = true }).ToList());
 
         /// <summary>The player's result of the period; None before a close writes it.</summary>
         public Option<LeagueResult> ResultIn(LeaguePeriod period)
@@ -113,7 +132,7 @@ namespace CoveredLotCloud
                 throw new ArgumentException("The result is of another period than the group's.", nameof(result));
             }
 
-            return new LeagueRecord(Name, Groups.Where(listed => listed != group).ToList(), Results.Append(new KeptResult(result, false)).ToList());
+            return new LeagueRecord(Badge, Groups.Where(listed => listed != group).ToList(), Results.Append(new KeptResult(result, false)).ToList());
         }
 
         /// <summary>
@@ -122,30 +141,37 @@ namespace CoveredLotCloud
         /// </summary>
         public LeagueRecord Without(IReadOnlyCollection<LeagueGroup> closed) =>
             Groups.Any(listed => closed.Contains(listed))
-                ? new LeagueRecord(Name, Groups.Where(listed => !closed.Contains(listed)).ToList(), Results)
+                ? new LeagueRecord(Badge, Groups.Where(listed => !closed.Contains(listed)).ToList(), Results)
                 : this;
 
-        /// <summary>The player's entry in a group of theirs: their name, with the points given. Throws for a player never named, who is in no group.</summary>
-        public LeagueEntry EntryWith(LeaguePoints points) =>
-            Name.TryGet(out LeagueName name)
-                ? new LeagueEntry(name, points)
-                : throw new InvalidOperationException("Only a player in a group has an entry, and their first join named them.");
+        /// <summary>
+        /// The player's entry in their group of the period, with the points given: their badge, and the band of their result of
+        /// the period just before, once a close has written it. Throws for a player never named, who is in no group.
+        /// </summary>
+        public LeagueEntry EntryIn(LeaguePeriod period, LeaguePoints points)
+        {
+            if (!Badge.TryGet(out PlayerBadge badge))
+            {
+                throw new InvalidOperationException("Only a player in a group has an entry, and their first join named them.");
+            }
+
+            Option<LeagueBand> tag = ResultIn(period.Previous()).TryGet(out LeagueResult? before) ? Option.Some(before.Band) : Option.None<LeagueBand>();
+            return new LeagueEntry(badge, tag, points);
+        }
 
         /// <summary>The record as stored. Throws for the record of a player never named, which is never written.</summary>
         public JObject ToJson()
         {
-            if (!Name.TryGet(out LeagueName name))
+            if (!Badge.TryGet(out PlayerBadge badge))
             {
-                throw new InvalidOperationException("A league record is first written at its player's first join, which names them.");
+                throw new InvalidOperationException("A league record is first written by a call that names its player.");
             }
 
-            return new JObject
-            {
-                [StoredJson.VersionField] = StoredJson.Version,
-                [LeagueAnswerJson.NameMember] = StoredJson.ArrayOf(name),
-                [GroupsField] = new JArray(Groups.Select(GroupJson)),
-                [ResultsField] = new JArray(Results.Select(ResultJson)),
-            };
+            var record = new JObject { [StoredJson.VersionField] = StoredJson.Version };
+            StoredJson.AddBadge(record, badge);
+            record[GroupsField] = new JArray(Groups.Select(GroupJson));
+            record[ResultsField] = new JArray(Results.Select(ResultJson));
+            return record;
         }
 
         /// <summary>
@@ -154,7 +180,8 @@ namespace CoveredLotCloud
         /// </summary>
         public static LeagueRecord FromJson(JToken stored)
         {
-            JObject record = StoredJson.ObjectOf(stored, RecordFieldCount, What);
+            bool hasSign = stored is JObject held && held.ContainsKey(LeagueAnswerJson.SignMember);
+            JObject record = StoredJson.ObjectOf(stored, LeastRecordFieldCount + (hasSign ? 1 : 0), What);
             if (!(record[GroupsField] is JArray groups) || !(record[ResultsField] is JArray results))
             {
                 throw new FormatException(What + " has no groups and results arrays.");
@@ -166,7 +193,7 @@ namespace CoveredLotCloud
                 throw new FormatException(What + " lists two groups of one period.");
             }
 
-            return new LeagueRecord(Option.Some(StoredJson.NameIn(record, What)), read, results.Select(ResultOf).ToList());
+            return new LeagueRecord(Option.Some(StoredJson.BadgeIn(record, What)), read, results.Select(ResultOf).ToList());
         }
 
         private static JObject GroupJson(LeagueGroup group) => new()

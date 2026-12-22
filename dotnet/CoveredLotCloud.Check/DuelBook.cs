@@ -79,7 +79,7 @@ namespace CoveredLotCloud.Check
         private readonly Dictionary<DuelId, BookedDuel> _duels = new();
         private readonly HashSet<string> _boards = new(StringComparer.Ordinal);
         private readonly Dictionary<RunBot, int> _ratings = new();
-        private readonly Dictionary<RunBot, LeagueName> _names = new();
+        private readonly Dictionary<RunBot, PlayerBadge> _badges = new();
 
         /// <summary>Each ended duel with each of its two bots whose GetDuels has not shown its end yet.</summary>
         private readonly HashSet<(DuelId Duel, RunBot Bot)> _unseen = new();
@@ -300,7 +300,7 @@ namespace CoveredLotCloud.Check
             shown.Kind == DuelKind.Rated && DuelCalls.IsCountedAs(shown.Mine, sent.Result) && !shown.Code.HasValue;
 
         /// <summary>
-        /// Whether the result is the bot's side of the duel: both plays, the opponent's name, a rating change the way the
+        /// Whether the result is the bot's side of the duel: both plays, the opponent's badge, a rating change the way the
         /// outcome moves one, and new only to a first bot that no GetDuels has shown it.
         /// </summary>
         private bool IsShownAs(DuelResult shown, BookedDuel.Ended duel, RunBot bot)
@@ -314,13 +314,16 @@ namespace CoveredLotCloud.Check
                 && played.Kind == DuelKind.Rated
                 && DuelCalls.IsCountedAs(played.Mine, mine.Result)
                 && DuelCalls.IsCountedAs(played.Theirs, theirs.Result)
-                && played.Opponent.TryGet(out LeagueName name) && IsTheNameOf(opponent, name)
+                && played.Opponent.TryGet(out PlayerBadge badge) && IsTheBadgeOf(opponent, badge)
                 && played.Rating.TryGet(out DuelRatingChange change) && Moves(change, played.Outcome)
                 && played.IsNew == (isFirst && _unseen.Contains((played.Duel, bot)));
         }
 
-        /// <summary>Whether the name is the bot's: the first name an answer shows for a bot is taken as its name, and every later one must be the same.</summary>
-        private bool IsTheNameOf(RunBot bot, LeagueName name) => _names.TryAdd(bot, name) || _names[bot] == name;
+        /// <summary>
+        /// Whether the badge is the bot's: the first an answer shows for a bot is taken as its badge, and every later one must be the
+        /// same, as no bot chooses a sign.
+        /// </summary>
+        private bool IsTheBadgeOf(RunBot bot, PlayerBadge badge) => _badges.TryAdd(bot, badge) || _badges[bot] == badge;
 
         /// <summary>Whether the change goes the way the outcome moves a rating: up for a win and down for a loss; a draw may move it either way.</summary>
         private static bool Moves(DuelRatingChange change, DuelOutcome outcome) => outcome switch

@@ -78,7 +78,7 @@ namespace CoveredLot.Core.Tests
                 "{\"v\":1,\"name\":[7,7],\"groups\":[{\"kind\":\"weekly\",\"period\":\"2026-12-14\",\"group\":0},"
                 + "{\"kind\":\"monthly\",\"period\":\"2026-12\",\"group\":0}],\"results\":[]}",
                 _cloud.RecordOf(Player).ToJson().ToString(Formatting.None));
-            Assert.Equal(new[] { new LeagueMember(Player, new LeagueEntry(new LeagueName(7, 7), new LeaguePoints(points))) }, _cloud.MembersOf(new LeagueGroup(Week, 0)));
+            Assert.Equal(new[] { new LeagueMember(Player, new LeagueEntry(Badges.Of(7, 7), Option.None<LeagueBand>(), new LeaguePoints(points))) }, _cloud.MembersOf(new LeagueGroup(Week, 0)));
         }
 
         [Fact]
@@ -113,6 +113,19 @@ namespace CoveredLot.Core.Tests
                 + "{\"name\":[2,2],\"points\":3,\"place\":1,\"you\":true},{\"name\":[3,3],\"points\":3,\"place\":1},{\"name\":[1,1],\"points\":2,\"place\":3}]},"
                 + "\"results\":[]}",
                 Text(answer));
+        }
+
+        [Fact]
+        public async Task A_sign_chosen_since_the_last_call_stands_beside_the_name_in_both_groups_from_the_next_one_on()
+        {
+            Count(Player, Wednesday, DailyEnd.Won, 4);
+            string before = Text(await LeagueOf(Player).GetAsync(withMonth: true));
+            _cloud.ChangeRecord(Player, record => record.WithSign(Option.Some(PlayerSign.Snail)));
+
+            string after = Text(await LeagueOf(Player).GetAsync(withMonth: true));
+
+            Assert.Equal(before.Replace("\"name\":[7,7]", "\"name\":[7,7],\"sign\":\"snail\"", StringComparison.Ordinal), after);
+            Assert.All(new[] { Week, Month }, period => Assert.Equal(Badges.Of(7, 7, PlayerSign.Snail), Single(_cloud.MembersOf(new LeagueGroup(period, 0))).Entry.Badge));
         }
 
         [Fact]

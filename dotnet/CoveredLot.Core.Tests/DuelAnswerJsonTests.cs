@@ -22,7 +22,8 @@ namespace CoveredLot.Core.Tests
     /// written <c>yyyy-MM-ddTHH:mm:ssZ</c>. Each answer the module writes reads back to the same answer: StartDuel's and
     /// CreateFriendDuel's attempt, full and no board; JoinFriendDuel's attempt and every refusal of a code; SubmitDuel's
     /// waiting result, a friend duel's with its code, a duel ended with the first player's replay and one ended without it,
-    /// and every refusal; GetDuels' rating, open attempt, waiting results and results, rated, a friend's, void and withdrawn;
+    /// and every refusal; GetDuels' rating, open attempt, waiting results and results, rated, a friend's, void and withdrawn,
+    /// each opponent with the sign beside their name or with none;
     /// GetDuel's replays and unknown; and BlockOpponent's blocked and unknown. Only a friend duel's waiting result holds a code, until
     /// a friend took the duel, and only a rated duel's result a change to the rating. A reply out of the contract is invalid
     /// at the path of its fault.
@@ -47,9 +48,9 @@ namespace CoveredLot.Core.Tests
 
         private static readonly FriendCode Code = Some(FriendCode.Parse("7KQ4MXT9"));
 
-        private static readonly DuelSide Player = new("player-of-the-test", new LeagueName(12, 345), DuelRatings.Start);
+        private static readonly DuelSide Player = new("player-of-the-test", Badges.Of(12, 345), DuelRatings.Start);
 
-        private static readonly DuelSide Other = new("other-player-of-the-test", new LeagueName(7, 9), DuelRatings.Start);
+        private static readonly DuelSide Other = new("other-player-of-the-test", Badges.Of(7, 9), DuelRatings.Start);
 
         private static readonly DuelPlay WonPlay = Counted(DailyEnd.Won, 4, 4);
 
@@ -212,6 +213,7 @@ namespace CoveredLot.Core.Tests
             KeptDuel friend = Kept(isSeen: true) with
             {
                 Duel = Parsed(new string('e', DuelId.Length)), Kind = DuelKind.Friend, Rating = Option.None<DuelRatingChange>(),
+                Opponent = Option.Some(new DuelOpponent("friend-of-the-test", Badges.Of(4, 4))),
             };
             KeptDuel voided = new(
                 Parsed(new string('f', DuelId.Length)), DuelKind.Friend, DuelStage.Unanswered, Noon, WonPlay, Option.None<DuelPlay>(),
@@ -240,7 +242,8 @@ namespace CoveredLot.Core.Tests
                 (read.Waiting[0].Duel.Hex, read.Waiting[0].Since, Shape(read.Waiting[0].Mine)));
             Assert.All(read.Waiting, waiting => Assert.False(waiting.Code.HasValue));
             Assert.Equal(new[] { DuelKind.Rated, DuelKind.Friend, DuelKind.Friend, DuelKind.Rated }, read.Results.Select(result => result.Kind));
-            Assert.False(Assert.IsType<DuelResult.Played>(read.Results[1]).Rating.HasValue);
+            DuelResult.Played friendRead = Assert.IsType<DuelResult.Played>(read.Results[1]);
+            Assert.Equal((false, Option.Some(Badges.Of(4, 4))), (friendRead.Rating.HasValue, friendRead.Opponent));
             Assert.Equal(PlayedShape(kept, DuelOutcome.Won), PlayedShape(Assert.IsType<DuelResult.Played>(read.Results[0])));
             DuelResult.Voided voidRead = Assert.IsType<DuelResult.Voided>(read.Results[2]);
             Assert.Equal((new string('f', DuelId.Length), "2026-12-20T12:00:00Z", false, (DailyEnd.Won, 4, 4)), (voidRead.Duel.Hex, voidRead.At, voidRead.IsNew, Shape(voidRead.Mine)));
@@ -319,6 +322,9 @@ namespace CoveredLot.Core.Tests
                 { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[" + string.Join(",", Enumerable.Repeat(Waiting, 4)) + "],\"results\":[]}", "$.output.waiting" },
                 { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + Played[..^1] + ",\"new\":false}]}", "$.output.results[0].new" },
                 { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + Played.Replace("[12,345]", "[12]", StringComparison.Ordinal) + "]}", "$.output.results[0].opponent" },
+                { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + Played.Replace("[12,345]", "[12,345],\"opponent-sign\":\"dog\"", StringComparison.Ordinal) + "]}", "$.output.results[0].opponent-sign" },
+                { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + Played.Replace("[12,345]", "[12,345],\"opponent-sign\":\"none\"", StringComparison.Ordinal) + "]}", "$.output.results[0].opponent-sign" },
+                { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + Played.Replace("\"opponent\":[12,345]", "\"opponent-sign\":\"cup\"", StringComparison.Ordinal) + "]}", "$.output.results[0].opponent-sign" },
                 { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + Played.Replace(",\"after\":1662", string.Empty, StringComparison.Ordinal) + "]}", "$.output.results[0].rating.after" },
                 { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[{\"duel\":\"" + Hex + "\",\"kind\":\"friend\",\"outcome\":\"void\",\"mine\":" + Won + ",\"theirs\":" + Failed + ",\"at\":\"" + Due + "\"}]}", "$.output.results[0].theirs" },
                 { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[{\"duel\":\"" + Hex + "\",\"kind\":\"rated\",\"outcome\":\"withdrawn\",\"mine\":" + Unsent + ",\"opponent\":[12,345],\"at\":\"" + Due + "\"}]}", "$.output.results[0].opponent" },
@@ -377,18 +383,17 @@ namespace CoveredLot.Core.Tests
             Noon,
             WonPlay,
             Option.Some(FailedPlay),
-            Option.Some(new DuelOpponent("opponent-of-the-test", new LeagueName(7, 9))),
+            Option.Some(new DuelOpponent("opponent-of-the-test", Badges.Of(7, 9, PlayerSign.Snail))),
             Option.Some(new DuelRatingChange(1500, 1662)),
             isSeen);
 
-        private static (string, DuelOutcome, string, bool, (DailyEnd, int, int), (DailyEnd, int, int), (int, int), (int, int)) PlayedShape(KeptDuel kept, DuelOutcome outcome) =>
-            (kept.Duel.Hex, outcome, "2026-12-20T12:00:00Z", !kept.Seen, Shape(kept.Mine), Shape(Some(kept.Theirs)), (7, 9), (1500, 1662));
+        private static (string, DuelOutcome, string, bool, (DailyEnd, int, int), (DailyEnd, int, int), PlayerBadge, (int, int)) PlayedShape(KeptDuel kept, DuelOutcome outcome) =>
+            (kept.Duel.Hex, outcome, "2026-12-20T12:00:00Z", !kept.Seen, Shape(kept.Mine), Shape(Some(kept.Theirs)), Badges.Of(7, 9, PlayerSign.Snail), (1500, 1662));
 
-        private static (string, DuelOutcome, string, bool, (DailyEnd, int, int), (DailyEnd, int, int), (int, int), (int, int)) PlayedShape(DuelResult.Played played)
+        private static (string, DuelOutcome, string, bool, (DailyEnd, int, int), (DailyEnd, int, int), PlayerBadge, (int, int)) PlayedShape(DuelResult.Played played)
         {
-            LeagueName opponent = Some(played.Opponent);
             DuelRatingChange rating = Some(played.Rating);
-            return (played.Duel.Hex, played.Outcome, played.At, played.IsNew, Shape(played.Mine), Shape(played.Theirs), (opponent.First, opponent.Second), (rating.Before, rating.After));
+            return (played.Duel.Hex, played.Outcome, played.At, played.IsNew, Shape(played.Mine), Shape(played.Theirs), Some(played.Opponent), (rating.Before, rating.After));
         }
 
         private static (DailyEnd, int, int) Shape(DuelPlay play) =>

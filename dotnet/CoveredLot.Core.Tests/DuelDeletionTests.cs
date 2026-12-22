@@ -192,7 +192,7 @@ namespace CoveredLot.Core.Tests
             _ = await WaitWithAWinAsync(One, Noon, Id(1));
             Cloud.BeforeNextDuelWrite(() =>
             {
-                Cloud.ChangeDuel(Id(1), state => Some(state.TakenBy(new DuelSide(Two, new LeagueName(9, 9), DuelRatings.Start), Noon + Hour)));
+                Cloud.ChangeDuel(Id(1), state => Some(state.TakenBy(new DuelSide(Two, Badges.Of(9, 9), DuelRatings.Start), Noon + Hour)));
                 Cloud.ChangeRecord(Two, record => record.Opening(new OpenAttempt(Id(1), DuelSeat.Second)));
             });
 

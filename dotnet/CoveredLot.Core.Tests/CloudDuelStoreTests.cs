@@ -44,7 +44,7 @@ namespace CoveredLot.Core.Tests
         private static readonly FriendCode Code = Some(FriendCode.Parse(CodeText));
 
         /// <summary>A rated duel its first player opened at noon.</summary>
-        private static readonly DuelState Opened = DuelState.OpenedRated(new DuelSide(Player, new LeagueName(3, 21), DuelRatings.Start), Noon);
+        private static readonly DuelState Opened = DuelState.OpenedRated(new DuelSide(Player, Badges.Of(3, 21), DuelRatings.Start), Noon);
 
         /// <summary>What the store deletes, each with one call.</summary>
         public enum Deletion
@@ -135,10 +135,14 @@ namespace CoveredLot.Core.Tests
             DuelRecord settled = Rated(1840, 74.5, Noon);
             DuelRecord blocking = settled.Blocking("player-2");
             DuelRecord laterUnsettled = Rated(1840, 76, Noon);
+            DuelRecord signed = settled.Showing(Badges.Of(3, 21, PlayerSign.Hat));
 
             Assert.Equal(
-                new[] { "record under lock-1", "rating 1840", "last-duel " + Seconds(Noon), "name [3,21]" },
+                new[] { "record under lock-1", "rating 1840", "last-duel " + Seconds(Noon), "name [3,21]", "sign \"none\"" },
                 await WrittenAsync(new Stored<DuelRecord>(unsettled, "lock-1"), settled));
+            Assert.Equal(
+                new[] { "record under lock-4", "rating 1840", "last-duel " + Seconds(Noon), "name [3,21]", "sign \"hat\"" },
+                await WrittenAsync(new Stored<DuelRecord>(settled, "lock-4"), signed));
             Assert.Equal(new[] { "record under lock-2" }, await WrittenAsync(new Stored<DuelRecord>(settled, "lock-2"), blocking));
             Assert.Equal(new[] { "record under lock-3", "rating 0" }, await WrittenAsync(new Stored<DuelRecord>(settled, "lock-3"), laterUnsettled));
             Assert.Equal(new[] { "record" }, await WrittenAsync(new Stored<DuelRecord>(DuelRecord.New, null), unsettled));
@@ -149,7 +153,8 @@ namespace CoveredLot.Core.Tests
         {
             QueryIndexResponseResultsInner[] found =
             {
-                Found("test-duel-player-" + Player, ("name", new JArray(3, 21)), ("last-duel", Noon.ToUnixTimeSeconds()), ("rating", 1840)),
+                Found("test-duel-player-" + Player, ("sign", "hat"), ("name", new JArray(3, 21)), ("last-duel", Noon.ToUnixTimeSeconds()), ("rating", 1840)),
+                Found("test-duel-player-player-from-before-signs", ("rating", 1790), ("last-duel", Noon.ToUnixTimeSeconds()), ("name", new JArray(4, 5))),
                 Found("test-duel-player-off-the-board", ("rating", 0), ("last-duel", Noon.ToUnixTimeSeconds()), ("name", new JArray(1, 1))),
                 Found("test-duel-0123456789abcdef0123456789abcdef", ("rating", 1700), ("last-duel", Noon.ToUnixTimeSeconds()), ("name", new JArray(1, 1))),
             };
@@ -158,9 +163,15 @@ namespace CoveredLot.Core.Tests
             (string above, _) = await SearchedAsync(found, store => store.RatedAboveAsync(1840, Noon.AddDays(-7), 5));
 
             string since = Seconds(Noon.AddDays(-7));
-            Assert.Equal("rating LE 1840 descending, last-duel GE " + since + " descending; gives rating, last-duel, name; at most 6", upTo);
-            Assert.Equal("rating GT 1840 ascending, last-duel GE " + since + " ascending; gives rating, last-duel, name; at most 5", above);
-            Assert.Equal(new[] { new RatedPlayer(Player, new BoardRow(new LeagueName(3, 21), 1840, Noon)) }, below);
+            Assert.Equal("rating LE 1840 descending, last-duel GE " + since + " descending; gives rating, last-duel, name, sign; at most 6", upTo);
+            Assert.Equal("rating GT 1840 ascending, last-duel GE " + since + " ascending; gives rating, last-duel, name, sign; at most 5", above);
+            Assert.Equal(
+                new[]
+                {
+                    new RatedPlayer(Player, new BoardRow(Badges.Of(3, 21, PlayerSign.Hat), 1840, Noon)),
+                    new RatedPlayer("player-from-before-signs", new BoardRow(Badges.Of(4, 5), 1790, Noon)),
+                },
+                below);
         }
 
         private static Task DeleteAsync(CloudDuelStore store, Deletion what) => what switch

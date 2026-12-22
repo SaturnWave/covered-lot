@@ -27,9 +27,10 @@ namespace CoveredLot.Core.Tests
     /// blocked players and never a duel both open and waiting; it opens one attempt at a time, and blocks a player once,
     /// unblocking the first blocked past 200. A friend duel's state holds its code, and a rated one's none; a result names its
     /// kind only when it is a friend's, so that the records written before friend duels read as they are, and says it was
-    /// withdrawn only when it was; and a code's item names its duel. A record gives a row of the rating board, with the name of
-    /// the last rated duel, once its rating has settled, and the row's keys read back as the row, or as none under the rating
-    /// that takes a player off the board.
+    /// withdrawn only when it was; and a code's item names its duel. A record gives a row of the rating board, with the badge
+    /// it holds, once its rating has settled, and the row's keys read back as the row, or as none under the rating that takes
+    /// a player off the board. A sign stands beside a name only for a player who chose one, so that what was written before
+    /// there were signs reads as it is, and a record that no rated duel changed holds a badge once its player chose a sign.
     /// </summary>
     public sealed class DuelStoredTests
     {
@@ -42,8 +43,8 @@ namespace CoveredLot.Core.Tests
         private const string PlayerOne = "player-one-of-the-test";
         private const string PlayerTwo = "player-two-of-the-test";
 
-        private static readonly DuelSide First = new(PlayerOne, new LeagueName(12, 345), DuelRatings.Start);
-        private static readonly DuelSide Second = new(PlayerTwo, new LeagueName(0, 65535), DuelRatings.Start with { Value = new RatingValue(1662.5) });
+        private static readonly DuelSide First = new(PlayerOne, Badges.Of(12, 345, PlayerSign.Snail), DuelRatings.Start);
+        private static readonly DuelSide Second = new(PlayerTwo, Badges.Of(0, 65535), DuelRatings.Start with { Value = new RatingValue(1662.5) });
 
         private static readonly DailyResult Won = new(DailyEnd.Won, new Peak(new CapacityCount(4)), new PeakPar(new CapacityCount(4)));
         private static readonly DailyResult Failed = new(DailyEnd.Failed, new Peak(new CapacityCount(3)), new PeakPar(new CapacityCount(4)));
@@ -161,6 +162,8 @@ namespace CoveredLot.Core.Tests
                 With(waiting, "first", Without(Without(firstSide, "player"), "name")),
                 With(ended, "first", Without(firstSide, "player")),
                 With(ended, "first", Without(firstSide, "name")),
+                With(ended, "first", With(firstSide, "sign", "none")),
+                With(waiting, "first", Without(Without(Without(firstSide, "player"), "name"), "play")),
                 With(ended, "first", Without(firstSide, "play")),
                 With(withdrawn, "second", secondSide),
             };
@@ -181,7 +184,25 @@ namespace CoveredLot.Core.Tests
             Assert.True(JToken.DeepEquals(written, read.ToJson()));
             Assert.Equal(DuelRatings.Start, read.Rating);
             Assert.False(read.Changed.HasValue);
+            Assert.False(read.Badge.HasValue);
             Assert.False(read.Open.HasValue);
+        }
+
+        [Fact]
+        public void A_record_no_rated_duel_changed_holds_the_badge_of_a_player_who_chose_a_sign_and_gives_no_row()
+        {
+            DuelRecord record = DuelRecord.New.Showing(Badges.Of(3, 21, PlayerSign.Cup));
+            JObject written = record.ToJson();
+
+            DuelRecord read = DuelRecord.FromJson(MemoryDuelCloud.GivenBack(written));
+
+            Assert.StartsWith(
+                "{\"v\":1,\"rating\":{\"value\":1500.0,\"deviation\":500.0,\"volatility\":0.09},\"name\":[3,21],\"sign\":\"cup\",\"waiting\":[],",
+                written.ToString(Formatting.None),
+                StringComparison.Ordinal);
+            Assert.True(JToken.DeepEquals(written, read.ToJson()));
+            Assert.Equal((Option.Some(Badges.Of(3, 21, PlayerSign.Cup)), false, false), (read.Badge, read.Changed.HasValue, read.BoardRow.HasValue));
+            Assert.Same(record, record.Showing(Badges.Of(3, 21, PlayerSign.Cup)));
         }
 
         [Fact]
@@ -193,8 +214,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.True(JToken.DeepEquals(written, read.ToJson()), read.ToJson().ToString(Formatting.None));
             Assert.Equal((1662.5, 120.0, 0.0899), (read.Rating.Value.Points, read.Rating.Deviation.Points, read.Rating.Volatility.Value));
-            Assert.Equal(new LastRatedDuel(Noon, new LeagueName(3, 21)), Some(read.LastRated));
-            Assert.Equal(Noon, Some(read.Changed));
+            Assert.Equal((Noon, Badges.Of(3, 21)), (Some(read.Changed), Some(read.Badge)));
             Assert.Equal(new OpenAttempt(Id('a'), DuelSeat.Second), Some(read.Open));
             Assert.Equal(new[] { Id('b'), Id('c'), Id('d') }, read.Waiting);
             Assert.Equal(
@@ -206,7 +226,7 @@ namespace CoveredLot.Core.Tests
                 read.Results.Select(result => (result.Duel, result.Kind, result.Stage)));
             KeptDuel played = read.Results[0];
             Assert.Equal((Noon, false), (played.At, played.Seen));
-            Assert.Equal(new DuelOpponent("opponent-of-the-test", new LeagueName(7, 9)), Some(played.Opponent));
+            Assert.Equal(new DuelOpponent("opponent-of-the-test", Badges.Of(7, 9)), Some(played.Opponent));
             Assert.Equal((1500, 1662), (Some(played.Rating).Before, Some(played.Rating).After));
             Assert.IsType<DuelPlay.Unsent>(read.Results[1].Mine);
             Assert.False(read.Results[1].Theirs.HasValue);
@@ -226,9 +246,11 @@ namespace CoveredLot.Core.Tests
                 With(full, "v", 2),
                 With(full, "changed", "2026-12-20T12:00:00Z"),
                 Without(full, "name"),
-                Without(full, "changed"),
+                With(Without(Without(full, "name"), "changed"), "sign", "cup"),
                 With(full, "name", new JArray(3)),
                 With(full, "name", "Teal Trailer"),
+                With(full, "sign", "none"),
+                With(full, "sign", 4),
                 With(full, "waiting", new JArray(Hex('b'), Hex('c'), Hex('d'), Hex('9'))),
                 With(full, "waiting", new JArray(Hex('a'))),
                 With(full, "waiting", new JArray("not a duel")),
@@ -262,30 +284,40 @@ namespace CoveredLot.Core.Tests
 
             Option<BoardRow> row = DuelRecord.FromJson(stored).BoardRow;
 
-            Assert.Equal(onTheBoard ? Option.Some(new BoardRow(new LeagueName(3, 21), 1840, Noon)) : Option.None<BoardRow>(), row);
+            Assert.Equal(onTheBoard ? Option.Some(new BoardRow(Badges.Of(3, 21), 1840, Noon)) : Option.None<BoardRow>(), row);
         }
 
         [Fact]
         public void A_record_whose_rating_never_changed_gives_no_row() => Assert.False(DuelRecord.New.BoardRow.HasValue);
 
-        [Fact]
-        public void A_row_s_keys_hold_its_rating_its_last_duel_and_its_name_and_read_back_as_the_row()
+        [Theory]
+        [InlineData("none")]
+        [InlineData("heart")]
+        public void A_row_s_keys_hold_its_rating_its_last_duel_its_name_and_its_sign_or_none_and_read_back_as_the_row(string sign)
         {
-            var row = new BoardRow(new LeagueName(3, 21), 1840, Noon);
+            var row = new BoardRow(new PlayerBadge(new LeagueName(3, 21), LeagueAnswerJson.SignNamed(sign)), 1840, Noon);
 
             var keys = new JObject(BoardRow.KeysOf(Option.Some(row)));
 
             Assert.Equal(
-                "{\"rating\":1840,\"last-duel\":" + Noon.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) + ",\"name\":[3,21]}",
+                "{\"rating\":1840,\"last-duel\":" + Noon.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture) + ",\"name\":[3,21],\"sign\":\"" + sign + "\"}",
                 keys.ToString(Formatting.None));
             Assert.Equal(row, Some(BoardRow.Of((JObject)MemoryDuelCloud.GivenBack(keys))));
+        }
+
+        [Fact]
+        public void A_row_written_before_there_were_signs_reads_as_one_without()
+        {
+            var keys = new JObject(BoardRow.KeysOf(Option.Some(new BoardRow(Badges.Of(3, 21, PlayerSign.Heart), 1840, Noon))));
+
+            Assert.Equal(new BoardRow(Badges.Of(3, 21), 1840, Noon), Some(BoardRow.Of((JObject)MemoryDuelCloud.GivenBack(Without(keys, "sign")))));
         }
 
         [Fact]
         public void No_row_is_a_rating_of_0_alone_which_reads_back_as_no_row_whatever_the_other_keys_still_hold()
         {
             var none = new JObject(BoardRow.KeysOf(Option.None<BoardRow>()));
-            var left = new JObject(BoardRow.KeysOf(Option.Some(new BoardRow(new LeagueName(3, 21), 1840, Noon)))) { ["rating"] = 0 };
+            var left = new JObject(BoardRow.KeysOf(Option.Some(new BoardRow(Badges.Of(3, 21), 1840, Noon)))) { ["rating"] = 0 };
 
             Assert.Equal("{\"rating\":0}", none.ToString(Formatting.None));
             Assert.False(BoardRow.Of((JObject)MemoryDuelCloud.GivenBack(none)).HasValue);
@@ -295,7 +327,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_row_s_keys_in_any_other_shape_are_refused()
         {
-            var keys = (JObject)MemoryDuelCloud.GivenBack(new JObject(BoardRow.KeysOf(Option.Some(new BoardRow(new LeagueName(3, 21), 1840, Noon)))));
+            var keys = (JObject)MemoryDuelCloud.GivenBack(new JObject(BoardRow.KeysOf(Option.Some(new BoardRow(Badges.Of(3, 21), 1840, Noon)))));
             Assert.True(BoardRow.Of(keys).HasValue);
             JObject[] shapes =
             {
@@ -307,6 +339,8 @@ namespace CoveredLot.Core.Tests
                 With(keys, "last-duel", "2026-12-20T12:00:00Z"),
                 Without(keys, "name"),
                 With(keys, "name", new JArray(3)),
+                With(keys, "sign", "dog"),
+                With(keys, "sign", 4),
             };
 
             Assert.All(shapes, shape => Assert.Throws<FormatException>(() => BoardRow.Of(shape)));
@@ -361,7 +395,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(record.Results.Select(result => result with { Opponent = Option.None<DuelOpponent>() }), forgetting.Results);
             Assert.Equal(new[] { "blocked-player-of-the-test" }, forgetting.Blocked);
-            Assert.Equal((record.Rating, record.Open, record.LastRated), (forgetting.Rating, forgetting.Open, forgetting.LastRated));
+            Assert.Equal((record.Rating, record.Open, record.Changed, record.Badge), (forgetting.Rating, forgetting.Open, forgetting.Changed, forgetting.Badge));
             Assert.Equal(record.Waiting, forgetting.Waiting);
             JObject written = forgetting.ToJson();
             Assert.DoesNotContain(gone, written.ToString(Formatting.None), StringComparison.Ordinal);

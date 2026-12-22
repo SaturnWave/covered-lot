@@ -230,8 +230,8 @@ namespace CoveredLotCloud
             List<Row> rows = others.Select(member => new Row(member, false))
                 .Append(new Row(own, true))
                 .OrderByDescending(row => row.Member.Entry.Points.Value)
-                .ThenBy(row => row.Member.Entry.Name.First)
-                .ThenBy(row => row.Member.Entry.Name.Second)
+                .ThenBy(row => row.Member.Entry.Badge.Name.First)
+                .ThenBy(row => row.Member.Entry.Badge.Name.Second)
                 .ThenBy(row => row.Member.Key, StringComparer.Ordinal)
                 .ToList();
             IReadOnlyList<LeaguePlace> places = LeagueRules.PlacesOf(rows.Select(row => row.Member.Entry.Points).ToList());
@@ -244,8 +244,8 @@ namespace CoveredLotCloud
         /// <summary>The player as this call settled them: their record as written, their daily record, and the results the answer shows.</summary>
         private sealed record Settled(LeagueRecord Record, PlayerDaily Daily, IReadOnlyList<LeagueResult> Shown)
         {
-            /// <summary>The player's entry in the period: their name, with their points there by their daily record.</summary>
-            public LeagueEntry EntryIn(LeaguePeriod period) => Record.EntryWith(Daily.PointsIn(period));
+            /// <summary>The player's entry in the period, with their points there by their daily record.</summary>
+            public LeagueEntry EntryIn(LeaguePeriod period) => Record.EntryIn(period, Daily.PointsIn(period));
         }
     }
 }

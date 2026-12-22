@@ -11,7 +11,8 @@ namespace CoveredLot.Core.Online
     /// and its own stored values with these names, and the phone reads Cloud Code's reply with <see cref="ReadLeague"/>.
     /// GetLeague answers <c>{"week":{…},"results":[]}</c>, with the month's table under "month" when the call asked for it
     /// (Q189). A table is <c>{"state":"not-started"}</c> before the player's first counted daily of its period, or
-    /// <c>{"state":"standings","period":"2026-12-14","days-left":3,"rows":[{"name":[12,345],"points":12,"place":1,"you":true},…]}</c>.
+    /// <c>{"state":"standings","period":"2026-12-14","days-left":3,"rows":[{"name":[12,345],"sign":"snail","tag":"third","points":12,"place":1,"you":true},…]}</c>,
+    /// "sign" and "tag" only in the row of a member who has one.
     /// The results are the closed periods' that the player was not shown before, each
     /// <c>{"kind":"weekly","period":"2026-12-07","place":3,"size":30,"points":12,"band":"third"}</c>.
     /// </summary>
@@ -44,6 +45,15 @@ namespace CoveredLot.Core.Online
         /// <summary>A player's name: its two numbers, <c>[first, second]</c> (<see cref="LeagueName"/>).</summary>
         public const string NameMember = "name";
 
+        /// <summary>The sign beside a player's name (<see cref="NameOf(PlayerSign)"/>), there only when they stand one; and ChooseSign's parameter.</summary>
+        public const string SignMember = "sign";
+
+        /// <summary>The word for no sign, where a word must stand (<see cref="ChoiceOf"/>).</summary>
+        public const string NoSign = "none";
+
+        /// <summary>A row's tag: the band of the member's place in the period just before (<see cref="NameOf(LeagueBand)"/>), there only when they had one.</summary>
+        public const string TagMember = "tag";
+
         public const string PointsMember = "points";
 
         public const string PlaceMember = "place";
@@ -73,6 +83,11 @@ namespace CoveredLot.Core.Online
             LeagueBand.First, LeagueBand.Second, LeagueBand.Third, LeagueBand.FourthToTenth, LeagueBand.EleventhToTwentieth, LeagueBand.TwentyFirstOn,
         });
 
+        private static readonly ReadOnlyArray<PlayerSign> Signs = ReadOnlyArray.CopyOf(new[]
+        {
+            PlayerSign.Thumb, PlayerSign.Wave, PlayerSign.Flag, PlayerSign.Cup, PlayerSign.Moon, PlayerSign.Hat, PlayerSign.Snail, PlayerSign.Heart,
+        });
+
         /// <summary>The kind as the wire spells it.</summary>
         public static string NameOf(LeagueKind kind) => kind switch
         {
@@ -98,6 +113,29 @@ namespace CoveredLot.Core.Online
 
         /// <summary>The band the wire spells so; None for any other text.</summary>
         public static Option<LeagueBand> BandNamed(string name) => WireNames.Named(Bands, NameOf, name);
+
+        /// <summary>The sign as the wire spells it.</summary>
+        public static string NameOf(PlayerSign sign) => sign switch
+        {
+            PlayerSign.Thumb => "thumb",
+            PlayerSign.Wave => "wave",
+            PlayerSign.Flag => "flag",
+            PlayerSign.Cup => "cup",
+            PlayerSign.Moon => "moon",
+            PlayerSign.Hat => "hat",
+            PlayerSign.Snail => "snail",
+            PlayerSign.Heart => "heart",
+            _ => throw new ArgumentOutOfRangeException(nameof(sign), sign, "Not a sign."),
+        };
+
+        /// <summary>
+        /// The sign's name, or <see cref="NoSign"/> for none: for ChooseSign's parameter and the key of the module's rating
+        /// board, which always hold a word.
+        /// </summary>
+        public static string ChoiceOf(Option<PlayerSign> sign) => sign.TryGet(out PlayerSign chosen) ? NameOf(chosen) : NoSign;
+
+        /// <summary>The sign the wire spells so; None for any other text, <see cref="NoSign"/> among them.</summary>
+        public static Option<PlayerSign> SignNamed(string name) => WireNames.Named(Signs, NameOf, name);
 
         /// <summary>Whether the text is a period's key of the kind: a day's key, yyyy-MM-dd, for a week, and yyyy-MM, of a real month, for a month.</summary>
         public static bool IsPeriodKey(LeagueKind kind, string text) => kind switch
@@ -202,13 +240,14 @@ namespace CoveredLot.Core.Online
 
         private static LeagueRow? RowOf(JsonFields row, LeagueKind kind)
         {
-            Option<LeagueName> name = AnswerFields.NameIn(row, NameMember);
+            Option<PlayerBadge> badge = AnswerFields.BadgeIn(row, NameMember, SignMember);
+            bool tagRead = AnswerFields.OptionalNamedIn(row, TagMember, BandNamed, "names no band of the league", out Option<LeagueBand> tag);
             long? points = row.RequiredInteger(PointsMember, 0, LeagueRules.MostPoints(kind).Value);
             long? place = row.RequiredInteger(PlaceMember, 1, int.MaxValue);
             bool? isYou = AnswerFields.MarkIn(row, YouMember, "is not true, which only the player's own row holds");
             row.RejectUnknownFields();
-            return name.TryGet(out LeagueName named) && points != null && place != null && isYou != null
-                ? new LeagueRow(named, new LeaguePoints((int)points.Value), new LeaguePlace((int)place.Value), isYou.Value)
+            return badge.TryGet(out PlayerBadge shown) && tagRead && points != null && place != null && isYou != null
+                ? new LeagueRow(shown, tag, new LeaguePoints((int)points.Value), new LeaguePlace((int)place.Value), isYou.Value)
                 : null;
         }
 

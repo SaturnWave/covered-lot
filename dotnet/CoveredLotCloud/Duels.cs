@@ -50,7 +50,7 @@ namespace CoveredLotCloud
         private readonly string _player;
 
         private readonly TimeProvider _clock;
-        private readonly LeagueNames _names;
+        private readonly PlayerBadges _badges;
         private readonly Func<DuelId> _newId;
         private readonly Func<FriendCode> _newCode;
 
@@ -62,7 +62,7 @@ namespace CoveredLotCloud
             _pool = pool;
             _player = player;
             _clock = clock;
-            _names = names;
+            _badges = new PlayerBadges(store, player, names);
             _newId = newId;
             _newCode = newCode;
         }
@@ -135,7 +135,7 @@ namespace CoveredLotCloud
                     return StartDuelAnswer.Playing(DuelAttemptAnswer.Of(settled.Duels[open.Duel], open.Seat));
                 }
 
-                var me = new DuelSide(_player, await NameAsync(), RatingAt(record, now));
+                var me = new DuelSide(_player, await _badges.GetAsync(), RatingAt(record, now));
                 Tried tried = kind == DuelKind.Rated ? await TakeWaitingAsync(settled, me, now) : new Tried.Nothing();
                 if (tried is Tried.Nothing)
                 {
@@ -526,7 +526,7 @@ namespace CoveredLotCloud
         /// </summary>
         private async Task<Option<DuelAttemptAnswer>> TakeFriendAsync(Stored<DuelRecord> record, StoredDuel read, DuelState state, DateTimeOffset now)
         {
-            var me = new DuelSide(_player, await NameAsync(), RatingAt(record.Value, now));
+            var me = new DuelSide(_player, await _badges.GetAsync(), RatingAt(record.Value, now));
             return state.TakenBy(me, now).TryGet(out DuelState? taken)
                 && (await _store.TryWriteDuelAsync(read.Duel, read.State, taken, Option.None<SentRecord>())).TryGet(out Stored<DuelState>? claimed)
                     ? await KeepAsync(record, new OpenAttempt(read.Duel, DuelSeat.Second), read with { State = claimed }, state)
@@ -621,27 +621,6 @@ namespace CoveredLotCloud
             KeptDuel result = followed.Record.Value.Results.FirstOrDefault(kept => kept.Duel.Equals(duel.Duel))
                 ?? throw new InvalidOperationException("The player's record did not list the duel whose attempt they sent.");
             return SubmitDuelAnswer.Ended(DuelResultAnswer.Of(result), duel.FirstRecord);
-        }
-
-        /// <summary>The name the player's league record holds, drawn and kept there first when it holds none (docs/duel-server.md section 8).</summary>
-        private async Task<LeagueName> NameAsync()
-        {
-            for (int pass = 1; pass <= RecordWriteAttempts; pass++)
-            {
-                Stored<LeagueRecord> read = await _store.LeagueRecordAsync(_player);
-                if (read.Value.Name.TryGet(out LeagueName name))
-                {
-                    return name;
-                }
-
-                LeagueName drawn = _names.Draw();
-                if (await _store.TryWriteLeagueRecordAsync(_player, read, read.Value.Named(drawn)))
-                {
-                    return drawn;
-                }
-            }
-
-            throw new InvalidOperationException("Other calls changed the player's league record before every write of their name.");
         }
 
         /// <summary>The player's rating at the moment, its deviation grown with the time since its last change, as a new attempt keeps it.</summary>

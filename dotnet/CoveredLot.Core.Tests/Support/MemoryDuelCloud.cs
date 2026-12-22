@@ -28,6 +28,7 @@ namespace CoveredLot.Core.Tests.Support
         private readonly Dictionary<DuelId, DuelItem> _duels = new();
         private readonly Dictionary<FriendCode, JToken> _codes = new();
         private readonly Queue<Action> _beforeRecordWrites = new();
+        private readonly Queue<Action> _beforeLeagueRecordWrites = new();
         private readonly Queue<Action> _beforeDuelWrites = new();
         private readonly List<string> _calls = new();
         private int _locksGiven;
@@ -83,6 +84,9 @@ namespace CoveredLot.Core.Tests.Support
 
         /// <summary>Has another call write, once, right before the next write of any player's duel record.</summary>
         public void BeforeNextRecordWrite(Action write) => _beforeRecordWrites.Enqueue(write);
+
+        /// <summary>Has another call write, once, right before the next write of any player's league record.</summary>
+        public void BeforeNextLeagueRecordWrite(Action write) => _beforeLeagueRecordWrites.Enqueue(write);
 
         /// <summary>Has another call write, once, right before the next write of any duel's state.</summary>
         public void BeforeNextDuelWrite(Action write) => _beforeDuelWrites.Enqueue(write);
@@ -159,6 +163,11 @@ namespace CoveredLot.Core.Tests.Support
 
         public Task<bool> TryWriteLeagueRecordAsync(string player, Stored<LeagueRecord> read, LeagueRecord changed)
         {
+            if (_beforeLeagueRecordWrites.Count > 0)
+            {
+                _beforeLeagueRecordWrites.Dequeue()();
+            }
+
             Call("write league " + player);
             string? current = _leagueRecords.TryGetValue(player, out Stored<LeagueRecord>? stored) ? stored.WriteLock : null;
             if (!Takes(read.WriteLock, current))

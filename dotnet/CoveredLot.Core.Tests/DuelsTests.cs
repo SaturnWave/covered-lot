@@ -58,7 +58,7 @@ namespace CoveredLot.Core.Tests
             DuelState state = Cloud.StateOf(Id(1));
             Assert.Equal(DuelStage.FirstPlaying, state.Progress.Stage);
             Assert.Equal(DuelKind.Rated, state.Progress.Kind);
-            Assert.Equal(new DuelSide(One, NameOf(One), DuelRatings.Start), state.First);
+            Assert.Equal(new DuelSide(One, BadgeOf(One), DuelRatings.Start), state.First);
             Assert.False(state.Second.HasValue);
             Assert.Equal(0, Cloud.WaitingKeyOf(Id(1)));
             Assert.Equal(BoardOne.Fingerprint.Hex, Cloud.BoardOf(Id(1)).Fingerprint.Hex);
@@ -78,16 +78,16 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public async Task A_player_duels_under_the_name_their_league_record_holds_and_one_with_none_gets_one_drawn_and_kept()
+        public async Task A_player_duels_under_the_badge_their_league_record_holds_and_one_with_no_name_gets_one_drawn_and_kept()
         {
-            Cloud.WriteLeagueRecord(One, LeagueRecord.None.Named(new LeagueName(12, 345)));
+            Cloud.WriteLeagueRecord(One, LeagueRecord.None.Named(new LeagueName(12, 345)).WithSign(Option.Some(PlayerSign.Snail)));
 
             _ = await StartAsync(One, Noon);
             _ = await StartAsync(Two, Noon);
 
-            Assert.Equal(new LeagueName(12, 345), Some(Cloud.StateOf(Id(1)).First.Who).Name);
-            Assert.Equal(new LeagueName(0, 1), NameOf(Two));
-            Assert.Equal(new LeagueName(0, 1), Some(Cloud.StateOf(Id(2)).First.Who).Name);
+            Assert.Equal(Badges.Of(12, 345, PlayerSign.Snail), Some(Cloud.StateOf(Id(1)).First.Who).Badge);
+            Assert.Equal(Badges.Of(0, 1), BadgeOf(Two));
+            Assert.Equal(Badges.Of(0, 1), Some(Cloud.StateOf(Id(2)).First.Who).Badge);
         }
 
         [Fact]
@@ -137,7 +137,7 @@ namespace CoveredLot.Core.Tests
 
             string failedPlay = PlayText("failed", failed.Peak.Bays.Value);
             int lost = DuelRatings.Shown(After(DuelOutcome.Lost, end).Value);
-            Assert.Equal(EndedText(ResultText(Id(1), "lost", failedPlay, WonPlay, NameOf(One), (1500, lost), end, isNew: false), firstRecord), answer);
+            Assert.Equal(EndedText(ResultText(Id(1), "lost", failedPlay, WonPlay, BadgeOf(One), (1500, lost), end, isNew: false), firstRecord), answer);
             Assert.Equal(DuelStage.Ended, Cloud.StateOf(Id(1)).Progress.Stage);
             DuelRecord first = Cloud.RecordOf(One);
             Assert.Empty(first.Waiting);
@@ -153,12 +153,12 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public async Task A_rated_duel_s_end_leaves_both_records_the_name_each_played_it_under_and_a_friend_duel_s_end_none()
+        public async Task A_first_rated_duel_s_end_leaves_both_records_the_badge_each_played_it_under_and_a_friend_duel_s_end_none()
         {
             await PlayToAnEndAsync(One, Two, Noon);
 
-            Assert.Equal(new LastRatedDuel(Noon + 2 * Hour, NameOf(One)), Some(Cloud.RecordOf(One).LastRated));
-            Assert.Equal(new LastRatedDuel(Noon + 2 * Hour, NameOf(Two)), Some(Cloud.RecordOf(Two).LastRated));
+            Assert.All(new[] { One, Two }, player => Assert.Equal(
+                (Noon + 2 * Hour, BadgeOf(player)), (ChangedOf(Cloud.RecordOf(player)), Some(Cloud.RecordOf(player).Badge))));
 
             _ = await CreateFriendAsync(Three, Noon);
             _ = await SubmitAsync(Three, Noon, DuelRecordJson(WonAlongTheParPath(), Id(2)));
@@ -166,8 +166,8 @@ namespace CoveredLot.Core.Tests
             _ = await SubmitAsync(Two, Noon + 4 * Hour, DuelRecordJson(WonAlongTheParPath(), Id(2)));
 
             Assert.Equal(new[] { DuelKind.Friend, DuelKind.Rated }, Cloud.RecordOf(Two).Results.Select(result => result.Kind));
-            Assert.Equal(new LastRatedDuel(Noon + 2 * Hour, NameOf(Two)), Some(Cloud.RecordOf(Two).LastRated));
-            Assert.False(Cloud.RecordOf(Three).LastRated.HasValue);
+            Assert.Equal(Noon + 2 * Hour, ChangedOf(Cloud.RecordOf(Two)));
+            Assert.Equal((false, false), (Cloud.RecordOf(Three).Changed.HasValue, Cloud.RecordOf(Three).Badge.HasValue));
         }
 
         [Fact]
@@ -182,9 +182,9 @@ namespace CoveredLot.Core.Tests
             DuelRecord settledLate = changedLater.Opening(attempt).Settling(Id(1), ended, DuelSeat.First, seen: false);
             DuelRecord settledInOrder = changedBefore.Opening(attempt).Settling(Id(1), ended, DuelSeat.First, seen: false);
 
-            Assert.Equal(changedLater.LastRated, settledLate.LastRated);
+            Assert.Equal((changedLater.Changed, changedLater.Badge), (settledLate.Changed, settledLate.Badge));
             Assert.True(settledLate.Rating.Value.Points > changedLater.Rating.Value.Points, "The win raised no rating.");
-            Assert.Equal(new LastRatedDuel(Noon + 2 * Hour, NameOf(One)), Some(settledInOrder.LastRated));
+            Assert.Equal((Option.Some(Noon + 2 * Hour), changedBefore.Badge), (settledInOrder.Changed, settledInOrder.Badge));
         }
 
         [Fact]
@@ -211,7 +211,7 @@ namespace CoveredLot.Core.Tests
 
             DuelRating rating = After(DuelOutcome.Won, Noon + 2 * Hour);
             string result = ResultText(
-                Id(1), "won", WonPlay, PlayText("failed", failed.Peak.Bays.Value), NameOf(Two), (1500, DuelRatings.Shown(rating.Value)), Noon + 2 * Hour, isNew: true);
+                Id(1), "won", WonPlay, PlayText("failed", failed.Peak.Bays.Value), BadgeOf(Two), (1500, DuelRatings.Shown(rating.Value)), Noon + 2 * Hour, isNew: true);
             string attempt = AttemptText(Id(3), "first", Noon + 4 * Hour + Day);
             string waiting = WaitingText(Id(2), WonPlay, Noon + 3 * Hour);
             Assert.Equal(DuelsText(rating, Noon + 2 * Hour, Noon + 5 * Hour, attempt, waiting, result), first);
@@ -232,7 +232,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(UnratedText(null, WaitingText(Id(1), UnsentPlay, Noon + Day), null), answer);
             int won = DuelRatings.Shown(After(DuelOutcome.Won, Noon + Day + 2 * Hour).Value);
             Assert.Equal(
-                EndedText(ResultText(Id(1), "won", WonPlay, UnsentPlay, NameOf(One), (1500, won), Noon + Day + 2 * Hour, isNew: false), Option.None<string>()),
+                EndedText(ResultText(Id(1), "won", WonPlay, UnsentPlay, BadgeOf(One), (1500, won), Noon + Day + 2 * Hour, isNew: false), Option.None<string>()),
                 ended);
         }
 
@@ -262,10 +262,10 @@ namespace CoveredLot.Core.Tests
             DuelRating won = After(DuelOutcome.Won, deadline);
             DuelRating lost = After(DuelOutcome.Lost, deadline);
             Assert.Equal(
-                DuelsText(won, deadline, deadline, null, null, ResultText(Id(1), "won", WonPlay, UnsentPlay, NameOf(Two), (1500, DuelRatings.Shown(won.Value)), deadline, isNew: true)),
+                DuelsText(won, deadline, deadline, null, null, ResultText(Id(1), "won", WonPlay, UnsentPlay, BadgeOf(Two), (1500, DuelRatings.Shown(won.Value)), deadline, isNew: true)),
                 first);
             Assert.Equal(
-                DuelsText(lost, deadline, deadline + Minute, null, null, ResultText(Id(1), "lost", UnsentPlay, WonPlay, NameOf(One), (1500, DuelRatings.Shown(lost.Value)), deadline, isNew: true)),
+                DuelsText(lost, deadline, deadline + Minute, null, null, ResultText(Id(1), "lost", UnsentPlay, WonPlay, BadgeOf(One), (1500, DuelRatings.Shown(lost.Value)), deadline, isNew: true)),
                 second);
         }
 
@@ -368,7 +368,7 @@ namespace CoveredLot.Core.Tests
             _ = await StartAsync(Three, Noon);
             _ = await SubmitAsync(One, Noon + Minute, DuelRecordJson(WonAlongTheParPath(), Id(1)));
             _ = await SubmitAsync(Three, Noon + 2 * Minute, DuelRecordJson(WonAlongTheParPath(), Id(2)));
-            var other = new DuelSide("player-four-of-the-test", new LeagueName(9, 9), DuelRatings.Start);
+            var other = new DuelSide("player-four-of-the-test", Badges.Of(9, 9), DuelRatings.Start);
             Cloud.BeforeNextDuelWrite(() => Cloud.ChangeDuel(Id(1), state => Some(state.TakenBy(other, Noon + Hour))));
 
             string answer = await StartAsync(Two, Noon + Hour);
@@ -440,7 +440,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { Id(1) }, stillWaiting);
             DuelRating won = After(DuelOutcome.Won, Noon + 2 * Hour);
             string result = ResultText(
-                Id(1), "won", WonPlay, PlayText("failed", failed.Peak.Bays.Value), NameOf(Two), (1500, DuelRatings.Shown(won.Value)), Noon + 2 * Hour, isNew: true);
+                Id(1), "won", WonPlay, PlayText("failed", failed.Peak.Bays.Value), BadgeOf(Two), (1500, DuelRatings.Shown(won.Value)), Noon + 2 * Hour, isNew: true);
             Assert.Equal(DuelsText(won, Noon + 2 * Hour, Noon + 3 * Hour, null, null, result), shown);
         }
 
@@ -466,9 +466,9 @@ namespace CoveredLot.Core.Tests
             DuelRating won = After(DuelOutcome.Won, due);
             DuelRating lost = After(DuelOutcome.Lost, due);
             string wonResult = ResultText(
-                Id(1), "won", WonPlay, UnsentPlay, NameOf(Two), (1500, DuelRatings.Shown(won.Value)), due, isNew: true);
+                Id(1), "won", WonPlay, UnsentPlay, BadgeOf(Two), (1500, DuelRatings.Shown(won.Value)), due, isNew: true);
             string lostResult = ResultText(
-                Id(1), "lost", UnsentPlay, WonPlay, NameOf(One), (1500, DuelRatings.Shown(lost.Value)), due, isNew: true);
+                Id(1), "lost", UnsentPlay, WonPlay, BadgeOf(One), (1500, DuelRatings.Shown(lost.Value)), due, isNew: true);
             Assert.Equal(DuelsText(won, due, due, null, null, wonResult), first);
             Assert.Equal(DuelsText(lost, due, due + Hour, null, null, lostResult), second);
         }

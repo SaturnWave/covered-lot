@@ -57,12 +57,16 @@ namespace CoveredLotCloud.Check
 
         public Task<Reply> GetRatingBoardAsync(TestPlayer player) => _ugs.CallAsync(player, ModuleCall.GetRatingBoardFunction, new JObject());
 
-        /// <summary>The name the player's first duel call gave it, as its league record keeps it. Breaks the steps off when it has none.</summary>
-        public async Task<LeagueName> NameOfAsync(TestPlayer player)
+        /// <summary>ChooseSign: the sign to stand beside the player's name, or None to take theirs away.</summary>
+        public Task<Reply> ChooseSignAsync(TestPlayer player, Option<PlayerSign> sign) =>
+            _ugs.CallAsync(player, ModuleCall.ChooseSignFunction, new JObject { [ModuleCall.SignParameter] = LeagueAnswerJson.ChoiceOf(sign) });
+
+        /// <summary>The badge the player's first call gave it, as its league record keeps it. Breaks the steps off when it has none.</summary>
+        public async Task<PlayerBadge> BadgeOfAsync(TestPlayer player)
         {
             RecordRead record = RecordRead.In(await _ugs.ItemsAsync(player, "protected/"));
-            return record.Record.TryGet(out LeagueRecord? read) && read.Name.TryGet(out LeagueName name)
-                ? name
+            return record.Record.TryGet(out LeagueRecord? read) && read.Badge.TryGet(out PlayerBadge badge)
+                ? badge
                 : throw new CheckBrokeOffException(
                     "the record " + LeagueRecord.Key + " of " + player + " keeps no name, so its opponent's answers cannot be checked: " + record.Seen);
         }

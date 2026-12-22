@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Net;
 using System.Threading.Tasks;
 using CoveredLot.Core.Online;
 using PuzzleCore;
@@ -9,13 +10,14 @@ namespace CoveredLotCloud.Check
     /// <summary>
     /// The live check's duel steps (docs/duel-server.md section 12), for two new test players, the first and the
     /// second. The first has no rating change, attempt or result yet, and its rating is not settled, so it is not on
-    /// the rating board, whose top it still sees. Its StartDuel opens a new duel, which it plays first, due 24 hours
-    /// later; a second StartDuel resumes the same attempt, which GetDuels shows open. The second cannot read the duel's
-    /// item. The module refuses the first's records in Campaign mode, of a duel nobody plays, with a changed
+    /// the rating board, whose top it still sees. It chooses a sign, which its league record keeps beside the name
+    /// drawn for it. Its StartDuel opens a new duel, which it plays first, due 24 hours later; a second StartDuel
+    /// resumes the same attempt, which GetDuels shows open. The second cannot read the duel's item.
+    /// The module refuses the first's records in Campaign mode, of a duel nobody plays, with a changed
     /// fingerprint, with a spare and cut short; it counts the par path's win, which then waits, refuses the win sent
     /// again, shows no replay yet, and refuses the win from the second, who does not play in the duel. The second's
     /// StartDuel takes the waiting result, with the same board; its concession ends the duel, and the answer shows the
-    /// first's win, name and replay. GetDuels then shows the second the result as seen, since that answer showed it,
+    /// first's win, name with its sign, and replay. GetDuels then shows the second the result as seen, since that answer showed it,
     /// and the first once as new, then as seen, both with their ratings changed as Glicko-2 changes them, which one
     /// duel does not settle: the rating board gives the first its new rating and no place; each is shown the other's
     /// replay; the second blocks the first, and nothing else. Last, the first cannot read the item of its own duel
@@ -48,6 +50,7 @@ namespace CoveredLotCloud.Check
             TestPlayer second = await _players.SignUpAsync();
             await ExpectNoDuelAsync(first);
             await ExpectUnsettledAsync(first, DuelCalls.StartShown);
+            PlayerBadge firstBadge = await ChooseSignAsync(first, PlayerSign.Cup);
 
             DateTimeOffset asked = DateTimeOffset.UtcNow;
             DuelAttempt opened = await StartAsync(first, "opens a new duel, which it plays first", attempt => attempt.Kind == DuelKind.Rated && attempt.Seat == DuelSeat.First);
@@ -70,11 +73,10 @@ namespace CoveredLotCloud.Check
             await _expect.RefusedAsync(second, records.Won, DuelRefusal.UnknownDuel, "the first player's win, of a duel it does not play in");
 
             await StartAsync(second, "takes the first player's waiting result, with its board", attempt => attempt.Seat == DuelSeat.Second && DuelCalls.SameBoard(attempt.Board, opened.Board));
-            LeagueName firstName = await _calls.NameOfAsync(first);
-            LeagueName secondName = await _calls.NameOfAsync(second);
-            await ExpectEndedAsync(second, duel, records, firstName);
-            await ExpectResultAsync(second, duel, DuelOutcome.Lost, firstName, Shown.BySubmitDuel);
-            await ExpectResultAsync(first, duel, DuelOutcome.Won, secondName, Shown.NotYet);
+            PlayerBadge secondBadge = await _calls.BadgeOfAsync(second);
+            await ExpectEndedAsync(second, duel, records, firstBadge);
+            await ExpectResultAsync(second, duel, DuelOutcome.Lost, firstBadge, Shown.BySubmitDuel);
+            await ExpectResultAsync(first, duel, DuelOutcome.Won, secondBadge, Shown.NotYet);
             await ExpectUnsettledAsync(first, ShownAfter(DuelOutcome.Won));
             await _expect.ReplaysAsync(first, duel, mine: Option.Some(records.Won), theirs: Option.Some(records.Conceded), BothReplays);
             await _expect.ReplaysAsync(second, duel, mine: Option.Some(records.Conceded), theirs: Option.Some(records.Won), BothReplays);
@@ -101,6 +103,16 @@ namespace CoveredLotCloud.Check
                 && board.Standing is RatingBoardStanding.Unsettled && board.Rating == rating && board.IsProvisional;
             _report.Expect(held, "GetRatingBoard answers " + player + " the board's top, not on the board itself, its rating "
                 + rating.ToString(CultureInfo.InvariantCulture) + "? not settled", reply);
+        }
+
+        /// <summary>ChooseSign as the player, whose league record must then hold the sign beside a name: the badge the duels show for it from now on.</summary>
+        private async Task<PlayerBadge> ChooseSignAsync(TestPlayer player, PlayerSign sign)
+        {
+            Reply reply = await _calls.ChooseSignAsync(player, Option.Some(sign));
+            _report.Expect(reply.Status == HttpStatusCode.OK, "ChooseSign answers " + player + " 200 for the sign " + LeagueAnswerJson.NameOf(sign), reply);
+            PlayerBadge badge = await _calls.BadgeOfAsync(player);
+            _report.Expect(badge.Sign == Option.Some(sign), "the record " + LeagueRecord.Key + " of " + player + " holds the sign beside a name drawn for it", badge.ToString());
+            return badge;
         }
 
         /// <summary>
@@ -163,17 +175,17 @@ namespace CoveredLotCloud.Check
         }
 
         /// <summary>
-        /// The second player's concession ends the duel: the answer shows the first player's win, their name and their
+        /// The second player's concession ends the duel: the answer shows the first player's win, their badge and their
         /// replay, and the second's rating changed by the loss. Breaks the steps off when it is not ended.
         /// </summary>
-        private async Task ExpectEndedAsync(TestPlayer player, DuelId duel, DuelRecords records, LeagueName opponent)
+        private async Task ExpectEndedAsync(TestPlayer player, DuelId duel, DuelRecords records, PlayerBadge opponent)
         {
             Reply reply = await _calls.SubmitAsync(player, records.Conceded);
             DuelRecordAnswer.Ended? end = DuelCalls.RecordAnswerIn(reply).TryGet(out DuelRecordAnswer? answer) ? answer as DuelRecordAnswer.Ended : null;
             bool held = end is not null
                 && ResultHolds(end.Result, duel, DuelOutcome.Lost, opponent)
                 && end.TheirReplay.TryGet(out string? replay) && replay == records.Won;
-            _report.Expect(held, "the concession of " + player + " ends the duel, its answer showing the first player's win, name and replay, and the loss's rating change", reply);
+            _report.Expect(held, "the concession of " + player + " ends the duel, its answer showing the first player's win, name with its sign and replay, and the loss's rating change", reply);
             if (end is null)
             {
                 throw new CheckBrokeOffException("The second test player's concession did not end the duel.");
@@ -184,7 +196,7 @@ namespace CoveredLotCloud.Check
         /// GetDuels shows the duel's result with the rating it changed: once as new while no answer has shown it, then as seen;
         /// only as seen once the player's SubmitDuel answer showed it.
         /// </summary>
-        private async Task ExpectResultAsync(TestPlayer player, DuelId duel, DuelOutcome outcome, LeagueName opponent, Shown shown)
+        private async Task ExpectResultAsync(TestPlayer player, DuelId duel, DuelOutcome outcome, PlayerBadge opponent, Shown shown)
         {
             int rating = ShownAfter(outcome);
             string asSeen = shown == Shown.NotYet ? "then as seen" : "as seen, since its SubmitDuel answer showed it";
@@ -196,17 +208,17 @@ namespace CoveredLotCloud.Check
                     && answer.Results.Count == 1 && answer.Results[0] is DuelResult.Played played && played.IsNew == isNew
                     && ResultHolds(played, duel, outcome, opponent);
                 _report.Expect(held,
-                    "GetDuels shows " + player + " the duel's result, " + DuelAnswerJson.NameOf(outcome) + " against the opponent's name, "
+                    "GetDuels shows " + player + " the duel's result, " + DuelAnswerJson.NameOf(outcome) + " against " + opponent + ", "
                     + (isNew ? "as new" : asSeen) + ", its rating " + rating.ToString(CultureInfo.InvariantCulture) + "?",
                     reply);
             }
         }
 
-        /// <summary>Whether the result is the duel's, ended as given against the opponent's name, with the rating change Glicko-2 gives.</summary>
-        private static bool ResultHolds(DuelResult.Played result, DuelId duel, DuelOutcome outcome, LeagueName opponent) =>
+        /// <summary>Whether the result is the duel's, ended as given against the opponent with their badge, with the rating change Glicko-2 gives.</summary>
+        private static bool ResultHolds(DuelResult.Played result, DuelId duel, DuelOutcome outcome, PlayerBadge opponent) =>
             result.Duel.Equals(duel)
             && DuelRules.Compare(result.Mine, result.Theirs) == outcome
-            && result.Opponent.TryGet(out LeagueName name) && name == opponent
+            && result.Opponent.TryGet(out PlayerBadge badge) && badge == opponent
             && result.Rating.TryGet(out DuelRatingChange change) && change.Before == DuelCalls.StartShown && change.After == ShownAfter(outcome);
 
         /// <summary>The rating a new player shows after one rated duel against another new player that came out as given.</summary>

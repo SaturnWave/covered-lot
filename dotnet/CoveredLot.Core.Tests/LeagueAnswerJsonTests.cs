@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Online;
+using CoveredLot.Core.Tests.Support;
 using CoveredLotCloud;
 using Newtonsoft.Json;
 using PuzzleCore;
@@ -12,14 +13,15 @@ using Xunit.Sdk;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// GetLeague's answer as the phone reads it from Cloud Code's reply (docs/league-server.md). Every kind and band has its
-    /// own name, which reads back, and no other text names one. Each answer the module writes reads back to the same answer:
-    /// a table not started, a group's standings with the player's own row, the month's table only when it is there, and the
-    /// results. A reply out of the contract is invalid at the path of its fault: a member missing, unknown, of another type
-    /// or out of its range, a state no table has, a period that is no key of its kind, rows out of order, at a place their
-    /// points do not give or without exactly one of the player's own, a "you" that is not true, a name that is not two
-    /// numbers below 65,536, points above what the period scores, and a result's kind or band no name gives or a size below
-    /// its place.
+    /// GetLeague's answer as the phone reads it from Cloud Code's reply (docs/league-server.md). Every kind, band and sign
+    /// has its own name, which reads back, and no other text names one. Each answer the module writes reads back to the
+    /// same answer: a table not started, a group's standings with the player's own row, each row with the sign and the tag
+    /// beside its name or with neither, the month's table only when it is there, and the results. A reply out of the
+    /// contract is invalid at the path of its fault: a member missing, unknown, of another type or out of its range, a
+    /// state no table has, a period that is no key of its kind, rows out of order, at a place their points do not give or
+    /// without exactly one of the player's own, a "you" that is not true, a name that is not two numbers below 65,536, a
+    /// sign or a tag no name gives, points above what the period scores, and a result's kind or band no name gives or a
+    /// size below its place.
     /// </summary>
     public sealed class LeagueAnswerJsonTests
     {
@@ -49,6 +51,18 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Option.None<LeagueBand>(), LeagueAnswerJson.BandNamed("fourth"));
         }
 
+        [Fact]
+        public void Every_sign_has_its_own_name_these_eight_which_reads_back_and_none_is_no_sign_s()
+        {
+            PlayerSign[] signs = Enum.GetValues<PlayerSign>();
+
+            Assert.Equal(new[] { "thumb", "wave", "flag", "cup", "moon", "hat", "snail", "heart" }, signs.Select(LeagueAnswerJson.NameOf));
+            Assert.All(signs, sign => Assert.Equal(Option.Some(sign), LeagueAnswerJson.SignNamed(LeagueAnswerJson.NameOf(sign))));
+            Assert.All(new[] { "none", "Snail", "" }, word => Assert.Equal(Option.None<PlayerSign>(), LeagueAnswerJson.SignNamed(word)));
+            Assert.Equal("heart", LeagueAnswerJson.ChoiceOf(Option.Some(PlayerSign.Heart)));
+            Assert.Equal("none", LeagueAnswerJson.ChoiceOf(Option.None<PlayerSign>()));
+        }
+
         [Theory]
         [InlineData(LeagueKind.Weekly, "2026-12-14", true)]
         [InlineData(LeagueKind.Weekly, "2026-12", false)]
@@ -75,13 +89,13 @@ namespace CoveredLot.Core.Tests
         {
             var week = LeagueTableAnswer.Standings("2026-12-14", 5, new[]
             {
-                LeagueRowAnswer.Of(new LeagueEntry(new LeagueName(7, 9), new LeaguePoints(9)), new LeaguePlace(1), isYou: false),
-                LeagueRowAnswer.Of(new LeagueEntry(new LeagueName(0, 65535), new LeaguePoints(9)), new LeaguePlace(1), isYou: true),
-                LeagueRowAnswer.Of(new LeagueEntry(new LeagueName(12, 345), new LeaguePoints(0)), new LeaguePlace(3), isYou: false),
+                LeagueRowAnswer.Of(new LeagueEntry(Badges.Of(7, 9, PlayerSign.Moon), Option.Some(LeagueBand.First), new LeaguePoints(9)), new LeaguePlace(1), isYou: false),
+                LeagueRowAnswer.Of(new LeagueEntry(Badges.Of(0, 65535), Option.Some(LeagueBand.FourthToTenth), new LeaguePoints(9)), new LeaguePlace(1), isYou: true),
+                LeagueRowAnswer.Of(new LeagueEntry(Badges.Of(12, 345), Option.None<LeagueBand>(), new LeaguePoints(0)), new LeaguePlace(3), isYou: false),
             });
             var month = LeagueTableAnswer.Standings("2026-12", 16, new[]
             {
-                LeagueRowAnswer.Of(new LeagueEntry(new LeagueName(0, 65535), new LeaguePoints(60)), new LeaguePlace(1), isYou: true),
+                LeagueRowAnswer.Of(new LeagueEntry(Badges.Of(0, 65535), Option.None<LeagueBand>(), new LeaguePoints(60)), new LeaguePlace(1), isYou: true),
             });
             var results = new[]
             {
@@ -94,8 +108,13 @@ namespace CoveredLot.Core.Tests
             LeagueTable.Standings weekRead = Assert.IsType<LeagueTable.Standings>(answer.Week);
             Assert.Equal(("2026-12-14", 5), (weekRead.Period, weekRead.DaysLeft));
             Assert.Equal(
-                new[] { ((7, 9), 9, 1, false), ((0, 65535), 9, 1, true), ((12, 345), 0, 3, false) },
-                weekRead.Rows.Select(row => ((row.Name.First, row.Name.Second), row.Points.Value, row.Place.Value, row.IsYou)));
+                new[]
+                {
+                    (Badges.Of(7, 9, PlayerSign.Moon), Option.Some(LeagueBand.First), 9, 1, false),
+                    (Badges.Of(0, 65535), Option.Some(LeagueBand.FourthToTenth), 9, 1, true),
+                    (Badges.Of(12, 345), Option.None<LeagueBand>(), 0, 3, false),
+                },
+                weekRead.Rows.Select(row => (row.Badge, row.Tag, row.Points.Value, row.Place.Value, row.IsYou)));
             LeagueTable.Standings monthRead = Assert.IsType<LeagueTable.Standings>(Some(answer.Month));
             Assert.Equal(("2026-12", 16, 60), (monthRead.Period, monthRead.DaysLeft, Assert.Single(monthRead.Rows).Points.Value));
             Assert.Equal(results.Select(Shape), answer.Results.Select(Shape));
@@ -123,6 +142,10 @@ namespace CoveredLot.Core.Tests
         [InlineData("{\"output\":{\"week\":{\"state\":\"standings\",\"period\":\"2026-12-14\",\"days-left\":5,\"rows\":[{\"name\":[1,2],\"points\":3,\"place\":1,\"you\":false}]},\"results\":[]}}", "$.output.week.rows[0].you")]
         [InlineData("{\"output\":{\"week\":{\"state\":\"standings\",\"period\":\"2026-12-14\",\"days-left\":5,\"rows\":[{\"name\":[1,2,3],\"points\":3,\"place\":1,\"you\":true}]},\"results\":[]}}", "$.output.week.rows[0].name")]
         [InlineData("{\"output\":{\"week\":{\"state\":\"standings\",\"period\":\"2026-12-14\",\"days-left\":5,\"rows\":[{\"name\":[1,65536],\"points\":3,\"place\":1,\"you\":true}]},\"results\":[]}}", "$.output.week.rows[0].name[1]")]
+        [InlineData("{\"output\":{\"week\":{\"state\":\"standings\",\"period\":\"2026-12-14\",\"days-left\":5,\"rows\":[{\"name\":[1,2],\"sign\":\"dog\",\"points\":3,\"place\":1,\"you\":true}]},\"results\":[]}}", "$.output.week.rows[0].sign")]
+        [InlineData("{\"output\":{\"week\":{\"state\":\"standings\",\"period\":\"2026-12-14\",\"days-left\":5,\"rows\":[{\"name\":[1,2],\"sign\":\"none\",\"points\":3,\"place\":1,\"you\":true}]},\"results\":[]}}", "$.output.week.rows[0].sign")]
+        [InlineData("{\"output\":{\"week\":{\"state\":\"standings\",\"period\":\"2026-12-14\",\"days-left\":5,\"rows\":[{\"name\":[1,2],\"tag\":\"fourth\",\"points\":3,\"place\":1,\"you\":true}]},\"results\":[]}}", "$.output.week.rows[0].tag")]
+        [InlineData("{\"output\":{\"week\":{\"state\":\"standings\",\"period\":\"2026-12-14\",\"days-left\":5,\"rows\":[{\"name\":[1,2],\"tag\":4,\"points\":3,\"place\":1,\"you\":true}]},\"results\":[]}}", "$.output.week.rows[0].tag")]
         [InlineData("{\"output\":{\"week\":{\"state\":\"standings\",\"period\":\"2026-12-14\",\"days-left\":5,\"rows\":[{\"name\":[1,2],\"points\":16,\"place\":1,\"you\":true}]},\"results\":[]}}", "$.output.week.rows[0].points")]
         [InlineData("{\"output\":{\"week\":{\"state\":\"standings\",\"period\":\"2026-12-14\",\"days-left\":5,\"rows\":[{\"name\":[1,2],\"points\":3,\"place\":1,\"you\":true,\"key\":\"p\"}]},\"results\":[]}}", "$.output.week.rows[0].key")]
         [InlineData("{\"output\":{\"week\":" + NotStarted + ",\"results\":[{\"kind\":\"daily\",\"period\":\"2026-12-07\",\"place\":3,\"size\":30,\"points\":12,\"band\":\"third\"}]}}", "$.output.results[0].kind")]

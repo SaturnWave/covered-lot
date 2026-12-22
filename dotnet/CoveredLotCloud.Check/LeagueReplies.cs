@@ -67,11 +67,14 @@ namespace CoveredLotCloud.Check
         public static Option<LeagueRow> OwnRowIn(LeagueTable table) =>
             RowsOf(table).FirstOrDefault(row => row.IsYou) is LeagueRow own ? Option.Some(own) : Option.None<LeagueRow>();
 
-        /// <summary>Whether a row of the table has the name.</summary>
-        public static bool HoldsName(LeagueTable table, LeagueName name) => RowsOf(table).Any(row => row.Name == name);
+        /// <summary>Whether a row of the table has the name, whatever sign stands beside it.</summary>
+        public static bool HoldsName(LeagueTable table, LeagueName name) => RowsOf(table).Any(row => row.Badge.Name == name);
+
+        /// <summary>Whether a row of the table has the badge: the name with that sign beside it, or with none.</summary>
+        public static bool HoldsBadge(LeagueTable table, PlayerBadge badge) => RowsOf(table).Any(row => row.Badge == badge);
 
         /// <summary>
-        /// Whether two members' tables show the same rows: the same names, points and places, in the same order. Each
+        /// Whether two members' tables show the same rows: the same badges, tags, points and places, in the same order. Each
         /// marks its own member's row, so that mark is left out.
         /// </summary>
         public static bool SameRows(LeagueTable left, LeagueTable right)
@@ -79,16 +82,19 @@ namespace CoveredLotCloud.Check
             IReadOnlyList<LeagueRow> leftRows = RowsOf(left);
             IReadOnlyList<LeagueRow> rightRows = RowsOf(right);
             return leftRows.Count == rightRows.Count
-                && leftRows.Zip(rightRows).All(pair => pair.First.Name == pair.Second.Name && pair.First.Points == pair.Second.Points && pair.First.Place == pair.Second.Place);
+                && leftRows.Zip(rightRows).All(pair => SameRow(pair.First, pair.Second));
         }
 
         /// <summary>The table in words, for a failure's line: "not started", or its period, its days left and its rows.</summary>
         public static string Describe(LeagueTable table) => table switch
         {
             LeagueTable.Standings standings => standings.Period + ", " + Number(standings.DaysLeft) + " days left: "
-                + string.Join(", ", standings.Rows.Select(row => "[" + row.Name + "] " + row.Points + " at " + row.Place + (row.IsYou ? " (you)" : ""))),
+                + string.Join(", ", standings.Rows.Select(row => "[" + row.Badge + "] " + row.Points + " at " + row.Place + (row.IsYou ? " (you)" : ""))),
             _ => "not started",
         };
+
+        private static bool SameRow(LeagueRow left, LeagueRow right) =>
+            left.Badge == right.Badge && left.Tag == right.Tag && left.Points == right.Points && left.Place == right.Place;
 
         private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
     }

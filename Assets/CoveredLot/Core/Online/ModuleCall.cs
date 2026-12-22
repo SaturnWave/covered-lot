@@ -1,3 +1,4 @@
+using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Json;
 using PuzzleCore.Records;
@@ -5,7 +6,7 @@ using PuzzleCore.Records;
 namespace CoveredLot.Core.Online
 {
     /// <summary>
-    /// A call to the game's Cloud Code module (Q171, the Daily Lot's two, Q182, the league's two, docs/league-server.md, and
+    /// A call to the game's Cloud Code module (Q171, the Daily Lot's two, Q182, the league's three, docs/league-server.md, and
     /// the duels', docs/duel-server.md)
     /// as Cloud Code's public client API takes one: a POST to the function's address in the game's Unity Cloud project,
     /// made with the signed-in player's token, whose body holds the function's parameters as <c>{"params":{…}}</c>. The
@@ -42,6 +43,12 @@ namespace CoveredLot.Core.Online
 
         /// <summary>The function that takes the caller out of the groups of this week and this month (Q190).</summary>
         public const string LeaveLeagueFunction = "LeaveLeague";
+
+        /// <summary>The function that stands a sign beside the caller's name, or takes theirs away (Q199).</summary>
+        public const string ChooseSignFunction = "ChooseSign";
+
+        /// <summary>ChooseSign's parameter: the sign's name, or <see cref="LeagueAnswerJson.NoSign"/>.</summary>
+        public const string SignParameter = LeagueAnswerJson.SignMember;
 
         /// <summary>
         /// The function that gives the caller a duel to play (Q191): the attempt they have open, or else the oldest waiting
@@ -112,6 +119,10 @@ namespace CoveredLot.Core.Online
 
         /// <summary>LeaveLeague, which takes no parameter.</summary>
         public static ModuleCall LeaveLeague() => new(LeaveLeagueFunction, BodyOf());
+
+        /// <summary>ChooseSign with the sign to stand beside the caller's name; None takes theirs away.</summary>
+        public static ModuleCall ChooseSign(Option<PlayerSign> sign) =>
+            new(ChooseSignFunction, BodyOf(new JsonMember(SignParameter, new JsonString(LeagueAnswerJson.ChoiceOf(sign)))));
 
         /// <summary>StartDuel, which takes no parameter: the module chooses the duel.</summary>
         public static ModuleCall StartDuel() => new(StartDuelFunction, BodyOf());

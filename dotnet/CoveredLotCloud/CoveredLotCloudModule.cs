@@ -7,18 +7,19 @@ using Unity.Services.CloudCode.Core;
 namespace CoveredLotCloud
 {
     /// <summary>
-    /// The Cloud Code module's endpoints (Q171). SubmitWin judges a won level's record and keeps what it earned; DeleteMyData
-    /// deletes the caller's Cloud Save data. GetDaily and SubmitDaily are the Daily Lot's (Q182): today's board and the
-    /// caller's counted attempt, and that attempt's record. GetLeague and LeaveLeague are the league's
-    /// (docs/league-server.md): the caller's tables and results, and leaving; CloseLeagues is its hourly cleanup, which only
-    /// Unity's Scheduler calls. StartDuel, CreateFriendDuel, JoinFriendDuel, SubmitDuel, GetDuels, GetDuel, BlockOpponent and
-    /// GetRatingBoard are the duels' (docs/duel-server.md): the caller's attempt in a rated duel, in a friend duel of their own
-    /// and in the one a friend's code leads to, an attempt's record, their rating and results, a closed duel's replays,
-    /// blocking an opponent, and the rating board; CleanDuels is their cleanup, the Scheduler's too. A player's call
-    /// reaches their own data, their own entries in the league's groups, and, when it closes their group, the results of its
-    /// members; and the duels they play, the duels that wait for an opponent, the duel of a code they were given, whether its
-    /// first player blocked them, their opponent's duel record when the call ends a duel or deletes their data, and the rating
-    /// board's rows: the caller's id comes from their token.
+    /// The Cloud Code module's endpoints (Q171). SubmitWin judges a won level's record and keeps what it earned;
+    /// DeleteMyData deletes the caller's Cloud Save data. GetDaily and SubmitDaily are the Daily Lot's (Q182): today's
+    /// board and the caller's counted attempt, and that attempt's record. GetLeague, LeaveLeague and ChooseSign are the
+    /// league's (docs/league-server.md): the caller's tables and results, leaving, and the sign beside their name;
+    /// CloseLeagues is its hourly cleanup, which only Unity's Scheduler calls. StartDuel, CreateFriendDuel, JoinFriendDuel,
+    /// SubmitDuel, GetDuels, GetDuel, BlockOpponent and GetRatingBoard are the duels' (docs/duel-server.md): the caller's
+    /// attempt in a rated duel, in a friend duel of their own and in the one a friend's code leads to, an attempt's record,
+    /// their rating and results, a closed duel's replays, blocking an opponent, and the rating board; CleanDuels is their
+    /// cleanup, the Scheduler's too. A player's call reaches their own data, their own entries in the league's groups, and,
+    /// when it closes their group, the results of its members; and the duels they play, the duels that wait for an
+    /// opponent, the duel of a code they were given, whether its first player blocked them, their opponent's duel record
+    /// when the call ends a duel or deletes their data, and the rating board's rows: the caller's id comes from their
+    /// token.
     /// </summary>
     public sealed class CoveredLotCloudModule
     {
@@ -93,6 +94,14 @@ namespace CoveredLotCloud
         /// <summary>Takes the caller's entries out of the groups of this week and this month (Q190). Their league record stays.</summary>
         [CloudCodeFunction(ModuleCall.LeaveLeagueFunction)]
         public Task LeaveLeague(IExecutionContext context) => LeagueOf(PlayerCall.Of(context)).LeaveAsync();
+
+        /// <summary>Stands the sign of this name beside the caller's name, or takes theirs away for "none" (Q199).</summary>
+        [CloudCodeFunction(ModuleCall.ChooseSignFunction)]
+        public Task ChooseSign(IExecutionContext context, string sign)
+        {
+            PlayerCall call = PlayerCall.Of(context);
+            return new PlayerBadges(new CloudDuelStore(_client, call.Context), call.PlayerId, LeagueNames.Shared).ChooseSignAsync(sign);
+        }
 
         /// <summary>
         /// The league's hourly cleanup (<see cref="LeagueCleanup"/>), which Unity's Scheduler calls through the trigger of

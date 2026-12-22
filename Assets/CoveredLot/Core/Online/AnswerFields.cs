@@ -7,13 +7,21 @@ namespace CoveredLot.Core.Online
 {
     /// <summary>
     /// What the readers of the module's answers read alike (<see cref="LeagueAnswerJson"/>, <see cref="DuelAnswerJson"/>,
-    /// <see cref="RatingBoardJson"/>): a generated name, a member that names a value of a closed set, a flag, a mark, and an
+    /// <see cref="RatingBoardJson"/>): a player's badge, a member that names a value of a closed set, a flag, a mark, and an
     /// array of objects. Each reports every problem it finds, with its path, as the readers do.
     /// </summary>
     internal static class AnswerFields
     {
+        /// <summary>The badge the two members hold, the name and, where the player stands one, the sign; None after reporting why not.</summary>
+        internal static Option<PlayerBadge> BadgeIn(JsonFields fields, string nameMember, string signMember)
+        {
+            Option<LeagueName> name = NameIn(fields, nameMember);
+            bool signRead = OptionalNamedIn(fields, signMember, LeagueAnswerJson.SignNamed, "names no sign", out Option<PlayerSign> sign);
+            return name.TryGet(out LeagueName named) && signRead ? Option.Some(new PlayerBadge(named, sign)) : Option.None<PlayerBadge>();
+        }
+
         /// <summary>The name the member holds, two numbers each below <see cref="LeagueName.NumberCount"/>; None after reporting why not.</summary>
-        internal static Option<LeagueName> NameIn(JsonFields fields, string member)
+        private static Option<LeagueName> NameIn(JsonFields fields, string member)
         {
             if (!(fields.RequiredArray(member) is JsonArray numbers))
             {
@@ -50,6 +58,19 @@ namespace CoveredLot.Core.Online
             }
 
             return value;
+        }
+
+        /// <summary>Whether the optional member reads: absent, as None, or the name of a value of the closed set; false after reporting why not.</summary>
+        internal static bool OptionalNamedIn<T>(JsonFields fields, string member, Func<string, Option<T>> named, string problem, out Option<T> value)
+        {
+            if (fields.Optional(member) == null)
+            {
+                value = Option.None<T>();
+                return true;
+            }
+
+            value = NamedIn(fields, member, named, problem);
+            return value.HasValue;
         }
 
         /// <summary>The member's true or false; null after reporting a missing member or another value.</summary>

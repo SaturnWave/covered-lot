@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using CoveredLot.Core.Online;
@@ -14,7 +15,8 @@ namespace CoveredLotCloud.Check
     /// the standings of their groups of this week and this month, their row at their day's points, and their record lists
     /// both groups under their row's name; asked without the month, the answer holds the week's table alone. A rival who
     /// wins today's board joins too: where their arrivals fall in one group, both are shown the same rows, each the
-    /// other's among them. The rival then leaves: the first player's tables lose its rows, and its record keeps its
+    /// other's among them. The rival chooses a sign, which its next GetLeague stands beside its name for both players,
+    /// and takes it away again. The rival then leaves: the first player's tables lose its rows, and its record keeps its
     /// groups, so that coming back puts it in the same ones. A second leave, whose keys are gone, answers 200; DeleteMyData
     /// after it deletes all the rival's data, and GetLeague then answers the rival that neither table has started. Last, a
     /// player's call to CloseLeagues is denied by its access rule. A step whose answer the next steps need breaks the
@@ -55,6 +57,7 @@ namespace CoveredLotCloud.Check
             LeagueAnswer rivalAnswer = await ExpectStandingsAsync(rival, rivalPoints, today, withMonth: true);
             Joined rivalJoined = await ExpectJoinedAsync(rival, rivalAnswer, today);
             await ExpectSideBySideAsync(first, firstJoined, rivalJoined, rivalAnswer);
+            await ExpectSignsAsync(first, firstJoined, rival, rivalJoined);
 
             await ExpectLeftAsync(first, rival, rivalJoined);
             await new CloudSaveDeletion(_ugs, _report).RunAsync(rival);
@@ -166,14 +169,14 @@ namespace CoveredLotCloud.Check
             RecordRead record = await RecordOfAsync(player);
             string expectation = "the record " + LeagueRecord.Key + " of " + player + " lists its groups of this week and this month, under its row's name";
             if (record.Record.TryGet(out LeagueRecord? read)
-                && read.Name.TryGet(out LeagueName name)
+                && read.Badge.TryGet(out PlayerBadge badge)
                 && read.GroupIn(LeaguePeriod.Of(LeagueKind.Weekly, today)).TryGet(out LeagueGroup? week)
                 && read.GroupIn(LeaguePeriod.Of(LeagueKind.Monthly, today)).TryGet(out LeagueGroup? month)
                 && LeagueReplies.OwnRowIn(answer.Week).TryGet(out LeagueRow? row)
-                && row.Name == name)
+                && row.Badge == badge)
             {
                 _report.Expect(true, expectation, "");
-                return new Joined(name, week, month);
+                return new Joined(badge.Name, week, month);
             }
 
             _report.Expect(false, expectation, record.Seen);
@@ -213,6 +216,31 @@ namespace CoveredLotCloud.Check
                     _report.Expect(!firstHoldsRival && !rivalHoldsFirst,
                         "the rival's arrival started the next group of " + group.Period.Key + ", so neither table holds the other's row", seen);
                 }
+            }
+        }
+
+        /// <summary>
+        /// The rival chooses a sign, then none. Each time its next GetLeague shows the choice beside its own name in both
+        /// tables, and the first player's tables show it where the two share a group.
+        /// </summary>
+        private async Task ExpectSignsAsync(TestPlayer first, Joined firstJoined, TestPlayer rival, Joined rivalJoined)
+        {
+            foreach (Option<PlayerSign> sign in new[] { Option.Some(PlayerSign.Moon), Option.None<PlayerSign>() })
+            {
+                string choice = LeagueAnswerJson.ChoiceOf(sign);
+                Reply chosen = await _ugs.CallAsync(rival, ModuleCall.ChooseSignFunction, new JObject { [ModuleCall.SignParameter] = choice });
+                _report.Expect(chosen.Status == HttpStatusCode.OK, "ChooseSign answers " + rival + " 200 for the sign " + choice, chosen);
+
+                var badge = new PlayerBadge(rivalJoined.Name, sign);
+                Reply toRival = await GetLeagueAsync(rival, withMonth: true);
+                bool rivalSees = LeagueReplies.AnswerIn(toRival).TryGet(out LeagueAnswer? rivalAnswer)
+                    && Kinds.All(kind => LeagueReplies.HoldsBadge(TableOf(rivalAnswer, kind), badge));
+                _report.Expect(rivalSees, "the next GetLeague of " + rival + " shows the sign " + choice + " beside its name in both tables", toRival);
+
+                Reply toFirst = await GetLeagueAsync(first, withMonth: true);
+                bool firstSees = LeagueReplies.AnswerIn(toFirst).TryGet(out LeagueAnswer? firstAnswer)
+                    && Kinds.All(kind => LeagueReplies.HoldsBadge(TableOf(firstAnswer, kind), badge) == (firstJoined.GroupOf(kind) == rivalJoined.GroupOf(kind)));
+                _report.Expect(firstSees, "the tables of " + first + " show the rival's sign " + choice + " where the two share a group", toFirst);
             }
         }
 

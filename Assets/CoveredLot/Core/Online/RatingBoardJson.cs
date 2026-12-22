@@ -12,7 +12,8 @@ namespace CoveredLot.Core.Online
     /// <c>{"rating":1840,"provisional":false,"standing":"below","top":[{"name":[12,345],"rating":2214,"place":1},…],"around":[…]}</c>:
     /// the player's own rating, as GetDuels shows it; where they stand, "top", "below", "unsettled" or "inactive"; the
     /// board's top; and, only when they stand below it, the rows around their own. The player's own row alone holds "you",
-    /// true. A row around the player's holds a place only when a row of the top has its rating, and then that row's.
+    /// true, and a row holds "sign" when its player stands one beside their name. A row around the player's holds a place
+    /// only when a row of the top has its rating, and then that row's.
     /// </summary>
     public static class RatingBoardJson
     {
@@ -94,15 +95,15 @@ namespace CoveredLot.Core.Online
 
         private static RatingRow? RowOf(JsonFields row)
         {
-            Option<LeagueName> name = AnswerFields.NameIn(row, LeagueAnswerJson.NameMember);
+            Option<PlayerBadge> badge = AnswerFields.BadgeIn(row, LeagueAnswerJson.NameMember, LeagueAnswerJson.SignMember);
             long? rating = row.RequiredInteger(DuelAnswerJson.RatingMember, 0, int.MaxValue);
             bool hasPlace = row.Optional(LeagueAnswerJson.PlaceMember) != null;
             long? place = hasPlace ? row.RequiredInteger(LeagueAnswerJson.PlaceMember, 1, int.MaxValue) : null;
             bool? isYou = AnswerFields.MarkIn(row, LeagueAnswerJson.YouMember, "is not true, which only the player's own row holds");
             row.RejectUnknownFields();
-            return name.TryGet(out LeagueName named) && rating != null && (place != null || !hasPlace) && isYou != null
+            return badge.TryGet(out PlayerBadge shown) && rating != null && (place != null || !hasPlace) && isYou != null
                 ? new RatingRow(
-                    named, (int)rating.Value, place == null ? Option.None<LeaguePlace>() : Option.Some(new LeaguePlace((int)place.Value)), isYou.Value)
+                    shown, (int)rating.Value, place == null ? Option.None<LeaguePlace>() : Option.Some(new LeaguePlace((int)place.Value)), isYou.Value)
                 : null;
         }
 

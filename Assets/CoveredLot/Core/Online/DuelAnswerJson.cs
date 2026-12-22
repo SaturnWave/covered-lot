@@ -124,6 +124,9 @@ namespace CoveredLot.Core.Online
         /// <summary>The opponent's generated name, two numbers (<see cref="LeagueName"/>).</summary>
         public const string OpponentMember = "opponent";
 
+        /// <summary>The sign beside the opponent's name (<see cref="LeagueAnswerJson.NameOf(PlayerSign)"/>), there only when they stand one.</summary>
+        public const string OpponentSignMember = "opponent-sign";
+
         public const string BeforeMember = "before";
 
         public const string AfterMember = "after";
@@ -530,7 +533,7 @@ namespace CoveredLot.Core.Online
             }
 
             DuelPlay? theirs = PlayIn(result, TheirsMember);
-            bool opponentRead = OptionalNameIn(result, OpponentMember, out Option<LeagueName> opponent);
+            bool opponentRead = OptionalOpponentIn(result, out Option<PlayerBadge> opponent);
             bool ratingRead = OptionalChangeIn(result, RatingMember, out Option<DuelRatingChange> rating);
             result.RejectUnknownFields();
             if (!duel.TryGet(out DuelId? id) || !kindRead.TryGet(out DuelKind kind) || !outcome.TryGet(out DuelOutcome named) || mine == null
@@ -693,17 +696,23 @@ namespace CoveredLot.Core.Online
             return read != null;
         }
 
-        /// <summary>Whether the optional name member reads: absent, as None, or a name (<see cref="AnswerFields.NameIn"/>).</summary>
-        private static bool OptionalNameIn(JsonFields fields, string member, out Option<LeagueName> name)
+        /// <summary>Whether the opponent reads: absent, as None, with no sign of theirs either, or their badge (<see cref="AnswerFields.BadgeIn"/>).</summary>
+        private static bool OptionalOpponentIn(JsonFields result, out Option<PlayerBadge> opponent)
         {
-            name = Option.None<LeagueName>();
-            if (fields.Optional(member) == null)
+            opponent = Option.None<PlayerBadge>();
+            if (result.Optional(OpponentMember) != null)
+            {
+                opponent = AnswerFields.BadgeIn(result, OpponentMember, OpponentSignMember);
+                return opponent.HasValue;
+            }
+
+            if (result.Optional(OpponentSignMember) == null)
             {
                 return true;
             }
 
-            name = AnswerFields.NameIn(fields, member);
-            return name.HasValue;
+            result.Report(OpponentSignMember, "is there without an opponent");
+            return false;
         }
 
         /// <summary>Whether the optional rating member reads: absent, as None, or an object of the shown rating before and after.</summary>

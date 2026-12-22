@@ -62,11 +62,11 @@ namespace CoveredLotCloud.Check
             await JoinAsync(friend, code, "called again resumes that attempt", attempt => DuelCalls.SameAttempt(attempt, joined));
             await ExpectWaitingAsync(host, opened.Board.Duel, Option.None<FriendCode>(), "without the code, since the friend took the duel");
 
-            LeagueName hostName = await _calls.NameOfAsync(host);
-            LeagueName friendName = await _calls.NameOfAsync(friend);
-            await ExpectEndedAsync(friend, opened.Board.Duel, records, hostName);
-            await ExpectResultAsync(friend, opened.Board.Duel, DuelOutcome.Lost, hostName, isNew: false);
-            await ExpectResultAsync(host, opened.Board.Duel, DuelOutcome.Won, friendName, isNew: true);
+            PlayerBadge hostBadge = await _calls.BadgeOfAsync(host);
+            PlayerBadge friendBadge = await _calls.BadgeOfAsync(friend);
+            await ExpectEndedAsync(friend, opened.Board.Duel, records, hostBadge);
+            await ExpectResultAsync(friend, opened.Board.Duel, DuelOutcome.Lost, hostBadge, isNew: false);
+            await ExpectResultAsync(host, opened.Board.Duel, DuelOutcome.Won, friendBadge, isNew: true);
             await ExpectRefusedAsync(friend, code, DuelJoinRefusal.Taken, "the code it used");
             await ExpectDeletionAsync(host, friend, opened.Board.Duel, records);
         }
@@ -102,7 +102,7 @@ namespace CoveredLotCloud.Check
             bool held = DuelCalls.DuelsIn(reply).TryGet(out DuelsAnswer? duels)
                 && !duels.Open.HasValue && duels.Waiting.Count == 0 && duels.Results.Count == 2
                 && duels.Results[0] is DuelResult.Withdrawn { IsNew: true, Kind: DuelKind.Friend, Mine: DuelPlay.Unsent } withdrawn && withdrawn.Duel.Equals(played)
-                && duels.Results[1] is DuelResult.Played { IsNew: false } result && ResultHolds(result, ended, DuelOutcome.Lost, Option.None<LeagueName>());
+                && duels.Results[1] is DuelResult.Played { IsNew: false } result && ResultHolds(result, ended, DuelOutcome.Lost, Option.None<PlayerBadge>());
             _report.Expect(held, "GetDuels shows " + player + " the duel it was playing withdrawn, as new, with no attempt open, and the ended one without the host's name", reply);
         }
 
@@ -185,7 +185,7 @@ namespace CoveredLotCloud.Check
         }
 
         /// <summary>The friend's concession ends the duel, its answer showing the host's win, name and replay, and no rating change. Breaks the steps off when it is not ended.</summary>
-        private async Task ExpectEndedAsync(TestPlayer player, DuelId duel, DuelRecords records, LeagueName opponent)
+        private async Task ExpectEndedAsync(TestPlayer player, DuelId duel, DuelRecords records, PlayerBadge opponent)
         {
             Reply reply = await _calls.SubmitAsync(player, records.Conceded);
             DuelRecordAnswer.Ended? end = DuelCalls.RecordAnswerIn(reply).TryGet(out DuelRecordAnswer? answer) ? answer as DuelRecordAnswer.Ended : null;
@@ -197,20 +197,20 @@ namespace CoveredLotCloud.Check
             }
         }
 
-        private async Task ExpectResultAsync(TestPlayer player, DuelId duel, DuelOutcome outcome, LeagueName opponent, bool isNew)
+        private async Task ExpectResultAsync(TestPlayer player, DuelId duel, DuelOutcome outcome, PlayerBadge opponent, bool isNew)
         {
             Reply reply = await _calls.GetDuelsAsync(player);
             bool held = DuelCalls.DuelsIn(reply).TryGet(out DuelsAnswer? answer)
                 && answer.Rating == DuelCalls.StartShown && answer.IsProvisional && !answer.Open.HasValue && answer.Waiting.Count == 0
                 && answer.Results.Count == 1 && answer.Results[0] is DuelResult.Played played && played.IsNew == isNew && ResultHolds(played, duel, outcome, Option.Some(opponent));
             _report.Expect(held,
-                "GetDuels shows " + player + " the friend duel's result, " + DuelAnswerJson.NameOf(outcome) + " against the opponent's name, as "
+                "GetDuels shows " + player + " the friend duel's result, " + DuelAnswerJson.NameOf(outcome) + " against " + opponent + ", as "
                 + (isNew ? "new" : "seen") + ", its rating still " + DuelCalls.StartShown.ToString(CultureInfo.InvariantCulture) + "?",
                 reply);
         }
 
-        /// <summary>Whether the result is the friend duel's, ended as given against the opponent's name, or against one who deleted their data, with no rating change.</summary>
-        private static bool ResultHolds(DuelResult.Played result, DuelId duel, DuelOutcome outcome, Option<LeagueName> opponent) =>
+        /// <summary>Whether the result is the friend duel's, ended as given against the opponent with their badge, or against one who deleted their data, with no rating change.</summary>
+        private static bool ResultHolds(DuelResult.Played result, DuelId duel, DuelOutcome outcome, Option<PlayerBadge> opponent) =>
             result.Duel.Equals(duel)
             && result.Kind == DuelKind.Friend
             && DuelRules.Compare(result.Mine, result.Theirs) == outcome

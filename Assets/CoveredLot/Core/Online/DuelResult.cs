@@ -4,7 +4,7 @@ namespace CoveredLot.Core.Online
 {
     /// <summary>
     /// A duel of the player's that is over, as SubmitDuel and GetDuels show it (Q192 to Q194, Q196). Closed set: played, with
-    /// both plays, the outcome they give (<see cref="DuelRules.Compare"/>), the opponent's name and a rated duel's change to
+    /// both plays, the outcome they give (<see cref="DuelRules.Compare"/>), the opponent's badge and a rated duel's change to
     /// the rating; or void, which changes no rating, because no second player took it within 7 days, or withdrawn, because the
     /// opponent deleted their online data before it ended. Only <see cref="DuelAnswerJson"/> makes one, from Cloud Code's
     /// reply.
@@ -33,11 +33,11 @@ namespace CoveredLot.Core.Online
         /// <summary>Whether the answer shows the result for the first time.</summary>
         public bool IsNew { get; }
 
-        /// <summary>Both players' attempts are in: the outcome, the opponent's play and name, and the change to the rating.</summary>
+        /// <summary>Both players' attempts are in: the outcome, the opponent's play and badge, and the change to the rating.</summary>
         public sealed class Played : DuelResult
         {
             internal Played(
-                DuelId duel, DuelKind kind, DuelPlay mine, string at, bool isNew, DuelPlay theirs, Option<LeagueName> opponent, Option<DuelRatingChange> rating)
+                DuelId duel, DuelKind kind, DuelPlay mine, string at, bool isNew, DuelPlay theirs, Option<PlayerBadge> opponent, Option<DuelRatingChange> rating)
                 : base(duel, kind, mine, at, isNew)
             {
                 Theirs = theirs;
@@ -50,8 +50,8 @@ namespace CoveredLot.Core.Online
 
             public DuelPlay Theirs { get; }
 
-            /// <summary>The opponent's generated name; None when the opponent has deleted their data.</summary>
-            public Option<LeagueName> Opponent { get; }
+            /// <summary>The opponent's badge, as it was when their attempt opened; None when they have deleted their data.</summary>
+            public Option<PlayerBadge> Opponent { get; }
 
             /// <summary>How the duel changed the player's rating; None for a friend duel, which changes none (Q196).</summary>
             public Option<DuelRatingChange> Rating { get; }

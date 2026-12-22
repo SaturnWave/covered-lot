@@ -99,7 +99,7 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>Another call of the player opening an attempt of theirs first: its duel's item, and the record that holds it open.</summary>
         private protected void OpenElsewhere(string player, DuelId duel, DateTimeOffset at)
         {
-            Cloud.WriteDuel(duel, DuelState.OpenedRated(new DuelSide(player, NameOf(player), DuelRatings.Start), at), BoardOne);
+            Cloud.WriteDuel(duel, DuelState.OpenedRated(new DuelSide(player, BadgeOf(player), DuelRatings.Start), at), BoardOne);
             Cloud.ChangeRecord(player, record => record.Opening(new OpenAttempt(duel, DuelSeat.First)));
         }
 
@@ -131,6 +131,9 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>DeleteMyData's part for the duels, for the player at the moment.</summary>
         private protected Task DeleteDataAsync(string player, DateTimeOffset now) =>
             new DuelDeletion(Cloud, player, new FixedTimeProvider(now)).RunAsync();
+
+        /// <summary>The player's ChooseSign with the sign's name, or "none".</summary>
+        private protected Task ChooseSignAsync(string player, string choice) => new PlayerBadges(Cloud, player, _names).ChooseSignAsync(choice);
 
         private protected async Task<string> StartAsync(string player, DateTimeOffset now) =>
             Read(AnswerText(await DuelsOf(player, now).StartAsync()), DuelAnswerJson.ReadStart);
@@ -165,8 +168,9 @@ namespace CoveredLot.Core.Tests.Support
             return new Duels(Cloud, new DuelPool(Pool, _spread, clock), player, clock, _names, () => Id(++_idsGiven), () => Code(++_codesGiven));
         }
 
-        private protected LeagueName NameOf(string player) =>
-            Cloud.LeagueRecordOf(player).Name.TryGet(out LeagueName name) ? name : throw new XunitException(player + " has no name.");
+        /// <summary>The badge the player's league record holds.</summary>
+        private protected PlayerBadge BadgeOf(string player) =>
+            Cloud.LeagueRecordOf(player).Badge.TryGet(out PlayerBadge badge) ? badge : throw new XunitException(player + " has no name.");
 
         private protected OpenAttempt OpenOf(string player) =>
             Cloud.RecordOf(player).Open.TryGet(out OpenAttempt? open) ? open : throw new XunitException(player + " has no open attempt.");
@@ -196,13 +200,18 @@ namespace CoveredLot.Core.Tests.Support
             DuelRatings.After(DuelRatings.Start, Option.None<DateTimeOffset>(), Glicko2Game.Against(DuelRatings.Start, outcome), at);
 
         /// <summary>A record of a player rated so, settled, whose rating last changed at the moment.</summary>
-        private protected static DuelRecord Rated(int value, DateTimeOffset changed) => Rated(value, changed, 60, new LeagueName(1, 1));
+        private protected static DuelRecord Rated(int value, DateTimeOffset changed) => Rated(value, changed, 60, Badges.Of(1, 1));
 
-        /// <summary>A record of a player rated so with the deviation, whose rating last changed at the moment, in a duel they played under the name.</summary>
-        private protected static DuelRecord Rated(int value, DateTimeOffset changed, double deviation, LeagueName name) => DuelRecord.FromJson(JObject.Parse(
+        /// <summary>A record of a player rated so with the deviation, whose rating last changed at the moment, in a duel they played under the badge.</summary>
+        private protected static DuelRecord Rated(int value, DateTimeOffset changed, double deviation, PlayerBadge badge) => DuelRecord.FromJson(JObject.Parse(
             "{\"v\":1,\"rating\":{\"value\":" + N(value) + ".0,\"deviation\":" + deviation.ToString("0.0", CultureInfo.InvariantCulture)
             + ",\"volatility\":0.06},\"changed\":" + changed.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)
-            + ",\"name\":[" + N(name.First) + "," + N(name.Second) + "],\"waiting\":[],\"results\":[],\"blocked\":[]}"));
+            + "," + BadgeText(badge, "name", "sign") + ",\"waiting\":[],\"results\":[],\"blocked\":[]}"));
+
+        /// <summary>The members a badge is written in: the name's two numbers, and the sign's name when one stands beside it.</summary>
+        private protected static string BadgeText(PlayerBadge badge, string nameMember, string signMember) =>
+            "\"" + nameMember + "\":[" + N(badge.Name.First) + "," + N(badge.Name.Second) + "]"
+            + (badge.Sign.TryGet(out PlayerSign sign) ? ",\"" + signMember + "\":\"" + LeagueAnswerJson.NameOf(sign) + "\"" : string.Empty);
 
         private protected static (int Before, int After) ChangeOf(KeptDuel kept) =>
             kept.Rating.TryGet(out DuelRatingChange change) ? (change.Before, change.After) : throw new XunitException(kept.Duel + " changed no rating.");
@@ -314,16 +323,16 @@ namespace CoveredLot.Core.Tests.Support
         private protected static string EndedText(string result, string replay) => EndedText(result, Option.Some(replay));
 
         private protected static string ResultText(
-            DuelId duel, string outcome, string mine, string theirs, LeagueName opponent, (int Before, int After) rating, DateTimeOffset at, bool isNew) =>
+            DuelId duel, string outcome, string mine, string theirs, PlayerBadge opponent, (int Before, int After) rating, DateTimeOffset at, bool isNew) =>
             "{" + DuelText(duel, DuelKind.Rated) + ",\"outcome\":\"" + outcome + "\",\"mine\":" + mine + ",\"theirs\":" + theirs
-            + ",\"opponent\":[" + N(opponent.First) + "," + N(opponent.Second) + "],\"rating\":{\"before\":" + N(rating.Before) + ",\"after\":" + N(rating.After)
+            + "," + BadgeText(opponent, "opponent", "opponent-sign") + ",\"rating\":{\"before\":" + N(rating.Before) + ",\"after\":" + N(rating.After)
             + "},\"at\":\"" + Time(at) + "\"" + (isNew ? ",\"new\":true" : string.Empty) + "}";
 
         /// <summary>A friend duel's result, which changes no rating.</summary>
         private protected static string FriendResultText(
-            DuelId duel, string outcome, string mine, string theirs, LeagueName opponent, DateTimeOffset at, bool isNew) =>
+            DuelId duel, string outcome, string mine, string theirs, PlayerBadge opponent, DateTimeOffset at, bool isNew) =>
             "{" + DuelText(duel, DuelKind.Friend) + ",\"outcome\":\"" + outcome + "\",\"mine\":" + mine + ",\"theirs\":" + theirs
-            + ",\"opponent\":[" + N(opponent.First) + "," + N(opponent.Second) + "],\"at\":\"" + Time(at) + "\"" + (isNew ? ",\"new\":true" : string.Empty) + "}";
+            + "," + BadgeText(opponent, "opponent", "opponent-sign") + ",\"at\":\"" + Time(at) + "\"" + (isNew ? ",\"new\":true" : string.Empty) + "}";
 
         /// <summary>The result of a duel nobody took in its 7 days.</summary>
         private protected static string VoidText(DuelId duel, string mine, DateTimeOffset at, bool isNew, DuelKind kind = DuelKind.Rated) =>

@@ -1,17 +1,29 @@
+using PuzzleCore;
+
 namespace CoveredLot.Core.Online
 {
-    /// <summary>A row of a group's standings: a member's name, points and place (Q187), and whether the row is the player's own.</summary>
+    /// <summary>
+    /// A row of a group's standings: a member's badge, the tag they won in the period before, their points and place (Q187),
+    /// and whether the row is the player's own.
+    /// </summary>
     public sealed class LeagueRow
     {
-        internal LeagueRow(LeagueName name, LeaguePoints points, LeaguePlace place, bool isYou)
+        internal LeagueRow(PlayerBadge badge, Option<LeagueBand> tag, LeaguePoints points, LeaguePlace place, bool isYou)
         {
-            Name = name;
+            Badge = badge;
+            Tag = tag;
             Points = points;
             Place = place;
             IsYou = isYou;
         }
 
-        public LeagueName Name { get; }
+        public PlayerBadge Badge { get; }
+
+        /// <summary>
+        /// The band of the member's place in the period just before, whose tag stands beside their name through this one (Q186,
+        /// Q199); None when they had no place there, or before that period has closed.
+        /// </summary>
+        public Option<LeagueBand> Tag { get; }
 
         public LeaguePoints Points { get; }
 

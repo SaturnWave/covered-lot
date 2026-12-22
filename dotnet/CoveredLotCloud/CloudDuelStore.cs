@@ -189,7 +189,7 @@ namespace CoveredLotCloud
                     new(DuelItems.RatingKey, rating, compared, asc: lowestFirst),
                     new(DuelItems.LastDuelKey, since.ToUnixTimeSeconds(), FieldFilter.OpEnum.GE, asc: lowestFirst),
                 },
-                new List<string> { DuelItems.RatingKey, DuelItems.LastDuelKey, DuelItems.NameKey },
+                new List<string> { DuelItems.RatingKey, DuelItems.LastDuelKey, DuelItems.NameKey, DuelItems.SignKey },
                 limit: most);
             ApiResponse<QueryIndexResponse> response = await _client.CloudSaveData.QueryPrivateCustomDataAsync(
                 _context, _context.ServiceToken, _context.ProjectId, query);

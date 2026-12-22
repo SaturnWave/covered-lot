@@ -61,9 +61,29 @@ namespace CoveredLot.Core.Tests
             Assert.Empty(LeagueReplies.ProblemsOf(third.Week, Week, Saturday, OneOverPar));
             Assert.Equal(new[] { 1, 1, 3 }, LeagueReplies.RowsOf(first.Week).Select(row => row.Place.Value));
             Assert.True(LeagueReplies.SameRows(first.Week, third.Week));
-            Assert.True(LeagueReplies.HoldsName(first.Week, Single(LeagueReplies.OwnRowIn(third.Week)).Name));
+            Assert.True(LeagueReplies.HoldsBadge(first.Week, Single(LeagueReplies.OwnRowIn(third.Week)).Badge));
             Assert.Empty(first.Results);
             Assert.False(weekOnly.Month.HasValue);
+        }
+
+        [Fact]
+        public async Task A_sign_a_member_chose_makes_another_badge_of_the_same_name_and_other_rows_until_both_have_called_again()
+        {
+            await JoinAsync("player-a", peak: 4);
+            await JoinAsync("player-b", peak: 5);
+            LeagueAnswer before = await AnswerOfAsync("player-a", withMonth: false);
+            PlayerBadge plain = Single(LeagueReplies.OwnRowIn(before.Week)).Badge;
+            var signed = new PlayerBadge(plain.Name, Option.Some(PlayerSign.Moon));
+            _cloud.ChangeRecord("player-a", record => record.WithSign(signed.Sign));
+
+            LeagueAnswer after = await AnswerOfAsync("player-a", withMonth: false);
+            LeagueAnswer other = await AnswerOfAsync("player-b", withMonth: false);
+
+            Assert.Equal((true, false), (LeagueReplies.HoldsBadge(before.Week, plain), LeagueReplies.HoldsBadge(before.Week, signed)));
+            Assert.Equal((false, true), (LeagueReplies.HoldsBadge(other.Week, plain), LeagueReplies.HoldsBadge(other.Week, signed)));
+            Assert.True(LeagueReplies.HoldsName(other.Week, plain.Name));
+            Assert.False(LeagueReplies.SameRows(before.Week, other.Week));
+            Assert.True(LeagueReplies.SameRows(after.Week, other.Week));
         }
 
         [Theory]

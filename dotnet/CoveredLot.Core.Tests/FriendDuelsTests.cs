@@ -95,7 +95,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(UnratedText(null, FriendWaitingText(Id(1), UnsentPlay, Noon + Day, Option.Some(Code(1))), null), answer);
             Assert.Equal(PlayingText(Id(1), "second", Noon + Day + Hour + Day, DuelKind.Friend), joined);
             Assert.Equal(
-                EndedText(FriendResultText(Id(1), "won", WonPlay, UnsentPlay, NameOf(One), Noon + Day + 2 * Hour, isNew: false), Option.None<string>()),
+                EndedText(FriendResultText(Id(1), "won", WonPlay, UnsentPlay, BadgeOf(One), Noon + Day + 2 * Hour, isNew: false), Option.None<string>()),
                 ended);
         }
 
@@ -141,8 +141,8 @@ namespace CoveredLot.Core.Tests
             string second = await SubmitAsync(Two, end, secondRecord);
             string first = await GetAsync(One, end + Minute);
 
-            Assert.Equal(EndedText(FriendResultText(Id(1), "lost", failedPlay, WonPlay, NameOf(One), end, isNew: false), firstRecord), second);
-            Assert.Equal(UnratedText(null, null, FriendResultText(Id(1), "won", WonPlay, failedPlay, NameOf(Two), end, isNew: true)), first);
+            Assert.Equal(EndedText(FriendResultText(Id(1), "lost", failedPlay, WonPlay, BadgeOf(One), end, isNew: false), firstRecord), second);
+            Assert.Equal(UnratedText(null, null, FriendResultText(Id(1), "won", WonPlay, failedPlay, BadgeOf(Two), end, isNew: true)), first);
             Assert.All(new[] { One, Two }, player =>
             {
                 DuelRecord record = Cloud.RecordOf(player);
@@ -323,7 +323,7 @@ namespace CoveredLot.Core.Tests
         public async Task A_friend_another_call_beats_to_the_duel_is_told_it_is_taken()
         {
             await WaitForAFriendAsync(One, Noon, 1);
-            var other = new DuelSide(Four, new LeagueName(9, 9), DuelRatings.Start);
+            var other = new DuelSide(Four, Badges.Of(9, 9), DuelRatings.Start);
             Cloud.BeforeNextDuelWrite(() => Cloud.ChangeDuel(Id(1), state => Some(state.TakenBy(other, Noon + Hour))));
 
             await AssertRefusedAsync(Two, Noon + Hour, Code(1).Text, DuelJoinRefusal.Taken);

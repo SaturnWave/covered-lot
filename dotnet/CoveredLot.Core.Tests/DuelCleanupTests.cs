@@ -46,9 +46,9 @@ namespace CoveredLot.Core.Tests
             DuelRating won = After(DuelOutcome.Won, due);
             DuelRating lost = After(DuelOutcome.Lost, due);
             string wonResult = ResultText(
-                Id(1), "won", WonPlay, UnsentPlay, NameOf(Two), (1500, DuelRatings.Shown(won.Value)), due, isNew: true);
+                Id(1), "won", WonPlay, UnsentPlay, BadgeOf(Two), (1500, DuelRatings.Shown(won.Value)), due, isNew: true);
             string lostResult = ResultText(
-                Id(1), "lost", UnsentPlay, WonPlay, NameOf(One), (1500, DuelRatings.Shown(lost.Value)), due, isNew: true);
+                Id(1), "lost", UnsentPlay, WonPlay, BadgeOf(One), (1500, DuelRatings.Shown(lost.Value)), due, isNew: true);
             Assert.Equal(DuelsText(won, due, due + Hour, null, null, wonResult), await GetAsync(One, due + Hour));
             Assert.Equal(DuelsText(lost, due, due + Hour, null, null, lostResult), await GetAsync(Two, due + Hour));
         }
@@ -134,7 +134,7 @@ namespace CoveredLot.Core.Tests
         public async Task A_result_a_player_takes_between_the_run_s_search_and_its_write_is_theirs_to_play()
         {
             _ = await WaitWithAWinAsync(One, Noon, Id(1));
-            var taker = new DuelSide(Two, new LeagueName(9, 9), DuelRatings.Start);
+            var taker = new DuelSide(Two, Badges.Of(9, 9), DuelRatings.Start);
             Cloud.BeforeNextDuelWrite(() => Cloud.ChangeDuel(Id(1), state => Some(state.TakenBy(taker, Noon + Week - Second))));
 
             await CleanAsync(Noon + Week);
@@ -331,7 +331,7 @@ namespace CoveredLot.Core.Tests
                 string player = PlayerNumber(index);
                 DuelId duel = Id(1000 - index);
                 DateTimeOffset since = Noon + index * Minute;
-                DuelState waiting = DuelState.OpenedRated(new DuelSide(player, new LeagueName(1, index), DuelRatings.Start), since - Day).ReadAt(since);
+                DuelState waiting = DuelState.OpenedRated(new DuelSide(player, Badges.Of(1, index), DuelRatings.Start), since - Day).ReadAt(since);
                 Cloud.WriteDuel(duel, waiting, BoardOne);
                 Cloud.ChangeRecord(
                     player, record => record.Opening(new OpenAttempt(duel, DuelSeat.First)).Settling(duel, waiting, DuelSeat.First, seen: false));

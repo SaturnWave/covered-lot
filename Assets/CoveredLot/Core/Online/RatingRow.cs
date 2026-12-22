@@ -3,20 +3,20 @@ using PuzzleCore;
 namespace CoveredLot.Core.Online
 {
     /// <summary>
-    /// A row of the rating board (Q194): a player's generated name, their rating as it is shown, their place where one is
-    /// known, and whether the row is the player's own.
+    /// A row of the rating board (Q194): a player's badge, their rating as it is shown, their place where one is known, and
+    /// whether the row is the player's own.
     /// </summary>
     public sealed class RatingRow
     {
-        internal RatingRow(LeagueName name, int rating, Option<LeaguePlace> place, bool isYou)
+        internal RatingRow(PlayerBadge badge, int rating, Option<LeaguePlace> place, bool isYou)
         {
-            Name = name;
+            Badge = badge;
             Rating = rating;
             Place = place;
             IsYou = isYou;
         }
 
-        public LeagueName Name { get; }
+        public PlayerBadge Badge { get; }
 
         /// <summary>The rating as it is shown: a whole number of points.</summary>
         public int Rating { get; }

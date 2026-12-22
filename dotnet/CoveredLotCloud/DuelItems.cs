@@ -53,6 +53,9 @@ namespace CoveredLotCloud
         /// <summary>The key of the player's name in their row of the rating board.</summary>
         public const string NameKey = LeagueAnswerJson.NameMember;
 
+        /// <summary>The key of the sign beside the player's name in their row of the rating board, or the word for none.</summary>
+        public const string SignKey = LeagueAnswerJson.SignMember;
+
         /// <summary>The most duels one search finds: Cloud Save's most for a query.</summary>
         public const int MostFound = 100;
 

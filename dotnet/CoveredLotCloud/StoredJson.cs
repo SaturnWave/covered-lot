@@ -52,6 +52,35 @@ namespace CoveredLotCloud
         /// </summary>
         public static JArray ArrayOf(LeagueName name) => new(new JValue((long)name.First), new JValue((long)name.Second));
 
+        /// <summary>Writes a player's badge into the object: their name, and their sign only when they stand one beside it.</summary>
+        public static void AddBadge(JObject owner, PlayerBadge badge)
+        {
+            owner[LeagueAnswerJson.NameMember] = ArrayOf(badge.Name);
+            if (badge.Sign.TryGet(out PlayerSign sign))
+            {
+                owner[LeagueAnswerJson.SignMember] = LeagueAnswerJson.NameOf(sign);
+            }
+        }
+
+        /// <summary>The badge as <see cref="AddBadge"/> writes it.</summary>
+        public static PlayerBadge BadgeIn(JObject owner, string what) => new(
+            NameIn(owner, what),
+            owner[LeagueAnswerJson.SignMember] is null
+                ? Option.None<PlayerSign>()
+                : Option.Some(NamedIn(owner, LeagueAnswerJson.SignMember, LeagueAnswerJson.SignNamed, what)));
+
+        /// <summary>The sign that the word names, or None for <see cref="LeagueAnswerJson.NoSign"/>, as <see cref="LeagueAnswerJson.ChoiceOf"/> writes them.</summary>
+        public static Option<PlayerSign> ChoiceNamed(string word, string what)
+        {
+            if (word == LeagueAnswerJson.NoSign)
+            {
+                return Option.None<PlayerSign>();
+            }
+
+            Option<PlayerSign> sign = LeagueAnswerJson.SignNamed(word);
+            return sign.HasValue ? sign : throw new FormatException(what + " names no sign.");
+        }
+
         public static LeagueName NameIn(JObject owner, string what)
         {
             if (!(owner[LeagueAnswerJson.NameMember] is JArray { Count: 2 } numbers)

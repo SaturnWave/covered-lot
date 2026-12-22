@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using CoveredLot.Core.Online;
+using CoveredLot.Core.Tests.Support;
 using CoveredLotCloud;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
@@ -14,7 +15,8 @@ namespace CoveredLot.Core.Tests
     /// The league's stored values and their parts (docs/league-server.md): the items' names, within Cloud Save's rule for a
     /// custom id; the groups that arrivals fill; a join count's parts and the arrival number a write gives; a group entry,
     /// a part, the cleanup's mark and a player's league record, each read back from what it writes and refused in any other
-    /// shape; a record's joins, results shown, entry and closes; and a name's two numbers and a result's place.
+    /// shape; a record's joins, sign, results shown, entry, tag and closes; and a name's two numbers and a result's place. A
+    /// sign and a tag are stored only for a player who has one, so that what was written before they were reads as it is.
     /// </summary>
     public sealed class LeagueStoredTests
     {
@@ -109,13 +111,18 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_group_entry_reads_back_and_no_other_shape_reads()
         {
-            var entry = new LeagueEntry(new LeagueName(12, 345), new LeaguePoints(60));
+            var plain = new LeagueEntry(Badges.Of(12, 345), Option.None<LeagueBand>(), new LeaguePoints(60));
+            var full = new LeagueEntry(Badges.Of(12, 345, PlayerSign.Snail), Option.Some(LeagueBand.Third), new LeaguePoints(60));
 
-            Assert.Equal("{\"v\":1,\"name\":[12,345],\"points\":60}", entry.ToJson().ToString(Formatting.None));
-            Assert.Equal(entry, LeagueEntry.FromJson(entry.ToJson()));
+            Assert.Equal("{\"v\":1,\"name\":[12,345],\"points\":60}", plain.ToJson().ToString(Formatting.None));
+            Assert.Equal("{\"v\":1,\"name\":[12,345],\"sign\":\"snail\",\"tag\":\"third\",\"points\":60}", full.ToJson().ToString(Formatting.None));
+            Assert.All(new[] { plain, full }, entry => Assert.Equal(entry, LeagueEntry.FromJson(entry.ToJson())));
             Assert.All(
                 new[]
                 {
+                    "{\"v\":1,\"name\":[12,345],\"sign\":\"none\",\"points\":1}", "{\"v\":1,\"name\":[12,345],\"sign\":4,\"points\":1}",
+                    "{\"v\":1,\"name\":[12,345],\"tag\":\"fourth\",\"points\":1}", "{\"v\":1,\"name\":[12,345],\"points\":1,\"more\":1}",
+                    "{\"v\":1,\"sign\":\"snail\",\"tag\":\"third\",\"points\":1}",
                     "{\"v\":1,\"name\":[12,345]}", "{\"v\":1,\"name\":[12,345],\"points\":61}", "{\"v\":1,\"name\":[12],\"points\":1}",
                     "{\"v\":1,\"name\":[12,65536],\"points\":1}", "{\"v\":1,\"name\":\"12 345\",\"points\":1}", "{\"v\":2,\"name\":[12,345],\"points\":1}",
                 },
@@ -129,18 +136,52 @@ namespace CoveredLot.Core.Tests
                 .Joining(new LeagueGroup(Week, 3), new LeagueName(12, 345))
                 .Joining(new LeagueGroup(Month, 0), new LeagueName(1, 1));
 
-            Assert.Equal(Option.Some(new LeagueName(12, 345)), joined.Name);
+            Assert.Equal(Option.Some(Badges.Of(12, 345)), joined.Badge);
             Assert.Equal(Option.Some(new LeagueGroup(Week, 3)), joined.GroupIn(Week));
             Assert.Equal(Option.Some(new LeagueGroup(Month, 0)), joined.GroupIn(Month));
             Assert.Equal(Option.None<LeagueGroup>(), LeagueRecord.None.GroupIn(Week));
             Assert.Throws<InvalidOperationException>(() => joined.Joining(new LeagueGroup(Week, 4), new LeagueName(1, 1)));
-            Assert.Equal(new LeagueEntry(new LeagueName(12, 345), new LeaguePoints(9)), joined.EntryWith(new LeaguePoints(9)));
+            Assert.Equal(new LeagueEntry(Badges.Of(12, 345), Option.None<LeagueBand>(), new LeaguePoints(9)), joined.EntryIn(Week, new LeaguePoints(9)));
+        }
+
+        [Fact]
+        public void A_sign_stands_beside_the_name_until_another_or_none_takes_its_place_and_the_same_one_changes_nothing()
+        {
+            LeagueRecord named = LeagueRecord.None.Named(new LeagueName(12, 345));
+
+            LeagueRecord signed = named.WithSign(Option.Some(PlayerSign.Cup));
+            LeagueRecord joined = signed.Joining(new LeagueGroup(Week, 3), new LeagueName(1, 1));
+
+            Assert.Equal(Option.Some(Badges.Of(12, 345, PlayerSign.Cup)), joined.Badge);
+            Assert.Same(joined, joined.WithSign(Option.Some(PlayerSign.Cup)));
+            Assert.Equal(Option.Some(Badges.Of(12, 345, PlayerSign.Hat)), joined.WithSign(Option.Some(PlayerSign.Hat)).Badge);
+            Assert.Equal(Option.Some(Badges.Of(12, 345)), joined.WithSign(Option.None<PlayerSign>()).Badge);
+            Assert.Equal(joined.Groups, joined.WithSign(Option.None<PlayerSign>()).Groups);
+            Assert.Same(named, named.WithSign(Option.None<PlayerSign>()));
+            Assert.Same(named, named.Named(new LeagueName(1, 1)));
+            Assert.Throws<InvalidOperationException>(() => LeagueRecord.None.WithSign(Option.Some(PlayerSign.Cup)));
+        }
+
+        [Fact]
+        public void An_entry_s_tag_is_the_band_of_the_player_s_place_in_the_period_of_its_kind_just_before_and_of_no_other()
+        {
+            LeagueRecord record = LeagueRecord.FromJson(JToken.Parse(
+                "{\"v\":1,\"name\":[12,345],\"sign\":\"wave\",\"groups\":[],\"results\":["
+                + "{\"kind\":\"weekly\",\"period\":\"2026-12-07\",\"place\":2,\"size\":30,\"points\":14,\"band\":\"second\",\"seen\":true},"
+                + "{\"kind\":\"monthly\",\"period\":\"2026-11\",\"place\":21,\"size\":100,\"points\":60,\"band\":\"twenty-first-on\",\"seen\":false}]}"));
+
+            Assert.Equal(
+                new LeagueEntry(Badges.Of(12, 345, PlayerSign.Wave), Option.Some(LeagueBand.Second), new LeaguePoints(3)), record.EntryIn(Week, new LeaguePoints(3)));
+            Assert.Equal(Option.Some(LeagueBand.TwentyFirstOn), record.EntryIn(Month, new LeaguePoints(3)).Tag);
+            Assert.Equal(Option.None<LeagueBand>(), record.EntryIn(Week.Following(), new LeaguePoints(3)).Tag);
+            Assert.Equal(Option.None<LeagueBand>(), record.EntryIn(Week.Previous(), new LeaguePoints(3)).Tag);
+            Assert.Equal(Option.None<LeagueBand>(), record.EntryIn(Month.Following(), new LeaguePoints(3)).Tag);
         }
 
         [Fact]
         public void A_record_of_a_player_never_joined_has_no_entry_and_is_never_written()
         {
-            Assert.Throws<InvalidOperationException>(() => LeagueRecord.None.EntryWith(default));
+            Assert.Throws<InvalidOperationException>(() => LeagueRecord.None.EntryIn(Week, default));
             Assert.Throws<InvalidOperationException>(() => LeagueRecord.None.ToJson());
         }
 
@@ -150,11 +191,13 @@ namespace CoveredLot.Core.Tests
             LeagueRecord record = LeagueRecord.None.Joining(new LeagueGroup(Week, 3), new LeagueName(12, 345)).Joining(new LeagueGroup(Month, 0), new LeagueName(1, 1));
 
             string text = record.ToJson().ToString(Formatting.None);
+            string signed = record.WithSign(Option.Some(PlayerSign.Thumb)).ToJson().ToString(Formatting.None);
 
             Assert.Equal(
                 "{\"v\":1,\"name\":[12,345],\"groups\":[{\"kind\":\"weekly\",\"period\":\"2026-12-14\",\"group\":3},{\"kind\":\"monthly\",\"period\":\"2026-12\",\"group\":0}],\"results\":[]}",
                 text);
-            Assert.Equal(text, LeagueRecord.FromJson(JToken.Parse(text)).ToJson().ToString(Formatting.None));
+            Assert.Equal(text.Replace("[12,345]", "[12,345],\"sign\":\"thumb\"", StringComparison.Ordinal), signed);
+            Assert.All(new[] { text, signed }, stored => Assert.Equal(stored, LeagueRecord.FromJson(JToken.Parse(stored)).ToJson().ToString(Formatting.None)));
         }
 
         [Fact]
@@ -178,6 +221,9 @@ namespace CoveredLot.Core.Tests
 
         [Theory]
         [InlineData("{\"v\":1,\"groups\":[],\"results\":[]}")]
+        [InlineData("{\"v\":1,\"sign\":\"cup\",\"groups\":[],\"results\":[]}")]
+        [InlineData("{\"v\":1,\"name\":[7,7],\"sign\":\"none\",\"groups\":[],\"results\":[]}")]
+        [InlineData("{\"v\":1,\"name\":[7,7],\"sign\":4,\"groups\":[],\"results\":[]}")]
         [InlineData("{\"v\":2,\"name\":[7,7],\"groups\":[],\"results\":[]}")]
         [InlineData("{\"v\":1,\"name\":[7,7],\"groups\":{},\"results\":[]}")]
         [InlineData("{\"v\":1,\"name\":[7,7],\"groups\":[],\"results\":[],\"more\":1}")]

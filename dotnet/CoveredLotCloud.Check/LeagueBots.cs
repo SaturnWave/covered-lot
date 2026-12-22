@@ -138,14 +138,14 @@ namespace CoveredLotCloud.Check
             }
 
             if (record.Record.TryGet(out LeagueRecord? read)
-                && read.Name.TryGet(out LeagueName name)
+                && read.Badge.TryGet(out PlayerBadge badge)
                 && read.GroupIn(LeaguePeriod.Of(LeagueKind.Weekly, today)).TryGet(out LeagueGroup? weekGroup)
                 && read.GroupIn(LeaguePeriod.Of(LeagueKind.Monthly, today)).TryGet(out LeagueGroup? monthGroup)
                 && LeagueReplies.OwnRowIn(week).TryGet(out LeagueRow? row)
-                && row.Name == name)
+                && row.Badge == badge)
             {
                 _report.Expect(true, expectation, "");
-                return Option.Some(new Member(bot.Bot, name, weekGroup, monthGroup, week, month));
+                return Option.Some(new Member(bot.Bot, badge, weekGroup, monthGroup, week, month));
             }
 
             _report.Expect(false, expectation, record.Seen);
@@ -165,7 +165,7 @@ namespace CoveredLotCloud.Check
                 IReadOnlyList<LeagueRow> rows = first.TableOf(kind).Rows;
                 string name = LeagueItems.OfGroup(first.GroupOf(kind));
                 bool sameRows = group.All(member => LeagueReplies.SameRows(member.TableOf(kind), first.TableOf(kind)));
-                bool eachOnce = group.All(member => rows.Count(row => row.Name == member.Name) == 1);
+                bool eachOnce = group.All(member => rows.Count(row => row.Badge == member.Badge) == 1);
                 _report.Expect(sameRows && eachOnce,
                     "the " + Count(group.Count()) + " bots of " + name + " are shown the same rows, each bot's once",
                     LeagueReplies.Describe(first.TableOf(kind)));
@@ -192,7 +192,7 @@ namespace CoveredLotCloud.Check
 
         /// <summary>A counted bot once every bot has joined: its name, its groups of the week and the month, and its standings in each.</summary>
         private sealed record Member(
-            TestPlayer Bot, LeagueName Name, LeagueGroup WeekGroup, LeagueGroup MonthGroup, LeagueTable.Standings WeekTable, LeagueTable.Standings MonthTable)
+            TestPlayer Bot, PlayerBadge Badge, LeagueGroup WeekGroup, LeagueGroup MonthGroup, LeagueTable.Standings WeekTable, LeagueTable.Standings MonthTable)
         {
             public LeagueGroup GroupOf(LeagueKind kind) => kind == LeagueKind.Weekly ? WeekGroup : MonthGroup;
 

@@ -73,7 +73,7 @@ namespace CoveredLot.Core.Tests
                 case "GetPrivateCustomItemsAsync" when arguments.Contains("test-duel-player-" + Player):
                     return ItemsOf(("record", DuelRecord.New.Opening(new OpenAttempt(Duel, DuelSeat.First)).ToJson()));
                 case "GetPrivateCustomItemsAsync":
-                    DuelState opened = DuelState.OpenedRated(new DuelSide(Player, Name, DuelRatings.Start), Noon);
+                    DuelState opened = DuelState.OpenedRated(new DuelSide(Player, PlayerBadge.Plain(Name), DuelRatings.Start), Noon);
                     return ItemsOf(("duel", opened.ToJson()), ("board", PoolBoards.Board(1).ToJson()));
                 case "SetPrivateCustomItemBatchAsync":
                     List<SetItemBody> written = arguments.OfType<SetItemBatchBody>().Single().Data;

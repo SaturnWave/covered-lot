@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using CoveredLot.Core.Online;
+using CoveredLot.Core.Tests.Support;
 using CoveredLotCloud;
 using Newtonsoft.Json;
 using PuzzleCore;
@@ -14,12 +15,13 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// GetRatingBoard's answer as the phone reads it from Cloud Code's reply (Q194, docs/duel-server.md). Each answer the
-    /// module writes reads back to the same one: the player in the top, below it with the rows around theirs, unsettled, or
-    /// inactive. A reply out of the contract is invalid at the path of its fault: a member missing, unknown or of another
-    /// type; a standing no player has; rows around the player that their standing does not have, or that it lacks; a top of
-    /// more than 100 rows, out of order, or at places their ratings do not give; the player's own row missing, doubled, with
-    /// another rating or where they do not stand; and around them, more than 5 rows on a side, a row with their rating above
-    /// them, or a place other than the one the top gives the rating.
+    /// module writes reads back to the same one, each row with the sign beside its name or with none: the player in the
+    /// top, below it with the rows around theirs, unsettled, or inactive. A reply out of the contract is invalid at the
+    /// path of its fault: a member missing, unknown or of another type; a standing no player has; rows around the player
+    /// that their standing does not have, or that it lacks; a top of more than 100 rows, out of order, or at places their
+    /// ratings do not give; the player's own row missing, doubled, with another rating or where they do not stand; and
+    /// around them, more than 5 rows on a side, a row with their rating above them, or a place other than the one the top
+    /// gives the rating.
     /// </summary>
     public sealed class RatingBoardJsonTests
     {
@@ -33,17 +35,21 @@ namespace CoveredLot.Core.Tests
         {
             RatingBoardAnswer answer = Loaded(GetRatingBoardAnswer.InTop(Mine, false, new[]
             {
-                Answered(new LeagueName(7, 9), 2214, 1),
-                Answered(new LeagueName(0, 65535), Mine, 2, isYou: true),
-                Answered(new LeagueName(12, 345), Mine, 2),
-                Answered(new LeagueName(4, 4), 1502, 4),
+                Answered(Badges.Of(7, 9), 2214, 1),
+                Answered(Badges.Of(0, 65535, PlayerSign.Moon), Mine, 2, isYou: true),
+                Answered(Badges.Of(12, 345), Mine, 2),
+                Answered(Badges.Of(4, 4), 1502, 4),
             }));
 
             Assert.Equal((Mine, false), (answer.Rating, answer.IsProvisional));
             Assert.IsType<RatingBoardStanding.InTop>(answer.Standing);
             Assert.Equal(
-                new[] { ((7, 9), 2214, 1, false), ((0, 65535), Mine, 2, true), ((12, 345), Mine, 2, false), ((4, 4), 1502, 4, false) },
-                answer.Top.Select(row => ((row.Name.First, row.Name.Second), row.Rating, Some(row.Place).Value, row.IsYou)));
+                new[]
+                {
+                    (Badges.Of(7, 9), 2214, 1, false), (Badges.Of(0, 65535, PlayerSign.Moon), Mine, 2, true), (Badges.Of(12, 345), Mine, 2, false),
+                    (Badges.Of(4, 4), 1502, 4, false),
+                },
+                answer.Top.Select(row => (row.Badge, row.Rating, Some(row.Place).Value, row.IsYou)));
         }
 
         [Fact]
@@ -52,13 +58,13 @@ namespace CoveredLot.Core.Tests
             RatingBoardAnswer answer = Loaded(GetRatingBoardAnswer.Below(
                 Mine,
                 false,
-                new[] { Answered(new LeagueName(7, 9), 2214, 1), Answered(new LeagueName(8, 8), 1900, 2) },
+                new[] { Answered(Badges.Of(7, 9), 2214, 1), Answered(Badges.Of(8, 8), 1900, 2) },
                 new[]
                 {
-                    Answered(new LeagueName(8, 8), 1900, 2),
-                    Answered(new LeagueName(5, 5), 1850, null),
-                    Answered(new LeagueName(0, 65535), Mine, null, isYou: true),
-                    Answered(new LeagueName(6, 6), Mine, null),
+                    Answered(Badges.Of(8, 8), 1900, 2),
+                    Answered(Badges.Of(5, 5), 1850, null),
+                    Answered(Badges.Of(0, 65535), Mine, null, isYou: true),
+                    Answered(Badges.Of(6, 6), Mine, null),
                 }));
 
             RatingBoardStanding.Below below = Assert.IsType<RatingBoardStanding.Below>(answer.Standing);
@@ -72,7 +78,7 @@ namespace CoveredLot.Core.Tests
         public void Unsettled_and_inactive_answers_read_back_with_the_top_and_the_player_s_rating()
         {
             RatingBoardAnswer unsettled = Loaded(GetRatingBoardAnswer.Unsettled(1500, true, Array.Empty<RatingRowAnswer>()));
-            RatingBoardAnswer inactive = Loaded(GetRatingBoardAnswer.Inactive(Mine, false, new[] { Answered(new LeagueName(7, 9), 2214, 1) }));
+            RatingBoardAnswer inactive = Loaded(GetRatingBoardAnswer.Inactive(Mine, false, new[] { Answered(Badges.Of(7, 9), 2214, 1) }));
 
             Assert.IsType<RatingBoardStanding.Unsettled>(unsettled.Standing);
             Assert.Equal((1500, true, 0), (unsettled.Rating, unsettled.IsProvisional, unsettled.Top.Count));
@@ -107,6 +113,8 @@ namespace CoveredLot.Core.Tests
             { Board("unsettled", Enumerable.Repeat(Row(1900, 1), 101)), "$.output.top" },
             { Board("top", new[] { Own.Replace("[1,2]", "[1,2,3]", StringComparison.Ordinal) }), "$.output.top[0].name" },
             { Board("top", new[] { Own.Replace("[1,2]", "[1,65536]", StringComparison.Ordinal) }), "$.output.top[0].name[1]" },
+            { Board("top", new[] { Own.Replace("[1,2]", "[1,2],\"sign\":\"dog\"", StringComparison.Ordinal) }), "$.output.top[0].sign" },
+            { Board("top", new[] { Own.Replace("[1,2]", "[1,2],\"sign\":\"none\"", StringComparison.Ordinal) }), "$.output.top[0].sign" },
             { Board("top", new[] { Own.Replace("\"you\":true", "\"you\":false", StringComparison.Ordinal) }), "$.output.top[0].you" },
             { Board("top", new[] { Own.Replace("\"place\":1", "\"place\":0", StringComparison.Ordinal) }), "$.output.top[0].place" },
             { Board("top", new[] { Own.Replace("\"rating\":1840,", string.Empty, StringComparison.Ordinal) }), "$.output.top[0].rating" },
@@ -160,8 +168,8 @@ namespace CoveredLot.Core.Tests
             "{\"name\":[1,2],\"rating\":" + rating.ToString(CultureInfo.InvariantCulture)
             + (place is int known ? ",\"place\":" + known.ToString(CultureInfo.InvariantCulture) : string.Empty) + (isYou ? ",\"you\":true" : string.Empty) + "}";
 
-        private static RatingRowAnswer Answered(LeagueName name, int rating, int? place, bool isYou = false) => RatingRowAnswer.Of(
-            new BoardRow(name, rating, DateTimeOffset.UnixEpoch), place is int known ? Option.Some(new LeaguePlace(known)) : NoPlace, isYou);
+        private static RatingRowAnswer Answered(PlayerBadge badge, int rating, int? place, bool isYou = false) => RatingRowAnswer.Of(
+            new BoardRow(badge, rating, DateTimeOffset.UnixEpoch), place is int known ? Option.Some(new LeaguePlace(known)) : NoPlace, isYou);
 
         private static RatingBoardAnswer Loaded(GetRatingBoardAnswer answer) => Loaded("{\"output\":" + JsonConvert.SerializeObject(answer) + "}");
 

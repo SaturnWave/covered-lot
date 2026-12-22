@@ -83,6 +83,37 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(isClosed ? 0 : 1, _cloud.MembersOf(LastWeekFirstGroup).Count);
         }
 
+        [Fact]
+        public async Task A_week_s_band_is_the_tag_beside_the_name_all_the_next_week_once_the_week_is_final()
+        {
+            await JoinLastWeekAsync(First, peak: 4);
+            await JoinLastWeekAsync(Second, peak: 5);
+            CountAWin(First, DailyDayTests.Day("2026-12-14"), peak: 4);
+            CountAWin(Second, DailyDayTests.Day("2026-12-15"), peak: 4);
+
+            string notFinal = Text(await LeagueOf(First, Instant("2026-12-14T12:00:00Z")).GetAsync(withMonth: false));
+            _ = await LeagueOf(First, TuesdayEarly).GetAsync(withMonth: false);
+            string final = Text(await LeagueOf(Second, TuesdayEarly).GetAsync(withMonth: false));
+
+            Assert.Contains("\"rows\":[{\"name\":[7,7],\"points\":3,\"place\":1,\"you\":true}]", notFinal, StringComparison.Ordinal);
+            Assert.Contains(
+                "\"rows\":[{\"name\":[7,7],\"tag\":\"first\",\"points\":3,\"place\":1},{\"name\":[7,7],\"tag\":\"second\",\"points\":3,\"place\":1,\"you\":true}]",
+                final,
+                StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public async Task A_member_who_missed_the_week_just_before_has_no_tag()
+        {
+            await JoinLastWeekAsync(First, peak: 4);
+            CountAWin(First, DailyDayTests.Day("2026-12-22"), peak: 4);
+
+            string answer = Text(await LeagueOf(First, Instant("2026-12-22T00:30:00Z")).GetAsync(withMonth: false));
+
+            Assert.Contains("\"rows\":[{\"name\":[7,7],\"points\":3,\"place\":1,\"you\":true}]", answer, StringComparison.Ordinal);
+            Assert.Equal(LeagueBand.First, ResultOf(First, LastWeek).Band);
+        }
+
         [Theory]
         [InlineData("2027-01-01T23:59:59Z", false)]
         [InlineData("2027-01-02T00:00:00Z", true)]
@@ -264,10 +295,13 @@ namespace CoveredLot.Core.Tests
         /// </summary>
         private async Task JoinLastWeekAsync(string player, int peak)
         {
-            _daily.ChangeRecord(player, record => record.Opening(LastMonday).Counting(
-                LastMonday, new DailyResult(DailyEnd.Won, new Peak(new CapacityCount(peak)), new PeakPar(new CapacityCount(4)))));
+            CountAWin(player, LastMonday, peak);
             await LeagueOf(player, LastMondayNoon).GetAsync(withMonth: false);
         }
+
+        /// <summary>The player's counted daily of the day, won at the peak given against a par of 4.</summary>
+        private void CountAWin(string player, DailyDay day, int peak) => _daily.ChangeRecord(player, record => record.Opening(day).Counting(
+            day, new DailyResult(DailyEnd.Won, new Peak(new CapacityCount(peak)), new PeakPar(new CapacityCount(4)))));
 
         private League LeagueOf(string player, DateTimeOffset now) =>
             new(_cloud, player, new FixedTimeProvider(now), new ScriptedPartSpread(PartNumber.Of(0)), new LeagueNames(bound => 7));
