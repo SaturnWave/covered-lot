@@ -4884,3 +4884,27 @@ Label.cl-code-cell {
 .cl-home-with-ticket .cl-home-menu > .cl-levels {
     margin-top: 11px;
 }
+
+/* The menu's upper part closes up too: the CAMPAIGN ticket stands nearer the title, and on a wide window, whose menu runs
+   the content's whole height with four rows of cells, that ticket is lower and the title nearer the bar. */
+.cl-home-with-ticket .cl-home-upper > .cl-campaign,
+.cl-home-with-ticket .cl-home-upper > .cl-done-note {
+    margin-top: 14px;
+}
+
+.cl-layout-wide .cl-home-with-ticket .cl-home-upper > .cl-campaign,
+.cl-layout-wide .cl-home-with-ticket .cl-home-upper > .cl-done-note {
+    margin-top: 18px;
+}
+
+.cl-layout-wide .cl-home-with-ticket .cl-home-menu > .cl-home-upper {
+    margin-top: 12px;
+}
+
+.cl-layout-wide .cl-home-with-ticket .cl-campaign > .cl-ticket > .cl-plate-face {
+    padding: 20px;
+}
+
+.cl-layout-wide .cl-home-with-ticket .cl-campaign .cl-ticket-rule {
+    margin: 12px -20px 14px -20px;
+}

@@ -18,6 +18,7 @@ using PuzzleCore.Jam;
 using PuzzleCore.Records;
 using PuzzleCore.Rules;
 using UnityEngine;
+using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
 using static CoveredLot.Tests.EditMode.DesignDriver;
@@ -174,7 +175,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(host.Navigator.Screen, Is.InstanceOf<AppScreen.PlayingDaily>(), "the screen after PLAY");
             Assert.That(Texts(host.Play, StyleNames.PlateKicker), Is.EqualTo(new[] { "DAILY LOT" }), "the plate's kicker");
             Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "THU 17" }), "the plate's day");
-            Assert.That(Texts(host.Play, StyleNames.BoosterCount), Is.Empty, "the boosters with a count: INSIGHT is the one");
+            Assert.That(InsightOf(host).resolvedStyle.visibility, Is.EqualTo(Visibility.Hidden), "whether INSIGHT is hidden, in the place it keeps");
             Assert.That(Plates(TopBar(host), StyleNames.Press4).Count, Is.EqualTo(2), "the top bar's plates: Home and Rules, no Restart");
         }
 
@@ -307,6 +308,9 @@ namespace CoveredLot.Tests.EditMode
 
         private static VisualElement TopBar(ScreenHost host) => host.Play.Q(className: StyleNames.TopBar) ?? throw new AssertionException("The play screen has no top bar.");
 
+        /// <summary>INSIGHT, by its count: the one booster that has one.</summary>
+        private static VisualElement InsightOf(ScreenHost host) => host.Play.Q(className: StyleNames.BoosterCount) ?? throw new AssertionException("The play screen has no INSIGHT.");
+
         private static VisualElement Slip(ScreenHost host) => host.Play.Q(className: StyleNames.Slip) ?? throw new AssertionException("The play screen has no slip.");
 
         private static Rect BoundOf(VisualElement within, string className) =>
@@ -315,9 +319,16 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>The print shown larger than <see cref="MostStretch"/> times the size its font asset samples its glyphs at.</summary>
         private static List<string> StretchedPrint(VisualElement within, float pixelsPerUnit) => within.Query<Label>().ToList()
             .Where(label => ShownElements.IsShown(label) && label.text.Length > 0)
-            .Where(label => label.resolvedStyle.fontSize * pixelsPerUnit > label.resolvedStyle.unityFontDefinition.fontAsset.faceInfo.pointSize * MostStretch)
+            .Where(label => label.resolvedStyle.fontSize * pixelsPerUnit > FontAssetOf(label).faceInfo.pointSize * MostStretch)
             .Select(label => label.text)
             .ToList();
+
+        /// <summary>The label's font asset. A sheet imported while the asset it names was missing gives the label none.</summary>
+        private static FontAsset FontAssetOf(Label label)
+        {
+            FontAsset asset = label.resolvedStyle.unityFontDefinition.fontAsset;
+            return asset != null ? asset : throw new AssertionException("No font asset draws: " + label.text);
+        }
 
         private static Rect Inside(Rect window, int top, int bottom) => new(window.x, window.y + top, window.width, window.height - top - bottom);
 
