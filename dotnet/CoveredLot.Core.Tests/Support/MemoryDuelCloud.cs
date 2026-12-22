@@ -18,8 +18,8 @@ namespace CoveredLot.Core.Tests.Support
     /// unconditional, as in Cloud Save. Every value comes back as Cloud Save may give it, a whole number without its ".0". A
     /// duel's batch is taken whole or not at all, the waiting and the due search read the items' keys as their indexes do, and
     /// the rating board's searches read the rows in the order of its index. A test can have another call write between a
-    /// call's read and its write, have each call take time, have the due index lag behind every write, and read the calls'
-    /// reads and writes in order.
+    /// call's read and its write, have each call take time, have calls made at once take turns, have the due index lag behind
+    /// every write, and read the calls' reads and writes in order.
     /// </summary>
     internal sealed class MemoryDuelCloud : IDuelStore
     {
@@ -42,6 +42,9 @@ namespace CoveredLot.Core.Tests.Support
         /// "search rated above {rating} since {Unix seconds} most {n}".
         /// </summary>
         public IReadOnlyList<string> Calls => _calls;
+
+        /// <summary>When the answers come: at once, until the test has the calls take turns.</summary>
+        public CallTurns Turns { get; } = new();
 
         /// <summary>The duels that have an item, in the order of their ids.</summary>
         public IReadOnlyList<DuelId> Duels => _duels.Keys.OrderBy(duel => duel.Hex, StringComparer.Ordinal).ToList();
@@ -117,7 +120,7 @@ namespace CoveredLot.Core.Tests.Support
         public Task<Stored<DuelRecord>> RecordAsync(string player)
         {
             Call("read record " + player);
-            return Task.FromResult(_records.TryGetValue(player, out Stored<DuelRecord>? stored) ? stored : new Stored<DuelRecord>(DuelRecord.New, null));
+            return Turns.AnswerAsync(_records.TryGetValue(player, out Stored<DuelRecord>? stored) ? stored : new Stored<DuelRecord>(DuelRecord.New, null));
         }
 
         public Task<Option<Stored<DuelRecord>>> TryWriteRecordAsync(string player, Stored<DuelRecord> read, DuelRecord changed)
@@ -131,25 +134,25 @@ namespace CoveredLot.Core.Tests.Support
             string? current = _records.TryGetValue(player, out Stored<DuelRecord>? stored) ? stored.WriteLock : null;
             if (!Takes(read.WriteLock, current))
             {
-                return Task.FromResult(Option.None<Stored<DuelRecord>>());
+                return Turns.AnswerAsync(Option.None<Stored<DuelRecord>>());
             }
 
             Stored<DuelRecord> written = Stamped(DuelRecord.FromJson(GivenBack(changed.ToJson())));
             _records[player] = written;
-            return Task.FromResult(Option.Some(written));
+            return Turns.AnswerAsync(Option.Some(written));
         }
 
         public Task DeleteRecordAsync(string player)
         {
             Call("delete record " + player);
             _records.Remove(player);
-            return Task.CompletedTask;
+            return Turns.AnswerAsync();
         }
 
         public Task<Stored<LeagueRecord>> LeagueRecordAsync(string player)
         {
             Call("read league " + player);
-            return Task.FromResult(_leagueRecords.TryGetValue(player, out Stored<LeagueRecord>? stored)
+            return Turns.AnswerAsync(_leagueRecords.TryGetValue(player, out Stored<LeagueRecord>? stored)
                 ? stored
                 : new Stored<LeagueRecord>(LeagueRecord.None, null));
         }
@@ -160,17 +163,17 @@ namespace CoveredLot.Core.Tests.Support
             string? current = _leagueRecords.TryGetValue(player, out Stored<LeagueRecord>? stored) ? stored.WriteLock : null;
             if (!Takes(read.WriteLock, current))
             {
-                return Task.FromResult(false);
+                return Turns.AnswerAsync(false);
             }
 
             _leagueRecords[player] = Stamped(LeagueRecord.FromJson(changed.ToJson()));
-            return Task.FromResult(true);
+            return Turns.AnswerAsync(true);
         }
 
         public Task<Option<StoredDuel>> DuelAsync(DuelId duel)
         {
             Call("read duel " + duel.Hex);
-            return Task.FromResult(_duels.TryGetValue(duel, out DuelItem? item)
+            return Turns.AnswerAsync(_duels.TryGetValue(duel, out DuelItem? item)
                 ? Option.Some(new StoredDuel(duel, item.State, item.Board, item.First, item.Second))
                 : Option.None<StoredDuel>());
         }
@@ -186,7 +189,7 @@ namespace CoveredLot.Core.Tests.Support
             Stored<DuelState> written = Stamped(DuelState.FromJson(GivenBack(state.ToJson())));
             _duels[duel] = new DuelItem(
                 written, PoolBoard.FromJson(GivenBack(board.ToJson())), state.WaitingKey, state.DueKey, Option.None<string>(), Option.None<string>());
-            return Task.FromResult(written);
+            return Turns.AnswerAsync(written);
         }
 
         public Task<Option<Stored<DuelState>>> TryWriteDuelAsync(DuelId duel, Stored<DuelState> read, DuelState changed, Option<SentRecord> sent)
@@ -204,7 +207,7 @@ namespace CoveredLot.Core.Tests.Support
 
             if (!_duels.TryGetValue(duel, out DuelItem? item) || !Takes(read.WriteLock, item.State.WriteLock))
             {
-                return Task.FromResult(Option.None<Stored<DuelState>>());
+                return Turns.AnswerAsync(Option.None<Stored<DuelState>>());
             }
 
             Stored<DuelState> written = Stamped(DuelState.FromJson(GivenBack(changed.ToJson())));
@@ -217,7 +220,7 @@ namespace CoveredLot.Core.Tests.Support
             }
 
             _duels[duel] = changedItem;
-            return Task.FromResult(Option.Some(written));
+            return Turns.AnswerAsync(Option.Some(written));
         }
 
         public Task DeleteSentRecordAsync(DuelId duel, DuelSeat seat)
@@ -228,20 +231,20 @@ namespace CoveredLot.Core.Tests.Support
                 _duels[duel] = seat == DuelSeat.First ? item with { First = Option.None<string>() } : item with { Second = Option.None<string>() };
             }
 
-            return Task.CompletedTask;
+            return Turns.AnswerAsync();
         }
 
         public Task DeleteDuelAsync(DuelId duel)
         {
             Call("delete duel " + duel.Hex);
             _duels.Remove(duel);
-            return Task.CompletedTask;
+            return Turns.AnswerAsync();
         }
 
         public Task<Option<DuelId>> DuelOfCodeAsync(FriendCode code)
         {
             Call("read code " + code.Text);
-            return Task.FromResult(_codes.TryGetValue(code, out JToken? stored)
+            return Turns.AnswerAsync(_codes.TryGetValue(code, out JToken? stored)
                 ? Option.Some(FriendCodeDuel.FromJson(GivenBack(stored)).Duel)
                 : Option.None<DuelId>());
         }
@@ -250,28 +253,28 @@ namespace CoveredLot.Core.Tests.Support
         {
             Call("write code " + code.Text);
             WriteCode(code, duel);
-            return Task.CompletedTask;
+            return Turns.AnswerAsync();
         }
 
         public Task DeleteCodeAsync(FriendCode code)
         {
             Call("delete code " + code.Text);
             _codes.Remove(code);
-            return Task.CompletedTask;
+            return Turns.AnswerAsync();
         }
 
         public Task<IReadOnlyList<FoundDuel>> WaitingSinceAsync(DateTimeOffset from)
         {
             long since = from.ToUnixTimeSeconds();
             Call("search waiting " + since.ToString(CultureInfo.InvariantCulture));
-            return Task.FromResult(Found(_duels.Where(pair => pair.Value.Waiting >= since), item => item.Waiting));
+            return Turns.AnswerAsync(Found(_duels.Where(pair => pair.Value.Waiting >= since), item => item.Waiting));
         }
 
         public Task<IReadOnlyList<FoundDuel>> DueAsync(DateTimeOffset now)
         {
             long moment = now.ToUnixTimeSeconds();
             Call("search due " + moment.ToString(CultureInfo.InvariantCulture));
-            return Task.FromResult(Found((_laggingIndex ?? _duels).Where(pair => pair.Value.Due <= moment), item => item.Due));
+            return Turns.AnswerAsync(Found((_laggingIndex ?? _duels).Where(pair => pair.Value.Due <= moment), item => item.Due));
         }
 
         public Task<IReadOnlyList<RatedPlayer>> RatedUpToAsync(int rating, DateTimeOffset since, int most)
@@ -284,7 +287,7 @@ namespace CoveredLot.Core.Tests.Support
                 .ThenBy(player => player.Player, StringComparer.Ordinal)
                 .Take(most)
                 .ToList();
-            return Task.FromResult(found);
+            return Turns.AnswerAsync(found);
         }
 
         public Task<IReadOnlyList<RatedPlayer>> RatedAboveAsync(int rating, DateTimeOffset since, int most)
@@ -297,7 +300,7 @@ namespace CoveredLot.Core.Tests.Support
                 .ThenBy(player => player.Player, StringComparer.Ordinal)
                 .Take(most)
                 .ToList();
-            return Task.FromResult(found);
+            return Turns.AnswerAsync(found);
         }
 
         /// <summary>The duels as a search over a key finds them: the lowest key first, at most Cloud Save's most for a query.</summary>

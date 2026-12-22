@@ -12,7 +12,7 @@ namespace CoveredLot.Core.Tests.Support
     /// The duels' pool in Cloud Save, kept in memory: the count's parts and slots made, and the slots' boards. Each write
     /// gives the value a new write lock; a write or a delete that carries another lock than the value's is refused, as in
     /// Cloud Save. A test fills it as the pool tool does, can have another take write between a take's read and its write
-    /// or delete, and reads the takes' reads, writes and deletes in order.
+    /// or delete, can have takes made at once take turns, and reads the takes' reads, writes and deletes in order.
     /// </summary>
     internal sealed class MemoryDuelPool : IDuelPoolStore
     {
@@ -29,6 +29,9 @@ namespace CoveredLot.Core.Tests.Support
         /// "delete slot-11".
         /// </summary>
         public IReadOnlyList<string> Calls => _calls;
+
+        /// <summary>When the answers come: at once, until the test has the takes take turns.</summary>
+        public CallTurns Turns { get; } = new();
 
         /// <summary>The slots that hold a board, in order.</summary>
         public IReadOnlyList<DuelSlot> Slots => _slots.Keys.ToList();
@@ -89,7 +92,7 @@ namespace CoveredLot.Core.Tests.Support
             _calls.Add("read count");
             if (!_made.TryGet(out DuelPoolMade? made))
             {
-                return Task.FromResult(Option.None<DuelPoolCount>());
+                return Turns.AnswerAsync(Option.None<DuelPoolCount>());
             }
 
             if (_parts.Count != PartNumber.Count)
@@ -97,7 +100,7 @@ namespace CoveredLot.Core.Tests.Support
                 throw new InvalidOperationException("The duels' pool's count holds the slots made without every part.");
             }
 
-            return Task.FromResult(Option.Some(new DuelPoolCount(PartNumber.All.Select(part => _parts[part]).ToList(), made)));
+            return Turns.AnswerAsync(Option.Some(new DuelPoolCount(PartNumber.All.Select(part => _parts[part]).ToList(), made)));
         }
 
         public Task<bool> TryWritePartAsync(PartNumber part, Stored<DuelPoolPart> read, DuelPoolPart changed)
@@ -110,17 +113,17 @@ namespace CoveredLot.Core.Tests.Support
             _calls.Add("write " + DuelPoolItems.KeyOf(part));
             if (!_parts.TryGetValue(part, out Stored<DuelPoolPart>? current) || !string.Equals(read.WriteLock, current.WriteLock, StringComparison.Ordinal))
             {
-                return Task.FromResult(false);
+                return Turns.AnswerAsync(false);
             }
 
             _parts[part] = Stamped(changed);
-            return Task.FromResult(true);
+            return Turns.AnswerAsync(true);
         }
 
         public Task<Option<Stored<PoolBoard>>> SlotAsync(DuelSlot slot)
         {
             _calls.Add("read " + DuelPoolItems.KeyOf(slot));
-            return Task.FromResult(_slots.TryGetValue(slot, out Stored<PoolBoard>? stored) ? Option.Some(stored) : Option.None<Stored<PoolBoard>>());
+            return Turns.AnswerAsync(_slots.TryGetValue(slot, out Stored<PoolBoard>? stored) ? Option.Some(stored) : Option.None<Stored<PoolBoard>>());
         }
 
         public Task<bool> TryDeleteSlotAsync(DuelSlot slot, Stored<PoolBoard> read)
@@ -133,11 +136,11 @@ namespace CoveredLot.Core.Tests.Support
             _calls.Add("delete " + DuelPoolItems.KeyOf(slot));
             if (!_slots.TryGetValue(slot, out Stored<PoolBoard>? current) || !string.Equals(read.WriteLock, current.WriteLock, StringComparison.Ordinal))
             {
-                return Task.FromResult(false);
+                return Turns.AnswerAsync(false);
             }
 
             _slots.Remove(slot);
-            return Task.FromResult(true);
+            return Turns.AnswerAsync(true);
         }
 
         private int MadeSlots() => _made.TryGet(out DuelPoolMade? made) ? made.Slots : 0;

@@ -88,11 +88,14 @@ namespace CoveredLotCloud.Check
                 withASpare: Write(board.Level, PlayMode.Competitive, new[] { moves[0], new RecordAction<Exit>.TakeSpare(NoTime) }));
         }
 
+        /// <summary>The record of the moves on the served board in Competitive mode, as the phone sends a duel's attempt.</summary>
+        public static string Played(DuelBoard board, IEnumerable<Exit> moves) => Write(board.Level, PlayMode.Competitive, moves.Select(Move));
+
         /// <summary>
         /// The served board as the module loads it from the pool. Throws <see cref="CheckBrokeOffException"/> when its text
         /// is not a level's canonical text.
         /// </summary>
-        private static PoolBoard Loaded(DuelBoard board)
+        public static PoolBoard Loaded(DuelBoard board)
         {
             try
             {

@@ -1,10 +1,15 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using CoveredLot.Core.Online;
 using PuzzleCore;
 
 namespace CoveredLotCloud.Check
 {
-    /// <summary>What one run of the program does: the live check, its duel steps alone, the bots' run with its number of bots, or the week's close.</summary>
+    /// <summary>
+    /// What one run of the program does: the live check, its duel steps alone, the bots' run or the duel bots' with its number
+    /// of bots, the friend duels' run with its number of duels, or the week's close.
+    /// </summary>
     public abstract record CheckRun
     {
         private CheckRun()
@@ -31,38 +36,59 @@ namespace CoveredLotCloud.Check
         /// </summary>
         public sealed record Bots(int Count, Option<string> CloseFile) : CheckRun;
 
+        /// <summary>
+        /// The duel bots' run (docs/duel-server.md section 12): this many test players play rated duels against each other as
+        /// bots, all at once and then one after another. They join no league.
+        /// </summary>
+        public sealed record DuelBots(int Count) : CheckRun;
+
+        /// <summary>
+        /// The friend duels' run (docs/duel-server.md section 12): two test players play this many friend duels, so that their
+        /// deletion shows how long that of a long duel record takes. They join no league.
+        /// </summary>
+        public sealed record FriendDuels(int Count) : CheckRun;
+
         /// <summary>The week's close (docs/league-server.md section 8) as the test players the close file keeps meet it.</summary>
         public sealed record LeagueClose(string CloseFile) : CheckRun;
     }
 
     /// <summary>
     /// The run's settings, each named on the command line that tools/cloud-check.sh gives (<see cref="Usage"/>): the
-    /// project, the player file and the item file, required once each; --bots, once at most, for the bots' run, and
-    /// --close-file with it to keep the bots for their week's close; --league-close, alone, for the close's run; or --only
-    /// duels, alone, for the live check's duel steps.
+    /// project, the player file and the item file, required once each; and at most one run's own: --bots for the bots' run,
+    /// with --close-file beside it to keep the bots for their week's close, --duel-bots for the duel bots' run,
+    /// --friend-duels for the friend duels' run, --league-close for the close's run, or --only duels for the live check's duel
+    /// steps.
     /// </summary>
     public sealed class CheckOptions
     {
         public const string Usage =
             "usage: CoveredLotCloud.Check --project-id <id> --player-file <path> --item-file <path>"
-            + " [--bots <count> [--close-file <path>] | --league-close <path> | --only duels]";
+            + " [--bots <count> [--close-file <path>] | --duel-bots <count> | --friend-duels <count> | --league-close <path> | --only duels]";
 
-        /// <summary>The fewest bots a run takes: one that plays alone first, then at least one more.</summary>
+        /// <summary>The fewest bots a run takes: a daily run's first plays alone before the others, and a duel takes two.</summary>
         public const int FewestBots = 2;
 
         /// <summary>The most bots a run takes.</summary>
         public const int MostBots = 100;
+
+        /// <summary>The most friend duels a run plays: as many results as a player's record keeps.</summary>
+        public const int MostFriendDuels = DuelRules.ResultsKept;
 
         private const string ProjectIdName = "--project-id";
         private const string PlayerFileName = "--player-file";
         private const string ItemFileName = "--item-file";
         private const string BotsName = "--bots";
         private const string CloseFileName = "--close-file";
+        private const string DuelBotsName = "--duel-bots";
+        private const string FriendDuelsName = "--friend-duels";
         private const string LeagueCloseName = "--league-close";
         private const string OnlyName = "--only";
         private const string OnlyDuels = "duels";
 
-        private static readonly string[] Names = { ProjectIdName, PlayerFileName, ItemFileName, BotsName, CloseFileName, LeagueCloseName, OnlyName };
+        /// <summary>The names that each choose a run, of which one at most is given.</summary>
+        private static readonly string[] RunNames = { BotsName, DuelBotsName, FriendDuelsName, LeagueCloseName, OnlyName };
+
+        private static readonly string[] Names = RunNames.Concat(new[] { ProjectIdName, PlayerFileName, ItemFileName, CloseFileName }).ToArray();
 
         private CheckOptions(string projectId, string playerFile, string itemFile, CheckRun run)
         {
@@ -115,36 +141,32 @@ namespace CoveredLotCloud.Check
                 : Option.None<CheckOptions>();
         }
 
-        /// <summary>
-        /// The run the names give: the duel steps' or the close's alone, the bots' with or without a close file, or the live
-        /// check with none of them.
-        /// </summary>
+        /// <summary>The run the names give: the one a run's name chooses, or the live check without one; none when two are given or its value is not the usage's.</summary>
         private static Option<CheckRun> RunOf(IReadOnlyDictionary<string, string> values)
         {
-            bool hasBots = values.TryGetValue(BotsName, out string? bots);
-            bool hasCloseFile = values.TryGetValue(CloseFileName, out string? closeFile);
-            bool hasLeagueClose = values.TryGetValue(LeagueCloseName, out string? leagueClose);
-            if (values.TryGetValue(OnlyName, out string? only))
+            List<string> chosen = RunNames.Where(values.ContainsKey).ToList();
+            Option<string> closeFile = values.TryGetValue(CloseFileName, out string? file) ? Option.Some(file) : Option.None<string>();
+            string run = chosen.Count > 0 ? chosen[0] : "";
+            if (chosen.Count > 1 || (closeFile.HasValue && run != BotsName))
             {
-                return only != OnlyDuels || hasBots || hasCloseFile || hasLeagueClose
-                    ? Option.None<CheckRun>()
-                    : Option.Some<CheckRun>(new CheckRun.Duels());
+                return Option.None<CheckRun>();
             }
 
-            if (hasLeagueClose)
+            return run switch
             {
-                return hasBots || hasCloseFile ? Option.None<CheckRun>() : Option.Some<CheckRun>(new CheckRun.LeagueClose(leagueClose!));
-            }
-
-            if (!hasBots)
-            {
-                return hasCloseFile ? Option.None<CheckRun>() : Option.Some<CheckRun>(new CheckRun.Live());
-            }
-
-            bool counted = int.TryParse(bots, NumberStyles.None, CultureInfo.InvariantCulture, out int count) && count >= FewestBots && count <= MostBots;
-            return counted
-                ? Option.Some<CheckRun>(new CheckRun.Bots(count, hasCloseFile ? Option.Some(closeFile!) : Option.None<string>()))
-                : Option.None<CheckRun>();
+                BotsName => Counted(values[run], FewestBots, MostBots, count => new CheckRun.Bots(count, closeFile)),
+                DuelBotsName => Counted(values[run], FewestBots, MostBots, count => new CheckRun.DuelBots(count)),
+                FriendDuelsName => Counted(values[run], 1, MostFriendDuels, count => new CheckRun.FriendDuels(count)),
+                LeagueCloseName => Option.Some<CheckRun>(new CheckRun.LeagueClose(values[run])),
+                OnlyName => values[run] == OnlyDuels ? Option.Some<CheckRun>(new CheckRun.Duels()) : Option.None<CheckRun>(),
+                _ => Option.Some<CheckRun>(new CheckRun.Live()),
+            };
         }
+
+        /// <summary>The run with the count the value gives; none when it is no whole number from the fewest to the most.</summary>
+        private static Option<CheckRun> Counted(string value, int fewest, int most, System.Func<int, CheckRun> run) =>
+            int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int count) && count >= fewest && count <= most
+                ? Option.Some(run(count))
+                : Option.None<CheckRun>();
     }
 }

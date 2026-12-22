@@ -82,7 +82,7 @@ namespace CoveredLotCloud.Check
             FriendCode waitingCode = await ExpectCodeAsync(host, waiting.Board.Duel, DuelRecords.Of(waiting.Board));
             await CreateAsync(host, "opens a fourth friend duel, which it does not send", IsToPlayFirst);
 
-            await CloudSaveDeletion.RunAsync(_ugs, host, _report);
+            await new CloudSaveDeletion(_ugs, _report).RunAsync(host);
             await ExpectWithdrawnAsync(friend, played.Board.Duel, ended);
             await _expect.RefusedAsync(friend, records.Won, DuelRefusal.UnknownDuel, "its attempt in the duel the host's deletion withdrew");
             await ExpectRefusedAsync(friend, playedCode, DuelJoinRefusal.UnknownCode, "the code of the duel it was playing");
@@ -170,7 +170,7 @@ namespace CoveredLotCloud.Check
             DuelWaiting? result = DuelCalls.RecordAnswerIn(reply).TryGet(out DuelRecordAnswer? answer) && answer is DuelRecordAnswer.Waiting waiting ? waiting.Result : null;
             FriendCode? code = null;
             bool held = result is not null
-                && result.Duel.Equals(duel) && result.Kind == DuelKind.Friend && DuelCalls.SameWin(result.Mine, records.Win) && result.Code.TryGet(out code);
+                && result.Duel.Equals(duel) && result.Kind == DuelKind.Friend && DuelCalls.IsCountedAs(result.Mine, records.Win) && result.Code.TryGet(out code);
             _report.Expect(held, "SubmitDuel counts the par path's win of " + player + ", which waits for a friend with the duel's code", reply);
             return code ?? throw new CheckBrokeOffException("The host's win got no code, so no friend can take the duel.");
         }

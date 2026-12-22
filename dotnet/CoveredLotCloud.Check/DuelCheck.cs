@@ -142,7 +142,7 @@ namespace CoveredLotCloud.Check
         {
             Reply sent = await _calls.SubmitAsync(player, records.Won);
             bool waits = DuelCalls.RecordAnswerIn(sent).TryGet(out DuelRecordAnswer? answer)
-                && answer is DuelRecordAnswer.Waiting waiting && waiting.Result.Duel.Equals(duel) && DuelCalls.SameWin(waiting.Result.Mine, records.Win);
+                && answer is DuelRecordAnswer.Waiting waiting && waiting.Result.Duel.Equals(duel) && DuelCalls.IsCountedAs(waiting.Result.Mine, records.Win);
             _report.Expect(waits, "SubmitDuel counts the par path's win of " + player + ", which waits for an opponent", sent);
             if (!waits)
             {

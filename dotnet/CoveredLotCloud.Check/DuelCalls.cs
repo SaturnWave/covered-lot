@@ -10,10 +10,10 @@ using PuzzleCore.Json;
 namespace CoveredLotCloud.Check
 {
     /// <summary>
-    /// The duels' functions as the live check calls them for a test player (docs/duel-server.md section 12), their answers as
-    /// the phone's readers read them, and what both duel checks ask of an attempt. An answer is None when the call failed or
-    /// its reply does not read. Each duel and each friend's code that an answer names is noted, so that the script can look
-    /// for what is left of them (<see cref="MadeItems"/>).
+    /// The duels' functions as the live check and the duels' runs call them for a test player (docs/duel-server.md section
+    /// 12), their answers as the phone's readers read them, and what the checks ask of an attempt. An answer is None when the
+    /// call failed or its reply does not read. Each duel and each friend's code that an answer names is noted, so that the
+    /// script can look for what is left of them (<see cref="MadeItems"/>).
     /// </summary>
     public sealed class DuelCalls
     {
@@ -67,9 +67,11 @@ namespace CoveredLotCloud.Check
                     "the record " + LeagueRecord.Key + " of " + player + " keeps no name, so its opponent's answers cannot be checked: " + record.Seen);
         }
 
+        public static Option<DuelStartAnswer> StartIn(Reply reply) => AnswerIn(reply, DuelAnswerJson.ReadStart);
+
         /// <summary>The attempt StartDuel or CreateFriendDuel answered; None for any other answer.</summary>
         public static Option<DuelAttempt> StartedIn(Reply reply) =>
-            AnswerIn(reply, DuelAnswerJson.ReadStart).TryGet(out DuelStartAnswer? answer) && answer is DuelStartAnswer.Playing playing
+            StartIn(reply).TryGet(out DuelStartAnswer? answer) && answer is DuelStartAnswer.Playing playing
                 ? Option.Some(playing.Attempt)
                 : Option.None<DuelAttempt>();
 
@@ -101,7 +103,8 @@ namespace CoveredLotCloud.Check
         public static bool SameBoard(DuelBoard left, DuelBoard right) =>
             left.Duel.Equals(right.Duel) && left.Text == right.Text && left.Par.Bays.Value == right.Par.Bays.Value && left.Level.Equals(right.Level);
 
-        public static bool SameWin(DuelPlay play, DailyResult win) => play is DuelPlay.Counted counted && DailyResults.Same(counted.Result, win);
+        /// <summary>Whether the play is a sent attempt counted at the result.</summary>
+        public static bool IsCountedAs(DuelPlay play, DailyResult result) => play is DuelPlay.Counted counted && DailyResults.Same(counted.Result, result);
 
         /// <summary>The attempt in words, for a failure's line: its duel, its kind, its seat and when it is due, never its board.</summary>
         public static string Describe(DuelAttempt attempt) =>

@@ -97,9 +97,10 @@ namespace CoveredLot.Core.Tests
             for (int run = 0; run < Bots; run++)
             {
                 string player = "bot-of-the-test-" + run.ToString(System.Globalization.CultureInfo.InvariantCulture);
-                var bot = BotBoard.Of(Opened(await OpenAsync(player)));
-                string record = DailyRecords.Played(bot.Served, bot.MovesOf(run % 2 == 0 ? PlannerBot.Planner3 : PlannerBot.Planner1, run));
-                DailyResult judged = Assert.IsType<AttemptJudgement.Finished>(AttemptJudgement.Of(record, bot.Served.Level, bot.Loaded)).Result;
+                ServedBoard served = Opened(await OpenAsync(player));
+                var board = BotBoard.Of(served.Level, DailyRecords.Loaded(served));
+                string record = DailyRecords.Played(served, board.MovesOf(run % 2 == 0 ? PlannerBot.Planner3 : PlannerBot.Planner1, run));
+                DailyResult judged = board.ResultOf(record);
 
                 Reply answer = await SubmitAsync(player, record);
 
@@ -124,7 +125,7 @@ namespace CoveredLot.Core.Tests
             ServedBoard served = Opened(Answer(GetDailyAnswer.Open(Today, misjudged)));
 
             _ = Assert.Throws<CheckBrokeOffException>(() => DailyRecords.Of(served));
-            _ = Assert.Throws<CheckBrokeOffException>(() => BotBoard.Of(served));
+            _ = Assert.Throws<CheckBrokeOffException>(() => BotBoard.Of(served.Level, DailyRecords.Loaded(served)));
         }
 
         [Fact]
@@ -212,7 +213,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_options_give_the_live_check_its_duel_steps_the_bots_run_or_the_week_s_close_as_the_usage_names_them()
+        public void The_options_give_the_live_check_or_the_run_the_usage_names()
         {
             CheckOptions live = Parsed("--project-id", "the-project", "--player-file", "the-file", "--item-file", "the-items");
             CheckOptions bots = Parsed("--bots", "20", "--item-file", "the-items", "--player-file", "the-file", "--project-id", "the-project");
@@ -226,6 +227,10 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new CheckRun.Bots(31, Option.Some("the-close")), ParsedWithItsFiles("--close-file", "the-close", "--bots", "31").Run);
             Assert.Equal(new CheckRun.LeagueClose("the-close"), ParsedWithItsFiles("--league-close", "the-close").Run);
             _ = Assert.IsType<CheckRun.Duels>(ParsedWithItsFiles("--only", "duels").Run);
+            Assert.Equal(new CheckRun.DuelBots(CheckOptions.FewestBots), ParsedWithItsFiles("--duel-bots", "2").Run);
+            Assert.Equal(new CheckRun.DuelBots(CheckOptions.MostBots), ParsedWithItsFiles("--duel-bots", "100").Run);
+            Assert.Equal(new CheckRun.FriendDuels(1), ParsedWithItsFiles("--friend-duels", "1").Run);
+            Assert.Equal(new CheckRun.FriendDuels(CheckOptions.MostFriendDuels), ParsedWithItsFiles("--friend-duels", "100").Run);
         }
 
         [Theory]
@@ -261,6 +266,15 @@ namespace CoveredLot.Core.Tests
         [InlineData("--only", "duels", "--bots", "5")]
         [InlineData("--only", "duels", "--close-file", "c")]
         [InlineData("--only", "duels", "--league-close", "c")]
+        [InlineData("--duel-bots", "1")]
+        [InlineData("--duel-bots", "101")]
+        [InlineData("--duel-bots", "5", "--bots", "5")]
+        [InlineData("--duel-bots", "5", "--close-file", "c")]
+        [InlineData("--duel-bots", "5", "--only", "duels")]
+        [InlineData("--friend-duels", "0")]
+        [InlineData("--friend-duels", "101")]
+        [InlineData("--friend-duels", "5", "--duel-bots", "5")]
+        [InlineData("--friend-duels", "5", "--league-close", "c")]
         public void Options_the_usage_does_not_give_beside_the_project_and_both_files_are_refused(params string[] arguments) =>
             Assert.False(CheckOptions.Parse(WithItsFiles(arguments)).HasValue);
 

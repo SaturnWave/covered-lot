@@ -57,7 +57,7 @@ namespace CoveredLotCloud.Check
             await ExpectSideBySideAsync(first, firstJoined, rivalJoined, rivalAnswer);
 
             await ExpectLeftAsync(first, rival, rivalJoined);
-            await CloudSaveDeletion.RunAsync(_ugs, rival, _report);
+            await new CloudSaveDeletion(_ugs, _report).RunAsync(rival);
             await ExpectNotStartedAsync(rival, "the rival, once DeleteMyData has deleted its daily,");
             await ScheduledFunctions.ExpectDeniedAsync(_ugs, first, LeagueCleanup.FunctionName, _report);
 

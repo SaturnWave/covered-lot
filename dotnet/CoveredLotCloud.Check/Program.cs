@@ -6,13 +6,15 @@ using System.Threading.Tasks;
 using CoveredLotCloud;
 using CoveredLotCloud.Check;
 
-// The live check, the bots' run and the week's close against production (tools/cloud-check.sh;
+// The live check, the bots' runs and the week's close against production (tools/cloud-check.sh;
 // docs/unity-cloud-lead-part.md section 5, docs/daily-lot-server.md sections 3 and 4, docs/league-server.md section 8,
 // docs/duel-server.md section 12). Each test player's id goes to the player file before the player is used, and the id of
 // each item its duels make to the item file. The live check runs the win's steps, the access probes, the Daily Lot's
 // steps, the league's steps, the duels' steps and the friend duel's steps, or the last two alone; the bots' run plays
-// today's test board with the number of bots given and joins them to the league; the week's close signs in again the bots
-// a run kept for it. Then every player's Cloud Save data is deleted, even when a step failed, broke off or ended the run
+// today's test board with the number of bots given and joins them to the league; the duel bots' run has the number of bots
+// given play rated duels against each other, and the friend duels' run two players the number of friend duels given; the
+// week's close signs in again the bots a run kept for it. Then every player's Cloud Save data is deleted, one player after
+// another, the time each takes shown, even when a step failed, broke off or ended the run
 // with a defect, except after a bots' run that keeps its bots for their week's close, when every expectation held, and
 // after a week's close that did not sign in every kept bot again: the close file then holds them. Afterwards the script
 // looks that no item of the duels is left, and deletes the board scores and the accounts, with the UGS tool.
@@ -32,6 +34,7 @@ var items = new MadeItems(options.ItemFile);
 var report = new CheckReport(players);
 var brokeOff = new List<string>();
 var deletion = new CheckReport(players);
+var cloudSave = new CloudSaveDeletion(ugs, deletion);
 var deletionBrokeOff = new List<string>();
 bool keptForClose = false;
 KeptPlayers? closing = null;
@@ -47,6 +50,12 @@ try
             break;
         case CheckRun.Bots bots:
             await RunStepAsync("the bots' run", () => RunTheBotsAsync(bots), brokeOff);
+            break;
+        case CheckRun.DuelBots bots:
+            await RunStepAsync("the duel bots' run", () => new DuelBotsRun(ugs, players, items, report).RunAsync(bots.Count), brokeOff);
+            break;
+        case CheckRun.FriendDuels duels:
+            await RunStepAsync("the friend duels' run", () => new FriendDuelsRun(ugs, players, items, report).RunAsync(duels.Count), brokeOff);
             break;
         case CheckRun.LeagueClose close:
             await RunStepAsync("the week's close", async () =>
@@ -65,8 +74,10 @@ finally
     {
         foreach (TestPlayer player in players.Made)
         {
-            await RunStepAsync("the Cloud Save deletion of " + player, () => CloudSaveDeletion.RunAsync(ugs, player, deletion), deletionBrokeOff);
+            await RunStepAsync("the Cloud Save deletion of " + player, () => cloudSave.RunAsync(player), deletionBrokeOff);
         }
+
+        Console.WriteLine(cloudSave.Times);
     }
 }
 

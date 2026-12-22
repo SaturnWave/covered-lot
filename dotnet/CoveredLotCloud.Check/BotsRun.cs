@@ -8,76 +8,9 @@ using System.Threading.Tasks;
 using CoveredLot.Core.Online;
 using Newtonsoft.Json.Linq;
 using PuzzleCore;
-using PuzzleCore.Bot;
-using PuzzleCore.Bot.Jam;
-using PuzzleCore.Jam;
-using PuzzleCore.Records;
-using PuzzleCore.Search;
 
 namespace CoveredLotCloud.Check
 {
-    /// <summary>The engine's planner bots, the only ones that may play the Daily Lot: Greedy and Expert read the covered colours.</summary>
-    public enum PlannerBot
-    {
-        /// <summary>One move ahead on what single tags say (ceiling D1), with a mistake on 15% of its moves.</summary>
-        Planner1,
-
-        /// <summary>Three moves ahead on what the tags about each cover say together (ceiling D2), with a mistake on 5% of its moves: the greybox reference.</summary>
-        Planner3,
-    }
-
-    /// <summary>
-    /// Today's board as the bots play it: served by GetDaily, loaded as the module loads it, and built as the engine's bots
-    /// take a level, with its par path.
-    /// </summary>
-    public sealed class BotBoard
-    {
-        /// <summary>A day's pack has one level, in slot 0.</summary>
-        private static readonly LevelIndex OnlySlot = new(0);
-
-        private readonly BuiltLevel _built;
-
-        private BotBoard(ServedBoard served, PoolBoard loaded, BuiltLevel built)
-        {
-            Served = served;
-            Loaded = loaded;
-            _built = built;
-        }
-
-        public ServedBoard Served { get; }
-
-        public PoolBoard Loaded { get; }
-
-        /// <summary>The served board, its par path solved. Throws <see cref="CheckBrokeOffException"/> as <see cref="DailyRecords.Of"/> does.</summary>
-        public static BotBoard Of(ServedBoard served)
-        {
-            PoolBoard loaded = DailyRecords.Loaded(served);
-            PeakParResult.Found found = DailyRecords.SolvedParPath(loaded);
-            return new BotBoard(served, loaded, new BuiltLevel(loaded.Level, found.Peak, found.Path, Option.None<DeductionGrade.Graded>()));
-        }
-
-        /// <summary>
-        /// The bot's moves in its run of the number, which seeds the run's own stream. The engine's BotRunner plays moves
-        /// only, never a spare, a rewind, Insight or a concession, so the moves replay in DailyProof mode.
-        /// </summary>
-        public ReadOnlyArray<Exit> MovesOf(PlannerBot bot, int run)
-        {
-            BotProfile profile = ProfileOf(bot);
-            LotLevel level = _built.Level;
-            BotRun<LotState, Exit, ExitRejection> played = BotRunner.Run(
-                new JamRules(level), LotState.Start(level), profile, LotBots.PolicyFor(profile, _built),
-                BotStreams.For(Served.Level.Pack, OnlySlot, profile, run), LotBots.MoveCapFor(level));
-            return ReadOnlyArray.CopyOf(played.Steps.Select(step => step.Move));
-        }
-
-        private static BotProfile ProfileOf(PlannerBot bot) => bot switch
-        {
-            PlannerBot.Planner1 => LotBots.Planner1,
-            PlannerBot.Planner3 => LotBots.Planner3,
-            _ => throw new ArgumentOutOfRangeException(nameof(bot), bot, "Not a planner bot."),
-        };
-    }
-
     /// <summary>A bot of the bots' run: its test player, and its result when its attempt was counted.</summary>
     public sealed record PlayedBot(TestPlayer Bot, Option<DailyResult> Counted);
 
@@ -112,29 +45,30 @@ namespace CoveredLotCloud.Check
         /// </summary>
         public async Task<IReadOnlyList<PlayedBot>> RunAsync(int count)
         {
-            var bots = new List<TestPlayer>();
-            for (int index = 0; index < count; index++)
+            var bots = new List<RunBot>();
+            for (int number = 0; number < count; number++)
             {
-                bots.Add(await _players.SignUpAsync());
+                bots.Add(new RunBot(number, await _players.SignUpAsync()));
             }
 
-            BotBoard board = await OpenFirstAsync(bots[0]);
-            BotAttempt alone = await PlayAsync(bots[0], 0, board);
+            ServedBoard served = await OpenFirstAsync(bots[0]);
+            var board = BotBoard.Of(served.Level, DailyRecords.Loaded(served));
+            BotAttempt alone = await PlayAsync(bots[0], served, board);
             if (!alone.Counted.TryGet(out DailyRecordAnswer.Counted? first))
             {
                 throw new CheckBrokeOffException("The first bot was not counted, so the day's figures before the others played are not known.");
             }
 
-            BotAttempt[] others = await Task.WhenAll(bots.Skip(1).Select((bot, offset) => OpenAndPlayAsync(bot, offset + 1, board)));
-            await ExpectTheFiguresGrewAsync(bots[0], board, first.Figures, others);
+            BotAttempt[] others = await Task.WhenAll(bots.Skip(1).Select(bot => OpenAndPlayAsync(bot, served, board)));
+            await ExpectTheFiguresGrewAsync(bots[0], served, first.Figures, others);
             Console.WriteLine(_getDaily);
             Console.WriteLine(_submitDaily);
             BotAttempt[] attempts = others.Prepend(alone).ToArray();
-            return bots.Select((bot, index) => new PlayedBot(bot, attempts[index].Result)).ToList();
+            return bots.Select(bot => new PlayedBot(bot.Player, attempts[bot.Number].Result)).ToList();
         }
 
         /// <summary>The first bot's GetDaily, which must open today's board: the board every bot then plays.</summary>
-        private async Task<BotBoard> OpenFirstAsync(TestPlayer bot)
+        private async Task<ServedBoard> OpenFirstAsync(RunBot bot)
         {
             Reply reply = await _getDaily.TimeAsync(() => GetDailyAsync(bot));
             if (DailyReplies.IsNoBoard(reply))
@@ -142,7 +76,7 @@ namespace CoveredLotCloud.Check
                 throw new CheckBrokeOffException("The pool holds no board for today: fill it with tools/daily-pool.sh, then run again.");
             }
 
-            string expectation = NameOf(0, bot) + " opens today's board";
+            string expectation = bot + " opens today's board";
             if (!DailyReplies.OpenIn(reply).TryGet(out ServedBoard? served))
             {
                 _report.Expect(false, expectation, reply);
@@ -150,13 +84,13 @@ namespace CoveredLotCloud.Check
             }
 
             _report.Expect(true, expectation, reply);
-            return BotBoard.Of(served);
+            return served;
         }
 
         /// <summary>A bot after the first: its GetDaily must open the board the first was served, which it then plays.</summary>
-        private async Task<BotAttempt> OpenAndPlayAsync(TestPlayer bot, int index, BotBoard board)
+        private async Task<BotAttempt> OpenAndPlayAsync(RunBot bot, ServedBoard first, BotBoard board)
         {
-            string expectation = NameOf(index, bot) + " opens the board the first bot was served";
+            string expectation = bot + " opens the board the first bot was served";
             Reply reply;
             try
             {
@@ -173,26 +107,24 @@ namespace CoveredLotCloud.Check
                 return BotAttempt.NotOpened;
             }
 
-            bool opened = DailyReplies.OpenIn(reply).TryGet(out ServedBoard? served) && DailyReplies.SameBoard(served, board.Served);
+            bool opened = DailyReplies.OpenIn(reply).TryGet(out ServedBoard? served) && DailyReplies.SameBoard(served, first);
             _report.Expect(opened, expectation, reply);
-            return opened ? await PlayAsync(bot, index, board) : BotAttempt.NotOpened;
+            return opened ? await PlayAsync(bot, first, board) : BotAttempt.NotOpened;
         }
 
         /// <summary>
         /// The bot plays the board it has opened and sends the record, which the module must count as its own code judges
         /// the record offline.
         /// </summary>
-        private async Task<BotAttempt> PlayAsync(TestPlayer bot, int index, BotBoard board)
+        private async Task<BotAttempt> PlayAsync(RunBot bot, ServedBoard served, BotBoard board)
         {
-            string record = DailyRecords.Played(board.Served, board.MovesOf(PlannerOf(index), index));
-            DailyResult judged = AttemptJudgement.Of(record, board.Served.Level, board.Loaded) is AttemptJudgement.Finished finished
-                ? finished.Result
-                : throw new InvalidOperationException("The module's own judgement does not count a bot's finished run.");
-            string expectation = NameOf(index, bot) + " is counted as " + DailyResults.Describe(judged) + ", as the module judges its record offline";
+            string record = DailyRecords.Played(served, board.MovesOf(bot.Planner, bot.Number));
+            DailyResult judged = board.ResultOf(record);
+            string expectation = bot + " is counted as " + DailyResults.Describe(judged) + ", as the module judges its record offline";
             Reply reply;
             try
             {
-                reply = await _submitDaily.TimeAsync(() => _ugs.CallAsync(bot, ModuleCall.SubmitDailyFunction,
+                reply = await _submitDaily.TimeAsync(() => _ugs.CallAsync(bot.Player, ModuleCall.SubmitDailyFunction,
                     new JObject { [ModuleCall.RecordParameter] = record }));
             }
             catch (HttpRequestException failed)
@@ -215,10 +147,10 @@ namespace CoveredLotCloud.Check
         /// The first bot's next GetDaily serves its counted attempt, with the day's figures grown since its own answer by
         /// exactly the other bots' attempts, as their answers give them.
         /// </summary>
-        private async Task ExpectTheFiguresGrewAsync(TestPlayer firstBot, BotBoard board, DailyTally before, IReadOnlyCollection<BotAttempt> others)
+        private async Task ExpectTheFiguresGrewAsync(RunBot firstBot, ServedBoard served, DailyTally before, IReadOnlyCollection<BotAttempt> others)
         {
             Reply reply = await _getDaily.TimeAsync(() => GetDailyAsync(firstBot));
-            if (!DailyReplies.CountedDayIn(reply).TryGet(out DailyAnswer.Counted? counted) || !DailyReplies.SameBoard(counted.Board, board.Served))
+            if (!DailyReplies.CountedDayIn(reply).TryGet(out DailyAnswer.Counted? counted) || !DailyReplies.SameBoard(counted.Board, served))
             {
                 _report.Expect(false, "the first bot's next GetDaily serves its counted attempt and the day's figures", reply);
                 return;
@@ -229,18 +161,7 @@ namespace CoveredLotCloud.Check
             _report.Expect(grown == expected, "the day's figures grew by exactly the other bots' attempts: " + expected, "they grew by " + grown);
         }
 
-        private Task<Reply> GetDailyAsync(TestPlayer bot) => _ugs.CallAsync(bot, ModuleCall.GetDailyFunction, new JObject());
-
-        /// <summary>The bot of the number: Planner3, the reference, first, then Planner1 and Planner3 by turns.</summary>
-        private static PlannerBot PlannerOf(int index) => index % 2 == 0 ? PlannerBot.Planner3 : PlannerBot.Planner1;
-
-        private static string NameOf(int index, TestPlayer bot) =>
-            "bot " + index.ToString(CultureInfo.InvariantCulture) + " (" + PlannerOf(index) switch
-            {
-                PlannerBot.Planner1 => "Planner1",
-                PlannerBot.Planner3 => "Planner3",
-                var other => throw new ArgumentOutOfRangeException(nameof(index), other, "Not a planner bot."),
-            } + ", " + bot + ")";
+        private Task<Reply> GetDailyAsync(RunBot bot) => _ugs.CallAsync(bot.Player, ModuleCall.GetDailyFunction, new JObject());
 
         /// <summary>How far a bot got: whether GetDaily opened the board for it, and the answer that counted its record, if one did.</summary>
         private sealed record BotAttempt(bool Opened, Option<DailyRecordAnswer.Counted> Counted)
