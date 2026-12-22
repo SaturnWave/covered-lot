@@ -11,7 +11,8 @@ namespace CoveredLot.Core.Tests
     /// row of four on a phone, sliding sideways a cell at a time and opening with the next level last; three rows on a square
     /// window and four on a wide one, sliding up and down a row at a time and opening with the next level's row second, as C
     /// draws Level 7; opening at Level 1 near the pack's start, and at its last level near its end and once every level is
-    /// played; each slot holding the level its step and place give it, and none past the pack's last.
+    /// played; each slot holding the level its step and place give it, and none past the pack's last. Under the Daily Lot's
+    /// ticket (Q199) the cells are lower, and a square window shows two rows.
     /// </summary>
     public sealed class LevelStripTests
     {
@@ -27,6 +28,27 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(slide, strip.Slide);
             Assert.Equal(new[] { rows, cells, slots }, new[] { strip.Rows, strip.Cells, strip.Slots });
+        }
+
+        [Theory]
+        [InlineData(ScreenLayout.Column, StripSlide.Sideways, 1, 4, 5)]
+        [InlineData(ScreenLayout.Square, StripSlide.UpAndDown, 2, 8, 12)]
+        [InlineData(ScreenLayout.Wide, StripSlide.UpAndDown, 4, 16, 20)]
+        public void Under_a_ticket_a_square_window_shows_two_rows_and_every_cell_is_lower(ScreenLayout layout, StripSlide slide, int rows, int cells, int slots)
+        {
+            LevelStrip strip = LevelStrip.UnderATicket(layout);
+
+            Assert.Equal(slide, strip.Slide);
+            Assert.Equal(new[] { rows, cells, slots }, new[] { strip.Rows, strip.Cells, strip.Slots });
+            Assert.Equal(new[] { 67, 61 }, new[] { LevelStrip.Of(layout).CellHeight.Value, strip.CellHeight.Value });
+        }
+
+        [Fact]
+        public void Under_a_ticket_a_square_window_still_opens_with_the_next_level_s_row_second()
+        {
+            StripLevels strip = LevelStrip.UnderATicket(ScreenLayout.Square).Over(GreyboxLevels);
+
+            Assert.Equal("29 30 31 32 33 34 35 36 37 38 39 40", Levels(strip, strip.StartFor(Option.Some(new LevelNumber(34))), 12));
         }
 
         /// <summary>The furthest step shows the pack's last level last: by cells sideways, by rows of four up and down.</summary>
@@ -111,6 +133,7 @@ namespace CoveredLot.Core.Tests
         {
             Assert.Throws<ArgumentOutOfRangeException>(() => new StripStep(-1));
             Assert.Throws<ArgumentOutOfRangeException>(() => LevelStrip.Of(ScreenLayout.Column).Over(-1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => LevelStrip.UnderATicket((ScreenLayout)3));
         }
 
         private static string Levels(StripLevels strip, StripStep step, int slots)

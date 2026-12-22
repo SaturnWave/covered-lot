@@ -23,7 +23,8 @@ namespace CoveredLot.Tests.EditMode
     /// did on the phone (in this editor, that flag on that one pair narrows UP TO 5 MOVES from 107 units to 105). So each
     /// font file has its font asset, the theme names the assets and no font file, every pair an asset holds is free of
     /// lookup flags, an asset holds every pair its font gives, and it fetches none when glyphs are added to it. Each is
-    /// saved as the editor leaves a dynamic font asset when it quits, so no Unity run writes it again.
+    /// saved as the editor leaves a dynamic font asset when it quits, so no Unity run writes it again. The font of the
+    /// Daily Lot's day has a second asset (Q199), whose larger glyphs all lie on one atlas.
     /// </summary>
     [HostileCulture]
     public sealed class FontAssetTests : UITestFixture
@@ -41,10 +42,29 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void Each_font_file_has_its_font_asset_beside_it()
         {
-            string[] fonts = FontAssets.FontFiles();
+            FontAssetSource[] sources = FontAssets.Sources();
 
-            Assert.That(fonts, Is.Not.Empty, "the game's font files");
-            Assert.That(fonts.Where(font => AssetDatabase.LoadAssetAtPath<FontAsset>(FontAssets.AssetPathOf(font)) == null), Is.Empty, "font files with no font asset beside them");
+            Assert.That(FontAssets.FontFiles(), Is.Not.Empty, "the game's font files");
+            Assert.That(sources.Where(source => source.Sampling == GlyphSampling.Usual).Select(source => source.FontPath), Is.EqualTo(FontAssets.FontFiles()), "the font files with a font asset of their own");
+            Assert.That(sources.Where(source => AssetDatabase.LoadAssetAtPath<FontAsset>(source.AssetPath) == null).Select(source => source.AssetPath), Is.Empty, "font assets not built");
+        }
+
+        [Test]
+        public void The_day_s_digits_lie_on_one_atlas_of_the_large_font_asset()
+        {
+            FontAssetSource large = FontAssets.Sources().Single(source => source.Sampling == GlyphSampling.Large);
+            FontAsset fresh = FontAssets.Create(AssetDatabase.LoadAssetAtPath<Font>(large.FontPath), large.Sampling);
+            try
+            {
+                bool addsAll = fresh.TryAddCharacters("0123456789", out string missing);
+
+                Assert.That(addsAll, Is.True, "whether the asset takes every digit; missing: " + missing);
+                Assert.That(fresh.atlasTextureCount, Is.EqualTo(1), "the atlases the ten digits fill");
+            }
+            finally
+            {
+                Destroy(fresh);
+            }
         }
 
         [Test]
@@ -92,13 +112,13 @@ namespace CoveredLot.Tests.EditMode
         public void Each_font_asset_holds_every_kerning_pair_its_font_gives()
         {
             var mismatched = new List<string>();
-            foreach (string fontPath in FontAssets.FontFiles())
+            foreach (FontAssetSource source in FontAssets.Sources())
             {
-                int held = FontAssets.LookupFlagsOf(AssetDatabase.LoadAssetAtPath<FontAsset>(FontAssets.AssetPathOf(fontPath))).Length;
-                int given = PairsTheFontGives(AssetDatabase.LoadAssetAtPath<Font>(fontPath));
+                int held = FontAssets.LookupFlagsOf(AssetDatabase.LoadAssetAtPath<FontAsset>(source.AssetPath)).Length;
+                int given = PairsTheFontGives(source);
                 if (held != given)
                 {
-                    mismatched.Add(fontPath + " holds " + held.ToString(CultureInfo.InvariantCulture) + " of " + given.ToString(CultureInfo.InvariantCulture));
+                    mismatched.Add(source.AssetPath + " holds " + held.ToString(CultureInfo.InvariantCulture) + " of " + given.ToString(CultureInfo.InvariantCulture));
                 }
             }
 
@@ -108,8 +128,8 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void Each_font_asset_is_saved_as_the_editor_leaves_it_when_it_quits()
         {
-            string[] uncleared = FontAssets.FontFiles()
-                .Select(FontAssets.AssetPathOf)
+            string[] uncleared = FontAssets.Sources()
+                .Select(source => source.AssetPath)
                 .Where(path => !IsSavedCleared(File.ReadAllText(path)))
                 .ToArray();
 
@@ -128,30 +148,36 @@ namespace CoveredLot.Tests.EditMode
             && savedText.Contains("\n  m_ColorSpace: 0\n")
             && savedText.Contains("\n  _typelessdata: 00\n");
 
-        /// <summary>The font assets beside the font files; a font file with none is the first test's failure.</summary>
-        private static FontAsset[] BuiltAssets() => FontAssets.FontFiles()
-            .Select(font => AssetDatabase.LoadAssetAtPath<FontAsset>(FontAssets.AssetPathOf(font)))
+        /// <summary>The game's font assets; one not built is the first test's failure.</summary>
+        private static FontAsset[] BuiltAssets() => FontAssets.Sources()
+            .Select(source => AssetDatabase.LoadAssetAtPath<FontAsset>(source.AssetPath))
             .Where(asset => asset != null)
             .ToArray();
 
         /// <summary>How many kerning pairs a new font asset of the font holds, as the tool builds one, in memory.</summary>
-        private static int PairsTheFontGives(Font font)
+        private static int PairsTheFontGives(FontAssetSource source)
         {
-            FontAsset fresh = FontAssets.Create(font);
+            FontAsset fresh = FontAssets.Create(AssetDatabase.LoadAssetAtPath<Font>(source.FontPath), source.Sampling);
             try
             {
                 return FontAssets.LookupFlagsOf(fresh).Length;
             }
             finally
             {
-                foreach (Texture2D atlas in fresh.atlasTextures)
-                {
-                    Object.DestroyImmediate(atlas);
-                }
-
-                Object.DestroyImmediate(fresh.material);
-                Object.DestroyImmediate(fresh);
+                Destroy(fresh);
             }
+        }
+
+        /// <summary>Destroys a font asset made in memory, with its atlases and its material.</summary>
+        private static void Destroy(FontAsset fresh)
+        {
+            foreach (Texture2D atlas in fresh.atlasTextures)
+            {
+                Object.DestroyImmediate(atlas);
+            }
+
+            Object.DestroyImmediate(fresh.material);
+            Object.DestroyImmediate(fresh);
         }
     }
 }

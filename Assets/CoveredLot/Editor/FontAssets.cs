@@ -10,6 +10,36 @@ using UnityEngine.TextCore.Text;
 
 namespace CoveredLot.EditorTools
 {
+    /// <summary>How large a font asset samples its glyphs. Closed set.</summary>
+    public enum GlyphSampling
+    {
+        /// <summary>At 90 points with 9 pixels of padding, the settings Unity gives a font file's asset.</summary>
+        Usual,
+
+        /// <summary>
+        /// At 270 points with 27 pixels of padding, for a figure many times larger than the rest of the print: a glyph drawn
+        /// several times larger than it was sampled has its corners rounded. The ten digits fill one atlas.
+        /// </summary>
+        Large,
+    }
+
+    /// <summary>One of the game's font assets: the font file it draws, its own path, and how large it samples its glyphs.</summary>
+    public readonly struct FontAssetSource
+    {
+        public FontAssetSource(string fontPath, string assetPath, GlyphSampling sampling)
+        {
+            FontPath = fontPath;
+            AssetPath = assetPath;
+            Sampling = sampling;
+        }
+
+        public string FontPath { get; }
+
+        public string AssetPath { get; }
+
+        public GlyphSampling Sampling { get; }
+    }
+
     /// <summary>
     /// Builds a font asset beside each of the game's font files (UI/Fonts/*.ttf); the theme names these assets, not the
     /// font files. Given a font file, Unity 6000.3 makes its font asset at run time and fetches the font's kerning pairs
@@ -18,7 +48,8 @@ namespace CoveredLot.EditorTools
     /// on the phone, the rewind caption's UP TO read as UPTO. An asset this tool builds holds every kerning pair of its
     /// font, imported here once with no lookup flag, and fetches no pair at run time. It takes the settings Unity gives a
     /// font file's asset (sampled at 90 points, SDF, 9 pixels of padding, atlases of 1024 by 1024 and more as they fill),
-    /// so the glyphs look as they did, and its glyphs are still added at run time, as text needs them. It is saved as the
+    /// so the glyphs look as they did, and its glyphs are still added at run time, as text needs them. The font of the
+    /// day's number has a second asset, sampled larger (<see cref="GlyphSampling.Large"/>, Q199). An asset is saved as the
     /// editor leaves a dynamic font asset when it quits, so no Unity run writes it again. Run it in batch mode with
     /// <c>-executeMethod CoveredLot.EditorTools.FontAssets.Build</c> after a font file is added or changed: it builds the
     /// assets that are missing, so delete an asset and its .meta file to build it again. As it builds them one by one,
@@ -30,21 +61,22 @@ namespace CoveredLot.EditorTools
         /// <summary>The folder of the game's font files and of their font assets.</summary>
         public const string FontsFolder = "Assets/CoveredLot/UI/Fonts";
 
-        private const int SamplingPointSize = 90;
-        private const int AtlasPadding = 9;
+        /// <summary>The font of the day's number on the Daily Lot's tickets, up to 299 units high (Q199).</summary>
+        private const string LargePrintFont = FontsFolder + "/Archivo-900-W125.ttf";
+
         private const int AtlasSize = 1024;
         private const string PairRecordsPath = "m_FontFeatureTable.m_GlyphPairAdjustmentRecords";
         private const string LookupFlagsField = "m_FeatureLookupFlags";
 
-        /// <summary>Builds the font asset of each font file in <see cref="FontsFolder"/> that has none.</summary>
+        /// <summary>Builds each of the game's font assets (<see cref="Sources"/>) that is missing.</summary>
         public static void Build()
         {
-            string[] missing = FontFiles().Where(path => AssetDatabase.LoadAssetAtPath<FontAsset>(AssetPathOf(path)) == null).ToArray();
-            foreach (string fontPath in missing)
+            FontAssetSource[] missing = Sources().Where(source => AssetDatabase.LoadAssetAtPath<FontAsset>(source.AssetPath) == null).ToArray();
+            foreach (FontAssetSource source in missing)
             {
-                FontAsset asset = Create(AssetDatabase.LoadAssetAtPath<Font>(fontPath));
-                asset.name = Path.GetFileNameWithoutExtension(fontPath);
-                AssetDatabase.CreateAsset(asset, AssetPathOf(fontPath));
+                FontAsset asset = Create(AssetDatabase.LoadAssetAtPath<Font>(source.FontPath), source.Sampling);
+                asset.name = Path.GetFileNameWithoutExtension(source.AssetPath);
+                AssetDatabase.CreateAsset(asset, source.AssetPath);
                 foreach (Texture2D atlas in asset.atlasTextures)
                 {
                     AssetDatabase.AddObjectToAsset(atlas, asset);
@@ -64,17 +96,26 @@ namespace CoveredLot.EditorTools
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
 
-        /// <summary>The path of a font file's font asset: beside it, under the same name.</summary>
-        public static string AssetPathOf(string fontPath) => Path.ChangeExtension(fontPath, ".asset");
+        /// <summary>The game's font assets: one beside each font file, under its name, and the large one of the day's number.</summary>
+        public static FontAssetSource[] Sources() => FontFiles()
+            .Select(path => new FontAssetSource(path, Path.ChangeExtension(path, ".asset"), GlyphSampling.Usual))
+            .Append(new FontAssetSource(LargePrintFont, FontsFolder + "/Archivo-900-W125-Large.asset", GlyphSampling.Large))
+            .ToArray();
 
         /// <summary>
-        /// A new font asset of the font, in memory, on the settings Unity gives a font file's asset: it holds every
-        /// kerning pair of the font, none with a lookup flag, fetches no pair when glyphs are added to it, and is cleared
-        /// as the editor clears it when it quits.
+        /// A new font asset of the font, in memory, its glyphs sampled at this size: it holds every kerning pair of the
+        /// font, none with a lookup flag, fetches no pair when glyphs are added to it, and is cleared as the editor clears
+        /// it when it quits.
         /// </summary>
-        public static FontAsset Create(Font font)
+        public static FontAsset Create(Font font, GlyphSampling sampling)
         {
-            FontAsset asset = FontAsset.CreateFontAsset(font, SamplingPointSize, AtlasPadding, GlyphRenderMode.SDFAA, AtlasSize, AtlasSize, AtlasPopulationMode.Dynamic, enableMultiAtlasSupport: true)
+            (int points, int padding) = sampling switch
+            {
+                GlyphSampling.Usual => (90, 9),
+                GlyphSampling.Large => (270, 27),
+                _ => throw new ArgumentOutOfRangeException(nameof(sampling), sampling, "Glyphs are sampled at one of two sizes."),
+            };
+            FontAsset asset = FontAsset.CreateFontAsset(font, points, padding, GlyphRenderMode.SDFAA, AtlasSize, AtlasSize, AtlasPopulationMode.Dynamic, enableMultiAtlasSupport: true)
                 ?? throw new InvalidOperationException("Unity made no font asset of " + font.name + ": its importer may not include the font data");
             ImportAllFontFeatures(asset);
             ClearLookupFlags(asset);

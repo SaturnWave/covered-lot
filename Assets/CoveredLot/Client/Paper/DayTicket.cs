@@ -174,8 +174,13 @@ namespace CoveredLot.Client.Paper
             stub.Add(Box(StyleNames.DailyAside, par, counts));
         }
 
-        private static VisualElement ParOf(string word, string par) =>
-            Box(StyleNames.DailyPar, PaperText.Caption(word), PaperText.Figure(par));
+        /// <summary>Par alone: a pair as the win's are, in the place this size of the ticket has for it.</summary>
+        private static VisualElement ParOf(string word, string par)
+        {
+            VisualElement pair = Box(StyleNames.DailyPair, PaperText.Caption(word), PaperText.Figure(par));
+            pair.AddToClassList(StyleNames.DailyPar);
+            return pair;
+        }
 
         private void AddEveryone(VisualElement middle, EveryonePicture everyone)
         {

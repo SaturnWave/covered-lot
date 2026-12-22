@@ -34,7 +34,8 @@ namespace CoveredLot.Client
     /// over PLAY, and the strip's rows at its foot; on a wide window the bar tops the menu. Once every level is played the
     /// note that the test is over stands in PLAY's place, and in the ticket's. Testers play in order, so on their home only
     /// the next level's cell opens a level, as PLAY does; on the owner's a passed level's cell opens that level too. Once the
-    /// owner has the Daily Lot, its ticket (<see cref="HomeTicket"/>, Q199) lies over the levels in every layout.
+    /// owner has the Daily Lot, its ticket (<see cref="HomeTicket"/>, Q199) lies over the levels in every layout, and the
+    /// levels' cells are lower, two rows of them on a square window.
     /// </summary>
     public sealed class HomeView : VisualElement, IStageEvents
     {
@@ -121,6 +122,9 @@ namespace CoveredLot.Client
         private GameSession? _attractSession;
         private int _attractRun;
         private bool _active;
+
+        /// <summary>Whether the home is laid out with the Daily Lot's ticket over its levels.</summary>
+        private bool _hasTicket;
         private WindowShape _shape = WindowShape.PhoneUpright;
         private SafeInsets _insets;
 
@@ -318,9 +322,11 @@ namespace CoveredLot.Client
             _ticket.Lay(_shape.Ticket);
         }
 
+        /// <summary>Pads the home for its layout; design A's column with the Daily Lot's ticket, as the screens drawn as tickets.</summary>
         private void PadForLayout()
         {
-            ColumnPadding padding = ColumnPadding.ForHome(_shape.Layout, _insets);
+            bool isTicketColumn = _hasTicket && _shape.Layout == ScreenLayout.Column;
+            ColumnPadding padding = isTicketColumn ? ColumnPadding.ForTicket(_insets) : ColumnPadding.ForHome(_shape.Layout, _insets);
             _column.style.paddingTop = padding.Top.Value;
             _column.style.paddingLeft = padding.Left.Value;
             _column.style.paddingBottom = padding.Bottom.Value;
@@ -346,7 +352,8 @@ namespace CoveredLot.Client
             _titleRow.style.scale = StyleKeyword.Null;
             _columnPlay.style.scale = new Scale(Vector2.one);
             _menuPlay.style.scale = new Scale(Vector2.one);
-            PlaceTheStrip(LevelStrip.Of(_shape.Layout));
+            Place(_levels, _levelsHead, _strip);
+            LayTheStrip();
             switch (_shape.Layout)
             {
                 case ScreenLayout.Column:
@@ -370,13 +377,8 @@ namespace CoveredLot.Client
             }
         }
 
-        /// <summary>The levels: their head, then the strip, laid out for the layout's rows and way of sliding.</summary>
-        private void PlaceTheStrip(LevelStrip strip)
-        {
-            _levels.Add(_levelsHead);
-            _levels.Add(_strip);
-            _strip.Lay(strip);
-        }
+        /// <summary>Lays the levels' strip out for the layout's rows and way of sliding, with lower cells under the Daily Lot's ticket.</summary>
+        private void LayTheStrip() => _strip.Lay(_hasTicket ? LevelStrip.UnderATicket(_shape.Layout) : LevelStrip.Of(_shape.Layout));
 
         /// <summary>The menu's upper part: the title's box, then the CAMPAIGN ticket with PLAY, and the note.</summary>
         private void PlaceTheUpperMenu()
@@ -505,12 +507,28 @@ namespace CoveredLot.Client
             _columnPlay.style.display = playing ? DisplayStyle.Flex : DisplayStyle.None;
             _campaign.style.display = playing ? DisplayStyle.Flex : DisplayStyle.None;
             _done.style.display = playing ? DisplayStyle.None : DisplayStyle.Flex;
-            bool hasDaily = home.DailyTicket.TryGet(out DailyPage? today);
-            EnableInClassList(StyleNames.HomeWithTicket, hasDaily);
-            if (today is not null)
+            LayWithTicket(home.DailyTicket.HasValue);
+            if (home.DailyTicket.TryGet(out DailyPage? today))
             {
                 _ticket.Show(DailyTicketPicture.Of(today));
             }
+        }
+
+        /// <summary>
+        /// Lays the home out with the Daily Lot's ticket over its levels, or without it: the ticket changes the strip and the
+        /// column's padding, and the sheet closes up the rest around it.
+        /// </summary>
+        private void LayWithTicket(bool hasTicket)
+        {
+            if (hasTicket == _hasTicket)
+            {
+                return;
+            }
+
+            _hasTicket = hasTicket;
+            EnableInClassList(StyleNames.HomeWithTicket, hasTicket);
+            LayTheStrip();
+            PadForLayout();
         }
 
         /// <summary>Stops the home screen's motions, as the screen is left.</summary>

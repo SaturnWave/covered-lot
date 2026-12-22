@@ -126,11 +126,11 @@ namespace CoveredLot.Client.Paper
             return plain;
         }
 
-        /// <summary>The way out that cannot be taken back: a dark plate whose small word stands over what it comes to.</summary>
+        /// <summary>The way out that cannot be taken back: a plate darker than the others, its small word over what it comes to.</summary>
         private PlateButton QuietPlate(SlipPlate plate)
         {
             var quiet = new PlateButton(chamfer: 8, depth: 7, () => _pressed(plate.Act));
-            quiet.SetTone(PlateTone.Dark);
+            quiet.SetTone(PlateTone.Panel);
             quiet.AddToClassList(StyleNames.SlipQuiet);
             quiet.AddToClassList(StyleNames.Press6);
             Label word = Classed.Label(StyleNames.SlipQuietWord, PickingMode.Ignore);

@@ -52,21 +52,32 @@ namespace CoveredLot.Core.Layout
     /// cell the last, after the three levels before it (Q174). On a square window it shows three rows of four and on a wide
     /// one four, and slides up and down a row at a time, opening with the next level's row the second, as C draws Level 7
     /// in the second row. Near the pack's start it opens at Level 1, near its end at the last level, and once every level
-    /// is played at the last ones.
+    /// is played at the last ones. Under the Daily Lot's ticket (Q199) its cells are lower, and a square window shows two
+    /// rows of them, so that the menu has room for the ticket clear of a fold across the window's middle.
     /// </summary>
     public sealed class LevelStrip
     {
         /// <summary>The cells in a row of the strip.</summary>
         public const int RowLength = 4;
 
-        private static readonly LevelStrip Narrow = new(StripSlide.Sideways, rows: 1);
-        private static readonly LevelStrip Square = new(StripSlide.UpAndDown, rows: 3);
-        private static readonly LevelStrip Wide = new(StripSlide.UpAndDown, rows: 4);
+        /// <summary>A cell's height, base and all, as designs A and C have it.</summary>
+        private static readonly VerticalPanelUnits UsualCell = new(67);
 
-        private LevelStrip(StripSlide slide, int rows)
+        /// <summary>A cell's height under the Daily Lot's ticket, as the picked design's home has it (docs/design-q198/pick/home.css).</summary>
+        private static readonly VerticalPanelUnits LowerCell = new(61);
+
+        private static readonly LevelStrip Narrow = new(StripSlide.Sideways, rows: 1, UsualCell);
+        private static readonly LevelStrip Square = new(StripSlide.UpAndDown, rows: 3, UsualCell);
+        private static readonly LevelStrip Wide = new(StripSlide.UpAndDown, rows: 4, UsualCell);
+        private static readonly LevelStrip NarrowUnderATicket = new(StripSlide.Sideways, rows: 1, LowerCell);
+        private static readonly LevelStrip SquareUnderATicket = new(StripSlide.UpAndDown, rows: 2, LowerCell);
+        private static readonly LevelStrip WideUnderATicket = new(StripSlide.UpAndDown, rows: 4, LowerCell);
+
+        private LevelStrip(StripSlide slide, int rows, VerticalPanelUnits cellHeight)
         {
             Slide = slide;
             Rows = rows;
+            CellHeight = cellHeight;
             (CellsPerStep, StepsShown, StepsBeforeNext) = slide switch
             {
                 StripSlide.Sideways => (1, RowLength, RowLength - 1),
@@ -79,6 +90,9 @@ namespace CoveredLot.Core.Layout
 
         /// <summary>The rows the strip shows at rest.</summary>
         public int Rows { get; }
+
+        /// <summary>A cell's height, with its base.</summary>
+        public VerticalPanelUnits CellHeight { get; }
 
         /// <summary>The cells the strip shows at rest.</summary>
         public int Cells => Rows * RowLength;
@@ -101,6 +115,15 @@ namespace CoveredLot.Core.Layout
             ScreenLayout.Column => Narrow,
             ScreenLayout.Square => Square,
             ScreenLayout.Wide => Wide,
+            _ => throw new ArgumentOutOfRangeException(nameof(layout), layout, "The home has three layouts."),
+        };
+
+        /// <summary>The home's strip in this layout under the Daily Lot's ticket.</summary>
+        public static LevelStrip UnderATicket(ScreenLayout layout) => layout switch
+        {
+            ScreenLayout.Column => NarrowUnderATicket,
+            ScreenLayout.Square => SquareUnderATicket,
+            ScreenLayout.Wide => WideUnderATicket,
             _ => throw new ArgumentOutOfRangeException(nameof(layout), layout, "The home has three layouts."),
         };
 

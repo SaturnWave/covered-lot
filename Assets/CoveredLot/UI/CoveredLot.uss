@@ -2937,6 +2937,8 @@ Label.cl-code-cell {
     -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
 }
 
+/* The day, many times larger than the rest of the print, from the font asset whose glyphs are sampled larger, so that its
+   corners stay sharp (EditorTools.FontAssets). */
 .cl-daily-number {
     height: 120.4px;
     margin: 13px 0 15px -7px;
@@ -2945,7 +2947,7 @@ Label.cl-code-cell {
     letter-spacing: -2px;
     white-space: nowrap;
     -unity-text-align: middle-left;
-    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
 }
 
 .cl-daily-after .cl-daily-number {
@@ -3539,15 +3541,13 @@ Label.cl-code-cell {
     margin: 0 6.24px -3.12px 8px;
 }
 
-/* A first try that was not solved, or solved later. On the one tilted ticket PAR stands on the month's line at the right, over
-   this stub; on a square window it has the stub to itself, or stands on its flag in the bays, and on a wide one it stands
-   beside the sentence. */
+/* A first try that was not solved, or solved later: par alone, a pair as the win's are. On the one tilted ticket it stands on
+   the month's line at the right, over this stub; on a square window it has the stub to itself, or stands on its flag in the
+   bays, and on a wide one it stands beside the sentence. */
 .cl-daily-par {
     position: absolute;
     right: 18px;
     top: -23px;
-    flex-direction: row;
-    align-items: flex-end;
     margin-left: -5px;
 }
 
@@ -4694,7 +4694,7 @@ Label.cl-code-cell {
     letter-spacing: -2px;
     white-space: nowrap;
     -unity-text-align: middle-left;
-    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
 }
 
 /* The day's lot at 12 units a cell, and at 17 on a ticket that stands. */
@@ -4841,9 +4841,40 @@ Label.cl-code-cell {
     flex-grow: 1;
 }
 
-/* The ticket and the levels under it: the design's spaces. */
+/* The ticket and the levels under it: the design's spaces. In the column the title, the attract lot and PLAY stand closer than
+   on the home without a ticket, so that the lot keeps its size, and the ticket keeps clear of the bays. */
+.cl-home-with-ticket .cl-home-lead > .cl-title-row {
+    margin-top: 6px;
+}
+
+.cl-home-with-ticket .cl-home-lead > .cl-attract {
+    margin-top: 9px;
+}
+
+.cl-home-with-ticket .cl-home-content > .cl-home-ticket {
+    margin-top: 16px;
+}
+
+.cl-home-with-ticket .cl-home-content > .cl-plate.cl-play-button {
+    margin-top: 10px;
+}
+
 .cl-home-with-ticket .cl-levels {
     margin-top: 12px;
+}
+
+/* The lower cells of the strip under the ticket: 61 units with their base (Core's LevelStrip). */
+.cl-home-with-ticket .cl-level-window {
+    margin-top: 8px;
+}
+
+.cl-home-with-ticket .cl-level-cell > .cl-plate-face {
+    padding-top: 8px;
+}
+
+.cl-home-with-ticket .cl-cell-number {
+    height: 23px;
+    font-size: 23px;
 }
 
 .cl-home-with-ticket .cl-home-menu > .cl-home-ticket {

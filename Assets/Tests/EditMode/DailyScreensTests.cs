@@ -27,10 +27,11 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// The Daily Lot on the design's screens (Q199), driven as a player drives it, for the picked design's own player
     /// (<see cref="DailySamples"/>), in the windows the design was drawn in, each with its safe area in units. The home's
-    /// ticket says how the day stands, keeps clear of a fold, and opens the day's page; a tester has none. The page's ticket
-    /// lies whole over its plate in every state and window, its words whole. PLAY begins the first try, which has the day on
-    /// the play screen's plate, no Insight and no Restart; leaving it asks in a slip, which holds the play clock; a win goes
-    /// to the day's page at once, and a fail says why first. With no connection PLAY brings a slip that says so.
+    /// ticket says how the day stands, keeps clear of a fold, and opens the day's page; a tester has none. The page's
+    /// ticket lies whole over its plate in every state and window, its words whole and its print sharp. PLAY begins the
+    /// first try, which has the day on the play screen's plate, no Insight and no Restart; leaving it asks in a slip, which
+    /// holds the play clock; a win goes to the day's page at once, and a fail says why first. With no connection PLAY
+    /// brings a slip that says so.
     /// </summary>
     [HostileCulture]
     public sealed class DailyScreensTests : UITestFixture
@@ -39,6 +40,9 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>Half the band around a fold that nothing to press may touch, in units.</summary>
         private const float FoldBand = 12f;
+
+        /// <summary>How many times larger than its glyphs were sampled print may be drawn before its corners show round.</summary>
+        private const float MostStretch = 3f;
 
         private long _steadyMs;
 
@@ -84,6 +88,9 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(ticket.worldBound.xMin, Is.GreaterThanOrEqualTo(host.worldBound.xMin), "the ticket's left edge, against the window's");
             Assert.That(ticket.worldBound.xMax, Is.LessThanOrEqualTo(host.worldBound.xMax), "the ticket's right edge, against the window's");
             Assert.That(ticket.worldBound.yMax, Is.LessThanOrEqualTo(levels.yMin), "the ticket's foot, against the top of LEVELS");
+            Assert.That(ticket.worldBound.Overlaps(BoundOf(host.Home, StyleNames.Attract)), Is.False, "whether the ticket lies on the attract lot's box");
+            Assert.That(levels.yMax, Is.LessThanOrEqualTo(host.worldBound.yMax - bottom), "the levels' foot, against the window's under them");
+            Assert.That(StretchedPrint(ticket, pixelsPerUnit), Is.Empty, "the ticket's print drawn too large for its glyphs");
             Assert.That(SqueezedLabels(ticket), Is.Empty, "the ticket's words with less room than they need");
             Assert.That(IsOnTheFold(ticket.worldBound, host, fold), Is.False, "whether the ticket lies on the fold's band: " + ticket.worldBound);
         }
@@ -151,6 +158,7 @@ namespace CoveredLot.Tests.EditMode
                 Assert.That(Holds(room, plate.worldBound), Is.True, "whether the plate lies in the window" + where + ": " + plate.worldBound + " in " + room);
                 Assert.That(paper.yMax, Is.LessThanOrEqualTo(plate.worldBound.yMin + 0.5f), "the ticket's foot, against the plate's top" + where);
                 Assert.That(SqueezedLabels(host.Daily), Is.Empty, "the page's words with less room than they need" + where);
+                Assert.That(StretchedPrint(host.Daily, pixelsPerPoint), Is.Empty, "the page's print drawn too large for its glyphs" + where);
                 Assert.That(IsOnTheFold(plate.worldBound, host, (Fold)window[5]), Is.False, "whether the plate lies on the fold's band" + where + ": " + plate.worldBound);
                 host.RemoveFromHierarchy();
             }
@@ -303,6 +311,13 @@ namespace CoveredLot.Tests.EditMode
 
         private static Rect BoundOf(VisualElement within, string className) =>
             (within.Q(className: className) ?? throw new AssertionException("Nothing shows " + className + ".")).worldBound;
+
+        /// <summary>The print shown larger than <see cref="MostStretch"/> times the size its font asset samples its glyphs at.</summary>
+        private static List<string> StretchedPrint(VisualElement within, float pixelsPerUnit) => within.Query<Label>().ToList()
+            .Where(label => ShownElements.IsShown(label) && label.text.Length > 0)
+            .Where(label => label.resolvedStyle.fontSize * pixelsPerUnit > label.resolvedStyle.unityFontDefinition.fontAsset.faceInfo.pointSize * MostStretch)
+            .Select(label => label.text)
+            .ToList();
 
         private static Rect Inside(Rect window, int top, int bottom) => new(window.x, window.y + top, window.width, window.height - top - bottom);
 

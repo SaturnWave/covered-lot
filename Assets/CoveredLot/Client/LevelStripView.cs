@@ -27,9 +27,6 @@ namespace CoveredLot.Client
     /// </summary>
     public sealed class LevelStripView : VisualElement
     {
-        /// <summary>A cell's height, as the design's strip has it.</summary>
-        private const float CellHeight = 67f;
-
         /// <summary>The room between two cells, across and down.</summary>
         private const float Gap = 10f;
 
@@ -140,6 +137,9 @@ namespace CoveredLot.Client
             Settling,
         }
 
+        /// <summary>A cell's height in the strip laid out.</summary>
+        private float CellHeight => _strip.CellHeight.Value;
+
         /// <summary>How far one step moves the strip: a cell and its gap sideways, a row and its gap up and down; 0 before the window is laid out.</summary>
         private float Pitch => _strip.Slide switch
         {
@@ -220,6 +220,7 @@ namespace CoveredLot.Client
                 cell.style.left = column * (cellWidth + Gap);
                 cell.style.top = row * (CellHeight + Gap);
                 cell.style.width = cellWidth;
+                cell.style.height = CellHeight;
             }
 
             Place();
