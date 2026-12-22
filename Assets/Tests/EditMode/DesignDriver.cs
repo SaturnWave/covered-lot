@@ -244,11 +244,12 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>
         /// The shown labels whose box is narrower than their words need, each with both widths: a plate that shrinks to fit
-        /// its row squeezes its words past its edges, while its box still lies inside the row.
+        /// its row squeezes its words past its edges, while its box still lies inside the row. A label drawn smaller to fit
+        /// its place needs that much less.
         /// </summary>
         public static List<string> SqueezedLabels(VisualElement within) =>
             within.Query<Label>().ToList().Where(ShownElements.IsShown)
-                .Select(label => (Label: label, Needs: WidthOfWords(label)))
+                .Select(label => (Label: label, Needs: WidthAsDrawn(label)))
                 .Where(each => each.Label.contentRect.width < each.Needs - 0.5f)
                 .Select(each => each.Label.text + " has " + Units(each.Label.contentRect.width) + " units of the " + Units(each.Needs) + " it needs")
                 .ToList();
@@ -256,6 +257,9 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>How wide the label's words are on one line, in its font, size and spacing.</summary>
         public static float WidthOfWords(Label label) =>
             label.MeasureTextSize(label.text, 0f, VisualElement.MeasureMode.Undefined, 0f, VisualElement.MeasureMode.Undefined).x;
+
+        /// <summary>How wide the label's words are drawn: on one line, at the label's own scale.</summary>
+        public static float WidthAsDrawn(Label label) => WidthOfWords(label) * label.resolvedStyle.scale.value.x;
 
         private static string Units(float width) => width.ToString("0.0", CultureInfo.InvariantCulture);
     }

@@ -165,6 +165,47 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
+        /// <summary>
+        /// The design's day, THU 17 DECEMBER, is not the longest there is. The wide window's stub is the one the longest run past:
+        /// they are drawn smaller there, and a short one after them at its own size again.
+        /// </summary>
+        [TestCase(StyleNames.DailyWeekday, "WEDNESDAY", "MONDAY")]
+        [TestCase(StyleNames.DailyNumber, "24", "11")]
+        [TestCase(StyleNames.DailyMonth, "SEPTEMBER", "MAY")]
+        public void A_date_longer_than_its_stub_is_drawn_smaller_until_it_fits(string className, string longest, string shortest)
+        {
+            const float StubWidth = 418f;
+            var page = new VisualElement();
+            page.AddToClassList(StyleNames.Screen);
+            page.AddToClassList(StyleNames.Daily);
+            PaperSize.SetOn(page, TicketForm.Wide);
+            var stub = new VisualElement();
+            stub.style.width = StubWidth;
+            stub.style.alignItems = Align.FlexStart;
+            var line = new FittedLabel(className);
+            stub.Add(line);
+            page.Add(stub);
+            rootVisualElement.Add(page);
+
+            line.Show(longest);
+            Settle();
+            float room = StubWidth - line.resolvedStyle.marginLeft;
+            float atItsSize = WidthOfWords(line);
+            float asDrawn = WidthAsDrawn(line);
+            line.Show(shortest);
+            Settle();
+
+            Assert.That(atItsSize, Is.GreaterThan(room), longest + " at its own size, against the stub's room");
+            Assert.That(asDrawn, Is.EqualTo(room).Within(0.5f), longest + " as drawn, against the stub's room");
+            Assert.That(WidthAsDrawn(line), Is.EqualTo(WidthOfWords(line)), shortest + " as drawn, against its own size");
+
+            void Settle()
+            {
+                simulate.FrameUpdate();
+                simulate.FrameUpdate();
+            }
+        }
+
         [Test]
         public void PLAY_begins_the_first_try_with_the_day_on_the_plate_and_no_help()
         {
