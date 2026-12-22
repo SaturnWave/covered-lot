@@ -77,6 +77,14 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("top 13, left 26, bottom 56, right 29", Padding(padding));
         }
 
+        [Fact]
+        public void A_screen_drawn_as_tickets_stands_4_units_under_the_top_inset_and_16_in_from_the_other_sides()
+        {
+            ColumnPadding padding = ColumnPadding.ForTicket(InsetsOf(360, 808, top: 51, bottom: 24, left: 10, right: 6));
+
+            Assert.Equal("top 55, left 26, bottom 40, right 22", Padding(padding));
+        }
+
         /// <summary>The insets of a screen of one pixel a unit whose safe area leaves this many pixels outside it on each side.</summary>
         private static SafeInsets InsetsOf(int width, int height, int top = 0, int bottom = 0, int left = 0, int right = 0)
         {

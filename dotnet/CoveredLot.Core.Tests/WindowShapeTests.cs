@@ -57,6 +57,44 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(folds, WindowShape.Of(new PanelSize(Across(width), Down(height))).FoldsDownTheMiddle);
         }
 
+        /// <summary>The fold runs across the middle of the inner screen held sideways, a square window sideways, and of no other window (Q199).</summary>
+        [Theory]
+        [InlineData(829, 800, true)]
+        [InlineData(800, 800, true)]
+        [InlineData(772, 800, false)]
+        [InlineData(360, 808, false)]
+        [InlineData(500, 800, false)]
+        [InlineData(1280, 800, false)]
+        public void Only_a_square_window_held_sideways_may_have_a_fold_across_its_middle(int width, int height, bool folds)
+        {
+            Assert.Equal(folds, WindowShape.Of(new PanelSize(Across(width), Down(height))).FoldsAcrossTheMiddle);
+        }
+
+        /// <summary>The picked design's six windows, the edge at 380 units between a phone's two tickets, and the widest phone (Q199).</summary>
+        [Theory]
+        [InlineData(360, 808, TicketForm.Phone)]
+        [InlineData(379, 800, TicketForm.Phone)]
+        [InlineData(380, 800, TicketForm.Split)]
+        [InlineData(396, 800, TicketForm.Split)]
+        [InlineData(480, 800, TicketForm.Split)]
+        [InlineData(500, 800, TicketForm.Tall)]
+        [InlineData(772, 800, TicketForm.Square)]
+        [InlineData(829, 800, TicketForm.Square)]
+        [InlineData(1280, 800, TicketForm.Wide)]
+        public void Each_window_has_its_size_of_the_paper_tickets(int width, int height, TicketForm ticket)
+        {
+            Assert.Equal(ticket, WindowShape.Of(new PanelSize(Across(width), Down(height))).Ticket);
+        }
+
+        [Fact]
+        public void Two_phone_windows_with_tickets_of_two_sizes_do_not_match()
+        {
+            WindowShape split = WindowShape.Of(new PanelSize(Across(396), Down(800)));
+
+            Assert.False(WindowShape.PhoneUpright.Matches(split));
+            Assert.True(WindowShape.PhoneUpright.Matches(WindowShape.Of(new PanelSize(Across(360), Down(808)))));
+        }
+
         [Fact]
         public void Shapes_match_when_their_forms_and_orientations_do()
         {

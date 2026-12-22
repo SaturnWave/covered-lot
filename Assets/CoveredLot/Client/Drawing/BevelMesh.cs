@@ -44,7 +44,11 @@ namespace CoveredLot.Client.Drawing
         /// Builds the bevel along the closed, convex outline of the first count points, moved by the offset. A pixel is the
         /// fringes' width, in units. An outline with no area builds nothing.
         /// </summary>
-        public void Build(Vector2[] outline, int count, Vector2 offset, BevelInk ink, float pixel)
+        public void Build(Vector2[] outline, int count, Vector2 offset, BevelInk ink, float pixel) =>
+            Build(outline, count, offset, ink, pixel, Bevel.Width);
+
+        /// <summary>Builds the bevel this many units wide.</summary>
+        public void Build(Vector2[] outline, int count, Vector2 offset, BevelInk ink, float pixel, float width)
         {
             _vertices.Clear();
             _indices.Clear();
@@ -64,8 +68,8 @@ namespace CoveredLot.Client.Drawing
             }
 
             _height = bottom - _top;
-            float half = Bevel.Width / 2f;
-            float fringe = Mathf.Min(pixel, Bevel.Width) / 2f;
+            float half = width / 2f;
+            float fringe = Mathf.Min(pixel, width) / 2f;
             _boundaries[0] = new Boundary(half + fringe, solid: false);
             _boundaries[1] = new Boundary(half - fringe, solid: true);
             _boundaries[2] = new Boundary(-half + fringe, solid: true);

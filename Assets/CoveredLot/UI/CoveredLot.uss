@@ -79,6 +79,7 @@
     --cl-bevel-bottom: rgba(0, 0, 0, 0.3);
     --cl-shadow-22: rgba(0, 0, 0, 0.22);
     --cl-shadow-28: rgba(0, 0, 0, 0.28);
+    --cl-shadow-30: rgba(0, 0, 0, 0.3);
     --cl-shadow-32: rgba(0, 0, 0, 0.32);
     --cl-shadow-35: rgba(0, 0, 0, 0.35);
     --cl-shadow-38: rgba(0, 0, 0, 0.38);
@@ -112,6 +113,13 @@
     --cl-outline-star: rgba(243, 242, 242, 0.4);
     --cl-rules-blue-side: #29589e;
     --cl-rules-green-side: #3b8e57;
+    --cl-paper-side: #b3ada6;
+    --cl-hole-rim: #8d8781;
+    --cl-hole-wall: #0b0a09;
+    --cl-lump-side: #bdb5a9;
+    --cl-lump-top: #ded8ce;
+    --cl-coin-edge: #786e02;
+    --cl-coin-band: #beae03;
 }
 
 .cl-view {
@@ -2464,4 +2472,2384 @@ Label.cl-code-cell {
 
 .cl-swatch-orange {
     --cl-swatch: #ff850b;
+}
+
+
+/* ================ The paper tickets (Q199: version A, docs/design-q198/pick) ================
+   What you read is printed on paper; what you press is a plate. A screen drawn as tickets carries the class of the size
+   its paper is printed in (StyleNames.Of(TicketForm)) and, on a square or a wide window, cl-paper-large too. The rules
+   follow the design's sheets one to one (a.css, then daily.css): the phone's sizes first, then the other windows'. A space
+   the design gives as a gap is a margin on every child here, with the row pulled back by it, as Unity's sheets have no gap.
+   A figure and its caption, which the design sets on one baseline, stand on the row's foot here, the caption raised by the
+   difference of the room under their baselines (0.166em each at a line-height of 1). */
+
+.cl-paper-phone {
+}
+
+.cl-paper-split {
+}
+
+.cl-paper-tall {
+}
+
+.cl-paper-square {
+}
+
+.cl-paper-wide {
+}
+
+.cl-paper-large {
+}
+
+/* The bar over a ticket: Back and the page's name, inside the column's own padding. */
+.cl-paper-bar {
+    height: 58px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-paper-bar > .cl-plate {
+    width: 46px;
+    height: 51px;
+}
+
+/* ---------------- Print ---------------- */
+
+/* A small caption in capitals: DAYS SOLVED, PAR, a weekday over its hole. */
+.cl-paper-caption {
+    height: 9.5px;
+    flex-shrink: 0;
+    font-size: 9.5px;
+    letter-spacing: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* A figure among captions. */
+.cl-paper-figure {
+    height: 24px;
+    flex-shrink: 0;
+    font-size: 24px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W112-Tabular.asset");
+}
+
+/* A sentence, its lines 1.36 of the letters' size apart, and the heavier one that leads. */
+.cl-paper-say {
+    flex-shrink: 0;
+    font-size: 14px;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-paper-say > .cl-line {
+    height: 19.04px;
+}
+
+.cl-paper-say.cl-paper-bold {
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+/* ---------------- What lies on the paper ---------------- */
+
+/* The day's lot under its big tarp: 5.4 of its cells wide, 4.4 high and as thick as its slab (0.16 of a cell, at least 4). */
+.cl-covered-lot {
+    flex-shrink: 0;
+    width: 140.4px;
+    height: 118.56px;
+}
+
+.cl-paper-tall .cl-covered-lot {
+    width: 178.2px;
+    height: 150.48px;
+}
+
+.cl-paper-square .cl-covered-lot {
+    width: 334.8px;
+    height: 282.72px;
+}
+
+.cl-paper-wide .cl-covered-lot {
+    width: 378px;
+    height: 319.2px;
+}
+
+/* The gold tag, the LOT plate's shape in cream: at its full height of 46 the hole and its spaces take 32 at the left, the cut
+   corners 17 at the right, the word is 26 high and stands 1.5 lower than the middle. */
+.cl-gold-tag {
+    position: absolute;
+    left: -7px;
+    bottom: 8.17px;
+    height: 25px;
+    padding: 1.63px 9.24px 0 17.39px;
+    flex-direction: row;
+    align-items: center;
+    rotate: -7deg;
+}
+
+.cl-gold-tag-word {
+    flex-shrink: 0;
+    font-size: 14.13px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-paper-tall .cl-gold-tag {
+    bottom: 8.61px;
+    height: 30px;
+    padding: 1.96px 11.09px 0 20.87px;
+}
+
+.cl-paper-tall .cl-gold-tag-word {
+    font-size: 16.96px;
+}
+
+.cl-paper-square .cl-gold-tag {
+    left: -8px;
+    bottom: 19.48px;
+    height: 40px;
+    padding: 2.61px 14.78px 0 27.83px;
+}
+
+.cl-paper-square .cl-gold-tag-word {
+    font-size: 22.61px;
+}
+
+.cl-paper-wide .cl-gold-tag {
+    left: -8px;
+    bottom: 20px;
+    height: 46px;
+    padding: 3px 17px 0 32px;
+}
+
+.cl-paper-wide .cl-gold-tag-word {
+    font-size: 26px;
+}
+
+/* A hole punched through the paper, or the printed ring where one is to come. */
+.cl-hole {
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+}
+
+/* A stack of three coins, as high as 1.22 of its width. */
+.cl-coins {
+    flex-shrink: 0;
+    width: 20px;
+    height: 24.4px;
+}
+
+.cl-paper-square .cl-coins {
+    width: 44px;
+    height: 53.68px;
+}
+
+.cl-paper-wide .cl-coins {
+    width: 34.32px;
+    height: 41.87px;
+}
+
+/* The rubber stamp: a word in a cut-cornered frame, turned 8 degrees; red for a win, the dull ink for a day not solved. */
+.cl-stamp {
+    align-items: center;
+    padding: 16px 17px;
+    rotate: -8deg;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    --cl-stamp-colour: #ec3013;
+    --cl-stamp-line: 5;
+    --cl-stamp-corner: 12;
+}
+
+.cl-stamp.cl-stamp-quiet {
+    color: #4d4743;
+    -unity-text-outline-color: #4d4743;
+    --cl-stamp-colour: #4d4743;
+}
+
+.cl-stamp-word {
+    height: 29.6px;
+    flex-shrink: 0;
+    font-size: 40px;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-W118.asset");
+}
+
+.cl-stamp-under {
+    height: 12.58px;
+    margin-top: 9px;
+    flex-shrink: 0;
+    font-size: 17px;
+    letter-spacing: 3px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-W118.asset");
+}
+
+.cl-stamp-stars {
+    flex-direction: row;
+    margin-top: 9px;
+}
+
+.cl-stamp-stars > .cl-star {
+    width: 26px;
+    height: 26px;
+    margin-left: 6px;
+    margin-right: 6px;
+    --cl-star-fill: rgba(236, 48, 19, 0);
+    --cl-star-stroke: #ec3013;
+}
+
+.cl-stamp-stars > .cl-star.cl-won {
+    --cl-star-fill: #ec3013;
+    --cl-star-stroke: #ec3013;
+}
+
+/* The PAR flag: its pole, and the word on the pennant at its top. */
+.cl-paper-flag {
+    position: absolute;
+    width: 2px;
+}
+
+.cl-paper-flag-word {
+    position: absolute;
+    left: 100%;
+    top: 0;
+    height: 14px;
+    padding: 0 8px 0 4px;
+    font-size: 10px;
+    letter-spacing: 4px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ffffff;
+    -unity-text-outline-color: #ffffff;
+    -unity-text-outline-width: 0.15px;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* The tag that hangs on the player's own tarp among everyone's tries: 17 high at its own size, 1.6 of it on a square
+   window and 1.8 on a wide one. */
+.cl-you-tag {
+    position: absolute;
+    left: -9px;
+    top: 20%;
+    height: 17px;
+    padding: 0 4px 0 8.5px;
+    flex-direction: row;
+    align-items: center;
+    rotate: -7deg;
+}
+
+.cl-you-tag-word {
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    color: #1a1817;
+    -unity-text-outline-color: #1a1817;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-square .cl-you-tag {
+    left: -14.4px;
+    height: 27.2px;
+    padding: 0 6.4px 0 13.6px;
+}
+
+.cl-paper-square .cl-you-tag-word {
+    font-size: 17.6px;
+}
+
+.cl-paper-wide .cl-you-tag {
+    left: -16.2px;
+    height: 30.6px;
+    padding: 0 7.2px 0 15.3px;
+}
+
+.cl-paper-wide .cl-you-tag-word {
+    font-size: 19.8px;
+}
+
+/* ---------------- The Daily Lot's page (daily.css) ---------------- */
+
+.cl-daily > .cl-column {
+    width: 100%;
+}
+
+/* The states the page's paper is set for: after the first try, the day's lot solved on a later one, or not solved, and the
+   player's very first Daily Lot. */
+.cl-daily-after {
+}
+
+.cl-daily-later {
+}
+
+.cl-daily-unsolved {
+}
+
+.cl-daily-first {
+}
+
+/* The ticket: turned a little on phones and tall windows, and lying open across the window on square and wide ones. */
+.cl-daily-ticket {
+    width: 312px;
+    margin-top: 14px;
+    align-self: center;
+    flex-shrink: 0;
+    rotate: -1.6deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-daily-after .cl-daily-ticket {
+    margin-top: 6px;
+}
+
+.cl-daily-later .cl-daily-ticket {
+    margin-top: 16px;
+}
+
+.cl-daily-first .cl-daily-ticket {
+    margin-top: 20px;
+}
+
+.cl-paper-split .cl-daily-ticket {
+    width: 336px;
+    margin-top: 6px;
+}
+
+.cl-paper-split.cl-daily-after .cl-daily-ticket {
+    margin-top: 2px;
+}
+
+.cl-paper-split.cl-daily-later .cl-daily-ticket {
+    margin-top: 14px;
+}
+
+.cl-paper-split.cl-daily-first .cl-daily-ticket {
+    margin-top: 12px;
+}
+
+.cl-paper-tall .cl-daily-ticket {
+    width: 416px;
+    margin-top: 8px;
+}
+
+.cl-paper-tall.cl-daily-after .cl-daily-ticket {
+    margin-top: 4px;
+}
+
+.cl-paper-tall.cl-daily-later .cl-daily-ticket {
+    margin-top: 18px;
+}
+
+.cl-paper-tall.cl-daily-first .cl-daily-ticket {
+    margin-top: 12px;
+}
+
+.cl-daily.cl-paper-large .cl-daily-ticket {
+    width: 100%;
+    margin-top: 6px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    rotate: 0deg;
+}
+
+/* The paper and its two halves: the date with the words under it, and everyone's chart or the picture's place over the days. */
+.cl-daily-paper {
+    flex-direction: column;
+}
+
+.cl-daily-front {
+    flex-direction: column;
+}
+
+.cl-daily-rest {
+    flex-direction: column;
+}
+
+.cl-paper-large .cl-daily-paper {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+.cl-paper-large .cl-daily-front {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-daily-rest {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-wide .cl-daily-paper > .cl-daily-front {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 486px;
+}
+
+.cl-paper-wide .cl-daily-paper > .cl-daily-rest {
+    flex-direction: row;
+}
+
+/* The date. */
+.cl-daily-date {
+    flex-shrink: 0;
+    align-items: flex-start;
+    padding: 18px 18px 0 18px;
+}
+
+.cl-daily-after .cl-daily-date {
+    padding-top: 16px;
+}
+
+.cl-daily-weekday {
+    height: 19px;
+    flex-shrink: 0;
+    font-size: 19px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-daily-month {
+    height: 19px;
+    flex-shrink: 0;
+    font-size: 19px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-daily-number {
+    height: 120.4px;
+    margin: 13px 0 15px -7px;
+    flex-shrink: 0;
+    font-size: 172px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-daily-after .cl-daily-number {
+    margin-top: 12px;
+    margin-bottom: 12px;
+    color: #d5cfc9;
+    -unity-text-outline-color: #d5cfc9;
+}
+
+.cl-paper-split .cl-daily-date {
+    padding-top: 15px;
+}
+
+.cl-paper-split .cl-daily-number {
+    height: 116.2px;
+    margin-top: 11px;
+    margin-bottom: 13px;
+    font-size: 166px;
+}
+
+.cl-paper-split.cl-daily-after .cl-daily-date {
+    padding-top: 13px;
+}
+
+.cl-paper-split.cl-daily-after .cl-daily-number {
+    height: 109.2px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    font-size: 156px;
+}
+
+.cl-paper-tall .cl-daily-date {
+    padding: 17px 22px 0 22px;
+}
+
+.cl-paper-tall .cl-daily-weekday,
+.cl-paper-tall .cl-daily-month {
+    height: 23px;
+    font-size: 23px;
+}
+
+.cl-paper-tall .cl-daily-number {
+    height: 128.8px;
+    margin: 12px 0 14px -8px;
+    font-size: 184px;
+}
+
+.cl-paper-tall.cl-daily-after .cl-daily-date {
+    padding-top: 14px;
+}
+
+.cl-paper-tall.cl-daily-after .cl-daily-number {
+    height: 123.2px;
+    margin-top: 10px;
+    margin-bottom: 11px;
+    font-size: 176px;
+}
+
+.cl-daily.cl-paper-square .cl-daily-date {
+    height: 56%;
+    padding: 28px 26px 0 26px;
+}
+
+.cl-paper-square .cl-daily-weekday,
+.cl-paper-square .cl-daily-month {
+    height: 32px;
+    font-size: 32px;
+}
+
+.cl-daily.cl-paper-square .cl-daily-number {
+    height: 155.4px;
+    margin: 22px 0 24px -9px;
+    font-size: 222px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-date {
+    flex-grow: 1;
+    justify-content: center;
+    padding: 0 34px;
+}
+
+.cl-daily.cl-paper-wide.cl-daily-after .cl-daily-date {
+    justify-content: flex-start;
+    padding-top: 44px;
+}
+
+.cl-paper-wide .cl-daily-weekday,
+.cl-paper-wide .cl-daily-month {
+    height: 55px;
+    font-size: 55px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-number {
+    height: 209.3px;
+    margin: 40px 0 44px -13px;
+    font-size: 299px;
+}
+
+/* The stub under the date: what the Daily Lot is, that a try is open, or what came of the try. */
+.cl-daily-words {
+    flex-shrink: 0;
+    padding: 12px 18px 16px 18px;
+}
+
+.cl-daily-after .cl-daily-words {
+    padding-top: 11px;
+    padding-bottom: 11px;
+}
+
+.cl-paper-split.cl-daily-after .cl-daily-words {
+    padding-top: 9px;
+    padding-bottom: 9px;
+}
+
+.cl-paper-tall .cl-daily-words {
+    padding: 11px 22px 14px 22px;
+}
+
+.cl-paper-tall.cl-daily-after .cl-daily-words {
+    padding-top: 9px;
+    padding-bottom: 9px;
+}
+
+.cl-daily.cl-paper-square .cl-daily-words {
+    flex-grow: 1;
+    justify-content: center;
+    padding: 12px 26px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-words {
+    padding: 0 34px 44px 34px;
+}
+
+.cl-daily-text {
+    width: 154px;
+}
+
+.cl-daily-lines {
+    margin-top: 5px;
+}
+
+.cl-paper-split .cl-daily-text {
+    width: 170px;
+}
+
+.cl-paper-tall .cl-daily-text {
+    width: 200px;
+}
+
+.cl-paper-tall .cl-daily-text > .cl-paper-bold {
+    font-size: 16px;
+}
+
+.cl-paper-tall .cl-daily-text > .cl-paper-bold > .cl-line {
+    height: 21.76px;
+}
+
+.cl-paper-large .cl-daily-text {
+    width: 100%;
+}
+
+.cl-paper-large .cl-daily-lines {
+    margin-top: 14px;
+    font-size: 21px;
+}
+
+.cl-paper-large .cl-daily-lines > .cl-line {
+    height: 28.56px;
+}
+
+.cl-paper-large .cl-daily-text > .cl-paper-bold {
+    font-size: 31px;
+    letter-spacing: -1px;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-large .cl-daily-text > .cl-paper-bold > .cl-line {
+    height: 35.96px;
+}
+
+.cl-paper-wide .cl-daily-text > .cl-daily-lines {
+    margin-top: 18px;
+    font-size: 20px;
+}
+
+.cl-paper-wide .cl-daily-text > .cl-daily-lines > .cl-line {
+    height: 27.2px;
+}
+
+.cl-paper-wide .cl-daily-text > .cl-paper-bold {
+    font-size: 30px;
+}
+
+.cl-paper-wide .cl-daily-text > .cl-paper-bold > .cl-line {
+    height: 34.8px;
+}
+
+/* The first try was left: its two red lines and the sentence under them take the height of the sentences they replace, so
+   that the lot and the days stay where they are. */
+.cl-daily-open {
+    height: 81.2px;
+    padding-top: 2px;
+}
+
+.cl-daily-cry {
+    height: 19.95px;
+    flex-shrink: 0;
+    font-size: 17.5px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-daily-open > .cl-paper-bold {
+    margin-top: 10px;
+    font-size: 17px;
+}
+
+.cl-daily-open > .cl-paper-bold > .cl-line {
+    height: 23.12px;
+}
+
+.cl-paper-split .cl-daily-cry {
+    height: 21.66px;
+    font-size: 19px;
+}
+
+.cl-paper-split .cl-daily-open > .cl-paper-bold {
+    margin-top: 8px;
+}
+
+.cl-paper-tall .cl-daily-open {
+    height: 86.7px;
+}
+
+.cl-paper-tall .cl-daily-cry {
+    height: 23.94px;
+    font-size: 21px;
+}
+
+.cl-paper-tall .cl-daily-open.cl-daily-text > .cl-paper-bold {
+    margin-top: 8px;
+    font-size: 19px;
+}
+
+.cl-paper-tall .cl-daily-open.cl-daily-text > .cl-paper-bold > .cl-line {
+    height: 25.84px;
+}
+
+.cl-paper-large .cl-daily-open {
+    height: auto;
+    padding-top: 0;
+}
+
+.cl-paper-large .cl-daily-cry {
+    height: 39.6px;
+    font-size: 36px;
+}
+
+.cl-paper-large .cl-daily-open.cl-daily-text > .cl-paper-bold {
+    margin-top: 16px;
+    font-size: 26px;
+}
+
+.cl-paper-large .cl-daily-open.cl-daily-text > .cl-paper-bold > .cl-line {
+    height: 30.16px;
+}
+
+.cl-paper-wide .cl-daily-open > .cl-daily-cry {
+    height: 41.8px;
+    font-size: 38px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-open.cl-daily-text > .cl-paper-bold {
+    margin-top: 18px;
+    font-size: 28px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-open.cl-daily-text > .cl-paper-bold > .cl-line {
+    height: 32.48px;
+}
+
+/* The covered lot, over the paper's edge. */
+.cl-daily-lot {
+    position: absolute;
+    right: -9px;
+    top: 184px;
+}
+
+.cl-paper-split .cl-daily-lot {
+    top: 173px;
+}
+
+.cl-paper-tall .cl-daily-lot {
+    right: -12px;
+    top: 167px;
+}
+
+.cl-paper-square .cl-daily-lot {
+    right: 18px;
+    top: -10px;
+}
+
+.cl-paper-wide .cl-daily-lot {
+    left: 498px;
+    right: auto;
+    top: -12px;
+}
+
+/* The stamp's place. */
+.cl-daily-mark {
+    position: absolute;
+    left: 64px;
+    top: 64px;
+}
+
+.cl-paper-split .cl-daily-mark {
+    left: 86px;
+    top: 48px;
+}
+
+.cl-paper-tall .cl-daily-mark {
+    left: 114px;
+    top: 48px;
+}
+
+.cl-paper-square .cl-daily-mark {
+    left: 38px;
+    top: 96px;
+}
+
+.cl-paper-wide .cl-daily-mark {
+    left: 40px;
+    top: 152px;
+}
+
+.cl-paper-tall .cl-stamp {
+    padding: 18px 20px;
+    --cl-stamp-line: 6;
+    --cl-stamp-corner: 14;
+}
+
+.cl-paper-tall .cl-stamp-word {
+    height: 35.52px;
+    font-size: 48px;
+}
+
+.cl-paper-tall .cl-stamp-under {
+    height: 15.54px;
+    font-size: 21px;
+}
+
+.cl-paper-tall .cl-stamp-stars > .cl-star {
+    width: 32px;
+    height: 32px;
+}
+
+.cl-paper-square .cl-stamp {
+    padding: 22px 24px;
+    --cl-stamp-line: 7;
+    --cl-stamp-corner: 16;
+}
+
+.cl-paper-square .cl-stamp-word {
+    height: 39.96px;
+    font-size: 54px;
+}
+
+.cl-paper-square .cl-stamp-under {
+    height: 17.02px;
+    margin-top: 13px;
+    font-size: 23px;
+}
+
+.cl-paper-square .cl-stamp-stars {
+    margin-top: 13px;
+}
+
+.cl-paper-square .cl-stamp-stars > .cl-star {
+    width: 34px;
+    height: 34px;
+}
+
+.cl-paper-wide .cl-stamp {
+    padding: 30px 34px;
+    --cl-stamp-line: 10;
+    --cl-stamp-corner: 23;
+}
+
+.cl-paper-wide .cl-stamp-word {
+    height: 56.24px;
+    font-size: 76px;
+}
+
+.cl-paper-wide .cl-stamp-under {
+    height: 23.68px;
+    margin-top: 18px;
+    font-size: 32px;
+}
+
+.cl-paper-wide .cl-stamp-stars {
+    margin-top: 18px;
+}
+
+.cl-paper-wide .cl-stamp-stars > .cl-star {
+    width: 44px;
+    height: 44px;
+}
+
+/* NOT SOLVED stands across the whole date, in the middle. */
+.cl-daily-unsolved .cl-daily-mark {
+    left: 0;
+    right: 0;
+    top: 80px;
+    align-items: center;
+}
+
+.cl-daily-unsolved .cl-stamp {
+    padding: 17px 16px;
+}
+
+.cl-daily-unsolved .cl-stamp-word {
+    height: 22.94px;
+    font-size: 31px;
+}
+
+.cl-paper-split.cl-daily-unsolved .cl-daily-mark {
+    left: 0;
+    top: 66px;
+}
+
+.cl-paper-split.cl-daily-unsolved .cl-stamp-word {
+    height: 24.42px;
+    font-size: 33px;
+}
+
+.cl-paper-tall.cl-daily-unsolved .cl-daily-mark {
+    left: 0;
+    top: 78px;
+}
+
+.cl-paper-tall.cl-daily-unsolved .cl-stamp {
+    padding: 20px 19px;
+}
+
+.cl-paper-tall.cl-daily-unsolved .cl-stamp-word {
+    height: 29.6px;
+    font-size: 40px;
+}
+
+.cl-paper-square.cl-daily-unsolved .cl-daily-mark {
+    left: 0;
+    right: 50%;
+    top: 130px;
+}
+
+.cl-paper-square.cl-daily-unsolved .cl-stamp {
+    padding: 21px 19px;
+    --cl-stamp-line: 6;
+    --cl-stamp-corner: 14;
+}
+
+.cl-paper-square.cl-daily-unsolved .cl-stamp-word {
+    height: 26.64px;
+    font-size: 36px;
+}
+
+.cl-paper-wide.cl-daily-unsolved .cl-daily-mark {
+    left: 0;
+    right: auto;
+    width: 486px;
+    top: 196px;
+}
+
+.cl-paper-wide.cl-daily-unsolved .cl-stamp {
+    padding: 29px 25px;
+    --cl-stamp-line: 8;
+    --cl-stamp-corner: 19;
+}
+
+.cl-paper-wide.cl-daily-unsolved .cl-stamp-word {
+    height: 36.26px;
+    font-size: 49px;
+}
+
+/* What the win came to: the bays and par, and the gold at the right; under them on a square window. */
+.cl-daily-result {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.cl-daily-pairs {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-left: -16px;
+}
+
+.cl-daily-pair {
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+    margin-left: 11px;
+}
+
+.cl-daily-result > .cl-daily-pair {
+    margin-left: -5px;
+}
+
+.cl-daily-pair > .cl-paper-figure {
+    margin-left: 5px;
+}
+
+.cl-daily-pair > .cl-paper-caption {
+    margin-left: 5px;
+    margin-bottom: 2.4px;
+}
+
+.cl-daily-pair > .cl-coins {
+    margin-left: 5px;
+}
+
+.cl-paper-tall .cl-daily-pair > .cl-paper-figure {
+    height: 28px;
+    font-size: 28px;
+}
+
+.cl-paper-tall .cl-daily-pair > .cl-paper-caption {
+    height: 11px;
+    margin-bottom: 2.8px;
+    font-size: 11px;
+}
+
+.cl-paper-square .cl-daily-result {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.cl-paper-square .cl-daily-pairs {
+    margin-left: -34px;
+    margin-bottom: 30px;
+}
+
+.cl-paper-wide .cl-daily-pairs {
+    margin-left: -24px;
+}
+
+.cl-paper-square .cl-daily-pairs > .cl-daily-pair {
+    margin-left: 26px;
+}
+
+.cl-paper-wide .cl-daily-pairs > .cl-daily-pair {
+    margin-left: 16px;
+}
+
+.cl-paper-large .cl-daily-result > .cl-daily-pair {
+    margin-left: -8px;
+}
+
+.cl-paper-large .cl-daily-pair > .cl-paper-figure {
+    height: 43.2px;
+    margin-left: 8px;
+    font-size: 60px;
+    letter-spacing: -2px;
+}
+
+.cl-paper-large .cl-daily-pair > .cl-paper-caption {
+    height: 13px;
+    margin-left: 8px;
+    margin-bottom: -0.6px;
+    font-size: 13px;
+}
+
+.cl-paper-large .cl-daily-pair > .cl-coins {
+    margin: 0 8px -4px 8px;
+}
+
+.cl-paper-wide .cl-daily-pair > .cl-paper-figure {
+    height: 33.12px;
+    font-size: 46px;
+}
+
+.cl-paper-wide .cl-daily-pair > .cl-paper-caption {
+    margin-bottom: -0.96px;
+}
+
+.cl-paper-wide .cl-daily-pair > .cl-coins {
+    margin: 0 6.24px -3.12px 8px;
+}
+
+/* A first try that was not solved, or solved later. On the one tilted ticket PAR stands on the month's line at the right, over
+   this stub; on a square window it has the stub to itself, or stands on its flag in the bays, and on a wide one it stands
+   beside the sentence. */
+.cl-daily-par {
+    position: absolute;
+    right: 18px;
+    top: -23px;
+    flex-direction: row;
+    align-items: flex-end;
+    margin-left: -5px;
+}
+
+.cl-daily-counts {
+    flex-direction: row;
+    margin-left: -3.14px;
+    font-size: 16px;
+    -unity-font-definition: url("Fonts/Archivo-700.asset");
+}
+
+.cl-daily-counts > .cl-line {
+    height: 20.8px;
+    margin-left: 3.14px;
+}
+
+.cl-paper-split .cl-daily-counts {
+    font-size: 17px;
+}
+
+.cl-paper-split .cl-daily-counts > .cl-line {
+    height: 22.1px;
+}
+
+.cl-paper-tall .cl-daily-par {
+    right: 22px;
+    top: -27px;
+}
+
+.cl-paper-tall .cl-daily-counts {
+    margin-left: -3.92px;
+    font-size: 20px;
+}
+
+.cl-paper-tall .cl-daily-counts > .cl-line {
+    height: 26px;
+    margin-left: 3.92px;
+}
+
+.cl-paper-large .cl-daily-par {
+    position: relative;
+    right: auto;
+    top: auto;
+    margin-left: -8px;
+}
+
+.cl-paper-large .cl-daily-counts {
+    flex-direction: column;
+    margin-top: 28px;
+    margin-left: 0;
+    font-size: 28px;
+    letter-spacing: -1px;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-large .cl-daily-counts > .cl-line {
+    height: 32.48px;
+    margin-left: 0;
+}
+
+.cl-paper-wide .cl-daily-aside {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.cl-paper-wide .cl-daily-aside > .cl-daily-counts {
+    margin-top: 0;
+    margin-bottom: -5px;
+    font-size: 24px;
+}
+
+.cl-paper-wide .cl-daily-aside > .cl-daily-counts > .cl-line {
+    height: 27.84px;
+}
+
+.cl-daily-aside {
+}
+
+/* The bays with par's flag, on a square window: wells of 44, the flag 22 over the tray. */
+.cl-daily-bays {
+    height: 66px;
+    margin-top: 18px;
+    flex-shrink: 0;
+}
+
+.cl-daily-bays > .cl-paper-flag {
+    top: -22px;
+    bottom: 0;
+    width: 4px;
+}
+
+.cl-daily-bays .cl-paper-flag-word {
+    height: 28px;
+    padding: 0 17px 0 8px;
+    font-size: 20px;
+}
+
+/* ---------------- Everyone's first tries ---------------- */
+
+.cl-daily-middle {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-shrink: 0;
+    padding: 18px 18px 12px 18px;
+}
+
+.cl-paper-split .cl-daily-middle {
+    padding-top: 15px;
+    padding-bottom: 9px;
+}
+
+.cl-paper-tall .cl-daily-middle {
+    padding: 15px 22px 9px 22px;
+}
+
+.cl-paper-large .cl-daily-middle {
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.cl-daily.cl-paper-square .cl-daily-middle {
+    height: 56%;
+    padding: 26px 26px 18px 26px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-middle {
+    width: 412px;
+    justify-content: flex-end;
+    padding: 0 34px 48px 34px;
+}
+
+.cl-daily.cl-paper-wide.cl-daily-after .cl-daily-middle {
+    justify-content: space-between;
+    padding: 44px 30px 40px 30px;
+}
+
+.cl-daily-percent {
+    flex-shrink: 0;
+    margin-bottom: 26px;
+}
+
+.cl-daily-percent-figure {
+    height: 21.7px;
+    flex-shrink: 0;
+    font-size: 31px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W112-Tabular.asset");
+}
+
+.cl-daily-percent > .cl-paper-caption {
+    margin-top: 10px;
+}
+
+.cl-paper-split .cl-daily-percent-figure {
+    height: 25.2px;
+    font-size: 36px;
+}
+
+.cl-paper-tall .cl-daily-percent-figure {
+    height: 32.2px;
+    font-size: 46px;
+}
+
+.cl-paper-tall .cl-daily-percent > .cl-paper-caption {
+    height: 11px;
+    font-size: 11px;
+}
+
+.cl-paper-large .cl-daily-percent {
+    flex-direction: row;
+    align-items: flex-end;
+    margin-bottom: 0;
+}
+
+.cl-paper-large .cl-daily-percent-figure {
+    height: 44.8px;
+    font-size: 64px;
+}
+
+.cl-paper-large .cl-daily-percent > .cl-paper-caption {
+    margin-top: 0;
+    margin-left: 10px;
+    margin-bottom: -0.55px;
+}
+
+.cl-paper-wide .cl-daily-percent > .cl-daily-percent-figure {
+    height: 64.4px;
+    font-size: 92px;
+}
+
+.cl-paper-wide .cl-daily-percent > .cl-paper-caption {
+    height: 15px;
+    margin-bottom: -1px;
+    font-size: 15px;
+}
+
+/* The chart's place when it holds a sentence: the figures come later, or the try could not be counted. */
+.cl-daily-figures-line {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-daily-figures-line {
+    flex-grow: 0;
+    flex-basis: auto;
+    font-size: 21px;
+}
+
+.cl-paper-large .cl-daily-figures-line > .cl-line {
+    height: 28.56px;
+}
+
+.cl-tries {
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+    margin-left: -5px;
+}
+
+.cl-tries-bar {
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: 5px;
+}
+
+.cl-tries-unsolved {
+    width: 48px;
+    margin-left: 14px;
+}
+
+.cl-tries-yours {
+}
+
+.cl-tries-count {
+    height: 11px;
+    flex-shrink: 0;
+    font-size: 11px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
+}
+
+.cl-tries-you {
+    height: 11px;
+    margin-bottom: 3px;
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 6px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-tries-body {
+    margin-top: 5px;
+    margin-bottom: 8px;
+    flex-shrink: 0;
+}
+
+.cl-tries-label {
+    height: 14px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+    font-size: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-tries-unsolved > .cl-tries-label {
+    width: 48px;
+    height: 20px;
+    margin-bottom: 0;
+    font-size: 9.5px;
+    letter-spacing: 6px;
+}
+
+.cl-tries-unsolved > .cl-tries-label > .cl-line {
+    height: 9.98px;
+    -unity-text-align: middle-center;
+}
+
+.cl-tries-unsolved.cl-tries-yours > .cl-tries-label {
+    translate: 0 2px;
+}
+
+/* The flag after par's bar, its pole's foot on the bars'. */
+.cl-tries-bar > .cl-paper-flag {
+    left: 100%;
+    bottom: 28px;
+    margin-left: 1.5px;
+}
+
+.cl-paper-tall .cl-tries {
+    margin-left: -11px;
+}
+
+.cl-paper-tall .cl-tries-bar {
+    margin-left: 11px;
+}
+
+.cl-paper-tall .cl-tries-unsolved {
+    margin-left: 20px;
+}
+
+.cl-paper-large .cl-tries {
+    justify-content: space-between;
+    margin-left: -10px;
+}
+
+.cl-paper-large .cl-tries-bar {
+    margin-left: 10px;
+}
+
+.cl-paper-large .cl-tries-unsolved {
+    width: 62px;
+    margin-left: 22px;
+}
+
+.cl-paper-large .cl-tries-count,
+.cl-paper-large .cl-tries-you {
+    height: 14px;
+    font-size: 14px;
+}
+
+.cl-paper-large .cl-tries-body {
+    margin-bottom: 14px;
+}
+
+.cl-paper-large .cl-tries-label {
+    height: 18px;
+    margin-bottom: 2px;
+    font-size: 18px;
+}
+
+.cl-paper-large .cl-tries-unsolved > .cl-tries-label {
+    width: 62px;
+    height: 20px;
+    margin-bottom: 0;
+    font-size: 11px;
+}
+
+.cl-paper-large .cl-tries-unsolved > .cl-tries-label > .cl-line {
+    height: 11.55px;
+}
+
+.cl-paper-large .cl-tries-unsolved.cl-tries-yours > .cl-tries-label {
+    translate: 0 3px;
+}
+
+.cl-paper-large .cl-tries-bar > .cl-paper-flag {
+    bottom: 34px;
+}
+
+.cl-paper-wide .cl-tries-bar > .cl-tries-count,
+.cl-paper-wide .cl-tries-bar > .cl-tries-you {
+    height: 17px;
+    font-size: 17px;
+}
+
+.cl-paper-wide .cl-tries-bar > .cl-tries-label {
+    height: 22px;
+    margin-bottom: 4px;
+    font-size: 22px;
+}
+
+.cl-paper-wide .cl-tries-bar.cl-tries-unsolved > .cl-tries-label {
+    height: 26px;
+    margin-bottom: 0;
+    font-size: 12px;
+}
+
+.cl-paper-wide .cl-tries-bar.cl-tries-unsolved > .cl-tries-label > .cl-line {
+    height: 12.6px;
+}
+
+.cl-paper-wide .cl-tries .cl-tries-bar > .cl-paper-flag {
+    bottom: 40px;
+}
+
+/* ---------------- The days ---------------- */
+
+.cl-daily-days {
+    flex-shrink: 0;
+    padding: 16px 18px;
+}
+
+.cl-daily-after .cl-daily-days {
+    padding-top: 13px;
+    padding-bottom: 13px;
+}
+
+.cl-daily-first .cl-daily-days {
+    padding-top: 18px;
+    padding-bottom: 20px;
+}
+
+.cl-paper-split.cl-daily-after .cl-daily-days {
+    padding-top: 11px;
+    padding-bottom: 10px;
+}
+
+.cl-paper-tall .cl-daily-days {
+    padding: 13px 22px 12px 22px;
+}
+
+.cl-paper-tall.cl-daily-after .cl-daily-days {
+    padding-top: 11px;
+    padding-bottom: 10px;
+}
+
+.cl-paper-tall.cl-daily-first .cl-daily-days {
+    padding-top: 18px;
+    padding-bottom: 20px;
+}
+
+.cl-daily.cl-paper-square .cl-daily-days {
+    flex-grow: 1;
+    justify-content: center;
+    padding: 12px 26px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-days {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    justify-content: space-between;
+    padding: 40px 32px 42px 32px;
+}
+
+.cl-daily-week {
+    flex-direction: row;
+    flex-shrink: 0;
+    justify-content: space-between;
+}
+
+.cl-daily-day {
+    width: 34px;
+    align-items: center;
+}
+
+.cl-daily-today > .cl-paper-caption {
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+}
+
+.cl-daily-day > .cl-hole {
+    margin-top: 7px;
+}
+
+.cl-daily-points {
+    height: 16px;
+    margin-top: 7px;
+    flex-shrink: 0;
+    font-size: 16px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
+}
+
+.cl-daily-first .cl-hole {
+    width: 34px;
+    height: 34px;
+}
+
+.cl-paper-tall .cl-daily-day {
+    width: 40px;
+}
+
+.cl-paper-tall .cl-hole {
+    width: 30px;
+    height: 30px;
+}
+
+.cl-paper-tall.cl-daily-first .cl-hole {
+    width: 40px;
+    height: 40px;
+}
+
+.cl-paper-large .cl-daily-day {
+    width: 42px;
+}
+
+.cl-paper-large .cl-daily-day > .cl-hole {
+    width: 36px;
+    height: 36px;
+    margin-top: 9px;
+}
+
+.cl-paper-large .cl-daily-points {
+    height: 20px;
+    margin-top: 9px;
+    font-size: 20px;
+}
+
+.cl-paper-large.cl-daily-first .cl-daily-day > .cl-hole {
+    width: 41px;
+    height: 41px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-day {
+    width: 38px;
+}
+
+.cl-paper-wide .cl-daily-day > .cl-paper-caption {
+    height: 10.5px;
+    font-size: 10.5px;
+    letter-spacing: 8px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-day > .cl-hole {
+    width: 34px;
+    height: 34px;
+}
+
+.cl-daily.cl-paper-wide.cl-daily-first .cl-daily-day > .cl-hole {
+    width: 36px;
+    height: 36px;
+}
+
+/* The totals: the days solved, the days in a row and the best run; on the first day the days solved alone, with the reward
+   beside them. */
+.cl-daily-totals {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    margin-top: 12px;
+}
+
+.cl-daily-total {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    margin-left: -6px;
+}
+
+.cl-daily-total > .cl-paper-figure {
+    height: 25px;
+    margin-left: 6px;
+    font-size: 25px;
+}
+
+.cl-daily-total > .cl-daily-total-words {
+    margin-left: 6px;
+}
+
+.cl-daily-total-words > .cl-paper-caption {
+    height: 11.4px;
+}
+
+.cl-daily-total-main > .cl-paper-figure {
+    height: 36px;
+    font-size: 40px;
+    letter-spacing: -1px;
+}
+
+.cl-daily-first .cl-daily-totals {
+    margin-top: 18px;
+}
+
+.cl-daily-first .cl-daily-total-main {
+    margin-left: -9px;
+}
+
+.cl-daily-first .cl-daily-total-main > .cl-paper-figure {
+    height: 48.18px;
+    margin-left: 9px;
+    font-size: 66px;
+}
+
+.cl-daily-first .cl-daily-total-main > .cl-daily-total-words {
+    margin-left: 9px;
+}
+
+.cl-paper-tall .cl-daily-total > .cl-paper-figure {
+    height: 30px;
+    font-size: 30px;
+}
+
+.cl-paper-tall .cl-daily-total-main > .cl-paper-figure {
+    height: 41.4px;
+    font-size: 46px;
+}
+
+.cl-paper-tall .cl-daily-total-words > .cl-paper-caption {
+    height: 13.2px;
+    font-size: 11px;
+}
+
+.cl-paper-tall.cl-daily-first .cl-daily-total-main > .cl-paper-figure {
+    height: 56.94px;
+    font-size: 78px;
+}
+
+.cl-paper-large .cl-daily-totals {
+    margin-top: 18px;
+}
+
+.cl-paper-large .cl-daily-total > .cl-paper-figure {
+    height: 30px;
+    font-size: 30px;
+}
+
+.cl-paper-large .cl-daily-total-main > .cl-paper-figure {
+    height: 46.8px;
+    font-size: 52px;
+}
+
+.cl-paper-large.cl-daily-first .cl-daily-totals {
+    margin-top: 26px;
+}
+
+.cl-paper-large.cl-daily-first .cl-daily-total-main > .cl-paper-figure {
+    height: 61.32px;
+    font-size: 84px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-totals {
+    flex-direction: column;
+    align-items: flex-start;
+    margin-top: -40px;
+}
+
+.cl-daily.cl-paper-wide.cl-daily-after .cl-daily-totals {
+    margin-top: -58px;
+}
+
+.cl-paper-wide .cl-daily-total {
+    margin-top: 40px;
+    margin-left: -14px;
+}
+
+.cl-paper-wide.cl-daily-after .cl-daily-total {
+    margin-top: 58px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-total > .cl-paper-figure {
+    height: 49.64px;
+    margin-left: 14px;
+    font-size: 68px;
+}
+
+.cl-paper-wide .cl-daily-total > .cl-daily-total-words {
+    margin-left: 14px;
+}
+
+.cl-paper-wide .cl-daily-total-words > .cl-paper-caption {
+    height: 20.4px;
+    font-size: 17px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-total-main > .cl-paper-figure {
+    height: 80.3px;
+    font-size: 110px;
+}
+
+.cl-daily.cl-paper-wide.cl-daily-first .cl-daily-totals {
+    flex-grow: 1;
+    margin-top: 44px;
+}
+
+.cl-daily.cl-paper-wide.cl-daily-first .cl-daily-total-main > .cl-paper-figure {
+    height: 102.2px;
+    font-size: 140px;
+}
+
+/* The next reward: one line under the totals, or two beside the first day's. */
+.cl-daily-reward {
+    flex-direction: row;
+    margin-top: 11px;
+    margin-left: -2.8px;
+}
+
+.cl-daily-reward > .cl-line {
+    margin-left: 2.8px;
+}
+
+.cl-paper-large .cl-daily-reward {
+    margin-top: 14px;
+    margin-left: -3.2px;
+    font-size: 16px;
+}
+
+.cl-paper-large .cl-daily-reward > .cl-line {
+    height: 21.76px;
+    margin-left: 3.2px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-reward {
+    margin-top: 0;
+    margin-left: -4px;
+    font-size: 20px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-reward > .cl-line {
+    height: 26px;
+    margin-left: 4px;
+}
+
+.cl-daily.cl-daily-first .cl-daily-reward {
+    flex-direction: column;
+    margin-top: 0;
+    margin-left: 0;
+    font-size: 15px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-daily.cl-daily-first .cl-daily-reward > .cl-line {
+    height: 20.4px;
+    margin-left: 0;
+}
+
+.cl-daily.cl-paper-tall.cl-daily-first .cl-daily-reward,
+.cl-daily.cl-paper-large.cl-daily-first .cl-daily-reward {
+    font-size: 18px;
+}
+
+.cl-daily.cl-paper-tall.cl-daily-first .cl-daily-reward > .cl-line,
+.cl-daily.cl-paper-large.cl-daily-first .cl-daily-reward > .cl-line {
+    height: 24.48px;
+}
+
+.cl-daily.cl-paper-large.cl-paper-wide.cl-daily-first .cl-daily-reward {
+    font-size: 26px;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-daily.cl-paper-large.cl-paper-wide.cl-daily-first .cl-daily-reward > .cl-line {
+    height: 31.2px;
+}
+
+/* ---------------- The page's plates ---------------- */
+
+/* On a phone the plates stand at the page's foot. On square and wide windows they stand in a row under the ticket, PLAY in its left
+   half, clear of a fold down the middle; the right half is the league's. */
+.cl-daily-plates {
+    flex-direction: column;
+    flex-shrink: 0;
+    margin-top: auto;
+}
+
+.cl-paper-large .cl-daily-plates {
+    flex-direction: row;
+    margin-top: 16px;
+}
+
+.cl-daily-league {
+    display: none;
+}
+
+.cl-paper-large .cl-daily-league {
+    display: flex;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+/* PLAY and CONTINUE: a face of 66 on a base of 7; PLAY AGAIN under a phone's or a tall window's ticket: 58 on 6. */
+.cl-word-plate {
+    height: 73px;
+    --cl-drop: rgba(0, 0, 0, 0.45);
+    --cl-drop-y: 12;
+    --cl-drop-blur: 14;
+}
+
+.cl-word-plate.cl-word-plate-low {
+    height: 64px;
+    --cl-drop: rgba(0, 0, 0, 0.4);
+    --cl-drop-y: 10;
+    --cl-drop-blur: 12;
+}
+
+.cl-word-plate .cl-icon {
+    margin-right: 14px;
+}
+
+.cl-word-plate .cl-button-label {
+    margin-right: -1.56px;
+    font-size: 26px;
+    -unity-text-align: middle-left;
+    translate: 0 -0.33px;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-paper-large .cl-daily-plates > .cl-word-plate {
+    margin-right: 24px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+/* The page asks the server for the day's lot: the plate stays down until the answer. */
+.cl-word-plate.cl-daily-asking > .cl-plate-face {
+    translate: 0 6px;
+}
+
+/* ================ The slip: a question or a message on a ticket of its own over the dimmed screen (a.css) ================ */
+
+.cl-slip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.cl-slip > .cl-dim {
+    --cl-dim-colour: rgba(20, 18, 17, 0.78);
+}
+
+.cl-slip-card {
+    width: 328px;
+    flex-shrink: 0;
+}
+
+.cl-slip-sheet {
+    width: 312px;
+    align-self: center;
+    rotate: -1.6deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-slip-part {
+    padding: 19px 20px 46px 20px;
+}
+
+.cl-slip-heading {
+    height: 8.76px;
+    flex-shrink: 0;
+    font-size: 12px;
+    letter-spacing: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-slip-sentence {
+    margin-top: 16px;
+    margin-left: -1px;
+    font-size: 31px;
+    letter-spacing: -1px;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-slip-sentence > .cl-line {
+    height: 30.38px;
+}
+
+/* A sentence of two lines is a little smaller, so that both fill their lines. */
+.cl-slip-two {
+    font-size: 26.5px;
+}
+
+.cl-slip-two > .cl-line {
+    height: 25.97px;
+}
+
+.cl-slip-line {
+    margin-top: 13px;
+    font-size: 15px;
+}
+
+.cl-slip-line > .cl-line {
+    height: 20.4px;
+}
+
+.cl-paper-tall .cl-slip-card {
+    width: 400px;
+}
+
+.cl-paper-tall .cl-slip-sheet {
+    width: 382px;
+}
+
+.cl-paper-tall .cl-slip-sentence {
+    font-size: 38px;
+}
+
+.cl-paper-tall .cl-slip-sentence > .cl-line {
+    height: 37.24px;
+}
+
+.cl-paper-tall .cl-slip-sentence.cl-slip-two {
+    font-size: 33.5px;
+}
+
+.cl-paper-tall .cl-slip-sentence.cl-slip-two > .cl-line {
+    height: 32.83px;
+}
+
+.cl-paper-large .cl-slip-card {
+    width: 560px;
+}
+
+.cl-paper-large .cl-slip-sheet {
+    width: 540px;
+    rotate: 0deg;
+}
+
+.cl-paper-large .cl-slip-part {
+    padding: 30px 32px 64px 32px;
+}
+
+.cl-paper-large .cl-slip-heading {
+    height: 10.95px;
+    font-size: 15px;
+}
+
+.cl-paper-large .cl-slip-sentence {
+    margin-top: 22px;
+    font-size: 50px;
+}
+
+.cl-paper-large .cl-slip-sentence > .cl-line {
+    height: 49px;
+}
+
+.cl-paper-large .cl-slip-sentence.cl-slip-two {
+    font-size: 46.5px;
+}
+
+.cl-paper-large .cl-slip-sentence.cl-slip-two > .cl-line {
+    height: 45.57px;
+}
+
+.cl-paper-large .cl-slip-line {
+    margin-top: 18px;
+    font-size: 18px;
+}
+
+.cl-paper-large .cl-slip-line > .cl-line {
+    height: 24.48px;
+}
+
+/* The slip on an inner screen held sideways: its plates begin 12 under the fold across the middle. */
+.cl-slip.cl-slip-raised {
+    justify-content: flex-end;
+    padding-bottom: 315px;
+}
+
+/* The slip's plates lie on its foot: the main one first, the others under it on a phone or a tall window; side by side on
+   square and wide ones, the main one at the right, clear of a fold down the middle. */
+.cl-slip-plates {
+    flex-shrink: 0;
+    margin-top: -28px;
+}
+
+.cl-slip-next {
+    margin-top: 10px;
+}
+
+.cl-slip-plates > .cl-word-plate.cl-slip-other {
+    height: 61px;
+    --cl-drop: rgba(0, 0, 0, 0.4);
+    --cl-drop-y: 10;
+    --cl-drop-blur: 12;
+}
+
+.cl-slip-other .cl-button-label {
+    margin-right: 0;
+    font-size: 17px;
+    -unity-text-align: middle-center;
+    translate: 0 0;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-large .cl-slip-plates {
+    flex-direction: row-reverse;
+    margin-top: -38px;
+}
+
+.cl-paper-large .cl-slip-plates > .cl-word-plate {
+    height: 73px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-slip-plates > .cl-word-plate.cl-slip-next {
+    margin-top: 0;
+    margin-right: 24px;
+}
+
+.cl-paper-large .cl-slip-plates > .cl-word-plate.cl-slip-alone {
+    flex-grow: 0;
+    flex-basis: 268px;
+}
+
+/* GIVE UP, the quiet way out under the plates; on square and wide windows it hangs under the left one, so that the slip stays
+   where the other slips stand. */
+.cl-slip-quiet {
+    height: 61px;
+    margin-top: 10px;
+    --cl-drop: rgba(0, 0, 0, 0.4);
+    --cl-drop-y: 10;
+    --cl-drop-blur: 12;
+}
+
+.cl-slip-quiet > .cl-plate-face {
+    flex-direction: column;
+}
+
+.cl-slip-quiet-word {
+    height: 10.22px;
+    flex-shrink: 0;
+    font-size: 14px;
+    letter-spacing: 10px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-slip-quiet-line {
+    height: 10.4px;
+    margin-top: 9px;
+    flex-shrink: 0;
+    font-size: 13px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: rgba(243, 242, 242, 0.65);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.65);
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-paper-large .cl-slip-quiet {
+    position: absolute;
+    left: 0;
+    top: 100%;
+    width: 268px;
+}
+
+.cl-paper-large .cl-slip-leaving .cl-button-label {
+    font-size: 23px;
+}
+
+.cl-slip-leaving {
+}
+
+/* ---------------- The home's ticket to the Daily Lot ---------------- */
+
+/* One ticket with the room of two (docs/design-q198/pick/home.css, ".ent.alone"), over the levels. It lies across, the name and the
+   standing left of the tear line and the day right of it, with the day's lot running past its end; on a square window it stands,
+   the day as large as it has room for over the standing. What is printed is as high as its capitals. */
+.cl-home-ticket {
+    display: none;
+    flex-shrink: 0;
+    rotate: -1.2deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-home-with-ticket .cl-home-ticket {
+    display: flex;
+}
+
+.cl-home-ticket:active {
+    translate: 0 2px;
+}
+
+.cl-home-ticket-paper {
+    height: 76.78px;
+    flex-direction: row;
+}
+
+.cl-home-ticket-front {
+    width: 130px;
+    flex-shrink: 0;
+    justify-content: center;
+    padding-left: 16px;
+}
+
+.cl-home-ticket-rest {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    align-items: center;
+    justify-content: center;
+    padding-right: 57px;
+}
+
+.cl-home-ticket-name {
+    height: 10.95px;
+    flex-shrink: 0;
+    font-size: 15px;
+    letter-spacing: 10px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-home-ticket-state {
+    height: 7.03px;
+    margin-top: 14px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+}
+
+.cl-home-ticket-word {
+    height: 7.03px;
+    margin-right: 4px;
+    flex-shrink: 0;
+    font-size: 9.5px;
+    letter-spacing: 8px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-home-ticket-state > .cl-star {
+    margin-left: 2px;
+    --cl-star-stroke: #201e1d;
+}
+
+.cl-home-ticket-state > .cl-star.cl-won {
+    --cl-star-fill: #201e1d;
+}
+
+.cl-home-ticket-day {
+    height: 46.08px;
+    margin-top: 4px;
+    flex-shrink: 0;
+    font-size: 64px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+/* The day's lot at 12 units a cell, and at 17 on a ticket that stands. */
+.cl-home .cl-home-ticket > .cl-covered-lot {
+    position: absolute;
+    right: -8px;
+    bottom: 9px;
+    width: 64.8px;
+    height: 56.8px;
+}
+
+/* The badge of a page the player has not been on yet, as INSIGHT's count has it. */
+.cl-home-ticket-badge {
+    position: absolute;
+    right: -7px;
+    top: -7px;
+    height: 23px;
+    padding-left: 5px;
+    padding-right: 5px;
+    background-color: #ec3013;
+    border-bottom-width: 2px;
+    border-bottom-color: #8f1c08;
+    font-size: 12px;
+    color: #ffffff;
+    -unity-text-outline-color: #ffffff;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* The first try has ended: the standing is in ink, and the day has the lot's room. */
+.cl-home-ticket-played .cl-home-ticket-state {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+}
+
+.cl-home-ticket-played .cl-home-ticket-rest {
+    padding-right: 0;
+}
+
+.cl-home .cl-home-ticket-played > .cl-covered-lot {
+    display: none;
+}
+
+.cl-paper-tall .cl-home-ticket-front {
+    width: 190px;
+    padding-left: 20px;
+}
+
+.cl-paper-tall .cl-home-ticket-name {
+    height: 13.87px;
+    font-size: 19px;
+}
+
+.cl-paper-tall .cl-home-ticket-state,
+.cl-paper-tall .cl-home-ticket-word {
+    height: 8.14px;
+}
+
+.cl-paper-tall .cl-home-ticket-word {
+    font-size: 11px;
+}
+
+.cl-paper-wide .cl-home-ticket-paper {
+    height: 76px;
+}
+
+.cl-paper-wide .cl-home-ticket-front {
+    width: 43%;
+    padding-left: 24px;
+}
+
+.cl-paper-wide .cl-home-ticket-name {
+    height: 14.6px;
+    font-size: 20px;
+}
+
+.cl-paper-wide .cl-home-ticket-state,
+.cl-paper-wide .cl-home-ticket-word {
+    height: 8.88px;
+}
+
+.cl-paper-wide .cl-home-ticket-word {
+    font-size: 12px;
+}
+
+.cl-paper-square .cl-home-ticket-paper {
+    height: 140px;
+    flex-direction: column;
+}
+
+.cl-paper-square .cl-home-ticket-front {
+    width: auto;
+    height: 33px;
+    justify-content: flex-start;
+    padding: 13px 15px 0 15px;
+}
+
+.cl-paper-square .cl-home-ticket-rest {
+    align-items: flex-start;
+    justify-content: space-between;
+    padding: 16px 15px 13px 15px;
+}
+
+.cl-paper-square .cl-home-ticket-name {
+    height: 9.49px;
+    font-size: 13px;
+}
+
+.cl-paper-square .cl-home-ticket-state {
+    height: 7.77px;
+    margin-top: 0;
+}
+
+.cl-paper-square .cl-home-ticket-word {
+    height: 7.77px;
+    font-size: 10.5px;
+}
+
+.cl-paper-square .cl-home-ticket-day {
+    height: 60.48px;
+    margin: 0 0 0 -7px;
+    font-size: 84px;
+}
+
+.cl-home.cl-paper-square .cl-home-ticket > .cl-covered-lot {
+    right: -9px;
+    bottom: 14px;
+    width: 91.8px;
+    height: 78.8px;
+}
+
+/* Sideways, the fold runs across the inner screen's middle: the ticket is lower there, and joins the levels under the fold. */
+.cl-paper-square.cl-fold-across .cl-home-ticket-paper {
+    height: 127px;
+}
+
+.cl-paper-square.cl-fold-across .cl-home-ticket-day {
+    height: 51.84px;
+    margin-left: -6px;
+    font-size: 72px;
+}
+
+.cl-home-with-ticket.cl-fold-across .cl-home-upper {
+    flex-grow: 1;
+}
+
+/* The ticket and the levels under it: the design's spaces. */
+.cl-home-with-ticket .cl-levels {
+    margin-top: 12px;
+}
+
+.cl-home-with-ticket .cl-home-menu > .cl-home-ticket {
+    margin-top: 14px;
+}
+
+.cl-home-with-ticket .cl-home-menu > .cl-levels {
+    margin-top: 11px;
 }

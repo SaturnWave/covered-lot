@@ -97,6 +97,8 @@ namespace CoveredLot.Client.Drawing
 
         public Color Shadow28 { get; private set; }
 
+        public Color Shadow30 { get; private set; }
+
         public Color Shadow32 { get; private set; }
 
         public Color Shadow35 { get; private set; }
@@ -105,6 +107,8 @@ namespace CoveredLot.Client.Drawing
 
         public Color Shadow40 { get; private set; }
 
+        public Color Shadow50 { get; private set; }
+
         public Color Dust { get; private set; }
 
         public Color GhostLine { get; private set; }
@@ -112,6 +116,28 @@ namespace CoveredLot.Client.Drawing
         public Color Gleam30 { get; private set; }
 
         public Color TicketDash { get; private set; }
+
+        /// <summary>The edge of a paper ticket, seen under it.</summary>
+        public Color PaperSide { get; private set; }
+
+        /// <summary>The paper's thickness at a punched hole's top.</summary>
+        public Color HoleRim { get; private set; }
+
+        /// <summary>The shade the paper throws on the ground seen through a hole.</summary>
+        public Color HoleWall { get; private set; }
+
+        /// <summary>The side of a lump that a piece makes in the tarp over a covered lot.</summary>
+        public Color LumpSide { get; private set; }
+
+        public Color LumpTop { get; private set; }
+
+        /// <summary>The line between two coins of a stack.</summary>
+        public Color CoinEdge { get; private set; }
+
+        public Color CoinBand { get; private set; }
+
+        /// <summary>The base under a cream plate or tag.</summary>
+        public Color CreamBase { get; private set; }
 
         public Color CodeCell { get; private set; }
 
@@ -180,14 +206,24 @@ namespace CoveredLot.Client.Drawing
             BevelBottom = Get(style, "bevel-bottom", missing);
             Shadow22 = Get(style, "shadow-22", missing);
             Shadow28 = Get(style, "shadow-28", missing);
+            Shadow30 = Get(style, "shadow-30", missing);
             Shadow32 = Get(style, "shadow-32", missing);
             Shadow35 = Get(style, "shadow-35", missing);
             Shadow38 = Get(style, "shadow-38", missing);
             Shadow40 = Get(style, "shadow-40", missing);
+            Shadow50 = Get(style, "shadow-50", missing);
             Dust = Get(style, "dust", missing);
             GhostLine = Get(style, "ghost-line", missing);
             Gleam30 = Get(style, "gleam-30", missing);
             TicketDash = Get(style, "ticket-dash", missing);
+            PaperSide = Get(style, "paper-side", missing);
+            HoleRim = Get(style, "hole-rim", missing);
+            HoleWall = Get(style, "hole-wall", missing);
+            LumpSide = Get(style, "lump-side", missing);
+            LumpTop = Get(style, "lump-top", missing);
+            CoinEdge = Get(style, "coin-edge", missing);
+            CoinBand = Get(style, "coin-band", missing);
+            CreamBase = Get(style, "plate-on-base", missing);
             CodeCell = Get(style, "code-cell", missing);
             BackdropGlow = Get(style, "backdrop-glow", missing);
             BackdropMid = Get(style, "backdrop-mid", missing);

@@ -1,0 +1,59 @@
+using System;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Core.Drawing;
+using CoveredLot.Core.Pictures;
+using UnityEngine.UIElements;
+
+namespace CoveredLot.Client.Paper
+{
+    /// <summary>
+    /// A plate with one word on it, under a ticket or on a slip's foot: PLAY, TRY AGAIN, BACK. Its class, and those a screen
+    /// adds, give its height and its word's size.
+    /// </summary>
+    public sealed class WordPlate : PlateButton
+    {
+        private readonly Label _word = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
+
+        private WordPlate(int chamfer, int depth, string press, Action pressed)
+            : base(chamfer, depth, pressed)
+        {
+            AddToClassList(StyleNames.WordPlate);
+            AddToClassList(press);
+        }
+
+        public string Word
+        {
+            get => _word.text;
+            set => _word.text = value;
+        }
+
+        /// <summary>The high plate: a face of 66 with corners cut 10, on a base of 7.</summary>
+        public static WordPlate High(Action pressed) => With(new WordPlate(chamfer: 10, depth: 7, StyleNames.Press6, pressed));
+
+        /// <summary>The high plate that plays: a triangle of 22 before its word.</summary>
+        public static WordPlate HighToPlay(Action pressed) => WithTriangle(22f, new WordPlate(chamfer: 10, depth: 7, StyleNames.Press6, pressed));
+
+        /// <summary>The lower plate that plays: a face of 58 with corners cut 8, on a base of 6, and a triangle of 20.</summary>
+        public static WordPlate LowToPlay(Action pressed)
+        {
+            WordPlate plate = WithTriangle(20f, new WordPlate(chamfer: 8, depth: 6, StyleNames.Press5, pressed));
+            plate.AddToClassList(StyleNames.WordPlateLow);
+            return plate;
+        }
+
+        /// <summary>A slip's lesser plate on a phone or a tall window: a face of 54 with corners cut 8, on a base of 7.</summary>
+        public static WordPlate Lesser(Action pressed) => With(new WordPlate(chamfer: 8, depth: 7, StyleNames.Press6, pressed));
+
+        private static WordPlate WithTriangle(float size, WordPlate plate)
+        {
+            plate.Face.Add(new IconFigure(Icon.Play, size, 0f, IconStroke.Filled));
+            return With(plate);
+        }
+
+        private static WordPlate With(WordPlate plate)
+        {
+            plate.Face.Add(plate._word);
+            return plate;
+        }
+    }
+}

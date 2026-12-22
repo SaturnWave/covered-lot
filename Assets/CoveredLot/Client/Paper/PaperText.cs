@@ -1,0 +1,46 @@
+using System.Collections.Generic;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Core.Pictures;
+using UnityEngine.UIElements;
+
+namespace CoveredLot.Client.Paper
+{
+    /// <summary>The print of the paper tickets: captions, figures, sentences that break by themselves, and lines kept whole.</summary>
+    internal static class PaperText
+    {
+        /// <summary>A small caption in capitals.</summary>
+        public static Label Caption(string text) => Print(StyleNames.PaperCaption, text);
+
+        /// <summary>A figure among captions.</summary>
+        public static Label Figure(string text) => Print(StyleNames.PaperFigure, text);
+
+        /// <summary>One line of print with this class.</summary>
+        public static Label Print(string className, string text)
+        {
+            Label label = Classed.Label(className, PickingMode.Ignore);
+            label.text = text;
+            return label;
+        }
+
+        /// <summary>A sentence that breaks its lines at the width of its place, in the paper's print and with this class.</summary>
+        public static Paragraph Sentence(string className, string text)
+        {
+            var sentence = new Paragraph(text);
+            sentence.AddToClassList(StyleNames.PaperSay);
+            sentence.AddToClassList(className);
+            return sentence;
+        }
+
+        /// <summary>Parts of a sentence that each stay on one line, under or beside each other as this class lays them out.</summary>
+        public static VisualElement Lines(string className, IEnumerable<string> parts)
+        {
+            VisualElement lines = Classed.Element(className, PickingMode.Ignore);
+            foreach (string part in parts)
+            {
+                lines.Add(Print(StyleNames.Line, part));
+            }
+
+            return lines;
+        }
+    }
+}

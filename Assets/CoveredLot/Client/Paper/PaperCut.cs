@@ -1,0 +1,39 @@
+namespace CoveredLot.Client.Paper
+{
+    /// <summary>
+    /// How a ticket's paper is cut for its size, in units: its corners, the notches at its tear lines, how far from them the
+    /// dashes start, and the shadow it throws. Closed set: a screen's own ticket, and a small one among other things.
+    /// </summary>
+    public sealed class PaperCut
+    {
+        /// <summary>A ticket that is a screen of its own, or a slip over one (docs/design-q198/pick/a.css, ".pap").</summary>
+        public static readonly PaperCut Large = new(corner: 14f, notch: 7f, tearInset: 11f, shadowDrop: 18f, shadowDeviation: 22f);
+
+        /// <summary>A ticket among other things, as on the home (docs/design-q198/pick/home.css, ".ent .pap").</summary>
+        public static readonly PaperCut Small = new(corner: 11f, notch: 5f, tearInset: 8f, shadowDrop: 10f, shadowDeviation: 9f);
+
+        private PaperCut(float corner, float notch, float tearInset, float shadowDrop, float shadowDeviation)
+        {
+            Corner = corner;
+            Notch = notch;
+            TearInset = tearInset;
+            ShadowDrop = shadowDrop;
+            ShadowDeviation = shadowDeviation;
+        }
+
+        /// <summary>How far the paper's own corners are cut.</summary>
+        public float Corner { get; }
+
+        /// <summary>How far a stub's corner is cut where it meets another stub.</summary>
+        public float Notch { get; }
+
+        /// <summary>How far from the stub's corners its tear line starts and ends.</summary>
+        public float TearInset { get; }
+
+        /// <summary>How far under the paper its shadow lies.</summary>
+        public float ShadowDrop { get; }
+
+        /// <summary>How soft the shadow is.</summary>
+        public float ShadowDeviation { get; }
+    }
+}

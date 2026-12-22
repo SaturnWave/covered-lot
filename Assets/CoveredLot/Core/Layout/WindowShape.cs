@@ -19,18 +19,25 @@ namespace CoveredLot.Core.Layout
         /// </summary>
         public const int FoldBand = 24;
 
-        private WindowShape(WindowForm form, WindowOrientation orientation)
+        /// <summary>The narrowest phone window, in panel units, that the tickets are printed a little wider for (Q199).</summary>
+        public const int RoomyPhone = 380;
+
+        private WindowShape(WindowForm form, WindowOrientation orientation, TicketForm ticket)
         {
             Form = form;
             Orientation = orientation;
+            Ticket = ticket;
         }
 
         /// <summary>A phone held upright: the shape the screens are laid out for until the host tells them their window's.</summary>
-        public static WindowShape PhoneUpright { get; } = new WindowShape(WindowForm.Phone, WindowOrientation.Upright);
+        public static WindowShape PhoneUpright { get; } = new WindowShape(WindowForm.Phone, WindowOrientation.Upright, TicketForm.Phone);
 
         public WindowForm Form { get; }
 
         public WindowOrientation Orientation { get; }
+
+        /// <summary>The size the paper tickets are printed in for this window (Q199).</summary>
+        public TicketForm Ticket { get; }
 
         /// <summary>
         /// The layout of the home and play screens in this window, by the window's shape (Q174): design A's column on the
@@ -51,17 +58,33 @@ namespace CoveredLot.Core.Layout
         /// </summary>
         public bool FoldsDownTheMiddle => Form == WindowForm.Square && Orientation == WindowOrientation.Upright;
 
+        /// <summary>
+        /// Whether the window may be a foldable's inner screen held sideways, whose fold runs across its middle: a square
+        /// window, sideways (Q199).
+        /// </summary>
+        public bool FoldsAcrossTheMiddle => Form == WindowForm.Square && Orientation == WindowOrientation.Sideways;
+
         /// <summary>The shape of a window whose panel has this size.</summary>
         public static WindowShape Of(PanelSize window)
         {
             int width = window.Width.Value;
             int height = window.Height.Value;
             var orientation = width < height ? WindowOrientation.Upright : WindowOrientation.Sideways;
-            return new WindowShape(FormOf(width, height), orientation);
+            WindowForm form = FormOf(width, height);
+            return new WindowShape(form, orientation, TicketIn(form, width));
         }
 
-        /// <summary>Whether the other shape has the same form and the same orientation.</summary>
-        public bool Matches(WindowShape other) => Form == other.Form && Orientation == other.Orientation;
+        /// <summary>Whether the other shape has the same form, the same orientation and the same tickets.</summary>
+        public bool Matches(WindowShape other) => Form == other.Form && Orientation == other.Orientation && Ticket == other.Ticket;
+
+        private static TicketForm TicketIn(WindowForm form, int width) => form switch
+        {
+            WindowForm.Phone => width < RoomyPhone ? TicketForm.Phone : TicketForm.Split,
+            WindowForm.Tall => TicketForm.Tall,
+            WindowForm.Square => TicketForm.Square,
+            WindowForm.Wide => TicketForm.Wide,
+            _ => throw new ArgumentOutOfRangeException(nameof(form), form, "A window has one of four forms."),
+        };
 
         private static WindowForm FormOf(int width, int height)
         {

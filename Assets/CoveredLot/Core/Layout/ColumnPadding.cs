@@ -61,6 +61,16 @@ namespace CoveredLot.Core.Layout
             _ => throw new ArgumentOutOfRangeException(nameof(layout), layout, "The screens have three layouts."),
         };
 
+        /// <summary>
+        /// The padding of the screens drawn as tickets (Q199), the same in every window, with these insets inside it: 4 units
+        /// under the top inset, 16 over the bottom one and 16 in from the sides.
+        /// </summary>
+        public static ColumnPadding ForTicket(SafeInsets insets) => new ColumnPadding(
+            new VerticalPanelUnits(4 + insets.Top.Value),
+            new HorizontalPanelUnits(16 + insets.Left.Value),
+            new VerticalPanelUnits(16 + insets.Bottom.Value),
+            new HorizontalPanelUnits(16 + insets.Right.Value));
+
         /// <summary>Design C's home (Q180): 10 units under the top inset, 16 over the bottom one, and this many in from the sides.</summary>
         private static ColumnPadding UnderTheBar(SafeInsets insets, int sides) => new ColumnPadding(
             new VerticalPanelUnits(10 + insets.Top.Value),

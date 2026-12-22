@@ -1,0 +1,289 @@
+using System;
+using CoveredLot.Client.Drawing;
+using CoveredLot.Core.Layout;
+using CoveredLot.Core.Pictures;
+using PuzzleCore;
+using UnityEngine.UIElements;
+
+namespace CoveredLot.Client.Paper
+{
+    /// <summary>
+    /// The day's ticket on the Daily Lot's page (docs/design-q198/pick/daily.html): its date, the largest thing on the
+    /// screen; what the player should know before the try, or what came of it; everyone's first tries once the player's has
+    /// ended; and the player's days. The covered lot lies over the paper's edge until then, and a stamp over the date from
+    /// then on. On a phone and a tall window its stubs hang one under the other; on a square window it lies open, two over
+    /// two, and on a wide one its three stand side by side. The sheet has the sizes; a ticket is made anew for each page and
+    /// each size of the paper.
+    /// </summary>
+    public sealed class DayTicket : VisualElement
+    {
+        private readonly Ink _ink;
+        private readonly TicketForm _form;
+
+        public DayTicket(Ink ink, DailyPicture picture, TicketForm form)
+        {
+            _ink = ink;
+            _form = form;
+            AddToClassList(StyleNames.DailyTicket);
+            pickingMode = PickingMode.Ignore;
+            Add(PaperOf(picture));
+            Add(OverThePaper(picture.Face));
+        }
+
+        private bool HangsInOneColumn => _form is TicketForm.Phone or TicketForm.Split or TicketForm.Tall;
+
+        /// <summary>
+        /// The paper with its stubs. Before the try has ended a wide window's words stand in the middle stub, under the
+        /// covered lot, which on a square window has the middle stub to itself; the other windows have no middle stub yet.
+        /// </summary>
+        private TicketPaper PaperOf(DailyPicture picture)
+        {
+            bool hasEnded = picture.Everyone.TryGet(out EveryonePicture? everyone);
+            VisualElement date = DateOf(picture);
+            VisualElement words = Box(StyleNames.DailyWords);
+            VisualElement middle = Box(StyleNames.DailyMiddle);
+            VisualElement days = DaysOf(picture.Days);
+            bool wordsStandInTheMiddle = _form == TicketForm.Wide && !hasEnded;
+            AddWords(wordsStandInTheMiddle ? middle : words, picture.Face);
+            if (everyone is not null)
+            {
+                AddEveryone(middle, everyone);
+            }
+
+            VisualElement front = Box(StyleNames.DailyFront, date);
+            if (!wordsStandInTheMiddle)
+            {
+                front.Add(words);
+            }
+
+            VisualElement rest = Box(StyleNames.DailyRest);
+            if (hasEnded || !HangsInOneColumn)
+            {
+                rest.Add(middle);
+            }
+
+            rest.Add(days);
+            var paper = new TicketPaper(_ink, PaperFoot.Cut, PaperCut.Large, StyleNames.DailyPaper);
+            paper.Add(front);
+            paper.Add(rest);
+            if (_form == TicketForm.Square)
+            {
+                paper.MakeOf(date, words, middle, days);
+            }
+            else
+            {
+                paper.MakeOf(front, middle, days);
+            }
+
+            return paper;
+        }
+
+        private static VisualElement DateOf(DailyPicture picture)
+        {
+            VisualElement date = Box(StyleNames.DailyDate);
+            AddFitted(StyleNames.DailyWeekday, picture.Weekday);
+            AddFitted(StyleNames.DailyNumber, picture.DayOfMonth);
+            AddFitted(StyleNames.DailyMonth, picture.Month);
+            return date;
+
+            void AddFitted(string className, string text)
+            {
+                var line = new FittedLabel(className);
+                line.Show(text);
+                date.Add(line);
+            }
+        }
+
+        /// <summary>The covered lot with its gold, or the stamp of how the day went.</summary>
+        private VisualElement OverThePaper(DailyFacePicture face) => face switch
+        {
+            DailyFacePicture.Covered covered => LotWith(covered.GoldTag),
+            DailyFacePicture.TryOpen open => LotWith(open.GoldTag),
+            DailyFacePicture.Solved solved => Box(StyleNames.DailyMark, StampFigure.WithStars(solved.Stamp, solved.Stars)),
+            DailyFacePicture.NotSolved unsolved => Box(StyleNames.DailyMark, StampFigure.Quiet(unsolved.Stamp)),
+            DailyFacePicture.SolvedLater later => Box(StyleNames.DailyMark, StampFigure.WithLine(later.Stamp, later.Under)),
+            _ => throw new ArgumentOutOfRangeException(nameof(face), "Nothing lies over the paper for this face of the day."),
+        };
+
+        private VisualElement LotWith(string gold)
+        {
+            var tag = new GoldTag(_ink);
+            tag.Show(gold);
+            return Box(StyleNames.DailyLot, new CoveredLotFigure(_ink), tag);
+        }
+
+        private void AddWords(VisualElement stub, DailyFacePicture face)
+        {
+            switch (face)
+            {
+                case DailyFacePicture.Covered covered:
+                    VisualElement tries = PaperText.Lines(StyleNames.DailyLines, new[] { covered.FirstTryCounts, covered.LaterTries });
+                    tries.AddToClassList(StyleNames.PaperSay);
+                    stub.Add(Box(StyleNames.DailyText, PaperText.Sentence(StyleNames.PaperBold, covered.SameForAll), tries));
+                    break;
+                case DailyFacePicture.TryOpen open:
+                    VisualElement cry = Box(
+                        StyleNames.DailyText,
+                        PaperText.Print(StyleNames.DailyCry, open.OpenStart),
+                        PaperText.Print(StyleNames.DailyCry, open.OpenEnd),
+                        PaperText.Sentence(StyleNames.PaperBold, open.FinishToday));
+                    cry.AddToClassList(StyleNames.DailyOpen);
+                    stub.Add(cry);
+                    break;
+                case DailyFacePicture.Solved solved:
+                    stub.Add(ResultOf(solved));
+                    break;
+                case DailyFacePicture.NotSolved unsolved:
+                    AddParAndWhatCounts(stub, unsolved);
+                    break;
+                case DailyFacePicture.SolvedLater later when _form == TicketForm.Square:
+                    stub.Add(new EmptyBays(_ink, later.LotBays, later.ParBays, later.ParFlag));
+                    break;
+                case DailyFacePicture.SolvedLater later:
+                    stub.Add(ParOf(later.ParWord, later.Par));
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(face), "The ticket has no words for this face of the day.");
+            }
+        }
+
+        /// <summary>What the win came to: its bays, the par, and its gold.</summary>
+        private VisualElement ResultOf(DailyFacePicture.Solved solved) => Box(
+            StyleNames.DailyResult,
+            Box(
+                StyleNames.DailyPairs,
+                Box(StyleNames.DailyPair, PaperText.Figure(solved.Bays), PaperText.Caption(solved.BaysWord)),
+                Box(StyleNames.DailyPair, PaperText.Caption(solved.ParWord), PaperText.Figure(solved.Par))),
+            Box(StyleNames.DailyPair, new CoinsFigure(_ink), PaperText.Figure(solved.Gold), PaperText.Caption(solved.GoldWord)));
+
+        /// <summary>
+        /// Par, and that a later try still counts. On the one hanging ticket par stands on the month's line, over this stub,
+        /// so it is placed from the stub itself; on the open ones it stands before the sentence.
+        /// </summary>
+        private void AddParAndWhatCounts(VisualElement stub, DailyFacePicture.NotSolved unsolved)
+        {
+            VisualElement par = ParOf(unsolved.ParWord, unsolved.Par);
+            VisualElement counts = PaperText.Lines(StyleNames.DailyCounts, new[] { unsolved.LaterCountsStart, unsolved.LaterCountsEnd });
+            if (HangsInOneColumn)
+            {
+                stub.Add(counts);
+                stub.Add(par);
+                return;
+            }
+
+            stub.Add(Box(StyleNames.DailyAside, par, counts));
+        }
+
+        private static VisualElement ParOf(string word, string par) =>
+            Box(StyleNames.DailyPar, PaperText.Caption(word), PaperText.Figure(par));
+
+        private void AddEveryone(VisualElement middle, EveryonePicture everyone)
+        {
+            switch (everyone)
+            {
+                case EveryonePicture.Figures figures:
+                    middle.Add(Box(
+                        StyleNames.DailyPercent,
+                        PaperText.Print(StyleNames.DailyPercentFigure, figures.Percent),
+                        PaperText.Caption(figures.SolvedIt)));
+                    middle.Add(new TriesChart(_ink, figures, _form));
+                    break;
+                case EveryonePicture.Later later:
+                    middle.Add(PaperText.Sentence(StyleNames.DailyFiguresLine, later.Line));
+                    break;
+                case EveryonePicture.NotCounted notCounted:
+                    middle.Add(PaperText.Sentence(StyleNames.DailyFiguresLine, notCounted.Line));
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(everyone), "The ticket has no stub for these figures.");
+            }
+        }
+
+        /// <summary>The player's days: the row of seven, the totals, and the reward, which on the first day stands beside the one total.</summary>
+        private VisualElement DaysOf(DailyDaysPicture days)
+        {
+            VisualElement totals = Box(StyleNames.DailyTotals);
+            VisualElement stub;
+            switch (days)
+            {
+                case DailyDaysPicture.FirstDay first:
+                    totals.Add(MainTotalOf(first.Solved, first.SolvedWords));
+                    AddReward(totals, first.Reward);
+                    stub = Box(StyleNames.DailyDays, RowOf(first.Row, showsPoints: false), totals);
+                    break;
+                case DailyDaysPicture.Running running:
+                    totals.Add(MainTotalOf(running.Solved, running.SolvedWords));
+                    totals.Add(Box(StyleNames.DailyTotal, PaperText.Figure(running.InARow), WordsOf(running.InARowWords)));
+                    totals.Add(Box(StyleNames.DailyTotal, WordsOf(ReadOnlyArray.Of(running.BestWord)), PaperText.Figure(running.Best)));
+                    stub = Box(StyleNames.DailyDays, RowOf(running.Row, showsPoints: true), totals);
+                    AddReward(stub, running.Reward);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(days), "The ticket has no stub for these days.");
+            }
+
+            return stub;
+        }
+
+        /// <summary>The seven days, each its name over its hole, and over its points in a row that shows them, one without any left blank.</summary>
+        private VisualElement RowOf(ReadOnlyArray<DailyDayPicture> days, bool showsPoints)
+        {
+            VisualElement row = Box(StyleNames.DailyWeek);
+            foreach (DailyDayPicture day in days)
+            {
+                var hole = new HoleFigure(_ink);
+                hole.Show(day.Hole);
+                VisualElement column = Box(StyleNames.DailyDay, PaperText.Caption(day.Name), hole);
+                column.EnableInClassList(StyleNames.DailyToday, day.IsToday);
+                if (showsPoints)
+                {
+                    column.Add(PaperText.Print(StyleNames.DailyPoints, day.Points.Or(string.Empty)));
+                }
+
+                row.Add(column);
+            }
+
+            return row;
+        }
+
+        private static VisualElement MainTotalOf(string figure, ReadOnlyArray<string> words)
+        {
+            VisualElement total = Box(StyleNames.DailyTotal, PaperText.Figure(figure), WordsOf(words));
+            total.AddToClassList(StyleNames.DailyTotalMain);
+            return total;
+        }
+
+        /// <summary>A total's words, one under the other.</summary>
+        private static VisualElement WordsOf(ReadOnlyArray<string> words)
+        {
+            VisualElement stack = Box(StyleNames.DailyTotalWords);
+            foreach (string word in words)
+            {
+                stack.Add(PaperText.Caption(word));
+            }
+
+            return stack;
+        }
+
+        private static void AddReward(VisualElement place, Option<RewardLine> reward)
+        {
+            if (reward.TryGet(out RewardLine? line))
+            {
+                VisualElement print = PaperText.Lines(StyleNames.DailyReward, new[] { line.Days, line.Gold });
+                print.AddToClassList(StyleNames.PaperSay);
+                place.Add(print);
+            }
+        }
+
+        private static VisualElement Box(string className, params VisualElement[] content)
+        {
+            VisualElement box = Classed.Element(className, PickingMode.Ignore);
+            foreach (VisualElement element in content)
+            {
+                box.Add(element);
+            }
+
+            return box;
+        }
+    }
+}

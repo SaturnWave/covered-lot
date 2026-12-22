@@ -21,7 +21,7 @@ namespace CoveredLot.Client
     /// The root of the screens in the user's design (Covered Lot v2). It holds one view of each screen and shows the one the
     /// navigator's screen names, changing screens as the prototype does: the new screen fades in over 260 ms and grows or
     /// shrinks into place over 420 ms while the old one fades out the other way (the code screen, then home or the list,
-    /// then play, then the rules), taking no more touches from the moment it starts to leave. Rules shows the rules over
+    /// then the Daily Lot's page, then play, then the rules), taking no more touches from the moment it starts to leave. Rules shows the rules over
     /// the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both,
     /// as it tells the leave card's coming and going (<see cref="PlayCovered"/>). With the play data (P12 item 8), the
     /// consent screen covers the home screen and the level list until the player answers. The settings (P12 item 11), which
@@ -52,6 +52,7 @@ namespace CoveredLot.Client
         private readonly ProblemView _problems;
         private readonly FirstLaunchView _firstLaunch;
         private readonly HomeView _home;
+        private readonly DailyView _daily;
         private readonly RulesView _rules;
         private readonly SettingsView _settings;
 
@@ -133,12 +134,13 @@ namespace CoveredLot.Client
             _problems = new ProblemView(_ink, build);
             _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
             _home = new HomeView(navigator, _ink, _homeClock, _attractClock, Repaint, ShowRules, ShowSettings);
+            _daily = new DailyView(navigator, _ink, Repaint);
             _rules = new RulesView(_ink, HideRules);
             _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData);
             _dataView = playData.TryGet(out IPlayDataChoice? choice)
                 ? Option.Some(new PlayDataView(navigator, _ink, choice, HideTestData, Repaint))
                 : Option.None<PlayDataView>();
-            var views = new List<VisualElement> { _firstLaunch, _home, _list, _problems, _play, _rules, _settings };
+            var views = new List<VisualElement> { _firstLaunch, _home, _list, _problems, _daily, _play, _rules, _settings };
             if (_dataView.TryGet(out PlayDataView? dataView))
             {
                 views.Add(dataView);
@@ -169,6 +171,7 @@ namespace CoveredLot.Client
             RegisterCallback<GeometryChangedEvent>(_ => FollowTheWindow());
             schedule.Execute(Tick).Every(0);
             ApplySettings();
+            _navigator.DailyChanged = Repaint;
             Repaint();
         }
 
@@ -254,6 +257,12 @@ namespace CoveredLot.Client
                 case AppScreen.Home home when screenShown:
                     _home.Show(home);
                     break;
+                case AppScreen.Daily daily when screenShown:
+                    _daily.Show(daily);
+                    break;
+                case AppScreen.PlayingDaily playing when screenShown:
+                    _play.Show(playing.Play.Session);
+                    break;
             }
 
             if (next != _home)
@@ -296,6 +305,7 @@ namespace CoveredLot.Client
 
             _play.Shape(shape);
             _home.Shape(shape);
+            _daily.Shape(shape);
         }
 
         /// <summary>
@@ -309,6 +319,7 @@ namespace CoveredLot.Client
             _problems.Pad(insets);
             _firstLaunch.Pad(insets);
             _home.Pad(insets);
+            _daily.Pad(insets);
             _rules.Pad(insets);
             _settings.Pad(insets);
             if (_dataView.TryGet(out PlayDataView? dataView))
@@ -473,12 +484,14 @@ namespace CoveredLot.Client
             AppScreen.Problems => _problems,
             AppScreen.FirstLaunch => _firstLaunch,
             AppScreen.Home => _home,
+            AppScreen.Daily => _daily,
+            AppScreen.PlayingDaily => _play,
             _ => throw new InvalidOperationException("The screen host has no view for this kind of app screen."),
         };
 
         /// <summary>The prototype's order of the screens: one later in it grows in from smaller, one earlier from larger.</summary>
         private int OrderOf(VisualElement view) =>
-            view == _firstLaunch ? 0 : view == _home || view == _list || view == _problems ? 1 : view == _play ? 2 : 3;
+            view == _firstLaunch ? 0 : view == _home || view == _list || view == _problems ? 1 : view == _daily ? 2 : view == _play ? 3 : 4;
 
         private void Change(VisualElement next)
         {
@@ -587,6 +600,7 @@ namespace CoveredLot.Client
             _problems.InkResolved();
             _firstLaunch.InkResolved();
             _home.InkResolved();
+            _daily.InkResolved();
             _rules.InkResolved();
             _settings.InkResolved();
             if (_dataView.TryGet(out PlayDataView? dataView))

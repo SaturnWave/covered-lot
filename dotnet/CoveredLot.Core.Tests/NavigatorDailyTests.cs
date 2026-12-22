@@ -418,6 +418,25 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void Nothing_helps_the_player_in_a_try_and_a_level_after_it_has_its_help_again()
+        {
+            Navigator navigator = Started();
+            Begun(navigator);
+
+            Assert.False(navigator.HasInsight);
+            Assert.False(navigator.CanPlayAgain);
+            Assert.False(navigator.CanConcede);
+
+            navigator.LeaveTheTry();
+            navigator.LeaveDaily();
+            navigator.Play();
+
+            Assert.True(navigator.HasInsight);
+            Assert.True(navigator.CanPlayAgain);
+            Assert.True(navigator.CanConcede);
+        }
+
+        [Fact]
         public void A_level_has_no_try_to_leave_or_give_up()
         {
             Navigator navigator = Started();

@@ -4,7 +4,7 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client.Drawing
 {
     /// <summary>
-    /// The bevel along a top's edge (the design's bevel): a line <see cref="Width"/> units wide centred on the top's
+    /// The bevel along a top's edge (the design's bevel): a line, <see cref="Width"/> units wide on the lot, centred on the top's
     /// outline, light at the outline's top, clear <see cref="ClearAt"/> of the way down and shaded at its bottom. It is
     /// drawn as a mesh whose vertices carry the gradient's colours (<see cref="BevelMesh"/>), not with Painter2D's gradient
     /// stroke, which leaks on Unity 6000.3: each Stroke() with a strokeFillGradient on a MeshGenerationContext's painter
@@ -28,9 +28,13 @@ namespace CoveredLot.Client.Drawing
         private static readonly BevelMesh Mesh = new();
 
         /// <summary>Draws the bevel along the closed, convex outline of the first count points, moved by the offset.</summary>
-        public static void Draw(MeshGenerationContext context, Vector2[] outline, int count, Vector2 offset, BevelInk ink)
+        public static void Draw(MeshGenerationContext context, Vector2[] outline, int count, Vector2 offset, BevelInk ink) =>
+            Draw(context, outline, count, offset, ink, Width);
+
+        /// <summary>Draws the bevel this many units wide, for a piece drawn larger or smaller than the lot's.</summary>
+        public static void Draw(MeshGenerationContext context, Vector2[] outline, int count, Vector2 offset, BevelInk ink, float width)
         {
-            Mesh.Build(outline, count, offset, ink, 1f / context.visualElement.scaledPixelsPerPoint);
+            Mesh.Build(outline, count, offset, ink, 1f / context.visualElement.scaledPixelsPerPoint, width);
             Meshes.Draw(context, Mesh.Vertices, Mesh.Indices);
         }
     }

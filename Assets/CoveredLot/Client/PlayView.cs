@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Paper;
 using CoveredLot.Client.Stage;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
@@ -35,7 +36,9 @@ namespace CoveredLot.Client
     /// stands. Once the player chooses on a fail's card, Retry, an option or the leave card's Home, a player whose play
     /// data is logged is asked whose fault the fail was, and the choice is made at the answer or at SKIP (P12 item 8,
     /// Q98); Give up and the top bar's Restart ask nothing. A tester has no Play again and, once the level is won, no
-    /// Restart.
+    /// Restart. A try at the Daily Lot (Q182) is played here too: its plate has the day, and it has neither Insight nor a
+    /// restart, as nothing helps the player in it. Home asks on a paper slip before it leaves a try in play, and a try that
+    /// has ended shows no card: its day's page says what came of it.
     /// </summary>
     public sealed class PlayView : VisualElement, IStageEvents
     {
@@ -129,6 +132,9 @@ namespace CoveredLot.Client
         private readonly Paragraph _leaveLine = new(Copy.GiveUpLine);
         private readonly Label _leaveHomeLabel;
         private readonly PlateButton _surveyCard = new(chamfer: 12, depth: 0, null);
+
+        /// <summary>Asks before a try at the Daily Lot is left, over the whole screen.</summary>
+        private readonly SlipView _leaveSlip;
         private readonly PlateButton _winCard = new(chamfer: 14, depth: 0, null);
         private readonly Label _winKicker = Classed.Label(StyleNames.WinKicker, PickingMode.Ignore);
         private readonly StarFigure[] _winStars = { new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round) };
@@ -408,8 +414,10 @@ namespace CoveredLot.Client
             _cardLane.Add(_sheetShade);
             _cardLane.Add(_sheet);
 
+            _leaveSlip = new SlipView(ink, PressLeaveSlip);
             Add(_backdrop);
             Add(_column);
+            Add(_leaveSlip);
             HideOverlays();
             foreach (VisualElement reporter in new VisualElement[] { _lotBand, _baysBand, _column, _body, _main, _under, _tags, _boosters })
             {
@@ -475,6 +483,7 @@ namespace CoveredLot.Client
 
             bool relaid = shape.Layout != _shape.Layout;
             _shape = shape;
+            _leaveSlip.Shape(shape);
             if (relaid)
             {
                 Arrange();
@@ -704,6 +713,13 @@ namespace CoveredLot.Client
             _toast.Hide(at: true);
             CloseSheet();
             EndPicture end = EndPicture.Of(_session);
+            if (_navigator.Screen is AppScreen.PlayingDaily)
+            {
+                Paint(_session);
+                TryEnded(end);
+                return;
+            }
+
             switch (end)
             {
                 case EndPicture.Cleared cleared:
@@ -734,6 +750,13 @@ namespace CoveredLot.Client
                 case LevelPlate.Numbered numbered:
                     _plateKicker.text = numbered.Kicker;
                     _plateNumber.text = numbered.Number;
+                    ShowIf(_plateKicker, true);
+                    ShowIf(_plateNumber, true);
+                    ShowIf(_plateName, false);
+                    break;
+                case LevelPlate.Dated dated:
+                    _plateKicker.text = dated.Kicker;
+                    _plateNumber.text = dated.Day;
                     ShowIf(_plateKicker, true);
                     ShowIf(_plateNumber, true);
                     ShowIf(_plateName, false);
@@ -1227,10 +1250,17 @@ namespace CoveredLot.Client
         /// it goes; on a tester's next level its line tells what Give up does: open the level after it, or on the last end
         /// the test (Q88). A press another finger still holds on the lot is let go, so that no move is made and no mark
         /// sheet opens under the card. Over a level won, Home leaves at once; while the survey asks or the simulated ad
-        /// plays, or the card shows already, Home does nothing.
+        /// plays, or the card shows already, Home does nothing. From a try at the Daily Lot it leaves for the day's page,
+        /// asking first on the slip while there is something to lose.
         /// </summary>
         private void Leave()
         {
+            if (_navigator.Screen is AppScreen.PlayingDaily)
+            {
+                AskOrLeaveTheTry();
+                return;
+            }
+
             if (!_navigator.CanConcede)
             {
                 BackToList();
@@ -1261,6 +1291,81 @@ namespace CoveredLot.Client
 
             DropIn(_leaveCard);
             LeaveCardShown?.Invoke(true);
+        }
+
+        /// <summary>Home, in a try at the Daily Lot: the slip asks when the navigator says so, and otherwise the try is left at once.</summary>
+        private void AskOrLeaveTheTry()
+        {
+            if (!_navigator.AsksBeforeLeaving.TryGet(out LeavingTheTry leaving))
+            {
+                LeaveTheTry();
+                return;
+            }
+
+            _scene.CancelPress();
+            CloseSheet();
+            _leaveSlip.Show(Option.Some(SlipPicture.Of(leaving)));
+        }
+
+        private void PressLeaveSlip(SlipAct act)
+        {
+            _leaveSlip.Show(Option.None<SlipPicture>());
+            switch (act)
+            {
+                case SlipAct.KeepPlaying:
+                    break;
+                case SlipAct.Leave:
+                    LeaveTheTry();
+                    break;
+                case SlipAct.GiveUp:
+                    _ = _navigator.GiveUpTheTry();
+                    _screenChanged();
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(act), act, "The slip over a try has no such plate.");
+            }
+        }
+
+        private void LeaveTheTry()
+        {
+            _navigator.LeaveTheTry();
+            _screenChanged();
+        }
+
+        /// <summary>
+        /// The try at the Daily Lot has ended, and its last motion has played: a win goes to the day's page at once, where
+        /// its stamp and stars are; a fail first says in a toast why it ended, as the page says only that it did.
+        /// </summary>
+        private void TryEnded(EndPicture end)
+        {
+            switch (end)
+            {
+                case EndPicture.Cleared:
+                    LeaveTheTry();
+                    break;
+                case EndPicture.BaysFull full:
+                    _ui.Start(LeaveAfter(full.Text));
+                    break;
+                case EndPicture.NoMoveLeft stuck:
+                    _ui.Start(LeaveAfter(stuck.Text));
+                    break;
+                case EndPicture.Playing:
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(end), "A try at the Daily Lot has no such end.");
+            }
+        }
+
+        /// <summary>Says why the try ended for as long as a toast shows, then leaves it, unless the player has left it meanwhile.</summary>
+        private IEnumerator<Cue> LeaveAfter(string why)
+        {
+            GameSession? ended = _session;
+            ShowToast(why, ToastKind.Bad, Option.None<Swatch>());
+            yield return _ui.Wait(ToastShows);
+            if (_navigator.Screen is AppScreen.PlayingDaily playing && playing.Play.Session == ended)
+            {
+                LeaveTheTry();
+            }
         }
 
         /// <summary>
@@ -1516,6 +1621,7 @@ namespace CoveredLot.Client
             ShowIf(_winCard, false);
             ShowIf(_sheet, false);
             ShowIf(_sheetShade, true);
+            _leaveSlip.Show(Option.None<SlipPicture>());
             _dim.style.opacity = 0f;
         }
 

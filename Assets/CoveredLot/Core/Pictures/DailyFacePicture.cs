@@ -101,7 +101,13 @@ namespace CoveredLot.Core.Pictures
         /// <summary>A later try solved the lot: the red stamp without stars, which says so, and the par.</summary>
         public sealed class SolvedLater : DailyFacePicture
         {
-            internal SolvedLater(DailyResult result) => Par = Copy.DailyNumber(result.Par.Bays.Value);
+            internal SolvedLater(DailyStanding.Played played)
+            {
+                LotBays = played.Bays.Value;
+                ParBays = played.Result.Par.Bays.Value;
+                Par = Copy.DailyNumber(ParBays);
+                ParFlag = Copy.DailyParFlag(ParBays);
+            }
 
             public string Stamp { get; } = Copy.DailySolved;
 
@@ -111,6 +117,15 @@ namespace CoveredLot.Core.Pictures
             public string ParWord { get; } = Copy.DailyPar;
 
             public string Par { get; }
+
+            /// <summary>How many bays the lot has, which a square window's ticket shows empty, with the flag after par's.</summary>
+            public int LotBays { get; }
+
+            /// <summary>How many bays par is.</summary>
+            public int ParBays { get; }
+
+            /// <summary>"PAR 3", on that flag.</summary>
+            public string ParFlag { get; }
         }
 
         internal static DailyFacePicture Of(DailyStanding standing) => standing switch
@@ -118,7 +133,7 @@ namespace CoveredLot.Core.Pictures
             DailyStanding.NotPlayed => new Covered(),
             DailyStanding.Open => new TryOpen(),
             DailyStanding.Played { Result: { End: DailyEnd.Won } result } => new Solved(result),
-            DailyStanding.Played { IsSolvedLater: true } played => new SolvedLater(played.Result),
+            DailyStanding.Played { IsSolvedLater: true } played => new SolvedLater(played),
             DailyStanding.Played played => new NotSolved(played.Result),
             _ => throw new ArgumentOutOfRangeException(nameof(standing), "The ticket has no face for this standing."),
         };

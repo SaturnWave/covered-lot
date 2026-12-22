@@ -373,9 +373,10 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Whether the player has Insight at all (P12 item 4): in the greybox only a player who does not play in order, the
-        /// owner, as the debug grant, and a navigator made over a catalogue; testers get none (Q93).
+        /// owner, as the debug grant, and a navigator made over a catalogue; testers get none (Q93). No one has it in a try at
+        /// the Daily Lot, where nothing helps the player (K7).
         /// </summary>
-        public bool HasInsight => !PlaysInOrder;
+        public bool HasInsight => !PlaysInOrder && !(Screen is AppScreen.PlayingDaily);
 
         /// <summary>
         /// Whether the level in play can still use its Insight: the player has Insight (<see cref="HasInsight"/>); once per

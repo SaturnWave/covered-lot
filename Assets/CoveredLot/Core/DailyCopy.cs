@@ -133,6 +133,9 @@ namespace CoveredLot.Core
         /// <summary>A number of the Daily Lot's page in digits: a day of the month, a count of days, league points.</summary>
         internal static string DailyNumber(int value) => Number(value);
 
+        /// <summary>The flag after par's bay: "PAR 3".</summary>
+        internal static string DailyParFlag(int bays) => DailyPar + " " + Number(bays);
+
         /// <summary>The gold tag on the covered lot: "30 GOLD".</summary>
         internal static string GoldTag(Gold gold) => Number(gold.Value) + " " + DailyGold;
 

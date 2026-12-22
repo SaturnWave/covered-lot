@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Paper;
 using CoveredLot.Client.Stage;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
@@ -31,7 +33,8 @@ namespace CoveredLot.Client
     /// design C's menu stands beside the attract lot: the title, the CAMPAIGN ticket (the next level and the stars won)
     /// over PLAY, and the strip's rows at its foot; on a wide window the bar tops the menu. Once every level is played the
     /// note that the test is over stands in PLAY's place, and in the ticket's. Testers play in order, so on their home only
-    /// the next level's cell opens a level, as PLAY does; on the owner's a passed level's cell opens that level too.
+    /// the next level's cell opens a level, as PLAY does; on the owner's a passed level's cell opens that level too. Once the
+    /// owner has the Daily Lot, its ticket (<see cref="HomeTicket"/>, Q199) lies over the levels in every layout.
     /// </summary>
     public sealed class HomeView : VisualElement, IStageEvents
     {
@@ -109,6 +112,9 @@ namespace CoveredLot.Client
         /// <summary>The owner's LEVELS plate (Q179): the grid and its word; no one else's home shows it.</summary>
         private readonly PlateButton _levelList;
 
+        /// <summary>The ticket to the Daily Lot's page, for a player who has it.</summary>
+        private readonly HomeTicket _ticket;
+
         /// <summary>The home last shown, which a change of layout paints again: each layout's strip shows its own levels.</summary>
         private Option<AppScreen.Home> _shown;
         private Option<CatalogueEntry> _attractEntry;
@@ -174,9 +180,11 @@ namespace CoveredLot.Client
             _campaign.Add(CampaignTicket(ink));
             _campaign.Add(_menuPlay);
             _done.AddToClassList(StyleNames.DoneNote);
+            _ticket = new HomeTicket(ink, ShowDaily);
 
             Add(_backdrop);
             Add(_column);
+            LayTicket();
             Arrange();
             _attract.RegisterCallback<GeometryChangedEvent>(_ =>
             {
@@ -286,6 +294,7 @@ namespace CoveredLot.Client
 
             bool relaid = shape.Layout != _shape.Layout;
             _shape = shape;
+            LayTicket();
             if (relaid)
             {
                 Arrange();
@@ -301,6 +310,14 @@ namespace CoveredLot.Client
             FitMenu();
         }
 
+        /// <summary>Sizes the ticket for the window, and keeps it under the fold of an inner screen held sideways.</summary>
+        private void LayTicket()
+        {
+            PaperSize.SetOn(this, _shape.Ticket);
+            EnableInClassList(StyleNames.FoldAcross, _shape.FoldsAcrossTheMiddle);
+            _ticket.Lay(_shape.Ticket);
+        }
+
         private void PadForLayout()
         {
             ColumnPadding padding = ColumnPadding.ForHome(_shape.Layout, _insets);
@@ -312,9 +329,10 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Builds the home's tree for its layout, with as many rows of level cells as its strip holds. Design A's column: the
-        /// bar, the lead (the title over the attract lot), the levels and PLAY, or the note in PLAY's place. Design C's page:
-        /// the menu (the title, the CAMPAIGN ticket with PLAY or the note in their place, and the levels) beside the attract
-        /// lot, under the bar on a square window and with the bar at the menu's top on a wide one.
+        /// bar, the lead (the title over the attract lot), the Daily Lot's ticket, the levels and PLAY, or the note in PLAY's
+        /// place. Design C's page: the menu (the title, the CAMPAIGN ticket with PLAY or the note in their place, the Daily
+        /// Lot's ticket and the levels) beside the attract lot, under the bar on a square window and with the bar at the menu's
+        /// top on a wide one.
         /// </summary>
         private void Arrange()
         {
@@ -333,17 +351,17 @@ namespace CoveredLot.Client
             {
                 case ScreenLayout.Column:
                     Place(_lead, _titleRow, _attract);
-                    Place(_content, _bar, _lead, _levels, _columnPlay, _done);
+                    Place(_content, _bar, _lead, _ticket, _levels, _columnPlay, _done);
                     break;
                 case ScreenLayout.Square:
                     PlaceTheUpperMenu();
-                    Place(_menu, _upper, _levels);
+                    Place(_menu, _upper, _ticket, _levels);
                     Place(_page, _menu, _attract);
                     Place(_content, _bar, _page);
                     break;
                 case ScreenLayout.Wide:
                     PlaceTheUpperMenu();
-                    Place(_menu, _bar, _upper, _levels);
+                    Place(_menu, _bar, _upper, _ticket, _levels);
                     Place(_page, _menu, _attract);
                     Place(_content, _page);
                     break;
@@ -469,7 +487,7 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Paints the home's levels: their line, the cells of the layout's strip, PLAY's line and the CAMPAIGN ticket, or the
-        /// note in PLAY's and the ticket's place once every level is played.
+        /// note in PLAY's and the ticket's place once every level is played; and the Daily Lot's ticket, for a player who has it.
         /// </summary>
         private void Paint(AppScreen.Home home)
         {
@@ -487,6 +505,12 @@ namespace CoveredLot.Client
             _columnPlay.style.display = playing ? DisplayStyle.Flex : DisplayStyle.None;
             _campaign.style.display = playing ? DisplayStyle.Flex : DisplayStyle.None;
             _done.style.display = playing ? DisplayStyle.None : DisplayStyle.Flex;
+            bool hasDaily = home.DailyTicket.TryGet(out DailyPage? today);
+            EnableInClassList(StyleNames.HomeWithTicket, hasDaily);
+            if (today is not null)
+            {
+                _ticket.Show(DailyTicketPicture.Of(today));
+            }
         }
 
         /// <summary>Stops the home screen's motions, as the screen is left.</summary>
@@ -684,6 +708,12 @@ namespace CoveredLot.Client
         private void ShowLevelList()
         {
             _navigator.ShowLevelList();
+            _screenChanged();
+        }
+
+        private void ShowDaily()
+        {
+            _navigator.ShowDaily();
             _screenChanged();
         }
 

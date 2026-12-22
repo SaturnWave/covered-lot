@@ -110,6 +110,7 @@ namespace CoveredLot.Core.Tests
 
             DailyFacePicture.SolvedLater face = Assert.IsType<DailyFacePicture.SolvedLater>(page.Face);
             Assert.Equal(("SOLVED", "ON A LATER TRY", "PAR", Number(Par)), (face.Stamp, face.Under, face.ParWord, face.Par));
+            Assert.Equal((Bays, Par, "PAR " + Number(Par)), (face.LotBays, face.ParBays, face.ParFlag));
             Assert.True(FiguresOf(page).Unsolved.IsYours);
         }
 

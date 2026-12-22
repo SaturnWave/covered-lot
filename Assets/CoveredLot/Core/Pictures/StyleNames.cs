@@ -316,11 +316,179 @@ namespace CoveredLot.Core.Pictures
         /// <summary>A line of the debug overlay (P12 item 10), which looks as the development line does.</summary>
         public const string DevOverlayLine = "cl-dev-overlay-line";
 
+        /// <summary>
+        /// The size a screen's paper tickets are printed in (Q199), one class for each <see cref="TicketForm"/>, on the
+        /// screen; and beside it, on a square or a wide window, the class the two share.
+        /// </summary>
+        public const string PaperPhone = "cl-paper-phone";
+        public const string PaperSplit = "cl-paper-split";
+        public const string PaperTall = "cl-paper-tall";
+        public const string PaperSquare = "cl-paper-square";
+        public const string PaperWide = "cl-paper-wide";
+        public const string PaperLarge = "cl-paper-large";
+
+        /// <summary>The bar over a paper ticket: Back and the page's name.</summary>
+        public const string PaperBar = "cl-paper-bar";
+
+        /// <summary>The paper's print: a small caption, a figure, and a sentence in lines, or its heavier kind.</summary>
+        public const string PaperCaption = "cl-paper-caption";
+        public const string PaperFigure = "cl-paper-figure";
+        public const string PaperSay = "cl-paper-say";
+        public const string PaperBold = "cl-paper-bold";
+
+        /// <summary>What lies on the paper: a lot under one big tarp, the tag with a win's gold, a punched hole, and a stack of coins.</summary>
+        public const string CoveredLot = "cl-covered-lot";
+        public const string GoldTag = "cl-gold-tag";
+        public const string GoldTagWord = "cl-gold-tag-word";
+        public const string Hole = "cl-hole";
+        public const string Coins = "cl-coins";
+
+        /// <summary>The rubber stamp: its word, and under it a second line or the win's stars; in the dull ink for a day not solved.</summary>
+        public const string Stamp = "cl-stamp";
+        public const string StampQuiet = "cl-stamp-quiet";
+        public const string StampWord = "cl-stamp-word";
+        public const string StampUnder = "cl-stamp-under";
+        public const string StampStars = "cl-stamp-stars";
+
+        /// <summary>Par's flag on the paper: its pole, and the word on its pennant.</summary>
+        public const string PaperFlag = "cl-paper-flag";
+        public const string PaperFlagWord = "cl-paper-flag-word";
+
+        /// <summary>The tag that marks the player's own tarp among everyone's tries.</summary>
+        public const string YouTag = "cl-you-tag";
+        public const string YouTagWord = "cl-you-tag-word";
+
+        /// <summary>
+        /// The Daily Lot's page, and what its paper is set for: after the first try, the lot solved on a later one, the day
+        /// not solved, and the player's very first Daily Lot.
+        /// </summary>
+        public const string Daily = "cl-daily";
+        public const string DailyAfter = "cl-daily-after";
+        public const string DailyLater = "cl-daily-later";
+        public const string DailyUnsolved = "cl-daily-unsolved";
+        public const string DailyFirst = "cl-daily-first";
+
+        /// <summary>
+        /// The day's ticket: its paper in two halves, the date over the words, and everyone's tries over the days; and over
+        /// the paper the covered lot, or the stamp.
+        /// </summary>
+        public const string DailyTicket = "cl-daily-ticket";
+        public const string DailyPaper = "cl-daily-paper";
+        public const string DailyFront = "cl-daily-front";
+        public const string DailyRest = "cl-daily-rest";
+        public const string DailyLot = "cl-daily-lot";
+        public const string DailyMark = "cl-daily-mark";
+
+        public const string DailyDate = "cl-daily-date";
+        public const string DailyWeekday = "cl-daily-weekday";
+        public const string DailyNumber = "cl-daily-number";
+        public const string DailyMonth = "cl-daily-month";
+
+        /// <summary>The stub under the date: before the try what the Daily Lot is, or that a try is open; after it what came of it.</summary>
+        public const string DailyWords = "cl-daily-words";
+        public const string DailyText = "cl-daily-text";
+        public const string DailyLines = "cl-daily-lines";
+        public const string DailyOpen = "cl-daily-open";
+        public const string DailyCry = "cl-daily-cry";
+        public const string DailyResult = "cl-daily-result";
+        public const string DailyPairs = "cl-daily-pairs";
+        public const string DailyPair = "cl-daily-pair";
+        public const string DailyAside = "cl-daily-aside";
+        public const string DailyCounts = "cl-daily-counts";
+        public const string DailyPar = "cl-daily-par";
+        public const string DailyBays = "cl-daily-bays";
+
+        /// <summary>The stub of everyone's first tries: how many of them solved it, and the chart, or the line in its place.</summary>
+        public const string DailyMiddle = "cl-daily-middle";
+        public const string DailyPercent = "cl-daily-percent";
+        public const string DailyPercentFigure = "cl-daily-percent-figure";
+        public const string DailyFiguresLine = "cl-daily-figures-line";
+
+        /// <summary>The chart: a bar's count, YOU over the player's own, its body and what it counts under it.</summary>
+        public const string Tries = "cl-tries";
+        public const string TriesBar = "cl-tries-bar";
+        public const string TriesUnsolved = "cl-tries-unsolved";
+        public const string TriesYours = "cl-tries-yours";
+        public const string TriesYou = "cl-tries-you";
+        public const string TriesCount = "cl-tries-count";
+        public const string TriesBody = "cl-tries-body";
+        public const string TriesLabel = "cl-tries-label";
+
+        /// <summary>The stub of the last seven days, the totals and the next reward.</summary>
+        public const string DailyDays = "cl-daily-days";
+        public const string DailyWeek = "cl-daily-week";
+        public const string DailyDay = "cl-daily-day";
+        public const string DailyToday = "cl-daily-today";
+        public const string DailyPoints = "cl-daily-points";
+        public const string DailyTotals = "cl-daily-totals";
+        public const string DailyTotal = "cl-daily-total";
+        public const string DailyTotalMain = "cl-daily-total-main";
+        public const string DailyTotalWords = "cl-daily-total-words";
+        public const string DailyReward = "cl-daily-reward";
+
+        /// <summary>The page's plates, the league's place beside them on square and wide windows, and the plate that waits for the server.</summary>
+        public const string DailyPlates = "cl-daily-plates";
+        public const string DailyLeague = "cl-daily-league";
+        public const string DailyAsking = "cl-daily-asking";
+
+        /// <summary>A plate of one word, as high as PLAY; the lower one stands under a ticket that has said how the day went.</summary>
+        public const string WordPlate = "cl-word-plate";
+        public const string WordPlateLow = "cl-word-plate-low";
+
+        /// <summary>
+        /// The slip: a question or a message on a paper ticket of its own over the dimmed screen, its plates over its foot;
+        /// raised over the fold of an inner screen held sideways.
+        /// </summary>
+        public const string Slip = "cl-slip";
+        public const string SlipRaised = "cl-slip-raised";
+        public const string SlipCard = "cl-slip-card";
+        public const string SlipSheet = "cl-slip-sheet";
+        public const string SlipPart = "cl-slip-part";
+        public const string SlipHeading = "cl-slip-heading";
+        public const string SlipSentence = "cl-slip-sentence";
+        public const string SlipTwo = "cl-slip-two";
+        public const string SlipLine = "cl-slip-line";
+
+        /// <summary>
+        /// The slip's plates: the main one, the others, a plate after another, one that stands alone, and the quiet way out
+        /// with its line; and the plates of the slip that asks before a try is left, whose words are longer.
+        /// </summary>
+        public const string SlipPlates = "cl-slip-plates";
+        public const string SlipLeaving = "cl-slip-leaving";
+        public const string SlipNext = "cl-slip-next";
+        public const string SlipOther = "cl-slip-other";
+        public const string SlipAlone = "cl-slip-alone";
+        public const string SlipQuiet = "cl-slip-quiet";
+        public const string SlipQuietWord = "cl-slip-quiet-word";
+        public const string SlipQuietLine = "cl-slip-quiet-line";
+
+        /// <summary>
+        /// The home with the ticket to the Daily Lot's page, the ticket, its look once the day's first try has ended, its paper
+        /// and two stubs, what is printed on them, and the badge of a page the player has not been on yet.
+        /// </summary>
+        public const string HomeWithTicket = "cl-home-with-ticket";
+        public const string HomeTicket = "cl-home-ticket";
+        public const string HomeTicketPlayed = "cl-home-ticket-played";
+        public const string HomeTicketPaper = "cl-home-ticket-paper";
+        public const string HomeTicketFront = "cl-home-ticket-front";
+        public const string HomeTicketRest = "cl-home-ticket-rest";
+        public const string HomeTicketName = "cl-home-ticket-name";
+        public const string HomeTicketState = "cl-home-ticket-state";
+        public const string HomeTicketWord = "cl-home-ticket-word";
+        public const string HomeTicketDay = "cl-home-ticket-day";
+        public const string HomeTicketBadge = "cl-home-ticket-badge";
+
+        /// <summary>The home on an inner screen held sideways, whose fold runs across the middle.</summary>
+        public const string FoldAcross = "cl-fold-across";
+
         /// <summary>The plates' tones, each a class, one at a time on a plate.</summary>
         public static ReadOnlyArray<string> Tones { get; } = ReadOnlyArray.Of(ToneDark, ToneAccent, ToneOn, ToneRaised, TonePanel);
 
         /// <summary>The layouts' classes, one at a time on the screens' root.</summary>
         public static ReadOnlyArray<string> Layouts { get; } = ReadOnlyArray.Of(LayoutColumn, LayoutSquare, LayoutWide);
+
+        /// <summary>The paper tickets' sizes' classes, one at a time on a screen drawn as tickets.</summary>
+        public static ReadOnlyArray<string> Papers { get; } = ReadOnlyArray.Of(PaperPhone, PaperSplit, PaperTall, PaperSquare, PaperWide);
 
         /// <summary>The element name of the figure of the lot's piece with this number, "piece-3", by which a test that references no engine finds it.</summary>
         public static string PieceElement(int piece) => "piece-" + piece.ToString(CultureInfo.InvariantCulture);
@@ -344,6 +512,17 @@ namespace CoveredLot.Core.Pictures
             ScreenLayout.Square => LayoutSquare,
             ScreenLayout.Wide => LayoutWide,
             _ => throw new ArgumentOutOfRangeException(nameof(layout), "There is no class for this layout."),
+        };
+
+        /// <summary>The class of the size the paper tickets are printed in, which a screen drawn as tickets carries.</summary>
+        public static string Of(TicketForm form) => form switch
+        {
+            TicketForm.Phone => PaperPhone,
+            TicketForm.Split => PaperSplit,
+            TicketForm.Tall => PaperTall,
+            TicketForm.Square => PaperSquare,
+            TicketForm.Wide => PaperWide,
+            _ => throw new ArgumentOutOfRangeException(nameof(form), "There is no class for this form of the tickets."),
         };
     }
 }
