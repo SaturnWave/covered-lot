@@ -163,7 +163,8 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public async Task Friend_duels_make_a_long_record_whose_deletion_leaves_nothing_of_it()
         {
-            const int Played = 6;
+            const int Played = CheckOptions.MostFriendDuels;
+            Pool.Fill(Enumerable.Repeat(BoardOne, Played));
             await new FriendDuelsRun(_ugs, _players, new MadeItems(FileOf("items")), _report).RunAsync(Played);
 
             Assert.Empty(_report.Failures);

@@ -15,11 +15,11 @@ namespace CoveredLotCloud.Check
     /// then send their attempts at once, then ask GetDuels at once, the hardest rush so many players can make: the first
     /// round takes a board from the pool for each, and the next ones have every bot reach for the same oldest results. In the
     /// last round they come one after another, as players do on a quiet day, each asking GetDuels first, as the phone does when
-    /// the player opens the duels. Every answer is checked against all the answers
-    /// before it (<see cref="DuelBook"/>), so a result two bots took, a board served twice, and a result or a rating change
-    /// lost or made twice each shows. At the end each bot asks for the rating board, and for the replays of a duel it
-    /// finished. The run shows what each round's StartDuel calls came to and how long every function took. It breaks off at
-    /// the first answer that does not fit, since the next ones could not be checked against it.
+    /// the player opens the duels. Every answer is checked against all the answers before it (<see cref="DuelBook"/>), so a
+    /// result two bots took, a board served twice, and a result or a rating change lost or made twice each shows. At the end
+    /// each bot asks for the rating board, and for the replays of a duel it finished. The run shows what each round's
+    /// StartDuel calls came to and how long every function took. It breaks off at the first answer that does not fit, since
+    /// the next ones could not be checked against it.
     /// </summary>
     public sealed class DuelBotsRun
     {

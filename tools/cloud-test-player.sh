@@ -15,6 +15,8 @@ readonly CLOUD_SAVE_VISIBILITIES=(default protected public)
 # The start of the name of the Private custom item that holds a player's duel record, before the player's id
 # (DuelItems.PlayerPrefix of dotnet/CoveredLotCloud).
 readonly DUEL_PLAYER_ITEM=test-duel-player-
+# The most times a command of the UGS tool is run while the service answers that it gets too many requests.
+readonly MOST_ASKS=5
 ugs="${UGS:-ugs}"
 
 project_id="$(sed -n 's/^  cloudProjectId: \([0-9a-f-]*\)$/\1/p' ProjectSettings/ProjectSettings.asset)"
@@ -28,11 +30,28 @@ mask() {
   printf '%s...' "${1:0:4}"
 }
 
+# ask <command>...: runs the UGS tool's command and prints its output. While the service answers that it gets too many
+# requests, code 50, which clearing many players at once can bring on, it did nothing: the command runs again after a
+# pause, which grows and differs between the players cleared at once.
+ask() {
+  local output status asked
+  for ((asked = 1; ; asked++)); do
+    status=0
+    output="$("$@" < /dev/null 2>&1)" || status=$?
+    if [ "$status" -eq 0 ] || [ "$asked" -ge "$MOST_ASKS" ] || ! grep -q -E '^ *Code: 50 *$' <<< "${output//$'\r'/}"; then
+      break
+    fi
+    sleep "$((asked * 2 + RANDOM % 4))"
+  done
+  printf '%s\n' "$output"
+  return "$status"
+}
+
 # quietly <id> <command>...: runs the command and shows its output only when it fails, with the id cut short.
 quietly() {
   local id="$1" output status=0
   shift
-  output="$("$@" 2>&1)" || status=$?
+  output="$(ask "$@")" || status=$?
   if [ "$status" -ne 0 ]; then
     head -n 5 <<< "${output//$id/$(mask "$id")}" >&2
   fi
@@ -44,7 +63,7 @@ quietly() {
 gone() {
   local what="$1" id="$2" output status=0
   shift 2
-  output="$("$@" 2>&1)" || status=$?
+  output="$(ask "$@")" || status=$?
   if [ "$status" -eq 0 ]; then
     echo "$SCRIPT_NAME: test player $(mask "$id") still has $what" >&2
     return 1
@@ -61,7 +80,7 @@ gone() {
 no_items() {
   local id="$1" what="$2" output status=0
   shift 2
-  output="$("$@" -p "$project_id" -e "$ENVIRONMENT" --json < /dev/null 2>&1)" || status=$?
+  output="$(ask "$@" -p "$project_id" -e "$ENVIRONMENT" --json)" || status=$?
   if [ "$status" -ne 0 ]; then
     echo "$SCRIPT_NAME: could not look for $what:" >&2
     head -n 3 <<< "${output//$id/$(mask "$id")}" >&2

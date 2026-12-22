@@ -275,10 +275,18 @@ namespace CoveredLot.Core.Tests.Support
         private protected static DuelId Id(int number) =>
             DuelId.Parse(number.ToString("x32", CultureInfo.InvariantCulture)).TryGet(out DuelId? duel) ? duel : throw new XunitException(number + " gives no id.");
 
-        /// <summary>The code of the number, from 1 to 27: the alphabet's first character seven times, then the number's.</summary>
+        /// <summary>The code of the number: the number written with the alphabet's characters as its digits, the first one as 0.</summary>
         private protected static FriendCode Code(int number)
         {
-            string text = new string(FriendCode.Alphabet[0], FriendCode.Length - 1) + FriendCode.Alphabet[number];
+            var characters = new char[FriendCode.Length];
+            int left = number;
+            for (int place = characters.Length - 1; place >= 0; place--)
+            {
+                characters[place] = FriendCode.Alphabet[left % FriendCode.Alphabet.Length];
+                left /= FriendCode.Alphabet.Length;
+            }
+
+            var text = new string(characters);
             return FriendCode.Parse(text).TryGet(out FriendCode? code) ? code : throw new XunitException(text + " is no code.");
         }
 

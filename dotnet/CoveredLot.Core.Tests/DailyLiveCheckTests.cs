@@ -230,7 +230,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new CheckRun.DuelBots(CheckOptions.FewestBots), ParsedWithItsFiles("--duel-bots", "2").Run);
             Assert.Equal(new CheckRun.DuelBots(CheckOptions.MostBots), ParsedWithItsFiles("--duel-bots", "100").Run);
             Assert.Equal(new CheckRun.FriendDuels(1), ParsedWithItsFiles("--friend-duels", "1").Run);
-            Assert.Equal(new CheckRun.FriendDuels(CheckOptions.MostFriendDuels), ParsedWithItsFiles("--friend-duels", "100").Run);
+            Assert.Equal(new CheckRun.FriendDuels(CheckOptions.MostFriendDuels), ParsedWithItsFiles("--friend-duels", "99").Run);
         }
 
         [Theory]
@@ -272,7 +272,7 @@ namespace CoveredLot.Core.Tests
         [InlineData("--duel-bots", "5", "--close-file", "c")]
         [InlineData("--duel-bots", "5", "--only", "duels")]
         [InlineData("--friend-duels", "0")]
-        [InlineData("--friend-duels", "101")]
+        [InlineData("--friend-duels", "100")]
         [InlineData("--friend-duels", "5", "--duel-bots", "5")]
         [InlineData("--friend-duels", "5", "--league-close", "c")]
         public void Options_the_usage_does_not_give_beside_the_project_and_both_files_are_refused(params string[] arguments) =>

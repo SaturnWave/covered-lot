@@ -71,8 +71,12 @@ namespace CoveredLotCloud.Check
         /// <summary>The most bots a run takes.</summary>
         public const int MostBots = 100;
 
-        /// <summary>The most friend duels a run plays: as many results as a player's record keeps.</summary>
-        public const int MostFriendDuels = DuelRules.ResultsKept;
+        /// <summary>
+        /// The most friend duels a run plays: one fewer than the results a player's record keeps. When the first of the two
+        /// players deletes their data, the duel they left open becomes one more result of the other's, and a result that no
+        /// longer fits would leave its duel's item behind until the hourly cleanup deletes it.
+        /// </summary>
+        public const int MostFriendDuels = DuelRules.ResultsKept - 1;
 
         private const string ProjectIdName = "--project-id";
         private const string PlayerFileName = "--player-file";

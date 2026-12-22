@@ -49,7 +49,8 @@ namespace CoveredLotCloud.Check
     /// What some StartDuel calls came to. Before them this many results waited; of the bots that called, this many took one,
     /// some of them another than the oldest that fits them, and some of them of a bot that took one of theirs in the same
     /// moment; this many opened a duel; and this many had three results waiting. Of the bots that took none, this many left a
-    /// result waiting that fits them.
+    /// result waiting that fits them. That is no fault: StartDuel tries at most five results, which other calls of the same
+    /// moment may take first, and it looks only at the hundred that wait longest.
     /// </summary>
     public sealed record StartCounts(int Waited, int Took, int TookNewer, int MetTwice, int Opened, int Full, int LeftFitting)
     {
