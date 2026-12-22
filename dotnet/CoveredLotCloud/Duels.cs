@@ -19,7 +19,7 @@ namespace CoveredLotCloud
     /// again. Every moment is the server's, to the whole second.
     /// A duel's item is the truth; each player's record follows it. The calls that open an attempt and GetDuels read the duels
     /// the record lists first, store each deadline passed (Q193), and bring the record in line, the opponent's first in a duel
-    /// that is over, so that a duel's end changes a record once, whoever's call stores it; the hourly cleanup does the same
+    /// that is over, so that a duel's end changes a record once, whoever's call stores it; the cleanup does the same
     /// for players who make no call (<see cref="DuelCleanup"/>). A write that fails between the duel's and a record's is
     /// mended so at that player's next call. A player's first call that opens an attempt writes their record before anything
     /// else, since Cloud Save's first write of an item can carry no lock: every write that opens an attempt then carries one.

@@ -8,7 +8,7 @@ namespace CoveredLotCloud
     /// A duel's progress (docs/duel-server.md): its kind, its stage with what that stage knows, and the moments its deadlines
     /// count from. Closed: one record for each <see cref="DuelStage"/>, so that each stage holds exactly what it knows.
     /// Immutable: each step answers the progress after it. A progress is read at a moment (<see cref="ReadAt"/>), which
-    /// applies every deadline passed by then, so that an overdue duel is never offered or shown as open (Q193); the hourly
+    /// applies every deadline passed by then, so that an overdue duel is never offered or shown as open (Q193); the
     /// cleanup reads the duels nobody else reads. The module keeps it in the duel's item.
     /// </summary>
     public abstract record DuelProgress
@@ -57,7 +57,7 @@ namespace CoveredLotCloud
         };
 
         /// <summary>
-        /// The moment until which the duel is kept, its replays with it: 30 days after it ended or went void, when the hourly
+        /// The moment until which the duel is kept, its replays with it: 30 days after it ended or went void, when the
         /// cleanup deletes it; none while it is open.
         /// </summary>
         public Option<DateTimeOffset> KeptUntil =>

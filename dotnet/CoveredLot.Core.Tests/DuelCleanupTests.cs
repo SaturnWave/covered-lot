@@ -12,7 +12,7 @@ using Xunit;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The duels' hourly cleanup (docs/duel-server.md section 4). A run stores each deadline passed that no player's call came
+    /// The duels' cleanup (docs/duel-server.md section 4). A run stores each deadline passed that no player's call came
     /// to store: a first attempt not sent waits as a concession, a second one ends its duel as one, and a result nobody took in
     /// 7 days goes void; and both players' records follow a duel that is over, with one write for each player, once, whatever
     /// run or call comes after. It deletes a duel 30 days after its end, with its friend's code, once its players' records

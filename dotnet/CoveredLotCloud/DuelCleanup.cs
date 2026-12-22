@@ -8,7 +8,7 @@ using PuzzleCore;
 namespace CoveredLotCloud
 {
     /// <summary>
-    /// The duels' hourly cleanup (docs/duel-server.md section 4), which Unity's Scheduler starts as a service call with no
+    /// The duels' cleanup (docs/duel-server.md section 4), which Unity's Scheduler starts as a service call with no
     /// player (<see cref="ScheduledCall"/>). It does what no player's call came to do: it finds the duels whose due key has
     /// passed (<see cref="DuelState.DueKey"/>), the longest due first, and stores each deadline passed (Q193), so that an
     /// attempt not sent counts as a concession and a result nobody took goes void; brings both players' records in line with a
@@ -16,9 +16,12 @@ namespace CoveredLotCloud
     /// A duel that old may name a player who deleted their online data and whose record did not list it any more
     /// (<see cref="DuelDeletion"/>): that player has no record, and their opponent's forgets them before the duel goes.
     /// It starts no batch after <see cref="Budget"/>, so that the batch under way ends within Cloud Code's 15 seconds a call;
-    /// what is left is still due in the next hour. Unity's Triggers deliver an event at least once, and each step can run
+    /// what is left is still due at the next run. Unity's Triggers deliver an event at least once, and each step can run
     /// again, or twice at once: a duel's state is written under its lock, a record takes a duel's end once, and a delete of
     /// what is gone is done.
+    /// Once an hour would do for the duels. It runs at 17, 29, 41 and 53 minutes past, and the league's cleanup at 5, so that
+    /// the module is called every 12 minutes: left alone for a quarter of an hour it goes cold, and the next player's call
+    /// then waits for its start, 13 seconds on production (docs/duel-server.md section 12).
     /// </summary>
     public sealed class DuelCleanup
     {

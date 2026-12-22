@@ -14,7 +14,7 @@ namespace CoveredLotCloud
     /// Unity's Scheduler calls. StartDuel, CreateFriendDuel, JoinFriendDuel, SubmitDuel, GetDuels, GetDuel, BlockOpponent and
     /// GetRatingBoard are the duels' (docs/duel-server.md): the caller's attempt in a rated duel, in a friend duel of their own
     /// and in the one a friend's code leads to, an attempt's record, their rating and results, a closed duel's replays,
-    /// blocking an opponent, and the rating board; CleanDuels is their hourly cleanup, the Scheduler's too. A player's call
+    /// blocking an opponent, and the rating board; CleanDuels is their cleanup, the Scheduler's too. A player's call
     /// reaches their own data, their own entries in the league's groups, and, when it closes their group, the results of its
     /// members; and the duels they play, the duels that wait for an opponent, the duel of a code they were given, whether its
     /// first player blocked them, their opponent's duel record when the call ends a duel or deletes their data, and the rating
@@ -103,7 +103,7 @@ namespace CoveredLotCloud
             new LeagueCleanup(new CloudLeagueStore(_client, ScheduledCall.Of(context)), TimeProvider.System).RunAsync();
 
         /// <summary>
-        /// The duels' hourly cleanup (<see cref="DuelCleanup"/>), which Unity's Scheduler calls through the trigger of
+        /// The duels' cleanup (<see cref="DuelCleanup"/>), which Unity's Scheduler calls through the trigger of
         /// cloud/clean-duels.tr, as a service with no player (<see cref="ScheduledCall"/>).
         /// </summary>
         [CloudCodeFunction(DuelCleanup.FunctionName)]

@@ -23,7 +23,7 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The duels' store in Cloud Save (docs/duel-server.md section 1), as it calls the SDK. A delete, of a player's item, a
     /// duel's, a friend's code or a seat's record, that Cloud Save answers with 404 is done, since what it deletes is gone, so
-    /// that DeleteMyData works for a player who never duelled and a second time, and the hourly cleanup when it runs twice; any
+    /// that DeleteMyData works for a player who never duelled and a second time, and the cleanup when it runs twice; any
     /// other refusal still fails the call with the SDK's exception. A duel is written in one batch with the two keys its
     /// searches read and the record sent with it, its state under its lock. A player's record and the row of the rating board it
     /// gives are written in one batch, under the record's lock, the row only when the change gives another one, and a rating of

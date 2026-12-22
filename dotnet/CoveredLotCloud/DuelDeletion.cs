@@ -16,7 +16,7 @@ namespace CoveredLotCloud
     /// player's id, name and replay. The rating changes their duels made stay, and so do the two plays, which no longer say
     /// whose they were.
     /// The record lists the player's last 100 results. A duel that ended before those loses the player with its item, 30 days
-    /// after its end at the latest, when the hourly cleanup has its opponent forget them too (<see cref="DuelCleanup"/>).
+    /// after its end at the latest, when the cleanup has its opponent forget them too (<see cref="DuelCleanup"/>).
     /// </summary>
     public sealed class DuelDeletion
     {

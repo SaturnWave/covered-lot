@@ -82,7 +82,7 @@ namespace CoveredLotCloud
             Progress is DuelProgress.Waiting waiting && Progress.Kind == DuelKind.Rated ? waiting.Since.ToUnixTimeSeconds() : 0;
 
         /// <summary>
-        /// The value of the item's due key, which the hourly cleanup searches (<see cref="DuelCleanup"/>): the Unix seconds of
+        /// The value of the item's due key, which the cleanup searches (<see cref="DuelCleanup"/>): the Unix seconds of
         /// the moment it has something to do with the duel, the stored stage's deadline while the duel is open, and then the
         /// moment until which the duel is kept.
         /// </summary>

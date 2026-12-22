@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -172,9 +173,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Theory]
-        [InlineData("close-leagues", LeagueCleanup.FunctionName, "5 * * * *")]
-        [InlineData("clean-duels", DuelCleanup.FunctionName, "20 * * * *")]
-        public void A_schedule_s_trigger_calls_its_function_each_hour_and_players_are_denied_it(string name, string function, string minute)
+        [InlineData("close-leagues", LeagueCleanup.FunctionName, "5")]
+        [InlineData("clean-duels", DuelCleanup.FunctionName, "17 29 41 53")]
+        public void A_schedule_s_trigger_calls_its_function_at_its_minutes_and_players_are_denied_it(string name, string function, string minutes)
         {
             string[] files = { "cloud/" + name + ".sched", "cloud/" + name + ".tr", "cloud/players-cannot-" + name + ".ac" };
             JObject schedule = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath(files[0])));
@@ -184,10 +185,10 @@ namespace CoveredLot.Core.Tests
             int filesStart = deployScript.IndexOf("files=(", StringComparison.Ordinal);
             string deployed = deployScript[filesStart..deployScript.IndexOf(")\n", filesStart, StringComparison.Ordinal)];
 
-            JObject fired = (JObject)Assert.Single(((JObject)schedule["Configs"]!).Properties()).Value;
             Assert.Equal(
-                "{\"EventName\":\"" + name + "\",\"Type\":\"recurring\",\"Schedule\":\"" + minute + "\",\"PayloadVersion\":1,\"Payload\":\"{}\"}",
-                fired.ToString(Newtonsoft.Json.Formatting.None));
+                minutes.Split(' ').Select(minute =>
+                    "{\"EventName\":\"" + name + "\",\"Type\":\"recurring\",\"Schedule\":\"" + minute + " * * * *\",\"PayloadVersion\":1,\"Payload\":\"{}\"}"),
+                ((JObject)schedule["Configs"]!).Properties().Select(fired => fired.Value.ToString(Newtonsoft.Json.Formatting.None)));
             JObject called = (JObject)Assert.Single((JArray)trigger["Configs"]!);
             Assert.Equal("com.unity.services.scheduler." + name + ".v1", (string?)called["EventType"]);
             Assert.Equal("cloud-code", (string?)called["ActionType"]);
@@ -202,6 +203,24 @@ namespace CoveredLot.Core.Tests
                 (string?)denied["Resource"]);
             Assert.Equal("deny_players_" + name.Replace('-', '_'), (string?)denied["Sid"]);
             Assert.All(files, file => Assert.Contains(" " + file, deployed, StringComparison.Ordinal));
+        }
+
+        /// <summary>
+        /// Unity lets a schedule fire at most once an hour, and a module nobody calls for a quarter of an hour starts anew at
+        /// the next call, which the first production runs of the duels saw take 13 seconds.
+        /// </summary>
+        [Fact]
+        public void The_schedules_together_call_the_module_every_twelve_minutes_so_that_it_never_goes_cold()
+        {
+            int[] minutes = Directory.GetFiles(RepositoryLayout.FullPath("cloud"), "*.sched")
+                .SelectMany(file => ((JObject)JObject.Parse(File.ReadAllText(file))["Configs"]!).Properties())
+                .Select(fired => (string)fired.Value["Schedule"]!)
+                .Select(schedule => int.Parse(schedule[..schedule.IndexOf(' ', StringComparison.Ordinal)], CultureInfo.InvariantCulture))
+                .Order()
+                .ToArray();
+
+            Assert.Equal(new[] { 5, 17, 29, 41, 53 }, minutes);
+            Assert.All(minutes.Zip(minutes.Skip(1).Append(minutes[0] + 60)), pair => Assert.InRange(pair.Second - pair.First, 1, 12));
         }
 
         [Fact]

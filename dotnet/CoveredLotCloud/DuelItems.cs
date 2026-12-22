@@ -34,7 +34,7 @@ namespace CoveredLotCloud
         /// <summary>The key of a duel's item that the index of the waiting results searches (docs/duel-server.md section 1).</summary>
         public const string WaitingKey = "waiting";
 
-        /// <summary>The key of a duel's item that the index of the hourly cleanup searches (docs/duel-server.md section 4).</summary>
+        /// <summary>The key of a duel's item that the index of the cleanup searches (docs/duel-server.md section 4).</summary>
         public const string DueKey = "due";
 
         public const string FirstRecordKey = "record-first";

@@ -2,7 +2,7 @@
 # Deploys the Cloud Code module dotnet/CoveredLotCloud, the test board cloud/test-bracket.lb, the access rules
 # cloud/players-cannot-write-scores.ac, cloud/players-cannot-reach-game-data.ac, cloud/players-cannot-close-leagues.ac
 # and cloud/players-cannot-clean-duels.ac, the league's hourly schedule cloud/close-leagues.sched with its trigger
-# cloud/close-leagues.tr (docs/league-server.md), and the duels' hourly schedule cloud/clean-duels.sched with its trigger
+# cloud/close-leagues.tr (docs/league-server.md), and the duels' schedule cloud/clean-duels.sched with its trigger
 # cloud/clean-duels.tr (docs/duel-server.md) to the production environment of the game's Unity Cloud project, the one the
 # game is linked to in ProjectSettings.asset (Q171, Q182, U30). It publishes the module for linux-x64 and zips the output
 # into artifacts/local/cloud/CoveredLotCloud.ccm, shows the UGS tool's dry run, then deploys. It never passes --reconcile,

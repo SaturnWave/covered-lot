@@ -125,7 +125,7 @@ namespace CoveredLot.Core.Tests.Support
             }
         }
 
-        /// <summary>The hourly cleanup run at the moment.</summary>
+        /// <summary>The cleanup run at the moment.</summary>
         private protected Task CleanAsync(DateTimeOffset now) => new DuelCleanup(Cloud, new FixedTimeProvider(now)).RunAsync();
 
         /// <summary>DeleteMyData's part for the duels, for the player at the moment.</summary>

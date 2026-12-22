@@ -114,7 +114,7 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>Another call's write of a friend duel's code.</summary>
         public void WriteCode(FriendCode code, DuelId duel) => _codes[code] = new FriendCodeDuel(duel).ToJson();
 
-        /// <summary>The duel's item gone, as the hourly cleanup deletes it.</summary>
+        /// <summary>The duel's item gone, as the cleanup deletes it.</summary>
         public void DeleteDuel(DuelId duel) => _duels.Remove(duel);
 
         public Task<Stored<DuelRecord>> RecordAsync(string player)

@@ -4,7 +4,28 @@
     "clean-duels": {
       "EventName": "clean-duels",
       "Type": "recurring",
-      "Schedule": "20 * * * *",
+      "Schedule": "17 * * * *",
+      "PayloadVersion": 1,
+      "Payload": "{}"
+    },
+    "clean-duels-29": {
+      "EventName": "clean-duels",
+      "Type": "recurring",
+      "Schedule": "29 * * * *",
+      "PayloadVersion": 1,
+      "Payload": "{}"
+    },
+    "clean-duels-41": {
+      "EventName": "clean-duels",
+      "Type": "recurring",
+      "Schedule": "41 * * * *",
+      "PayloadVersion": 1,
+      "Payload": "{}"
+    },
+    "clean-duels-53": {
+      "EventName": "clean-duels",
+      "Type": "recurring",
+      "Schedule": "53 * * * *",
       "PayloadVersion": 1,
       "Payload": "{}"
     }
