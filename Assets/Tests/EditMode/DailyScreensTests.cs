@@ -170,7 +170,7 @@ namespace CoveredLot.Tests.EditMode
         /// they are drawn smaller there, and a short one after them at its own size again.
         /// </summary>
         [TestCase(StyleNames.DailyWeekday, "WEDNESDAY", "MONDAY")]
-        [TestCase(StyleNames.DailyNumber, "24", "11")]
+        [TestCase(StyleNames.DailyNumber, "24", "7")]
         [TestCase(StyleNames.DailyMonth, "SEPTEMBER", "MAY")]
         public void A_date_longer_than_its_stub_is_drawn_smaller_until_it_fits(string className, string longest, string shortest)
         {
