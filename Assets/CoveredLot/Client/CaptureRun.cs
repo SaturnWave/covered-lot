@@ -36,7 +36,7 @@ namespace CoveredLot.Client
         /// jobs.mjs): the cover screen and the letterboxed inner screen as the Fold measured them; the inner screen upright and
         /// sideways with the taskbar measured sideways; the split's handle and the tablets' taskbars estimated.
         /// </summary>
-        private static readonly Window[] FormWindows =
+        internal static readonly Window[] FormWindows =
         {
             new("cover", 1080, 2424, top: 153, bottom: 0),
             new("split", 1065, 2152, top: 65, bottom: 140),
@@ -51,10 +51,8 @@ namespace CoveredLot.Client
         {
             Directory.CreateDirectory(folder);
             RenderTexture texture = Prototype.NewTexture();
-            PanelSettings panel = Object.Instantiate(document.panelSettings);
+            PanelSettings panel = PanelOf(document);
             panel.targetTexture = texture;
-            panel.clearColor = true;
-            document.panelSettings = panel;
             var shot = new Shooter(texture, folder);
             yield return null;
 
@@ -246,12 +244,22 @@ namespace CoveredLot.Client
             yield return shot.Take(list);
         }
 
-        /// <summary>Whether a command line asks for the captures run (`-covered-lot-run captures`).</summary>
+        /// <summary>Whether a command line asks for a captures run: these (`-covered-lot-run captures`) or the tickets' (`-covered-lot-run ticket-captures`).</summary>
         public static bool RequestedOn(IReadOnlyList<string> arguments) =>
-            Core.Development.DevRuns.OnCommandLine(arguments).TryGet(out Core.Development.DevRun run) && run == Core.Development.DevRun.Captures;
+            Core.Development.DevRuns.OnCommandLine(arguments).TryGet(out Core.Development.DevRun run)
+            && run is Core.Development.DevRun.Captures or Core.Development.DevRun.TicketCaptures;
 
-        /// <summary>Whether the run has saved its last capture: the editor's launcher then ends Play mode and the editor.</summary>
-        public static bool Finished { get; private set; }
+        /// <summary>Whether the captures run has saved its last capture: the editor's launcher then ends Play mode and the editor.</summary>
+        public static bool Finished { get; internal set; }
+
+        /// <summary>The document's panel from now on, made for the captures: it renders to the texture it is given next, cleared each frame.</summary>
+        internal static PanelSettings PanelOf(UIDocument document)
+        {
+            PanelSettings panel = Object.Instantiate(document.panelSettings);
+            panel.clearColor = true;
+            document.panelSettings = panel;
+            return panel;
+        }
 
         /// <summary>The way out for each of the Example's pieces: up for the ones facing north, and so on (its level text).</summary>
         private static Vector2 Away(int piece) => piece switch
@@ -266,7 +274,7 @@ namespace CoveredLot.Client
         /// A host for the navigator on the document, padded for the window's safe area as the game pads it: in the panel's
         /// units, read from the panel's own layout at the window's size.
         /// </summary>
-        private static ScreenHost Host(UIDocument document, Navigator navigator, Window window)
+        internal static ScreenHost Host(UIDocument document, Navigator navigator, Window window)
         {
             VisualElement root = document.rootVisualElement;
             root.Clear();
@@ -306,7 +314,7 @@ namespace CoveredLot.Client
             scene.ScriptUp();
         }
 
-        private static IEnumerator Slide(Stage.LotScene scene, int piece, Vector2 by, float hold, Shooter? shot, string name)
+        internal static IEnumerator Slide(Stage.LotScene scene, int piece, Vector2 by, float hold, Shooter? shot, string name)
         {
             scene.ScriptDown(new PieceId((byte)piece));
             for (int step = 1; step <= 8; step++)
@@ -332,7 +340,7 @@ namespace CoveredLot.Client
             }
         }
 
-        private static void PressAll(VisualElement view, string className, params int[] places)
+        internal static void PressAll(VisualElement view, string className, params int[] places)
         {
             List<PlateButton> buttons = view.Query<PlateButton>(className: className).ToList();
             foreach (int place in places)
@@ -353,7 +361,7 @@ namespace CoveredLot.Client
             }
         }
 
-        private static WaitForSecondsRealtime Wait(float seconds) => new(seconds);
+        internal static WaitForSecondsRealtime Wait(float seconds) => new(seconds);
 
         /// <summary>
         /// Waits until the scene has told the level's end (6 s at most): the prototype's capture of the win shows its card
@@ -372,7 +380,7 @@ namespace CoveredLot.Client
         /// Waits until the pulsing plate of the class stands at rest, its scale back to 100% (2.5 s at most): PLAY grows to
         /// 103% and back over 1.7 s, and the prototype's capture of the home screen caught it at rest.
         /// </summary>
-        private static IEnumerator AtRest(VisualElement view, string className)
+        internal static IEnumerator AtRest(VisualElement view, string className)
         {
             float started = Time.realtimeSinceStartup;
             while (view.Q<PlateButton>(className: className) is { } plate
@@ -388,7 +396,7 @@ namespace CoveredLot.Client
         /// at most 100 ms a frame, so in a slow batch-mode editor they fall behind the real time the waits count. Six
         /// seconds at most, for a screen that never stills.
         /// </summary>
-        private static IEnumerator Still(ScreenHost host)
+        internal static IEnumerator Still(ScreenHost host)
         {
             float started = Time.realtimeSinceStartup;
             while (!host.IsIdle && Time.realtimeSinceStartup - started < 6f)
@@ -401,7 +409,7 @@ namespace CoveredLot.Client
         /// A window the captures render to: its size in pixels, and its safe area's insets at the top and the bottom in
         /// pixels, which the game gets as Unity gives a safe area, from the window's bottom left.
         /// </summary>
-        private sealed class Window
+        internal sealed class Window
         {
             public Window(string name, int width, int height, int top, int bottom)
             {
@@ -430,7 +438,7 @@ namespace CoveredLot.Client
         }
 
         /// <summary>Saves what the panel renders, at the end of a frame, as a PNG of its texture's size.</summary>
-        private sealed class Shooter
+        internal sealed class Shooter
         {
             private readonly RenderTexture _texture;
             private readonly string _folder;

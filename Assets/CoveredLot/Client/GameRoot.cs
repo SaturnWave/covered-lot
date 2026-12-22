@@ -78,10 +78,17 @@ namespace CoveredLot.Client
             // the 30 a mobile build gets by default.
             Application.targetFrameRate = 60;
             BuildKind build = Debug.isDebugBuild ? BuildKind.Development : BuildKind.Release;
-            if (build == BuildKind.Development && LaunchRequest.RequestedRun().TryGet(out DevRun captures) && captures == DevRun.Captures)
+            if (build == BuildKind.Development && LaunchRequest.RequestedRun().TryGet(out DevRun captures))
             {
-                StartCoroutine(CaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "captures")));
-                return;
+                switch (captures)
+                {
+                    case DevRun.Captures:
+                        StartCoroutine(CaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "captures")));
+                        return;
+                    case DevRun.TicketCaptures:
+                        StartCoroutine(TicketCaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "ticket-captures")));
+                        return;
+                }
             }
 
             if (build == BuildKind.Development && SaveFolderForTests is null && LaunchRequest.RequestedRun().TryGet(out DevRun bot) && bot == DevRun.Bot)
@@ -157,7 +164,7 @@ namespace CoveredLot.Client
         /// for it. The par-path replay (P12's gate) logs a line before and its result after, an error when a level failed or
         /// a form's levels did not load. P13's fail timing run (<see cref="FailTimingRun"/>) times the staged fail
         /// positions, writes fail-timing.csv beside the save and logs a line before and its summary after, an error when a
-        /// position did not fail or too few were timed. adb's logcat shows the lines under the Unity tag. The captures run
+        /// position did not fail or too few were timed. adb's logcat shows the lines under the Unity tag. The captures runs
         /// and the bot run start in Awake instead, before the play data and the screens; the scenes the bot loads over its
         /// legs' folders name the bot run too, and make none.
         /// </summary>
@@ -166,6 +173,7 @@ namespace CoveredLot.Client
             switch (run)
             {
                 case DevRun.Captures:
+                case DevRun.TicketCaptures:
                 case DevRun.Bot:
                     break;
                 case DevRun.ParPaths:

@@ -284,6 +284,11 @@ command line; leave out `-nographics`, so the panel renders:
 
     Unity.exe -batchmode -projectPath . -covered-lot-run captures -logFile captures.log
 
+`ticket-captures` makes the paper tickets' captures the same way (Q199): in each of the windows the
+picked design was drawn in, the home with its ticket to the Daily Lot, the day's page in each of its
+states and a first try with the slip that asks before it is left, for the design's own player
+(`DailySamples`), as PNGs under `ticket-captures`, to be laid beside the design's pictures.
+
 ### On an Android phone
 
 `tools/build-android.sh` builds the development APK through the Unity CLI, with the editor
@@ -1080,7 +1085,7 @@ check:
   facts that come in after the concede changing nothing, and whether giving up opens the next
   level, which the leave card tells; and a retry after the spare starting afresh with the
   level's own bays and the gold still spent (`NavigatorFailOfferTests`);
-- the development runs a launch names (`DevRuns`): `par-paths`, `captures` and `fail-timings`
+- the development runs a launch names (`DevRuns`): `par-paths`, `captures`, `ticket-captures` and `fail-timings`
   under the key `covered-lot-run`, and no run for any other name; on a command line, the argument after the
   first `-covered-lot-run`, and none when nothing follows it or the flag is missing;
 - the closed sets Core switches over or makes, pinned case by case: the values of the engine's

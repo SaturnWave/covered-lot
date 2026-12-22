@@ -25,6 +25,12 @@ namespace CoveredLot.Core.Development
         FailTimings,
 
         /// <summary>
+        /// The paper tickets' captures (Q199): the home's ticket to the Daily Lot, the day's page and the slip over a try in
+        /// each of their states, in each window the picked design was drawn in, to be laid beside it (docs/design-q198).
+        /// </summary>
+        TicketCaptures,
+
+        /// <summary>
         /// The game bot (Q160): the game plays itself through its own screens with a virtual finger, checks itself after
         /// every move and writes a report, by the settings the launch gives under <see cref="DevRuns.BotKey"/>. Only a
         /// build that holds the bot makes it: a development build, or the editor.
@@ -48,12 +54,13 @@ namespace CoveredLot.Core.Development
         /// <summary>The key a launch gives the bot run's settings line under, beside the run's name "bot".</summary>
         public const string BotKey = "covered-lot-bot";
 
-        /// <summary>The run of this name: "par-paths", "captures", "fail-timings" or "bot"; None for any other name.</summary>
+        /// <summary>The run of this name: "par-paths", "captures", "fail-timings", "ticket-captures" or "bot"; None for any other name.</summary>
         public static Option<DevRun> Named(string name) => name switch
         {
             "par-paths" => Option.Some(DevRun.ParPaths),
             "captures" => Option.Some(DevRun.Captures),
             "fail-timings" => Option.Some(DevRun.FailTimings),
+            "ticket-captures" => Option.Some(DevRun.TicketCaptures),
             "bot" => Option.Some(DevRun.Bot),
             _ => Option.None<DevRun>(),
         };

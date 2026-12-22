@@ -187,6 +187,9 @@ namespace CoveredLot.Client
         /// <summary>The home screen, a tester's or the owner's (Q179).</summary>
         public HomeView Home => _home;
 
+        /// <summary>The Daily Lot's page (Q199).</summary>
+        public DailyView Daily => _daily;
+
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
         public Option<PlayDataView> DataView => _dataView;
 
@@ -206,9 +209,9 @@ namespace CoveredLot.Client
         public bool IsIdle => _sceneClock.IsIdle && _uiClock.IsIdle && _screenClock.IsIdle;
 
         /// <summary>
-        /// The Rules view or the play screen's leave card (P12 item 6) covered a level in play (true), or the last of them
-        /// went (false): told only while the navigator's screen is a level in play, so the rules opened from the list or home
-        /// tell nothing. The stall clock's hooks hold the play clock while the board is covered (FrontPlayClock.BoardCovered)
+        /// The Rules view, the play screen's leave card (P12 item 6) or its slip over a try at the Daily Lot covered a level in
+        /// play (true), or the last of them went (false): told only while a level or the Daily Lot is in play, so the rules
+        /// opened from the list or home tell nothing. The stall clock's hooks hold the play clock while the board is covered (FrontPlayClock.BoardCovered)
         /// and take the cover's coming and going as touches of the screen (GameSession.Touched; <see cref="StallHooks"/>).
         /// </summary>
         public event Action<bool>? PlayCovered;
@@ -342,7 +345,7 @@ namespace CoveredLot.Client
                 return;
             }
 
-            Option<LotGeometry> lot = _navigator.Screen is AppScreen.Playing ? _play.Scene.Geometry : Option.None<LotGeometry>();
+            Option<LotGeometry> lot = _navigator.Screen.SessionInPlay.HasValue ? _play.Scene.Geometry : Option.None<LotGeometry>();
             DisplayFacts display = DisplayFacts.Now();
             _devLine.text = Copy.DevLine(new DevFacts(_navigator.Screen, lot, DevCultureSwitch.CurrentName(), display.Size, display.SafeArea));
             ReadOnlyArray<string> overlay = _shown == _play && _navigator.Screen is AppScreen.Playing playing
@@ -631,10 +634,10 @@ namespace CoveredLot.Client
             TellPlayCovered();
         }
 
-        /// <summary>Tells whether the rules or the leave card cover the level in play, while one is in play.</summary>
+        /// <summary>Tells whether the rules, the leave card or the slip over a try cover the lot in play, while one is in play.</summary>
         private void TellPlayCovered()
         {
-            if (_navigator.Screen is AppScreen.Playing)
+            if (_navigator.Screen.SessionInPlay.HasValue)
             {
                 PlayCovered?.Invoke(_rulesShown || _leaveCardShown);
             }

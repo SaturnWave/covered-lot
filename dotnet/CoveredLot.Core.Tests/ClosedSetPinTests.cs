@@ -29,9 +29,9 @@ namespace CoveredLot.Core.Tests
     /// overlay's DeductionRung and FailCause), and Core's own.
     /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal,
     /// DailyRefusal, DailyEnd, DailyMark, DailyNotice, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook,
-    /// LeagueKind, LeagueBand, Swatch, DevCulture, SmokeFailure, DevRun, ParPathFailure, SlideBy, Motion, WindowForm,
-    /// WindowOrientation and ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives
-    /// from them, a generic one through its generic definition; Core's own hierarchies also by their private constructors,
+    /// LeagueKind, LeagueBand, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, ParPathFailure, SlideBy, Motion,
+    /// WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result hierarchies by every type of
+    /// its assembly that derives from them, a generic one through its generic definition; Core's own hierarchies also by their private constructors,
     /// which keep any other assembly from adding a case, and by the cases' constructors, none of them public, since only
     /// Core makes them.
     /// </summary>
@@ -428,6 +428,12 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void TicketForm_has_exactly_these_five_values_in_this_order()
+        {
+            AssertValues<TicketForm>("Phone", "Split", "Tall", "Square", "Wide");
+        }
+
+        [Fact]
         public void ScreenLayout_has_exactly_the_values_Column_Square_and_Wide_in_this_order()
         {
             AssertValues<ScreenLayout>("Column", "Square", "Wide");
@@ -440,9 +446,15 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DevRun_has_exactly_the_values_ParPaths_Captures_FailTimings_and_Bot()
+        public void DevRun_has_exactly_the_values_ParPaths_Captures_FailTimings_TicketCaptures_and_Bot()
         {
-            AssertValues<DevRun>("ParPaths", "Captures", "FailTimings", "Bot");
+            AssertValues<DevRun>("ParPaths", "Captures", "FailTimings", "TicketCaptures", "Bot");
+        }
+
+        [Fact]
+        public void DailySample_has_exactly_these_seven_values()
+        {
+            AssertValues<DailySample>("FirstDay", "NotPlayed", "TryOpen", "Solved", "NotSolved", "SolvedLater", "Offline");
         }
 
         [Fact]

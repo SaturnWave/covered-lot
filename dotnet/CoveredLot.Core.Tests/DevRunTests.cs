@@ -6,7 +6,7 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// How a launch names a development run: "par-paths" is the par-path replay, "captures" the design's captures,
-    /// "fail-timings" P13's timing run and "bot" the game bot, under the key "covered-lot-run"; any other name, a different
+    /// "fail-timings" P13's timing run, "ticket-captures" the paper tickets' captures and "bot" the game bot, under the key "covered-lot-run"; any other name, a different
     /// case, a stray space or an empty name is none. On a command line the run is the argument after the first
     /// "-covered-lot-run": none when nothing follows it, when it is missing or when it names no run. The bot's settings
     /// line comes the same way under "covered-lot-bot", as it stands.
@@ -32,6 +32,13 @@ namespace CoveredLot.Core.Tests
         {
             Assert.Equal(Option.Some(DevRun.FailTimings), DevRuns.Named("fail-timings"));
             Assert.Equal(Option.Some(DevRun.FailTimings), DevRuns.OnCommandLine(new[] { "Unity.exe", "-covered-lot-run", "fail-timings" }));
+        }
+
+        [Fact]
+        public void The_name_ticket_captures_is_the_paper_tickets_captures_run_on_a_launch_and_on_a_command_line()
+        {
+            Assert.Equal(Option.Some(DevRun.TicketCaptures), DevRuns.Named("ticket-captures"));
+            Assert.Equal(Option.Some(DevRun.TicketCaptures), DevRuns.OnCommandLine(new[] { "Unity.exe", "-covered-lot-run", "ticket-captures" }));
         }
 
         [Fact]

@@ -439,10 +439,10 @@ namespace CoveredLot.Client
         public event Action? PlayTouched;
 
         /// <summary>
-        /// The leave card came over the level (true), or went (false), P12 item 6: while it shows it hides the board, so the
-        /// screen host counts it among the views that cover a level in play (<see cref="ScreenHost.PlayCovered"/>), whose
-        /// cover holds the play clock. It goes before the navigator leaves the level, so its going is told while the level
-        /// is still in play.
+        /// The leave card (P12 item 6), or the slip over a try at the Daily Lot, came over the lot (true), or went (false):
+        /// while it shows it hides the board, so the screen host counts it among the views that cover a level in play
+        /// (<see cref="ScreenHost.PlayCovered"/>), whose cover holds the play clock. It goes before the navigator leaves the
+        /// lot, so its going is told while the lot is still in play.
         /// </summary>
         public event Action<bool>? LeaveCardShown;
 
@@ -1305,11 +1305,13 @@ namespace CoveredLot.Client
             _scene.CancelPress();
             CloseSheet();
             _leaveSlip.Show(Option.Some(SlipPicture.Of(leaving)));
+            LeaveCardShown?.Invoke(true);
         }
 
         private void PressLeaveSlip(SlipAct act)
         {
             _leaveSlip.Show(Option.None<SlipPicture>());
+            LeaveCardShown?.Invoke(false);
             switch (act)
             {
                 case SlipAct.KeepPlaying:

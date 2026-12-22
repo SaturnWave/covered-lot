@@ -1,0 +1,117 @@
+using System.Linq;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
+using CoveredLot.Core.Development;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Testing;
+using CoveredLot.Core.Tests.Support;
+using PuzzleCore;
+using Xunit;
+using Xunit.Sdk;
+
+namespace CoveredLot.Core.Tests
+{
+    /// <summary>
+    /// The captures run's samples of the Daily Lot show what the picked design's pages show (docs/design-q198/pick/daily.html
+    /// and home.html, with the figures of kit/data.js): the same words and numbers in each state, on 17 December 2026, so the
+    /// captures can be laid beside the design's pictures.
+    /// </summary>
+    public sealed class DailySamplesTests
+    {
+        [Theory]
+        [InlineData(DailySample.FirstDay, "17 NOT PLAYED YET NEW")]
+        [InlineData(DailySample.NotPlayed, "17 NOT PLAYED YET")]
+        [InlineData(DailySample.TryOpen, "17 TRY IS OPEN")]
+        [InlineData(DailySample.Solved, "17 SOLVED")]
+        [InlineData(DailySample.NotSolved, "17 NOT SOLVED")]
+        [InlineData(DailySample.SolvedLater, "17 SOLVED LATER")]
+        [InlineData(DailySample.Offline, "17 NOT PLAYED YET")]
+        public void Home_s_ticket_says_how_the_design_s_player_stands(DailySample sample, string says)
+        {
+            AppScreen.Home home = Assert.IsType<AppScreen.Home>(PlayerWith(sample).Screen);
+            DailyTicketPicture ticket = DailyTicketPicture.Of(Held(home.DailyTicket));
+
+            Assert.Equal(says, string.Join(" ", new[] { ticket.DayOfMonth, ticket.State, ticket.Badge.Or(string.Empty) }.Where(word => word.Length > 0)));
+            Assert.Equal(Option.Some(new LevelNumber(34)), home.Next);
+        }
+
+        [Fact]
+        public void The_page_is_dated_as_the_design_s()
+        {
+            DailyPicture page = PageOf(DailySample.NotPlayed);
+
+            Assert.Equal(("DAILY LOT", "THURSDAY", "17", "DECEMBER", "PLAY"), (page.Title, page.Weekday, page.DayOfMonth, page.Month, page.Plate));
+        }
+
+        [Theory]
+        [InlineData(DailySample.NotPlayed, 23, 6, 11)]
+        [InlineData(DailySample.TryOpen, 23, 6, 11)]
+        [InlineData(DailySample.NotSolved, 23, 6, 11)]
+        [InlineData(DailySample.Solved, 24, 7, 11)]
+        [InlineData(DailySample.SolvedLater, 24, 7, 11)]
+        public void The_player_s_totals_are_the_design_s(DailySample sample, int solved, int running, int best)
+        {
+            DailyCounts counts = Assert.IsType<AppScreen.Daily>(PageOn(sample).Screen).Page.Counts;
+
+            Assert.Equal((solved, running, best), (counts.Solved, counts.Running, counts.Best));
+        }
+
+        [Fact]
+        public void Everyone_s_first_tries_are_the_design_s()
+        {
+            EveryonePicture.Figures everyone = Assert.IsType<EveryonePicture.Figures>(Held(PageOf(DailySample.Solved).Everyone));
+
+            Assert.Equal("64%", everyone.Percent);
+            Assert.Equal(new[] { "3 214", "4 391", "5 158", "6 49" }, everyone.Wins.Select(bar => bar.Label + " " + bar.Players));
+            Assert.Equal("465", everyone.Unsolved.Players);
+        }
+
+        [Fact]
+        public void Without_a_connection_PLAY_brings_the_design_s_notice()
+        {
+            Navigator navigator = PageOn(DailySample.Offline);
+            navigator.PlayDaily();
+
+            SlipPicture slip = Held(DailyPicture.Of(Assert.IsType<AppScreen.Daily>(navigator.Screen)).Slip);
+
+            Assert.Equal("NO CONNECTION", slip.Heading);
+        }
+
+        [Fact]
+        public void A_first_try_begins_at_a_covered_lot_with_the_design_s_par_and_bays()
+        {
+            Navigator navigator = PageOn(DailySample.TryOpen);
+            navigator.PlayDaily();
+
+            GameSession session = Held(navigator.Screen.SessionInPlay);
+
+            Assert.Equal((3, 6), (session.Entry.PeakPar.Bays.Value, session.Entry.Level.Bays.Value));
+            Assert.Contains(session.Entry.Level.Vehicles, vehicle => vehicle.StartsCovered);
+            Assert.Equal(0, session.MovesMade.Value);
+        }
+
+        private static DailyPicture PageOf(DailySample sample) => DailyPicture.Of(Assert.IsType<AppScreen.Daily>(PageOn(sample).Screen));
+
+        private static Navigator PageOn(DailySample sample)
+        {
+            Navigator navigator = PlayerWith(sample);
+            navigator.ShowDaily();
+            return navigator;
+        }
+
+        private static Navigator PlayerWith(DailySample sample) => new(
+            new MemorySaves(DailySamples.Save),
+            new RecordingCatalogues().Load,
+            OwnerCode.Shipped,
+            StoppedClock.Instance,
+            NoAttemptLog.Instance,
+            NoOfferBook.Instance,
+            AnalystOnTheSpot.Instance,
+            Option.Some(DailySamples.DeskOf(sample, new DiskLevelTexts())));
+
+        private static T Held<T>(Option<T> option)
+            where T : class => option.TryGet(out T? value) ? value : throw new XunitException("Nothing is held.");
+    }
+}

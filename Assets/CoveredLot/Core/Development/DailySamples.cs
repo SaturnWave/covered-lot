@@ -1,0 +1,159 @@
+using System;
+using System.Collections.Generic;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
+using CoveredLot.Core.Online;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Testing;
+using PuzzleCore;
+using PuzzleCore.Jam;
+using PuzzleCore.Records;
+using SharedClient;
+
+namespace CoveredLot.Core.Development
+{
+    /// <summary>
+    /// The Daily Lot of the player the picked design is drawn for (docs/design-q198/kit/data.js, Q199), for the captures run
+    /// and the screens' tests: Thursday 17 December 2026, Level 34 next, 23 days solved, the last six of them in a row, and
+    /// everyone's first tries of the day. The day's lot is a level the game ships, with the design's par and bays. The desk
+    /// of a sample keeps its book in memory and asks a server that gives the lot and answers no record.
+    /// </summary>
+    public static class DailySamples
+    {
+        private const string Today = "2026-12-17";
+        private const string FirstDayPlayed = "2026-11-20";
+
+        /// <summary>The marks from the first day played to yesterday: runs of 6, 11 and 6 days solved, two days missed between them.</summary>
+        private const string MarksToYesterday = "555555" + "00" + "55555555555" + "00" + "324545";
+
+        private const int Par = 3;
+        private const int Bays = 6;
+        private const int LastLevelWon = 33;
+
+        /// <summary>When the samples are seen: noon on their day, UTC.</summary>
+        public static UtcInstant Noon { get; } = new(1_797_508_800);
+
+        /// <summary>The save of the design's player, the owner on form A.</summary>
+        public static TestSave Save { get; } = SaveUpTo(LastLevelWon);
+
+        /// <summary>The desk of the design's player with the day standing so.</summary>
+        /// <param name="texts">Where the shipped levels' texts are read from, one of which is the day's lot.</param>
+        public static DailyDesk DeskOf(DailySample sample, ILevelTexts texts)
+        {
+            ServedBoard board = BoardFrom(texts);
+            Option<DailyAnswer> answer = sample == DailySample.Offline ? Option.None<DailyAnswer>() : Option.Some<DailyAnswer>(new DailyAnswer.Open(board));
+            return new DailyDesk(new Books(BookOf(sample, board)), new Server(answer), () => Noon, StoppedClock.Instance);
+        }
+
+        private static TestSave SaveUpTo(int lastWon)
+        {
+            TestSave save = TestSave.Start(new TestPlayer.Owner(TestForm.A));
+            for (int level = 1; level <= lastWon; level++)
+            {
+                save = save.WithLevelWon(new LevelNumber(level), level % 4 == 0 ? StarRating.Two : StarRating.Three);
+            }
+
+            return save;
+        }
+
+        /// <summary>The first covered level of form A with the design's par and bays, as the server serves a day's lot.</summary>
+        private static ServedBoard BoardFrom(ILevelTexts texts)
+        {
+            if (LevelCatalogue.Load(texts, TestForm.A) is CatalogueResult.Ready ready)
+            {
+                foreach (CatalogueEntry entry in ready.Entries)
+                {
+                    if (IsLikeTheDesigns(entry)
+                        && entry.Reference.TryGet(out LevelRef? level)
+                        && texts.Read(new LevelTextName.Level(level.Pack, level.Level)).TryGet(out string? text))
+                    {
+                        return new ServedBoard(Today, text, entry.PeakPar);
+                    }
+                }
+            }
+
+            throw new InvalidOperationException("The game ships no level for the samples' lot.");
+        }
+
+        private static bool IsLikeTheDesigns(CatalogueEntry entry)
+        {
+            if (entry.PeakPar.Bays.Value != Par || entry.Level.Bays.Value != Bays)
+            {
+                return false;
+            }
+
+            foreach (Vehicle vehicle in entry.Level.Vehicles)
+            {
+                if (vehicle.StartsCovered)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static DailyBook BookOf(DailySample sample, ServedBoard board) => sample switch
+        {
+            DailySample.FirstDay => DailyBook.Empty,
+            DailySample.NotPlayed or DailySample.Offline => Book(DaysToYesterday(), Option.None<DailyTry>()),
+            DailySample.TryOpen => Book(DaysToYesterday(), Option.Some<DailyTry>(new DailyTry.Open(LotOf(board), new GameSession(LotOf(board).Entry).Kept))),
+            DailySample.Solved => Counted(DailyMark.SolvedForThreePoints, board, DailyEnd.Won, Par),
+            DailySample.NotSolved => Counted(DailyMark.NotSolved, board, DailyEnd.Failed, Bays),
+            DailySample.SolvedLater => Counted(DailyMark.SolvedLater, board, DailyEnd.Failed, Bays),
+            _ => throw new ArgumentOutOfRangeException(nameof(sample), sample, "Not a sample of the Daily Lot."),
+        };
+
+        private static DailyBook Counted(DailyMark today, ServedBoard board, DailyEnd end, int peak)
+        {
+            var result = new DailyResult(end, new Peak(new CapacityCount(peak)), board.Par);
+            return Book(DaysToYesterday().With(DayOf(Today), today), Option.Some<DailyTry>(new DailyTry.Counted(LotOf(board), result, EveryonesFirstTries())));
+        }
+
+        private static DailyBook Book(DailyDays days, Option<DailyTry> newest) => new(pageSeen: true, days, newest, Option.None<DailyTry.Ended>());
+
+        private static DailyTally EveryonesFirstTries() => new(opened: 1310, won: 812, failed: 394, conceded: 71, new SortedDictionary<CapacityCount, int>
+        {
+            [new CapacityCount(3)] = 214,
+            [new CapacityCount(4)] = 391,
+            [new CapacityCount(5)] = 158,
+            [new CapacityCount(6)] = 49,
+        });
+
+        private static DailyDays DaysToYesterday() => DailyDays.Kept(DayOf(FirstDayPlayed), MarksToYesterday).TryGet(out DailyDays? days)
+            ? days
+            : throw new InvalidOperationException("The samples' marks are none.");
+
+        private static UtcDay DayOf(string key) => DailyLevel.DayOf(key).TryGet(out UtcDay day)
+            ? day
+            : throw new InvalidOperationException("The samples' day has no such key.");
+
+        private static DailyLot LotOf(ServedBoard board) => DailyLot.Of(board).TryGet(out DailyLot? lot)
+            ? lot
+            : throw new InvalidOperationException("The samples' lot does not load.");
+
+        /// <summary>A book kept in memory, gone with the sample.</summary>
+        private sealed class Books : IDailyBooks
+        {
+            private DailyBook _book;
+
+            public Books(DailyBook book) => _book = book;
+
+            public Option<DailyBook> Read() => Option.Some(_book);
+
+            public void Write(DailyBook book) => _book = book;
+        }
+
+        /// <summary>A server that gives the same answer for the day's lot at once, and none for a record.</summary>
+        private sealed class Server : IDailyServer
+        {
+            private readonly Option<DailyAnswer> _lot;
+
+            public Server(Option<DailyAnswer> lot) => _lot = lot;
+
+            public void GetDaily(Action<Option<DailyAnswer>> answered) => answered(_lot);
+
+            public void SubmitDaily(ActionRecord<Exit> record, Action<Option<DailyRecordAnswer>> answered) => answered(Option.None<DailyRecordAnswer>());
+        }
+    }
+}
