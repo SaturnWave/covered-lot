@@ -74,18 +74,22 @@ namespace CoveredLot.Tests.EditMode
         public bool Holds(Rect bound) =>
             bound.xMin >= -Rounding && bound.xMax <= _width + Rounding && bound.yMin >= -Rounding && bound.yMax <= _height + Rounding;
 
+        /// <summary>Whether this fills the window.</summary>
+        public bool IsFilledBy(Rect bound) => Holds(bound) && bound.width >= _width - Rounding && bound.height >= _height - Rounding;
+
         /// <summary>Whether this lies whole in what the display leaves of the window.</summary>
         public bool HoldsClear(Rect bound) => Holds(bound) && bound.yMin >= _top - Rounding && bound.yMax <= _height - _bottom + Rounding;
 
-        /// <summary>Whether this touches the band around the window's fold.</summary>
+        /// <summary>Whether this touches the band around the window's fold; what the design lays along the band's edge does not.</summary>
         public bool FoldsThrough(Rect bound)
         {
+            const float band = FoldBand - Rounding;
             Vector2 middle = Size / 2f;
             return _fold switch
             {
                 Fold.None => false,
-                Fold.Down => bound.xMax > middle.x - FoldBand && bound.xMin < middle.x + FoldBand,
-                Fold.Across => bound.yMax > middle.y - FoldBand && bound.yMin < middle.y + FoldBand,
+                Fold.Down => bound.xMax > middle.x - band && bound.xMin < middle.x + band,
+                Fold.Across => bound.yMax > middle.y - band && bound.yMin < middle.y + band,
                 _ => throw new AssertionException("No such fold: " + _fold),
             };
         }

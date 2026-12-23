@@ -93,7 +93,9 @@ namespace CoveredLot.Client.Paper
             if (place is not null)
             {
                 _league.Add(Classed.Box(StyleNames.HomeTicketCaptions, PaperText.Caption(ticket.League), PaperText.Caption(place.Of)));
-                _league.Add(PaperText.Print(StyleNames.HomeTicketPlace, place.Whole));
+                var whole = new FittedLabel(StyleNames.HomeTicketPlace);
+                whole.Show(place.Whole);
+                _league.Add(whole);
             }
 
             _day.text = ticket.DayOfMonth;

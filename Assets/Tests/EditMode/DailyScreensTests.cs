@@ -75,7 +75,7 @@ namespace CoveredLot.Tests.EditMode
             HomeTicket ticket = TicketOf(host);
 
             Assert.That(Texts(ticket, StyleNames.HomeTicketName), Is.EqualTo(new[] { "DAILY LOT" }), "the ticket's name");
-            Assert.That(Texts(ticket, StyleNames.HomeTicketDay), Is.EqualTo(new[] { "17" }), "the ticket's day");
+            Assert.That(Texts(ticket, StyleNames.HomeTicketDay), Is.EqualTo(isNew ? new[] { "17" } : System.Array.Empty<string>()), "the ticket's day, before the player has a place in the league");
             Assert.That(Texts(ticket, StyleNames.HomeTicketWord), Is.EqualTo(new[] { says }), "how the day stands");
             Assert.That(Shows(ticket, StyleNames.CoveredLot), Is.EqualTo(isCovered), "whether the covered lot lies on the ticket");
             Assert.That(Texts(ticket, StyleNames.HomeTicketBadge), Is.EqualTo(isNew ? new[] { "NEW" } : System.Array.Empty<string>()), "the ticket's badge");

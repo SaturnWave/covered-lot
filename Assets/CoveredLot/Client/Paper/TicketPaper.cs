@@ -1,3 +1,4 @@
+using System;
 using CoveredLot.Client.Drawing;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -65,6 +66,14 @@ namespace CoveredLot.Client.Paper
         /// </summary>
         public void MakeOf(params VisualElement[] stubs)
         {
+            foreach (VisualElement stub in stubs)
+            {
+                if (stub != this && !Contains(stub))
+                {
+                    throw new ArgumentException("A paper is made of what lies on it.", nameof(stubs));
+                }
+            }
+
             foreach (VisualElement stub in _stubs)
             {
                 stub.UnregisterCallback<GeometryChangedEvent>(Redraw);

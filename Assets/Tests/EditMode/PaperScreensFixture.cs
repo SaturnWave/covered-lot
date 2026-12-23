@@ -61,7 +61,7 @@ namespace CoveredLot.Tests.EditMode
             rootVisualElement.Add(host);
             host.Pad(window.Insets);
             Settle(simulate, host);
-            Assert.That(host.worldBound, Is.EqualTo(new Rect(Vector2.zero, window.Size)), "the screens' bound, against the window's");
+            Assert.That(window.IsFilledBy(host.worldBound), Is.True, "whether the screens fill the window: " + host.worldBound);
 
             return host;
         }

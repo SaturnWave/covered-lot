@@ -56,8 +56,9 @@ namespace CoveredLot.Client.Paper
                 front.Add(words);
             }
 
+            bool hasAMiddleStub = hasEnded || !HangsInOneColumn;
             VisualElement rest = Classed.Box(StyleNames.DailyRest);
-            if (hasEnded || !HangsInOneColumn)
+            if (hasAMiddleStub)
             {
                 rest.Add(middle);
             }
@@ -70,9 +71,13 @@ namespace CoveredLot.Client.Paper
             {
                 paper.MakeOf(date, words, middle, days);
             }
-            else
+            else if (hasAMiddleStub)
             {
                 paper.MakeOf(front, middle, days);
+            }
+            else
+            {
+                paper.MakeOf(front, days);
             }
 
             return paper;

@@ -38,7 +38,8 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>How far under the ticket's head the hole of a tag lies at least, for the ring round it.</summary>
         private const float RoomForARing = 16f;
 
-        /// <summary>Longer than the server may take before the sheet says it is being asked, in seconds.</summary>
+        /// <summary>Shorter, and longer, than the server may take before the sheet says it is being asked, in seconds.</summary>
+        private const double ShortWait = 0.1;
         private const double LongWait = 1.0;
 
         [Test]
@@ -174,10 +175,10 @@ namespace CoveredLot.Tests.EditMode
         {
             ScreenHost host = ShowOnAPhone(At(LeagueSample.Week));
             int inTheWeek = RowsOf(host);
-            Click(simulate, host, host.League, StyleNames.PaperTab, place: 1);
+            PressTheTab(host, place: 1);
             int inTheMonth = RowsOf(host);
             LeagueKind afterMonth = PictureOf(host).Kind;
-            Click(simulate, host, host.League, StyleNames.PaperTab, place: 0);
+            PressTheTab(host, place: 0);
 
             Assert.That(inTheWeek, Is.EqualTo(InAWeeksGroup - 1), "the week's rows of the others");
             Assert.That(afterMonth, Is.EqualTo(LeagueKind.Monthly), "the table after the month's tab");
@@ -263,10 +264,15 @@ namespace CoveredLot.Tests.EditMode
         public void A_table_that_takes_long_says_one_moment()
         {
             ScreenHost host = ShowOnAPhone(At(LeagueSample.Asking));
+            Click(simulate, host, host.League, StyleNames.Press4);
+            simulate.Click(Plates(host.Daily, StyleNames.LeaguePlate).Single());
+            simulate.FrameUpdate(ShortWait);
+            bool shows = Shows(host, StyleNames.League);
             List<string> before = Texts(host.League, StyleNames.LeagueStartWord);
             simulate.FrameUpdate(LongWait);
             Settle(simulate, host);
 
+            Assert.That(shows, Is.True, "whether the league's page shows as soon as its plate is pressed");
             Assert.That(before, Is.Empty, "the sheet's words while the answer may still come at once");
             Assert.That(Texts(host.League, StyleNames.LeagueStartWord), Is.EqualTo(new[] { "ONE MOMENT" }), "the sheet's words once it takes long");
         }
@@ -357,6 +363,13 @@ namespace CoveredLot.Tests.EditMode
         private static int RowsOf(ScreenHost host) => host.League.List.Query(className: StyleNames.LeagueRow).ToList().Count;
 
         private void PressTheLeaguesPlate(ScreenHost host) => Click(simulate, host, host.Daily, StyleNames.LeaguePlate);
+
+        /// <summary>Presses the tab at this place over the table: the week's, or the month's after it.</summary>
+        private void PressTheTab(ScreenHost host, int place)
+        {
+            simulate.Click(host.League.Query<PaperTab>().ToList()[place]);
+            Settle(simulate, host);
+        }
 
         /// <summary>Presses a choice of the league's switch, whose row is the last of the settings'.</summary>
         private void PressTheLeaguesChoice(ScreenHost host, string choice)

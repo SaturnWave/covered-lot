@@ -5137,7 +5137,7 @@ Label.cl-code-cell {
     -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
 }
 
-/* A month's, as a small calendar: each day's points stand beside its hole. */
+/* A month's, as a small calendar: each day's points stand beside its hole, in the design's 9 units, or 10, whatever a digit takes. */
 .cl-league-calendar {
     flex-shrink: 0;
     margin-top: 13px;
@@ -5179,10 +5179,11 @@ Label.cl-code-cell {
 }
 
 .cl-league-calendar-day > .cl-league-day-points {
-    width: 9px;
+    width: 10px;
     height: 14px;
     margin-top: 0;
     margin-left: 3px;
+    margin-right: -1px;
     font-size: 14px;
     -unity-text-align: middle-left;
 }
@@ -5813,8 +5814,9 @@ Label.cl-code-cell {
 }
 
 .cl-paper-large .cl-league-calendar-day > .cl-league-day-points {
-    width: 10px;
+    width: 12px;
     height: 16px;
+    margin-right: -2px;
     font-size: 16px;
 }
 
