@@ -222,7 +222,7 @@ namespace CoveredLot.Client
             _problems = new ProblemView(_ink, build);
             _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
             _home = new HomeView(navigator, _ink, _homeClock, _attractClock, Repaint, ShowRules, ShowSettings);
-            _daily = new DailyView(navigator, _ink, Repaint);
+            _daily = new DailyView(navigator, _ink, Repaint, phone);
             _league = new LeagueView(navigator, _ink, Repaint);
             _leagueIntro = new LeagueIntroView(navigator, _ink, Repaint);
             _leagueClosed = new LeagueClosedView(navigator, _ink, Repaint);
@@ -373,11 +373,12 @@ namespace CoveredLot.Client
         /// debug overlay, which a player never sees, so the captures show the design's screens, the development line at
         /// the foot.
         /// </summary>
-        internal static ScreenHost ForCaptures(Navigator navigator) => ForCaptures(navigator, Option.None<TestStore>());
+        internal static ScreenHost ForCaptures(Navigator navigator) => ForCaptures(navigator, new GameOnlySharing(), Option.None<TestStore>());
 
+        /// <param name="phone">What is copied, pasted and shared, which stays in the game.</param>
         /// <param name="testStore">The store the shop sells through, whose slip the screens show; None for any other.</param>
-        internal static ScreenHost ForCaptures(Navigator navigator, Option<TestStore> testStore) =>
-            new(navigator, BuildKind.Development, Option.None<IPlayDataChoice>(), new GameOnlySharing(), testStore, DevOverlay.Hidden);
+        internal static ScreenHost ForCaptures(Navigator navigator, GameOnlySharing phone, Option<TestStore> testStore) =>
+            new(navigator, BuildKind.Development, Option.None<IPlayDataChoice>(), phone, testStore, DevOverlay.Hidden);
 
         /// <summary>
         /// Shows the rules while they are open, then the play data's view while it covers the screen (<see cref="DataOver"/>),

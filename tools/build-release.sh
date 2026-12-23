@@ -11,8 +11,9 @@
 #   - bundletool builds from the bundle the universal APK, which holds what a phone gets of the manifest and the
 #     resources, and tools/check-backup-off.sh reads it with the Android SDK's aapt2: Android may back up or move to a
 #     new phone nothing of the game's data (Q131); tools/check-orientation.sh reads it too: the game's own activity is
-#     the launcher, with Q176's orientation rule in place; and tools/check-permissions.sh: the bundle asks Android for
-#     no permission but AndroidX's own, INTERNET above all, which ReleaseBuild takes out (Q200);
+#     the launcher, with Q176's orientation rule in place; tools/check-sharing.sh: it can lend the picture SHARE sends,
+#     and nothing else (Q199); and tools/check-permissions.sh: the bundle asks Android for no permission but AndroidX's
+#     own, INTERNET above all, which ReleaseBuild takes out (Q200);
 #   - the bundle holds the native libraries' debug symbols (ReleaseBuild asks Unity for their symbol table), from which
 #     Play names the functions of a native crash or ANR in Android vitals;
 #   - the native libraries are for arm64-v8a alone, and each LOAD segment of each is aligned to 16 KB or more (Play's page
@@ -356,6 +357,14 @@ if MSYS_NO_PATHCONV=1 "$java" -jar "$bundletool" build-apks --mode=universal --b
   elif [ "$orientation_status" -ne 0 ]; then
     fail_check "the bundle's orientation went unchecked (Q176): $orientation_problem"
   fi
+  # Q199: tools/check-sharing.sh, with the same meaning of its exit codes.
+  sharing_status=0
+  sharing_problem="$(tools/check-sharing.sh "$aapt2" "$WORK/universal/universal.apk")" || sharing_status=$?
+  if [ "$sharing_status" -eq 1 ]; then
+    fail_check "the bundle does not lend the picture SHARE sends as it should (Q199): $sharing_problem"
+  elif [ "$sharing_status" -ne 0 ]; then
+    fail_check "the bundle's provider for the shared picture went unchecked (Q199): $sharing_problem"
+  fi
   # Q200: tools/check-permissions.sh, with the same meaning of its exit codes.
   permissions_status=0
   permissions_problem="$(tools/check-permissions.sh "$aapt2" "$WORK/universal/universal.apk")" || permissions_status=$?
@@ -365,7 +374,7 @@ if MSYS_NO_PATHCONV=1 "$java" -jar "$bundletool" build-apks --mode=universal --b
     fail_check "the bundle's permissions went unchecked (Q200): $permissions_problem"
   fi
 else
-  fail_check "bundletool built no universal APK, so the backup, the orientation and the permissions went unchecked (Q131, Q176, Q200): $(grep -a -v '^INFO: ' "$WORK/build-apks.txt" | tr -d '\r' | head -n 2 | tr '\n' ' ')"
+  fail_check "bundletool built no universal APK, so the backup, the orientation, the shared picture and the permissions went unchecked (Q131, Q176, Q199, Q200): $(grep -a -v '^INFO: ' "$WORK/build-apks.txt" | tr -d '\r' | head -n 2 | tr '\n' ' ')"
 fi
 bundle_files="$(unzip -Z1 "$unsigned")" || fail_check "unzip could not list the bundle's files"
 # The native libraries' debug symbols, which bundletool keeps in the bundle's metadata for Play alone: no phone gets them.

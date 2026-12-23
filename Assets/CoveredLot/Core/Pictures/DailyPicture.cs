@@ -21,6 +21,7 @@ namespace CoveredLot.Core.Pictures
             DayOfMonth = Copy.DailyNumber(date.DayOfMonth);
             Month = Copy.NameOf(date.Month);
             Face = DailyFacePicture.Of(page.Standing);
+            Shared = Face is DailyFacePicture.Solved solved ? Option.Some(new SharedDayPicture(date, solved)) : Option.None<SharedDayPicture>();
             Everyone = page.Standing is DailyStanding.Played played ? Option.Some(EveryonePicture.Of(played)) : Option.None<EveryonePicture>();
             Days = DailyDaysPicture.Of(page);
             League = LeaguePlatePicture.Of(league, page);
@@ -66,6 +67,12 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>The page's plate: "PLAY", "CONTINUE" or "PLAY AGAIN".</summary>
         public string Plate { get; }
+
+        /// <summary>What the plate that shares the day sends; None, and no such plate, until the first try has solved the lot.</summary>
+        public Option<SharedDayPicture> Shared { get; }
+
+        /// <summary>"SHARE", the word of that plate.</summary>
+        public string SharePlate { get; } = Copy.DailyShare;
 
         /// <summary>Whether the server is being asked for the lot: the plate stays down and takes no press until it answers.</summary>
         public bool IsAsking { get; }

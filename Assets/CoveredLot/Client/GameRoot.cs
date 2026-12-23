@@ -367,9 +367,10 @@ namespace CoveredLot.Client
             {
                 _document = document;
                 _navigator = navigator;
+                var phone = new PhoneSharing(new CardPrinter(document));
                 _host = build == BuildKind.Release
-                    ? new ScreenHost(navigator, build, TesterIdentity.Hidden, new PhoneSharing())
-                    : new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData), new PhoneSharing(), testStore);
+                    ? new ScreenHost(navigator, build, TesterIdentity.Hidden, phone)
+                    : new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData), phone, testStore);
                 StallHooks.Connect(_host, playData.Clock);
             }
 

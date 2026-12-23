@@ -36,13 +36,11 @@ namespace CoveredLot.Client.Paper
         /// <summary>The high plate that plays: a triangle of 22 before its word.</summary>
         public static WordPlate HighToPlay(Action pressed) => WithTriangle(22f, new WordPlate(chamfer: 10, depth: 7, StyleNames.Press6, pressed));
 
-        /// <summary>The lower plate that plays: a face of 58 with corners cut 8, on a base of 6, and a triangle of 20.</summary>
-        public static WordPlate LowToPlay(Action pressed)
-        {
-            WordPlate plate = WithTriangle(20f, new WordPlate(chamfer: 8, depth: 6, StyleNames.Press5, pressed));
-            plate.AddToClassList(StyleNames.WordPlateLow);
-            return plate;
-        }
+        /// <summary>The lower plate: a face of 58 with corners cut 8, on a base of 6.</summary>
+        public static WordPlate Low(Action pressed) => With(LowWithoutAWord(pressed));
+
+        /// <summary>The lower plate that plays: a triangle of 20 before its word.</summary>
+        public static WordPlate LowToPlay(Action pressed) => WithTriangle(20f, LowWithoutAWord(pressed));
 
         /// <summary>The second plate under a phone's or a tall window's ticket: a face of 54 with corners cut 8, on a base of 5, its word small.</summary>
         public static WordPlate Second(Action pressed)
@@ -67,6 +65,13 @@ namespace CoveredLot.Client.Paper
 
         /// <summary>Puts a drawn icon of this size before the word.</summary>
         internal void SetIcon(Icon icon, float size) => Face.Insert(0, new IconFigure(icon, size, IconStrokeWidth, IconStroke.Round));
+
+        private static WordPlate LowWithoutAWord(Action pressed)
+        {
+            var plate = new WordPlate(chamfer: 8, depth: 6, StyleNames.Press5, pressed);
+            plate.AddToClassList(StyleNames.WordPlateLow);
+            return plate;
+        }
 
         private static WordPlate SlimWithoutAWord(Action pressed)
         {

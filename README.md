@@ -285,9 +285,10 @@ command line; leave out `-nographics`, so the panel renders:
     Unity.exe -batchmode -projectPath . -covered-lot-run captures -logFile captures.log
 
 `ticket-captures` makes the paper tickets' captures the same way (Q199): in each of the windows the
-picked design was drawn in, the home with its ticket to the Daily Lot alone, the day's page in each of
-its states and a first try with the slip that asks before it is left, for the design's own player
-(`DailySamples`), as PNGs under `ticket-captures`, to be laid beside the design's pictures.
+picked design was drawn in, the home with its ticket to the Daily Lot alone, the day's page in
+each of its states, the picture SHARE sends and a first try with the slip that asks before it is
+left, for the design's own player (`DailySamples`), as PNGs under `ticket-captures`, to be laid
+beside the design's pictures.
 `league-captures` makes the league's in the same windows (`LeagueSamples`), under `league-captures`: the
 week's and the month's table, scrolled to their end too, how the league works, a closed week, the page
 before the first Daily Lot of a week and without a connection, the choice of a sign and the settings.
@@ -359,6 +360,20 @@ launcher can start, its `fullUser` orientation, the configuration changes it han
 fold does not restart the game, and the Game category; then, with unzip, that the APK's code holds
 the activity's class, which Unity builds in only while the Java plug-in is enabled for Android. The
 two build scripts run it beside the backup check. Compare the template with Unity's at every editor upgrade.
+
+SHARE, on the page of a Daily Lot that the first try solved, sends a picture (Q199). `CardPrinter`
+draws the card (`SharedDayCard`) in a panel that is on no screen and packs it as a PNG of 1080 x
+1350 pixels, and `PhoneSharing` hands it to `Assets/Plugins/Android/SharedPicture.java`, a Java
+source plug-in like the activity. That class keeps the picture in the app's cache, each in the place
+of the one before, and opens Android's sheet with an address of its own provider, which lends that
+one folder, to the app the player picks alone. `Assets/Plugins/Android/SharedPicture.androidlib`, an
+Android library like the backup's, declares the provider and its folder. Android makes the provider
+when the app starts, so one that the manifest names wrongly would stop the game there:
+`AndroidSharingTests` hold the names in the library, the Java source and the client together,
+`SettingsGuardTests` pins the source's import for Android, and `tools/check-sharing.sh`, which the
+two build scripts run beside the two checks above, reads what a phone gets. The three checks share
+`tools/apk-xml.sh`. The editor has no such sheet: the picture is kept as a file there, which the
+console names.
 
 The app icon is Q177's L3 Lot, a corner of the lot seen from above: the concrete slab with its
 grid, three pieces packed as in a level, one of them under a tarp, and the red piece, the title's

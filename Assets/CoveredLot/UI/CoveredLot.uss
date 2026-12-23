@@ -1838,7 +1838,7 @@ Label.cl-tester-tag {
     align-items: center;
 }
 
-/* The disc, then the 9-unit gap after which the plate draws LOT from its letters' outlines (HomeView's LotPlate). */
+/* The disc, then the 9-unit gap after which the plate draws LOT from its letters' outlines (Client/Chrome/LotPlate.cs). */
 .cl-title-lot > .cl-token {
     width: 12px;
     height: 12px;
@@ -4424,7 +4424,8 @@ Label.cl-code-cell {
     flex-basis: 0;
 }
 
-/* PLAY and CONTINUE: a face of 66 on a base of 7; PLAY AGAIN under a phone's or a tall window's ticket: 58 on 6. */
+/* PLAY and CONTINUE: a face of 66 on a base of 7; the plates under a phone's or a tall window's ticket once the first try has
+   ended: 58 on 6. */
 .cl-word-plate {
     height: 73px;
     --cl-drop: rgba(0, 0, 0, 0.45);
@@ -4443,6 +4444,28 @@ Label.cl-code-cell {
     margin-right: 14px;
 }
 
+/* The page's own plates: the one that plays the lot alone, or SHARE before it and half as wide again as it. */
+.cl-daily-own {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-right: -10px;
+}
+
+.cl-daily-own > .cl-word-plate {
+    margin-right: 10px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-daily-own > .cl-word-plate.cl-daily-share {
+    flex-grow: 1.5;
+}
+
+.cl-word-plate.cl-daily-share .cl-icon {
+    margin-right: 8px;
+}
+
 .cl-word-plate .cl-button-label {
     margin-right: -1.56px;
     font-size: 26px;
@@ -4451,11 +4474,161 @@ Label.cl-code-cell {
     -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
 }
 
-.cl-paper-large .cl-daily-plates > .cl-word-plate {
-    margin-right: 24px;
+.cl-word-plate.cl-daily-share .cl-button-label {
+    margin-right: -1px;
+    font-size: 17px;
+    translate: 0 0;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-word-plate.cl-daily-practice {
+    --cl-drop: rgba(0, 0, 0, 0);
+}
+
+.cl-word-plate.cl-daily-practice .cl-button-label {
+    margin-right: -1.3px;
+    font-size: 13px;
+    letter-spacing: 10px;
+    translate: 0 0;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-large .cl-daily-own {
+    margin-right: 14px;
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
+}
+
+/* ================ The picture SHARE sends (share.css) ================ */
+
+/* The day's ticket on the game's ground under its name, 360 x 450 with no window around it: it stands on no screen and is
+   printed into a picture (Client/CardPrinter.cs). It is the ticket of the page after a win, its day a little darker, so that
+   it is read at the size of a chat. */
+.cl-shared-day {
+    right: auto;
+    bottom: auto;
+    width: 360px;
+    height: 450px;
+}
+
+.cl-title-row.cl-shared-title {
+    position: absolute;
+    left: 23px;
+    top: 20px;
+    margin: 0;
+}
+
+.cl-shared-ticket {
+    position: absolute;
+    left: 20px;
+    top: 82px;
+    width: 320px;
+    rotate: -1.6deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-shared-paper {
+    flex-direction: column;
+}
+
+.cl-shared-date {
+    height: 268px;
+    padding: 18px 22px 0 22px;
+    flex-shrink: 0;
+    align-items: flex-start;
+}
+
+.cl-shared-name,
+.cl-shared-month {
+    height: 22px;
+    flex-shrink: 0;
+    font-size: 22px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-shared-name {
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+}
+
+.cl-shared-number {
+    height: 140px;
+    margin: 13px 0 24px -9px;
+    flex-shrink: 0;
+    font-size: 200px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #cbc4bc;
+    -unity-text-outline-color: #cbc4bc;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+/* What the win came to: the bays at the left and par at the right, each figure raised so that its foot stands on the line of
+   the word beside it. */
+.cl-shared-result {
+    height: 80px;
+    padding: 0 22px;
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cl-shared-pair {
+    margin-left: -8px;
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.cl-shared-pair > .cl-paper-figure {
+    height: 36px;
+    margin: 0 -1px 1.5px 8px;
+    font-size: 50px;
+    letter-spacing: -2px;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-shared-pair > .cl-paper-caption {
+    height: 17px;
+    margin: 0 1px 0 8px;
+    font-size: 17px;
+    letter-spacing: 6px;
+}
+
+.cl-shared-mark {
+    position: absolute;
+    right: 9px;
+    top: 68px;
+}
+
+.cl-shared-mark > .cl-stamp {
+    padding: 20px 18px;
+    --cl-stamp-line: 7;
+    --cl-stamp-corner: 16;
+}
+
+.cl-shared-mark .cl-stamp-word {
+    height: 34.78px;
+    font-size: 47px;
+}
+
+.cl-shared-mark .cl-stamp-stars {
+    margin-top: 11px;
+}
+
+.cl-shared-mark .cl-stamp-stars > .cl-star {
+    width: 35px;
+    height: 35px;
+    margin-left: 7px;
+    margin-right: 7px;
 }
 
 /* ================ The slip: a question or a message on a ticket of its own over the dimmed screen (a.css) ================ */

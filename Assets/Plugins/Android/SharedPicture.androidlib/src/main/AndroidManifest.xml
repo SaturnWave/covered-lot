@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The provider that lends the picture of a solved day to the app the player shares it with (../../../SharedPicture.java).
+  It is not exported: no app can ask it for anything of itself, and each address it gives out is read by the app the
+  player picked alone. Its paths name one folder in the app's cache, so nothing else of the game's can be lent.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <provider
+            android:name="com.saturnwave.deduce.SharedPicture"
+            android:authorities="${applicationId}.sharedpicture"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/covered_lot_shared_picture" />
+        </provider>
+    </application>
+</manifest>

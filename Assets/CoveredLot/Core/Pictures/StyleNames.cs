@@ -462,6 +462,30 @@ namespace CoveredLot.Core.Pictures
         public const string DailyLeagueNone = "cl-daily-league-none";
 
         /// <summary>
+        /// The place of the page's own plates: the one that plays the lot, and on a day the first try solved SHARE before
+        /// it, which leaves it a smaller word.
+        /// </summary>
+        public const string DailyOwn = "cl-daily-own";
+        public const string DailyShare = "cl-daily-share";
+        public const string DailyPractice = "cl-daily-practice";
+
+        /// <summary>
+        /// The picture SHARE sends of such a day: the game's name over the day's ticket, its paper and two stubs, what is
+        /// printed on them, and the stamp's place.
+        /// </summary>
+        public const string SharedDay = "cl-shared-day";
+        public const string SharedTitle = "cl-shared-title";
+        public const string SharedTicket = "cl-shared-ticket";
+        public const string SharedPaper = "cl-shared-paper";
+        public const string SharedDate = "cl-shared-date";
+        public const string SharedName = "cl-shared-name";
+        public const string SharedNumber = "cl-shared-number";
+        public const string SharedMonth = "cl-shared-month";
+        public const string SharedResult = "cl-shared-result";
+        public const string SharedPair = "cl-shared-pair";
+        public const string SharedMark = "cl-shared-mark";
+
+        /// <summary>
         /// A plate of one word, as high as PLAY; the lower one stands under a ticket that has said how the day went, the
         /// second, lower still, under the first, and the slim one, the lowest, over a page's red plate or beside it.
         /// </summary>

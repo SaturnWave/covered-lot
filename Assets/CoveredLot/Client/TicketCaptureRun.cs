@@ -1,6 +1,6 @@
 using System.Collections;
 using System.IO;
-using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Paper;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
@@ -20,14 +20,17 @@ namespace CoveredLot.Client
 {
     /// <summary>
     /// The paper tickets' captures, a development run (DevRun.TicketCaptures, Q199): in each window of the forms' captures,
-    /// the home with the ticket to the Daily Lot alone, new, not played and solved; the day's page in each of its states, for the
-    /// player the picked design is drawn for (<see cref="DailySamples"/>); and a first try at the day's lot on the play
-    /// screen, alone and under the slip that asks before it is left. Each is a PNG named after its window and its state, to
-    /// be laid beside the design's picture (docs/design-q198). Each host plays from a save in a folder of its own. A release
-    /// build never runs it.
+    /// the home with the ticket to the Daily Lot alone, new, not played and solved; the day's page in each of its states, for
+    /// the player the picked design is drawn for (<see cref="DailySamples"/>), and the picture SHARE sends of a day solved;
+    /// and a first try at the day's lot on the play screen, alone and under the slip that asks before it is left. Each is a
+    /// PNG named after its window and its state, to be laid beside the design's picture (docs/design-q198). Each host plays
+    /// from a save in a folder of its own. A release build never runs it.
     /// </summary>
     public static class TicketCaptureRun
     {
+        /// <summary>What the file of a shared picture is called after its window's name.</summary>
+        internal const string SharedPictureName = "-daily-share.png";
+
         public static IEnumerator Run(UIDocument document, string folder) =>
             InEachWindow(document, folder, (shot, window) => Tickets(document, shot, folder, window));
 
@@ -51,6 +54,8 @@ namespace CoveredLot.Client
                 yield return shot.Take(window.Name + "-" + name);
             }
 
+            yield return SharedPicture(document, folder, window);
+
             Navigator offline = PlayerWith(DailySample.Offline, folder);
             offline.ShowDaily();
             offline.PlayDaily();
@@ -67,6 +72,27 @@ namespace CoveredLot.Client
             PressAll(play.Play.Q(className: StyleNames.TopBar), StyleNames.Press4, 0);
             yield return Settled(play);
             yield return shot.Take(window.Name + "-play-leave");
+        }
+
+        /// <summary>
+        /// Presses SHARE on the page of a day the first try solved, and keeps the picture it sends, printed as the game prints
+        /// it: 1080 x 1350 pixels from every window.
+        /// </summary>
+        internal static IEnumerator SharedPicture(UIDocument document, string folder, Window window)
+        {
+            Navigator won = PlayerWith(DailySample.Solved, folder);
+            won.ShowDaily();
+            var phone = new GameOnlySharing();
+            ScreenHost host = Host(document, ScreenHost.ForCaptures(won, phone, Option.None<TestStore>()), window);
+            yield return Settled(host);
+            PressAll(host.Daily, StyleNames.DailyShare, 0);
+            if (phone.SharedCard.TryGet(out SharedDayCard? card))
+            {
+                string file = Path.Combine(folder, window.Name + SharedPictureName);
+                new CardPrinter(document).Print(card, picture => File.WriteAllBytes(file, picture));
+            }
+
+            yield return Wait(0.5f);
         }
 
         private static IEnumerator DaysPage(UIDocument document, Navigator navigator, Window window)

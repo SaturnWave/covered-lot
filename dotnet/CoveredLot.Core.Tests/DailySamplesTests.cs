@@ -69,6 +69,18 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("465", everyone.Unsolved.Players);
         }
 
+        /// <summary>docs/design-q198/pick/share.html.</summary>
+        [Fact]
+        public void The_picture_SHARE_sends_says_what_the_design_s_says()
+        {
+            SharedDayPicture shared = Held(PageOf(DailySample.Solved).Shared);
+
+            Assert.Equal(
+                "DAILY LOT 17 DECEMBER, SOLVED Three, 3 BAYS PAR 3",
+                shared.Name + " " + shared.DayOfMonth + " " + shared.Month + ", " + shared.Stamp + " " + shared.Stars + ", "
+                    + string.Join(" ", shared.Bays, shared.BaysWord, shared.ParWord, shared.Par));
+        }
+
         [Fact]
         public void Without_a_connection_PLAY_brings_the_design_s_notice()
         {

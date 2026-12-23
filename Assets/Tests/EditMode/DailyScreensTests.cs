@@ -28,10 +28,11 @@ namespace CoveredLot.Tests.EditMode
     /// The Daily Lot on the design's screens (Q199), driven as a player drives it, for the picked design's own player
     /// (<see cref="DailySamples"/>), in the windows the design was drawn in, each with its safe area in units. The home's
     /// ticket, alone as a player without duels has it, says how the day stands, keeps clear of a fold, and opens the day's
-    /// page; a tester has none. The page's ticket lies whole over its plate in every state and window, its words whole and
+    /// page; a tester has none. The page's ticket lies whole over its plates in every state and window, its words whole and
     /// its print sharp. PLAY begins the first try, which has the day on the play screen's plate, no Insight and no Restart;
     /// leaving it asks in a slip, which holds the play clock; a win goes to the day's page at once, and a fail says why
-    /// first. With no connection PLAY brings a slip that says so.
+    /// first. A day the first try solved can be shared, as a card that holds the longest date whole. With no connection PLAY
+    /// brings a slip that says so.
     /// </summary>
     [HostileCulture]
     public sealed class DailyScreensTests : PaperScreensFixture
@@ -109,23 +110,101 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void The_day_s_ticket_lies_whole_over_its_plate_in_every_window_and_state([ValueSource(nameof(PagesDrawn))] DailySample sample)
+        public void The_day_s_ticket_lies_whole_over_its_plates_in_every_window_and_state([ValueSource(nameof(PagesDrawn))] DailySample sample)
         {
             foreach (PaperWindow window in PaperWindow.All)
             {
                 ScreenHost host = Show(OnThePageOf(sample), window);
                 Rect paper = BoundOf(host.Daily, StyleNames.DailyPaper);
-                WordPlate plate = host.Daily.Query<WordPlate>().ToList().Single(ShownElements.IsShown);
+                List<WordPlate> plates = ShownElements.OfType<WordPlate>(host.Daily);
                 string where = " at " + window;
 
                 Assert.That(window.HoldsClear(paper), Is.True, "whether the ticket lies in the window" + where + ": " + paper);
-                Assert.That(window.HoldsClear(plate.worldBound), Is.True, "whether the plate lies in the window" + where + ": " + plate.worldBound);
-                Assert.That(paper.yMax, Is.LessThanOrEqualTo(plate.worldBound.yMin + 0.5f), "the ticket's foot, against the plate's top" + where);
+                Assert.That(plates, Is.Not.Empty, "the page's plates" + where);
+                foreach (WordPlate plate in plates)
+                {
+                    string which = plate.Word + where + ": " + plate.worldBound;
+                    Assert.That(window.HoldsClear(plate.worldBound), Is.True, "whether the plate lies in the window, " + which);
+                    Assert.That(paper.yMax, Is.LessThanOrEqualTo(plate.worldBound.yMin + 0.5f), "the ticket's foot, against the top of " + which);
+                    Assert.That(window.FoldsThrough(plate.worldBound), Is.False, "whether the plate lies on the fold's band, " + which);
+                    Assert.That(LiesOn(plate.worldBound, WordOn(plate)), Is.True, "whether the word lies on its plate, " + which);
+                }
+
                 Assert.That(SqueezedLabels(host.Daily), Is.Empty, "the page's words with less room than they need" + where);
                 Assert.That(StretchedPrint(host.Daily), Is.Empty, "the page's print drawn too large for its glyphs" + where);
-                Assert.That(window.FoldsThrough(plate.worldBound), Is.False, "whether the plate lies on the fold's band" + where + ": " + plate.worldBound);
                 host.RemoveFromHierarchy();
             }
+        }
+
+        [TestCase(DailySample.NotPlayed, new[] { "PLAY" })]
+        [TestCase(DailySample.TryOpen, new[] { "CONTINUE" })]
+        [TestCase(DailySample.Solved, new[] { "SHARE", "PLAY AGAIN" })]
+        [TestCase(DailySample.NotSolved, new[] { "PLAY AGAIN" })]
+        [TestCase(DailySample.SolvedLater, new[] { "PLAY AGAIN" })]
+        public void SHARE_stands_before_PLAY_AGAIN_once_the_first_try_has_solved_the_lot_alone(DailySample sample, string[] words)
+        {
+            ScreenHost host = ShowOnAPhone(OnThePageOf(sample));
+
+            Assert.That(ShownElements.OfType<WordPlate>(host.Daily).Select(plate => plate.Word), Is.EqualTo(words), "the page's own plates");
+        }
+
+        /// <summary>Beside SHARE the plate that plays is a small one, and while the server is asked for the lot it says so.</summary>
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        public void ONE_MOMENT_fits_the_plate_beside_SHARE(PaperWindow window)
+        {
+            Navigator navigator = OnThePageOf(DailySample.Solved);
+            ScreenHost host = Show(navigator, window);
+            WordPlate plate = ShownElements.OfType<WordPlate>(host.Daily).Last();
+
+            plate.Word = PictureOf(host).AskingPlate;
+            Settle(simulate, host);
+
+            Assert.That(plate.Word, Is.EqualTo("ONE MOMENT"), "the plate's word while the lot is asked for");
+            Assert.That(LiesOn(plate.worldBound, WordOn(plate)), Is.True, "whether the word lies on its plate: " + WordOn(plate) + " on " + plate.worldBound);
+            Assert.That(SqueezedLabels(plate), Is.Empty, "the plate's word with less room than it needs");
+        }
+
+        [Test]
+        public void SHARE_sends_a_picture_of_the_day_and_leaves_the_page_as_it_is()
+        {
+            var phone = new GameOnlySharing();
+            ScreenHost host = Show(OnThePageOf(DailySample.Solved), PaperWindow.Phone, phone);
+
+            ClickReading(simulate, host, host.Daily, "SHARE");
+            SharedDayCard card = CardSentTo(phone);
+
+            Assert.That(
+                ShownElements.LabelTexts(card),
+                Is.EqualTo(new[] { "COVERED", "LOT", "DAILY LOT", "17", "DECEMBER", "3", "BAYS", "PAR", "3", "SOLVED" }),
+                "the words of the picture");
+            Assert.That(ShownElements.WithClass(card, StyleNames.Won).Count, Is.EqualTo(3), "the stars on its stamp");
+            Assert.That(Shows(host, StyleNames.Daily), Is.True, "whether the day's page still shows");
+        }
+
+        /// <summary>
+        /// The card goes to other people alone, with no window around it, so what runs over its edge is lost. It is printed at
+        /// three pixels to the unit, as the phone's window has here.
+        /// </summary>
+        [TestCase("17", "DECEMBER")]
+        [TestCase("28", "SEPTEMBER")]
+        public void The_shared_card_holds_its_words_whole(string day, string month)
+        {
+            var phone = new GameOnlySharing();
+            ScreenHost host = Show(OnThePageOf(DailySample.Solved), PaperWindow.Phone, phone);
+            ClickReading(simulate, host, host.Daily, "SHARE");
+            SharedDayCard card = CardSentTo(phone);
+            rootVisualElement.Add(card);
+            card.Q<FittedLabel>(className: StyleNames.SharedNumber).Show(day);
+            card.Q<Label>(className: StyleNames.SharedMonth).text = month;
+            Settle(simulate, host);
+
+            Assert.That(card.worldBound.size, Is.EqualTo(new Vector2(SharedDayCard.Width, SharedDayCard.Height)), "the card's size");
+            Assert.That(
+                ShownElements.OfType<Label>(card).Where(label => !LiesOn(card.worldBound, label.worldBound)).Select(label => label.text + " at " + label.worldBound),
+                Is.Empty,
+                "the words that run off the card");
+            Assert.That(SqueezedLabels(card), Is.Empty, "the card's words with less room than they need");
+            Assert.That(StretchedPrint(card), Is.Empty, "the card's print drawn too large for its glyphs");
         }
 
         /// <summary>
@@ -298,6 +377,15 @@ namespace CoveredLot.Tests.EditMode
             Settle(simulate, host);
             return host.Navigator.Screen.SessionInPlay.TryGet(out GameSession? session) ? session : throw new AssertionException("No try is in play.");
         }
+
+        private static SharedDayCard CardSentTo(GameOnlySharing phone) =>
+            phone.SharedCard.TryGet(out SharedDayCard? card) ? card : throw new AssertionException("Nothing was shared.");
+
+        /// <summary>Where the plate's word stands.</summary>
+        private static Rect WordOn(WordPlate plate) => BoundOf(plate, StyleNames.ButtonLabel);
+
+        private static bool LiesOn(Rect paper, Rect print) =>
+            print.xMin >= paper.xMin && print.xMax <= paper.xMax && print.yMin >= paper.yMin && print.yMax <= paper.yMax;
 
         private static DailyPicture PictureOf(ScreenHost host) =>
             host.Navigator.Screen is AppScreen.Daily page ? DailyPicture.Of(page) : throw new AssertionException("The day's page does not show.");

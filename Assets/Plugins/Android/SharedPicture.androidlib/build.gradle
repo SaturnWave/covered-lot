@@ -1,0 +1,14 @@
+// An Android library of resources alone, whose manifest the build merges into the app's: it declares the provider that
+// lends the picture a player shares (src/main/AndroidManifest.xml says how). Unity's own Gradle properties give the SDK
+// levels, so they follow the project's settings; a library needs no target SDK of its own.
+apply plugin: 'com.android.library'
+
+android {
+    namespace 'com.saturnwave.deduce.sharedpicture'
+    compileSdk getProperty('unity.compileSdkVersion') as int
+    buildToolsVersion = getProperty('unity.buildToolsVersion')
+
+    defaultConfig {
+        minSdk getProperty('unity.minSdkVersion') as int
+    }
+}

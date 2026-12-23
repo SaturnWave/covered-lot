@@ -92,6 +92,44 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_first_try_win_can_be_shared_as_a_picture_of_the_day_and_what_it_took()
+        {
+            DailyPicture page = Picture(Counted("2026-12-17", "4", Result(DailyEnd.Won, Par + 1), Figures(failed: 0, conceded: 0, 0, 1)));
+
+            SharedDayPicture shared = Held(page.Shared);
+            Assert.Equal("SHARE", page.SharePlate);
+            Assert.Equal(("DAILY LOT", "17", "DECEMBER"), (shared.Name, shared.DayOfMonth, shared.Month));
+            Assert.Equal(("SOLVED", StarRating.Two), (shared.Stamp, shared.Stars));
+            Assert.Equal(Number(Par + 1) + " BAYS PAR " + Number(Par), string.Join(" ", shared.Bays, shared.BaysWord, shared.ParWord, shared.Par));
+        }
+
+        /// <summary>The first try alone is the day's result: a later win stands on it, and is not shown around as one.</summary>
+        [Fact]
+        public void No_day_but_one_the_first_try_solved_can_be_shared()
+        {
+            Navigator open = Playing();
+            open.LeaveTheTry();
+            JObject figures = Figures(failed: 1, conceded: 0, 3);
+
+            Assert.False(Picture(book: null).Shared.HasValue, "a day not played yet");
+            Assert.False(DailyPicture.Of(Assert.IsType<AppScreen.Daily>(open.Screen)).Shared.HasValue, "a day whose first try is open");
+            Assert.False(Picture(Counted(Today, "1", Failed, figures)).Shared.HasValue, "a day not solved");
+            Assert.False(Picture(Counted(Today, "2", Failed, figures)).Shared.HasValue, "a day solved later");
+        }
+
+        [Fact]
+        public void A_win_can_be_shared_before_the_server_has_counted_it()
+        {
+            Navigator offline = Playing();
+            LotPlays.WinAtPar(SessionInPlay(offline));
+            offline.LeaveTheTry();
+
+            DailyPicture page = DailyPicture.Of(Assert.IsType<AppScreen.Daily>(offline.Screen));
+
+            Assert.Equal(StarRating.Three, Held(page.Shared).Stars);
+        }
+
+        [Fact]
         public void A_day_not_solved_says_a_later_try_still_counts_and_marks_the_player_s_bar_there()
         {
             DailyPicture page = Picture(Counted("2026-12-17", "1", Failed, Figures(failed: 1, conceded: 0, 3)));

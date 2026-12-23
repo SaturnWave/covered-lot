@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one folder the provider lends from: "shared" in the app's own cache, which holds the last picture shared. -->
+<paths>
+    <cache-path
+        name="shared"
+        path="shared/" />
+</paths>

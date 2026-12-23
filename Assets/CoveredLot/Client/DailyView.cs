@@ -2,6 +2,7 @@ using System;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Client.Paper;
+using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
@@ -14,38 +15,43 @@ namespace CoveredLot.Client
     /// The Daily Lot's page in the design the user picked (Q199, docs/design-q198/pick/daily.html): Back and the page's name,
     /// the day's ticket, the plate that plays the lot and the league's. While the server is asked for the lot the plate stays
     /// down, and says so once the answer takes a while; when none comes, or there is no lot, a slip over the page says it.
-    /// A player who is not in the league has no plate of it: its place on square and wide windows stays empty. SHARE, which
-    /// the design has beside PLAY AGAIN after a win, is still to come.
+    /// Once the first try has solved the lot, SHARE stands before that plate and sends a picture of the day. A player who is
+    /// not in the league has no plate of it: its place on square and wide windows stays empty.
     /// </summary>
     public sealed class DailyView : PaperPage
     {
+        private const float ShareIconSize = 20f;
+
         private readonly Navigator _navigator;
         private readonly Action _screenChanged;
+        private readonly IPhoneSharing _phone;
         private readonly PaperBar _bar;
 
         /// <summary>The place of the league's plate, which is made anew with the ticket.</summary>
         private readonly VisualElement _league = Classed.Element(StyleNames.DailyLeague, PickingMode.Ignore);
-        private readonly WordPlate _play;
 
-        /// <summary>PLAY AGAIN under a phone's or a tall window's ticket, which is lower than the plate of a day still to play.</summary>
-        private readonly WordPlate _playAgain;
+        /// <summary>The place of the page's own plates, which are made anew with the ticket too.</summary>
+        private readonly VisualElement _own = Classed.Element(StyleNames.DailyOwn, PickingMode.Ignore);
         private readonly SlipView _slip;
         private readonly PageTimer _asking;
+
+        /// <summary>The one of them that plays the lot; None until the page shows a day.</summary>
+        private Option<WordPlate> _play;
 
         /// <summary>The day's ticket, under the bar, made anew for each page.</summary>
         private Option<DayTicket> _ticket;
         private Option<AppScreen.Daily> _shown;
 
-        public DailyView(Navigator navigator, Ink ink, Action screenChanged)
+        /// <param name="phone">Where the picture of a solved day goes when it is shared.</param>
+        public DailyView(Navigator navigator, Ink ink, Action screenChanged, IPhoneSharing phone)
             : base(ink, StyleNames.Daily)
         {
             _navigator = navigator;
             _screenChanged = screenChanged;
+            _phone = phone;
             _bar = new PaperBar(Leave);
-            _play = WordPlate.HighToPlay(Play);
-            _playAgain = WordPlate.LowToPlay(Play);
             Column.Add(_bar);
-            Column.Add(Classed.Box(StyleNames.DailyPlates, _league, _play, _playAgain));
+            Column.Add(Classed.Box(StyleNames.DailyPlates, _league, _own));
 
             _slip = new SlipView(ink, PressSlip);
             _asking = PageTimer.ForTheAskingWord(this);
@@ -91,10 +97,11 @@ namespace CoveredLot.Client
             if (isNewPage)
             {
                 SetTicket(picture);
+                SetPlates(picture);
             }
 
             SetLeague(picture.League);
-            ShowPlate(picture);
+            SayWhetherItIsAsking(picture);
             _slip.Show(picture.Slip);
         }
 
@@ -131,22 +138,67 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Shows the plate for the day: the high one, but on a phone or a tall window the lower one once the first try has
-        /// ended. It is red while the day's lot is still to be solved, and dark after a win, when it only plays for practice.
+        /// Makes the day's plates: the one that plays the lot, high, but lower on a phone or a tall window once the first try
+        /// has ended. It is the page's red plate while the lot is still to be solved. After a win at the first try that is
+        /// SHARE, and the one beside it is dark, as it only plays for practice.
         /// </summary>
-        private void ShowPlate(DailyPicture picture)
+        private void SetPlates(DailyPicture picture)
         {
             bool isLow = picture.Everyone.HasValue && Window.Ticket is TicketForm.Phone or TicketForm.Split or TicketForm.Tall;
-            WordPlate plate = isLow ? _playAgain : _play;
-            _play.style.display = isLow ? DisplayStyle.None : DisplayStyle.Flex;
-            _playAgain.style.display = isLow ? DisplayStyle.Flex : DisplayStyle.None;
-            plate.SetTone(picture.Face is DailyFacePicture.Solved ? PlateTone.Dark : PlateTone.Accent);
-            plate.Word = picture.Plate;
-            plate.EnableInClassList(StyleNames.PlateAsking, picture.IsAsking);
+            _own.Clear();
+            if (picture.Shared.TryGet(out SharedDayPicture? day))
+            {
+                _own.Add(PlateToShare(picture.SharePlate, day, isLow));
+                SetPlay(PlateToPractise(isLow));
+                return;
+            }
+
+            WordPlate play = isLow ? WordPlate.LowToPlay(Play) : WordPlate.HighToPlay(Play);
+            play.SetTone(PlateTone.Accent);
+            SetPlay(play);
+        }
+
+        private void SetPlay(WordPlate play)
+        {
+            _own.Add(play);
+            _play = Option.Some(play);
+        }
+
+        private WordPlate PlateToShare(string word, SharedDayPicture day, bool isLow)
+        {
+            Action share = () => _phone.Share(word, new SharedDayCard(Ink, day));
+            WordPlate plate = isLow ? WordPlate.Low(share) : WordPlate.High(share);
+            plate.SetTone(PlateTone.Accent);
+            plate.SetIcon(Icon.Share, ShareIconSize);
+            plate.Word = word;
+            plate.AddToClassList(StyleNames.DailyShare);
+
+            return plate;
+        }
+
+        private WordPlate PlateToPractise(bool isLow)
+        {
+            WordPlate plate = isLow ? WordPlate.Low(Play) : WordPlate.High(Play);
+            plate.SetTone(PlateTone.Dark);
+            plate.AddToClassList(StyleNames.DailyPractice);
+
+            return plate;
+        }
+
+        /// <summary>While the server is asked for the lot, the plate that plays it stays down, and says so after a while.</summary>
+        private void SayWhetherItIsAsking(DailyPicture picture)
+        {
             _asking.Stop();
+            if (!_play.TryGet(out WordPlate? play))
+            {
+                return;
+            }
+
+            play.Word = picture.Plate;
+            play.EnableInClassList(StyleNames.PlateAsking, picture.IsAsking);
             if (picture.IsAsking)
             {
-                _asking.SayLater(() => plate.Word = picture.AskingPlate);
+                _asking.SayLater(() => play.Word = picture.AskingPlate);
             }
         }
 

@@ -86,6 +86,9 @@ namespace CoveredLot.Core
 
         public const string DailyAsking = "ONE MOMENT";
 
+        /// <summary>The plate that sends a picture of a day the first try solved.</summary>
+        public const string DailyShare = "SHARE";
+
         /// <summary>The slip when no answer came: its heading, its two parts of one sentence, its line and its plates.</summary>
         public const string NoConnection = "NO CONNECTION";
 

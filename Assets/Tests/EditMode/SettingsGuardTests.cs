@@ -30,6 +30,9 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>The game's own activity, a Java source plug-in (Q176).</summary>
         private const string ActivitySourcePath = "Assets/Plugins/Android/CoveredLotActivity.java";
 
+        /// <summary>The provider that lends the picture a player shares, a Java source plug-in too (Q199).</summary>
+        private const string ProviderSourcePath = "Assets/Plugins/Android/SharedPicture.java";
+
         private static readonly XNamespace AndroidNamespace = "http://schemas.android.com/apk/res/android";
 
         /// <summary>A Java source's package statement, from the start of a line.</summary>
@@ -99,19 +102,20 @@ namespace CoveredLot.Tests.EditMode
         }
 
         /// <summary>
-        /// The activity's Java source goes into the Android build. Left off for Android, it would leave the manifest naming
-        /// a class the APK does not hold: the build passes, and the game fails at launch.
+        /// The activity's Java source and the provider's go into the Android build. One left off for Android would leave the
+        /// manifest naming a class the APK does not hold: the build passes, and the game fails at launch.
         /// </summary>
-        [Test]
-        public void The_activity_source_is_built_for_android()
+        [TestCase(ActivitySourcePath)]
+        [TestCase(ProviderSourcePath)]
+        public void Each_Java_source_the_manifest_names_is_built_for_android(string source)
         {
-            if (AssetImporter.GetAtPath(ActivitySourcePath) is not PluginImporter importer)
+            if (AssetImporter.GetAtPath(source) is not PluginImporter importer)
             {
-                Assert.Fail(ActivitySourcePath + " is not imported as a plug-in");
+                Assert.Fail(source + " is not imported as a plug-in");
                 return;
             }
 
-            Assert.That(importer.GetCompatibleWithPlatform(BuildTarget.Android), Is.True, ActivitySourcePath + " is built for Android");
+            Assert.That(importer.GetCompatibleWithPlatform(BuildTarget.Android), Is.True, source + " is built for Android");
         }
 
         /// <summary>

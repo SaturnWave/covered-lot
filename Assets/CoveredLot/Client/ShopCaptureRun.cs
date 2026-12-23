@@ -86,7 +86,7 @@ namespace CoveredLot.Client
         {
             var store = new TestStore();
             Navigator navigator = PlayerWith(DailySample.Solved, DuelSample.Page, ShopSamples.SaveOf(ShopSample.Page), ShopSamples.DeskOver(store), folder);
-            ScreenHost host = Host(document, ScreenHost.ForCaptures(navigator, Option.Some(store)), window);
+            ScreenHost host = Host(document, ScreenHost.ForCaptures(navigator, new GameOnlySharing(), Option.Some(store)), window);
             navigator.ShowShop();
             navigator.Buy(StoreProduct.StarterPack);
             host.Repaint();
