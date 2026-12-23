@@ -90,8 +90,13 @@ namespace CoveredLot.Core.Tests.Support
 
         public OfferCount FailScreensThisSession { get; set; } = new OfferCount(0);
 
-        public RewardedAdCapState AdCap(FirstGame firstGame, AdCount thisAttempt) =>
-            new(firstGame, thisAttempt, ThisSession: new AdCount(0), ThisUtcDay: new AdCount(0));
+        /// <summary>The rewarded ads the game session has counted, as the test sets it.</summary>
+        public AdCount AdsThisSession { get; set; } = new AdCount(0);
+
+        /// <summary>The rewarded ads the UTC day has counted, as the test sets it.</summary>
+        public AdCount AdsThisUtcDay { get; set; } = new AdCount(0);
+
+        public RewardedAdCapState AdCap(FirstGame firstGame, AdCount thisAttempt) => new(firstGame, thisAttempt, AdsThisSession, AdsThisUtcDay);
 
         public void ScreenShown(FailChoices.Screen screen, Gold balance)
         {

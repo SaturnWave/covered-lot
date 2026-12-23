@@ -5,6 +5,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Leagues;
+using CoveredLot.Core.Lives;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Shop;
@@ -57,8 +58,8 @@ namespace CoveredLot.Core.Navigation
     /// (Q88), but with no gold and the first game going on (Q97). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
     /// starts again from Level 1 of a new pack, or the owner switching forms, keeps theirs. The screens of the Daily Lot, the
-    /// league, the duels and the shop are the class's other parts. An action that does not apply to the screen shown, or to
-    /// the player, changes nothing.
+    /// league, the duels and the shop, and the player's lives, are the class's other parts. An action that does not apply to
+    /// the screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -162,8 +163,8 @@ namespace CoveredLot.Core.Navigation
         /// records take their times from <paramref name="clock"/>; it tells <paramref name="attempts"/> each attempt it
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player what
-        /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels and the shop, once each is open to
-        /// them. Its fail screens offer the rewarded ads <paramref name="ads"/> says (Q200).
+        /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels, the shop and the lives, once each
+        /// is open to them. Its fail screens offer the rewarded ads <paramref name="ads"/> says (Q200).
         /// </summary>
         public Navigator(
             ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
@@ -198,6 +199,8 @@ namespace CoveredLot.Core.Navigation
                 Follow(shopDesk);
             }
 
+            _lives = desks.Lives;
+
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? kept))
             {
@@ -223,6 +226,7 @@ namespace CoveredLot.Core.Navigation
             _league = Option.None<LeagueDesk>();
             _duels = Option.None<DuelDesk>();
             _shop = Option.None<ShopDesk>();
+            _lives = Option.None<LivesDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }
@@ -483,11 +487,11 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// On the home screen, plays its next level with a new session: a tester's next, or the first level the owner has
-        /// not won (Q179). Once every level is done, or elsewhere, it changes nothing.
+        /// not won (Q179). Once every level is done, while the level waits for a life, or elsewhere, it changes nothing.
         /// </summary>
         public void Play()
         {
-            if (Screen is AppScreen.Home home && home.Next.TryGet(out LevelNumber next))
+            if (Screen is AppScreen.Home home && home.Next.TryGet(out LevelNumber next) && !WaitsForALife(next))
             {
                 Show(PlayingAt(next.Value), EndedBy.Quit);
             }
@@ -496,11 +500,11 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// On the home screen, plays the level of a level cell that plays it (<see cref="AppScreen.Home.Plays"/>, Q181) with a
         /// new session: the next level, as <see cref="Play()"/> does, or a level the player has passed. Leaving it goes back
-        /// home. A locked level, or any other screen, changes nothing.
+        /// home. A locked level, one that waits for a life, or any other screen, changes nothing.
         /// </summary>
         public void Play(LevelNumber level)
         {
-            if (Screen is AppScreen.Home home && home.Plays(level))
+            if (Screen is AppScreen.Home home && home.Plays(level) && !WaitsForALife(level))
             {
                 Show(PlayingAt(level.Value), EndedBy.Quit);
             }
@@ -548,11 +552,12 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Plays the entry after the one in play, with a new session, and returns its screen. None, with nothing changed,
-        /// after the last entry and when no level is in play; for a tester, also before the level in play is won.
+        /// after the last entry and when no level is in play; for a tester, also before the level in play is won; and while
+        /// that entry waits for a life (<see cref="NextWaitsForALife"/>).
         /// </summary>
         public Option<AppScreen.Playing> Next()
         {
-            if (HasNext && Screen is AppScreen.Playing playing)
+            if (HasNext && Screen is AppScreen.Playing playing && !NextWaitsForALife())
             {
                 AppScreen.Playing next = PlayingAt(playing.Index + 1);
                 Show(next, EndedBy.Quit);
@@ -766,7 +771,8 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// The session's attempt at this index ended at a tap, while the session is the one on screen (a session the screen
         /// has left is no longer the navigator's): a win pays its gold and moves a tester's next level on, and the log hears
-        /// how it ended; a fail waits for its facts (<see cref="FailFacts"/>), which decide whether it may go on.
+        /// how it ended; a fail takes its life, if it costs one (<see cref="AttemptFailed"/>), and waits for its facts
+        /// (<see cref="FailFacts"/>), which decide whether it may go on.
         /// </summary>
         private void Ended(int index, GameSession? session, Outcome outcome)
         {
@@ -782,6 +788,7 @@ namespace CoveredLot.Core.Navigation
                 return;
             }
 
+            AttemptFailed(index);
             var fail = new FailInPlay(playing.Session, LevelNumberOf(index), EndedByOf(outcome));
             _fail = Option.Some(fail);
             if (!fail.Level.HasValue || !playing.Session.FailToAnalyse().TryGet(out FailedAttempt? failed))
@@ -917,6 +924,7 @@ namespace CoveredLot.Core.Navigation
             if (next is AppScreen.Playing playing && !(before is AppScreen.Playing same && ReferenceEquals(same.Session, playing.Session)))
             {
                 _adsThisAttempt = 0;
+                AttemptBegins(playing.Index);
                 _attempts.Started(playing.Session);
             }
         }

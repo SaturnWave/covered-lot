@@ -1,0 +1,92 @@
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Lives;
+using CoveredLot.Core.Session;
+using PuzzleCore;
+using PuzzleCore.Play;
+using SharedClient.Analytics;
+
+namespace CoveredLot.Core.Navigation
+{
+    /// <summary>
+    /// The navigator's lives (Q102, Q104, Q123, Q223), which the desk counts (<see cref="LivesDesk"/>). An attempt at a level
+    /// not won yet takes one at its first fail, however it goes on; and while the player holds none, a level they have not
+    /// begun waits (<see cref="WaitsForALife"/>): Play, its cell on the home screen and Next change nothing then. Retries,
+    /// restarts, giving up, leaving, the levels passed and every other mode are free. The owner's level list opens any level
+    /// at once, whatever lives they hold.
+    /// </summary>
+    public sealed partial class Navigator
+    {
+        /// <summary>The player's lives; None for a navigator made without them.</summary>
+        private readonly Option<LivesDesk> _lives;
+
+        /// <summary>How many ads of an attempt an ad for a life is, which belongs to none.</summary>
+        private static readonly AdCount AdsOfNoAttempt = new(0);
+
+        /// <summary>Whether the attempt on screen has failed before: only an attempt's first fail takes a life (Q123).</summary>
+        private bool _failedThisAttempt;
+
+        /// <summary>
+        /// The player's lives once they count: from level 20's win on. In the test build they are the owner's alone, as the
+        /// Daily Lot is, which is one of the ways out for a player who holds none.
+        /// </summary>
+        private Option<LivesDesk> OpenLives => IsOwner && HasWonLevel20 ? _lives : Option.None<LivesDesk>();
+
+        /// <summary>The player's lives now; None before they count.</summary>
+        public Option<LivesInShort> LivesNow() => OpenLives.TryGet(out LivesDesk? desk) ? Option.Some(desk.InShort()) : Option.None<LivesInShort>();
+
+        /// <summary>Whether the level waits for a life: the player holds none, has not won it, and it is not the one they began last.</summary>
+        public bool WaitsForALife(LevelNumber level) =>
+            OpenLives.TryGet(out LivesDesk? desk) && !_stars.Of(level).HasValue && desk.MakesWait(level);
+
+        /// <summary>Whether the level after the one in play, which <see cref="Next"/> plays, waits for a life.</summary>
+        public bool NextWaitsForALife() => HasNext && Screen is AppScreen.Playing playing && WaitsForALife(new LevelNumber(playing.Index + 1));
+
+        /// <summary>
+        /// Whether an ad for a life may be offered (Q104): to a player who holds none, three a UTC day at most, inside the
+        /// caps of every rewarded ad: none in the first game, two a game session and five a UTC day.
+        /// </summary>
+        public bool CanWatchForALife() =>
+            _ads != RewardedAds.None
+            && OpenLives.TryGet(out LivesDesk? desk)
+            && desk.MayGiveOneForAnAd()
+            && _book.AdCap(_firstGame, AdsOfNoAttempt).AllowsOneMore;
+
+        /// <summary>
+        /// The ad for a life that the Client offered (<see cref="CanWatchForALife"/>) has played to its end: the life is the
+        /// player's, and the book counts the ad for the game session and the UTC day.
+        /// </summary>
+        public void LifeAdWatched()
+        {
+            if (OpenLives.TryGet(out LivesDesk? desk))
+            {
+                desk.GiveOneForAnAd();
+                _book.AdWatched(AdGrant.Life, _firstGame, AdsOfNoAttempt);
+            }
+        }
+
+        /// <summary>An attempt at the level at this index begins.</summary>
+        private void AttemptBegins(int index)
+        {
+            _failedThisAttempt = false;
+            if (NotWonAt(index).TryGet(out LevelNumber level) && OpenLives.TryGet(out LivesDesk? desk))
+            {
+                desk.Begun(level);
+            }
+        }
+
+        /// <summary>The attempt on screen, at the level at this index, has failed: the first time, a level not won yet takes a life.</summary>
+        private void AttemptFailed(int index)
+        {
+            if (!_failedThisAttempt && NotWonAt(index).HasValue && OpenLives.TryGet(out LivesDesk? desk))
+            {
+                desk.TakeOne();
+            }
+
+            _failedThisAttempt = true;
+        }
+
+        /// <summary>The number of the level at the index while the player has not won it; None for a passed level, and for the Example.</summary>
+        private Option<LevelNumber> NotWonAt(int index) =>
+            LevelNumberOf(index).TryGet(out LevelNumber level) && !_stars.Of(level).HasValue ? Option.Some(level) : Option.None<LevelNumber>();
+    }
+}
