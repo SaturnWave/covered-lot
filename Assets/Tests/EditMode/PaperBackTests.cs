@@ -17,10 +17,11 @@ namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
     /// Android's Back (Q200) on the screens printed on paper, as the screens take it (ScreenHost.Back). On every page of the
-    /// Daily Lot, the league, the duels and the shop it does what the page's own way back does, and over a slip what the
-    /// slip's plate that changes nothing does. How the league works, which has no way back of its own, is left without an
-    /// answer and told another time. Over a try it asks before it leaves, and Back again goes on with the try. Over the
-    /// window of a development build's store it pays nothing.
+    /// Daily Lot, the league, the duels and the shop it does what the page's own way back does, over a slip what the slip's
+    /// plate that changes nothing does, and over the choice of the player's sign what its DONE does with nothing picked. How
+    /// the league works, which has no way back of its own, is left without an answer and told another time. Over a try it
+    /// asks before it leaves, and Back again goes on with the try. Over the window of a development build's store it pays
+    /// nothing.
     /// </summary>
     [HostileCulture]
     public sealed class PaperBackTests : PaperScreensFixture
@@ -123,8 +124,8 @@ namespace CoveredLot.Tests.EditMode
         }
 
         /// <summary>
-        /// Shows the player's page twice: once their own plate leads back, the slip's that changes nothing where one lies over
-        /// the page, and once Back does. The two end at the same screen with the same words.
+        /// Shows the player's page twice: once the plate of <see cref="ThePlateBack"/> leads back, and once Back does. The two
+        /// end at the same screen with the same words.
         /// </summary>
         private void CheckAgainstThePlate(Func<Navigator> player)
         {
@@ -167,12 +168,20 @@ namespace CoveredLot.Tests.EditMode
             return taken;
         }
 
-        /// <summary>The slip's plate that changes nothing where a slip lies over the page, and otherwise the page's own way back.</summary>
+        /// <summary>
+        /// The slip's plate that changes nothing where a slip lies over the page, DONE where the choice of the player's sign
+        /// does, and otherwise the page's own way back.
+        /// </summary>
         private static VisualElement ThePlateBack(ScreenHost host)
         {
             List<WordPlate> onASlip = ShownElements.WithClass(host, StyleNames.SlipCard).SelectMany(card => ShownElements.OfType<WordPlate>(card)).ToList();
-            return onASlip.Count > 0
-                ? onASlip.Single(plate => ChangesNothing.Contains(plate.Word))
+            if (onASlip.Count > 0)
+            {
+                return onASlip.Single(plate => ChangesNothing.Contains(plate.Word));
+            }
+
+            return Shows(host, StyleNames.Signs)
+                ? ShownElements.OfType<WordPlate>(host.League.Signs).Single()
                 : ShownElements.OfType<PaperBar>(host).Single().Q(className: StyleNames.Press4);
         }
 
