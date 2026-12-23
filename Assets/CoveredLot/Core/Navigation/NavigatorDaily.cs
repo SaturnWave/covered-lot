@@ -35,6 +35,19 @@ namespace CoveredLot.Core.Navigation
 
         private bool HasWonLevel20 => _stars.Of(DailyOpensAt).HasValue;
 
+        /// <summary>How the settings' switch for the streak stands (Q103); None until the player knows the Daily Lot, whose page alone shows it.</summary>
+        public Option<StreakSwitch> StreakSetting =>
+            OpenDaily.TryGet(out DailyDesk? desk) && desk.IsKnown ? Option.Some(desk.Streak) : Option.None<StreakSwitch>();
+
+        /// <summary>Turns the settings' switch for the streak; while there is none, it changes nothing.</summary>
+        public void SwitchStreak(StreakSwitch to)
+        {
+            if (StreakSetting.HasValue && OpenDaily.TryGet(out DailyDesk? desk))
+            {
+                desk.SwitchStreak(to);
+            }
+        }
+
         /// <summary>On the home screen, shows the Daily Lot's page of today. Elsewhere, or before it is open to the player, it changes nothing.</summary>
         public void ShowDaily()
         {

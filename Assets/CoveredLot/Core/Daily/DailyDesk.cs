@@ -88,6 +88,9 @@ namespace CoveredLot.Core.Daily
         /// <summary>What each of the player's days has come to.</summary>
         public DailyDays Days => _book.Days;
 
+        /// <summary>Whether the page shows the player their streak (Q103).</summary>
+        public StreakSwitch Streak => _book.Streak;
+
         /// <summary>Whether a record is on its way to the server.</summary>
         public bool IsSending => _isSending;
 
@@ -113,6 +116,15 @@ namespace CoveredLot.Core.Daily
             if (hasFigures)
             {
                 AskAgainFor(day);
+            }
+        }
+
+        /// <summary>Shows the player's streak on the page from now on, or hides it. Their days are counted either way.</summary>
+        public void SwitchStreak(StreakSwitch to)
+        {
+            if (to != _book.Streak)
+            {
+                Keep(_book.WithStreak(to));
             }
         }
 

@@ -102,14 +102,42 @@ namespace CoveredLot.Core.Tests
                 navigator.LeaveTheTry();
                 navigator.GoesToTheBackground();
                 navigator.ComesToTheFront();
+                navigator.SwitchStreak(StreakSwitch.Off);
 
                 Assert.Same(before, navigator.Screen);
                 Assert.False(Assert.IsType<AppScreen.Home>(before).DailyTicket.HasValue);
+                Assert.False(navigator.StreakSetting.HasValue);
                 Assert.False(navigator.GiveUpTheTry());
                 Assert.False(navigator.AsksBeforeLeaving.HasValue);
             }
 
             Assert.Empty(_server.Calls);
+            Assert.Equal(0, _books.Writes);
+        }
+
+        [Fact]
+        public void The_streak_s_switch_stands_once_the_player_knows_the_page_and_says_what_it_shows()
+        {
+            Navigator navigator = Started();
+            Option<StreakSwitch> beforeThePage = navigator.StreakSetting;
+            navigator.SwitchStreak(StreakSwitch.Off);
+            StreakSwitch onTheFirstVisit = StreakOnThePage(navigator);
+            Option<StreakSwitch> known = navigator.StreakSetting;
+
+            navigator.SwitchStreak(StreakSwitch.Off);
+            Option<StreakSwitch> off = navigator.StreakSetting;
+            StreakSwitch onceOff = StreakOnThePage(navigator);
+            Navigator startedAnew = Started();
+            Option<StreakSwitch> stillOff = startedAnew.StreakSetting;
+            startedAnew.SwitchStreak(StreakSwitch.On);
+
+            Assert.False(beforeThePage.HasValue);
+            Assert.Equal(StreakSwitch.On, onTheFirstVisit);
+            Assert.Equal(Option.Some(StreakSwitch.On), known);
+            Assert.Equal(Option.Some(StreakSwitch.Off), off);
+            Assert.Equal(StreakSwitch.Off, onceOff);
+            Assert.Equal(Option.Some(StreakSwitch.Off), stillOff);
+            Assert.Equal(StreakSwitch.On, StreakOnThePage(startedAnew));
         }
 
         [Fact]
@@ -537,6 +565,15 @@ namespace CoveredLot.Core.Tests
 
         private static GameSession SessionInPlay(Navigator navigator) =>
             navigator.Screen.SessionInPlay.TryGet(out GameSession? session) ? session : throw new XunitException("No lot is in play.");
+
+        /// <summary>What the day's page is told of the streak, on a visit from the home and back.</summary>
+        private static StreakSwitch StreakOnThePage(Navigator navigator)
+        {
+            navigator.ShowDaily();
+            StreakSwitch streak = Assert.IsType<AppScreen.Daily>(navigator.Screen).Page.Streak;
+            navigator.LeaveDaily();
+            return streak;
+        }
 
         private static DailyPage Ticket(Navigator navigator) =>
             Assert.IsType<AppScreen.Home>(navigator.Screen).DailyTicket.TryGet(out DailyPage? ticket) ? ticket : throw new XunitException("Home has no ticket.");

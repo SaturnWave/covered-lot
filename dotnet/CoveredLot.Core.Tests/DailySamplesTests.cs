@@ -59,6 +59,32 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((solved, running, best), (counts.Solved, counts.Running, counts.Best));
         }
 
+        /// <summary>The design's page of a player without a running count (pick/daily.html, "young"), but for the skin the reward will have.</summary>
+        [Fact]
+        public void With_their_streak_off_the_player_s_totals_are_the_design_s()
+        {
+            Navigator navigator = PageOn(DailySample.NotPlayed);
+            navigator.LeaveDaily();
+            navigator.SwitchStreak(StreakSwitch.Off);
+            navigator.ShowDaily();
+
+            DailyDaysPicture.Totals totals = Assert.IsType<DailyDaysPicture.Totals>(DailyPicture.Of(Assert.IsType<AppScreen.Daily>(navigator.Screen)).Days);
+
+            Assert.Equal("23 DAYS SOLVED, 11 BEST STREAK", totals.Solved + " " + totals.SolvedWord + ", " + totals.Best + " " + totals.BestWord);
+            Assert.Equal("At 30 days: 300 gold.", LineOf(totals.Reward));
+        }
+
+        [Fact]
+        public void A_year_of_days_but_today_s_makes_the_longest_totals_and_the_longest_reward_to_come()
+        {
+            DailyDesk desk = DailySamples.DeskAfterAYear(new DiskLevelTexts());
+
+            DailyPage page = desk.PageOf(desk.Today);
+
+            Assert.IsType<DailyStanding.NotPlayed>(page.Standing);
+            Assert.Equal((364, 364, 364), (page.Counts.Solved, page.Counts.Running, page.Counts.Best));
+        }
+
         [Fact]
         public void Everyone_s_first_tries_are_the_design_s()
         {
@@ -104,6 +130,8 @@ namespace CoveredLot.Core.Tests
             Assert.Contains(session.Entry.Level.Vehicles, vehicle => vehicle.StartsCovered);
             Assert.Equal(0, session.MovesMade.Value);
         }
+
+        private static string LineOf(Option<RewardLine> reward) => Held(reward).Days + " " + Held(reward).Gold;
 
         private static DailyTicketPicture TicketOf(DailyPage page) => DailyTicketPicture.Of(page, Option.None<LeagueInShort>());
 

@@ -77,6 +77,11 @@ namespace CoveredLot.Core
 
         public const string DailyBest = "BEST";
 
+        /// <summary>The words under the two totals of a player who has their streak off.</summary>
+        public const string DailyDaysSolved = "DAYS SOLVED";
+
+        public const string DailyBestStreak = "BEST STREAK";
+
         /// <summary>The page's plate before the first try, while it is open, once it has ended, and while the server is asked.</summary>
         public const string DailyPlay = "PLAY";
 

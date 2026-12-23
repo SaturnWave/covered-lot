@@ -26,6 +26,9 @@ namespace CoveredLot.Core.Development
         /// <summary>The marks from the first day played to yesterday: runs of 6, 11 and 6 days solved, two days missed between them.</summary>
         private const string MarksToYesterday = "555555" + "00" + "55555555555" + "00" + "324545";
 
+        /// <summary>The days solved in a row behind the longest totals the page has room for, and the longest line of a reward to come.</summary>
+        private const int DaysOfAYearButOne = 364;
+
         private const int Par = 3;
         private const int Bays = 6;
         private const int LastLevelWon = 33;
@@ -43,6 +46,13 @@ namespace CoveredLot.Core.Development
             ServedBoard board = BoardFrom(texts);
             Option<DailyAnswer> answer = sample == DailySample.Offline ? Option.None<DailyAnswer>() : Option.Some<DailyAnswer>(new DailyAnswer.Open(board));
             return new DailyDesk(new Books(BookOf(sample, board)), new Server(answer), () => Noon, StoppedClock.Instance);
+        }
+
+        /// <summary>The desk of a player who has solved the lot of every day of a year but today's, still to be played.</summary>
+        public static DailyDesk DeskAfterAYear(ILevelTexts texts)
+        {
+            var first = new UtcDay(DayOf(Today).Number - DaysOfAYearButOne);
+            return DeskOver(DaysOf(first, new string('5', DaysOfAYearButOne)), Noon, texts);
         }
 
         /// <summary>
@@ -124,7 +134,7 @@ namespace CoveredLot.Core.Development
             return Book(days, Option.Some<DailyTry>(new DailyTry.Counted(LotOf(board), result, EveryonesFirstTries())));
         }
 
-        private static DailyBook Book(DailyDays days, Option<DailyTry> newest) => new(pageSeen: true, days, newest, Option.None<DailyTry.Ended>());
+        private static DailyBook Book(DailyDays days, Option<DailyTry> newest) => new(pageSeen: true, StreakSwitch.On, days, newest, Option.None<DailyTry.Ended>());
 
         private static DailyTally EveryonesFirstTries() => new(opened: 1310, won: 812, failed: 394, conceded: 71, new SortedDictionary<CapacityCount, int>
         {
@@ -134,7 +144,9 @@ namespace CoveredLot.Core.Development
             [new CapacityCount(6)] = 49,
         });
 
-        private static DailyDays DaysToYesterday() => DailyDays.Kept(DayOf(FirstDayPlayed), MarksToYesterday).TryGet(out DailyDays? days)
+        private static DailyDays DaysToYesterday() => DaysOf(DayOf(FirstDayPlayed), MarksToYesterday);
+
+        private static DailyDays DaysOf(UtcDay first, string marks) => DailyDays.Kept(first, marks).TryGet(out DailyDays? days)
             ? days
             : throw new InvalidOperationException("The samples' marks are none.");
 

@@ -17,6 +17,9 @@ namespace CoveredLot.Client.Paper
     /// </summary>
     public sealed class DayTicket : VisualElement
     {
+        /// <summary>The most figures a total has at its full size, where the totals stand alone.</summary>
+        private const int FiguresOfFullSize = 2;
+
         private readonly Ink _ink;
         private readonly TicketForm _form;
 
@@ -208,24 +211,27 @@ namespace CoveredLot.Client.Paper
             }
         }
 
-        /// <summary>The player's days: the row of seven, the totals, and the reward, which on the first day stands beside the one total.</summary>
+        /// <summary>
+        /// The player's days: the row of seven, the totals, and the reward, which on the first day stands beside the one total.
+        /// With the streak off the totals stand alone, large.
+        /// </summary>
         private VisualElement DaysOf(DailyDaysPicture days)
         {
-            VisualElement totals = Classed.Box(StyleNames.DailyTotals);
             VisualElement stub;
             switch (days)
             {
                 case DailyDaysPicture.FirstDay first:
-                    totals.Add(MainTotalOf(first.Solved, first.SolvedWords));
-                    AddReward(totals, first.Reward);
-                    stub = Classed.Box(StyleNames.DailyDays, RowOf(first.Row, showsPoints: false), totals);
+                    VisualElement total = Classed.Box(StyleNames.DailyTotals, MainTotalOf(first.Solved, first.SolvedWords));
+                    AddReward(total, first.Reward);
+                    stub = Classed.Box(StyleNames.DailyDays, RowOf(first.Row, showsPoints: false), total);
                     break;
                 case DailyDaysPicture.Running running:
-                    totals.Add(MainTotalOf(running.Solved, running.SolvedWords));
-                    totals.Add(Classed.Box(StyleNames.DailyTotal, PaperText.Figure(running.InARow), WordsOf(running.InARowWords)));
-                    totals.Add(Classed.Box(StyleNames.DailyTotal, WordsOf(ReadOnlyArray.Of(running.BestWord)), PaperText.Figure(running.Best)));
-                    stub = Classed.Box(StyleNames.DailyDays, RowOf(running.Row, showsPoints: true), totals);
+                    stub = Classed.Box(StyleNames.DailyDays, RowOf(running.Row, showsPoints: true), new FittedBox(StyleNames.DailyTotals, TotalsOf(running)));
                     AddReward(stub, running.Reward);
+                    break;
+                case DailyDaysPicture.Totals alone:
+                    stub = Classed.Box(StyleNames.DailyDays, new FittedBox(StyleNames.DailySumsPlace, SumsOf(alone)));
+                    AddReward(stub, alone.Reward);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(days), "The ticket has no stub for these days.");
@@ -255,12 +261,32 @@ namespace CoveredLot.Client.Paper
             return row;
         }
 
+        /// <summary>The three totals of a player with their streak on, which together can be wider than the stub from a hundred days on.</summary>
+        private static VisualElement TotalsOf(DailyDaysPicture.Running running) => Classed.Box(
+            StyleNames.DailyTotalsRow,
+            MainTotalOf(running.Solved, running.SolvedWords),
+            Classed.Box(StyleNames.DailyTotal, PaperText.Figure(running.InARow), WordsOf(running.InARowWords)),
+            Classed.Box(StyleNames.DailyTotal, WordsOf(ReadOnlyArray.Of(running.BestWord)), PaperText.Figure(running.Best)));
+
         private static VisualElement MainTotalOf(string figure, ReadOnlyArray<string> words)
         {
             VisualElement total = Classed.Box(StyleNames.DailyTotal, PaperText.Figure(figure), WordsOf(words));
             total.AddToClassList(StyleNames.DailyTotalMain);
             return total;
         }
+
+        /// <summary>The two totals that stand alone, each large over its word.</summary>
+        private static VisualElement SumsOf(DailyDaysPicture.Totals alone)
+        {
+            VisualElement solved = SumOf(alone.Solved, alone.SolvedWord);
+            solved.AddToClassList(StyleNames.DailySumMain);
+            VisualElement sums = Classed.Box(StyleNames.DailySums, solved, SumOf(alone.Best, alone.BestWord));
+            sums.EnableInClassList(StyleNames.DailySumsLong, alone.Solved.Length > FiguresOfFullSize || alone.Best.Length > FiguresOfFullSize);
+            return sums;
+        }
+
+        private static VisualElement SumOf(string figure, string word) =>
+            Classed.Box(StyleNames.DailySum, PaperText.Print(StyleNames.DailySumFigure, figure), PaperText.Caption(word));
 
         /// <summary>A total's words, one under the other.</summary>
         private static VisualElement WordsOf(ReadOnlyArray<string> words)

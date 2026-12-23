@@ -62,6 +62,11 @@ namespace CoveredLot.Core.Tests
                 phone.Now = Noon.AddDays(1);
                 desk.AskForToday(_ => { });
             }),
+            ["streak off"] = () => KeptAfter((_, _, desk) =>
+            {
+                LotPlays.WinAtPar(Begun(desk));
+                desk.SwitchStreak(StreakSwitch.Off);
+            }),
         };
 
         [Theory]
@@ -93,6 +98,24 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(state, (string?)newest["state"]);
             Assert.Equal(TodayKey, (string?)newest["day"]);
             Assert.Equal(members, string.Join(",", newest.Properties().Select(property => property.Name).Order(StringComparer.Ordinal)));
+        }
+
+        [Fact]
+        public void Only_a_streak_turned_off_is_marked_in_the_book()
+        {
+            string off = Books["streak off"]();
+            string onAgain = KeptAfter((_, _, desk) =>
+            {
+                LotPlays.WinAtPar(Begun(desk));
+                desk.SwitchStreak(StreakSwitch.Off);
+                desk.SwitchStreak(StreakSwitch.On);
+            });
+
+            Assert.Contains("\"streakOff\":true", off, StringComparison.Ordinal);
+            Assert.Equal(StreakSwitch.Off, Loaded(off).Streak);
+            Assert.Equal(Books["counted"](), onAgain);
+            Assert.DoesNotContain("streakOff", onAgain, StringComparison.Ordinal);
+            Assert.Equal(StreakSwitch.On, Loaded(onAgain).Streak);
         }
 
         [Fact]
@@ -133,6 +156,8 @@ namespace CoveredLot.Core.Tests
         [InlineData("{\"format\":\"covered-lot-daily\",\"formatVersion\":1}", "$.pageSeen")]
         [InlineData("{\"format\":\"covered-lot-daily\",\"formatVersion\":1,\"pageSeen\":1}", "$.pageSeen")]
         [InlineData("{\"format\":\"covered-lot-daily\",\"formatVersion\":1,\"pageSeen\":true,\"more\":1}", "$.more")]
+        [InlineData("{\"format\":\"covered-lot-daily\",\"formatVersion\":1,\"pageSeen\":true,\"streakOff\":false}", "$.streakOff")]
+        [InlineData("{\"format\":\"covered-lot-daily\",\"formatVersion\":1,\"pageSeen\":true,\"streakOff\":1}", "$.streakOff")]
         [InlineData("{\"format\":\"covered-lot-daily\",\"formatVersion\":1,\"pageSeen\":true,\"days\":{\"marks\":\"5\"}}", "$.days.first")]
         [InlineData("{\"format\":\"covered-lot-daily\",\"formatVersion\":1,\"pageSeen\":true,\"days\":{\"first\":\"2026-12-17\",\"marks\":\"50\"}}", "$.days.marks")]
         [InlineData("{\"format\":\"covered-lot-daily\",\"formatVersion\":1,\"pageSeen\":true,\"days\":{\"first\":\"2026-12-32\",\"marks\":\"5\"}}", "$.days.marks")]

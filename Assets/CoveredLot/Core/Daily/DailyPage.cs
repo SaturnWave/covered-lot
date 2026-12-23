@@ -46,7 +46,8 @@ namespace CoveredLot.Core.Daily
     {
         private const int DaysInRow = 7;
 
-        private DailyPage(UtcDay day, DailyStanding standing, DailyMark mark, DailyCounts counts, ReadOnlyArray<DailyRowDay> row, bool isFirstLot, bool isNew)
+        private DailyPage(
+            UtcDay day, DailyStanding standing, DailyMark mark, DailyCounts counts, ReadOnlyArray<DailyRowDay> row, bool isFirstLot, bool isNew, StreakSwitch streak)
         {
             Day = day;
             Standing = standing;
@@ -55,6 +56,7 @@ namespace CoveredLot.Core.Daily
             Row = row;
             IsFirstLot = isFirstLot;
             IsNew = isNew;
+            Streak = streak;
         }
 
         public UtcDay Day { get; }
@@ -75,9 +77,12 @@ namespace CoveredLot.Core.Daily
         /// <summary>Whether the player has never been on the page, which the home's ticket says.</summary>
         public bool IsNew { get; }
 
+        /// <summary>Whether the page shows the player's days in a row and the row of seven, or their totals alone.</summary>
+        public StreakSwitch Streak { get; }
+
         /// <param name="day">The page's day.</param>
         /// <param name="standing">How the player stands with its lot.</param>
-        /// <param name="book">The player's book, for their days and whether they have been on the page.</param>
+        /// <param name="book">The player's book, for their days, whether they have been on the page and whether they see their streak.</param>
         internal static DailyPage Of(UtcDay day, DailyStanding standing, DailyBook book)
         {
             UtcDay first = book.Days.RowStartOn(day);
@@ -94,7 +99,8 @@ namespace CoveredLot.Core.Daily
                 book.Days.CountsOn(day),
                 ReadOnlyArray.CopyOf(row),
                 isFirstLot: book.Days.IsEmpty,
-                isNew: !book.PageSeen);
+                isNew: !book.PageSeen,
+                book.Streak);
         }
     }
 }

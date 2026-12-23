@@ -4,14 +4,16 @@ namespace CoveredLot.Core.Daily
 {
     /// <summary>
     /// What the phone keeps of the player's Daily Lot: the first try at the newest lot served, an earlier day's that still
-    /// waits for the server, the days played, and whether the player has been on the page, which takes the NEW off its
-    /// ticket. Immutable; the desk turns it over (<see cref="DailyDesk"/>), and <see cref="DailyBookJson"/> writes it.
+    /// waits for the server, the days played, whether the player has been on the page, which takes the NEW off its ticket,
+    /// and whether they see their streak. Immutable; the desk turns it over (<see cref="DailyDesk"/>), and
+    /// <see cref="DailyBookJson"/> writes it.
     /// </summary>
     public sealed class DailyBook
     {
-        internal DailyBook(bool pageSeen, DailyDays days, Option<DailyTry> newest, Option<DailyTry.Ended> unsent)
+        internal DailyBook(bool pageSeen, StreakSwitch streak, DailyDays days, Option<DailyTry> newest, Option<DailyTry.Ended> unsent)
         {
             PageSeen = pageSeen;
+            Streak = streak;
             Days = days;
             Newest = newest;
             Unsent = unsent;
@@ -19,10 +21,13 @@ namespace CoveredLot.Core.Daily
 
         /// <summary>A player's before their first visit.</summary>
         public static DailyBook Empty { get; } =
-            new(pageSeen: false, DailyDays.None, Option.None<DailyTry>(), Option.None<DailyTry.Ended>());
+            new(pageSeen: false, StreakSwitch.On, DailyDays.None, Option.None<DailyTry>(), Option.None<DailyTry.Ended>());
 
         /// <summary>Whether the player has been on the Daily Lot's page.</summary>
         public bool PageSeen { get; }
+
+        /// <summary>Whether the page shows the player's days in a row: on, until they turn it off.</summary>
+        public StreakSwitch Streak { get; }
 
         public DailyDays Days { get; }
 
@@ -35,9 +40,11 @@ namespace CoveredLot.Core.Daily
         /// </summary>
         public Option<DailyTry.Ended> Unsent { get; }
 
-        internal DailyBook WithPageSeen() => new(pageSeen: true, Days, Newest, Unsent);
+        internal DailyBook WithPageSeen() => new(pageSeen: true, Streak, Days, Newest, Unsent);
 
-        internal DailyBook WithDays(DailyDays days) => new(PageSeen, days, Newest, Unsent);
+        internal DailyBook WithStreak(StreakSwitch streak) => new(PageSeen, streak, Days, Newest, Unsent);
+
+        internal DailyBook WithDays(DailyDays days) => new(PageSeen, Streak, days, Newest, Unsent);
 
         /// <summary>
         /// This book with the try as the newest. One of an earlier day before it goes: an open one is over with its day, and
@@ -46,9 +53,9 @@ namespace CoveredLot.Core.Daily
         internal DailyBook WithTry(DailyTry next)
         {
             bool waitsOn = Newest.TryGet(out DailyTry? before) && before.Day != next.Day && before is DailyTry.Ended;
-            return new(PageSeen, Days, Option.Some(next), waitsOn ? Option.Some((DailyTry.Ended)before!) : Unsent);
+            return new(PageSeen, Streak, Days, Option.Some(next), waitsOn ? Option.Some((DailyTry.Ended)before!) : Unsent);
         }
 
-        internal DailyBook WithNothingUnsent() => new(PageSeen, Days, Newest, Option.None<DailyTry.Ended>());
+        internal DailyBook WithNothingUnsent() => new(PageSeen, Streak, Days, Newest, Option.None<DailyTry.Ended>());
     }
 }

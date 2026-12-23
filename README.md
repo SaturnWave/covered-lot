@@ -286,9 +286,9 @@ command line; leave out `-nographics`, so the panel renders:
 
 `ticket-captures` makes the paper tickets' captures the same way (Q199): in each of the windows the
 picked design was drawn in, the home with its ticket to the Daily Lot alone, the day's page in
-each of its states, the picture SHARE sends and a first try with the slip that asks before it is
-left, for the design's own player (`DailySamples`), as PNGs under `ticket-captures`, to be laid
-beside the design's pictures.
+each of its states, with the streak off and with a year of days too, the picture SHARE sends and a
+first try with the slip that asks before it is left, for the design's own player (`DailySamples`),
+as PNGs under `ticket-captures`, to be laid beside the design's pictures.
 `league-captures` makes the league's in the same windows (`LeagueSamples`), under `league-captures`: the
 week's and the month's table, scrolled to their end too, how the league works, a closed week, the page
 before the first Daily Lot of a week and without a connection, the choice of a sign and the settings.
@@ -539,6 +539,9 @@ stays in view; for a tester, the tag comes first, the code and the form; then SL
 how a piece is sent out; MOTION SPEED, SLOWER and FASTER with the speed between them in percent of
 the design's, from 25 to 150 in steps of 5, a step faded where the speed can go no further; and
 REDUCE MOTION, OFF or ON, which keeps each motion to 120 ms and fades the stage in place of flights.
+A player who knows the Daily Lot has two more under them: DAILY STREAK (Q103), whose OFF leaves the
+Daily Lot's page the days solved and the best streak alone, and LEAGUE (Q190), once they have been
+told how it works. The Daily Lot's data and the league's keep these two, not the save.
 With the play data, TEST DATA follows them and opens Test data (above), whose Back returns to the
 settings. A picked choice is cream with a tick, the other dark. A press changes its setting at once,
 and the save keeps it (Q169); a new player starts with DRAG, 100% and OFF, and starting over and

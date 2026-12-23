@@ -18,10 +18,10 @@ namespace CoveredLot.Client
     /// <summary>
     /// The paper tickets' captures, a development run (DevRun.TicketCaptures, Q199): in each window of the forms' captures,
     /// the home with the ticket to the Daily Lot alone, new, not played and solved; the day's page in each of its states, for
-    /// the player the picked design is drawn for (<see cref="DailySamples"/>), and the picture SHARE sends of a day solved;
-    /// and a first try at the day's lot on the play screen, alone and under the slip that asks before it is left. Each is a
-    /// PNG named after its window and its state, to be laid beside the design's picture (docs/design-q198). Each host plays
-    /// from a save in a folder of its own. A release build never runs it.
+    /// the player the picked design is drawn for (<see cref="DailySamples"/>), with their streak off too, and with a year of
+    /// days; the picture SHARE sends of a day solved; and a first try at the day's lot on the play screen, alone and under
+    /// the slip that asks before it is left. Each is a PNG named after its window and its state, to be laid beside the
+    /// design's picture (docs/design-q198). Each host plays from a save in a folder of its own. A release build never runs it.
     /// </summary>
     public static class TicketCaptureRun
     {
@@ -50,6 +50,17 @@ namespace CoveredLot.Client
                 yield return DaysPage(document, PlayerWith(sample, folder), window);
                 yield return shot.Take(window.Name + "-" + name);
             }
+
+            foreach ((DailySample sample, string name) in new[] { (DailySample.NotPlayed, "daily-totals"), (DailySample.Solved, "daily-won-totals") })
+            {
+                yield return DaysPage(document, WithoutTheStreak(PlayerWith(sample, folder)), window);
+                yield return shot.Take(window.Name + "-" + name);
+            }
+
+            yield return DaysPage(document, AfterAYear(folder), window);
+            yield return shot.Take(window.Name + "-daily-year");
+            yield return DaysPage(document, WithoutTheStreak(AfterAYear(folder)), window);
+            yield return shot.Take(window.Name + "-daily-year-totals");
 
             yield return SharedPicture(document, folder, window);
 
@@ -110,6 +121,16 @@ namespace CoveredLot.Client
         {
             DailyDesk daily = DailySamples.DeskOf(sample, new ResourcesLevelTexts());
             return PlayerOver(Desks.None.With(daily).With(LeagueSamples.DeskBeside(sample, daily)), folder);
+        }
+
+        /// <summary>The navigator of a player with a year of days behind them, all but today's.</summary>
+        private static Navigator AfterAYear(string folder) => PlayerOver(Desks.None.With(DailySamples.DeskAfterAYear(new ResourcesLevelTexts())), folder);
+
+        /// <summary>The navigator once its player has turned their streak off in the settings (Q103).</summary>
+        private static Navigator WithoutTheStreak(Navigator navigator)
+        {
+            navigator.SwitchStreak(StreakSwitch.Off);
+            return navigator;
         }
 
         /// <summary>The navigator of the design's player over these desks, and over a save in a folder of the captures' own.</summary>

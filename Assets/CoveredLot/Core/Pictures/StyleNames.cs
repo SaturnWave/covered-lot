@@ -390,13 +390,14 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>
         /// The Daily Lot's page, and what its paper is set for: after the first try, the lot solved on a later one, the day
-        /// not solved, and the player's very first Daily Lot.
+        /// not solved, the player's very first Daily Lot, and a player with their streak off.
         /// </summary>
         public const string Daily = "cl-daily";
         public const string DailyAfter = "cl-daily-after";
         public const string DailyLater = "cl-daily-later";
         public const string DailyUnsolved = "cl-daily-unsolved";
         public const string DailyFirst = "cl-daily-first";
+        public const string DailyStreakOff = "cl-daily-streak-off";
 
         /// <summary>
         /// The day's ticket: its paper in two halves, the date over the words, and everyone's tries over the days; and over
@@ -451,9 +452,18 @@ namespace CoveredLot.Core.Pictures
         public const string DailyToday = "cl-daily-today";
         public const string DailyPoints = "cl-daily-points";
         public const string DailyTotals = "cl-daily-totals";
+        public const string DailyTotalsRow = "cl-daily-totals-row";
         public const string DailyTotal = "cl-daily-total";
         public const string DailyTotalMain = "cl-daily-total-main";
         public const string DailyTotalWords = "cl-daily-total-words";
+
+        /// <summary>The two totals of a player with their streak off, in their place, and smaller once one has three figures.</summary>
+        public const string DailySumsPlace = "cl-daily-sums-place";
+        public const string DailySums = "cl-daily-sums";
+        public const string DailySumsLong = "cl-daily-sums-long";
+        public const string DailySum = "cl-daily-sum";
+        public const string DailySumMain = "cl-daily-sum-main";
+        public const string DailySumFigure = "cl-daily-sum-figure";
         public const string DailyReward = "cl-daily-reward";
 
         /// <summary>The page's plates, and the place of the league's, which is empty for a player who is not in it.</summary>

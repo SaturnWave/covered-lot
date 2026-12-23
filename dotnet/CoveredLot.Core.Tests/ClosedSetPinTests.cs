@@ -31,8 +31,8 @@ namespace CoveredLot.Core.Tests
     /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue, and the debug
     /// overlay's DeductionRung and FailCause), and Core's own.
     /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal,
-    /// DailyRefusal, DailyEnd, DailyMark, DailyNotice, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook,
-    /// LeagueKind, LeagueBand, LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay,
+    /// DailyRefusal, DailyEnd, DailyMark, DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct,
+    /// SlipPlateLook, LeagueKind, LeagueBand, LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay,
     /// DuelEndedAct, ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseEnd, StarterPackMark, StarterPackOffer,
     /// SkinHold, ShopNotice, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
     /// ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result
@@ -336,9 +336,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DailyDaysPicture_is_closed_with_exactly_the_cases_FirstDay_and_Running()
+        public void DailyDaysPicture_is_closed_with_exactly_the_cases_FirstDay_Running_and_Totals()
         {
-            AssertCoreCases(typeof(DailyDaysPicture), "FirstDay", "Running");
+            AssertCoreCases(typeof(DailyDaysPicture), "FirstDay", "Running", "Totals");
         }
 
         [Fact]
@@ -566,6 +566,12 @@ namespace CoveredLot.Core.Tests
         public void LeavingTheTry_has_exactly_the_values_StaysOpen_IsLost_and_DuelStaysOpen()
         {
             AssertValues<LeavingTheTry>("StaysOpen", "IsLost", "DuelStaysOpen");
+        }
+
+        [Fact]
+        public void StreakSwitch_has_exactly_the_values_Off_and_On()
+        {
+            AssertValues<StreakSwitch>("Off", "On");
         }
 
         [Fact]

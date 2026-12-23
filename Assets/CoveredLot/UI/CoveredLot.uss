@@ -4186,6 +4186,25 @@ Label.cl-code-cell {
     justify-content: space-between;
     flex-shrink: 0;
     margin-top: 12px;
+    margin-right: -12px;
+}
+
+/* The three totals, at least 12 apart; from a hundred days on they can be wider than the stub, and are drawn smaller as a whole. */
+.cl-daily-totals-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 100%;
+    transform-origin: left center;
+}
+
+.cl-daily-totals-row > .cl-daily-total {
+    margin-right: 12px;
+}
+
+.cl-paper-wide .cl-daily-totals-row {
+    flex-direction: column;
+    align-items: flex-start;
 }
 
 .cl-daily-total {
@@ -4217,6 +4236,7 @@ Label.cl-code-cell {
 
 .cl-daily-first .cl-daily-totals {
     margin-top: 18px;
+    margin-right: 0;
 }
 
 .cl-daily-first .cl-daily-total-main {
@@ -4388,6 +4408,212 @@ Label.cl-code-cell {
 
 .cl-daily.cl-paper-large.cl-paper-wide.cl-daily-first .cl-daily-reward > .cl-line {
     height: 31.2px;
+}
+
+/* ---------------- The days with the streak off ---------------- */
+
+/* The two totals alone, each a figure over its word, on the stub that otherwise has the row of seven too, so the ticket keeps
+   its height. */
+.cl-daily-streak-off .cl-daily-days {
+    padding-top: 24px;
+    padding-bottom: 18px;
+}
+
+.cl-paper-split.cl-daily-streak-off .cl-daily-days {
+    padding-top: 21px;
+    padding-bottom: 16px;
+}
+
+.cl-paper-tall.cl-daily-streak-off .cl-daily-days {
+    padding-top: 19px;
+    padding-bottom: 14px;
+}
+
+.cl-daily-sums-place {
+    align-self: stretch;
+    flex-shrink: 0;
+}
+
+.cl-daily-sums {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    min-width: 100%;
+    transform-origin: left center;
+}
+
+.cl-daily-sum {
+    flex-shrink: 0;
+}
+
+.cl-daily-sum-figure {
+    height: 40.6px;
+    margin-left: -2px;
+    flex-shrink: 0;
+    font-size: 58px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+.cl-daily-sum-main > .cl-daily-sum-figure {
+    height: 68.6px;
+    margin-left: -5px;
+    font-size: 98px;
+}
+
+.cl-daily-sum > .cl-paper-caption {
+    height: 11px;
+    margin-top: 15px;
+    font-size: 11px;
+}
+
+.cl-daily-streak-off .cl-daily-reward {
+    margin-top: 15px;
+}
+
+.cl-paper-split .cl-daily-sum-figure {
+    height: 43.4px;
+    font-size: 62px;
+}
+
+.cl-paper-split .cl-daily-sum-main > .cl-daily-sum-figure {
+    height: 78.4px;
+    font-size: 112px;
+}
+
+.cl-paper-tall .cl-daily-sum-figure {
+    height: 50.4px;
+    font-size: 72px;
+}
+
+.cl-paper-tall .cl-daily-sum-main > .cl-daily-sum-figure {
+    height: 84px;
+    font-size: 120px;
+}
+
+.cl-paper-tall .cl-daily-sum > .cl-paper-caption {
+    height: 13px;
+    font-size: 13px;
+}
+
+.cl-paper-large .cl-daily-sum-figure {
+    height: 47.6px;
+    font-size: 68px;
+}
+
+.cl-paper-large .cl-daily-sum-main > .cl-daily-sum-figure {
+    height: 82.6px;
+    font-size: 118px;
+}
+
+.cl-paper-large .cl-daily-sum > .cl-paper-caption {
+    height: 12.5px;
+    font-size: 12.5px;
+    letter-spacing: 12px;
+}
+
+.cl-paper-large.cl-daily-streak-off .cl-daily-reward {
+    margin-top: 18px;
+    margin-left: -3.6px;
+    font-size: 18px;
+}
+
+.cl-paper-large.cl-daily-streak-off .cl-daily-reward > .cl-line {
+    height: 24.48px;
+    margin-left: 3.6px;
+}
+
+.cl-paper-wide .cl-daily-sums {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+}
+
+.cl-paper-wide .cl-daily-sum-main {
+    margin-bottom: 88px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-sum-figure {
+    height: 72.8px;
+    font-size: 104px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-sum-main > .cl-daily-sum-figure {
+    height: 124.6px;
+    margin-left: -8px;
+    font-size: 178px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-sum > .cl-paper-caption {
+    height: 17px;
+    margin-top: 20px;
+    font-size: 17px;
+    letter-spacing: 14px;
+}
+
+.cl-daily.cl-paper-wide.cl-daily-streak-off .cl-daily-reward {
+    flex-direction: column;
+    margin-top: 0;
+    margin-left: 0;
+    font-size: 22px;
+}
+
+.cl-daily.cl-paper-wide.cl-daily-streak-off .cl-daily-reward > .cl-line {
+    height: 28.6px;
+    margin-left: 0;
+}
+
+/* From a hundred days on the figures are two thirds as large, their words as they were. */
+.cl-daily .cl-daily-sums-long .cl-daily-sum-figure {
+    height: 26.6px;
+    font-size: 38px;
+}
+
+.cl-daily .cl-daily-sums-long .cl-daily-sum-main > .cl-daily-sum-figure {
+    height: 44.8px;
+    font-size: 64px;
+}
+
+.cl-paper-split .cl-daily-sums-long .cl-daily-sum-figure {
+    height: 28.7px;
+    font-size: 41px;
+}
+
+.cl-paper-split .cl-daily-sums-long .cl-daily-sum-main > .cl-daily-sum-figure {
+    height: 51.8px;
+    font-size: 74px;
+}
+
+.cl-paper-tall .cl-daily-sums-long .cl-daily-sum-figure {
+    height: 33.6px;
+    font-size: 48px;
+}
+
+.cl-paper-tall .cl-daily-sums-long .cl-daily-sum-main > .cl-daily-sum-figure {
+    height: 56px;
+    font-size: 80px;
+}
+
+.cl-paper-large .cl-daily-sums-long .cl-daily-sum-figure {
+    height: 31.5px;
+    font-size: 45px;
+}
+
+.cl-paper-large .cl-daily-sums-long .cl-daily-sum-main > .cl-daily-sum-figure {
+    height: 50.4px;
+    font-size: 72px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-sums-long .cl-daily-sum-figure {
+    height: 48.3px;
+    font-size: 69px;
+}
+
+.cl-daily.cl-paper-wide .cl-daily-sums-long .cl-daily-sum-main > .cl-daily-sum-figure {
+    height: 82.6px;
+    font-size: 118px;
 }
 
 /* ---------------- The page's plates ---------------- */

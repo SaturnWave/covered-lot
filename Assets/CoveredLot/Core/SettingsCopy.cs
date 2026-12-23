@@ -42,6 +42,15 @@ namespace CoveredLot.Core
         /// <summary>Reduce motion is on: a motion lasts at most 120 ms, and the stage fades in place of flights.</summary>
         public const string ReduceMotionOn = "On";
 
+        /// <summary>The heading of whether the Daily Lot's page shows the days in a row (Q103), shown once the player knows that page.</summary>
+        public const string StreakHeading = "Daily streak";
+
+        /// <summary>The page shows the totals alone.</summary>
+        public const string StreakOff = "Off";
+
+        /// <summary>The page shows the days in a row, the default.</summary>
+        public const string StreakOn = "On";
+
         /// <summary>The heading of whether the player is in the league (Q190), shown once they have been told how it works.</summary>
         public const string LeagueHeading = "League";
 

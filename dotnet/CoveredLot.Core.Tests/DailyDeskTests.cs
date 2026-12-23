@@ -24,7 +24,7 @@ namespace CoveredLot.Core.Tests
     /// when the player wants to play it; the first try counts, pays 30 gold when it solves the lot, goes on from where it was
     /// left, also after a new start of the game, and its record reaches the server whenever the phone is online in time; a
     /// later try is practice, which pays nothing but still solves the day. A total of 7, 30, 100 or 365 days solved pays its
-    /// gold at the solve that reaches it.
+    /// gold at the solve that reaches it. The player can turn their streak off, which changes what they see and nothing else.
     /// </summary>
     public sealed class DailyDeskTests
     {
@@ -568,6 +568,55 @@ namespace CoveredLot.Core.Tests
             LotPlays.WinAtPar(Begun(desk, Today).Session);
 
             Assert.Equal(new[] { 100 }, _earned);
+        }
+
+        /// <summary>Two days, the first one's record sent on the second: every change the desk makes to its book comes after the switch.</summary>
+        [Fact]
+        public void A_streak_turned_off_stays_off_whatever_the_days_bring_and_after_a_new_start_of_the_game()
+        {
+            DailyDesk desk = Desk();
+            desk.SwitchStreak(StreakSwitch.Off);
+            var kept = new List<StreakSwitch>();
+            desk.PageShown(Today);
+            KeepWhatStands();
+            _ = AskForToday(desk);
+            KeepWhatStands();
+            GameSession session = Begun(desk, Today).Session;
+            _server.IsOffline = true;
+            LotPlays.WinAtPar(session);
+            KeepWhatStands();
+            TurnTheDay(1);
+            _server.IsOffline = false;
+            _ = AskForToday(desk);
+            KeepWhatStands();
+            desk.SendWaiting();
+            desk.SendWaiting();
+            KeepWhatStands();
+
+            Assert.Equal(Enumerable.Repeat(StreakSwitch.Off, 5), kept);
+            Assert.Equal(StreakSwitch.Off, desk.PageOf(Tomorrow).Streak);
+            Assert.Equal((1, 1, 1), (desk.PageOf(Tomorrow).Counts.Solved, desk.PageOf(Tomorrow).Counts.Running, desk.PageOf(Tomorrow).Counts.Best));
+            Assert.Equal(new[] { 30 }, _earned);
+
+            void KeepWhatStands() => kept.Add(Desk().Streak);
+        }
+
+        [Fact]
+        public void Only_a_turn_of_the_streak_s_switch_writes_the_book()
+        {
+            DailyDesk desk = Desk();
+            StreakSwitch first = desk.Streak;
+
+            desk.SwitchStreak(StreakSwitch.On);
+            int writesForNothing = _books.Writes;
+            desk.SwitchStreak(StreakSwitch.Off);
+            desk.SwitchStreak(StreakSwitch.Off);
+            int writesForOff = _books.Writes;
+            desk.SwitchStreak(StreakSwitch.On);
+
+            Assert.Equal(StreakSwitch.On, first);
+            Assert.Equal((0, 1, 2), (writesForNothing, writesForOff, _books.Writes));
+            Assert.Equal(StreakSwitch.On, desk.Streak);
         }
 
         /// <summary>The book is kept before the gold is paid: whoever stops the game between the two never has it paid twice.</summary>

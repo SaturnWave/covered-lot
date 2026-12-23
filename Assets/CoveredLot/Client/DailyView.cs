@@ -120,6 +120,7 @@ namespace CoveredLot.Client
             EnableInClassList(StyleNames.DailyLater, picture.Face is DailyFacePicture.SolvedLater);
             EnableInClassList(StyleNames.DailyUnsolved, picture.Face is DailyFacePicture.NotSolved);
             EnableInClassList(StyleNames.DailyFirst, picture.Days is DailyDaysPicture.FirstDay);
+            EnableInClassList(StyleNames.DailyStreakOff, picture.Days is DailyDaysPicture.Totals);
         }
 
         /// <summary>

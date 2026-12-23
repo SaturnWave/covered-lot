@@ -88,6 +88,33 @@ namespace CoveredLot.Tests.EditMode
             return navigator;
         }
 
+        /// <summary>The same with the streak shown or hidden (Q103), once its player has come back from the settings.</summary>
+        protected static Navigator OnThePageOf(DailySample sample, StreakSwitch streak)
+        {
+            Navigator navigator = OnThePageOf(sample);
+            Switch(navigator, streak);
+
+            return navigator;
+        }
+
+        /// <summary>The same for a player with a year of days behind them, all but today's.</summary>
+        protected static Navigator OnThePageAfterAYear(StreakSwitch streak)
+        {
+            DailyDesk daily = DailySamples.DeskAfterAYear(new ResourcesLevelTexts());
+            Navigator navigator = PlayerOver(daily, LeagueSamples.DeskBeside(DailySample.NotPlayed, daily));
+            navigator.ShowDaily();
+            Switch(navigator, streak);
+
+            return navigator;
+        }
+
+        private static void Switch(Navigator onThePage, StreakSwitch streak)
+        {
+            onThePage.LeaveDaily();
+            onThePage.SwitchStreak(streak);
+            onThePage.ShowDaily();
+        }
+
         /// <summary>The league's page that the sample is of.</summary>
         protected static Navigator At(LeagueSample sample)
         {

@@ -25,7 +25,8 @@ namespace CoveredLot.Core.Daily
     /// state: open, its record so far, as the text RecordJson writes, and the pencil marks of each vehicle as bits; ended,
     /// its record and its result; counted, its result and everyone's figures; refused, its result. The board, the result and
     /// the figures are spelt as the server's answers spell them (<see cref="DailyAnswerJson"/>). A player with no day yet has
-    /// no "days", and one with no try no "newest". Reading is strict: a text that holds anything else is no book.
+    /// no "days", and one with no try no "newest"; one who has turned their streak off has "streakOff": true. Reading is
+    /// strict: a text that holds anything else is no book.
     /// </summary>
     public static class DailyBookJson
     {
@@ -33,6 +34,7 @@ namespace CoveredLot.Core.Daily
         public const int FormatVersion = 1;
 
         private const string PageSeenMember = "pageSeen";
+        private const string StreakOffMember = "streakOff";
         private const string DaysMember = "days";
         private const string FirstMember = "first";
         private const string MarksMember = "marks";
@@ -46,6 +48,11 @@ namespace CoveredLot.Core.Daily
         {
             List<JsonMember> members = BookJson.Begin(Format, FormatVersion);
             members.Add(new JsonMember(PageSeenMember, book.PageSeen ? JsonBoolean.True : JsonBoolean.False));
+            if (book.Streak == StreakSwitch.Off)
+            {
+                members.Add(new JsonMember(StreakOffMember, JsonBoolean.True));
+            }
+
             if (book.Days.First.TryGet(out UtcDay first))
             {
                 members.Add(new JsonMember(DaysMember, new JsonObject(new[]
@@ -141,6 +148,7 @@ namespace CoveredLot.Core.Daily
         private static DailyBook? BookOf(JsonFields root, List<FileProblem> problems)
         {
             bool? pageSeen = AnswerFields.BooleanIn(root, PageSeenMember);
+            bool? streakOff = AnswerFields.MarkIn(root, StreakOffMember, "is there without being true");
             DailyDays? days = DaysOf(root, problems);
             DailyTry? newest = TryIn(root, NewestMember, problems);
             DailyTry? unsent = TryIn(root, UnsentMember, problems);
@@ -149,8 +157,8 @@ namespace CoveredLot.Core.Daily
                 root.Report(UnsentMember, "is not a try whose record waits for the server");
             }
 
-            return pageSeen != null && days != null
-                ? new DailyBook(pageSeen.Value, days, OptionOf(newest), OptionOf(unsent as DailyTry.Ended))
+            return pageSeen != null && streakOff != null && days != null
+                ? new DailyBook(pageSeen.Value, streakOff.Value ? StreakSwitch.Off : StreakSwitch.On, days, OptionOf(newest), OptionOf(unsent as DailyTry.Ended))
                 : null;
         }
 

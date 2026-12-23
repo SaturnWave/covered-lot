@@ -2,6 +2,7 @@ using System;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
@@ -20,12 +21,12 @@ namespace CoveredLot.Client
     /// is the place a tester's tag and Test data share (Q170): for a tester the tag comes first, the code and the form as
     /// the home bar showed them. Then each of the three settings the design gives (U18) under its heading: Slide by, Drag or
     /// Tap; Motion speed, Slower and Faster with the speed between them in percent, a step faded where the speed can go no
-    /// further; and Reduce motion, Off or On. The league's switch follows them once the player has been told how it works
-    /// (Q190). With the play data, the Test data plate comes after, as the owner's list
-    /// showed it, and Test data's Back returns here. A picked choice is cream with a tick, as a marked colour of the mark
-    /// sheet is, the other dark. A press changes the setting at once: the navigator keeps it in the save (Q169), and the
-    /// host applies it. A press that changes nothing, on the picked choice or on a faded step, keeps nothing. Back returns
-    /// to the screen the settings were opened from, as it was.
+    /// further; and Reduce motion, Off or On. The Daily Lot's switches follow them: the streak's once the player knows that
+    /// page (Q103), and the league's once they have been told how it works (Q190). With the play data, the Test data plate
+    /// comes after, as the owner's list showed it, and Test data's Back returns here. A picked choice is cream with a tick,
+    /// as a marked colour of the mark sheet is, the other dark. A press changes the setting at once: the navigator keeps it
+    /// in the save (Q169), and the host applies it. A press that changes nothing, on the picked choice or on a faded step,
+    /// keeps nothing. Back returns to the screen the settings were opened from, as it was.
     /// </summary>
     public sealed class SettingsView : VisualElement
     {
@@ -48,6 +49,11 @@ namespace CoveredLot.Client
         private readonly Step _faster;
         private readonly Choice _fullMotion;
         private readonly Choice _reducedMotion;
+        private readonly Choice _streakOff;
+        private readonly Choice _streakOn;
+
+        /// <summary>The streak's switch, heading and row, shown once the player knows the Daily Lot.</summary>
+        private readonly Setting _streak;
         private readonly Choice _outOfLeague;
         private readonly Choice _inLeague;
 
@@ -112,6 +118,10 @@ namespace CoveredLot.Client
             _reducedMotion = new Choice(Copy.ReduceMotionOn, () => Change(Current.WithMotion(Motion.Reduced)));
             AddSetting(Copy.ReduceMotionHeading, _fullMotion, _reducedMotion);
 
+            _streakOff = new Choice(Copy.StreakOff, () => Switch(StreakSwitch.Off));
+            _streakOn = new Choice(Copy.StreakOn, () => Switch(StreakSwitch.On));
+            _streak = AddSetting(Copy.StreakHeading, _streakOff, _streakOn);
+
             _outOfLeague = new Choice(Copy.LeagueOff, () => Switch(LeagueSwitch.Off));
             _inLeague = new Choice(Copy.LeagueOn, () => Switch(LeagueSwitch.On));
             _league = AddSetting(Copy.LeagueHeading, _outOfLeague, _inLeague);
@@ -157,6 +167,11 @@ namespace CoveredLot.Client
             _faster.Paint(!settings.Speed.IsFastest);
             _fullMotion.Paint(settings.Motion == Motion.Full);
             _reducedMotion.Paint(settings.Motion == Motion.Reduced);
+
+            bool knowsTheDaily = _navigator.StreakSetting.TryGet(out StreakSwitch streak);
+            _streak.Show(knowsTheDaily);
+            _streakOff.Paint(streak == StreakSwitch.Off);
+            _streakOn.Paint(streak == StreakSwitch.On);
 
             bool hasLeague = _navigator.LeagueSetting.TryGet(out LeagueSwitch league);
             _league.Show(hasLeague);
@@ -209,6 +224,13 @@ namespace CoveredLot.Client
             _navigator.ChangeSettings(settings);
             Show();
             _changed();
+        }
+
+        /// <summary>Shows or hides the player's streak on the Daily Lot's page (Q103).</summary>
+        private void Switch(StreakSwitch to)
+        {
+            _navigator.SwitchStreak(to);
+            Show();
         }
 
         /// <summary>Turns the league on or off for the player (Q190).</summary>

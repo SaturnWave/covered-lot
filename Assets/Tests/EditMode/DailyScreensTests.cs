@@ -32,7 +32,8 @@ namespace CoveredLot.Tests.EditMode
     /// its print sharp. PLAY begins the first try, which has the day on the play screen's plate, no Insight and no Restart;
     /// leaving it asks in a slip, which holds the play clock; a win goes to the day's page at once, and a fail says why
     /// first. A day the first try solved can be shared, as a card that holds the longest date whole. With no connection PLAY
-    /// brings a slip that says so.
+    /// brings a slip that says so. The settings turn the streak off, which leaves the page the days solved and the best streak
+    /// alone, and the totals of a year lie whole on their stub both ways (Q103).
     /// </summary>
     [HostileCulture]
     public sealed class DailyScreensTests : PaperScreensFixture
@@ -110,11 +111,12 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void The_day_s_ticket_lies_whole_over_its_plates_in_every_window_and_state([ValueSource(nameof(PagesDrawn))] DailySample sample)
+        public void The_day_s_ticket_lies_whole_over_its_plates_in_every_window_and_state(
+            [ValueSource(nameof(PagesDrawn))] DailySample sample, [Values] StreakSwitch streak)
         {
             foreach (PaperWindow window in PaperWindow.All)
             {
-                ScreenHost host = Show(OnThePageOf(sample), window);
+                ScreenHost host = Show(OnThePageOf(sample, streak), window);
                 Rect paper = BoundOf(host.Daily, StyleNames.DailyPaper);
                 List<WordPlate> plates = ShownElements.OfType<WordPlate>(host.Daily);
                 string where = " at " + window;
@@ -134,6 +136,61 @@ namespace CoveredLot.Tests.EditMode
                 Assert.That(StretchedPrint(host.Daily), Is.Empty, "the page's print drawn too large for its glyphs" + where);
                 host.RemoveFromHierarchy();
             }
+        }
+
+        [Test]
+        public void With_the_streak_off_the_page_shows_the_days_solved_and_the_best_streak_alone()
+        {
+            ScreenHost host = ShowOnAPhone(OnThePageOf(DailySample.NotPlayed, StreakSwitch.Off));
+            VisualElement stub = TheOne(host.Daily, StyleNames.DailyDays);
+
+            Assert.That(ShownElements.LabelTexts(stub), Is.EqualTo(new[] { "23", "DAYS SOLVED", "11", "BEST STREAK", "At 30 days:", "300 gold." }), "the stub's words");
+            Assert.That(ShownElements.WithClass(stub, StyleNames.DailyDay), Is.Empty, "the days of the row of seven");
+        }
+
+        /// <summary>
+        /// Totals of three figures are wider than the design's at their size: they are drawn smaller, to stay on the paper. The
+        /// space between them is drawn smaller with them, which may take 2 units of the stub's margin.
+        /// </summary>
+        [Test]
+        public void The_totals_of_a_year_lie_whole_on_their_stub_in_every_window([Values] StreakSwitch streak)
+        {
+            foreach (PaperWindow window in PaperWindow.All)
+            {
+                ScreenHost host = Show(OnThePageAfterAYear(streak), window);
+                VisualElement stub = TheOne(host.Daily, StyleNames.DailyDays);
+                float right = stub.contentRect.xMax + 2f;
+                List<Label> print = ShownElements.OfType<Label>(stub).Where(label => label.text.Length > 0).ToList();
+
+                Assert.That(print.Count(label => label.text == "364"), Is.EqualTo(streak == StreakSwitch.On ? 3 : 2), "the totals of a year at " + window);
+                Assert.That(
+                    print.Where(label => PrintedRight(label, stub) > right).Select(label => label.text + " ends at " + PrintedRight(label, stub) + " of " + right),
+                    Is.Empty,
+                    "the words that run past the stub's room at " + window);
+                host.RemoveFromHierarchy();
+            }
+        }
+
+        [Test]
+        public void The_settings_turn_the_streak_off_and_on_once_the_player_knows_the_page()
+        {
+            ScreenHost host = ShowOnAPhone(PlayerWith(DailySample.FirstDay));
+            Click(simulate, host, host.Home, StyleNames.HomeSettings);
+            List<string> before = Texts(host.SettingsView, StyleNames.SettingHead);
+            Click(simulate, host, host.SettingsView, StyleNames.Press4);
+            simulate.Click(TicketOf(host));
+            Settle(simulate, host);
+            Click(simulate, host, host.Daily, StyleNames.Press4);
+
+            List<string> once = SwitchInTheSettings(host, "OFF");
+            bool rowWithoutIt = ShowsTheRowOfSeven(host);
+            _ = SwitchInTheSettings(host, "ON");
+            bool rowWithIt = ShowsTheRowOfSeven(host);
+
+            Assert.That(before, Does.Not.Contain("DAILY STREAK"), "the settings' headings before the player has seen the page");
+            Assert.That(once, Does.Contain("DAILY STREAK"), "the settings' headings once they have");
+            Assert.That(rowWithoutIt, Is.False, "whether the page shows the row of seven with the streak off");
+            Assert.That(rowWithIt, Is.True, "whether the page shows the row of seven with the streak on again");
         }
 
         [TestCase(DailySample.NotPlayed, new[] { "PLAY" })]
@@ -378,6 +435,32 @@ namespace CoveredLot.Tests.EditMode
             Settle(simulate, host);
             return host.Navigator.Screen.SessionInPlay.TryGet(out GameSession? session) ? session : throw new AssertionException("No try is in play.");
         }
+
+        /// <summary>Goes from the home to the settings, presses this choice of the streak's and goes back home; the settings' headings.</summary>
+        private List<string> SwitchInTheSettings(ScreenHost host, string choice)
+        {
+            Click(simulate, host, host.Home, StyleNames.HomeSettings);
+            List<string> headings = Texts(host.SettingsView, StyleNames.SettingHead);
+            VisualElement row = host.SettingsView.Query(className: StyleNames.SettingRow).ToList().Where(ShownElements.IsShown).ToList()[headings.IndexOf("DAILY STREAK")];
+            ClickReading(simulate, host, row, choice);
+            Click(simulate, host, host.SettingsView, StyleNames.Press4);
+
+            return headings;
+        }
+
+        /// <summary>Whether the day's page shows the row of seven, on a visit from the home and back.</summary>
+        private bool ShowsTheRowOfSeven(ScreenHost host)
+        {
+            simulate.Click(TicketOf(host));
+            Settle(simulate, host);
+            bool shows = Shows(host.Daily, StyleNames.DailyDay);
+            Click(simulate, host, host.Daily, StyleNames.Press4);
+
+            return shows;
+        }
+
+        /// <summary>Where the label's words end, in the measure of the element they stand in, which may be turned.</summary>
+        private static float PrintedRight(Label label, VisualElement within) => label.ChangeCoordinatesTo(within, new Vector2(WidthOfWords(label), 0f)).x;
 
         private static SharedDayCard CardSentTo(GameOnlySharing phone) =>
             phone.SharedCard.TryGet(out SharedDayCard? card) ? card : throw new AssertionException("Nothing was shared.");

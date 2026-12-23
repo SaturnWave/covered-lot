@@ -270,6 +270,44 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((Number(solved), Number(solved)), (days.InARow, days.Best));
         }
 
+        /// <summary>
+        /// Q103: with the streak off the page shows what never goes down, the days solved and the best streak, and the reward.
+        /// It shows neither the days in a row nor the row of seven, whose blanks are the days missed.
+        /// </summary>
+        [Fact]
+        public void With_the_streak_off_the_totals_stand_alone_over_the_next_reward()
+        {
+            DailyDaysPicture.Totals totals = Totals(Picture(WithTheStreakOff(Days("2026-12-09", "54301254"))));
+
+            Assert.Equal(("6", "DAYS SOLVED"), (totals.Solved, totals.SolvedWord));
+            Assert.Equal(("3", "BEST STREAK"), (totals.Best, totals.BestWord));
+            Assert.Equal("At 7 days: 100 gold.", Line(totals.Reward));
+        }
+
+        [Fact]
+        public void With_the_streak_off_before_the_very_first_try_the_totals_stand_at_nothing()
+        {
+            var seenAlone = new JObject { ["format"] = "covered-lot-daily", ["formatVersion"] = 1, ["pageSeen"] = true };
+
+            DailyDaysPicture.Totals totals = Totals(Picture(WithTheStreakOff(seenAlone)));
+
+            Assert.Equal(("0", "0", "At 7 days: 100 gold."), (totals.Solved, totals.Best, Line(totals.Reward)));
+        }
+
+        [Theory]
+        [InlineData(6, "5", "7 days: +100 gold.")]
+        [InlineData(6, "1", "")]
+        [InlineData(7, "5", "")]
+        public void With_the_streak_off_a_day_that_reached_a_total_still_says_what_it_paid(int solvedBefore, string today, string line)
+        {
+            string first = System.DateTime.ParseExact(Today, "yyyy-MM-dd", CultureInfo.InvariantCulture).AddDays(-solvedBefore).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            DailyResult result = today == "5" ? AtPar : Failed;
+
+            DailyDaysPicture.Totals totals = Totals(Picture(WithTheStreakOff(Counted(first, new string('5', solvedBefore) + today, result, Figures(failed: 3, conceded: 0, 1)))));
+
+            Assert.Equal(line, Line(totals.Reward));
+        }
+
         [Fact]
         public void While_the_server_is_asked_the_plate_stays_down_and_offline_a_slip_says_so()
         {
@@ -340,6 +378,7 @@ namespace CoveredLot.Core.Tests
             {
                 Picture(book: null),
                 Picture(Days("2026-12-09", "54301254")),
+                Picture(WithTheStreakOff(Days("2026-12-09", "54301254"))),
                 Picture(Counted(Today, "5", AtPar, figures)),
                 Picture(Counted(Today, "1", Failed, figures)),
                 Picture(Counted(Today, "2", Failed, figures)),
@@ -377,6 +416,15 @@ namespace CoveredLot.Core.Tests
         private static EveryonePicture.Figures FiguresOf(DailyPicture page) => Assert.IsType<EveryonePicture.Figures>(Held(page.Everyone));
 
         private static DailyDaysPicture.Running Running(DailyPicture page) => Assert.IsType<DailyDaysPicture.Running>(page.Days);
+
+        private static DailyDaysPicture.Totals Totals(DailyPicture page) => Assert.IsType<DailyDaysPicture.Totals>(page.Days);
+
+        /// <summary>The book of the same player once they have turned their streak off.</summary>
+        private static JObject WithTheStreakOff(JObject book)
+        {
+            book["streakOff"] = true;
+            return book;
+        }
 
         private static T Held<T>(Option<T> option)
             where T : class => option.TryGet(out T? held) ? held : throw new XunitException("There is no " + typeof(T).Name + ".");

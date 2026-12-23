@@ -83,9 +83,7 @@ namespace CoveredLot.Core.Pictures
                 Solved = Copy.DailyNumber(page.Counts.Solved);
                 InARow = Copy.DailyNumber(page.Counts.Running);
                 Best = Copy.DailyNumber(page.Counts.Best);
-                Reward = !(page.Standing is DailyStanding.Played) ? RewardLine.After(page.Counts.Solved)
-                    : DailyMarks.IsSolved(page.Mark) ? RewardLine.PaidAt(page.Counts.Solved)
-                    : Option.None<RewardLine>();
+                Reward = RewardOn(page);
             }
 
             public ReadOnlyArray<DailyDayPicture> Row { get; }
@@ -114,8 +112,38 @@ namespace CoveredLot.Core.Pictures
             public Option<RewardLine> Reward { get; }
         }
 
+        /// <summary>The totals alone, for a player who has turned their streak off (Q103): what only ever grows, and the reward.</summary>
+        public sealed class Totals : DailyDaysPicture
+        {
+            internal Totals(DailyPage page)
+            {
+                Solved = Copy.DailyNumber(page.Counts.Solved);
+                Best = Copy.DailyNumber(page.Counts.Best);
+                Reward = RewardOn(page);
+            }
+
+            /// <summary>"23", over <see cref="SolvedWord"/>.</summary>
+            public string Solved { get; }
+
+            public string SolvedWord { get; } = Copy.DailyDaysSolved;
+
+            /// <summary>"11", over <see cref="BestWord"/>.</summary>
+            public string Best { get; }
+
+            public string BestWord { get; } = Copy.DailyBestStreak;
+
+            /// <summary>The reward the page shows with the streak too (<see cref="Running.Reward"/>).</summary>
+            public Option<RewardLine> Reward { get; }
+        }
+
         internal static DailyDaysPicture Of(DailyPage page) =>
-            page.IsFirstLot ? new FirstDay(page) : new Running(page);
+            page.Streak == StreakSwitch.Off ? new Totals(page) : page.IsFirstLot ? new FirstDay(page) : new Running(page);
+
+        /// <summary>The next reward until the day's first try has ended, and from then on the one this day's solve has paid.</summary>
+        private static Option<RewardLine> RewardOn(DailyPage page) =>
+            !(page.Standing is DailyStanding.Played) ? RewardLine.After(page.Counts.Solved)
+            : DailyMarks.IsSolved(page.Mark) ? RewardLine.PaidAt(page.Counts.Solved)
+            : Option.None<RewardLine>();
 
         private static ReadOnlyArray<DailyDayPicture> RowOf(DailyPage page)
         {
