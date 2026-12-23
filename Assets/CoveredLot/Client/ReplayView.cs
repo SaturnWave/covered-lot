@@ -8,6 +8,7 @@ using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Sounds;
 using PuzzleCore;
 using UnityEngine.UIElements;
 
@@ -41,10 +42,11 @@ namespace CoveredLot.Client
         /// <summary>The try whose lot is on the stage.</summary>
         private Option<Watching> _staged;
 
-        public ReplayView(Navigator navigator, Ink ink, Action screenChanged)
+        /// <param name="sounds">What the watched try sounds through, as it did when it was played.</param>
+        public ReplayView(Navigator navigator, Ink ink, Action screenChanged, GameSounds sounds)
             : base(navigator, ink, screenChanged, StyleNames.Replay, Drawing.Light.Play)
         {
-            _scene = new LotScene(ink, _stageClock, new UntouchedStage(), interactive: false);
+            _scene = new LotScene(ink, _stageClock, new UntouchedStage(), sounds, interactive: false);
 
             // The page's plates and its sheet lie over the stage, and a piece flies past under them.
             Column.Insert(0, _scene);

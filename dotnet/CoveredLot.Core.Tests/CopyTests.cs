@@ -44,7 +44,7 @@ namespace CoveredLot.Core.Tests
         /// privacy notice's plate under the settings in a release build (Q200). The four blanks are properties, as a release
         /// build fills them (P12-8).
         /// </summary>
-        private const int PublicStringConstants = 311;
+        private const int PublicStringConstants = 317;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {

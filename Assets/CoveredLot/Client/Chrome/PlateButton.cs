@@ -101,6 +101,9 @@ namespace CoveredLot.Client.Chrome
             }
         }
 
+        /// <summary>Whether the plate's press is silent: what it does has a sound of its own, or it does nothing now.</summary>
+        public bool IsQuiet { get; set; }
+
         /// <summary>Does what a press does, as the development builds' captures run presses a plate.</summary>
         internal void ScriptPress() => Press();
 
@@ -116,10 +119,17 @@ namespace CoveredLot.Client.Chrome
 
         private void Press()
         {
-            if (!IsDull)
+            if (IsDull)
             {
-                _clicked?.Invoke();
+                return;
             }
+
+            if (!IsQuiet)
+            {
+                Classed.TellOfAPress(this);
+            }
+
+            _clicked?.Invoke();
         }
 
         private static string ClassOf(PlateTone tone) => tone switch

@@ -126,7 +126,7 @@ attribute_is() {
   done
 }
 attribute_is eol lf x.sh x.cs x.txt x.json x.md x.asmdef x.uss x.unity x.meta x.asset
-attribute_is binary set x.dll x.png x.ttf
+attribute_is binary set x.dll x.png x.ttf x.wav x.ogg
 
 # Every tracked text file is stored with LF line endings.
 while IFS= read -r line; do

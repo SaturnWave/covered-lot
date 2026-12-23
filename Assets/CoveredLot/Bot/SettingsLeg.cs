@@ -17,16 +17,26 @@ namespace CoveredLot.Bot
 {
     /// <summary>
     /// The settings leg (P12 item 11): the owner goes from their home to the level list (Q179) and presses SETTINGS
-    /// there, and the settings show the ones the leg began with: the run's control mode, 100% and full motion. The
-    /// owner picks the other control mode, slows the motion by two steps and reduces it, and each press must show at
-    /// once: the settings tick the choice or show the speed, the save keeps it (Q169), and the play screen and both
-    /// clocks take it. Back returns to the list, and the owner wins Level 1 sending pieces out the other way. After the
-    /// app starts again, the launch must have applied the saved settings, which the settings then show; the owner puts
-    /// back the ones the leg began with, press by press, and the save keeps them.
+    /// there, and the settings show the ones the leg began with: the sound and the music on, the run's control mode, 100%
+    /// and full motion. The owner turns the sound and the music off, picks the other control mode, slows the motion by two
+    /// steps and reduces it, and each press must show at once: the settings tick the choice or show the speed, the save
+    /// keeps it (Q169), and the play screen and both clocks take it. Back returns to the list, and the owner wins Level 1
+    /// sending pieces out the other way. After the app starts again, the launch must have applied the saved settings, which
+    /// the settings then show; the owner puts back the ones the leg began with, press by press, and the save keeps them.
     /// </summary>
     internal static class SettingsLeg
     {
         private static readonly LevelNumber LevelOne = new(1);
+
+        private static readonly string SoundRow = Copy.Caps(Copy.SoundHeading);
+
+        private static readonly string MusicRow = Copy.Caps(Copy.MusicHeading);
+
+        private static readonly string SlideByRow = Copy.Caps(Copy.SlideByHeading);
+
+        private static readonly string SpeedRow = Copy.Caps(Copy.MotionSpeedHeading);
+
+        private static readonly string MotionRow = Copy.Caps(Copy.ReduceMotionHeading);
 
         private static readonly string Slower = Copy.Caps(Copy.Slower);
 
@@ -42,20 +52,29 @@ namespace CoveredLot.Bot
             }
 
             PlaySettings began = bot.Game.Navigator.Settings;
-            if (began.Speed != MotionSpeed.Normal || began.Motion != Motion.Full)
+            if (!began.Equals(PlaySettings.Default.WithSlideBy(began.SlideBy)))
             {
-                bot.Fail("settings", "the owner's new save holds " + Described(began) + ", not 100% and full motion");
+                bot.Fail("settings", "the owner's new save holds " + Described(began) + ", not the sound and the music on, 100% and full motion");
                 yield break;
             }
 
             yield return Open(bot);
             TheSettingsAre(bot, began, "as the leg began");
 
-            PlaySettings otherWay = began.WithSlideBy(began.SlideBy == SlideBy.Drag ? SlideBy.Tap : SlideBy.Drag);
+            PlaySettings noSound = began.WithSound(SoundSwitch.Off);
+            PlaySettings noMusic = noSound.WithMusic(MusicSwitch.Off);
+            PlaySettings otherWay = noMusic.WithSlideBy(began.SlideBy == SlideBy.Drag ? SlideBy.Tap : SlideBy.Drag);
             PlaySettings oneSlower = otherWay.WithSpeed(otherWay.Speed.Slower());
             PlaySettings twoSlower = oneSlower.WithSpeed(oneSlower.Speed.Slower());
             PlaySettings changed = twoSlower.WithMotion(Motion.Reduced);
-            yield return Presses(bot, (WordsOf(otherWay.SlideBy), otherWay), (Slower, oneSlower), (Slower, twoSlower), (WordsOf(changed.Motion), changed));
+            yield return Presses(
+                bot,
+                (SoundRow, WordsOf(noSound.Sound), noSound),
+                (MusicRow, WordsOf(noMusic.Music), noMusic),
+                (SlideByRow, WordsOf(otherWay.SlideBy), otherWay),
+                (SpeedRow, Slower, oneSlower),
+                (SpeedRow, Slower, twoSlower),
+                (MotionRow, WordsOf(changed.Motion), changed));
             yield return Close(bot);
 
             yield return bot.Press(Copy.LevelNumberText(LevelOne));
@@ -72,10 +91,19 @@ namespace CoveredLot.Bot
             yield return Open(bot);
             TheSettingsAre(bot, changed, "after the app started again");
 
-            PlaySettings sameWay = changed.WithSlideBy(began.SlideBy);
+            PlaySettings sound = changed.WithSound(began.Sound);
+            PlaySettings music = sound.WithMusic(began.Music);
+            PlaySettings sameWay = music.WithSlideBy(began.SlideBy);
             PlaySettings oneFaster = sameWay.WithSpeed(sameWay.Speed.Faster());
             PlaySettings twoFaster = oneFaster.WithSpeed(oneFaster.Speed.Faster());
-            yield return Presses(bot, (WordsOf(began.SlideBy), sameWay), (Faster, oneFaster), (Faster, twoFaster), (WordsOf(began.Motion), began));
+            yield return Presses(
+                bot,
+                (SoundRow, WordsOf(began.Sound), sound),
+                (MusicRow, WordsOf(began.Music), music),
+                (SlideByRow, WordsOf(began.SlideBy), sameWay),
+                (SpeedRow, Faster, oneFaster),
+                (SpeedRow, Faster, twoFaster),
+                (MotionRow, WordsOf(began.Motion), began));
             yield return Close(bot);
         }
 
@@ -105,12 +133,12 @@ namespace CoveredLot.Bot
         }
 
         /// <summary>Presses each plate in turn: after each press the settings must be the ones it leaves, everywhere.</summary>
-        private static IEnumerator Presses(BotPlayer bot, params (string Words, PlaySettings Leaves)[] presses)
+        private static IEnumerator Presses(BotPlayer bot, params (string Heading, string Words, PlaySettings Leaves)[] presses)
         {
-            foreach ((string words, PlaySettings leaves) in presses)
+            foreach ((string heading, string words, PlaySettings leaves) in presses)
             {
-                yield return bot.Press(words);
-                TheSettingsAre(bot, leaves, "after " + words);
+                yield return bot.PressInTheSettings(heading, words);
+                TheSettingsAre(bot, leaves, "after " + heading + ", " + words);
             }
         }
 
@@ -122,7 +150,7 @@ namespace CoveredLot.Bot
                 return;
             }
 
-            var ticked = new List<string> { WordsOf(expected.SlideBy), WordsOf(expected.Motion) };
+            var ticked = new List<string> { WordsOf(expected.Sound), WordsOf(expected.Music), WordsOf(expected.SlideBy), WordsOf(expected.Motion) };
             List<string> picked = bot.Game.PickedSettings();
             string speed = Copy.SpeedText(expected.Speed);
             Option<string> shown = bot.Game.TextShown(StyleNames.SettingValue);
@@ -166,6 +194,22 @@ namespace CoveredLot.Bot
         private static bool RunsAsSaid(MotionClock clock, PlaySettings settings) =>
             Math.Abs((clock.Speed * 100f) - settings.Speed.Percent) < 0.01f && clock.Reduced == (settings.Motion == Motion.Reduced);
 
+        /// <summary>The words of the effects' choice in the settings.</summary>
+        private static string WordsOf(SoundSwitch sound) => Copy.Caps(sound switch
+        {
+            SoundSwitch.Off => Copy.SoundOff,
+            SoundSwitch.On => Copy.SoundOn,
+            _ => throw new ArgumentOutOfRangeException(nameof(sound), sound, "The effects are off or on."),
+        });
+
+        /// <summary>The words of the music's choice in the settings.</summary>
+        private static string WordsOf(MusicSwitch music) => Copy.Caps(music switch
+        {
+            MusicSwitch.Off => Copy.MusicOff,
+            MusicSwitch.On => Copy.MusicOn,
+            _ => throw new ArgumentOutOfRangeException(nameof(music), music, "The music is off or on."),
+        });
+
         /// <summary>The words of the control mode's choice in the settings.</summary>
         private static string WordsOf(SlideBy slideBy) => Copy.Caps(slideBy switch
         {
@@ -183,7 +227,8 @@ namespace CoveredLot.Bot
         });
 
         private static string Described(PlaySettings settings) =>
-            settings.SlideBy + ", " + Copy.SpeedText(settings.Speed) + " and " + (settings.Motion == Motion.Reduced ? "reduced" : "full") + " motion";
+            "sound " + settings.Sound + ", music " + settings.Music + ", " + settings.SlideBy + ", " + Copy.SpeedText(settings.Speed) + " and "
+            + (settings.Motion == Motion.Reduced ? "reduced" : "full") + " motion";
 
         private static string Described(MotionClock clock) =>
             "at " + (clock.Speed * 100f).ToString("0.##", CultureInfo.InvariantCulture) + "% with " + (clock.Reduced ? "reduced" : "full") + " motion";

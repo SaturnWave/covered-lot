@@ -12,18 +12,18 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The Unity project's committed files, read as text (design sections 4 and 12): the editor version; the Input
-    /// System as the only active input handling; the Android build's minimum API level, which Unity's own API cannot show
-    /// below its floor; the custom main manifest's switch, which no public API shows; entering Play mode reloads the domain
-    /// and the scene; the engine DLLs
-    /// are referenced only by the assemblies that name them and have their references validated; the URP asset is
-    /// saved in the form of the pinned URP, which would otherwise rewrite it in any editor session that does not quit
-    /// at once; the package manifest holds no local package, none of the packages design section 12 removes, the
-    /// pinned test frameworks and sign-in, and the UI Toolkit module; of Unity's services the lock file holds only the
-    /// sign-in, Authentication, and the Services Core it needs (Q171); and every Assets path that a project setting names exists. Because the
-    /// repository is public, the project is also linked to no Unity Cloud project but CoveredLot, by ids alone (Q171),
-    /// keeps no keystore of its own, keeps the package policy that was decoded and reviewed, and holds no drive-letter
-    /// path or user folder in any text file. The other settings that ProjectSetup applies through the PlayerSettings
-    /// API are pinned inside Unity, by the EditMode SettingsGuardTests.
+    /// System as the only active input handling; the Android build's minimum API level, which Unity's own API cannot
+    /// show below its floor; the custom main manifest's switch, which no public API shows; the sound's buffer and other
+    /// apps' sound; entering Play mode reloads the domain and the scene; the engine DLLs are referenced only by the
+    /// assemblies that name them and have their references validated; the URP asset is saved in the form of the pinned
+    /// URP, which would otherwise rewrite it in any editor session that does not quit at once; the package manifest
+    /// holds no local package, none of the packages design section 12 removes, the pinned test frameworks and sign-in,
+    /// and the UI Toolkit module; of Unity's services the lock file holds only the sign-in, Authentication, and the
+    /// Services Core it needs (Q171); and every Assets path that a project setting names exists. Because the repository
+    /// is public, the project is also linked to no Unity Cloud project but CoveredLot, by ids alone (Q171), keeps no
+    /// keystore of its own, keeps the package policy that was decoded and reviewed, and holds no drive-letter path or
+    /// user folder in any text file. The other settings that ProjectSetup applies through the PlayerSettings API are
+    /// pinned inside Unity, by the EditMode SettingsGuardTests.
     /// </summary>
     public sealed class UnityProjectFilesTests
     {
@@ -57,6 +57,7 @@ namespace CoveredLot.Core.Tests
         private static readonly ProjectFile PlayerSettingsFile = new("ProjectSettings/ProjectSettings.asset");
         private static readonly ProjectFile ServicesSettingsFile = new("ProjectSettings/UnityConnectSettings.asset");
         private static readonly ProjectFile EditorSettingsFile = new("ProjectSettings/EditorSettings.asset");
+        private static readonly ProjectFile AudioSettingsFile = new("ProjectSettings/AudioManager.asset");
         private static readonly ProjectFile PackagePolicyFile = new("ProjectSettings/PackageManager.policy");
         private static readonly ProjectFile UrpAssetFile = new("Assets/Settings/UniversalRP.asset");
         private static readonly ProjectFile ManifestFile = new("Packages/manifest.json");
@@ -152,6 +153,18 @@ namespace CoveredLot.Core.Tests
         public void Entering_play_mode_reloads_the_domain_and_the_scene()
         {
             AssertSetting(new Setting(EditorSettingsFile, "  m_EnterPlayModeOptions"), ReloadDomainAndScene);
+        }
+
+        /// <summary>
+        /// The game's sound (P15 item 3): Unity's shortest buffer, so that a press is heard at once, and the player's own music
+        /// plays on under the game, whose activity and speaker see to it that the game's music is silent then.
+        /// </summary>
+        [Fact]
+        public void A_sound_is_mixed_in_the_shortest_buffer_and_mutes_no_other_app()
+        {
+            AssertSetting(new Setting(AudioSettingsFile, "  m_DSPBufferSize"), "256");
+            AssertSetting(new Setting(AudioSettingsFile, "  m_RequestedDSPBufferSize"), "256");
+            AssertSetting(new Setting(PlayerSettingsFile, "  muteOtherAudioSources"), "0");
         }
 
         /// <summary>Auto Reference off: an assembly compiles against the DLL only if its asmdef names it.</summary>

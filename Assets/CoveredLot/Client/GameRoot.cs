@@ -9,6 +9,7 @@ using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
+using CoveredLot.Core.Sounds;
 using CoveredLot.Core.Testing;
 using CoveredLot.Online;
 using PuzzleCore;
@@ -19,35 +20,36 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// The game's one MonoBehaviour and its composition root (design sections 6 and 8.5). It sits on the Main scene's Game
-    /// object next to the UIDocument and finds that document itself, so it has no serialized reference fields. In Awake it
-    /// makes the navigator over the install's save (<see cref="FileTestSaves"/>, in Application.persistentDataPath), the
-    /// forms' catalogues, loaded through ResourcesLevelTexts when the navigator asks, and the owner's code: it starts on the
-    /// first launch's code screen without a save (P12); with one, on the home screen of the save's form, a tester's or the
-    /// owner's (Q179), or on the problem screen when that catalogue did not load. A release build passes the code screen
-    /// and the consent screen at once (<see cref="ClosedTestStart"/>, Q200); its screens show no tester code, and its
-    /// fail screens no rewarded ad. It
-    /// builds the screens once, with the development line and the
-    /// culture button only in a development build (Debug.isDebugBuild), which also replays the engine's golden records once
-    /// and logs the result (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
-    /// (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the document's root, its
-    /// safe-area padding current, the development line told of each change of the display and the debug overlay of each
-    /// fail's reading once it is done (P12 item 10), the screen awake while a level or a try is in play, and Android's Back
-    /// followed
-    /// (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back. The play data
-    /// (P12 item 8, <see cref="PlayDataKeeper"/>) opens beside the save once a captures run, which plays nothing, has gone
-    /// its own way; the navigator takes its play clock and tells it each attempt, the play screen's touches and the Rules
-    /// view's cover reach the session in play and that clock (<see cref="StallHooks"/>), and this object tells it when the
-    /// app goes to the background and back, and calls it each frame, to log a fail once its analysis is done and to watch
+    /// The game's one MonoBehaviour and its composition root (design sections 6 and 8.5). It sits on the Main scene's
+    /// Game object next to the UIDocument and finds that document itself, so it has no serialized reference fields. In
+    /// Awake it makes the navigator over the install's save (<see cref="FileTestSaves"/>, in
+    /// Application.persistentDataPath), the forms' catalogues, loaded through ResourcesLevelTexts when the navigator
+    /// asks, and the owner's code: it starts on the first launch's code screen without a save (P12); with one, on the
+    /// home screen of the save's form, a tester's or the owner's (Q179), or on the problem screen when that catalogue
+    /// did not load. A release build passes the code screen and the consent screen at once
+    /// (<see cref="ClosedTestStart"/>, Q200); its screens show no tester code, and its fail screens no rewarded ad. It
+    /// builds the screens once, with the development line and the culture button only in a development build
+    /// (Debug.isDebugBuild), which also replays the engine's golden records once and logs the result
+    /// (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
+    /// (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the document's root, its safe-area padding
+    /// current, the development line told of each change of the display and the debug overlay of each fail's reading
+    /// once it is done (P12 item 10), the screen awake while a level or a try is in play, and Android's Back followed
+    /// (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back. The play data (P12 item 8,
+    /// <see cref="PlayDataKeeper"/>) opens beside the save once a captures run, which plays nothing, has gone its own
+    /// way; the navigator takes its play clock and tells it each attempt, the play screen's touches and the Rules view's
+    /// cover reach the session in play and that clock (<see cref="StallHooks"/>), and this object tells it when the app
+    /// goes to the background and back, and calls it each frame, to log a fail once its analysis is done and to watch
     /// for a stall. The navigator offers the owner the Daily Lot (Q182), its league (Q184) and the duels (Q191) through
     /// three desks over the player's books beside the save (<see cref="FileDailyBooks"/>, <see cref="FileLeagueBooks"/>,
     /// <see cref="FileDuelBooks"/>), which ask the game's module on Unity Cloud (<see cref="CloudDaily"/>,
-    /// <see cref="CloudLeague"/>, <see cref="CloudDuels"/>) and read the day from the phone's clock as the server's answers
-    /// correct it, or, over the tests' and the bot's folders, servers that never answer (<see cref="OfflineDailyServer"/>,
-    /// <see cref="OfflineLeagueServer"/>, <see cref="OfflineDuelServer"/>). The shop (Q107) keeps what the owner has from it
-    /// beside the save too (<see cref="FileShopBooks"/>), and sells through a store that takes no money until the game has the
-    /// phone's own (<see cref="TestStoreFor"/>). This object tells the navigator, too, when the
-    /// app goes to the background and back, and when it has just started.
+    /// <see cref="CloudLeague"/>, <see cref="CloudDuels"/>) and read the day from the phone's clock as the server's
+    /// answers correct it, or, over the tests' and the bot's folders, servers that never answer
+    /// (<see cref="OfflineDailyServer"/>, <see cref="OfflineLeagueServer"/>, <see cref="OfflineDuelServer"/>). The shop
+    /// (Q107) keeps what the owner has from it beside the save too (<see cref="FileShopBooks"/>), and sells through a
+    /// store that takes no money until the game has the phone's own (<see cref="TestStoreFor"/>). The screens sound
+    /// through the phone's speaker (P15 item 3, <see cref="PhoneSpeaker"/>), but over a folder of the tests' or the
+    /// bot's own they are silent. This object tells the navigator, too, when the app goes to the background and back,
+    /// and when it has just started.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
@@ -62,6 +64,9 @@ namespace CoveredLot.Client
 
         /// <summary>The game's screen flow, which Awake makes; null before, and in a captures or bot run, which go their own way.</summary>
         private Navigator? _navigator;
+
+        /// <summary>What the game sounds through; null before Awake, and where it is silent: in a captures or bot run and in the tests.</summary>
+        private PhoneSpeaker? _speaker;
 
         /// <summary>
         /// The folder of the install's save in place of Application.persistentDataPath, which the PlayMode tests set to a
@@ -143,6 +148,12 @@ namespace CoveredLot.Client
             }
 
             _screens = new DocumentScreens(document, navigator, build, playData, testStore);
+            if (SaveFolderForTests is null)
+            {
+                _speaker = new PhoneSpeaker(gameObject, PhoneSpeaker.NoOtherAppPlays);
+                _screens.SoundThrough(_speaker);
+            }
+
             navigator.ComesToTheFront();
             if (build == BuildKind.Development)
             {
@@ -276,6 +287,7 @@ namespace CoveredLot.Client
             _playData?.EachFrame();
             _analyst?.EachFrame();
             _screens?.EachFrame();
+            _speaker?.EachFrame(Time.deltaTime);
         }
 
         /// <summary>No level shows while this component is disabled, so the screen may sleep as the device's settings say.</summary>
@@ -291,7 +303,7 @@ namespace CoveredLot.Client
         /// The app went to the background or came back (P12 item 8): the play data's clock stops or runs again, its
         /// game-session counts follow, and going to the background sends its pending batches, the moment Android may stop
         /// the app. Going there, the Daily Lot's first try in play is kept as it stands; coming back, a record that waits
-        /// is sent and the Daily Lot's pages turn over to a new day that began meanwhile.
+        /// is sent and the Daily Lot's pages turn over to a new day that began meanwhile. The music stops, and comes back.
         /// </summary>
         private void OnApplicationPause(bool paused)
         {
@@ -305,10 +317,15 @@ namespace CoveredLot.Client
             }
 
             _playData?.Paused(paused);
+            _speaker?.Paused(paused);
         }
 
-        /// <summary>The game lost or gained the focus, as under the notification shade: the play data's clock stops or runs again.</summary>
-        private void OnApplicationFocus(bool focused) => _playData?.Focused(focused);
+        /// <summary>The game lost or gained the focus, as under the notification shade: the play data's clock and the music stop or go on.</summary>
+        private void OnApplicationFocus(bool focused)
+        {
+            _playData?.Focused(focused);
+            _speaker?.Focused(focused);
+        }
 
         /// <summary>
         /// The game ends with this object: the device's cultures go back, so a culture picked with the culture button does
@@ -370,6 +387,8 @@ namespace CoveredLot.Client
                     : new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData), phone, testStore);
                 StallHooks.Connect(_host, playData.Clock);
             }
+
+            public void SoundThrough(ISpeaker speaker) => _host.SoundThrough(speaker);
 
             /// <summary>Puts back the device's cultures, which a development build's culture button may have changed.</summary>
             public void RestoreCultures() => _host.RestoreCultures();

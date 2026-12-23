@@ -15,6 +15,7 @@ using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Shop;
+using CoveredLot.Core.Sounds;
 using PuzzleCore.Jam;
 using PuzzleCore.Packs;
 using PuzzleCore.Play;
@@ -28,17 +29,18 @@ namespace CoveredLot.Core.Tests
     /// The closed sets Core switches over or makes (design section 8.4), pinned case by case, so that a case the engine
     /// adds at a later sync fails here, by name, instead of reaching a discard arm on a phone: the engine's results and
     /// events that the catalogue, the session and the pictures switch over, the values their cases carry (FailKind,
-    /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue, and the debug
-    /// overlay's DeductionRung and FailCause), and Core's own.
-    /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal,
-    /// DailyRefusal, DailyEnd, DailyMark, DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct,
-    /// SlipPlateLook, LeagueKind, LeagueBand, LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay,
-    /// DuelEndedAct, ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseEnd, StarterPackMark, StarterPackOffer,
-    /// SkinHold, ShopNotice, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
-    /// ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result
-    /// hierarchies by every type of its assembly that derives from them, a generic one through its generic definition; Core's
-    /// own hierarchies also by their private constructors, which keep any other assembly from adding a case, and by the cases'
-    /// constructors, none of them public, since only Core makes them.
+    /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue, and the
+    /// debug overlay's DeductionRung and FailCause), and Core's own. The enums are pinned with their values, the
+    /// engine's of which grow only at the end, and Core's own TileMark, Refusal, DailyRefusal, DailyEnd, DailyMark,
+    /// DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook, LeagueKind, LeagueBand,
+    /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay, DuelEndedAct,
+    /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseEnd, StarterPackMark, StarterPackOffer, SkinHold,
+    /// ShopNotice, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
+    /// ParPathFailure, SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm
+    /// and ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a
+    /// generic one through its generic definition; Core's own hierarchies also by their private constructors, which keep
+    /// any other assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes
+    /// them.
     /// </summary>
     public sealed class ClosedSetPinTests
     {
@@ -572,6 +574,19 @@ namespace CoveredLot.Core.Tests
         public void StreakSwitch_has_exactly_the_values_Off_and_On()
         {
             AssertValues<StreakSwitch>("Off", "On");
+        }
+
+        [Fact]
+        public void SoundSwitch_and_MusicSwitch_have_exactly_the_values_Off_and_On()
+        {
+            AssertValues<SoundSwitch>("Off", "On");
+            AssertValues<MusicSwitch>("Off", "On");
+        }
+
+        [Fact]
+        public void MusicLevel_has_exactly_the_values_Silent_Low_and_Full_from_the_softest_up()
+        {
+            AssertValues<MusicLevel>("Silent", "Low", "Full");
         }
 
         [Fact]

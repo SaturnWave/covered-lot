@@ -180,6 +180,15 @@ namespace CoveredLot.Tests.EditMode
             Settle(simulate, host);
         }
 
+        /// <summary>The settings' shown row under this heading, as several rows say OFF and ON.</summary>
+        public static VisualElement SettingRow(ScreenHost host, string heading)
+        {
+            List<string> headings = Texts(host.SettingsView, StyleNames.SettingHead);
+            Assert.That(headings, Has.Member(heading), "the settings' headings");
+
+            return host.SettingsView.Query(className: StyleNames.SettingRow).ToList().Where(ShownElements.IsShown).ElementAt(headings.IndexOf(heading));
+        }
+
         /// <summary>
         /// The shown texts of the labels and paragraphs of the class, in the order of the tree: a paragraph's text whole,
         /// however its lines break (<see cref="Lines"/> reads them).

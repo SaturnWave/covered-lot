@@ -12,14 +12,14 @@ namespace CoveredLot.Core.Testing
 {
     /// <summary>
     /// What the install keeps between launches (P12): who plays, the pack whose levels they play, and the number of the
-    /// next level to play in it; and the player's test gold, whether their first game is over (it ends at their first won
-    /// level, Q97: no rewarded ad is offered before) and the free spares P10's onboarding has given them (P12 item 5); and
-    /// the stars of each level of the pack they have won, the most of its wins (item 5's win screen); and the player's
-    /// settings (item 11, Q169). The pack says what the numbers count: a changed pack gets a new pack id (Q88), so a save
-    /// of a pack the game no longer ships starts its player again from Level 1 of the shipped one, with no gold and no
-    /// stars, and with the settings they had. The save sits in the game's own files on
-    /// the phone; a reinstall that does not bring them back starts again from the code screen, where the same code brings
-    /// the same form back, from Level 1, and the analysis flags boards a tester plays again.
+    /// next level to play in it; and the player's test gold, whether their first game is over (it ends at their first
+    /// won level, Q97: no rewarded ad is offered before) and the free spares P10's onboarding has given them (P12 item
+    /// 5); and the stars of each level of the pack they have won, the most of its wins (item 5's win screen); and the
+    /// player's settings (item 11, Q169). The pack says what the numbers count: a changed pack gets a new pack id (Q88),
+    /// so a save of a pack the game no longer ships starts its player again from Level 1 of the shipped one, with no
+    /// gold and no stars, and with the settings they had. The save sits in the game's own files on the phone; a
+    /// reinstall that does not bring them back starts again from the code screen, where the same code brings the same
+    /// form back, from Level 1, and the analysis flags boards a tester plays again.
     /// </summary>
     public sealed class TestSave : IEquatable<TestSave>
     {
@@ -129,22 +129,25 @@ namespace CoveredLot.Core.Testing
     }
 
     /// <summary>
-    /// A save as text, lines each ending with LF: the format line "covered-lot-greybox-save 4", the player ("tester K7Q2MU",
-    /// or "owner A"), the pack ("pack greybox-jam-1-b"), "next 12", "gold 230", "first-game completed" (or "first-game
-    /// in-progress"), "free-spares 1", the stars ("stars 32013": a digit for each level from Level 1 to the highest won,
-    /// its stars, or 0 for a level not won, or "stars 0" when none is), and the settings: "slide-by drag" (or "slide-by
-    /// tap"), "motion-speed 100" (the percent) and "motion full" (or "motion reduced"). A save of format 3, kept before
-    /// item 11's settings, has the first eight lines and reads with the default settings; one of format 2, kept before
-    /// item 5's win screen, has the first seven and reads with no stars as well; one of format 1, kept before item 5, has
-    /// only the first four and reads with no gold and no free spare had too, its first game over once its next level is
-    /// past the first (a level was won). Read is strict: anything else, a code or pack id that does not parse, a level
-    /// number below 1 or of more than four digits, gold of more than seven digits, more than two free spares, stars with a
+    /// A save as text, lines each ending with LF: the format line "covered-lot-greybox-save 5", the player ("tester
+    /// K7Q2MU", or "owner A"), the pack ("pack greybox-jam-1-b"), "next 12", "gold 230", "first-game completed" (or
+    /// "first-game in-progress"), "free-spares 1", the stars ("stars 32013": a digit for each level from Level 1 to the
+    /// highest won, its stars, or 0 for a level not won, or "stars 0" when none is), and the settings: "slide-by drag"
+    /// (or "slide-by tap"), "motion-speed 100" (the percent), "motion full" (or "motion reduced"), "sound on" (or "sound
+    /// off") and "music on" (or "music off"). A save of format 4, kept before the game had sounds, has the first eleven
+    /// lines and reads with both on, as the closed test's first release wrote it; one of format 3, kept before item 11's
+    /// settings, has the first eight and reads with the default settings; one of format 2, kept before item 5's win
+    /// screen, has the first seven and reads with no stars as well; one of format 1, kept before item 5, has only the
+    /// first four and reads with no gold and no free spare had too, its first game over once its next level is past the
+    /// first (a level was won). Read is strict: anything else, a code or pack id that does not parse, a level number
+    /// below 1 or of more than four digits, gold of more than seven digits, more than two free spares, stars with a
     /// digit above 3, a last digit 0 after others, or more digits than a level number reaches, or a motion speed the
     /// slider does not have, gives None, which the game treats as no save.
     /// </summary>
     public static class TestSaveText
     {
-        private const string FormatLine = "covered-lot-greybox-save 4";
+        private const string FormatLine = "covered-lot-greybox-save 5";
+        private const string FormatFourLine = "covered-lot-greybox-save 4";
         private const string FormatThreeLine = "covered-lot-greybox-save 3";
         private const string FormatTwoLine = "covered-lot-greybox-save 2";
         private const string FormatOneLine = "covered-lot-greybox-save 1";
@@ -159,22 +162,30 @@ namespace CoveredLot.Core.Testing
         private const string SlideByKey = "slide-by ";
         private const string MotionSpeedKey = "motion-speed ";
         private const string MotionKey = "motion ";
+        private const string SoundKey = "sound ";
+        private const string MusicKey = "music ";
         private const string Completed = "completed";
         private const string InProgress = "in-progress";
         private const string Drag = "drag";
         private const string Tap = "tap";
         private const string Full = "full";
         private const string Reduced = "reduced";
+        private const string Off = "off";
+        private const string On = "on";
         private const int FormatOneLines = 4;
         private const int FormatTwoLines = 7;
         private const int FormatThreeLines = 8;
-        private const int Lines = 11;
+        private const int FormatFourLines = 11;
+        private const int Lines = 13;
 
         /// <summary>The stars line's place: format 3 adds it after format 2's lines.</summary>
         private const int StarsLine = FormatTwoLines;
 
         /// <summary>The settings' first line's place: format 4 adds the settings after format 3's lines.</summary>
         private const int SettingsLine = FormatThreeLines;
+
+        /// <summary>The effects' line's place, with the music's after it: format 5 adds both after format 4's lines.</summary>
+        private const int SoundLine = FormatFourLines;
         private const int MostNextDigits = 4;
         private const int MostPercentDigits = 3;
         private const int MostGoldDigits = 7;
@@ -192,7 +203,9 @@ namespace CoveredLot.Core.Testing
                 StarsKey, StarsWord(save.Stars), "\n",
                 SlideByKey, SlideByWord(save.Settings.SlideBy), "\n",
                 MotionSpeedKey, Number(save.Settings.Speed.Percent), "\n",
-                MotionKey, MotionWord(save.Settings.Motion), "\n");
+                MotionKey, MotionWord(save.Settings.Motion), "\n",
+                SoundKey, save.Settings.Sound == SoundSwitch.On ? On : Off, "\n",
+                MusicKey, save.Settings.Music == MusicSwitch.On ? On : Off, "\n");
 
         public static Option<TestSave> Read(string text)
         {
@@ -218,7 +231,7 @@ namespace CoveredLot.Core.Testing
                 && CountOf(parts[6], FreeSparesKey, mostDigits: 1).TryGet(out int freeSpares)
                 && freeSpares <= Onboarding.FreeSpares
                 && (format == SaveFormat.Two ? Option.Some(LevelStars.None) : StarsOf(parts[StarsLine])).TryGet(out LevelStars? stars)
-                && (format == SaveFormat.Four ? SettingsOf(parts) : Option.Some(PlaySettings.Default)).TryGet(out PlaySettings? settings)
+                && SettingsOf(parts, format).TryGet(out PlaySettings? settings)
                 ? Option.Some(new TestSave(player, pack, new LevelNumber(next), new Gold(gold), firstGame, freeSpares, stars, settings))
                 : Option.None<TestSave>();
         }
@@ -240,7 +253,8 @@ namespace CoveredLot.Core.Testing
                 (FormatOneLine, FormatOneLines) => Option.Some(SaveFormat.One),
                 (FormatTwoLine, FormatTwoLines) => Option.Some(SaveFormat.Two),
                 (FormatThreeLine, FormatThreeLines) => Option.Some(SaveFormat.Three),
-                (FormatLine, Lines) => Option.Some(SaveFormat.Four),
+                (FormatFourLine, FormatFourLines) => Option.Some(SaveFormat.Four),
+                (FormatLine, Lines) => Option.Some(SaveFormat.Five),
                 _ => Option.None<SaveFormat>(),
             };
         }
@@ -305,14 +319,39 @@ namespace CoveredLot.Core.Testing
             _ => Option.None<FirstGame>(),
         };
 
-        /// <summary>The settings on the three lines after the stars; None unless each line is one the save writes.</summary>
-        private static Option<PlaySettings> SettingsOf(string[] parts) =>
-            SlideByOf(parts[SettingsLine]).TryGet(out SlideBy slideBy)
-            && CountOf(parts[SettingsLine + 1], MotionSpeedKey, MostPercentDigits).TryGet(out int percent)
-            && MotionSpeed.FromPercent(percent).TryGet(out MotionSpeed speed)
-            && MotionOf(parts[SettingsLine + 2]).TryGet(out Motion motion)
-                ? Option.Some(new PlaySettings(slideBy, speed, motion))
+        /// <summary>
+        /// The settings on the lines after the stars, each line one the save writes, or None; the defaults for those that a
+        /// save of this format was kept without.
+        /// </summary>
+        private static Option<PlaySettings> SettingsOf(string[] parts, SaveFormat format)
+        {
+            if (format < SaveFormat.Four)
+            {
+                return Option.Some(PlaySettings.Default);
+            }
+
+            if (!SlideByOf(parts[SettingsLine]).TryGet(out SlideBy slideBy)
+                || !CountOf(parts[SettingsLine + 1], MotionSpeedKey, MostPercentDigits).TryGet(out int percent)
+                || !MotionSpeed.FromPercent(percent).TryGet(out MotionSpeed speed)
+                || !MotionOf(parts[SettingsLine + 2]).TryGet(out Motion motion))
+            {
+                return Option.None<PlaySettings>();
+            }
+
+            PlaySettings beforeSounds = PlaySettings.Default.WithSlideBy(slideBy).WithSpeed(speed).WithMotion(motion);
+            if (format == SaveFormat.Four)
+            {
+                return Option.Some(beforeSounds);
+            }
+
+            return IsOn(parts[SoundLine], SoundKey).TryGet(out bool sounds) && IsOn(parts[SoundLine + 1], MusicKey).TryGet(out bool plays)
+                ? Option.Some(beforeSounds.WithSound(sounds ? SoundSwitch.On : SoundSwitch.Off).WithMusic(plays ? MusicSwitch.On : MusicSwitch.Off))
                 : Option.None<PlaySettings>();
+        }
+
+        /// <summary>Whether a switch's line says on; None unless it says on or off after this key.</summary>
+        private static Option<bool> IsOn(string line, string key) =>
+            line == key + On ? Option.Some(true) : line == key + Off ? Option.Some(false) : Option.None<bool>();
 
         private static string SlideByWord(SlideBy slideBy) => slideBy switch
         {
@@ -422,6 +461,7 @@ namespace CoveredLot.Core.Testing
             Two,
             Three,
             Four,
+            Five,
         }
     }
 

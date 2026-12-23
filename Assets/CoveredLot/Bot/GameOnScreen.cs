@@ -207,6 +207,32 @@ namespace CoveredLot.Bot
                 ? Option.Some(back)
                 : Option.None<PlateButton>();
 
+        /// <summary>
+        /// The plate of these words in the settings' row under this heading, as several rows say OFF and ON; None while no such
+        /// row or plate shows.
+        /// </summary>
+        public Option<PlateButton> SettingsPlate(string heading, string words)
+        {
+            foreach (VisualElement head in Elements.ShownWithClass(Host.SettingsView, StyleNames.SettingHead))
+            {
+                if (Elements.WordsOf(head) != heading)
+                {
+                    continue;
+                }
+
+                VisualElement rows = head.hierarchy.parent;
+                foreach (VisualElement element in Elements.ShownWithClass(rows[rows.IndexOf(head) + 1], StyleNames.Pressable))
+                {
+                    if (element is PlateButton plate && Elements.WordsOf(plate.Face) == words)
+                    {
+                        return Option.Some(plate);
+                    }
+                }
+            }
+
+            return Option.None<PlateButton>();
+        }
+
         /// <summary>The words of the settings' picked choices, the plates whose tick shows, in the tree's order.</summary>
         public List<string> PickedSettings()
         {

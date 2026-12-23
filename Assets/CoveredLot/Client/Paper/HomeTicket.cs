@@ -30,7 +30,7 @@ namespace CoveredLot.Client.Paper
         {
             AddToClassList(StyleNames.HomeTicket);
             AddToClassList(StyleNames.Pressable);
-            this.AddManipulator(new Clickable(pressed));
+            Classed.OpenByAPress(this, pressed);
 
             _front = Classed.Box(StyleNames.HomeTicketFront, PaperText.Print(StyleNames.HomeTicketName, name));
             _rest = Classed.Box(StyleNames.HomeTicketRest, printed);

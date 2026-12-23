@@ -441,8 +441,7 @@ namespace CoveredLot.Tests.EditMode
         {
             Click(simulate, host, host.Home, StyleNames.HomeSettings);
             List<string> headings = Texts(host.SettingsView, StyleNames.SettingHead);
-            VisualElement row = host.SettingsView.Query(className: StyleNames.SettingRow).ToList().Where(ShownElements.IsShown).ToList()[headings.IndexOf("DAILY STREAK")];
-            ClickReading(simulate, host, row, choice);
+            ClickReading(simulate, host, SettingRow(host, "DAILY STREAK"), choice);
             Click(simulate, host, host.SettingsView, StyleNames.Press4);
 
             return headings;

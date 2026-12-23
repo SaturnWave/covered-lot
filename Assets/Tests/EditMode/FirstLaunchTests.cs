@@ -152,7 +152,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
             Assert.That(
                 TestSaveText.Write(saves.Written[0]),
-                Is.EqualTo("covered-lot-greybox-save 4\ntester " + FormBCode + "\npack greybox-jam-1-b\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\nstars 0\nslide-by drag\nmotion-speed 100\nmotion full\n"),
+                Is.EqualTo("covered-lot-greybox-save 5\ntester " + FormBCode + "\npack greybox-jam-1-b\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\nstars 0\nslide-by drag\nmotion-speed 100\nmotion full\nsound on\nmusic on\n"),
                 "the save: no gold yet, the first game not played, no free spare had, no level won, the default settings");
         }
 
@@ -176,7 +176,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
             Assert.That(
                 TestSaveText.Write(saves.Written[0]),
-                Is.EqualTo("covered-lot-greybox-save 4\nowner A\npack greybox-jam-1-a\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\nstars 0\nslide-by drag\nmotion-speed 100\nmotion full\n"),
+                Is.EqualTo("covered-lot-greybox-save 5\nowner A\npack greybox-jam-1-a\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\nstars 0\nslide-by drag\nmotion-speed 100\nmotion full\nsound on\nmusic on\n"),
                 "the owner's save: form A, as a tester's starts");
         }
 

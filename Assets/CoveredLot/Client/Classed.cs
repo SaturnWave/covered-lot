@@ -39,12 +39,19 @@ namespace CoveredLot.Client
             return label;
         }
 
-        /// <summary>Lets a press on the element, which is no plate, open what it tells of: a stub or a row of paper.</summary>
+        /// <summary>Lets a press on the element, which is no plate, open what it tells of: a ticket, a stub or a row of paper.</summary>
         public static void OpenByAPress(VisualElement element, Action opened)
         {
             element.pickingMode = PickingMode.Position;
-            element.AddManipulator(new Clickable(opened));
+            element.AddManipulator(new Clickable(() =>
+            {
+                TellOfAPress(element);
+                opened();
+            }));
         }
+
+        /// <summary>Tells that this element was pressed, before what the press does, which may take the element off the screen.</summary>
+        public static void TellOfAPress(VisualElement pressed) => pressed.GetFirstAncestorOfType<IHearsPresses>()?.Pressed();
 
         /// <summary>
         /// Makes the list, and the container after the children it already holds, have exactly this many elements: new

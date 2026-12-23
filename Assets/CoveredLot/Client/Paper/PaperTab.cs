@@ -27,7 +27,7 @@ namespace CoveredLot.Client.Paper
             AddToClassList(StyleNames.PaperTab);
             AddToClassList(StyleNames.Pressable);
             Add(_word);
-            this.AddManipulator(new Clickable(pressed));
+            Classed.OpenByAPress(this, pressed);
             generateVisualContent += Draw;
         }
 

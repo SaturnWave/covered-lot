@@ -14,7 +14,8 @@ import com.unity3d.player.UnityPlayerGameActivity;
  * rotation lock allows. The manifest asks for fullUser (Player Settings' Auto Rotation), and this class narrows that
  * before the first frame and again whenever a fold, an unfold or a move to another display changes the display.
  * Unity's player asks for its own orientation at start, when the rotation lock changes and after every surface resize;
- * each of those requests is answered with this rule's choice instead. It is a Java source plug-in, compiled in Unity's
+ * each of those requests is answered with this rule's choice instead. The activity also finds out whether the game's
+ * music may play, each time the game comes to the front (MusicFocus). It is a Java source plug-in, compiled in Unity's
  * library beside the activity it extends, and Assets/Plugins/Android/AndroidManifest.xml names it as the launcher.
  */
 public final class CoveredLotActivity extends UnityPlayerGameActivity {
@@ -27,11 +28,33 @@ public final class CoveredLotActivity extends UnityPlayerGameActivity {
     /** Chosen on the UI thread; read on Unity's thread too, which calls setRequestedOrientation. */
     private volatile int chosenOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
 
+    /** Made before Unity's player, which asks it from its own thread. */
+    private MusicFocus musicFocus;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         // Before Unity's player exists, so the first frame already has the choice and the player reads it back.
         chooseOrientation(getResources().getConfiguration());
+        musicFocus = new MusicFocus(this);
         super.onCreate(savedInstanceState);
+    }
+
+    @Override
+    protected void onResume() {
+        // Before the game's own sound goes on, which would count as another app's.
+        musicFocus.takeUnlessAnotherAppPlays();
+        super.onResume();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        musicFocus.giveUp();
+    }
+
+    /** Whether no other app plays, asked by the game's speaker (Client/PhoneSpeaker.cs) on Unity's thread. */
+    public boolean mayPlayMusic() {
+        return musicFocus.isHeld();
     }
 
     @Override

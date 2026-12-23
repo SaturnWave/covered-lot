@@ -7,6 +7,7 @@ using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
+using CoveredLot.Core.Sounds;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Rules;
@@ -65,8 +66,8 @@ namespace CoveredLot.Client.Stage
     /// squash and dust of the landing, three of a kind jumping, flashing and bursting, the others springing over, a bump
     /// against a blocker, Insight's peek, to the win's replay and the fail's flash. The session is tapped at once, as the
     /// game always has; the stage then plays what the tap did, from the engine's events, and its sequences keep the
-    /// prototype's order and timing on the motion clock. It drives no rules: what blocks a slide, which covers the ledger
-    /// outlines and which bay a piece takes all come from Core.
+    /// prototype's order and timing on the motion clock, and sounds each moment as it is seen (P15 item 3). It drives no
+    /// rules: what blocks a slide, which covers the ledger outlines and which bay a piece takes all come from Core.
     /// </summary>
     public sealed class LotScene : VisualElement
     {
@@ -80,6 +81,7 @@ namespace CoveredLot.Client.Stage
         private readonly Ink _ink;
         private readonly MotionClock _clock;
         private readonly IStageEvents _events;
+        private readonly GameSounds _sounds;
         private readonly bool _interactive;
         private readonly Layer _root;
         private readonly SlabFigure _floor;
@@ -134,12 +136,14 @@ namespace CoveredLot.Client.Stage
         /// <param name="ink">The shared ink.</param>
         /// <param name="clock">The clock the stage's motions run on.</param>
         /// <param name="events">What the stage tells its screen.</param>
+        /// <param name="sounds">What the stage's moments sound through.</param>
         /// <param name="interactive">Whether a player can touch the pieces, which they cannot in the home screen's attract lot and in a replay.</param>
-        public LotScene(Ink ink, MotionClock clock, IStageEvents events, bool interactive)
+        public LotScene(Ink ink, MotionClock clock, IStageEvents events, GameSounds sounds, bool interactive)
         {
             _ink = ink;
             _clock = clock;
             _events = events;
+            _sounds = sounds;
             _interactive = interactive;
             AddToClassList(StyleNames.Stage);
             pickingMode = PickingMode.Ignore;
@@ -364,6 +368,7 @@ namespace CoveredLot.Client.Stage
                 return;
             }
 
+            _sounds.Peeked();
             piece.Peeked = true;
             piece.Swatch = Option.Some(SwatchShownOn(id));
             PieceFigure over = Figure(piece, Option.None<Swatch>(), _flying);
@@ -865,6 +870,10 @@ namespace CoveredLot.Client.Stage
             {
                 drag.Armed = armed;
                 ArmWell(armed);
+                if (armed)
+                {
+                    _sounds.Armed();
+                }
             }
         }
 
@@ -1144,6 +1153,7 @@ namespace CoveredLot.Client.Stage
         {
             MarkBlocker(blocker);
             _events.Bumped();
+            _sounds.Knocked();
             PieceFigure figure = piece.Figure;
             Vector2 d = piece.Direction;
             var at = new Vector2(figure.X + (d.x * ((figure.W / 2f) + 2f)), figure.Y + (d.y * ((figure.H / 2f) + 2f)));
@@ -1319,8 +1329,10 @@ namespace CoveredLot.Client.Stage
                 else
                 {
                     YankTarp(piece, swatch);
+                    _sounds.TarpPulled();
                 }
 
+                _sounds.Revealed();
                 piece.Covered = false;
                 _events.Lifted(piece.Id, lifted ? liftedColour : ColourOf(session, piece.Id));
             }
@@ -1339,6 +1351,7 @@ namespace CoveredLot.Client.Stage
                 token.Opacity = 0f;
                 token.Move();
                 entry.Token = token;
+                _sounds.Landed(swatch);
                 yield return _clock.Run(120, (t, _) => { token.Opacity = t; token.Move(); }, Curve.Linear);
                 entry.State = EntryState.Landed;
                 _flyingCount--;
@@ -1361,6 +1374,7 @@ namespace CoveredLot.Client.Stage
                 yield return _clock.Wait(90);
             }
 
+            _sounds.SlidOut();
             yield return _clock.Run(
                 duration,
                 (t, _) =>
@@ -1441,6 +1455,7 @@ namespace CoveredLot.Client.Stage
             _tokens.Add(settled);
             entry.Token = settled;
             Dust(new Vector2(landed.x, landed.y + (token / 2f) + 3f), token);
+            _sounds.Landed(entry.Swatch);
             yield return _clock.Run(
                 260,
                 (t, _) =>
@@ -1491,6 +1506,7 @@ namespace CoveredLot.Client.Stage
             BayEntry last = three[2];
             ColourId colour = last.ClearedColour.TryGet(out ColourId named) ? named : ColourOfSwatch(swatch);
             _events.Cleared(colour);
+            _sounds.Cleared(swatch);
             var jumps = new List<Cue>();
             for (int index = 0; index < 3; index++)
             {
@@ -1602,6 +1618,7 @@ namespace CoveredLot.Client.Stage
             }
             else if (IsReplay)
             {
+                _sounds.Won();
                 TellTheEnd(won: true);
             }
             else
@@ -1623,6 +1640,7 @@ namespace CoveredLot.Client.Stage
             yield return _clock.Wait(140);
             int full = _slots.Count;
             Shake(5f, 340f);
+            _sounds.Failed();
             yield return _clock.Run(520, (_, raw) => _rail.Flash(full, 0.5f + (0.5f * Mathf.Cos(Mathf.PI * 4f * raw))), Curve.Linear);
             if (!IsReplay)
             {
@@ -1658,6 +1676,7 @@ namespace CoveredLot.Client.Stage
 
             // The prototype's stage tells the win here, so its card slides up while the pieces drop back in below it.
             Ended = true;
+            _sounds.Won();
             _events.Ended(won: true);
             var made = new List<PieceFigure>();
             foreach (PieceId id in _moves)

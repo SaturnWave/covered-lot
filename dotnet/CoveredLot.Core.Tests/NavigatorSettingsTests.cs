@@ -24,8 +24,9 @@ namespace CoveredLot.Core.Tests
         /// <summary>Form B's pack of an earlier greybox build, which the game no longer ships.</summary>
         private static readonly PackId OldPack = PackId.Parse("greybox-jam-0-b").TryGet(out PackId pack) ? pack : throw new Xunit.Sdk.XunitException("no pack id");
 
-        /// <summary>Settings other than the defaults in each of their three parts.</summary>
-        private static readonly PlaySettings Changed = new(SlideBy.Tap, MotionSpeed.Normal.Slower().Slower().Slower().Slower().Slower(), Motion.Reduced);
+        /// <summary>Settings other than the defaults in each of their five parts.</summary>
+        private static readonly PlaySettings Changed = new(
+            SlideBy.Tap, MotionSpeed.Normal.Slower().Slower().Slower().Slower().Slower(), Motion.Reduced, SoundSwitch.Off, MusicSwitch.Off);
 
         [Fact]
         public void A_new_player_has_the_default_settings_which_their_first_save_keeps()

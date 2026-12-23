@@ -11,6 +11,7 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
+using CoveredLot.Core.Sounds;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -18,23 +19,23 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// The root of the screens in the user's design (Covered Lot v2). It holds one view of each screen and shows the one the
-    /// navigator's screen names, changing screens as the prototype does: the new screen fades in over 260 ms and grows or
-    /// shrinks into place over 420 ms while the old one fades out the other way (the code screen, then home or the list,
-    /// then the Daily Lot's page, the duels' and the shop, then play and the pages behind those, then the rules), taking no more touches from the moment it
-    /// starts to leave. Rules shows the rules over the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both,
-    /// as it tells the leave card's coming and going (<see cref="PlayCovered"/>). With the play data (P12 item 8), the
-    /// consent screen covers the home screen and the level list until the player answers. The settings (P12 item 11), which
-    /// the home bar's and the level list's plates open, cover them until Back, and the host applies the player's settings
-    /// when it is made and after each change (<see cref="ApplySettings"/>); with the play data, Test data, which the
-    /// settings' plate opens (Q170), covers the settings until its Back (<see cref="PlayDataView"/>). It reads the design's
-    /// colours from the sheet once
-    /// (the ink) and hands them to every drawn element, runs the motion clocks from the panel's scheduler each frame,
-    /// keeps every screen's column inside the display's safe area while their backgrounds stay full-bleed, and in a
-    /// development build shows the development line at the foot, with the debug overlay above it while a level is in
-    /// play (P12 item 10), but for the captures run's screens (<see cref="ForCaptures"/>).
+    /// The root of the screens in the user's design (Covered Lot v2). It holds one view of each screen and shows the one
+    /// the navigator's screen names, changing screens as the prototype does: the new screen fades in over 260 ms and
+    /// grows or shrinks into place over 420 ms while the old one fades out the other way (the code screen, then home or
+    /// the list, then the Daily Lot's page, the duels' and the shop, then play and the pages behind those, then the
+    /// rules), taking no more touches from the moment it starts to leave. Rules shows the rules over the screens, and
+    /// Back brings the navigator's screen back as it was; while a level is in play the host tells both, as it tells the
+    /// leave card's coming and going (<see cref="PlayCovered"/>). With the play data (P12 item 8), the consent screen
+    /// covers the home screen and the level list until the player answers. The settings (P12 item 11), which the home
+    /// bar's and the level list's plates open, cover them until Back, and the host applies the player's settings when it
+    /// is made and after each change (<see cref="ApplySettings"/>); with the play data, Test data, which the settings'
+    /// plate opens (Q170), covers the settings until its Back (<see cref="PlayDataView"/>). It reads the design's
+    /// colours from the sheet once (the ink) and hands them to every drawn element, runs the motion clocks from the
+    /// panel's scheduler each frame, keeps every screen's column inside the display's safe area while their backgrounds
+    /// stay full-bleed, and in a development build shows the development line at the foot, with the debug overlay above
+    /// it while a level is in play (P12 item 10), but for the captures run's screens (<see cref="ForCaptures"/>).
     /// </summary>
-    public sealed class ScreenHost : VisualElement
+    public sealed class ScreenHost : VisualElement, IHearsPresses
     {
         private const float FadeMs = 260f;
         private const float GrowMs = 420f;
@@ -47,6 +48,7 @@ namespace CoveredLot.Client
         private readonly MotionClock _homeClock = new();
         private readonly MotionClock _attractClock = new();
         private readonly MotionClock _screenClock = new();
+        private readonly GameSounds _sounds = new();
         private readonly PlayView _play;
         private readonly LevelListView _list;
         private readonly ProblemView _problems;
@@ -216,7 +218,7 @@ namespace CoveredLot.Client
                 ? Option.Some(new DevFailReader(navigator, RefreshDevLine))
                 : Option.None<DevFailReader>();
             Option<Action> showTestData = playData.HasValue ? Option.Some<Action>(ShowTestData) : Option.None<Action>();
-            _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine);
+            _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine, _sounds);
             _play.LeaveCardShown += FollowLeaveCard;
             _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build, ShowSettings);
             _problems = new ProblemView(_ink, build);
@@ -232,7 +234,7 @@ namespace CoveredLot.Client
             _typingCode = new TypingCodeView(navigator, _ink, Repaint, phone);
             _duelEnded = new DuelEndedView(navigator, _ink, Repaint);
             _ratingBoard = new RatingBoardView(navigator, _ink, Repaint);
-            _replay = new ReplayView(navigator, _ink, Repaint);
+            _replay = new ReplayView(navigator, _ink, Repaint, _sounds);
             _shop = new ShopView(navigator, _ink, Repaint);
             _skin = new SkinView(navigator, _ink, Repaint);
             _papers = new PaperPage[]
@@ -380,6 +382,11 @@ namespace CoveredLot.Client
         internal static ScreenHost ForCaptures(Navigator navigator, GameOnlySharing phone, Option<TestStore> testStore) =>
             new(navigator, BuildKind.Development, Option.None<IPlayDataChoice>(), phone, testStore, DevOverlay.Hidden);
 
+        /// <summary>From now on the screens sound, and the music plays, through this speaker (P15 item 3); until then they are silent.</summary>
+        internal void SoundThrough(ISpeaker speaker) => _sounds.GiveSpeaker(speaker);
+
+        void IHearsPresses.Pressed() => _sounds.Pressed();
+
         /// <summary>
         /// Shows the rules while they are open, then the play data's view while it covers the screen (<see cref="DataOver"/>),
         /// then the settings while they are open, and otherwise the view for the navigator's screen now, repainted.
@@ -518,6 +525,7 @@ namespace CoveredLot.Client
             }
 
             Change(next);
+            _sounds.Follow(_navigator.Screen, _navigator.Settings);
             RefreshDevLine();
         }
 
@@ -799,8 +807,9 @@ namespace CoveredLot.Client
         /// Applies the settings the navigator keeps (P12 item 11), as the prototype's settings reach its play and home stages:
         /// the play screen sends a piece out as they say, and the rules tell it so (Q211); the level's clock and the home
         /// screen's demo's run at their speed and reduce motion as they say, a clock taking the speed as a share of the
-        /// design's (Core holds no floating point, so the settings keep it in percent). The screens' changes, the play
-        /// screen's cards and the home screen's own motions keep the design's timing.
+        /// design's (Core holds no floating point, so the settings keep it in percent); and the effects and the music go on
+        /// or off as they say. The screens' changes, the play screen's cards and the home screen's own motions keep the
+        /// design's timing.
         /// </summary>
         private void ApplySettings()
         {
@@ -809,6 +818,7 @@ namespace CoveredLot.Client
             _rules.Follow(settings);
             _sceneClock.Follow(settings);
             _attractClock.Follow(settings);
+            _sounds.Follow(_navigator.Screen, settings);
         }
 
         private VisualElement ViewOf(AppScreen screen) => screen switch

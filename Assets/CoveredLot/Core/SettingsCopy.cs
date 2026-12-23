@@ -3,12 +3,12 @@ using CoveredLot.Core.Settings;
 namespace CoveredLot.Core
 {
     /// <summary>
-    /// The settings screen's words (P12 item 11): its heading, and for each of the three settings the user's design gives
-    /// (U18: how a piece is sent out, the motion speed and reduce motion) the name the design's settings panel gives it and
-    /// the words of its choices, with the league's switch after them. The user's design shows no such screen, so these are
-    /// plain words for the greybox; the user decides the final ones in P15, item 0 (Q128). Every word keeps the text rules,
-    /// which allow printable ASCII only, so the speed reads in percent rather than as the design's 1.00×, and its steps are
-    /// words rather than signs.
+    /// The settings screen's words (P12 item 11): its heading, and for each of the three settings the user's design
+    /// gives (U18: how a piece is sent out, the motion speed and reduce motion) the name the design's settings panel
+    /// gives it and the words of its choices, with the sounds', the music's, the streak's and the league's switches
+    /// after them. The user's design shows no such screen, so these are plain words for the greybox; the user decides
+    /// the final ones in P15, item 0 (Q128). Every word keeps the text rules, which allow printable ASCII only, so the
+    /// speed reads in percent rather than as the design's 1.00×, and its steps are words rather than signs.
     /// </summary>
     public static partial class Copy
     {
@@ -41,6 +41,24 @@ namespace CoveredLot.Core
 
         /// <summary>Reduce motion is on: a motion lasts at most 120 ms, and the stage fades in place of flights.</summary>
         public const string ReduceMotionOn = "On";
+
+        /// <summary>The heading of whether the game's effects sound (P15 item 3).</summary>
+        public const string SoundHeading = "Sound";
+
+        /// <summary>No effect sounds.</summary>
+        public const string SoundOff = "Off";
+
+        /// <summary>The effects sound: the default.</summary>
+        public const string SoundOn = "On";
+
+        /// <summary>The heading of whether the music plays (P15 item 3), apart from the effects.</summary>
+        public const string MusicHeading = "Music";
+
+        /// <summary>No music plays.</summary>
+        public const string MusicOff = "Off";
+
+        /// <summary>The music plays, softer still over a lot: the default.</summary>
+        public const string MusicOn = "On";
 
         /// <summary>The heading of whether the Daily Lot's page shows the days in a row (Q103), shown once the player knows that page.</summary>
         public const string StreakHeading = "Daily streak";

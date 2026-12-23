@@ -7,17 +7,20 @@ using Xunit;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The player's settings (P12 item 11, U18): Drag or Tap, the motion speed and reduce motion, Drag, 100% and full motion
-    /// by default. The motion speed is the design's slider, 25% to 150% in steps of 5%, and stops at either end.
+    /// The player's settings: Drag or Tap, the motion speed and reduce motion (P12 item 11, U18), and the sounds and the music,
+    /// each on or off (P15 item 3); Drag, 100%, full motion and both on by default. The motion speed is the design's slider,
+    /// 25% to 150% in steps of 5%, and stops at either end.
     /// </summary>
     public sealed class PlaySettingsTests
     {
         [Fact]
-        public void The_default_settings_are_Drag_the_design_s_speed_and_full_motion()
+        public void The_default_settings_are_Drag_the_design_s_speed_full_motion_and_both_the_sounds_and_the_music_on()
         {
             Assert.Equal(SlideBy.Drag, PlaySettings.Default.SlideBy);
             Assert.Equal(100, PlaySettings.Default.Speed.Percent);
             Assert.Equal(Motion.Full, PlaySettings.Default.Motion);
+            Assert.Equal(SoundSwitch.On, PlaySettings.Default.Sound);
+            Assert.Equal(MusicSwitch.On, PlaySettings.Default.Music);
             Assert.Equal(MotionSpeed.Normal, default(MotionSpeed));
         }
 
@@ -56,15 +59,24 @@ namespace CoveredLot.Core.Tests
             PlaySettings tap = PlaySettings.Default.WithSlideBy(SlideBy.Tap);
             PlaySettings slow = PlaySettings.Default.WithSpeed(Speed(50));
             PlaySettings reduced = PlaySettings.Default.WithMotion(Motion.Reduced);
+            PlaySettings mute = PlaySettings.Default.WithSound(SoundSwitch.Off);
+            PlaySettings withoutMusic = PlaySettings.Default.WithMusic(MusicSwitch.Off);
+            var same = new PlaySettings(SlideBy.Drag, MotionSpeed.Normal, Motion.Full, SoundSwitch.On, MusicSwitch.On);
 
-            Assert.Equal(new PlaySettings(SlideBy.Tap, MotionSpeed.Normal, Motion.Full), tap);
-            Assert.Equal(new PlaySettings(SlideBy.Drag, Speed(50), Motion.Full), slow);
-            Assert.Equal(new PlaySettings(SlideBy.Drag, MotionSpeed.Normal, Motion.Reduced), reduced);
-            Assert.Equal(PlaySettings.Default, new PlaySettings(SlideBy.Drag, MotionSpeed.Normal, Motion.Full));
-            Assert.Equal(PlaySettings.Default.GetHashCode(), new PlaySettings(SlideBy.Drag, MotionSpeed.Normal, Motion.Full).GetHashCode());
-            Assert.NotEqual(PlaySettings.Default, tap);
-            Assert.NotEqual(PlaySettings.Default, slow);
-            Assert.NotEqual(PlaySettings.Default, reduced);
+            Assert.Equal(new PlaySettings(SlideBy.Tap, MotionSpeed.Normal, Motion.Full, SoundSwitch.On, MusicSwitch.On), tap);
+            Assert.Equal(new PlaySettings(SlideBy.Drag, Speed(50), Motion.Full, SoundSwitch.On, MusicSwitch.On), slow);
+            Assert.Equal(new PlaySettings(SlideBy.Drag, MotionSpeed.Normal, Motion.Reduced, SoundSwitch.On, MusicSwitch.On), reduced);
+            Assert.Equal(new PlaySettings(SlideBy.Drag, MotionSpeed.Normal, Motion.Full, SoundSwitch.Off, MusicSwitch.On), mute);
+            Assert.Equal(new PlaySettings(SlideBy.Drag, MotionSpeed.Normal, Motion.Full, SoundSwitch.On, MusicSwitch.Off), withoutMusic);
+            Assert.Equal(PlaySettings.Default, same);
+            Assert.Equal(PlaySettings.Default.GetHashCode(), same.GetHashCode());
+            Assert.All(new[] { tap, slow, reduced, mute, withoutMusic }, changed => Assert.NotEqual(PlaySettings.Default, changed));
+            Assert.Equal(
+                new PlaySettings(SlideBy.Tap, Speed(50), Motion.Reduced, SoundSwitch.Off, MusicSwitch.Off),
+                withoutMusic.WithSound(SoundSwitch.Off).WithMotion(Motion.Reduced).WithSpeed(Speed(50)).WithSlideBy(SlideBy.Tap));
+            Assert.Equal(
+                new PlaySettings(SlideBy.Tap, Speed(50), Motion.Reduced, SoundSwitch.Off, MusicSwitch.Off),
+                tap.WithSpeed(Speed(50)).WithMotion(Motion.Reduced).WithSound(SoundSwitch.Off).WithMusic(MusicSwitch.Off));
             Assert.NotEqual(slow, slow.WithSpeed(Speed(55)));
         }
 

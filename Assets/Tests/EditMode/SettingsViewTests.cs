@@ -47,6 +47,12 @@ namespace CoveredLot.Tests.EditMode
         private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
         private static readonly TestPlayer Owner = new TestPlayer.Owner(TestForm.A);
 
+        /// <summary>The headings of the settings every player has.</summary>
+        private static readonly string[] Headings = { "SOUND", "MUSIC", "SLIDE BY", "MOTION SPEED", "REDUCE MOTION" };
+
+        /// <summary>The words of their plates, row by row.</summary>
+        private static readonly string[] Choices = { "OFF", "ON", "OFF", "ON", "DRAG", "TAP", "SLOWER", "FASTER", "OFF", "ON" };
+
         /// <summary>Form B's tester K7Q2MU, at Level 5.</summary>
         private static readonly TestSave TesterAtLevel5 = TestSave.Of(new TestPlayer.Tester(Parsed(TesterCode.Parse("K7Q2MU"))), new LevelNumber(5));
 
@@ -59,7 +65,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void A_launch_applies_the_save_s_settings_which_the_list_s_Settings_shows_and_Back_returns_to_the_list()
         {
-            var kept = new PlaySettings(SlideBy.Tap, Speed(70), Motion.Reduced);
+            var kept = new PlaySettings(SlideBy.Tap, Speed(70), Motion.Reduced, SoundSwitch.Off, MusicSwitch.On);
             ScreenHost host = Show(new MemorySaves(TestSave.Start(Owner).WithSettings(kept)), BuildKind.Release);
             SlideBy slideAtLaunch = host.Play.SlideBy;
             (float Speed, bool Reduced) sceneAtLaunch = (host.SceneClock.Speed, host.SceneClock.Reduced);
@@ -81,9 +87,9 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(attractAtLaunch, Is.EqualTo((0.7f, true)), "the home screen's demo's clock's speed and reduce motion at the launch");
             Assert.That(listCovered, Is.True, "whether the settings covered the level list");
             Assert.That(tag, Is.Empty, "the tester's tag over the owner's settings");
-            Assert.That(heads, Is.EqualTo(new[] { "SLIDE BY", "MOTION SPEED", "REDUCE MOTION" }), "the settings' headings");
-            Assert.That(words, Is.EqualTo(new[] { "DRAG", "TAP", "SLOWER", "FASTER", "OFF", "ON" }), "the plates' words");
-            Assert.That(picked, Is.EqualTo(new[] { "TAP", "ON" }), "the choices shown picked: cream");
+            Assert.That(heads, Is.EqualTo(Headings), "the settings' headings");
+            Assert.That(words, Is.EqualTo(Choices), "the plates' words");
+            Assert.That(picked, Is.EqualTo(new[] { "OFF", "ON", "TAP", "ON" }), "the choices shown picked: cream");
             Assert.That(ticked, Is.EqualTo(picked), "the choices with a tick");
             Assert.That(speed, Is.EqualTo("70%"), "the speed shown");
             Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after Back");
@@ -107,7 +113,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(homeCovered, Is.True, "whether the settings covered the home screen");
             Assert.That(tag, Is.EqualTo(new[] { "TESTER K7Q2MU", "FORM B" }), "the tester's tag over the settings");
             Assert.That(tagFirst, Is.True, "whether the tag's foot lies above the first heading");
-            Assert.That(heads, Is.EqualTo(new[] { "SLIDE BY", "MOTION SPEED", "REDUCE MOTION" }), "the settings' headings");
+            Assert.That(heads, Is.EqualTo(Headings), "the settings' headings");
             Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after Back");
             Assert.That(Shows(host, StyleNames.Settings), Is.False, "whether the settings show after Back");
         }
@@ -121,7 +127,7 @@ namespace CoveredLot.Tests.EditMode
             List<string> words = Texts(host.SettingsView, StyleNames.ButtonLabel);
             List<VisualElement> rows = RowsSeen(host);
             PlateButton testData = PlateReading(host.SettingsView, "TEST DATA");
-            bool underTheSettings = rows.Count == 3 && rows[2].worldBound.yMax < testData.worldBound.yMin;
+            bool underTheSettings = rows.Count == Headings.Length && rows.Last().worldBound.yMax < testData.worldBound.yMin;
 
             ClickReading(simulate, host, host.SettingsView, "TEST DATA");
             bool testDataShown = Shows(host, StyleNames.PlayData);
@@ -130,8 +136,8 @@ namespace CoveredLot.Tests.EditMode
             bool settingsAfterTestData = Shows(host, StyleNames.Settings);
             Click(simulate, host, host.SettingsView, StyleNames.Press4);
 
-            Assert.That(words, Is.EqualTo(new[] { "DRAG", "TAP", "SLOWER", "FASTER", "OFF", "ON", "TEST DATA" }), "the plates' words");
-            Assert.That(underTheSettings, Is.True, "whether TEST DATA lies under the last of the settings' three rows");
+            Assert.That(words, Is.EqualTo(Choices.Append("TEST DATA")), "the plates' words");
+            Assert.That(underTheSettings, Is.True, "whether TEST DATA lies under the last of the settings' rows");
             Assert.That(testDataShown, Is.True, "whether Test data shows after TEST DATA");
             Assert.That(settingsCovered, Is.True, "whether Test data covered the settings");
             Assert.That(settingsAfterTestData, Is.True, "whether the settings show after Test data's Back");
@@ -153,14 +159,16 @@ namespace CoveredLot.Tests.EditMode
             ClickReading(simulate, host, host.SettingsView, "SLOWER");
             string slowed = SpeedShown(host);
             ClickReading(simulate, host, host.SettingsView, "FASTER");
-            ClickReading(simulate, host, host.SettingsView, "ON");
-            var changed = new PlaySettings(SlideBy.Tap, Speed(95), Motion.Reduced);
+            ClickReading(simulate, host, SettingRow(host, "REDUCE MOTION"), "ON");
+            ClickReading(simulate, host, SettingRow(host, "SOUND"), "OFF");
+            ClickReading(simulate, host, SettingRow(host, "MUSIC"), "OFF");
+            var changed = new PlaySettings(SlideBy.Tap, Speed(95), Motion.Reduced, SoundSwitch.Off, MusicSwitch.Off);
 
             Assert.That(slideAfterTap, Is.EqualTo(SlideBy.Tap), "how the play screen sends a piece out after TAP");
             Assert.That(slowed, Is.EqualTo("90%"), "the speed after Slower twice");
             Assert.That(SpeedShown(host), Is.EqualTo("95%"), "the speed after Faster");
-            Assert.That(Picked(host), Is.EqualTo(new[] { "TAP", "ON" }), "the choices shown picked");
-            Assert.That(saves.Written.Count - writtenBefore, Is.EqualTo(5), "the saves written: one for each press");
+            Assert.That(Picked(host), Is.EqualTo(new[] { "OFF", "OFF", "TAP", "ON" }), "the choices shown picked");
+            Assert.That(saves.Written.Count - writtenBefore, Is.EqualTo(7), "the saves written: one for each press");
             Assert.That(saves.Written[saves.Written.Count - 1].Settings, Is.EqualTo(changed), "the settings the save keeps");
             Assert.That((host.SceneClock.Speed, host.SceneClock.Reduced), Is.EqualTo((0.95f, true)), "the level's clock's speed and reduce motion");
             Assert.That((host.AttractClock.Speed, host.AttractClock.Reduced), Is.EqualTo((0.95f, true)), "the home screen's demo's clock's speed and reduce motion");
@@ -182,7 +190,9 @@ namespace CoveredLot.Tests.EditMode
 
             ClickReading(simulate, host, host.SettingsView, step);
             ClickReading(simulate, host, host.SettingsView, "DRAG");
-            ClickReading(simulate, host, host.SettingsView, "OFF");
+            ClickReading(simulate, host, SettingRow(host, "REDUCE MOTION"), "OFF");
+            ClickReading(simulate, host, SettingRow(host, "SOUND"), "ON");
+            ClickReading(simulate, host, SettingRow(host, "MUSIC"), "ON");
 
             Assert.That(faded, Is.EqualTo(new[] { step }), "the steps shown faded");
             Assert.That(SpeedShown(host), Is.EqualTo(shown), "the speed shown after the press on the faded step");
@@ -201,7 +211,7 @@ namespace CoveredLot.Tests.EditMode
             float left = column.worldBound.xMin + column.resolvedStyle.paddingLeft;
             float right = column.worldBound.xMax - column.resolvedStyle.paddingRight;
             List<VisualElement> rows = RowsSeen(host);
-            Assert.That(rows.Count, Is.EqualTo(3), "the settings' rows");
+            Assert.That(rows.Count, Is.EqualTo(Headings.Length), "the settings' rows");
             for (int index = 0; index < rows.Count; index++)
             {
                 List<VisualElement> parts = rows[index].Children().ToList();
@@ -237,13 +247,13 @@ namespace CoveredLot.Tests.EditMode
             PlateButton testData = PlateReading(host.SettingsView, "TEST DATA");
             ScrollView scroll = host.SettingsView.Q<ScrollView>(className: StyleNames.SettingsScroll) ?? throw new AssertionException("The settings have no scroll.");
 
-            Assert.That(rows.Count, Is.EqualTo(3), "the settings' rows");
+            Assert.That(rows.Count, Is.EqualTo(Headings.Length), "the settings' rows");
             Assert.That(tag.worldBound.xMin, Is.GreaterThanOrEqualTo(left - 0.5f), "where the tag starts, against the column's content");
             Assert.That(tag.worldBound.xMax, Is.LessThanOrEqualTo(right + 0.5f), "where the tag ends, against the column's content");
             Assert.That(tag.worldBound.yMax, Is.LessThan(rows[0].worldBound.yMin), "the tag's foot, against the first row's top");
             Assert.That(testData.worldBound.xMin, Is.GreaterThanOrEqualTo(left - 0.5f), "where TEST DATA starts, against the column's content");
             Assert.That(testData.worldBound.xMax, Is.LessThanOrEqualTo(right + 0.5f), "where TEST DATA ends, against the column's content");
-            Assert.That(testData.worldBound.yMin, Is.GreaterThan(rows[2].worldBound.yMax), "TEST DATA's top, against the last row's foot");
+            Assert.That(testData.worldBound.yMin, Is.GreaterThan(rows.Last().worldBound.yMax), "TEST DATA's top, against the last row's foot");
             Assert.That(testData.worldBound.yMax, Is.LessThanOrEqualTo(scroll.contentViewport.worldBound.yMax + 0.5f), "TEST DATA's foot, against the scroll's view: a phone's panel needs no scroll");
             Assert.That(SqueezedLabels(host.SettingsView), Is.Empty, "the words with less room than they need, the tag's included");
         }
@@ -300,7 +310,7 @@ namespace CoveredLot.Tests.EditMode
         {
             var saves = new MemorySaves();
             ScreenHost host = Show(saves, BuildKind.Release);
-            var changed = new PlaySettings(SlideBy.Tap, Speed(90), Motion.Reduced);
+            var changed = new PlaySettings(SlideBy.Tap, Speed(90), Motion.Reduced, SoundSwitch.On, MusicSwitch.Off);
 
             host.ScriptChangeSettings(changed);
             SlideBy slide = host.Play.SlideBy;
@@ -364,7 +374,7 @@ namespace CoveredLot.Tests.EditMode
             ClickReading(simulate, host, host.SettingsView, "PRIVACY POLICY");
 
             Assert.That(tag, Is.Empty, "the tester's tag over the settings");
-            Assert.That(words, Is.EqualTo(new[] { "DRAG", "TAP", "SLOWER", "FASTER", "OFF", "ON", "PRIVACY POLICY" }), "the plates' words");
+            Assert.That(words, Is.EqualTo(Choices.Append("PRIVACY POLICY")), "the plates' words");
             Assert.That(opened, Is.EqualTo(new[] { notice }), "the addresses opened");
             Assert.That(host.DataView.HasValue, Is.False, "whether the host has the play data's screens");
         }

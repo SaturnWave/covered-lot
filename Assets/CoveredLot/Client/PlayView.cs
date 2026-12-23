@@ -12,6 +12,7 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
+using CoveredLot.Core.Sounds;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Play;
@@ -57,6 +58,7 @@ namespace CoveredLot.Client
         private readonly Navigator _navigator;
         private readonly Ink _ink;
         private readonly MotionClock _ui;
+        private readonly GameSounds _sounds;
         private readonly Action _screenChanged;
         private readonly Action _showRules;
         private readonly Action _laidOut;
@@ -214,8 +216,18 @@ namespace CoveredLot.Client
         /// <param name="screenChanged">What the buttons do after the navigator has changed the screen: repaint the screens.</param>
         /// <param name="showRules">What Rules does: show the rules over the screens.</param>
         /// <param name="laidOut">What the lot does after each layout: let the development line name its cells.</param>
-        public PlayView(Navigator navigator, Ink ink, MotionClock sceneClock, MotionClock uiClock, Action screenChanged, Action showRules, Action laidOut)
+        /// <param name="sounds">What the lot's moments, the marks and the win's stars sound through.</param>
+        public PlayView(
+            Navigator navigator,
+            Ink ink,
+            MotionClock sceneClock,
+            MotionClock uiClock,
+            Action screenChanged,
+            Action showRules,
+            Action laidOut,
+            GameSounds sounds)
         {
+            _sounds = sounds;
             _navigator = navigator;
             _ink = ink;
             _ui = uiClock;
@@ -225,7 +237,7 @@ namespace CoveredLot.Client
             AddToClassList(StyleNames.View);
             AddToClassList(StyleNames.Play);
             pickingMode = PickingMode.Ignore;
-            _scene = new LotScene(ink, sceneClock, this, interactive: true);
+            _scene = new LotScene(ink, sceneClock, this, sounds, interactive: true);
             _toast = new Toast(ink, uiClock);
 
             _home = Square(Icon.Home, 21f, 2.2f, Leave);
@@ -677,6 +689,7 @@ namespace CoveredLot.Client
                 return;
             }
 
+            _sounds.Pressed();
             _scene.MarkMode = false;
             _sheetPiece = Option.Some(piece);
             _scene.Select(_sheetPiece);
@@ -1597,6 +1610,7 @@ namespace CoveredLot.Client
             }
 
             _ = _session.ToggleMark(piece, wheel.Options[place].Colour);
+            _sounds.Marked();
             _scene.RefreshCover(piece);
             Paint(_session);
         }
@@ -1867,13 +1881,19 @@ namespace CoveredLot.Client
             _ui.Run(640, (t, _) => _winCard.style.translate = new Translate(0, Length.Percent(130f * (1f - t))), Curve.Bezier(0.2f, 1.2f, 0.35f, 1f));
             for (int index = 0; index < _winStars.Length; index++)
             {
-                _ui.Start(StarIn(_winStars[index], 380f + (index * 190f)));
+                _ui.Start(StarIn(_winStars[index], 380f + (index * 190f), index < won ? Option.Some((StarRating)(index + 1)) : Option.None<StarRating>()));
             }
         }
 
-        private IEnumerator<Cue> StarIn(StarFigure star, float delay)
+        /// <param name="earned">Which star it is, if the player has won it: only those sound.</param>
+        private IEnumerator<Cue> StarIn(StarFigure star, float delay, Option<StarRating> earned)
         {
             yield return _ui.Wait(delay);
+            if (earned.TryGet(out StarRating rating))
+            {
+                _sounds.StarCame(rating);
+            }
+
             _ui.Run(120, (t, _) => star.style.opacity = t, Curve.Linear);
             yield return _ui.Run(
                 560,
@@ -2170,6 +2190,7 @@ namespace CoveredLot.Client
             public SheetColour(Ink ink, Action clicked)
                 : base(chamfer: 7, depth: 5, clicked)
             {
+                IsQuiet = true;
                 AddToClassList(StyleNames.SheetColour);
                 AddToClassList(StyleNames.Press4);
                 _token = new SwatchToken(ink, 26f, 1.6f);

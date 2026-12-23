@@ -14,6 +14,7 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
+using CoveredLot.Core.Sounds;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -188,7 +189,8 @@ namespace CoveredLot.Client
             _lotPlate = new LotPlate(ink);
             _titleRow.Add(_lotPlate);
 
-            _scene = new LotScene(ink, attractClock, this, interactive: false);
+            // The demo has no speaker: nothing the player does moves its pieces, so nothing of it sounds.
+            _scene = new LotScene(ink, attractClock, this, new GameSounds(), interactive: false);
             _attract.Add(_scene);
 
             _levelsHead.Add(Text(StyleNames.LevelsHead, Copy.LevelsHeading));

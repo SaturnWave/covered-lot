@@ -19,14 +19,15 @@ namespace CoveredLot.Client
     /// design's plates (Q128), and plain until the user designs them. Back and "SETTINGS" on top; under them a scroll holds
     /// the rest, so that a display as short as the Fold's inner screen reaches all of it while Back stays in view. Settings
     /// is the place a tester's tag and Test data share (Q170): for a tester the tag comes first, the code and the form as
-    /// the home bar showed them. Then each of the three settings the design gives (U18) under its heading: Slide by, Drag or
-    /// Tap; Motion speed, Slower and Faster with the speed between them in percent, a step faded where the speed can go no
+    /// the home bar showed them. Then Sound and Music, each Off or On (P15 item 3), above the others, as a player looks for
+    /// them in a hurry. Then each of the three settings the design gives (U18) under its heading: Slide by, Drag or Tap;
+    /// Motion speed, Slower and Faster with the speed between them in percent, a step faded where the speed can go no
     /// further; and Reduce motion, Off or On. The Daily Lot's switches follow them: the streak's once the player knows that
     /// page (Q103), and the league's once they have been told how it works (Q190). With the play data, the Test data plate
     /// comes after, as the owner's list showed it, and Test data's Back returns here. A picked choice is cream with a tick,
     /// as a marked colour of the mark sheet is, the other dark. A press changes the setting at once: the navigator keeps it
     /// in the save (Q169), and the host applies it. A press that changes nothing, on the picked choice or on a faded step,
-    /// keeps nothing. Back returns to the screen the settings were opened from, as it was.
+    /// keeps nothing, and on a faded step it is silent. Back returns to the screen the settings were opened from, as it was.
     /// </summary>
     public sealed class SettingsView : VisualElement
     {
@@ -42,6 +43,10 @@ namespace CoveredLot.Client
         private readonly VisualElement _tag = Classed.Element(StyleNames.SettingsTag, PickingMode.Ignore);
         private readonly Label _testerCode = Classed.Label(StyleNames.TesterTag, PickingMode.Ignore);
         private readonly Label _testerForm = Classed.Label(StyleNames.TesterTag, PickingMode.Ignore);
+        private readonly Choice _soundOff;
+        private readonly Choice _soundOn;
+        private readonly Choice _musicOff;
+        private readonly Choice _musicOn;
         private readonly Choice _drag;
         private readonly Choice _tap;
         private readonly Step _slower;
@@ -108,6 +113,13 @@ namespace CoveredLot.Client
             _tag.style.display = DisplayStyle.None;
             _scroll.Add(_tag);
 
+            _soundOff = new Choice(Copy.SoundOff, () => Change(Current.WithSound(SoundSwitch.Off)));
+            _soundOn = new Choice(Copy.SoundOn, () => Change(Current.WithSound(SoundSwitch.On)));
+            AddSetting(Copy.SoundHeading, _soundOff, _soundOn);
+            _musicOff = new Choice(Copy.MusicOff, () => Change(Current.WithMusic(MusicSwitch.Off)));
+            _musicOn = new Choice(Copy.MusicOn, () => Change(Current.WithMusic(MusicSwitch.On)));
+            AddSetting(Copy.MusicHeading, _musicOff, _musicOn);
+
             _drag = new Choice(Copy.SlideByDrag, () => Change(Current.WithSlideBy(SlideBy.Drag)));
             _tap = new Choice(Copy.SlideByTap, () => Change(Current.WithSlideBy(SlideBy.Tap)));
             AddSetting(Copy.SlideByHeading, _drag, _tap);
@@ -160,6 +172,10 @@ namespace CoveredLot.Client
             }
 
             PlaySettings settings = Current;
+            _soundOff.Paint(settings.Sound == SoundSwitch.Off);
+            _soundOn.Paint(settings.Sound == SoundSwitch.On);
+            _musicOff.Paint(settings.Music == MusicSwitch.Off);
+            _musicOn.Paint(settings.Music == MusicSwitch.On);
             _drag.Paint(settings.SlideBy == SlideBy.Drag);
             _tap.Paint(settings.SlideBy == SlideBy.Tap);
             _slower.Paint(!settings.Speed.IsSlowest);
@@ -301,7 +317,11 @@ namespace CoveredLot.Client
                 _ = new Veil(backdrop, this);
             }
 
-            public void Paint(bool possible) => EnableInClassList(StyleNames.Faded, !possible);
+            public void Paint(bool possible)
+            {
+                EnableInClassList(StyleNames.Faded, !possible);
+                IsQuiet = !possible;
+            }
         }
     }
 }

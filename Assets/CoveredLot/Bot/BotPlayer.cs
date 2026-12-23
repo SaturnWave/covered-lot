@@ -247,6 +247,23 @@ namespace CoveredLot.Bot
             yield return PressAtItsCentre(plate);
         }
 
+        /// <summary>Presses the plate of these words in the settings' row under this heading, and waits until the screens are still.</summary>
+        public IEnumerator PressInTheSettings(string heading, string words)
+        {
+            if (Stopped)
+            {
+                yield break;
+            }
+
+            if (!Game.SettingsPlate(heading, words).TryGet(out PlateButton? plate))
+            {
+                Fail("press", "the settings show no " + words + " under " + heading + "; the plates shown read: " + string.Join(" | ", Game.PlateWords()));
+                yield break;
+            }
+
+            yield return PressAtItsCentre(plate);
+        }
+
         /// <summary>
         /// Presses the home's PLAY at its centre, the one plate of the home with PLAY's class, and waits until the screens are
         /// still. It is found by its class, as the bar's plates are: on a phone its words are PLAY over the next level's line
