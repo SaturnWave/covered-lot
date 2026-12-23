@@ -189,7 +189,7 @@ namespace CoveredLot.Tests.EditMode
             MusicLevel list = heard.Music;
             Click(simulate, host, host, StyleNames.LevelCell);
             MusicLevel level = heard.Music;
-            host.Navigator.ShowHome();
+            host.Navigator.ShowLevelList();
             host.Repaint();
 
             Assert.That(new[] { home, list, level }, Is.EqualTo(new[] { MusicLevel.Full, MusicLevel.Full, MusicLevel.Low }), "the music on the home, the level list and a level");
