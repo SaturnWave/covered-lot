@@ -75,7 +75,7 @@ namespace CoveredLot.Client
             VisualElement title = Classed.Element(StyleNames.IntroTitle, PickingMode.Ignore);
             foreach (string line in LeagueIntroPicture.TitleOn(Window.Ticket))
             {
-                title.Add(LeaguePrint.Fitted(StyleNames.IntroLine, line));
+                title.Add(PaperText.Fitted(StyleNames.IntroLine, line));
             }
 
             VisualElement what = Classed.Box(

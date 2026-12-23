@@ -2,8 +2,8 @@ namespace CoveredLot.Client.Paper
 {
     /// <summary>
     /// How a ticket's paper is cut for its size, in units: its corners, the notches at its tear lines, how far from them the
-    /// dashes start, and the shadow it throws. Closed set: a screen's own ticket, a sheet that runs on, and a small one among
-    /// other things.
+    /// dashes start, and the shadow it throws. Closed set: a screen's own ticket, a sheet that runs on, a small one among
+    /// other things, and those the duels' lists are made of.
     /// </summary>
     public sealed class PaperCut
     {
@@ -15,6 +15,15 @@ namespace CoveredLot.Client.Paper
 
         /// <summary>A ticket among other things, as on the home (docs/design-q198/pick/home.css, ".ent .pap").</summary>
         public static readonly PaperCut Small = new(corner: 11f, notch: 5f, tearInset: 8f, shadowDrop: 10f, shadowDeviation: 9f);
+
+        /// <summary>The player's half of a duel that waits for a rival (docs/design-q198/pick/duel.css, ".halves .pap").</summary>
+        public static readonly PaperCut Half = new(corner: 9f, notch: 4f, tearInset: 11f, shadowDrop: 8f, shadowDeviation: 8f);
+
+        /// <summary>The two halves of a duel that is over, in the list (docs/design-q198/pick/duel.css, ".pr .pap").</summary>
+        public static readonly PaperCut Pair = new(corner: 9f, notch: 4f, tearInset: 5f, shadowDrop: 8f, shadowDeviation: 8f);
+
+        /// <summary>Those two halves as large as a wide window has them.</summary>
+        public static readonly PaperCut LargePair = new(corner: 12f, notch: 6f, tearInset: 5f, shadowDrop: 8f, shadowDeviation: 8f);
 
         private PaperCut(float corner, float notch, float tearInset, float shadowDrop, float shadowDeviation)
         {

@@ -56,6 +56,10 @@ namespace CoveredLot.Client
         private readonly LeagueView _league;
         private readonly LeagueIntroView _leagueIntro;
         private readonly LeagueClosedView _leagueClosed;
+        private readonly DuelsView _duels;
+
+        /// <summary>The pages printed on paper, which are all shaped and padded alike.</summary>
+        private readonly PaperPage[] _papers;
         private readonly RulesView _rules;
         private readonly SettingsView _settings;
 
@@ -141,15 +145,16 @@ namespace CoveredLot.Client
             _league = new LeagueView(navigator, _ink, Repaint);
             _leagueIntro = new LeagueIntroView(navigator, _ink, Repaint);
             _leagueClosed = new LeagueClosedView(navigator, _ink, Repaint);
+            _duels = new DuelsView(navigator, _ink, Repaint);
+            _papers = new PaperPage[] { _daily, _league, _leagueIntro, _leagueClosed, _duels };
             _rules = new RulesView(_ink, HideRules);
             _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData);
             _dataView = playData.TryGet(out IPlayDataChoice? choice)
                 ? Option.Some(new PlayDataView(navigator, _ink, choice, HideTestData, Repaint))
                 : Option.None<PlayDataView>();
-            var views = new List<VisualElement>
-            {
-                _firstLaunch, _home, _list, _problems, _daily, _league, _leagueIntro, _leagueClosed, _play, _rules, _settings,
-            };
+            var views = new List<VisualElement> { _firstLaunch, _home, _list, _problems };
+            views.AddRange(_papers);
+            views.AddRange(new VisualElement[] { _play, _rules, _settings });
             if (_dataView.TryGet(out PlayDataView? dataView))
             {
                 views.Add(dataView);
@@ -207,6 +212,9 @@ namespace CoveredLot.Client
 
         /// <summary>What a closed league period came to (Q188).</summary>
         public LeagueClosedView LeagueClosed => _leagueClosed;
+
+        /// <summary>The duels' page (Q199).</summary>
+        public DuelsView Duels => _duels;
 
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
         public Option<PlayDataView> DataView => _dataView;
@@ -290,6 +298,9 @@ namespace CoveredLot.Client
                 case AppScreen.LeagueClosed closed when screenShown:
                     _leagueClosed.Show(closed);
                     break;
+                case AppScreen.Duels duels when screenShown:
+                    _duels.Show(duels);
+                    break;
                 case AppScreen.PlayingDaily playing when screenShown:
                     _play.Show(playing.Play.Session);
                     break;
@@ -303,6 +314,11 @@ namespace CoveredLot.Client
             if (next != _league)
             {
                 _league.Leave();
+            }
+
+            if (next != _duels)
+            {
+                _duels.Leave();
             }
 
             Change(next);
@@ -340,10 +356,10 @@ namespace CoveredLot.Client
 
             _play.Shape(shape);
             _home.Shape(shape);
-            _daily.Shape(shape);
-            _league.Shape(shape);
-            _leagueIntro.Shape(shape);
-            _leagueClosed.Shape(shape);
+            foreach (PaperPage page in _papers)
+            {
+                page.Shape(shape);
+            }
         }
 
         /// <summary>
@@ -357,10 +373,11 @@ namespace CoveredLot.Client
             _problems.Pad(insets);
             _firstLaunch.Pad(insets);
             _home.Pad(insets);
-            _daily.Pad(insets);
-            _league.Pad(insets);
-            _leagueIntro.Pad(insets);
-            _leagueClosed.Pad(insets);
+            foreach (PaperPage page in _papers)
+            {
+                page.Pad(insets);
+            }
+
             _rules.Pad(insets);
             _settings.Pad(insets);
             if (_dataView.TryGet(out PlayDataView? dataView))
@@ -529,6 +546,7 @@ namespace CoveredLot.Client
             AppScreen.League => _league,
             AppScreen.LeagueIntro => _leagueIntro,
             AppScreen.LeagueClosed => _leagueClosed,
+            AppScreen.Duels => _duels,
             AppScreen.PlayingDaily => _play,
             _ => throw new InvalidOperationException("The screen host has no view for this kind of app screen."),
         };
@@ -537,7 +555,7 @@ namespace CoveredLot.Client
         private int OrderOf(VisualElement view) =>
             view == _firstLaunch ? 0
             : view == _home || view == _list || view == _problems ? 1
-            : view == _daily ? 2
+            : view == _daily || view == _duels ? 2
             : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed ? 3
             : 4;
 
@@ -648,10 +666,11 @@ namespace CoveredLot.Client
             _problems.InkResolved();
             _firstLaunch.InkResolved();
             _home.InkResolved();
-            _daily.InkResolved();
-            _league.InkResolved();
-            _leagueIntro.InkResolved();
-            _leagueClosed.InkResolved();
+            foreach (PaperPage page in _papers)
+            {
+                page.InkResolved();
+            }
+
             _rules.InkResolved();
             _settings.InkResolved();
             if (_dataView.TryGet(out PlayDataView? dataView))

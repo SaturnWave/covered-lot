@@ -97,7 +97,7 @@ namespace CoveredLot.Client
             VisualElement name = Classed.Element(StyleNames.SignsName, PickingMode.Ignore);
             foreach (string line in signs.Name)
             {
-                name.Add(LeaguePrint.Fitted(StyleNames.SignsLine, line));
+                name.Add(PaperText.Fitted(StyleNames.SignsLine, line));
             }
 
             VisualElement named = Classed.Box(StyleNames.SignsNamed, name);

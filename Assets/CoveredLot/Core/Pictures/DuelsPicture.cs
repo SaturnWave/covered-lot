@@ -296,12 +296,13 @@ namespace CoveredLot.Core.Pictures
         private DuelsPicture(DuelsPage page, DuelNotice notice)
         {
             Rating = page.Rating.TryGet(out ShownRating rating) ? Copy.RatingOf(rating) : Copy.NoRatingYet;
-            RatingSettles = page.Rating.TryGet(out ShownRating shown) && shown.IsProvisional ? Option.Some(Copy.DuelRatingSettles) : Option.None<string>();
             Counts = ReadOnlyArray.Of(
                 new DuelCountPicture(page.Counts.Won, Copy.DuelsWon),
                 new DuelCountPicture(page.Counts.Drawn, Copy.DuelsDrawn),
                 new DuelCountPicture(page.Counts.Lost, Copy.DuelsLost));
             Try = DuelTryStubPicture.Of(page);
+            IsSettled = page.Rating.TryGet(out ShownRating shown) && !shown.IsProvisional;
+            RatingSettles = IsSettled || Try.HasValue ? Option.None<string>() : Option.Some(Copy.DuelRatingSettles);
             Plate = page.Open.HasValue ? Copy.DailyContinue : Copy.DuelStart;
             IsAsking = notice == DuelNotice.Asking;
             Ways = ReadOnlyArray.Of(
@@ -323,7 +324,10 @@ namespace CoveredLot.Core.Pictures
         /// <summary>"1,586", with a question mark while it has not settled, and the mark alone before the server has given one.</summary>
         public string Rating { get; }
 
-        /// <summary>What the question mark means; None once the rating has settled.</summary>
+        /// <summary>Whether the rating stands without a question mark.</summary>
+        public bool IsSettled { get; }
+
+        /// <summary>What the question mark means; None once the rating has settled, and while a try over it leaves no room for the sentence.</summary>
         public Option<string> RatingSettles { get; }
 
         /// <summary>The duels won, drawn and lost, among those the page lists.</summary>

@@ -1,5 +1,6 @@
 using System;
 using CoveredLot.Client.Drawing;
+using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -9,7 +10,8 @@ namespace CoveredLot.Client.Paper
     /// The paper of a ticket (docs/design-q198/pick/a.css, ".pap" and ".part"): a cream sheet made of stubs, its corners cut,
     /// a dashed tear line with a notch at each end where two stubs meet, a darker edge 2 units under it and a soft shadow on
     /// the ground. The stubs are elements anywhere inside the paper, which their styles lay out; the paper draws them all
-    /// under its content from where they lie, so that no ground shows between two that meet.
+    /// under its content from where they lie, so that no ground shows between two that meet. One of them may have gone dull,
+    /// as the half of a duel that lost is.
     /// </summary>
     public sealed class TicketPaper : VisualElement
     {
@@ -24,14 +26,20 @@ namespace CoveredLot.Client.Paper
         /// <summary>The share of the box that the stubs of a whole paper fill; what they lack of it is the layout's rounding.</summary>
         private const float WholeShare = 0.99f;
 
-        /// <summary>A torn end: so many teeth across the paper, each so deep (docs/design-q198/pick/a.css, "Torn edges").</summary>
-        private const int Teeth = 26;
-        private const float ToothDepth = 7f;
-        private const int PointsAlongATear = (2 * Teeth) + 1;
+        /// <summary>A torn head or foot: so many teeth across the paper, each so deep (docs/design-q198/pick/a.css, "Torn edges").</summary>
+        private const int EndTeeth = 26;
+        private const float EndToothDepth = 7f;
+
+        /// <summary>A torn side (docs/design-q198/pick/a.css, ".torn-r").</summary>
+        private const int SideTeeth = 8;
+        private const float SideToothDepth = 5f;
+
+        /// <summary>Two points for each corner, and those along a torn head, a torn foot and a torn side.</summary>
+        private const int MostPoints = 8 + (2 * ((2 * EndTeeth) + 1)) + (2 * SideTeeth) + 1;
 
         private readonly Ink _ink;
         private readonly PaperCut _cut;
-        private readonly Vector2[] _outline = new Vector2[2 * PointsAlongATear];
+        private readonly Vector2[] _outline = new Vector2[MostPoints];
         private VisualElement[] _stubs = { };
 
         /// <summary>Where each stub lies on the paper, as the drawing under way has read it.</summary>
@@ -53,6 +61,15 @@ namespace CoveredLot.Client.Paper
 
         /// <summary>How the paper ends at its foot.</summary>
         public PaperEdge Foot { get; set; } = PaperEdge.Cut;
+
+        /// <summary>Whether what stood at the paper's right side has been torn off it, which leaves teeth there.</summary>
+        public bool IsTornAtTheRight { get; set; }
+
+        /// <summary>The stub whose paper has gone dull; None on a paper that is all fresh.</summary>
+        public Option<VisualElement> Dull { get; set; }
+
+        /// <summary>The stub whose tear lines are darker, as those between the halves of a duel are; None on other papers.</summary>
+        public Option<VisualElement> DarklyTorn { get; set; }
 
         /// <summary>
         /// Whether two stubs that meet at a third one's side are notched there too, or run up to it whole, which leaves no
@@ -105,15 +122,10 @@ namespace CoveredLot.Client.Paper
             }
 
             DrawShadow(context, paper);
-            FillStubs(context, paper, new Vector2(0f, EdgeDepth), _ink.PaperSide);
-            FillStubs(context, paper, Vector2.zero, _ink.Cream);
-            foreach (Rect stub in _places)
-            {
-                if (IsShown(stub))
-                {
-                    DrawTears(context.painter2D, stub, paper);
-                }
-            }
+            FillStubs(context, paper, new Vector2(0f, EdgeDepth), _ => _ink.PaperSide);
+            FillStubs(context, paper, Vector2.zero, stub => IsIn(Dull, stub) ? _ink.DullPaper : _ink.Cream);
+            JoinStubs(context.painter2D, paper);
+            DrawTears(context.painter2D, paper);
         }
 
         /// <summary>
@@ -144,13 +156,13 @@ namespace CoveredLot.Client.Paper
             }
         }
 
-        private void FillStubs(MeshGenerationContext context, Rect paper, Vector2 offset, Color colour)
+        private void FillStubs(MeshGenerationContext context, Rect paper, Vector2 offset, Func<VisualElement, Color> colourOf)
         {
-            foreach (Rect stub in _places)
+            for (int stub = 0; stub < _stubs.Length; stub++)
             {
-                if (IsShown(stub))
+                if (IsShown(_places[stub]))
                 {
-                    Shapes.FillPolygon(context, _outline, SetOutline(stub, paper), offset, colour);
+                    Shapes.FillPolygon(context, _outline, SetOutline(_places[stub], paper), offset, colourOf(_stubs[stub]));
                 }
             }
         }
@@ -160,53 +172,54 @@ namespace CoveredLot.Client.Paper
         {
             bool atHead = IsNear(stub.yMin, paper.yMin);
             bool atFoot = IsNear(stub.yMax, paper.yMax);
-            var topLeft = new Vector2(stub.xMin, stub.yMin);
-            var topRight = new Vector2(stub.xMax, stub.yMin);
+            bool isTornAtTheHead = atHead && Head == PaperEdge.Torn;
+            bool isTornAtTheFoot = atFoot && Foot == PaperEdge.Torn;
+            bool isTornAtTheSide = IsTornAtTheRight && IsNear(stub.xMax, paper.xMax);
+            var headLeft = new Vector2(stub.xMin, stub.yMin);
+            var headRight = new Vector2(stub.xMax, stub.yMin);
             var footRight = new Vector2(stub.xMax, stub.yMax);
             var footLeft = new Vector2(stub.xMin, stub.yMax);
-            bool isTornOffAtTheHead = atHead && Head == PaperEdge.Torn;
+
+            // A corner where a tear ends is square.
+            float cutHeadLeft = isTornAtTheHead ? 0f : CutAt(headLeft, atHead, Head);
+            float cutHeadRight = isTornAtTheHead || isTornAtTheSide ? 0f : CutAt(headRight, atHead, Head);
+            float cutFootRight = isTornAtTheFoot || isTornAtTheSide ? 0f : CutAt(footRight, atFoot, Foot);
+            float cutFootLeft = isTornAtTheFoot ? 0f : CutAt(footLeft, atFoot, Foot);
+
             int count = 0;
-            if (isTornOffAtTheHead)
+            _outline[count++] = headLeft + new Vector2(cutHeadLeft, 0f);
+            if (isTornAtTheHead)
             {
-                count = Tear(count, topLeft, topRight, ToothDepth);
-            }
-            else
-            {
-                float right = CutAt(topRight, atHead, Head);
-                _outline[count++] = topLeft + new Vector2(CutAt(topLeft, atHead, Head), 0f);
-                _outline[count++] = topRight + new Vector2(-right, 0f);
-                _outline[count++] = topRight + new Vector2(0f, right);
+                count = Tear(count, headLeft, headRight, EndTeeth, new Vector2(0f, EndToothDepth));
             }
 
-            if (atFoot && Foot == PaperEdge.Torn)
+            _outline[count++] = headRight + new Vector2(-cutHeadRight, 0f);
+            _outline[count++] = headRight + new Vector2(0f, cutHeadRight);
+            if (isTornAtTheSide)
             {
-                count = Tear(count, footRight, footLeft, -ToothDepth);
-            }
-            else
-            {
-                float right = CutAt(footRight, atFoot, Foot);
-                float left = CutAt(footLeft, atFoot, Foot);
-                _outline[count++] = footRight + new Vector2(0f, -right);
-                _outline[count++] = footRight + new Vector2(-right, 0f);
-                _outline[count++] = footLeft + new Vector2(left, 0f);
-                _outline[count++] = footLeft + new Vector2(0f, -left);
+                count = Tear(count, headRight, footRight, SideTeeth, new Vector2(-SideToothDepth, 0f));
             }
 
-            if (!isTornOffAtTheHead)
+            _outline[count++] = footRight + new Vector2(0f, -cutFootRight);
+            _outline[count++] = footRight + new Vector2(-cutFootRight, 0f);
+            if (isTornAtTheFoot)
             {
-                _outline[count++] = topLeft + new Vector2(0f, CutAt(topLeft, atHead, Head));
+                count = Tear(count, footRight, footLeft, EndTeeth, new Vector2(0f, -EndToothDepth));
             }
 
+            _outline[count++] = footLeft + new Vector2(cutFootLeft, 0f);
+            _outline[count++] = footLeft + new Vector2(0f, -cutFootLeft);
+            _outline[count++] = headLeft + new Vector2(0f, cutHeadLeft);
             return count;
         }
 
-        /// <summary>Adds a torn end from one corner to the other, every second point as deep into the paper as a tooth.</summary>
-        private int Tear(int count, Vector2 from, Vector2 to, float depth)
+        /// <summary>Adds a torn edge from one corner to the other: every second point lies as far into the paper as a tooth is deep.</summary>
+        private int Tear(int count, Vector2 from, Vector2 to, int teeth, Vector2 inward)
         {
-            for (int point = 0; point < PointsAlongATear; point++)
+            int steps = 2 * teeth;
+            for (int step = 0; step <= steps; step++)
             {
-                Vector2 along = Vector2.Lerp(from, to, (float)point / (PointsAlongATear - 1));
-                _outline[count++] = along + new Vector2(0f, point % 2 == 0 ? 0f : depth);
+                _outline[count++] = Vector2.Lerp(from, to, (float)step / steps) + (step % 2 == 0 ? Vector2.zero : inward);
             }
 
             return count;
@@ -241,27 +254,85 @@ namespace CoveredLot.Client.Paper
         }
 
         /// <summary>
-        /// The tear lines along the stub's top and down its left side, wherever another stub lies there: first a strip of the
-        /// paper over the edge the two share, from notch to notch, as the smoothing of both edges would let the ground through,
-        /// then the dashes, on this stub's side of the edge.
+        /// Lays a strip of the paper over each edge that two stubs share, from notch to notch, as the smoothing of both edges
+        /// would let the ground through. A dull stub then has its own side of the strips back.
         /// </summary>
-        private void DrawTears(Painter2D painter, Rect stub, Rect paper)
+        private void JoinStubs(Painter2D painter, Rect paper)
         {
-            painter.lineWidth = TearThickness;
-            if (!IsNear(stub.yMin, paper.yMin))
+            const float side = 1f;
+            float notch = _cut.Notch;
+            foreach (Rect stub in _places)
             {
-                Shapes.FillRect(painter, stub.xMin + _cut.Notch, stub.yMin - 1f, stub.width - (2f * _cut.Notch), 2f, _ink.Cream);
-                float y = stub.yMin + (TearThickness / 2f);
-                painter.strokeColor = _ink.TicketDash;
-                Shapes.StrokeBorderDashes(painter, new Vector2(stub.xMin + _cut.TearInset, y), new Vector2(stub.xMax - _cut.TearInset, y), TearThickness);
+                if (IsShown(stub) && !IsNear(stub.yMin, paper.yMin))
+                {
+                    Shapes.FillRect(painter, stub.xMin + notch, stub.yMin - side, stub.width - (2f * notch), 2f * side, _ink.Cream);
+                }
+
+                if (IsShown(stub) && !IsNear(stub.xMin, paper.xMin))
+                {
+                    Shapes.FillRect(painter, stub.xMin - side, stub.yMin + notch, 2f * side, stub.height - (2f * notch), _ink.Cream);
+                }
             }
 
-            if (!IsNear(stub.xMin, paper.xMin))
+            for (int stub = 0; stub < _stubs.Length; stub++)
             {
-                Shapes.FillRect(painter, stub.xMin - 1f, stub.yMin + _cut.Notch, 2f, stub.height - (2f * _cut.Notch), _ink.Cream);
-                float x = stub.xMin + (TearThickness / 2f);
-                painter.strokeColor = _ink.TicketDash;
-                Shapes.StrokeBorderDashes(painter, new Vector2(x, stub.yMin + _cut.TearInset), new Vector2(x, stub.yMax - _cut.TearInset), TearThickness);
+                if (IsIn(Dull, _stubs[stub]) && IsShown(_places[stub]))
+                {
+                    TakeBackItsSides(_places[stub]);
+                }
+            }
+
+            void TakeBackItsSides(Rect dull)
+            {
+                float across = dull.width - (2f * notch);
+                float down = dull.height - (2f * notch);
+                if (!IsNear(dull.yMin, paper.yMin))
+                {
+                    Shapes.FillRect(painter, dull.xMin + notch, dull.yMin, across, side, _ink.DullPaper);
+                }
+
+                if (!IsNear(dull.yMax, paper.yMax))
+                {
+                    Shapes.FillRect(painter, dull.xMin + notch, dull.yMax - side, across, side, _ink.DullPaper);
+                }
+
+                if (!IsNear(dull.xMin, paper.xMin))
+                {
+                    Shapes.FillRect(painter, dull.xMin, dull.yMin + notch, side, down, _ink.DullPaper);
+                }
+
+                if (!IsNear(dull.xMax, paper.xMax))
+                {
+                    Shapes.FillRect(painter, dull.xMax - side, dull.yMin + notch, side, down, _ink.DullPaper);
+                }
+            }
+        }
+
+        /// <summary>The tear lines along each stub's top and down its left side, wherever another stub lies there, on this stub's side of the edge.</summary>
+        private void DrawTears(Painter2D painter, Rect paper)
+        {
+            const float middle = TearThickness / 2f;
+            painter.lineWidth = TearThickness;
+            for (int index = 0; index < _stubs.Length; index++)
+            {
+                Rect stub = _places[index];
+                if (!IsShown(stub))
+                {
+                    continue;
+                }
+
+                painter.strokeColor = IsIn(DarklyTorn, _stubs[index]) ? _ink.DarkTear : _ink.TicketDash;
+                if (!IsNear(stub.yMin, paper.yMin))
+                {
+                    float y = stub.yMin + middle;
+                    Shapes.StrokeBorderDashes(painter, new Vector2(stub.xMin + _cut.TearInset, y), new Vector2(stub.xMax - _cut.TearInset, y), TearThickness);
+                }
+
+                if (!IsNear(stub.xMin, paper.xMin))
+                {
+                    float x = stub.xMin + middle;
+                    Shapes.StrokeBorderDashes(painter, new Vector2(x, stub.yMin + _cut.TearInset), new Vector2(x, stub.yMax - _cut.TearInset), TearThickness);
+                }
             }
         }
 
@@ -276,6 +347,8 @@ namespace CoveredLot.Client.Paper
 
             return new Rect(corner, stub.layout.size);
         }
+
+        private static bool IsIn(Option<VisualElement> one, VisualElement stub) => one.TryGet(out VisualElement? named) && named == stub;
 
         /// <summary>Whether a stub in this place is laid out: a hidden one, or one no layout has reached yet, has no size.</summary>
         private static bool IsShown(Rect place) => place.width > 0f && place.height > 0f;

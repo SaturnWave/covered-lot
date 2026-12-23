@@ -69,7 +69,7 @@ namespace CoveredLot.Client.Paper
         }
 
         /// <summary>Adds a line in large print at the head of the sheet's open part.</summary>
-        public void AddWord(string line) => _words.Add(LeaguePrint.Fitted(StyleNames.LeagueStartWord, line));
+        public void AddWord(string line) => _words.Add(PaperText.Fitted(StyleNames.LeagueStartWord, line));
 
         /// <summary>
         /// The sheet with this open part: alone on it beside the player's own ticket, and between the period's days and the

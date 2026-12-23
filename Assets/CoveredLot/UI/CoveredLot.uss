@@ -79,6 +79,7 @@
     --cl-bevel-bottom: rgba(0, 0, 0, 0.3);
     --cl-shadow-22: rgba(0, 0, 0, 0.22);
     --cl-shadow-24: rgba(0, 0, 0, 0.24);
+    --cl-shadow-26: rgba(0, 0, 0, 0.26);
     --cl-shadow-28: rgba(0, 0, 0, 0.28);
     --cl-shadow-30: rgba(0, 0, 0, 0.3);
     --cl-shadow-32: rgba(0, 0, 0, 0.32);
@@ -117,6 +118,13 @@
     --cl-rules-blue-side: #29589e;
     --cl-rules-green-side: #3b8e57;
     --cl-paper-side: #b3ada6;
+    --cl-dull-paper: #bcb5ad;
+    --cl-dark-tear: #8f8881;
+    --cl-free-place: rgba(243, 242, 242, 0.2);
+    --cl-tarp-under: #c3bbae;
+    --cl-tarp-turn: #f3efe8;
+    --cl-eyelet-rim: #a79e92;
+    --cl-eyelet-hole: #3a3532;
     --cl-hole-rim: #8d8781;
     --cl-hole-wall: #0b0a09;
     --cl-hole-ring: #c9c0b5;
@@ -274,8 +282,31 @@
     --cl-gleam: rgba(255, 255, 255, 0.1);
 }
 
+/* A plate that waits for the server stays as far down as the press left it. */
+.cl-plate.cl-plate-asking > .cl-plate-face {
+    translate: 0 6px;
+}
+
+/* A plate that takes no press for now (docs/design-q198/pick/friend.css): the same plate pushed in to its base, which moves its
+   face (Client/Chrome/PlateButton.IsDull), its print faint and hardly a light on its edge. */
+.cl-plate.cl-plate-dull {
+    --cl-base: rgba(0, 0, 0, 0);
+    --cl-drop: rgba(0, 0, 0, 0);
+}
+
+.cl-plate.cl-plate-dull > .cl-plate-face {
+    --cl-face: #3b3633;
+    --cl-gleam: rgba(255, 255, 255, 0.07);
+    color: rgba(243, 242, 242, 0.4);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.4);
+}
+
 .cl-icon {
     --cl-icon: #f3f2f2;
+}
+
+.cl-plate.cl-plate-dull .cl-icon {
+    --cl-icon: rgba(243, 242, 242, 0.4);
 }
 
 .cl-tone-on .cl-icon {
@@ -2565,6 +2596,12 @@ Label.cl-code-cell {
     -unity-font-definition: url("Fonts/Archivo-800.asset");
 }
 
+/* The place of a line that is fitted to the room it has. */
+.cl-paper-room {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
 /* ---------------- What lies on the paper ---------------- */
 
 /* The day's lot under its big tarp: 5.4 of its cells wide, 4.4 high and as thick as its slab (0.16 of a cell, at least 4). */
@@ -4362,11 +4399,6 @@ Label.cl-code-cell {
     flex-basis: 0;
 }
 
-/* The page asks the server for the day's lot: the plate stays down until the answer. */
-.cl-word-plate.cl-daily-asking > .cl-plate-face {
-    translate: 0 6px;
-}
-
 /* ================ The slip: a question or a message on a ticket of its own over the dimmed screen (a.css) ================ */
 
 .cl-slip {
@@ -4443,6 +4475,10 @@ Label.cl-code-cell {
     height: 20.4px;
 }
 
+.cl-slip-line.cl-slip-line-next {
+    margin-top: 6px;
+}
+
 .cl-paper-tall .cl-slip-card {
     width: 400px;
 }
@@ -4511,6 +4547,10 @@ Label.cl-code-cell {
     height: 24.48px;
 }
 
+.cl-paper-large .cl-slip-line.cl-slip-line-next {
+    margin-top: 8px;
+}
+
 /* The slip on an inner screen held sideways: its plates begin 12 under the fold across the middle. */
 .cl-slip.cl-slip-raised {
     justify-content: flex-end;
@@ -4541,6 +4581,15 @@ Label.cl-code-cell {
     -unity-text-align: middle-center;
     translate: 0 0;
     -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* An icon before a plate's word. */
+.cl-word-plate.cl-slip-icon .cl-icon {
+    margin-right: 8px;
+}
+
+.cl-paper-large .cl-slip-icon .cl-button-label {
+    font-size: 20.5px;
 }
 
 .cl-paper-large .cl-slip-plates {
@@ -4724,7 +4773,8 @@ Label.cl-code-cell {
 
 /* The badge of a page the player has not been on yet, as INSIGHT's count has it: on the home's ticket and the league's plate. */
 .cl-home-ticket-badge,
-.cl-league-plate-badge {
+.cl-league-plate-badge,
+.cl-duel-row-badge {
     position: absolute;
     right: -7px;
     top: -7px;
@@ -5247,12 +5297,6 @@ Label.cl-code-cell {
     margin-top: 12px;
 }
 
-/* A line that is fitted to the room it has. */
-.cl-league-room {
-    flex-shrink: 1;
-    min-width: 0;
-}
-
 /* A sign's place in a line, which is there for a player with none too. */
 .cl-league-sign {
     width: 20px;
@@ -5456,7 +5500,7 @@ Label.cl-code-cell {
     font-size: 13px;
 }
 
-.cl-league-row > .cl-league-room {
+.cl-league-row > .cl-paper-room {
     margin-left: 8px;
 }
 
@@ -5538,7 +5582,7 @@ Label.cl-code-cell {
     flex-shrink: 0;
 }
 
-.cl-league-you-stand > .cl-league-room {
+.cl-league-you-stand > .cl-paper-room {
     margin-bottom: 1.3px;
 }
 
@@ -5570,8 +5614,8 @@ Label.cl-code-cell {
     margin-top: 18px;
 }
 
-.cl-paper-phone .cl-league-you-long > .cl-league-room,
-.cl-paper-split .cl-league-you-long > .cl-league-room {
+.cl-paper-phone .cl-league-you-long > .cl-paper-room,
+.cl-paper-split .cl-league-you-long > .cl-paper-room {
     margin-bottom: 1.47px;
 }
 
@@ -7341,4 +7385,1347 @@ Label.cl-code-cell {
     height: 36.72px;
     margin-top: 8px;
     font-size: 51px;
+}
+
+
+/* ================ The duels (Q191 to Q197; docs/design-q198/pick, duel.css and a.css) ================
+   Papers of the duels print alike: a small red heading, bays in the widest digits, and "TO" on a plate of ink where two
+   halves meet. */
+
+/* ---------------- What a page scrolls, and papers shown larger ---------------- */
+
+/* The place of what scrolls: it takes the room the page leaves it. What shows of the scroll past the place, and how far under
+   the bar it reaches, is set as the page scrolls (Client/Paper/PageScroll.cs). */
+.cl-page-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-page-scroll-window {
+    position: absolute;
+    overflow: hidden;
+}
+
+.cl-page-scroll-view {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cl-page-scroll-page {
+    flex-shrink: 0;
+}
+
+.cl-enlarged {
+    flex-shrink: 0;
+}
+
+/* A place on the ground that is still free. */
+.cl-dashed-place {
+}
+
+/* The small plate of ink that holds two stubs together. */
+.cl-ink-plate {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    align-items: center;
+    justify-content: center;
+}
+
+.cl-ink-plate-word {
+    letter-spacing: 6px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-text-outline-width: 0.15px;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* A lot with nothing on it yet but its tarp; it is drawn in the middle of its place, as large as that allows. */
+.cl-blank-lot {
+    position: absolute;
+}
+
+/* ---------------- The duels' page ---------------- */
+
+/* The bar stands last in the column, over what scrolls away under it. */
+.cl-duels > .cl-column {
+    flex-direction: column-reverse;
+}
+
+.cl-duels-panes {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-duels-act {
+    flex-shrink: 0;
+}
+
+.cl-duels-results {
+    margin-top: 15px;
+    flex-shrink: 0;
+}
+
+/* Before the first duel is over, the ticket that stands for the list fills the room under it. */
+.cl-duels-none .cl-duels-results {
+    flex-grow: 1;
+}
+
+.cl-duel-heading {
+    height: 8.03px;
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 16px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-duel-list-head {
+    height: 11px;
+    flex-direction: row;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.cl-duel-list-name {
+    height: 11px;
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 16px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* ---------------- The rating's ticket ---------------- */
+
+.cl-duel-rate {
+    align-self: center;
+    margin-top: 8px;
+    rotate: -1.6deg;
+    --cl-zoom: 1;
+}
+
+.cl-duel-rate-ticket {
+    width: 312px;
+}
+
+.cl-duel-rate-paper {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-duel-rating {
+    padding: 16px 16px 21px 16px;
+}
+
+/* The rating many times larger than the rest of the print, from the font asset whose glyphs are sampled larger. */
+.cl-duel-rating-figure {
+    height: 56px;
+    margin-top: 14px;
+    margin-left: -4px;
+    flex-shrink: 0;
+    font-size: 80px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+.cl-duel-rating-settles {
+    height: 14px;
+    margin-top: 14px;
+    flex-shrink: 0;
+    font-size: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-duel-counts {
+    padding: 13px 18px 35px 18px;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.cl-duel-count {
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.cl-duel-count-figure {
+    height: 15.54px;
+    margin-right: 6px;
+    margin-bottom: 0.82px;
+    flex-shrink: 0;
+    font-size: 21px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+/* A rating that has not settled is a little smaller, so that the line under it that says so has its room. */
+.cl-duels-unsettled .cl-duel-rating {
+    padding: 15px 16px 12px 16px;
+}
+
+.cl-duels-unsettled .cl-duel-rating-figure {
+    height: 45.5px;
+    margin-top: 12px;
+    font-size: 65px;
+}
+
+/* A try that is not in stands on top, and the rating steps back: one line, its caption and its number on one baseline. */
+.cl-duel-try {
+    padding: 20px 16px 18px 18px;
+}
+
+.cl-duel-try-start {
+    height: 20.88px;
+    flex-shrink: 0;
+    font-size: 29px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-duel-try-end {
+    height: 27.06px;
+    margin-top: 9px;
+    flex-shrink: 0;
+    font-size: 37.58px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+/* "IS NOT SENT" is the longer part, so here the first is the larger: together as high as the other headline. */
+.cl-duel-try-unsent > .cl-duel-try-start {
+    height: 26.2px;
+    font-size: 36.3px;
+}
+
+.cl-duel-try-unsent > .cl-duel-try-end {
+    height: 21.74px;
+    font-size: 30.2px;
+}
+
+.cl-duel-try-sentence {
+    height: 14px;
+    margin-top: 12px;
+    flex-shrink: 0;
+    font-size: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-duels-open .cl-duel-rating {
+    padding: 15px 18px 17px 18px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.cl-duels-open .cl-duel-heading {
+    margin-bottom: 0.36px;
+}
+
+.cl-duels-open .cl-duel-rating-figure {
+    height: 30.8px;
+    margin-top: 0;
+    font-size: 44px;
+}
+
+.cl-duels-open.cl-duels-unsettled .cl-duel-rating-figure {
+    height: 25.2px;
+    font-size: 36px;
+}
+
+/* The open try's lot on the ticket's corner: 5.4 of its cells wide, 4.4 high and as thick as its slab. */
+.cl-open-try-lot {
+    position: absolute;
+    right: -9px;
+    top: -7px;
+    width: 97.2px;
+    height: 83.2px;
+    rotate: 5deg;
+}
+
+/* A tall window shows the ticket larger, and so does a split screen's while a try stands on it. */
+.cl-paper-tall .cl-duel-rate {
+    margin-top: 9.92px;
+    --cl-zoom: 1.24;
+}
+
+.cl-paper-tall .cl-duel-try {
+    padding-top: 18px;
+    padding-bottom: 15px;
+}
+
+.cl-paper-tall.cl-duels-open .cl-duel-rating {
+    padding-top: 13px;
+    padding-bottom: 15px;
+}
+
+.cl-paper-split.cl-duels-open .cl-duel-rate {
+    margin-top: 8.8px;
+    --cl-zoom: 1.1;
+}
+
+/* ---------------- START A DUEL, and the three plates under it ---------------- */
+
+.cl-duel-start {
+    height: 81px;
+    margin-top: -25px;
+    --cl-drop: rgba(0, 0, 0, 0.45);
+    --cl-drop-y: 12;
+    --cl-drop-blur: 14;
+}
+
+.cl-duel-start > .cl-plate-face {
+    flex-direction: column;
+}
+
+.cl-duel-start-word {
+    height: 19.2px;
+    flex-shrink: 0;
+    font-size: 24px;
+    letter-spacing: 4px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: #ffffff;
+    -unity-text-outline-color: #ffffff;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-duel-start-under {
+    height: 13px;
+    margin-top: 8px;
+    flex-shrink: 0;
+    font-size: 13px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: rgba(255, 255, 255, 0.9);
+    -unity-text-outline-color: rgba(255, 255, 255, 0.9);
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-paper-tall .cl-duel-start {
+    margin-top: -31px;
+}
+
+.cl-paper-split.cl-duels-open .cl-duel-start {
+    margin-top: -28px;
+}
+
+.cl-duel-ways {
+    margin-top: 10px;
+    margin-right: -8px;
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.cl-duel-way {
+    height: 57px;
+    margin-right: 8px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-duel-way .cl-icon {
+    margin-right: 8px;
+}
+
+.cl-duel-way-words {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    letter-spacing: 4px;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-duel-way-words > .cl-line {
+    height: 13.11px;
+}
+
+/* ---------------- The results that wait ---------------- */
+
+.cl-duel-waiting {
+    margin-top: 15px;
+    flex-shrink: 0;
+}
+
+.cl-duel-places {
+    height: 50px;
+    margin-top: 9px;
+    margin-right: -8px;
+    flex-direction: row;
+}
+
+.cl-duel-half,
+.cl-duel-friend,
+.cl-duel-places > .cl-dashed-place {
+    margin-right: 8px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-duel-half,
+.cl-duel-friend {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-duel-half,
+.cl-duel-friend-try {
+    padding: 3px 0 0 13px;
+    justify-content: center;
+}
+
+.cl-duel-friend {
+    flex-direction: row;
+}
+
+.cl-duel-friend-try {
+    width: 63%;
+    flex-shrink: 0;
+}
+
+.cl-duel-friend-code {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.cl-duel-friend-code > .cl-icon {
+    --cl-icon: #201e1d;
+}
+
+.cl-duel-friend-code > .cl-line {
+    height: 16.5px;
+    font-size: 14px;
+    letter-spacing: 6px;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-W108.asset");
+}
+
+/* Beside a ticket with its code on it, which is as wide as the code needs, the player's own half has at least the room of its
+   longest weekday and takes nearly all of what is left; the free places share what no half takes. */
+.cl-duel-places-coded > .cl-duel-friend {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 154px;
+}
+
+.cl-duel-places-coded .cl-duel-friend-try {
+    width: 82px;
+}
+
+.cl-duel-places-coded > .cl-duel-half {
+    flex-grow: 1000;
+    flex-shrink: 0;
+    flex-basis: 100px;
+}
+
+.cl-duel-places-coded > .cl-dashed-place {
+    flex-basis: 66px;
+}
+
+/* A half's two lines: the bays and since when it waits, whose places two words under each other keep. */
+.cl-duel-bays {
+    height: 18.93px;
+    margin-bottom: 9px;
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.cl-duel-bays-figure {
+    height: 18px;
+    margin-right: 6px;
+    margin-bottom: 0.93px;
+    flex-shrink: 0;
+    font-size: 25px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-duel-words {
+    margin-bottom: 7px;
+    flex-shrink: 0;
+    font-size: 10px;
+    letter-spacing: 4px;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-duel-words > .cl-line {
+    height: 10.5px;
+}
+
+.cl-paper-tall .cl-duel-places-coded > .cl-duel-friend {
+    flex-basis: 200px;
+}
+
+.cl-paper-tall .cl-duel-places-coded .cl-duel-friend-try {
+    width: 110px;
+}
+
+.cl-paper-tall .cl-duel-places-coded > .cl-dashed-place {
+    flex-basis: 100px;
+}
+
+/* ---------------- The duels that are over ---------------- */
+
+.cl-duel-row {
+    margin-top: 8px;
+    flex-shrink: 0;
+}
+
+.cl-duel-rows {
+    margin-top: 1px;
+    flex-shrink: 0;
+}
+
+.cl-duel-row-filler {
+}
+
+.cl-duel-row-paper {
+    flex-direction: row;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-duel-row-mine,
+.cl-duel-row-theirs {
+    width: 50%;
+    height: 54px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-duel-row-mine {
+    padding: 0 19px 0 14px;
+    justify-content: space-between;
+}
+
+.cl-duel-row-theirs {
+    padding: 0 13px 0 19px;
+}
+
+.cl-duel-row-outcome {
+    flex-shrink: 0;
+}
+
+.cl-duel-row-word {
+    height: 13.14px;
+    flex-shrink: 0;
+    font-size: 18px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-duel-row-change {
+    height: 9.49px;
+    margin-top: 8px;
+    flex-shrink: 0;
+    font-size: 13px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
+}
+
+.cl-duel-row-outcome > .cl-paper-caption {
+    margin-top: 8px;
+}
+
+/* The bays stand on both sides of the tear line, each in a place as wide as the widest digit, so that they line up in the
+   list; the place is a little wider than its room, as a label needs more than its digit's own width. */
+.cl-duel-row-bays {
+    width: 30px;
+    height: 27.36px;
+    margin-left: -1.2px;
+    flex-shrink: 0;
+    font-size: 38px;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-duel-row-theirs > .cl-duel-row-bays {
+    margin-left: 0;
+    margin-right: 11.8px;
+    -unity-text-align: middle-left;
+}
+
+.cl-duel-row-unsolved {
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 4px;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-duel-row-unsolved > .cl-line {
+    height: 12.32px;
+}
+
+.cl-duel-row-theirs > .cl-duel-row-unsolved {
+    margin-right: 10px;
+    font-size: 10px;
+}
+
+.cl-duel-row-theirs > .cl-duel-row-unsolved > .cl-line {
+    height: 11.2px;
+}
+
+.cl-duel-row-name {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.cl-duel-row-name-line {
+    height: 16.24px;
+    font-size: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-700.asset");
+}
+
+.cl-duel-row-theirs > .cl-icon {
+    margin-left: 10px;
+    --cl-icon: #201e1d;
+}
+
+.cl-duel-row-to {
+    padding: 5px 5px 4px 6px;
+}
+
+.cl-duel-row-to > .cl-ink-plate-word {
+    height: 10px;
+    font-size: 10px;
+}
+
+.cl-duel-row-won .cl-duel-row-word {
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+}
+
+/* What is left of the player's print on a half that lost: the same print gone dull. */
+.cl-duel-row-lost .cl-duel-row-word,
+.cl-duel-row-lost .cl-duel-row-change,
+.cl-duel-row-lost .cl-duel-row-mine > .cl-duel-row-bays,
+.cl-duel-row-void .cl-duel-row-word {
+    color: #4d4743;
+    -unity-text-outline-color: #4d4743;
+}
+
+.cl-duel-row-badge {
+    right: 10px;
+    top: -13px;
+}
+
+/* A duel without a result: the player's half alone, and beside it what happened. */
+.cl-duel-row-void {
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-duel-row-void > .cl-duel-row-paper,
+.cl-duel-row-void > .cl-paper-room {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-duel-row-void > .cl-duel-row-paper {
+    margin-right: 12px;
+}
+
+.cl-duel-row-void .cl-duel-row-mine {
+    width: 100%;
+}
+
+.cl-duel-row-void .cl-duel-row-word {
+    height: 10.95px;
+    font-size: 15px;
+}
+
+.cl-duel-row-sentence {
+    height: 17.68px;
+    flex-shrink: 0;
+    font-size: 13px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+/* ---------------- Before the first of them ---------------- */
+
+.cl-duel-blank {
+    min-height: 140px;
+    margin-top: 9px;
+    flex-grow: 1;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-duel-blank-head {
+    padding: 15px 18px 13px 18px;
+    flex-shrink: 0;
+}
+
+.cl-duel-blank-say {
+    height: 19px;
+    font-size: 19px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-duel-blank-halves {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+.cl-duel-blank-half {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-duel-blank-half > .cl-blank-lot {
+    left: 23px;
+    top: 23px;
+    right: 23px;
+    bottom: 23px;
+}
+
+.cl-duel-blank-to {
+    padding: 6px 6px 5px 7px;
+}
+
+.cl-duel-blank-to > .cl-ink-plate-word {
+    height: 12px;
+    font-size: 12px;
+}
+
+/* ---------------- The duels' page on square and wide windows: what the player does at the left, the results at the right ---------------- */
+
+.cl-paper-large .cl-duels-panes {
+    flex-direction: row;
+}
+
+.cl-paper-large .cl-duels-act {
+    margin-right: 24px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-duels-results {
+    margin-top: 12px;
+}
+
+.cl-paper-large .cl-duel-heading {
+    height: 9.49px;
+    font-size: 13px;
+}
+
+.cl-paper-large .cl-duel-rate {
+    margin-top: 10px;
+}
+
+.cl-paper-large .cl-duel-rate-ticket {
+    width: 346px;
+}
+
+.cl-paper-large .cl-duel-rating {
+    padding: 27px 20px 38px 20px;
+}
+
+.cl-paper-large .cl-duel-rating-figure {
+    height: 60.2px;
+    margin-top: 25px;
+    font-size: 86px;
+}
+
+.cl-paper-large .cl-duel-rating-settles {
+    height: 16px;
+    margin-top: 18px;
+    font-size: 16px;
+}
+
+.cl-paper-large .cl-duel-counts {
+    padding: 24px 24px 52px 24px;
+}
+
+.cl-paper-large .cl-duel-count {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.cl-paper-large .cl-duel-count-figure {
+    height: 34.04px;
+    margin-right: 0;
+    margin-bottom: 13px;
+    font-size: 46px;
+}
+
+.cl-paper-large .cl-duel-count > .cl-paper-caption {
+    height: 12px;
+    font-size: 12px;
+}
+
+.cl-paper-large.cl-duels-unsettled .cl-duel-rating {
+    padding: 27px 20px 22px 20px;
+}
+
+.cl-paper-large.cl-duels-unsettled .cl-duel-rating-figure {
+    height: 49.7px;
+    margin-top: 21px;
+    font-size: 71px;
+}
+
+.cl-paper-large.cl-duels-open .cl-duel-rate {
+    margin-top: 12px;
+}
+
+.cl-paper-large .cl-duel-try {
+    padding: 22px 20px 20px 21px;
+}
+
+.cl-paper-large .cl-duel-try-start {
+    height: 22.32px;
+    font-size: 31px;
+}
+
+.cl-paper-large .cl-duel-try-end {
+    height: 28.93px;
+    margin-top: 10px;
+    font-size: 40.18px;
+}
+
+.cl-paper-large .cl-duel-try-unsent > .cl-duel-try-start {
+    height: 28px;
+    font-size: 38.9px;
+}
+
+.cl-paper-large .cl-duel-try-unsent > .cl-duel-try-end {
+    height: 23.25px;
+    font-size: 32.4px;
+}
+
+.cl-paper-large .cl-duel-try-sentence {
+    height: 15px;
+    margin-top: 14px;
+    font-size: 15px;
+}
+
+.cl-paper-large.cl-duels-open .cl-duel-rating {
+    padding: 17px 20px 21px 20px;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+.cl-paper-large.cl-duels-open .cl-duel-heading {
+    margin-bottom: 0;
+}
+
+.cl-paper-large.cl-duels-open .cl-duel-rating-figure {
+    height: 39.9px;
+    margin-top: 14px;
+    margin-left: -3px;
+    font-size: 57px;
+}
+
+.cl-paper-large.cl-duels-open .cl-duel-counts {
+    padding: 17px 24px 46px 24px;
+}
+
+.cl-paper-large.cl-duels-open .cl-duel-count-figure {
+    height: 30.34px;
+    font-size: 41px;
+}
+
+.cl-paper-large .cl-open-try-lot {
+    right: -10px;
+    top: -9px;
+    width: 118.8px;
+    height: 100.8px;
+}
+
+.cl-paper-large .cl-duel-start {
+    height: 104px;
+    margin-top: -30px;
+}
+
+.cl-paper-large .cl-duel-start-word {
+    height: 24px;
+    font-size: 30px;
+}
+
+.cl-paper-large .cl-duel-start-under {
+    height: 15px;
+    margin-top: 12px;
+    font-size: 15px;
+}
+
+/* The three plates in the middle of the room between the plate over them and what waits. */
+.cl-paper-large .cl-duel-ways {
+    margin-top: auto;
+    margin-bottom: auto;
+}
+
+.cl-paper-large .cl-duel-way {
+    height: 100px;
+}
+
+.cl-paper-large .cl-duel-way > .cl-plate-face {
+    flex-direction: column;
+}
+
+.cl-paper-large .cl-duel-way .cl-icon {
+    margin-right: 0;
+    margin-bottom: 9px;
+}
+
+.cl-paper-large .cl-duel-way-words {
+    font-size: 12.5px;
+}
+
+.cl-paper-large .cl-duel-way-words > .cl-line {
+    height: 14.25px;
+    -unity-text-align: middle-center;
+}
+
+.cl-paper-large .cl-duel-waiting {
+    margin-top: 0;
+}
+
+.cl-paper-large .cl-duel-places {
+    height: 86px;
+    margin-top: 11px;
+}
+
+.cl-paper-large .cl-duel-half,
+.cl-paper-large .cl-duel-friend-try {
+    padding-left: 16px;
+}
+
+.cl-paper-large .cl-duel-friend-try {
+    width: 66%;
+}
+
+.cl-paper-large .cl-duel-places-coded > .cl-duel-friend {
+    flex-basis: 184px;
+}
+
+.cl-paper-large .cl-duel-places-coded .cl-duel-friend-try {
+    width: 101px;
+}
+
+.cl-paper-large .cl-duel-places-coded > .cl-duel-half {
+    flex-basis: 104px;
+}
+
+.cl-paper-large .cl-duel-places-coded > .cl-dashed-place {
+    flex-basis: 58px;
+}
+
+.cl-paper-large .cl-duel-friend-code > .cl-line {
+    height: 21px;
+    font-size: 17px;
+}
+
+.cl-paper-large .cl-duel-bays {
+    height: 32.11px;
+    margin-bottom: 15px;
+}
+
+.cl-paper-large .cl-duel-bays-figure {
+    height: 31.68px;
+    margin-bottom: 0.43px;
+    font-size: 44px;
+}
+
+.cl-paper-large .cl-duel-words {
+    margin-bottom: 15px;
+    font-size: 12px;
+}
+
+.cl-paper-large .cl-duel-words > .cl-line {
+    height: 16px;
+}
+
+.cl-paper-large .cl-duel-rows {
+    margin-top: -1px;
+}
+
+.cl-paper-large .cl-duel-row {
+    margin-top: 10px;
+}
+
+.cl-paper-large .cl-duel-row-mine,
+.cl-paper-large .cl-duel-row-theirs {
+    height: 60px;
+}
+
+.cl-paper-large .cl-duel-row-mine {
+    padding-left: 17px;
+    padding-right: 22px;
+}
+
+.cl-paper-large .cl-duel-row-theirs {
+    padding-left: 22px;
+    padding-right: 16px;
+}
+
+.cl-paper-large .cl-duel-row-word {
+    height: 15.33px;
+    font-size: 21px;
+}
+
+.cl-paper-large .cl-duel-row-change {
+    height: 10.95px;
+    font-size: 15px;
+}
+
+.cl-paper-large .cl-duel-row-bays {
+    width: 34.8px;
+    height: 31.68px;
+    font-size: 44px;
+}
+
+.cl-paper-large .cl-duel-row-theirs > .cl-duel-row-bays {
+    margin-right: 12.8px;
+}
+
+.cl-paper-large .cl-duel-row-theirs > .cl-duel-row-unsolved {
+    font-size: 11px;
+}
+
+.cl-paper-large .cl-duel-row-theirs > .cl-duel-row-unsolved > .cl-line {
+    height: 12.32px;
+}
+
+.cl-paper-large .cl-duel-row-name-line {
+    height: 17.4px;
+    font-size: 15px;
+}
+
+.cl-paper-large .cl-duel-row-void .cl-duel-row-word {
+    height: 12.41px;
+    font-size: 17px;
+}
+
+.cl-paper-large .cl-duel-row-sentence {
+    height: 19.04px;
+    font-size: 14px;
+}
+
+/* A square window's pane is high, so the blank ticket's halves lie one over the other. */
+.cl-paper-large .cl-duel-blank-to {
+    padding: 9px 9px 8px 10px;
+}
+
+.cl-paper-large .cl-duel-blank-to > .cl-ink-plate-word {
+    height: 16px;
+    font-size: 16px;
+}
+
+.cl-paper-square .cl-duel-blank-head {
+    padding: 25px 24px 22px 24px;
+}
+
+.cl-paper-square .cl-duel-blank-say {
+    height: 28px;
+    font-size: 28px;
+    letter-spacing: -1px;
+}
+
+.cl-paper-square .cl-duel-blank-halves {
+    flex-direction: column;
+}
+
+.cl-paper-square .cl-duel-blank-half > .cl-blank-lot {
+    left: 40px;
+    top: 40px;
+    right: 40px;
+    bottom: 40px;
+}
+
+/* ---------------- An inner screen held sideways: START A DUEL stands wholly under the fold across the middle ---------------- */
+
+.cl-fold-across .cl-duel-rate {
+    margin-top: 8px;
+}
+
+.cl-fold-across .cl-duel-rate-ticket {
+    width: 372px;
+}
+
+.cl-fold-across .cl-duel-rating {
+    padding: 40px 24px 55px 24px;
+}
+
+.cl-fold-across .cl-duel-rating-figure {
+    height: 65.8px;
+    margin-top: 38px;
+    font-size: 94px;
+}
+
+.cl-fold-across .cl-duel-rating-settles {
+    margin-top: 24px;
+}
+
+.cl-fold-across .cl-duel-counts {
+    padding: 37px 30px 68px 30px;
+}
+
+.cl-fold-across .cl-duel-count-figure {
+    height: 38.48px;
+    font-size: 52px;
+}
+
+.cl-paper-large.cl-fold-across.cl-duels-unsettled .cl-duel-rating {
+    padding: 38px 24px 36px 24px;
+}
+
+.cl-paper-large.cl-fold-across.cl-duels-unsettled .cl-duel-rating-figure {
+    height: 53.2px;
+    margin-top: 31px;
+    font-size: 76px;
+}
+
+.cl-fold-across .cl-duel-try {
+    padding: 22px 24px 21px 25px;
+}
+
+.cl-paper-large.cl-fold-across.cl-duels-open .cl-duel-rating {
+    padding: 18px 24px 22px 24px;
+}
+
+.cl-paper-large.cl-fold-across.cl-duels-open .cl-duel-rating-figure {
+    height: 39.9px;
+    margin-top: 15px;
+    font-size: 57px;
+}
+
+.cl-paper-large.cl-fold-across.cl-duels-open .cl-duel-counts {
+    padding: 20px 28px 59px 28px;
+}
+
+.cl-fold-across .cl-duel-start {
+    margin-top: -32px;
+}
+
+.cl-fold-across .cl-duel-ways {
+    margin-right: -8.6px;
+}
+
+.cl-fold-across .cl-duel-way {
+    height: 86px;
+    margin-right: 8.6px;
+}
+
+.cl-fold-across .cl-duel-way .cl-icon {
+    margin-bottom: 7.7px;
+}
+
+.cl-fold-across .cl-duel-way-words {
+    font-size: 10.75px;
+}
+
+.cl-fold-across .cl-duel-way-words > .cl-line {
+    height: 12.26px;
+}
+
+.cl-fold-across .cl-duel-places {
+    height: 72px;
+}
+
+.cl-fold-across .cl-duel-blank-head {
+    padding: 18px 24px 16px 24px;
+}
+
+.cl-fold-across .cl-duel-blank-half > .cl-blank-lot {
+    left: 50px;
+    top: 50px;
+    right: 50px;
+    bottom: 50px;
+}
+
+/* ---------------- Wide windows: the results as two columns of large pairs ---------------- */
+
+.cl-paper-wide .cl-duels-act {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 400px;
+}
+
+.cl-paper-wide .cl-duel-rate-ticket {
+    width: 384px;
+}
+
+.cl-paper-wide .cl-duel-rating-figure {
+    height: 67.9px;
+    font-size: 97px;
+}
+
+.cl-paper-large.cl-paper-wide.cl-duels-unsettled .cl-duel-rating-figure {
+    height: 55.3px;
+    font-size: 79px;
+}
+
+.cl-paper-large.cl-paper-wide.cl-duels-open .cl-duel-rating-figure {
+    height: 39.9px;
+    font-size: 57px;
+}
+
+.cl-paper-wide .cl-duel-rows {
+    margin-top: -2px;
+    margin-right: -24px;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.cl-paper-wide .cl-duel-row,
+.cl-paper-wide .cl-duel-row-filler {
+    margin-right: 24px;
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-basis: 400px;
+}
+
+.cl-paper-wide .cl-duel-row {
+    margin-top: 15px;
+}
+
+.cl-paper-wide .cl-duel-row-mine,
+.cl-paper-wide .cl-duel-row-theirs {
+    height: 111px;
+}
+
+.cl-paper-wide .cl-duel-row-mine {
+    padding-left: 20px;
+    padding-right: 24px;
+}
+
+.cl-paper-wide .cl-duel-row-theirs {
+    padding-left: 24px;
+    padding-right: 16px;
+}
+
+.cl-paper-wide .cl-duel-row-word {
+    height: 16.79px;
+    font-size: 23px;
+}
+
+.cl-paper-wide .cl-duel-row-change {
+    height: 13.14px;
+    margin-top: 14px;
+    font-size: 18px;
+}
+
+.cl-paper-wide .cl-duel-row-outcome > .cl-paper-caption {
+    height: 12px;
+    margin-top: 14px;
+    font-size: 12px;
+}
+
+.cl-paper-wide .cl-duel-row-bays {
+    width: 51.6px;
+    height: 47.52px;
+    font-size: 66px;
+}
+
+.cl-paper-wide .cl-duel-row-theirs > .cl-duel-row-bays {
+    margin-right: 11.8px;
+}
+
+.cl-paper-wide .cl-duel-row-unsolved,
+.cl-paper-wide .cl-duel-row-theirs > .cl-duel-row-unsolved {
+    font-size: 13px;
+}
+
+.cl-paper-wide .cl-duel-row-unsolved > .cl-line,
+.cl-paper-wide .cl-duel-row-theirs > .cl-duel-row-unsolved > .cl-line {
+    height: 14.56px;
+}
+
+.cl-paper-wide .cl-duel-row-theirs > .cl-duel-row-unsolved {
+    margin-right: 13px;
+}
+
+.cl-paper-wide .cl-duel-row-name-line {
+    height: 18.56px;
+    font-size: 16px;
+}
+
+.cl-paper-wide .cl-duel-row-to > .cl-ink-plate-word {
+    height: 12px;
+    font-size: 12px;
+}
+
+.cl-paper-wide .cl-duel-row-void > .cl-duel-row-paper {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 198px;
+}
+
+.cl-paper-wide .cl-duel-row-void .cl-duel-row-word {
+    height: 16.06px;
+    font-size: 22px;
+}
+
+.cl-paper-wide .cl-duel-row-sentence {
+    height: 21.76px;
+    font-size: 16px;
+}
+
+.cl-paper-wide .cl-duel-blank-head {
+    padding: 28px 30px 25px 30px;
+}
+
+.cl-paper-wide .cl-duel-blank-say {
+    height: 34px;
+    font-size: 34px;
+    letter-spacing: -1px;
+}
+
+.cl-paper-wide .cl-duel-blank-half > .cl-blank-lot {
+    left: 64px;
+    top: 64px;
+    right: 64px;
+    bottom: 64px;
 }

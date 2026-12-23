@@ -1,6 +1,7 @@
 using System;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
+using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using PuzzleCore;
@@ -15,6 +16,11 @@ namespace CoveredLot.Client.Paper
     /// </summary>
     public sealed class SlipView : VisualElement
     {
+        /// <summary>The icon before a plate's word: its size on the main plate and on the others, and its stroke on its 24-unit square.</summary>
+        private const float MainIconSize = 24f;
+        private const float OtherIconSize = 20f;
+        private const float IconStrokeWidth = 2.3f;
+
         private readonly Ink _ink;
         private readonly Action<SlipAct> _pressed;
         private readonly VisualElement _card = Classed.Element(StyleNames.SlipCard, PickingMode.Ignore);
@@ -66,9 +72,11 @@ namespace CoveredLot.Client.Paper
             VisualElement sentence = PaperText.Lines(StyleNames.SlipSentence, slip.Sentence);
             sentence.EnableInClassList(StyleNames.SlipTwo, slip.Sentence.Count > 1);
             print.Add(sentence);
-            foreach (string line in slip.Lines)
+            for (int line = 0; line < slip.Lines.Count; line++)
             {
-                print.Add(PaperText.Sentence(StyleNames.SlipLine, line));
+                VisualElement under = PaperText.Sentence(StyleNames.SlipLine, slip.Lines[line]);
+                under.EnableInClassList(StyleNames.SlipLineNext, line > 0);
+                print.Add(under);
             }
 
             var sheet = new TicketPaper(_ink, PaperCut.Large, StyleNames.SlipSheet) { Foot = PaperEdge.Square };
@@ -115,6 +123,7 @@ namespace CoveredLot.Client.Paper
             main.SetTone(PlateTone.Accent);
             main.Word = plate.Text;
             main.EnableInClassList(StyleNames.SlipLeaving, plate.Act == SlipAct.KeepPlaying);
+            SetIcon(main, plate, MainIconSize);
             return main;
         }
 
@@ -126,7 +135,17 @@ namespace CoveredLot.Client.Paper
             plain.SetTone(PlateTone.Dark);
             plain.AddToClassList(StyleNames.SlipOther);
             plain.Word = plate.Text;
+            SetIcon(plain, plate, OtherIconSize);
             return plain;
+        }
+
+        private static void SetIcon(WordPlate button, SlipPlate plate, float size)
+        {
+            if (plate.Icon.TryGet(out Icon icon))
+            {
+                button.AddToClassList(StyleNames.SlipIcon);
+                button.Face.Insert(0, new IconFigure(icon, size, IconStrokeWidth, IconStroke.Round));
+            }
         }
 
         /// <summary>The way out that cannot be taken back: a plate darker than the others, its small word over what it comes to.</summary>

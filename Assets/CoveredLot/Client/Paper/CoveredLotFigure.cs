@@ -1,53 +1,29 @@
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core.Pictures;
-using PuzzleCore;
-using PuzzleCore.Jam;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace CoveredLot.Client.Paper
 {
     /// <summary>
-    /// The day's lot as it lies on its ticket before the first try has ended (docs/design-q198/kit/more.js, "lot" and
-    /// "sheet"): a slab of 5 by 4 cells with its grid and its dashed bound, nine pieces whose corners show at the edges, and
-    /// one big tarp over them all, with the shapes it lies on, its folds and its stitched hem. It is always the same picture,
-    /// as the phone does not know the day's lot before the player starts it. The sheet gives its size; every measure below is
-    /// in cells, and a cell is what is left of the width.
+    /// A lot as it lies on a ticket under one big tarp (docs/design-q198/kit/more.js, "lot" and "sheet"), with the shapes it
+    /// lies on, its folds and its stitched hem. The day's lot shows the corners of its nine pieces at the tarp's edges; it is
+    /// always the same picture, as the phone does not know the day's lot before the player starts it. The other one has
+    /// nothing under its tarp and is as large as its place lets it be: the lot of a duel still to come. The sheet gives the
+    /// figure its size; every measure below is in cells.
     /// </summary>
     public sealed class CoveredLotFigure : VisualElement
     {
-        private const int Columns = 5;
-        private const int Rows = 4;
-
-        /// <summary>The slab past the grid, on each side.</summary>
-        private const float Rim = 0.2f;
-
-        /// <summary>The cells of a piece: each of the nine is a pair.</summary>
-        private const int PieceLength = 2;
-
-        /// <summary>The room between a piece and its cells' edges.</summary>
-        private const float PieceGap = 0.07f;
-        private const float PieceNose = 0.26f;
-
         /// <summary>How far in from the grid's bound the tarp's edge lies, and how far its corners are cut.</summary>
         private const float TarpInset = 0.12f;
         private const float TarpCut = 0.5f;
 
-        /// <summary>The design's own cell, whose lines are given in units.</summary>
-        private const float DesignCell = 50f;
+        /// <summary>How thick the slab is, in cells, where they are large.</summary>
+        private const float Thickness = 0.16f;
 
-        private static readonly (int Row, int Column, Facing Facing, Option<Swatch> Colour)[] Pieces =
-        {
-            (0, 0, Facing.West, Option.Some(Swatch.Blue)),
-            (0, 2, Facing.North, Option.Some(Swatch.Red)),
-            (0, 3, Facing.East, Option.Some(Swatch.Yellow)),
-            (1, 0, Facing.South, Option.Some(Swatch.Green)),
-            (1, 3, Facing.East, Option.None<Swatch>()),
-            (2, 1, Facing.West, Option.Some(Swatch.Yellow)),
-            (2, 4, Facing.South, Option.Some(Swatch.Red)),
-            (3, 0, Facing.West, Option.Some(Swatch.Pink)),
-            (3, 2, Facing.East, Option.Some(Swatch.Blue)),
-        };
+        /// <summary>The cells of the lot of a duel still to come, where its place is wider than high and where it is not.</summary>
+        private static readonly LotCells Broad = new(across: 6, down: 4);
+        private static readonly LotCells High = new(across: 4, down: 5);
 
         /// <summary>The shapes that lift the tarp, each its middle and its size as fractions of the tarp's.</summary>
         private static readonly Rect[] Lumps =
@@ -60,93 +36,63 @@ namespace CoveredLot.Client.Paper
         };
 
         private readonly Ink _ink;
-        private readonly Vector2[] _bound = new Vector2[4];
-        private readonly Vector2[] _piece = new Vector2[6];
+        private readonly LotOnPaper _lot;
+        private readonly bool _isTheDays;
         private readonly Vector2[] _tarp = new Vector2[8];
         private readonly Vector2[] _lump = new Vector2[8];
 
+        /// <summary>The day's lot.</summary>
         public CoveredLotFigure(Ink ink)
+            : this(ink, StyleNames.CoveredLot, isTheDays: true)
+        {
+        }
+
+        private CoveredLotFigure(Ink ink, string className, bool isTheDays)
         {
             _ink = ink;
-            AddToClassList(StyleNames.CoveredLot);
+            _lot = new LotOnPaper(ink);
+            _isTheDays = isTheDays;
+            AddToClassList(className);
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
         }
 
+        /// <summary>The lot of a duel still to come.</summary>
+        public static CoveredLotFigure StillToCome(Ink ink) => new(ink, StyleNames.BlankLot, isTheDays: false);
+
         private void Draw(MeshGenerationContext context)
         {
-            float cell = layout.width / (Columns + (2f * Rim));
-            if (!_ink.IsResolved || !(cell > 0f))
+            Vector2 place = layout.size;
+            if (!_ink.IsResolved || !(place.x > 0f) || !(place.y > 0f))
             {
                 return;
             }
 
-            DrawSlab(context.painter2D, cell);
-            foreach ((int row, int column, Facing facing, Option<Swatch> colour) in Pieces)
+            LotCells cells = _isTheDays ? LotOnPaper.PicturedCells : place.x > place.y ? Broad : High;
+            float across = cells.Across + (2f * LotOnPaper.Rim);
+            float down = cells.Down + (2f * LotOnPaper.Rim);
+            float cell = Mathf.Min(place.x / across, place.y / (down + Thickness));
+            var size = new Vector2(across * cell, (down * cell) + LotOnPaper.ThicknessAt(cell));
+            Vector2 corner = (place - size) / 2f;
+            _lot.DrawSlab(context.painter2D, corner, cells, cell);
+            if (_isTheDays)
             {
-                DrawPiece(context, cell, row, column, facing, colour);
+                foreach (PicturedPiece piece in LotOnPaper.Pieces)
+                {
+                    _lot.DrawPiece(context, corner, cell, piece);
+                }
             }
 
-            DrawTarp(context, cell);
-        }
-
-        /// <summary>The slab, its one hard shadow on the paper, its thickness, its grid and its dashed bound.</summary>
-        private void DrawSlab(Painter2D painter, float cell)
-        {
-            float width = (Columns + (2f * Rim)) * cell;
-            float height = (Rows + (2f * Rim)) * cell;
-            float thickness = Mathf.Max(4f, 0.16f * cell);
-            Shapes.FillRect(painter, 0.12f * cell, 0.16f * cell, width, height + thickness, _ink.Shadow30);
-            Shapes.FillRect(painter, 0f, 4f, width, height + thickness - 4f, _ink.SlabFace);
-            Shapes.FillRect(painter, 0f, height, width, 1.5f, _ink.SlabLip);
-            Shapes.FillRect(painter, 0f, 0f, width, height, _ink.SlabTop);
-            Shapes.FillRect(painter, 0f, 0f, width, 2f, _ink.SlabRim);
-
-            float start = Rim * cell;
-            float line = 1.5f * cell / DesignCell;
-            for (int column = 1; column < Columns; column++)
-            {
-                Shapes.FillRect(painter, start + (column * cell) - (line / 2f), start, line, Rows * cell, _ink.SlabLine);
-            }
-
-            for (int row = 1; row < Rows; row++)
-            {
-                Shapes.FillRect(painter, start, start + (row * cell) - (line / 2f), Columns * cell, line, _ink.SlabLine);
-            }
-
-            _bound[0] = new Vector2(start, start);
-            _bound[1] = new Vector2(start + (Columns * cell), start);
-            _bound[2] = new Vector2(start + (Columns * cell), start + (Rows * cell));
-            _bound[3] = new Vector2(start, start + (Rows * cell));
-            painter.strokeColor = _ink.SlabDash;
-            painter.lineWidth = Mathf.Max(1f, line);
-            painter.lineCap = LineCap.Butt;
-            Shapes.StrokeDashedPolygon(painter, _bound, _bound.Length, Vector2.zero, Mathf.Max(3f, 6f * cell / DesignCell), Mathf.Max(2.5f, 5f * cell / DesignCell));
-        }
-
-        /// <summary>A piece from its first cell on: its shadow, its side, its top and its bevel. The tarp lies over its mark, so it has none.</summary>
-        private void DrawPiece(MeshGenerationContext context, float cell, int row, int column, Facing facing, Option<Swatch> colour)
-        {
-            bool isUpright = facing is Facing.North or Facing.South;
-            int across = isUpright ? 1 : PieceLength;
-            int down = isUpright ? PieceLength : 1;
-            var middle = new Vector2(Rim + column + (across / 2f), Rim + row + (down / 2f)) * cell;
-            float side = Mathf.Max(2.5f, 0.12f * cell);
-            bool isBare = colour.TryGet(out Swatch swatch);
-            Shapes.Nose(_piece, (across - (2f * PieceGap)) * cell, (down - (2f * PieceGap)) * cell, facing, PieceNose * cell);
-            Shapes.FillPolygon(context, _piece, _piece.Length, middle + new Vector2(0.04f * cell, side + (0.06f * cell)), _ink.Shadow40);
-            Shapes.FillPolygon(context, _piece, _piece.Length, middle + new Vector2(0f, side), isBare ? _ink.SideOf(swatch) : _ink.TarpSide);
-            Shapes.FillPolygon(context, _piece, _piece.Length, middle, isBare ? _ink.TopOf(swatch) : _ink.Tarp);
-            Bevel.Draw(context, _piece, _piece.Length, middle, BevelInk.Of(_ink, GroundFade.None), Mathf.Max(0.9f, 0.032f * cell));
+            DrawTarp(context, corner, cells, cell);
         }
 
         /// <summary>The big tarp: its shadow, its side and its top, the shapes under it, its folds, its hem and its bevel.</summary>
-        private void DrawTarp(MeshGenerationContext context, float cell)
+        private void DrawTarp(MeshGenerationContext context, Vector2 corner, LotCells cells, float cell)
         {
-            float width = (Columns - (2f * TarpInset)) * cell;
-            float height = (Rows - (2f * TarpInset)) * cell;
+            float width = (cells.Across - (2f * TarpInset)) * cell;
+            float height = (cells.Down - (2f * TarpInset)) * cell;
             float side = 0.16f * cell;
-            var middle = new Vector2(Rim + (Columns / 2f), Rim + (Rows / 2f)) * cell;
+            Vector2 middle = corner + (new Vector2(LotOnPaper.Rim + (cells.Across / 2f), LotOnPaper.Rim + (cells.Down / 2f)) * cell);
             SetAbout(_tarp, Vector2.zero, width, height, TarpCut * cell);
             Shapes.FillPolygon(context, _tarp, _tarp.Length, middle + new Vector2(0.05f * cell, side + (0.1f * cell)), _ink.Shadow40);
             Shapes.FillPolygon(context, _tarp, _tarp.Length, middle + new Vector2(0f, side), _ink.TarpSide);

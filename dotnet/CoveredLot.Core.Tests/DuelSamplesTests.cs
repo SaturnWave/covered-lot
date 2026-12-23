@@ -30,7 +30,8 @@ namespace CoveredLot.Core.Tests
         {
             DuelsPicture page = DuelsOf(DuelSample.Page);
 
-            Assert.Equal(("Duels", "YOUR RATING", "1,586", false), (page.Title, page.RatingHeading, page.Rating, page.RatingSettles.HasValue));
+            Assert.Equal(("Duels", "YOUR RATING", "1,586", true), (page.Title, page.RatingHeading, page.Rating, page.IsSettled));
+            Assert.False(page.RatingSettles.HasValue);
             Assert.Equal(new[] { "13 WON", "4 DRAWN", "7 LOST" }, page.Counts.Select(count => count.Count + " " + count.Word));
             Assert.Equal(("START A DUEL", "Same lot, one try each. Fewest bays wins.", false), (page.Plate, page.PlateUnder, page.IsAsking));
             Assert.Equal(
@@ -71,7 +72,7 @@ namespace CoveredLot.Core.Tests
         {
             DuelsPicture page = DuelsOf(DuelSample.FirstVisit);
 
-            Assert.Equal(("1,500?", "The ? goes when your rating settles."), (page.Rating, DuelWords.Or(page.RatingSettles)));
+            Assert.Equal(("1,500?", false, "The ? goes when your rating settles."), (page.Rating, page.IsSettled, DuelWords.Or(page.RatingSettles)));
             Assert.Equal(new[] { "0 WON", "0 DRAWN", "0 LOST" }, page.Counts.Select(count => count.Count + " " + count.Word));
             Assert.Equal("0 OF 3", page.WaitingCount);
             Assert.Equal(new[] { "free", "free", "free" }, page.Waiting.Select(DuelWords.Of));

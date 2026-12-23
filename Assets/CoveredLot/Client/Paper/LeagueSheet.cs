@@ -204,7 +204,7 @@ namespace CoveredLot.Client.Paper
                 StyleNames.LeagueRow,
                 PlaceOf(row),
                 LeaguePrint.Sign(row.Sign, RowSign),
-                LeaguePrint.Fitted(StyleNames.LeagueRowName, row.Name));
+                PaperText.Fitted(StyleNames.LeagueRowName, row.Name));
             if (row.Tag.TryGet(out PlaceTagPicture? tag))
             {
                 element.Add(new PlaceTag(tag, RowTag));

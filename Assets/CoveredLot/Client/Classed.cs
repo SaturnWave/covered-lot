@@ -39,6 +39,13 @@ namespace CoveredLot.Client
             return label;
         }
 
+        /// <summary>Lets a press on the element, which is no plate, open what it tells of: a stub or a row of paper.</summary>
+        public static void OpenByAPress(VisualElement element, Action opened)
+        {
+            element.pickingMode = PickingMode.Position;
+            element.AddManipulator(new Clickable(opened));
+        }
+
         /// <summary>
         /// Makes the list, and the container after the children it already holds, have exactly this many elements: new
         /// ones are made at the end, and the last ones are dropped.

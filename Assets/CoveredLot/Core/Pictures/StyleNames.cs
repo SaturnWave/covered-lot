@@ -12,8 +12,8 @@ namespace CoveredLot.Core.Pictures
     /// HUD, ledger, lot and bays bands, tags, boosters, toasts, cards and mark sheet, the stage's pieces, tiles, ghosts,
     /// tags and blocker ring, the home screen, the rules, the code ticket, the owner's list, the problem screen, the
     /// development line and the debug overlay above it, and one class for each swatch; and of the paper design's screens
-    /// (docs/design-q198): the Daily Lot's page, the league's pages and the choice of a sign. Every colour, font, size and
-    /// spacing lives in CoveredLot.uss; these names are all the Client and the USS share.
+    /// (docs/design-q198): the Daily Lot's page, the league's pages and the choice of a sign, and the duels' page. Every
+    /// colour, font, size and spacing lives in CoveredLot.uss; these names are all the Client and the USS share.
     /// </summary>
     public static class StyleNames
     {
@@ -58,6 +58,10 @@ namespace CoveredLot.Core.Pictures
         public const string Press4 = "cl-press-four";
         public const string Press5 = "cl-press-five";
         public const string Press6 = "cl-press-six";
+
+        /// <summary>A plate that is held down while the server is asked, and one that takes no press for now.</summary>
+        public const string PlateAsking = "cl-plate-asking";
+        public const string PlateDull = "cl-plate-dull";
 
         public const string Icon = "cl-icon";
         public const string Token = "cl-token";
@@ -338,12 +342,30 @@ namespace CoveredLot.Core.Pictures
         public const string PaperSay = "cl-paper-say";
         public const string PaperBold = "cl-paper-bold";
 
+        /// <summary>The place of a line that is fitted to the room it has.</summary>
+        public const string PaperRoom = "cl-paper-room";
+
+        /// <summary>What is shown larger than it is laid out, as a ticket is where a window has more room than a phone.</summary>
+        public const string Enlarged = "cl-enlarged";
+
+        /// <summary>The part of a page that scrolls under the page's bar: its place, the window that cuts it off, the scroll and what scrolls.</summary>
+        public const string PageScroll = "cl-page-scroll";
+        public const string PageScrollWindow = "cl-page-scroll-window";
+        public const string PageScrollView = "cl-page-scroll-view";
+        public const string PageScrollPage = "cl-page-scroll-page";
+
         /// <summary>What lies on the paper: a lot under one big tarp, the tag with a win's gold, a punched hole, and a stack of coins.</summary>
         public const string CoveredLot = "cl-covered-lot";
         public const string GoldTag = "cl-gold-tag";
         public const string GoldTagWord = "cl-gold-tag-word";
         public const string Hole = "cl-hole";
         public const string Coins = "cl-coins";
+
+        /// <summary>A lot that is not printed yet, a place still free on the ground, and a small plate of ink over a tear line with its word.</summary>
+        public const string BlankLot = "cl-blank-lot";
+        public const string DashedPlace = "cl-dashed-place";
+        public const string InkPlate = "cl-ink-plate";
+        public const string InkPlateWord = "cl-ink-plate-word";
 
         /// <summary>The rubber stamp: its word, and under it a second line or the win's stars; in the dull ink for a day not solved.</summary>
         public const string Stamp = "cl-stamp";
@@ -428,11 +450,10 @@ namespace CoveredLot.Core.Pictures
         public const string DailyTotalWords = "cl-daily-total-words";
         public const string DailyReward = "cl-daily-reward";
 
-        /// <summary>The page's plates, the place of the league's, which is empty for a player who is not in it, and the plate that waits for the server.</summary>
+        /// <summary>The page's plates, and the place of the league's, which is empty for a player who is not in it.</summary>
         public const string DailyPlates = "cl-daily-plates";
         public const string DailyLeague = "cl-daily-league";
         public const string DailyLeagueNone = "cl-daily-league-none";
-        public const string DailyAsking = "cl-daily-asking";
 
         /// <summary>A plate of one word, as high as PLAY; the lower one stands under a ticket that has said how the day went.</summary>
         public const string WordPlate = "cl-word-plate";
@@ -451,6 +472,7 @@ namespace CoveredLot.Core.Pictures
         public const string SlipSentence = "cl-slip-sentence";
         public const string SlipTwo = "cl-slip-two";
         public const string SlipLine = "cl-slip-line";
+        public const string SlipLineNext = "cl-slip-line-next";
 
         /// <summary>
         /// The slip's plates: the main one, the others, a plate after another, one that stands alone, and the quiet way out
@@ -460,6 +482,7 @@ namespace CoveredLot.Core.Pictures
         public const string SlipLeaving = "cl-slip-leaving";
         public const string SlipNext = "cl-slip-next";
         public const string SlipOther = "cl-slip-other";
+        public const string SlipIcon = "cl-slip-icon";
         public const string SlipAlone = "cl-slip-alone";
         public const string SlipQuiet = "cl-slip-quiet";
         public const string SlipQuietWord = "cl-slip-quiet-word";
@@ -561,8 +584,7 @@ namespace CoveredLot.Core.Pictures
         public const string LeaguePoints = "cl-league-points";
         public const string LeaguePointsFigure = "cl-league-points-figure";
 
-        /// <summary>The room a line is fitted to, and a sign's place in a line.</summary>
-        public const string LeagueRoom = "cl-league-room";
+        /// <summary>A sign's place in a line.</summary>
         public const string LeagueSign = "cl-league-sign";
 
         /// <summary>The player's own row, a red plate: what it says in one line beside their own ticket, and else in two.</summary>
@@ -709,6 +731,97 @@ namespace CoveredLot.Core.Pictures
         public const string HomeTicketLeague = "cl-home-ticket-league";
         public const string HomeTicketCaptions = "cl-home-ticket-captions";
         public const string HomeTicketPlace = "cl-home-ticket-place";
+
+        /// <summary>
+        /// The duels' page, and what its paper is set for: a try that is not in, a rating that has not settled, and no duel
+        /// over yet. On it what the player does, and under or beside that the duels that are over.
+        /// </summary>
+        public const string Duels = "cl-duels";
+        public const string DuelsOpen = "cl-duels-open";
+        public const string DuelsUnsettled = "cl-duels-unsettled";
+        public const string DuelsNone = "cl-duels-none";
+        public const string DuelsPanes = "cl-duels-panes";
+        public const string DuelsAct = "cl-duels-act";
+        public const string DuelsResults = "cl-duels-results";
+
+        /// <summary>The small red heading of a duel's stub, and the line over a list: its name, and its count at the other end.</summary>
+        public const string DuelHeading = "cl-duel-heading";
+        public const string DuelListHead = "cl-duel-list-head";
+        public const string DuelListName = "cl-duel-list-name";
+
+        /// <summary>The ticket with the player's rating: its paper, and the stubs of the rating and of the counts.</summary>
+        public const string DuelRate = "cl-duel-rate";
+        public const string DuelRateTicket = "cl-duel-rate-ticket";
+        public const string DuelRatePaper = "cl-duel-rate-paper";
+        public const string DuelRating = "cl-duel-rating";
+        public const string DuelRatingFigure = "cl-duel-rating-figure";
+        public const string DuelRatingSettles = "cl-duel-rating-settles";
+        public const string DuelCounts = "cl-duel-counts";
+        public const string DuelCount = "cl-duel-count";
+        public const string DuelCountFigure = "cl-duel-count-figure";
+
+        /// <summary>The stub of a try that is not in, on top of the rating: its headline in two parts and its sentence; and the open try's lot on its corner.</summary>
+        public const string DuelTry = "cl-duel-try";
+        public const string DuelTryUnsent = "cl-duel-try-unsent";
+        public const string DuelTryStart = "cl-duel-try-start";
+        public const string DuelTryEnd = "cl-duel-try-end";
+        public const string DuelTrySentence = "cl-duel-try-sentence";
+        public const string OpenTryLot = "cl-open-try-lot";
+
+        /// <summary>The plate that starts a duel, its word over what a duel is; and the three small ones under it.</summary>
+        public const string DuelStart = "cl-duel-start";
+        public const string DuelStartWord = "cl-duel-start-word";
+        public const string DuelStartUnder = "cl-duel-start-under";
+        public const string DuelWays = "cl-duel-ways";
+        public const string DuelWay = "cl-duel-way";
+        public const string DuelWayWords = "cl-duel-way-words";
+
+        /// <summary>
+        /// The three places for results that wait, and those of them that stand beside a ticket with its code on it, which is
+        /// as wide as that needs: the player's half of a duel, and a friend's whole ticket with its two stubs.
+        /// </summary>
+        public const string DuelWaiting = "cl-duel-waiting";
+        public const string DuelPlaces = "cl-duel-places";
+        public const string DuelPlacesCoded = "cl-duel-places-coded";
+        public const string DuelHalf = "cl-duel-half";
+        public const string DuelFriend = "cl-duel-friend";
+        public const string DuelFriendTry = "cl-duel-friend-try";
+        public const string DuelFriendCode = "cl-duel-friend-code";
+
+        /// <summary>What a waiting try came to: its bays beside their word, or two words under each other.</summary>
+        public const string DuelBays = "cl-duel-bays";
+        public const string DuelBaysFigure = "cl-duel-bays-figure";
+        public const string DuelWords = "cl-duel-words";
+
+        /// <summary>A duel that is over, as a row of the list: won, lost, or without a result; its small ticket with the two halves.</summary>
+        public const string DuelRows = "cl-duel-rows";
+        public const string DuelRow = "cl-duel-row";
+        public const string DuelRowWon = "cl-duel-row-won";
+        public const string DuelRowLost = "cl-duel-row-lost";
+        public const string DuelRowVoid = "cl-duel-row-void";
+        public const string DuelRowFiller = "cl-duel-row-filler";
+        public const string DuelRowPaper = "cl-duel-row-paper";
+        public const string DuelRowMine = "cl-duel-row-mine";
+        public const string DuelRowTheirs = "cl-duel-row-theirs";
+        public const string DuelRowOutcome = "cl-duel-row-outcome";
+        public const string DuelRowWord = "cl-duel-row-word";
+        public const string DuelRowChange = "cl-duel-row-change";
+        public const string DuelRowBays = "cl-duel-row-bays";
+        public const string DuelRowUnsolved = "cl-duel-row-unsolved";
+        public const string DuelRowName = "cl-duel-row-name";
+        public const string DuelRowNameLine = "cl-duel-row-name-line";
+        public const string DuelRowTo = "cl-duel-row-to";
+        public const string DuelRowBadge = "cl-duel-row-badge";
+        public const string DuelRowSentence = "cl-duel-row-sentence";
+
+        /// <summary>In place of the list before the first: one ticket that is not printed yet, its head over its two halves.</summary>
+        public const string DuelBlank = "cl-duel-blank";
+        public const string DuelBlankHead = "cl-duel-blank-head";
+        public const string DuelBlankSay = "cl-duel-blank-say";
+        public const string DuelBlankHalves = "cl-duel-blank-halves";
+        public const string DuelBlankHalf = "cl-duel-blank-half";
+        public const string DuelBlankTo = "cl-duel-blank-to";
+
         /// <summary>The home on an inner screen held sideways, whose fold runs across the middle.</summary>
         public const string FoldAcross = "cl-fold-across";
 

@@ -43,7 +43,7 @@ namespace CoveredLot.Core.Tests
 
             DuelsPicture page = DuelsPicture.Of(Assert.IsType<AppScreen.Duels>(neverOnline.Screen));
 
-            Assert.Equal(("?", false), (page.Rating, page.RatingSettles.HasValue));
+            Assert.Equal(("?", false, "The ? goes when your rating settles."), (page.Rating, page.IsSettled, DuelWords.Or(page.RatingSettles)));
         }
 
         [Fact]

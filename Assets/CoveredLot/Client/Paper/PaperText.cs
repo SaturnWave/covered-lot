@@ -22,6 +22,14 @@ namespace CoveredLot.Client.Paper
             return label;
         }
 
+        /// <summary>A line that is drawn smaller when what stands beside it leaves it less room than it needs.</summary>
+        public static VisualElement Fitted(string className, string line)
+        {
+            var label = new FittedLabel(className);
+            label.Show(line);
+            return Classed.Box(StyleNames.PaperRoom, label);
+        }
+
         /// <summary>A sentence that breaks its lines at the width of its place, in the paper's print and with this class.</summary>
         public static Paragraph Sentence(string className, string text)
         {

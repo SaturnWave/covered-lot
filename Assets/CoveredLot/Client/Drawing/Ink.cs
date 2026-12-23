@@ -97,6 +97,8 @@ namespace CoveredLot.Client.Drawing
 
         public Color Shadow24 { get; private set; }
 
+        public Color Shadow26 { get; private set; }
+
         public Color Shadow28 { get; private set; }
 
         public Color Shadow30 { get; private set; }
@@ -125,6 +127,26 @@ namespace CoveredLot.Client.Drawing
 
         /// <summary>The edge of a paper ticket, seen under it.</summary>
         public Color PaperSide { get; private set; }
+
+        /// <summary>The same paper gone dull: the half of a duel that did not win.</summary>
+        public Color DullPaper { get; private set; }
+
+        /// <summary>The tear line between the two halves of a duel, which shows on both papers.</summary>
+        public Color DarkTear { get; private set; }
+
+        /// <summary>The dashes round a place that is still free, on the ground.</summary>
+        public Color FreePlace { get; private set; }
+
+        /// <summary>The underside of a tarp whose corner is turned back.</summary>
+        public Color TarpUnder { get; private set; }
+
+        /// <summary>The light along the fold that corner is turned over.</summary>
+        public Color TarpTurn { get; private set; }
+
+        /// <summary>The ring of a big tarp's eyelet.</summary>
+        public Color EyeletRim { get; private set; }
+
+        public Color EyeletHole { get; private set; }
 
         /// <summary>The paper's thickness at a punched hole's top.</summary>
         public Color HoleRim { get; private set; }
@@ -224,6 +246,7 @@ namespace CoveredLot.Client.Drawing
             BevelBottom = Get(style, "bevel-bottom", missing);
             Shadow22 = Get(style, "shadow-22", missing);
             Shadow24 = Get(style, "shadow-24", missing);
+            Shadow26 = Get(style, "shadow-26", missing);
             Shadow28 = Get(style, "shadow-28", missing);
             Shadow30 = Get(style, "shadow-30", missing);
             Shadow32 = Get(style, "shadow-32", missing);
@@ -238,6 +261,13 @@ namespace CoveredLot.Client.Drawing
             Gleam30 = Get(style, "gleam-30", missing);
             TicketDash = Get(style, "ticket-dash", missing);
             PaperSide = Get(style, "paper-side", missing);
+            DullPaper = Get(style, "dull-paper", missing);
+            DarkTear = Get(style, "dark-tear", missing);
+            FreePlace = Get(style, "free-place", missing);
+            TarpUnder = Get(style, "tarp-under", missing);
+            TarpTurn = Get(style, "tarp-turn", missing);
+            EyeletRim = Get(style, "eyelet-rim", missing);
+            EyeletHole = Get(style, "eyelet-hole", missing);
             HoleRim = Get(style, "hole-rim", missing);
             HoleWall = Get(style, "hole-wall", missing);
             HoleRing = Get(style, "hole-ring", missing);

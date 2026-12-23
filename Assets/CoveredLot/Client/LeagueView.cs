@@ -19,9 +19,6 @@ namespace CoveredLot.Client
     /// </summary>
     public sealed class LeagueView : PaperPage
     {
-        /// <summary>How long the server may take before the sheet says it is being asked: an answer sooner than this needs no word.</summary>
-        private const long AskingWordAfterMs = 800;
-
         private readonly Navigator _navigator;
         private readonly Action _screenChanged;
         private readonly PaperBar _bar;
@@ -33,8 +30,8 @@ namespace CoveredLot.Client
         private readonly VisualElement _pane = Classed.Element(StyleNames.LeaguePane, PickingMode.Ignore);
         private readonly VisualElement _tabs = Classed.Element(StyleNames.LeagueTabs, PickingMode.Ignore);
         private readonly SlipView _slip;
+        private readonly AskingWord _asking;
         private Option<AppScreen.League> _shown;
-        private Option<IVisualElementScheduledItem> _askingWord;
 
         public LeagueView(Navigator navigator, Ink ink, Action screenChanged)
             : base(ink, StyleNames.League)
@@ -48,6 +45,7 @@ namespace CoveredLot.Client
             _tabs.Add(_month);
             List = new LeagueList(ink, () => Do(navigator.ChooseSign));
             _slip = new SlipView(ink, PressSlip);
+            _asking = new AskingWord(this);
             Signs = new SignsView(ink, sign => Do(() => navigator.PickSign(sign)), () => Do(navigator.KeepSign));
             Column.Add(_bar);
             Column.Add(_panes);
@@ -91,7 +89,7 @@ namespace CoveredLot.Client
         public void Leave()
         {
             _shown = Option.None<AppScreen.League>();
-            StopTheAskingWord();
+            _asking.Stop();
         }
 
         protected override void Reprint()
@@ -137,7 +135,7 @@ namespace CoveredLot.Client
 
         private VisualElement SheetOf(LeaguePicture league)
         {
-            StopTheAskingWord();
+            _asking.Stop();
             switch (league.Body)
             {
                 case LeagueBodyPicture.Table table:
@@ -147,21 +145,12 @@ namespace CoveredLot.Client
                     return LeagueStart.Waiting(Ink, league, start.Waiting, Window, () => Do(_navigator.ShowDailyFromLeague));
                 case LeagueBodyPicture.Asking asking:
                     LeagueStart blank = LeagueStart.Blank(Ink, league, Window);
-                    _askingWord = Option.Some(schedule.Execute(() => blank.AddWord(asking.OneMoment)).StartingIn(AskingWordAfterMs));
+                    _asking.SayLater(() => blank.AddWord(asking.OneMoment));
                     return blank;
                 case LeagueBodyPicture.Empty:
                     return LeagueStart.Blank(Ink, league, Window);
                 default:
                     throw new ArgumentOutOfRangeException(nameof(league), "The league's page has no sheet for this.");
-            }
-        }
-
-        private void StopTheAskingWord()
-        {
-            if (_askingWord.TryGet(out IVisualElementScheduledItem? waiting))
-            {
-                waiting.Pause();
-                _askingWord = Option.None<IVisualElementScheduledItem>();
             }
         }
 

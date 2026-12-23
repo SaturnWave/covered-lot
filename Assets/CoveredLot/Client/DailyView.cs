@@ -19,9 +19,6 @@ namespace CoveredLot.Client
     /// </summary>
     public sealed class DailyView : PaperPage
     {
-        /// <summary>How long the server may take before the plate says it is being asked: an answer sooner than this needs no word.</summary>
-        private const long AskingWordAfterMs = 800;
-
         private readonly Navigator _navigator;
         private readonly Action _screenChanged;
         private readonly PaperBar _bar;
@@ -33,11 +30,11 @@ namespace CoveredLot.Client
         /// <summary>PLAY AGAIN under a phone's or a tall window's ticket, which is lower than the plate of a day still to play.</summary>
         private readonly WordPlate _playAgain;
         private readonly SlipView _slip;
+        private readonly AskingWord _asking;
 
         /// <summary>The day's ticket, under the bar, made anew for each page.</summary>
         private Option<DayTicket> _ticket;
         private Option<AppScreen.Daily> _shown;
-        private Option<IVisualElementScheduledItem> _askingWord;
 
         public DailyView(Navigator navigator, Ink ink, Action screenChanged)
             : base(ink, StyleNames.Daily)
@@ -51,6 +48,7 @@ namespace CoveredLot.Client
             Column.Add(Classed.Box(StyleNames.DailyPlates, _league, _play, _playAgain));
 
             _slip = new SlipView(ink, PressSlip);
+            _asking = new AskingWord(this);
             Add(_slip);
         }
 
@@ -136,15 +134,12 @@ namespace CoveredLot.Client
             _playAgain.style.display = isLow ? DisplayStyle.Flex : DisplayStyle.None;
             plate.SetTone(picture.Face is DailyFacePicture.Solved ? PlateTone.Dark : PlateTone.Accent);
             plate.Word = picture.Plate;
-            plate.EnableInClassList(StyleNames.DailyAsking, picture.IsAsking);
-            if (_askingWord.TryGet(out IVisualElementScheduledItem? waiting))
+            plate.EnableInClassList(StyleNames.PlateAsking, picture.IsAsking);
+            _asking.Stop();
+            if (picture.IsAsking)
             {
-                waiting.Pause();
+                _asking.SayLater(() => plate.Word = picture.AskingPlate);
             }
-
-            _askingWord = picture.IsAsking
-                ? Option.Some(schedule.Execute(() => plate.Word = picture.AskingPlate).StartingIn(AskingWordAfterMs))
-                : Option.None<IVisualElementScheduledItem>();
         }
 
         private void Play()

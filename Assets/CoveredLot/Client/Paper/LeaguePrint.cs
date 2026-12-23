@@ -60,7 +60,7 @@ namespace CoveredLot.Client.Paper
         {
             VisualElement row = Classed.Box(
                 StyleNames.LeaguePlace,
-                Fitted(StyleNames.LeaguePlaceNumber, place.Number),
+                PaperText.Fitted(StyleNames.LeaguePlaceNumber, place.Number),
                 Classed.Box(
                     StyleNames.LeaguePlaceAside,
                     PaperText.Print(StyleNames.LeaguePlaceEnd, place.End),
@@ -74,14 +74,6 @@ namespace CoveredLot.Client.Paper
             StyleNames.LeaguePoints,
             PaperText.Print(StyleNames.LeaguePointsFigure, points),
             PaperText.Caption(word));
-
-        /// <summary>A line that is drawn smaller when what stands beside it leaves it less room than it needs.</summary>
-        public static VisualElement Fitted(string className, string line)
-        {
-            var label = new FittedLabel(className);
-            label.Show(line);
-            return Classed.Box(StyleNames.LeagueRoom, label);
-        }
 
         /// <summary>A player's sign in its place, which stays empty for a player who has none.</summary>
         public static VisualElement Sign(Option<Icon> sign, float size)

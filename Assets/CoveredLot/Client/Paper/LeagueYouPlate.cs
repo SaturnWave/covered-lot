@@ -54,7 +54,7 @@ namespace CoveredLot.Client.Paper
             AddTag(who, you, height: 22f);
             VisualElement place = Classed.Box(
                 StyleNames.LeagueYouStand,
-                LeaguePrint.Fitted(StyleNames.LeagueYouPlace, you.Place.Whole),
+                PaperText.Fitted(StyleNames.LeagueYouPlace, you.Place.Whole),
                 PaperText.Print(StyleNames.LeagueYouOf, you.Place.Of));
             place.EnableInClassList(StyleNames.LeagueYouLong, you.Place.Number.Length > 1);
             VisualElement points = Classed.Box(

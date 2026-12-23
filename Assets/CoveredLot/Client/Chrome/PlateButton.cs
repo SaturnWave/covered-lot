@@ -71,7 +71,7 @@ namespace CoveredLot.Client.Chrome
             if (clicked is not null)
             {
                 AddToClassList(StyleNames.Pressable);
-                this.AddManipulator(new Clickable(clicked));
+                this.AddManipulator(new Clickable(Press));
             }
 
             generateVisualContent += DrawBase;
@@ -81,8 +81,22 @@ namespace CoveredLot.Client.Chrome
         /// <summary>The face, which holds the plate's content.</summary>
         public PlateFace Face { get; }
 
+        /// <summary>
+        /// Whether the plate takes no press for now, as PLAY does until a code is whole: it is pushed in, its base gone under
+        /// it and its print faint.
+        /// </summary>
+        public bool IsDull
+        {
+            get => ClassListContains(StyleNames.PlateDull);
+            set
+            {
+                EnableInClassList(StyleNames.PlateDull, value);
+                Face.style.translate = value ? new Translate(0f, _depth) : StyleKeyword.Null;
+            }
+        }
+
         /// <summary>Does what a press does, as the development builds' captures run presses a plate.</summary>
-        internal void ScriptPress() => _clicked?.Invoke();
+        internal void ScriptPress() => Press();
 
         /// <summary>Sets the plate's tone (its colours), taking any other tone off.</summary>
         public void SetTone(PlateTone tone)
@@ -91,6 +105,14 @@ namespace CoveredLot.Client.Chrome
             foreach (string each in StyleNames.Tones)
             {
                 EnableInClassList(each, each == toneClass);
+            }
+        }
+
+        private void Press()
+        {
+            if (!IsDull)
+            {
+                _clicked?.Invoke();
             }
         }
 

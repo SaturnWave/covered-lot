@@ -86,7 +86,7 @@ namespace CoveredLot.Client
         {
             VisualElement cameTo = Classed.Box(
                 StyleNames.ClosedCameTo,
-                LeaguePrint.Fitted(StyleNames.ClosedHeading, closed.Heading),
+                PaperText.Fitted(StyleNames.ClosedHeading, closed.Heading),
                 Classed.Box(StyleNames.ClosedGot, LeaguePrint.Place(closed.Place), LeaguePrint.Points(closed.Points, closed.PointsWord)));
             var stubs = new List<VisualElement> { cameTo };
             VisualElement front = Classed.Box(StyleNames.ClosedFront, cameTo);

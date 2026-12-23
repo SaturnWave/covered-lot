@@ -570,10 +570,20 @@ namespace CoveredLot.Client.Drawing
         /// draws two lengths. The painter's dash pattern is not used, so that every shape dashes the same way. Each side's
         /// part of a dash is its own stroke, cut square at the corner (<see cref="DashedSides"/> gives them).
         /// </summary>
-        public static void StrokeDashedPolygon(Painter2D painter, Vector2[] points, int count, Vector2 offset, float dash, float gap)
+        public static void StrokeDashedPolygon(Painter2D painter, Vector2[] points, int count, Vector2 offset, float dash, float gap) =>
+            StrokeRuns(painter, DashedSides(points, count, offset, dash, gap));
+
+        /// <summary>
+        /// Strokes the dashes of a run of lines from its first point to its last, dash, then gap, as
+        /// <see cref="StrokeDashedPolygon"/> does those of a closed one.
+        /// </summary>
+        public static void StrokeDashedRun(Painter2D painter, Vector2[] points, int count, float dash, float gap) =>
+            StrokeRuns(painter, Dashes(points, count, count - 1, Vector2.zero, dash, gap));
+
+        private static void StrokeRuns(Painter2D painter, List<Vector2[]> runs)
         {
             painter.BeginPath();
-            foreach (Vector2[] run in DashedSides(points, count, offset, dash, gap))
+            foreach (Vector2[] run in runs)
             {
                 for (int index = 1; index < run.Length; index++)
                 {
@@ -589,13 +599,17 @@ namespace CoveredLot.Client.Drawing
         /// The dashes of a closed polygon, dash then gap from its first corner round, each as the points it runs through: a
         /// dash that reaches a corner turns it, so it holds the corner's point too.
         /// </summary>
-        public static List<Vector2[]> DashedSides(Vector2[] points, int count, Vector2 offset, float dash, float gap)
+        public static List<Vector2[]> DashedSides(Vector2[] points, int count, Vector2 offset, float dash, float gap) =>
+            Dashes(points, count, count, offset, dash, gap);
+
+        /// <summary>The dashes along this many sides from the first point on: all of a closed polygon's, or all but the one that would close it.</summary>
+        private static List<Vector2[]> Dashes(Vector2[] points, int count, int sides, Vector2 offset, float dash, float gap)
         {
             var dashes = new List<Vector2[]>();
             var run = new List<Vector2>();
             float into = 0f;
             bool drawing = true;
-            for (int side = 0; side < count; side++)
+            for (int side = 0; side < sides; side++)
             {
                 Vector2 a = points[side] + offset;
                 Vector2 b = points[(side + 1) % count] + offset;
