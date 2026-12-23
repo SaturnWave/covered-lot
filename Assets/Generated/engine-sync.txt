@@ -1,5 +1,5 @@
 engine-repository https://github.com/SaturnWave/puzzle-engine
-engine-commit 25c5e33373644baebe887f659195412294c62c3b
+engine-commit 15f0c620db9408de358bb390a0b9f0b28ca03865
 dotnet-sdk 10.0.400
 configuration Release
 greybox greybox-jam-1 packs/jam/greybox/greybox-jam.plan.json

@@ -45,6 +45,7 @@ namespace CoveredLot.Core.Tests
         [InlineData("{'event':'gold_change','client_time_s':1,'source':'spare','amount':-30,'balance':90}")]
         [InlineData("{'event':'gold_change','client_time_s':1,'source':'skin','amount':-1500,'balance':90}")]
         [InlineData("{'event':'ad_rewarded','client_time_s':1,'grant':'rewind','first_game':'completed','ads_this_attempt':1,'ads_this_session':1,'ads_this_utc_day':3}")]
+        [InlineData("{'event':'ad_rewarded','client_time_s':1,'grant':'life','first_game':'completed','ads_this_attempt':0,'ads_this_session':1,'ads_this_utc_day':3}")]
         public void An_event_as_shared_section_5_writes_it_passes(string json) => Assert.Empty(Problems(json));
 
         [Theory]
@@ -96,6 +97,12 @@ namespace CoveredLot.Core.Tests
         [InlineData("{'event':'gold_change','client_time_s':1,'source':'test_grant','amount':-5,'balance':0}", "gold_change.amount")]
         [InlineData("{'event':'ad_rewarded','client_time_s':1,'grant':'spare','first_game':'in_progress','ads_this_attempt':1,'ads_this_session':1,"
             + "'ads_this_utc_day':1}", "ad_rewarded.first_game")]
+        [InlineData("{'event':'ad_rewarded','client_time_s':1,'grant':'spare','first_game':'completed','ads_this_attempt':0,'ads_this_session':1,"
+            + "'ads_this_utc_day':1}", "ad_rewarded.ads_this_attempt")]
+        [InlineData("{'event':'ad_rewarded','client_time_s':1,'grant':'life','first_game':'completed','ads_this_attempt':1,'ads_this_session':1,"
+            + "'ads_this_utc_day':1}", "ad_rewarded.ads_this_attempt")]
+        [InlineData("{'event':'ad_rewarded','client_time_s':1,'grant':'gold','first_game':'completed','ads_this_attempt':1,'ads_this_session':1,"
+            + "'ads_this_utc_day':1}", "ad_rewarded.grant")]
         public void An_event_that_departs_from_section_5_is_refused_at_its_field(string json, string field) =>
             Assert.Contains(Problems(json), problem => problem.StartsWith(field + ":", StringComparison.Ordinal));
 

@@ -48,7 +48,7 @@ namespace CoveredLot.PlayDataCheck
         private static readonly string[] OfferTypes = { "spare_vial", "spare_slot", "rewind", "ad_spare", "ad_rewind" };
         private static readonly string[] Answers = { "my_mistake", "unfair", "didnt_know" };
         private static readonly string[] Sources = { "win", "daily", "spare", "rewind", "purchase", "test_grant", "skin" };
-        private static readonly string[] Grants = { "spare", "rewind" };
+        private static readonly string[] Grants = { "spare", "rewind", "life" };
         private static readonly string[] FirstGames = { "completed" };
 
         /// <summary>The events §5 says how the package writes.</summary>
@@ -127,11 +127,7 @@ namespace CoveredLot.PlayDataCheck
                     GoldChange(fields);
                     return;
                 case Written.AdRewarded:
-                    fields.Word("grant", Grants);
-                    fields.Word("first_game", FirstGames);
-                    fields.Whole("ads_this_attempt", 1);
-                    fields.Whole("ads_this_session", 1);
-                    fields.Whole("ads_this_utc_day", 1);
+                    AdRewarded(fields);
                     return;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(written), written, "Unknown written event.");
@@ -373,6 +369,31 @@ namespace CoveredLot.PlayDataCheck
             }
 
             fields.Whole("balance", 0);
+        }
+
+        /// <summary>
+        /// ad_rewarded: what the ad granted, the first game completed, and the ads of the attempt, of the game session and of
+        /// the UTC day, this one counted; a life belongs to no attempt, so its ads of the attempt are 0.
+        /// </summary>
+        private static void AdRewarded(EventFields fields)
+        {
+            Option<string> grant = fields.Word("grant", Grants);
+            fields.Word("first_game", FirstGames);
+            if (!grant.HasValue)
+            {
+                fields.Skip("ads_this_attempt");
+            }
+            else if (grant == Option.Some("life"))
+            {
+                fields.Whole("ads_this_attempt", 0, 0);
+            }
+            else
+            {
+                fields.Whole("ads_this_attempt", 1);
+            }
+
+            fields.Whole("ads_this_session", 1);
+            fields.Whole("ads_this_utc_day", 1);
         }
 
         private static bool SpendsGold(string source) => source == "spare" || source == "rewind" || source == "skin";

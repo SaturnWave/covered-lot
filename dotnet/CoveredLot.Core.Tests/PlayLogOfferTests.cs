@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Data;
@@ -79,16 +80,19 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("1", Field(result, "offers_shown_this_session"));
         }
 
-        [Fact]
-        public void A_simulated_ad_counts_toward_the_session_and_the_day_and_logs_its_grant_and_caps()
+        [Theory]
+        [InlineData(AdGrant.Spare, 1, "\"spare\"")]
+        [InlineData(AdGrant.Life, 0, "\"life\"")]
+        public void A_simulated_ad_counts_toward_the_session_and_the_day_and_logs_its_grant_and_caps(AdGrant grant, int thisAttempt, string word)
         {
-            PlayData watched = Begun().AdWatched(AdGrant.Spare, FirstGame.Completed, new AdCount(1), At(7));
+            PlayData watched = Begun().AdWatched(grant, FirstGame.Completed, new AdCount(thisAttempt), At(7));
             JsonObject ad = Events(watched)[1];
 
             Assert.Equal(new AdCount(1), watched.Counters.RewardedAdsThisSession);
             Assert.Equal("ad_rewarded", Name(ad));
-            Assert.Equal("\"spare\"", Field(ad, "grant"));
-            Assert.Equal(new[] { "1", "1", "1" }, new[] { Field(ad, "ads_this_attempt"), Field(ad, "ads_this_session"), Field(ad, "ads_this_utc_day") });
+            Assert.Equal(word, Field(ad, "grant"));
+            Assert.Equal(thisAttempt.ToString(CultureInfo.InvariantCulture), Field(ad, "ads_this_attempt"));
+            Assert.Equal(new[] { "1", "1" }, new[] { Field(ad, "ads_this_session"), Field(ad, "ads_this_utc_day") });
         }
 
         [Fact]
