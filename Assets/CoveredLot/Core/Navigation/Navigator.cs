@@ -4,6 +4,7 @@ using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
+using CoveredLot.Core.Insights;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Session;
@@ -58,8 +59,8 @@ namespace CoveredLot.Core.Navigation
     /// (Q88), but with no gold and the first game going on (Q97). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
     /// starts again from Level 1 of a new pack, or the owner switching forms, keeps theirs. The screens of the Daily Lot, the
-    /// league, the duels and the shop, and the player's lives, are the class's other parts. An action that does not apply to
-    /// the screen shown, or to the player, changes nothing.
+    /// league, the duels and the shop, and the player's lives and Insight, are the class's other parts. An action that
+    /// does not apply to the screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -89,13 +90,6 @@ namespace CoveredLot.Core.Navigation
         /// (<see cref="LeavesHome"/>).
         /// </summary>
         private bool _ownerFromHome;
-
-        /// <summary>
-        /// The cover each level's Insight showed, by the level's index in the list of the catalogue open: once per level
-        /// (Q28), and carried over to the level's every new session (Q42). At most one for each entry; a new catalogue
-        /// starts with none.
-        /// </summary>
-        private readonly Dictionary<int, PieceId> _insights = new Dictionary<int, PieceId>();
 
         /// <summary>The play clock every session's record takes its times from (P12 item 8).</summary>
         private readonly IPlayClock _clock;
@@ -163,8 +157,8 @@ namespace CoveredLot.Core.Navigation
         /// records take their times from <paramref name="clock"/>; it tells <paramref name="attempts"/> each attempt it
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player what
-        /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels, the shop and the lives, once each
-        /// is open to them. Its fail screens offer the rewarded ads <paramref name="ads"/> says (Q200).
+        /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels, the shop, the lives and Insight,
+        /// once each is open to them. Its fail screens offer the rewarded ads <paramref name="ads"/> says (Q200).
         /// </summary>
         public Navigator(
             ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
@@ -200,6 +194,7 @@ namespace CoveredLot.Core.Navigation
             }
 
             _lives = desks.Lives;
+            _insight = desks.Insight;
 
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? kept))
@@ -227,6 +222,7 @@ namespace CoveredLot.Core.Navigation
             _duels = Option.None<DuelDesk>();
             _shop = Option.None<ShopDesk>();
             _lives = Option.None<LivesDesk>();
+            _insight = Option.None<InsightDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }
@@ -415,40 +411,6 @@ namespace CoveredLot.Core.Navigation
         /// or in a duel is played once. The win card's Play again and the top bar's Restart show only then.
         /// </summary>
         public bool CanPlayAgain => Screen is AppScreen.Playing;
-
-        /// <summary>
-        /// Whether the player has Insight at all (P12 item 4): in the greybox only a player who does not play in order, the
-        /// owner, as the debug grant, and a navigator made over a catalogue; testers get none (Q93). No one has it in a try at
-        /// the Daily Lot or in a duel, where nothing helps the player (K7).
-        /// </summary>
-        public bool HasInsight => !PlaysInOrder && !PlaysATry;
-
-        /// <summary>
-        /// Whether the level in play can still use its Insight: the player has Insight (<see cref="HasInsight"/>); once per
-        /// level (Q28); and only while the level is in play with a vehicle shown covered.
-        /// </summary>
-        public bool CanUseInsight =>
-            Screen is AppScreen.Playing playing
-            && HasInsight
-            && !_insights.ContainsKey(playing.Index)
-            && playing.Session.Outcome is Outcome.InPlay
-            && AnyShownCovered(playing.Session);
-
-        /// <summary>
-        /// Uses the level's Insight on the vehicle when <see cref="CanUseInsight"/> and the engine shows its colour; the
-        /// level then keeps that cover for its every new session. Otherwise nothing changes. Returns whether the colour was
-        /// shown.
-        /// </summary>
-        public bool UseInsight(PieceId piece)
-        {
-            if (!CanUseInsight || !(Screen is AppScreen.Playing playing) || !playing.Session.UseInsight(piece))
-            {
-                return false;
-            }
-
-            _insights[playing.Index] = piece;
-            return true;
-        }
 
         /// <summary>The open catalogue's entries: the Example, then Level 1 to N; none before one is open, and for one that did not load.</summary>
         private ReadOnlyArray<CatalogueEntry> Entries =>
@@ -704,12 +666,12 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The catalogue's first screen: its level list, or the problem screen when it did not load, which has no list. The
-        /// levels' Insight covers go: they are kept by index, and a new catalogue's indices name other levels (the owner's
-        /// form switch), so its levels start with their Insight unused.
+        /// covers shown with no desk to keep them go: they are kept by index, and a new catalogue's indices name other levels
+        /// (the owner's form switch), so its levels start with their Insight unused.
         /// </summary>
         private AppScreen Opened(CatalogueResult catalogue)
         {
-            _insights.Clear();
+            _coversShown.Clear();
             AppScreen screen = catalogue switch
             {
                 CatalogueResult.Ready ready => new AppScreen.LevelList(ready.Entries),
@@ -750,7 +712,8 @@ namespace CoveredLot.Core.Navigation
             }
 
             StarRating rating = Stars.For(session.Peak, session.Entry.PeakPar);
-            Gold paid = TestGold.ForWin(session.Entry, rating, _stars.Of(level));
+            Option<StarRating> before = _stars.Of(level);
+            Gold paid = TestGold.ForWin(session.Entry, rating, before);
             _gold = new Gold(_gold.Value + paid.Value);
             _stars = _stars.Won(level, rating);
             _firstGame = FirstGame.Completed;
@@ -765,14 +728,19 @@ namespace CoveredLot.Core.Navigation
                 _book.GoldChanged(GoldSource.Win, paid, _gold);
             }
 
+            if (!before.HasValue)
+            {
+                WonForTheFirstTime(session.Entry);
+            }
+
             return paid;
         }
 
         /// <summary>
         /// The session's attempt at this index ended at a tap, while the session is the one on screen (a session the screen
         /// has left is no longer the navigator's): a win pays its gold and moves a tester's next level on, and the log hears
-        /// how it ended; a fail takes its life, if it costs one (<see cref="AttemptFailed"/>), and waits for its facts
-        /// (<see cref="FailFacts"/>), which decide whether it may go on.
+        /// how it ended; a fail takes its life, if it costs one (<see cref="AttemptFailed"/>), may make Insight's teaching due
+        /// (<see cref="FailedOn"/>), and waits for its facts (<see cref="FailFacts"/>), which decide whether it may go on.
         /// </summary>
         private void Ended(int index, GameSession? session, Outcome outcome)
         {
@@ -789,6 +757,7 @@ namespace CoveredLot.Core.Navigation
             }
 
             AttemptFailed(index);
+            FailedOn(index);
             var fail = new FailInPlay(playing.Session, LevelNumberOf(index), EndedByOf(outcome));
             _fail = Option.Some(fail);
             if (!fail.Level.HasValue || !playing.Session.FailToAnalyse().TryGet(out FailedAttempt? failed))
@@ -986,7 +955,7 @@ namespace CoveredLot.Core.Navigation
             GameSession? made = null;
             var session = new GameSession(Entries[index], _clock, ended: outcome => Ended(index, made, outcome));
             made = session;
-            if (_insights.TryGetValue(index, out PieceId cover))
+            if (CoverLiftedOn(index).TryGet(out PieceId cover))
             {
                 // The level's Insight carries over to its every new session; a fresh attempt always allows it.
                 _ = session.CarryInsight(cover);

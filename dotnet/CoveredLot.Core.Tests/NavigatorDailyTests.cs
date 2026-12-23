@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Insights;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
@@ -453,6 +454,38 @@ namespace CoveredLot.Core.Tests
             Assert.False(navigator.AsksBeforeLeaving.HasValue);
         }
 
+        [Fact]
+        public void The_first_try_that_solves_the_day_earns_an_Insight_charge_and_a_later_one_none()
+        {
+            var insight = MemoryInsightBooks.WithCharges(1);
+            Navigator navigator = Started(Desks.None.With(new InsightDesk(insight)));
+            GameSession firstOfToday = Begun(navigator);
+            bool inTheTry = navigator.HasInsight;
+            LotPlays.WinAtPar(firstOfToday);
+            int solved = navigator.InsightCharges.Or(-1);
+            navigator.LeaveTheTry();
+            TurnTheDay(1);
+            navigator.LeaveDaily();
+            LotPlays.Lose(Begun(navigator));
+            navigator.LeaveTheTry();
+            navigator.PlayDaily();
+            LotPlays.WinAtPar(SessionInPlay(navigator));
+
+            Assert.Equal((false, 2, 2), (inTheTry, solved, navigator.InsightCharges.Or(-1)));
+        }
+
+        [Fact]
+        public void A_day_solved_before_Insight_is_taught_earns_no_charge()
+        {
+            var insight = new MemoryInsightBooks();
+            Navigator navigator = Started(Desks.None.With(new InsightDesk(insight)));
+
+            LotPlays.WinAtPar(Begun(navigator));
+
+            Assert.False(navigator.InsightCharges.HasValue);
+            Assert.Empty(insight.Written);
+        }
+
         private static void AssertTheLevelsMovesDoNothing(Navigator navigator)
         {
             AppScreen before = navigator.Screen;
@@ -474,7 +507,10 @@ namespace CoveredLot.Core.Tests
         }
 
         /// <summary>The navigator of a game just started, over the books and the saves kept so far.</summary>
-        private Navigator Started()
+        private Navigator Started() => Started(Desks.None);
+
+        /// <summary>The same, of a game with these desks beside the Daily Lot's.</summary>
+        private Navigator Started(Desks others)
         {
             var desk = new DailyDesk(_books, _server, () => new UtcInstant(_phone.ToUnixTimeSeconds()), new ManualClock(0));
             return new Navigator(
@@ -485,7 +521,7 @@ namespace CoveredLot.Core.Tests
                 new RecordingAttemptLog(_told),
                 new RecordingOfferBook(_told),
                 new LaterAnalyst(),
-                Desks.None.With(desk))
+                others.With(desk))
             {
                 ScreenUpdated = () => _changes++,
             };

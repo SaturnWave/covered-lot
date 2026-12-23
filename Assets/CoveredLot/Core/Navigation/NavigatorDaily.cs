@@ -88,10 +88,11 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>The desk's way to the player's gold, and to the screen when an answer changed what it shows.</summary>
+        /// <summary>The desk's way to the player's gold and Insight charges, and to the screen when an answer changed what it shows.</summary>
         private void Follow(DailyDesk desk)
         {
             desk.Earned = EarnedAtTheDaily;
+            desk.DaySolved = SolvedADaily;
             desk.Changed = () => ShowWhatChanged(desk);
         }
 

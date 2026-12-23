@@ -63,6 +63,9 @@ namespace CoveredLot.Core.Daily
         /// <summary>What to do with gold the player has just earned. Nothing by default.</summary>
         public Action<Gold> Earned { get; set; } = _ => { };
 
+        /// <summary>What to do when the try that pays has solved its day's lot, once its gold is earned. Nothing by default.</summary>
+        public Action DaySolved { get; set; } = () => { };
+
         /// <summary>
         /// What to do when the sending of records has come to an end: the server has answered for each, or gave no answer to one,
         /// which waits on (<see cref="IsWaiting"/>). The league asks for its table then. Nothing by default.
@@ -247,11 +250,17 @@ namespace CoveredLot.Core.Daily
             }
 
             int solved = SolvedDays;
-            int gold = play.Counts && end == DailyEnd.Won ? WinGold.Value : 0;
+            bool pays = play.Counts && end == DailyEnd.Won;
+            int gold = pays ? WinGold.Value : 0;
             gold += solved > solvedBefore && DailyReward.At(solved).TryGet(out DailyReward? reward) ? reward.Gold.Value : 0;
             if (gold > 0)
             {
                 Earned(new Gold(gold));
+            }
+
+            if (pays)
+            {
+                DaySolved();
             }
 
             SendWaiting();
