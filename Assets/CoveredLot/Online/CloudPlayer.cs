@@ -22,9 +22,9 @@ namespace CoveredLot.Online
     /// The game's player on Unity Cloud (Q171): an anonymous account in the project's one environment, production (U30),
     /// signed in through Unity's Authentication package with Targeting off, so signing in sends no device attributes. The
     /// player calls the game's Cloud Code module over HTTPS with its own token, which is Cloud Code's public client API,
-    /// and deletes its own data and its account as the phone will. The Daily Lot and the league sign in the installation's
-    /// player (<see cref="SignIn"/>, through <see cref="InstallationPlayer"/>); the sign-in test, which runs on demand,
-    /// signs in new ones. Each call is a coroutine that reports its outcome once, when it ends; the player's token is read
+    /// and deletes its own data and its account as the phone will. The Daily Lot, the league and the duels sign in the
+    /// installation's player (<see cref="SignIn"/>, through <see cref="InstallationPlayer"/>); the sign-in test, which runs
+    /// on demand, signs in new ones. Each call is a coroutine that reports its outcome once, when it ends; the player's token is read
     /// when a request is made and is never kept or logged. Each answer's Date header, the server's clock, goes to
     /// <see cref="ServerClockRead"/>.
     /// </summary>
@@ -186,34 +186,18 @@ namespace CoveredLot.Online
         /// Asks the module's GetDaily for the lot of the server's day, which opens the player's first try at it unless it is
         /// open or counted (Q182), and reports the answer as the phone reads it.
         /// </summary>
-        public IEnumerator GetDaily(Action<CloudOutcome<DailyAnswer>> report)
-        {
-            ModuleCall call = ModuleCall.GetDaily();
-            CloudOutcome<string> reply = Unanswered(call);
-            yield return Send(call, outcome => reply = outcome);
-            report(Read(call, reply, DailyAnswerJson.ReadDaily));
-        }
+        public IEnumerator GetDaily(Action<CloudOutcome<DailyAnswer>> report) => Ask(ModuleCall.GetDaily(), DailyAnswerJson.ReadDaily, report);
 
         /// <summary>Sends the record of a first try at the Daily Lot that has ended to the module's SubmitDaily, and reports its answer.</summary>
-        public IEnumerator SubmitDaily(ActionRecord<Exit> record, Action<CloudOutcome<DailyRecordAnswer>> report)
-        {
-            ModuleCall call = ModuleCall.SubmitDaily(record);
-            CloudOutcome<string> reply = Unanswered(call);
-            yield return Send(call, outcome => reply = outcome);
-            report(Read(call, reply, DailyAnswerJson.ReadRecordAnswer));
-        }
+        public IEnumerator SubmitDaily(ActionRecord<Exit> record, Action<CloudOutcome<DailyRecordAnswer>> report) =>
+            Ask(ModuleCall.SubmitDaily(record), DailyAnswerJson.ReadRecordAnswer, report);
 
         /// <summary>
         /// Asks the module's GetLeague how the player stands in the league (Q184 to Q190), with the month's table when asked
         /// for, and reports the answer as the phone reads it. A player with a counted first try joins their groups with it.
         /// </summary>
-        public IEnumerator GetLeague(bool withMonth, Action<CloudOutcome<LeagueAnswer>> report)
-        {
-            ModuleCall call = ModuleCall.GetLeague(withMonth);
-            CloudOutcome<string> reply = Unanswered(call);
-            yield return Send(call, outcome => reply = outcome);
-            report(Read(call, reply, LeagueAnswerJson.ReadLeague));
-        }
+        public IEnumerator GetLeague(bool withMonth, Action<CloudOutcome<LeagueAnswer>> report) =>
+            Ask(ModuleCall.GetLeague(withMonth), LeagueAnswerJson.ReadLeague, report);
 
         /// <summary>Takes the player out of their league groups and forgets their results, through the module's LeaveLeague (Q190).</summary>
         public IEnumerator LeaveLeague(Action<CloudOutcome> report) => Do(ModuleCall.LeaveLeague(), report);
@@ -221,8 +205,50 @@ namespace CoveredLot.Online
         /// <summary>Stands this sign beside the player's name, or none, through the module's ChooseSign (Q101).</summary>
         public IEnumerator ChooseSign(Option<PlayerSign> sign, Action<CloudOutcome> report) => Do(ModuleCall.ChooseSign(sign), report);
 
+        /// <summary>
+        /// Asks the module's StartDuel for a rated duel's lot, which opens the player's try at it unless one is open (Q191),
+        /// and reports the answer as the phone reads it.
+        /// </summary>
+        public IEnumerator StartDuel(Action<CloudOutcome<DuelStartAnswer>> report) => Ask(ModuleCall.StartDuel(), DuelAnswerJson.ReadStart, report);
+
+        /// <summary>Asks the module's CreateFriendDuel for a friend duel's lot, which opens the player's try at it unless one is open (Q196).</summary>
+        public IEnumerator CreateFriendDuel(Action<CloudOutcome<DuelStartAnswer>> report) =>
+            Ask(ModuleCall.CreateFriendDuel(), DuelAnswerJson.ReadStart, report);
+
+        /// <summary>Asks the module's JoinFriendDuel for the lot of the friend duel the code leads to, which opens the player's try at it.</summary>
+        public IEnumerator JoinFriendDuel(FriendCode code, Action<CloudOutcome<DuelJoinAnswer>> report) =>
+            Ask(ModuleCall.JoinFriendDuel(code), DuelAnswerJson.ReadJoin, report);
+
+        /// <summary>Sends the record of a duel's try that has ended to the module's SubmitDuel, and reports its answer.</summary>
+        public IEnumerator SubmitDuel(ActionRecord<Exit> record, Action<CloudOutcome<DuelRecordAnswer>> report) =>
+            Ask(ModuleCall.SubmitDuel(record), DuelAnswerJson.ReadRecordAnswer, report);
+
+        /// <summary>Asks the module's GetDuels for the player's rating, their open try, their waiting results and their past ones (Q194).</summary>
+        public IEnumerator GetDuels(Action<CloudOutcome<DuelsAnswer>> report) => Ask(ModuleCall.GetDuels(), DuelAnswerJson.ReadDuels, report);
+
+        /// <summary>Asks the module's GetDuel for the lot and the tries of a duel of the player's that is over.</summary>
+        public IEnumerator GetDuel(DuelId duel, Action<CloudOutcome<DuelReplaysAnswer>> report) =>
+            Ask(ModuleCall.GetDuel(duel), DuelAnswerJson.ReadReplays, report);
+
+        /// <summary>Asks the module's BlockOpponent that the player never meets the duel's opponent again.</summary>
+        public IEnumerator BlockOpponent(DuelId duel, Action<CloudOutcome<DuelBlockAnswer>> report) =>
+            Ask(ModuleCall.BlockOpponent(duel), DuelAnswerJson.ReadBlock, report);
+
+        /// <summary>Asks the module's GetRatingBoard for the board's top and where the player stands (Q194).</summary>
+        public IEnumerator GetRatingBoard(Action<CloudOutcome<RatingBoardAnswer>> report) =>
+            Ask(ModuleCall.GetRatingBoard(), RatingBoardJson.ReadBoard, report);
+
         /// <summary>Deletes the player's Cloud Save data, in each access class, through the module's DeleteMyData.</summary>
         public IEnumerator DeleteMyData(Action<CloudOutcome> report) => Do(ModuleCall.DeleteMyData(), report);
+
+        /// <summary>Makes a call and reports its answer as this reads it.</summary>
+        private IEnumerator Ask<T>(ModuleCall call, Func<string, FileLoadResult<T>> read, Action<CloudOutcome<T>> report)
+            where T : class
+        {
+            CloudOutcome<string> reply = Unanswered(call);
+            yield return Send(call, outcome => reply = outcome);
+            report(Read(call, reply, read));
+        }
 
         /// <summary>Makes a call whose answer says only that it was done.</summary>
         private IEnumerator Do(ModuleCall call, Action<CloudOutcome> report)
