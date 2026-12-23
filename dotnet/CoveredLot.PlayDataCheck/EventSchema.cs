@@ -47,7 +47,7 @@ namespace CoveredLot.PlayDataCheck
         private static readonly string[] Causes = { "capacity", "deduction", "unknown" };
         private static readonly string[] OfferTypes = { "spare_vial", "spare_slot", "rewind", "ad_spare", "ad_rewind" };
         private static readonly string[] Answers = { "my_mistake", "unfair", "didnt_know" };
-        private static readonly string[] Sources = { "win", "daily", "spare", "rewind", "purchase", "test_grant" };
+        private static readonly string[] Sources = { "win", "daily", "spare", "rewind", "purchase", "test_grant", "skin" };
         private static readonly string[] Grants = { "spare", "rewind" };
         private static readonly string[] FirstGames = { "completed" };
 
@@ -355,7 +355,7 @@ namespace CoveredLot.PlayDataCheck
             }
         }
 
-        /// <summary>gold_change: the source, the amount (below zero for a spare or a rewind, which spend), and the balance after it.</summary>
+        /// <summary>gold_change: the source, the amount (below zero where gold is spent), and the balance after it.</summary>
         private static void GoldChange(EventFields fields)
         {
             Option<string> source = fields.Word("source", Sources);
@@ -363,7 +363,7 @@ namespace CoveredLot.PlayDataCheck
             {
                 fields.Skip("amount");
             }
-            else if (from == "spare" || from == "rewind")
+            else if (SpendsGold(from))
             {
                 fields.Negative("amount");
             }
@@ -374,6 +374,8 @@ namespace CoveredLot.PlayDataCheck
 
             fields.Whole("balance", 0);
         }
+
+        private static bool SpendsGold(string source) => source == "spare" || source == "rewind" || source == "skin";
 
         private static bool IsSpare(string offerType) => offerType == "spare_vial" || offerType == "spare_slot";
 

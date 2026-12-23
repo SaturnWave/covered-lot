@@ -43,6 +43,7 @@ namespace CoveredLot.Core.Tests
         [InlineData("{'event':'insight_used','client_time_s':1,'count':1}")]
         [InlineData("{'event':'gold_change','client_time_s':1,'source':'win','amount':20,'balance':140}")]
         [InlineData("{'event':'gold_change','client_time_s':1,'source':'spare','amount':-30,'balance':90}")]
+        [InlineData("{'event':'gold_change','client_time_s':1,'source':'skin','amount':-1500,'balance':90}")]
         [InlineData("{'event':'ad_rewarded','client_time_s':1,'grant':'rewind','first_game':'completed','ads_this_attempt':1,'ads_this_session':1,'ads_this_utc_day':3}")]
         public void An_event_as_shared_section_5_writes_it_passes(string json) => Assert.Empty(Problems(json));
 
@@ -91,6 +92,7 @@ namespace CoveredLot.Core.Tests
         [InlineData("{'event':'self_blame','client_time_s':1,'answer':'my_mistake','survey_rate':0}", "self_blame.survey_rate")]
         [InlineData("{'event':'insight_used','client_time_s':1,'count':2}", "insight_used.count")]
         [InlineData("{'event':'gold_change','client_time_s':1,'source':'rewind','amount':20,'balance':0}", "gold_change.amount")]
+        [InlineData("{'event':'gold_change','client_time_s':1,'source':'skin','amount':1500,'balance':0}", "gold_change.amount")]
         [InlineData("{'event':'gold_change','client_time_s':1,'source':'test_grant','amount':-5,'balance':0}", "gold_change.amount")]
         [InlineData("{'event':'ad_rewarded','client_time_s':1,'grant':'spare','first_game':'in_progress','ads_this_attempt':1,'ads_this_session':1,"
             + "'ads_this_utc_day':1}", "ad_rewarded.first_game")]
