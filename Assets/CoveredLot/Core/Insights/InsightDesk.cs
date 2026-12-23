@@ -1,0 +1,86 @@
+using System;
+using PuzzleCore;
+using PuzzleCore.Records;
+
+namespace CoveredLot.Core.Insights
+{
+    /// <summary>
+    /// The player's Insight on the phone (Q105, Q124, Q28, Q42): the charges they earn and spend, and the cover each level's
+    /// Insight has lifted. The navigator says when they are taught it, and tells what they win and what they lift.
+    /// <list type="bullet">
+    /// <item><description>Charges are earned only: by the teaching, by covered levels won and by Daily Lots solved, never by
+    /// gold, money or an ad. One earned before the teaching or beside three is lost.</description></item>
+    /// <item><description>A charge is spent and its cover kept in one write (<see cref="InsightBook"/>), so a game closed right
+    /// after neither gives the charge back nor lets the level be peeked at twice.</description></item>
+    /// </list>
+    /// </summary>
+    public sealed class InsightDesk
+    {
+        private readonly IInsightBooks _books;
+
+        private InsightBook _book;
+
+        /// <param name="books">Where the book is kept.</param>
+        public InsightDesk(IInsightBooks books)
+        {
+            _books = books;
+            _book = books.Read().TryGet(out InsightBook? kept) ? kept : InsightBook.Empty;
+        }
+
+        /// <summary>The charges the player holds; None before they are taught Insight.</summary>
+        public Option<int> Charges => _book.Stock.TryGet(out InsightStock? stock) ? Option.Some(stock.Charges) : Option.None<int>();
+
+        /// <summary>The player has been taught Insight: its first charges are theirs. Told again, it changes nothing.</summary>
+        public void Taught()
+        {
+            if (!_book.Stock.HasValue)
+            {
+                Keep(_book.WithStock(InsightStock.WhenTaught));
+            }
+        }
+
+        /// <summary>The cover that the level's Insight has lifted; None while it is unused.</summary>
+        public Option<LiftedCover> CoverOn(LevelId level) => _book.CoverOn(level);
+
+        /// <summary>Whether Insight may lift a cover on the level: it has lifted none there, and the player holds a charge.</summary>
+        public bool MayLiftOn(LevelId level) => Charges.Or(0) > 0 && !_book.CoverOn(level).HasValue;
+
+        /// <summary>
+        /// The level's Insight has lifted the cover of the vehicle: a charge is spent, and the level keeps the cover open. It
+        /// may (<see cref="MayLiftOn"/>). <paramref name="afterAWin"/> says whether the player had won the level before.
+        /// </summary>
+        public void Lifted(LevelId level, PieceId vehicle, bool afterAWin)
+        {
+            if (!MayLiftOn(level) || !_book.Stock.TryGet(out InsightStock? stock))
+            {
+                throw new InvalidOperationException("Insight lifts one cover a level, for a charge the player holds.");
+            }
+
+            Keep(_book.WithStock(stock.WithOneSpent()).WithCover(new LiftedCover(level, vehicle, afterAWin)));
+        }
+
+        /// <summary>The player has won a covered level they had not won before: every third one earns a charge.</summary>
+        public void CoveredLevelWon()
+        {
+            if (_book.Stock.TryGet(out InsightStock? stock))
+            {
+                Keep(_book.WithStock(stock.WithACoveredWin()));
+            }
+        }
+
+        /// <summary>The player has solved a day's Daily Lot: a charge more, unless they hold every one.</summary>
+        public void DailySolved()
+        {
+            if (_book.Stock.TryGet(out InsightStock? stock) && stock.Charges < InsightStock.Most)
+            {
+                Keep(_book.WithStock(stock.WithOneMore()));
+            }
+        }
+
+        private void Keep(InsightBook book)
+        {
+            _book = book;
+            _books.Write(book);
+        }
+    }
+}
