@@ -24,11 +24,11 @@ namespace CoveredLot.Tests.EditMode
         {
             var ink = new Ink();
 
-            IReadOnlyList<string> lacking = ink.Resolve(new SheetLacking("--cl-slab-top", "--cl-blue-side"));
+            IReadOnlyList<string> lacking = ink.Resolve(new SheetLacking("--cl-concrete-top", "--cl-blue-side"));
             bool resolvedWhileLacking = ink.IsResolved;
             IReadOnlyList<string> none = ink.Resolve(new SheetLacking());
 
-            Assert.That(lacking, Is.EquivalentTo(new[] { "--cl-slab-top", "--cl-blue-side" }), "the colours the ink names as lacking");
+            Assert.That(lacking, Is.EquivalentTo(new[] { "--cl-concrete-top", "--cl-blue-side" }), "the colours the ink names as lacking");
             Assert.That(resolvedWhileLacking, Is.False, "whether the ink is resolved while the sheet lacks two colours");
             Assert.That(none, Is.Empty, "the colours lacking from a sheet that has every one");
             Assert.That(ink.IsResolved, Is.True, "whether the ink is resolved once none is lacking");

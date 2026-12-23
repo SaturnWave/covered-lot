@@ -22,6 +22,9 @@ namespace CoveredLot.Client.Stage
         /// <summary>How much of a tarp the ledger's pill does not light shows over the lot's floor (the prototype's 0.35).</summary>
         private const float UnlitStrength = 0.35f;
 
+        /// <summary>The size of the stage's cells, for which this figure's own measures are given too.</summary>
+        private const float StageCell = 50f;
+
         private readonly Ink _ink;
         private readonly Vector2[] _points = new Vector2[6];
         private readonly Vector2[] _stitch = new Vector2[6];
@@ -247,7 +250,7 @@ namespace CoveredLot.Client.Stage
         /// <summary>Fades the piece, its tag and tape too, when it is an unlit tarp (<see cref="Faded"/>).</summary>
         private void Refade()
         {
-            _fade = Faded ? new GroundFade(_ink.SlabTop, UnlitStrength) : GroundFade.None;
+            _fade = Faded ? new GroundFade(_ink.Ground.Top, UnlitStrength) : GroundFade.None;
             _tag.Fade(_fade);
             _tape.Fade(_fade);
             MarkDirtyRepaint();
@@ -279,7 +282,7 @@ namespace CoveredLot.Client.Stage
             Shapes.FillPolygon(context, _points, 6, centre, top);
             if (tarp)
             {
-                DrawFolds(painter, centre);
+                TarpFolds.Draw(painter, centre, new Vector2(W, H), StageCell, _fade.Of(_ink.TarpFold));
             }
 
             if (tarp || Peeked)
@@ -305,34 +308,6 @@ namespace CoveredLot.Client.Stage
             {
                 DrawEye(painter, centre);
             }
-        }
-
-        /// <summary>The tarp's two folds, across its longer side (the prototype's quadratic curves).</summary>
-        private void DrawFolds(Painter2D painter, Vector2 c)
-        {
-            float w = W;
-            float h = H;
-            painter.strokeColor = _fade.Of(_ink.TarpFold);
-            painter.lineWidth = 1.6f;
-            painter.lineCap = LineCap.Round;
-            painter.BeginPath();
-            if (h >= w)
-            {
-                painter.MoveTo(c + new Vector2((-w / 2f) + 4f, -h * 0.18f));
-                painter.QuadraticCurveTo(c + new Vector2(w * 0.05f, -h * 0.3f), c + new Vector2((w / 2f) - 4f, -h * 0.1f));
-                painter.MoveTo(c + new Vector2((-w / 2f) + 4f, h * 0.16f));
-                painter.QuadraticCurveTo(c + new Vector2(-w * 0.05f, h * 0.26f), c + new Vector2((w / 2f) - 4f, h * 0.1f));
-            }
-            else
-            {
-                painter.MoveTo(c + new Vector2(-w * 0.18f, (-h / 2f) + 4f));
-                painter.QuadraticCurveTo(c + new Vector2(-w * 0.3f, h * 0.05f), c + new Vector2(-w * 0.1f, (h / 2f) - 4f));
-                painter.MoveTo(c + new Vector2(w * 0.16f, (-h / 2f) + 4f));
-                painter.QuadraticCurveTo(c + new Vector2(w * 0.26f, -h * 0.05f), c + new Vector2(w * 0.1f, (h / 2f) - 4f));
-            }
-
-            painter.Stroke();
-            painter.lineCap = LineCap.Butt;
         }
 
         /// <summary>The win's replay: a small square of tarp in the top's far corner, with a fold across it.</summary>

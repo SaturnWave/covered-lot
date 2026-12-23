@@ -57,12 +57,36 @@
     --cl-tarp-fold: #b9b0a3;
     --cl-tarp-stitch: #8a8174;
     --cl-tape: rgba(239, 227, 180, 0.95);
-    --cl-slab-top: #3d3835;
-    --cl-slab-face: #24201e;
-    --cl-slab-rim: #56504b;
-    --cl-slab-lip: #4a433f;
-    --cl-slab-line: #4c4642;
-    --cl-slab-dash: #5a534e;
+    --cl-concrete-top: #3d3835;
+    --cl-concrete-face: #24201e;
+    --cl-concrete-rim: #56504b;
+    --cl-concrete-lip: #4a433f;
+    --cl-concrete-line: #4c4642;
+    --cl-concrete-dash: #5a534e;
+    --cl-slate-top: #2e3a46;
+    --cl-slate-face: #171e25;
+    --cl-slate-rim: #485866;
+    --cl-slate-lip: #36434f;
+    --cl-slate-line: #3b4957;
+    --cl-slate-dash: #4d5d6d;
+    --cl-asphalt-top: #2a2d31;
+    --cl-asphalt-face: #15171a;
+    --cl-asphalt-rim: #454a50;
+    --cl-asphalt-lip: #34383d;
+    --cl-asphalt-line: #393d43;
+    --cl-asphalt-dash: #50565d;
+    --cl-sandstone-top: #463620;
+    --cl-sandstone-face: #2a2011;
+    --cl-sandstone-rim: #614f33;
+    --cl-sandstone-lip: #3e301c;
+    --cl-sandstone-line: #524129;
+    --cl-sandstone-dash: #675335;
+    --cl-brick-top: #503129;
+    --cl-brick-face: #2c1a15;
+    --cl-brick-rim: #6e493d;
+    --cl-brick-lip: #472b24;
+    --cl-brick-line: #5e3d32;
+    --cl-brick-dash: #724d40;
     --cl-pillar-top: #77706a;
     --cl-pillar-side: #2b2725;
     --cl-pillar-ring: #5f5853;
@@ -138,6 +162,11 @@
     --cl-lump-top: #ded8ce;
     --cl-coin-edge: #786e02;
     --cl-coin-band: #beae03;
+    --cl-coin-place: rgba(243, 242, 242, 0.5);
+    --cl-raised-top: #e4dfd6;
+    --cl-raised-front: #cdc5b9;
+    --cl-raised-slab: #dbd4ca;
+    --cl-tarp-crease: #aba295;
 }
 
 .cl-view {

@@ -16,14 +16,12 @@ namespace CoveredLot.Client.Paper
         /// <summary>How far in from the cloth's edge its hem lies.</summary>
         private const float HemInset = 9f;
 
-        /// <summary>How much farther than the cloth's corners the hem's are cut, as a share of the inset.</summary>
-        private const float HemCut = 0.42f;
-
         private readonly Ink _ink;
         private readonly Vector2[] _cloth = new Vector2[8];
         private readonly Vector2[] _hem = new Vector2[8];
         private readonly Vector2[] _corner = new Vector2[4];
         private readonly Vector2[] _cornerHem = new Vector2[4];
+        private readonly Vector2[] _foldLine = new Vector2[2];
 
         public TurnedTarp(Ink ink) => _ink = ink;
 
@@ -41,7 +39,7 @@ namespace CoveredLot.Client.Paper
             var foldRight = new Vector2(place.xMax, place.yMax - turned.y);
             var foldFoot = new Vector2(place.xMax - turned.x, place.yMax);
             float inset = HemInset * unit;
-            float hemCut = cut + (HemCut * inset);
+            float hemCut = cut + (ClothDetails.HemCut * inset);
 
             // Where the hem meets the fold, coming down the right side and along the foot.
             var hemRight = new Vector2(place.xMax - inset, foldRight.y + (turned.y * inset / turned.x));
@@ -53,14 +51,14 @@ namespace CoveredLot.Client.Paper
             Shapes.FillPolygon(context, _cloth, _cloth.Length, new Vector2(4f, Thickness + 6f) * unit, _ink.Shadow42);
             Shapes.FillPolygon(context, _cloth, _cloth.Length, new Vector2(0f, Thickness) * unit, _ink.TarpSide);
             Shapes.FillPolygon(context, _cloth, _cloth.Length, Vector2.zero, _ink.Tarp);
-            Stitch(context.painter2D, _hem, unit);
+            ClothDetails.Stitch(context.painter2D, _ink, _hem, unit);
             Bevel.Draw(context, _cloth, _cloth.Length, Vector2.zero, bevel, 2f * unit);
 
             float eyeletAcross = cut + (4f * unit);
             float eyeletDown = inset + (12f * unit);
-            DrawEyelet(context.painter2D, new Vector2(place.xMin + eyeletAcross, place.yMin + eyeletDown), unit);
-            DrawEyelet(context.painter2D, new Vector2(place.xMax - eyeletAcross, place.yMin + eyeletDown), unit);
-            DrawEyelet(context.painter2D, new Vector2(place.xMin + eyeletAcross, place.yMax - eyeletDown), unit);
+            ClothDetails.DrawEyelet(context.painter2D, _ink, new Vector2(place.xMin + eyeletAcross, place.yMin + eyeletDown), unit);
+            ClothDetails.DrawEyelet(context.painter2D, _ink, new Vector2(place.xMax - eyeletAcross, place.yMin + eyeletDown), unit);
+            ClothDetails.DrawEyelet(context.painter2D, _ink, new Vector2(place.xMin + eyeletAcross, place.yMax - eyeletDown), unit);
 
             var fold = new Fold(foldRight, foldFoot);
             _corner[0] = foldFoot;
@@ -74,9 +72,11 @@ namespace CoveredLot.Client.Paper
             Shapes.FillPolygon(context, _corner, _corner.Length, new Vector2(-1f, 6f) * unit, _ink.Shadow26);
             Shapes.FillPolygon(context, _corner, _corner.Length, new Vector2(0f, 3f) * unit, _ink.TarpSide);
             Shapes.FillPolygon(context, _corner, _corner.Length, Vector2.zero, _ink.TarpUnder);
-            Stitch(context.painter2D, _cornerHem, unit);
+            ClothDetails.Stitch(context.painter2D, _ink, _cornerHem, unit);
             Bevel.Draw(context, _corner, _corner.Length, Vector2.zero, bevel, 1.8f * unit);
-            DrawFold(context.painter2D, foldRight, foldFoot, 2.2f * unit);
+            _foldLine[0] = foldRight;
+            _foldLine[1] = foldFoot;
+            ClothDetails.LightEdge(context.painter2D, _ink, _foldLine, 2.2f * unit);
         }
 
         /// <summary>The cloth's outline, clockwise from its upper left corner, its lower right one cut off along the fold.</summary>
@@ -103,32 +103,6 @@ namespace CoveredLot.Client.Paper
             _hem[5] = new Vector2(place.xMax - cut, place.yMin + inset);
             _hem[6] = new Vector2(place.xMax - inset, place.yMin + cut);
             _hem[7] = hemRight;
-        }
-
-        private void Stitch(Painter2D painter, Vector2[] hem, float unit)
-        {
-            painter.strokeColor = _ink.TarpStitch;
-            painter.lineWidth = 1.5f * unit;
-            painter.lineCap = LineCap.Butt;
-            Shapes.StrokeDashedRun(painter, hem, hem.Length, 5f * unit, 4f * unit);
-        }
-
-        private void DrawEyelet(Painter2D painter, Vector2 middle, float unit)
-        {
-            Shapes.FillCircle(painter, middle + new Vector2(0f, unit), 5.2f * unit, _ink.TarpSide);
-            Shapes.FillCircle(painter, middle, 5f * unit, _ink.EyeletRim);
-            Shapes.FillCircle(painter, middle, 2.5f * unit, _ink.EyeletHole);
-        }
-
-        private void DrawFold(Painter2D painter, Vector2 from, Vector2 to, float width)
-        {
-            painter.strokeColor = _ink.TarpTurn;
-            painter.lineWidth = width;
-            painter.lineCap = LineCap.Butt;
-            painter.BeginPath();
-            painter.MoveTo(from);
-            painter.LineTo(to);
-            painter.Stroke();
         }
 
         /// <summary>The line the corner is turned over.</summary>

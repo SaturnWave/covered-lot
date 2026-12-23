@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Shop;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -24,8 +25,12 @@ namespace CoveredLot.Client.Drawing
             Property("red-side"), Property("blue-side"), Property("yellow-side"), Property("green-side"), Property("pink-side"), Property("orange-side"),
         };
 
+        /// <summary>What the sheet calls each skin's colours, in the order of <see cref="IndexOf(LotSkin)"/>.</summary>
+        private static readonly string[] SkinNames = { "concrete", "slate", "asphalt", "sandstone", "brick" };
+
         private readonly Color[] _tops = new Color[6];
         private readonly Color[] _sides = new Color[6];
+        private readonly GroundInk[] _grounds = { GroundInk.Unread, GroundInk.Unread, GroundInk.Unread, GroundInk.Unread, GroundInk.Unread };
 
         /// <summary>Whether the colours are read from the sheet; until then every colour is clear.</summary>
         public bool IsResolved { get; private set; }
@@ -53,17 +58,11 @@ namespace CoveredLot.Client.Drawing
 
         public Color Tape { get; private set; }
 
-        public Color SlabTop { get; private set; }
+        /// <summary>The skin whose ground lies under every lot of the game: the player's, and the one every player has until it is known.</summary>
+        public LotSkin Laid { get; private set; } = LotSkin.Concrete;
 
-        public Color SlabFace { get; private set; }
-
-        public Color SlabRim { get; private set; }
-
-        public Color SlabLip { get; private set; }
-
-        public Color SlabLine { get; private set; }
-
-        public Color SlabDash { get; private set; }
+        /// <summary>The ground under every lot of the game.</summary>
+        public GroundInk Ground => GroundOf(Laid);
 
         public Color PillarTop { get; private set; }
 
@@ -183,6 +182,19 @@ namespace CoveredLot.Client.Drawing
 
         public Color CoinBand { get; private set; }
 
+        /// <summary>The dashes of a coin's place that is still empty.</summary>
+        public Color CoinPlace { get; private set; }
+
+        /// <summary>What shows through a closed tarp of the things under it: a thing's top, the front of a pile of coins, and a lot's slab.</summary>
+        public Color RaisedTop { get; private set; }
+
+        public Color RaisedFront { get; private set; }
+
+        public Color RaisedSlab { get; private set; }
+
+        /// <summary>A crease of a tarp folded together, its underside up.</summary>
+        public Color TarpCrease { get; private set; }
+
         /// <summary>The base under a cream plate or tag.</summary>
         public Color CreamBase { get; private set; }
 
@@ -205,6 +217,12 @@ namespace CoveredLot.Client.Drawing
 
         /// <summary>The colour of a piece's side face: its top's colour 42% darker, as the prototype's shade(hex, -0.42).</summary>
         public Color SideOf(Swatch swatch) => _sides[IndexOf(swatch)];
+
+        /// <summary>The ground of a lot with this skin.</summary>
+        public GroundInk GroundOf(LotSkin skin) => _grounds[IndexOf(skin)];
+
+        /// <summary>Lays this skin's ground under every lot of the game. What is drawn already keeps the last one's until it is drawn again.</summary>
+        public void Lay(LotSkin skin) => Laid = skin;
 
         /// <summary>
         /// Reads every colour from the element's resolved custom properties, and gives the names of those the sheet lacks:
@@ -231,12 +249,12 @@ namespace CoveredLot.Client.Drawing
             TarpFold = Get(style, "tarp-fold", missing);
             TarpStitch = Get(style, "tarp-stitch", missing);
             Tape = Get(style, "tape", missing);
-            SlabTop = Get(style, "slab-top", missing);
-            SlabFace = Get(style, "slab-face", missing);
-            SlabRim = Get(style, "slab-rim", missing);
-            SlabLip = Get(style, "slab-lip", missing);
-            SlabLine = Get(style, "slab-line", missing);
-            SlabDash = Get(style, "slab-dash", missing);
+            for (int index = 0; index < SkinNames.Length; index++)
+            {
+                string skin = SkinNames[index];
+                _grounds[index] = GroundInk.Read(name => Get(style, skin + "-" + name, missing));
+            }
+
             PillarTop = Get(style, "pillar-top", missing);
             PillarSide = Get(style, "pillar-side", missing);
             PillarRing = Get(style, "pillar-ring", missing);
@@ -288,6 +306,11 @@ namespace CoveredLot.Client.Drawing
             LumpTop = Get(style, "lump-top", missing);
             CoinEdge = Get(style, "coin-edge", missing);
             CoinBand = Get(style, "coin-band", missing);
+            CoinPlace = Get(style, "coin-place", missing);
+            RaisedTop = Get(style, "raised-top", missing);
+            RaisedFront = Get(style, "raised-front", missing);
+            RaisedSlab = Get(style, "raised-slab", missing);
+            TarpCrease = Get(style, "tarp-crease", missing);
             CreamBase = Get(style, "plate-on-base", missing);
             CodeCell = Get(style, "code-cell", missing);
             BackdropGlow = Get(style, "backdrop-glow", missing);
@@ -324,6 +347,16 @@ namespace CoveredLot.Client.Drawing
             Swatch.Pink => 4,
             Swatch.Orange => 5,
             _ => throw new ArgumentOutOfRangeException(nameof(swatch), "The ink has no colour for this swatch."),
+        };
+
+        private static int IndexOf(LotSkin skin) => skin switch
+        {
+            LotSkin.Concrete => 0,
+            LotSkin.Slate => 1,
+            LotSkin.Asphalt => 2,
+            LotSkin.Sandstone => 3,
+            LotSkin.Brick => 4,
+            _ => throw new ArgumentOutOfRangeException(nameof(skin), "The ink has no ground for this skin."),
         };
     }
 }

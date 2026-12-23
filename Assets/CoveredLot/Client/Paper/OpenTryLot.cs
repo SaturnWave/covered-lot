@@ -13,9 +13,6 @@ namespace CoveredLot.Client.Paper
     /// </summary>
     public sealed class OpenTryLot : VisualElement
     {
-        private const int PillarRow = 2;
-        private const int PillarColumn = 3;
-
         /// <summary>How far in from the grid's bound the tarp's edge lies, in cells.</summary>
         private const float TarpInset = 0.08f;
 
@@ -28,13 +25,13 @@ namespace CoveredLot.Client.Paper
         private const float TurnedDown = 0.74f;
 
         private readonly Ink _ink;
-        private readonly LotOnPaper _lot;
+        private readonly LotPainter _lot;
         private readonly TurnedTarp _tarp;
 
         public OpenTryLot(Ink ink)
         {
             _ink = ink;
-            _lot = new LotOnPaper(ink);
+            _lot = new LotPainter(ink);
             _tarp = new TurnedTarp(ink);
             AddToClassList(StyleNames.OpenTryLot);
             pickingMode = PickingMode.Ignore;
@@ -43,22 +40,17 @@ namespace CoveredLot.Client.Paper
 
         private void Draw(MeshGenerationContext context)
         {
-            LotCells cells = LotOnPaper.PicturedCells;
-            float cell = layout.width / (cells.Across + (2f * LotOnPaper.Rim));
+            LotCells cells = PicturedLot.Small.Cells;
+            float cell = LotPlace.CellOnPaper(layout.width, cells);
             if (!_ink.IsResolved || !(cell > 0f))
             {
                 return;
             }
 
-            _lot.DrawSlab(context.painter2D, Vector2.zero, cells, cell);
-            foreach (PicturedPiece piece in LotOnPaper.Pieces)
-            {
-                _lot.DrawPiece(context, Vector2.zero, cell, piece);
-            }
+            LotPlace place = LotPlace.OnPaper(Vector2.zero, cell);
+            _lot.Draw(context, place, PicturedLot.Small, _ink.Ground, LotGround.Paper);
 
-            _lot.DrawPillar(context, Vector2.zero, cell, PillarRow, PillarColumn);
-
-            float edge = (LotOnPaper.Rim + TarpInset) * cell;
+            float edge = place.Rim + (TarpInset * cell);
             var cloth = new Rect(edge, edge, (cells.Across - (2f * TarpInset)) * cell, (cells.Down - (2f * TarpInset)) * cell);
             float unit = cell / UnitsPerCell;
             _tarp.Draw(context, cloth, unit: unit, cut: TarpCut * unit, new Vector2(TurnedAcross * cloth.width, TurnedDown * cloth.height));

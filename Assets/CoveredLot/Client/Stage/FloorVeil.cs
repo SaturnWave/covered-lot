@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core.Layout;
+using CoveredLot.Core.Shop;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using UnityEngine;
@@ -52,6 +53,9 @@ namespace CoveredLot.Client.Stage
 
         /// <summary>The pixels the texture's picture is painted for, with where their corners lie, from its first row down.</summary>
         private Framing _painted;
+
+        /// <summary>The skin whose ground the texture's picture shows.</summary>
+        private LotSkin _paintedGround;
 
         /// <summary>How many rows of the texture's picture are painted: it is whole, and uploaded, once all of them are.</summary>
         private int _rowsPainted;
@@ -220,7 +224,10 @@ namespace CoveredLot.Client.Stage
 
         /// <summary>Whether the veil's texture holds the whole picture for these pixels, their corners where they lie now, uploaded.</summary>
         private bool IsWhole(Framing framing) =>
-            _picture is not null && !_stale && framing.Equals(_painted) && _rowsPainted == framing.Pixels.height;
+            _picture is not null && IsStarted(framing) && _rowsPainted == framing.Pixels.height;
+
+        /// <summary>Whether the picture in hand is one of this lot, on the ground it lies on now, for these pixels.</summary>
+        private bool IsStarted(Framing framing) => !_stale && _paintedGround == Ink.Laid && framing.Equals(_painted);
 
         /// <summary>Paints ahead of the fade from the next frame on, when the veil paints ahead.</summary>
         private void PaintAheadSoon()
@@ -266,13 +273,13 @@ namespace CoveredLot.Client.Stage
         /// <summary>
         /// Paints the picture for these pixels into the veil's one texture in whole rows, about this many pixels of them at
         /// most, on from where its painting stopped, and uploads it once whole; a picture for other pixels, for the same
-        /// pixels with their corners elsewhere on the stage, or for another lot starts afresh. The texture is returned as it
-        /// stands.
+        /// pixels with their corners elsewhere on the stage, for another lot or on another ground starts afresh. The texture
+        /// is returned as it stands.
         /// </summary>
         private Texture2D PaintTexture(Framing framing, int budget)
         {
             RectInt pixels = framing.Pixels;
-            Texture2D picture = _picture is { } held && !_stale && framing.Equals(_painted) ? held : Start(framing);
+            Texture2D picture = _picture is { } held && IsStarted(framing) ? held : Start(framing);
             int rows = Math.Min(pixels.height - _rowsPainted, Math.Max(1, budget / pixels.width));
             if (rows == 0)
             {
@@ -306,6 +313,7 @@ namespace CoveredLot.Client.Stage
             }
 
             _painted = framing;
+            _paintedGround = Ink.Laid;
             _rowsPainted = 0;
             _stale = false;
             return picture;
@@ -321,8 +329,8 @@ namespace CoveredLot.Client.Stage
             LotGeometry geometry = _geometry.TryGet(out LotGeometry? shown) ? shown : throw new InvalidOperationException("The veil has no lot to paint.");
             Rect lot = LotOf(geometry);
             float cell = geometry.Cell;
-            Color32 top = Ink.SlabTop;
-            Color32 line = Ink.SlabLine;
+            Color32 top = Ink.Ground.Top;
+            Color32 line = Ink.Ground.Line;
             int stride = pixels.x * 4;
 
             // A pixel's share of an upright line is its column's share of the line's width by its row's share of the lot's
@@ -395,7 +403,7 @@ namespace CoveredLot.Client.Stage
         /// </summary>
         private void LayDashes(Span<byte> picture, Rect lot, Vector2 topLeft, Vector2 unitsPerPixel, Vector2Int pixels, int bandStart, int bandEnd)
         {
-            Color32 dash = Ink.SlabDash;
+            Color32 dash = Ink.Ground.Dash;
             var corners = new[] { new Vector2(lot.xMin, lot.yMin), new Vector2(lot.xMax, lot.yMin), new Vector2(lot.xMax, lot.yMax), new Vector2(lot.xMin, lot.yMax) };
             var parts = new List<Rect>();
             foreach (Vector2[] run in Shapes.DashedSides(corners, 4, Vector2.zero, 6f, 5f))

@@ -36,7 +36,7 @@ namespace CoveredLot.Client.Paper
         };
 
         private readonly Ink _ink;
-        private readonly LotOnPaper _lot;
+        private readonly LotPainter _lot;
         private readonly bool _isTheDays;
         private readonly Vector2[] _tarp = new Vector2[8];
         private readonly Vector2[] _lump = new Vector2[8];
@@ -50,7 +50,7 @@ namespace CoveredLot.Client.Paper
         private CoveredLotFigure(Ink ink, string className, bool isTheDays)
         {
             _ink = ink;
-            _lot = new LotOnPaper(ink);
+            _lot = new LotPainter(ink);
             _isTheDays = isTheDays;
             AddToClassList(className);
             pickingMode = PickingMode.Ignore;
@@ -68,31 +68,39 @@ namespace CoveredLot.Client.Paper
                 return;
             }
 
-            LotCells cells = _isTheDays ? LotOnPaper.PicturedCells : place.x > place.y ? Broad : High;
-            float across = cells.Across + (2f * LotOnPaper.Rim);
-            float down = cells.Down + (2f * LotOnPaper.Rim);
-            float cell = Mathf.Min(place.x / across, place.y / (down + Thickness));
-            var size = new Vector2(across * cell, (down * cell) + LotOnPaper.ThicknessAt(cell));
-            Vector2 corner = (place - size) / 2f;
-            _lot.DrawSlab(context.painter2D, corner, cells, cell);
+            LotCells cells = _isTheDays ? PicturedLot.Small.Cells : place.x > place.y ? Broad : High;
+            LotPlace lot = InTheMiddleOf(place, cells);
             if (_isTheDays)
             {
-                foreach (PicturedPiece piece in LotOnPaper.Pieces)
-                {
-                    _lot.DrawPiece(context, corner, cell, piece);
-                }
+                _lot.Draw(context, lot, PicturedLot.Small, _ink.Ground, LotGround.Paper);
+            }
+            else
+            {
+                _lot.DrawEmpty(context.painter2D, lot, cells);
             }
 
-            DrawTarp(context, corner, cells, cell);
+            DrawTarp(context, lot, cells);
+        }
+
+        /// <summary>The largest lot of these cells that the place holds, in its middle.</summary>
+        private static LotPlace InTheMiddleOf(Vector2 place, LotCells cells)
+        {
+            LotPlace unit = LotPlace.OnPaper(Vector2.zero, 1f);
+            Vector2 inCells = unit.SizeFor(cells);
+            float cell = Mathf.Min(place.x / inCells.x, place.y / (inCells.y + Thickness));
+            LotPlace lot = LotPlace.OnPaper(Vector2.zero, cell);
+            Vector2 size = lot.SizeFor(cells) + new Vector2(0f, lot.Thickness);
+            return LotPlace.OnPaper((place - size) / 2f, cell);
         }
 
         /// <summary>The big tarp: its shadow, its side and its top, the shapes under it, its folds, its hem and its bevel.</summary>
-        private void DrawTarp(MeshGenerationContext context, Vector2 corner, LotCells cells, float cell)
+        private void DrawTarp(MeshGenerationContext context, LotPlace lot, LotCells cells)
         {
+            float cell = lot.Cell;
             float width = (cells.Across - (2f * TarpInset)) * cell;
             float height = (cells.Down - (2f * TarpInset)) * cell;
             float side = 0.16f * cell;
-            Vector2 middle = corner + (new Vector2(LotOnPaper.Rim + (cells.Across / 2f), LotOnPaper.Rim + (cells.Down / 2f)) * cell);
+            Vector2 middle = lot.MiddleOf(row: 0, column: 0, cells);
             SetAbout(_tarp, Vector2.zero, width, height, TarpCut * cell);
             Shapes.FillPolygon(context, _tarp, _tarp.Length, middle + new Vector2(0.05f * cell, side + (0.1f * cell)), _ink.Shadow40);
             Shapes.FillPolygon(context, _tarp, _tarp.Length, middle + new Vector2(0f, side), _ink.TarpSide);

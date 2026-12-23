@@ -10,6 +10,7 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
+using CoveredLot.Core.Shop;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
@@ -202,9 +203,9 @@ namespace CoveredLot.Tests.EditMode
                 return new[] { (int)picture[at], picture[at + 1], picture[at + 2], picture[at + 3] };
             }
 
-            Color32 top = host.Ink.SlabTop;
-            Color32 line = host.Ink.SlabLine;
-            Color32 dash = host.Ink.SlabDash;
+            Color32 top = host.Ink.Ground.Top;
+            Color32 line = host.Ink.Ground.Line;
+            Color32 dash = host.Ink.Ground.Dash;
             int Half(byte under, byte over) => Mathf.RoundToInt(under + ((over - under) * 0.5f));
             Assert.That(At(ox + (cell / 2f), oy + (cell / 2f)), Is.EqualTo(new[] { (int)top.r, top.g, top.b, 255 }), "a pixel in the first cell");
             Assert.That(At(ox + cell - 0.25f, oy + (cell / 2f)), Is.EqualTo(new[] { (int)line.r, line.g, line.b, 255 }), "a pixel on the line between the first two columns");
@@ -317,6 +318,26 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(framing.Pixels, Is.EqualTo(first.Pixels), "the premise: the pixels stay");
             Assert.That(veil.PicturesPainted, Is.EqualTo(painted + 1), "pictures painted");
             Assert.That(veil.HeldBytes(), Is.EqualTo(veil.Paint(framing.TopLeft, framing.UnitsPerPixel, framing.Size)), "the picture painted afresh, against the picture painted at once");
+        }
+
+        /// <summary>The floor's veil paints its picture afresh once the lots have another skin's ground (Q107), and in that ground's colours.</summary>
+        [Test]
+        public void The_floor_s_veil_paints_its_picture_afresh_on_another_skin_s_ground()
+        {
+            ScreenHost host = ShowExample();
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            byte[] onConcrete = veil.HeldBytes();
+            int painted = veil.PicturesPainted;
+            LotGeometry lot = host.Play.Scene.Geometry.TryGet(out LotGeometry? fitted) ? fitted : throw new AssertionException("No lot is laid out.");
+
+            host.Ink.Lay(LotSkin.Brick);
+            veil.Show(lot, BoardPicture.Of(Session(host)).Size);
+            Settle(simulate, host);
+
+            FloorVeil.Framing framing = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole on the other ground.");
+            Assert.That(veil.PicturesPainted, Is.EqualTo(painted + 1), "pictures painted");
+            Assert.That(veil.HeldBytes(), Is.EqualTo(veil.Paint(framing.TopLeft, framing.UnitsPerPixel, framing.Size)), "the picture painted afresh, against the picture painted at once");
+            Assert.That(veil.HeldBytes(), Is.Not.EqualTo(onConcrete), "the picture on brick, against the one on concrete");
         }
 
         /// <summary>The floor's veil, whose texture is freed when it leaves its panel, paints its picture ahead again when it is back.</summary>

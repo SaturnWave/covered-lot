@@ -16,14 +16,14 @@ namespace CoveredLot.Client.Paper
     public sealed class EmptyLot : VisualElement
     {
         private readonly Ink _ink;
-        private readonly LotOnPaper _lot;
+        private readonly LotPainter _lot;
         private readonly LotCells _cells;
         private readonly IReadOnlyList<(int Row, int Column)> _pillars;
 
         private EmptyLot(Ink ink, LotCells cells, params (int Row, int Column)[] pillars)
         {
             _ink = ink;
-            _lot = new LotOnPaper(ink);
+            _lot = new LotPainter(ink);
             _cells = cells;
             _pillars = pillars;
             AddToClassList(StyleNames.EmptyLot);
@@ -44,16 +44,17 @@ namespace CoveredLot.Client.Paper
 
         private void Draw(MeshGenerationContext context)
         {
-            float cell = layout.width / (_cells.Across + (2f * LotOnPaper.Rim));
+            float cell = LotPlace.CellOnPaper(layout.width, _cells);
             if (!_ink.IsResolved || !(cell > 0f))
             {
                 return;
             }
 
-            _lot.DrawSlab(context.painter2D, Vector2.zero, _cells, cell);
+            LotPlace place = LotPlace.OnPaper(Vector2.zero, cell);
+            _lot.DrawEmpty(context.painter2D, place, _cells);
             foreach ((int row, int column) in _pillars)
             {
-                _lot.DrawPillar(context, Vector2.zero, cell, row, column);
+                _lot.DrawPillar(context, place, row, column);
             }
         }
     }

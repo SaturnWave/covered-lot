@@ -94,9 +94,9 @@ namespace CoveredLot.Client
                 }
 
                 Painter2D p = context.painter2D;
-                Shapes.FillRect(p, 0f, 6f, 328f, 102f, _ink.SlabFace);
-                Shapes.FillRect(p, 0f, 0f, 328f, 102f, _ink.SlabTop);
-                Stroke(p, RulesArt.SlabLines, _ink.SlabLine, 1.5f, LineCap.Butt);
+                Shapes.FillRect(p, 0f, 6f, 328f, 102f, _ink.Ground.Face);
+                Shapes.FillRect(p, 0f, 0f, 328f, 102f, _ink.Ground.Top);
+                Stroke(p, RulesArt.SlabLines, _ink.Ground.Line, 1.5f, LineCap.Butt);
 
                 Fill(context, _ink.Shadow38, 2f, 9f, 46f, 25f, 62f, 25f, 70f, 33f, 70f, 95f, 38f, 95f, 38f, 33f);
                 Fill(context, _ink.RulesBlueSide, -8f, 10f, 46f, 15f, 62f, 15f, 70f, 23f, 70f, 85f, 38f, 85f, 38f, 23f);

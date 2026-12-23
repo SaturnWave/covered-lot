@@ -77,21 +77,21 @@ namespace CoveredLot.Client.Stage
             float h = oh + (2f * pad);
             Shapes.FillRect(painter, x + 6f, y + face + 14f, w - 12f, h, Ink.Shadow22);
             Shapes.FillRect(painter, x + 2f, y + face + 6f, w - 4f, h, Ink.Shadow32);
-            Shapes.FillRect(painter, x, y + 4f, w, h + face - 4f, Ink.SlabFace);
-            Shapes.FillRect(painter, x, y + h, w, 1.5f, Ink.SlabLip);
-            Shapes.FillRect(painter, x, y, w, h, Ink.SlabTop);
-            Shapes.FillRect(painter, x, y, w, 2f, Ink.SlabRim);
+            Shapes.FillRect(painter, x, y + 4f, w, h + face - 4f, Ink.Ground.Face);
+            Shapes.FillRect(painter, x, y + h, w, 1.5f, Ink.Ground.Lip);
+            Shapes.FillRect(painter, x, y, w, h, Ink.Ground.Top);
+            Shapes.FillRect(painter, x, y, w, 2f, Ink.Ground.Rim);
             for (int column = 1; column < _size.Width; column++)
             {
-                Shapes.FillRect(painter, ox + (column * c) - 0.75f, oy, 1.5f, oh, Ink.SlabLine);
+                Shapes.FillRect(painter, ox + (column * c) - 0.75f, oy, 1.5f, oh, Ink.Ground.Line);
             }
 
             for (int row = 1; row < _size.Height; row++)
             {
-                Shapes.FillRect(painter, ox, oy + (row * c) - 0.75f, ow, 1.5f, Ink.SlabLine);
+                Shapes.FillRect(painter, ox, oy + (row * c) - 0.75f, ow, 1.5f, Ink.Ground.Line);
             }
 
-            painter.strokeColor = Ink.SlabDash;
+            painter.strokeColor = Ink.Ground.Dash;
             painter.lineWidth = 1.5f;
             var corners = new[] { new Vector2(ox, oy), new Vector2(ox + ow, oy), new Vector2(ox + ow, oy + oh), new Vector2(ox, oy + oh) };
             Shapes.StrokeDashedPolygon(painter, corners, 4, Vector2.zero, 6f, 5f);
