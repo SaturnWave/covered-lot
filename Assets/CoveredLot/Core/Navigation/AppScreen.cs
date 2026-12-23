@@ -5,6 +5,7 @@ using CoveredLot.Core.Duels;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using PuzzleCore;
 
 namespace CoveredLot.Core.Navigation
@@ -52,7 +53,7 @@ namespace CoveredLot.Core.Navigation
         {
             internal Home(
                 Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars, bool playsInOrder,
-                Option<DailyPage> dailyTicket, Option<LeagueInShort> league, Option<DuelsPage> duelTicket)
+                Option<DailyPage> dailyTicket, Option<LeagueInShort> league, Option<DuelsPage> duelTicket, Option<ShopInShort> shop)
             {
                 Next = next;
                 Levels = levels;
@@ -62,6 +63,7 @@ namespace CoveredLot.Core.Navigation
                 DailyTicket = dailyTicket;
                 LeagueInShort = league;
                 DuelTicket = duelTicket;
+                ShopPlate = shop;
             }
 
             /// <summary>The level Play opens; None once every level is done.</summary>
@@ -87,6 +89,9 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>The player's duels, which their ticket shows in short and opens (Q168); None while they are not open to the player.</summary>
             public Option<DuelsPage> DuelTicket { get; }
+
+            /// <summary>The shop, whose plate shows the player's gold (Q107); None while it is not open to the player.</summary>
+            public Option<ShopInShort> ShopPlate { get; }
 
             /// <summary>
             /// How the strip shows the level's cell (Q181): the next level's cream; passed, with its stars, for a level before
@@ -360,6 +365,38 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>What the page says about the duel the player asked for from it.</summary>
             public DuelNotice Notice { get; }
+        }
+
+        /// <summary>The shop (Q107 to Q110): the player's gold, what costs money, and the skins.</summary>
+        public sealed class Shop : AppScreen
+        {
+            internal Shop(ShopPage page, ShopNotice notice)
+            {
+                Page = page;
+                Notice = notice;
+            }
+
+            public ShopPage Page { get; }
+
+            public ShopNotice Notice { get; }
+        }
+
+        /// <summary>One skin of the shop, looked at on its own ground, with its price or, once the player has got it here, in use.</summary>
+        public sealed class SkinInShop : AppScreen
+        {
+            internal SkinInShop(ShopPage page, LotSkin skin)
+            {
+                Page = page;
+                Skin = skin;
+            }
+
+            /// <summary>The shop it is looked at in, which the way back leads to.</summary>
+            public ShopPage Page { get; }
+
+            public LotSkin Skin { get; }
+
+            /// <summary>Whether the player can still get it, which takes gold.</summary>
+            public bool IsForSale => Page.HoldOf(Skin) == Option.Some(SkinHold.ForGold);
         }
     }
 }

@@ -57,7 +57,8 @@ namespace CoveredLot.Core.Development
             return new DailyDesk(new Books(book), new Server(Option.None<DailyAnswer>()), () => now, StoppedClock.Instance);
         }
 
-        private static TestSave SaveUpTo(int lastWon)
+        /// <summary>The save of the design's player had they won no level past this one.</summary>
+        internal static TestSave SaveUpTo(int lastWon)
         {
             TestSave save = TestSave.Start(new TestPlayer.Owner(TestForm.A));
             for (int level = 1; level <= lastWon; level++)

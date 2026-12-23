@@ -60,6 +60,12 @@ namespace CoveredLot.Core.Drawing
         OneBack,
         OneOn,
         Bars,
+
+        /// <summary>Remove Ads in the shop (Q199): a screen with a line across it.</summary>
+        NoAds,
+
+        /// <summary>The player's gold on the home's bar (Q173): a stack of three coins.</summary>
+        Coin,
     }
 
     /// <summary>
@@ -129,6 +135,15 @@ namespace CoveredLot.Core.Drawing
         private const string OneOnData = "M15 4.5H2V19.5H15L22 12.5V11.5z";
         private const string BarsData = "M3.5 3.5h6.6v17H3.5z M13.9 3.5h6.6v17h-6.6z";
 
+        /// <summary>Its screen is an 18 x 12 square at 3, 6 with corners rounded by 1.5.</summary>
+        private const string NoAdsData = "M4.5 6h15a1.5 1.5 0 0 1 1.5 1.5v9a1.5 1.5 0 0 1-1.5 1.5h-15a1.5 1.5 0 0 1-1.5-1.5v-9a1.5 1.5 0 0 1 1.5-1.5z M4.5 20.5 19.5 3.5";
+
+        /// <summary>The highest coin's face is an ellipse, written as four curves.</summary>
+        private const string CoinData =
+            "M4.5 6.5c0 1.66 3.36 3 7.5 3c4.14 0 7.5-1.34 7.5-3c0-1.66-3.36-3-7.5-3c-4.14 0-7.5 1.34-7.5 3z"
+            + " M4.5 6.5v5.5c0 1.66 3.36 3 7.5 3c4.14 0 7.5-1.34 7.5-3V6.5"
+            + " M4.5 12v5.5c0 1.66 3.36 3 7.5 3c4.14 0 7.5-1.34 7.5-3V12";
+
         private static readonly ReadOnlyArray<PathCommand> HomePath = PathData.Parse(HomeData);
         private static readonly ReadOnlyArray<PathCommand> HelpPath = PathData.Parse(HelpData);
         private static readonly ReadOnlyArray<PathCommand> RestartPath = PathData.Parse(RestartData);
@@ -161,6 +176,8 @@ namespace CoveredLot.Core.Drawing
         private static readonly ReadOnlyArray<PathCommand> OneBackPath = PathData.Parse(OneBackData);
         private static readonly ReadOnlyArray<PathCommand> OneOnPath = PathData.Parse(OneOnData);
         private static readonly ReadOnlyArray<PathCommand> BarsPath = PathData.Parse(BarsData);
+        private static readonly ReadOnlyArray<PathCommand> NoAdsPath = PathData.Parse(NoAdsData);
+        private static readonly ReadOnlyArray<PathCommand> CoinPath = PathData.Parse(CoinData);
 
         /// <summary>The icon's outline on its 24-unit square.</summary>
         public static ReadOnlyArray<PathCommand> PathOf(Icon icon) => icon switch
@@ -197,6 +214,8 @@ namespace CoveredLot.Core.Drawing
             Icon.OneBack => OneBackPath,
             Icon.OneOn => OneOnPath,
             Icon.Bars => BarsPath,
+            Icon.NoAds => NoAdsPath,
+            Icon.Coin => CoinPath,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), "There is no outline for this icon."),
         };
 

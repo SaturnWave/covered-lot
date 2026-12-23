@@ -34,7 +34,7 @@ namespace CoveredLot.Core.Tests
     /// DailyRefusal, DailyEnd, DailyMark, DailyNotice, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook,
     /// LeagueKind, LeagueBand, LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay,
     /// DuelEndedAct, ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseEnd, StarterPackMark, StarterPackOffer,
-    /// SkinHold, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample,
+    /// SkinHold, ShopNotice, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
     /// ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result
     /// hierarchies by every type of its assembly that derives from them, a generic one through its generic definition; Core's
     /// own hierarchies also by their private constructors, which keep any other assembly from adding a case, and by the cases'
@@ -225,12 +225,36 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void AppScreen_is_closed_with_exactly_its_eighteen_screens()
+        public void AppScreen_is_closed_with_exactly_its_twenty_screens()
         {
             AssertCoreCases(
                 typeof(AppScreen),
                 "CodeToSend", "Daily", "DuelEnded", "Duels", "FirstLaunch", "FriendDuel", "Home", "League", "LeagueClosed", "LeagueIntro",
-                "LevelList", "Playing", "PlayingDaily", "PlayingDuel", "Problems", "RatingBoard", "Replay", "TypingCode");
+                "LevelList", "Playing", "PlayingDaily", "PlayingDuel", "Problems", "RatingBoard", "Replay", "Shop", "SkinInShop", "TypingCode");
+        }
+
+        [Fact]
+        public void MoneyGoods_is_closed_with_exactly_the_cases_Asked_NoAnswer_Off_and_OnSale()
+        {
+            AssertCoreCases(typeof(MoneyGoods), "Asked", "NoAnswer", "Off", "OnSale");
+        }
+
+        [Fact]
+        public void ShopGoodsPicture_is_closed_with_exactly_the_cases_Awaited_Covered_Missing_and_OnSale()
+        {
+            AssertCoreCases(typeof(ShopGoodsPicture), "Awaited", "Covered", "Missing", "OnSale");
+        }
+
+        [Fact]
+        public void RemoveAdsPicture_is_closed_with_exactly_the_cases_Plate_and_Tile()
+        {
+            AssertCoreCases(typeof(RemoveAdsPicture), "Plate", "Tile");
+        }
+
+        [Fact]
+        public void SkinTermsPicture_is_closed_with_exactly_the_cases_ForGold_InUse_and_Theirs()
+        {
+            AssertCoreCases(typeof(SkinTermsPicture), "ForGold", "InUse", "Theirs");
         }
 
         [Fact]
@@ -459,6 +483,12 @@ namespace CoveredLot.Core.Tests
             AssertValues<DuelNotice>("None", "Asking", "NoConnection", "Full", "NoLot", "NotCounted");
         }
 
+        [Fact]
+        public void ShopNotice_has_exactly_the_values_None_AtTheStore_Restored_NothingMissing_and_StoreSilent()
+        {
+            AssertValues<ShopNotice>("None", "AtTheStore", "Restored", "NothingMissing", "StoreSilent");
+        }
+
         /// <summary>The skins, in the shop's order.</summary>
         [Fact]
         public void LotSkin_has_exactly_the_values_Concrete_Slate_Asphalt_Sandstone_and_Brick()
@@ -500,12 +530,6 @@ namespace CoveredLot.Core.Tests
         public void SkinHold_has_exactly_the_values_ForGold_Theirs_and_InUse()
         {
             AssertValues<SkinHold>("ForGold", "Theirs", "InUse");
-        }
-
-        [Fact]
-        public void MoneyGoods_is_closed_with_exactly_the_cases_Asked_NoAnswer_Off_and_OnSale()
-        {
-            AssertCoreCases(typeof(MoneyGoods), "Asked", "NoAnswer", "Off", "OnSale");
         }
 
         [Fact]
@@ -557,9 +581,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void SlipAct_has_exactly_these_eight_values_in_this_order()
+        public void SlipAct_has_exactly_these_nine_values_in_this_order()
         {
-            AssertValues<SlipAct>("TryAgain", "Back", "KeepPlaying", "Leave", "GiveUp", "EnterCode", "BlockOpponent", "KeepOpponent");
+            AssertValues<SlipAct>("TryAgain", "Back", "KeepPlaying", "Leave", "GiveUp", "EnterCode", "BlockOpponent", "KeepOpponent", "Buy");
         }
 
         [Fact]
@@ -672,6 +696,14 @@ namespace CoveredLot.Core.Tests
                 "NotSent", "Waiting", "WaitingNotSolved", "FriendPlays", "Won", "FirstWin", "Lost", "Drawn", "NeitherSolved", "FriendWon", "RivalNotSent",
                 "NoRival", "CalledOff", "OpponentLeft", "Blocking", "Watching", "ReplayOffline", "ReplayGone", "Board", "BoardTop", "BoardFarDown",
                 "BoardSettling", "BoardInactive", "BoardEmpty", "BoardOffline");
+        }
+
+        [Fact]
+        public void ShopSample_has_exactly_these_seventeen_values()
+        {
+            AssertValues<ShopSample>(
+                "Page", "BeforeTheStarterPack", "PackBought", "AdsRemoved", "Owned", "MoneyOff", "MoneyOffWithFiveSkins", "Asking", "NoAnswer", "AtTheStore",
+                "Restored", "NothingMissing", "StoreSilent", "Skin", "SkinInReach", "SkinWithMoneyOff", "SkinGot");
         }
 
         [Fact]

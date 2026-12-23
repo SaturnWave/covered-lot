@@ -7,6 +7,7 @@ using CoveredLot.Core.Duels;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
+using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleCore.Jam;
@@ -55,8 +56,8 @@ namespace CoveredLot.Core.Navigation
     /// (Q88), but with no gold and the first game going on (Q97). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
     /// starts again from Level 1 of a new pack, or the owner switching forms, keeps theirs. The screens of the Daily Lot, the
-    /// league and the duels are the class's other parts. An action that does not apply to the screen shown, or to the player,
-    /// changes nothing.
+    /// league, the duels and the shop are the class's other parts. An action that does not apply to the screen shown, or to
+    /// the player, changes nothing.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -151,17 +152,23 @@ namespace CoveredLot.Core.Navigation
         {
         }
 
+        /// <summary>The game's navigator with no shop.</summary>
+        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Option<DailyDesk> daily, Option<LeagueDesk> league, Option<DuelDesk> duels)
+            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, daily, league, duels, Option.None<ShopDesk>())
+        {
+        }
+
         /// <summary>
         /// The game's navigator: from the install's save, or on the first launch's code screen without one. Its sessions'
         /// records take their times from <paramref name="clock"/>; it tells <paramref name="attempts"/> each attempt it
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player the Daily Lot of
         /// <paramref name="daily"/>, with the league of <paramref name="league"/> on it, and the duels of
-        /// <paramref name="duels"/>, once they are open to them.
+        /// <paramref name="duels"/>, once they are open to them, and the shop of <paramref name="shop"/>.
         /// </summary>
         public Navigator(
             ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
-            Option<DailyDesk> daily, Option<LeagueDesk> league, Option<DuelDesk> duels)
+            Option<DailyDesk> daily, Option<LeagueDesk> league, Option<DuelDesk> duels, Option<ShopDesk> shop)
         {
             _clock = clock;
             _attempts = attempts;
@@ -183,6 +190,12 @@ namespace CoveredLot.Core.Navigation
             if (duels.TryGet(out DuelDesk? duelDesk))
             {
                 Follow(duelDesk);
+            }
+
+            _shop = shop;
+            if (shop.TryGet(out ShopDesk? shopDesk))
+            {
+                Follow(shopDesk);
             }
 
             _install = Option.Some(new Install(saves, catalogueOf, owner));
@@ -208,6 +221,7 @@ namespace CoveredLot.Core.Navigation
             _daily = Option.None<DailyDesk>();
             _league = Option.None<LeagueDesk>();
             _duels = Option.None<DuelDesk>();
+            _shop = Option.None<ShopDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }
@@ -703,7 +717,7 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// The player's home screen: a tester's next level, or the first level the owner has not won (Q179), None once past
         /// the last; Level 1 for its attract lot; whether its passed levels' cells play nothing, as a tester's do (Q181); and
-        /// today's Daily Lot and the player's league, once they are open to them.
+        /// today's Daily Lot, the player's league, their duels and the shop, once they are open to them.
         /// </summary>
         private AppScreen.Home HomeScreen()
         {
@@ -713,7 +727,7 @@ namespace CoveredLot.Core.Navigation
                 : _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
             Option<CatalogueEntry> attract = levels >= 1 ? Option.Some(Entries[1]) : Option.None<CatalogueEntry>();
             Option<DailyPage> daily = OpenDaily.TryGet(out DailyDesk? desk) ? Option.Some(desk.PageOf(desk.Today)) : Option.None<DailyPage>();
-            return new AppScreen.Home(next, levels, attract, _stars, PlaysInOrder, daily, LeagueNow, DuelsNow);
+            return new AppScreen.Home(next, levels, attract, _stars, PlaysInOrder, daily, LeagueNow, DuelsNow, ShopNow);
         }
 
         /// <summary>

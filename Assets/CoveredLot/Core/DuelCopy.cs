@@ -312,7 +312,7 @@ namespace CoveredLot.Core
         internal static string RatingOf(ShownRating rating) => RatingNumber(rating.Points) + (rating.IsProvisional ? RatingUnsettledMark : string.Empty);
 
         /// <summary>A rating in digits, its thousands apart: "1,586".</summary>
-        internal static string RatingNumber(int points) => points.ToString("#,##0", CultureInfo.InvariantCulture);
+        internal static string RatingNumber(int points) => InThousands(points);
 
         /// <summary>What a duel made of the rating: "+12", "-9", "0".</summary>
         internal static string RatingChange(DuelRatingChange change) =>

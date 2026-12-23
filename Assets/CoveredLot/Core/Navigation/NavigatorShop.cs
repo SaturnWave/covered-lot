@@ -1,0 +1,190 @@
+using CoveredLot.Core.Shop;
+using PuzzleCore;
+using PuzzleMeta;
+using SharedClient.Analytics;
+
+namespace CoveredLot.Core.Navigation
+{
+    /// <summary>
+    /// The navigator's shop (Q107 to Q110, drawn as Q199 picked). Home's gold plate opens its page (<see cref="ShowShop"/>).
+    /// A skin that gold buys is looked at on a page of its own first (<see cref="ChooseSkin"/>), where the player gets it
+    /// (<see cref="GetSkin"/>); one of the player's own is put in use at once. What costs money is bought in the store's own
+    /// window (<see cref="Buy"/>), while the page waits (<see cref="ShopNotice.AtTheStore"/>). The desk knows what the player
+    /// has (<see cref="ShopDesk"/>), and the gold is the save's.
+    /// </summary>
+    public sealed partial class Navigator
+    {
+        /// <summary>The shop; None for a navigator made without one.</summary>
+        private readonly Option<ShopDesk> _shop;
+
+        /// <summary>The shop once it is open to the player. In the test build it is the owner's alone, as the Daily Lot is.</summary>
+        private Option<ShopDesk> OpenShop => IsOwner ? _shop : Option.None<ShopDesk>();
+
+        /// <summary>The skin the player's lots have: every player's own until they put another in use.</summary>
+        public LotSkin SkinInUse => OpenShop.TryGet(out ShopDesk? desk) ? desk.SkinInUse : LotSkin.Concrete;
+
+        /// <summary>On the home screen, shows the shop, which asks the store for its prices. Elsewhere, or for a player without a shop, it changes nothing.</summary>
+        public void ShowShop()
+        {
+            if (Screen is AppScreen.Home && OpenShop.TryGet(out ShopDesk? desk))
+            {
+                desk.AskForPrices();
+                ShowShopPage(desk, ShopNotice.None);
+            }
+        }
+
+        /// <summary>Leaves the shop for the home screen, and a skin that is looked at for the shop. Elsewhere it changes nothing.</summary>
+        public void LeaveShop()
+        {
+            if (!_shop.TryGet(out ShopDesk? desk))
+            {
+                return;
+            }
+
+            switch (Screen)
+            {
+                case AppScreen.Shop shop:
+                    desk.Seen(shop.Page);
+                    Show(HomeScreen(), EndedBy.Quit);
+                    break;
+                case AppScreen.SkinInShop:
+                    ShowShopPage(desk, ShopNotice.None);
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// On the shop's page, looks at a skin that gold buys, on a page of its own, and puts one of the player's in use. The
+        /// one in use, a skin that is not in the shop, and any elsewhere change nothing.
+        /// </summary>
+        public void ChooseSkin(LotSkin skin)
+        {
+            if (!(Screen is AppScreen.Shop { Notice: ShopNotice.None } shop) || !_shop.TryGet(out ShopDesk? desk))
+            {
+                return;
+            }
+
+            if (shop.Page.HoldOf(skin).TryGet(out SkinHold hold))
+            {
+                switch (hold)
+                {
+                    case SkinHold.ForGold:
+                        Show(new AppScreen.SkinInShop(shop.Page, skin), EndedBy.Quit);
+                        break;
+                    case SkinHold.Theirs:
+                        desk.Use(skin);
+                        ShowShopPage(desk, ShopNotice.None);
+                        break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// On a skin's page, the player gets it for gold: it is theirs, their lots have it at once, and the page says so. While
+        /// the gold does not reach, once the skin is theirs, and elsewhere, it changes nothing.
+        /// </summary>
+        public void GetSkin()
+        {
+            if (Screen is AppScreen.SkinInShop { IsForSale: true, Page: { CanPayForASkin: true } } look && _shop.TryGet(out ShopDesk? desk))
+            {
+                // The skin first: a phone that stops between the two leaves the player the gold, never without what they paid for.
+                desk.KeepSkin(look.Skin);
+                _gold = new Gold(_gold.Value - ShopGold.SkinPrice.Value);
+                KeepSave();
+                _book.GoldChanged(GoldSource.Skin, ShopGold.SkinPrice, _gold);
+                Show(new AppScreen.SkinInShop(PageOf(desk), look.Skin), EndedBy.Quit);
+            }
+        }
+
+        /// <summary>On the shop's page, lets the player buy a product that is on sale there in the store's own window. Elsewhere it changes nothing.</summary>
+        public void Buy(StoreProduct product)
+        {
+            if (Screen is AppScreen.Shop { Notice: ShopNotice.None } shop && shop.Page.Sells(product) && _shop.TryGet(out ShopDesk? desk))
+            {
+                Show(new AppScreen.Shop(shop.Page, ShopNotice.AtTheStore), EndedBy.Quit);
+                desk.Buy(product, () => ShowWhatChanged(desk, ShopNotice.None));
+            }
+        }
+
+        /// <summary>
+        /// On the shop's page while money buys there, asks the store what the player has bought before, and again when it did
+        /// not answer. The page says what came of it. Elsewhere it changes nothing.
+        /// </summary>
+        public void RestorePurchases()
+        {
+            if (Screen is AppScreen.Shop { Notice: ShopNotice.None or ShopNotice.StoreSilent, Page: { MoneyGoods: MoneyGoods.OnSale } } shop && _shop.TryGet(out ShopDesk? desk))
+            {
+                Show(new AppScreen.Shop(shop.Page, ShopNotice.AtTheStore), EndedBy.Quit);
+                desk.Restore(restored => ShowWhatChanged(desk, NoticeOf(restored)));
+            }
+        }
+
+        /// <summary>On the shop's page that had no answer from the store, asks it for its prices once more. Elsewhere it changes nothing.</summary>
+        public void AskTheStoreAgain()
+        {
+            if (Screen is AppScreen.Shop { Page: { MoneyGoods: MoneyGoods.NoAnswer } } && _shop.TryGet(out ShopDesk? desk))
+            {
+                desk.AskForPrices();
+                ShowShopPage(desk, ShopNotice.None);
+            }
+        }
+
+        /// <summary>Puts away what the shop's page says over itself. While it says nothing, or waits for the store, it changes nothing.</summary>
+        public void CloseShopNotice()
+        {
+            if (Screen is AppScreen.Shop { Notice: not (ShopNotice.None or ShopNotice.AtTheStore) } && _shop.TryGet(out ShopDesk? desk))
+            {
+                ShowShopPage(desk, ShopNotice.None);
+            }
+        }
+
+        /// <summary>The shop in short for home's plate; None while it is not open to the player.</summary>
+        private Option<ShopInShort> ShopNow =>
+            OpenShop.TryGet(out ShopDesk? desk) ? Option.Some(new ShopInShort(_gold, desk.HasNewStarterPack(HasWonLevel20))) : Option.None<ShopInShort>();
+
+        private ShopPage PageOf(ShopDesk desk) => desk.PageOf(_gold, isStarterPackOpen: HasWonLevel20);
+
+        /// <summary>Shows the shop's page with this notice; while a purchase the player walked away from is still open at the store, it waits for that.</summary>
+        private void ShowShopPage(ShopDesk desk, ShopNotice notice) =>
+            Show(new AppScreen.Shop(PageOf(desk), desk.IsAtTheStore ? ShopNotice.AtTheStore : notice), EndedBy.Quit);
+
+        private static ShopNotice NoticeOf(Option<int> restored) =>
+            !restored.TryGet(out int products) ? ShopNotice.StoreSilent
+            : products > 0 ? ShopNotice.Restored
+            : ShopNotice.NothingMissing;
+
+        private void Follow(ShopDesk desk)
+        {
+            // The page says nothing over itself before the prices are there, so no notice is lost when they come.
+            desk.Changed = () => ShowWhatChanged(desk, ShopNotice.None);
+            desk.GoldBought = GotGoldInTheShop;
+        }
+
+        /// <summary>The store's answer came, or the player is back from its window: what shows of the shop is made anew. On the shop's page this notice comes with it.</summary>
+        private void ShowWhatChanged(ShopDesk desk, ShopNotice notice)
+        {
+            switch (Screen)
+            {
+                case AppScreen.Home { ShopPlate: var plate } when plate.HasValue:
+                    Show(HomeScreen(), EndedBy.Quit);
+                    ScreenUpdated();
+                    break;
+                case AppScreen.Shop:
+                    ShowShopPage(desk, notice);
+                    ScreenUpdated();
+                    break;
+                case AppScreen.SkinInShop look:
+                    Show(new AppScreen.SkinInShop(PageOf(desk), look.Skin), EndedBy.Quit);
+                    ScreenUpdated();
+                    break;
+            }
+        }
+
+        private void GotGoldInTheShop(Gold bought)
+        {
+            _gold = new Gold(_gold.Value + bought.Value);
+            KeepSave();
+            _book.GoldChanged(GoldSource.Purchase, bought, _gold);
+        }
+    }
+}

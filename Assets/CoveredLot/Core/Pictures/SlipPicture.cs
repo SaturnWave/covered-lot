@@ -1,7 +1,9 @@
 using System;
+using CoveredLot.Core.Development;
 using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Online;
+using CoveredLot.Core.Shop;
 using PuzzleCore;
 
 namespace CoveredLot.Core.Pictures
@@ -9,7 +11,7 @@ namespace CoveredLot.Core.Pictures
     /// <summary>What a press on a slip's plate does. Closed set.</summary>
     public enum SlipAct
     {
-        /// <summary>Asks the server once more, for the day's lot, the league's table, a duel, the rating board or a replay.</summary>
+        /// <summary>Asks once more: the server for the day's lot, the league's table, a duel, the rating board or a replay, or the store for the purchases.</summary>
         TryAgain,
 
         /// <summary>Puts the slip away, or leaves the page that has nothing to show without the answer.</summary>
@@ -32,6 +34,9 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>Leaves the opponent as they are.</summary>
         KeepOpponent,
+
+        /// <summary>Pays a development build's store for what it asks about, which takes no money.</summary>
+        Buy,
     }
 
     /// <summary>How a slip's plate looks. Closed set.</summary>
@@ -187,6 +192,13 @@ namespace CoveredLot.Core.Pictures
             };
         }
 
+        /// <summary>What a development build's store asks in place of a phone's own window: whether the player pays for this.</summary>
+        public static SlipPicture OfTheTestStore(StoreProduct product) => new(
+            Copy.TestStoreHeading,
+            Copy.TestStoreAsks(product, ShopSamples.Prices.Of(product)),
+            ReadOnlyArray.Of(Copy.TestStoreTakesNothing),
+            ReadOnlyArray.Of(new SlipPlate(SlipAct.Buy, SlipPlateLook.Main, Copy.BuyWord), Back));
+
         /// <summary>What a page of the duels says over itself about the duel the player asked for; None while it says nothing, or that it asks, which its plate tells.</summary>
         /// <param name="notice">What it says.</param>
         /// <param name="kind">The kind of duel the page offers: three results that wait leave no place for a new one with a friend either.</param>
@@ -225,6 +237,19 @@ namespace CoveredLot.Core.Pictures
                 keepsItsLines: true)),
             _ => throw new ArgumentOutOfRangeException(nameof(block), block, "There is no slip for this step."),
         };
+
+        /// <summary>What came of restoring the purchases; None while the shop's page says nothing over itself.</summary>
+        internal static Option<SlipPicture> Of(ShopNotice notice) => notice switch
+        {
+            ShopNotice.None or ShopNotice.AtTheStore => Option.None<SlipPicture>(),
+            ShopNotice.Restored => Option.Some(Restoring(Copy.RestoredTop, Copy.RestoredBottom, OnlyBack)),
+            ShopNotice.NothingMissing => Option.Some(Restoring(Copy.NothingMissingTop, Copy.NothingMissingBottom, OnlyBack)),
+            ShopNotice.StoreSilent => Option.Some(Restoring(Copy.StoreSilentTop, Copy.StoreSilentBottom, TryAgain, Back)),
+            _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, "There is no slip for this notice."),
+        };
+
+        private static SlipPicture Restoring(string start, string end, params SlipPlate[] plates) =>
+            new(Copy.RestorePurchases, ReadOnlyArray.Of(start, end), ReadOnlyArray.Empty<string>(), ReadOnlyArray.CopyOf(plates));
 
         /// <summary>No answer came to what needs the internet: "Today's lot needs" "the internet."</summary>
         private static SlipPicture WithoutTheInternet(string needs) => new(

@@ -39,10 +39,10 @@ namespace CoveredLot.Core.Tests
         /// and the settings screen's ten (P12 item 11): its heading, the three settings' headings, and their four choices
         /// and two steps; and the CAMPAIGN ticket's three (Q180): its heading and the small words over its two counts; and the
         /// Daily Lot's forty-eight (Q182, DailyCopy); and the league's thirty (Q184 to Q190, LeagueCopy) with the settings' three
-        /// for its switch; and the duels' 116 (Q168, DuelCopy). The four blanks are properties, as a release build fills them
-        /// (P12-8).
+        /// for its switch; and the duels' 116 (Q168, DuelCopy); and the shop's thirty-three (Q107 to Q110, ShopCopy). The four
+        /// blanks are properties, as a release build fills them (P12-8).
         /// </summary>
-        private const int PublicStringConstants = 271;
+        private const int PublicStringConstants = 304;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {

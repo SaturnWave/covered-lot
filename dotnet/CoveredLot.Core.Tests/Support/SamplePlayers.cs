@@ -1,13 +1,16 @@
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Duels;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 
 namespace CoveredLot.Core.Tests.Support
 {
-    /// <summary>The player the picked design is drawn for, at home, with the captures' samples of the Daily Lot, the league beside it and the duels.</summary>
+    /// <summary>The player the picked design is drawn for, at home, with the captures' samples of the Daily Lot, the league beside it and the duels, or of the shop.</summary>
     internal static class SamplePlayers
     {
         public static Navigator With(DailySample daily, DuelSample duels)
@@ -25,5 +28,24 @@ namespace CoveredLot.Core.Tests.Support
                 Option.Some(LeagueSamples.DeskBeside(daily, desk)),
                 Option.Some(DuelSamples.DeskOf(duels, new DiskLevelTexts())));
         }
+
+        public static Navigator InTheShop(ShopSample sample) => InTheShop(ShopSamples.SaveOf(sample), sample);
+
+        /// <summary>The same with another save.</summary>
+        public static Navigator InTheShop(TestSave save, ShopSample sample) => InTheShop(save, ShopSamples.DeskOf(sample));
+
+        /// <summary>The same over a shop of the test's own.</summary>
+        public static Navigator InTheShop(TestSave save, ShopDesk shop) => new(
+            new MemorySaves(save),
+            new RecordingCatalogues().Load,
+            OwnerCode.Shipped,
+            StoppedClock.Instance,
+            NoAttemptLog.Instance,
+            NoOfferBook.Instance,
+            AnalystOnTheSpot.Instance,
+            Option.None<DailyDesk>(),
+            Option.None<LeagueDesk>(),
+            Option.None<DuelDesk>(),
+            Option.Some(shop));
     }
 }
