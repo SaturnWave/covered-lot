@@ -122,6 +122,7 @@ namespace CoveredLot.Core.Tests
             { Board("below", new[] { Own }, new[] { Row(Mine, 1, isYou: true) }), "$.output.top" },
             { Board("below", new[] { Row(1900, 1) }, Array.Empty<string>()), "$.output.around" },
             { Board("below", new[] { Row(1900, 1) }, new[] { Row(1850, null), Row(1830, null) }), "$.output.around" },
+            { Board("below", Array.Empty<string>(), new[] { Row(Mine, null, isYou: true) }), "$.output.around" },
             { Board("below", new[] { Row(1900, 1) }, new[] { Row(1839, null, isYou: true) }), "$.output.around" },
             { Board("below", new[] { Row(1900, 1) }, new[] { Row(Mine, null, isYou: true), Row(Mine, null, isYou: true) }), "$.output.around" },
             { Board("below", new[] { Row(1900, 1) }, new[] { Row(Mine, null, isYou: true), Row(1850, null) }), "$.output.around" },

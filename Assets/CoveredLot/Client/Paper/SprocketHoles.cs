@@ -36,8 +36,26 @@ namespace CoveredLot.Client.Paper
         /// <summary>Punches the page's two edges.</summary>
         public static void Punch(Ink ink, VisualElement page)
         {
-            page.Add(new SprocketHoles(ink, StyleNames.SprocketsLeft));
-            page.Add(new SprocketHoles(ink, StyleNames.SprocketsRight));
+            PunchLeft(ink, page);
+            PunchRight(ink, page);
+        }
+
+        /// <summary>Punches the page's left edge alone, on a stub whose right one meets another's.</summary>
+        public static void PunchLeft(Ink ink, VisualElement page) => page.Add(new SprocketHoles(ink, StyleNames.SprocketsLeft));
+
+        /// <summary>Punches the page's right edge alone.</summary>
+        public static void PunchRight(Ink ink, VisualElement page) => page.Add(new SprocketHoles(ink, StyleNames.SprocketsRight));
+
+        /// <summary>
+        /// The lowest line down to this height that runs between two holes of a page whose holes begin at its head, and
+        /// through none.
+        /// </summary>
+        public static float LastLineClearOfHoles(float height)
+        {
+            const float overAHole = RimMiddle - RimRadius;
+            const float underAHole = HoleMiddle + HoleRadius;
+            float down = Mathf.Repeat(height, Pitch);
+            return down > overAHole && down < underAHole ? height - (down - overAHole) : height;
         }
 
         private void Draw(MeshGenerationContext context)

@@ -72,21 +72,86 @@ namespace CoveredLot.Core.Pictures
         public string Rating { get; }
     }
 
-    /// <summary>A part of the board's list with the player's plate across it: the rows over the plate, the plate, and the rows under it.</summary>
+    /// <summary>
+    /// A part of the board's list, or all of it: its rows, and on the part that has the player's row their plate, laid across
+    /// the list, with the rows under it.
+    /// </summary>
     public sealed class RatingListPicture
     {
-        internal RatingListPicture(ReadOnlyArray<RatingRow> rows)
+        /// <summary>How many rows high each half of the list is on a square or a wide window, and how many of them the player's plate takes.</summary>
+        private const int RowsOfAHalf = 11;
+        private const int RowsOfThePlate = 3;
+
+        /// <summary>How many rows stand over the plate at most where rows can stand under it too, so that the player sees both neighbours.</summary>
+        private const int MostOverThePlate = 4;
+
+        private RatingListPicture(
+            IEnumerable<RatingRowPicture> above, Option<RatingYouPicture> you, IEnumerable<RatingRowPicture> below, bool goesOn)
         {
-            Above = RatingRowPicture.AllOf(rows.TakeWhile(row => !row.IsYou));
-            You = new RatingYouPicture(rows.Single(row => row.IsYou));
-            Below = RatingRowPicture.AllOf(rows.SkipWhile(row => !row.IsYou).Skip(1));
+            Above = ReadOnlyArray.CopyOf(above);
+            You = you;
+            Below = ReadOnlyArray.CopyOf(below);
+            GoesOn = goesOn;
         }
 
+        /// <summary>The rows over the player's plate; on a part without it, all of them.</summary>
         public ReadOnlyArray<RatingRowPicture> Above { get; }
 
-        public RatingYouPicture You { get; }
+        /// <summary>The player's own row; None on a part without it.</summary>
+        public Option<RatingYouPicture> You { get; }
 
         public ReadOnlyArray<RatingRowPicture> Below { get; }
+
+        /// <summary>Whether the list goes on after this part, which is then torn off it there.</summary>
+        public bool GoesOn { get; }
+
+        /// <summary>These rows, one of which is the player's.</summary>
+        internal static RatingListPicture WithThePlayer(ReadOnlyArray<RatingRow> rows, bool goesOn) => new(
+            RatingRowPicture.AllOf(rows.TakeWhile(row => !row.IsYou)),
+            Option.Some(new RatingYouPicture(rows.Single(row => row.IsYou))),
+            RatingRowPicture.AllOf(rows.SkipWhile(row => !row.IsYou).Skip(1)),
+            goesOn);
+
+        /// <summary>The first of these rows, none of them the player's, in columns of so many: as many columns as they fill, up to the most a window has room for.</summary>
+        internal static ReadOnlyArray<RatingListPicture> InColumns(ReadOnlyArray<RatingRowPicture> rows, int rowsOfAColumn, int mostColumns)
+        {
+            var columns = new List<RatingListPicture>(mostColumns);
+            for (int from = 0; from < rows.Count && columns.Count < mostColumns; from += rowsOfAColumn)
+            {
+                columns.Add(new RatingListPicture(
+                    rows.Skip(from).Take(rowsOfAColumn), Option.None<RatingYouPicture>(), ReadOnlyArray.Empty<RatingRowPicture>(), goesOn: from + rowsOfAColumn < rows.Count));
+            }
+
+            return ReadOnlyArray.CopyOf(columns);
+        }
+
+        /// <summary>
+        /// The whole list in the two halves a square or a wide window has: its first rows, and the player's plate with their
+        /// neighbours, both as high as each other where there are players enough. The plate lies on the first half while it has
+        /// room there; rows are left out between the halves for a player far down the list.
+        /// </summary>
+        internal ReadOnlyArray<RatingListPicture> InHalves()
+        {
+            const int besideThePlate = RowsOfAHalf - RowsOfThePlate;
+            if (Above.Count <= besideThePlate)
+            {
+                int under = Math.Min(Below.Count, besideThePlate - Above.Count);
+                var first = new RatingListPicture(Above, You, Below.Take(under), goesOn: under < Below.Count);
+                return first.GoesOn
+                    ? ReadOnlyArray.Of(first, new RatingListPicture(
+                        Below.Skip(under).Take(RowsOfAHalf), Option.None<RatingYouPicture>(), ReadOnlyArray.Empty<RatingRowPicture>(), goesOn: under + RowsOfAHalf < Below.Count))
+                    : ReadOnlyArray.Of(first);
+            }
+
+            // The row before the plate stands over it, so that the half begins with paper and not with the plate.
+            int afterTheFirstHalf = Above.Count - RowsOfAHalf;
+            int underThePlate = Math.Min(Below.Count, besideThePlate - Math.Min(Math.Max(afterTheFirstHalf, 1), MostOverThePlate));
+            int overThePlate = Math.Max(Math.Min(afterTheFirstHalf, besideThePlate - underThePlate), 1);
+            return ReadOnlyArray.Of(
+                new RatingListPicture(
+                    Above.Take(Math.Min(RowsOfAHalf, Above.Count - overThePlate)), Option.None<RatingYouPicture>(), ReadOnlyArray.Empty<RatingRowPicture>(), goesOn: true),
+                new RatingListPicture(Above.Skip(Above.Count - overThePlate), You, Below.Take(underThePlate), goesOn: underThePlate < Below.Count));
+        }
     }
 
     /// <summary>In place of the player's part of the list, for one who is not on the board: their rating, why, and the plate that starts a duel.</summary>
@@ -94,12 +159,13 @@ namespace CoveredLot.Core.Pictures
     {
         private RatingOffTheBoardPicture(RatingBoardAnswer answer, params string[] why)
         {
+            Heading = answer.Top.IsEmpty ? Option.None<string>() : Option.Some(Copy.DuelYourRating);
             Rating = Copy.RatingOf(new ShownRating(answer.Rating, answer.IsProvisional));
             Why = ReadOnlyArray.CopyOf(why);
         }
 
-        /// <summary>"YOUR RATING"</summary>
-        public string Heading { get; } = Copy.DuelYourRating;
+        /// <summary>"YOUR RATING", under a list of others' ratings; None where theirs is the only one on the page.</summary>
+        public Option<string> Heading { get; }
 
         /// <summary>"1,662?"</summary>
         public string Rating { get; }
@@ -143,9 +209,17 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The player is among the board's top, and their plate lies in its list.</summary>
         public sealed class InTheTop : RatingBoardBodyPicture
         {
-            internal InTheTop(RatingBoardAnswer answer) => List = new RatingListPicture(answer.Top);
+            internal InTheTop(RatingBoardAnswer answer)
+            {
+                List = RatingListPicture.WithThePlayer(answer.Top, goesOn: false);
+                Halves = List.InHalves();
+            }
 
+            /// <summary>The whole list, as a phone or a tall window has it, which scrolls it.</summary>
             public RatingListPicture List { get; }
+
+            /// <summary>What a square or a wide window has of it, side by side: two halves, or one where it holds the whole list.</summary>
+            public ReadOnlyArray<RatingListPicture> Halves { get; }
         }
 
         /// <summary>The player is under the board's top: the top, and the part of the list around them.</summary>
@@ -154,10 +228,19 @@ namespace CoveredLot.Core.Pictures
             internal UnderTheTop(RatingBoardAnswer answer, ReadOnlyArray<RatingRow> around)
             {
                 Top = RatingRowPicture.AllOf(answer.Top);
-                Around = new RatingListPicture(around);
+                Around = RatingListPicture.WithThePlayer(around, goesOn: true);
             }
 
             public ReadOnlyArray<RatingRowPicture> Top { get; }
+
+            /// <summary>What this window has of the top beside the player's part: its first seven rows, the whole list, which scrolls, or two columns of ten.</summary>
+            public ReadOnlyArray<RatingListPicture> TopOn(TicketForm form) => form switch
+            {
+                TicketForm.Phone or TicketForm.Split or TicketForm.Tall => RatingListPicture.InColumns(Top, rowsOfAColumn: 7, mostColumns: 1),
+                TicketForm.Square => RatingListPicture.InColumns(Top, rowsOfAColumn: DuelRules.BoardTop, mostColumns: 1),
+                TicketForm.Wide => RatingListPicture.InColumns(Top, rowsOfAColumn: 10, mostColumns: 2),
+                _ => throw new ArgumentOutOfRangeException(nameof(form), form, "The board has no layout for this window."),
+            };
 
             /// <summary>"AROUND YOU"</summary>
             public string AroundHeading { get; } = Copy.AroundYou;
@@ -179,13 +262,24 @@ namespace CoveredLot.Core.Pictures
 
             public ReadOnlyArray<RatingRowPicture> Top { get; }
 
-            /// <summary>
-            /// On the board's paper while nobody is on it, one sentence in the parts its lines are made of: "No one is on the
-            /// board yet."
-            /// </summary>
-            public ReadOnlyArray<string> NoOne { get; } = ReadOnlyArray.Of(Copy.NoOne, Copy.IsOn, Copy.The, Copy.BoardYet);
-
             public RatingOffTheBoardPicture You { get; }
+
+            /// <summary>What this window has of the top over the player's rating: its first eleven rows, or two columns of nine; no column while nobody is on the board.</summary>
+            public ReadOnlyArray<RatingListPicture> TopOn(TicketForm form) => IsLarge(form)
+                ? RatingListPicture.InColumns(Top, rowsOfAColumn: 9, mostColumns: 2)
+                : RatingListPicture.InColumns(Top, rowsOfAColumn: 11, mostColumns: 1);
+
+            /// <summary>What the board's paper says while nobody is on it, in the lines this window breaks it into: "No one is on", "the board yet."</summary>
+            public static ReadOnlyArray<string> NoOneOn(TicketForm form) => IsLarge(form)
+                ? ReadOnlyArray.Of(Copy.NoOne, Copy.IsOn + " " + Copy.The, Copy.BoardYet)
+                : ReadOnlyArray.Of(Copy.NoOne + " " + Copy.IsOn, Copy.The + " " + Copy.BoardYet);
+
+            private static bool IsLarge(TicketForm form) => form switch
+            {
+                TicketForm.Phone or TicketForm.Split or TicketForm.Tall => false,
+                TicketForm.Square or TicketForm.Wide => true,
+                _ => throw new ArgumentOutOfRangeException(nameof(form), form, "The board has no layout for this window."),
+            };
         }
 
         internal static RatingBoardBodyPicture Of(RatingBoardState state) => state switch
@@ -212,11 +306,6 @@ namespace CoveredLot.Core.Pictures
     /// </summary>
     public sealed class RatingBoardPicture
     {
-        /// <summary>How many rows of the top stand on a narrow window before the list is torn, so that the player's part shows too; on a wide one, two columns of ten.</summary>
-        private const int RowsOnANarrowWindow = 7;
-
-        private const int RowsOnAWideWindow = 20;
-
         private RatingBoardPicture(RatingBoardState state, DuelNotice notice)
         {
             Body = RatingBoardBodyPicture.Of(state);
@@ -242,14 +331,5 @@ namespace CoveredLot.Core.Pictures
         public Option<SlipPicture> Slip { get; }
 
         public static RatingBoardPicture Of(AppScreen.RatingBoard screen) => new(screen.State, screen.Notice);
-
-        /// <summary>How many rows of the top the window shows beside another part of the page: on a square one the whole list, which scrolls.</summary>
-        public static int TopRowsOn(TicketForm form) => form switch
-        {
-            TicketForm.Phone or TicketForm.Split or TicketForm.Tall => RowsOnANarrowWindow,
-            TicketForm.Square => DuelRules.BoardTop,
-            TicketForm.Wide => RowsOnAWideWindow,
-            _ => throw new ArgumentOutOfRangeException(nameof(form), form, "The board has no layout for this window."),
-        };
     }
 }

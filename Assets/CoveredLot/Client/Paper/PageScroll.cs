@@ -1,3 +1,4 @@
+using System;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using UnityEngine;
@@ -19,7 +20,8 @@ namespace CoveredLot.Client.Paper
         private readonly VisualElement _window = Classed.Element(StyleNames.PageScrollWindow, PickingMode.Ignore);
         private readonly ScrollView _scroll = new(ScrollViewMode.Vertical);
 
-        public PageScroll()
+        /// <param name="scrolled">Is told whenever the page has been scrolled; null on a page where nothing else moves with it.</param>
+        public PageScroll(Action? scrolled = null)
         {
             AddToClassList(StyleNames.PageScroll);
             pickingMode = PickingMode.Ignore;
@@ -27,7 +29,11 @@ namespace CoveredLot.Client.Paper
             _scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             _scroll.contentContainer.style.paddingTop = HeadRoom;
-            _scroll.verticalScroller.valueChanged += _ => CutUnderTheBar();
+            _scroll.verticalScroller.valueChanged += _ =>
+            {
+                CutUnderTheBar();
+                scrolled?.Invoke();
+            };
             _scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => FillThePlace());
             _scroll.Add(Page);
             _window.Add(_scroll);
@@ -41,10 +47,11 @@ namespace CoveredLot.Client.Paper
         public void ScrollToTheTop() => _scroll.scrollOffset = Vector2.zero;
 
         /// <summary>Lets the page show this far past its place: to its left, and by the column's own padding to its right and under it.</summary>
-        public void Reach(float left, ColumnPadding padding)
+        public void Reach(float left, ColumnPadding padding) => Reach(left, right: padding.Right.Value, foot: padding.Bottom.Value);
+
+        /// <summary>Lets the page show this far past its place, to its left, to its right and under it.</summary>
+        public void Reach(float left, float right, float foot)
         {
-            float right = padding.Right.Value;
-            float foot = padding.Bottom.Value;
             _window.style.left = -left;
             _window.style.right = -right;
             _window.style.bottom = -foot;

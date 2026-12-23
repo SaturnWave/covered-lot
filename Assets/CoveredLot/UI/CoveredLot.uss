@@ -5474,7 +5474,8 @@ Label.cl-code-cell {
     margin-top: -14px;
 }
 
-.cl-league-row {
+.cl-league-row,
+.cl-board-row {
     height: 34px;
     padding: 0 8px 0 4px;
     flex-direction: row;
@@ -5482,12 +5483,14 @@ Label.cl-code-cell {
     flex-shrink: 0;
 }
 
-.cl-league-row.cl-league-row-tinted {
+.cl-league-row.cl-league-row-tinted,
+.cl-board-row.cl-board-row-tinted {
     background-color: #e4e0dc;
 }
 
 /* A column of 26 for the places, whose room runs 6 further to the left, where a place of three figures ends. */
-.cl-league-row-place {
+.cl-league-row-place,
+.cl-board-place {
     width: 32px;
     height: 15px;
     margin-left: -6px;
@@ -5498,15 +5501,18 @@ Label.cl-code-cell {
     -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
 }
 
-.cl-league-row-place-long {
+.cl-league-row-place-long,
+.cl-board-place-long {
     font-size: 13px;
 }
 
-.cl-league-row > .cl-paper-room {
+.cl-league-row > .cl-paper-room,
+.cl-board-row > .cl-paper-room {
     margin-left: 8px;
 }
 
-.cl-league-row-name {
+.cl-league-row-name,
+.cl-board-name {
     height: 15px;
     flex-shrink: 0;
     font-size: 15px;
@@ -5519,7 +5525,8 @@ Label.cl-code-cell {
     margin-left: 10px;
 }
 
-.cl-league-row-points {
+.cl-league-row-points,
+.cl-board-rating {
     height: 17px;
     margin-left: auto;
     padding-left: 8px;
@@ -11307,4 +11314,798 @@ Label.cl-code-cell {
     height: 52px;
     margin-top: 0;
     font-size: 16px;
+}
+
+/* ================ The rating board (Q194; docs/design-q198/pick/board.html, board.css) ================ */
+
+/* One long printed list, of which the page shows pieces. Its rows are set as those of the league's table are (.cl-league-row). */
+.cl-board {
+}
+
+.cl-board-in-the-top {
+}
+
+.cl-board-list {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+/* Two pieces side by side; one alone stands in the middle, no wider than a tablet's half and a bit. */
+.cl-board-panes {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: center;
+}
+
+.cl-board-panes > .cl-board-list {
+    align-self: stretch;
+}
+
+.cl-board-sheet {
+    flex-shrink: 0;
+}
+
+.cl-board-panes > .cl-board-sheet {
+    max-width: 820px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-board-near {
+    margin-top: 9px;
+}
+
+.cl-board-best {
+}
+
+.cl-board-paper {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-board-sheet-filling,
+.cl-board-sheet-filling > .cl-board-paper,
+.cl-board-sheet-filling > .cl-board-paper > .cl-board-part-last {
+    flex-grow: 1;
+}
+
+/* The sheet runs off the window's foot, as the list does that is to come. */
+.cl-board-sheet-blank {
+    margin-bottom: -80px;
+}
+
+.cl-board-columns {
+    flex-direction: row;
+}
+
+.cl-board-columns > .cl-board-part {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+/* A sheet's parts. No hole is torn in half, and none lies half under the player's plate, for which the one part runs on 40
+   under it and the next one begins as far down. */
+.cl-board-part {
+    padding: 0 20px;
+}
+
+.cl-board-part-first {
+    padding-top: 17px;
+}
+
+.cl-board-part-last {
+    padding-bottom: 16px;
+}
+
+.cl-board-part-torn > .cl-sprockets {
+    bottom: 14px;
+}
+
+.cl-board-part-after-tear {
+    padding-top: 22px;
+}
+
+.cl-board-part-after-tear > .cl-sprockets {
+    top: 6px;
+}
+
+.cl-board-part-over {
+    padding-bottom: 46px;
+}
+
+.cl-board-part-over > .cl-sprockets {
+    bottom: 48px;
+}
+
+.cl-board-part-under {
+    padding-top: 49px;
+}
+
+.cl-board-part-under.cl-board-part-last {
+    padding-bottom: 20px;
+}
+
+.cl-board-part-under > .cl-sprockets {
+    top: 43px;
+}
+
+.cl-board-heading {
+    height: 8.76px;
+    margin: 0 0 11px 6px;
+    flex-shrink: 0;
+    font-size: 12px;
+    letter-spacing: 16px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-board-no-place {
+    height: 13px;
+    margin: 0 0 8px 6px;
+    flex-shrink: 0;
+    font-size: 13px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-board-word {
+    height: 33.32px;
+    margin: 17px 0 0 6px;
+    flex-shrink: 0;
+    font-size: 34px;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-board-row {
+    height: 30px;
+}
+
+.cl-paper-tall.cl-board-in-the-top .cl-board-row {
+    height: 32px;
+}
+
+/* ---------------- The player's plate: 8 wider than the paper on each side, 74 high on its base of 7 ---------------- */
+
+.cl-board-you {
+    position: absolute;
+    left: -8px;
+    right: -8px;
+    top: -40px;
+    height: 81px;
+    color: #ffffff;
+    -unity-text-outline-color: #ffffff;
+    -unity-text-outline-width: 0.15px;
+    --cl-drop: rgba(0, 0, 0, 0.38);
+    --cl-drop-y: 8;
+    --cl-drop-blur: 6;
+}
+
+.cl-board-you-print {
+    width: 100%;
+    padding: 0 22px 0 26px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.cl-board-you-print > .cl-paper-room {
+    margin-left: 8px;
+}
+
+.cl-board-you-line {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-board-you-line > .cl-league-sign {
+    width: auto;
+    margin: 0 9px 0 0;
+}
+
+.cl-board-you-line > .cl-league-sign > .cl-icon {
+    --cl-icon: #ffffff;
+}
+
+.cl-board-you-word {
+    height: 14.6px;
+    flex-shrink: 0;
+    font-size: 20px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-board-you-rating {
+    height: 42.7px;
+    flex-shrink: 0;
+    font-size: 61px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+/* With a place: it, the sign and YOU stand in the list's own columns. */
+.cl-board-you-placed {
+    padding-left: 32px;
+}
+
+.cl-board-you-place {
+    width: 44px;
+    height: 20px;
+    margin-left: -18px;
+    flex-shrink: 0;
+    font-size: 20px;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
+}
+
+.cl-board-you-placed > .cl-board-you-line > .cl-league-sign {
+    width: 20px;
+    margin: 0 8px;
+}
+
+.cl-board-you-placed .cl-board-you-rating {
+    height: 33.6px;
+    font-size: 48px;
+}
+
+.cl-paper-tall .cl-board-you-placed .cl-board-you-rating {
+    height: 42.7px;
+    font-size: 61px;
+}
+
+/* The plate at the window's foot while the player's own row lies below it, on a strip of the sheet's own paper, so that
+   nothing of the list shows under it. The list sets where the strip begins; its holes are set so that the first one under the
+   plate shows whole. */
+.cl-board-waiting {
+    position: absolute;
+    left: -8px;
+    right: -8px;
+    bottom: 0;
+    height: 81px;
+}
+
+.cl-board-strip,
+.cl-board-strip-holes {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: -80px;
+}
+
+.cl-board-strip {
+    top: -15px;
+    background-color: #f3f2f2;
+}
+
+.cl-board-strip-holes {
+    top: 4px;
+}
+
+.cl-board-waiting > .cl-board-you {
+    left: 0;
+    right: 0;
+    top: 0;
+}
+
+/* ---------------- The board without the player: the list's paper, and torn off it the one with their own rating ---------------- */
+
+.cl-board-vacant {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-board-nobody {
+}
+
+.cl-board-vacant-top {
+    height: 406px;
+    flex-shrink: 0;
+}
+
+.cl-board-vacant-top > .cl-board-paper,
+.cl-board-mine > .cl-board-paper {
+    flex-grow: 1;
+}
+
+.cl-board-stub {
+    padding: 17px 20px 0 20px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-board-stub > .cl-sprockets {
+    bottom: 14px;
+}
+
+/* The right edge's holes stop above the lot. */
+.cl-board-nobody .cl-board-vacant-top .cl-sprockets-right {
+    height: 136px;
+    bottom: auto;
+}
+
+.cl-board-no-one {
+    margin: 6px 0 0 6px;
+    flex-shrink: 0;
+    font-size: 33px;
+    letter-spacing: -1px;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-board-no-one > .cl-line {
+    height: 32.34px;
+}
+
+.cl-empty-lot {
+    position: absolute;
+    right: -9px;
+    bottom: 24px;
+    width: 290.4px;
+    height: 234.96px;
+}
+
+.cl-board-mine {
+    margin-top: 9px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+/* The paper runs 31 under the plate; its last hole stays above it. */
+.cl-board-mine > .cl-board-paper {
+    margin-bottom: 42px;
+}
+
+.cl-board-mine .cl-board-stub {
+    padding: 30px 26px 0 26px;
+}
+
+.cl-board-mine .cl-board-stub > .cl-sprockets {
+    top: 6px;
+    bottom: 36px;
+}
+
+.cl-board-mine .cl-board-heading {
+    margin: -8px 0 13px 0;
+}
+
+.cl-board-mine-rating {
+    height: 44.8px;
+    margin-left: -6.4px;
+    flex-shrink: 0;
+    font-size: 64px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+.cl-board-mine-why {
+    margin-top: 18px;
+    flex-shrink: 0;
+}
+
+.cl-board-mine-say {
+    font-size: 15px;
+}
+
+.cl-board-mine-say > .cl-line {
+    height: 20.4px;
+}
+
+.cl-board-mine > .cl-word-plate {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cl-paper-split .cl-board-vacant-top {
+    height: 388px;
+}
+
+.cl-paper-split .cl-empty-lot {
+    width: 324px;
+    height: 213.6px;
+}
+
+.cl-paper-tall .cl-board-vacant-top {
+    height: 386px;
+}
+
+.cl-paper-tall .cl-board-no-one {
+    font-size: 44px;
+}
+
+.cl-paper-tall .cl-board-no-one > .cl-line {
+    height: 43.12px;
+}
+
+.cl-paper-tall .cl-empty-lot {
+    width: 429.2px;
+    height: 206.48px;
+}
+
+.cl-paper-tall .cl-board-mine-rating {
+    height: 58.8px;
+    margin-left: -8.4px;
+    font-size: 84px;
+}
+
+/* ---------------- Square and wide windows: the top at the left, the player's part at the right ---------------- */
+
+.cl-paper-large .cl-board-heading {
+    height: 10.22px;
+    margin: 2px 0 14px 8px;
+    font-size: 14px;
+}
+
+.cl-paper-large .cl-board-row {
+    height: 35px;
+    padding: 0 12px 0 8px;
+}
+
+.cl-paper-large .cl-board-row > .cl-league-sign,
+.cl-paper-large .cl-board-row > .cl-paper-room {
+    margin-left: 10px;
+}
+
+.cl-paper-large .cl-board-rating {
+    height: 18px;
+    font-size: 18px;
+}
+
+.cl-paper-large .cl-board-near {
+    margin: 6px 0 0 40px;
+}
+
+.cl-paper-square.cl-fold-across .cl-board-near {
+    margin-left: 32px;
+}
+
+.cl-paper-large .cl-board-near .cl-board-row {
+    height: 40px;
+}
+
+.cl-paper-large .cl-board-near .cl-board-name {
+    height: 17px;
+    font-size: 17px;
+}
+
+.cl-paper-large .cl-board-near .cl-board-rating {
+    height: 21px;
+    font-size: 21px;
+}
+
+.cl-paper-large .cl-board-no-place {
+    height: 15px;
+    margin: 0 0 14px 8px;
+    font-size: 15px;
+}
+
+/* The plate is 144 high on its base of 9: the one part runs 68 under it, and the next one begins as far down. */
+.cl-paper-large .cl-board-part-after-tear {
+    padding-top: 28px;
+}
+
+.cl-paper-large .cl-board-part-over {
+    padding-bottom: 76px;
+}
+
+.cl-paper-large .cl-board-part-over > .cl-sprockets {
+    bottom: 78px;
+}
+
+.cl-paper-large .cl-board-part-under {
+    padding-top: 95px;
+}
+
+.cl-paper-large .cl-board-part-under.cl-board-part-last {
+    padding-bottom: 24px;
+}
+
+.cl-paper-large .cl-board-part-under > .cl-sprockets {
+    top: 88px;
+}
+
+.cl-paper-large .cl-board-you {
+    top: -68px;
+    height: 153px;
+}
+
+.cl-paper-large .cl-board-you-print {
+    padding: 0 24px 10px 24px;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.cl-paper-large .cl-board-you-print > .cl-paper-room {
+    max-width: 100%;
+    margin: 16px 0 0 0;
+}
+
+.cl-paper-large .cl-board-you-word {
+    height: 17.52px;
+    font-size: 24px;
+}
+
+.cl-paper-large .cl-board-you-place {
+    width: auto;
+    height: 19px;
+    margin: 0 13px 0 0;
+    font-size: 26px;
+}
+
+.cl-paper-large .cl-board-you-placed > .cl-board-you-line > .cl-league-sign {
+    width: auto;
+    margin: 0 9px 0 0;
+}
+
+.cl-paper-large .cl-board-you .cl-board-you-rating {
+    height: 62.3px;
+    margin-left: -5px;
+    font-size: 89px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+/* The player among the top: the list in two halves, 57 to a row, of which the plate and the gaps around it take three. */
+.cl-paper-large.cl-board-in-the-top .cl-board-row {
+    height: 57px;
+}
+
+.cl-paper-large.cl-board-in-the-top .cl-board-place {
+    width: 38px;
+    height: 18px;
+    margin-left: -12px;
+    font-size: 18px;
+}
+
+.cl-paper-large.cl-board-in-the-top .cl-board-place-long {
+    font-size: 15px;
+}
+
+.cl-paper-large.cl-board-in-the-top .cl-board-name {
+    height: 19px;
+    font-size: 19px;
+}
+
+.cl-paper-large.cl-board-in-the-top .cl-board-rating {
+    height: 23px;
+    font-size: 23px;
+}
+
+.cl-paper-large.cl-board-in-the-top .cl-board-part-after-tear {
+    padding-top: 37px;
+}
+
+.cl-paper-large.cl-board-in-the-top .cl-board-part-under.cl-board-part-last {
+    padding-bottom: 16px;
+}
+
+/* The board without the player: both papers of two stubs, the lot on the second one of the first, the plate beside the
+   rating. */
+.cl-paper-large .cl-board-vacant-top {
+    height: 402px;
+}
+
+.cl-paper-large .cl-board-vacant .cl-board-paper {
+    flex-direction: row;
+}
+
+.cl-paper-large .cl-board-no-one {
+    margin: auto 0 18px 8px;
+    font-size: 54px;
+}
+
+.cl-paper-large .cl-board-no-one > .cl-line {
+    height: 52.92px;
+}
+
+.cl-paper-large .cl-empty-lot {
+    right: -8px;
+    bottom: 20px;
+    width: 352px;
+    height: 364.8px;
+}
+
+.cl-paper-large .cl-board-mine {
+    margin-bottom: -16px;
+}
+
+.cl-paper-large .cl-board-mine > .cl-board-paper {
+    margin-bottom: 0;
+}
+
+.cl-paper-large .cl-board-mine .cl-board-stub {
+    padding: 0 28px;
+    justify-content: center;
+}
+
+.cl-paper-large .cl-board-mine .cl-board-stub > .cl-sprockets {
+    bottom: 5px;
+}
+
+.cl-paper-large .cl-board-mine .cl-board-heading {
+    margin: 0 0 16px 0;
+}
+
+.cl-paper-large .cl-board-mine-rating {
+    height: 51.8px;
+    margin-left: -7.4px;
+    font-size: 74px;
+}
+
+.cl-paper-large .cl-board-mine-why {
+    margin-top: 24px;
+}
+
+.cl-paper-large .cl-board-mine-say {
+    font-size: 20px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-paper-large .cl-board-mine-say > .cl-line {
+    height: 26px;
+}
+
+.cl-paper-large .cl-board-mine > .cl-word-plate {
+    left: 50%;
+    right: -8px;
+    top: 50%;
+    bottom: auto;
+    margin: -37px 0 0 12px;
+}
+
+.cl-fold-across .cl-board-no-one {
+    font-size: 58px;
+}
+
+.cl-fold-across .cl-board-no-one > .cl-line {
+    height: 56.84px;
+}
+
+.cl-fold-across .cl-board-mine-rating {
+    height: 56px;
+    margin-left: -8px;
+    font-size: 80px;
+}
+
+/* ---------------- Wide windows: the top in two columns on one sheet ---------------- */
+
+.cl-paper-wide .cl-board-panes > .cl-board-best {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 820px;
+}
+
+.cl-paper-wide .cl-board-near {
+    margin: 0 0 0 28px;
+}
+
+.cl-paper-wide .cl-board-near .cl-board-row {
+    height: 41px;
+}
+
+.cl-paper-wide .cl-board-best .cl-board-heading {
+    height: 11.68px;
+    margin: 6px 0 18px 12px;
+    font-size: 16px;
+}
+
+.cl-paper-wide .cl-board-best .cl-board-row {
+    height: 62px;
+    padding: 0 18px 0 12px;
+}
+
+.cl-paper-wide .cl-board-best .cl-board-row > .cl-league-sign,
+.cl-paper-wide .cl-board-best .cl-board-row > .cl-paper-room {
+    margin-left: 14px;
+}
+
+.cl-paper-wide .cl-board-best .cl-board-place {
+    width: 44px;
+    height: 20px;
+    margin-left: -14px;
+    font-size: 20px;
+}
+
+.cl-paper-wide .cl-board-best .cl-board-name {
+    height: 20px;
+    font-size: 20px;
+}
+
+.cl-paper-wide .cl-board-best .cl-board-rating {
+    height: 25px;
+    font-size: 25px;
+}
+
+.cl-paper-wide .cl-board-you .cl-board-you-rating {
+    height: 65.8px;
+    font-size: 94px;
+}
+
+.cl-paper-wide.cl-board-in-the-top .cl-board-near {
+    margin: 6px 0 0 28px;
+}
+
+.cl-paper-wide.cl-board-in-the-top .cl-board-near .cl-board-row {
+    height: 57px;
+}
+
+.cl-paper-wide .cl-board-you-print.cl-board-you-placed {
+    padding: 0 30px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-paper-wide .cl-board-you-placed > .cl-paper-room {
+    margin: 0 0 0 14px;
+}
+
+.cl-paper-wide .cl-board-you-placed .cl-board-you-place {
+    height: 29.2px;
+    margin-right: 18px;
+    font-size: 40px;
+}
+
+.cl-paper-wide .cl-board-you-placed > .cl-board-you-line > .cl-league-sign {
+    margin-right: 14px;
+}
+
+.cl-paper-wide .cl-board-you-placed .cl-board-you-word {
+    height: 24.1px;
+    font-size: 33px;
+}
+
+.cl-paper-wide .cl-board-you-placed .cl-board-you-rating {
+    height: 64.4px;
+    margin-left: 0;
+    font-size: 92px;
+}
+
+.cl-paper-wide .cl-board-no-one {
+    margin-bottom: 22px;
+    font-size: 88px;
+}
+
+.cl-paper-wide .cl-board-no-one > .cl-line {
+    height: 86.24px;
+}
+
+.cl-paper-wide .cl-empty-lot {
+    width: 592px;
+}
+
+.cl-paper-wide .cl-board-mine-rating {
+    height: 78.4px;
+    margin-left: -11.2px;
+    font-size: 112px;
+}
+
+.cl-paper-wide .cl-board-mine-say {
+    font-size: 22px;
+}
+
+.cl-paper-wide .cl-board-mine-say > .cl-line {
+    height: 28.6px;
 }

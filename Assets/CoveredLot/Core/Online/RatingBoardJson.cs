@@ -133,6 +133,11 @@ namespace CoveredLot.Core.Online
         /// <summary>What is wrong across the rows around the player's own; null when nothing is.</summary>
         private static string? FaultAround(ReadOnlyArray<RatingRow> around, RatingBoardAnswer read)
         {
+            if (read.Top.IsEmpty)
+            {
+                return "is there though nobody is in the top";
+            }
+
             if (!HoldsOwnRowOnce(around, read.Rating))
             {
                 return "does not hold the player's own row once, with their rating";

@@ -329,7 +329,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { "1 Moon Velvet Hare 2,214", "2 Cup Noble Stork 2,187", "2 Wave Brisk Otter 2,187", "4 Zesty Carp 2,160" }, body.Top.Take(4).Select(DuelWords.Of));
             Assert.Equal(100, body.Top.Count);
             Assert.Equal(new[] { "Keen Falcon 1,604", "Snail Sandy Skua 1,599", "Tidy Robin 1,597", "Wave Lucky Newt 1,591", "Dusty Lynx 1,588" }, body.Around.Above.Select(DuelWords.Of));
-            Assert.Equal("Snail YOU 1,586", DuelWords.Of(body.Around.You));
+            Assert.Equal(("Snail YOU 1,586", true), (DuelWords.Of(Held(body.Around.You)), body.Around.GoesOn));
             Assert.Equal(new[] { "Polar Dove 1,583", "Cup Misty Owl 1,580", "Mellow Crab 1,574", "Flag Vivid Puffin 1,571", "Hat Prime Raven 1,566" }, body.Around.Below.Select(DuelWords.Of));
         }
 
@@ -338,8 +338,18 @@ namespace CoveredLot.Core.Tests
         {
             RatingListPicture list = Assert.IsType<RatingBoardBodyPicture.InTheTop>(BoardOf(DuelSample.BoardTop).Body).List;
 
-            Assert.Equal((12, "12 Snail YOU 2,059", 87), (list.Above.Count, DuelWords.Of(list.You), list.Below.Count));
+            Assert.Equal((12, "12 Snail YOU 2,059", 87, false), (list.Above.Count, DuelWords.Of(Held(list.You)), list.Below.Count, list.GoesOn));
             Assert.Equal(("12 Frosty Mole 2,059", "14 Calm Badger 2,047"), (DuelWords.Of(list.Above[11]), DuelWords.Of(list.Below[0])));
+        }
+
+        /// <summary>The design's <c>top</c> state on a square or a wide window: eleven rows, and beside them the twelfth, the plate and the seven after it.</summary>
+        [Fact]
+        public void A_large_window_has_the_list_in_the_design_s_two_halves()
+        {
+            ReadOnlyArray<RatingListPicture> halves = Assert.IsType<RatingBoardBodyPicture.InTheTop>(BoardOf(DuelSample.BoardTop).Body).Halves;
+
+            Assert.Equal(new[] { "1-11", "12 [12] 14-20" }, halves.Select(DuelWords.PlacesOf));
+            Assert.All(halves, half => Assert.True(half.GoesOn));
         }
 
         [Fact]
@@ -348,8 +358,9 @@ namespace CoveredLot.Core.Tests
             RatingBoardBodyPicture.WithoutThePlayer body = Assert.IsType<RatingBoardBodyPicture.WithoutThePlayer>(BoardOf(DuelSample.BoardEmpty).Body);
 
             Assert.True(body.Top.IsEmpty);
-            Assert.Equal("No one is on the board yet.", string.Join(" ", body.NoOne));
-            Assert.Equal(("YOUR RATING", "1,662?", "START A DUEL"), (body.You.Heading, body.You.Rating, body.You.Plate));
+            Assert.Equal("No one is on/the board yet.", string.Join('/', RatingBoardBodyPicture.WithoutThePlayer.NoOneOn(TicketForm.Phone)));
+            Assert.Equal("No one/is on the/board yet.", string.Join('/', RatingBoardBodyPicture.WithoutThePlayer.NoOneOn(TicketForm.Square)));
+            Assert.Equal((false, "1,662?", "START A DUEL"), (body.You.Heading.HasValue, body.You.Rating, body.You.Plate));
             Assert.Equal(new[] { "Your rating is still settling.", "Play more rated duels." }, body.You.Why);
         }
 
@@ -358,7 +369,7 @@ namespace CoveredLot.Core.Tests
         {
             RatingBoardBodyPicture.WithoutThePlayer body = Assert.IsType<RatingBoardBodyPicture.WithoutThePlayer>(BoardOf(DuelSample.BoardSettling).Body);
 
-            Assert.Equal((100, "1,662?"), (body.Top.Count, body.You.Rating));
+            Assert.Equal((100, "YOUR RATING", "1,662?"), (body.Top.Count, DuelWords.Or(body.You.Heading), body.You.Rating));
         }
 
         [Fact]
@@ -370,14 +381,35 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("NO CONNECTION/The rating board needs+the internet./Levels play without it.", DuelWords.Of(Held(page.Slip)));
         }
 
-        /// <summary>The design tears the top's list after seven rows on the narrow windows and after two columns of ten on the wide one.</summary>
+        /// <summary>The design tears the top's list after seven rows on the narrow windows and after two columns of ten on the wide one; on the square one it scrolls.</summary>
         [Theory]
-        [InlineData(TicketForm.Phone, 7)]
-        [InlineData(TicketForm.Split, 7)]
-        [InlineData(TicketForm.Tall, 7)]
-        [InlineData(TicketForm.Square, 100)]
-        [InlineData(TicketForm.Wide, 20)]
-        public void A_window_shows_as_many_rows_of_the_top_as_the_design_s(TicketForm form, int rows) => Assert.Equal(rows, RatingBoardPicture.TopRowsOn(form));
+        [InlineData(TicketForm.Phone, "1-7+")]
+        [InlineData(TicketForm.Split, "1-7+")]
+        [InlineData(TicketForm.Tall, "1-7+")]
+        [InlineData(TicketForm.Square, "1-100")]
+        [InlineData(TicketForm.Wide, "1-10+ 11-20+")]
+        public void A_window_has_as_much_of_the_top_as_the_design_s(TicketForm form, string rows)
+        {
+            RatingBoardBodyPicture.UnderTheTop body = Assert.IsType<RatingBoardBodyPicture.UnderTheTop>(BoardOf(DuelSample.Board).Body);
+
+            Assert.Equal(rows, ColumnsOf(body.TopOn(form)));
+        }
+
+        /// <summary>Over the rating of a player who is not on the board the list stands on the paper that says otherwise that nobody is, as much of it as the paper holds.</summary>
+        [Theory]
+        [InlineData(DuelSample.BoardSettling, TicketForm.Phone, "1-11+")]
+        [InlineData(DuelSample.BoardSettling, TicketForm.Split, "1-11+")]
+        [InlineData(DuelSample.BoardSettling, TicketForm.Tall, "1-11+")]
+        [InlineData(DuelSample.BoardSettling, TicketForm.Square, "1-9+ 10-18+")]
+        [InlineData(DuelSample.BoardInactive, TicketForm.Wide, "1-9+ 10-18+")]
+        [InlineData(DuelSample.BoardEmpty, TicketForm.Phone, "")]
+        [InlineData(DuelSample.BoardEmpty, TicketForm.Wide, "")]
+        public void Over_a_rating_that_has_no_place_a_window_has_as_much_of_the_top_as_its_paper_holds(DuelSample sample, TicketForm form, string rows)
+        {
+            RatingBoardBodyPicture.WithoutThePlayer body = Assert.IsType<RatingBoardBodyPicture.WithoutThePlayer>(BoardOf(sample).Body);
+
+            Assert.Equal(rows, ColumnsOf(body.TopOn(form)));
+        }
 
         [Theory]
         [InlineData(DuelSample.Page, "DUEL 1,586 RATING 1 NEW RESULT !")]
@@ -447,6 +479,21 @@ namespace CoveredLot.Core.Tests
         private static TypingCodePicture TypingOf(DuelSample sample) => TypingCodePicture.Of(Assert.IsType<AppScreen.TypingCode>(PlayerOn(sample).Screen));
 
         private static DuelEndedPicture EndedOf(DuelSample sample) => DuelEndedPicture.Of(Assert.IsType<AppScreen.DuelEnded>(PlayerOn(sample).Screen));
+
+        /// <summary>The rows of each column by their number in the list, not by their places, which players share; a plus where the list goes on.</summary>
+        private static string ColumnsOf(ReadOnlyArray<RatingListPicture> columns)
+        {
+            var spans = new List<string>();
+            int before = 0;
+            foreach (RatingListPicture column in columns)
+            {
+                Assert.True(column.Below.IsEmpty && !column.You.HasValue, "A column of the top has the player's plate.");
+                spans.Add(DuelWords.Number(before + 1) + "-" + DuelWords.Number(before + column.Above.Count) + (column.GoesOn ? "+" : string.Empty));
+                before += column.Above.Count;
+            }
+
+            return string.Join(' ', spans);
+        }
 
         private static RatingBoardPicture BoardOf(DuelSample sample) => RatingBoardPicture.Of(Assert.IsType<AppScreen.RatingBoard>(PlayerOn(sample).Screen));
 

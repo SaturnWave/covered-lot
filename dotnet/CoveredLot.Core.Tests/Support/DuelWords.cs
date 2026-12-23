@@ -80,6 +80,10 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>"1 Moon Velvet Hare 2,214"</summary>
         public static string Of(RatingRowPicture row) => Join(Or(row.Place), Of(row.Sign), row.Name, row.Rating);
 
+        /// <summary>The places on a part of the rating board, first and last, and the player's own in brackets where their plate lies: "12 [12] 14-20".</summary>
+        public static string PlacesOf(RatingListPicture part) =>
+            Join(SpanOf(part.Above), part.You.TryGet(out RatingYouPicture? you) ? "[" + Or(you.Place) + "]" : string.Empty, SpanOf(part.Below));
+
         /// <summary>A slip's heading, its sentence and its lines: "DUEL/No lot is ready+right now./Try again later."</summary>
         public static string Of(SlipPicture slip) => slip.Heading + "/" + string.Join("+", slip.Sentence) + "/" + string.Join("+", slip.Lines);
 
@@ -92,6 +96,13 @@ namespace CoveredLot.Core.Tests.Support
         public static string Or(Option<string> text) => text.Or(string.Empty);
 
         public static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+        private static string SpanOf(ReadOnlyArray<RatingRowPicture> rows) => rows.Count switch
+        {
+            0 => string.Empty,
+            1 => Or(rows[0].Place),
+            _ => Or(rows[0].Place) + "-" + Or(rows[rows.Count - 1].Place),
+        };
 
         private static string Join(params string[] words) => string.Join(" ", words.Where(word => word.Length > 0));
     }

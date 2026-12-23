@@ -947,6 +947,68 @@ namespace CoveredLot.Core.Pictures
         public const string EndedDuels = "cl-ended-duels";
         public const string EndedNoMain = "cl-ended-no-main";
 
+        /// <summary>The rating board's page, and when the player is among its top; what of it scrolls, and its parts side by side.</summary>
+        public const string RatingBoard = "cl-board";
+        public const string BoardInTheTop = "cl-board-in-the-top";
+        public const string BoardList = "cl-board-list";
+        public const string BoardPanes = "cl-board-panes";
+
+        /// <summary>
+        /// A piece of its printed list, on a sheet: the one with the player's part, a wide window's with the top in columns, one
+        /// that runs down to the page's foot, and one that is still blank.
+        /// </summary>
+        public const string BoardSheet = "cl-board-sheet";
+        public const string BoardNear = "cl-board-near";
+        public const string BoardBest = "cl-board-best";
+        public const string BoardSheetFilling = "cl-board-sheet-filling";
+        public const string BoardSheetBlank = "cl-board-sheet-blank";
+        public const string BoardPaper = "cl-board-paper";
+        public const string BoardColumns = "cl-board-columns";
+
+        /// <summary>A part of the sheet: the first, one after a tear, those over and under the player's plate, the last, and one that is torn at its foot.</summary>
+        public const string BoardPart = "cl-board-part";
+        public const string BoardPartFirst = "cl-board-part-first";
+        public const string BoardPartAfterTear = "cl-board-part-after-tear";
+        public const string BoardPartOver = "cl-board-part-over";
+        public const string BoardPartUnder = "cl-board-part-under";
+        public const string BoardPartLast = "cl-board-part-last";
+        public const string BoardPartTorn = "cl-board-part-torn";
+
+        /// <summary>What is printed on it: a heading, who has a place, a word on the blank sheet, and the rows, every second one tinted.</summary>
+        public const string BoardHeading = "cl-board-heading";
+        public const string BoardNoPlace = "cl-board-no-place";
+        public const string BoardWord = "cl-board-word";
+        public const string BoardRow = "cl-board-row";
+        public const string BoardRowTinted = "cl-board-row-tinted";
+        public const string BoardPlace = "cl-board-place";
+        public const string BoardPlaceLong = "cl-board-place-long";
+        public const string BoardName = "cl-board-name";
+        public const string BoardRating = "cl-board-rating";
+
+        /// <summary>The player's plate across the list, its print, with their place in the top or without one, and the plate's place at the window's foot, on a strip.</summary>
+        public const string BoardYou = "cl-board-you";
+        public const string BoardYouPrint = "cl-board-you-print";
+        public const string BoardYouPlaced = "cl-board-you-placed";
+        public const string BoardYouLine = "cl-board-you-line";
+        public const string BoardYouPlace = "cl-board-you-place";
+        public const string BoardYouWord = "cl-board-you-word";
+        public const string BoardYouRating = "cl-board-you-rating";
+        public const string BoardWaiting = "cl-board-waiting";
+        public const string BoardStrip = "cl-board-strip";
+        public const string BoardStripHoles = "cl-board-strip-holes";
+
+        /// <summary>The board of a player who is not on it, and when nobody is: the list's paper with an empty lot, and the one with the player's own rating.</summary>
+        public const string BoardVacant = "cl-board-vacant";
+        public const string BoardNobody = "cl-board-nobody";
+        public const string BoardVacantTop = "cl-board-vacant-top";
+        public const string BoardStub = "cl-board-stub";
+        public const string BoardNoOne = "cl-board-no-one";
+        public const string EmptyLot = "cl-empty-lot";
+        public const string BoardMine = "cl-board-mine";
+        public const string BoardMineRating = "cl-board-mine-rating";
+        public const string BoardMineWhy = "cl-board-mine-why";
+        public const string BoardMineSay = "cl-board-mine-say";
+
         /// <summary>The home on an inner screen held sideways, whose fold runs across the middle.</summary>
         public const string FoldAcross = "cl-fold-across";
 
