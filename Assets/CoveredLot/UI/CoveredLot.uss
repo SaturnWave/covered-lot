@@ -4186,10 +4186,10 @@ Label.cl-code-cell {
     justify-content: space-between;
     flex-shrink: 0;
     margin-top: 12px;
-    margin-right: -12px;
 }
 
-/* The three totals, at least 12 apart; from a hundred days on they can be wider than the stub, and are drawn smaller as a whole. */
+/* The three totals, at least 12 apart; from a hundred days on they can be wider than the stub, and are drawn smaller as a whole.
+   The space stands before each but the first, so that the last one ends with the stub's room at any size. */
 .cl-daily-totals-row {
     flex-direction: row;
     align-items: center;
@@ -4199,7 +4199,11 @@ Label.cl-code-cell {
 }
 
 .cl-daily-totals-row > .cl-daily-total {
-    margin-right: 12px;
+    margin-left: 6px;
+}
+
+.cl-daily-totals-row > .cl-daily-total-main {
+    margin-left: -6px;
 }
 
 .cl-paper-wide .cl-daily-totals-row {
@@ -4236,7 +4240,6 @@ Label.cl-code-cell {
 
 .cl-daily-first .cl-daily-totals {
     margin-top: 18px;
-    margin-right: 0;
 }
 
 .cl-daily-first .cl-daily-total-main {

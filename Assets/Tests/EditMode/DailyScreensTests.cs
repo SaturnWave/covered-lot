@@ -149,8 +149,8 @@ namespace CoveredLot.Tests.EditMode
         }
 
         /// <summary>
-        /// Totals of three figures are wider than the design's at their size: they are drawn smaller, to stay on the paper. The
-        /// space between them is drawn smaller with them, which may take 2 units of the stub's margin.
+        /// Totals of three figures are wider than the design's at their size: they are drawn smaller, to stay on the paper, and
+        /// the last one ends with the stub's room.
         /// </summary>
         [Test]
         public void The_totals_of_a_year_lie_whole_on_their_stub_in_every_window([Values] StreakSwitch streak)
@@ -159,7 +159,7 @@ namespace CoveredLot.Tests.EditMode
             {
                 ScreenHost host = Show(OnThePageAfterAYear(streak), window);
                 VisualElement stub = TheOne(host.Daily, StyleNames.DailyDays);
-                float right = stub.contentRect.xMax + 2f;
+                float right = stub.contentRect.xMax + 0.5f;
                 List<Label> print = ShownElements.OfType<Label>(stub).Where(label => label.text.Length > 0).ToList();
 
                 Assert.That(print.Count(label => label.text == "364"), Is.EqualTo(streak == StreakSwitch.On ? 3 : 2), "the totals of a year at " + window);
