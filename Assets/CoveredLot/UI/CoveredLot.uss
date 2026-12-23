@@ -7293,7 +7293,10 @@ Label.cl-code-cell {
 
 /* ---------------- The player's place on the home's ticket, where the day's number stands without one ---------------- */
 
+/* It keeps clear of the tear line and of the day's lot, which lies over the ticket's end until the first try has ended: a place that
+   is wider than its room is drawn smaller. */
 .cl-home-ticket-league {
+    max-width: 90%;
     margin-top: 1px;
     flex-shrink: 0;
 }
@@ -7320,7 +7323,12 @@ Label.cl-code-cell {
 }
 
 .cl-paper-square .cl-home-ticket-league {
+    max-width: 66%;
     margin-top: 0;
+}
+
+.cl-paper-square .cl-home-ticket-played .cl-home-ticket-league {
+    max-width: 100%;
 }
 
 .cl-paper-square .cl-home-ticket-place {

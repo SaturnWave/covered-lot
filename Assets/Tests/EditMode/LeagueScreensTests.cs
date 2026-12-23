@@ -38,6 +38,9 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>How far under the ticket's head the hole of a tag lies at least, for the ring round it.</summary>
         private const float RoomForARing = 16f;
 
+        /// <summary>The least room between the place on the home's ticket and what stands beside it.</summary>
+        private const float ClearOnTheTicket = 3f;
+
         /// <summary>Shorter, and longer, than the server may take before the sheet says it is being asked, in seconds.</summary>
         private const double ShortWait = 0.1;
         private const double LongWait = 1.0;
@@ -305,6 +308,21 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Texts(host.Daily, StyleNames.LeaguePlatePoints), Is.EqualTo(new[] { "11 POINTS" }), "the points on the league's plate");
         }
 
+        /// <summary>The day's lot lies over the ticket's end until the first try has ended; the place is printed between it and the tear line.</summary>
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        public void The_place_on_the_home_s_ticket_keeps_clear_of_its_tear_line_and_of_the_day_s_lot(PaperWindow window)
+        {
+            HomeTicket ticket = Show(PlayerWith(DailySample.NotPlayed), window).Home.Q<HomeTicket>();
+            Label place = ticket.Q<Label>(className: StyleNames.HomeTicketPlace);
+            Rect words = place.ChangeCoordinatesTo(ticket, new Rect(0f, 0f, WidthOfWords(place), place.layout.height));
+            Rect front = BoundOn(ticket, StyleNames.HomeTicketFront);
+            Rect lot = BoundOn(ticket, StyleNames.CoveredLot);
+
+            Assert.That(place.text, Is.EqualTo("10TH"));
+            Assert.That(lot.xMin - words.xMax, Is.GreaterThan(ClearOnTheTicket), "the room between the place, " + words + ", and the lot, " + lot);
+            Assert.That(Mathf.Max(words.xMin - front.xMax, words.yMin - front.yMax), Is.GreaterThan(ClearOnTheTicket), "the room between the tear line, at the end of " + front + ", and the place, " + words);
+        }
+
         private static Navigator PlayerWith(DailySample sample)
         {
             DailyDesk daily = DailySamples.DeskOf(sample, new ResourcesLevelTexts());
@@ -337,6 +355,13 @@ namespace CoveredLot.Tests.EditMode
             AppScreen.LeagueClosed => host.LeagueClosed,
             _ => throw new AssertionException("No page of the league shows."),
         };
+
+        /// <summary>Where the part of the ticket lies on it, as the ticket would lie straight.</summary>
+        private static Rect BoundOn(HomeTicket ticket, string className)
+        {
+            VisualElement part = ticket.Q(className: className) ?? throw new AssertionException("The ticket has no " + className + ".");
+            return part.ChangeCoordinatesTo(ticket, new Rect(Vector2.zero, part.layout.size));
+        }
 
         /// <summary>Whether this is none of the table's own, which scrolls and runs off the window's foot.</summary>
         private static bool IsNotOnTheSheet(VisualElement element) => element.GetFirstAncestorOfType<ScrollView>() is null;
