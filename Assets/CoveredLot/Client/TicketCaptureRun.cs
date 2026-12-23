@@ -4,6 +4,7 @@ using CoveredLot.Client.Chrome;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Duels;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
@@ -18,7 +19,7 @@ namespace CoveredLot.Client
 {
     /// <summary>
     /// The paper tickets' captures, a development run (DevRun.TicketCaptures, Q199): in each window of the forms' captures,
-    /// the home with the ticket to the Daily Lot, new, not played and solved; the day's page in each of its states, for the
+    /// the home with the ticket to the Daily Lot alone, new, not played and solved; the day's page in each of its states, for the
     /// player the picked design is drawn for (<see cref="DailySamples"/>); and a first try at the day's lot on the play
     /// screen, alone and under the slip that asks before it is left. Each is a PNG named after its window and its state, to
     /// be laid beside the design's picture (docs/design-q198). Each host plays from a save in a folder of its own. A release
@@ -84,11 +85,12 @@ namespace CoveredLot.Client
         private static Navigator PlayerWith(DailySample sample, string folder)
         {
             DailyDesk daily = DailySamples.DeskOf(sample, new ResourcesLevelTexts());
-            return PlayerOver(daily, LeagueSamples.DeskBeside(sample, daily), folder);
+            return PlayerOver(daily, LeagueSamples.DeskBeside(sample, daily), Option.None<DuelDesk>(), folder);
         }
 
         /// <summary>The navigator of the design's player over these, and over a save in a folder of the captures' own.</summary>
-        internal static Navigator PlayerOver(DailyDesk daily, LeagueDesk league, string folder)
+        /// <param name="duels">None for a player who has no duels.</param>
+        internal static Navigator PlayerOver(DailyDesk daily, LeagueDesk league, Option<DuelDesk> duels, string folder)
         {
             string own = Path.Combine(folder, "save");
             Directory.CreateDirectory(own);
@@ -104,7 +106,8 @@ namespace CoveredLot.Client
                 NoOfferBook.Instance,
                 AnalystOnTheSpot.Instance,
                 Option.Some(daily),
-                Option.Some(league));
+                Option.Some(league),
+                duels);
         }
     }
 }

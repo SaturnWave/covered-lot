@@ -64,6 +64,9 @@ namespace CoveredLot.Tests.EditMode
 
         public float PixelsPerUnit { get; }
 
+        /// <summary>The same window on a display with so many pixels to a unit.</summary>
+        public PaperWindow At(float pixelsPerUnit) => new(_name, _width, _height, _top, _bottom, pixelsPerUnit, _fold);
+
         /// <summary>What the display takes at the window's edges, as the game works it out.</summary>
         public SafeInsets Insets => SafeInsets.ToPanel(
             new PixelSize(new HorizontalPixels(_width), new VerticalPixels(_height)),

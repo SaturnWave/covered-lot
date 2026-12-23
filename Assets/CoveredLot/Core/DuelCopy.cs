@@ -19,14 +19,12 @@ namespace CoveredLot.Core
         /// <summary>Beside it on the play screen's plate.</summary>
         public const string DuelOneTry = "ONE TRY";
 
-        /// <summary>The pages' titles, beside their way back.</summary>
-        public const string DuelsHeading = "Duels";
+        /// <summary>The pages' titles, beside their way back; the page where a code is typed has <see cref="EnterACode"/>.</summary>
+        public const string DuelsHeading = "DUELS";
 
-        public const string FriendDuelHeading = "Friend duel";
+        public const string FriendDuelHeading = "FRIEND DUEL";
 
-        public const string EnterCodeHeading = "Enter a code";
-
-        public const string RatingBoardHeading = "Rating board";
+        public const string RatingBoardHeading = "RATING BOARD";
 
         /// <summary>Over the player's rating, and under it while it carries a question mark.</summary>
         public const string DuelYourRating = "YOUR RATING";
@@ -116,6 +114,7 @@ namespace CoveredLot.Core
 
         public const string TryAgainLater = "Try again later.";
 
+        /// <summary>The way to type a friend's code, and the title of the page where it is typed.</summary>
         public const string EnterACode = "ENTER A CODE";
 
         /// <summary>The same slip for a new duel with a friend.</summary>
@@ -131,7 +130,7 @@ namespace CoveredLot.Core
         /// <summary>The slip when no answer came to the player who wants to duel, and when none came with the rating board.</summary>
         public const string DuelNeeds = "A duel needs";
 
-        public const string RatingBoardNeeds = "The rating board needs";
+        public const string RatingBoardNeeds = "The board needs";
 
         /// <summary>The slip over a try the server did not take, and has no such duel of.</summary>
         public const string DuelNotCountedStart = "This duel could";

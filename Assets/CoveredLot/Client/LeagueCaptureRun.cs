@@ -1,8 +1,10 @@
 using System.Collections;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Duels;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
 using static CoveredLot.Client.CaptureRun;
@@ -56,9 +58,9 @@ namespace CoveredLot.Client
         private static Navigator PlayerWith(LeagueSample sample, string folder)
         {
             DailyDesk daily = LeagueSamples.DailyOf(sample, new ResourcesLevelTexts());
-            return PlayerOver(daily, LeagueSamples.DeskOf(sample, daily), folder);
+            return PlayerOver(daily, LeagueSamples.DeskOf(sample, daily), Option.None<DuelDesk>(), folder);
         }
 
-        private static void ScrollToTheEnd(ScrollView scroll) => scroll.scrollOffset = new Vector2(0f, scroll.verticalScroller.highValue);
+        internal static void ScrollToTheEnd(ScrollView scroll) => scroll.scrollOffset = new Vector2(0f, scroll.verticalScroller.highValue);
     }
 }

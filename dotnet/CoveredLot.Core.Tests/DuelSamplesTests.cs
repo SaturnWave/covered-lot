@@ -31,7 +31,7 @@ namespace CoveredLot.Core.Tests
         {
             DuelsPicture page = DuelsOf(DuelSample.Page);
 
-            Assert.Equal(("Duels", "YOUR RATING", "1,586", true), (page.Title, page.RatingHeading, page.Rating, page.IsSettled));
+            Assert.Equal(("DUELS", "YOUR RATING", "1,586", true), (page.Title, page.RatingHeading, page.Rating, page.IsSettled));
             Assert.False(page.RatingSettles.HasValue);
             Assert.Equal(new[] { "13 WON", "4 DRAWN", "7 LOST" }, page.Counts.Select(count => count.Count + " " + count.Word));
             Assert.Equal(("START A DUEL", "Same lot, one try each. Fewest bays wins.", false), (page.Plate, page.PlateUnder, page.IsAsking));
@@ -102,9 +102,21 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("START A DUEL", page.Plate);
         }
 
+        /// <summary>What needs the internet is said in the same two lines in every window; a narrow window breaks any other sentence itself.</summary>
+        [Theory]
+        [InlineData(DuelSample.Offline, true, "A duel needs the internet.")]
+        [InlineData(DuelSample.Full, false, "No rival is waiting right now.")]
+        [InlineData(DuelSample.NoLot, false, "No lot is ready right now.")]
+        public void Only_the_slip_about_the_internet_keeps_its_lines(DuelSample sample, bool keepsItsLines, string sentence)
+        {
+            SlipPicture slip = Held(DuelsOf(sample).Slip);
+
+            Assert.Equal((keepsItsLines, sentence), (slip.KeepsItsLines, slip.WholeSentence));
+        }
+
         [Theory]
         [InlineData(DuelSample.Full, "3 OF 3 WAIT/No rival is waiting+right now./Your three results still wait for one.+Try again later.", "EnterCode Main Key ENTER A CODE, Back Plain BACK")]
-        [InlineData(DuelSample.NoLot, "DUEL/No lot is ready+right now./Try again later.", "Back Plain BACK")]
+        [InlineData(DuelSample.NoLot, "DUEL/No lot is ready+right now./Try again later.", "Back Main BACK")]
         [InlineData(DuelSample.Offline, "NO CONNECTION/A duel needs+the internet./Levels play without it.", "TryAgain Main TRY AGAIN, Back Plain BACK")]
         public void When_no_duel_comes_the_slip_says_why(DuelSample sample, string says, string plates)
         {
@@ -118,7 +130,7 @@ namespace CoveredLot.Core.Tests
         {
             FriendDuelPicture page = FriendDuelPicture.Of(Assert.IsType<AppScreen.FriendDuel>(PlayerOn(DuelSample.FriendStart).Screen));
 
-            Assert.Equal(("Friend duel", "Then you get a code for one friend.", "They play the same lot."), (page.Title, page.ThenACode, page.SameLot));
+            Assert.Equal(("FRIEND DUEL", "Then you get a code for one friend.", "They play the same lot."), (page.Title, page.ThenACode, page.SameLot));
             Assert.Equal(new[] { "YOU", "PLAY", "FIRST" }, page.Tarp);
             Assert.Equal(new[] { "One try each.", "Fewest bays wins." }, page.Rule);
             Assert.Equal(("Friend duels do not change your rating.", "PLAY", false), (page.RatingStays, page.Plate, page.IsAsking));
@@ -129,7 +141,7 @@ namespace CoveredLot.Core.Tests
         {
             CodeToSendPicture page = CodeToSendPicture.Of(Assert.IsType<AppScreen.CodeToSend>(PlayerOn(DuelSample.CodeToSend).Screen));
 
-            Assert.Equal(("Friend duel", "SEND THEM THIS CODE", "7KQ4MXT9"), (page.Title, page.Heading, string.Concat(page.Letters)));
+            Assert.Equal(("FRIEND DUEL", "SEND THEM THIS CODE", "7KQ4MXT9"), (page.Title, page.Heading, string.Concat(page.Letters)));
             Assert.Equal(("For one friend, for 7 days.", "They open DUELS and tap ENTER A CODE."), (page.GoodFor, page.WhatTheyDo));
             Assert.Equal(("YOUR TRY IS IN", "3 BAYS", "Your friend sees it after their own try."), (page.TryHeading, DuelWords.Of(page.Try), page.FriendSeesIt));
             Assert.Equal(("Friend duels do not change your rating.", "SHARE", "COPY", "COPIED"), (page.RatingStays, page.SharePlate, page.CopyPlate, page.CopiedPlate));
@@ -142,7 +154,7 @@ namespace CoveredLot.Core.Tests
         {
             TypingCodePicture page = TypingOf(DuelSample.Typing);
 
-            Assert.Equal(("Enter a code", "The 8 letters and numbers your friend sent."), (page.Title, page.Sentence));
+            Assert.Equal(("ENTER A CODE", "The 8 letters and numbers your friend sent."), (page.Title, page.Sentence));
             Assert.Equal(new[] { "7", "K", "Q", "", "", "", "", "" }, page.Letters);
             Assert.Equal((Option.Some(3), "PLAY", false, false), (page.Next, page.Plate, page.CanPlay, page.Stamp.HasValue));
             Assert.Equal("23456789BCDFGHJKMNPQRSTVWXYZ", string.Concat(page.Keys.Select(key => key.Text)));
@@ -297,7 +309,7 @@ namespace CoveredLot.Core.Tests
 
         [Theory]
         [InlineData(DuelSample.ReplayOffline, "NO CONNECTION/A replay needs+the internet./Levels play without it.", "TryAgain Main TRY AGAIN, Back Plain BACK")]
-        [InlineData(DuelSample.ReplayGone, "REPLAY/This replay+is gone./Replays stay 30 days.", "Back Plain BACK")]
+        [InlineData(DuelSample.ReplayGone, "REPLAY/This replay+is gone./Replays stay 30 days.", "Back Main BACK")]
         public void When_no_try_comes_to_watch_the_slip_says_why(DuelSample sample, string says, string plates)
         {
             ReplayPicture page = ReplayOf(sample);
@@ -325,7 +337,7 @@ namespace CoveredLot.Core.Tests
             RatingBoardPicture page = BoardOf(DuelSample.Board);
             RatingBoardBodyPicture.UnderTheTop body = Assert.IsType<RatingBoardBodyPicture.UnderTheTop>(page.Body);
 
-            Assert.Equal(("Rating board", "TOP 100", "AROUND YOU", "Only the top 100 have a place."), (page.Title, page.TopHeading, body.AroundHeading, body.NoPlace));
+            Assert.Equal(("RATING BOARD", "TOP 100", "AROUND YOU", "Only the top 100 have a place."), (page.Title, page.TopHeading, body.AroundHeading, body.NoPlace));
             Assert.Equal(new[] { "1 Moon Velvet Hare 2,214", "2 Cup Noble Stork 2,187", "2 Wave Brisk Otter 2,187", "4 Zesty Carp 2,160" }, body.Top.Take(4).Select(DuelWords.Of));
             Assert.Equal(100, body.Top.Count);
             Assert.Equal(new[] { "Keen Falcon 1,604", "Snail Sandy Skua 1,599", "Tidy Robin 1,597", "Wave Lucky Newt 1,591", "Dusty Lynx 1,588" }, body.Around.Above.Select(DuelWords.Of));
@@ -340,6 +352,14 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal((12, "12 Snail YOU 2,059", 87, false), (list.Above.Count, DuelWords.Of(Held(list.You)), list.Below.Count, list.GoesOn));
             Assert.Equal(("12 Frosty Mole 2,059", "14 Calm Badger 2,047"), (DuelWords.Of(list.Above[11]), DuelWords.Of(list.Below[0])));
+        }
+
+        [Fact]
+        public void A_player_far_down_in_the_top_has_their_own_place_there()
+        {
+            RatingListPicture list = Assert.IsType<RatingBoardBodyPicture.InTheTop>(BoardOf(DuelSample.BoardFarDown).Body).List;
+
+            Assert.Equal((62, "63 Snail YOU 1,926", 37), (list.Above.Count, DuelWords.Of(Held(list.You)), list.Below.Count));
         }
 
         /// <summary>The design's <c>top</c> state on a square or a wide window: eleven rows, and beside them the twelfth, the plate and the seven after it.</summary>
@@ -378,7 +398,7 @@ namespace CoveredLot.Core.Tests
             RatingBoardPicture page = BoardOf(DuelSample.BoardOffline);
 
             Assert.IsType<RatingBoardBodyPicture.Blank>(page.Body);
-            Assert.Equal("NO CONNECTION/The rating board needs+the internet./Levels play without it.", DuelWords.Of(Held(page.Slip)));
+            Assert.Equal("NO CONNECTION/The board needs+the internet./Levels play without it.", DuelWords.Of(Held(page.Slip)));
         }
 
         /// <summary>The design tears the top's list after seven rows on the narrow windows and after two columns of ten on the wide one; on the square one it scrolls.</summary>

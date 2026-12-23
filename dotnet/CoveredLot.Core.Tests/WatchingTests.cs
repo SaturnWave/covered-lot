@@ -42,6 +42,21 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((left.Count, false, true), (watching.Step, watching.IsPlaying, watching.IsOver));
         }
 
+        /// <summary>So the red plate begins the try again as soon as its last piece leaves, and not a second later.</summary>
+        [Fact]
+        public void The_play_stops_as_the_last_piece_leaves()
+        {
+            Watching watching = Solved();
+
+            for (int piece = 0; piece < watching.Try.Order.Count; piece++)
+            {
+                Assert.True(watching.IsPlaying);
+                Assert.True(watching.PlayOn().HasValue);
+            }
+
+            Assert.Equal((true, false), (watching.IsOver, watching.IsPlaying));
+        }
+
         [Fact]
         public void A_try_that_failed_ends_at_its_last_piece_with_the_lot_as_it_was()
         {

@@ -95,24 +95,53 @@ namespace CoveredLot.Core.Pictures
     {
         private static readonly SlipPlate TryAgain = new(SlipAct.TryAgain, SlipPlateLook.Main, Copy.TryAgain);
         private static readonly SlipPlate Back = new(SlipAct.Back, SlipPlateLook.Plain, Copy.Caps(Copy.Back));
+
+        /// <summary>The way back where the slip has no other plate: a lone plate is the main one.</summary>
+        private static readonly SlipPlate OnlyBack = new(SlipAct.Back, SlipPlateLook.Main, Copy.Caps(Copy.Back));
         private static readonly SlipPlate EnterCode = new(SlipAct.EnterCode, SlipPlateLook.Main, Copy.EnterACode, Drawing.Icon.Key);
 
-        private SlipPicture(string heading, ReadOnlyArray<string> sentence, ReadOnlyArray<string> lines, ReadOnlyArray<SlipPlate> plates)
+        private SlipPicture(
+            string heading,
+            ReadOnlyArray<string> sentence,
+            ReadOnlyArray<string> lines,
+            ReadOnlyArray<SlipPlate> plates,
+            bool keepsItsLines = false,
+            bool linesRunOn = false)
         {
             Heading = heading;
             Sentence = sentence;
+            KeepsItsLines = keepsItsLines;
             Lines = lines;
+            LinesRunOn = linesRunOn;
             Plates = plates;
         }
 
         /// <summary>The small red line at the top: "NO CONNECTION".</summary>
         public string Heading { get; }
 
-        /// <summary>The large sentence, in parts that each stay on one line: "Today's lot needs" "the internet."</summary>
+        /// <summary>The large sentence, in the parts that a large window prints as its lines: "No rival is waiting" "right now."</summary>
         public ReadOnlyArray<string> Sentence { get; }
+
+        /// <summary>The same in one piece, for a narrow window, which breaks it as evenly as it has room for.</summary>
+        public string WholeSentence => Copy.InOneLine(Sentence);
+
+        /// <summary>
+        /// Whether each part is a line in every window, the sentence printed a size smaller for it, so that none of its words
+        /// stands alone: "Today's lot needs" "the internet."
+        /// </summary>
+        public bool KeepsItsLines { get; }
 
         /// <summary>The smaller sentences under it, each on a line of its own: "Levels play without it."</summary>
         public ReadOnlyArray<string> Lines { get; }
+
+        /// <summary>
+        /// Whether those are one thought, which a large window prints as one paragraph and a narrow one without a gap between
+        /// its lines: "Your three results still wait for one." "Try again later."
+        /// </summary>
+        public bool LinesRunOn { get; }
+
+        /// <summary>The smaller sentences in one piece.</summary>
+        public string WholeLines => Copy.InOneLine(Lines);
 
         /// <summary>The plates, the main one first.</summary>
         public ReadOnlyArray<SlipPlate> Plates { get; }
@@ -131,14 +160,14 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>The try the player wants to watch is kept no more.</summary>
         internal static SlipPicture ReplayGone { get; } = new(
-            Copy.ReplayTitle, ReadOnlyArray.Of(Copy.ReplayGoneStart, Copy.ReplayGoneEnd), ReadOnlyArray.Of(Copy.ReplaysStay), ReadOnlyArray.Of(Back));
+            Copy.ReplayTitle, ReadOnlyArray.Of(Copy.ReplayGoneStart, Copy.ReplayGoneEnd), ReadOnlyArray.Of(Copy.ReplaysStay), ReadOnlyArray.Of(OnlyBack));
 
         /// <summary>There is no lot today.</summary>
         internal static SlipPicture NoLot { get; } = new(
             Copy.DailyTitle,
             ReadOnlyArray.Of(Copy.NoLotTodayStart, Copy.NoLotTodayEnd),
             ReadOnlyArray.Of(Copy.LevelsAreOpen),
-            ReadOnlyArray.Of(Back));
+            ReadOnlyArray.Of(OnlyBack));
 
         /// <summary>
         /// The player wants to leave the try at the day's lot, the first, which stays open and can be given up, or a practice,
@@ -166,14 +195,12 @@ namespace CoveredLot.Core.Pictures
             DuelNotice.None or DuelNotice.Asking => Option.None<SlipPicture>(),
             DuelNotice.NoConnection => Option.Some(WithoutTheInternet(Copy.DuelNeeds)),
             DuelNotice.Full => Option.Some(kind == DuelKind.Friend
-                ? new SlipPicture(
-                    Copy.ThreeWait, ReadOnlyArray.Of(Copy.ThreeWaitStart, Copy.ThreeWaitEnd), ReadOnlyArray.Of(Copy.FriendCodeStillWorks, Copy.TryAgainLater), ReadOnlyArray.Of(EnterCode, Back))
-                : new SlipPicture(
-                    Copy.ThreeWait, ReadOnlyArray.Of(Copy.NoRivalStart, Copy.RightNowEnd), ReadOnlyArray.Of(Copy.ThreeStillWait, Copy.TryAgainLater), ReadOnlyArray.Of(EnterCode, Back))),
+                ? ThreeWait(ReadOnlyArray.Of(Copy.ThreeWaitStart, Copy.ThreeWaitEnd), Copy.FriendCodeStillWorks)
+                : ThreeWait(ReadOnlyArray.Of(Copy.NoRivalStart, Copy.RightNowEnd), Copy.ThreeStillWait)),
             DuelNotice.NoLot => Option.Some(new SlipPicture(
-                Copy.DuelTitle, ReadOnlyArray.Of(Copy.NoDuelLotStart, Copy.RightNowEnd), ReadOnlyArray.Of(Copy.TryAgainLater), ReadOnlyArray.Of(Back))),
+                Copy.DuelTitle, ReadOnlyArray.Of(Copy.NoDuelLotStart, Copy.RightNowEnd), ReadOnlyArray.Of(Copy.TryAgainLater), ReadOnlyArray.Of(OnlyBack))),
             DuelNotice.NotCounted => Option.Some(new SlipPicture(
-                Copy.DuelTitle, ReadOnlyArray.Of(Copy.DuelNotCountedStart, Copy.DuelNotCountedEnd), ReadOnlyArray.Of(Copy.InOneLine(Copy.RatingStaysLines)), ReadOnlyArray.Of(Back))),
+                Copy.DuelTitle, ReadOnlyArray.Of(Copy.DuelNotCountedStart, Copy.DuelNotCountedEnd), ReadOnlyArray.Of(Copy.InOneLine(Copy.RatingStaysLines)), ReadOnlyArray.Of(OnlyBack))),
             _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, "There is no slip for this notice."),
         };
 
@@ -194,13 +221,22 @@ namespace CoveredLot.Core.Pictures
                 ReadOnlyArray.Empty<string>(),
                 ReadOnlyArray.Of(
                     new SlipPlate(SlipAct.BlockOpponent, SlipPlateLook.Main, Copy.TryAgain),
-                    new SlipPlate(SlipAct.KeepOpponent, SlipPlateLook.Plain, Copy.Caps(Copy.Back))))),
+                    new SlipPlate(SlipAct.KeepOpponent, SlipPlateLook.Plain, Copy.Caps(Copy.Back))),
+                keepsItsLines: true)),
             _ => throw new ArgumentOutOfRangeException(nameof(block), block, "There is no slip for this step."),
         };
 
         /// <summary>No answer came to what needs the internet: "Today's lot needs" "the internet."</summary>
         private static SlipPicture WithoutTheInternet(string needs) => new(
-            Copy.NoConnection, ReadOnlyArray.Of(needs, Copy.NoConnectionEnd), ReadOnlyArray.Of(Copy.LevelsNeedNoConnection), ReadOnlyArray.Of(TryAgain, Back));
+            Copy.NoConnection,
+            ReadOnlyArray.Of(needs, Copy.NoConnectionEnd),
+            ReadOnlyArray.Of(Copy.LevelsNeedNoConnection),
+            ReadOnlyArray.Of(TryAgain, Back),
+            keepsItsLines: true);
+
+        /// <summary>Three results wait, so a new duel has no place, while a friend's can still be taken: "3 OF 3 WAIT".</summary>
+        private static SlipPicture ThreeWait(ReadOnlyArray<string> sentence, string why) => new(
+            Copy.ThreeWait, sentence, ReadOnlyArray.Of(why, Copy.TryAgainLater), ReadOnlyArray.Of(EnterCode, Back), linesRunOn: true);
 
         private static SlipPicture Leaving(string heading, string whatBecomesOfIt, params SlipPlate[] plates) =>
             new(heading, ReadOnlyArray.Of(Copy.LeaveTheTry), ReadOnlyArray.Of(whatBecomesOfIt), ReadOnlyArray.CopyOf(plates));

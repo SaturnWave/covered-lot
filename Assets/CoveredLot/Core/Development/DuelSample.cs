@@ -96,6 +96,9 @@ namespace CoveredLot.Core.Development
         /// <summary>The rating board with the player in its top.</summary>
         BoardTop,
 
+        /// <summary>The same with the player so far down that their row lies under a narrow window's foot.</summary>
+        BoardFarDown,
+
         /// <summary>The rating board for a player whose rating has not settled.</summary>
         BoardSettling,
 

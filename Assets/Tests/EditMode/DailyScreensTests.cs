@@ -28,11 +28,10 @@ namespace CoveredLot.Tests.EditMode
     /// The Daily Lot on the design's screens (Q199), driven as a player drives it, for the picked design's own player
     /// (<see cref="DailySamples"/>), in the windows the design was drawn in, each with its safe area in units. The home's
     /// ticket, alone as a player without duels has it, says how the day stands, keeps clear of a fold, and opens the day's
-    /// page; a tester has none. The page's
-    /// ticket lies whole over its plate in every state and window, its words whole and its print sharp. PLAY begins the
-    /// first try, which has the day on the play screen's plate, no Insight and no Restart; leaving it asks in a slip, which
-    /// holds the play clock; a win goes to the day's page at once, and a fail says why first. With no connection PLAY
-    /// brings a slip that says so.
+    /// page; a tester has none. The page's ticket lies whole over its plate in every state and window, its words whole and
+    /// its print sharp. PLAY begins the first try, which has the day on the play screen's plate, no Insight and no Restart;
+    /// leaving it asks in a slip, which holds the play clock; a win goes to the day's page at once, and a fail says why
+    /// first. With no connection PLAY brings a slip that says so.
     /// </summary>
     [HostileCulture]
     public sealed class DailyScreensTests : PaperScreensFixture
@@ -195,11 +194,11 @@ namespace CoveredLot.Tests.EditMode
 
             _steadyMs = 2_000;
             Click(simulate, host, TopBar(host), StyleNames.Press4);
-            List<string> asked = Texts(Slip(host), StyleNames.ButtonLabel);
-            List<string> quiet = Texts(Slip(host), StyleNames.SlipQuietWord);
+            List<string> asked = Texts(SlipOver(host.Play), StyleNames.ButtonLabel);
+            List<string> quiet = Texts(SlipOver(host.Play), StyleNames.SlipQuietWord);
             _steadyMs = 9_000;
             ElapsedMs underTheSlip = clock.Elapsed;
-            ClickReading(simulate, host, Slip(host), "KEEP PLAYING");
+            ClickReading(simulate, host, SlipOver(host.Play), "KEEP PLAYING");
             _steadyMs = 10_000;
 
             Assert.That(asked.Concat(quiet), Is.EqualTo(new[] { "KEEP PLAYING", "LEAVE", "GIVE UP" }), "the slip's plates");
@@ -216,7 +215,7 @@ namespace CoveredLot.Tests.EditMode
             Begin(host);
 
             Click(simulate, host, TopBar(host), StyleNames.Press4);
-            ClickReading(simulate, host, Slip(host), "LEAVE");
+            ClickReading(simulate, host, SlipOver(host.Play), "LEAVE");
 
             Assert.That(Shows(host, StyleNames.Daily), Is.True, "whether the day's page shows");
             Assert.That(PlateReading(host.Daily, "CONTINUE"), Is.Not.Null, "the page's plate");
@@ -229,7 +228,7 @@ namespace CoveredLot.Tests.EditMode
             Begin(host);
 
             Click(simulate, host, TopBar(host), StyleNames.Press4);
-            Click(simulate, host, Slip(host), StyleNames.SlipQuiet);
+            Click(simulate, host, SlipOver(host.Play), StyleNames.SlipQuiet);
 
             Assert.That(PictureOf(host).Face, Is.InstanceOf<DailyFacePicture.NotSolved>(), "the day's face after GIVE UP");
         }
@@ -275,7 +274,7 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = Show(OnThePageOf(DailySample.Offline), window);
 
             ClickReading(simulate, host, host.Daily, "PLAY");
-            VisualElement slip = host.Daily.Q(className: StyleNames.Slip) ?? throw new AssertionException("The page has no slip.");
+            VisualElement slip = SlipOver(host.Daily);
             List<WordPlate> plates = slip.Query<WordPlate>().ToList().Where(ShownElements.IsShown).ToList();
             List<string> words = plates.Select(plate => plate.Word).ToList();
             List<string> squeezed = SqueezedLabels(slip);
@@ -300,22 +299,10 @@ namespace CoveredLot.Tests.EditMode
             return host.Navigator.Screen.SessionInPlay.TryGet(out GameSession? session) ? session : throw new AssertionException("No try is in play.");
         }
 
-        private static int[] ParPathOf(LotLevel lot) =>
-            LotSolver.PeakPar(lot, lot.Bays.AsCapacity, LotBudgets.PeakPar) is PeakParResult.Found found
-                ? found.Path.Select(exit => (int)exit.Piece.Value).ToArray()
-                : throw new AssertionException("The engine finds no winning order.");
-
         private static DailyPicture PictureOf(ScreenHost host) =>
             host.Navigator.Screen is AppScreen.Daily page ? DailyPicture.Of(page) : throw new AssertionException("The day's page does not show.");
 
         private static HomeTicket TicketOf(ScreenHost host) => host.Home.Q<HomeTicket>() ?? throw new AssertionException("The home has no ticket.");
-
-        private static VisualElement TopBar(ScreenHost host) => host.Play.Q(className: StyleNames.TopBar) ?? throw new AssertionException("The play screen has no top bar.");
-
-        /// <summary>INSIGHT, by its count: the one booster that has one.</summary>
-        private static VisualElement InsightOf(ScreenHost host) => host.Play.Q(className: StyleNames.BoosterCount) ?? throw new AssertionException("The play screen has no INSIGHT.");
-
-        private static VisualElement Slip(ScreenHost host) => host.Play.Q(className: StyleNames.Slip) ?? throw new AssertionException("The play screen has no slip.");
 
         private static Navigator OnThePageOf(DailySample sample)
         {

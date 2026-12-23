@@ -71,8 +71,9 @@ namespace CoveredLot.Core.Development
             new BoardPlayer("Patient Crab", 2020),
             new BoardPlayer("Warm Bison", 2011, PlayerSign.Heart));
 
-        /// <summary>Whose place the player takes in <see cref="DuelSample.BoardTop"/>.</summary>
-        private const string MakesWay = "Steady Ibex";
+        /// <summary>The rows of the board's top, counted from 0, where the player stands in <see cref="DuelSample.BoardTop"/> and in <see cref="DuelSample.BoardFarDown"/>.</summary>
+        private const int RowInTheTop = 12;
+        private const int RowFarDown = 62;
 
         private static readonly ReadOnlyArray<BoardPlayer> Neighbours = ReadOnlyArray.Of(
             new BoardPlayer("Keen Falcon", 1604),
@@ -117,7 +118,8 @@ namespace CoveredLot.Core.Development
                     navigator.PasteCode("7KQ4 MXT8");
                     navigator.StartDuel();
                     break;
-                case DuelSample.Board or DuelSample.BoardTop or DuelSample.BoardSettling or DuelSample.BoardInactive or DuelSample.BoardEmpty or DuelSample.BoardOffline:
+                case DuelSample.Board or DuelSample.BoardTop or DuelSample.BoardFarDown or DuelSample.BoardSettling or DuelSample.BoardInactive or DuelSample.BoardEmpty
+                    or DuelSample.BoardOffline:
                     navigator.ShowRatingBoard();
                     break;
                 case DuelSample.Blocking:
@@ -287,13 +289,21 @@ namespace CoveredLot.Core.Development
         private static Option<RatingBoardAnswer> BoardOf(DuelSample sample) => sample switch
         {
             DuelSample.Board => Option.Some(new RatingBoardAnswer(Rating, isProvisional: false, new RatingBoardStanding.Below(RowsOf(Neighbours, ratingsWithAPlace: 0)), Top(Hundred()))),
-            DuelSample.BoardTop => Option.Some(new RatingBoardAnswer(
-                2059, isProvisional: false, new RatingBoardStanding.InTop(), Top(Hundred().Select(player => player.Name == MakesWay ? BoardPlayer.You(player.Rating) : player)))),
+            DuelSample.BoardTop => Option.Some(InTheTop(RowInTheTop)),
+            DuelSample.BoardFarDown => Option.Some(InTheTop(RowFarDown)),
             DuelSample.BoardSettling => Option.Some(new RatingBoardAnswer(1662, isProvisional: true, new RatingBoardStanding.Unsettled(), Top(Hundred()))),
             DuelSample.BoardInactive => Option.Some(new RatingBoardAnswer(Rating, isProvisional: false, new RatingBoardStanding.Inactive(), Top(Hundred()))),
             DuelSample.BoardEmpty => Option.Some(new RatingBoardAnswer(1662, isProvisional: true, new RatingBoardStanding.Unsettled(), ReadOnlyArray.Empty<RatingRow>())),
             _ => Option.None<RatingBoardAnswer>(),
         };
+
+        /// <summary>The board with the design's player in this row of its top, in place of the one who stands there.</summary>
+        private static RatingBoardAnswer InTheTop(int row)
+        {
+            List<BoardPlayer> players = Hundred().ToList();
+            players[row] = BoardPlayer.You(players[row].Rating);
+            return new RatingBoardAnswer(players[row].Rating, isProvisional: false, new RatingBoardStanding.InTop(), Top(players));
+        }
 
         /// <summary>The design's first twenty, and eighty more under them.</summary>
         private static IEnumerable<BoardPlayer> Hundred()

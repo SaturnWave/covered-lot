@@ -476,16 +476,18 @@ namespace CoveredLot.Core.Pictures
         public const string SlipPart = "cl-slip-part";
         public const string SlipHeading = "cl-slip-heading";
         public const string SlipSentence = "cl-slip-sentence";
-        public const string SlipTwo = "cl-slip-two";
+        public const string SlipSmaller = "cl-slip-smaller";
         public const string SlipLine = "cl-slip-line";
         public const string SlipLineNext = "cl-slip-line-next";
+        public const string SlipLineOn = "cl-slip-line-on";
 
         /// <summary>
         /// The slip's plates: the main one, the others, a plate after another, one that stands alone, and the quiet way out
-        /// with its line; and the plates of the slip that asks before a try is left, whose words are longer.
+        /// with its line; and those with longer words, on the slip that asks before a try is left and before a friend's code.
         /// </summary>
         public const string SlipPlates = "cl-slip-plates";
         public const string SlipLeaving = "cl-slip-leaving";
+        public const string SlipCode = "cl-slip-code";
         public const string SlipNext = "cl-slip-next";
         public const string SlipOther = "cl-slip-other";
         public const string SlipIcon = "cl-slip-icon";

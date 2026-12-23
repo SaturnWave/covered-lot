@@ -1,6 +1,7 @@
 using System;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
+using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -20,6 +21,9 @@ namespace CoveredLot.Client.Paper
         private readonly VisualElement _window = Classed.Element(StyleNames.PageScrollWindow, PickingMode.Ignore);
         private readonly ScrollView _scroll = new(ScrollViewMode.Vertical);
 
+        /// <summary>Where the page is to stand once it is laid out; None as soon as it is.</summary>
+        private Option<float> _returnsTo;
+
         /// <param name="scrolled">Is told whenever the page has been scrolled; null on a page where nothing else moves with it.</param>
         public PageScroll(Action? scrolled = null)
         {
@@ -34,7 +38,12 @@ namespace CoveredLot.Client.Paper
                 CutUnderTheBar();
                 scrolled?.Invoke();
             };
-            _scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ => FillThePlace());
+            _scroll.contentViewport.RegisterCallback<GeometryChangedEvent>(_ =>
+            {
+                FillThePlace();
+                Return();
+            });
+            _scroll.contentContainer.RegisterCallback<GeometryChangedEvent>(_ => Return());
             _scroll.Add(Page);
             _window.Add(_scroll);
             Add(_window);
@@ -44,7 +53,20 @@ namespace CoveredLot.Client.Paper
         /// <summary>What scrolls: at least as high as its place, so that a short page can fill it.</summary>
         public VisualElement Page { get; } = Classed.Element(StyleNames.PageScrollPage, PickingMode.Ignore);
 
-        public void ScrollToTheTop() => _scroll.scrollOffset = Vector2.zero;
+        /// <summary>How far down the page is scrolled.</summary>
+        public float Place => _scroll.scrollOffset.y;
+
+        public void ScrollToTheTop()
+        {
+            _returnsTo = Option.None<float>();
+            _scroll.scrollOffset = Vector2.zero;
+        }
+
+        /// <summary>
+        /// Scrolls down to this place for a player who comes back to the page. While it was hidden the page had no height, and
+        /// has none until it is laid out again, so it is scrolled then.
+        /// </summary>
+        public void ReturnTo(float place) => _returnsTo = Option.Some(place);
 
         /// <summary>Lets the page show this far past its place: to its left, and by the column's own padding to its right and under it.</summary>
         public void Reach(float left, ColumnPadding padding) => Reach(left, right: padding.Right.Value, foot: padding.Bottom.Value);
@@ -59,6 +81,19 @@ namespace CoveredLot.Client.Paper
             _scroll.contentContainer.style.paddingRight = right;
             _scroll.contentContainer.style.paddingBottom = foot;
             FillThePlace();
+        }
+
+        /// <summary>
+        /// Laying the page out takes several passes, as its sentences find their lines and its tickets their heights: it is
+        /// scrolled in each of them, and the next frame's update ends that.
+        /// </summary>
+        private void Return()
+        {
+            if (_returnsTo.TryGet(out float place) && _scroll.contentContainer.layout.height > 0f)
+            {
+                _scroll.scrollOffset = new Vector2(0f, place);
+                _scroll.schedule.Execute(() => _returnsTo = Option.None<float>());
+            }
         }
 
         private void CutUnderTheBar()

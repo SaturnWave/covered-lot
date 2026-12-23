@@ -13,6 +13,7 @@ namespace CoveredLot.Client.Paper
         private static readonly CustomStyleProperty<float> ZoomProperty = new("--cl-zoom");
 
         private readonly VisualElement _content;
+        private readonly FollowedSize _size = new();
         private float _zoom = 1f;
 
         /// <param name="content">What is shown, whose own class gives its width.</param>
@@ -28,7 +29,7 @@ namespace CoveredLot.Client.Paper
             content.style.top = 0f;
             content.style.transformOrigin = new TransformOrigin(0f, 0f);
             Add(content);
-            content.RegisterCallback<GeometryChangedEvent>(_ => TakeRoom());
+            content.RegisterCallback<GeometryChangedEvent>(_ => FollowTheContent());
             RegisterCallback<CustomStyleResolvedEvent>(ReadZoom);
         }
 
@@ -39,9 +40,17 @@ namespace CoveredLot.Client.Paper
             TakeRoom();
         }
 
+        private void FollowTheContent()
+        {
+            if (_size.Follow(_content.layout.size))
+            {
+                TakeRoom();
+            }
+        }
+
         private void TakeRoom()
         {
-            Vector2 size = _content.layout.size;
+            Vector2 size = _size.Value;
             if (size.x > 0f && size.y > 0f)
             {
                 style.width = size.x * _zoom;

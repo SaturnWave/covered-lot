@@ -23,8 +23,8 @@ namespace CoveredLot.Tests.EditMode
     /// did on the phone (in this editor, that flag on that one pair narrows UP TO 5 MOVES from 107 units to 105). So each
     /// font file has its font asset, the theme names the assets and no font file, every pair an asset holds is free of
     /// lookup flags, an asset holds every pair its font gives, and it fetches none when glyphs are added to it. Each is
-    /// saved as the editor leaves a dynamic font asset when it quits, so no Unity run writes it again. The font of the
-    /// Daily Lot's day has a second asset (Q199), whose larger glyphs all lie on one atlas.
+    /// saved as the editor leaves a dynamic font asset when it quits, so no Unity run writes it again. The fonts of the
+    /// largest print have a second asset (Q199), whose larger glyphs lie on few atlases.
     /// </summary>
     [HostileCulture]
     public sealed class FontAssetTests : UITestFixture
@@ -49,17 +49,19 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(sources.Where(source => AssetDatabase.LoadAssetAtPath<FontAsset>(source.AssetPath) == null).Select(source => source.AssetPath), Is.Empty, "font assets not built");
         }
 
-        [Test]
-        public void The_day_s_digits_lie_on_one_atlas_of_the_large_font_asset()
+        /// <summary>The figures of the tickets, and the letters of a friend duel's code, of which a page shows eight at most.</summary>
+        [TestCase("Archivo-900-W125", "0123456789", 1)]
+        [TestCase("Archivo-900-W115", "23456789BCDFGHJKMNPQRSTVWXYZ", 3)]
+        public void The_largest_print_lies_on_few_atlases_of_its_font_s_large_asset(string font, string characters, int atlases)
         {
-            FontAssetSource large = FontAssets.Sources().Single(source => source.Sampling == GlyphSampling.Large);
+            FontAssetSource large = FontAssets.Sources().Single(source => source.Sampling == GlyphSampling.Large && Path.GetFileNameWithoutExtension(source.FontPath) == font);
             FontAsset fresh = FontAssets.Create(AssetDatabase.LoadAssetAtPath<Font>(large.FontPath), large.Sampling);
             try
             {
-                bool addsAll = fresh.TryAddCharacters("0123456789", out string missing);
+                bool addsAll = fresh.TryAddCharacters(characters, out string missing);
 
-                Assert.That(addsAll, Is.True, "whether the asset takes every digit; missing: " + missing);
-                Assert.That(fresh.atlasTextureCount, Is.EqualTo(1), "the atlases the ten digits fill");
+                Assert.That(addsAll, Is.True, "whether the asset takes every character; missing: " + missing);
+                Assert.That(fresh.atlasTextureCount, Is.EqualTo(atlases), "the atlases they fill");
             }
             finally
             {

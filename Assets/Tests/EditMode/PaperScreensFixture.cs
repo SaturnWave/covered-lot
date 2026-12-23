@@ -7,11 +7,14 @@ using CoveredLot.Core.Development;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
+using PuzzleCore.Jam;
+using PuzzleCore.Rules;
 using UnityEngine;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
@@ -58,13 +61,30 @@ namespace CoveredLot.Tests.EditMode
         protected static Rect BoundOf(VisualElement within, string className) =>
             (within.Q(className: className) ?? throw new AssertionException("Nothing shows " + className + ".")).worldBound;
 
+        /// <summary>The pieces of a first try that wins the lot at par, in their order.</summary>
+        protected static int[] ParPathOf(LotLevel lot) =>
+            LotSolver.PeakPar(lot, lot.Bays.AsCapacity, LotBudgets.PeakPar) is PeakParResult.Found found
+                ? found.Path.Select(exit => (int)exit.Piece.Value).ToArray()
+                : throw new AssertionException("The engine finds no winning order.");
+
+        protected static VisualElement TopBar(ScreenHost host) => host.Play.Q(className: StyleNames.TopBar) ?? throw new AssertionException("The play screen has no top bar.");
+
+        /// <summary>INSIGHT, by its count: the one booster that has one.</summary>
+        protected static VisualElement InsightOf(ScreenHost host) => host.Play.Q(className: StyleNames.BoosterCount) ?? throw new AssertionException("The play screen has no INSIGHT.");
+
+        /// <summary>The place of a slip over this screen or page.</summary>
+        protected static VisualElement SlipOver(VisualElement screen) => screen.Q(className: StyleNames.Slip) ?? throw new AssertionException("The screen has no slip.");
+
         protected ScreenHost ShowOnAPhone(Navigator navigator) => Show(navigator, PaperWindow.Phone);
 
-        protected ScreenHost Show(Navigator navigator, PaperWindow window)
+        protected ScreenHost Show(Navigator navigator, PaperWindow window) => Show(navigator, window, new GameOnlyTexts());
+
+        /// <param name="texts">What is copied, pasted and shared.</param>
+        protected ScreenHost Show(Navigator navigator, PaperWindow window, GameOnlyTexts texts)
         {
             pixelsPerPoint = window.PixelsPerUnit;
             panelSize = window.Size;
-            var host = new ScreenHost(navigator, BuildKind.Release);
+            var host = new ScreenHost(navigator, BuildKind.Release, Option.None<IPlayDataChoice>(), texts);
             rootVisualElement.Add(host);
             host.Pad(window.Insets);
             Settle(simulate, host);

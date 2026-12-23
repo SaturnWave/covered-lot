@@ -37,6 +37,12 @@ namespace CoveredLot.Core.Development
         LeagueCaptures,
 
         /// <summary>
+        /// The duels' captures (Q199): the home with its two tickets, each page of the duels in each of its states and a
+        /// duel's try on the play screen, in the tickets' windows, to be laid beside the design in the same way.
+        /// </summary>
+        DuelCaptures,
+
+        /// <summary>
         /// The game bot (Q160): the game plays itself through its own screens with a virtual finger, checks itself after
         /// every move and writes a report, by the settings the launch gives under <see cref="DevRuns.BotKey"/>. Only a
         /// build that holds the bot makes it: a development build, or the editor.
@@ -60,7 +66,7 @@ namespace CoveredLot.Core.Development
         /// <summary>The key a launch gives the bot run's settings line under, beside the run's name "bot".</summary>
         public const string BotKey = "covered-lot-bot";
 
-        /// <summary>The run of this name: "par-paths", "captures", "fail-timings", "ticket-captures", "league-captures" or "bot"; None for any other name.</summary>
+        /// <summary>The run of this name: "par-paths", "captures", "fail-timings", "ticket-captures", "league-captures", "duel-captures" or "bot"; None for any other name.</summary>
         public static Option<DevRun> Named(string name) => name switch
         {
             "par-paths" => Option.Some(DevRun.ParPaths),
@@ -68,6 +74,7 @@ namespace CoveredLot.Core.Development
             "fail-timings" => Option.Some(DevRun.FailTimings),
             "ticket-captures" => Option.Some(DevRun.TicketCaptures),
             "league-captures" => Option.Some(DevRun.LeagueCaptures),
+            "duel-captures" => Option.Some(DevRun.DuelCaptures),
             "bot" => Option.Some(DevRun.Bot),
             _ => Option.None<DevRun>(),
         };

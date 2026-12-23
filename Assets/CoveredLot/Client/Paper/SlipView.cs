@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core.Drawing;
@@ -25,6 +27,9 @@ namespace CoveredLot.Client.Paper
         private readonly VisualElement _card = Classed.Element(StyleNames.SlipCard, PickingMode.Ignore);
         private Option<SlipPicture> _shown;
         private WindowShape _shape = WindowShape.PhoneUpright;
+
+        /// <summary>Whether the window is large, square or wide, where the plates stand beside each other.</summary>
+        private bool IsLarge => _shape.Ticket is TicketForm.Square or TicketForm.Wide;
 
         public SlipView(Ink ink, Action<SlipAct> pressed)
         {
@@ -68,14 +73,10 @@ namespace CoveredLot.Client.Paper
             Label heading = Classed.Label(StyleNames.SlipHeading, PickingMode.Ignore);
             heading.text = slip.Heading;
             print.Add(heading);
-            VisualElement sentence = PaperText.Lines(StyleNames.SlipSentence, slip.Sentence);
-            sentence.EnableInClassList(StyleNames.SlipTwo, slip.Sentence.Count > 1);
-            print.Add(sentence);
-            for (int line = 0; line < slip.Lines.Count; line++)
+            print.Add(SentenceOf(slip));
+            foreach (VisualElement line in LinesOf(slip))
             {
-                VisualElement under = PaperText.Sentence(StyleNames.SlipLine, slip.Lines[line]);
-                under.EnableInClassList(StyleNames.SlipLineNext, line > 0);
-                print.Add(under);
+                print.Add(line);
             }
 
             var sheet = new TicketPaper(_ink, PaperCut.Large, StyleNames.SlipSheet) { Foot = PaperEdge.Square };
@@ -83,6 +84,46 @@ namespace CoveredLot.Client.Paper
             sheet.MakeOf(print);
             _card.Add(sheet);
             _card.Add(PlatesOf(slip));
+        }
+
+        /// <summary>
+        /// The large sentence. One that keeps its lines is a size smaller. Any other is broken by a narrow window as evenly as
+        /// it can be, and by a large one at its parts, which are drawn smaller where one is too long for the ticket.
+        /// </summary>
+        private VisualElement SentenceOf(SlipPicture slip)
+        {
+            if (slip.KeepsItsLines)
+            {
+                VisualElement lines = PaperText.Lines(StyleNames.SlipSentence, slip.Sentence);
+                lines.AddToClassList(StyleNames.SlipSmaller);
+
+                return lines;
+            }
+
+            return IsLarge
+                ? new FittedLines(StyleNames.SlipSentence, StyleNames.Line, slip.Sentence.ToArray())
+                : PaperText.Balanced(StyleNames.SlipSentence, slip.WholeSentence);
+        }
+
+        /// <summary>The smaller sentences: those that run on are one paragraph in a large window, and follow each other without a gap in a narrow one.</summary>
+        private IEnumerable<VisualElement> LinesOf(SlipPicture slip)
+        {
+            if (slip.LinesRunOn && IsLarge)
+            {
+                yield return PaperText.Sentence(StyleNames.SlipLine, slip.WholeLines);
+                yield break;
+            }
+
+            for (int index = 0; index < slip.Lines.Count; index++)
+            {
+                VisualElement line = PaperText.Sentence(StyleNames.SlipLine, slip.Lines[index]);
+                if (index > 0)
+                {
+                    line.AddToClassList(slip.LinesRunOn ? StyleNames.SlipLineOn : StyleNames.SlipLineNext);
+                }
+
+                yield return line;
+            }
         }
 
         private VisualElement PlatesOf(SlipPicture slip)
@@ -122,6 +163,7 @@ namespace CoveredLot.Client.Paper
             main.SetTone(PlateTone.Accent);
             main.Word = plate.Text;
             main.EnableInClassList(StyleNames.SlipLeaving, plate.Act == SlipAct.KeepPlaying);
+            main.EnableInClassList(StyleNames.SlipCode, plate.Act == SlipAct.EnterCode);
             SetIcon(main, plate, MainIconSize);
             return main;
         }
@@ -129,8 +171,7 @@ namespace CoveredLot.Client.Paper
         /// <summary>A dark plate: as high as the main one beside it on a square or a wide window, and lower under it on the others.</summary>
         private WordPlate PlainPlate(SlipPlate plate)
         {
-            bool isBeside = _shape.Ticket is TicketForm.Square or TicketForm.Wide;
-            WordPlate plain = isBeside ? WordPlate.High(() => _pressed(plate.Act)) : WordPlate.Lesser(() => _pressed(plate.Act));
+            WordPlate plain = IsLarge ? WordPlate.High(() => _pressed(plate.Act)) : WordPlate.Lesser(() => _pressed(plate.Act));
             plain.SetTone(PlateTone.Dark);
             plain.AddToClassList(StyleNames.SlipOther);
             plain.Word = plate.Text;

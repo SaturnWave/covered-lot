@@ -27,12 +27,27 @@ namespace CoveredLot.Client
         /// <summary>The plate that starts a duel, made anew with the page.</summary>
         private Option<DuelStartPlate> _start;
 
+        /// <summary>How far down the page the player was when they went on to one of its duels, to which they come back.</summary>
+        private Option<float> _leftAt;
+
         public DuelsView(Navigator navigator, Ink ink, Action screenChanged)
             : base(navigator, ink, screenChanged, StyleNames.Duels) => Fit();
 
         private bool HasTwoPanes => Window.Ticket is TicketForm.Square or TicketForm.Wide;
 
-        protected override void Open() => _scroll.ScrollToTheTop();
+        protected override void Open()
+        {
+            if (_leftAt.TryGet(out float place))
+            {
+                _scroll.ReturnTo(place);
+            }
+            else
+            {
+                _scroll.ScrollToTheTop();
+            }
+
+            _leftAt = Option.None<float>();
+        }
 
         protected override void Fit() => _scroll.Reach(HasTwoPanes ? ShadowReach : Padding.Left.Value, Padding);
 
@@ -123,7 +138,12 @@ namespace CoveredLot.Client
             return head;
         }
 
-        private void ShowDuel(DuelId duel) => Do(() => Navigator.ShowDuel(duel));
+        private void ShowDuel(DuelId duel)
+        {
+            float place = _scroll.Place;
+            Do(() => Navigator.ShowDuel(duel));
+            _leftAt = Navigator.Screen is AppScreen.DuelEnded ? Option.Some(place) : Option.None<float>();
+        }
 
         private void Go(DuelWay way)
         {

@@ -234,8 +234,10 @@ namespace CoveredLot.Core.Tests
             _server.Line.IsOffline = true;
             LotPlays.WinAtPar(game.Session);
 
+            ForgetTheCalls();
             desk.AskForADuel(_asked.Add);
             Assert.IsType<DuelAsk.NoAnswer>(_asked[^1]);
+            Assert.Equal(new[] { "SubmitDuel" }, Calls);
             _server.Line.IsOffline = false;
             ForgetTheCalls();
             desk.AskForADuel(_asked.Add);
@@ -321,6 +323,22 @@ namespace CoveredLot.Core.Tests
             DuelResult.Played played = Assert.IsType<DuelResult.Played>(Assert.IsType<DuelStanding.Over>(desk.StandingOf(duel)).Result);
             Assert.IsType<DuelPlay.Unsent>(played.Mine);
             Assert.Equal(DuelOutcome.Lost, played.Outcome);
+        }
+
+        [Fact]
+        public void A_try_can_be_gone_on_with_until_the_second_its_day_is_over()
+        {
+            DuelDesk desk = Desk();
+            _ = Begun(desk);
+            desk.Leave();
+
+            _phone = Noon.AddDays(1).AddSeconds(-1);
+            bool inTheLastSecond = desk.Begin().HasValue;
+            desk.Leave();
+            _phone = Noon.AddDays(1);
+
+            Assert.True(inTheLastSecond);
+            Assert.False(desk.Begin().HasValue);
         }
 
         [Fact]

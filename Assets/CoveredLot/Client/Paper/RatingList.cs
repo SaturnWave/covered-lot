@@ -19,6 +19,12 @@ namespace CoveredLot.Client.Paper
         /// <summary>The least of the blank strip that shows over the plate on it.</summary>
         private const float StripOverThePlate = 15f;
 
+        /// <summary>
+        /// How far the strip reaches over the last row above it. Both are rounded to the display's pixels, each by itself, and a
+        /// line of the row under the strip would show between them.
+        /// </summary>
+        private const float StripOverTheRow = 0.5f;
+
         private readonly Ink _ink;
         private readonly PageScroll _scroll;
         private readonly VisualElement _strip = Classed.Element(StyleNames.BoardStrip, PickingMode.Ignore);
@@ -109,7 +115,7 @@ namespace CoveredLot.Client.Paper
             {
                 float plate = _waiting.layout.yMin;
                 float strip = SprocketHoles.LastLineClearOfHoles(plate - StripOverThePlate);
-                _strip.style.top = strip - plate;
+                _strip.style.top = strip - StripOverTheRow - plate;
                 whole.EndARowAt(strip);
             }
 

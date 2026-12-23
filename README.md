@@ -285,12 +285,14 @@ command line; leave out `-nographics`, so the panel renders:
     Unity.exe -batchmode -projectPath . -covered-lot-run captures -logFile captures.log
 
 `ticket-captures` makes the paper tickets' captures the same way (Q199): in each of the windows the
-picked design was drawn in, the home with its ticket to the Daily Lot, the day's page in each of its
-states and a first try with the slip that asks before it is left, for the design's own player
+picked design was drawn in, the home with its ticket to the Daily Lot alone, the day's page in each of
+its states and a first try with the slip that asks before it is left, for the design's own player
 (`DailySamples`), as PNGs under `ticket-captures`, to be laid beside the design's pictures.
 `league-captures` makes the league's in the same windows (`LeagueSamples`), under `league-captures`: the
 week's and the month's table, scrolled to their end too, how the league works, a closed week, the page
 before the first Daily Lot of a week and without a connection, the choice of a sign and the settings.
+`duel-captures` makes the duels' (`DuelSamples`), under `duel-captures`: the home with its two tickets,
+every page of the duels in each of its states, and a duel's try with its slip.
 
 ### On an Android phone
 
@@ -1088,8 +1090,8 @@ check:
   facts that come in after the concede changing nothing, and whether giving up opens the next
   level, which the leave card tells; and a retry after the spare starting afresh with the
   level's own bays and the gold still spent (`NavigatorFailOfferTests`);
-- the development runs a launch names (`DevRuns`): `par-paths`, `captures`, `ticket-captures`, `league-captures` and `fail-timings`
-  under the key `covered-lot-run`, and no run for any other name; on a command line, the argument after the
+- the development runs a launch names (`DevRuns`): `par-paths`, `captures`, `ticket-captures`, `league-captures`,
+  `duel-captures` and `fail-timings` under the key `covered-lot-run`, and no run for any other name; on a command line, the argument after the
   first `-covered-lot-run`, and none when nothing follows it or the flag is missing;
 - the closed sets Core switches over or makes, pinned case by case: the values of the engine's
   `LotTextProblem`, `LoadProblem`, `FailKind`, `InvalidReason`, `Facing`, `AheadRelation` and

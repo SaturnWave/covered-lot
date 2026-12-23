@@ -143,7 +143,7 @@ namespace CoveredLot.Core.Pictures
         }
 
         /// <summary>The page's title, beside its way back.</summary>
-        public string Title { get; } = Copy.EnterCodeHeading;
+        public string Title { get; } = Copy.EnterACode;
 
         /// <summary>What to type, or why the code typed opens no duel.</summary>
         public string Sentence { get; }

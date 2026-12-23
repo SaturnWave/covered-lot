@@ -142,6 +142,13 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { 2 }, LineBreaks.Balanced(Words(Units(40), Units(40), Units(80)), Units(100)).ToArray());
         }
 
+        [Fact]
+        public void Of_two_breakings_that_are_as_even_the_one_that_breaks_earlier_is_taken()
+        {
+            // 40 over 73 and 73 over 40 leave the same room of the line, 60 and 27.
+            Assert.Equal(new[] { 1 }, LineBreaks.Balanced(Words(Units(40), Units(30), Units(40)), Units(100)).ToArray());
+        }
+
         private static ChromePrettyBreaks.Paragraph Paragraph(string name) =>
             ChromePrettyBreaks.Paragraphs.Single(paragraph => paragraph.Name == name);
 

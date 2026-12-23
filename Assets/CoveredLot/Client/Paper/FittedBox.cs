@@ -12,6 +12,7 @@ namespace CoveredLot.Client.Paper
     public sealed class FittedBox : VisualElement
     {
         private readonly VisualElement _print;
+        private readonly FollowedSize _size = new();
 
         /// <param name="className">The class that gives the place its width.</param>
         /// <param name="print">What stands in it.</param>
@@ -37,7 +38,11 @@ namespace CoveredLot.Client.Paper
                 return;
             }
 
-            style.height = print.y;
+            if (_size.Follow(print))
+            {
+                style.height = print.y;
+            }
+
             float room = contentRect.width;
             if (room > 0f)
             {

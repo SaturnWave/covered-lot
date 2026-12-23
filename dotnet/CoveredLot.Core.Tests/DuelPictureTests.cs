@@ -129,7 +129,7 @@ namespace CoveredLot.Core.Tests
             SlipPicture slip = Held(Duels().Slip);
 
             Assert.Equal("DUEL/This duel could+not be counted./Your rating does not change.", DuelWords.Of(slip));
-            Assert.Equal("Back Plain BACK", DuelWords.PlatesOf(slip));
+            Assert.Equal("Back Main BACK", DuelWords.PlatesOf(slip));
         }
 
         [Fact]

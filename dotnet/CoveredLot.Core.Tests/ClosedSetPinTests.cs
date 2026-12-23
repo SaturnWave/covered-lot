@@ -596,9 +596,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DevRun_has_exactly_the_values_ParPaths_Captures_FailTimings_TicketCaptures_LeagueCaptures_and_Bot()
+        public void DevRun_has_exactly_the_values_ParPaths_Captures_FailTimings_TicketCaptures_LeagueCaptures_DuelCaptures_and_Bot()
         {
-            AssertValues<DevRun>("ParPaths", "Captures", "FailTimings", "TicketCaptures", "LeagueCaptures", "Bot");
+            AssertValues<DevRun>("ParPaths", "Captures", "FailTimings", "TicketCaptures", "LeagueCaptures", "DuelCaptures", "Bot");
         }
 
         [Fact]
@@ -614,13 +614,13 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DuelSample_has_exactly_these_thirty_six_values()
+        public void DuelSample_has_exactly_these_thirty_seven_values()
         {
             AssertValues<DuelSample>(
                 "Page", "FirstVisit", "TryOpen", "TryNotSent", "Full", "NoLot", "Offline", "FriendStart", "CodeToSend", "Typing", "CodeRefused", "Sending",
                 "NotSent", "Waiting", "WaitingNotSolved", "FriendPlays", "Won", "FirstWin", "Lost", "Drawn", "NeitherSolved", "FriendWon", "RivalNotSent",
-                "NoRival", "CalledOff", "OpponentLeft", "Blocking", "Watching", "ReplayOffline", "ReplayGone", "Board", "BoardTop", "BoardSettling",
-                "BoardInactive", "BoardEmpty", "BoardOffline");
+                "NoRival", "CalledOff", "OpponentLeft", "Blocking", "Watching", "ReplayOffline", "ReplayGone", "Board", "BoardTop", "BoardFarDown",
+                "BoardSettling", "BoardInactive", "BoardEmpty", "BoardOffline");
         }
 
         [Fact]

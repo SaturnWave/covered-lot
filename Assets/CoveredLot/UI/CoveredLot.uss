@@ -4458,14 +4458,16 @@ Label.cl-code-cell {
 
 .cl-slip-sentence > .cl-line {
     height: 30.38px;
+    flex-shrink: 0;
 }
 
-/* A sentence of two lines is a little smaller, so that both fill their lines. */
-.cl-slip-two {
+/* A sentence that has the same lines in every window is a size smaller, so that they fill the ticket and no word stands
+   alone. */
+.cl-slip-smaller {
     font-size: 26.5px;
 }
 
-.cl-slip-two > .cl-line {
+.cl-slip-smaller > .cl-line {
     height: 25.97px;
 }
 
@@ -4480,6 +4482,10 @@ Label.cl-code-cell {
 
 .cl-slip-line.cl-slip-line-next {
     margin-top: 6px;
+}
+
+.cl-slip-line.cl-slip-line-on {
+    margin-top: 0;
 }
 
 .cl-paper-tall .cl-slip-card {
@@ -4498,11 +4504,11 @@ Label.cl-code-cell {
     height: 37.24px;
 }
 
-.cl-paper-tall .cl-slip-sentence.cl-slip-two {
+.cl-paper-tall .cl-slip-sentence.cl-slip-smaller {
     font-size: 33.5px;
 }
 
-.cl-paper-tall .cl-slip-sentence.cl-slip-two > .cl-line {
+.cl-paper-tall .cl-slip-sentence.cl-slip-smaller > .cl-line {
     height: 32.83px;
 }
 
@@ -4533,11 +4539,11 @@ Label.cl-code-cell {
     height: 49px;
 }
 
-.cl-paper-large .cl-slip-sentence.cl-slip-two {
+.cl-paper-large .cl-slip-sentence.cl-slip-smaller {
     font-size: 46.5px;
 }
 
-.cl-paper-large .cl-slip-sentence.cl-slip-two > .cl-line {
+.cl-paper-large .cl-slip-sentence.cl-slip-smaller > .cl-line {
     height: 45.57px;
 }
 
@@ -4591,7 +4597,8 @@ Label.cl-code-cell {
     margin-right: 8px;
 }
 
-.cl-paper-large .cl-slip-icon .cl-button-label {
+/* ENTER A CODE, whose words and icon fill half of a large window's slip. */
+.cl-paper-large .cl-slip-code .cl-button-label {
     font-size: 20.5px;
 }
 
@@ -8022,13 +8029,14 @@ Label.cl-code-cell {
     flex-direction: row;
 }
 
+/* Each place has a third of the row: they start from one width, no less than any one's own padding. */
 .cl-duel-half,
 .cl-duel-friend,
 .cl-duel-places > .cl-dashed-place {
     margin-right: 8px;
     flex-grow: 1;
     flex-shrink: 1;
-    flex-basis: 0;
+    flex-basis: 16px;
 }
 
 .cl-duel-half,
@@ -8074,7 +8082,8 @@ Label.cl-code-cell {
 }
 
 /* Beside a ticket with its code on it, which is as wide as the code needs, the player's own half has at least the room of its
-   longest weekday and takes nearly all of what is left; the free places share what no half takes. */
+   longest weekday and takes nearly all of what is left; the free places share what no half takes. The half may shrink too,
+   though it never gets so far: Unity lays a row's only child that both grows and shrinks out from no width at all. */
 .cl-duel-places-coded > .cl-duel-friend {
     flex-grow: 0;
     flex-shrink: 0;
@@ -8086,8 +8095,8 @@ Label.cl-code-cell {
 }
 
 .cl-duel-places-coded > .cl-duel-half {
+    min-width: 100px;
     flex-grow: 1000;
-    flex-shrink: 0;
     flex-basis: 100px;
 }
 
@@ -8599,6 +8608,7 @@ Label.cl-code-cell {
 }
 
 .cl-paper-large .cl-duel-places-coded > .cl-duel-half {
+    min-width: 104px;
     flex-basis: 104px;
 }
 
@@ -9289,9 +9299,10 @@ Label.cl-code-cell {
     --cl-letter-shade-depth: 7;
 }
 
+/* The code's letters are so large here that they come from the font asset whose glyphs are sampled larger. */
 .cl-paper-large .cl-well-letter {
     font-size: 112px;
-    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+    -unity-font-definition: url("Fonts/Archivo-900-W115-Large.asset");
 }
 
 .cl-paper-large .cl-friend-says {
@@ -10311,7 +10322,6 @@ Label.cl-code-cell {
 
 .cl-paper-wide .cl-typing-box .cl-well-letter {
     font-size: 150px;
-    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
 }
 
 .cl-paper-wide .cl-typing-mark > .cl-stamp {
@@ -10476,9 +10486,10 @@ Label.cl-code-cell {
 }
 
 /* PAR 3, over the tear line between the halves; under the bays where the player's half stands alone. */
+/* Its padding at the right makes up for the spacing that the last figure has none of. */
 .cl-ended-par {
     top: 184px;
-    padding: 6px 5.5px 5px 8px;
+    padding: 6px 8.5px 5px 8px;
     translate: -50% 0;
 }
 
@@ -10856,6 +10867,7 @@ Label.cl-code-cell {
 
 .cl-paper-tall .cl-ended-par {
     top: 222px;
+    padding-right: 8.8px;
 }
 
 .cl-paper-tall .cl-ended-par > .cl-ink-plate-word {
@@ -11069,6 +11081,7 @@ Label.cl-code-cell {
 
 .cl-paper-large .cl-ended-par {
     top: 276px;
+    padding-right: 9.2px;
 }
 
 .cl-paper-large .cl-ended-par > .cl-ink-plate-word {
@@ -11235,6 +11248,10 @@ Label.cl-code-cell {
     height: 168px;
 }
 
+.cl-paper-large .cl-ended-alone > .cl-ended-mark > .cl-stamp.cl-stamp-long {
+    padding: 21px 15px;
+}
+
 .cl-paper-large .cl-ended-alone > .cl-ended-mark > .cl-stamp-long > .cl-stamp-word {
     height: 41.44px;
     font-size: 56px;
@@ -11338,6 +11355,7 @@ Label.cl-code-cell {
 .cl-paper-wide .cl-ended-par {
     left: 412px;
     top: 334px;
+    padding-right: 9.7px;
 }
 
 .cl-paper-wide .cl-ended-par > .cl-ink-plate-word {
@@ -11506,6 +11524,10 @@ Label.cl-code-cell {
     height: 56.24px;
     margin-bottom: 20px;
     font-size: 76px;
+}
+
+.cl-paper-wide .cl-ended-alone > .cl-ended-mark > .cl-stamp.cl-stamp-long {
+    padding: 21px 15px 1px 15px;
 }
 
 .cl-paper-wide .cl-ended-alone > .cl-ended-mark > .cl-stamp-long > .cl-stamp-word {
@@ -12148,7 +12170,7 @@ Label.cl-code-cell {
 }
 
 .cl-paper-large .cl-board-no-one {
-    margin: auto 0 18px 8px;
+    margin: auto 0 34px 8px;
     font-size: 54px;
 }
 
@@ -12319,7 +12341,7 @@ Label.cl-code-cell {
 }
 
 .cl-paper-wide .cl-board-no-one {
-    margin-bottom: 22px;
+    margin-bottom: 38px;
     font-size: 88px;
 }
 

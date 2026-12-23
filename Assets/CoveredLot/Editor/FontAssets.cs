@@ -18,7 +18,7 @@ namespace CoveredLot.EditorTools
 
         /// <summary>
         /// At 270 points with 27 pixels of padding, for a figure many times larger than the rest of the print: a glyph drawn
-        /// several times larger than it was sampled has its corners rounded. The ten digits fill one atlas.
+        /// several times larger than it was sampled has its corners rounded. Ten digits fill one atlas.
         /// </summary>
         Large,
     }
@@ -48,21 +48,27 @@ namespace CoveredLot.EditorTools
     /// on the phone, the rewind caption's UP TO read as UPTO. An asset this tool builds holds every kerning pair of its
     /// font, imported here once with no lookup flag, and fetches no pair at run time. It takes the settings Unity gives a
     /// font file's asset (sampled at 90 points, SDF, 9 pixels of padding, atlases of 1024 by 1024 and more as they fill),
-    /// so the glyphs look as they did, and its glyphs are still added at run time, as text needs them. The font of the
-    /// day's number has a second asset, sampled larger (<see cref="GlyphSampling.Large"/>, Q199). An asset is saved as the
+    /// so the glyphs look as they did, and its glyphs are still added at run time, as text needs them. Each font of the
+    /// largest print has a second asset, sampled larger (<see cref="GlyphSampling.Large"/>, Q199). An asset is saved as the
     /// editor leaves a dynamic font asset when it quits, so no Unity run writes it again. Run it in batch mode with
     /// <c>-executeMethod CoveredLot.EditorTools.FontAssets.Build</c> after a font file is added or changed: it builds the
-    /// assets that are missing, so delete an asset and its .meta file to build it again. As it builds them one by one,
-    /// each import of the theme warns of the assets not built yet; the theme's last import, once all are built, warns of
-    /// none.
+    /// assets that are missing, so delete an asset and its .meta file to build it again. A style sheet that names an asset
+    /// not built yet is imported without it, with a warning, and Unity leaves it so once the asset is there. So the tool
+    /// ends by importing the theme's sheet once more, which then warns of none.
     /// </summary>
     public static class FontAssets
     {
         /// <summary>The folder of the game's font files and of their font assets.</summary>
         public const string FontsFolder = "Assets/CoveredLot/UI/Fonts";
 
-        /// <summary>The font of the day's number on the Daily Lot's tickets, up to 299 units high (Q199).</summary>
-        private const string LargePrintFont = FontsFolder + "/Archivo-900-W125.ttf";
+        /// <summary>The theme's style sheet, which names the font assets.</summary>
+        private const string SheetPath = "Assets/CoveredLot/UI/CoveredLot.uss";
+
+        /// <summary>
+        /// The fonts of the largest print (Q199): the letters of a friend duel's code, up to 150 units high, and the figures of
+        /// the Daily Lot's, the league's and the duels' tickets, up to 326.
+        /// </summary>
+        private static readonly string[] LargePrintFonts = { FontsFolder + "/Archivo-900-W115.ttf", FontsFolder + "/Archivo-900-W125.ttf" };
 
         private const int AtlasSize = 1024;
         private const string PairRecordsPath = "m_FontFeatureTable.m_GlyphPairAdjustmentRecords";
@@ -86,6 +92,11 @@ namespace CoveredLot.EditorTools
             }
 
             AssetDatabase.SaveAssets();
+            if (missing.Length > 0)
+            {
+                AssetDatabase.ImportAsset(SheetPath, ImportAssetOptions.ForceUpdate);
+            }
+
             Debug.Log("FontAssets: built " + missing.Length.ToString(CultureInfo.InvariantCulture) + " font asset(s) in " + FontsFolder);
         }
 
@@ -96,10 +107,10 @@ namespace CoveredLot.EditorTools
             .OrderBy(path => path, StringComparer.Ordinal)
             .ToArray();
 
-        /// <summary>The game's font assets: one beside each font file, under its name, and the large one of the day's number.</summary>
+        /// <summary>The game's font assets: one beside each font file, under its name, and a large one of each font of the largest print.</summary>
         public static FontAssetSource[] Sources() => FontFiles()
             .Select(path => new FontAssetSource(path, Path.ChangeExtension(path, ".asset"), GlyphSampling.Usual))
-            .Append(new FontAssetSource(LargePrintFont, FontsFolder + "/Archivo-900-W125-Large.asset", GlyphSampling.Large))
+            .Concat(LargePrintFonts.Select(path => new FontAssetSource(path, path.Replace(".ttf", "-Large.asset", StringComparison.Ordinal), GlyphSampling.Large)))
             .ToArray();
 
         /// <summary>

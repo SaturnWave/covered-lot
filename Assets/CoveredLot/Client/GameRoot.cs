@@ -95,6 +95,9 @@ namespace CoveredLot.Client
                     case DevRun.LeagueCaptures:
                         StartCoroutine(LeagueCaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "league-captures")));
                         return;
+                    case DevRun.DuelCaptures:
+                        StartCoroutine(DuelCaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "duel-captures")));
+                        return;
                 }
             }
 
@@ -197,6 +200,7 @@ namespace CoveredLot.Client
                 case DevRun.Captures:
                 case DevRun.TicketCaptures:
                 case DevRun.LeagueCaptures:
+                case DevRun.DuelCaptures:
                 case DevRun.Bot:
                     break;
                 case DevRun.ParPaths:

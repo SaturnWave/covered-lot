@@ -282,7 +282,7 @@ namespace CoveredLot.Tests.EditMode
         public void Without_a_connection_a_slip_says_so_and_its_BACK_leads_to_the_day_s_page()
         {
             ScreenHost host = ShowOnAPhone(At(LeagueSample.Offline));
-            VisualElement slip = host.League.Q(className: StyleNames.Slip) ?? throw new AssertionException("The page has no slip.");
+            VisualElement slip = SlipOver(host.League);
             List<string> plates = Texts(slip, StyleNames.ButtonLabel);
             ClickReading(simulate, host, slip, "BACK");
 
