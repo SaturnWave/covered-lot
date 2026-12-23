@@ -124,7 +124,7 @@ namespace CoveredLot.Client
             _playData = playData;
             var analyst = new FailAnalystOnAWorker();
             _analyst = analyst;
-            (DailyDesk daily, LeagueDesk league, DuelDesk duels) = DesksIn(folder, playData);
+            Desks desks = OnlineDesksIn(folder, playData);
             Option<TestStore> testStore = TestStoreFor(build);
             var navigator = new Navigator(
                 new FileTestSaves(folder),
@@ -134,10 +134,7 @@ namespace CoveredLot.Client
                 playData,
                 playData.Offers,
                 analyst,
-                Option.Some(daily),
-                Option.Some(league),
-                Option.Some(duels),
-                Option.Some(new ShopDesk(new FileShopBooks(folder), StoreOver(testStore), MoneyPurchases.On)),
+                desks.With(new ShopDesk(new FileShopBooks(folder), StoreOver(testStore), MoneyPurchases.On)),
                 build == BuildKind.Release ? RewardedAds.None : RewardedAds.Simulated);
             _navigator = navigator;
             if (build == BuildKind.Release)
@@ -163,7 +160,7 @@ namespace CoveredLot.Client
         /// the day they read; over a folder of the tests' or the bot's own they ask servers that never answer, so that they
         /// never reach Unity Cloud.
         /// </summary>
-        private (DailyDesk Daily, LeagueDesk League, DuelDesk Duels) DesksIn(string folder, PlayDataKeeper playData)
+        private Desks OnlineDesksIn(string folder, PlayDataKeeper playData)
         {
             var clock = new CorrectedClock(PhoneClock.Now);
             IDailyServer dailyServer = OfflineDailyServer.Instance;
@@ -180,7 +177,7 @@ namespace CoveredLot.Client
             var daily = new DailyDesk(new FileDailyBooks(folder), dailyServer, () => clock.Now, playData.Clock);
             var duels = new DuelDesk(new FileDuelBooks(folder), duelServer, () => clock.Now, PhoneClock.LocalOf, playData.Clock);
 
-            return (daily, new LeagueDesk(new FileLeagueBooks(folder), leagueServer, daily), duels);
+            return Desks.None.With(daily).With(new LeagueDesk(new FileLeagueBooks(folder), leagueServer, daily)).With(duels);
         }
 
         /// <summary>

@@ -124,8 +124,7 @@ namespace CoveredLot.Core.Tests
             NoAttemptLog.Instance,
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
-            Option.Some(DailySamples.DeskOf(sample, new DiskLevelTexts())),
-            Option.None<LeagueDesk>());
+            Desks.None.With(DailySamples.DeskOf(sample, new DiskLevelTexts())));
 
         private static T Held<T>(Option<T> option)
             where T : class => option.TryGet(out T? value) ? value : throw new XunitException("Nothing is held.");

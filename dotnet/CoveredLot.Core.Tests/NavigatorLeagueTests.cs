@@ -528,6 +528,7 @@ namespace CoveredLot.Core.Tests
         private Navigator Started(bool withLeague = true)
         {
             var daily = new DailyDesk(_dailyBooks, _server, () => new UtcInstant(_server.Now.ToUnixTimeSeconds()), new ManualClock(0));
+            Desks desks = Desks.None.With(daily);
             return new Navigator(
                 _saves,
                 new RecordingCatalogues().Load,
@@ -536,8 +537,7 @@ namespace CoveredLot.Core.Tests
                 new RecordingAttemptLog(),
                 new RecordingOfferBook(),
                 new LaterAnalyst(),
-                Option.Some(daily),
-                withLeague ? Option.Some(new LeagueDesk(_leagueBooks, _league, daily)) : Option.None<LeagueDesk>())
+                withLeague ? desks.With(new LeagueDesk(_leagueBooks, _league, daily)) : desks)
             {
                 ScreenUpdated = () => _changes++,
             };

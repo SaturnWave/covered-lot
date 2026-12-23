@@ -144,29 +144,16 @@ namespace CoveredLot.Core.Navigation
         {
         }
 
-        /// <summary>The game's navigator with no Daily Lot and no league.</summary>
+        /// <summary>The game's navigator with its levels alone.</summary>
         public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst)
-            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, Option.None<DailyDesk>(), Option.None<LeagueDesk>())
-        {
-        }
-
-        /// <summary>The game's navigator with no duels.</summary>
-        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Option<DailyDesk> daily, Option<LeagueDesk> league)
-            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, daily, league, Option.None<DuelDesk>())
-        {
-        }
-
-        /// <summary>The game's navigator with no shop.</summary>
-        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Option<DailyDesk> daily, Option<LeagueDesk> league, Option<DuelDesk> duels)
-            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, daily, league, duels, Option.None<ShopDesk>())
+            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, Desks.None)
         {
         }
 
         /// <summary>The game's navigator, whose fail screens offer the simulated rewarded ads.</summary>
         public Navigator(
-            ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
-            Option<DailyDesk> daily, Option<LeagueDesk> league, Option<DuelDesk> duels, Option<ShopDesk> shop)
-            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, daily, league, duels, shop, RewardedAds.Simulated)
+            ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Desks desks)
+            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, desks, RewardedAds.Simulated)
         {
         }
 
@@ -174,40 +161,39 @@ namespace CoveredLot.Core.Navigation
         /// The game's navigator: from the install's save, or on the first launch's code screen without one. Its sessions'
         /// records take their times from <paramref name="clock"/>; it tells <paramref name="attempts"/> each attempt it
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
-        /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player the Daily Lot of
-        /// <paramref name="daily"/>, with the league of <paramref name="league"/> on it, and the duels of
-        /// <paramref name="duels"/>, once they are open to them, and the shop of <paramref name="shop"/>. Its fail screens
-        /// offer the rewarded ads <paramref name="ads"/> says (Q200).
+        /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player what
+        /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels and the shop, once each is open to
+        /// them. Its fail screens offer the rewarded ads <paramref name="ads"/> says (Q200).
         /// </summary>
         public Navigator(
             ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
-            Option<DailyDesk> daily, Option<LeagueDesk> league, Option<DuelDesk> duels, Option<ShopDesk> shop, RewardedAds ads)
+            Desks desks, RewardedAds ads)
         {
             _clock = clock;
             _attempts = attempts;
             _book = book;
             _analyst = analyst;
             _ads = ads;
-            _daily = daily;
-            if (daily.TryGet(out DailyDesk? desk))
+            _daily = desks.Daily;
+            if (_daily.TryGet(out DailyDesk? desk))
             {
                 Follow(desk);
             }
 
-            _league = league;
-            if (league.TryGet(out LeagueDesk? leagueDesk))
+            _league = desks.League;
+            if (_league.TryGet(out LeagueDesk? leagueDesk))
             {
                 Follow(leagueDesk);
             }
 
-            _duels = duels;
-            if (duels.TryGet(out DuelDesk? duelDesk))
+            _duels = desks.Duels;
+            if (_duels.TryGet(out DuelDesk? duelDesk))
             {
                 Follow(duelDesk);
             }
 
-            _shop = shop;
-            if (shop.TryGet(out ShopDesk? shopDesk))
+            _shop = desks.Shop;
+            if (_shop.TryGet(out ShopDesk? shopDesk))
             {
                 Follow(shopDesk);
             }

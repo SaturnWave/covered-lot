@@ -214,8 +214,7 @@ namespace CoveredLot.Core.Tests
             NoAttemptLog.Instance,
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
-            Option.Some(daily),
-            Option.Some(league));
+            Desks.None.With(daily).With(league));
 
         private static LeagueRowPicture[] RowsOf(LeagueSheetPicture sheet) => sheet.Above.Concat(sheet.Below).SelectMany(page => page.Rows).ToArray();
 

@@ -258,8 +258,7 @@ namespace CoveredLot.Core.Tests
             new RecordingAttemptLog(),
             new RecordingOfferBook(),
             new LaterAnalyst(),
-            Option.Some(daily),
-            Option.Some(league));
+            Desks.None.With(daily).With(league));
 
         /// <summary>The book of a player in the league with no table yet.</summary>
         private static JObject In() => new()

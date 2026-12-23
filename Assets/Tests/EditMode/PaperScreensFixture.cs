@@ -43,18 +43,14 @@ namespace CoveredLot.Tests.EditMode
         protected static CatalogueResult Catalogue(TestForm form) => LevelCatalogue.Load(new ResourcesLevelTexts(), form);
 
         /// <summary>The navigator of the design's player over these, on the owner's home, for a player who has no duels.</summary>
-        protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league) =>
-            PlayerOver(DailySamples.Save, daily, league, Option.None<DuelDesk>(), Option.None<ShopDesk>());
+        protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league) => PlayerOver(DailySamples.Save, Desks.None.With(daily).With(league));
 
         /// <summary>The same for a player who has duels.</summary>
         protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league, DuelDesk duels) =>
-            PlayerOver(DailySamples.Save, daily, league, Option.Some(duels), Option.None<ShopDesk>());
+            PlayerOver(DailySamples.Save, Desks.None.With(daily).With(league).With(duels));
 
-        /// <summary>The same for the player with this save, who has duels and a shop.</summary>
-        protected static Navigator PlayerOver(TestSave save, DailyDesk daily, LeagueDesk league, DuelDesk duels, ShopDesk shop) =>
-            PlayerOver(save, daily, league, Option.Some(duels), Option.Some(shop));
-
-        private static Navigator PlayerOver(TestSave save, DailyDesk daily, LeagueDesk league, Option<DuelDesk> duels, Option<ShopDesk> shop) => new(
+        /// <summary>The same for the player with this save.</summary>
+        private static Navigator PlayerOver(TestSave save, Desks desks) => new(
             new MemorySaves(save),
             Catalogue,
             TestOwner,
@@ -62,10 +58,7 @@ namespace CoveredLot.Tests.EditMode
             NoAttemptLog.Instance,
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
-            Option.Some(daily),
-            Option.Some(league),
-            duels,
-            shop);
+            desks);
 
         /// <summary>The home of the design's player with the day standing so.</summary>
         protected static Navigator PlayerWith(DailySample sample)
@@ -137,7 +130,7 @@ namespace CoveredLot.Tests.EditMode
         {
             var texts = new ResourcesLevelTexts();
             DailyDesk daily = DailySamples.DeskOf(day, texts);
-            return PlayerOver(save, daily, LeagueSamples.DeskBeside(day, daily), DuelSamples.DeskOf(duels, texts), shop);
+            return PlayerOver(save, Desks.None.With(daily).With(LeagueSamples.DeskBeside(day, daily)).With(DuelSamples.DeskOf(duels, texts)).With(shop));
         }
 
         protected static Rect BoundOf(VisualElement within, string className) =>

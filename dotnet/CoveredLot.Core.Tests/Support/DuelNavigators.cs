@@ -1,7 +1,6 @@
 using System;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
-using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
@@ -24,9 +23,7 @@ namespace CoveredLot.Core.Tests.Support
             new RecordingAttemptLog(),
             new RecordingOfferBook(),
             new LaterAnalyst(),
-            Option.None<DailyDesk>(),
-            Option.None<LeagueDesk>(),
-            books.TryGet(out MemoryDuelBooks? kept) ? Option.Some(DeskOver(server, kept)) : Option.None<DuelDesk>())
+            books.TryGet(out MemoryDuelBooks? kept) ? Desks.None.With(DeskOver(server, kept)) : Desks.None)
         {
             ScreenUpdated = screenUpdated,
         };

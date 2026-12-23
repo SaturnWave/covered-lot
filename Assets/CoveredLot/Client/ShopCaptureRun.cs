@@ -102,13 +102,7 @@ namespace CoveredLot.Client
         {
             var texts = new ResourcesLevelTexts();
             DailyDesk daily = DailySamples.DeskOf(day, texts);
-            return PlayerOver(
-                save,
-                daily,
-                LeagueSamples.DeskBeside(day, daily),
-                Option.Some(DuelSamples.DeskOf(duels, texts)),
-                Option.Some(shop),
-                folder);
+            return PlayerOver(save, Desks.None.With(daily).With(LeagueSamples.DeskBeside(day, daily)).With(DuelSamples.DeskOf(duels, texts)).With(shop), folder);
         }
     }
 }

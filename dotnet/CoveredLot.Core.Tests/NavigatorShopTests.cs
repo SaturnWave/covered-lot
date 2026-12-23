@@ -2,10 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
-using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
-using CoveredLot.Core.Duels;
-using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -442,10 +439,7 @@ namespace CoveredLot.Core.Tests
             new RecordingAttemptLog(),
             _told,
             new LaterAnalyst(),
-            Option.None<DailyDesk>(),
-            Option.None<LeagueDesk>(),
-            Option.None<DuelDesk>(),
-            withShop ? Option.Some(new ShopDesk(_books, _store, purchases)) : Option.None<ShopDesk>())
+            withShop ? Desks.None.With(new ShopDesk(_books, _store, purchases)) : Desks.None)
         {
             ScreenUpdated = () => _changes++,
         };

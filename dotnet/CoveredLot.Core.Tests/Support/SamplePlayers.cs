@@ -1,7 +1,5 @@
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
-using CoveredLot.Core.Duels;
-using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
@@ -24,9 +22,7 @@ namespace CoveredLot.Core.Tests.Support
                 NoAttemptLog.Instance,
                 NoOfferBook.Instance,
                 AnalystOnTheSpot.Instance,
-                Option.Some(desk),
-                Option.Some(LeagueSamples.DeskBeside(daily, desk)),
-                Option.Some(DuelSamples.DeskOf(duels, new DiskLevelTexts())));
+                Desks.None.With(desk).With(LeagueSamples.DeskBeside(daily, desk)).With(DuelSamples.DeskOf(duels, new DiskLevelTexts())));
         }
 
         public static Navigator InTheShop(ShopSample sample) => InTheShop(ShopSamples.SaveOf(sample), sample);
@@ -43,9 +39,6 @@ namespace CoveredLot.Core.Tests.Support
             NoAttemptLog.Instance,
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
-            Option.None<DailyDesk>(),
-            Option.None<LeagueDesk>(),
-            Option.None<DuelDesk>(),
-            Option.Some(shop));
+            Desks.None.With(shop));
     }
 }
