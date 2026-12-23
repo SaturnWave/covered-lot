@@ -57,6 +57,9 @@ namespace CoveredLot.Client
         private readonly LeagueIntroView _leagueIntro;
         private readonly LeagueClosedView _leagueClosed;
         private readonly DuelsView _duels;
+        private readonly FriendDuelView _friendDuel;
+        private readonly CodeToSendView _codeToSend;
+        private readonly TypingCodeView _typingCode;
 
         /// <summary>The pages printed on paper, which are all shaped and padded alike.</summary>
         private readonly PaperPage[] _papers;
@@ -121,11 +124,20 @@ namespace CoveredLot.Client
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
         /// <param name="playData">The play data's consent, which the consent screen and Test data ask and show; None shows neither.</param>
         public ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData)
-            : this(navigator, build, playData, DevOverlay.Shown)
+            : this(navigator, build, playData, new GameOnlyTexts())
         {
         }
 
-        private ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, DevOverlay overlay)
+        /// <param name="navigator">The game's screen flow.</param>
+        /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
+        /// <param name="playData">The play data's consent, which the consent screen and Test data ask and show; None shows neither.</param>
+        /// <param name="texts">Where a friend's code goes and comes from when it is copied, shared or pasted.</param>
+        public ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneTexts texts)
+            : this(navigator, build, playData, texts, DevOverlay.Shown)
+        {
+        }
+
+        private ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneTexts texts, DevOverlay overlay)
         {
             _navigator = navigator;
             _build = build;
@@ -146,7 +158,10 @@ namespace CoveredLot.Client
             _leagueIntro = new LeagueIntroView(navigator, _ink, Repaint);
             _leagueClosed = new LeagueClosedView(navigator, _ink, Repaint);
             _duels = new DuelsView(navigator, _ink, Repaint);
-            _papers = new PaperPage[] { _daily, _league, _leagueIntro, _leagueClosed, _duels };
+            _friendDuel = new FriendDuelView(navigator, _ink, Repaint);
+            _codeToSend = new CodeToSendView(navigator, _ink, Repaint, texts);
+            _typingCode = new TypingCodeView(navigator, _ink, Repaint, texts);
+            _papers = new PaperPage[] { _daily, _league, _leagueIntro, _leagueClosed, _duels, _friendDuel, _codeToSend, _typingCode };
             _rules = new RulesView(_ink, HideRules);
             _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData);
             _dataView = playData.TryGet(out IPlayDataChoice? choice)
@@ -216,6 +231,15 @@ namespace CoveredLot.Client
         /// <summary>The duels' page (Q199).</summary>
         public DuelsView Duels => _duels;
 
+        /// <summary>The page a friend duel starts from (Q196).</summary>
+        public FriendDuelView FriendDuel => _friendDuel;
+
+        /// <summary>The page with a friend duel's code to send (Q196).</summary>
+        public CodeToSendView CodeToSend => _codeToSend;
+
+        /// <summary>The page where a friend's code is typed (Q196).</summary>
+        public TypingCodeView TypingCode => _typingCode;
+
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
         public Option<PlayDataView> DataView => _dataView;
 
@@ -250,7 +274,7 @@ namespace CoveredLot.Client
         /// the foot.
         /// </summary>
         internal static ScreenHost ForCaptures(Navigator navigator) =>
-            new(navigator, BuildKind.Development, Option.None<IPlayDataChoice>(), DevOverlay.Hidden);
+            new(navigator, BuildKind.Development, Option.None<IPlayDataChoice>(), new GameOnlyTexts(), DevOverlay.Hidden);
 
         /// <summary>
         /// Shows the rules while they are open, then the play data's view while it covers the screen (<see cref="DataOver"/>),
@@ -301,6 +325,15 @@ namespace CoveredLot.Client
                 case AppScreen.Duels duels when screenShown:
                     _duels.Show(duels);
                     break;
+                case AppScreen.FriendDuel friend when screenShown:
+                    _friendDuel.Show(friend);
+                    break;
+                case AppScreen.CodeToSend code when screenShown:
+                    _codeToSend.Show(code);
+                    break;
+                case AppScreen.TypingCode typing when screenShown:
+                    _typingCode.Show(typing);
+                    break;
                 case AppScreen.PlayingDaily playing when screenShown:
                     _play.Show(playing.Play.Session);
                     break;
@@ -319,6 +352,21 @@ namespace CoveredLot.Client
             if (next != _duels)
             {
                 _duels.Leave();
+            }
+
+            if (next != _friendDuel)
+            {
+                _friendDuel.Leave();
+            }
+
+            if (next != _codeToSend)
+            {
+                _codeToSend.Leave();
+            }
+
+            if (next != _typingCode)
+            {
+                _typingCode.Leave();
             }
 
             Change(next);
@@ -547,6 +595,9 @@ namespace CoveredLot.Client
             AppScreen.LeagueIntro => _leagueIntro,
             AppScreen.LeagueClosed => _leagueClosed,
             AppScreen.Duels => _duels,
+            AppScreen.FriendDuel => _friendDuel,
+            AppScreen.CodeToSend => _codeToSend,
+            AppScreen.TypingCode => _typingCode,
             AppScreen.PlayingDaily => _play,
             _ => throw new InvalidOperationException("The screen host has no view for this kind of app screen."),
         };
@@ -557,6 +608,7 @@ namespace CoveredLot.Client
             : view == _home || view == _list || view == _problems ? 1
             : view == _daily || view == _duels ? 2
             : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed ? 3
+            : view == _friendDuel || view == _codeToSend || view == _typingCode ? 3
             : 4;
 
         private void Change(VisualElement next)

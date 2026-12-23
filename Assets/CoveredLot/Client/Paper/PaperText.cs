@@ -31,13 +31,10 @@ namespace CoveredLot.Client.Paper
         }
 
         /// <summary>A sentence that breaks its lines at the width of its place, in the paper's print and with this class.</summary>
-        public static Paragraph Sentence(string className, string text)
-        {
-            var sentence = new Paragraph(text);
-            sentence.AddToClassList(StyleNames.PaperSay);
-            sentence.AddToClassList(className);
-            return sentence;
-        }
+        public static Paragraph Sentence(string className, string text) => Sentence(className, new Paragraph(text));
+
+        /// <summary>The same, its lines about as long as each other.</summary>
+        public static Paragraph Balanced(string className, string text) => Sentence(className, new Paragraph(text, TextWrap.Balance));
 
         /// <summary>Parts of a sentence that each stay on one line, under or beside each other as this class lays them out.</summary>
         public static VisualElement Lines(string className, IEnumerable<string> parts)
@@ -49,6 +46,13 @@ namespace CoveredLot.Client.Paper
             }
 
             return lines;
+        }
+
+        private static Paragraph Sentence(string className, Paragraph sentence)
+        {
+            sentence.AddToClassList(StyleNames.PaperSay);
+            sentence.AddToClassList(className);
+            return sentence;
         }
     }
 }

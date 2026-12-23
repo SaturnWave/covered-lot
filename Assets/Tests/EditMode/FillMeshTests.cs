@@ -60,8 +60,11 @@ namespace CoveredLot.Tests.EditMode
             Shapes.Octagon(octagon, 3.25f, 4.5f, 120f, 44f, 8f);
             yield return new TestCaseData("a plate", octagon);
             var squareBottomed = new Vector2[8];
-            PlateButton.Plate(squareBottomed, 0f, 0f, 120f, 44f, 8f, squareBottom: true);
+            PlateOutline.SquareAtTheFoot(8).Write(squareBottomed, new Rect(0f, 0f, 120f, 44f));
             yield return new TestCaseData("a plate with square bottom corners, which it repeats", squareBottomed);
+            var nosed = new Vector2[8];
+            PlateOutline.WithANose(chamfer: 6, nose: 16).Write(nosed, new Rect(0f, 0f, 54f, 46f));
+            yield return new TestCaseData("a plate with a nose", nosed);
             yield return new TestCaseData("the rail's flag", new[] { new Vector2(1.5f, -13f), new Vector2(34f, -13f), new Vector2(29f, -5.5f), new Vector2(34f, 2f), new Vector2(1.5f, 2f) });
             yield return new TestCaseData("the star", Shapes.Contours(Icons.PathOf(Icon.Star), Vector2.zero, 2f, ChordTolerance)[0]);
             const float scale = (float)LotWord.Size / LotWord.EmUnits;
@@ -218,7 +221,7 @@ namespace CoveredLot.Tests.EditMode
         public void A_repeated_corner_or_an_outline_run_the_other_way_round_fills_the_same()
         {
             var squareBottomed = new Vector2[8];
-            PlateButton.Plate(squareBottomed, 0f, 0f, 40f, 20f, 6f, squareBottom: true);
+            PlateOutline.SquareAtTheFoot(6).Write(squareBottomed, new Rect(0f, 0f, 40f, 20f));
             Vector2[] plain = { new(6f, 0f), new(34f, 0f), new(40f, 6f), new(40f, 20f), new(0f, 20f), new(0f, 6f) };
 
             FillMesh repeated = Build(squareBottomed);

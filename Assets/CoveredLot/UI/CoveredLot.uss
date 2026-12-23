@@ -7454,11 +7454,11 @@ Label.cl-code-cell {
 /* ---------------- The duels' page ---------------- */
 
 /* The bar stands last in the column, over what scrolls away under it. */
-.cl-duels > .cl-column {
+.cl-duel-page > .cl-column {
     flex-direction: column-reverse;
 }
 
-.cl-duels-panes {
+.cl-duel-body {
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
@@ -8141,7 +8141,7 @@ Label.cl-code-cell {
 
 /* ---------------- The duels' page on square and wide windows: what the player does at the left, the results at the right ---------------- */
 
-.cl-paper-large .cl-duels-panes {
+.cl-paper-large.cl-duels .cl-duel-body {
     flex-direction: row;
 }
 
@@ -8728,4 +8728,1359 @@ Label.cl-code-cell {
     top: 64px;
     right: 64px;
     bottom: 64px;
+}
+
+/* ================ A friend's code (Q196; docs/design-q198/pick, friend.css) ================ */
+
+/* ---------------- The code's wells ---------------- */
+
+.cl-wells {
+    flex-shrink: 0;
+}
+
+.cl-wells-group {
+    margin-top: 12px;
+    margin-right: -8px;
+    flex-direction: row;
+}
+
+/* A letter's well: its corners' cut, the shade along its head and the red foot of the next letter's (Client/Paper/CodeWells.cs). */
+.cl-well {
+    height: 92px;
+    margin-right: 8px;
+    padding-top: 3px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    --cl-letter-well: #201e1d;
+    --cl-letter-shade: #0b0a09;
+    --cl-letter-foot: #ec3013;
+    --cl-letter-cut: 7;
+    --cl-letter-shade-depth: 4;
+    --cl-letter-foot-depth: 0;
+}
+
+.cl-well.cl-well-next {
+    --cl-letter-foot-depth: 6;
+}
+
+.cl-wells-dull .cl-well {
+    --cl-letter-well: #bcb5ad;
+    --cl-letter-shade: #a39c94;
+}
+
+.cl-well-letter {
+    flex-grow: 1;
+    font-size: 48px;
+    -unity-text-align: middle-center;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-text-outline-width: 0.15px;
+    -unity-font-definition: url("Fonts/Archivo-900-W108.asset");
+}
+
+/* ---------------- The ticket of a friend duel: the part to send over the stub the player keeps ---------------- */
+
+.cl-friend-ticket,
+.cl-typing-ticket {
+    width: 312px;
+    margin-top: 10px;
+    align-self: center;
+    flex-shrink: 0;
+    rotate: -1.6deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-friend-send {
+    padding: 21px 18px 18px 18px;
+}
+
+.cl-friend-heading {
+    height: 10.95px;
+    flex-shrink: 0;
+    font-size: 15px;
+    letter-spacing: 6px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+/* 17 under the heading, less the margin over the first group. */
+.cl-friend-send > .cl-wells {
+    margin-top: 5px;
+}
+
+.cl-friend-says {
+    margin-top: 16px;
+    flex-shrink: 0;
+}
+
+.cl-friend-say {
+    font-size: 16px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-friend-say > .cl-line {
+    height: 21.76px;
+}
+
+.cl-friend-small {
+    margin-top: 3px;
+    font-size: 13.5px;
+}
+
+.cl-friend-small > .cl-line {
+    height: 18.36px;
+}
+
+.cl-friend-keep {
+    flex-shrink: 0;
+}
+
+.cl-friend-try {
+    padding: 19px 18px 0 18px;
+    flex-shrink: 0;
+}
+
+.cl-friend-try > .cl-friend-heading {
+    height: 8.76px;
+    font-size: 12px;
+    letter-spacing: 12px;
+}
+
+/* The bays' number and their word stand on one baseline. */
+.cl-friend-try-bays {
+    margin-top: 15px;
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.cl-friend-try-figure {
+    height: 58.8px;
+    margin-left: -4px;
+    margin-right: 10px;
+    flex-shrink: 0;
+    font-size: 84px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+.cl-friend-try-word {
+    height: 17.52px;
+    margin-bottom: 0.6px;
+    flex-shrink: 0;
+    font-size: 24px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+/* A try not solved has two words where the number stands, together as high. */
+.cl-friend-try-words {
+    margin-top: 15px;
+    font-size: 34px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-friend-try-words > .cl-line {
+    height: 29.4px;
+}
+
+/* The two sentences under the player's own try, each on one line, the room between them in the lines' height. */
+.cl-friend-notes {
+    padding: 13.5px 18px 16.5px 18px;
+    flex-shrink: 0;
+    font-size: 14px;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-friend-notes > .cl-line {
+    height: 22.04px;
+}
+
+/* The plates under the ticket: SHARE over COPY, or side by side. */
+.cl-friend-plates {
+    margin-top: auto;
+    flex-shrink: 0;
+}
+
+.cl-word-plate.cl-word-plate-second {
+    height: 59px;
+    margin-top: 10px;
+}
+
+.cl-word-plate.cl-word-plate-second .cl-button-label {
+    margin-right: -1px;
+    font-size: 17px;
+    translate: 0 0;
+}
+
+.cl-code-to-send .cl-word-plate.cl-tone-dark {
+    --cl-drop: rgba(0, 0, 0, 0);
+}
+
+.cl-paper-split .cl-friend-ticket,
+.cl-paper-split .cl-typing-ticket {
+    width: 344px;
+    margin-top: 5px;
+}
+
+.cl-paper-split .cl-well {
+    height: 82px;
+}
+
+.cl-paper-tall .cl-friend-ticket,
+.cl-paper-tall .cl-typing-ticket {
+    width: 424px;
+}
+
+.cl-paper-tall .cl-friend-send {
+    padding: 22px 22px 17px 22px;
+}
+
+.cl-paper-tall .cl-friend-try {
+    padding: 19px 22px 0 22px;
+}
+
+.cl-paper-tall .cl-friend-notes {
+    padding: 12.5px 22px 16.5px 22px;
+    font-size: 15px;
+}
+
+.cl-paper-tall .cl-friend-notes > .cl-line {
+    height: 23.4px;
+}
+
+.cl-paper-tall .cl-friend-heading {
+    height: 14.6px;
+    font-size: 20px;
+    letter-spacing: 4px;
+}
+
+.cl-paper-tall .cl-friend-try > .cl-friend-heading {
+    height: 9.49px;
+    font-size: 13px;
+    letter-spacing: 12px;
+}
+
+.cl-paper-tall .cl-wells-group {
+    margin-right: -10px;
+}
+
+.cl-paper-tall .cl-well {
+    height: 94px;
+    margin-right: 10px;
+    padding-top: 5px;
+    --cl-letter-cut: 9;
+}
+
+.cl-paper-tall .cl-well-letter {
+    font-size: 64px;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-paper-tall .cl-friend-say {
+    font-size: 18px;
+}
+
+.cl-paper-tall .cl-friend-say > .cl-line {
+    height: 24.48px;
+}
+
+.cl-paper-tall .cl-friend-small {
+    font-size: 15px;
+}
+
+.cl-paper-tall .cl-friend-small > .cl-line {
+    height: 20.4px;
+}
+
+/* Square windows: the ticket lies across both panes, the fold between a group's second and third wells; the stub the player
+   keeps has its sentences in the right pane. */
+.cl-paper-large .cl-friend-ticket {
+    width: auto;
+    margin-top: 6px;
+    align-self: stretch;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    rotate: 0deg;
+}
+
+.cl-paper-large .cl-friend-send {
+    padding: 27px 30px 0 30px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-friend-heading {
+    height: 17.52px;
+    font-size: 24px;
+    letter-spacing: 2px;
+}
+
+.cl-paper-large .cl-friend-send > .cl-wells {
+    margin-top: 9px;
+}
+
+.cl-paper-large .cl-wells-group {
+    margin-top: 14px;
+    margin-right: -16px;
+}
+
+.cl-paper-large .cl-well {
+    height: 141px;
+    margin-right: 16px;
+    padding-top: 9px;
+    --cl-letter-cut: 12;
+    --cl-letter-shade-depth: 7;
+}
+
+.cl-paper-large .cl-well-letter {
+    font-size: 112px;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-paper-large .cl-friend-says {
+    margin-top: 21px;
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.cl-paper-large .cl-friend-say,
+.cl-paper-large .cl-friend-small {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-friend-say {
+    margin-right: 16px;
+    font-size: 20px;
+}
+
+.cl-paper-large .cl-friend-say > .cl-line {
+    height: 20px;
+}
+
+.cl-paper-large .cl-friend-small {
+    margin-top: 0;
+    margin-bottom: 0.66px;
+    font-size: 16px;
+}
+
+.cl-paper-large .cl-friend-small > .cl-line {
+    height: 16px;
+}
+
+.cl-paper-large .cl-friend-keep {
+    height: 142px;
+    flex-direction: row;
+}
+
+.cl-paper-large .cl-friend-try {
+    width: 50%;
+    padding: 26px 0 0 30px;
+}
+
+.cl-paper-large .cl-friend-try > .cl-friend-heading {
+    height: 10.22px;
+    font-size: 14px;
+    letter-spacing: 10px;
+}
+
+.cl-paper-large .cl-friend-try-bays {
+    margin-top: 20px;
+}
+
+.cl-paper-large .cl-friend-try-figure {
+    height: 65.8px;
+    margin-right: 13px;
+    font-size: 94px;
+}
+
+.cl-paper-large .cl-friend-try-word {
+    height: 24.82px;
+    margin-bottom: 0.45px;
+    font-size: 34px;
+}
+
+.cl-paper-large .cl-friend-try-words {
+    margin-top: 20px;
+    font-size: 38px;
+}
+
+.cl-paper-large .cl-friend-try-words > .cl-line {
+    height: 32.9px;
+}
+
+.cl-paper-large .cl-friend-notes {
+    width: 50%;
+    padding: 0 30px 20.5px 8px;
+    justify-content: flex-end;
+    font-size: 16px;
+}
+
+.cl-paper-large .cl-friend-notes > .cl-line {
+    height: 29px;
+}
+
+.cl-paper-large .cl-friend-plates {
+    margin-top: 16px;
+    margin-right: -24px;
+    flex-direction: row;
+}
+
+.cl-paper-large .cl-friend-plates > .cl-word-plate {
+    margin-right: 24px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+/* Wide windows: the part to send and the stub to keep side by side. */
+.cl-paper-wide .cl-friend-ticket {
+    flex-direction: row;
+}
+
+.cl-paper-wide .cl-friend-send {
+    padding: 36px 36px 0 36px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 824px;
+}
+
+.cl-paper-wide .cl-friend-heading {
+    height: 23.36px;
+    font-size: 32px;
+}
+
+.cl-paper-wide .cl-friend-send > .cl-wells {
+    margin-top: 12px;
+}
+
+.cl-paper-wide .cl-wells-group {
+    margin-top: 18px;
+    margin-right: -18px;
+}
+
+.cl-paper-wide .cl-well {
+    height: 196px;
+    margin-right: 18px;
+    padding-top: 12px;
+    --cl-letter-cut: 15;
+}
+
+.cl-paper-wide .cl-well-letter {
+    font-size: 150px;
+}
+
+.cl-paper-wide .cl-friend-says {
+    margin-top: 28px;
+}
+
+.cl-paper-wide .cl-friend-say {
+    font-size: 24px;
+}
+
+.cl-paper-wide .cl-friend-say > .cl-line {
+    height: 24px;
+}
+
+.cl-paper-wide .cl-friend-small {
+    margin-bottom: 1px;
+    font-size: 18px;
+}
+
+.cl-paper-wide .cl-friend-small > .cl-line {
+    height: 18px;
+}
+
+.cl-paper-wide .cl-friend-keep {
+    height: auto;
+    flex-direction: column;
+    justify-content: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-wide .cl-friend-try {
+    width: auto;
+    padding: 0 0 0 38px;
+}
+
+.cl-paper-wide .cl-friend-try > .cl-friend-heading {
+    height: 13.14px;
+    font-size: 18px;
+}
+
+.cl-paper-wide .cl-friend-try-bays {
+    margin-top: 34px;
+}
+
+.cl-paper-wide .cl-friend-try-figure {
+    height: 151.2px;
+    margin-left: -10px;
+    margin-right: 18px;
+    font-size: 216px;
+}
+
+.cl-paper-wide .cl-friend-try-word {
+    height: 36.5px;
+    margin-bottom: 1.9px;
+    font-size: 50px;
+}
+
+.cl-paper-wide .cl-friend-try-words {
+    margin-top: 34px;
+    font-size: 60px;
+}
+
+.cl-paper-wide .cl-friend-try-words > .cl-line {
+    height: 70px;
+}
+
+.cl-paper-wide .cl-friend-notes {
+    width: auto;
+    margin-bottom: -7.5px;
+    padding: 44.5px 0 0 38px;
+    font-size: 18px;
+}
+
+.cl-paper-wide .cl-friend-notes > .cl-line {
+    height: 33px;
+}
+
+.cl-paper-wide .cl-friend-plates > .cl-word-plate.cl-tone-accent {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 800px;
+}
+
+/* ---------------- Before the player's own try: the code is still under its tarp ---------------- */
+
+.cl-friend-duel .cl-friend-send {
+    padding: 22px 18px 18px 18px;
+}
+
+.cl-friend-covered {
+    flex-shrink: 0;
+}
+
+.cl-friend-covered > .cl-wells {
+    margin-top: -12px;
+}
+
+.cl-friend-duel .cl-well {
+    height: 137px;
+}
+
+/* The tarp is cut a little smaller all round than the wells under it, and turned by a degree. */
+.cl-friend-tarp {
+    position: absolute;
+    left: 10px;
+    top: 1.5px;
+    right: 10px;
+    bottom: 5.5px;
+    rotate: 1deg;
+}
+
+/* The three words are one block: each line as wide as the others. */
+.cl-friend-tarp-words {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    margin-top: -11px;
+    translate: 0 -50%;
+    align-items: center;
+    letter-spacing: -2px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+.cl-friend-tarp-top,
+.cl-friend-tarp-middle,
+.cl-friend-tarp-foot {
+    flex-shrink: 0;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}
+
+.cl-friend-tarp-top {
+    height: 53.2px;
+    font-size: 76px;
+}
+
+.cl-friend-tarp-middle {
+    height: 45.43px;
+    margin-top: 16px;
+    margin-bottom: 16px;
+    font-size: 64.9px;
+}
+
+.cl-friend-tarp-foot {
+    height: 40.03px;
+    font-size: 57.19px;
+}
+
+.cl-friend-duel .cl-friend-says {
+    margin-top: 18px;
+}
+
+.cl-friend-duel .cl-friend-say {
+    font-size: 21px;
+    letter-spacing: -0.5px;
+}
+
+.cl-friend-duel .cl-friend-say > .cl-line {
+    height: 25.2px;
+}
+
+.cl-friend-duel .cl-friend-small {
+    margin-top: 5px;
+    font-size: 16px;
+}
+
+.cl-friend-duel .cl-friend-small > .cl-line {
+    height: 21.76px;
+}
+
+.cl-friend-rule {
+    padding: 22px 18px 0 18px;
+    flex-shrink: 0;
+    font-size: 27px;
+    letter-spacing: -1px;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-friend-rule > .cl-line {
+    height: 30.24px;
+}
+
+.cl-friend-stays {
+    margin: 10px 18px 21px 18px;
+    font-size: 14.5px;
+}
+
+.cl-friend-stays > .cl-line {
+    height: 19.72px;
+}
+
+.cl-paper-split.cl-friend-duel .cl-well {
+    height: 128px;
+}
+
+.cl-paper-split .cl-friend-tarp-top {
+    height: 56px;
+    font-size: 80px;
+}
+
+.cl-paper-split .cl-friend-tarp-middle {
+    height: 47.82px;
+    margin-top: 14px;
+    margin-bottom: 14px;
+    font-size: 68.32px;
+}
+
+.cl-paper-split .cl-friend-tarp-foot {
+    height: 42.14px;
+    font-size: 60.2px;
+}
+
+.cl-paper-tall.cl-friend-duel .cl-friend-ticket {
+    margin-top: 8px;
+}
+
+.cl-paper-tall.cl-friend-duel .cl-friend-send {
+    padding: 22px 22px 18px 22px;
+}
+
+.cl-paper-tall.cl-friend-duel .cl-well {
+    height: 147px;
+}
+
+.cl-paper-tall .cl-friend-tarp-top {
+    height: 71.4px;
+    font-size: 102px;
+}
+
+.cl-paper-tall .cl-friend-tarp-middle {
+    height: 60.98px;
+    margin-top: 17px;
+    margin-bottom: 17px;
+    font-size: 87.11px;
+}
+
+.cl-paper-tall .cl-friend-tarp-foot {
+    height: 53.73px;
+    font-size: 76.76px;
+}
+
+.cl-paper-tall.cl-friend-duel .cl-friend-say {
+    font-size: 22px;
+}
+
+.cl-paper-tall.cl-friend-duel .cl-friend-say > .cl-line {
+    height: 26.4px;
+}
+
+.cl-paper-tall.cl-friend-duel .cl-friend-small {
+    font-size: 17px;
+}
+
+.cl-paper-tall.cl-friend-duel .cl-friend-small > .cl-line {
+    height: 23.12px;
+}
+
+.cl-paper-tall .cl-friend-rule {
+    padding: 21px 22px 0 22px;
+    font-size: 32px;
+}
+
+.cl-paper-tall .cl-friend-rule > .cl-line {
+    height: 35.84px;
+}
+
+.cl-paper-tall .cl-friend-stays {
+    margin: 9px 22px 20px 22px;
+    font-size: 17px;
+}
+
+.cl-paper-tall .cl-friend-stays > .cl-line {
+    height: 23.12px;
+}
+
+/* Square and wide windows: the ticket runs on under PLAY, which stands over its foot in the left pane; what stands in the
+   right pane starts on the baseline of what stands in the left one. */
+.cl-paper-large.cl-friend-duel .cl-friend-send {
+    padding: 30px 30px 0 30px;
+}
+
+.cl-paper-large .cl-friend-covered > .cl-wells {
+    margin-top: -14px;
+}
+
+.cl-paper-large.cl-friend-duel .cl-well {
+    height: 158px;
+}
+
+.cl-paper-large .cl-friend-tarp {
+    left: 14px;
+    top: 2.8px;
+    right: 14px;
+    bottom: 6.8px;
+}
+
+.cl-paper-large .cl-friend-tarp-words {
+    left: 50px;
+    margin-top: -5px;
+    align-items: flex-start;
+}
+
+.cl-paper-large .cl-friend-tarp-top {
+    height: 64.4px;
+    font-size: 92px;
+}
+
+.cl-paper-large .cl-friend-tarp-middle {
+    height: 55px;
+    margin-top: 18px;
+    margin-bottom: 18px;
+    font-size: 78.57px;
+}
+
+.cl-paper-large .cl-friend-tarp-foot {
+    height: 48.46px;
+    font-size: 69.23px;
+}
+
+.cl-paper-large.cl-friend-duel .cl-friend-says {
+    margin-top: 23px;
+    align-items: flex-start;
+}
+
+.cl-paper-large.cl-friend-duel .cl-friend-say {
+    font-size: 26px;
+    letter-spacing: -1px;
+}
+
+.cl-paper-large.cl-friend-duel .cl-friend-say > .cl-line {
+    height: 29.9px;
+}
+
+.cl-paper-large.cl-friend-duel .cl-friend-small {
+    margin-top: 5.3px;
+    margin-bottom: 0;
+    font-size: 22px;
+}
+
+.cl-paper-large.cl-friend-duel .cl-friend-small > .cl-line {
+    height: 22px;
+}
+
+.cl-paper-large.cl-friend-duel .cl-friend-keep {
+    height: 160px;
+}
+
+.cl-paper-large .cl-friend-rule {
+    width: 50%;
+    padding: 27px 0 0 30px;
+    font-size: 33px;
+}
+
+.cl-paper-large .cl-friend-rule > .cl-line {
+    height: 37.29px;
+}
+
+.cl-paper-large .cl-friend-stays {
+    margin: 35.9px 30px 0 8px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    font-size: 22px;
+}
+
+.cl-paper-large .cl-friend-stays > .cl-line {
+    height: 26.84px;
+}
+
+.cl-paper-large.cl-friend-duel .cl-friend-plates {
+    width: 50%;
+    margin-top: -36px;
+    margin-right: 0;
+    padding-right: 12px;
+}
+
+.cl-paper-large.cl-friend-duel .cl-friend-plates > .cl-word-plate {
+    margin-right: 0;
+}
+
+/* Sideways the tarp ends where the fold is. */
+.cl-paper-large.cl-fold-across.cl-friend-duel .cl-well {
+    height: 141px;
+}
+
+.cl-fold-across .cl-friend-tarp-words {
+    left: 60px;
+}
+
+.cl-fold-across .cl-friend-tarp-top {
+    height: 60.2px;
+    font-size: 86px;
+}
+
+.cl-fold-across .cl-friend-tarp-middle {
+    height: 51.41px;
+    margin-top: 15px;
+    margin-bottom: 15px;
+    font-size: 73.44px;
+}
+
+.cl-fold-across .cl-friend-tarp-foot {
+    height: 45.3px;
+    font-size: 64.72px;
+}
+
+.cl-paper-large.cl-fold-across.cl-friend-duel .cl-friend-keep {
+    height: 194px;
+}
+
+.cl-fold-across .cl-friend-rule {
+    padding-top: 34px;
+}
+
+.cl-fold-across .cl-friend-stays {
+    margin-top: 42.9px;
+}
+
+.cl-paper-large.cl-paper-wide.cl-friend-duel .cl-friend-send {
+    padding: 36px 36px 0 36px;
+}
+
+.cl-paper-wide .cl-friend-covered > .cl-wells {
+    margin-top: -18px;
+}
+
+.cl-paper-large.cl-paper-wide.cl-friend-duel .cl-well {
+    height: 196px;
+}
+
+.cl-paper-wide .cl-friend-tarp {
+    left: 18px;
+    top: 5px;
+    right: 18px;
+    bottom: 9px;
+}
+
+.cl-paper-wide .cl-friend-tarp-words {
+    left: 84px;
+}
+
+.cl-paper-wide .cl-friend-tarp-top {
+    height: 89.6px;
+    font-size: 128px;
+}
+
+.cl-paper-wide .cl-friend-tarp-middle {
+    height: 76.52px;
+    margin-top: 22px;
+    margin-bottom: 22px;
+    font-size: 109.31px;
+}
+
+.cl-paper-wide .cl-friend-tarp-foot {
+    height: 67.42px;
+    font-size: 96.32px;
+}
+
+.cl-paper-large.cl-paper-wide.cl-friend-duel .cl-friend-says {
+    margin-top: 30px;
+}
+
+.cl-paper-large.cl-paper-wide.cl-friend-duel .cl-friend-say {
+    font-size: 32px;
+}
+
+.cl-paper-large.cl-paper-wide.cl-friend-duel .cl-friend-say > .cl-line {
+    height: 36.8px;
+}
+
+.cl-paper-large.cl-paper-wide.cl-friend-duel .cl-friend-small {
+    margin-top: 11.6px;
+    font-size: 21px;
+}
+
+.cl-paper-large.cl-paper-wide.cl-friend-duel .cl-friend-small > .cl-line {
+    height: 21px;
+}
+
+.cl-paper-large.cl-paper-wide.cl-friend-duel .cl-friend-keep {
+    height: auto;
+}
+
+.cl-paper-wide .cl-friend-rule {
+    width: auto;
+    padding: 0 20px 0 38px;
+    font-size: 37px;
+}
+
+.cl-paper-wide .cl-friend-rule > .cl-line {
+    height: 41.81px;
+}
+
+.cl-paper-wide .cl-friend-stays {
+    margin: 26px 24px 0 38px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: auto;
+    font-size: 20px;
+}
+
+.cl-paper-wide .cl-friend-stays > .cl-line {
+    height: 25px;
+}
+
+.cl-paper-large.cl-paper-wide.cl-friend-duel .cl-friend-plates {
+    width: 800px;
+    padding-right: 0;
+}
+
+/* ---------------- Typing a friend's code ---------------- */
+
+.cl-typing-say {
+    padding: 18px 18px 13px 18px;
+    flex-shrink: 0;
+}
+
+.cl-typing-sentence {
+    min-height: 48px;
+    justify-content: center;
+    font-size: 20px;
+    letter-spacing: -0.5px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-typing-sentence > .cl-line {
+    height: 24px;
+}
+
+.cl-typing-wells {
+    padding: 16px 18px 19px 18px;
+    flex-shrink: 0;
+}
+
+.cl-typing-box {
+    flex-shrink: 0;
+}
+
+.cl-typing-box > .cl-wells {
+    margin-top: -10px;
+}
+
+.cl-typing-box .cl-wells-group {
+    margin-top: 10px;
+}
+
+.cl-typing-box .cl-well {
+    height: 80px;
+}
+
+.cl-typing-box .cl-well-letter {
+    font-size: 47px;
+}
+
+/* The stamp lies between the two groups, low and flat enough for every letter to keep its shape: a player may have to check
+   the code letter by letter. */
+.cl-typing-mark {
+    position: absolute;
+    left: -20px;
+    top: 0;
+    right: -20px;
+    bottom: 0;
+    padding-top: 6px;
+    align-items: center;
+    justify-content: center;
+}
+
+.cl-typing-mark > .cl-stamp {
+    padding: 12px 13px;
+    flex-shrink: 0;
+    rotate: -4deg;
+}
+
+.cl-typing-mark .cl-stamp-word {
+    height: 22.6px;
+    font-size: 31.5px;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* The keys in the middle of the room between the ticket and PLAY; the ticket leans, and its lower corner hangs under its own
+   box by what the padding is more than the rows' gap. */
+.cl-keys {
+    margin-top: auto;
+    margin-bottom: auto;
+    padding-top: 7px;
+    flex-shrink: 0;
+}
+
+.cl-keys-row {
+    margin-top: 6px;
+    margin-right: -8px;
+    flex-direction: row;
+}
+
+/* The last row over a fold that runs across the window. */
+.cl-keys-over-the-fold {
+}
+
+.cl-key {
+    height: 51px;
+    margin-right: 8px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-key-letter {
+    height: 23px;
+    flex-shrink: 0;
+    font-size: 23px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-key-word {
+    height: 10.5px;
+    flex-shrink: 0;
+    font-size: 10.5px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* PLAY before the code is whole: a panel pushed in, darker than the keys. */
+.cl-plate.cl-plate-dull.cl-tone-panel > .cl-plate-face {
+    --cl-face: #2c2826;
+}
+
+.cl-paper-split .cl-typing-say {
+    padding: 14px 18px 11px 18px;
+}
+
+.cl-paper-split .cl-typing-wells {
+    padding: 14px 18px 16px 18px;
+}
+
+.cl-paper-split .cl-typing-box .cl-well {
+    height: 73px;
+}
+
+.cl-paper-split .cl-typing-mark > .cl-stamp {
+    padding: 10px 14px;
+}
+
+.cl-paper-split .cl-typing-mark .cl-stamp-word {
+    height: 24.4px;
+    font-size: 34px;
+}
+
+.cl-paper-split .cl-key-word {
+    height: 11.5px;
+    font-size: 11.5px;
+    letter-spacing: 3px;
+}
+
+.cl-paper-tall .cl-typing-ticket {
+    margin-top: 8px;
+}
+
+.cl-paper-tall .cl-typing-say {
+    padding: 16px 22px 12px 22px;
+}
+
+.cl-paper-tall .cl-typing-wells {
+    padding: 15px 22px 18px 22px;
+}
+
+.cl-paper-tall .cl-typing-box .cl-well {
+    height: 86px;
+}
+
+.cl-paper-tall .cl-typing-box .cl-well.cl-well-next {
+    --cl-letter-foot-depth: 7;
+}
+
+.cl-paper-tall .cl-typing-box .cl-well-letter {
+    font-size: 62px;
+}
+
+.cl-paper-tall .cl-typing-mark > .cl-stamp {
+    padding: 10px 14px;
+    rotate: -4deg;
+}
+
+.cl-paper-tall .cl-typing-mark .cl-stamp-word {
+    height: 25.9px;
+    font-size: 36px;
+}
+
+.cl-paper-tall .cl-key-letter {
+    height: 25px;
+    font-size: 25px;
+}
+
+.cl-paper-tall .cl-key-word {
+    height: 15px;
+    font-size: 15px;
+}
+
+/* Square windows: the ticket and PLAY in the left pane, the keys in the right one, four in a row as the code is. */
+.cl-paper-large.cl-typing .cl-duel-body {
+    flex-direction: row;
+}
+
+.cl-paper-large .cl-typing-left {
+    margin-right: 24px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-typing-left {
+}
+
+.cl-paper-large .cl-typing-ticket {
+    width: auto;
+    margin-top: 6px;
+    margin-bottom: 24px;
+    align-self: stretch;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    rotate: 0deg;
+}
+
+.cl-paper-large .cl-typing-say {
+    padding: 0 28px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    justify-content: center;
+}
+
+.cl-paper-large .cl-typing-sentence {
+    min-height: 0;
+    font-size: 36px;
+    letter-spacing: -1.5px;
+}
+
+.cl-paper-large .cl-typing-sentence > .cl-line {
+    height: 39.6px;
+}
+
+.cl-paper-large .cl-typing-wells {
+    padding: 32px 24px 30px 24px;
+}
+
+.cl-paper-large .cl-typing-box > .cl-wells {
+    margin-top: -12px;
+}
+
+.cl-paper-large .cl-typing-box .cl-wells-group {
+    margin-top: 12px;
+    margin-right: -10px;
+}
+
+.cl-paper-large .cl-typing-box .cl-well {
+    height: 132px;
+    margin-right: 10px;
+    padding-top: 6px;
+    --cl-letter-cut: 8;
+    --cl-letter-shade-depth: 6;
+}
+
+.cl-paper-large .cl-typing-box .cl-well.cl-well-next {
+    --cl-letter-foot-depth: 9;
+}
+
+.cl-paper-large .cl-typing-box .cl-well-letter {
+    font-size: 62px;
+    -unity-font-definition: url("Fonts/Archivo-900-W108.asset");
+}
+
+.cl-paper-large .cl-typing-mark > .cl-stamp {
+    padding: 19px 14px;
+    rotate: -6deg;
+    --cl-stamp-line: 6;
+    --cl-stamp-corner: 14;
+}
+
+.cl-paper-large .cl-typing-mark .cl-stamp-word {
+    height: 25.9px;
+    font-size: 36px;
+}
+
+.cl-paper-large .cl-keys {
+    margin-top: -2px;
+    margin-bottom: 0;
+    padding-top: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-keys-row {
+    margin-top: 8px;
+    margin-right: -10px;
+}
+
+.cl-paper-large .cl-key {
+    height: 76px;
+    margin-right: 10px;
+}
+
+.cl-paper-large .cl-key-letter {
+    height: 33px;
+    font-size: 33px;
+}
+
+.cl-paper-large .cl-key-word {
+    height: 22px;
+    font-size: 22px;
+    letter-spacing: 5px;
+}
+
+/* The inner screen held sideways: the fold runs along the ticket's tear line and between the keys' fourth and fifth rows. */
+.cl-paper-large.cl-fold-across .cl-typing-wells {
+    height: 332px;
+    padding: 30px 26px 0 26px;
+}
+
+.cl-fold-across .cl-key {
+    height: 74px;
+}
+
+.cl-fold-across .cl-keys-over-the-fold {
+    margin-bottom: 16px;
+}
+
+.cl-paper-large.cl-fold-across .cl-typing-mark .cl-stamp-word {
+    height: 28.1px;
+    font-size: 39px;
+}
+
+/* Wide windows: the wells where the code to send has them, at their size. */
+.cl-paper-wide .cl-typing-left {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 824px;
+}
+
+.cl-paper-wide .cl-typing-say {
+    padding: 0 36px;
+}
+
+.cl-paper-wide .cl-typing-sentence {
+    font-size: 35px;
+}
+
+.cl-paper-wide .cl-typing-sentence > .cl-line {
+    height: 38.5px;
+}
+
+.cl-paper-wide .cl-typing-wells {
+    padding: 34px 36px 36px 36px;
+}
+
+.cl-paper-wide .cl-typing-box > .cl-wells {
+    margin-top: -18px;
+}
+
+.cl-paper-wide .cl-typing-box .cl-wells-group {
+    margin-top: 18px;
+    margin-right: -18px;
+}
+
+.cl-paper-wide .cl-typing-box .cl-well {
+    height: 196px;
+    margin-right: 18px;
+    padding-top: 12px;
+    --cl-letter-cut: 15;
+    --cl-letter-shade-depth: 7;
+}
+
+.cl-paper-wide .cl-typing-box .cl-well.cl-well-next {
+    --cl-letter-foot-depth: 14;
+}
+
+.cl-paper-wide .cl-typing-box .cl-well-letter {
+    font-size: 150px;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-paper-wide .cl-typing-mark > .cl-stamp {
+    padding: 22px 25px;
+    rotate: -4deg;
+    --cl-stamp-line: 9;
+    --cl-stamp-corner: 21;
+}
+
+.cl-paper-wide .cl-typing-mark .cl-stamp-word {
+    height: 47.4px;
+    font-size: 66px;
+}
+
+.cl-paper-wide .cl-key {
+    height: 77.5px;
 }

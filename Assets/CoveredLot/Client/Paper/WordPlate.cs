@@ -12,6 +12,9 @@ namespace CoveredLot.Client.Paper
     /// </summary>
     public sealed class WordPlate : PlateButton
     {
+        /// <summary>The stroke of an icon before the word, on its 24-unit square.</summary>
+        private const float IconStrokeWidth = 2.3f;
+
         private readonly Label _word = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
 
         private WordPlate(int chamfer, int depth, string press, Action pressed)
@@ -41,8 +44,19 @@ namespace CoveredLot.Client.Paper
             return plate;
         }
 
+        /// <summary>The second plate under a phone's or a tall window's ticket: a face of 54 with corners cut 8, on a base of 5, its word small.</summary>
+        public static WordPlate Second(Action pressed)
+        {
+            WordPlate plate = With(new WordPlate(chamfer: 8, depth: 5, StyleNames.Press4, pressed));
+            plate.AddToClassList(StyleNames.WordPlateSecond);
+            return plate;
+        }
+
         /// <summary>A slip's lesser plate on a phone or a tall window: a face of 54 with corners cut 8, on a base of 7.</summary>
         public static WordPlate Lesser(Action pressed) => With(new WordPlate(chamfer: 8, depth: 7, StyleNames.Press6, pressed));
+
+        /// <summary>Puts a drawn icon of this size before the word.</summary>
+        internal void SetIcon(Icon icon, float size) => Face.Insert(0, new IconFigure(icon, size, IconStrokeWidth, IconStroke.Round));
 
         private static WordPlate WithTriangle(float size, WordPlate plate)
         {

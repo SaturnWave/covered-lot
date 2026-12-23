@@ -30,7 +30,7 @@ namespace CoveredLot.Client
         /// <summary>PLAY AGAIN under a phone's or a tall window's ticket, which is lower than the plate of a day still to play.</summary>
         private readonly WordPlate _playAgain;
         private readonly SlipView _slip;
-        private readonly AskingWord _asking;
+        private readonly PageTimer _asking;
 
         /// <summary>The day's ticket, under the bar, made anew for each page.</summary>
         private Option<DayTicket> _ticket;
@@ -48,7 +48,7 @@ namespace CoveredLot.Client
             Column.Add(Classed.Box(StyleNames.DailyPlates, _league, _play, _playAgain));
 
             _slip = new SlipView(ink, PressSlip);
-            _asking = new AskingWord(this);
+            _asking = PageTimer.ForTheAskingWord(this);
             Add(_slip);
         }
 

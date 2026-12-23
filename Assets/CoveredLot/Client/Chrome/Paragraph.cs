@@ -8,9 +8,19 @@ using UnityEngine.UIElements;
 
 namespace CoveredLot.Client.Chrome
 {
+    /// <summary>How the design breaks a paragraph's lines. Closed set.</summary>
+    public enum TextWrap
+    {
+        /// <summary>Each line filled, but no lone word on the last (<c>text-wrap: pretty</c>).</summary>
+        Pretty,
+
+        /// <summary>No more lines than that, all about as long (<c>text-wrap: balance</c>).</summary>
+        Balance,
+    }
+
     /// <summary>
     /// A paragraph of the design's text, set as the design's browser sets it: its lines break where Core's
-    /// <see cref="LineBreaks"/> puts them (the browser's <c>text-wrap: pretty</c>), each run of words measured as one text
+    /// <see cref="LineBreaks"/> puts them for its <see cref="TextWrap"/>, each run of words measured as one text
     /// in the paragraph's own font, and each line is a label of its own, as high as the design's line-height (the sheet
     /// gives each paragraph's lines their height), its text centred in it as the browser centres a line's glyphs in its line
     /// box. Unity's text has no line-height and fills each line as far as it goes, so the design's paragraphs are not set
@@ -20,13 +30,15 @@ namespace CoveredLot.Client.Chrome
     public sealed class Paragraph : VisualElement
     {
         private readonly List<Label> _lines = new();
+        private readonly TextWrap _wrap;
         private string _text;
         private float _brokenAt = float.NaN;
         private bool _breakQueued;
 
-        public Paragraph(string text)
+        public Paragraph(string text, TextWrap wrap = TextWrap.Pretty)
         {
             _text = text;
+            _wrap = wrap;
             AddToClassList(StyleNames.Paragraph);
             pickingMode = PickingMode.Ignore;
             LineAt(0).text = text;
@@ -78,7 +90,13 @@ namespace CoveredLot.Client.Chrome
             _brokenAt = width;
             string[] words = _text.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
             var runs = new MeasuredRuns(_lines[0], words);
-            ReadOnlyArray<int> breaks = LineBreaks.Pretty(runs, MeasuredRuns.Sixtyfourths(width));
+            TextWidth room = MeasuredRuns.Sixtyfourths(width);
+            ReadOnlyArray<int> breaks = _wrap switch
+            {
+                TextWrap.Pretty => LineBreaks.Pretty(runs, room),
+                TextWrap.Balance => LineBreaks.Balanced(runs, room),
+                _ => throw new InvalidOperationException("A paragraph's lines break in one of the ways TextWrap names."),
+            };
             int line = 0;
             int start = 0;
             int widest = 0;

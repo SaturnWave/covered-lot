@@ -27,6 +27,10 @@ namespace CoveredLot.Client.Paper
 
         public TurnedTarp(Ink ink) => _ink = ink;
 
+        /// <summary>How far under the cloth's top its side reaches.</summary>
+        /// <param name="unit">The size of the drawing's unit.</param>
+        public static float DepthAt(float unit) => Thickness * unit;
+
         /// <param name="place">Where the cloth's top lies.</param>
         /// <param name="unit">The size of the drawing's unit.</param>
         /// <param name="cut">How far the cloth's corners are cut.</param>

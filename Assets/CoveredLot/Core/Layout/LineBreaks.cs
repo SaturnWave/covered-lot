@@ -21,6 +21,13 @@ namespace CoveredLot.Core.Layout
         /// <summary>A word on the last line counts as lone only when it is no wider than this share of the line.</summary>
         private const int LoneWordShare = 3;
 
+        /// <summary>What even breaks ask of the last line: two words, however short it is; or to be as long as the others.</summary>
+        private enum LastLine
+        {
+            HoldsTwoWords,
+            CountsAsTheOthers,
+        }
+
         /// <summary>The index of the first word of each line after the first, in order; none for a paragraph of one line.</summary>
         public static ReadOnlyArray<int> Pretty(ILineWidths paragraph, TextWidth line)
         {
@@ -32,7 +39,7 @@ namespace CoveredLot.Core.Layout
 
             int kept = Math.Max(0, breaks.Count + 1 - LinesBrokenAgain);
             int first = kept == 0 ? 0 : breaks[kept - 1];
-            Option<List<int>> even = Evened(paragraph, line, first);
+            Option<List<int>> even = Evened(paragraph, line, first, LastLine.HoldsTwoWords);
             if (!even.TryGet(out List<int>? evened))
             {
                 return ReadOnlyArray.CopyOf(breaks);
@@ -41,6 +48,23 @@ namespace CoveredLot.Core.Layout
             breaks.RemoveRange(kept, breaks.Count - kept);
             breaks.AddRange(evened);
             return ReadOnlyArray.CopyOf(breaks);
+        }
+
+        /// <summary>
+        /// The same for a text the design sets with <c>text-wrap: balance</c>: every line fits, and all of them, the last one
+        /// too, are as even as can be, the sum of the squares of the room each leaves being the least (the earliest breaks win
+        /// a tie). Checked against the pictures of the design's pages for a friend's code (LineBreaksTests). With a word wider
+        /// than the line, each line takes as many words as fit.
+        /// </summary>
+        public static ReadOnlyArray<int> Balanced(ILineWidths paragraph, TextWidth line)
+        {
+            List<int> breaks = Filled(paragraph, line);
+            if (breaks.Count == 0)
+            {
+                return ReadOnlyArray.CopyOf(breaks);
+            }
+
+            return ReadOnlyArray.CopyOf(Evened(paragraph, line, 0, LastLine.CountsAsTheOthers).Or(breaks));
         }
 
         /// <summary>The breaks when each line takes as many words as fit, and always at least one.</summary>
@@ -73,10 +97,10 @@ namespace CoveredLot.Core.Layout
         }
 
         /// <summary>
-        /// The breaks of the words from <paramref name="first"/> on that leave two words or more on the last line, fit every
-        /// line and make the least sum of the squared room on the lines before the last; none when no such breaks exist.
+        /// The breaks of the words from <paramref name="first"/> on that fit every line and make the least sum of the squared
+        /// room on the lines before the last, which holds two words or more, or on all of them; none when no such breaks exist.
         /// </summary>
-        private static Option<List<int>> Evened(ILineWidths paragraph, TextWidth line, int first)
+        private static Option<List<int>> Evened(ILineWidths paragraph, TextWidth line, int first, LastLine lastLine)
         {
             int count = paragraph.WordCount;
             var cost = new long?[count + 1];
@@ -91,7 +115,9 @@ namespace CoveredLot.Core.Layout
                         break;
                     }
 
-                    long? candidate = Cost(line, width, end == count, end - start, cost[end]);
+                    long? candidate = end == count
+                        ? CostOfTheLast(lastLine, line, width, end - start)
+                        : SquaredRoom(line, width) + cost[end];
                     if (candidate.HasValue && (!cost[start].HasValue || candidate.Value < cost[start]!.Value))
                     {
                         cost[start] = candidate;
@@ -114,25 +140,18 @@ namespace CoveredLot.Core.Layout
             return Option.Some(breaks);
         }
 
-        /// <summary>
-        /// The cost of a line this wide followed by the best of the words after it (<paramref name="after"/>, none when they
-        /// cannot be broken): nothing for a last line of two words or more, which is all it asks; otherwise the square of the
-        /// room the line leaves. None when the line cannot be a part of the breaks.
-        /// </summary>
-        private static long? Cost(TextWidth line, long width, bool last, int wordsOnLine, long? after)
+        /// <summary>What a last line this wide costs; none when it cannot be the last one.</summary>
+        private static long? CostOfTheLast(LastLine rule, TextWidth line, long width, int words) => rule switch
         {
-            if (last)
-            {
-                return wordsOnLine >= 2 ? 0L : (long?)null;
-            }
+            LastLine.HoldsTwoWords => words >= 2 ? 0L : (long?)null,
+            LastLine.CountsAsTheOthers => SquaredRoom(line, width),
+            _ => throw new ArgumentOutOfRangeException(nameof(rule), "A last line is held to one of these rules."),
+        };
 
-            if (!after.HasValue)
-            {
-                return null;
-            }
-
+        private static long SquaredRoom(TextWidth line, long width)
+        {
             long room = line.SixtyFourths - width;
-            return (room * room) + after.Value;
+            return room * room;
         }
     }
 }

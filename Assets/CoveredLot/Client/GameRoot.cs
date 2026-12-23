@@ -330,7 +330,7 @@ namespace CoveredLot.Client
             {
                 _document = document;
                 _navigator = navigator;
-                _host = new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData));
+                _host = new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData), new PhoneTexts());
                 StallHooks.Connect(_host, playData.Clock);
             }
 

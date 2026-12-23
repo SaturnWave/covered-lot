@@ -455,9 +455,13 @@ namespace CoveredLot.Core.Pictures
         public const string DailyLeague = "cl-daily-league";
         public const string DailyLeagueNone = "cl-daily-league-none";
 
-        /// <summary>A plate of one word, as high as PLAY; the lower one stands under a ticket that has said how the day went.</summary>
+        /// <summary>
+        /// A plate of one word, as high as PLAY; the lower one stands under a ticket that has said how the day went, and the
+        /// second, lower still, under the first.
+        /// </summary>
         public const string WordPlate = "cl-word-plate";
         public const string WordPlateLow = "cl-word-plate-low";
+        public const string WordPlateSecond = "cl-word-plate-second";
 
         /// <summary>
         /// The slip: a question or a message on a paper ticket of its own over the dimmed screen, its plates over its foot;
@@ -732,6 +736,10 @@ namespace CoveredLot.Core.Pictures
         public const string HomeTicketCaptions = "cl-home-ticket-captions";
         public const string HomeTicketPlace = "cl-home-ticket-place";
 
+        /// <summary>A page of the duels, whose bar lies over what scrolls away under it, and the room under the bar.</summary>
+        public const string DuelPage = "cl-duel-page";
+        public const string DuelBody = "cl-duel-body";
+
         /// <summary>
         /// The duels' page, and what its paper is set for: a try that is not in, a rating that has not settled, and no duel
         /// over yet. On it what the player does, and under or beside that the duels that are over.
@@ -740,7 +748,6 @@ namespace CoveredLot.Core.Pictures
         public const string DuelsOpen = "cl-duels-open";
         public const string DuelsUnsettled = "cl-duels-unsettled";
         public const string DuelsNone = "cl-duels-none";
-        public const string DuelsPanes = "cl-duels-panes";
         public const string DuelsAct = "cl-duels-act";
         public const string DuelsResults = "cl-duels-results";
 
@@ -821,6 +828,68 @@ namespace CoveredLot.Core.Pictures
         public const string DuelBlankHalves = "cl-duel-blank-halves";
         public const string DuelBlankHalf = "cl-duel-blank-half";
         public const string DuelBlankTo = "cl-duel-blank-to";
+
+        /// <summary>A friend's code: its eight wells in two groups, the well the next letter falls into, and the wells of a code that opens no duel.</summary>
+        public const string Wells = "cl-wells";
+        public const string WellsGroup = "cl-wells-group";
+        public const string WellsDull = "cl-wells-dull";
+        public const string Well = "cl-well";
+        public const string WellNext = "cl-well-next";
+        public const string WellLetter = "cl-well-letter";
+
+        /// <summary>
+        /// The two pages of a friend duel's ticket, before the player's own try and with the code to send: the part to send
+        /// over, or beside, the stub the player keeps, and the plates under the ticket.
+        /// </summary>
+        public const string FriendDuel = "cl-friend-duel";
+        public const string CodeToSend = "cl-code-to-send";
+        public const string FriendTicket = "cl-friend-ticket";
+        public const string FriendSend = "cl-friend-send";
+        public const string FriendHeading = "cl-friend-heading";
+        public const string FriendSays = "cl-friend-says";
+        public const string FriendSay = "cl-friend-say";
+        public const string FriendSmall = "cl-friend-small";
+        public const string FriendKeep = "cl-friend-keep";
+        public const string FriendPlates = "cl-friend-plates";
+
+        /// <summary>The tarp over the wells of a code to come, and the three words painted on it.</summary>
+        public const string FriendCovered = "cl-friend-covered";
+        public const string FriendTarp = "cl-friend-tarp";
+        public const string FriendTarpWords = "cl-friend-tarp-words";
+        public const string FriendTarpTop = "cl-friend-tarp-top";
+        public const string FriendTarpMiddle = "cl-friend-tarp-middle";
+        public const string FriendTarpFoot = "cl-friend-tarp-foot";
+
+        /// <summary>On the stub: the rule before the player's try, and that the rating stays; or the try itself, its bays or two words, and what comes of it.</summary>
+        public const string FriendRule = "cl-friend-rule";
+        public const string FriendStays = "cl-friend-stays";
+        public const string FriendTry = "cl-friend-try";
+        public const string FriendTryBays = "cl-friend-try-bays";
+        public const string FriendTryFigure = "cl-friend-try-figure";
+        public const string FriendTryWord = "cl-friend-try-word";
+        public const string FriendTryWords = "cl-friend-try-words";
+        public const string FriendNotes = "cl-friend-notes";
+
+        /// <summary>
+        /// The page where a friend's code is typed: its ticket with what to type and the wells, the stamp across the wells,
+        /// and where the keys stand beside the ticket, the pane that holds it and PLAY.
+        /// </summary>
+        public const string TypingCode = "cl-typing";
+        public const string TypingTicket = "cl-typing-ticket";
+        public const string TypingSay = "cl-typing-say";
+        public const string TypingSentence = "cl-typing-sentence";
+        public const string TypingWells = "cl-typing-wells";
+        public const string TypingBox = "cl-typing-box";
+        public const string TypingMark = "cl-typing-mark";
+        public const string TypingLeft = "cl-typing-left";
+
+        /// <summary>The game's own keys: their rows, the row over a fold that runs across the window, and what is printed on a key.</summary>
+        public const string Keys = "cl-keys";
+        public const string KeysRow = "cl-keys-row";
+        public const string KeysRowOverTheFold = "cl-keys-over-the-fold";
+        public const string Key = "cl-key";
+        public const string KeyLetter = "cl-key-letter";
+        public const string KeyWord = "cl-key-word";
 
         /// <summary>The home on an inner screen held sideways, whose fold runs across the middle.</summary>
         public const string FoldAcross = "cl-fold-across";

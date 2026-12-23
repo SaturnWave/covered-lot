@@ -22,6 +22,9 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The page's title, beside its way back.</summary>
         public string Title { get; } = Copy.FriendDuelHeading;
 
+        /// <summary>The wells of the code to come, an empty string for each.</summary>
+        public ReadOnlyArray<string> Letters { get; } = CodeWells.Of(string.Empty);
+
         /// <summary>The words painted on the tarp over the code's wells, a line each: "YOU", "PLAY", "FIRST".</summary>
         public ReadOnlyArray<string> Tarp { get; } = ReadOnlyArray.Of(Copy.YouPlayFirstTop, Copy.YouPlayFirstMiddle, Copy.YouPlayFirstBottom);
 

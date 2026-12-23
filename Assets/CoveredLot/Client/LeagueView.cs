@@ -30,7 +30,7 @@ namespace CoveredLot.Client
         private readonly VisualElement _pane = Classed.Element(StyleNames.LeaguePane, PickingMode.Ignore);
         private readonly VisualElement _tabs = Classed.Element(StyleNames.LeagueTabs, PickingMode.Ignore);
         private readonly SlipView _slip;
-        private readonly AskingWord _asking;
+        private readonly PageTimer _asking;
         private Option<AppScreen.League> _shown;
 
         public LeagueView(Navigator navigator, Ink ink, Action screenChanged)
@@ -45,7 +45,7 @@ namespace CoveredLot.Client
             _tabs.Add(_month);
             List = new LeagueList(ink, () => Do(navigator.ChooseSign));
             _slip = new SlipView(ink, PressSlip);
-            _asking = new AskingWord(this);
+            _asking = PageTimer.ForTheAskingWord(this);
             Signs = new SignsView(ink, sign => Do(() => navigator.PickSign(sign)), () => Do(navigator.KeepSign));
             Column.Add(_bar);
             Column.Add(_panes);

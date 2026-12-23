@@ -16,10 +16,9 @@ namespace CoveredLot.Client.Paper
     /// </summary>
     public sealed class SlipView : VisualElement
     {
-        /// <summary>The icon before a plate's word: its size on the main plate and on the others, and its stroke on its 24-unit square.</summary>
+        /// <summary>The size of the icon before a plate's word, on the main plate and on the others.</summary>
         private const float MainIconSize = 24f;
         private const float OtherIconSize = 20f;
-        private const float IconStrokeWidth = 2.3f;
 
         private readonly Ink _ink;
         private readonly Action<SlipAct> _pressed;
@@ -144,7 +143,7 @@ namespace CoveredLot.Client.Paper
             if (plate.Icon.TryGet(out Icon icon))
             {
                 button.AddToClassList(StyleNames.SlipIcon);
-                button.Face.Insert(0, new IconFigure(icon, size, IconStrokeWidth, IconStroke.Round));
+                button.SetIcon(icon, size);
             }
         }
 

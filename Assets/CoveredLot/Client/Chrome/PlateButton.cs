@@ -43,10 +43,9 @@ namespace CoveredLot.Client.Chrome
         private static readonly CustomStyleProperty<float> DropYProperty = new("--cl-drop-y");
         private static readonly CustomStyleProperty<float> DropBlurProperty = new("--cl-drop-blur");
 
-        private readonly Vector2[] _corners = new Vector2[8];
-        private readonly int _chamfer;
+        private readonly Vector2[] _corners = new Vector2[PlateOutline.PointCount];
+        private readonly PlateOutline _outline;
         private readonly int _depth;
-        private readonly bool _squareBottom;
         private readonly Action? _clicked;
         private Color _base;
         private Color _drop;
@@ -59,12 +58,19 @@ namespace CoveredLot.Client.Chrome
         /// <param name="squareBottom">Whether only the top corners are cut, as the mark sheet's and the win card's head are.</param>
         /// <remarks>Every call names the chamfer and the depth (chamfer: 8, depth: 6), as two whole numbers side by side would swap unseen.</remarks>
         public PlateButton(int chamfer, int depth, Action? clicked, bool squareBottom = false)
+            : this(squareBottom ? PlateOutline.SquareAtTheFoot(chamfer) : PlateOutline.Cut(chamfer), depth, clicked)
         {
-            _chamfer = chamfer;
+        }
+
+        /// <param name="outline">The plate's shape.</param>
+        /// <param name="depth">How far the base shows below the face, in units.</param>
+        /// <param name="clicked">What a press and release on the plate does; none for a plate that is not pressable.</param>
+        public PlateButton(PlateOutline outline, int depth, Action? clicked)
+        {
+            _outline = outline;
             _depth = depth;
-            _squareBottom = squareBottom;
             _clicked = clicked;
-            Face = new PlateFace(chamfer, squareBottom);
+            Face = new PlateFace(outline);
             AddToClassList(StyleNames.Plate);
             style.paddingBottom = depth;
             Add(Face);
@@ -152,21 +158,8 @@ namespace CoveredLot.Client.Chrome
 
             if (_base.a > 0f && _depth > 0)
             {
-                Plate(_corners, 0f, _depth, width, height, _chamfer, _squareBottom);
-                Shapes.FillPolygon(context, _corners, 8, Vector2.zero, _base);
-            }
-        }
-
-        /// <summary>The plate's outline: an octagon, or with only its top corners cut (the bottom corners' points doubled).</summary>
-        internal static void Plate(Vector2[] into, float x, float y, float w, float h, float chamfer, bool squareBottom)
-        {
-            Shapes.Octagon(into, x, y, w, h, chamfer);
-            if (squareBottom)
-            {
-                into[3] = new Vector2(x + w, y + h);
-                into[4] = new Vector2(x + w, y + h);
-                into[5] = new Vector2(x, y + h);
-                into[6] = new Vector2(x, y + h);
+                _outline.Write(_corners, new Rect(0f, _depth, width, height));
+                Shapes.FillPolygon(context, _corners, _corners.Length, Vector2.zero, _base);
             }
         }
     }
@@ -185,20 +178,18 @@ namespace CoveredLot.Client.Chrome
         /// <summary>How wide the ring inside a picked colour's edge is (the prototype's inset 0 0 0 3px).</summary>
         private const float RingWidth = 3f;
 
-        private readonly Vector2[] _corners = new Vector2[8];
+        private readonly Vector2[] _corners = new Vector2[PlateOutline.PointCount];
         private readonly Vector2[] _band = new Vector2[4];
         private readonly Vector2[] _deepGleam = new Vector2[6];
-        private readonly int _chamfer;
-        private readonly bool _squareBottom;
+        private readonly PlateOutline _outline;
         private Color _face;
         private Color _gleam;
         private float _gleamDepth;
         private Color _ring;
 
-        public PlateFace(int chamfer, bool squareBottom)
+        public PlateFace(PlateOutline outline)
         {
-            _chamfer = chamfer;
-            _squareBottom = squareBottom;
+            _outline = outline;
             AddToClassList(StyleNames.PlateFace);
             generateVisualContent += Draw;
             RegisterCallback<CustomStyleResolvedEvent>(ReadStyle);
@@ -224,29 +215,31 @@ namespace CoveredLot.Client.Chrome
             }
 
             Vector2 origin = Vector2.zero;
-            PlateButton.Plate(_corners, 0f, 0f, width, height, _chamfer, _squareBottom);
-            Shapes.FillPolygon(context, _corners, 8, origin, _face);
+            float left = _outline.Left;
+            float right = _outline.Right;
+            _outline.Write(_corners, new Rect(0f, 0f, width, height));
+            Shapes.FillPolygon(context, _corners, _corners.Length, origin, _face);
             if (_gleam.a > 0f && _gleamDepth > 0f)
             {
-                if (_gleamDepth > _chamfer)
+                if (_gleamDepth > Mathf.Min(left, right))
                 {
                     // Deeper than the chamfer: the face's own outline down to the gleam's depth, so the cut corners stay clear.
                     float d = Mathf.Min(_gleamDepth, height);
-                    _deepGleam[0] = new Vector2(_chamfer, 0f);
-                    _deepGleam[1] = new Vector2(width - _chamfer, 0f);
-                    _deepGleam[2] = new Vector2(width, _chamfer);
+                    _deepGleam[0] = new Vector2(left, 0f);
+                    _deepGleam[1] = new Vector2(width - right, 0f);
+                    _deepGleam[2] = new Vector2(width, right);
                     _deepGleam[3] = new Vector2(width, d);
                     _deepGleam[4] = new Vector2(0f, d);
-                    _deepGleam[5] = new Vector2(0f, _chamfer);
+                    _deepGleam[5] = new Vector2(0f, left);
                     Shapes.FillPolygon(context, _deepGleam, 6, origin, _gleam);
                 }
                 else
                 {
                     float d = _gleamDepth;
-                    _band[0] = new Vector2(_chamfer, 0f);
-                    _band[1] = new Vector2(width - _chamfer, 0f);
-                    _band[2] = new Vector2(width - _chamfer + d, d);
-                    _band[3] = new Vector2(_chamfer - d, d);
+                    _band[0] = new Vector2(left, 0f);
+                    _band[1] = new Vector2(width - right, 0f);
+                    _band[2] = new Vector2(width - right + d, d);
+                    _band[3] = new Vector2(left - d, d);
                     Shapes.FillPolygon(context, _band, 4, origin, _gleam);
                 }
             }
@@ -259,13 +252,14 @@ namespace CoveredLot.Client.Chrome
 
         /// <summary>
         /// The ring inside the face's edge, as the prototype's inset box shadow draws it under the plate's clip: a band
-        /// along each straight edge, its ends cut along the chamfers, so that the cut corners show no ring.
+        /// along each straight edge, its ends cut along the chamfers, so that the cut corners show no ring. No plate with a
+        /// nose is picked, so the ring takes the corners at both sides as cut alike.
         /// </summary>
         private void DrawRing(MeshGenerationContext context, float w, float h)
         {
             const float r = RingWidth;
-            float top = _chamfer;
-            float bottom = _squareBottom ? 0f : _chamfer;
+            float top = _outline.Right;
+            float bottom = _outline.IsSquareAtTheFoot ? 0f : _outline.Right;
             Band(context, new Vector2(top, 0f), new Vector2(w - top, 0f), new Vector2(w - top + r, r), new Vector2(top - r, r));
             Band(context, new Vector2(Mathf.Max(0f, bottom - r), h - r), new Vector2(Mathf.Min(w, w - bottom + r), h - r), new Vector2(w - bottom, h), new Vector2(bottom, h));
             Band(context, new Vector2(0f, top), new Vector2(r, top - r), new Vector2(r, Mathf.Min(h, h - bottom + r)), new Vector2(0f, h - bottom));
