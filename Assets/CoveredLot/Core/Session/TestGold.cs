@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using CoveredLot.Core.Catalogue;
 using PuzzleCore;
 using PuzzleMeta;
@@ -38,8 +37,7 @@ namespace CoveredLot.Core.Session
                 return new(PerStar.Value * Math.Max(0, (int)stars - (int)before));
             }
 
-            bool covered = entry.Level.Vehicles.Any(vehicle => vehicle.StartsCovered);
-            return new((covered ? CoveredWin : PlainWin).Value + (PerStar.Value * (int)stars));
+            return new((entry.HasCovers ? CoveredWin : PlainWin).Value + (PerStar.Value * (int)stars));
         }
     }
 }

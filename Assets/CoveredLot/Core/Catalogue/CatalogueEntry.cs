@@ -1,3 +1,4 @@
+using System.Linq;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Records;
@@ -30,6 +31,9 @@ namespace CoveredLot.Core.Catalogue
         public Option<LevelIndex> Slot { get; }
 
         public LotLevel Level { get; }
+
+        /// <summary>Whether a vehicle of the level starts under a cover: a covered level, to its reward, the play data and Insight.</summary>
+        public bool HasCovers => Level.Vehicles.Any(vehicle => vehicle.StartsCovered);
 
         public PeakPar PeakPar { get; }
 
