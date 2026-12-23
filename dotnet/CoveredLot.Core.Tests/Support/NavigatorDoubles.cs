@@ -51,9 +51,18 @@ namespace CoveredLot.Core.Tests.Support
 
         public List<string> Told { get; }
 
+        /// <summary>The gold each win was told to have paid, in the order told.</summary>
+        public List<Gold> Paid { get; } = new();
+
         public static string Id(GameSession session) => session.Entry.Title.ToString() ?? string.Empty;
 
         public void Started(GameSession session) => Told.Add("start " + Id(session));
+
+        public void Won(WonAttempt won)
+        {
+            Told.Add("end " + Id(won.Session) + " won");
+            Paid.Add(won.Paid);
+        }
 
         public void Ended(GameSession session, EndedBy endedBy) => Told.Add("end " + Id(session) + " " + EventWords.Of(endedBy));
 

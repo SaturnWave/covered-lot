@@ -35,11 +35,10 @@ namespace CoveredLot.Client
     /// item 6): Give up, Back to the level, or Home (Levels when leaving goes to the level list), which leaves it as it
     /// stands. Once the player chooses on a fail's card, Retry, an option or the leave card's Home, a player whose play
     /// data is logged is asked whose fault the fail was, and the choice is made at the answer or at SKIP (P12 item 8,
-    /// Q98); Give up and the top bar's Restart ask nothing. A tester has no Play again and, once the level is won, no
-    /// Restart. A try at the Daily Lot (Q182) or in a duel (Q199) is played here too: its plate has the day, or says that it
-    /// is a duel's one try, and it has neither Insight nor a restart, as nothing helps the player in it. Home asks on a paper
-    /// slip before it leaves a try in play, and a try that has ended shows no card: the day's page, or the duel's, says what
-    /// came of it.
+    /// Q98); Give up and the top bar's Restart ask nothing. A try at the Daily Lot (Q182) or in a duel (Q199) is played here
+    /// too: its plate has the day, or says that it is a duel's one try, and it has neither Insight nor a restart, as nothing
+    /// helps the player in it. Home asks on a paper slip before it leaves a try in play, and a try that has ended shows no
+    /// card: the day's page, or the duel's, says what came of it.
     /// </summary>
     public sealed class PlayView : VisualElement, IStageEvents
     {

@@ -469,30 +469,36 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void Only_the_next_level_s_cell_takes_a_press_on_the_home_screen()
+        public void The_cells_of_the_next_level_and_of_the_passed_levels_take_a_press_on_the_home_screen()
         {
             ScreenHost host = Show(TesterNavigator(5, out _), BuildKind.Release);
 
             List<PickingMode> picking = Plates(host.Home, StyleNames.LevelCell).Select(cell => cell.Face.pickingMode).ToList();
             Click(simulate, host, host.Home, StyleNames.LevelCell, 3);
 
-            Assert.That(picking, Is.EqualTo(new[] { PickingMode.Ignore, PickingMode.Ignore, PickingMode.Ignore, PickingMode.Position }), "the cells' faces' picking");
+            Assert.That(picking, Is.EqualTo(Enumerable.Repeat(PickingMode.Position, 4)), "the picking of the faces of Levels 2 to 5");
             Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "5" }), "the plate's number after a press on the next level's cell");
         }
 
         [Test]
-        public void A_tester_s_win_card_has_Next_level_and_no_Play_again_and_the_top_bar_no_Restart()
+        public void A_tester_s_win_card_plays_the_level_again_or_the_next_one()
         {
             ScreenHost host = Show(TesterNavigator(5, out Navigator navigator), BuildKind.Release);
             Click(simulate, host, host.Home, StyleNames.PlayButton);
 
             WinTheLevelInPlay(host, navigator);
-
-            Assert.That(Texts(Plates(host.Play, StyleNames.WinCard)[0], StyleNames.ButtonLabel), Is.EqualTo(new[] { "NEXT LEVEL" }), "the win card's plates");
-            Assert.That(Plates(TopBar(host), StyleNames.Press4).Count, Is.EqualTo(2), "the top bar's plates after a tester's win: Home and Rules");
+            List<string> plates = Texts(Plates(host.Play, StyleNames.WinCard)[0], StyleNames.ButtonLabel);
+            ClickReading(simulate, host, host.Play, "PLAY AGAIN");
+            List<string> again = Texts(host.Play, StyleNames.PlateNumber);
+            bool cardOnceAgain = Shows(host.Play, StyleNames.Card);
+            WinTheLevelInPlay(host, navigator);
             ClickReading(simulate, host, host.Play, "NEXT LEVEL");
+
+            Assert.That(plates, Is.EqualTo(new[] { "NEXT LEVEL", "PLAY AGAIN" }), "the win card's plates");
+            Assert.That(again, Is.EqualTo(new[] { "5" }), "the plate's number after Play again");
+            Assert.That(cardOnceAgain, Is.False, "whether an end card shows after Play again");
             Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "6" }), "the plate's number after Next level");
-            Assert.That(Plates(TopBar(host), StyleNames.Press4).Count, Is.EqualTo(3), "the top bar's plates on the next level");
+            Assert.That(Plates(TopBar(host), StyleNames.Press4).Count, Is.EqualTo(3), "the top bar's plates on the next level: Home, Rules and Restart");
         }
 
         /// <summary>
@@ -604,7 +610,7 @@ namespace CoveredLot.Tests.EditMode
             bool arrow = card.Query<IconFigure>().ToList().Any(ShownElements.IsShown);
             ClickReading(simulate, host, card, "HOME");
 
-            Assert.That(labels, Is.EqualTo(new[] { "HOME" }), "the win card's plates after the last level");
+            Assert.That(labels, Is.EqualTo(new[] { "HOME", "PLAY AGAIN" }), "the win card's plates after the last level");
             Assert.That(arrow, Is.False, "whether HOME shows the next level's arrow");
             Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after HOME");
             Assert.That(Texts(host.Home, StyleNames.DoneNote), Is.EqualTo(new[] { Copy.TestDone }), "the note that the test is over");

@@ -99,22 +99,35 @@ namespace CoveredLot.Core.Data
         }
 
         /// <summary>
-        /// The session's attempt ended as <paramref name="endedBy"/> says: level_end (its moves on the line, its play time,
-        /// on a win its stars and its test gold, and whether the attempt took its spare), then pencil_marks, insight_used
-        /// and the attempt's record, the exact text RecordJson writes. An end at a fail carries no fail_detail: each fail's
-        /// is logged at the fail (<see cref="FailAnalysed"/>), and a concede after a fail keeps that fail's (shared §2, Q23).
+        /// An attempt won its level: level_end with its stars and the test gold its win paid, then what follows any end
+        /// (<see cref="WithTheEnd"/>).
         /// </summary>
-        public PlayLog AttemptEnded(GameSession session, EndedBy endedBy, UtcInstant at)
+        public PlayLog AttemptWon(WonAttempt won, UtcInstant at) =>
+            WithTheEnd(won.Session, EndedBy.Won, new ParStars((int)Stars.For(won.Session.Peak, won.Session.Entry.PeakPar)), won.Paid, at);
+
+        /// <summary>
+        /// The session's attempt ended as <paramref name="endedBy"/> says, without a win: level_end with no stars and no gold,
+        /// then what follows any end. An end at a fail carries no fail_detail: each fail's is logged at the fail
+        /// (<see cref="FailAnalysed"/>), and a concede after a fail keeps that fail's (shared §2, Q23). A win is told with
+        /// the gold it paid (<see cref="AttemptWon"/>): here it throws.
+        /// </summary>
+        public PlayLog AttemptEnded(GameSession session, EndedBy endedBy, UtcInstant at) =>
+            endedBy == EndedBy.Won
+                ? throw new ArgumentOutOfRangeException(nameof(endedBy), endedBy, "A win is told with the gold it paid.")
+                : WithTheEnd(session, endedBy, new ParStars(0), new Gold(0), at);
+
+        /// <summary>
+        /// The log with the end of the session's attempt: level_end (its moves on the line, its play time, its stars, whether
+        /// it took its spare and the test gold it earned), then pencil_marks, insight_used and the attempt's record, the
+        /// exact text RecordJson writes.
+        /// </summary>
+        private PlayLog WithTheEnd(GameSession session, EndedBy endedBy, ParStars stars, Gold earned, UtcInstant at)
         {
             if (!session.Record.TryGet(out ActionRecord<Exit>? record))
             {
                 return this;
             }
 
-            bool won = endedBy == EndedBy.Won;
-            StarRating rating = Stars.For(session.Peak, session.Entry.PeakPar);
-            var stars = new ParStars(won ? (int)rating : 0);
-            Gold earned = won ? TestGold.ForWin(session.Entry, rating) : new Gold(0);
             SpareUse spare = session.SpareUsed ? SpareUse.Used : SpareUse.Unused;
             Outbox outbox = Outbox
                 .WithEvent(AnalyticsEvents.LevelEnd(at, endedBy, session.MovesMade, session.PlayTime, stars, spare, earned))

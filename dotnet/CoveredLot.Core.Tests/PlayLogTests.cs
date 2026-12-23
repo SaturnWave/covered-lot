@@ -88,7 +88,7 @@ namespace CoveredLot.Core.Tests
             }
 
             clock.Ms += 60_000;
-            PlayLog ended = log.AttemptEnded(session, EndedBy.Won, At(30));
+            PlayLog ended = log.AttemptWon(new WonAttempt(session, new Gold(25)), At(30));
             OutboxBatch batch = ended.Outbox.Batches[0];
 
             Assert.Equal(new[] { "session_start", "level_start", "level_end", "pencil_marks", "insight_used" }, Names(batch));
@@ -99,10 +99,23 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(ParPathOf(levelOne.Entry).Count.ToString(System.Globalization.CultureInfo.InvariantCulture), Field(batch.Events[2], "moves"));
             Assert.Equal((2_000L * ParPathOf(levelOne.Entry).Count).ToString(System.Globalization.CultureInfo.InvariantCulture), Field(batch.Events[2], "time_ms"));
             Assert.Equal("3", Field(batch.Events[2], "par_stars"));
+            Assert.Equal("25", Field(batch.Events[2], "gold_earned"));
             Assert.Equal("0", Field(batch.Events[3], "count"));
             Assert.Equal("0", Field(batch.Events[4], "count"));
             Assert.Equal(RecordJson.Write(Record(session), ExitJson.Instance), Assert.Single(batch.Records));
             Assert.Equal(1, ended.Attempts.StartedAt(levelOne.Presentation.Level));
+        }
+
+        [Fact]
+        public void An_end_without_a_win_earns_no_stars_and_no_gold_and_a_win_is_told_only_with_the_gold_it_paid()
+        {
+            var session = new GameSession(ShippedCatalogue.Listed()[0].Entry, new ManualClock(0), ended: _ => { });
+
+            JsonObject quit = NewLog().AttemptEnded(session, EndedBy.Quit, At(2)).Outbox.Batches[0].Events[1];
+
+            Assert.Equal(new[] { "\"quit\"", "0", "0" }, new[] { Field(quit, "ended_by"), Field(quit, "par_stars"), Field(quit, "gold_earned") });
+            Assert.Throws<ArgumentOutOfRangeException>(() => NewLog().AttemptEnded(session, EndedBy.Won, At(2)));
+            Assert.Throws<ArgumentException>(() => new WonAttempt(session, new Gold(0)));
         }
 
         [Fact]
@@ -343,6 +356,8 @@ namespace CoveredLot.Core.Tests
             public List<string> Told { get; } = new();
 
             public void Started(GameSession session) => Told.Add("start " + Id(session));
+
+            public void Won(WonAttempt won) => Told.Add("end " + Id(won.Session) + " won");
 
             public void Ended(GameSession session, EndedBy endedBy) => Told.Add("end " + Id(session) + " " + EventWords.Of(endedBy));
 

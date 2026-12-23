@@ -124,7 +124,10 @@ namespace CoveredLot.Core.Data
 
         public PlayData AttemptStarted(CatalogueEntry entry, UtcInstant at) => Played(at, log => log.AttemptStarted(entry, at));
 
-        /// <summary>The session's attempt ended (<see cref="PlayLog.AttemptEnded"/>).</summary>
+        /// <summary>An attempt won its level (<see cref="PlayLog.AttemptWon"/>).</summary>
+        public PlayData AttemptWon(WonAttempt won, UtcInstant at) => Played(at, log => log.AttemptWon(won, at));
+
+        /// <summary>The session's attempt ended without a win (<see cref="PlayLog.AttemptEnded"/>).</summary>
         public PlayData AttemptEnded(GameSession session, EndedBy endedBy, UtcInstant at) =>
             Played(at, log => log.AttemptEnded(session, endedBy, at));
 

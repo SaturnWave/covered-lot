@@ -16,11 +16,14 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The session's attempt has started; the level's carried-over Insight, if any, is already shown.</summary>
         void Started(GameSession session);
 
+        /// <summary>An attempt has ended at the tap that won its level, once its win has paid its gold and is kept.</summary>
+        void Won(WonAttempt won);
+
         /// <summary>
-        /// The session's attempt has ended: won at a tap; failed, once the player retries or leaves the fail; given up, in
+        /// The session's attempt has ended without a win: failed, once the player retries or leaves the fail; given up, in
         /// play or on its fail (a concede, P12 item 6); or left in play (Retry or Restart, or the level left for the list,
-        /// the home screen, another level or the other form). Each attempt ends at most once; one still in play, or on its
-        /// fail, when the app stops never does.
+        /// the home screen, another level or the other form). Each attempt ends at most once, here or in
+        /// <see cref="Won"/>; one still in play, or on its fail, when the app stops never does.
         /// </summary>
         void Ended(GameSession session, EndedBy endedBy);
 
@@ -43,6 +46,10 @@ namespace CoveredLot.Core.Navigation
         public static NoAttemptLog Instance { get; } = new NoAttemptLog();
 
         public void Started(GameSession session)
+        {
+        }
+
+        public void Won(WonAttempt won)
         {
         }
 

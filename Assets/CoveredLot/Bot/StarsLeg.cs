@@ -14,8 +14,9 @@ namespace CoveredLot.Bot
     /// <summary>
     /// The stars leg: the owner goes from their home to their level list (Q179), which replays any level, opens Level 1 and
     /// wins it three times, with Play again between the wins: with two stars, then three, then two again, each with moves
-    /// the win planner finds. Each win's card must say its stars, its gold must be paid, and the save must keep the most
-    /// stars Level 1 has earned: two, then three, and three still after the last win. After the app starts again, the save
+    /// the win planner finds. Each win's card must say its stars, its gold must be paid, in full for the first win and then
+    /// only for the stars a win adds (Q125), and the save must keep the most stars Level 1 has earned: two, then three, and
+    /// three still after the last win. After the app starts again, the save
     /// is unchanged and still holds three, and the owner's home plays Level 2, the first level not won.
     /// </summary>
     internal static class StarsLeg
@@ -43,15 +44,20 @@ namespace CoveredLot.Bot
                     yield return bot.Press(Copy.Caps(Copy.PlayAgain));
                 }
 
-                yield return TheWin(bot, win + 1, Wins[win].Won, Wins[win].Kept);
+                Option<StarRating> before = win == 0 ? Option.None<StarRating>() : Option.Some(Wins[win - 1].Kept);
+                yield return TheWin(bot, win + 1, before, Wins[win]);
             }
 
             yield return TheStarsAreKept(bot);
         }
 
-        /// <summary>A win with the stars from the attempt's start: the card says them, the gold is paid, and the save keeps the most stars.</summary>
-        private static IEnumerator TheWin(BotPlayer bot, int attempt, StarRating won, StarRating kept)
+        /// <summary>
+        /// A win with the stars from the attempt's start, of a level whose wins had earned <paramref name="before"/>: the card
+        /// says them, the gold is paid, and the save keeps the most stars.
+        /// </summary>
+        private static IEnumerator TheWin(BotPlayer bot, int attempt, Option<StarRating> before, (StarRating Won, StarRating Kept) win)
         {
+            (StarRating won, StarRating kept) = win;
             if (!bot.Expect(ShownScreen.InPlay))
             {
                 yield break;
@@ -64,7 +70,7 @@ namespace CoveredLot.Bot
             }
 
             CatalogueEntry entry = playing.Session.Entry;
-            Gold before = bot.Game.Navigator.Gold;
+            Gold had = bot.Game.Navigator.Gold;
             yield return LevelPlay.ToAWin(bot, attempt, won);
             if (bot.Stopped)
             {
@@ -77,10 +83,10 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            int paid = before.Value + TestGold.ForWin(entry, won).Value;
-            if (!BotSaves.Read(bot.Folder).TryGet(out TestSave? save) || save.Gold.Value != paid || bot.Game.Navigator.Gold.Value != paid)
+            int gold = had.Value + TestGold.ForWin(entry, won, before).Value;
+            if (!BotSaves.Read(bot.Folder).TryGet(out TestSave? save) || save.Gold.Value != gold || bot.Game.Navigator.Gold.Value != gold)
             {
-                bot.Fail("gold", "after a win with " + won.ToString() + " the game or its save does not hold the " + Number(paid) + " gold the win pays");
+                bot.Fail("gold", "after a win with " + won.ToString() + " the game or its save does not hold " + Number(gold) + " gold, what the player had and what the win pays");
                 yield break;
             }
 

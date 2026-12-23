@@ -13,9 +13,11 @@ using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
+using PuzzleCore.Jam;
 using PuzzleCore.Json;
 using PuzzleCore.Records;
 using PuzzleCore.Rules;
+using PuzzleMeta;
 using SharedClient;
 using SharedClient.Analytics;
 using UnityEngine;
@@ -108,6 +110,21 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(ended.Header.Tester.Text, Is.EqualTo(Code), "the tester the batch is sent under");
             Assert.That(File.ReadAllText(PathOf(PlayDataKeeper.AttemptsFileName)), Does.EndWith(" 1\n"), "the attempt counts' file");
             Assert.That(_sink.Written, Is.Empty, "the writes before the app goes to the background");
+        }
+
+        [Test]
+        public void A_win_is_kept_in_the_outbox_file_with_the_gold_it_paid()
+        {
+            KeepTheSave();
+            KeepTheChoiceToSend();
+            PlayDataKeeper keeper = Open();
+            GameSession session = PlayToAWin(keeper);
+
+            keeper.Won(new WonAttempt(session, new Gold(5)));
+            OutboxBatch batch = KeptOutbox().Batches.Single();
+
+            Assert.That(Names(batch), Is.EqualTo(new[] { "session_start", "level_start", "level_end", "pencil_marks", "insight_used" }), "the events kept once the level is won");
+            Assert.That(batch.Events[2].Find("gold_earned") is JsonInteger gold ? gold.Value : -1L, Is.EqualTo(5L), "the gold its level_end tells");
         }
 
         [Test]
@@ -945,6 +962,25 @@ namespace CoveredLot.Tests.EditMode
             }
 
             Assert.That(session.Outcome, Is.InstanceOf<Outcome.Failed>(), "the attempt's outcome");
+            return session;
+        }
+
+        /// <summary>An attempt at form A's Level 1, which the keeper is told has started, won along the par search's order.</summary>
+        private static GameSession PlayToAWin(PlayDataKeeper keeper)
+        {
+            GameSession session = Play(keeper);
+            LotLevel level = session.Entry.Level;
+            if (!(LotSolver.PeakPar(level, level.Bays.AsCapacity, new NodeBudget(200_000)) is PeakParResult.Found found))
+            {
+                throw new AssertionException("The par search found no winning order.");
+            }
+
+            foreach (Exit exit in found.Path)
+            {
+                _ = session.Tap(exit.Piece);
+            }
+
+            Assert.That(session.Outcome, Is.InstanceOf<Outcome.Won>(), "the attempt's outcome");
             return session;
         }
 

@@ -22,8 +22,8 @@ namespace CoveredLot.Client
     /// after a flick; a touch while it settles holds it where it is. It opens where <see cref="LevelStrip"/> says, the next
     /// level's cell in view, whenever the home is shown or laid out again. A cell shows its level's number over the stars
     /// its wins earned, or over a lock for a level not reached. A press reaches only a cell that plays its level
-    /// (<see cref="AppScreen.Home.Plays"/>): the next level's, the cream one, as PLAY does, and on the owner's home a
-    /// passed level's too; and only while the strip stands still, so a slide that starts on a cell plays nothing.
+    /// (<see cref="AppScreen.Home.Plays"/>): the next level's, the cream one, as PLAY does, or a passed level's (Q212); and
+    /// only while the strip stands still, so a slide that starts on a cell plays nothing.
     /// </summary>
     public sealed class LevelStripView : VisualElement
     {

@@ -8,8 +8,8 @@ namespace CoveredLot.Core.Testing
 {
     /// <summary>
     /// The owner's code as the game knows it (P12): only its SHA-256, so the public repository does not give the code away;
-    /// the code itself is kept off every repository. It turns on the owner's mode: the free level list, Play again and both
-    /// forms (and, from P12's item 10, the debug overlay).
+    /// the code itself is kept off every repository. It turns on the owner's mode: the free level list and both forms (and,
+    /// from P12's item 10, the debug overlay).
     /// </summary>
     public sealed class OwnerCode
     {

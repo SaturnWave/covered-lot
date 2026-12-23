@@ -453,6 +453,8 @@ namespace CoveredLot.Tests.EditMode
 
             public void Started(GameSession session) => _told.Add("start");
 
+            public void Won(WonAttempt won) => _told.Add("end won");
+
             public void Ended(GameSession session, EndedBy endedBy) => _told.Add("end " + EventWords.Of(endedBy));
 
             public void FailShown(GameSession session, OfferFacts facts) => _told.Add("fail shown");

@@ -12,11 +12,11 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// A tester plays the form's levels in order (P12, Q88): the home screen's Play opens the next level, as its cell does,
-    /// the one cell of the home's that plays (Q181); winning it keeps the one after in the save at once and opens it with
-    /// Next, the level in play starts again only until it is won (a failed one too), and leaving goes home; after the last
-    /// level the home screen says the test is over. The owner's wins keep their gold and stars but no next level, and a
-    /// won level plays again; the owner switches forms, which the save keeps once the form has loaded. A session tells its
-    /// owner once, at the tap that wins.
+    /// and a passed level's cell opens that level once more, while a locked level's opens nothing (Q181, Q212); winning the
+    /// next level keeps the one after in the save at once and opens it with Next, the level in play starts again, in play, on
+    /// its fail or won, and leaving goes home; after the last level the home screen says the test is over, and its passed
+    /// levels still play. The owner's wins keep their gold and stars but no next level, and a won level plays again; the owner
+    /// switches forms, which the save keeps once the form has loaded. A session tells its owner once, at the tap that wins.
     /// </summary>
     public sealed class NavigatorInOrderTests
     {
@@ -48,17 +48,20 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void On_the_home_the_next_level_s_cell_plays_it_and_neither_a_passed_level_s_nor_a_locked_level_s_plays_anything()
+        public void On_the_home_the_next_level_s_cell_and_a_passed_level_s_play_their_levels_and_a_locked_level_s_plays_nothing()
         {
             Navigator navigator = TesterAt(5, out MemorySaves saves);
             AppScreen home = navigator.Screen;
 
-            navigator.Play(new LevelNumber(4));
             navigator.Play(new LevelNumber(6));
-            AppScreen afterOthers = navigator.Screen;
+            AppScreen afterTheLocked = navigator.Screen;
+            navigator.Play(new LevelNumber(4));
+            int passed = Assert.IsType<AppScreen.Playing>(navigator.Screen).Index;
+            navigator.BackToList();
             navigator.Play(new LevelNumber(5));
 
-            Assert.Same(home, afterOthers);
+            Assert.Same(home, afterTheLocked);
+            Assert.Equal(4, passed);
             Assert.Equal(5, Assert.IsType<AppScreen.Playing>(navigator.Screen).Index);
             Assert.Empty(saves.Written);
         }
@@ -75,19 +78,17 @@ namespace CoveredLot.Core.Tests
             Assert.True(navigator.CanPlayAgain);
             Win(playing.Session);
 
-            Assert.Equal(TestGold.ForWin(playing.Session.Entry, Stars.For(playing.Session.Peak, playing.Session.Entry.PeakPar)), navigator.Gold);
             StarRating rating = Stars.For(playing.Session.Peak, playing.Session.Entry.PeakPar);
+            Assert.Equal(TestGold.ForWin(playing.Session.Entry, rating, Option.None<StarRating>()), navigator.Gold);
             TestSave kept = TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(6)).WithGold(navigator.Gold).WithFirstGameOver().WithLevelWon(new LevelNumber(5), rating);
             Assert.Equal(kept, Assert.Single(saves.Written));
             Assert.True(navigator.HasNext);
-            Assert.False(navigator.CanPlayAgain);
-            navigator.Again();
-            Assert.Same(playing, navigator.Screen);
+            Assert.True(navigator.CanPlayAgain);
             Assert.Equal(6, Assert.IsType<AppScreen.Playing>(navigator.Next().Or(playing)).Index);
         }
 
         [Fact]
-        public void A_level_in_play_starts_again_until_it_is_won()
+        public void A_level_in_play_starts_again_with_a_fresh_session()
         {
             Navigator navigator = TesterAt(5, out _);
             navigator.Play();
@@ -103,7 +104,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void After_the_last_level_the_home_screen_says_the_test_is_over_and_Play_opens_nothing()
+        public void After_the_last_level_the_home_screen_says_the_test_is_over_Play_opens_nothing_and_a_passed_level_still_plays()
         {
             Navigator navigator = TesterAt(ShippedCatalogue.ListedLevelCount, out MemorySaves saves);
             navigator.Play();
@@ -117,6 +118,8 @@ namespace CoveredLot.Core.Tests
             var home = Assert.IsType<AppScreen.Home>(navigator.Screen);
             Assert.False(home.Next.HasValue);
             Assert.Equal(ShippedCatalogue.ListedLevelCount, home.Levels);
+            navigator.Play(new LevelNumber(1));
+            Assert.Equal(1, Assert.IsType<AppScreen.Playing>(navigator.Screen).Index);
         }
 
         [Fact]

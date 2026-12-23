@@ -202,17 +202,22 @@ namespace CoveredLot.Client
             Change(Data.AttemptStarted(session.Entry, at));
         }
 
+        /// <summary>The attempt won its level: it is logged, with the gold its win paid, after a fail in analysis, which it waits for.</summary>
+        public void Won(WonAttempt won)
+        {
+            NoLongerInPlay(won.Session);
+            UtcInstant at = _now();
+            WaitForTheFailInAnalysis();
+            Change(Data.AttemptWon(won, at));
+        }
+
         /// <summary>
-        /// The attempt ended: it is logged after a fail in analysis, which it waits for, but an end at that fail waits behind
-        /// its analysis on a worker thread instead (<see cref="EndedAtAFail"/>, <see cref="EachFrame"/>).
+        /// The attempt ended without a win: it is logged after a fail in analysis, which it waits for, but an end at that fail
+        /// waits behind its analysis on a worker thread instead (<see cref="EndedAtAFail"/>, <see cref="EachFrame"/>).
         /// </summary>
         public void Ended(GameSession session, EndedBy endedBy)
         {
-            if (ReferenceEquals(_inPlay, session))
-            {
-                _inPlay = null;
-            }
-
+            NoLongerInPlay(session);
             UtcInstant at = _now();
             if (Data.FailToLog(session, endedBy).TryGet(out FailedAttempt? failed))
             {
@@ -439,6 +444,15 @@ namespace CoveredLot.Client
             {
                 _ = Task.WaitAny(fail.Analysis);
                 SettleTheFail();
+            }
+        }
+
+        /// <summary>The session's attempt is over: the stall watch follows it no more.</summary>
+        private void NoLongerInPlay(GameSession session)
+        {
+            if (ReferenceEquals(_inPlay, session))
+            {
+                _inPlay = null;
             }
         }
 

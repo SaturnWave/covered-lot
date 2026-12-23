@@ -363,7 +363,7 @@ namespace CoveredLot.Core.Tests
 
             Win(session);
 
-            Gold paid = TestGold.ForWin(session.Entry, Stars.For(session.Peak, session.Entry.PeakPar));
+            Gold paid = TestGold.ForWin(session.Entry, Stars.For(session.Peak, session.Entry.PeakPar), Option.None<StarRating>());
             Assert.Equal(new Gold(7 + paid.Value), fixture.Navigator.Gold);
             Assert.Equal(FirstGame.Completed, fixture.Saves.Written[^1].FirstGame);
             Assert.Equal(new[] { "gold Win " + paid.Value + " to " + (7 + paid.Value) }, fixture.Book.Told);

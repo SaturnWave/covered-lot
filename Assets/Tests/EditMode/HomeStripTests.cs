@@ -26,10 +26,10 @@ namespace CoveredLot.Tests.EditMode
     /// The home's strip of level cells under a finger (Q181), a tester's with Level 5 next. On the cover screen it slides
     /// sideways and rests on whole cells, further on after a flick; it gives past Level 1 and springs back once let go; a
     /// touch while it settles holds it, and plays nothing; a slide that starts on the next level's cell plays nothing, and a
-    /// tap on that cell still plays it, while a tap on a passed level's cell plays nothing. On the inner screen it slides up
-    /// and down by rows, and a sideways slide leaves it where it is. The levels past the next one show a lock in their stars'
-    /// place. On the owner's home, with Levels 1 to 4 won, a slide that starts on a passed level's cell plays nothing, and a
-    /// tap on one plays that level.
+    /// tap on that cell still plays it, as one on a passed level's cell plays that level (Q212), while a tap on a locked
+    /// level's plays nothing. On the inner screen it slides up and down by rows, and a sideways slide leaves it where it is.
+    /// The levels past the next one show a lock in their stars' place. On the owner's home, with Levels 1 to 4 won, a slide
+    /// that starts on a passed level's cell plays nothing, and a tap on one plays that level.
     /// </summary>
     [HostileCulture]
     public sealed class HomeStripTests : UITestFixture
@@ -157,15 +157,22 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void On_a_tester_s_home_a_tap_on_a_passed_level_s_cell_plays_nothing()
+        public void On_a_tester_s_home_a_tap_on_a_locked_level_s_cell_plays_nothing_and_one_on_a_passed_level_s_plays_that_level()
         {
             ScreenHost host = ShowCoverScreen();
+            Vector2 centre = Window(host).worldBound.center;
+            SlideSlowly(host, centre, centre + new Vector2(-2f * Pitch(host), 0f));
 
-            simulate.Click(CellShowing(host, "3"));
+            simulate.Click(CellShowing(host, "6"));
+            Settle(simulate, host);
+            bool homeAfterTheLocked = Shows(host, StyleNames.Home);
+            List<string> cells = CellNumbers(host);
+            simulate.Click(CellShowing(host, "4"));
             Settle(simulate, host);
 
-            Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home still shows after a tap on Level 3's cell");
-            Assert.That(CellNumbers(host), Is.EqualTo(new[] { "2", "3", "4", "5" }), "the cells after the tap");
+            Assert.That(homeAfterTheLocked, Is.True, "whether the home still shows after a tap on Level 6's cell");
+            Assert.That(cells, Is.EqualTo(new[] { "4", "5", "6", "7" }), "the cells after the slide and that tap");
+            Assert.That(Texts(host.Play, StyleNames.PlateNumber), Is.EqualTo(new[] { "4" }), "the plate's number after a tap on Level 4's cell");
         }
 
         [Test]

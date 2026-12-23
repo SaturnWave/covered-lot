@@ -18,8 +18,9 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The stars of the levels won, through the navigator (P12 item 5's win screen): a win keeps its level's stars in the
     /// save at once, with its gold, and the home screen's cells show them, after a relaunch too; a later win keeps the most
-    /// stars of the level's wins. A win after a rewind earns the stars of the attempt's peak, the moves the rewind took back
-    /// included (Q123), and their gold. The Example keeps none, and the owner's other form starts with none.
+    /// stars of the level's wins, and pays nothing when it earns fewer (Q125). A win after a rewind earns the stars of the
+    /// attempt's peak, the moves the rewind took back included (Q123), and their gold. The Example keeps none, and the
+    /// owner's other form starts with none.
     /// </summary>
     public sealed class NavigatorStarsTests
     {
@@ -70,11 +71,11 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(atTheFail.Bays, session.Peak.Bays);
             Assert.NotEqual(StarRating.Three, rating);
             Assert.Equal(Option.Some(rating), saves.Written[^1].Stars.Of(new LevelNumber(index)));
-            Assert.Equal(new Gold(200 - TestGold.RewindPrice.Value + TestGold.ForWin(session.Entry, rating).Value), navigator.Gold);
+            Assert.Equal(new Gold(200 - TestGold.RewindPrice.Value + TestGold.ForWin(session.Entry, rating, Option.None<StarRating>()).Value), navigator.Gold);
         }
 
         [Fact]
-        public void A_later_win_with_fewer_stars_keeps_the_most_stars_of_the_level_s_wins()
+        public void A_later_win_with_fewer_stars_keeps_the_most_stars_of_the_level_s_wins_and_pays_nothing()
         {
             (int index, IReadOnlyList<PieceId> losing) = RescuableFrom(12);
             LevelStars three = LevelStars.None.Won(new LevelNumber(index), StarRating.Three);
@@ -87,6 +88,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.NotEqual(StarRating.Three, Stars.For(session.Peak, session.Entry.PeakPar));
             Assert.Equal(three, saves.Written[^1].Stars);
+            Assert.Equal(new Gold(200 - TestGold.RewindPrice.Value), navigator.Gold);
         }
 
         [Fact]

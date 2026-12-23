@@ -10,8 +10,7 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// How the home's strip shows each level's cell (Q181): the next level's cream; passed for the levels a tester has passed
     /// in order and for those the owner has won, from their list too; locked for the rest; and none locked once every level
-    /// is done. And which cells play their level: the next level's, a passed level's on the owner's home alone, a locked
-    /// level's never.
+    /// is done. And which cells play their level: the next level's and a passed level's (Q212), a locked level's never.
     /// </summary>
     public sealed class HomeCellTests
     {
@@ -45,7 +44,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void Once_every_level_is_done_none_is_locked_and_none_of_a_tester_s_plays()
+        public void Once_every_level_is_done_none_is_locked_and_each_plays_again()
         {
             AppScreen.Home home = HomeOf(TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(ShippedCatalogue.ListedLevelCount + 1)));
 
@@ -54,12 +53,12 @@ namespace CoveredLot.Core.Tests
                 new[] { HomeCell.Passed, HomeCell.Passed },
                 new[] { home.CellOf(new LevelNumber(1)), home.CellOf(new LevelNumber(ShippedCatalogue.ListedLevelCount)) });
             Assert.Equal(
-                new[] { false, false },
+                new[] { true, true },
                 new[] { home.Plays(new LevelNumber(1)), home.Plays(new LevelNumber(ShippedCatalogue.ListedLevelCount)) });
         }
 
         [Fact]
-        public void The_next_level_s_cell_plays_it_a_passed_level_s_only_on_the_owner_s_home_and_a_locked_level_s_never()
+        public void The_next_level_s_cell_and_a_passed_level_s_play_their_levels_and_a_locked_level_s_never()
         {
             AppScreen.Home tester = HomeOf(TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(5)));
             AppScreen.Home owner = HomeOf(TestSave.Start(new TestPlayer.Owner(TestForm.A))
@@ -67,10 +66,8 @@ namespace CoveredLot.Core.Tests
                 .WithLevelWon(new LevelNumber(2), StarRating.One)
                 .WithLevelWon(new LevelNumber(4), StarRating.Two));
 
-            Assert.False(owner.PlaysInOrder);
-            Assert.True(tester.PlaysInOrder);
             Assert.Equal(
-                new[] { false, true, false },
+                new[] { true, true, false },
                 new[] { tester.Plays(new LevelNumber(4)), tester.Plays(new LevelNumber(5)), tester.Plays(new LevelNumber(6)) });
             Assert.Equal(
                 new[] { true, true, true, false },

@@ -138,11 +138,12 @@ namespace CoveredLot.Core.Tests
                 }
             }
 
-            JsonObject wonEnd = Events(Log(Begun()).AttemptEnded(won, EndedBy.Won, At(30)))[1];
-            JsonObject sparedEnd = Events(Log(Begun()).AttemptEnded(spared, EndedByOf(spared.Outcome), At(30)))[1];
+            JsonObject wonEnd = Events(Log(Begun()).AttemptWon(new WonAttempt(won, new Gold(20)), At(30)))[1];
+            JsonObject sparedEnd = Events(Log(Begun()).AttemptWon(new WonAttempt(spared, new Gold(5)), At(30)))[1];
 
-            Assert.Equal(TestGold.ForWin(plain.Entry, Stars.For(won.Peak, plain.Entry.PeakPar)).Value.ToString(System.Globalization.CultureInfo.InvariantCulture), Field(wonEnd, "gold_earned"));
+            Assert.Equal("20", Field(wonEnd, "gold_earned"));
             Assert.Equal("false", Field(wonEnd, "spare_used"));
+            Assert.Equal("5", Field(sparedEnd, "gold_earned"));
             Assert.Equal("true", Field(sparedEnd, "spare_used"));
         }
 
@@ -162,13 +163,5 @@ namespace CoveredLot.Core.Tests
         private static JsonObject[] Events(PlayLog log) => log.Outbox.Batches[0].Events.ToArray();
 
         private static string Name(JsonObject analyticsEvent) => Field(analyticsEvent, AnalyticsEvent.NameMember).Trim('"');
-
-        private static EndedBy EndedByOf(Outcome outcome) => outcome switch
-        {
-            Outcome.Won => EndedBy.Won,
-            Outcome.Failed { Kind: FailKind.SlotsFull } => EndedBy.SlotsFull,
-            Outcome.Failed => EndedBy.NoLegalMove,
-            _ => throw new XunitException("The attempt is still in play."),
-        };
     }
 }

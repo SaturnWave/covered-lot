@@ -140,30 +140,29 @@ A tester plays the form's levels in order and has no level list. The home screen
 tester's code and form, COVERED beside the red LOT plate, which nudges forward every few
 seconds, a lot that plays the form's Level 1 along its par order again and again, LEVELS with the
 next level's line ("LEVEL 12 OF 91"), four level cells, the three before the next level and the
-next, which is the cream cell and the only one a press reaches, and PLAY, which pulses and opens
-that level, as the cream cell does, with the next level's line under its word ("LEVEL 12", Q180).
-A won level's cell shows the stars of its best win, which the save keeps (P12 item 5), and a
-level not yet reached shows a lock in their place (Q181). The strip slides under a finger
-(Q181): sideways a cell at a time on a phone, up and down a row at a time on the larger windows
-below; it follows the finger past an 8-unit slop, gives like a band past either end, settles on a
-whole step, further on after a flick, and holds still under a touch while it settles. It opens
-on the next level each time the home shows. A press reaches only a cell that plays its level, on a
-tester's home the next level's alone, and only while the strip is still, so a slide that starts on
-a cell plays nothing (`LevelStripView`). On a
-square window, such as a foldable's inner screen, and on a wide one, such as a tablet turned
-sideways, the home is design C's in its early form (Q180, docs/design-q173/C in the planning
-folder): a menu column, 250 units wide on a square window and 385 on a wide one, stands beside the
-attract lot, whose bays lie under it. It holds the title, the CAMPAIGN ticket, which reads the
-next level under NEXT LEVEL and the stars of every level won under STARS, PLAY under the ticket,
-and at its foot LEVELS over a strip of 12 cells, three rows, on a square window and 16, four
+next, the cream one, and PLAY, which pulses and opens the next level, as the cream cell does, with
+the next level's line under its word ("LEVEL 12", Q180). A won level's cell shows the stars of its
+best win, which the save keeps (P12 item 5), and a press on it, or on a level given up, plays that
+level again (Q212); a level not yet reached shows a lock in their place (Q181). The strip slides
+under a finger (Q181): sideways a cell at a time on a phone, up and down a row at a time on the
+larger windows below; it follows the finger past an 8-unit slop, gives like a band past either end,
+settles on a whole step, further on after a flick, and holds still under a touch while it settles.
+It opens on the next level each time the home shows. A press reaches only a cell that plays its
+level, and only while the strip is still, so a slide that starts on a cell plays nothing
+(`LevelStripView`). On a square window, such as a foldable's inner screen, and on a wide one, such
+as a tablet turned sideways, the home is design C's in its early form (Q180, docs/design-q173/C in
+the planning folder): a menu column, 250 units wide on a square window and 385 on a wide one, stands
+beside the attract lot, whose bays lie under it. It holds the title, the CAMPAIGN ticket, which
+reads the next level under NEXT LEVEL and the stars of every level won under STARS, PLAY under the
+ticket, and at its foot LEVELS over a strip of 12 cells, three rows, on a square window and 16, four
 rows, on a wide one, which opens with the next level's row the second (`LevelStrip`); on a wide
-window the bar tops the menu.
-Winning the level makes the one after it the next, which the save keeps at once and
-the win card's NEXT LEVEL opens; a tester's win card has no PLAY AGAIN, and Restart, on the top
-bar, hides once the level is won. RETRY and Restart start the level again until it is won, and
-Home, on the top bar and the fail card, goes back to the home screen, through the leave card
-while the level is not won (below). After the last level the home screen reads "You have played
-every level. Thank you for testing!" in PLAY's place, and in the ticket's beside the attract lot.
+window the bar tops the menu. Winning the level makes the one after it the next, which the save
+keeps at once and the win card's NEXT LEVEL opens; PLAY AGAIN, RETRY and Restart start the level
+again, and Home, on the top bar and the fail card, goes back to the home screen, through the leave
+card while the level is not won (below). A level won before keeps its stars unless a new win beats
+them, and such a win pays only 5 test gold for each star it adds (`TestGold.ForWin`, Q125). After
+the last level the home screen reads "You have played every level. Thank you for testing!" in PLAY's
+place, and in the ticket's beside the attract lot.
 
 The owner starts on the same home screen (Q179), where PLAY opens the first level they have not won,
 a passed level's cell opens that level (Q181), and LEVELS, at the left of its bar, opens their level
@@ -193,8 +192,8 @@ clocks take a speed and reduce motion (U18), as the settings say (below). Toasts
 after the win's sequence (CLEARED!, its stars, the most bays used against the par, NEXT LEVEL unless
 it is the last one, and PLAY AGAIN), or, once every bay is full, a flash, the screen dimmed above
 the bays and the fail card (its sentence, the rule, RETRY and LEVELS), with the full bays still in
-view; a tester's cards differ as above. If a form's level texts do not load, a problem screen shows
-instead of its list or home screen.
+view; LEVELS reads HOME on a level the home screen opened. If a form's level texts do not load, a
+problem screen shows instead of its list or home screen.
 
 On a covered level the player has aids for the covers (P12 item 4). Each covered piece wears a
 stitched tarp with a luggage tag for its clue number. A press held for half a second on a tarp (a
@@ -539,35 +538,35 @@ words, as every string the game shows is printable ASCII; P15 settles them.
 
 A fail may go on (P12 item 5). A player starts with no test gold and earns it as the brief's
 starting economy pays it: 10 for a plain level won, 20 for a covered one and 5 for each star
-(`TestGold`); the save keeps the gold, whether the player's first game is over (at their first
-won level, Q97), the onboarding's free spares and the stars of each level of its pack won, the
-most of the level's wins (`TestSave`, format 4; a save of format 3 reads with the default settings,
-one of format 2 with no stars either, and one of format 1 with no gold, no free spare and no stars, its first game over once its next level is
-past the first; a save that moves to another pack, as the owner's other form, starts with no
-stars). The
-fail card waits for the engine's two solves, the near miss and the rewind reach, which run on a
-worker thread while the fail plays out (`FailAnalystOnAWorker`), and then shows the fail's choices
-(`FailChoices`): before Level 5, on the Example, and when the solves broke, only RETRY and
-leaving; on Levels 5 to 11 (P10's onboarding) a free +1 BAY on a near miss, twice for a player;
-from Level 12 the fail screen of the one fail offer (`FailOffer.Eligible`, with the game session's
-counts): +1 BAY for 150 gold on a near miss while the attempt's spare is unused, a rewind for 50
-gold when one can still win, its picker offering 1 to N moves under "UP TO N MOVES" (Q129, N the
-attempt's `RewindLimit` at the fail), and one rewarded ad within its caps, never in the first
-game. A screen counts toward the game session's four, and a free spare toward the player's two,
-once its card shows; a fail left before its card showed counts for nothing. The ad is simulated:
-its card counts down five seconds, then grants the spare, or else the rewind. The design shows no
-such screen, so the card's rows are built plainly from its parts (Q128): a raised plate for each
-spare, the rewind's caption above a plate for each length, the player's gold under them; a plate
-the gold does not pay for is dimmed and takes no press. Taking an option closes the card and the
-level goes on, the lot laid out again with one more bay or the vehicles a rewind took back, and
-it may fail again to a screen of its own. A win after a rewind earns the stars of the attempt's
-peak, the moves the rewind took back counted (Q123). RETRY or leaving declines every option, and
-only then does the attempt end as the fail; even a fail nothing can let go on waits for that choice,
-as giving the level up ends it as a concede (below). The fail cause, the third solve, is worked out
-on a worker while the player chooses and logged with the end, after the screen has answered (TC9).
-The play log has `offer_shown` and `offer_result` for each paid option, `gold_change` and
-`ad_rewarded`; `level_end` tells the win's gold and whether the spare was taken, and `session_end`
-adds up the gold its session moved.
+(`TestGold`), and for a level won before only 5 for each star the win adds (Q125); the save keeps
+the gold, whether the player's first game is over (at their first won level, Q97), the onboarding's
+free spares and the stars of each level of its pack won, the most of the level's wins (`TestSave`,
+format 4; a save of format 3 reads with the default settings, one of format 2 with no stars either,
+and one of format 1 with no gold, no free spare and no stars, its first game over once its next
+level is past the first; a save that moves to another pack, as the owner's other form, starts with
+no stars). The fail card waits for the engine's two solves, the near miss and the rewind reach,
+which run on a worker thread while the fail plays out (`FailAnalystOnAWorker`), and then shows the
+fail's choices (`FailChoices`): before Level 5, on the Example, and when the solves broke, only
+RETRY and leaving; on Levels 5 to 11 (P10's onboarding) a free +1 BAY on a near miss, twice for a
+player; from Level 12 the fail screen of the one fail offer (`FailOffer.Eligible`, with the game
+session's counts): +1 BAY for 150 gold on a near miss while the attempt's spare is unused, a rewind
+for 50 gold when one can still win, its picker offering 1 to N moves under "UP TO N MOVES" (Q129, N
+the attempt's `RewindLimit` at the fail), and one rewarded ad within its caps, never in the first
+game. A screen counts toward the game session's four, and a free spare toward the player's two, once
+its card shows; a fail left before its card showed counts for nothing. The ad is simulated: its card
+counts down five seconds, then grants the spare, or else the rewind. The design shows no such
+screen, so the card's rows are built plainly from its parts (Q128): a raised plate for each spare,
+the rewind's caption above a plate for each length, the player's gold under them; a plate the gold
+does not pay for is dimmed and takes no press. Taking an option closes the card and the level goes
+on, the lot laid out again with one more bay or the vehicles a rewind took back, and it may fail
+again to a screen of its own. A win after a rewind earns the stars of the attempt's peak, the moves
+the rewind took back counted (Q123). RETRY or leaving declines every option, and only then does the
+attempt end as the fail; even a fail nothing can let go on waits for that choice, as giving the
+level up ends it as a concede (below). The fail cause, the third solve, is worked out on a worker
+while the player chooses and logged with the end, after the screen has answered (TC9). The play log
+has `offer_shown` and `offer_result` for each paid option, `gold_change` and `ad_rewarded`;
+`level_end` tells the win's gold and whether the spare was taken, and `session_end` adds up the gold
+its session moved.
 
 ### Giving a level up
 
@@ -615,7 +614,8 @@ its legs one after another, each from a save of its own in a folder of its own:
 - `offers`: the tester at Level 12 with gold takes each option of the fail screen, the spare and
   the rewind, for gold and for the ad;
 - `stars`: the owner goes from their home to the list (Q179), wins Level 1 with two stars, three,
-  then two again, and the save keeps three; after a restart their home plays Level 2;
+  then two again, the wins after the first paying only for the stars they add (Q125), and the save
+  keeps three; after a restart their home plays Level 2;
 - `settings`: from the list, the owner changes each setting on the settings screen, which shows each
   change at once while the save keeps it and the play screen and its clocks take it, wins Level 1
   so, finds the settings applied after the app starts again, then puts them back;
@@ -837,8 +837,8 @@ check:
   before the next one's on a larger window, never past the last level nor before Level 1, and
   each slot holds the level its step and place give it (`LevelStrip`, Q181); each cell shows the
   next level, a level passed, or a lock for one not reached, none once every level is played
-  (`AppScreen.Home.CellOf`), and plays its level when it is the next level's, or a passed level's
-  on the owner's home, a locked level's never (`AppScreen.Home.Plays`); and the
+  (`AppScreen.Home.CellOf`), and plays its level when it is the next level's or a passed
+  level's, a locked level's never (`AppScreen.Home.Plays`); and the
   owner's form button `Form: A` and `Form: B`, while any other form throws; the fail survey offers
   every `self_blame` answer once, each with words of its own (`Copy.SurveyAnswers`, P12 item 8);
 - the screen flow, the lot's and the dock's geometry, the safe area and the development line
@@ -877,16 +877,22 @@ check:
   starts again from Level 1 of the shipped pack, kept at once; and with the owner's save of form B
   it shows form B's home screen;
 - a tester's play in order: Play opens the save's next level, Level 5, and leaving it goes home,
-  where `Open` changes nothing; the home's cells play Level 5 alone, neither the passed Level 4 nor
-  the locked Level 6 (Q181); until the level is won there is no `Next`, and `Again` starts it
+  where `Open` changes nothing; the home's cells play Level 5 and the passed Level 4, not the
+  locked Level 6 (Q181, Q212); until the level is won there is no `Next`, and `Again` starts it
   again with a fresh session, a failed one too (Level 1 after the taps 0, 5, 6, 8 and 3 fill its
   five bays), with no save written; winning it keeps Level 6 in the save at once, after which `Next`
-  opens Level 6 and `Again` changes nothing; and after the last level the save keeps Level 92 next
-  and the home screen has no next level, so Play opens nothing. The owner's wins keep their gold and
-  stars in the save but no next level, and a won level plays again; the owner's form switch, back
-  and forth, keeps each form in the save, while a tester's changes nothing; and a switch to a form
-  that does not load shows the problem screen and leaves the form before in the save, which the next
-  launch opens;
+  opens Level 6; and after the last level the save keeps Level 92 next and the home screen has no
+  next level, so Play opens nothing, while Level 1's cell still plays it. The owner's wins keep
+  their gold and stars in the save but no next level, and a won level plays again; the owner's form
+  switch, back and forth, keeps each form in the save, while a tester's changes nothing; and a
+  switch to a form that does not load shows the problem screen and leaves the form before in the
+  save, which the next launch opens;
+- levels played again (`LevelsPlayedAgainTests`, Q212), a tester's Level 4 from its cell with Level
+  5 next: a win that adds no star pays nothing, tells no gold and keeps the save as it was, and its
+  Next opens Level 5; one that beats one or two stars with three keeps them and pays 10 or 5 gold
+  (Q120, Q125); Level 5 just won plays again for nothing more, Level 6 staying next; Level 5 given
+  up and won later pays in full; giving up Level 4 played again keeps the save as it was; and the
+  owner's wins pay alike;
 - the owner's home screen (`NavigatorOwnerHomeTests`, Q179): its LEVELS plate shows the level list
   and the list's way back shows the home, keeping no save and telling the log nothing; its Play
   opens the first level the owner has not won (Level 3 after wins of 1, 2 and 4); a passed level's
@@ -1035,10 +1041,10 @@ check:
   counting the garbage collections in each window; and the report's percentiles, in milliseconds
   rounded up, and its CSV;
 - the navigator's attempt log (`IAttemptLog`): it hears each attempt start and how each ends, a
-  win or a fail at the tap, a Retry or Restart as `retry`, the level given up as `concede`, and
-  the level left for the list, home, the next level, another level or the other form as `quit`,
-  each attempt once and after the screen has changed; a session the screen has left is no longer
-  logged; a tester's in-order play is logged from level to level;
+  win, with the gold it paid, or a fail at the tap, a Retry or Restart as `retry`, the level given
+  up as `concede`, and the level left for the list, home, the next level, another level or the other
+  form as `quit`, each attempt once and after the screen has changed; a session the screen has left
+  is no longer logged; a tester's in-order play is logged from level to level;
 - the fail offer (P12 item 5): a session goes on from a fail with its one spare or a rewind of 1 to
   its limit, the record keeping each, a rewind taking the line's vehicles back but keeping the
   attempt's peak, so a win after it earns the stars of that peak (Q123), the play time leaving out
@@ -1384,13 +1390,13 @@ tests check:
   list, and the Example opened again after a bump shows no blocker ring; Rules on the list shows the
   nine cards and Back returns to the list; the rules tell a player who set Slide by to a tap to tap a
   piece, and to drag it once that is set back (Q211); on a display 360 x 373 units, as short as a
-  folding phone's inner screen held sideways, the cards scroll with Back in view; a catalogue that did not
-  load shows the problem screen with a development line for each problem; a release build shows no
-  development line, culture plate or problem line; the culture plate steps through tr-TR, sv-SE and
-  the device's culture, the development line names each, and putting the cultures back restores each
-  of four different ones to its own place; while the list fades out under a level it has opened it
-  takes no touch; the rules opened from the list tell no level covered; and the screens read every
-  colour of their ink from the game's sheet;
+  folding phone's inner screen held sideways, the cards scroll with Back in view; a catalogue that
+  did not load shows the problem screen with a development line for each problem; a release build
+  shows no development line, culture plate or problem line; the culture plate steps through tr-TR,
+  sv-SE and the device's culture, the development line names each, and putting the cultures back
+  restores each of four different ones to its own place; while the list fades out under a level it
+  has opened it takes no touch; the rules opened from the list tell no level covered; and the
+  screens read every colour of their ink from the game's sheet;
 - the first launch (P12), in the same kind of panel, with the screens of a release build over a save
   kept in memory (`MemorySaves`, which the EditMode tests share), the forms' catalogues as
   `ResourcesLevelTexts` loads them and an owner code of the test's own: without a save the code
@@ -1415,15 +1421,16 @@ tests check:
   is B: the home screen's attract lot plays, pieces leaving it within five seconds, and paints no
   picture of its floor's veil ahead of a fade, as it only wins; at a launch onto the home screen its
   first cycle plays the lot once; at Level 5 the home screen shows `LEVELS` and `LEVEL 5 OF 91`, the
-  cells 2 to 5, of which 5 is the cream one and the only one a press reaches, `LEVEL 5` under PLAY
+  cells 2 to 5, all of which a press reaches and of which 5 is the cream one, `LEVEL 5` under PLAY
   and no CAMPAIGN ticket, and PLAY opens Level 5 with Home, Rules and Restart on its top bar; a save
   keeping Level 4's two stars shows them in its cell from the launch, and Level 5 won at its par
   shows its three once home (P12 item 5); Level 5 won along the par search's winning order shows the
-  win card with NEXT LEVEL alone and no Restart, and NEXT LEVEL opens Level 6, with Restart back; on
-  Level 1 the slides 0, 5, 6, 8 and 3 fill its five bays and show the fail card with RETRY and HOME,
-  the top bar keeping Restart, RETRY plays Level 1 again with no card, and HOME returns home; the
-  last level won shows HOME, with no arrow, which leaves to the home screen, and on a wide window,
-  as PlayMode's editor window is, to design C's menu with the note in the place of the ticket and
+  win card with NEXT LEVEL and PLAY AGAIN, PLAY AGAIN plays Level 5 again with no card, and NEXT
+  LEVEL after its second win opens Level 6 (Q212); on Level 1 the slides 0, 5, 6, 8 and 3 fill its
+  five bays and show the fail card with RETRY and HOME, the top bar keeping Restart, RETRY plays
+  Level 1 again with no card, and HOME returns home; the last level won shows HOME, with no arrow,
+  and PLAY AGAIN; HOME leaves to the home screen, and on a wide window, as PlayMode's editor window
+  is, to design C's menu with the note in the place of the ticket and
   PLAY (Q180); a covered level shows a tester Mark and leaves Insight's place empty; past the last
   level the home screen shows `You have played every level. Thank you for testing!` and
   `ALL 91 PLAYED`, without PLAY; and over the owner's save of form A the list their home's LEVELS
@@ -1447,11 +1454,11 @@ tests check:
   rest on whole cells, Levels 6 and 7 locked; a flick of 90 units carries it at least three cells
   on, where a slow slide of the same length moves it one; past Level 1 it gives less than the finger
   and springs back once let go; a touch while it settles holds it and plays nothing; a slide that
-  starts on the next level's cell plays nothing, and a tap on that cell then plays Level 5, while a
-  tap on a passed level's cell plays nothing; on the inner screen a sideways slide leaves Levels 1
-  to 12, and a slide of 1.4 rows up shows Levels 5 to 16, the levels past 5 locked; and on the
-  owner's home, with Levels 1 to 4 won, a slide that starts on Level 3's cell plays nothing, and a
-  tap on Level 2's cell plays Level 2;
+  starts on the next level's cell plays nothing, and a tap on that cell then plays Level 5; a tap on
+  the locked Level 6's cell plays nothing, and one on the passed Level 4's plays Level 4 (Q212); on
+  the inner screen a sideways slide leaves Levels 1 to 12, and a slide of 1.4 rows up shows Levels 5
+  to 16, the levels past 5 locked; and on the owner's home, with Levels 1 to 4 won, a slide that
+  starts on Level 3's cell plays nothing, and a tap on Level 2's cell plays Level 2;
 - how the Client makes Unity's floats whole and non-negative (`Whole`): rounded down or up, 0
   for a NaN, a negative value or zero, and the largest int for a value beyond it.
 

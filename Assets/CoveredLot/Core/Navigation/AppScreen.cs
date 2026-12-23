@@ -52,14 +52,13 @@ namespace CoveredLot.Core.Navigation
         public sealed class Home : AppScreen
         {
             internal Home(
-                Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars, bool playsInOrder,
+                Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars,
                 Option<DailyPage> dailyTicket, Option<LeagueInShort> league, Option<DuelsPage> duelTicket, Option<ShopInShort> shop)
             {
                 Next = next;
                 Levels = levels;
                 Attract = attract;
                 Stars = stars;
-                PlaysInOrder = playsInOrder;
                 DailyTicket = dailyTicket;
                 LeagueInShort = league;
                 DuelTicket = duelTicket;
@@ -77,9 +76,6 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>The stars of each level the player has won, the most of its wins, which the level cells show (item 5's win screen).</summary>
             public LevelStars Stars { get; }
-
-            /// <summary>Whether the player plays the levels in order, as a tester does: a level passed is not played again.</summary>
-            public bool PlaysInOrder { get; }
 
             /// <summary>Today's Daily Lot, which its ticket shows in short and opens (Q182); None while it is not open to the player.</summary>
             public Option<DailyPage> DailyTicket { get; }
@@ -111,16 +107,15 @@ namespace CoveredLot.Core.Navigation
             }
 
             /// <summary>
-            /// Whether the level's cell plays it (Q181): the next level's, as Play does; a passed level's when the player does
-            /// not play in order, the owner, whose level list plays any level; a locked level's never.
+            /// Whether the level's cell plays it (Q181): the next level's, as Play does, and a passed level's once more (Q212);
+            /// a locked level's never.
             /// </summary>
             public bool Plays(LevelNumber level)
             {
                 HomeCell cell = CellOf(level);
                 return cell switch
                 {
-                    HomeCell.Next => true,
-                    HomeCell.Passed => !PlaysInOrder,
+                    HomeCell.Next or HomeCell.Passed => true,
                     HomeCell.Locked => false,
                     _ => throw new ArgumentOutOfRangeException(nameof(level), cell, "A level's cell is one of three kinds: the set is closed."),
                 };

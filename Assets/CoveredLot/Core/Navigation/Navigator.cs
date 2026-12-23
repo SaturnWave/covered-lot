@@ -30,8 +30,8 @@ namespace CoveredLot.Core.Navigation
     /// A catalogue that did not load shows the problem screen, which no action leaves.</description></item>
     /// <item><description>A tester plays the form's levels in order (Q88): the home screen shows the next level, Play opens
     /// it, and winning it opens the one after: the save keeps the new next level at once, and the win card's Next level
-    /// plays it. A tester has no level list and no Play again: Retry and Restart start the level in play again until it is
-    /// won, and leaving a level goes home.</description></item>
+    /// plays it. A level they have passed plays again, from its cell on the home screen or with Play again after its win
+    /// (Q212). A tester has no level list, and leaving a level goes home.</description></item>
     /// <item><description>The owner, and a navigator made over a catalogue, play freely: the level list, Open, Next, Again
     /// (the win card's Play again, the fail card's Retry and the top bar's Restart) and BackToList; the owner also switches
     /// between the forms, and the save keeps a form only once its catalogue has loaded. The owner starts on the home screen
@@ -50,8 +50,9 @@ namespace CoveredLot.Core.Navigation
     /// card (<see cref="FailCardShown"/>). Taking an option lets the attempt go on, and the attempt ends as the fail when
     /// the player retries or leaves. Once a player who sends play data chooses on a fail's card, they are asked whose fault
     /// the fail was (P12 item 8, Q98, <see cref="AsksWhoseFault"/>), once, and may skip the question; the book hears an
-    /// answer after the choice's own events, and nothing of a skip, nor for a concede. A win pays its test gold, and ends
-    /// the player's first game. The player may give the level up, in play or on its fail (P12 item 6,
+    /// answer after the choice's own events, and nothing of a skip, nor for a concede. A win pays its test gold, a win of a
+    /// level won before only for the stars it adds (Q125), and ends the player's first game. The player may give the level
+    /// up, in play or on its fail (P12 item 6,
     /// <see cref="Concede"/>): the attempt ends as a concede, with no offer shown; a tester's next level opens as on a win
     /// (Q88), but with no gold and the first game going on (Q97). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
@@ -389,7 +390,7 @@ namespace CoveredLot.Core.Navigation
         /// <summary>Who plays: None for a navigator made over a catalogue, and on the code screen.</summary>
         public Option<TestPlayer> Player => _player;
 
-        /// <summary>Whether the levels are played in order: a tester's, who has no level list and no Play again.</summary>
+        /// <summary>Whether a level opens only once the one before it is won or given up: a tester's do, who has no level list.</summary>
         public bool PlaysInOrder => _player.TryGet(out TestPlayer? player) && player is TestPlayer.Tester;
 
         /// <summary>
@@ -420,10 +421,10 @@ namespace CoveredLot.Core.Navigation
         public bool HasNext => Screen is AppScreen.Playing playing && IsEntry(playing.Index + 1) && (!PlaysInOrder || IsWon(playing));
 
         /// <summary>
-        /// Whether Again would play the level in play once more: a level is in play and, for a tester, it is not won yet.
-        /// The win card's Play again and the top bar's Restart show only then.
+        /// Whether Again would play the level in play once more: a level is in play, won or not (Q212). A try at the Daily Lot
+        /// or in a duel is played once. The win card's Play again and the top bar's Restart show only then.
         /// </summary>
-        public bool CanPlayAgain => Screen is AppScreen.Playing playing && !(PlaysInOrder && IsWon(playing));
+        public bool CanPlayAgain => Screen is AppScreen.Playing;
 
         /// <summary>
         /// Whether the player has Insight at all (P12 item 4): in the greybox only a player who does not play in order, the
@@ -508,8 +509,8 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// On the home screen, plays the level of a level cell that plays it (<see cref="AppScreen.Home.Plays"/>, Q181) with a
-        /// new session: the next level, as <see cref="Play()"/> does, or a level the owner has passed. Leaving it goes back
-        /// home. A locked level, a level a tester has passed, or any other screen changes nothing.
+        /// new session: the next level, as <see cref="Play()"/> does, or a level the player has passed. Leaving it goes back
+        /// home. A locked level, or any other screen, changes nothing.
         /// </summary>
         public void Play(LevelNumber level)
         {
@@ -730,8 +731,8 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The player's home screen: a tester's next level, or the first level the owner has not won (Q179), None once past
-        /// the last; Level 1 for its attract lot; whether its passed levels' cells play nothing, as a tester's do (Q181); and
-        /// today's Daily Lot, the player's league, their duels and the shop, once they are open to them.
+        /// the last; Level 1 for its attract lot; and today's Daily Lot, the player's league, their duels and the shop, once
+        /// they are open to them.
         /// </summary>
         private AppScreen.Home HomeScreen()
         {
@@ -741,25 +742,25 @@ namespace CoveredLot.Core.Navigation
                 : _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
             Option<CatalogueEntry> attract = levels >= 1 ? Option.Some(Entries[1]) : Option.None<CatalogueEntry>();
             Option<DailyPage> daily = OpenDaily.TryGet(out DailyDesk? desk) ? Option.Some(desk.PageOf(desk.Today)) : Option.None<DailyPage>();
-            return new AppScreen.Home(next, levels, attract, _stars, PlaysInOrder, daily, LeagueNow, DuelsNow, ShopNow);
+            return new AppScreen.Home(next, levels, attract, _stars, daily, LeagueNow, DuelsNow, ShopNow);
         }
 
         /// <summary>
-        /// A win of the session's level at this index, Level 1 to N: the win's test gold, the level's stars when they are
-        /// the most of its wins, the player's first game over, and for a tester whose next level it is, the level after it
-        /// next; the save keeps them at once, with one write. The Example, the owner's, is no level of a form: its win pays
-        /// nothing and changes nothing kept.
+        /// Keeps a win of the session's level at this index, Level 1 to N: the test gold it pays, the level's stars when they
+        /// are the most of its wins, the player's first game over, and for a tester whose next level it is, the level after
+        /// it next; the save keeps them at once, with one write. The Example, the owner's, is no level of a form: its win
+        /// pays nothing and changes nothing kept. Returns the gold paid.
         /// </summary>
-        private void Won(int index, GameSession session)
+        private Gold KeepWin(int index, GameSession session)
         {
             if (!LevelNumberOf(index).TryGet(out LevelNumber level))
             {
-                return;
+                return new Gold(0);
             }
 
             StarRating rating = Stars.For(session.Peak, session.Entry.PeakPar);
-            Gold won = TestGold.ForWin(session.Entry, rating);
-            _gold = new Gold(_gold.Value + won.Value);
+            Gold paid = TestGold.ForWin(session.Entry, rating, _stars.Of(level));
+            _gold = new Gold(_gold.Value + paid.Value);
             _stars = _stars.Won(level, rating);
             _firstGame = FirstGame.Completed;
             if (PlaysInOrder && index == _next.Value)
@@ -768,7 +769,12 @@ namespace CoveredLot.Core.Navigation
             }
 
             KeepSave();
-            _book.GoldChanged(GoldSource.Win, won, _gold);
+            if (paid.Value > 0)
+            {
+                _book.GoldChanged(GoldSource.Win, paid, _gold);
+            }
+
+            return paid;
         }
 
         /// <summary>
@@ -785,8 +791,8 @@ namespace CoveredLot.Core.Navigation
 
             if (outcome is Outcome.Won)
             {
-                Won(index, playing.Session);
-                _attempts.Ended(playing.Session, EndedByOf(outcome));
+                Gold paid = KeepWin(index, playing.Session);
+                _attempts.Won(new WonAttempt(playing.Session, paid));
                 return;
             }
 
@@ -968,10 +974,9 @@ namespace CoveredLot.Core.Navigation
         private static Option<LevelNumber> LevelNumberOf(int index) =>
             index >= 1 ? Option.Some(new LevelNumber(index)) : Option.None<LevelNumber>();
 
-        /// <summary>How an attempt that ended at a tap ended, in the schema's terms: a win, or a fail by its kind.</summary>
+        /// <summary>How an attempt that failed at a tap ended, in the schema's terms: by the fail's kind.</summary>
         private static EndedBy EndedByOf(Outcome outcome) => outcome switch
         {
-            Outcome.Won => EndedBy.Won,
             Outcome.Failed { Kind: FailKind.SlotsFull } => EndedBy.SlotsFull,
             Outcome.Failed { Kind: FailKind.NoLegalMove } => EndedBy.NoLegalMove,
             var other => throw new UnknownEngineCaseException(other),

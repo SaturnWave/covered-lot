@@ -34,11 +34,11 @@ namespace CoveredLot.Client
     /// to its design size, and PLAY at the window's foot, the next level's line under its word. On square and wide windows
     /// design C's menu stands beside the attract lot: the title, the CAMPAIGN ticket (the next level and the stars won)
     /// over PLAY, and the strip's rows at its foot; on a wide window the bar tops the menu. Once every level is played the
-    /// note that the test is over stands in PLAY's place, and in the ticket's. Testers play in order, so on their home only
-    /// the next level's cell opens a level, as PLAY does; on the owner's a passed level's cell opens that level too. Once the
-    /// owner has the Daily Lot and the duels, their tickets (<see cref="HomeTickets"/>, Q199) lie over the levels in every
-    /// layout, and the levels' cells are lower, two rows of them on a square window; on a wide one the menu then takes all the
-    /// width the attract lot leaves. At the bar's left the owner's gold stands on the plate that leads to the shop (Q107).
+    /// note that the test is over stands in PLAY's place, and in the ticket's. The next level's cell opens it, as PLAY does,
+    /// and a passed level's cell opens that level again (Q212); a locked level's opens nothing. Once the owner has the Daily
+    /// Lot and the duels, their tickets (<see cref="HomeTickets"/>, Q199) lie over the levels in every layout, and the
+    /// levels' cells are lower, two rows of them on a square window; on a wide one the menu then takes all the width the
+    /// attract lot leaves. At the bar's left the owner's gold stands on the plate that leads to the shop (Q107).
     /// </summary>
     public sealed class HomeView : VisualElement, IStageEvents
     {
@@ -795,7 +795,7 @@ namespace CoveredLot.Client
             _screenChanged();
         }
 
-        /// <summary>A press on a level cell that plays its level: the next level's, or on the owner's home a passed level's (Q181).</summary>
+        /// <summary>A press on a level cell that plays its level: the next level's, or a passed level's (Q181, Q212).</summary>
         private void PlayLevel(LevelNumber level)
         {
             _navigator.Play(level);
