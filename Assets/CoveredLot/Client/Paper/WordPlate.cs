@@ -17,7 +17,7 @@ namespace CoveredLot.Client.Paper
 
         private readonly Label _word = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
 
-        private WordPlate(int chamfer, int depth, string press, Action pressed)
+        private WordPlate(int chamfer, int depth, string press, Action? pressed)
             : base(chamfer, depth, pressed)
         {
             AddToClassList(StyleNames.WordPlate);
@@ -60,6 +60,10 @@ namespace CoveredLot.Client.Paper
 
         /// <summary>A slip's lesser plate on a phone or a tall window: a face of 54 with corners cut 8, on a base of 7.</summary>
         public static WordPlate Lesser(Action pressed) => With(new WordPlate(chamfer: 8, depth: 7, StyleNames.Press6, pressed));
+
+        /// <summary>The plate that gets a skin: corners cut 9, on a base of 4.</summary>
+        /// <param name="pressed">What a press does; null while it takes none.</param>
+        public static WordPlate Flat(Action? pressed) => With(new WordPlate(chamfer: 9, depth: 4, StyleNames.Press4, pressed));
 
         /// <summary>Puts a drawn icon of this size before the word.</summary>
         internal void SetIcon(Icon icon, float size) => Face.Insert(0, new IconFigure(icon, size, IconStrokeWidth, IconStroke.Round));

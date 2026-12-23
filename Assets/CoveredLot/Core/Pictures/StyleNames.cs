@@ -333,6 +333,10 @@ namespace CoveredLot.Core.Pictures
         public const string PaperWide = "cl-paper-wide";
         public const string PaperLarge = "cl-paper-large";
 
+        /// <summary>A page that shows one of the navigator's screens, its bar lying over what scrolls away under it, and the room under the bar.</summary>
+        public const string ScreenPage = "cl-screen-page";
+        public const string ScreenBody = "cl-screen-body";
+
         /// <summary>The bar over a paper ticket: Back and the page's name.</summary>
         public const string PaperBar = "cl-paper-bar";
 
@@ -354,10 +358,11 @@ namespace CoveredLot.Core.Pictures
         public const string PageScrollView = "cl-page-scroll-view";
         public const string PageScrollPage = "cl-page-scroll-page";
 
-        /// <summary>What lies on the paper: a lot under one big tarp, the tag with a win's gold, a punched hole, and a stack of coins.</summary>
+        /// <summary>What lies on the paper: a lot under one big tarp, the cream tag that hangs on it with a win's gold, a punched hole, and a stack of coins.</summary>
         public const string CoveredLot = "cl-covered-lot";
+        public const string CreamTag = "cl-cream-tag";
+        public const string CreamTagWord = "cl-cream-tag-word";
         public const string GoldTag = "cl-gold-tag";
-        public const string GoldTagWord = "cl-gold-tag-word";
         public const string Hole = "cl-hole";
         public const string Coins = "cl-coins";
 
@@ -753,10 +758,6 @@ namespace CoveredLot.Core.Pictures
         public const string LeaguePlatePoints = "cl-league-plate-points";
         public const string LeaguePlateBadge = "cl-league-plate-badge";
 
-        /// <summary>A page of the duels, whose bar lies over what scrolls away under it, and the room under the bar.</summary>
-        public const string DuelPage = "cl-duel-page";
-        public const string DuelBody = "cl-duel-body";
-
         /// <summary>
         /// The duels' page, and what its paper is set for: a try that is not in, a rating that has not settled, and no duel
         /// over yet. On it what the player does, and under or beside that the duels that are over.
@@ -1056,6 +1057,110 @@ namespace CoveredLot.Core.Pictures
         public const string ReplayPlate = "cl-replay-plate";
         public const string ReplayGo = "cl-replay-go";
         public const string ReplayFast = "cl-replay-fast";
+
+        /// <summary>Words painted with a stencil on a tarp or on the ground (Q199): a line, its letters, the bridges over them, and a line under another.</summary>
+        public const string PaintedWord = "cl-painted-word";
+        public const string PaintedLetters = "cl-painted-letters";
+        public const string PaintedBridges = "cl-painted-bridges";
+        public const string PaintedNext = "cl-painted-next";
+
+        /// <summary>The shop's page (Q199, version B), and the same while nothing on it is sold for money; and what takes its presses while it waits for the store.</summary>
+        public const string Shop = "cl-shop";
+        public const string ShopWithoutMoney = "cl-shop-without-money";
+        public const string ShopCurtain = "cl-shop-curtain";
+
+        /// <summary>Home's plate with the player's gold, which leads to the shop; its figure, its badge, and the badge while the tickets' own are the home's news.</summary>
+        public const string HomeGold = "cl-home-gold";
+        public const string HomeGoldFigure = "cl-home-gold-figure";
+        public const string HomeGoldBadge = "cl-home-gold-badge";
+        public const string HomeGoldBadgeQuiet = "cl-home-gold-badge-quiet";
+
+        /// <summary>The player's gold at the end of the bar.</summary>
+        public const string Purse = "cl-purse";
+        public const string PurseGold = "cl-purse-gold";
+
+        /// <summary>The ground the wares stand on, what stands under or beside the starter pack on it, and a small lot on a skin's ground.</summary>
+        public const string Yard = "cl-yard";
+        public const string Wares = "cl-wares";
+        public const string SmallLot = "cl-small-lot";
+
+        /// <summary>The starter pack: the words on its tarp, its mark while it is new, and the plate with its price.</summary>
+        public const string StarterPack = "cl-starter-pack";
+        public const string PackWords = "cl-pack-words";
+        public const string PackName = "cl-pack-name";
+        public const string PackHolds = "cl-pack-holds";
+        public const string PackOnce = "cl-pack-once";
+        public const string PackBadge = "cl-pack-badge";
+        public const string PackPrice = "cl-pack-price";
+        public const string PackPriceWord = "cl-pack-price-word";
+
+        /// <summary>The packs of gold, and the same in the starter pack's place; a row of them, one of them, the first of two that share a row, one that has a row to itself, and its print; and a price on its tag.</summary>
+        public const string GoldPacks = "cl-gold-packs";
+        public const string GoldPacksLarge = "cl-gold-packs-large";
+        public const string GoldPackRow = "cl-gold-pack-row";
+        public const string GoldPack = "cl-gold-pack";
+        public const string GoldPackFirstOfTwo = "cl-gold-pack-first-of-two";
+        public const string GoldPackLone = "cl-gold-pack-lone";
+        public const string GoldPackPrint = "cl-gold-pack-print";
+        public const string GoldPackAmount = "cl-gold-pack-amount";
+        public const string PriceTag = "cl-price-tag";
+
+        /// <summary>The closed tarp over what costs money, with why painted on it.</summary>
+        public const string ClosedCloth = "cl-closed-cloth";
+        public const string ClothWords = "cl-cloth-words";
+        public const string ClothLines = "cl-cloth-lines";
+        public const string ClothWhy = "cl-cloth-why";
+
+        /// <summary>The empty place of what costs money: its lowest rows, one of them, a line said there, and the plate that asks the store again.</summary>
+        public const string EmptyGoods = "cl-empty-goods";
+        public const string EmptyGoodsRows = "cl-empty-goods-rows";
+        public const string EmptyGoodsRow = "cl-empty-goods-row";
+        public const string EmptyGoodsLine = "cl-empty-goods-line";
+        public const string EmptyGoodsPlate = "cl-empty-goods-plate";
+
+        /// <summary>The skins, in one of three sizes: their rows, a row, a skin, its print, and the plate that puts it in use.</summary>
+        public const string Skins = "cl-skins";
+        public const string SkinsBesideThePack = "cl-skins-beside-pack";
+        public const string SkinsBesideTheGold = "cl-skins-beside-gold";
+        public const string SkinsLargest = "cl-skins-largest";
+        public const string SkinRows = "cl-skin-rows";
+        public const string SkinRow = "cl-skin-row";
+        public const string ShopSkin = "cl-shop-skin";
+        public const string SkinPrint = "cl-skin-print";
+        public const string SkinName = "cl-skin-name";
+        public const string SkinTerm = "cl-skin-term";
+        public const string SkinInUse = "cl-skin-in-use";
+        public const string SkinUse = "cl-skin-use";
+        public const string SkinUseWord = "cl-skin-use-word";
+
+        /// <summary>The rule that a skin changes nothing but the look: under the skins, in the one place their last row leaves, or in the two.</summary>
+        public const string SkinsRule = "cl-skins-rule";
+        public const string SkinsRuleInAPlace = "cl-skins-rule-place";
+        public const string SkinsRuleInTheRest = "cl-skins-rule-rest";
+
+        /// <summary>What stands under the shop's ground: the plate that sells Remove Ads with its words, the flat tile in a plate's place, and the words that restore the purchases.</summary>
+        public const string ShopFoot = "cl-shop-foot";
+        public const string AdsPlate = "cl-ads-plate";
+        public const string AdsWords = "cl-ads-words";
+        public const string AdsName = "cl-ads-name";
+        public const string AdsBrings = "cl-ads-brings";
+        public const string FlatTile = "cl-flat-tile";
+        public const string FlatTileWords = "cl-flat-tile-words";
+        public const string Restore = "cl-restore";
+
+        /// <summary>The page of one skin: its lot, its words with its painted name, its price and what that is worth, the coins the player has for it and how many they are, and under the ground the plate that gets it.</summary>
+        public const string SkinPage = "cl-skin-page";
+        public const string SkinLot = "cl-skin-lot";
+        public const string SkinTells = "cl-skin-tells";
+        public const string SkinPainted = "cl-skin-painted";
+        public const string SkinCost = "cl-skin-cost";
+        public const string SkinPrice = "cl-skin-price";
+        public const string SkinWorth = "cl-skin-worth";
+        public const string SavedCoins = "cl-saved-coins";
+        public const string SkinHave = "cl-skin-have";
+        public const string SkinFoot = "cl-skin-foot";
+        public const string GetPlate = "cl-get-plate";
+        public const string GetPlateDull = "cl-get-plate-dull";
 
         /// <summary>The home on an inner screen held sideways, whose fold runs across the middle.</summary>
         public const string FoldAcross = "cl-fold-across";

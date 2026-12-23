@@ -112,8 +112,7 @@ namespace CoveredLot.Client.Paper
 
         private VisualElement LotWith(string gold)
         {
-            var tag = new GoldTag(_ink);
-            tag.Show(gold);
+            var tag = new CreamTag(_ink, StyleNames.GoldTag, gold);
             return Classed.Box(StyleNames.DailyLot, new CoveredLotFigure(_ink), tag);
         }
 
@@ -159,7 +158,7 @@ namespace CoveredLot.Client.Paper
                 StyleNames.DailyPairs,
                 Classed.Box(StyleNames.DailyPair, PaperText.Figure(solved.Bays), PaperText.Caption(solved.BaysWord)),
                 Classed.Box(StyleNames.DailyPair, PaperText.Caption(solved.ParWord), PaperText.Figure(solved.Par))),
-            Classed.Box(StyleNames.DailyPair, new CoinsFigure(_ink), PaperText.Figure(solved.Gold), PaperText.Caption(solved.GoldWord)));
+            Classed.Box(StyleNames.DailyPair, CoinsFigure.OfAnAmount(_ink), PaperText.Figure(solved.Gold), PaperText.Caption(solved.GoldWord)));
 
         /// <summary>
         /// Par, and that a later try still counts. On the one hanging ticket par stands on the month's line, over this stub,

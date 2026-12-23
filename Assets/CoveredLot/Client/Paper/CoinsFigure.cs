@@ -1,72 +1,80 @@
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core.Pictures;
+using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace CoveredLot.Client.Paper
 {
     /// <summary>
-    /// The gold beside a win's "+30": a stack of three coins with cut corners (docs/design-q198/kit/more.js, "coins"), in the
-    /// yellow of the game's pieces. The sheet gives its size, 1.22 of its width in height.
+    /// A pile of gold: the one stack beside a win's "+30", or the stacks a pack in the shop has, the highest at the left. Its
+    /// size follows from its stacks and from the width of a coin, which the sheet gives as --cl-coin where the page does not.
     /// </summary>
     public sealed class CoinsFigure : VisualElement
     {
-        private const int Coins = 3;
-
-        // Every measure below is a fraction of a coin's width.
-        private const float Thickness = 0.2f;
-
-        /// <summary>How high a coin's face stands on the screen, as it is seen from above.</summary>
-        private const float Face = 0.42f;
-        private const float Cut = 0.156f;
-        private const float RoomUnder = 0.1f;
-
-        /// <summary>The dark line under each coin's band.</summary>
-        private const float Line = 0.044f;
-
-        private const float RingWidth = 0.62f;
-        private const float RingHeight = 0.2352f;
-        private const float RingCut = 0.0832f;
+        private static readonly CustomStyleProperty<float> CoinProperty = new("--cl-coin");
 
         private readonly Ink _ink;
-        private readonly Vector2[] _coin = new Vector2[8];
-        private readonly Vector2[] _ring = new Vector2[8];
+        private readonly CoinPainter _painter;
+        private readonly ReadOnlyArray<int> _stacks;
+        private float _coin;
 
-        public CoinsFigure(Ink ink)
+        /// <param name="stacks">How many coins each stack has, the left one first.</param>
+        public CoinsFigure(Ink ink, ReadOnlyArray<int> stacks)
         {
             _ink = ink;
+            _painter = new CoinPainter(ink);
+            _stacks = stacks;
             AddToClassList(StyleNames.Coins);
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
+            RegisterCallback<CustomStyleResolvedEvent>(resolved =>
+            {
+                if (resolved.customStyle.TryGetValue(CoinProperty, out float coin))
+                {
+                    SetCoin(coin);
+                }
+            });
+        }
+
+        /// <summary>The stack of three that stands for an amount of gold.</summary>
+        public static CoinsFigure OfAnAmount(Ink ink) => new(ink, ReadOnlyArray.Of(3));
+
+        /// <summary>How wide the pile is with coins of this width.</summary>
+        internal float WidthAt(float coin) => CoinPainter.WidthOf(_stacks.Count, coin);
+
+        /// <summary>Makes a coin this wide, and the pile as large as that asks.</summary>
+        internal void SetCoin(float width)
+        {
+            _coin = width;
+            style.width = CoinPainter.WidthOf(_stacks.Count, width);
+            style.height = CoinPainter.HeightOf(HighestOf(_stacks), width) + (2f * CoinPainter.RoomRound * width);
+            MarkDirtyRepaint();
+        }
+
+        private static int HighestOf(ReadOnlyArray<int> stacks)
+        {
+            int highest = 0;
+            foreach (int stack in stacks)
+            {
+                highest = Mathf.Max(highest, stack);
+            }
+
+            return highest;
         }
 
         private void Draw(MeshGenerationContext context)
         {
-            float width = layout.width;
-            if (!_ink.IsResolved || !(width > 0f))
+            if (!_ink.IsResolved || !(_coin > 0f))
             {
                 return;
             }
 
-            Shapes.Octagon(_coin, -width / 2f, -Face * width / 2f, width, Face * width, Cut * width);
-            var foot = new Vector2(width / 2f, layout.height - ((RoomUnder + (Face / 2f)) * width));
-            Shapes.FillPolygon(context, _coin, _coin.Length, foot + (new Vector2(0.06f, 0.08f) * width), _ink.Shadow40);
-            for (int coin = 0; coin < Coins; coin++)
+            float foot = layout.height - (CoinPainter.RoomRound * _coin);
+            for (int stack = 0; stack < _stacks.Count; stack++)
             {
-                var at = foot - new Vector2(0f, coin * Thickness * width);
-                Shapes.FillPolygon(context, _coin, _coin.Length, at, _ink.CoinEdge);
-                Shapes.FillPolygon(context, _coin, _coin.Length, at - new Vector2(0f, Line * width), _ink.CoinBand);
+                _painter.DrawStack(context, new Vector2(CoinPainter.LeftOf(stack, _coin), foot), _stacks[stack], _coin);
             }
-
-            DrawTop(context, foot - new Vector2(0f, Coins * Thickness * width), width);
-        }
-
-        /// <summary>The highest coin's face, with the ring struck in it.</summary>
-        private void DrawTop(MeshGenerationContext context, Vector2 at, float width)
-        {
-            Shapes.FillPolygon(context, _coin, _coin.Length, at, _ink.TopOf(Swatch.Yellow));
-            Shapes.Octagon(_ring, at.x - (RingWidth * width / 2f), at.y - (RingHeight * width / 2f), RingWidth * width, RingHeight * width, RingCut * width);
-            Shapes.FillStroke(context.painter2D, _ring, _ring.Length, Mathf.Max(1f, 0.05f * width), LineJoin.Miter, _ink.SideOf(Swatch.Yellow));
         }
     }
 }

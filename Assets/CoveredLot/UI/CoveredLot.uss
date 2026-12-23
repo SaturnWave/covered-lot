@@ -1587,6 +1587,35 @@ Label.cl-sheet-colour {
     margin-right: 8px;
 }
 
+/* The plate at the home bar's left with the player's gold, which leads to the shop (docs/design-q198/pick/home.css, ".gold"):
+   the coin 19 units, the figure 7 beside it, 10 units in from the plate's left and 12 from its right. Its badge is as the
+   tickets' own are. */
+.cl-plate.cl-home-gold {
+    height: 51px;
+    flex-shrink: 0;
+    margin-right: 8px;
+}
+
+.cl-home-gold > .cl-plate-face {
+    padding-left: 10px;
+    padding-right: 12px;
+}
+
+.cl-home-gold .cl-icon {
+    margin-right: 7px;
+}
+
+.cl-home-gold-figure {
+    height: 15px;
+    font-size: 15px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
+    -unity-text-align: middle-left;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+}
+
 /* The owner's LEVELS plate at the home bar's left (Q179), as design C's bar has it: the bar's height, the grid 19 units
    and its word 7 apart, 10 units in from the plate's left and 12 from its right; the word is the Q173 kit's small word,
    13 units of Archivo 900 at 0.1em. */
@@ -2576,6 +2605,17 @@ Label.cl-code-cell {
     width: 100%;
 }
 
+/* On a page that scrolls, the bar stands last in the column, over what scrolls away under it. */
+.cl-screen-page > .cl-column {
+    flex-direction: column-reverse;
+}
+
+.cl-screen-body {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
 /* The bar over a ticket: Back and the page's name, inside the column's own padding. */
 .cl-paper-bar {
     height: 58px;
@@ -2658,57 +2698,46 @@ Label.cl-code-cell {
     height: 319.2px;
 }
 
-/* The gold tag, the LOT plate's shape in cream: at its full height of 46 the hole and its spaces take 32 at the left, the cut
-   corners 17 at the right, the word is 26 high and stands 1.5 lower than the middle. */
-.cl-gold-tag {
-    position: absolute;
-    left: -7px;
-    bottom: 8.17px;
-    height: 25px;
-    padding: 1.63px 9.24px 0 17.39px;
+/* The LOT plate's shape in cream with an amount on it: a win's gold on the day's lot, a price in the shop. --cl-tag is its
+   height, from which its paddings and its print's size follow (Client/Paper/CreamTag.cs). */
+.cl-cream-tag {
     flex-direction: row;
     align-items: center;
-    rotate: -7deg;
+    flex-shrink: 0;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
 }
 
-.cl-gold-tag-word {
+.cl-cream-tag-word {
     flex-shrink: 0;
-    font-size: 14.13px;
     letter-spacing: 1px;
     white-space: nowrap;
     -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
 }
 
-.cl-paper-tall .cl-gold-tag {
-    bottom: 8.61px;
-    height: 30px;
-    padding: 1.96px 11.09px 0 20.87px;
+.cl-gold-tag {
+    position: absolute;
+    left: -7px;
+    bottom: 6px;
+    rotate: -7deg;
+    --cl-tag: 25;
 }
 
-.cl-paper-tall .cl-gold-tag-word {
-    font-size: 16.96px;
+.cl-paper-tall .cl-gold-tag {
+    --cl-tag: 30;
 }
 
 .cl-paper-square .cl-gold-tag {
     left: -8px;
-    bottom: 19.48px;
-    height: 40px;
-    padding: 2.61px 14.78px 0 27.83px;
-}
-
-.cl-paper-square .cl-gold-tag-word {
-    font-size: 22.61px;
+    bottom: 16px;
+    --cl-tag: 40;
 }
 
 .cl-paper-wide .cl-gold-tag {
     left: -8px;
-    bottom: 20px;
-    height: 46px;
-    padding: 3px 17px 0 32px;
-}
-
-.cl-paper-wide .cl-gold-tag-word {
-    font-size: 26px;
+    bottom: 16px;
+    --cl-tag: 46;
 }
 
 /* A hole punched through the paper, or the printed ring where one is to come. */
@@ -2718,21 +2747,18 @@ Label.cl-code-cell {
     height: 26px;
 }
 
-/* A stack of three coins, as high as 1.22 of its width. */
+/* Gold as stacks of coins. --cl-coin is a coin's width, from which the whole pile's size follows (Client/Paper/CoinsFigure.cs). */
 .cl-coins {
     flex-shrink: 0;
-    width: 20px;
-    height: 24.4px;
+    --cl-coin: 20;
 }
 
 .cl-paper-square .cl-coins {
-    width: 44px;
-    height: 53.68px;
+    --cl-coin: 44;
 }
 
 .cl-paper-wide .cl-coins {
-    width: 34.32px;
-    height: 41.87px;
+    --cl-coin: 34.32;
 }
 
 /* The rubber stamp: a word in a cut-cornered frame, turned 8 degrees; red for a win, the dull ink for a day not solved. */
@@ -5031,10 +5057,13 @@ Label.cl-code-cell {
     height: 40.96px;
 }
 
-/* The badge of a page the player has not been on yet, as INSIGHT's count has it: on the home's tickets and the league's plate. */
+/* The badge of what the player has not seen yet, as INSIGHT's count has it: on the home's tickets, the league's plate and the
+   shop's starter pack. */
 .cl-home-ticket-badge,
+.cl-home-gold-badge,
 .cl-league-plate-badge,
-.cl-duel-row-badge {
+.cl-duel-row-badge,
+.cl-pack-badge {
     position: absolute;
     right: -7px;
     top: -7px;
@@ -5049,6 +5078,12 @@ Label.cl-code-cell {
     -unity-text-outline-color: #ffffff;
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* The gold's in the pillars' concrete while a ticket has the home's news. */
+.cl-home-gold-badge-quiet {
+    background-color: #6e6761;
+    border-bottom-color: #2b2725;
 }
 
 /* The Daily Lot's alone, for a player without duels, with the room of the two (home.css, ".ent.alone"). It lies across, the day
@@ -7733,17 +7768,6 @@ Label.cl-code-cell {
 
 /* ---------------- The duels' page ---------------- */
 
-/* The bar stands last in the column, over what scrolls away under it. */
-.cl-duel-page > .cl-column {
-    flex-direction: column-reverse;
-}
-
-.cl-duel-body {
-    flex-grow: 1;
-    flex-shrink: 1;
-    flex-basis: 0;
-}
-
 .cl-duels-act {
     flex-shrink: 0;
 }
@@ -8423,7 +8447,7 @@ Label.cl-code-cell {
 
 /* ---------------- The duels' page on square and wide windows: what the player does at the left, the results at the right ---------------- */
 
-.cl-paper-large.cl-duels .cl-duel-body {
+.cl-paper-large.cl-duels .cl-screen-body {
     flex-direction: row;
 }
 
@@ -10171,7 +10195,7 @@ Label.cl-code-cell {
 }
 
 /* Square windows: the ticket and PLAY in the left pane, the keys in the right one, four in a row as the code is. */
-.cl-paper-large.cl-typing .cl-duel-body {
+.cl-paper-large.cl-typing .cl-screen-body {
     flex-direction: row;
 }
 
@@ -12741,4 +12765,1359 @@ Label.cl-code-cell {
     color: #201e1d;
     -unity-text-outline-color: #201e1d;
     -unity-text-outline-width: 0;
+}
+
+/* ================ The shop (Q199: version B, docs/design-q198/pick: shop.html, b.css, then shop.css) ================
+   The wares stand on the ground the player's lots have, a slab 8 wider than the plates at each side. What costs money is a
+   plate or hangs on a cream tag; what the shop says of itself is painted with a stencil. The drawn parts take the sizes that
+   follow from each other in code (Client/Shop); here stand the places, the print and the gaps. */
+
+/* A line painted with a stencil. Its letters are measured in the size given here, once, and painted in the size at which
+   the line fits its place (Client/Shop/PaintedWord.cs). */
+.cl-painted-word {
+    flex-shrink: 0;
+}
+
+.cl-painted-letters {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    font-size: 100px;
+    letter-spacing: -3px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-painted-bridges {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cl-painted-next {
+    margin-top: 9px;
+}
+
+/* The player's gold, at the bar's end. */
+.cl-purse {
+    margin-left: auto;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-paper-page .cl-purse > .cl-coins {
+    --cl-coin: 27;
+}
+
+.cl-purse-gold {
+    margin-left: 10px;
+    font-size: 22px;
+    white-space: nowrap;
+    -unity-font-definition: url("Fonts/Archivo-900-W118.asset");
+}
+
+/* ---------------- The ground, and what stands on it ---------------- */
+
+.cl-shop {
+}
+
+/* Beside the coins, whose shadow and pile weigh the bar down, its words stand a little higher. */
+.cl-shop .cl-rules-title,
+.cl-shop .cl-purse,
+.cl-skin-page .cl-rules-title,
+.cl-skin-page .cl-purse {
+    translate: 0 -2px;
+}
+
+/* While the store is asked, the page takes no press but the way back. */
+.cl-shop-curtain {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cl-yard {
+    margin: 2px -8px 0 -8px;
+    padding: 12px 8px 12px 8px;
+    flex-grow: 1;
+    flex-shrink: 0;
+    justify-content: space-between;
+}
+
+.cl-shop-without-money .cl-yard {
+    margin-bottom: 14px;
+}
+
+.cl-wares {
+    flex-shrink: 0;
+}
+
+/* On a large window: two halves, a gap of 32 between them, the fold in it where there is one. */
+.cl-paper-large .cl-yard {
+    padding: 16px 8px 18px 8px;
+    flex-direction: row;
+}
+
+.cl-paper-large .cl-yard > * {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.cl-paper-large .cl-wares {
+    justify-content: space-between;
+}
+
+.cl-small-lot {
+    flex-shrink: 0;
+    --cl-rim: 3;
+}
+
+.cl-paper-large .cl-small-lot {
+    --cl-rim: 4;
+}
+
+/* ---------------- The starter pack ---------------- */
+
+.cl-starter-pack {
+    flex-shrink: 0;
+}
+
+.cl-paper-large .cl-starter-pack {
+    margin-right: 32px;
+}
+
+/* A press anywhere on the pack is one on its price. */
+.cl-starter-pack:active > .cl-pack-price > .cl-plate-face {
+    translate: 0 6px;
+}
+
+.cl-pack-words {
+    position: absolute;
+    left: 22px;
+    right: 24px;
+    top: 20px;
+    color: #1a1817;
+    -unity-text-outline-color: #1a1817;
+    -unity-text-outline-width: 0;
+}
+
+/* As wide as the tarp has room for, but no larger on a wider phone window than on a phone. */
+.cl-pack-name {
+    max-width: 282px;
+}
+
+.cl-paper-split .cl-pack-name {
+    max-width: 262px;
+}
+
+.cl-paper-large .cl-pack-name {
+    max-width: none;
+}
+
+.cl-pack-holds {
+    height: 11px;
+    margin-top: 11px;
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 3px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}
+
+.cl-pack-once {
+    height: 10px;
+    margin-top: 7px;
+    flex-shrink: 0;
+    font-size: 10px;
+    letter-spacing: 12px;
+    color: #6f675e;
+    -unity-text-outline-color: #6f675e;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}
+
+.cl-paper-large .cl-pack-holds {
+    height: 12.5px;
+    margin-top: 15px;
+    font-size: 12.5px;
+}
+
+.cl-paper-large .cl-pack-once {
+    height: 11px;
+    margin-top: 9px;
+    font-size: 11px;
+}
+
+.cl-pack-badge {
+    right: 12px;
+    top: -9px;
+}
+
+.cl-starter-pack > .cl-coins {
+    position: absolute;
+}
+
+/* Its price, in front of all that lies there. */
+.cl-pack-price {
+    position: absolute;
+    right: 0;
+    bottom: 4px;
+    width: 112px;
+    height: 61px;
+    --cl-drop: rgba(0, 0, 0, 0.45);
+    --cl-drop-y: 12;
+    --cl-drop-blur: 14;
+}
+
+.cl-pack-price > .cl-plate-face {
+    padding-left: 10px;
+    padding-right: 10px;
+}
+
+.cl-paper-large .cl-pack-price {
+    left: 0;
+    bottom: 0;
+    width: auto;
+    height: 73px;
+}
+
+.cl-pack-price-word {
+    margin-right: -1.56px;
+    font-size: 26px;
+    letter-spacing: 6px;
+    color: #ffffff;
+    -unity-text-outline-color: #ffffff;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+/* ---------------- The packs of gold ---------------- */
+
+/* Small, in one row, their feet on one line. */
+.cl-gold-packs {
+    flex-shrink: 0;
+}
+
+.cl-gold-pack-row {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.cl-gold-pack {
+    align-items: center;
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+.cl-gold-pack:active {
+    translate: 0 2px;
+}
+
+.cl-gold-pack > .cl-coins {
+    --cl-coin: 27.5;
+}
+
+.cl-paper-wide .cl-gold-pack > .cl-coins {
+    --cl-coin: 40;
+}
+
+.cl-gold-pack-print {
+    max-width: 100%;
+    align-items: center;
+}
+
+.cl-gold-pack-amount {
+    height: 18px;
+    margin-top: 5px;
+    flex-shrink: 0;
+    font-size: 18px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-W112-Tabular.asset");
+}
+
+/* A price on its tag; one too long for its place is drawn smaller there. */
+.cl-price-tag {
+    max-width: 100%;
+}
+
+.cl-gold-pack-print > .cl-price-tag {
+    margin-top: 7px;
+    --cl-tag: 23;
+}
+
+.cl-paper-square .cl-gold-pack-print > .cl-price-tag {
+    --cl-tag: 25;
+}
+
+.cl-paper-wide .cl-gold-pack-print > .cl-price-tag {
+    margin-top: 9px;
+    --cl-tag: 31;
+}
+
+.cl-paper-square .cl-gold-pack-amount {
+    height: 20px;
+    margin-top: 7px;
+    font-size: 20px;
+}
+
+.cl-paper-wide .cl-gold-pack-amount {
+    height: 28px;
+    margin-top: 9px;
+    font-size: 28px;
+}
+
+/* In the starter pack's place: three in a row and the largest alone under them, its print at the right. */
+.cl-gold-packs-large > .cl-gold-pack-row {
+    margin-bottom: 18px;
+}
+
+.cl-paper-split .cl-gold-packs-large > .cl-gold-pack-row {
+    margin-bottom: 14px;
+}
+
+.cl-gold-packs-large {
+    margin-bottom: -18px;
+}
+
+.cl-paper-split .cl-gold-packs-large {
+    margin-bottom: -14px;
+}
+
+.cl-gold-packs-large .cl-gold-pack > .cl-coins {
+    --cl-coin: 41;
+}
+
+.cl-paper-split .cl-gold-packs-large .cl-gold-pack > .cl-coins {
+    --cl-coin: 34;
+}
+
+.cl-paper-tall .cl-gold-packs-large .cl-gold-pack > .cl-coins {
+    --cl-coin: 62;
+}
+
+.cl-gold-pack.cl-gold-pack-lone {
+    flex-direction: row;
+    flex-grow: 1;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+
+.cl-gold-pack-lone > .cl-gold-pack-print {
+    padding-bottom: 8px;
+    align-items: flex-end;
+}
+
+.cl-gold-packs-large .cl-gold-pack-lone .cl-gold-pack-amount {
+    height: 44px;
+    margin-top: 0;
+    font-size: 44px;
+    letter-spacing: -3px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-gold-packs-large .cl-gold-pack-lone .cl-price-tag {
+    margin-top: 12px;
+    --cl-tag: 30;
+}
+
+/* On a large window the rows share the place's height. */
+.cl-paper-large .cl-gold-packs-large {
+    margin-right: 32px;
+    margin-bottom: 0;
+    justify-content: space-between;
+}
+
+.cl-paper-large .cl-gold-packs-large > .cl-gold-pack-row {
+    margin-bottom: 0;
+}
+
+.cl-paper-square .cl-gold-packs-large .cl-gold-pack > .cl-coins {
+    --cl-coin: 57;
+}
+
+.cl-paper-square .cl-gold-packs-large .cl-gold-pack-lone .cl-gold-pack-amount {
+    height: 36px;
+    font-size: 36px;
+}
+
+/* Held sideways: one row over the fold and one under it, each pack over the one under it, in a place as wide as the wider. */
+.cl-paper-square.cl-fold-across .cl-gold-packs-large > .cl-gold-pack-row {
+    height: 221px;
+}
+
+.cl-paper-square.cl-fold-across .cl-gold-packs-large .cl-gold-pack {
+    width: 197px;
+}
+
+.cl-paper-square.cl-fold-across .cl-gold-packs-large .cl-gold-pack-first-of-two {
+    width: 150px;
+}
+
+.cl-paper-square.cl-fold-across .cl-gold-packs-large .cl-gold-pack > .cl-coins {
+    --cl-coin: 55;
+}
+
+.cl-paper-square.cl-fold-across .cl-gold-packs-large .cl-gold-pack-amount {
+    height: 32px;
+    margin-top: 9px;
+    font-size: 32px;
+    letter-spacing: -2px;
+}
+
+.cl-paper-square.cl-fold-across .cl-gold-packs-large .cl-price-tag {
+    margin-top: 11px;
+    --cl-tag: 30;
+}
+
+.cl-paper-wide .cl-gold-packs-large .cl-gold-pack > .cl-coins {
+    --cl-coin: 80;
+}
+
+.cl-paper-wide .cl-gold-packs-large .cl-gold-pack-amount {
+    margin-top: 5px;
+}
+
+.cl-paper-wide .cl-gold-packs-large .cl-price-tag {
+    --cl-tag: 34;
+}
+
+/* Two and two: each in the middle of its half. */
+.cl-paper-wide .cl-gold-packs-large .cl-gold-pack {
+    width: 48%;
+}
+
+/* ---------------- Nothing sold for money: the closed tarp, and the empty place ---------------- */
+
+.cl-closed-cloth,
+.cl-empty-goods {
+    min-height: 240px;
+    margin-bottom: 20px;
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-basis: 0;
+}
+
+.cl-paper-split .cl-closed-cloth,
+.cl-paper-split .cl-empty-goods {
+    min-height: 228px;
+}
+
+.cl-paper-large .cl-closed-cloth,
+.cl-paper-large .cl-empty-goods {
+    margin: 0 32px 0 0;
+    flex-shrink: 1;
+}
+
+.cl-cloth-words {
+    position: absolute;
+    left: 22px;
+    right: 24px;
+    top: 20px;
+    color: #1a1817;
+    -unity-text-outline-color: #1a1817;
+    -unity-text-outline-width: 0;
+}
+
+.cl-paper-square .cl-cloth-words {
+    top: 24px;
+}
+
+.cl-paper-wide .cl-cloth-words {
+    left: 26px;
+    right: 28px;
+    top: 26px;
+}
+
+.cl-cloth-lines {
+    max-width: 282px;
+}
+
+.cl-paper-split .cl-cloth-lines {
+    max-width: 250px;
+}
+
+.cl-paper-tall .cl-cloth-lines,
+.cl-paper-large .cl-cloth-lines {
+    max-width: none;
+}
+
+.cl-paper-square .cl-cloth-lines > .cl-painted-next {
+    margin-top: 11px;
+}
+
+.cl-paper-wide .cl-cloth-lines > .cl-painted-next {
+    margin-top: 17px;
+}
+
+.cl-paper-say.cl-cloth-why {
+    margin-top: 14px;
+    font-size: 14px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-cloth-why > .cl-line {
+    height: 16.8px;
+}
+
+.cl-paper-square .cl-cloth-why {
+    margin-top: 17px;
+    font-size: 15px;
+}
+
+.cl-paper-square .cl-cloth-why > .cl-line {
+    height: 18px;
+}
+
+.cl-paper-wide .cl-cloth-why {
+    margin-top: 24px;
+    font-size: 20px;
+}
+
+.cl-paper-wide .cl-cloth-why > .cl-line {
+    height: 24px;
+}
+
+/* The lowest rows of the empty place, whose height the code gives (Client/Shop/EmptyGoodsPlace.cs). */
+.cl-empty-goods-rows {
+    position: absolute;
+    left: 14px;
+    right: 0;
+    bottom: 0;
+}
+
+.cl-paper-large .cl-empty-goods-rows {
+    left: 16px;
+}
+
+.cl-empty-goods-row {
+    justify-content: center;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.cl-empty-goods-row > .cl-paper-room {
+    max-width: 100%;
+    flex-shrink: 0;
+}
+
+.cl-empty-goods-line {
+    height: 39.78px;
+    font-size: 39px;
+    letter-spacing: -2.5px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-paper-split .cl-empty-goods-line {
+    height: 37.74px;
+    font-size: 37px;
+}
+
+.cl-paper-tall .cl-empty-goods-line {
+    height: 42.84px;
+    font-size: 42px;
+}
+
+.cl-paper-square .cl-empty-goods-line {
+    height: 60px;
+    margin-bottom: 4px;
+    font-size: 60px;
+}
+
+.cl-paper-wide .cl-empty-goods-line {
+    height: 100px;
+    margin-bottom: 4px;
+    font-size: 100px;
+}
+
+.cl-word-plate.cl-empty-goods-plate {
+    width: 150px;
+    height: 53px;
+    --cl-drop: rgba(0, 0, 0, 0);
+}
+
+.cl-paper-square .cl-word-plate.cl-empty-goods-plate {
+    width: 190px;
+    height: 57px;
+}
+
+.cl-paper-wide .cl-word-plate.cl-empty-goods-plate {
+    width: 240px;
+    height: 73px;
+}
+
+.cl-word-plate.cl-empty-goods-plate .cl-icon {
+    margin-right: 8px;
+}
+
+.cl-word-plate.cl-empty-goods-plate .cl-button-label {
+    margin-right: 0;
+    font-size: 13px;
+    letter-spacing: 10px;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    translate: 0 0;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-wide .cl-word-plate.cl-empty-goods-plate .cl-button-label {
+    font-size: 17px;
+    letter-spacing: 6px;
+}
+
+/* ---------------- The skins ---------------- */
+
+.cl-skins {
+    flex-shrink: 0;
+}
+
+.cl-skin-rows {
+    flex-shrink: 0;
+}
+
+.cl-skin-row {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.cl-shop-skin {
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-shop-skin:active {
+    translate: 0 2px;
+}
+
+.cl-skin-print {
+    align-items: center;
+}
+
+.cl-skin-name {
+    height: 10.5px;
+    margin-top: 13px;
+    flex-shrink: 0;
+    font-size: 10.5px;
+    letter-spacing: 4px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}
+
+.cl-skin-term {
+    height: 9.5px;
+    margin-top: 5px;
+    flex-shrink: 0;
+    font-size: 9.5px;
+    letter-spacing: 2px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}
+
+.cl-skin-term.cl-skin-in-use {
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+}
+
+/* USE, on a skin the player has and does not use. */
+.cl-skin-use {
+    width: 54px;
+    height: 24px;
+    margin-top: 6px;
+}
+
+.cl-paper-square .cl-skin-use {
+    height: 28px;
+}
+
+.cl-paper-wide .cl-skin-use {
+    width: 78px;
+    height: 38px;
+    margin-top: 8px;
+}
+
+.cl-skin-use-word {
+    font-size: 10.5px;
+    letter-spacing: 10px;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+    white-space: nowrap;
+}
+
+.cl-paper-wide .cl-skin-use-word {
+    font-size: 13px;
+}
+
+/* The rule under them. */
+.cl-paper-say.cl-skins-rule {
+    margin-top: 9px;
+    font-size: 13px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+}
+
+.cl-skins-rule > .cl-line {
+    height: 18.2px;
+}
+
+/* Beside the starter pack: four in a row on a narrow window, two and two on a large one, with their words beside them on a
+   wide one. */
+.cl-skins-beside-pack {
+    margin-top: 14px;
+}
+
+.cl-skins-beside-pack .cl-small-lot {
+    width: 71px;
+}
+
+.cl-paper-split .cl-skins-beside-pack {
+    margin-top: 11px;
+}
+
+.cl-paper-large .cl-skins-beside-pack {
+    margin-top: 0;
+}
+
+.cl-paper-large .cl-skins-beside-pack .cl-skin-rows {
+    margin-bottom: -18px;
+}
+
+.cl-paper-large .cl-skins-beside-pack .cl-skin-row {
+    margin-bottom: 18px;
+}
+
+/* Held sideways, one row stands over the fold and one under it, clear of it, their lots a little smaller for that. */
+.cl-paper-square.cl-fold-across .cl-skins-beside-pack .cl-skin-rows {
+    margin-bottom: -54px;
+}
+
+.cl-paper-square.cl-fold-across .cl-skins-beside-pack .cl-skin-row {
+    margin-bottom: 54px;
+}
+
+.cl-paper-square.cl-fold-across .cl-skins-beside-pack .cl-small-lot {
+    width: 122px;
+}
+
+.cl-paper-square .cl-skins-beside-pack .cl-shop-skin {
+    width: 50%;
+}
+
+.cl-paper-square .cl-skins-beside-pack .cl-small-lot {
+    width: 133px;
+}
+
+.cl-paper-square .cl-skin-name {
+    height: 12px;
+    font-size: 12px;
+}
+
+.cl-paper-square .cl-skin-term {
+    height: 10.5px;
+    font-size: 10.5px;
+}
+
+.cl-paper-large .cl-paper-say.cl-skins-rule {
+    margin-top: 14px;
+}
+
+.cl-paper-large .cl-skins-rule > .cl-line {
+    -unity-text-align: middle-center;
+}
+
+.cl-paper-wide .cl-skins-beside-pack .cl-skin-rows {
+    margin-bottom: -28px;
+}
+
+.cl-paper-wide .cl-skins-beside-pack .cl-skin-row {
+    margin-right: -32px;
+    margin-bottom: 28px;
+}
+
+.cl-paper-wide .cl-skins-beside-pack .cl-shop-skin {
+    margin-right: 32px;
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-wide .cl-skins-beside-pack .cl-small-lot {
+    max-width: 158px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-wide .cl-skins-beside-pack .cl-skin-print {
+    width: 128px;
+    margin-left: 16px;
+    margin-right: -6px;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.cl-paper-wide .cl-skins-beside-pack .cl-skin-name {
+    height: 17px;
+    margin-top: 0;
+    font-size: 17px;
+}
+
+.cl-paper-wide .cl-skins-beside-pack .cl-skin-term {
+    height: 12px;
+    margin-top: 8px;
+    font-size: 12px;
+}
+
+.cl-paper-wide .cl-skins-beside-pack .cl-skins-rule {
+    margin-top: 22px;
+    font-size: 15px;
+}
+
+.cl-paper-wide .cl-skins-beside-pack .cl-skins-rule > .cl-line {
+    height: 21px;
+    -unity-text-align: middle-left;
+}
+
+/* The largest, two and two, where nothing is sold for money. */
+.cl-skins-largest .cl-skin-rows {
+    margin-bottom: -16px;
+}
+
+.cl-skins-largest .cl-skin-row {
+    margin-bottom: 16px;
+}
+
+.cl-skins-largest .cl-shop-skin {
+    width: 50%;
+}
+
+.cl-skins-largest .cl-small-lot {
+    width: 136px;
+}
+
+.cl-paper-split .cl-skins-largest .cl-small-lot {
+    width: 126px;
+}
+
+.cl-paper-tall .cl-skins-largest .cl-small-lot {
+    width: 146px;
+}
+
+.cl-skins-largest .cl-skin-name {
+    height: 13px;
+    font-size: 13px;
+}
+
+.cl-skins-largest .cl-skin-term {
+    height: 11px;
+    margin-top: 6px;
+    font-size: 11px;
+}
+
+.cl-skins-largest > .cl-paper-say.cl-skins-rule {
+    margin-top: 14px;
+}
+
+.cl-paper-large .cl-skins-largest .cl-skin-rows,
+.cl-paper-large .cl-skins-beside-gold .cl-skin-rows {
+    margin-bottom: 0;
+    flex-grow: 1;
+    justify-content: space-between;
+}
+
+.cl-paper-large .cl-skins-largest .cl-skin-row {
+    margin-bottom: 0;
+}
+
+.cl-paper-square .cl-skins-largest .cl-shop-skin {
+    width: auto;
+}
+
+.cl-paper-square .cl-skins-largest .cl-small-lot {
+    width: 168px;
+}
+
+.cl-paper-square.cl-fold-across .cl-skins-largest .cl-small-lot {
+    width: 163px;
+}
+
+.cl-paper-wide .cl-skins-largest .cl-small-lot {
+    width: 268px;
+}
+
+.cl-paper-large .cl-skins-largest .cl-skin-name {
+    height: 16px;
+    margin-top: 15px;
+    font-size: 16px;
+}
+
+.cl-paper-large .cl-skins-largest .cl-skin-term {
+    height: 13px;
+    margin-top: 7px;
+    font-size: 13px;
+}
+
+.cl-paper-large .cl-skins-largest .cl-skins-rule {
+    margin-top: 24px;
+}
+
+.cl-paper-square .cl-skins-largest .cl-skins-rule {
+    margin-top: 42px;
+}
+
+.cl-paper-square.cl-fold-across .cl-skins-largest .cl-skins-rule {
+    margin-top: 17px;
+}
+
+/* With the gold in the starter pack's place, and wherever there are five: three in a row, five on a tall window, two on an
+   inner screen held upright, the rule in the place that stays free. */
+.cl-skins-beside-gold .cl-skin-rows {
+    margin-bottom: -14px;
+}
+
+.cl-skins-beside-gold .cl-skin-row {
+    margin-bottom: 14px;
+}
+
+.cl-paper-split .cl-skins-beside-gold .cl-skin-rows {
+    margin-bottom: -11px;
+}
+
+.cl-paper-split .cl-skins-beside-gold .cl-skin-row {
+    margin-bottom: 11px;
+}
+
+.cl-paper-large .cl-skins-beside-gold .cl-skin-row {
+    margin-bottom: 0;
+}
+
+.cl-skins-beside-gold .cl-shop-skin {
+    width: 92px;
+}
+
+.cl-skins-beside-gold .cl-small-lot {
+    width: 81px;
+}
+
+.cl-paper-tall .cl-skins-beside-gold .cl-skins-rule {
+    margin-top: 14px;
+}
+
+.cl-paper-tall .cl-skins-beside-gold .cl-shop-skin {
+    width: 88px;
+}
+
+.cl-paper-tall .cl-skins-beside-gold .cl-small-lot {
+    width: 86px;
+}
+
+.cl-paper-square .cl-skins-beside-gold .cl-shop-skin {
+    width: 50%;
+}
+
+.cl-paper-square .cl-skins-beside-gold .cl-small-lot {
+    width: 143px;
+}
+
+.cl-paper-square.cl-fold-across .cl-skins-beside-gold .cl-shop-skin,
+.cl-paper-square.cl-fold-across .cl-skins-beside-gold .cl-small-lot {
+    width: 115.5px;
+}
+
+.cl-paper-wide .cl-skins-beside-gold .cl-shop-skin {
+    width: 30%;
+}
+
+.cl-paper-wide .cl-skins-beside-gold .cl-small-lot {
+    width: 158px;
+}
+
+.cl-paper-wide .cl-skins-beside-gold .cl-skin-name {
+    height: 16px;
+    margin-top: 15px;
+    font-size: 16px;
+}
+
+.cl-paper-wide .cl-skins-beside-gold .cl-skin-term {
+    height: 13px;
+    margin-top: 7px;
+    font-size: 13px;
+}
+
+/* The rule in the one place the last row leaves, as wide as a lot there, or in the two. */
+.cl-paper-say.cl-skins-rule-place {
+    width: 92px;
+    margin-top: 0;
+    padding-left: 6px;
+}
+
+.cl-paper-say.cl-skins-rule-rest {
+    margin: 0 0 0 26px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-split .cl-paper-say.cl-skins-rule-rest {
+    margin-left: 44px;
+}
+
+.cl-paper-large .cl-skins-rule-place > .cl-line,
+.cl-paper-large .cl-skins-rule-rest > .cl-line {
+    -unity-text-align: middle-left;
+}
+
+.cl-paper-square .cl-paper-say.cl-skins-rule-place {
+    width: 50%;
+    margin-top: 24px;
+    padding: 0 17px;
+    font-size: 16px;
+}
+
+.cl-paper-square .cl-skins-rule-place > .cl-line,
+.cl-paper-square .cl-skins-rule-rest > .cl-line {
+    height: 22.4px;
+}
+
+.cl-paper-square.cl-fold-across .cl-paper-say.cl-skins-rule-place {
+    width: 115.5px;
+    margin-top: 38px;
+    padding: 0;
+}
+
+.cl-paper-square.cl-fold-across .cl-paper-say.cl-skins-rule-rest {
+    margin: 38px 0 0 18px;
+    font-size: 16px;
+}
+
+.cl-paper-wide .cl-paper-say.cl-skins-rule-place {
+    width: 30%;
+    margin-top: 60px;
+    padding: 0 12px;
+    font-size: 17px;
+}
+
+.cl-paper-wide .cl-paper-say.cl-skins-rule-rest {
+    margin: 60px 0 0 5%;
+    font-size: 17px;
+}
+
+.cl-paper-wide .cl-skins-rule-place > .cl-line,
+.cl-paper-wide .cl-skins-rule-rest > .cl-line {
+    height: 23.8px;
+}
+
+/* ---------------- Under the ground: Remove Ads, and what brings the purchases back ---------------- */
+
+.cl-shop-foot {
+    margin-top: 24px;
+    flex-shrink: 0;
+}
+
+.cl-paper-split .cl-shop-foot {
+    margin-top: 20px;
+}
+
+.cl-paper-large .cl-shop-foot {
+    margin-top: 22px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-ads-plate {
+    height: 59px;
+}
+
+.cl-ads-plate > .cl-plate-face {
+    padding-left: 12px;
+    padding-right: 12px;
+}
+
+.cl-ads-words {
+    margin-left: 12px;
+    margin-right: 12px;
+    min-width: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+}
+
+.cl-ads-name {
+    height: 14px;
+    flex-shrink: 0;
+    font-size: 14px;
+    letter-spacing: 6px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}
+
+.cl-ads-brings {
+    height: 13px;
+    margin-top: 5px;
+    font-size: 13px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-ads-plate > .cl-plate-face > .cl-price-tag {
+    max-width: 50%;
+    --cl-tag: 26;
+}
+
+/* The flat tile in a plate's place, the room of the plate's side left empty under it. */
+.cl-plate-face.cl-flat-tile {
+    height: 54px;
+    margin-bottom: 7px;
+    padding-left: 12px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    justify-content: flex-start;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    --cl-face: #1e1b19;
+    --cl-gleam: #121010;
+    --cl-gleam-depth: 3;
+}
+
+.cl-flat-tile > .cl-icon {
+    margin-right: 12px;
+    --cl-icon: rgba(243, 242, 242, 0.75);
+}
+
+.cl-flat-tile-words {
+    flex-grow: 1;
+    font-size: 14px;
+    letter-spacing: 6px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}
+
+.cl-restore {
+    height: 44px;
+    margin-top: 4px;
+    margin-bottom: -10px;
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 12px;
+    color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+}
+
+.cl-restore:active {
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+}
+
+.cl-paper-split .cl-restore,
+.cl-paper-tall .cl-restore {
+    margin-bottom: -16px;
+}
+
+/* Two halves alike: the tile's padding would be its least base, so both have a larger one. */
+.cl-paper-large .cl-ads-plate,
+.cl-paper-large .cl-plate-face.cl-flat-tile {
+    margin-right: 32px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 24px;
+}
+
+.cl-paper-large .cl-restore {
+    margin: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 24px;
+}
+
+/* ---------------- One skin, looked at ---------------- */
+
+.cl-skin-page {
+}
+
+.cl-skin-page .cl-yard {
+    min-height: 0;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-skin-lot {
+    min-height: 0;
+    margin-bottom: 22px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-skin-lot {
+    margin: 0 32px 0 0;
+}
+
+.cl-skin-tells {
+    flex-shrink: 0;
+}
+
+.cl-skin-painted {
+    flex-shrink: 0;
+}
+
+/* What it costs; beside it, on one baseline, what that is worth. */
+.cl-skin-cost {
+    margin-top: 16px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.cl-skin-price {
+    height: 27px;
+    font-size: 27px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-skin-worth {
+    height: 12px;
+    margin-bottom: 2.49px;
+    font-size: 12px;
+    letter-spacing: 6px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+}
+
+.cl-paper-say.cl-skin-have {
+    margin-top: 8px;
+    font-size: 15px;
+    -unity-font-definition: url("Fonts/Archivo-700.asset");
+}
+
+.cl-skin-have > .cl-line {
+    height: 19.5px;
+}
+
+.cl-saved-coins {
+    margin-top: auto;
+    flex-shrink: 0;
+}
+
+.cl-paper-large .cl-skin-cost {
+    margin-top: 20px;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.cl-paper-large .cl-skin-price {
+    height: 52px;
+    font-size: 52px;
+    letter-spacing: -2px;
+}
+
+.cl-paper-large .cl-skin-worth {
+    height: 16px;
+    margin: 12px 0 0 0;
+    font-size: 16px;
+}
+
+.cl-paper-large .cl-skin-have {
+    margin-top: 18px;
+    font-size: 20px;
+}
+
+.cl-paper-large .cl-skin-have > .cl-line {
+    height: 26px;
+}
+
+.cl-paper-square.cl-fold-across .cl-skin-price {
+    height: 56px;
+    font-size: 56px;
+}
+
+.cl-paper-wide .cl-skin-price {
+    height: 89px;
+    font-size: 89px;
+}
+
+.cl-paper-wide .cl-skin-worth {
+    height: 24px;
+    font-size: 24px;
+}
+
+.cl-skin-foot {
+    margin-top: 24px;
+    flex-shrink: 0;
+}
+
+.cl-skin-foot > .cl-paper-say.cl-skins-rule {
+    margin-top: 10px;
+}
+
+.cl-paper-large .cl-skin-foot {
+    margin-top: 22px;
+    flex-direction: row-reverse;
+    align-items: center;
+}
+
+.cl-paper-large .cl-skin-foot > .cl-paper-say.cl-skins-rule {
+    margin-top: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 24px;
+}
+
+.cl-paper-large .cl-skin-foot > .cl-skins-rule > .cl-line {
+    -unity-text-align: middle-left;
+}
+
+.cl-word-plate.cl-get-plate {
+    height: 70px;
+}
+
+.cl-paper-large .cl-word-plate.cl-get-plate,
+.cl-paper-large .cl-skin-foot > .cl-plate-face.cl-flat-tile {
+    margin-right: 0;
+    margin-left: 32px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 24px;
+}
+
+/* While the gold does not reach. */
+.cl-word-plate.cl-get-plate-dull {
+    --cl-base: #1a1716;
+    --cl-drop: rgba(0, 0, 0, 0);
+}
+
+.cl-word-plate.cl-get-plate-dull > .cl-plate-face {
+    --cl-face: #2c2826;
+    --cl-gleam: rgba(255, 255, 255, 0.06);
+}
+
+.cl-word-plate.cl-get-plate-dull .cl-button-label {
+    color: rgba(243, 242, 242, 0.42);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.42);
 }
