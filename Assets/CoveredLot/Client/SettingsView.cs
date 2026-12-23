@@ -32,6 +32,7 @@ namespace CoveredLot.Client
         private readonly Navigator _navigator;
         private readonly Ink _ink;
         private readonly Action _changed;
+        private readonly TesterIdentity _identity;
         private readonly Backdrop _backdrop = new(Drawing.Light.High);
         private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
         private readonly ScrollView _scroll = new(ScrollViewMode.Vertical);
@@ -58,11 +59,23 @@ namespace CoveredLot.Client
         /// <param name="back">Closes the settings.</param>
         /// <param name="changed">Applies the settings the navigator keeps, after each change.</param>
         /// <param name="showTestData">Opens Test data, whose plate goes under the settings; None without play data, and no plate.</param>
-        public SettingsView(Navigator navigator, Ink ink, Action back, Action changed, Option<Action> showTestData)
+        /// <param name="identity">Whether the tester's tag goes over the settings while a tester plays.</param>
+        /// <param name="privacyNotice">The privacy notice's address, whose plate goes under the settings (Q200); None, and no plate.</param>
+        /// <param name="open">Opens an address: the privacy notice's, when its plate is pressed.</param>
+        public SettingsView(
+            Navigator navigator,
+            Ink ink,
+            Action back,
+            Action changed,
+            Option<Action> showTestData,
+            TesterIdentity identity,
+            Option<string> privacyNotice,
+            Action<string> open)
         {
             _navigator = navigator;
             _ink = ink;
             _changed = changed;
+            _identity = identity;
             AddToClassList(StyleNames.View);
             AddToClassList(StyleNames.Settings);
             pickingMode = PickingMode.Ignore;
@@ -104,7 +117,12 @@ namespace CoveredLot.Client
             _league = AddSetting(Copy.LeagueHeading, _outOfLeague, _inLeague);
             if (showTestData.TryGet(out Action? openTestData))
             {
-                _scroll.Add(TestDataRow(openTestData));
+                _scroll.Add(PlateRow(Copy.TestData, openTestData));
+            }
+
+            if (privacyNotice.TryGet(out string? notice))
+            {
+                _scroll.Add(PlateRow(Copy.PrivacyPolicy, () => open(notice)));
             }
 
             Add(_backdrop);
@@ -117,10 +135,10 @@ namespace CoveredLot.Client
 
         public void InkResolved() => _backdrop.Paint(_ink);
 
-        /// <summary>Shows the settings the navigator keeps, under the tag of the tester who plays, if a tester does.</summary>
+        /// <summary>Shows the settings the navigator keeps, under the tag of the tester who plays, if a tester does and the tag is shown.</summary>
         public void Show()
         {
-            if (_navigator.Player.TryGet(out TestPlayer? player) && player is TestPlayer.Tester tester)
+            if (_identity == TesterIdentity.Shown && _navigator.Player.TryGet(out TestPlayer? player) && player is TestPlayer.Tester tester)
             {
                 _testerCode.text = Copy.TesterCaption(tester.Code);
                 _testerForm.text = Copy.FormCaption(tester.Form);
@@ -162,18 +180,21 @@ namespace CoveredLot.Client
             return new Setting(head, row);
         }
 
-        /// <summary>The row of the Test data plate: the owner's list's bar and raised plate, which it was on before Q170.</summary>
-        private static VisualElement TestDataRow(Action openTestData)
+        /// <summary>
+        /// The row of a plate under the settings: the owner's list's bar and raised plate, which Test data's plate was on
+        /// before Q170, and which the privacy notice's plate takes in the closed test's release build (Q200).
+        /// </summary>
+        private static VisualElement PlateRow(string words, Action pressed)
         {
             VisualElement row = Classed.Element(StyleNames.ListBar, PickingMode.Ignore);
             row.AddToClassList(StyleNames.SettingsData);
-            var testData = new PlateButton(chamfer: 7, depth: 5, openTestData);
-            testData.SetTone(PlateTone.Raised);
-            testData.AddToClassList(StyleNames.Press4);
+            var plate = new PlateButton(chamfer: 7, depth: 5, pressed);
+            plate.SetTone(PlateTone.Raised);
+            plate.AddToClassList(StyleNames.Press4);
             Label label = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
-            label.text = Copy.Caps(Copy.TestData);
-            testData.Face.Add(label);
-            row.Add(testData);
+            label.text = Copy.Caps(words);
+            plate.Face.Add(label);
+            row.Add(plate);
             return row;
         }
 

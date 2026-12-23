@@ -55,6 +55,7 @@ namespace CoveredLot.Core.Tests
 
         private static readonly ProjectFile ProjectVersionFile = new("ProjectSettings/ProjectVersion.txt");
         private static readonly ProjectFile PlayerSettingsFile = new("ProjectSettings/ProjectSettings.asset");
+        private static readonly ProjectFile ServicesSettingsFile = new("ProjectSettings/UnityConnectSettings.asset");
         private static readonly ProjectFile EditorSettingsFile = new("ProjectSettings/EditorSettings.asset");
         private static readonly ProjectFile PackagePolicyFile = new("ProjectSettings/PackageManager.policy");
         private static readonly ProjectFile UrpAssetFile = new("Assets/Settings/UniversalRP.asset");
@@ -285,6 +286,17 @@ namespace CoveredLot.Core.Tests
             AssertSetting(new Setting(PlayerSettingsFile, "  projectName"), CoveredLotCloudProjectName);
             Assert.True(CloudUuid.IsMatch(ValueOf(organizationId)), organizationId
                 + " is not a random UUID: an organisation known by a slug can carry a person's name, and the repository is public.");
+        }
+
+        /// <summary>
+        /// Unity's engine diagnostics stay off (Q200): once the project is linked to Unity Cloud, the switch has the player
+        /// report its crashes and stalls to Unity, and the closed test's store listing and privacy policy say the game
+        /// sends nothing. Its release build holds no INTERNET permission besides (tools/check-permissions.sh).
+        /// </summary>
+        [Fact]
+        public void Unity_s_engine_diagnostics_stay_off()
+        {
+            AssertSetting(new Setting(ServicesSettingsFile, "    m_EngineDiagnosticsEnabled"), "0");
         }
 
         /// <summary>Design section 12: the development build signs with Unity's debug keystore, and no keystore path is committed.</summary>

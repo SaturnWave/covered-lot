@@ -11,12 +11,16 @@
 #   - bundletool builds from the bundle the universal APK, which holds what a phone gets of the manifest and the
 #     resources, and tools/check-backup-off.sh reads it with the Android SDK's aapt2: Android may back up or move to a
 #     new phone nothing of the game's data (Q131); tools/check-orientation.sh reads it too: the game's own activity is
-#     the launcher, with Q176's orientation rule in place;
+#     the launcher, with Q176's orientation rule in place; and tools/check-permissions.sh: the bundle asks Android for
+#     no permission but AndroidX's own, INTERNET above all, which ReleaseBuild takes out (Q200);
+#   - the bundle holds the native libraries' debug symbols (ReleaseBuild asks Unity for their symbol table), from which
+#     Play names the functions of a native crash or ANR in Android vitals;
 #   - the native libraries are for arm64-v8a alone, and each LOAD segment of each is aligned to 16 KB or more (Play's page
 #     rule), as the llvm-readelf of the NDK the build used reads them;
 #   - tools/StripSignature.java takes the debug key's signature off, and jarsigner signs the bundle with the upload key,
 #     asking in this terminal for the passwords itself: they pass through neither this script, Unity, a file nor a log.
-#     jarsigner -verify then checks the signature, and that the debug key's is gone.
+#     It gets three tries, since the work folder goes when the script ends, built bundle and all. jarsigner -verify
+#     then checks the signature, and that the debug key's is gone.
 # The upload keystore lives outside every repo and every synced folder, with an encrypted copy in the user's cloud
 # storage (Q86); the script never makes one, and refuses one inside a git repository, or where git cannot tell, or
 # inside a folder that the cloud drive's client syncs, as Windows names those in the environment (another sync client
@@ -352,10 +356,21 @@ if MSYS_NO_PATHCONV=1 "$java" -jar "$bundletool" build-apks --mode=universal --b
   elif [ "$orientation_status" -ne 0 ]; then
     fail_check "the bundle's orientation went unchecked (Q176): $orientation_problem"
   fi
+  # Q200: tools/check-permissions.sh, with the same meaning of its exit codes.
+  permissions_status=0
+  permissions_problem="$(tools/check-permissions.sh "$aapt2" "$WORK/universal/universal.apk")" || permissions_status=$?
+  if [ "$permissions_status" -eq 1 ]; then
+    fail_check "the bundle asks Android for a permission the release build may not hold (Q200): $permissions_problem"
+  elif [ "$permissions_status" -ne 0 ]; then
+    fail_check "the bundle's permissions went unchecked (Q200): $permissions_problem"
+  fi
 else
-  fail_check "bundletool built no universal APK, so the backup and the orientation went unchecked (Q131, Q176): $(grep -a -v '^INFO: ' "$WORK/build-apks.txt" | tr -d '\r' | head -n 2 | tr '\n' ' ')"
+  fail_check "bundletool built no universal APK, so the backup, the orientation and the permissions went unchecked (Q131, Q176, Q200): $(grep -a -v '^INFO: ' "$WORK/build-apks.txt" | tr -d '\r' | head -n 2 | tr '\n' ' ')"
 fi
 bundle_files="$(unzip -Z1 "$unsigned")" || fail_check "unzip could not list the bundle's files"
+# The native libraries' debug symbols, which bundletool keeps in the bundle's metadata for Play alone: no phone gets them.
+symbols="$(awk -v folder="BUNDLE-METADATA/com.android.tools.build.debugsymbols/$ABI/" 'index($0, folder) == 1 && length($0) > length(folder) { files++ } END { print files + 0 }' <<< "$bundle_files")"
+[ "$symbols" -gt 0 ] || fail_check "the bundle holds no native debug symbols for $ABI in its metadata"
 
 abis="$(sed -n 's#^base/lib/\([^/]*\)/.*#\1#p' <<< "$bundle_files" | sort -u | tr '\n' ' ')"
 [ "$abis" = "$ABI " ] || fail_check "the bundle's native libraries are for '$abis', not $ABI alone"
@@ -393,9 +408,22 @@ if [ "$check" -eq 1 ]; then
   mv "$unsigned" "$bundle"
 else
   "$java" "$(windows_path tools/StripSignature.java)" "$(windows_path "$unsigned")" "$(windows_path "$WORK/stripped.aab")"
-  echo "build-release: jarsigner asks for the upload key's passwords"
-  "$jarsigner" -keystore "$keystore" -sigalg SHA256withRSA -digestalg SHA-256 \
-    -signedjar "$(windows_path "$bundle")" "$(windows_path "$WORK/stripped.aab")" "$alias_name"
+  # Three tries: finish deletes the work folder, built bundle and all, when the script ends.
+  echo "build-release: jarsigner asks for the upload key's passwords, up to three tries"
+  signed=0
+  for try in 1 2 3; do
+    if "$jarsigner" -keystore "$keystore" -sigalg SHA256withRSA -digestalg SHA-256 \
+      -signedjar "$(windows_path "$bundle")" "$(windows_path "$WORK/stripped.aab")" "$alias_name"; then
+      signed=1
+      break
+    fi
+    rm -f "$bundle"
+    echo "build-release: jarsigner signed nothing (try $try of 3)" >&2
+  done
+  if [ "$signed" -ne 1 ]; then
+    echo "build-release: jarsigner signed nothing in three tries" >&2
+    exit 1
+  fi
   verified="$("$jarsigner" -verify -verbose -certs "$(windows_path "$bundle")" | tr -d '\r')"
   grep -q -x 'jar verified.' <<< "$verified" || { echo "build-release: jarsigner did not verify the signed bundle" >&2; exit 1; }
   if grep -q 'CN=Android Debug' <<< "$verified"; then

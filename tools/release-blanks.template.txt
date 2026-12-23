@@ -1,4 +1,6 @@
-# The user's details for the blanks of the consent screen and Test data (P12 item 8), which a release build fills in.
+# The user's details for the blanks of the game's privacy texts (P12 item 8), which a release build fills in. The closed
+# test's release build (Q200) shows notice_url alone: the PRIVACY POLICY plate of its settings opens it. The consent
+# screen and Test data, which show the other three, are off in it, but a bundle for Play still needs every blank filled.
 # Copy this template outside every repository and every synced folder, beside the upload keystore, fill in the copy,
 # and give it to tools/build-release.sh with --blanks. Never put a filled copy in a repository.
 #
@@ -9,7 +11,8 @@
 # B3: the email that answers questions on privacy.
 privacy_email=[to be filled]
 
-# B6: the address of the full notice, starting with https://, which the consent screen and Test data show.
+# B6: the address of the privacy policy, starting with https://, which the settings' PRIVACY POLICY plate opens and
+# the consent screen and Test data show.
 notice_url=[to be filled]
 
 # B9: how long the developer takes to delete play data already sent, as the texts say it after "within", such as

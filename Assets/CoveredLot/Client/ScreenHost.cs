@@ -155,8 +155,58 @@ namespace CoveredLot.Client
         {
         }
 
+        /// <summary>
+        /// The screens of a release build (Q200): no consent screen and no Test data, as this build sends nothing; no
+        /// tester's tag; and under the settings the privacy notice's plate, once the notice has an address.
+        /// </summary>
+        /// <param name="navigator">The game's screen flow.</param>
+        /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
+        /// <param name="identity">Whether the settings show the tester's tag.</param>
+        /// <param name="texts">Where a friend's code goes and comes from when it is copied, shared or pasted.</param>
+        public ScreenHost(Navigator navigator, BuildKind build, TesterIdentity identity, IPhoneTexts texts)
+            : this(
+                navigator,
+                build,
+                Option.None<IPlayDataChoice>(),
+                texts,
+                Option.None<TestStore>(),
+                DevOverlay.Shown,
+                identity,
+                Copy.NoticeLink,
+                UnityEngine.Application.OpenURL)
+        {
+        }
+
+        /// <summary>A release build's screens, with the privacy notice's address and what opens it given, as the tests and the captures run give them.</summary>
+        internal ScreenHost(Navigator navigator, BuildKind build, TesterIdentity identity, Option<string> privacyNotice, Action<string> open)
+            : this(
+                navigator,
+                build,
+                Option.None<IPlayDataChoice>(),
+                new GameOnlyTexts(),
+                Option.None<TestStore>(),
+                DevOverlay.Shown,
+                identity,
+                privacyNotice,
+                open)
+        {
+        }
+
+        private ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneTexts texts, Option<TestStore> testStore, DevOverlay overlay)
+            : this(navigator, build, playData, texts, testStore, overlay, TesterIdentity.Shown, Copy.NoticeLink, UnityEngine.Application.OpenURL)
+        {
+        }
+
         private ScreenHost(
-            Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneTexts texts, Option<TestStore> testStore, DevOverlay overlay)
+            Navigator navigator,
+            BuildKind build,
+            Option<IPlayDataChoice> playData,
+            IPhoneTexts texts,
+            Option<TestStore> testStore,
+            DevOverlay overlay,
+            TesterIdentity identity,
+            Option<string> privacyNotice,
+            Action<string> open)
         {
             _navigator = navigator;
             _build = build;
@@ -191,7 +241,7 @@ namespace CoveredLot.Client
                 _replay, _shop, _skin,
             };
             _rules = new RulesView(_ink, HideRules);
-            _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData);
+            _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData, identity, privacyNotice, open);
             _dataView = playData.TryGet(out IPlayDataChoice? choice)
                 ? Option.Some(new PlayDataView(navigator, _ink, choice, HideTestData, Repaint))
                 : Option.None<PlayDataView>();
@@ -599,6 +649,55 @@ namespace CoveredLot.Client
             }
         }
 
+        /// <summary>
+        /// Android's Back, the system's back gesture or key (<see cref="GameRoot"/>): the screen steps back as its own plates
+        /// would, and the result tells whether it did. The rules close, then Test data; the consent screen, which waits for
+        /// the player's answer, takes nothing; the settings close; over a level the play view steps back
+        /// (<see cref="PlayView.Back"/>); and the owner's level list goes home. The home screen, the code screen and the
+        /// problem screen have nothing behind them, so they take nothing, and the game goes to the background as Android's
+        /// own Back does at an app's first screen.
+        /// </summary>
+        internal bool Back()
+        {
+            if (_rulesShown)
+            {
+                HideRules();
+                return true;
+            }
+
+            if (_testDataShown)
+            {
+                HideTestData();
+                return true;
+            }
+
+            if (ConsentAsks)
+            {
+                return false;
+            }
+
+            if (_settingsShown)
+            {
+                HideSettings();
+                return true;
+            }
+
+            if (_navigator.Screen is AppScreen.Playing)
+            {
+                _play.Back();
+                return true;
+            }
+
+            if (_navigator.CanShowHome)
+            {
+                _navigator.ShowHome();
+                Repaint();
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>Shows the rules, as Rules does: the development builds' captures run opens them.</summary>
         internal void ScriptShowRules() => ShowRules();
 
@@ -644,7 +743,7 @@ namespace CoveredLot.Client
                 return Option.Some(view);
             }
 
-            if (!choice.Consent.HasValue && _navigator.Screen is AppScreen.Home or AppScreen.LevelList)
+            if (ConsentAsks)
             {
                 view.ShowConsent();
                 return Option.Some(view);
@@ -652,6 +751,14 @@ namespace CoveredLot.Client
 
             return Option.None<PlayDataView>();
         }
+
+        /// <summary>
+        /// Whether the consent screen waits for the player's answer: the game keeps play data, the player has not answered,
+        /// and the home screen or the level list is on screen (consent.md's P12-1).
+        /// </summary>
+        private bool ConsentAsks =>
+            _dataView.HasValue && _choice.TryGet(out IPlayDataChoice? choice) && !choice.Consent.HasValue
+            && _navigator.Screen is AppScreen.Home or AppScreen.LevelList;
 
         private void ShowTestData()
         {

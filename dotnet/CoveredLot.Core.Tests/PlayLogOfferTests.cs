@@ -150,7 +150,7 @@ namespace CoveredLot.Core.Tests
             Assert.IsType<PeakParResult.Found>(LotSolver.PeakPar(entry.Level, entry.Level.Bays.AsCapacity, new NodeBudget(500_000))).Path;
 
         private static FailChoices.Screen Screen() =>
-            Assert.IsType<FailChoices.Screen>(FailChoices.For(Option.Some(new LevelNumber(12)), NearMissAndRewind, 2, spareUsed: false, new OfferCount(0), AdsOpen));
+            Assert.IsType<FailChoices.Screen>(FailChoices.For(Option.Some(new LevelNumber(12)), NearMissAndRewind, 2, spareUsed: false, new OfferCount(0), AdsOpen, RewardedAds.Simulated));
 
         private static PlayData Begun() =>
             PlayData.Launched(Option.None<PlayCounters>(), Option.Some<PlayDataConsent>(Sending), At(0)).Begun(Build, Tester, Outbox.Empty, AttemptCounts.None, At(0));

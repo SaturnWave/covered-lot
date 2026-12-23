@@ -4,7 +4,8 @@
     "references": [
         "CoveredLot.Core",
         "CoveredLot.Online",
-        "Shared.Client"
+        "Shared.Client",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

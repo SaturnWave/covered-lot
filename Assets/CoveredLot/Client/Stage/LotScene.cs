@@ -117,6 +117,12 @@ namespace CoveredLot.Client.Stage
         private int _clearing;
         private bool _ending;
         private bool _auto;
+
+        /// <summary>
+        /// Whether the pieces are still dropping in (the intro): until they land, the lot takes no press, so the second tap
+        /// of a double tap on the plate that loaded the level (Retry, Next level, Play) makes no move in it.
+        /// </summary>
+        private bool _droppingIn;
         private RingFigure? _blockRing;
         private Option<ColourId> _highlighted;
         private Drag? _drag;
@@ -188,6 +194,7 @@ namespace CoveredLot.Client.Stage
             Build(lotBand, baysBand);
             if (intro && _geometry.HasValue)
             {
+                _droppingIn = true;
                 _clock.Start(Intro());
             }
         }
@@ -253,6 +260,7 @@ namespace CoveredLot.Client.Stage
             }
 
             _auto = false;
+            _droppingIn = false;
         }
 
         /// <summary>Turns Insight's pick on or off: a dashed red outline, pulsing, round every tarp it can lift.</summary>
@@ -664,7 +672,7 @@ namespace CoveredLot.Client.Stage
         /// </summary>
         private bool Begin(Piece piece, Vector2 at, int pointerId)
         {
-            if (!_interactive || _session is null || piece.Gone || !(_session.Outcome is Outcome.InPlay) || _ending || _auto)
+            if (!_interactive || _session is null || piece.Gone || !(_session.Outcome is Outcome.InPlay) || _ending || _auto || _droppingIn)
             {
                 return false;
             }
@@ -1196,7 +1204,8 @@ namespace CoveredLot.Client.Stage
 
         /// <summary>
         /// The pieces drop in from the top left (the prototype's intro): ordered by their top-left cell's row plus column, a
-        /// tie kept in the order of their ids, as the prototype's stable sort keeps it, one every 30 ms.
+        /// tie kept in the order of their ids, as the prototype's stable sort keeps it, one every 30 ms. The lot takes
+        /// presses again once the last has landed.
         /// </summary>
         private IEnumerator<Cue> Intro()
         {
@@ -1214,6 +1223,7 @@ namespace CoveredLot.Client.Stage
             }
 
             yield return MotionClock.All(drops);
+            _droppingIn = false;
             yield return _clock.Run(220, (t, _) => _links.style.opacity = t, Curve.Linear);
         }
 

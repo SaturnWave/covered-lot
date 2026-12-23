@@ -6,6 +6,8 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using UnityEngine;
@@ -24,7 +26,7 @@ namespace CoveredLot.Client
     /// it shows plays from a save in a folder of its own, so the install's save is never touched. Then the forms'
     /// captures (Q174): at each window the game lays out for, from the cover screen to a tablet held sideways, a
     /// tester's home, the owner's home and list, Levels 76 and 83, the Example and its fail card, each PNG named after
-    /// its window. A release build never runs it.
+    /// its window. Last, the store's phone screenshots, at 1080 x 1920 (Q200). A release build never runs it.
     /// </summary>
     public static class CaptureRun
     {
@@ -46,6 +48,21 @@ namespace CoveredLot.Client
             new("tablet-up", 1600, 2560, top: 0, bottom: 128),
             new("tablet-side", 2560, 1600, top: 0, bottom: 80),
         };
+
+        /// <summary>
+        /// The window of the store's phone screenshots (Q200): 1080 x 1920, the 9:16 Play asks of a game's screenshots, with
+        /// no insets, as the game shows full screen.
+        /// </summary>
+        private static readonly Window Store = new("store", 1080, 1920, top: 0, bottom: 0);
+
+        /// <summary>The store's screenshots' tester: a code of form A, whose first character's place in the alphabet is even.</summary>
+        private const string StoreTester = "A7Q2MJ";
+
+        /// <summary>
+        /// The names of Level 76's store shots after two, four and six taps, written out: the Client formats no number
+        /// (UnityChecks).
+        /// </summary>
+        private static readonly ReadOnlyArray<string> AfterTaps = ReadOnlyArray.Of("store-4-level-76-tap-2", "store-4-level-76-tap-4", "store-4-level-76-tap-6");
 
         public static IEnumerator Run(UIDocument document, string folder)
         {
@@ -186,6 +203,14 @@ namespace CoveredLot.Client
                 yield return Forms(document, new Shooter(shown, folder), folder, window);
             }
 
+            RenderTexture storeTexture = Store.NewTexture();
+            panel.targetTexture = storeTexture;
+            texture.Release();
+            texture = storeTexture;
+            yield return null;
+            yield return null;
+            yield return StoreShots(document, new Shooter(storeTexture, folder), folder);
+
             Debug.Log("CaptureRun: saved the design's captures in " + folder);
             Finished = true;
         }
@@ -306,6 +331,13 @@ namespace CoveredLot.Client
         internal static ScreenHost Host(UIDocument document, Navigator navigator, Window window) =>
             Host(document, ScreenHost.ForCaptures(navigator), window);
 
+        /// <summary>
+        /// A host as a release build makes it, padded as <see cref="Host(UIDocument, Navigator, Window)"/> pads it: no
+        /// development line, no tester code, and the settings' privacy policy plate, whose link opens nothing here.
+        /// </summary>
+        private static ScreenHost ReleaseHost(UIDocument document, Navigator navigator, Window window) =>
+            Host(document, new ScreenHost(navigator, BuildKind.Release, TesterIdentity.Hidden, Option.Some("https://example.com/privacy"), _ => { }), window);
+
         /// <summary>Puts these screens on the document, alone, and pads them for the window.</summary>
         internal static ScreenHost Host(UIDocument document, ScreenHost host, Window window)
         {
@@ -316,6 +348,79 @@ namespace CoveredLot.Client
             var units = new PanelSize(new HorizontalPanelUnits(Whole.Floor(panel.width)), new VerticalPanelUnits(Whole.Floor(panel.height)));
             host.Pad(SafeInsets.ToPanel(window.Size, window.SafeArea, units));
             return host;
+        }
+
+        /// <summary>
+        /// The store's screenshots (Q200), as a tester of form A sees the game in the closed test's release build
+        /// (<see cref="ReleaseHost"/>), sliding by tap, with every level before the next one won (<see cref="Cleared"/>):
+        /// the home with Level 24 next and Level 24 in play, covered; Level 76, covered, as it opens and after two, four and
+        /// six taps, of which the ones on blocked pieces bump; the rules over it; and the settings, with the privacy policy's
+        /// plate, for the user to see where it sits. Form A covers the first board of each couple and form B the second, so
+        /// both levels show their tarps only in form A.
+        /// </summary>
+        private static IEnumerator StoreShots(UIDocument document, Shooter shot, string folder)
+        {
+            if (!(TesterCode.Parse(StoreTester).TryGet(out TesterCode? code) && code.Form == TestForm.A))
+            {
+                Debug.LogError("CaptureRun: the store's tester code " + StoreTester + " is not a code of form A, so the store's screenshots were not taken.");
+                yield break;
+            }
+
+            PlaySettings byTap = PlaySettings.Default.WithSlideBy(SlideBy.Tap);
+            TestSave AtLevel(int next) => Cleared(TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(next)), next).WithSettings(byTap);
+
+            ScreenHost early = ReleaseHost(document, Saves(Path.Combine(folder, "save-store-24"), Option.Some(AtLevel(24))), Store);
+            yield return Wait(1.2f);
+            yield return AtRest(early.Home, StyleNames.PlayButton);
+            yield return shot.Take("store-1-home");
+            Press(early.Home, StyleNames.PlayButton);
+            yield return Wait(1.8f);
+            yield return Still(early);
+            yield return shot.Take("store-2-level-24");
+
+            ScreenHost late = ReleaseHost(document, Saves(Path.Combine(folder, "save-store-76"), Option.Some(AtLevel(76))), Store);
+            yield return Wait(1.2f);
+            Press(late.Home, StyleNames.PlayButton);
+            yield return Wait(1.8f);
+            yield return Still(late);
+            yield return shot.Take("store-3-level-76");
+            Stage.LotScene scene = late.Play.Scene;
+            for (int piece = 0; piece < 6; piece++)
+            {
+                Tap(scene, piece);
+                yield return Wait(1.0f);
+                if (piece % 2 == 1)
+                {
+                    yield return Still(late);
+                    yield return shot.Take(AfterTaps[piece / 2]);
+                }
+            }
+
+            late.ScriptShowRules();
+            yield return Wait(0.8f);
+            yield return shot.Take("store-5-rules");
+            late.ScriptHideRules();
+
+            ScreenHost release = ReleaseHost(document, Saves(Path.Combine(folder, "save-store-settings"), Option.Some(AtLevel(24))), Store);
+            yield return Wait(1.2f);
+            Press(release.Home, StyleNames.HomeSettings);
+            yield return Wait(1.0f);
+            yield return Still(release);
+            yield return shot.Take("store-6-settings");
+        }
+
+        /// <summary>
+        /// The save with each level before <paramref name="next"/> won, so the home's cells show their stars as a player who
+        /// reached it has them: three, and two on Level 2 and every fifth level after it.
+        /// </summary>
+        private static TestSave Cleared(TestSave save, int next)
+        {
+            for (int level = 1; level < next; level++)
+            {
+                save = save.WithLevelWon(new LevelNumber(level), level % 5 == 2 ? StarRating.Two : StarRating.Three);
+            }
+
+            return save;
         }
 
         private static Navigator Saves(string folder, Option<TestSave> save)

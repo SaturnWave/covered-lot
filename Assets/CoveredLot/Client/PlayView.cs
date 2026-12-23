@@ -1216,6 +1216,37 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
+        /// Android's Back over a level (<see cref="ScreenHost.Back"/>): it closes what is open on the level, the leave card
+        /// as its Back does, the mark sheet as its DONE does, Insight's picking or the mark mode as their buttons do;
+        /// otherwise it is the top bar's Home (<see cref="Leave"/>), which brings the leave card over a level the player can
+        /// still give up and leaves a won one.
+        /// </summary>
+        internal void Back()
+        {
+            bool inPlay = _session is not null && _session.Outcome is PuzzleCore.Rules.Outcome.InPlay;
+            if (_leaving)
+            {
+                BackToTheLevel();
+            }
+            else if (_sheetPiece.HasValue)
+            {
+                Done();
+            }
+            else if (_picking && inPlay)
+            {
+                TogglePicking();
+            }
+            else if (_scene.MarkMode && inPlay)
+            {
+                ToggleMarkMode();
+            }
+            else
+            {
+                Leave();
+            }
+        }
+
+        /// <summary>
         /// Home, on the top bar or the fail card (P12 item 6): over a level the player can still give up, in play or on its
         /// fail, the leave card comes over it in the fail card's place, and the dim takes every press above the bays until
         /// it goes; on a tester's next level its line tells what Give up does: open the level after it, or on the last end

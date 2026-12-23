@@ -107,6 +107,9 @@ namespace CoveredLot.Core.Navigation
         /// <summary>Who works out a fail screen's facts (P12 item 5).</summary>
         private readonly IFailAnalyst _analyst;
 
+        /// <summary>Whether a fail screen may offer a rewarded ad: simulated, or none in the closed test's release build (Q200).</summary>
+        private readonly RewardedAds _ads;
+
         /// <summary>The player's test gold, from the save (P12 item 5); a navigator made over a catalogue starts with none and keeps it in memory.</summary>
         private Gold _gold = new(0);
 
@@ -158,22 +161,32 @@ namespace CoveredLot.Core.Navigation
         {
         }
 
+        /// <summary>The game's navigator, whose fail screens offer the simulated rewarded ads.</summary>
+        public Navigator(
+            ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
+            Option<DailyDesk> daily, Option<LeagueDesk> league, Option<DuelDesk> duels, Option<ShopDesk> shop)
+            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, daily, league, duels, shop, RewardedAds.Simulated)
+        {
+        }
+
         /// <summary>
         /// The game's navigator: from the install's save, or on the first launch's code screen without one. Its sessions'
         /// records take their times from <paramref name="clock"/>; it tells <paramref name="attempts"/> each attempt it
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player the Daily Lot of
         /// <paramref name="daily"/>, with the league of <paramref name="league"/> on it, and the duels of
-        /// <paramref name="duels"/>, once they are open to them, and the shop of <paramref name="shop"/>.
+        /// <paramref name="duels"/>, once they are open to them, and the shop of <paramref name="shop"/>. Its fail screens
+        /// offer the rewarded ads <paramref name="ads"/> says (Q200).
         /// </summary>
         public Navigator(
             ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
-            Option<DailyDesk> daily, Option<LeagueDesk> league, Option<DuelDesk> duels, Option<ShopDesk> shop)
+            Option<DailyDesk> daily, Option<LeagueDesk> league, Option<DuelDesk> duels, Option<ShopDesk> shop, RewardedAds ads)
         {
             _clock = clock;
             _attempts = attempts;
             _book = book;
             _analyst = analyst;
+            _ads = ads;
             _daily = daily;
             if (daily.TryGet(out DailyDesk? desk))
             {
@@ -218,6 +231,7 @@ namespace CoveredLot.Core.Navigation
             _attempts = NoAttemptLog.Instance;
             _book = NoOfferBook.Instance;
             _analyst = AnalystOnTheSpot.Instance;
+            _ads = RewardedAds.Simulated;
             _daily = Option.None<DailyDesk>();
             _league = Option.None<LeagueDesk>();
             _duels = Option.None<DuelDesk>();
@@ -807,7 +821,7 @@ namespace CoveredLot.Core.Navigation
 
             fail.Facts = Option.Some(found);
             RewardedAdCapState adCap = _book.AdCap(_firstGame, new AdCount(_adsThisAttempt));
-            Decide(fail, FailChoices.For(fail.Level, found, _freeSpares, fail.Session.SpareUsed, _book.FailScreensThisSession, adCap));
+            Decide(fail, FailChoices.For(fail.Level, found, _freeSpares, fail.Session.SpareUsed, _book.FailScreensThisSession, adCap, _ads));
         }
 
         /// <summary>

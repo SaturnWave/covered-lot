@@ -24,6 +24,27 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_made_code_is_its_five_places_and_their_check_character_and_reads_back_as_itself()
+        {
+            TesterCode made = TesterCode.Made(new[] { 17, 5, 21, 0, 18 });
+
+            Assert.Equal("K7Q2MU", made.Text);
+            Assert.True(TesterCode.Parse(made.Text).TryGet(out TesterCode? parsed));
+            Assert.Equal(made, parsed);
+            Assert.Equal(TestForm.B, made.Form);
+            Assert.Equal(TestForm.A, TesterCode.Made(new[] { 0, 1, 2, 3, 4 }).Form);
+        }
+
+        [Fact]
+        public void A_code_is_made_from_five_places_of_the_alphabet_alone()
+        {
+            Assert.Throws<ArgumentException>(() => TesterCode.Made(new[] { 0, 1, 2, 3 }));
+            Assert.Throws<ArgumentException>(() => TesterCode.Made(new[] { 0, 1, 2, 3, 4, 5 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => TesterCode.Made(new[] { 0, 1, 2, 3, 31 }));
+            Assert.Throws<ArgumentOutOfRangeException>(() => TesterCode.Made(new[] { -1, 1, 2, 3, 4 }));
+        }
+
+        [Fact]
         public void The_check_character_is_the_weighted_sum_of_the_places_modulo_31()
         {
             // 23456: places 0 to 4, 1*0 + 2*1 + 3*2 + 4*3 + 5*4 = 40, 40 mod 31 = 9, the alphabet's B.

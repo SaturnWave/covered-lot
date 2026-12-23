@@ -348,6 +348,27 @@ namespace CoveredLot.Tests.EditMode
             return speeds[0];
         }
 
+        [Test]
+        public void The_closed_test_s_settings_show_no_tester_s_tag_and_a_privacy_policy_plate_that_opens_the_notice()
+        {
+            const string notice = "https://example.com/privacy";
+            var opened = new List<string>();
+            var navigator = new Navigator(new MemorySaves(TesterAtLevel5), form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner);
+            var host = new ScreenHost(navigator, BuildKind.Release, TesterIdentity.Hidden, Option.Some(notice), opened.Add);
+            rootVisualElement.Add(host);
+            Settle(simulate, host);
+
+            Click(simulate, host, host.Home, StyleNames.HomeSettings);
+            List<string> tag = Texts(host.SettingsView, StyleNames.TesterTag);
+            List<string> words = Texts(host.SettingsView, StyleNames.ButtonLabel);
+            ClickReading(simulate, host, host.SettingsView, "PRIVACY POLICY");
+
+            Assert.That(tag, Is.Empty, "the tester's tag over the settings");
+            Assert.That(words, Is.EqualTo(new[] { "DRAG", "TAP", "SLOWER", "FASTER", "OFF", "ON", "PRIVACY POLICY" }), "the plates' words");
+            Assert.That(opened, Is.EqualTo(new[] { notice }), "the addresses opened");
+            Assert.That(host.DataView.HasValue, Is.False, "whether the host has the play data's screens");
+        }
+
         private static PlayDataView DataViewOf(ScreenHost host) =>
             host.DataView.TryGet(out PlayDataView? view) ? view : throw new AssertionException("The host has no play data's screens.");
 

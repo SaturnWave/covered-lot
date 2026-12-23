@@ -11,7 +11,9 @@ namespace CoveredLot.EditorTools
 {
     /// <summary>
     /// The Android release build (P12 item 9; Q85, Q89): an App Bundle for Google Play's internal testing track, of
-    /// package com.saturnwave.deduce, in strict mode and without the development player, signed with the debug key.
+    /// package com.saturnwave.deduce, in strict mode and without the development player, signed with the debug key. Its
+    /// manifest asks for no INTERNET permission (<see cref="ReleaseManifest"/>, Q200), and it holds the native libraries'
+    /// symbol table for Play alone, from which Android vitals names the functions of a native crash or ANR.
     /// tools/build-release.sh then takes that signature off and signs the bundle with the upload key through jarsigner,
     /// which asks the user for the passwords itself, so no key or password ever reaches the editor, its files or its log.
     /// The project keeps the development build's settings: this build puts the release's package and version in place for
@@ -78,6 +80,9 @@ namespace CoveredLot.EditorTools
                 PlayerSettings.Android.bundleVersionCode = request.VersionCode;
                 EditorUserBuildSettings.buildAppBundle = true;
                 EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
+                UnityEditor.Android.UserBuildSettings.DebugSymbols.level = Unity.Android.Types.DebugSymbolLevel.SymbolTable;
+                UnityEditor.Android.UserBuildSettings.DebugSymbols.format = Unity.Android.Types.DebugSymbolFormat.IncludeInBundle;
+                ReleaseManifest.ForRelease = true;
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = scenes,
@@ -89,6 +94,7 @@ namespace CoveredLot.EditorTools
             }
             finally
             {
+                ReleaseManifest.ForRelease = false;
                 kept.PutBack();
                 AssetDatabase.SaveAssets();
             }
@@ -144,6 +150,8 @@ namespace CoveredLot.EditorTools
             private int _versionCode;
             private bool _appBundle;
             private bool _androidProject;
+            private Unity.Android.Types.DebugSymbolLevel _symbolLevel;
+            private Unity.Android.Types.DebugSymbolFormat _symbolFormat;
 
             public static DevelopmentSettings Take() => new DevelopmentSettings
             {
@@ -152,6 +160,8 @@ namespace CoveredLot.EditorTools
                 _versionCode = PlayerSettings.Android.bundleVersionCode,
                 _appBundle = EditorUserBuildSettings.buildAppBundle,
                 _androidProject = EditorUserBuildSettings.exportAsGoogleAndroidProject,
+                _symbolLevel = UnityEditor.Android.UserBuildSettings.DebugSymbols.level,
+                _symbolFormat = UnityEditor.Android.UserBuildSettings.DebugSymbols.format,
             };
 
             public void PutBack()
@@ -161,6 +171,8 @@ namespace CoveredLot.EditorTools
                 PlayerSettings.Android.bundleVersionCode = _versionCode;
                 EditorUserBuildSettings.buildAppBundle = _appBundle;
                 EditorUserBuildSettings.exportAsGoogleAndroidProject = _androidProject;
+                UnityEditor.Android.UserBuildSettings.DebugSymbols.level = _symbolLevel;
+                UnityEditor.Android.UserBuildSettings.DebugSymbols.format = _symbolFormat;
             }
         }
     }
