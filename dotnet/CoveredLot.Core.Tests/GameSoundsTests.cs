@@ -65,7 +65,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void An_event_with_several_takes_plays_all_of_them_in_time_and_never_one_twice_running()
+        public void An_event_with_several_takes_plays_all_of_them_in_no_fixed_round_and_never_one_twice_running()
         {
             _sounds.GiveSpeaker(_speaker);
 
@@ -255,6 +255,9 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(takes, played.Distinct().OrderBy(name => name, StringComparer.Ordinal));
             Assert.All(played.Zip(played.Skip(1)), pair => Assert.NotEqual(pair.First, pair.Second));
+
+            // Each take comes after each of the others at some time, which a fixed round of three would not do.
+            Assert.Equal(takes.Length * (takes.Length - 1), played.Zip(played.Skip(1)).Distinct().Count());
         }
     }
 }
