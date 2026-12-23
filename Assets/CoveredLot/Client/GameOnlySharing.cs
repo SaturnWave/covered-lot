@@ -4,7 +4,7 @@ namespace CoveredLot.Client
     /// Texts that stay in the game: for the tests and the captures run, which must neither read nor change what the person at
     /// the computer has copied.
     /// </summary>
-    public sealed class GameOnlyTexts : IPhoneTexts
+    public sealed class GameOnlySharing : IPhoneSharing
     {
         public string Copied { get; private set; } = string.Empty;
 

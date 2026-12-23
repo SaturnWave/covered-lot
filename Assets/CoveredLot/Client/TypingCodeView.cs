@@ -18,7 +18,7 @@ namespace CoveredLot.Client
     /// </summary>
     public sealed class TypingCodeView : DuelView<AppScreen.TypingCode>
     {
-        private readonly IPhoneTexts _texts;
+        private readonly IPhoneSharing _phone;
         private readonly Paragraph _sentence = PaperText.Balanced(StyleNames.TypingSentence, string.Empty);
         private readonly CodeWells _wells = new(FriendCode.Length);
 
@@ -26,11 +26,11 @@ namespace CoveredLot.Client
         private readonly VisualElement _mark = Classed.Element(StyleNames.TypingMark, PickingMode.Ignore);
         private readonly WordPlate _play;
 
-        /// <param name="texts">Where the code that PASTE types comes from.</param>
-        public TypingCodeView(Navigator navigator, Ink ink, Action screenChanged, IPhoneTexts texts)
+        /// <param name="phone">Where the code that PASTE types comes from.</param>
+        public TypingCodeView(Navigator navigator, Ink ink, Action screenChanged, IPhoneSharing phone)
             : base(navigator, ink, screenChanged, StyleNames.TypingCode)
         {
-            _texts = texts;
+            _phone = phone;
             _play = WordPlate.HighToPlay(() => Do(navigator.StartDuel));
         }
 
@@ -45,7 +45,7 @@ namespace CoveredLot.Client
                 Window,
                 typing,
                 letter => Do(() => Navigator.TypeLetter(letter)),
-                () => Do(() => Navigator.PasteCode(_texts.Copied)),
+                () => Do(() => Navigator.PasteCode(_phone.Copied)),
                 () => Do(Navigator.DeleteLetter));
             Body.Clear();
             if (Window.Ticket is TicketForm.Square or TicketForm.Wide)

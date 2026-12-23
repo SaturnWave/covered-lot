@@ -21,17 +21,17 @@ namespace CoveredLot.Client
         private const float IconSize = 24f;
         private const float SecondIconSize = 20f;
 
-        private readonly IPhoneTexts _texts;
+        private readonly IPhoneSharing _phone;
         private readonly PageTimer _copied;
 
         // The page's plate COPY, while a page is printed.
         private Option<WordPlate> _copyPlate = Option.None<WordPlate>();
 
-        /// <param name="texts">Where the code goes when it is copied or shared.</param>
-        public CodeToSendView(Navigator navigator, Ink ink, Action screenChanged, IPhoneTexts texts)
+        /// <param name="phone">Where the code goes when it is copied or shared.</param>
+        public CodeToSendView(Navigator navigator, Ink ink, Action screenChanged, IPhoneSharing phone)
             : base(navigator, ink, screenChanged, StyleNames.CodeToSend)
         {
-            _texts = texts;
+            _phone = phone;
             _copied = PageTimer.ForTheWordCopied(this);
         }
 
@@ -87,7 +87,7 @@ namespace CoveredLot.Client
 
         private VisualElement PlatesOf(CodeToSendPicture code)
         {
-            WordPlate share = WordPlate.High(() => _texts.Share(code.SharePlate, code.ToShare));
+            WordPlate share = WordPlate.High(() => _phone.Share(code.SharePlate, code.ToShare));
             share.SetTone(PlateTone.Accent);
             share.Word = code.SharePlate;
             share.SetIcon(Icon.Share, IconSize);
@@ -109,7 +109,7 @@ namespace CoveredLot.Client
 
         private void CopyIt(CodeToSendPicture code)
         {
-            _texts.Copy(code.ToCopy);
+            _phone.Copy(code.ToCopy);
             SayOnTheCopyPlate(code.CopiedPlate);
             _copied.SayLater(() => SayOnTheCopyPlate(code.CopyPlate));
         }

@@ -415,9 +415,9 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void PASTE_types_the_code_that_the_player_copied()
         {
-            var texts = new GameOnlyTexts();
-            texts.Copy("Duel me in Covered Lot! Open DUELS, tap ENTER A CODE and paste this: 7KQ4 MXT8");
-            ScreenHost host = Show(At(DuelSample.Typing), PaperWindow.Phone, texts);
+            var phone = new GameOnlySharing();
+            phone.Copy("Duel me in Covered Lot! Open DUELS, tap ENTER A CODE and paste this: 7KQ4 MXT8");
+            ScreenHost host = Show(At(DuelSample.Typing), PaperWindow.Phone, phone);
 
             Press(host, KeyReading(host, "PASTE"));
 
@@ -427,8 +427,8 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void SHARE_sends_the_code_s_invitation_and_COPY_says_COPIED_for_a_while()
         {
-            var texts = new GameOnlyTexts();
-            ScreenHost host = Show(At(DuelSample.CodeToSend), PaperWindow.Phone, texts);
+            var phone = new GameOnlySharing();
+            ScreenHost host = Show(At(DuelSample.CodeToSend), PaperWindow.Phone, phone);
 
             ClickReading(simulate, host, host.CodeToSend, "SHARE");
             simulate.Click(PlateReading(host.CodeToSend, "COPY"));
@@ -437,8 +437,8 @@ namespace CoveredLot.Tests.EditMode
             simulate.FrameUpdate(LongerThanCopied);
             Settle(simulate, host);
 
-            Assert.That(texts.Shared, Does.EndWith(": 7KQ4 MXT9"), "what is shared");
-            Assert.That(texts.Copied, Is.EqualTo("7KQ4 MXT9"), "what is copied");
+            Assert.That(phone.Shared, Does.EndWith(": 7KQ4 MXT9"), "what is shared");
+            Assert.That(phone.Copied, Is.EqualTo("7KQ4 MXT9"), "what is copied");
             Assert.That(copied, Is.EqualTo(new[] { "SHARE", "COPIED" }), "the plates once the code is copied");
             Assert.That(Texts(host.CodeToSend, StyleNames.ButtonLabel), Is.EqualTo(new[] { "SHARE", "COPY" }), "the plates a while later");
         }

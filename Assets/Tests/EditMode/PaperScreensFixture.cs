@@ -159,19 +159,19 @@ namespace CoveredLot.Tests.EditMode
 
         protected ScreenHost ShowOnAPhone(Navigator navigator) => Show(navigator, PaperWindow.Phone);
 
-        protected ScreenHost Show(Navigator navigator, PaperWindow window) => Show(navigator, window, new GameOnlyTexts());
+        protected ScreenHost Show(Navigator navigator, PaperWindow window) => Show(navigator, window, new GameOnlySharing());
 
-        /// <param name="texts">What is copied, pasted and shared.</param>
-        protected ScreenHost Show(Navigator navigator, PaperWindow window, GameOnlyTexts texts) => Show(navigator, window, texts, Option.None<TestStore>());
+        /// <param name="phone">What is copied, pasted and shared.</param>
+        protected ScreenHost Show(Navigator navigator, PaperWindow window, GameOnlySharing phone) => Show(navigator, window, phone, Option.None<TestStore>());
 
         /// <param name="testStore">The store the shop sells through, whose window the screens show; None for any other.</param>
-        protected ScreenHost Show(Navigator navigator, PaperWindow window, Option<TestStore> testStore) => Show(navigator, window, new GameOnlyTexts(), testStore);
+        protected ScreenHost Show(Navigator navigator, PaperWindow window, Option<TestStore> testStore) => Show(navigator, window, new GameOnlySharing(), testStore);
 
-        private ScreenHost Show(Navigator navigator, PaperWindow window, GameOnlyTexts texts, Option<TestStore> testStore)
+        private ScreenHost Show(Navigator navigator, PaperWindow window, GameOnlySharing phone, Option<TestStore> testStore)
         {
             pixelsPerPoint = window.PixelsPerUnit;
             panelSize = window.Size;
-            var host = new ScreenHost(navigator, BuildKind.Release, Option.None<IPlayDataChoice>(), texts, testStore);
+            var host = new ScreenHost(navigator, BuildKind.Release, Option.None<IPlayDataChoice>(), phone, testStore);
             rootVisualElement.Add(host);
             host.Pad(window.Insets);
             Settle(simulate, host);

@@ -6,7 +6,7 @@ using UnityEngine.Android;
 namespace CoveredLot.Client
 {
     /// <summary>The phone's own clipboard and its sheet for sharing. The editor has no such sheet, so what is shared there is copied.</summary>
-    internal sealed class PhoneTexts : IPhoneTexts
+    internal sealed class PhoneSharing : IPhoneSharing
     {
         public string Copied => GUIUtility.systemCopyBuffer ?? string.Empty;
 

@@ -132,26 +132,26 @@ namespace CoveredLot.Client
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
         /// <param name="playData">The play data's consent, which the consent screen and Test data ask and show; None shows neither.</param>
         public ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData)
-            : this(navigator, build, playData, new GameOnlyTexts())
+            : this(navigator, build, playData, new GameOnlySharing())
         {
         }
 
         /// <param name="navigator">The game's screen flow.</param>
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
         /// <param name="playData">The play data's consent, which the consent screen and Test data ask and show; None shows neither.</param>
-        /// <param name="texts">Where a friend's code goes and comes from when it is copied, shared or pasted.</param>
-        public ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneTexts texts)
-            : this(navigator, build, playData, texts, Option.None<TestStore>())
+        /// <param name="phone">What the player copies, pastes and shares passes through it.</param>
+        public ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneSharing phone)
+            : this(navigator, build, playData, phone, Option.None<TestStore>())
         {
         }
 
         /// <param name="navigator">The game's screen flow.</param>
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
         /// <param name="playData">The play data's consent, which the consent screen and Test data ask and show; None shows neither.</param>
-        /// <param name="texts">Where a friend's code goes and comes from when it is copied, shared or pasted.</param>
+        /// <param name="phone">What the player copies, pastes and shares passes through it.</param>
         /// <param name="testStore">The store the shop sells through in a development build, whose window the screens show; None for any other.</param>
-        public ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneTexts texts, Option<TestStore> testStore)
-            : this(navigator, build, playData, texts, testStore, DevOverlay.Shown)
+        public ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneSharing phone, Option<TestStore> testStore)
+            : this(navigator, build, playData, phone, testStore, DevOverlay.Shown)
         {
         }
 
@@ -162,13 +162,13 @@ namespace CoveredLot.Client
         /// <param name="navigator">The game's screen flow.</param>
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
         /// <param name="identity">Whether the settings show the tester's tag.</param>
-        /// <param name="texts">Where a friend's code goes and comes from when it is copied, shared or pasted.</param>
-        public ScreenHost(Navigator navigator, BuildKind build, TesterIdentity identity, IPhoneTexts texts)
+        /// <param name="phone">What the player copies, pastes and shares passes through it.</param>
+        public ScreenHost(Navigator navigator, BuildKind build, TesterIdentity identity, IPhoneSharing phone)
             : this(
                 navigator,
                 build,
                 Option.None<IPlayDataChoice>(),
-                texts,
+                phone,
                 Option.None<TestStore>(),
                 DevOverlay.Shown,
                 identity,
@@ -183,7 +183,7 @@ namespace CoveredLot.Client
                 navigator,
                 build,
                 Option.None<IPlayDataChoice>(),
-                new GameOnlyTexts(),
+                new GameOnlySharing(),
                 Option.None<TestStore>(),
                 DevOverlay.Shown,
                 identity,
@@ -192,8 +192,8 @@ namespace CoveredLot.Client
         {
         }
 
-        private ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneTexts texts, Option<TestStore> testStore, DevOverlay overlay)
-            : this(navigator, build, playData, texts, testStore, overlay, TesterIdentity.Shown, Copy.NoticeLink, UnityEngine.Application.OpenURL)
+        private ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneSharing phone, Option<TestStore> testStore, DevOverlay overlay)
+            : this(navigator, build, playData, phone, testStore, overlay, TesterIdentity.Shown, Copy.NoticeLink, UnityEngine.Application.OpenURL)
         {
         }
 
@@ -201,7 +201,7 @@ namespace CoveredLot.Client
             Navigator navigator,
             BuildKind build,
             Option<IPlayDataChoice> playData,
-            IPhoneTexts texts,
+            IPhoneSharing phone,
             Option<TestStore> testStore,
             DevOverlay overlay,
             TesterIdentity identity,
@@ -228,8 +228,8 @@ namespace CoveredLot.Client
             _leagueClosed = new LeagueClosedView(navigator, _ink, Repaint);
             _duels = new DuelsView(navigator, _ink, Repaint);
             _friendDuel = new FriendDuelView(navigator, _ink, Repaint);
-            _codeToSend = new CodeToSendView(navigator, _ink, Repaint, texts);
-            _typingCode = new TypingCodeView(navigator, _ink, Repaint, texts);
+            _codeToSend = new CodeToSendView(navigator, _ink, Repaint, phone);
+            _typingCode = new TypingCodeView(navigator, _ink, Repaint, phone);
             _duelEnded = new DuelEndedView(navigator, _ink, Repaint);
             _ratingBoard = new RatingBoardView(navigator, _ink, Repaint);
             _replay = new ReplayView(navigator, _ink, Repaint);
@@ -377,7 +377,7 @@ namespace CoveredLot.Client
 
         /// <param name="testStore">The store the shop sells through, whose slip the screens show; None for any other.</param>
         internal static ScreenHost ForCaptures(Navigator navigator, Option<TestStore> testStore) =>
-            new(navigator, BuildKind.Development, Option.None<IPlayDataChoice>(), new GameOnlyTexts(), testStore, DevOverlay.Hidden);
+            new(navigator, BuildKind.Development, Option.None<IPlayDataChoice>(), new GameOnlySharing(), testStore, DevOverlay.Hidden);
 
         /// <summary>
         /// Shows the rules while they are open, then the play data's view while it covers the screen (<see cref="DataOver"/>),

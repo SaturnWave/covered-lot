@@ -22,9 +22,6 @@ export LC_ALL=C LANG=C
 set -euo pipefail
 
 readonly ACTIVITY=com.saturnwave.deduce.CoveredLotActivity
-# The activity's class as a dex file names it: a type descriptor, L, the name with / for each dot, and ;.
-readonly ACTIVITY_DESCRIPTOR="L${ACTIVITY//.//};"
-readonly ANDROID_NAMESPACE='http://schemas.android.com/apk/res/android:'
 # ActivityInfo.SCREEN_ORIENTATION_FULL_USER.
 readonly FULL_USER=13
 # ActivityInfo.CONFIG_ORIENTATION 0x80, CONFIG_SCREEN_LAYOUT 0x100, CONFIG_SCREEN_SIZE 0x400,
@@ -33,42 +30,8 @@ readonly DISPLAY_CHANGES=$((0x1d80))
 # ApplicationInfo.CATEGORY_GAME, which aapt2 shows for android:appCategory="game".
 readonly GAME_CATEGORY=0
 
-if [ "$#" -ne 2 ]; then
-  echo "usage: tools/check-orientation.sh <aapt2> <apk>"
-  exit 2
-fi
-aapt2="$1"
-apk="$2"
-if [ ! -x "$aapt2" ]; then
-  echo "there is no aapt2 at '$aapt2'"
-  exit 2
-fi
-if [ ! -f "$apk" ]; then
-  echo "there is no APK at '$apk'"
-  exit 2
-fi
-apk="$(cygpath -m "$apk" 2> /dev/null || echo "$apk")"
-
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-
-# dump <file> <what> <arguments...>: writes what aapt2 dumps of the APK to the file, carriage returns taken out. When
-# aapt2 fails, the script ends with exit code 2, naming the dump and giving the start of aapt2's own message.
-dump() {
-  local file="$1"
-  shift
-  if ! MSYS_NO_PATHCONV=1 "$aapt2" dump "$@" "$apk" > "$work/dump.txt" 2> "$work/errors.txt"; then
-    echo "aapt2 dump $1 failed: $(tr -d '\r' < "$work/errors.txt" | head -n 3 | tr '\n' ' ')"
-    exit 2
-  fi
-  tr -d '\r' < "$work/dump.txt" > "$file"
-}
-
-# fail <reason>: ends the script with exit code 1, for this reason the APK does not hold Q176's rule.
-fail() {
-  echo "$1"
-  exit 1
-}
+source tools/apk-xml.sh
+open_apk "$@"
 
 # The manifest's facts, a line for each: "application <attribute> <value>" for the application element's android
 # attributes, "activity <n> <attribute> <value>" for those of the n-th activity, and "launcher <n>" when the n-th
@@ -128,8 +91,4 @@ changes="$(value_of "$activity" configChanges)"
 category="$(value_of application appCategory)"
 [ "$category" = "$GAME_CATEGORY" ] || fail "its application's appCategory is '${category:-nothing}', not game ($GAME_CATEGORY)"
 
-if ! unzip -p "$apk" 'classes*.dex' > "$work/classes.dex" 2> "$work/errors.txt"; then
-  echo "unzip could not read the APK's dex files: $(tr -d '\r' < "$work/errors.txt" | head -n 3 | tr '\n' ' ')"
-  exit 2
-fi
-grep -q -a -F "$ACTIVITY_DESCRIPTOR" "$work/classes.dex" || fail "the APK's dex files hold no class $ACTIVITY"
+need_class "$ACTIVITY"
