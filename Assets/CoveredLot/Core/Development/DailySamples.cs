@@ -45,6 +45,18 @@ namespace CoveredLot.Core.Development
             return new DailyDesk(new Books(BookOf(sample, board)), new Server(answer), () => Noon, StoppedClock.Instance);
         }
 
+        /// <summary>
+        /// The desk of a player with these days behind them at this time, for the league's samples: today's lot is solved at par
+        /// when the days say so, and still to be played otherwise.
+        /// </summary>
+        internal static DailyDesk DeskOver(DailyDays days, UtcInstant now, ILevelTexts texts)
+        {
+            DailyBook book = days.Of(now.Day) == DailyMark.SolvedForThreePoints
+                ? Counted(days, BoardFrom(texts), DailyEnd.Won, Par)
+                : Book(days, Option.None<DailyTry>());
+            return new DailyDesk(new Books(book), new Server(Option.None<DailyAnswer>()), () => now, StoppedClock.Instance);
+        }
+
         private static TestSave SaveUpTo(int lastWon)
         {
             TestSave save = TestSave.Start(new TestPlayer.Owner(TestForm.A));
@@ -98,16 +110,17 @@ namespace CoveredLot.Core.Development
             DailySample.FirstDay => DailyBook.Empty,
             DailySample.NotPlayed or DailySample.Offline => Book(DaysToYesterday(), Option.None<DailyTry>()),
             DailySample.TryOpen => Book(DaysToYesterday(), Option.Some<DailyTry>(new DailyTry.Open(LotOf(board), new GameSession(LotOf(board).Entry).Kept))),
-            DailySample.Solved => Counted(DailyMark.SolvedForThreePoints, board, DailyEnd.Won, Par),
-            DailySample.NotSolved => Counted(DailyMark.NotSolved, board, DailyEnd.Failed, Bays),
-            DailySample.SolvedLater => Counted(DailyMark.SolvedLater, board, DailyEnd.Failed, Bays),
+            DailySample.Solved => Counted(DaysWithToday(DailyMark.SolvedForThreePoints), board, DailyEnd.Won, Par),
+            DailySample.NotSolved => Counted(DaysWithToday(DailyMark.NotSolved), board, DailyEnd.Failed, Bays),
+            DailySample.SolvedLater => Counted(DaysWithToday(DailyMark.SolvedLater), board, DailyEnd.Failed, Bays),
             _ => throw new ArgumentOutOfRangeException(nameof(sample), sample, "Not a sample of the Daily Lot."),
         };
 
-        private static DailyBook Counted(DailyMark today, ServedBoard board, DailyEnd end, int peak)
+        /// <summary>The book of a player whose first try at today's lot the server has counted; the days hold today's mark.</summary>
+        private static DailyBook Counted(DailyDays days, ServedBoard board, DailyEnd end, int peak)
         {
             var result = new DailyResult(end, new Peak(new CapacityCount(peak)), board.Par);
-            return Book(DaysToYesterday().With(DayOf(Today), today), Option.Some<DailyTry>(new DailyTry.Counted(LotOf(board), result, EveryonesFirstTries())));
+            return Book(days, Option.Some<DailyTry>(new DailyTry.Counted(LotOf(board), result, EveryonesFirstTries())));
         }
 
         private static DailyBook Book(DailyDays days, Option<DailyTry> newest) => new(pageSeen: true, days, newest, Option.None<DailyTry.Ended>());
@@ -123,6 +136,8 @@ namespace CoveredLot.Core.Development
         private static DailyDays DaysToYesterday() => DailyDays.Kept(DayOf(FirstDayPlayed), MarksToYesterday).TryGet(out DailyDays? days)
             ? days
             : throw new InvalidOperationException("The samples' marks are none.");
+
+        private static DailyDays DaysWithToday(DailyMark today) => DaysToYesterday().With(DayOf(Today), today);
 
         private static UtcDay DayOf(string key) => DailyLevel.DayOf(key).TryGet(out UtcDay day)
             ? day

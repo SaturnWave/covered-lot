@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Layout;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Pictures;
@@ -273,13 +275,13 @@ namespace CoveredLot.Core.Tests
             open.LeaveDaily();
             JObject figures = Figures(failed: 3, conceded: 0, 1);
 
-            Assert.Equal("17 NOT PLAYED YET covered NEW", Ticket(DailyTicketPicture.Of(KeptDailyBooks.Ticket(book: null))));
-            Assert.Equal("17 TRY IS OPEN covered", Ticket(DailyTicketPicture.Of(Held(Assert.IsType<AppScreen.Home>(open.Screen).DailyTicket))));
-            Assert.Equal("17 SOLVED Three", Ticket(DailyTicketPicture.Of(KeptDailyBooks.Ticket(Counted(Today, "5", AtPar, figures)))));
-            Assert.Equal("17 NOT SOLVED", Ticket(DailyTicketPicture.Of(KeptDailyBooks.Ticket(Counted(Today, "1", Failed, figures)))));
-            Assert.Equal("17 SOLVED LATER", Ticket(DailyTicketPicture.Of(KeptDailyBooks.Ticket(Counted(Today, "2", Failed, figures)))));
-            Assert.Equal("1 NOT PLAYED YET covered", Ticket(DailyTicketPicture.Of(KeptDailyBooks.Ticket(Days("2026-12-31", "5"), day: "2027-01-01"))));
-            Assert.Equal("DAILY LOT", DailyTicketPicture.Of(KeptDailyBooks.Ticket(book: null)).Name);
+            Assert.Equal("17 NOT PLAYED YET covered NEW", Ticket(TicketOf(KeptDailyBooks.Ticket(book: null))));
+            Assert.Equal("17 TRY IS OPEN covered", Ticket(TicketOf(Held(Assert.IsType<AppScreen.Home>(open.Screen).DailyTicket))));
+            Assert.Equal("17 SOLVED Three", Ticket(TicketOf(KeptDailyBooks.Ticket(Counted(Today, "5", AtPar, figures)))));
+            Assert.Equal("17 NOT SOLVED", Ticket(TicketOf(KeptDailyBooks.Ticket(Counted(Today, "1", Failed, figures)))));
+            Assert.Equal("17 SOLVED LATER", Ticket(TicketOf(KeptDailyBooks.Ticket(Counted(Today, "2", Failed, figures)))));
+            Assert.Equal("1 NOT PLAYED YET covered", Ticket(TicketOf(KeptDailyBooks.Ticket(Days("2026-12-31", "5"), day: "2027-01-01"))));
+            Assert.Equal("DAILY LOT", TicketOf(KeptDailyBooks.Ticket(book: null)).Name);
         }
 
         [Fact]
@@ -306,7 +308,7 @@ namespace CoveredLot.Core.Tests
                 Picture(Refused(Today, "5", AtPar)),
                 SlipPicture.Of(LeavingTheTry.StaysOpen),
                 SlipPicture.Of(LeavingTheTry.IsLost),
-                DailyTicketPicture.Of(KeptDailyBooks.Ticket(book: null)),
+                TicketOf(KeptDailyBooks.Ticket(book: null)),
             };
 
             IReadOnlyList<string> strings = PictureStrings.Of(pictures);
@@ -314,6 +316,8 @@ namespace CoveredLot.Core.Tests
             Assert.True(strings.Count > 100, "The walk found only " + Number(strings.Count) + " strings.");
             Assert.Empty(strings.SelectMany(text => CopyRules.BrokenBy(text).Select(rule => "'" + text + "' " + rule)));
         }
+
+        private static DailyTicketPicture TicketOf(DailyPage page) => DailyTicketPicture.Of(page, Option.None<LeagueInShort>());
 
         private static DailyPicture Picture(JObject? book) => DailyPicture.Of(Page(book));
 

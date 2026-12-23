@@ -3,6 +3,7 @@ using System.IO;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -114,7 +115,8 @@ namespace CoveredLot.Client
                 NoAttemptLog.Instance,
                 NoOfferBook.Instance,
                 AnalystOnTheSpot.Instance,
-                Option.Some(DailySamples.DeskOf(sample, texts)));
+                Option.Some(DailySamples.DeskOf(sample, texts)),
+                Option.None<LeagueDesk>());
         }
     }
 }

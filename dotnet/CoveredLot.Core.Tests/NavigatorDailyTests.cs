@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
@@ -485,9 +486,10 @@ namespace CoveredLot.Core.Tests
                 new RecordingAttemptLog(_told),
                 new RecordingOfferBook(_told),
                 new LaterAnalyst(),
-                Option.Some(desk))
+                Option.Some(desk),
+                Option.None<LeagueDesk>())
             {
-                DailyChanged = () => _changes++,
+                ScreenUpdated = () => _changes++,
             };
         }
 

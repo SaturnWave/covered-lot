@@ -4,6 +4,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Testing;
 using CoveredLot.Online;
@@ -110,7 +111,8 @@ namespace CoveredLot.Client
                 playData,
                 playData.Offers,
                 analyst,
-                Option.Some(DailyDeskIn(folder, playData)));
+                Option.Some(DailyDeskIn(folder, playData)),
+                Option.None<LeagueDesk>());
             _navigator = navigator;
             _screens = new DocumentScreens(document, navigator, build, playData);
             navigator.ComesToTheFront();

@@ -1,5 +1,6 @@
 using System;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using PuzzleCore;
 
@@ -8,12 +9,12 @@ namespace CoveredLot.Core.Pictures
     /// <summary>
     /// What the Daily Lot's page shows (Q182), as the design the user picked draws it (Q199,
     /// docs/design-q198/pick/daily.html): the day's ticket with its date, what stands on it, everyone's first tries once the
-    /// player's has ended, the player's days, the page's plate, and the slip that lies over the page when there is no lot to
-    /// play. It holds every string the page shows.
+    /// player's has ended, the player's days, the league's plate and the page's own, and the slip that lies over the page when
+    /// there is no lot to play. It holds every string the page shows.
     /// </summary>
     public sealed class DailyPicture
     {
-        private DailyPicture(DailyPage page, DailyNotice notice)
+        private DailyPicture(DailyPage page, DailyNotice notice, Option<LeagueInShort> league)
         {
             CalendarDate date = CalendarDate.Of(page.Day);
             Weekday = Copy.NameOf(date.Weekday);
@@ -22,6 +23,7 @@ namespace CoveredLot.Core.Pictures
             Face = DailyFacePicture.Of(page.Standing);
             Everyone = page.Standing is DailyStanding.Played played ? Option.Some(EveryonePicture.Of(played)) : Option.None<EveryonePicture>();
             Days = DailyDaysPicture.Of(page);
+            League = LeaguePlatePicture.Of(league, page);
             IsAsking = notice == DailyNotice.Asking;
             Plate = page.Standing switch
             {
@@ -59,6 +61,9 @@ namespace CoveredLot.Core.Pictures
 
         public DailyDaysPicture Days { get; }
 
+        /// <summary>The league's plate over the page's own; None for a player the league shows nothing of.</summary>
+        public Option<LeaguePlatePicture> League { get; }
+
         /// <summary>The page's plate: "PLAY", "CONTINUE" or "PLAY AGAIN".</summary>
         public string Plate { get; }
 
@@ -71,6 +76,6 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The slip over the page; None when nothing is to be said.</summary>
         public Option<SlipPicture> Slip { get; }
 
-        public static DailyPicture Of(AppScreen.Daily screen) => new(screen.Page, screen.Notice);
+        public static DailyPicture Of(AppScreen.Daily screen) => new(screen.Page, screen.Notice, screen.LeagueInShort);
     }
 }

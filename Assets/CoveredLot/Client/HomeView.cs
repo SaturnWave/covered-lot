@@ -510,7 +510,7 @@ namespace CoveredLot.Client
             LayWithTicket(home.DailyTicket.HasValue);
             if (home.DailyTicket.TryGet(out DailyPage? today))
             {
-                _ticket.Show(DailyTicketPicture.Of(today));
+                _ticket.Show(DailyTicketPicture.Of(today, home.LeagueInShort));
             }
         }
 

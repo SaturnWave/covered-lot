@@ -171,7 +171,7 @@ namespace CoveredLot.Client
             RegisterCallback<GeometryChangedEvent>(_ => FollowTheWindow());
             schedule.Execute(Tick).Every(0);
             ApplySettings();
-            _navigator.DailyChanged = Repaint;
+            _navigator.ScreenUpdated = Repaint;
             Repaint();
         }
 

@@ -7,10 +7,10 @@ namespace CoveredLot.Core.Pictures
     /// <summary>What a press on a slip's plate does. Closed set.</summary>
     public enum SlipAct
     {
-        /// <summary>Asks the server for the day's lot once more.</summary>
+        /// <summary>Asks the server once more, for the day's lot or for the league's table.</summary>
         TryAgain,
 
-        /// <summary>Puts the slip away.</summary>
+        /// <summary>Puts the slip away, or leaves the page that has nothing to show without the answer.</summary>
         Back,
 
         /// <summary>Goes on with the try in play.</summary>
@@ -92,6 +92,15 @@ namespace CoveredLot.Core.Pictures
         internal static SlipPicture NoConnection { get; } = new(
             Copy.NoConnection,
             ReadOnlyArray.Of(Copy.NoConnectionStart, Copy.NoConnectionEnd),
+            Copy.LevelsNeedNoConnection,
+            ReadOnlyArray.Of(
+                new SlipPlate(SlipAct.TryAgain, SlipPlateLook.Main, Copy.TryAgain),
+                new SlipPlate(SlipAct.Back, SlipPlateLook.Plain, Copy.Caps(Copy.Back))));
+
+        /// <summary>No answer came with the league's table.</summary>
+        internal static SlipPicture NoTable { get; } = new(
+            Copy.NoConnection,
+            ReadOnlyArray.Of(Copy.LeagueTableNeeds, Copy.NoConnectionEnd),
             Copy.LevelsNeedNoConnection,
             ReadOnlyArray.Of(
                 new SlipPlate(SlipAct.TryAgain, SlipPlateLook.Main, Copy.TryAgain),

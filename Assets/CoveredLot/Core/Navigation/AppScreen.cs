@@ -1,6 +1,7 @@
 using System;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Session;
 using PuzzleCore;
 
@@ -8,9 +9,9 @@ namespace CoveredLot.Core.Navigation
 {
     /// <summary>
     /// The screen the game shows (design section 7): the first launch's code screen (P12), the problem screen when the
-    /// catalogue did not load, the home screen (P12), the level list, a level in play, or the Daily Lot's page and a try at
-    /// its lot (Q182). The end card is no screen of its own: the play screen shows it whenever its session's outcome is not
-    /// InPlay. Closed; only the navigator makes screens.
+    /// catalogue did not load, the home screen (P12), the level list, a level in play, the Daily Lot's page and a try at its
+    /// lot (Q182), or the league's pages (Q199). The end card is no screen of its own: the play screen shows it whenever its
+    /// session's outcome is not InPlay. Closed; only the navigator makes screens.
     /// </summary>
     public abstract class AppScreen
     {
@@ -46,7 +47,7 @@ namespace CoveredLot.Core.Navigation
         /// </summary>
         public sealed class Home : AppScreen
         {
-            internal Home(Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars, bool playsInOrder, Option<DailyPage> dailyTicket)
+            internal Home(Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars, bool playsInOrder, Option<DailyPage> dailyTicket, Option<LeagueInShort> league)
             {
                 Next = next;
                 Levels = levels;
@@ -54,6 +55,7 @@ namespace CoveredLot.Core.Navigation
                 Stars = stars;
                 PlaysInOrder = playsInOrder;
                 DailyTicket = dailyTicket;
+                LeagueInShort = league;
             }
 
             /// <summary>The level Play opens; None once every level is done.</summary>
@@ -73,6 +75,9 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>Today's Daily Lot, which its ticket shows in short and opens (Q182); None while it is not open to the player.</summary>
             public Option<DailyPage> DailyTicket { get; }
+
+            /// <summary>How the player stands in the league, whose place the ticket shows; None when nothing of it shows.</summary>
+            public Option<LeagueInShort> LeagueInShort { get; }
 
             /// <summary>
             /// How the strip shows the level's cell (Q181): the next level's cream; passed, with its stars, for a level before
@@ -144,15 +149,19 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The Daily Lot's page (Q182): a day as the player stands with it, and what the page says over it.</summary>
         public sealed class Daily : AppScreen
         {
-            internal Daily(DailyPage page, DailyNotice notice)
+            internal Daily(DailyPage page, DailyNotice notice, Option<LeagueInShort> league)
             {
                 Page = page;
                 Notice = notice;
+                LeagueInShort = league;
             }
 
             public DailyPage Page { get; }
 
             public DailyNotice Notice { get; }
+
+            /// <summary>How the player stands in the league, which the page's plate shows in short and opens (Q199); None when nothing of it shows.</summary>
+            public Option<LeagueInShort> LeagueInShort { get; }
         }
 
         /// <summary>A try at a day's lot in play (Q182): the first, which counts, or a practice.</summary>
@@ -161,6 +170,63 @@ namespace CoveredLot.Core.Navigation
             internal PlayingDaily(DailyPlay play) => Play = play;
 
             public DailyPlay Play { get; }
+        }
+
+        /// <summary>
+        /// The page that tells how the league works, once, and asks whether the player is in (Q190). It has no way back but its
+        /// two answers.
+        /// </summary>
+        public sealed class LeagueIntro : AppScreen
+        {
+            internal LeagueIntro(LeagueWayBack back) => Back = back;
+
+            /// <summary>Where the player goes on to when they stay out, and where the league's page leads back to when they are in.</summary>
+            public LeagueWayBack Back { get; }
+        }
+
+        /// <summary>The league's page (Q184 to Q190): the present week or month as the player stands in it, and over it, while they choose one, their sign.</summary>
+        public sealed class League : AppScreen
+        {
+            internal League(LeaguePage page, LeagueWayBack back)
+                : this(page, back, Option.None<SignChoice>())
+            {
+            }
+
+            internal League(LeaguePage page, LeagueWayBack back, SignChoice choice)
+                : this(page, back, Option.Some(choice))
+            {
+            }
+
+            private League(LeaguePage page, LeagueWayBack back, Option<SignChoice> choice)
+            {
+                Page = page;
+                Back = back;
+                Choice = choice;
+            }
+
+            public LeaguePage Page { get; }
+
+            public LeagueWayBack Back { get; }
+
+            /// <summary>The sign the player is choosing; None while they are not.</summary>
+            public Option<SignChoice> Choice { get; }
+
+            internal bool IsChoosingSign => Choice.HasValue;
+        }
+
+        /// <summary>What a closed league period came to for the player, shown once.</summary>
+        public sealed class LeagueClosed : AppScreen
+        {
+            internal LeagueClosed(ClosedPeriod closed, LeagueWayBack back)
+            {
+                Closed = closed;
+                Back = back;
+            }
+
+            public ClosedPeriod Closed { get; }
+
+            /// <summary>Where the present period's page, which comes next, leads back to.</summary>
+            public LeagueWayBack Back { get; }
         }
     }
 }

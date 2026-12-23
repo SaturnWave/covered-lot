@@ -1,5 +1,6 @@
 using System;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
 using PuzzleCore;
@@ -8,13 +9,16 @@ namespace CoveredLot.Core.Pictures
 {
     /// <summary>
     /// The Daily Lot's ticket on the home screen (Q182), as the design the user picked draws it
-    /// (docs/design-q198/pick/home.html): the day's number and how the player stands with its lot. The league's place takes
-    /// the number's room once the league's page is in the game.
+    /// (docs/design-q198/pick/home.html): the player's place in this week's league, or the day's number before they have one,
+    /// and how they stand with the day's lot.
     /// </summary>
     public sealed class DailyTicketPicture
     {
-        private DailyTicketPicture(DailyPage page)
+        private DailyTicketPicture(DailyPage page, Option<LeagueInShort> league)
         {
+            LeaguePlace = league.TryGet(out LeagueInShort? standing) && standing is LeagueInShort.Placed placed
+                ? Option.Some(new PlacePicture(placed.Place, placed.Size))
+                : Option.None<PlacePicture>();
             DayOfMonth = Copy.DailyNumber(CalendarDate.Of(page.Day).DayOfMonth);
             Badge = page.IsNew ? Option.Some(Copy.NewBadge) : Option.None<string>();
             IsCovered = !(page.Standing is DailyStanding.Played);
@@ -34,6 +38,12 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The day's number: "17".</summary>
         public string DayOfMonth { get; }
 
+        /// <summary>The player's place in this week's league, which stands where the day's number stands without one.</summary>
+        public Option<PlacePicture> LeaguePlace { get; }
+
+        /// <summary>"LEAGUE", beside the place.</summary>
+        public string League { get; } = Copy.LeagueTitle;
+
         /// <summary>How the player stands with the day's lot: "NOT PLAYED YET".</summary>
         public string State { get; }
 
@@ -46,6 +56,6 @@ namespace CoveredLot.Core.Pictures
         /// <summary>"NEW", until the player has been on the Daily Lot's page; None after.</summary>
         public Option<string> Badge { get; }
 
-        public static DailyTicketPicture Of(DailyPage page) => new(page);
+        public static DailyTicketPicture Of(DailyPage page, Option<LeagueInShort> league) => new(page, league);
     }
 }

@@ -79,6 +79,15 @@ namespace CoveredLot.Core.Leagues
             : _book.Month.TryGet(out LeagueTable.Standings? month) ? Option.Some(new LeagueStanding.Ranked(month).You)
             : Option.None<LeagueRow>();
 
+        /// <summary>How the player stands this week, in short; None when nothing of the league shows for them, as they stay out.</summary>
+        public Option<LeagueInShort> InShort => Membership switch
+        {
+            LeagueMembership.NotAsked => Option.Some<LeagueInShort>(new LeagueInShort.NotTold()),
+            LeagueMembership.In => Option.Some(PlaceThisWeek()),
+            LeagueMembership.Leaving or LeagueMembership.Out => Option.None<LeagueInShort>(),
+            _ => throw new InvalidOperationException("The desk has nothing in short for this membership."),
+        };
+
         /// <summary>The present period of the kind as its page shows it.</summary>
         public LeaguePage PageOf(LeagueKind kind)
         {
@@ -165,6 +174,17 @@ namespace CoveredLot.Core.Leagues
 
         /// <summary>Tells the server what it has not heard yet of the player's choices. Called whenever the player comes by.</summary>
         public void SendWaiting() => CallNext();
+
+        private LeagueInShort PlaceThisWeek()
+        {
+            if (!_book.TableOf(LeagueSpan.Of(LeagueKind.Weekly, _daily.Today)).TryGet(out LeagueTable.Standings? table))
+            {
+                return new LeagueInShort.NoPlaceYet();
+            }
+
+            LeagueRow you = new LeagueStanding.Ranked(table).You;
+            return new LeagueInShort.Placed(you.Place, table.Rows.Count, you.Points);
+        }
 
         private LeagueStanding StandingIn(LeagueSpan span)
         {

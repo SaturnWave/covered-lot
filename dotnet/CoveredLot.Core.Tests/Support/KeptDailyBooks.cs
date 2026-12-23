@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
@@ -85,7 +86,8 @@ namespace CoveredLot.Core.Tests.Support
                 new RecordingAttemptLog(),
                 new RecordingOfferBook(),
                 new LaterAnalyst(),
-                Option.Some(desk));
+                Option.Some(desk),
+                Option.None<LeagueDesk>());
         }
 
         /// <summary>The ticket on the owner's home over the book.</summary>

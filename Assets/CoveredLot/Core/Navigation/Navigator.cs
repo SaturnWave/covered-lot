@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Testing;
@@ -136,9 +137,9 @@ namespace CoveredLot.Core.Navigation
         {
         }
 
-        /// <summary>The game's navigator with no Daily Lot.</summary>
+        /// <summary>The game's navigator with no Daily Lot and no league.</summary>
         public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst)
-            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, Option.None<DailyDesk>())
+            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, Option.None<DailyDesk>(), Option.None<LeagueDesk>())
         {
         }
 
@@ -147,9 +148,9 @@ namespace CoveredLot.Core.Navigation
         /// records take their times from <paramref name="clock"/>; it tells <paramref name="attempts"/> each attempt it
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player the Daily Lot of
-        /// <paramref name="daily"/> once it is open to them.
+        /// <paramref name="daily"/>, with the league of <paramref name="league"/> on it, once it is open to them.
         /// </summary>
-        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Option<DailyDesk> daily)
+        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Option<DailyDesk> daily, Option<LeagueDesk> league)
         {
             _clock = clock;
             _attempts = attempts;
@@ -159,6 +160,12 @@ namespace CoveredLot.Core.Navigation
             if (daily.TryGet(out DailyDesk? desk))
             {
                 Follow(desk);
+            }
+
+            _league = league;
+            if (league.TryGet(out LeagueDesk? leagueDesk))
+            {
+                Follow(leagueDesk);
             }
 
             _install = Option.Some(new Install(saves, catalogueOf, owner));
@@ -182,6 +189,7 @@ namespace CoveredLot.Core.Navigation
             _book = NoOfferBook.Instance;
             _analyst = AnalystOnTheSpot.Instance;
             _daily = Option.None<DailyDesk>();
+            _league = Option.None<LeagueDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }
@@ -533,11 +541,13 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// Leaves the level: the home screen when <see cref="LeavesHome"/>, with a tester's next level as the save keeps it,
         /// or the level list. On the problem or code screen it changes nothing, as neither has a place to go back to, nor on
-        /// the Daily Lot's screens, which have their own ways back (<see cref="LeaveTheTry"/>, <see cref="LeaveDaily"/>).
+        /// the Daily Lot's screens and the league's, which have their own ways back (<see cref="LeaveTheTry"/>,
+        /// <see cref="LeaveDaily"/>, <see cref="LeaveLeague"/>).
         /// </summary>
         public void BackToList()
         {
             if (Screen is AppScreen.Problems or AppScreen.FirstLaunch or AppScreen.Daily or AppScreen.PlayingDaily
+                    or AppScreen.LeagueIntro or AppScreen.League or AppScreen.LeagueClosed
                 || !_list.TryGet(out AppScreen.LevelList? list))
             {
                 return;
@@ -677,7 +687,7 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// The player's home screen: a tester's next level, or the first level the owner has not won (Q179), None once past
         /// the last; Level 1 for its attract lot; whether its passed levels' cells play nothing, as a tester's do (Q181); and
-        /// today's Daily Lot, once it is open to the player.
+        /// today's Daily Lot and the player's league, once they are open to them.
         /// </summary>
         private AppScreen.Home HomeScreen()
         {
@@ -687,7 +697,7 @@ namespace CoveredLot.Core.Navigation
                 : _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
             Option<CatalogueEntry> attract = levels >= 1 ? Option.Some(Entries[1]) : Option.None<CatalogueEntry>();
             Option<DailyPage> daily = OpenDaily.TryGet(out DailyDesk? desk) ? Option.Some(desk.PageOf(desk.Today)) : Option.None<DailyPage>();
-            return new AppScreen.Home(next, levels, attract, _stars, PlaysInOrder, daily);
+            return new AppScreen.Home(next, levels, attract, _stars, PlaysInOrder, daily, LeagueNow);
         }
 
         /// <summary>

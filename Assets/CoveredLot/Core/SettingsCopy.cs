@@ -5,9 +5,10 @@ namespace CoveredLot.Core
     /// <summary>
     /// The settings screen's words (P12 item 11): its heading, and for each of the three settings the user's design gives
     /// (U18: how a piece is sent out, the motion speed and reduce motion) the name the design's settings panel gives it and
-    /// the words of its choices. The user's design shows no such screen, so these are plain words for the greybox; the user
-    /// decides the final ones in P15, item 0 (Q128). Every word keeps the text rules, which allow printable ASCII only, so
-    /// the speed reads in percent rather than as the design's 1.00×, and its steps are words rather than signs.
+    /// the words of its choices, with the league's switch after them. The user's design shows no such screen, so these are
+    /// plain words for the greybox; the user decides the final ones in P15, item 0 (Q128). Every word keeps the text rules,
+    /// which allow printable ASCII only, so the speed reads in percent rather than as the design's 1.00×, and its steps are
+    /// words rather than signs.
     /// </summary>
     public static partial class Copy
     {
@@ -40,6 +41,15 @@ namespace CoveredLot.Core
 
         /// <summary>Reduce motion is on: a motion lasts at most 120 ms, and the stage fades in place of flights.</summary>
         public const string ReduceMotionOn = "On";
+
+        /// <summary>The heading of whether the player is in the league (Q190), shown once they have been told how it works.</summary>
+        public const string LeagueHeading = "League";
+
+        /// <summary>The player stays out of the league, and leaves it if they were in.</summary>
+        public const string LeagueOff = "Off";
+
+        /// <summary>The player is in the league.</summary>
+        public const string LeagueOn = "On";
 
         /// <summary>The motion speed in percent of the design's speed: "100%", "25%", "150%".</summary>
         public static string SpeedText(MotionSpeed speed) => Number(speed.Percent) + "%";

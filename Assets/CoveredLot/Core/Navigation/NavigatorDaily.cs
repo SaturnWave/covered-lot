@@ -1,6 +1,7 @@
 using System;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleCore.Rules;
@@ -29,7 +30,7 @@ namespace CoveredLot.Core.Navigation
         /// What to do when the screen changed with no press of the player's: an answer of the server came, or a new day
         /// began while the game was away. The client repaints. Nothing by default.
         /// </summary>
-        public Action DailyChanged { get; set; } = () => { };
+        public Action ScreenUpdated { get; set; } = () => { };
 
         /// <summary>
         /// The player's Daily Lot once it is open to them: from level 20's win on (Q124), and for good once they know it, as
@@ -68,7 +69,7 @@ namespace CoveredLot.Core.Navigation
                 return;
             }
 
-            var asking = new AppScreen.Daily(daily.Page, DailyNotice.Asking);
+            var asking = new AppScreen.Daily(daily.Page, DailyNotice.Asking, daily.LeagueInShort);
             Show(asking, EndedBy.Quit);
             desk.AskForToday(ask => Answered(desk, asking, ask));
         }
@@ -82,10 +83,13 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>Leaves the Daily Lot's page for the home screen; an answer still on its way is kept by the desk. On any other screen it changes nothing.</summary>
+        /// <summary>
+        /// Leaves the Daily Lot's page for the home screen, past what the league has to tell the player, if anything; an answer
+        /// still on its way is kept by the desk. On any other screen it changes nothing.
+        /// </summary>
         public void LeaveDaily()
         {
-            if (Screen is AppScreen.Daily)
+            if (Screen is AppScreen.Daily && !TellsOfTheLeague())
             {
                 Show(HomeScreen(), EndedBy.Quit);
             }
@@ -147,8 +151,9 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// The game is in front again, or has just started: a record that waits for the server is sent, and home's ticket and
-        /// the Daily Lot's page turn over to today when a new day began meanwhile.
+        /// The game is in front again, or has just started: what waits for the server is sent, home's ticket and the Daily Lot's
+        /// page turn over to today when a new day began meanwhile, and the league's page asks for its table again, as the
+        /// others have played on.
         /// </summary>
         public void ComesToTheFront()
         {
@@ -158,15 +163,24 @@ namespace CoveredLot.Core.Navigation
             }
 
             desk.SendWaiting();
+            if (_league.TryGet(out LeagueDesk? league))
+            {
+                league.SendWaiting();
+            }
+
             switch (Screen)
             {
                 case AppScreen.Home { DailyTicket: var ticket } when ticket.TryGet(out DailyPage? page) && page.Day != desk.Today:
                     Show(HomeScreen(), EndedBy.Quit);
-                    DailyChanged();
+                    ScreenUpdated();
                     break;
                 case AppScreen.Daily { Notice: DailyNotice.None } daily when daily.Page.Day != desk.Today:
                     ShowDailyPage(desk, desk.Today);
-                    DailyChanged();
+                    ScreenUpdated();
+                    break;
+                case AppScreen.League { IsChoosingSign: false } page when league is not null:
+                    ShowLeaguePage(league, page.Page.Span.Kind, page.Back);
+                    ScreenUpdated();
                     break;
             }
         }
@@ -178,9 +192,11 @@ namespace CoveredLot.Core.Navigation
             desk.Changed = () => ShowWhatChanged(desk);
         }
 
+        private AppScreen.Daily DailyScreen(DailyDesk desk, UtcDay day, DailyNotice notice) => new(desk.PageOf(day), notice, LeagueNow);
+
         private void ShowDailyPage(DailyDesk desk, UtcDay day)
         {
-            Show(new AppScreen.Daily(desk.PageOf(day), DailyNotice.None), EndedBy.Quit);
+            Show(DailyScreen(desk, day, DailyNotice.None), EndedBy.Quit);
             desk.PageShown(day);
         }
 
@@ -222,16 +238,16 @@ namespace CoveredLot.Core.Navigation
                     ShowDailyPage(desk, played.Day);
                     break;
                 case DailyAsk.NoLot:
-                    Show(new AppScreen.Daily(desk.PageOf(asking.Page.Day), DailyNotice.NoLot), EndedBy.Quit);
+                    Show(DailyScreen(desk, asking.Page.Day, DailyNotice.NoLot), EndedBy.Quit);
                     break;
                 case DailyAsk.NoAnswer:
-                    Show(new AppScreen.Daily(desk.PageOf(asking.Page.Day), DailyNotice.NoConnection), EndedBy.Quit);
+                    Show(DailyScreen(desk, asking.Page.Day, DailyNotice.NoConnection), EndedBy.Quit);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(ask), "The navigator has no step for this answer.");
             }
 
-            DailyChanged();
+            ScreenUpdated();
         }
 
         /// <summary>
@@ -244,11 +260,11 @@ namespace CoveredLot.Core.Navigation
             {
                 case AppScreen.Home:
                     Show(HomeScreen(), EndedBy.Quit);
-                    DailyChanged();
+                    ScreenUpdated();
                     break;
                 case AppScreen.Daily { Notice: not DailyNotice.Asking } daily:
-                    Show(new AppScreen.Daily(desk.PageOf(daily.Page.Day), daily.Notice), EndedBy.Quit);
-                    DailyChanged();
+                    Show(DailyScreen(desk, daily.Page.Day, daily.Notice), EndedBy.Quit);
+                    ScreenUpdated();
                     break;
             }
         }

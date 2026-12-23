@@ -183,20 +183,23 @@ namespace CoveredLot.Core
         internal static string ShortNameOf(Weekday weekday) => NameOf(weekday).Substring(0, 3);
 
         /// <summary>The day's month under its number: "DECEMBER".</summary>
-        internal static string NameOf(Month month) => month switch
+        internal static string NameOf(Month month) => Caps(MonthInASentence(month));
+
+        /// <summary>A month's name as a sentence has it: "December".</summary>
+        internal static string MonthInASentence(Month month) => month switch
         {
-            Month.January => "JANUARY",
-            Month.February => "FEBRUARY",
-            Month.March => "MARCH",
-            Month.April => "APRIL",
-            Month.May => "MAY",
-            Month.June => "JUNE",
-            Month.July => "JULY",
-            Month.August => "AUGUST",
-            Month.September => "SEPTEMBER",
-            Month.October => "OCTOBER",
-            Month.November => "NOVEMBER",
-            Month.December => "DECEMBER",
+            Month.January => "January",
+            Month.February => "February",
+            Month.March => "March",
+            Month.April => "April",
+            Month.May => "May",
+            Month.June => "June",
+            Month.July => "July",
+            Month.August => "August",
+            Month.September => "September",
+            Month.October => "October",
+            Month.November => "November",
+            Month.December => "December",
             _ => throw new ArgumentOutOfRangeException(nameof(month), month, "Copy has no name for this month."),
         };
 

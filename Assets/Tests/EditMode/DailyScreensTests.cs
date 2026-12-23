@@ -7,6 +7,7 @@ using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -406,7 +407,8 @@ namespace CoveredLot.Tests.EditMode
             NoAttemptLog.Instance,
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
-            Option.Some(DailySamples.DeskOf(sample, new ResourcesLevelTexts())));
+            Option.Some(DailySamples.DeskOf(sample, new ResourcesLevelTexts())),
+            Option.None<LeagueDesk>());
 
         private ScreenHost ShowOnAPhone(Navigator navigator) => Show(navigator, 360, 808, 51, 0);
 

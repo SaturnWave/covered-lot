@@ -7,6 +7,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Pictures;
@@ -29,11 +30,11 @@ namespace CoveredLot.Core.Tests
     /// overlay's DeductionRung and FailCause), and Core's own.
     /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal,
     /// DailyRefusal, DailyEnd, DailyMark, DailyNotice, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook,
-    /// LeagueKind, LeagueBand, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, ParPathFailure, SlideBy, Motion,
-    /// WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result hierarchies by every type of
-    /// its assembly that derives from them, a generic one through its generic definition; Core's own hierarchies also by their private constructors,
-    /// which keep any other assembly from adding a case, and by the cases' constructors, none of them public, since only
-    /// Core makes them.
+    /// LeagueKind, LeagueBand, LeagueMembership, LeagueSwitch, LeagueWayBack, Swatch, DevCulture, SmokeFailure, DevRun,
+    /// DailySample, LeagueSample, ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation, TicketForm and
+    /// ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a generic
+    /// one through its generic definition; Core's own hierarchies also by their private constructors, which keep any other
+    /// assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
     /// </summary>
     public sealed class ClosedSetPinTests
     {
@@ -220,9 +221,11 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void AppScreen_is_closed_with_exactly_its_seven_screens()
+        public void AppScreen_is_closed_with_exactly_its_ten_screens()
         {
-            AssertCoreCases(typeof(AppScreen), "Daily", "FirstLaunch", "Home", "LevelList", "Playing", "PlayingDaily", "Problems");
+            AssertCoreCases(
+                typeof(AppScreen),
+                "Daily", "FirstLaunch", "Home", "League", "LeagueClosed", "LeagueIntro", "LevelList", "Playing", "PlayingDaily", "Problems");
         }
 
         [Fact]
@@ -301,6 +304,24 @@ namespace CoveredLot.Core.Tests
         public void LeagueTable_is_closed_with_exactly_the_cases_NotStarted_and_Standings()
         {
             AssertCoreCases(typeof(LeagueTable), "NotStarted", "Standings");
+        }
+
+        [Fact]
+        public void LeagueStanding_is_closed_with_exactly_the_cases_Asked_NoAnswer_NotStarted_and_Ranked()
+        {
+            AssertCoreCases(typeof(LeagueStanding), "Asked", "NoAnswer", "NotStarted", "Ranked");
+        }
+
+        [Fact]
+        public void LeagueInShort_is_closed_with_exactly_the_cases_NoPlaceYet_NotTold_and_Placed()
+        {
+            AssertCoreCases(typeof(LeagueInShort), "NoPlaceYet", "NotTold", "Placed");
+        }
+
+        [Fact]
+        public void LeagueBodyPicture_is_closed_with_exactly_the_cases_Asking_Empty_Start_and_Table()
+        {
+            AssertCoreCases(typeof(LeagueBodyPicture), "Asking", "Empty", "Start", "Table");
         }
 
         [Fact]
@@ -398,6 +419,24 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void LeagueMembership_has_exactly_the_values_NotAsked_In_Leaving_and_Out()
+        {
+            AssertValues<LeagueMembership>("NotAsked", "In", "Leaving", "Out");
+        }
+
+        [Fact]
+        public void LeagueSwitch_has_exactly_the_values_Off_and_On()
+        {
+            AssertValues<LeagueSwitch>("Off", "On");
+        }
+
+        [Fact]
+        public void LeagueWayBack_has_exactly_the_values_DailyPage_and_Home()
+        {
+            AssertValues<LeagueWayBack>("DailyPage", "Home");
+        }
+
+        [Fact]
         public void Refusal_has_exactly_the_values_Malformed_UnsupportedVersion_UnknownLevel_NotCampaign_InvalidReplay_and_NotWon_in_this_order()
         {
             AssertValues<Refusal>("Malformed", "UnsupportedVersion", "UnknownLevel", "NotCampaign", "InvalidReplay", "NotWon");
@@ -455,6 +494,12 @@ namespace CoveredLot.Core.Tests
         public void DailySample_has_exactly_these_seven_values()
         {
             AssertValues<DailySample>("FirstDay", "NotPlayed", "TryOpen", "Solved", "NotSolved", "SolvedLater", "Offline");
+        }
+
+        [Fact]
+        public void LeagueSample_has_exactly_these_nine_values()
+        {
+            AssertValues<LeagueSample>("Week", "Month", "Intro", "Closed", "ClosedFirst", "Waiting", "Sign", "Asking", "Offline");
         }
 
         [Fact]

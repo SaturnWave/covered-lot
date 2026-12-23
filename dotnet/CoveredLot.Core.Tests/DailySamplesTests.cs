@@ -2,6 +2,7 @@ using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -31,7 +32,7 @@ namespace CoveredLot.Core.Tests
         public void Home_s_ticket_says_how_the_design_s_player_stands(DailySample sample, string says)
         {
             AppScreen.Home home = Assert.IsType<AppScreen.Home>(PlayerWith(sample).Screen);
-            DailyTicketPicture ticket = DailyTicketPicture.Of(Held(home.DailyTicket));
+            DailyTicketPicture ticket = TicketOf(Held(home.DailyTicket));
 
             Assert.Equal(says, string.Join(" ", new[] { ticket.DayOfMonth, ticket.State, ticket.Badge.Or(string.Empty) }.Where(word => word.Length > 0)));
             Assert.Equal(Option.Some(new LevelNumber(34)), home.Next);
@@ -92,6 +93,8 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(0, session.MovesMade.Value);
         }
 
+        private static DailyTicketPicture TicketOf(DailyPage page) => DailyTicketPicture.Of(page, Option.None<LeagueInShort>());
+
         private static DailyPicture PageOf(DailySample sample) => DailyPicture.Of(Assert.IsType<AppScreen.Daily>(PageOn(sample).Screen));
 
         private static Navigator PageOn(DailySample sample)
@@ -109,7 +112,8 @@ namespace CoveredLot.Core.Tests
             NoAttemptLog.Instance,
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
-            Option.Some(DailySamples.DeskOf(sample, new DiskLevelTexts())));
+            Option.Some(DailySamples.DeskOf(sample, new DiskLevelTexts())),
+            Option.None<LeagueDesk>());
 
         private static T Held<T>(Option<T> option)
             where T : class => option.TryGet(out T? value) ? value : throw new XunitException("Nothing is held.");
