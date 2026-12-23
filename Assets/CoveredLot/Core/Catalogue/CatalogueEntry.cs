@@ -9,7 +9,8 @@ namespace CoveredLot.Core.Catalogue
     /// One level the player can open: its title, its slot in the pack, the level the engine loaded and its par. The
     /// catalogue makes the entries of its list: the Example has no slot, and a listed level has the slot its presentation
     /// entry gives, and its listing: the reference and grades a record and the analytics name it by (P12 item 8). A Daily
-    /// Lot's entry is made from the board the server served (<see cref="Daily.DailyLot"/>) and stands in no list.
+    /// Lot's entry and a duel's are made from the board the server served (<see cref="Daily.DailyLot"/>,
+    /// <see cref="Duels.DuelLot"/>) and stand in no list.
     /// </summary>
     public sealed class CatalogueEntry
     {
@@ -25,7 +26,7 @@ namespace CoveredLot.Core.Catalogue
 
         public EntryTitle Title { get; }
 
-        /// <summary>The level's slot in the pack, which the development line shows in four digits or more; None for the Example and a Daily Lot.</summary>
+        /// <summary>The level's slot in the pack, which the development line shows in four digits or more; None for the Example, a Daily Lot and a duel's.</summary>
         public Option<LevelIndex> Slot { get; }
 
         public LotLevel Level { get; }
@@ -40,7 +41,7 @@ namespace CoveredLot.Core.Catalogue
 
         /// <summary>
         /// What the level's presentation entry gives a record and the analytics: the level's reference and grades. None for
-        /// the Example, and for a Daily Lot, which no presentation entry lists.
+        /// the Example, and for a Daily Lot and a duel's lot, which no presentation entry lists.
         /// </summary>
         public Option<LevelListing> Listing { get; }
 
@@ -52,5 +53,8 @@ namespace CoveredLot.Core.Catalogue
 
         internal static CatalogueEntry ForDaily(UtcDay day, LotLevel level, PeakPar peakPar, LevelRef reference) =>
             new CatalogueEntry(new EntryTitle.Daily(day), Option.None<LevelIndex>(), level, peakPar, Option.Some(reference), Option.None<LevelListing>());
+
+        internal static CatalogueEntry ForDuel(LotLevel level, PeakPar peakPar, LevelRef reference) =>
+            new CatalogueEntry(new EntryTitle.Duel(), Option.None<LevelIndex>(), level, peakPar, Option.Some(reference), Option.None<LevelListing>());
     }
 }

@@ -7,7 +7,7 @@ namespace CoveredLot.Core.Online
     /// both plays, the outcome they give (<see cref="DuelRules.Compare"/>), the opponent's badge and a rated duel's change to
     /// the rating; or void, which changes no rating, because no second player took it within 7 days, or withdrawn, because the
     /// opponent deleted their online data before it ended. Only <see cref="DuelAnswerJson"/> makes one, from Cloud Code's
-    /// reply.
+    /// reply or from the phone's book.
     /// </summary>
     public abstract class DuelResult
     {
@@ -30,8 +30,11 @@ namespace CoveredLot.Core.Online
         /// <summary>When the duel ended or went void: a UTC time written <c>yyyy-MM-ddTHH:mm:ssZ</c>, by the server's clock.</summary>
         public string At { get; }
 
-        /// <summary>Whether the answer shows the result for the first time.</summary>
+        /// <summary>Whether the answer shows the result for the first time; in the phone's book, whether the player has not been shown it yet.</summary>
         public bool IsNew { get; }
+
+        /// <summary>The same result, new or not.</summary>
+        internal abstract DuelResult Marked(bool isNew);
 
         /// <summary>Both players' attempts are in: the outcome, the opponent's play and badge, and the change to the rating.</summary>
         public sealed class Played : DuelResult
@@ -55,6 +58,8 @@ namespace CoveredLot.Core.Online
 
             /// <summary>How the duel changed the player's rating; None for a friend duel, which changes none (Q196).</summary>
             public Option<DuelRatingChange> Rating { get; }
+
+            internal override DuelResult Marked(bool isNew) => new Played(Duel, Kind, Mine, At, isNew, Theirs, Opponent, Rating);
         }
 
         /// <summary>No second player took the duel within 7 days: it is void, and no rating changes (Q193).</summary>
@@ -64,6 +69,8 @@ namespace CoveredLot.Core.Online
                 : base(duel, kind, mine, at, isNew)
             {
             }
+
+            internal override DuelResult Marked(bool isNew) => new Voided(Duel, Kind, Mine, At, isNew);
         }
 
         /// <summary>
@@ -76,6 +83,8 @@ namespace CoveredLot.Core.Online
                 : base(duel, kind, mine, at, isNew)
             {
             }
+
+            internal override DuelResult Marked(bool isNew) => new Withdrawn(Duel, Kind, Mine, At, isNew);
         }
     }
 }

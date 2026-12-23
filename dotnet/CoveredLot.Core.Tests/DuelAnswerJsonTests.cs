@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Online;
@@ -11,6 +12,7 @@ using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Json;
 using PuzzleCore.Records;
+using SharedClient;
 using Xunit;
 using Xunit.Sdk;
 
@@ -119,6 +121,25 @@ namespace CoveredLot.Core.Tests
         [InlineData("2026-12-21T12:00:00+00:00", false)]
         public void A_time_is_a_real_day_and_a_time_of_day_to_the_second_in_UTC(string text, bool isTime) =>
             Assert.Equal(isTime, DuelAnswerJson.IsTime(text));
+
+        [Theory]
+        [InlineData("1970-01-01T00:00:00Z", 0L)]
+        [InlineData("1970-01-02T00:00:01Z", 86401L)]
+        [InlineData("2026-12-21T12:34:56Z", 1797856496L)]
+        [InlineData("2024-02-29T23:59:59Z", 1709251199L)]
+        public void A_time_names_its_moment(string text, long unixSeconds)
+        {
+            Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(unixSeconds).ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture), text);
+            Assert.Equal(Option.Some(new UtcInstant(unixSeconds)), DuelAnswerJson.InstantOf(text));
+        }
+
+        [Theory]
+        [InlineData("1969-12-31T23:59:59Z")]
+        [InlineData("2026-12-21T24:00:00Z")]
+        [InlineData("2026-12-21")]
+        [InlineData("")]
+        public void A_text_that_is_no_time_or_a_time_before_1970_names_no_moment(string text) =>
+            Assert.False(DuelAnswerJson.InstantOf(text).HasValue);
 
         [Fact]
         public void StartDuel_s_and_CreateFriendDuel_s_answers_read_back_as_the_module_wrote_them()

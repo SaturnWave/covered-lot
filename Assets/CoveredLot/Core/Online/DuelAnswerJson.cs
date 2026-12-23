@@ -6,6 +6,7 @@ using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Json;
 using PuzzleCore.Records;
+using SharedClient;
 
 namespace CoveredLot.Core.Online
 {
@@ -156,6 +157,8 @@ namespace CoveredLot.Core.Online
 
         private const int DayKeyLength = 10;
 
+        private const long SecondsPerDay = 24 * 60 * 60;
+
         /// <summary>Every refusal, in the order of the module's checks, through which a name is read back.</summary>
         private static readonly ReadOnlyArray<DuelRefusal> Refusals = ReadOnlyArray.CopyOf(new[]
         {
@@ -246,11 +249,14 @@ namespace CoveredLot.Core.Online
         /// minutes and seconds in two ASCII digits each, between colons, and "Z".
         /// </summary>
         public static bool IsTime(string text) =>
-            text.Length == TimeLength && text[DayKeyLength] == 'T' && text[13] == ':' && text[16] == ':' && text[19] == 'Z'
-            && DailyLevel.IsDayKey(text.Substring(0, DayKeyLength))
-            && TwoDigits(text, 11) is int hours && hours < 24
-            && TwoDigits(text, 14) is int minutes && minutes < 60
-            && TwoDigits(text, 17) is int seconds && seconds < 60;
+            text.Length == TimeLength && text[DayKeyLength] == 'T' && text[19] == 'Z'
+            && DailyLevel.IsDayKey(text.Substring(0, DayKeyLength)) && SecondsOfDay(text) != null;
+
+        /// <summary>The moment that a time of the answers names; None for any other text, and for a day before 1970.</summary>
+        public static Option<UtcInstant> InstantOf(string time) =>
+            IsTime(time) && DailyLevel.DayOf(time.Substring(0, DayKeyLength)).TryGet(out UtcDay day) && SecondsOfDay(time) is int seconds
+                ? Option.Some(new UtcInstant((day.Number * SecondsPerDay) + seconds))
+                : Option.None<UtcInstant>();
 
         /// <summary>
         /// StartDuel's or CreateFriendDuel's answer in Cloud Code's reply, or every problem found, each with its path. Read
@@ -462,7 +468,8 @@ namespace CoveredLot.Core.Online
             return read;
         }
 
-        private static DuelAttempt? AttemptOf(JsonFields attempt)
+        /// <summary>The open attempt the object holds; null after reporting each problem.</summary>
+        internal static DuelAttempt? AttemptOf(JsonFields attempt)
         {
             Option<DuelId> duel = DuelIn(attempt);
             Option<DuelKind> kindRead = KindIn(attempt);
@@ -478,7 +485,7 @@ namespace CoveredLot.Core.Online
         }
 
         /// <summary>The waiting result the object holds; null after reporting each problem. Only a friend duel's holds a code.</summary>
-        private static DuelWaiting? WaitingOf(JsonFields waiting)
+        internal static DuelWaiting? WaitingOf(JsonFields waiting)
         {
             Option<DuelId> duel = DuelIn(waiting);
             Option<DuelKind> kindRead = KindIn(waiting);
@@ -505,7 +512,7 @@ namespace CoveredLot.Core.Online
         /// kind, the player's play, the time and the new mark; a played one also the opponent's play, the outcome the two plays
         /// give and, in a rated duel alone, the change to the rating.
         /// </summary>
-        private static DuelResult? ResultOf(JsonFields result)
+        internal static DuelResult? ResultOf(JsonFields result)
         {
             Option<DuelId> duel = DuelIn(result);
             Option<DuelKind> kindRead = KindIn(result);
@@ -740,6 +747,15 @@ namespace CoveredLot.Core.Online
             change = Option.Some(new DuelRatingChange((int)before.Value, (int)after.Value));
             return true;
         }
+
+        /// <summary>The seconds since midnight that a time's hours, minutes and seconds name; null when they are not two digits each, between colons, or name no time of day.</summary>
+        private static int? SecondsOfDay(string time) =>
+            time[13] == ':' && time[16] == ':'
+            && TwoDigits(time, 11) is int hours && hours < 24
+            && TwoDigits(time, 14) is int minutes && minutes < 60
+            && TwoDigits(time, 17) is int seconds && seconds < 60
+                ? (((hours * 60) + minutes) * 60) + seconds
+                : (int?)null;
 
         /// <summary>The number the two ASCII digits at the index write; null when one is not a digit.</summary>
         private static int? TwoDigits(string text, int index)

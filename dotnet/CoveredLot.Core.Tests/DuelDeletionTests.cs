@@ -8,6 +8,7 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using PuzzleCore;
 using Xunit;
+using ModuleDuels = CoveredLotCloud.Duels;
 
 namespace CoveredLot.Core.Tests
 {
@@ -207,7 +208,7 @@ namespace CoveredLot.Core.Tests
         public async Task A_duel_other_calls_change_before_every_write_fails_the_deletion_and_leaves_it_to_the_next()
         {
             _ = await WaitWithAWinAsync(One, Noon, Id(1));
-            for (int write = 1; write <= Duels.DuelWriteAttempts; write++)
+            for (int write = 1; write <= ModuleDuels.DuelWriteAttempts; write++)
             {
                 Cloud.BeforeNextDuelWrite(() => Cloud.ChangeDuel(Id(1), state => state));
             }

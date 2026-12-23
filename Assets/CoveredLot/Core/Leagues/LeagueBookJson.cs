@@ -27,8 +27,6 @@ namespace CoveredLot.Core.Leagues
         public const string Format = "covered-lot-league";
         public const int FormatVersion = 1;
 
-        private const string FormatMember = "format";
-        private const string FormatVersionMember = "formatVersion";
         private const string MembershipMember = "membership";
         private const string SignToSendMember = "signToSend";
 
@@ -37,13 +35,9 @@ namespace CoveredLot.Core.Leagues
 
         public static string Write(LeagueBook book)
         {
-            var members = new List<JsonMember>
-            {
-                new(FormatMember, new JsonString(Format)),
-                new(FormatVersionMember, new JsonInteger(FormatVersion)),
-                new(MembershipMember, new JsonString(NameOf(book.Membership))),
-                new(LeagueAnswerJson.ResultsMember, ArrayOf(book.Results, JsonOf)),
-            };
+            List<JsonMember> members = BookJson.Begin(Format, FormatVersion);
+            members.Add(new JsonMember(MembershipMember, new JsonString(NameOf(book.Membership))));
+            members.Add(new JsonMember(LeagueAnswerJson.ResultsMember, BookJson.ArrayOf(book.Results, JsonOf)));
             if (book.Week.TryGet(out LeagueTable.Standings? week))
             {
                 members.Add(new JsonMember(LeagueAnswerJson.WeekMember, JsonOf(week)));
@@ -63,21 +57,7 @@ namespace CoveredLot.Core.Leagues
         }
 
         /// <summary>The book the text holds, or every problem found, each with its path.</summary>
-        public static FileLoadResult<LeagueBook> Read(string text)
-        {
-            var problems = new List<FileProblem>();
-            if (!(JsonReader.Parse(text) is JsonParseResult.Parsed parsed))
-            {
-                problems.Add(new FileProblem("$", "is not JSON"));
-                return new FileLoadResult<LeagueBook>.Invalid(problems);
-            }
-
-            JsonFields? root = JsonFields.Of(parsed.Value, "$", problems);
-            LeagueBook? book = root == null ? null : BookOf(root, problems);
-            return book != null && problems.Count == 0
-                ? new FileLoadResult<LeagueBook>.Loaded(book)
-                : new FileLoadResult<LeagueBook>.Invalid(problems);
-        }
+        public static FileLoadResult<LeagueBook> Read(string text) => BookJson.Read<LeagueBook>(text, Format, FormatVersion, BookOf);
 
         private static string NameOf(LeagueMembership membership) => membership switch
         {
@@ -88,30 +68,18 @@ namespace CoveredLot.Core.Leagues
             _ => throw new ArgumentOutOfRangeException(nameof(membership), membership, "The book has no name for this membership."),
         };
 
-        private static JsonArray ArrayOf<T>(ReadOnlyArray<T> items, Func<T, JsonObject> jsonOf)
-        {
-            var values = new List<JsonValue>(items.Count);
-            foreach (T item in items)
-            {
-                values.Add(jsonOf(item));
-            }
-
-            return new JsonArray(values);
-        }
-
         private static JsonObject JsonOf(LeagueTable.Standings table) => new(new[]
         {
             new JsonMember(LeagueAnswerJson.PeriodMember, new JsonString(table.Period)),
             new JsonMember(LeagueAnswerJson.DaysLeftMember, new JsonInteger(table.DaysLeft)),
-            new JsonMember(LeagueAnswerJson.RowsMember, ArrayOf(table.Rows, JsonOf)),
+            new JsonMember(LeagueAnswerJson.RowsMember, BookJson.ArrayOf(table.Rows, JsonOf)),
         });
 
         private static JsonObject JsonOf(LeagueRow row)
         {
-            LeagueName name = row.Badge.Name;
             var members = new List<JsonMember>
             {
-                new(LeagueAnswerJson.NameMember, new JsonArray(new JsonValue[] { new JsonInteger(name.First), new JsonInteger(name.Second) })),
+                new(LeagueAnswerJson.NameMember, BookJson.NameOf(row.Badge.Name)),
                 new(LeagueAnswerJson.PointsMember, new JsonInteger(row.Points.Value)),
                 new(LeagueAnswerJson.PlaceMember, new JsonInteger(row.Place.Value)),
             };
@@ -145,20 +113,12 @@ namespace CoveredLot.Core.Leagues
 
         private static LeagueBook? BookOf(JsonFields root, List<FileProblem> problems)
         {
-            string? format = root.RequiredString(FormatMember);
-            if (format != null && format != Format)
-            {
-                root.Report(FormatMember, "is not " + Format);
-            }
-
-            long? version = root.RequiredInteger(FormatVersionMember, FormatVersion, FormatVersion);
             Option<LeagueMembership> membership = AnswerFields.NamedIn(root, MembershipMember, MembershipNamed, "is no membership of the league");
             Option<LeagueTable.Standings> week = TableIn(root, LeagueAnswerJson.WeekMember, LeagueKind.Weekly, problems);
             Option<LeagueTable.Standings> month = TableIn(root, LeagueAnswerJson.MonthMember, LeagueKind.Monthly, problems);
             List<LeagueResult>? results = ResultsIn(root, problems);
             Option<SignToSend> sign = SignIn(root);
-            root.RejectUnknownFields();
-            if (format != Format || version == null || !membership.TryGet(out LeagueMembership kept) || results == null)
+            if (!membership.TryGet(out LeagueMembership kept) || results == null)
             {
                 return null;
             }

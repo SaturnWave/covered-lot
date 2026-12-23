@@ -8,6 +8,7 @@ using CoveredLotCloud;
 using PuzzleCore;
 using Xunit;
 using Xunit.Sdk;
+using ModuleDuels = CoveredLotCloud.Duels;
 
 namespace CoveredLot.Core.Tests
 {
@@ -336,7 +337,7 @@ namespace CoveredLot.Core.Tests
         public async Task A_duel_other_calls_change_before_every_write_fails_the_call_and_still_waits()
         {
             await WaitForAFriendAsync(One, Noon, 1);
-            for (int write = 0; write < Duels.DuelWriteAttempts; write++)
+            for (int write = 0; write < ModuleDuels.DuelWriteAttempts; write++)
             {
                 Cloud.BeforeNextDuelWrite(() => Cloud.ChangeDuel(Id(1), state => state));
             }

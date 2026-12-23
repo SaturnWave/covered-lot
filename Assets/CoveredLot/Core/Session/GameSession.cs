@@ -109,6 +109,13 @@ namespace CoveredLot.Core.Session
                 : Option.None<GameSession>();
         }
 
+        /// <summary>
+        /// The session that goes on with the attempt the phone kept (<see cref="Resumed"/>), or that begins the level again when
+        /// it cannot go on from there, which only a changed file holds.
+        /// </summary>
+        internal static GameSession Continued(CatalogueEntry entry, PlayMode mode, IPlayClock clock, Action<Outcome> ended, KeptAttempt kept) =>
+            Resumed(entry, mode, clock, ended, kept).TryGet(out GameSession? resumed) ? resumed : new GameSession(entry, mode, clock, ended);
+
         /// <summary>The catalogue entry this session plays: its title, its slot, its level and its par.</summary>
         public CatalogueEntry Entry { get; }
 

@@ -32,28 +32,20 @@ namespace CoveredLot.Core.Daily
         public const string Format = "covered-lot-daily";
         public const int FormatVersion = 1;
 
-        private const string FormatMember = "format";
-        private const string FormatVersionMember = "formatVersion";
         private const string PageSeenMember = "pageSeen";
         private const string DaysMember = "days";
         private const string FirstMember = "first";
         private const string MarksMember = "marks";
         private const string NewestMember = "newest";
         private const string UnsentMember = "unsent";
-        private const string RecordMember = "record";
-        private const string PencilMember = "pencil";
 
         private const string EndedState = "ended";
         private const string RefusedState = "refused";
 
         public static string Write(DailyBook book)
         {
-            var members = new List<JsonMember>
-            {
-                new(FormatMember, new JsonString(Format)),
-                new(FormatVersionMember, new JsonInteger(FormatVersion)),
-                new(PageSeenMember, book.PageSeen ? JsonBoolean.True : JsonBoolean.False),
-            };
+            List<JsonMember> members = BookJson.Begin(Format, FormatVersion);
+            members.Add(new JsonMember(PageSeenMember, book.PageSeen ? JsonBoolean.True : JsonBoolean.False));
             if (book.Days.First.TryGet(out UtcDay first))
             {
                 members.Add(new JsonMember(DaysMember, new JsonObject(new[]
@@ -77,21 +69,7 @@ namespace CoveredLot.Core.Daily
         }
 
         /// <summary>The book the text holds, or every problem found, each with its path.</summary>
-        public static FileLoadResult<DailyBook> Read(string text)
-        {
-            var problems = new List<FileProblem>();
-            if (!(JsonReader.Parse(text) is JsonParseResult.Parsed parsed))
-            {
-                problems.Add(new FileProblem("$", "is not JSON"));
-                return new FileLoadResult<DailyBook>.Invalid(problems);
-            }
-
-            JsonFields? root = JsonFields.Of(parsed.Value, "$", problems);
-            DailyBook? book = root == null ? null : BookOf(root, problems);
-            return book != null && problems.Count == 0
-                ? new FileLoadResult<DailyBook>.Loaded(book)
-                : new FileLoadResult<DailyBook>.Invalid(problems);
-        }
+        public static FileLoadResult<DailyBook> Read(string text) => BookJson.Read<DailyBook>(text, Format, FormatVersion, BookOf);
 
         private static JsonObject JsonOf(DailyTry attempt)
         {
@@ -106,22 +84,22 @@ namespace CoveredLot.Core.Daily
             {
                 case DailyTry.Open open:
                     members.Add(StateOf(DailyAnswerJson.OpenState));
-                    members.Add(RecordOf(attempt.Lot.RecordOf(open.SoFar.Actions)));
-                    members.Add(new JsonMember(PencilMember, PencilOf(open.SoFar.Marks)));
+                    members.Add(KeptAttemptJson.RecordOf(attempt.Lot.RecordOf(open.SoFar.Actions)));
+                    members.Add(KeptAttemptJson.PencilOf(open.SoFar.Marks));
                     break;
                 case DailyTry.Ended ended:
                     members.Add(StateOf(EndedState));
-                    members.Add(RecordOf(ended.Record));
-                    AddResult(members, ended.Result);
+                    members.Add(KeptAttemptJson.RecordOf(ended.Record));
+                    KeptAttemptJson.AddResult(members, ended.Result);
                     break;
                 case DailyTry.Counted counted:
                     members.Add(StateOf(DailyAnswerJson.CountedState));
-                    AddResult(members, counted.Result);
+                    KeptAttemptJson.AddResult(members, counted.Result);
                     members.Add(new JsonMember(DailyAnswerJson.FiguresMember, FiguresOf(counted.Figures)));
                     break;
                 case DailyTry.Refused refused:
                     members.Add(StateOf(RefusedState));
-                    AddResult(members, refused.Result);
+                    KeptAttemptJson.AddResult(members, refused.Result);
                     break;
                 default:
                     throw new System.ArgumentOutOfRangeException(nameof(attempt), "The book has no state for this kind of try.");
@@ -131,26 +109,6 @@ namespace CoveredLot.Core.Daily
         }
 
         private static JsonMember StateOf(string state) => new(DailyAnswerJson.StateMember, new JsonString(state));
-
-        private static JsonMember RecordOf(ActionRecord<Exit> record) =>
-            new(RecordMember, new JsonString(RecordJson.Write(record, ExitJson.Instance)));
-
-        private static void AddResult(List<JsonMember> members, DailyResult result)
-        {
-            members.Add(new JsonMember(DailyAnswerJson.EndMember, new JsonString(DailyAnswerJson.NameOf(result.End))));
-            members.Add(new JsonMember(DailyAnswerJson.PeakMember, new JsonInteger(result.Peak.Bays.Value)));
-        }
-
-        private static JsonArray PencilOf(ReadOnlyArray<MarkedColours> marks)
-        {
-            var bits = new List<JsonValue>(marks.Count);
-            foreach (MarkedColours covers in marks)
-            {
-                bits.Add(new JsonInteger(covers.Bits));
-            }
-
-            return new JsonArray(bits);
-        }
 
         /// <summary>
         /// The figures as the server's answer writes them. The wins at each peak are looked up from no bays on until every win
@@ -182,13 +140,6 @@ namespace CoveredLot.Core.Daily
 
         private static DailyBook? BookOf(JsonFields root, List<FileProblem> problems)
         {
-            string? format = root.RequiredString(FormatMember);
-            if (format != null && format != Format)
-            {
-                root.Report(FormatMember, "is not " + Format);
-            }
-
-            long? version = root.RequiredInteger(FormatVersionMember, FormatVersion, FormatVersion);
             bool? pageSeen = AnswerFields.BooleanIn(root, PageSeenMember);
             DailyDays? days = DaysOf(root, problems);
             DailyTry? newest = TryIn(root, NewestMember, problems);
@@ -198,8 +149,7 @@ namespace CoveredLot.Core.Daily
                 root.Report(UnsentMember, "is not a try whose record waits for the server");
             }
 
-            root.RejectUnknownFields();
-            return format == Format && version != null && pageSeen != null && days != null
+            return pageSeen != null && days != null
                 ? new DailyBook(pageSeen.Value, days, OptionOf(newest), OptionOf(unsent as DailyTry.Ended))
                 : null;
         }
@@ -268,11 +218,10 @@ namespace CoveredLot.Core.Daily
             switch (state)
             {
                 case DailyAnswerJson.OpenState:
-                    ActionRecord<Exit>? soFar = RecordIn(fields, lot);
-                    ReadOnlyArray<MarkedColours>? marks = PencilIn(fields, lot);
-                    return soFar == null || marks == null ? null : new DailyTry.Open(lot, new KeptAttempt(soFar.Actions, marks.Value));
+                    KeptAttempt? soFar = KeptAttemptJson.SoFarIn(fields, PlayMode.DailyProof, lot.Board.Level, lot.Entry.Level);
+                    return soFar == null ? null : new DailyTry.Open(lot, soFar);
                 case EndedState:
-                    ActionRecord<Exit>? record = RecordIn(fields, lot);
+                    ActionRecord<Exit>? record = KeptAttemptJson.RecordIn(fields, PlayMode.DailyProof, lot.Board.Level);
                     DailyResult? ended = DailyAnswerJson.ResultOf(fields, lot.Board.Par);
                     return record == null || ended == null ? null : new DailyTry.Ended(lot, record, ended);
                 case DailyAnswerJson.CountedState:
@@ -286,52 +235,6 @@ namespace CoveredLot.Core.Daily
                     fields.Report(DailyAnswerJson.StateMember, "is no state of a try");
                     return null;
             }
-        }
-
-        /// <summary>The record the try holds: of a first try at the lot; null after reporting why not.</summary>
-        private static ActionRecord<Exit>? RecordIn(JsonFields fields, DailyLot lot)
-        {
-            string? text = fields.RequiredString(RecordMember);
-            if (text == null)
-            {
-                return null;
-            }
-
-            if (RecordJson.Read(text, ExitJson.Instance) is RecordReadResult<Exit>.Read { Record: var record }
-                && record.Mode == PlayMode.DailyProof && record.RulesVersion == LotText.RulesVersion && record.Level == lot.Board.Level)
-            {
-                return record;
-            }
-
-            fields.Report(RecordMember, "is not a record of a first try at the lot");
-            return null;
-        }
-
-        /// <summary>The pencil marks the try holds, one set for each vehicle of the lot; null after reporting why not.</summary>
-        private static ReadOnlyArray<MarkedColours>? PencilIn(JsonFields fields, DailyLot lot)
-        {
-            JsonArray? sets = fields.RequiredArray(PencilMember);
-            if (sets == null)
-            {
-                return null;
-            }
-
-            var marks = new List<MarkedColours>(sets.Items.Count);
-            foreach (JsonValue item in sets.Items)
-            {
-                if (item is JsonInteger bits && MarkedColours.OfBits(bits.Value).TryGet(out MarkedColours covers))
-                {
-                    marks.Add(covers);
-                }
-            }
-
-            if (marks.Count == sets.Items.Count && marks.Count == lot.Entry.Level.VehicleCount)
-            {
-                return ReadOnlyArray.CopyOf(marks);
-            }
-
-            fields.Report(PencilMember, "are not the pencil marks of each vehicle of the lot");
-            return null;
         }
     }
 }

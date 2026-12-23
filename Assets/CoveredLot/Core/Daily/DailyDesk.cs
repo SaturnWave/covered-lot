@@ -207,12 +207,8 @@ namespace CoveredLot.Core.Daily
         private DailyPlay FirstTry(DailyTry.Open open)
         {
             DailyPlay? made = null;
-            void EndsWith(Outcome outcome) => EndedAtATap(made, outcome);
-
-            // A kept try that the lot cannot go on from, which only a changed file holds, begins again.
-            GameSession session = GameSession.Resumed(open.Lot.Entry, PlayMode.DailyProof, _clock, EndsWith, open.SoFar).TryGet(out GameSession? resumed)
-                ? resumed
-                : new GameSession(open.Lot.Entry, PlayMode.DailyProof, _clock, EndsWith);
+            GameSession session = GameSession.Continued(
+                open.Lot.Entry, PlayMode.DailyProof, _clock, outcome => EndedAtATap(made, outcome), open.SoFar);
             made = new DailyPlay(open.Lot, session, counts: true);
             return made;
         }

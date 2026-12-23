@@ -18,6 +18,7 @@ using PuzzleCore.Rules;
 using PuzzleCore.Validation;
 using Xunit;
 using Xunit.Sdk;
+using ModuleDuels = CoveredLotCloud.Duels;
 
 namespace CoveredLot.Core.Tests
 {
@@ -426,7 +427,7 @@ namespace CoveredLot.Core.Tests
             _ = await WaitWithAWinAsync(One, Noon, Id(1));
             _ = await StartAsync(Two, Noon + Hour);
             Cloud.BeforeNextRecordWrite(() => { });
-            for (int write = 0; write < Duels.RecordWriteAttempts; write++)
+            for (int write = 0; write < ModuleDuels.RecordWriteAttempts; write++)
             {
                 Cloud.BeforeNextRecordWrite(() => Cloud.ChangeRecord(One, record => record));
             }

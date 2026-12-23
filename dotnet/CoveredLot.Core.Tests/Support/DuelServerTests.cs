@@ -17,6 +17,7 @@ using PuzzleCore.Rules;
 using PuzzleCore.Validation;
 using Xunit;
 using Xunit.Sdk;
+using ModuleDuels = CoveredLotCloud.Duels;
 
 namespace CoveredLot.Core.Tests.Support
 {
@@ -119,7 +120,7 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>Has another call change the player's duel record right before each write that one change of it tries, so that none is taken.</summary>
         private protected void BeatEveryWriteOf(string player)
         {
-            for (int write = 1; write <= Duels.RecordWriteAttempts; write++)
+            for (int write = 1; write <= ModuleDuels.RecordWriteAttempts; write++)
             {
                 Cloud.BeforeNextRecordWrite(() => Cloud.ChangeRecord(player, record => record));
             }
@@ -162,10 +163,10 @@ namespace CoveredLot.Core.Tests.Support
         private protected async Task AssertRefusedAsync(string player, DateTimeOffset now, string record, DuelRefusal reason) =>
             Assert.Equal("{\"verdict\":\"refused\",\"refusal\":\"" + DuelAnswerJson.NameOf(reason) + "\"}", await SubmitAsync(player, now, record));
 
-        private protected Duels DuelsOf(string player, DateTimeOffset now)
+        private protected ModuleDuels DuelsOf(string player, DateTimeOffset now)
         {
             var clock = new FixedTimeProvider(now);
-            return new Duels(Cloud, new DuelPool(Pool, _spread, clock), player, clock, _names, () => Id(++_idsGiven), () => Code(++_codesGiven));
+            return new ModuleDuels(Cloud, new DuelPool(Pool, _spread, clock), player, clock, _names, () => Id(++_idsGiven), () => Code(++_codesGiven));
         }
 
         /// <summary>The badge the player's league record holds.</summary>
