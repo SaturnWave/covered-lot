@@ -1,0 +1,95 @@
+using CoveredLot.Core.Layout;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace CoveredLot.Tests.EditMode
+{
+    /// <summary>Where a window's fold runs.</summary>
+    public enum Fold
+    {
+        None,
+        Down,
+        Across,
+    }
+
+    /// <summary>
+    /// A window the picked design was drawn in (Q199), in units: its size, what the display takes at its top and its foot,
+    /// how many pixels a unit has and where it folds.
+    /// </summary>
+    public sealed class PaperWindow
+    {
+        /// <summary>Half the band around a fold that nothing to press may touch.</summary>
+        private const float FoldBand = 12f;
+
+        /// <summary>How far past an edge a rectangle may lie: layouts round to whole pixels.</summary>
+        private const float Rounding = 0.5f;
+
+        public static readonly PaperWindow Phone = new("phone", 360, 808, top: 51, bottom: 0, pixelsPerUnit: 3f, Fold.None);
+
+        /// <summary>The Fold's inner screen held sideways: its fold runs across the window's middle.</summary>
+        public static readonly PaperWindow InnerSide = new("inner-side", 829, 800, top: 0, bottom: 52, pixelsPerUnit: 2.595f, Fold.Across);
+
+        public static readonly PaperWindow TabletSide = new("tablet-side", 1280, 800, top: 0, bottom: 40, pixelsPerUnit: 1.5f, Fold.None);
+
+        /// <summary>Every window of the design.</summary>
+        public static readonly PaperWindow[] All =
+        {
+            Phone,
+            new("split", 396, 800, top: 24, bottom: 52, pixelsPerUnit: 2.69f, Fold.None),
+            new("tablet-up", 500, 800, top: 0, bottom: 40, pixelsPerUnit: 2.4f, Fold.None),
+            new("inner-up", 772, 800, top: 0, bottom: 52, pixelsPerUnit: 2.69f, Fold.Down),
+            InnerSide,
+            TabletSide,
+        };
+
+        private readonly string _name;
+        private readonly int _width;
+        private readonly int _height;
+        private readonly int _top;
+        private readonly int _bottom;
+        private readonly Fold _fold;
+
+        private PaperWindow(string name, int width, int height, int top, int bottom, float pixelsPerUnit, Fold fold)
+        {
+            _name = name;
+            _width = width;
+            _height = height;
+            _top = top;
+            _bottom = bottom;
+            _fold = fold;
+            PixelsPerUnit = pixelsPerUnit;
+        }
+
+        public Vector2 Size => new(_width, _height);
+
+        public float PixelsPerUnit { get; }
+
+        /// <summary>What the display takes at the window's edges, as the game works it out.</summary>
+        public SafeInsets Insets => SafeInsets.ToPanel(
+            new PixelSize(new HorizontalPixels(_width), new VerticalPixels(_height)),
+            new PixelRect(new HorizontalPixels(0), new VerticalPixels(_bottom), new PixelSize(new HorizontalPixels(_width), new VerticalPixels(_height - _top - _bottom))),
+            new PanelSize(new HorizontalPanelUnits(_width), new VerticalPanelUnits(_height)));
+
+        /// <summary>Whether this lies whole in the window.</summary>
+        public bool Holds(Rect bound) =>
+            bound.xMin >= -Rounding && bound.xMax <= _width + Rounding && bound.yMin >= -Rounding && bound.yMax <= _height + Rounding;
+
+        /// <summary>Whether this lies whole in what the display leaves of the window.</summary>
+        public bool HoldsClear(Rect bound) => Holds(bound) && bound.yMin >= _top - Rounding && bound.yMax <= _height - _bottom + Rounding;
+
+        /// <summary>Whether this touches the band around the window's fold.</summary>
+        public bool FoldsThrough(Rect bound)
+        {
+            Vector2 middle = Size / 2f;
+            return _fold switch
+            {
+                Fold.None => false,
+                Fold.Down => bound.xMax > middle.x - FoldBand && bound.xMin < middle.x + FoldBand,
+                Fold.Across => bound.yMax > middle.y - FoldBand && bound.yMin < middle.y + FoldBand,
+                _ => throw new AssertionException("No such fold: " + _fold),
+            };
+        }
+
+        public override string ToString() => _name;
+    }
+}

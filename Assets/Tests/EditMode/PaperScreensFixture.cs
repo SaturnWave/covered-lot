@@ -1,0 +1,83 @@
+using System.Collections.Generic;
+using System.Linq;
+using CoveredLot.Client;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
+using CoveredLot.Core.Development;
+using CoveredLot.Core.Leagues;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Testing;
+using CoveredLot.Tests.Support;
+using NUnit.Framework;
+using PuzzleCore;
+using UnityEngine;
+using UnityEngine.TextCore.Text;
+using UnityEngine.UIElements;
+using UnityEngine.UIElements.TestFramework;
+using static CoveredLot.Tests.EditMode.DesignDriver;
+
+namespace CoveredLot.Tests.EditMode
+{
+    /// <summary>
+    /// The tests of the screens the user picked the paper design for, the Daily Lot's and the league's (Q199): the game shown
+    /// to the design's own player, in the owner's build, in one of the windows the design was drawn in.
+    /// </summary>
+    [HostileCulture]
+    public abstract class PaperScreensFixture : UITestFixture
+    {
+        /// <summary>How many times larger than its glyphs were sampled print may be drawn before its corners show round.</summary>
+        private const float MostStretch = 3f;
+
+        protected static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
+
+        [OneTimeSetUp]
+        public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
+
+        protected static CatalogueResult Catalogue(TestForm form) => LevelCatalogue.Load(new ResourcesLevelTexts(), form);
+
+        /// <summary>The navigator of the design's player over these, on the owner's home.</summary>
+        protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league) => new(
+            new MemorySaves(DailySamples.Save),
+            Catalogue,
+            TestOwner,
+            StoppedClock.Instance,
+            NoAttemptLog.Instance,
+            NoOfferBook.Instance,
+            AnalystOnTheSpot.Instance,
+            Option.Some(daily),
+            Option.Some(league));
+
+        protected static Rect BoundOf(VisualElement within, string className) =>
+            (within.Q(className: className) ?? throw new AssertionException("Nothing shows " + className + ".")).worldBound;
+
+        protected ScreenHost ShowOnAPhone(Navigator navigator) => Show(navigator, PaperWindow.Phone);
+
+        protected ScreenHost Show(Navigator navigator, PaperWindow window)
+        {
+            pixelsPerPoint = window.PixelsPerUnit;
+            panelSize = window.Size;
+            var host = new ScreenHost(navigator, BuildKind.Release);
+            rootVisualElement.Add(host);
+            host.Pad(window.Insets);
+            Settle(simulate, host);
+            Assert.That(host.worldBound, Is.EqualTo(new Rect(Vector2.zero, window.Size)), "the screens' bound, against the window's");
+
+            return host;
+        }
+
+        /// <summary>The print shown larger than <see cref="MostStretch"/> times the size its font asset samples its glyphs at.</summary>
+        protected List<string> StretchedPrint(VisualElement within) => within.Query<Label>().ToList()
+            .Where(label => ShownElements.IsShown(label) && label.text.Length > 0)
+            .Where(label => label.resolvedStyle.fontSize * pixelsPerPoint > FontAssetOf(label).faceInfo.pointSize * MostStretch)
+            .Select(label => label.text)
+            .ToList();
+
+        /// <summary>The label's font asset. A sheet imported while the asset it names was missing gives the label none.</summary>
+        private static FontAsset FontAssetOf(Label label)
+        {
+            FontAsset asset = label.resolvedStyle.unityFontDefinition.fontAsset;
+            return asset != null ? asset : throw new AssertionException("No font asset draws: " + label.text);
+        }
+    }
+}

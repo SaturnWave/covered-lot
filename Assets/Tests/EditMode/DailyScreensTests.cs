@@ -5,9 +5,9 @@ using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Paper;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
-using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -19,9 +19,7 @@ using PuzzleCore.Jam;
 using PuzzleCore.Records;
 using PuzzleCore.Rules;
 using UnityEngine;
-using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
-using UnityEngine.UIElements.TestFramework;
 using static CoveredLot.Tests.EditMode.DesignDriver;
 
 namespace CoveredLot.Tests.EditMode
@@ -36,65 +34,33 @@ namespace CoveredLot.Tests.EditMode
     /// brings a slip that says so.
     /// </summary>
     [HostileCulture]
-    public sealed class DailyScreensTests : UITestFixture
+    public sealed class DailyScreensTests : PaperScreensFixture
     {
-        private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
-
-        /// <summary>Half the band around a fold that nothing to press may touch, in units.</summary>
-        private const float FoldBand = 12f;
-
-        /// <summary>How many times larger than its glyphs were sampled print may be drawn before its corners show round.</summary>
-        private const float MostStretch = 3f;
-
         private long _steadyMs;
-
-        /// <summary>Where a window's fold runs.</summary>
-        public enum Fold
-        {
-            None,
-            Down,
-            Across,
-        }
-
-        /// <summary>The design's windows: their size, the insets at the top and the foot, their pixels per unit and their fold.</summary>
-        private static readonly object[] Windows =
-        {
-            new object[] { 360, 808, 51, 0, 3f, Fold.None },
-            new object[] { 396, 800, 24, 52, 2.69f, Fold.None },
-            new object[] { 500, 800, 0, 40, 2.4f, Fold.None },
-            new object[] { 772, 800, 0, 52, 2.69f, Fold.Down },
-            new object[] { 829, 800, 0, 52, 2.595f, Fold.Across },
-            new object[] { 1280, 800, 0, 40, 1.5f, Fold.None },
-        };
 
         private static readonly DailySample[] PagesDrawn =
         {
             DailySample.FirstDay, DailySample.NotPlayed, DailySample.TryOpen, DailySample.Solved, DailySample.NotSolved, DailySample.SolvedLater,
         };
 
-        [OneTimeSetUp]
-        public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
-
         [SetUp]
         public void StopTheSteadyClock() => _steadyMs = 0;
 
-        [TestCaseSource(nameof(Windows))]
-        public void The_home_s_ticket_lies_whole_over_the_levels_and_off_the_fold(int width, int height, int top, int bottom, float pixelsPerUnit, Fold fold)
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        public void The_home_s_ticket_lies_whole_over_the_levels_and_off_the_fold(PaperWindow window)
         {
-            pixelsPerPoint = pixelsPerUnit;
-            ScreenHost host = Show(PlayerWith(DailySample.NotPlayed), width, height, top, bottom);
+            ScreenHost host = Show(PlayerWith(DailySample.NotPlayed), window);
             HomeTicket ticket = TicketOf(host);
             Rect levels = BoundOf(host.Home, StyleNames.Levels);
 
             Assert.That(ShownElements.IsShown(ticket), Is.True, "whether the ticket shows");
-            Assert.That(ticket.worldBound.xMin, Is.GreaterThanOrEqualTo(host.worldBound.xMin), "the ticket's left edge, against the window's");
-            Assert.That(ticket.worldBound.xMax, Is.LessThanOrEqualTo(host.worldBound.xMax), "the ticket's right edge, against the window's");
+            Assert.That(window.HoldsClear(ticket.worldBound), Is.True, "whether the ticket lies whole in the window: " + ticket.worldBound);
             Assert.That(ticket.worldBound.yMax, Is.LessThanOrEqualTo(levels.yMin), "the ticket's foot, against the top of LEVELS");
             Assert.That(ticket.worldBound.Overlaps(BoundOf(host.Home, StyleNames.Attract)), Is.False, "whether the ticket lies on the attract lot's box");
-            Assert.That(levels.yMax, Is.LessThanOrEqualTo(host.worldBound.yMax - bottom), "the levels' foot, against the window's under them");
-            Assert.That(StretchedPrint(ticket, pixelsPerUnit), Is.Empty, "the ticket's print drawn too large for its glyphs");
+            Assert.That(window.HoldsClear(levels), Is.True, "whether the levels lie whole in the window: " + levels);
+            Assert.That(StretchedPrint(ticket), Is.Empty, "the ticket's print drawn too large for its glyphs");
             Assert.That(SqueezedLabels(ticket), Is.Empty, "the ticket's words with less room than they need");
-            Assert.That(IsOnTheFold(ticket.worldBound, host, fold), Is.False, "whether the ticket lies on the fold's band: " + ticket.worldBound);
+            Assert.That(window.FoldsThrough(ticket.worldBound), Is.False, "whether the ticket lies on the fold's band: " + ticket.worldBound);
         }
 
         [TestCase(DailySample.FirstDay, "NOT PLAYED YET", true, true, 0)]
@@ -145,23 +111,19 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void The_day_s_ticket_lies_whole_over_its_plate_in_every_window_and_state([ValueSource(nameof(PagesDrawn))] DailySample sample)
         {
-            foreach (object[] window in Windows.Cast<object[]>())
+            foreach (PaperWindow window in PaperWindow.All)
             {
-                pixelsPerPoint = (float)window[4];
-                Navigator navigator = PlayerWith(sample);
-                navigator.ShowDaily();
-                ScreenHost host = Show(navigator, (int)window[0], (int)window[1], (int)window[2], (int)window[3]);
-                Rect room = Inside(host.worldBound, top: (int)window[2], bottom: (int)window[3]);
+                ScreenHost host = Show(OnThePageOf(sample), window);
                 Rect paper = BoundOf(host.Daily, StyleNames.DailyPaper);
                 WordPlate plate = host.Daily.Query<WordPlate>().ToList().Single(ShownElements.IsShown);
-                string where = " at " + window[0] + " x " + window[1];
+                string where = " at " + window;
 
-                Assert.That(Holds(room, paper), Is.True, "whether the ticket lies in the window" + where + ": " + paper + " in " + room);
-                Assert.That(Holds(room, plate.worldBound), Is.True, "whether the plate lies in the window" + where + ": " + plate.worldBound + " in " + room);
+                Assert.That(window.HoldsClear(paper), Is.True, "whether the ticket lies in the window" + where + ": " + paper);
+                Assert.That(window.HoldsClear(plate.worldBound), Is.True, "whether the plate lies in the window" + where + ": " + plate.worldBound);
                 Assert.That(paper.yMax, Is.LessThanOrEqualTo(plate.worldBound.yMin + 0.5f), "the ticket's foot, against the plate's top" + where);
                 Assert.That(SqueezedLabels(host.Daily), Is.Empty, "the page's words with less room than they need" + where);
-                Assert.That(StretchedPrint(host.Daily, pixelsPerPoint), Is.Empty, "the page's print drawn too large for its glyphs" + where);
-                Assert.That(IsOnTheFold(plate.worldBound, host, (Fold)window[5]), Is.False, "whether the plate lies on the fold's band" + where + ": " + plate.worldBound);
+                Assert.That(StretchedPrint(host.Daily), Is.Empty, "the page's print drawn too large for its glyphs" + where);
+                Assert.That(window.FoldsThrough(plate.worldBound), Is.False, "whether the plate lies on the fold's band" + where + ": " + plate.worldBound);
                 host.RemoveFromHierarchy();
             }
         }
@@ -306,19 +268,18 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(PictureOf(host).Face, Is.InstanceOf<DailyFacePicture.NotSolved>(), "the day's face after the fail");
         }
 
-        [TestCaseSource(nameof(Windows))]
-        public void Without_a_connection_PLAY_brings_a_slip_whole_and_off_the_fold_and_BACK_puts_it_away(int width, int height, int top, int bottom, float pixelsPerUnit, Fold fold)
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        public void Without_a_connection_PLAY_brings_a_slip_whole_and_off_the_fold_and_BACK_puts_it_away(PaperWindow window)
         {
-            pixelsPerPoint = pixelsPerUnit;
-            ScreenHost host = Show(OnThePageOf(DailySample.Offline), width, height, top, bottom);
+            ScreenHost host = Show(OnThePageOf(DailySample.Offline), window);
 
             ClickReading(simulate, host, host.Daily, "PLAY");
             VisualElement slip = host.Daily.Q(className: StyleNames.Slip) ?? throw new AssertionException("The page has no slip.");
             List<WordPlate> plates = slip.Query<WordPlate>().ToList().Where(ShownElements.IsShown).ToList();
             List<string> words = plates.Select(plate => plate.Word).ToList();
             List<string> squeezed = SqueezedLabels(slip);
-            bool isWhole = Holds(host.worldBound, BoundOf(slip, StyleNames.SlipSheet)) && plates.All(plate => Holds(host.worldBound, plate.worldBound));
-            bool isOnTheFold = plates.Any(plate => IsOnTheFold(plate.worldBound, host, fold));
+            bool isWhole = window.Holds(BoundOf(slip, StyleNames.SlipSheet)) && plates.All(plate => window.HoldsClear(plate.worldBound));
+            bool isOnTheFold = plates.Any(plate => window.FoldsThrough(plate.worldBound));
             ClickReading(simulate, host, slip, "BACK");
 
             Assert.That(words, Is.EquivalentTo(new[] { "TRY AGAIN", "BACK" }), "the slip's plates");
@@ -355,43 +316,6 @@ namespace CoveredLot.Tests.EditMode
 
         private static VisualElement Slip(ScreenHost host) => host.Play.Q(className: StyleNames.Slip) ?? throw new AssertionException("The play screen has no slip.");
 
-        private static Rect BoundOf(VisualElement within, string className) =>
-            (within.Q(className: className) ?? throw new AssertionException("Nothing shows " + className + ".")).worldBound;
-
-        /// <summary>The print shown larger than <see cref="MostStretch"/> times the size its font asset samples its glyphs at.</summary>
-        private static List<string> StretchedPrint(VisualElement within, float pixelsPerUnit) => within.Query<Label>().ToList()
-            .Where(label => ShownElements.IsShown(label) && label.text.Length > 0)
-            .Where(label => label.resolvedStyle.fontSize * pixelsPerUnit > FontAssetOf(label).faceInfo.pointSize * MostStretch)
-            .Select(label => label.text)
-            .ToList();
-
-        /// <summary>The label's font asset. A sheet imported while the asset it names was missing gives the label none.</summary>
-        private static FontAsset FontAssetOf(Label label)
-        {
-            FontAsset asset = label.resolvedStyle.unityFontDefinition.fontAsset;
-            return asset != null ? asset : throw new AssertionException("No font asset draws: " + label.text);
-        }
-
-        private static Rect Inside(Rect window, int top, int bottom) => new(window.x, window.y + top, window.width, window.height - top - bottom);
-
-        /// <summary>Whether the outer rectangle holds the inner one, to half a unit.</summary>
-        private static bool Holds(Rect outer, Rect inner) =>
-            inner.xMin >= outer.xMin - 0.5f && inner.xMax <= outer.xMax + 0.5f && inner.yMin >= outer.yMin - 0.5f && inner.yMax <= outer.yMax + 0.5f;
-
-        private static bool IsOnTheFold(Rect bound, ScreenHost host, Fold fold)
-        {
-            Vector2 middle = host.worldBound.center;
-            return fold switch
-            {
-                Fold.None => false,
-                Fold.Down => bound.xMax > middle.x - FoldBand && bound.xMin < middle.x + FoldBand,
-                Fold.Across => bound.yMax > middle.y - FoldBand && bound.yMin < middle.y + FoldBand,
-                _ => throw new AssertionException("No such fold: " + fold),
-            };
-        }
-
-        private static CatalogueResult Catalogue(TestForm form) => LevelCatalogue.Load(new ResourcesLevelTexts(), form);
-
         private static Navigator OnThePageOf(DailySample sample)
         {
             Navigator navigator = PlayerWith(sample);
@@ -399,30 +323,10 @@ namespace CoveredLot.Tests.EditMode
             return navigator;
         }
 
-        private static Navigator PlayerWith(DailySample sample) => new(
-            new MemorySaves(DailySamples.Save),
-            Catalogue,
-            TestOwner,
-            StoppedClock.Instance,
-            NoAttemptLog.Instance,
-            NoOfferBook.Instance,
-            AnalystOnTheSpot.Instance,
-            Option.Some(DailySamples.DeskOf(sample, new ResourcesLevelTexts())),
-            Option.None<LeagueDesk>());
-
-        private ScreenHost ShowOnAPhone(Navigator navigator) => Show(navigator, 360, 808, 51, 0);
-
-        private ScreenHost Show(Navigator navigator, int width, int height, int top, int bottom)
+        private static Navigator PlayerWith(DailySample sample)
         {
-            panelSize = new Vector2(width, height);
-            var host = new ScreenHost(navigator, BuildKind.Release);
-            rootVisualElement.Add(host);
-            host.Pad(SafeInsets.ToPanel(
-                new PixelSize(new HorizontalPixels(width), new VerticalPixels(height)),
-                new PixelRect(new HorizontalPixels(0), new VerticalPixels(bottom), new PixelSize(new HorizontalPixels(width), new VerticalPixels(height - top - bottom))),
-                new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(height))));
-            Settle(simulate, host);
-            return host;
+            DailyDesk daily = DailySamples.DeskOf(sample, new ResourcesLevelTexts());
+            return PlayerOver(daily, LeagueSamples.DeskBeside(sample, daily));
         }
     }
 }
