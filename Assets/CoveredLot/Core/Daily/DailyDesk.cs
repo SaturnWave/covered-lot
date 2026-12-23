@@ -63,6 +63,12 @@ namespace CoveredLot.Core.Daily
         /// <summary>What to do with gold the player has just earned. Nothing by default.</summary>
         public Action<Gold> Earned { get; set; } = _ => { };
 
+        /// <summary>
+        /// What to do when the sending of records has come to an end: the server has answered for each, or gave no answer to one,
+        /// which waits on (<see cref="IsWaiting"/>). The league asks for its table then. Nothing by default.
+        /// </summary>
+        public Action RecordsSent { get; set; } = () => { };
+
         /// <summary>The day whose lot the player plays now: today, or the day of the newest lot served when the phone's clock is behind it.</summary>
         public UtcDay Today
         {
@@ -75,6 +81,15 @@ namespace CoveredLot.Core.Daily
 
         /// <summary>Whether the player has come to know the Daily Lot: they have been on its page, or have played a day's lot.</summary>
         public bool IsKnown => _book.PageSeen || !_book.Days.IsEmpty;
+
+        /// <summary>What each of the player's days has come to.</summary>
+        public DailyDays Days => _book.Days;
+
+        /// <summary>Whether a record is on its way to the server.</summary>
+        public bool IsSending => _isSending;
+
+        /// <summary>Whether the server has not answered for a first try of the player's that has ended, on its way or not.</summary>
+        public bool IsWaiting => NextToSend().HasValue;
 
         /// <summary>The day as its page shows it.</summary>
         public DailyPage PageOf(UtcDay day) => DailyPage.Of(day, StandingOn(day), _book);
@@ -313,7 +328,7 @@ namespace CoveredLot.Core.Daily
         /// <summary>
         /// The server's answer to a record. With none, the record waits. Counted or refused, it is not sent again, and the
         /// next one goes; a record the server had counted before, when its answer was lost, brings today's figures by asking
-        /// for the lot again.
+        /// for the lot again. Once none is left to send, or no answer came, the sending is over.
         /// </summary>
         private void Sent(DailyTry.Ended sent, Option<DailyRecordAnswer> answer)
         {
@@ -321,12 +336,14 @@ namespace CoveredLot.Core.Daily
             switch (answer.TryGet(out DailyRecordAnswer? given) ? given : null)
             {
                 case null:
+                    RecordsSent();
                     return;
                 case DailyRecordAnswer.Counted counted:
                     Settle(sent, new DailyTry.Counted(sent.Lot, counted.Result, counted.Figures));
                     break;
                 case DailyRecordAnswer.Refused { Reason: DailyRefusal.AlreadyCounted } when sent.Day == Today:
                     AskAgainFor(sent.Day);
+                    RecordsSent();
                     return;
                 case DailyRecordAnswer.Refused:
                     Settle(sent, new DailyTry.Refused(sent.Lot, sent.Result));
@@ -335,7 +352,14 @@ namespace CoveredLot.Core.Daily
                     throw new ArgumentOutOfRangeException(nameof(answer), "The desk has no step for this kind of answer.");
             }
 
-            SendWaiting();
+            if (IsWaiting)
+            {
+                SendWaiting();
+            }
+            else
+            {
+                RecordsSent();
+            }
         }
 
         /// <summary>The try the server has answered for takes its settled form in the book: an earlier day's leaves it.</summary>

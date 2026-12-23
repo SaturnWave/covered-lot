@@ -15,7 +15,7 @@ namespace CoveredLot.Core.Daily
         ToCome,
     }
 
-    /// <summary>A day in the page's row of seven.</summary>
+    /// <summary>A day in a page's row: the Daily Lot's seven, or a league period's.</summary>
     public sealed class DailyRowDay
     {
         internal DailyRowDay(UtcDay day, RowDayPlace place, DailyMark mark)
@@ -30,6 +30,12 @@ namespace CoveredLot.Core.Daily
         public RowDayPlace Place { get; }
 
         public DailyMark Mark { get; }
+
+        /// <summary>The day on a page of today's, with its mark in the player's days.</summary>
+        internal static DailyRowDay Of(UtcDay day, UtcDay today, DailyDays days) => new(day, PlaceOf(day, today), days.Of(day));
+
+        private static RowDayPlace PlaceOf(UtcDay day, UtcDay today) =>
+            day == today ? RowDayPlace.Today : day < today ? RowDayPlace.Past : RowDayPlace.ToCome;
     }
 
     /// <summary>
@@ -78,8 +84,7 @@ namespace CoveredLot.Core.Daily
             var row = new List<DailyRowDay>(DaysInRow);
             for (int index = 0; index < DaysInRow; index++)
             {
-                var rowDay = new UtcDay(first.Number + index);
-                row.Add(new DailyRowDay(rowDay, PlaceOf(rowDay, day), book.Days.Of(rowDay)));
+                row.Add(DailyRowDay.Of(new UtcDay(first.Number + index), day, book.Days));
             }
 
             return new DailyPage(
@@ -91,8 +96,5 @@ namespace CoveredLot.Core.Daily
                 isFirstLot: book.Days.IsEmpty,
                 isNew: !book.PageSeen);
         }
-
-        private static RowDayPlace PlaceOf(UtcDay rowDay, UtcDay today) =>
-            rowDay == today ? RowDayPlace.Today : rowDay < today ? RowDayPlace.Past : RowDayPlace.ToCome;
     }
 }

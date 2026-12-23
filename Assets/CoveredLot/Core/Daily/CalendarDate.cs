@@ -114,6 +114,9 @@ namespace CoveredLot.Core.Daily
         internal static bool IsDate(int year, int month, int dayOfMonth) =>
             year >= 1 && month >= 1 && month <= MonthsInYear && dayOfMonth >= 1 && dayOfMonth <= DaysIn(year, month);
 
+        /// <summary>How many days the month of the year has.</summary>
+        internal static int DaysIn(int year, Month month) => DaysIn(year, (int)month);
+
         public bool Equals(CalendarDate other) => Year == other.Year && Month == other.Month && DayOfMonth == other.DayOfMonth;
 
         public override bool Equals(object? obj) => obj is CalendarDate other && Equals(other);

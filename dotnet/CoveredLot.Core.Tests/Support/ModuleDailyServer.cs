@@ -4,7 +4,6 @@ using CoveredLot.Core;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Online;
 using CoveredLotCloud;
-using Newtonsoft.Json;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Json;
@@ -22,10 +21,9 @@ namespace CoveredLot.Core.Tests.Support
     /// </summary>
     internal sealed class ModuleDailyServer : IDailyServer
     {
-        private const string Player = "player-of-the-test";
+        /// <summary>The player whose phone it is.</summary>
+        public const string Player = "player-of-the-test";
 
-        private readonly MemoryDailyCloud _cloud = new();
-        private readonly Queue<Action> _held = new();
         private readonly ScriptedPartSpread _spread = new(PartNumber.Of(3));
 
         /// <param name="now">What the server's clock reads.</param>
@@ -34,24 +32,42 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>What the server's clock reads at the next calls.</summary>
         public DateTimeOffset Now { get; set; }
 
-        /// <summary>Whether the phone gets no answer, and the server no call, as without a connection.</summary>
-        public bool IsOffline { get; set; }
+        /// <summary>The phone's line to the server, which the league's calls go over too (<see cref="ModuleLeagueServer"/>).</summary>
+        public PhoneLine Line { get; } = new();
 
-        /// <summary>Whether the server takes the calls but its answers are lost on the way.</summary>
-        public bool LosesAnswers { get; set; }
+        /// <summary>The Cloud Save the daily is kept in, whose records the league counts.</summary>
+        public MemoryDailyCloud Cloud { get; } = new();
 
-        /// <summary>Whether the answers wait for <see cref="LetOneAnswerCome"/>.</summary>
-        public bool HoldsAnswers { get; set; }
+        /// <inheritdoc cref="PhoneLine.IsOffline"/>
+        public bool IsOffline
+        {
+            get => Line.IsOffline;
+            set => Line.IsOffline = value;
+        }
 
-        /// <summary>The functions called, in order, whether or not an answer came.</summary>
-        public List<string> Calls { get; } = new();
+        /// <inheritdoc cref="PhoneLine.LosesAnswers"/>
+        public bool LosesAnswers
+        {
+            get => Line.LosesAnswers;
+            set => Line.LosesAnswers = value;
+        }
+
+        /// <inheritdoc cref="PhoneLine.HoldsAnswers"/>
+        public bool HoldsAnswers
+        {
+            get => Line.HoldsAnswers;
+            set => Line.HoldsAnswers = value;
+        }
+
+        /// <inheritdoc cref="PhoneLine.Calls"/>
+        public List<string> Calls => Line.Calls;
 
         /// <summary>Puts the board into the pool for the day, such as "2026-12-17".</summary>
-        public void Pool(string day, PoolBoard board) => _cloud.Pool(DayOf(day), board);
+        public void Pool(string day, PoolBoard board) => Cloud.Pool(DayOf(day), board);
 
         /// <summary>The first tries of other players on the day, which its figures count.</summary>
         public void OthersPlayed(string day, params DailyResult[] results) =>
-            _cloud.ChangePart(DayOf(day), PartNumber.Of(0), part =>
+            Cloud.ChangePart(DayOf(day), PartNumber.Of(0), part =>
             {
                 foreach (DailyResult result in results)
                 {
@@ -62,47 +78,21 @@ namespace CoveredLot.Core.Tests.Support
             });
 
         /// <summary>The answer that has waited longest comes.</summary>
-        public void LetOneAnswerCome() => _held.Dequeue()();
+        public void LetOneAnswerCome() => Line.LetOneAnswerCome();
 
-        public void GetDaily(Action<Option<DailyAnswer>> answered)
-        {
-            Calls.Add(ModuleCall.GetDailyFunction);
-            Answer(() => Read(DailyAnswerJson.ReadDaily(Reply(Module().OpenAsync().GetAwaiter().GetResult()))), answered);
-        }
+        public void GetDaily(Action<Option<DailyAnswer>> answered) =>
+            Line.Ask(ModuleCall.GetDailyFunction, () => PhoneLine.Read(DailyAnswerJson.ReadDaily(PhoneLine.Reply(Module().OpenAsync().GetAwaiter().GetResult()))), answered);
 
         public void SubmitDaily(ActionRecord<Exit> record, Action<Option<DailyRecordAnswer>> answered)
         {
-            Calls.Add(ModuleCall.SubmitDailyFunction);
             string text = RecordJson.Write(record, ExitJson.Instance);
-            Answer(() => Read(DailyAnswerJson.ReadRecordAnswer(Reply(Module().SubmitAsync(text).GetAwaiter().GetResult()))), answered);
+            Line.Ask(
+                ModuleCall.SubmitDailyFunction,
+                () => PhoneLine.Read(DailyAnswerJson.ReadRecordAnswer(PhoneLine.Reply(Module().SubmitAsync(text).GetAwaiter().GetResult()))),
+                answered);
         }
 
-        private ModuleLot Module() => new(_cloud.StoreOf(Player), new FixedTimeProvider(Now), _spread);
-
-        private void Answer<T>(Func<T> call, Action<Option<T>> answered)
-        {
-            Option<T> answer = IsOffline ? Option.None<T>() : Option.Some(call());
-            if (LosesAnswers)
-            {
-                answer = Option.None<T>();
-            }
-
-            if (HoldsAnswers)
-            {
-                _held.Enqueue(() => answered(answer));
-            }
-            else
-            {
-                answered(answer);
-            }
-        }
-
-        /// <summary>The module's answer in Cloud Code's reply, as the phone receives it.</summary>
-        private static string Reply(object answer) => "{\"output\":" + JsonConvert.SerializeObject(answer) + "}";
-
-        private static T Read<T>(FileLoadResult<T> read)
-            where T : class =>
-            read is FileLoadResult<T>.Loaded loaded ? loaded.Value : throw new XunitException("The module's answer does not read as the phone's.");
+        private ModuleLot Module() => new(Cloud.StoreOf(Player), new FixedTimeProvider(Now), _spread);
 
         private static DailyDay DayOf(string key) => DailyDay.Parse(key).TryGet(out DailyDay day) ? day : throw new XunitException(key + " is no day.");
     }

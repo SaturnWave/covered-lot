@@ -197,7 +197,8 @@ namespace CoveredLot.Core.Online
             return read;
         }
 
-        private static LeagueTable? StandingsOf(JsonFields table, LeagueKind kind, List<FileProblem> problems)
+        /// <summary>The standings a table of the kind holds, its state and its other members aside; null after reporting why not.</summary>
+        internal static LeagueTable.Standings? StandingsOf(JsonFields table, LeagueKind kind, List<FileProblem> problems)
         {
             string? period = PeriodOf(table, kind);
             long? daysLeft = table.RequiredInteger(DaysLeftMember, 1, kind == LeagueKind.Weekly ? DaysInWeek : MostDaysInMonth);
@@ -251,7 +252,8 @@ namespace CoveredLot.Core.Online
                 : null;
         }
 
-        private static List<LeagueResult>? ResultsOf(JsonFields answer, List<FileProblem> problems) =>
+        /// <summary>The results under <see cref="ResultsMember"/>, in their order; null after reporting why not.</summary>
+        internal static List<LeagueResult>? ResultsOf(JsonFields answer, List<FileProblem> problems) =>
             AnswerFields.ObjectsOf(answer, ResultsMember, problems, ResultOf);
 
         private static LeagueResult? ResultOf(JsonFields result)
