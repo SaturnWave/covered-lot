@@ -175,8 +175,9 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(
                 ShownElements.LabelTexts(card),
-                Is.EqualTo(new[] { "COVERED", "LOT", "DAILY LOT", "17", "DECEMBER", "3", "BAYS", "PAR", "3", "SOLVED" }),
+                Is.EqualTo(new[] { "COVERED", "DAILY LOT", "17", "DECEMBER", "3", "BAYS", "PAR", "3", "SOLVED" }),
                 "the words of the picture");
+            Assert.That(ShownElements.OfType<LotPlate>(card).Count, Is.EqualTo(1), "the title's LOT plate, which draws its own letters");
             Assert.That(ShownElements.WithClass(card, StyleNames.Won).Count, Is.EqualTo(3), "the stars on its stamp");
             Assert.That(Shows(host, StyleNames.Daily), Is.True, "whether the day's page still shows");
         }
