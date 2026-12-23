@@ -145,6 +145,7 @@ namespace CoveredLot.Core.Tests
             object[] pictures =
             {
                 LeagueIntroPicture.Instance,
+                Enum.GetValues<TicketForm>().Select(form => LeagueIntroPicture.TitleOn(form)),
                 PageOf(PlayerOn(LeagueSample.Week), LeagueKind.Weekly),
                 PageOf(PlayerOn(LeagueSample.Month), LeagueKind.Monthly),
                 PageOf(PlayerOn(LeagueSample.Sign), LeagueKind.Weekly),

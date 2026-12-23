@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using CoveredLot.Core.Layout;
+using CoveredLot.Core.Online;
 using PuzzleCore;
 
 namespace CoveredLot.Core.Pictures
@@ -10,8 +11,9 @@ namespace CoveredLot.Core.Pictures
     /// their columns, the plates and their tones, the icons, swatches, stars and separators, the play screen's top bar,
     /// HUD, ledger, lot and bays bands, tags, boosters, toasts, cards and mark sheet, the stage's pieces, tiles, ghosts,
     /// tags and blocker ring, the home screen, the rules, the code ticket, the owner's list, the problem screen, the
-    /// development line and the debug overlay above it, and one class for each swatch. Every colour, font, size and spacing
-    /// lives in CoveredLot.uss; these names are all the Client and the USS share.
+    /// development line and the debug overlay above it, and one class for each swatch; and of the paper design's screens
+    /// (docs/design-q198): the Daily Lot's page, the league's pages and the choice of a sign. Every colour, font, size and
+    /// spacing lives in CoveredLot.uss; these names are all the Client and the USS share.
     /// </summary>
     public static class StyleNames
     {
@@ -426,9 +428,10 @@ namespace CoveredLot.Core.Pictures
         public const string DailyTotalWords = "cl-daily-total-words";
         public const string DailyReward = "cl-daily-reward";
 
-        /// <summary>The page's plates, the league's place beside them on square and wide windows, and the plate that waits for the server.</summary>
+        /// <summary>The page's plates, the place of the league's, which is empty for a player who is not in it, and the plate that waits for the server.</summary>
         public const string DailyPlates = "cl-daily-plates";
         public const string DailyLeague = "cl-daily-league";
+        public const string DailyLeagueNone = "cl-daily-league-none";
         public const string DailyAsking = "cl-daily-asking";
 
         /// <summary>A plate of one word, as high as PLAY; the lower one stands under a ticket that has said how the day went.</summary>
@@ -478,6 +481,233 @@ namespace CoveredLot.Core.Pictures
         public const string HomeTicketDay = "cl-home-ticket-day";
         public const string HomeTicketBadge = "cl-home-ticket-badge";
 
+        /// <summary>A page printed on paper: the dark ground, and its column as wide as the window.</summary>
+        public const string PaperPage = "cl-paper-page";
+
+        /// <summary>The sprocket holes down a continuous sheet's two edges.</summary>
+        public const string Sprockets = "cl-sprockets";
+        public const string SprocketsLeft = "cl-sprockets-left";
+        public const string SprocketsRight = "cl-sprockets-right";
+
+        /// <summary>An index tab that stands up from a sheet's head, the one whose page shows, and its word.</summary>
+        public const string PaperTab = "cl-paper-tab";
+        public const string PaperTabOn = "cl-paper-tab-on";
+        public const string PaperTabWord = "cl-paper-tab-word";
+
+        /// <summary>A league band's tag as it stands in a line of print, and its word.</summary>
+        public const string PlaceTag = "cl-place-tag";
+        public const string PlaceTagWord = "cl-place-tag-word";
+
+        /// <summary>
+        /// A league band's tag as the object it is, hanging on its rope: its print, the copies under it that make a place's print
+        /// raised, and a line in the tag's middle.
+        /// </summary>
+        public const string HangingTag = "cl-hanging-tag";
+        public const string HangingPrint = "cl-hanging-print";
+        public const string HangingRaised = "cl-hanging-raised";
+        public const string HangingMiddle = "cl-hanging-middle";
+
+        /// <summary>What a band's tag is cut from: the 1ST's red plate, the 2ND's and 3RD's dark one, tarp canvas, card and concrete.</summary>
+        public const string TagFirst = "cl-tag-first";
+        public const string TagPlaced = "cl-tag-placed";
+        public const string TagTen = "cl-tag-ten";
+        public const string TagTwenty = "cl-tag-twenty";
+        public const string TagRest = "cl-tag-rest";
+
+        /// <summary>The league's page, while it shows a month, and while it waits for the player's first Daily Lot of the period.</summary>
+        public const string League = "cl-league";
+        public const string LeagueMonth = "cl-league-month";
+        public const string LeagueToStart = "cl-league-to-start";
+
+        /// <summary>The page's panes: the player's own ticket where the window has room for it, and the one with the tabs and the sheet.</summary>
+        public const string LeaguePanes = "cl-league-panes";
+        public const string LeaguePane = "cl-league-pane";
+        public const string LeagueTabs = "cl-league-tabs";
+
+        /// <summary>The player's days of a week, each a column, and of a month, as a small calendar.</summary>
+        public const string LeagueWeek = "cl-league-week";
+        public const string LeagueDay = "cl-league-day";
+        public const string LeagueDayPoints = "cl-league-day-points";
+        public const string LeagueCalendar = "cl-league-calendar";
+        public const string LeagueCalendarNames = "cl-league-calendar-names";
+        public const string LeagueCalendarWeek = "cl-league-calendar-week";
+        public const string LeagueCalendarDay = "cl-league-calendar-day";
+
+        /// <summary>
+        /// What a period's print says: its name and its day, how many days count, how points come, which is large where it has
+        /// the room, and the tags to win with when one shows.
+        /// </summary>
+        public const string LeagueHeadLine = "cl-league-head-line";
+        public const string LeaguePeriod = "cl-league-period";
+        public const string LeagueBest = "cl-league-best";
+        public const string LeagueHow = "cl-league-how";
+        public const string LeagueHowLarge = "cl-league-how-large";
+        public const string LeagueRule = "cl-league-rule";
+        public const string LeagueRulePoints = "cl-league-rule-points";
+        public const string LeagueTags = "cl-league-tags";
+        public const string LeagueTagRow = "cl-league-tag-row";
+        public const string LeagueTagsShow = "cl-league-tags-show";
+
+        /// <summary>
+        /// A place in large print, that of two figures or more, its number, and beside it its ending over the group's size; and
+        /// the player's points.
+        /// </summary>
+        public const string LeaguePlace = "cl-league-place";
+        public const string LeaguePlaceLong = "cl-league-place-long";
+        public const string LeaguePlaceNumber = "cl-league-place-number";
+        public const string LeaguePlaceAside = "cl-league-place-aside";
+        public const string LeaguePlaceEnd = "cl-league-place-end";
+        public const string LeaguePlaceOf = "cl-league-place-of";
+        public const string LeaguePoints = "cl-league-points";
+        public const string LeaguePointsFigure = "cl-league-points-figure";
+
+        /// <summary>The room a line is fitted to, and a sign's place in a line.</summary>
+        public const string LeagueRoom = "cl-league-room";
+        public const string LeagueSign = "cl-league-sign";
+
+        /// <summary>The player's own row, a red plate: what it says in one line beside their own ticket, and else in two.</summary>
+        public const string LeagueYou = "cl-league-you";
+        public const string LeagueYouRow = "cl-league-you-row";
+        public const string LeagueYouPrint = "cl-league-you-print";
+        public const string LeagueYouLine = "cl-league-you-line";
+        public const string LeagueYouWord = "cl-league-you-word";
+        public const string LeagueYouStand = "cl-league-you-stand";
+        public const string LeagueYouLong = "cl-league-you-long";
+        public const string LeagueYouPlace = "cl-league-you-place";
+        public const string LeagueYouOf = "cl-league-you-of";
+        public const string LeagueYouPoints = "cl-league-you-points";
+        public const string LeagueYouFigure = "cl-league-you-figure";
+        public const string LeagueYouCaption = "cl-league-you-caption";
+
+        /// <summary>The table: the scroll with its sheets, a sheet, and the second one a wide window tears off.</summary>
+        public const string LeagueTable = "cl-league-table";
+        public const string LeagueScroll = "cl-league-scroll";
+        public const string LeagueSheets = "cl-league-sheets";
+        public const string LeagueSheet = "cl-league-sheet";
+        public const string LeagueSheetRest = "cl-league-sheet-rest";
+        public const string LeaguePaper = "cl-league-paper";
+
+        /// <summary>
+        /// The sheet's parts: its head with the period's days, its foot with the tags to win, and the pages between them, the one
+        /// the player's plate lies over and the one it lies on, and beside their own ticket the first, the last, and the two the
+        /// sheet is torn between.
+        /// </summary>
+        public const string LeagueHead = "cl-league-head";
+        public const string LeagueFoot = "cl-league-foot";
+        public const string LeaguePage = "cl-league-page";
+        public const string LeaguePageOver = "cl-league-page-over";
+        public const string LeaguePageUnder = "cl-league-page-under";
+        public const string LeaguePageFirst = "cl-league-page-first";
+        public const string LeaguePageLast = "cl-league-page-last";
+        public const string LeaguePageTorn = "cl-league-page-torn";
+        public const string LeaguePageAfterTear = "cl-league-page-after-tear";
+
+        /// <summary>The tag that hangs where a band ends, and where the last one ends.</summary>
+        public const string LeagueHung = "cl-league-hung";
+        public const string LeagueHungLast = "cl-league-hung-last";
+
+        /// <summary>A row of the table, every second one tinted.</summary>
+        public const string LeagueRow = "cl-league-row";
+        public const string LeagueRowTinted = "cl-league-row-tinted";
+        public const string LeagueRowPlace = "cl-league-row-place";
+        public const string LeagueRowName = "cl-league-row-name";
+        public const string LeagueRowPoints = "cl-league-row-points";
+
+        /// <summary>The place at the window's foot where the player's plate waits for its row, and the strip of blank sheet under it.</summary>
+        public const string LeagueWaiting = "cl-league-waiting";
+        public const string LeagueStrip = "cl-league-strip";
+
+        /// <summary>
+        /// The player's own ticket beside the table: its first part, with their place, the others, and the one with how points
+        /// come before they have a place.
+        /// </summary>
+        public const string LeagueOwn = "cl-league-own";
+        public const string LeagueOwnFirst = "cl-league-own-first";
+        public const string LeagueOwnPart = "cl-league-own-part";
+        public const string LeagueOwnRules = "cl-league-own-rules";
+
+        /// <summary>
+        /// The sheet with no table on it: what waits for the player's first Daily Lot, the blank one that waits for the server,
+        /// the sheet with the covered lot on it, its open part, the large words and the group they join.
+        /// </summary>
+        public const string LeagueStart = "cl-league-start";
+        public const string LeagueStartBlank = "cl-league-start-blank";
+        public const string LeagueStartTicket = "cl-league-start-ticket";
+        public const string LeagueStartPart = "cl-league-start-part";
+        public const string LeagueStartWords = "cl-league-start-words";
+        public const string LeagueStartWord = "cl-league-start-word";
+        public const string LeagueStartGroup = "cl-league-start-group";
+
+        /// <summary>The choice of the player's sign over the page: its two panes, the badge with their name, and the plates.</summary>
+        public const string Signs = "cl-signs";
+        public const string SignsPanes = "cl-signs-panes";
+        public const string SignsBadge = "cl-signs-badge";
+        public const string SignsPart = "cl-signs-part";
+        public const string SignsHeading = "cl-signs-heading";
+        public const string SignsWho = "cl-signs-who";
+        public const string SignsOwn = "cl-signs-own";
+        public const string SignsNamed = "cl-signs-named";
+        public const string SignsName = "cl-signs-name";
+        public const string SignsLine = "cl-signs-line";
+        public const string SignsSeen = "cl-signs-seen";
+        public const string SignsPicks = "cl-signs-picks";
+        public const string SignsRow = "cl-signs-row";
+        public const string SignsPick = "cl-signs-pick";
+        public const string SignsNone = "cl-signs-none";
+
+        /// <summary>
+        /// What a closed period came to: the page, its ticket with the hole the tag hangs from, the ticket's paper, the words on
+        /// its front, which a month's has no days under, the stub at its head, and the page's foot.
+        /// </summary>
+        public const string LeagueClosed = "cl-league-closed";
+        public const string ClosedPage = "cl-closed-page";
+        public const string ClosedTicket = "cl-closed-ticket";
+        public const string ClosedPaper = "cl-closed-paper";
+        public const string ClosedFront = "cl-closed-front";
+        public const string ClosedCameTo = "cl-closed-came-to";
+        public const string ClosedAlone = "cl-closed-alone";
+        public const string ClosedHeading = "cl-closed-heading";
+        public const string ClosedGot = "cl-closed-got";
+        public const string ClosedDays = "cl-closed-days";
+        public const string ClosedStub = "cl-closed-stub";
+        public const string ClosedHole = "cl-closed-hole";
+        public const string ClosedEnds = "cl-closed-ends";
+        public const string ClosedUntil = "cl-closed-until";
+        public const string ClosedSentence = "cl-closed-sentence";
+
+        /// <summary>How the league works, told once: the ticket with its words and the rooms the tags hang in, and the two answers.</summary>
+        public const string LeagueIntro = "cl-league-intro";
+        public const string IntroPaper = "cl-intro-paper";
+        public const string IntroFront = "cl-intro-front";
+        public const string IntroWhat = "cl-intro-what";
+        public const string IntroTitle = "cl-intro-title";
+        public const string IntroLine = "cl-intro-line";
+        public const string IntroWeek = "cl-intro-week";
+        public const string IntroRewards = "cl-intro-rewards";
+        public const string IntroSentence = "cl-intro-sentence";
+        public const string IntroStub = "cl-intro-stub";
+        public const string IntroRoom = "cl-intro-room";
+        public const string IntroMiddle = "cl-intro-middle";
+        public const string IntroPlates = "cl-intro-plates";
+        public const string IntroOut = "cl-intro-out";
+        public const string IntroFoot = "cl-intro-foot";
+
+        /// <summary>The plate on the Daily Lot's page that opens the league.</summary>
+        public const string LeaguePlate = "cl-league-plate";
+        public const string LeaguePlateStanding = "cl-league-plate-standing";
+        public const string LeaguePlateTitle = "cl-league-plate-title";
+        public const string LeaguePlatePlace = "cl-league-plate-place";
+        public const string LeaguePlateNumber = "cl-league-plate-number";
+        public const string LeaguePlateOf = "cl-league-plate-of";
+        public const string LeaguePlateName = "cl-league-plate-name";
+        public const string LeaguePlateGained = "cl-league-plate-gained";
+        public const string LeaguePlatePoints = "cl-league-plate-points";
+        public const string LeaguePlateBadge = "cl-league-plate-badge";
+
+        /// <summary>The home's ticket with the player's place in the league where the day's number stands without one.</summary>
+        public const string HomeTicketLeague = "cl-home-ticket-league";
+        public const string HomeTicketCaptions = "cl-home-ticket-captions";
+        public const string HomeTicketPlace = "cl-home-ticket-place";
         /// <summary>The home on an inner screen held sideways, whose fold runs across the middle.</summary>
         public const string FoldAcross = "cl-fold-across";
 
@@ -523,6 +753,17 @@ namespace CoveredLot.Core.Pictures
             TicketForm.Square => PaperSquare,
             TicketForm.Wide => PaperWide,
             _ => throw new ArgumentOutOfRangeException(nameof(form), "There is no class for this form of the tickets."),
+        };
+
+        /// <summary>The class of what a league band's tag is cut from, which gives the tag its colours.</summary>
+        public static string Of(LeagueBand band) => band switch
+        {
+            LeagueBand.First => TagFirst,
+            LeagueBand.Second or LeagueBand.Third => TagPlaced,
+            LeagueBand.FourthToTenth => TagTen,
+            LeagueBand.EleventhToTwentieth => TagTwenty,
+            LeagueBand.TwentyFirstOn => TagRest,
+            _ => throw new ArgumentOutOfRangeException(nameof(band), "There is no class for this band."),
         };
     }
 }

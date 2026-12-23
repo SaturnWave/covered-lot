@@ -27,6 +27,9 @@ namespace CoveredLot.Core.Drawing
         /// <summary>A level the home's strip shows locked, in its stars' place (Q181): Lucide's lock.</summary>
         Lock,
 
+        /// <summary>That a plate opens a page: the league's on the Daily Lot's page (Q199), the design's own chevron.</summary>
+        Chevron,
+
         /// <summary>
         /// The eight signs a player can stand beside their name (<see cref="PlayerSign"/>), from here to Heart: Lucide's
         /// thumbs-up, hand, flag, coffee, moon, hard-hat, snail and heart.
@@ -44,12 +47,12 @@ namespace CoveredLot.Core.Drawing
     /// <summary>
     /// The outlines of the design's icons, as the prototype's inline SVG gives them on a 24-unit square: Lucide's house,
     /// circle-help's mark, rotate-ccw, eye, pencil, arrow-left, arrow-right, play, check, settings-2, lock and the players'
-    /// eight signs, the design's own star, and the levels grid of the Q173 versions' kit. Each of Lucide's separate paths
-    /// starts with an absolute move here, as a relative one would count from the path before it, a circle is two arcs, a
-    /// rounded square is four sides and four corner arcs, closed, a smooth curve has its first control point written out,
-    /// and the eye's outline, which ends where it starts, is closed: left open, its two round ends overlap there, which
-    /// shows as a brighter dot where Unity fades the icon (Insight with none left). The Client strokes or fills them at the
-    /// widths the design sets at each place.
+    /// eight signs, the design's own star, and the levels grid and the chevron of the versions' kit. Each of Lucide's
+    /// separate paths starts with an absolute move here, as a relative one would count from the path before it, a circle is
+    /// two arcs, a rounded square is four sides and four corner arcs, closed, a smooth curve has its first control point
+    /// written out, and the eye's outline, which ends where it starts, is closed: left open, its two round ends overlap
+    /// there, which shows as a brighter dot where Unity fades the icon (Insight with none left). The Client strokes or
+    /// fills them at the widths the design sets at each place.
     /// </summary>
     public static class Icons
     {
@@ -78,6 +81,9 @@ namespace CoveredLot.Core.Drawing
         /// <summary>Lucide's lock: its body, an 18 x 11 square at 3, 11 with corners rounded by 2, then its shackle.</summary>
         private const string LockData = "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z M7 11V7a5 5 0 0 1 10 0v4";
 
+        /// <summary>The design's chevron (docs/design-q173/kit/kit.js).</summary>
+        private const string ChevronData = "M9 5l7 7-7 7";
+
         private const string ThumbData = "M7 10v12 M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z";
         private const string WaveData = "M18 11V6a2 2 0 0 0-4 0 M14 10V4a2 2 0 0 0-4 0v2 M10 10.5V6a2 2 0 0 0-4 0v8 M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15";
         private const string FlagData = "M4 15c0 0 1-1 4-1c3 0 5 2 8 2c3 0 4-1 4-1V3c0 0-1 1-4 1c-3 0-5-2-8-2c-3 0-4 1-4 1z M4 22v-7";
@@ -104,6 +110,7 @@ namespace CoveredLot.Core.Drawing
         private static readonly ReadOnlyArray<PathCommand> SettingsPath = PathData.Parse(SettingsData);
         private static readonly ReadOnlyArray<PathCommand> LevelsPath = PathData.Parse(LevelsData);
         private static readonly ReadOnlyArray<PathCommand> LockPath = PathData.Parse(LockData);
+        private static readonly ReadOnlyArray<PathCommand> ChevronPath = PathData.Parse(ChevronData);
         private static readonly ReadOnlyArray<PathCommand> ThumbPath = PathData.Parse(ThumbData);
         private static readonly ReadOnlyArray<PathCommand> WavePath = PathData.Parse(WaveData);
         private static readonly ReadOnlyArray<PathCommand> FlagPath = PathData.Parse(FlagData);
@@ -129,6 +136,7 @@ namespace CoveredLot.Core.Drawing
             Icon.Settings => SettingsPath,
             Icon.Levels => LevelsPath,
             Icon.Lock => LockPath,
+            Icon.Chevron => ChevronPath,
             Icon.Thumb => ThumbPath,
             Icon.Wave => WavePath,
             Icon.Flag => FlagPath,

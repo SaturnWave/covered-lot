@@ -244,13 +244,40 @@ namespace CoveredLot.Client
             yield return shot.Take(list);
         }
 
-        /// <summary>Whether a command line asks for a captures run: these (`-covered-lot-run captures`) or the tickets' (`-covered-lot-run ticket-captures`).</summary>
+        /// <summary>
+        /// Whether a command line asks for a captures run: these (`-covered-lot-run captures`), the tickets'
+        /// (`-covered-lot-run ticket-captures`) or the league's (`-covered-lot-run league-captures`).
+        /// </summary>
         public static bool RequestedOn(IReadOnlyList<string> arguments) =>
             Core.Development.DevRuns.OnCommandLine(arguments).TryGet(out Core.Development.DevRun run)
-            && run is Core.Development.DevRun.Captures or Core.Development.DevRun.TicketCaptures;
+            && run is Core.Development.DevRun.Captures or Core.Development.DevRun.TicketCaptures or Core.Development.DevRun.LeagueCaptures;
 
         /// <summary>Whether the captures run has saved its last capture: the editor's launcher then ends Play mode and the editor.</summary>
         public static bool Finished { get; internal set; }
+
+        /// <summary>Takes a run's captures in each window of the forms' captures, the panel rendering to a texture of the window's own size.</summary>
+        internal static IEnumerator InEachWindow(UIDocument document, string folder, System.Func<Shooter, Window, IEnumerator> captures)
+        {
+            Directory.CreateDirectory(folder);
+            PanelSettings panel = PanelOf(document);
+            foreach (Window window in FormWindows)
+            {
+                RenderTexture before = panel.targetTexture;
+                RenderTexture shown = window.NewTexture();
+                panel.targetTexture = shown;
+                if (before != null)
+                {
+                    before.Release();
+                }
+
+                yield return null;
+                yield return null;
+                yield return captures(new Shooter(shown, folder), window);
+            }
+
+            Debug.Log("The captures are saved in " + folder);
+            Finished = true;
+        }
 
         /// <summary>The document's panel from now on, made for the captures: it renders to the texture it is given next, cleared each frame.</summary>
         internal static PanelSettings PanelOf(UIDocument document)

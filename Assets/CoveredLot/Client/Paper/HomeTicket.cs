@@ -12,9 +12,10 @@ namespace CoveredLot.Client.Paper
 {
     /// <summary>
     /// The home's ticket to the Daily Lot's page (docs/design-q198/pick/home.html): the name and how the player stands with
-    /// the day's lot, the day's number, and the day's lot under its tarp until the first try has ended. It is the design's one
-    /// ticket with the room of two, as the duels' is not in the game yet. It lies across, the name and the standing beside the
-    /// number; on a square window it stands, the standing under the number. A press anywhere on it opens the page.
+    /// the day's lot, their place in the week's league or, before they have one, the day's number, and the day's lot under its
+    /// tarp until the first try has ended. It is the design's one ticket with the room of two, as the duels' is not in the
+    /// game yet. It lies across, the name and the standing beside the place or the number; on a square window it stands, the
+    /// standing under them. A press anywhere on it opens the page.
     /// </summary>
     public sealed class HomeTicket : VisualElement
     {
@@ -34,6 +35,9 @@ namespace CoveredLot.Client.Paper
         private readonly Label _words = Classed.Label(StyleNames.HomeTicketWord, PickingMode.Ignore);
         private readonly StarFigure[] _stars = new StarFigure[StarsToWin];
         private readonly Label _day = Classed.Label(StyleNames.HomeTicketDay, PickingMode.Ignore);
+
+        /// <summary>The player's place in the week's league, under what it is and of how many.</summary>
+        private readonly VisualElement _league = Classed.Element(StyleNames.HomeTicketLeague, PickingMode.Ignore);
         private readonly Label _badge = Classed.Label(StyleNames.HomeTicketBadge, PickingMode.Ignore);
 
         /// <param name="pressed">What a press on the ticket does: open the Daily Lot's page.</param>
@@ -53,7 +57,8 @@ namespace CoveredLot.Client.Paper
 
             _front.Add(_name);
             _rest.Add(_day);
-            var paper = new TicketPaper(ink, PaperFoot.Cut, PaperCut.Small, StyleNames.HomeTicketPaper);
+            _rest.Add(_league);
+            var paper = new TicketPaper(ink, PaperCut.Small, StyleNames.HomeTicketPaper);
             paper.Add(_front);
             paper.Add(_rest);
             paper.MakeOf(_front, _rest);
@@ -70,7 +75,7 @@ namespace CoveredLot.Client.Paper
         {
             EnableInClassList(StyleNames.HomeTicketPlayed, !ticket.IsCovered);
             _name.text = ticket.Name;
-            _day.text = ticket.DayOfMonth;
+            ShowPlaceOrDay(ticket);
             _words.text = ticket.State;
             ShowStars(ticket.Stars);
             bool isNew = ticket.Badge.TryGet(out string? badge);
@@ -80,6 +85,21 @@ namespace CoveredLot.Client.Paper
 
         /// <summary>Does what a press does, as the development builds' captures run presses the ticket.</summary>
         internal void ScriptPress() => _pressed();
+
+        private void ShowPlaceOrDay(DailyTicketPicture ticket)
+        {
+            _league.Clear();
+            bool hasPlace = ticket.LeaguePlace.TryGet(out PlacePicture? place);
+            if (place is not null)
+            {
+                _league.Add(Classed.Box(StyleNames.HomeTicketCaptions, PaperText.Caption(ticket.League), PaperText.Caption(place.Of)));
+                _league.Add(PaperText.Print(StyleNames.HomeTicketPlace, place.Whole));
+            }
+
+            _day.text = ticket.DayOfMonth;
+            _league.style.display = hasPlace ? DisplayStyle.Flex : DisplayStyle.None;
+            _day.style.display = hasPlace ? DisplayStyle.None : DisplayStyle.Flex;
+        }
 
         private void ShowStars(Option<StarRating> stars)
         {

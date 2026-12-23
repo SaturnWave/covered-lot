@@ -106,7 +106,11 @@ namespace CoveredLot.Core.Tests
             Assert.IsType<AppScreen.LeagueIntro>(PlayerOn(LeagueSample.Intro).Screen);
             LeagueIntroPicture intro = LeagueIntroPicture.Instance;
 
-            Assert.Equal(new[] { "THE", "LEAGUE" }, intro.Title);
+            Assert.Equal(new[] { "THE LEAGUE" }, LeagueIntroPicture.TitleOn(TicketForm.Phone));
+            Assert.Equal(new[] { "THE LEAGUE" }, LeagueIntroPicture.TitleOn(TicketForm.Split));
+            Assert.Equal(new[] { "THE LEAGUE" }, LeagueIntroPicture.TitleOn(TicketForm.Tall));
+            Assert.Equal(new[] { "THE", "LEAGUE" }, LeagueIntroPicture.TitleOn(TicketForm.Square));
+            Assert.Equal(new[] { "THE", "LEAGUE" }, LeagueIntroPicture.TitleOn(TicketForm.Wide));
             Assert.Equal(("Every week about 30 players play the same seven lots.", "The best rewards are tags beside your name."), (intro.InAWeek, intro.Rewards));
             Assert.Equal(("I AM IN", "STAY OUT", "You can change this in SETTINGS."), (intro.InPlate, intro.OutPlate, intro.Foot));
             Assert.Equal(new[] { "1ST", "2ND", "3RD", "TOP 10", "TOP 20", "TOP 30" }, intro.Tags.Select(tag => tag.Text));

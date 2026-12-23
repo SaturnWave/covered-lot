@@ -2,7 +2,6 @@ using System;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Client.Paper;
-using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
@@ -13,24 +12,22 @@ namespace CoveredLot.Client
 {
     /// <summary>
     /// The Daily Lot's page in the design the user picked (Q199, docs/design-q198/pick/daily.html): Back and the page's name,
-    /// the day's ticket, and the plate that plays the lot. While the server is asked for the lot the plate stays down, and
-    /// says so once the answer takes a while; when none comes, or there is no lot, a slip over the page says it. The league's
-    /// plate and SHARE, which the design has beside it, come with the league's pages; until then their place on square and
-    /// wide windows stays empty.
+    /// the day's ticket, the plate that plays the lot and the league's. While the server is asked for the lot the plate stays
+    /// down, and says so once the answer takes a while; when none comes, or there is no lot, a slip over the page says it.
+    /// A player who is not in the league has no plate of it: its place on square and wide windows stays empty. SHARE, which
+    /// the design has beside PLAY AGAIN after a win, is still to come.
     /// </summary>
-    public sealed class DailyView : VisualElement
+    public sealed class DailyView : PaperPage
     {
         /// <summary>How long the server may take before the plate says it is being asked: an answer sooner than this needs no word.</summary>
         private const long AskingWordAfterMs = 800;
 
         private readonly Navigator _navigator;
-        private readonly Ink _ink;
         private readonly Action _screenChanged;
-        private readonly Backdrop _backdrop = new(Drawing.Light.High);
-        private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
-        private readonly Label _title = Classed.Label(StyleNames.RulesTitle, PickingMode.Ignore);
+        private readonly PaperBar _bar;
 
-        private readonly VisualElement _bar = Classed.Element(StyleNames.PaperBar, PickingMode.Ignore);
+        /// <summary>The place of the league's plate, which is made anew with the ticket.</summary>
+        private readonly VisualElement _league = Classed.Element(StyleNames.DailyLeague, PickingMode.Ignore);
         private readonly WordPlate _play;
 
         /// <summary>PLAY AGAIN under a phone's or a tall window's ticket, which is lower than the plate of a day still to play.</summary>
@@ -41,40 +38,20 @@ namespace CoveredLot.Client
         private Option<DayTicket> _ticket;
         private Option<AppScreen.Daily> _shown;
         private Option<IVisualElementScheduledItem> _askingWord;
-        private WindowShape _shape = WindowShape.PhoneUpright;
-        private SafeInsets _insets;
 
         public DailyView(Navigator navigator, Ink ink, Action screenChanged)
+            : base(ink, StyleNames.Daily)
         {
             _navigator = navigator;
-            _ink = ink;
             _screenChanged = screenChanged;
-            AddToClassList(StyleNames.View);
-            AddToClassList(StyleNames.Daily);
-            pickingMode = PickingMode.Ignore;
-
-            var back = new PlateButton(chamfer: 6, depth: 5, Leave);
-            back.SetTone(PlateTone.Dark);
-            back.AddToClassList(StyleNames.Press4);
-            back.Face.Add(new IconFigure(Icon.Back, 21f, 2.4f, IconStroke.Round));
-            _bar.Add(back);
-            _bar.Add(_title);
-            _column.Add(_bar);
-
+            _bar = new PaperBar(Leave);
             _play = WordPlate.HighToPlay(Play);
             _playAgain = WordPlate.LowToPlay(Play);
-            VisualElement plates = Classed.Element(StyleNames.DailyPlates, PickingMode.Ignore);
-            plates.Add(_play);
-            plates.Add(_playAgain);
-            plates.Add(Classed.Element(StyleNames.DailyLeague, PickingMode.Ignore));
-            _column.Add(plates);
+            Column.Add(_bar);
+            Column.Add(Classed.Box(StyleNames.DailyPlates, _league, _play, _playAgain));
 
             _slip = new SlipView(ink, PressSlip);
-            Add(_backdrop);
-            Add(_column);
             Add(_slip);
-            PaperSize.SetOn(this, _shape.Ticket);
-            Pad(_insets);
         }
 
         /// <summary>Shows the page as the navigator's screen has it now.</summary>
@@ -92,45 +69,25 @@ namespace CoveredLot.Client
             }
         }
 
-        /// <summary>Lays the page out for the window: its ticket is printed in the size the window calls for.</summary>
-        public void Shape(WindowShape shape)
+        protected override void Reprint()
         {
-            if (shape.Matches(_shape))
-            {
-                return;
-            }
-
-            _shape = shape;
-            PaperSize.SetOn(this, shape.Ticket);
-            _slip.Shape(shape);
-            Pad(_insets);
+            _slip.Shape(Window);
             if (_shown.TryGet(out AppScreen.Daily? shown))
             {
                 Paint(shown, isNewPage: true);
             }
         }
 
-        public void Pad(SafeInsets insets)
-        {
-            _insets = insets;
-            ColumnPadding padding = ColumnPadding.ForTicket(insets);
-            _column.style.paddingTop = padding.Top.Value;
-            _column.style.paddingLeft = padding.Left.Value;
-            _column.style.paddingBottom = padding.Bottom.Value;
-            _column.style.paddingRight = padding.Right.Value;
-        }
-
-        public void InkResolved() => _backdrop.Paint(_ink);
-
         private void Paint(AppScreen.Daily screen, bool isNewPage)
         {
             DailyPicture picture = DailyPicture.Of(screen);
-            _title.text = picture.Title;
+            _bar.Title = picture.Title;
             if (isNewPage)
             {
                 SetTicket(picture);
             }
 
+            SetLeague(picture.League);
             ShowPlate(picture);
             _slip.Show(picture.Slip);
         }
@@ -143,13 +100,28 @@ namespace CoveredLot.Client
                 before.RemoveFromHierarchy();
             }
 
-            var ticket = new DayTicket(_ink, picture, _shape.Ticket);
+            var ticket = new DayTicket(Ink, picture, Window.Ticket);
             _ticket = Option.Some(ticket);
-            _column.Insert(_column.IndexOf(_bar) + 1, ticket);
+            Column.Insert(Column.IndexOf(_bar) + 1, ticket);
             EnableInClassList(StyleNames.DailyAfter, picture.Everyone.HasValue);
             EnableInClassList(StyleNames.DailyLater, picture.Face is DailyFacePicture.SolvedLater);
             EnableInClassList(StyleNames.DailyUnsolved, picture.Face is DailyFacePicture.NotSolved);
             EnableInClassList(StyleNames.DailyFirst, picture.Days is DailyDaysPicture.FirstDay);
+        }
+
+        /// <summary>
+        /// Puts the league's plate in its place, which a phone or a tall window has only for a plate. The league's table can
+        /// come while the day's page stays, so the plate is made anew each time.
+        /// </summary>
+        private void SetLeague(Option<LeaguePlatePicture> league)
+        {
+            _league.Clear();
+            if (league.TryGet(out LeaguePlatePicture? picture))
+            {
+                _league.Add(LeaguePlate.In(Window, picture, ShowLeague));
+            }
+
+            _league.EnableInClassList(StyleNames.DailyLeagueNone, !league.HasValue);
         }
 
         /// <summary>
@@ -158,7 +130,7 @@ namespace CoveredLot.Client
         /// </summary>
         private void ShowPlate(DailyPicture picture)
         {
-            bool isLow = picture.Everyone.HasValue && _shape.Ticket is TicketForm.Phone or TicketForm.Split or TicketForm.Tall;
+            bool isLow = picture.Everyone.HasValue && Window.Ticket is TicketForm.Phone or TicketForm.Split or TicketForm.Tall;
             WordPlate plate = isLow ? _playAgain : _play;
             _play.style.display = isLow ? DisplayStyle.None : DisplayStyle.Flex;
             _playAgain.style.display = isLow ? DisplayStyle.Flex : DisplayStyle.None;
@@ -178,6 +150,12 @@ namespace CoveredLot.Client
         private void Play()
         {
             _navigator.PlayDaily();
+            _screenChanged();
+        }
+
+        private void ShowLeague()
+        {
+            _navigator.ShowLeague();
             _screenChanged();
         }
 

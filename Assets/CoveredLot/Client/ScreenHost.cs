@@ -21,8 +21,8 @@ namespace CoveredLot.Client
     /// The root of the screens in the user's design (Covered Lot v2). It holds one view of each screen and shows the one the
     /// navigator's screen names, changing screens as the prototype does: the new screen fades in over 260 ms and grows or
     /// shrinks into place over 420 ms while the old one fades out the other way (the code screen, then home or the list,
-    /// then the Daily Lot's page, then play, then the rules), taking no more touches from the moment it starts to leave. Rules shows the rules over
-    /// the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both,
+    /// then the Daily Lot's page, then play and the league's pages, then the rules), taking no more touches from the moment it
+    /// starts to leave. Rules shows the rules over the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both,
     /// as it tells the leave card's coming and going (<see cref="PlayCovered"/>). With the play data (P12 item 8), the
     /// consent screen covers the home screen and the level list until the player answers. The settings (P12 item 11), which
     /// the home bar's and the level list's plates open, cover them until Back, and the host applies the player's settings
@@ -53,6 +53,9 @@ namespace CoveredLot.Client
         private readonly FirstLaunchView _firstLaunch;
         private readonly HomeView _home;
         private readonly DailyView _daily;
+        private readonly LeagueView _league;
+        private readonly LeagueIntroView _leagueIntro;
+        private readonly LeagueClosedView _leagueClosed;
         private readonly RulesView _rules;
         private readonly SettingsView _settings;
 
@@ -135,12 +138,18 @@ namespace CoveredLot.Client
             _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
             _home = new HomeView(navigator, _ink, _homeClock, _attractClock, Repaint, ShowRules, ShowSettings);
             _daily = new DailyView(navigator, _ink, Repaint);
+            _league = new LeagueView(navigator, _ink, Repaint);
+            _leagueIntro = new LeagueIntroView(navigator, _ink, Repaint);
+            _leagueClosed = new LeagueClosedView(navigator, _ink, Repaint);
             _rules = new RulesView(_ink, HideRules);
             _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData);
             _dataView = playData.TryGet(out IPlayDataChoice? choice)
                 ? Option.Some(new PlayDataView(navigator, _ink, choice, HideTestData, Repaint))
                 : Option.None<PlayDataView>();
-            var views = new List<VisualElement> { _firstLaunch, _home, _list, _problems, _daily, _play, _rules, _settings };
+            var views = new List<VisualElement>
+            {
+                _firstLaunch, _home, _list, _problems, _daily, _league, _leagueIntro, _leagueClosed, _play, _rules, _settings,
+            };
             if (_dataView.TryGet(out PlayDataView? dataView))
             {
                 views.Add(dataView);
@@ -189,6 +198,15 @@ namespace CoveredLot.Client
 
         /// <summary>The Daily Lot's page (Q199).</summary>
         public DailyView Daily => _daily;
+
+        /// <summary>The league's page (Q199).</summary>
+        public LeagueView League => _league;
+
+        /// <summary>How the league works, told once (Q190).</summary>
+        public LeagueIntroView LeagueIntro => _leagueIntro;
+
+        /// <summary>What a closed league period came to (Q188).</summary>
+        public LeagueClosedView LeagueClosed => _leagueClosed;
 
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
         public Option<PlayDataView> DataView => _dataView;
@@ -263,6 +281,15 @@ namespace CoveredLot.Client
                 case AppScreen.Daily daily when screenShown:
                     _daily.Show(daily);
                     break;
+                case AppScreen.League league when screenShown:
+                    _league.Show(league);
+                    break;
+                case AppScreen.LeagueIntro when screenShown:
+                    _leagueIntro.Show();
+                    break;
+                case AppScreen.LeagueClosed closed when screenShown:
+                    _leagueClosed.Show(closed);
+                    break;
                 case AppScreen.PlayingDaily playing when screenShown:
                     _play.Show(playing.Play.Session);
                     break;
@@ -271,6 +298,11 @@ namespace CoveredLot.Client
             if (next != _home)
             {
                 _home.Leave();
+            }
+
+            if (next != _league)
+            {
+                _league.Leave();
             }
 
             Change(next);
@@ -309,6 +341,9 @@ namespace CoveredLot.Client
             _play.Shape(shape);
             _home.Shape(shape);
             _daily.Shape(shape);
+            _league.Shape(shape);
+            _leagueIntro.Shape(shape);
+            _leagueClosed.Shape(shape);
         }
 
         /// <summary>
@@ -323,6 +358,9 @@ namespace CoveredLot.Client
             _firstLaunch.Pad(insets);
             _home.Pad(insets);
             _daily.Pad(insets);
+            _league.Pad(insets);
+            _leagueIntro.Pad(insets);
+            _leagueClosed.Pad(insets);
             _rules.Pad(insets);
             _settings.Pad(insets);
             if (_dataView.TryGet(out PlayDataView? dataView))
@@ -488,13 +526,20 @@ namespace CoveredLot.Client
             AppScreen.FirstLaunch => _firstLaunch,
             AppScreen.Home => _home,
             AppScreen.Daily => _daily,
+            AppScreen.League => _league,
+            AppScreen.LeagueIntro => _leagueIntro,
+            AppScreen.LeagueClosed => _leagueClosed,
             AppScreen.PlayingDaily => _play,
             _ => throw new InvalidOperationException("The screen host has no view for this kind of app screen."),
         };
 
         /// <summary>The prototype's order of the screens: one later in it grows in from smaller, one earlier from larger.</summary>
         private int OrderOf(VisualElement view) =>
-            view == _firstLaunch ? 0 : view == _home || view == _list || view == _problems ? 1 : view == _daily ? 2 : view == _play ? 3 : 4;
+            view == _firstLaunch ? 0
+            : view == _home || view == _list || view == _problems ? 1
+            : view == _daily ? 2
+            : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed ? 3
+            : 4;
 
         private void Change(VisualElement next)
         {
@@ -604,6 +649,9 @@ namespace CoveredLot.Client
             _firstLaunch.InkResolved();
             _home.InkResolved();
             _daily.InkResolved();
+            _league.InkResolved();
+            _leagueIntro.InkResolved();
+            _leagueClosed.InkResolved();
             _rules.InkResolved();
             _settings.InkResolved();
             if (_dataView.TryGet(out PlayDataView? dataView))

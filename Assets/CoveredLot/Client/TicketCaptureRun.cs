@@ -2,6 +2,7 @@ using System.Collections;
 using System.IO;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
@@ -25,28 +26,8 @@ namespace CoveredLot.Client
     /// </summary>
     public static class TicketCaptureRun
     {
-        public static IEnumerator Run(UIDocument document, string folder)
-        {
-            Directory.CreateDirectory(folder);
-            PanelSettings panel = PanelOf(document);
-            foreach (Window window in FormWindows)
-            {
-                RenderTexture before = panel.targetTexture;
-                RenderTexture shown = window.NewTexture();
-                panel.targetTexture = shown;
-                if (before != null)
-                {
-                    before.Release();
-                }
-
-                yield return null;
-                yield return null;
-                yield return Tickets(document, new Shooter(shown, folder), folder, window);
-            }
-
-            Debug.Log("TicketCaptureRun: saved the paper tickets' captures in " + folder);
-            Finished = true;
-        }
+        public static IEnumerator Run(UIDocument document, string folder) =>
+            InEachWindow(document, folder, (shot, window) => Tickets(document, shot, folder, window));
 
         private static IEnumerator Tickets(UIDocument document, Shooter shot, string folder, Window window)
         {
@@ -93,14 +74,21 @@ namespace CoveredLot.Client
         }
 
         /// <summary>Waits until the screen has faded in and its paragraphs are broken into lines, which takes a few updates.</summary>
-        private static IEnumerator Settled(ScreenHost host)
+        internal static IEnumerator Settled(ScreenHost host)
         {
             yield return Wait(0.4f);
             yield return Still(host);
         }
 
-        /// <summary>The navigator of the design's player with the day standing so, over a save in a folder of the captures' own.</summary>
+        /// <summary>The navigator of the design's player with the day standing so, and their league beside it.</summary>
         private static Navigator PlayerWith(DailySample sample, string folder)
+        {
+            DailyDesk daily = DailySamples.DeskOf(sample, new ResourcesLevelTexts());
+            return PlayerOver(daily, LeagueSamples.DeskBeside(sample, daily), folder);
+        }
+
+        /// <summary>The navigator of the design's player over these, and over a save in a folder of the captures' own.</summary>
+        internal static Navigator PlayerOver(DailyDesk daily, LeagueDesk league, string folder)
         {
             string own = Path.Combine(folder, "save");
             Directory.CreateDirectory(own);
@@ -115,8 +103,8 @@ namespace CoveredLot.Client
                 NoAttemptLog.Instance,
                 NoOfferBook.Instance,
                 AnalystOnTheSpot.Instance,
-                Option.Some(DailySamples.DeskOf(sample, texts)),
-                Option.None<LeagueDesk>());
+                Option.Some(daily),
+                Option.Some(league));
         }
     }
 }

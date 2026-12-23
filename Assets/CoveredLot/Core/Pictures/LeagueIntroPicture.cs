@@ -1,3 +1,4 @@
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Online;
 using PuzzleCore;
 
@@ -15,8 +16,10 @@ namespace CoveredLot.Core.Pictures
 
         public static LeagueIntroPicture Instance { get; } = new();
 
-        /// <summary>"THE", "LEAGUE": on one line on the narrow windows' ticket, else one under the other.</summary>
-        public ReadOnlyArray<string> Title { get; } = ReadOnlyArray.Of(Copy.LeagueIntroTop, Copy.LeagueIntroBottom);
+        /// <summary>The page's name in large print: "THE LEAGUE" on one line on a phone's or a tall window's ticket, and on two on the wider ones'.</summary>
+        public static ReadOnlyArray<string> TitleOn(TicketForm form) => form is TicketForm.Square or TicketForm.Wide
+            ? ReadOnlyArray.Of(Copy.LeagueIntroTop, Copy.LeagueIntroBottom)
+            : ReadOnlyArray.Of(Copy.LeagueIntroTop + " " + Copy.LeagueIntroBottom);
 
         /// <summary>"Every week about 30 players play the same seven lots."</summary>
         public string InAWeek { get; } = Copy.LeagueInAWeek();

@@ -68,7 +68,7 @@ namespace CoveredLot.Client.Paper
             print.Add(sentence);
             print.Add(PaperText.Sentence(StyleNames.SlipLine, slip.Line));
 
-            var sheet = new TicketPaper(_ink, PaperFoot.Square, PaperCut.Large, StyleNames.SlipSheet);
+            var sheet = new TicketPaper(_ink, PaperCut.Large, StyleNames.SlipSheet) { Foot = PaperEdge.Square };
             sheet.Add(print);
             sheet.MakeOf(print);
             _card.Add(sheet);

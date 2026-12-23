@@ -40,8 +40,8 @@ namespace CoveredLot.Client.Paper
         {
             bool hasEnded = picture.Everyone.TryGet(out EveryonePicture? everyone);
             VisualElement date = DateOf(picture);
-            VisualElement words = Box(StyleNames.DailyWords);
-            VisualElement middle = Box(StyleNames.DailyMiddle);
+            VisualElement words = Classed.Box(StyleNames.DailyWords);
+            VisualElement middle = Classed.Box(StyleNames.DailyMiddle);
             VisualElement days = DaysOf(picture.Days);
             bool wordsStandInTheMiddle = _form == TicketForm.Wide && !hasEnded;
             AddWords(wordsStandInTheMiddle ? middle : words, picture.Face);
@@ -50,20 +50,20 @@ namespace CoveredLot.Client.Paper
                 AddEveryone(middle, everyone);
             }
 
-            VisualElement front = Box(StyleNames.DailyFront, date);
+            VisualElement front = Classed.Box(StyleNames.DailyFront, date);
             if (!wordsStandInTheMiddle)
             {
                 front.Add(words);
             }
 
-            VisualElement rest = Box(StyleNames.DailyRest);
+            VisualElement rest = Classed.Box(StyleNames.DailyRest);
             if (hasEnded || !HangsInOneColumn)
             {
                 rest.Add(middle);
             }
 
             rest.Add(days);
-            var paper = new TicketPaper(_ink, PaperFoot.Cut, PaperCut.Large, StyleNames.DailyPaper);
+            var paper = new TicketPaper(_ink, PaperCut.Large, StyleNames.DailyPaper);
             paper.Add(front);
             paper.Add(rest);
             if (_form == TicketForm.Square)
@@ -80,7 +80,7 @@ namespace CoveredLot.Client.Paper
 
         private static VisualElement DateOf(DailyPicture picture)
         {
-            VisualElement date = Box(StyleNames.DailyDate);
+            VisualElement date = Classed.Box(StyleNames.DailyDate);
             AddFitted(StyleNames.DailyWeekday, picture.Weekday);
             AddFitted(StyleNames.DailyNumber, picture.DayOfMonth);
             AddFitted(StyleNames.DailyMonth, picture.Month);
@@ -99,9 +99,9 @@ namespace CoveredLot.Client.Paper
         {
             DailyFacePicture.Covered covered => LotWith(covered.GoldTag),
             DailyFacePicture.TryOpen open => LotWith(open.GoldTag),
-            DailyFacePicture.Solved solved => Box(StyleNames.DailyMark, StampFigure.WithStars(solved.Stamp, solved.Stars)),
-            DailyFacePicture.NotSolved unsolved => Box(StyleNames.DailyMark, StampFigure.Quiet(unsolved.Stamp)),
-            DailyFacePicture.SolvedLater later => Box(StyleNames.DailyMark, StampFigure.WithLine(later.Stamp, later.Under)),
+            DailyFacePicture.Solved solved => Classed.Box(StyleNames.DailyMark, StampFigure.WithStars(solved.Stamp, solved.Stars)),
+            DailyFacePicture.NotSolved unsolved => Classed.Box(StyleNames.DailyMark, StampFigure.Quiet(unsolved.Stamp)),
+            DailyFacePicture.SolvedLater later => Classed.Box(StyleNames.DailyMark, StampFigure.WithLine(later.Stamp, later.Under)),
             _ => throw new ArgumentOutOfRangeException(nameof(face), "Nothing lies over the paper for this face of the day."),
         };
 
@@ -109,7 +109,7 @@ namespace CoveredLot.Client.Paper
         {
             var tag = new GoldTag(_ink);
             tag.Show(gold);
-            return Box(StyleNames.DailyLot, new CoveredLotFigure(_ink), tag);
+            return Classed.Box(StyleNames.DailyLot, new CoveredLotFigure(_ink), tag);
         }
 
         private void AddWords(VisualElement stub, DailyFacePicture face)
@@ -119,10 +119,10 @@ namespace CoveredLot.Client.Paper
                 case DailyFacePicture.Covered covered:
                     VisualElement tries = PaperText.Lines(StyleNames.DailyLines, new[] { covered.FirstTryCounts, covered.LaterTries });
                     tries.AddToClassList(StyleNames.PaperSay);
-                    stub.Add(Box(StyleNames.DailyText, PaperText.Sentence(StyleNames.PaperBold, covered.SameForAll), tries));
+                    stub.Add(Classed.Box(StyleNames.DailyText, PaperText.Sentence(StyleNames.PaperBold, covered.SameForAll), tries));
                     break;
                 case DailyFacePicture.TryOpen open:
-                    VisualElement cry = Box(
+                    VisualElement cry = Classed.Box(
                         StyleNames.DailyText,
                         PaperText.Print(StyleNames.DailyCry, open.OpenStart),
                         PaperText.Print(StyleNames.DailyCry, open.OpenEnd),
@@ -148,13 +148,13 @@ namespace CoveredLot.Client.Paper
         }
 
         /// <summary>What the win came to: its bays, the par, and its gold.</summary>
-        private VisualElement ResultOf(DailyFacePicture.Solved solved) => Box(
+        private VisualElement ResultOf(DailyFacePicture.Solved solved) => Classed.Box(
             StyleNames.DailyResult,
-            Box(
+            Classed.Box(
                 StyleNames.DailyPairs,
-                Box(StyleNames.DailyPair, PaperText.Figure(solved.Bays), PaperText.Caption(solved.BaysWord)),
-                Box(StyleNames.DailyPair, PaperText.Caption(solved.ParWord), PaperText.Figure(solved.Par))),
-            Box(StyleNames.DailyPair, new CoinsFigure(_ink), PaperText.Figure(solved.Gold), PaperText.Caption(solved.GoldWord)));
+                Classed.Box(StyleNames.DailyPair, PaperText.Figure(solved.Bays), PaperText.Caption(solved.BaysWord)),
+                Classed.Box(StyleNames.DailyPair, PaperText.Caption(solved.ParWord), PaperText.Figure(solved.Par))),
+            Classed.Box(StyleNames.DailyPair, new CoinsFigure(_ink), PaperText.Figure(solved.Gold), PaperText.Caption(solved.GoldWord)));
 
         /// <summary>
         /// Par, and that a later try still counts. On the one hanging ticket par stands on the month's line, over this stub,
@@ -171,13 +171,13 @@ namespace CoveredLot.Client.Paper
                 return;
             }
 
-            stub.Add(Box(StyleNames.DailyAside, par, counts));
+            stub.Add(Classed.Box(StyleNames.DailyAside, par, counts));
         }
 
         /// <summary>Par alone: a pair as the win's are, in the place this size of the ticket has for it.</summary>
         private static VisualElement ParOf(string word, string par)
         {
-            VisualElement pair = Box(StyleNames.DailyPair, PaperText.Caption(word), PaperText.Figure(par));
+            VisualElement pair = Classed.Box(StyleNames.DailyPair, PaperText.Caption(word), PaperText.Figure(par));
             pair.AddToClassList(StyleNames.DailyPar);
             return pair;
         }
@@ -187,7 +187,7 @@ namespace CoveredLot.Client.Paper
             switch (everyone)
             {
                 case EveryonePicture.Figures figures:
-                    middle.Add(Box(
+                    middle.Add(Classed.Box(
                         StyleNames.DailyPercent,
                         PaperText.Print(StyleNames.DailyPercentFigure, figures.Percent),
                         PaperText.Caption(figures.SolvedIt)));
@@ -207,20 +207,20 @@ namespace CoveredLot.Client.Paper
         /// <summary>The player's days: the row of seven, the totals, and the reward, which on the first day stands beside the one total.</summary>
         private VisualElement DaysOf(DailyDaysPicture days)
         {
-            VisualElement totals = Box(StyleNames.DailyTotals);
+            VisualElement totals = Classed.Box(StyleNames.DailyTotals);
             VisualElement stub;
             switch (days)
             {
                 case DailyDaysPicture.FirstDay first:
                     totals.Add(MainTotalOf(first.Solved, first.SolvedWords));
                     AddReward(totals, first.Reward);
-                    stub = Box(StyleNames.DailyDays, RowOf(first.Row, showsPoints: false), totals);
+                    stub = Classed.Box(StyleNames.DailyDays, RowOf(first.Row, showsPoints: false), totals);
                     break;
                 case DailyDaysPicture.Running running:
                     totals.Add(MainTotalOf(running.Solved, running.SolvedWords));
-                    totals.Add(Box(StyleNames.DailyTotal, PaperText.Figure(running.InARow), WordsOf(running.InARowWords)));
-                    totals.Add(Box(StyleNames.DailyTotal, WordsOf(ReadOnlyArray.Of(running.BestWord)), PaperText.Figure(running.Best)));
-                    stub = Box(StyleNames.DailyDays, RowOf(running.Row, showsPoints: true), totals);
+                    totals.Add(Classed.Box(StyleNames.DailyTotal, PaperText.Figure(running.InARow), WordsOf(running.InARowWords)));
+                    totals.Add(Classed.Box(StyleNames.DailyTotal, WordsOf(ReadOnlyArray.Of(running.BestWord)), PaperText.Figure(running.Best)));
+                    stub = Classed.Box(StyleNames.DailyDays, RowOf(running.Row, showsPoints: true), totals);
                     AddReward(stub, running.Reward);
                     break;
                 default:
@@ -233,12 +233,12 @@ namespace CoveredLot.Client.Paper
         /// <summary>The seven days, each its name over its hole, and over its points in a row that shows them, one without any left blank.</summary>
         private VisualElement RowOf(ReadOnlyArray<DailyDayPicture> days, bool showsPoints)
         {
-            VisualElement row = Box(StyleNames.DailyWeek);
+            VisualElement row = Classed.Box(StyleNames.DailyWeek);
             foreach (DailyDayPicture day in days)
             {
                 var hole = new HoleFigure(_ink);
                 hole.Show(day.Hole);
-                VisualElement column = Box(StyleNames.DailyDay, PaperText.Caption(day.Name), hole);
+                VisualElement column = Classed.Box(StyleNames.DailyDay, PaperText.Caption(day.Name), hole);
                 column.EnableInClassList(StyleNames.DailyToday, day.IsToday);
                 if (showsPoints)
                 {
@@ -253,7 +253,7 @@ namespace CoveredLot.Client.Paper
 
         private static VisualElement MainTotalOf(string figure, ReadOnlyArray<string> words)
         {
-            VisualElement total = Box(StyleNames.DailyTotal, PaperText.Figure(figure), WordsOf(words));
+            VisualElement total = Classed.Box(StyleNames.DailyTotal, PaperText.Figure(figure), WordsOf(words));
             total.AddToClassList(StyleNames.DailyTotalMain);
             return total;
         }
@@ -261,7 +261,7 @@ namespace CoveredLot.Client.Paper
         /// <summary>A total's words, one under the other.</summary>
         private static VisualElement WordsOf(ReadOnlyArray<string> words)
         {
-            VisualElement stack = Box(StyleNames.DailyTotalWords);
+            VisualElement stack = Classed.Box(StyleNames.DailyTotalWords);
             foreach (string word in words)
             {
                 stack.Add(PaperText.Caption(word));
@@ -278,17 +278,6 @@ namespace CoveredLot.Client.Paper
                 print.AddToClassList(StyleNames.PaperSay);
                 place.Add(print);
             }
-        }
-
-        private static VisualElement Box(string className, params VisualElement[] content)
-        {
-            VisualElement box = Classed.Element(className, PickingMode.Ignore);
-            foreach (VisualElement element in content)
-            {
-                box.Add(element);
-            }
-
-            return box;
         }
     }
 }

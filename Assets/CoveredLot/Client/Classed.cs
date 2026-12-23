@@ -19,6 +19,18 @@ namespace CoveredLot.Client
             return element;
         }
 
+        /// <summary>An element with the class that holds this content and takes no pointer events itself.</summary>
+        public static VisualElement Box(string className, params VisualElement[] content)
+        {
+            VisualElement box = Element(className, PickingMode.Ignore);
+            foreach (VisualElement element in content)
+            {
+                box.Add(element);
+            }
+
+            return box;
+        }
+
         /// <summary>An empty label with the class; the screens set its text from Copy or a picture.</summary>
         public static Label Label(string className, PickingMode picking = PickingMode.Position)
         {

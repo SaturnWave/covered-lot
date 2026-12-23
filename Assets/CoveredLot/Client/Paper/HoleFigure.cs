@@ -20,14 +20,11 @@ namespace CoveredLot.Client.Paper
         private const float RingDash = 6f;
         private const float RingGap = 4f;
 
-        /// <summary>The sides each half of a crescent's outline is drawn with: none strays more than a twentieth of a unit from a hole's arc.</summary>
-        private const int ArcSides = 24;
-
         /// <summary>The sides a dash of the ring is drawn with.</summary>
         private const int DashSides = 4;
 
         private readonly Ink _ink;
-        private readonly Vector2[] _crescent = new Vector2[2 * ArcSides];
+        private readonly Crescent _crescent = new();
         private DayHole _hole = DayHole.None;
 
         public HoleFigure(Ink ink)
@@ -72,27 +69,8 @@ namespace CoveredLot.Client.Paper
         {
             var middle = new Vector2(radius, radius);
             Shapes.FillCircle(context.painter2D, middle, radius, _ink.Well);
-            FillCrescent(context, middle, radius, WallDepth, _ink.HoleWall);
-            FillCrescent(context, middle, radius, RimDepth, _ink.HoleRim);
-        }
-
-        /// <summary>
-        /// Fills what the circle keeps clear of the same circle moved down by the depth: along the circle's own top from its
-        /// left tip to its right, and back along the moved one's.
-        /// </summary>
-        private void FillCrescent(MeshGenerationContext context, Vector2 middle, float radius, float depth, Color colour)
-        {
-            // The two circles meet half the depth under the middle: this far below the level line on the one, above it on the other.
-            float dip = Mathf.Asin(depth / (2f * radius));
-            var moved = middle + new Vector2(0f, depth);
-            for (int index = 0; index < ArcSides; index++)
-            {
-                float along = (float)index / ArcSides;
-                _crescent[index] = On(middle, radius, Mathf.Lerp(Mathf.PI - dip, (2f * Mathf.PI) + dip, along));
-                _crescent[ArcSides + index] = On(moved, radius, Mathf.Lerp((2f * Mathf.PI) - dip, Mathf.PI + dip, along));
-            }
-
-            Shapes.FillPolygon(context, _crescent, _crescent.Length, Vector2.zero, colour);
+            _crescent.Fill(context, middle, radius, WallDepth, _ink.HoleWall);
+            _crescent.Fill(context, middle, radius, RimDepth, _ink.HoleRim);
         }
 
         /// <summary>The ring: dashes and gaps evened so that a whole number of them goes round, as the browser draws a dashed round border.</summary>
@@ -111,18 +89,14 @@ namespace CoveredLot.Client.Paper
             for (int index = 0; index < dashes; index++)
             {
                 float start = (index * turn) - (Mathf.PI / 2f);
-                painter.MoveTo(On(middle, line, start));
+                painter.MoveTo(Crescent.On(middle, line, start));
                 for (int side = 1; side <= DashSides; side++)
                 {
-                    painter.LineTo(On(middle, line, start + (dash * side / DashSides)));
+                    painter.LineTo(Crescent.On(middle, line, start + (dash * side / DashSides)));
                 }
             }
 
             painter.Stroke();
         }
-
-        /// <summary>The point of the circle at this angle, in radians clockwise on the screen from its right.</summary>
-        private static Vector2 On(Vector2 middle, float radius, float angle) =>
-            middle + (radius * new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)));
     }
 }

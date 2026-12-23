@@ -31,10 +31,11 @@ namespace CoveredLot.Client
     /// its own way; the navigator takes its play clock and tells it each attempt, the play screen's touches and the Rules
     /// view's cover reach the session in play and that clock (<see cref="StallHooks"/>), and this object tells it when the
     /// app goes to the background and back, and calls it each frame, to log a fail once its analysis is done and to watch
-    /// for a stall. The navigator offers the owner the Daily Lot (Q182) through a desk over the player's book beside the
-    /// save (<see cref="FileDailyBooks"/>), which asks the game's module on Unity Cloud (<see cref="CloudDaily"/>) and
-    /// reads the day from the phone's clock as the server's answers correct it, or, over the tests' and the bot's
-    /// folders, a server that never answers (<see cref="OfflineDailyServer"/>). This object tells the navigator, too,
+    /// for a stall. The navigator offers the owner the Daily Lot (Q182) and its league (Q184) through two desks over the
+    /// player's books beside the save (<see cref="FileDailyBooks"/>, <see cref="FileLeagueBooks"/>), which ask the game's
+    /// module on Unity Cloud (<see cref="CloudDaily"/>, <see cref="CloudLeague"/>) and read the day from the phone's clock
+    /// as the server's answers correct it, or, over the tests' and the bot's folders, servers that never answer
+    /// (<see cref="OfflineDailyServer"/>, <see cref="OfflineLeagueServer"/>). This object tells the navigator, too,
     /// when the app goes to the background and back, and when it has just started.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
@@ -89,6 +90,9 @@ namespace CoveredLot.Client
                     case DevRun.TicketCaptures:
                         StartCoroutine(TicketCaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "ticket-captures")));
                         return;
+                    case DevRun.LeagueCaptures:
+                        StartCoroutine(LeagueCaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "league-captures")));
+                        return;
                 }
             }
 
@@ -103,6 +107,7 @@ namespace CoveredLot.Client
             _playData = playData;
             var analyst = new FailAnalystOnAWorker();
             _analyst = analyst;
+            (DailyDesk daily, LeagueDesk league) = DesksIn(folder, playData);
             var navigator = new Navigator(
                 new FileTestSaves(folder),
                 form => LevelCatalogue.Load(new ResourcesLevelTexts(), form),
@@ -111,8 +116,8 @@ namespace CoveredLot.Client
                 playData,
                 playData.Offers,
                 analyst,
-                Option.Some(DailyDeskIn(folder, playData)),
-                Option.None<LeagueDesk>());
+                Option.Some(daily),
+                Option.Some(league));
             _navigator = navigator;
             _screens = new DocumentScreens(document, navigator, build, playData);
             navigator.ComesToTheFront();
@@ -127,17 +132,25 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The Daily Lot's desk over the player's book in the save's folder (Q182). It asks the game's module on Unity
-        /// Cloud, whose answers' clock corrects the phone's for the day the desk reads; over a folder of the tests' or the
-        /// bot's own it asks a server that never answers, so that they never reach Unity Cloud.
+        /// The Daily Lot's desk (Q182) and the league's (Q184) over the player's books in the save's folder. They ask the
+        /// game's module on Unity Cloud as one player, and its answers' clock corrects the phone's for the day they read;
+        /// over a folder of the tests' or the bot's own they ask servers that never answer, so that they never reach Unity
+        /// Cloud.
         /// </summary>
-        private DailyDesk DailyDeskIn(string folder, PlayDataKeeper playData)
+        private (DailyDesk Daily, LeagueDesk League) DesksIn(string folder, PlayDataKeeper playData)
         {
             var clock = new CorrectedClock(PhoneClock.Now);
-            IDailyServer server = SaveFolderForTests is null
-                ? new CloudDaily(new InstallationPlayer(routine => StartCoroutine(routine), clock.ServerSaid))
-                : OfflineDailyServer.Instance;
-            return new DailyDesk(new FileDailyBooks(folder), server, () => clock.Now, playData.Clock);
+            IDailyServer dailyServer = OfflineDailyServer.Instance;
+            ILeagueServer leagueServer = OfflineLeagueServer.Instance;
+            if (SaveFolderForTests is null)
+            {
+                var player = new InstallationPlayer(routine => StartCoroutine(routine), clock.ServerSaid);
+                dailyServer = new CloudDaily(player);
+                leagueServer = new CloudLeague(player);
+            }
+
+            var daily = new DailyDesk(new FileDailyBooks(folder), dailyServer, () => clock.Now, playData.Clock);
+            return (daily, new LeagueDesk(new FileLeagueBooks(folder), leagueServer, daily));
         }
 
         /// <summary>
@@ -176,6 +189,7 @@ namespace CoveredLot.Client
             {
                 case DevRun.Captures:
                 case DevRun.TicketCaptures:
+                case DevRun.LeagueCaptures:
                 case DevRun.Bot:
                     break;
                 case DevRun.ParPaths:

@@ -2,12 +2,16 @@ namespace CoveredLot.Client.Paper
 {
     /// <summary>
     /// How a ticket's paper is cut for its size, in units: its corners, the notches at its tear lines, how far from them the
-    /// dashes start, and the shadow it throws. Closed set: a screen's own ticket, and a small one among other things.
+    /// dashes start, and the shadow it throws. Closed set: a screen's own ticket, a sheet that runs on, and a small one among
+    /// other things.
     /// </summary>
     public sealed class PaperCut
     {
         /// <summary>A ticket that is a screen of its own, or a slip over one (docs/design-q198/pick/a.css, ".pap").</summary>
         public static readonly PaperCut Large = new(corner: 14f, notch: 7f, tearInset: 11f, shadowDrop: 18f, shadowDeviation: 22f);
+
+        /// <summary>A continuous sheet, printed with a table (docs/design-q198/pick/a.css, ".sheet").</summary>
+        public static readonly PaperCut Sheet = new(corner: 12f, notch: 7f, tearInset: 11f, shadowDrop: 18f, shadowDeviation: 22f);
 
         /// <summary>A ticket among other things, as on the home (docs/design-q198/pick/home.css, ".ent .pap").</summary>
         public static readonly PaperCut Small = new(corner: 11f, notch: 5f, tearInset: 8f, shadowDrop: 10f, shadowDeviation: 9f);

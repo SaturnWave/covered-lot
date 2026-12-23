@@ -4,16 +4,6 @@ using UnityEngine.UIElements;
 
 namespace CoveredLot.Client.Paper
 {
-    /// <summary>How a ticket's paper ends at its foot. Closed set.</summary>
-    public enum PaperFoot
-    {
-        /// <summary>Its lower corners are cut as its upper ones are.</summary>
-        Cut,
-
-        /// <summary>Its lower corners are square: a slip's, whose plates lie over them.</summary>
-        Square,
-    }
-
     /// <summary>
     /// The paper of a ticket (docs/design-q198/pick/a.css, ".pap" and ".part"): a cream sheet made of stubs, its corners cut,
     /// a dashed tear line with a notch at each end where two stubs meet, a darker edge 2 units under it and a soft shadow on
@@ -30,23 +20,44 @@ namespace CoveredLot.Client.Paper
         /// <summary>Two edges this near are one, as layout rounds to the display's pixels.</summary>
         private const float Near = 0.5f;
 
+        /// <summary>The share of the box that the stubs of a whole paper fill; what they lack of it is the layout's rounding.</summary>
+        private const float WholeShare = 0.99f;
+
+        /// <summary>A torn end: so many teeth across the paper, each so deep (docs/design-q198/pick/a.css, "Torn edges").</summary>
+        private const int Teeth = 26;
+        private const float ToothDepth = 7f;
+        private const int PointsAlongATear = (2 * Teeth) + 1;
+
         private readonly Ink _ink;
-        private readonly PaperFoot _foot;
         private readonly PaperCut _cut;
-        private readonly Vector2[] _corners = new Vector2[8];
+        private readonly Vector2[] _outline = new Vector2[2 * PointsAlongATear];
         private VisualElement[] _stubs = { };
 
+        /// <summary>Where each stub lies on the paper, as the drawing under way has read it.</summary>
+        private Rect[] _places = { };
+
         /// <param name="className">The class that gives the paper its size and lays its stubs out.</param>
-        public TicketPaper(Ink ink, PaperFoot foot, PaperCut cut, string className)
+        public TicketPaper(Ink ink, PaperCut cut, string className)
         {
             _ink = ink;
-            _foot = foot;
             _cut = cut;
             AddToClassList(className);
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
             RegisterCallback<GeometryChangedEvent>(Redraw);
         }
+
+        /// <summary>How the paper ends at its head.</summary>
+        public PaperEdge Head { get; set; } = PaperEdge.Cut;
+
+        /// <summary>How the paper ends at its foot.</summary>
+        public PaperEdge Foot { get; set; } = PaperEdge.Cut;
+
+        /// <summary>
+        /// Whether two stubs that meet at a third one's side are notched there too, or run up to it whole, which leaves no
+        /// hole inside a paper's face.
+        /// </summary>
+        public bool NotchesInside { get; set; } = true;
 
         /// <summary>
         /// Makes the paper of these stubs, each an element inside it, or the paper itself for a sheet of one stub. A stub that
@@ -60,6 +71,7 @@ namespace CoveredLot.Client.Paper
             }
 
             _stubs = stubs;
+            _places = new Rect[stubs.Length];
             foreach (VisualElement stub in _stubs)
             {
                 stub.RegisterCallback<GeometryChangedEvent>(Redraw);
@@ -78,50 +90,145 @@ namespace CoveredLot.Client.Paper
                 return;
             }
 
-            SoftShadow.Draw(context, paper, new Vector2(0f, _cut.ShadowDrop), _cut.ShadowDeviation, _ink.Shadow50);
+            for (int stub = 0; stub < _stubs.Length; stub++)
+            {
+                _places[stub] = PlaceOf(_stubs[stub]);
+            }
+
+            DrawShadow(context, paper);
             FillStubs(context, paper, new Vector2(0f, EdgeDepth), _ink.PaperSide);
             FillStubs(context, paper, Vector2.zero, _ink.Cream);
-            foreach (VisualElement stub in _stubs)
+            foreach (Rect stub in _places)
             {
                 if (IsShown(stub))
                 {
-                    DrawTears(context.painter2D, PlaceOf(stub), paper);
+                    DrawTears(context.painter2D, stub, paper);
+                }
+            }
+        }
+
+        /// <summary>
+        /// The paper's shadow: its box's where the stubs fill it, and else each stub's own, which together are as the shadow
+        /// of the whole shape is.
+        /// </summary>
+        private void DrawShadow(MeshGenerationContext context, Rect paper)
+        {
+            float filled = 0f;
+            foreach (Rect stub in _places)
+            {
+                filled += IsShown(stub) ? stub.width * stub.height : 0f;
+            }
+
+            var drop = new Vector2(0f, _cut.ShadowDrop);
+            if (filled >= WholeShare * paper.width * paper.height)
+            {
+                SoftShadow.Draw(context, paper, drop, _cut.ShadowDeviation, _ink.Shadow50);
+                return;
+            }
+
+            foreach (Rect stub in _places)
+            {
+                if (IsShown(stub))
+                {
+                    SoftShadow.Draw(context, stub, drop, _cut.ShadowDeviation, _ink.Shadow50);
                 }
             }
         }
 
         private void FillStubs(MeshGenerationContext context, Rect paper, Vector2 offset, Color colour)
         {
-            foreach (VisualElement stub in _stubs)
+            foreach (Rect stub in _places)
             {
                 if (IsShown(stub))
                 {
-                    SetCorners(PlaceOf(stub), paper);
-                    Shapes.FillPolygon(context, _corners, _corners.Length, offset, colour);
+                    Shapes.FillPolygon(context, _outline, SetOutline(stub, paper), offset, colour);
                 }
             }
         }
 
-        /// <summary>The stub's outline: each corner cut as the paper's own where it is one of the paper's, and as a joint's elsewhere.</summary>
-        private void SetCorners(Rect stub, Rect paper)
+        /// <summary>Writes the stub's outline, clockwise from its upper left corner, and returns how many points it has.</summary>
+        private int SetOutline(Rect stub, Rect paper)
         {
-            bool atLeft = IsNear(stub.xMin, paper.xMin);
-            bool atRight = IsNear(stub.xMax, paper.xMax);
-            bool atTop = IsNear(stub.yMin, paper.yMin);
+            bool atHead = IsNear(stub.yMin, paper.yMin);
             bool atFoot = IsNear(stub.yMax, paper.yMax);
-            float lower = _foot == PaperFoot.Cut ? _cut.Corner : 0f;
-            float topLeft = atTop && atLeft ? _cut.Corner : _cut.Notch;
-            float topRight = atTop && atRight ? _cut.Corner : _cut.Notch;
-            float footRight = atFoot && atRight ? lower : _cut.Notch;
-            float footLeft = atFoot && atLeft ? lower : _cut.Notch;
-            _corners[0] = new Vector2(stub.xMin + topLeft, stub.yMin);
-            _corners[1] = new Vector2(stub.xMax - topRight, stub.yMin);
-            _corners[2] = new Vector2(stub.xMax, stub.yMin + topRight);
-            _corners[3] = new Vector2(stub.xMax, stub.yMax - footRight);
-            _corners[4] = new Vector2(stub.xMax - footRight, stub.yMax);
-            _corners[5] = new Vector2(stub.xMin + footLeft, stub.yMax);
-            _corners[6] = new Vector2(stub.xMin, stub.yMax - footLeft);
-            _corners[7] = new Vector2(stub.xMin, stub.yMin + topLeft);
+            var topLeft = new Vector2(stub.xMin, stub.yMin);
+            var topRight = new Vector2(stub.xMax, stub.yMin);
+            var footRight = new Vector2(stub.xMax, stub.yMax);
+            var footLeft = new Vector2(stub.xMin, stub.yMax);
+            bool isTornOffAtTheHead = atHead && Head == PaperEdge.Torn;
+            int count = 0;
+            if (isTornOffAtTheHead)
+            {
+                count = Tear(count, topLeft, topRight, ToothDepth);
+            }
+            else
+            {
+                float right = CutAt(topRight, atHead, Head);
+                _outline[count++] = topLeft + new Vector2(CutAt(topLeft, atHead, Head), 0f);
+                _outline[count++] = topRight + new Vector2(-right, 0f);
+                _outline[count++] = topRight + new Vector2(0f, right);
+            }
+
+            if (atFoot && Foot == PaperEdge.Torn)
+            {
+                count = Tear(count, footRight, footLeft, -ToothDepth);
+            }
+            else
+            {
+                float right = CutAt(footRight, atFoot, Foot);
+                float left = CutAt(footLeft, atFoot, Foot);
+                _outline[count++] = footRight + new Vector2(0f, -right);
+                _outline[count++] = footRight + new Vector2(-right, 0f);
+                _outline[count++] = footLeft + new Vector2(left, 0f);
+                _outline[count++] = footLeft + new Vector2(0f, -left);
+            }
+
+            if (!isTornOffAtTheHead)
+            {
+                _outline[count++] = topLeft + new Vector2(0f, CutAt(topLeft, atHead, Head));
+            }
+
+            return count;
+        }
+
+        /// <summary>Adds a torn end from one corner to the other, every second point as deep into the paper as a tooth.</summary>
+        private int Tear(int count, Vector2 from, Vector2 to, float depth)
+        {
+            for (int point = 0; point < PointsAlongATear; point++)
+            {
+                Vector2 along = Vector2.Lerp(from, to, (float)point / (PointsAlongATear - 1));
+                _outline[count++] = along + new Vector2(0f, point % 2 == 0 ? 0f : depth);
+            }
+
+            return count;
+        }
+
+        /// <summary>
+        /// How far a stub is cut at this corner of its own: as the paper is where no other stub comes to it, or not at all at
+        /// the end of a paper with square corners; and by a notch where another one does.
+        /// </summary>
+        private float CutAt(Vector2 corner, bool isAtTheEnd, PaperEdge end)
+        {
+            int corners = 0;
+            bool isAtASide = false;
+            foreach (Rect stub in _places)
+            {
+                if (IsShown(stub) && Touches(stub, corner))
+                {
+                    bool isACorner = (IsNear(corner.x, stub.xMin) || IsNear(corner.x, stub.xMax)) && (IsNear(corner.y, stub.yMin) || IsNear(corner.y, stub.yMax));
+                    corners += isACorner ? 1 : 0;
+                    isAtASide |= !isACorner;
+                }
+            }
+
+            // The stub's own corner is one of them.
+            bool isShared = corners > 1;
+            if (!isShared && !isAtASide)
+            {
+                return isAtTheEnd && end == PaperEdge.Square ? 0f : _cut.Corner;
+            }
+
+            return isShared && isAtASide && !NotchesInside ? 0f : _cut.Notch;
         }
 
         /// <summary>
@@ -161,8 +268,12 @@ namespace CoveredLot.Client.Paper
             return new Rect(corner, stub.layout.size);
         }
 
-        /// <summary>Whether the stub is laid out: a hidden one, or one no layout has reached yet, has no size.</summary>
-        private static bool IsShown(VisualElement stub) => stub.layout.width > 0f && stub.layout.height > 0f;
+        /// <summary>Whether a stub in this place is laid out: a hidden one, or one no layout has reached yet, has no size.</summary>
+        private static bool IsShown(Rect place) => place.width > 0f && place.height > 0f;
+
+        /// <summary>Whether the point lies in the place or on its edge.</summary>
+        private static bool Touches(Rect place, Vector2 point) =>
+            point.x > place.xMin - Near && point.x < place.xMax + Near && point.y > place.yMin - Near && point.y < place.yMax + Near;
 
         private static bool IsNear(float one, float other) => Mathf.Abs(one - other) < Near;
     }

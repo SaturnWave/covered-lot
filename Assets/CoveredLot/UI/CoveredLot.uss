@@ -78,12 +78,15 @@
     --cl-bevel-clear: rgba(255, 255, 255, 0);
     --cl-bevel-bottom: rgba(0, 0, 0, 0.3);
     --cl-shadow-22: rgba(0, 0, 0, 0.22);
+    --cl-shadow-24: rgba(0, 0, 0, 0.24);
     --cl-shadow-28: rgba(0, 0, 0, 0.28);
     --cl-shadow-30: rgba(0, 0, 0, 0.3);
     --cl-shadow-32: rgba(0, 0, 0, 0.32);
+    --cl-shadow-34: rgba(0, 0, 0, 0.34);
     --cl-shadow-35: rgba(0, 0, 0, 0.35);
     --cl-shadow-38: rgba(0, 0, 0, 0.38);
     --cl-shadow-40: rgba(0, 0, 0, 0.4);
+    --cl-shadow-42: rgba(0, 0, 0, 0.42);
     --cl-shadow-50: rgba(0, 0, 0, 0.5);
     --cl-shadow-60: rgba(0, 0, 0, 0.6);
     --cl-dust: rgba(243, 242, 242, 0.5);
@@ -116,6 +119,10 @@
     --cl-paper-side: #b3ada6;
     --cl-hole-rim: #8d8781;
     --cl-hole-wall: #0b0a09;
+    --cl-hole-ring: #c9c0b5;
+    --cl-hole-dark: #0f0e0d;
+    --cl-rope-line: #6f675c;
+    --cl-rope-back: #a39a8d;
     --cl-lump-side: #bdb5a9;
     --cl-lump-top: #ded8ce;
     --cl-coin-edge: #786e02;
@@ -2501,6 +2508,11 @@ Label.cl-code-cell {
 .cl-paper-large {
 }
 
+/* A page of paper takes the whole window. */
+.cl-paper-page > .cl-column {
+    width: 100%;
+}
+
 /* The bar over a ticket: Back and the page's name, inside the column's own padding. */
 .cl-paper-bar {
     height: 58px;
@@ -2778,10 +2790,6 @@ Label.cl-code-cell {
 }
 
 /* ---------------- The Daily Lot's page (daily.css) ---------------- */
-
-.cl-daily > .cl-column {
-    width: 100%;
-}
 
 /* The states the page's paper is set for: after the first try, the day's lot solved on a later one, or not solved, and the
    player's very first Daily Lot. */
@@ -4288,8 +4296,9 @@ Label.cl-code-cell {
 
 /* ---------------- The page's plates ---------------- */
 
-/* On a phone the plates stand at the page's foot. On square and wide windows they stand in a row under the ticket, PLAY in its left
-   half, clear of a fold down the middle; the right half is the league's. */
+/* On a phone the plates stand at the page's foot, the league's over PLAY. On square and wide windows they stand in a row under
+   the ticket, PLAY in its left half, clear of a fold down the middle; the right half is the league's, empty for a player who
+   is not in it. */
 .cl-daily-plates {
     flex-direction: column;
     flex-shrink: 0;
@@ -4297,16 +4306,23 @@ Label.cl-code-cell {
 }
 
 .cl-paper-large .cl-daily-plates {
-    flex-direction: row;
+    flex-direction: row-reverse;
     margin-top: 16px;
 }
 
 .cl-daily-league {
+    flex-shrink: 0;
+    margin-bottom: 10px;
+}
+
+.cl-daily-league.cl-daily-league-none {
     display: none;
 }
 
-.cl-paper-large .cl-daily-league {
+.cl-paper-large .cl-daily-league,
+.cl-paper-large .cl-daily-league.cl-daily-league-none {
     display: flex;
+    margin-bottom: 0;
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
@@ -4706,8 +4722,9 @@ Label.cl-code-cell {
     height: 56.8px;
 }
 
-/* The badge of a page the player has not been on yet, as INSIGHT's count has it. */
-.cl-home-ticket-badge {
+/* The badge of a page the player has not been on yet, as INSIGHT's count has it: on the home's ticket and the league's plate. */
+.cl-home-ticket-badge,
+.cl-league-plate-badge {
     position: absolute;
     right: -7px;
     top: -7px;
@@ -4907,4 +4924,2388 @@ Label.cl-code-cell {
 
 .cl-layout-wide .cl-home-with-ticket .cl-campaign .cl-ticket-rule {
     margin: 12px -20px 14px -20px;
+}
+
+/* ================ The league (Q184 to Q190; docs/design-q198/pick, league.css and a.css) ================
+   A printed standings sheet that runs off the window's foot, with index tabs on its head and the player's row a red plate laid
+   across it. On a phone and a tall window the sheet is alone; on a square and a wide one the player's own ticket stands beside
+   it. As in the Daily Lot's rules, the phone's sizes come first. */
+
+/* ---------------- Tabs, sprocket holes and the bands' tags ---------------- */
+
+/* A tab stands 42 over the sheet and runs 2 behind its head; the one that is not the page's stands 7 lower, its word too. */
+.cl-paper-tab {
+    height: 37px;
+    margin-top: 7px;
+    padding: 8px 7px 0 7px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-paper-tab.cl-paper-tab-on {
+    height: 44px;
+    margin-top: 0;
+    padding-top: 1px;
+}
+
+.cl-paper-tab-word {
+    height: 11px;
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 3px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #3b3633;
+    -unity-text-outline-color: #3b3633;
+    -unity-text-outline-width: 0;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-tab-on > .cl-paper-tab-word {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+}
+
+.cl-paper-large .cl-paper-tab {
+    padding-left: 18px;
+    padding-right: 18px;
+}
+
+.cl-paper-large .cl-paper-tab-word {
+    height: 13px;
+    font-size: 13px;
+    letter-spacing: 10px;
+}
+
+.cl-sprockets {
+    position: absolute;
+    top: 0;
+    bottom: 5px;
+    width: 20px;
+}
+
+.cl-sprockets-left {
+    left: 0;
+}
+
+.cl-sprockets-right {
+    right: 0;
+}
+
+/* A band's tag in a line of print. Its element gives its height and its word's size, which follow from each other. */
+.cl-place-tag {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-place-tag-word {
+    flex-shrink: 0;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+/* What each band's tag is cut from, small or hanging large: its face, the base under it, the small one's light and hole, and
+   its print. */
+.cl-tag-first {
+    --cl-tag-face: #ec3013;
+    --cl-tag-base: #8f1c08;
+    --cl-tag-light: rgba(255, 255, 255, 0.3);
+    --cl-tag-hole: #1a1817;
+    color: #ffffff;
+    -unity-text-outline-color: #ffffff;
+    -unity-text-outline-width: 0.15px;
+}
+
+.cl-tag-placed {
+    --cl-tag-face: #46413d;
+    --cl-tag-base: #12100f;
+    --cl-tag-light: rgba(255, 255, 255, 0.14);
+    --cl-tag-hole: #141211;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-text-outline-width: 0.15px;
+}
+
+.cl-tag-ten {
+    --cl-tag-face: #d6cfc4;
+    --cl-tag-base: #8d857a;
+    --cl-tag-light: rgba(255, 255, 255, 0.5);
+    --cl-tag-hole: #6f675c;
+    color: #1a1817;
+    -unity-text-outline-color: #1a1817;
+    -unity-text-outline-width: 0;
+}
+
+.cl-tag-twenty {
+    --cl-tag-face: #ffffff;
+    --cl-tag-base: #a9a39c;
+    --cl-tag-light: #ffffff;
+    --cl-tag-hole: #8d857a;
+    color: #1a1817;
+    -unity-text-outline-color: #1a1817;
+    -unity-text-outline-width: 0;
+}
+
+.cl-tag-rest {
+    --cl-tag-face: #6e6761;
+    --cl-tag-base: #2b2725;
+    --cl-tag-light: rgba(255, 255, 255, 0.22);
+    --cl-tag-hole: #2b2725;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-text-outline-width: 0.15px;
+}
+
+/* The tag as the object it is, on its rope. Its element places each line of its print; the copies under a place's print are
+   what makes it raised. */
+.cl-hanging-tag {
+    position: absolute;
+}
+
+.cl-hanging-print {
+    position: absolute;
+    white-space: nowrap;
+    -unity-text-align: upper-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+.cl-hanging-print.cl-hanging-middle {
+    -unity-text-align: upper-center;
+}
+
+.cl-tag-first > .cl-hanging-raised {
+    color: #8f1c08;
+    -unity-text-outline-color: #8f1c08;
+}
+
+.cl-tag-placed > .cl-hanging-raised {
+    color: #1a1715;
+    -unity-text-outline-color: #1a1715;
+}
+
+/* ---------------- What the league's papers print alike ---------------- */
+
+.cl-league-head-line {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.cl-league-period {
+    height: 11px;
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* A week's days: each one's hole between its name and its points. */
+.cl-league-week {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-shrink: 0;
+    margin-top: 13px;
+}
+
+.cl-league-day {
+    width: 34px;
+    flex-shrink: 0;
+    align-items: center;
+}
+
+.cl-paper-page .cl-league-day > .cl-hole {
+    width: 26px;
+    height: 26px;
+    margin-top: 7px;
+}
+
+.cl-league-day-points {
+    height: 16px;
+    margin-top: 7px;
+    flex-shrink: 0;
+    font-size: 16px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
+}
+
+/* A month's, as a small calendar: each day's points stand beside its hole. */
+.cl-league-calendar {
+    flex-shrink: 0;
+    margin-top: 13px;
+}
+
+.cl-league-calendar-names {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-bottom: 5px;
+}
+
+.cl-league-calendar-names > .cl-paper-caption {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    -unity-text-align: middle-center;
+}
+
+.cl-league-calendar-week {
+    min-height: 27px;
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 0;
+}
+
+.cl-league-calendar-day {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-page .cl-league-calendar-day > .cl-hole {
+    width: 19px;
+    height: 19px;
+}
+
+.cl-league-calendar-day > .cl-league-day-points {
+    width: 9px;
+    height: 14px;
+    margin-top: 0;
+    margin-left: 3px;
+    font-size: 14px;
+    -unity-text-align: middle-left;
+}
+
+.cl-league-best {
+    height: 17.68px;
+    margin-top: 9px;
+    flex-shrink: 0;
+    font-size: 13px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+/* How points come: each kind of win and its points, side by side. */
+.cl-league-how {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-shrink: 0;
+    margin-top: 8px;
+}
+
+.cl-league-rule {
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.cl-league-rule > .cl-paper-caption {
+    margin-right: 5px;
+    margin-bottom: 0.91px;
+    letter-spacing: 8px;
+}
+
+.cl-league-rule-points {
+    height: 15px;
+    flex-shrink: 0;
+    font-size: 15px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* The tags to win, the three places' over the three wider bands', and when one shows. */
+.cl-league-tags {
+    flex-shrink: 0;
+    margin-bottom: -10px;
+}
+
+.cl-league-tag-row {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-bottom: 10px;
+}
+
+.cl-league-tag-row > .cl-place-tag {
+    margin-right: 10px;
+}
+
+.cl-league-tags-show {
+    margin-top: 12px;
+}
+
+/* A line that is fitted to the room it has. */
+.cl-league-room {
+    flex-shrink: 1;
+    min-width: 0;
+}
+
+/* A sign's place in a line, which is there for a player with none too. */
+.cl-league-sign {
+    width: 20px;
+    margin-left: 8px;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cl-league-sign > .cl-icon {
+    --cl-icon: #201e1d;
+}
+
+/* A place in large print: its number, and beside it its ending over the group's size, spread over the number's height. */
+.cl-league-place {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.cl-league-place-long {
+}
+
+.cl-league-place-number,
+.cl-league-place-end {
+    flex-shrink: 0;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-league-place-aside {
+    flex-shrink: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.cl-league-place-of,
+.cl-league-points-figure {
+    flex-shrink: 0;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-league-points {
+    flex-shrink: 0;
+}
+
+/* ---------------- The league's page ---------------- */
+
+.cl-league {
+}
+
+.cl-league-month {
+}
+
+.cl-league-to-start {
+}
+
+.cl-league-panes {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-league-pane {
+    min-width: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-league-tabs {
+    position: absolute;
+    top: -42px;
+    right: 13px;
+    flex-direction: row;
+}
+
+.cl-league-tabs > .cl-paper-tab {
+    margin-left: 8px;
+}
+
+/* The table scrolls to the window's foot. The list gives its scroll the reach it needs beside the sheet and under it, for the
+   sheet's shadow and the player's plate, which is wider than the paper. */
+.cl-league-table {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-league-scroll {
+    position: absolute;
+    top: 0;
+}
+
+.cl-league-sheets {
+}
+
+.cl-league-sheet {
+}
+
+.cl-league-sheet-rest {
+}
+
+.cl-league-paper {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+/* The sheet's head and foot where the player has no ticket of their own beside it. The table's list makes the head higher when
+   a whole row should end over the waiting plate; the room goes between its lines, or into the calendar's. */
+.cl-league-head {
+    padding: 16px 26px 13px 26px;
+    justify-content: space-between;
+}
+
+.cl-league-head > .cl-league-calendar {
+    flex-grow: 1;
+}
+
+.cl-league-foot {
+    padding: 22px 26px;
+}
+
+/* A page of the table. The one the player's plate lies over runs 50 under it, and the next one begins 11 below it. */
+.cl-league-page {
+    padding: 13px 20px;
+}
+
+.cl-league-page.cl-league-page-over {
+    padding-top: 20px;
+    padding-bottom: 50px;
+}
+
+.cl-league-page-over > .cl-sprockets {
+    bottom: 52px;
+}
+
+.cl-league-page.cl-league-page-under {
+    padding-top: 68px;
+}
+
+.cl-league-page-under > .cl-sprockets {
+    top: 58px;
+}
+
+.cl-league-page-first {
+}
+
+.cl-league-page-last {
+}
+
+.cl-league-page-torn {
+}
+
+.cl-league-page-after-tear {
+}
+
+.cl-league-hung {
+    position: absolute;
+    left: 30px;
+    top: -14px;
+}
+
+.cl-league-hung-last {
+    position: absolute;
+    left: 30px;
+    top: 100%;
+    margin-top: -14px;
+}
+
+.cl-league-row {
+    height: 34px;
+    padding: 0 8px 0 4px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-league-row.cl-league-row-tinted {
+    background-color: #e4e0dc;
+}
+
+/* A column of 26 for the places, whose room runs 6 further to the left, where a place of three figures ends. */
+.cl-league-row-place {
+    width: 32px;
+    height: 15px;
+    margin-left: -6px;
+    flex-shrink: 0;
+    font-size: 15px;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
+}
+
+.cl-league-row > .cl-league-room {
+    margin-left: 8px;
+}
+
+.cl-league-row-name {
+    height: 15px;
+    flex-shrink: 0;
+    font-size: 15px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-700.asset");
+}
+
+.cl-league-row > .cl-place-tag {
+    margin-left: 10px;
+}
+
+.cl-league-row-points {
+    height: 17px;
+    margin-left: auto;
+    padding-left: 8px;
+    flex-shrink: 0;
+    font-size: 17px;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("Fonts/Archivo-900-W112-Tabular.asset");
+}
+
+/* The player's row: a plate 8 wider than the paper on each side, 100 high on its base of 7. */
+.cl-league-you {
+    position: absolute;
+    left: -8px;
+    right: -8px;
+    top: -50px;
+    height: 107px;
+    color: #ffffff;
+    -unity-text-outline-color: #ffffff;
+    -unity-text-outline-width: 0.15px;
+    --cl-drop: rgba(0, 0, 0, 0.38);
+    --cl-drop-y: 8;
+    --cl-drop-blur: 6;
+}
+
+.cl-league-you .cl-league-sign > .cl-icon {
+    --cl-icon: #ffffff;
+}
+
+.cl-league-you-print {
+    width: 100%;
+    padding: 0 18px;
+}
+
+.cl-league-you-line {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-league-you-line > .cl-icon,
+.cl-league-you-line > .cl-place-tag {
+    margin-left: 8px;
+}
+
+.cl-league-you-word {
+    height: 17px;
+    flex-shrink: 0;
+    font-size: 17px;
+    letter-spacing: 6px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* The place stands clear of the points at the plate's other end. */
+.cl-league-you-stand {
+    margin-top: 13px;
+    margin-right: 70px;
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.cl-league-you-stand > .cl-league-room {
+    margin-bottom: 1.3px;
+}
+
+.cl-league-you-place {
+    height: 44.8px;
+    margin-left: -3px;
+    flex-shrink: 0;
+    font-size: 64px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-league-you-of {
+    height: 14px;
+    margin-left: 9px;
+    flex-shrink: 0;
+    font-size: 14px;
+    letter-spacing: 8px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* Four figures and letters ("12TH") beside the points. */
+.cl-paper-phone .cl-league-you-long,
+.cl-paper-split .cl-league-you-long {
+    margin-top: 18px;
+}
+
+.cl-paper-phone .cl-league-you-long > .cl-league-room,
+.cl-paper-split .cl-league-you-long > .cl-league-room {
+    margin-bottom: 1.47px;
+}
+
+.cl-paper-phone .cl-league-you-long .cl-league-you-place,
+.cl-paper-split .cl-league-you-long .cl-league-you-place {
+    height: 37.1px;
+    font-size: 53px;
+}
+
+.cl-paper-phone .cl-league-you-long > .cl-league-you-of,
+.cl-paper-split .cl-league-you-long > .cl-league-you-of {
+    margin-left: 7px;
+    letter-spacing: 4px;
+}
+
+.cl-league-you-points {
+    position: absolute;
+    right: 18px;
+    bottom: 0;
+    align-items: flex-end;
+}
+
+.cl-league-you-figure {
+    height: 26.6px;
+    flex-shrink: 0;
+    font-size: 38px;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("Fonts/Archivo-900-W118.asset");
+}
+
+.cl-league-you-caption {
+    height: 7px;
+    margin-top: 9px;
+    margin-right: -1.4px;
+    flex-shrink: 0;
+    font-size: 10px;
+    letter-spacing: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-league-you-row {
+    width: 100%;
+    padding: 0 36px 0 32px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-league-you-row > .cl-league-row-place {
+    width: 38px;
+    height: 18px;
+    margin-left: -12px;
+    font-size: 18px;
+}
+
+.cl-league-you-row > .cl-league-you-word {
+    margin-left: 8px;
+}
+
+.cl-league-you-row > .cl-place-tag {
+    margin-left: 10px;
+}
+
+.cl-league-you-row > .cl-league-row-points {
+    height: 21px;
+    font-size: 21px;
+}
+
+/* The plate at the window's foot while the player's row is below it, on a strip of the sheet's own paper, so that nothing of
+   the list shows under it. The strip begins 15 over the plate, which hides the next hole whole, and its own holes are set so
+   that the one under the plate shows whole. */
+.cl-league-waiting {
+    position: absolute;
+    left: -8px;
+    right: -8px;
+    bottom: 0;
+    height: 107px;
+}
+
+.cl-league-strip {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: -15px;
+    bottom: -80px;
+    background-color: #f3f2f2;
+}
+
+.cl-league-strip > .cl-sprockets {
+    top: 11px;
+}
+
+.cl-league-waiting > .cl-league-you {
+    left: 0;
+    right: 0;
+    top: 0;
+}
+
+/* ---------------- The league's page on square and wide windows ---------------- */
+
+/* The plate keeps 12 clear of a fold down the middle, so the sheet starts 20 past it. */
+.cl-paper-large .cl-league-pane {
+    margin-left: 16px;
+}
+
+.cl-paper-large.cl-fold-across .cl-league-pane {
+    margin-left: 8px;
+}
+
+.cl-paper-large .cl-league-tabs {
+    right: 20px;
+}
+
+.cl-league-own {
+    margin-right: 24px;
+    min-width: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-league-own-first {
+    padding: 22px 24px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: auto;
+}
+
+.cl-league-own-part {
+    padding: 22px 24px;
+    flex-shrink: 0;
+}
+
+.cl-league-own-rules {
+    height: 218px;
+    padding: 30px 24px;
+    flex-shrink: 0;
+}
+
+.cl-league-own .cl-league-place {
+    margin: auto 0 auto -8px;
+}
+
+.cl-league-own .cl-league-place-number {
+    height: 162.4px;
+    font-size: 232px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+.cl-league-own .cl-league-place-aside {
+    margin-left: 10px;
+}
+
+.cl-league-own .cl-league-place-end {
+    height: 43.4px;
+    font-size: 62px;
+}
+
+.cl-league-own .cl-league-place-of {
+    height: 19.44px;
+    font-size: 27px;
+    letter-spacing: 1px;
+}
+
+/* A place of two figures. */
+.cl-league-own .cl-league-place-long {
+    margin-left: 0;
+}
+
+.cl-league-own .cl-league-place-long .cl-league-place-number {
+    height: 96.6px;
+    margin-left: -13.8px;
+    font-size: 138px;
+}
+
+.cl-league-own .cl-league-place-long > .cl-league-place-aside {
+    margin-left: 9px;
+}
+
+.cl-league-own .cl-league-place-long .cl-league-place-end {
+    height: 29.4px;
+    font-size: 42px;
+}
+
+.cl-league-own .cl-league-place-long .cl-league-place-of {
+    height: 15.12px;
+    font-size: 21px;
+}
+
+.cl-league-own .cl-league-points {
+    flex-direction: row;
+    align-items: flex-end;
+}
+
+.cl-league-own .cl-league-points-figure {
+    height: 28.12px;
+    margin-right: 7px;
+    margin-bottom: 0.62px;
+    font-size: 38px;
+    letter-spacing: 1px;
+}
+
+.cl-league-own .cl-league-points > .cl-paper-caption {
+    height: 12px;
+    font-size: 12px;
+}
+
+.cl-paper-large .cl-league-day {
+    width: 40px;
+}
+
+.cl-paper-large .cl-league-day > .cl-hole {
+    width: 34px;
+    height: 34px;
+    margin-top: 8px;
+}
+
+.cl-paper-large .cl-league-day > .cl-league-day-points {
+    height: 20px;
+    margin-top: 8px;
+    font-size: 20px;
+}
+
+.cl-paper-large .cl-league-calendar-names {
+    margin-bottom: 6px;
+}
+
+.cl-paper-large .cl-league-calendar-week {
+    min-height: 31px;
+}
+
+.cl-paper-large .cl-league-calendar-day > .cl-hole {
+    width: 22px;
+    height: 22px;
+}
+
+.cl-paper-large .cl-league-calendar-day > .cl-league-day-points {
+    width: 10px;
+    height: 16px;
+    font-size: 16px;
+}
+
+.cl-league-own-part > .cl-league-week,
+.cl-league-own-part > .cl-league-calendar {
+    margin-top: 0;
+}
+
+.cl-paper-large .cl-league-best {
+    height: 21.76px;
+    margin-top: 16px;
+    font-size: 16px;
+}
+
+.cl-paper-large .cl-league-how {
+    margin-top: 12px;
+}
+
+.cl-paper-large .cl-league-rule > .cl-paper-caption {
+    margin-bottom: 1.58px;
+}
+
+.cl-paper-large .cl-league-rule-points {
+    height: 19px;
+    font-size: 19px;
+}
+
+/* Two rows of the higher tags, whatever the lower row's height is. */
+.cl-paper-large .cl-league-tags {
+    height: 79.57px;
+    margin-bottom: 0;
+}
+
+.cl-paper-large .cl-league-tag-row > .cl-place-tag {
+    margin-right: 8px;
+}
+
+/* Before the player has a place: their days between the period and what counts, and how points come, large, one under the
+   other. */
+.cl-league-own-first > .cl-league-week,
+.cl-league-own-first > .cl-league-calendar {
+    margin-top: auto;
+    margin-bottom: auto;
+}
+
+.cl-paper-large .cl-league-own-first .cl-league-day {
+    width: 42px;
+}
+
+.cl-paper-large .cl-league-own-first .cl-league-day > .cl-paper-caption {
+    height: 11px;
+    font-size: 11px;
+    letter-spacing: 10px;
+}
+
+.cl-paper-large .cl-league-own-first .cl-league-day > .cl-hole {
+    width: 40px;
+    height: 40px;
+}
+
+.cl-league-own-first .cl-league-day-points {
+    display: none;
+}
+
+.cl-paper-large .cl-league-own-first > .cl-league-best {
+    margin-top: 0;
+}
+
+.cl-paper-large .cl-league-how.cl-league-how-large {
+    margin-top: 0;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.cl-league-how-large > .cl-league-rule {
+    justify-content: space-between;
+}
+
+.cl-paper-large .cl-league-how-large > .cl-league-rule > .cl-paper-caption {
+    height: 12.41px;
+    margin-bottom: 0.37px;
+    font-size: 17px;
+}
+
+.cl-paper-large .cl-league-how-large .cl-league-rule-points {
+    height: 39.2px;
+    font-size: 56px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+/* The pages beside the player's own ticket: their plate is 46 high on a base of 6. */
+.cl-paper-large .cl-league-page.cl-league-page-over {
+    padding-bottom: 26px;
+}
+
+.cl-paper-large .cl-league-page-over > .cl-sprockets {
+    bottom: 28px;
+}
+
+.cl-paper-large .cl-league-page.cl-league-page-under {
+    padding-top: 36px;
+}
+
+.cl-paper-large .cl-league-page-under > .cl-sprockets {
+    top: 28px;
+}
+
+.cl-paper-large .cl-league-you {
+    top: -26px;
+    height: 52px;
+}
+
+/* ---------------- Wide windows: the whole table, its sheet torn into two columns ---------------- */
+
+.cl-paper-wide .cl-league-own {
+    flex-basis: 396px;
+    margin-bottom: 8px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-league-pane {
+    margin-left: 4px;
+    margin-right: 4px;
+    flex-grow: 2;
+    flex-basis: 820px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-league-tabs {
+    right: 50%;
+    margin-right: 30px;
+}
+
+.cl-paper-wide .cl-league-sheets {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.cl-paper-wide .cl-league-sheet {
+    width: 50%;
+    padding-right: 14px;
+}
+
+.cl-paper-wide .cl-league-sheet.cl-league-sheet-rest {
+    margin-top: 6px;
+    padding-left: 14px;
+    padding-right: 0;
+}
+
+.cl-paper-wide .cl-league-row {
+    height: 37px;
+}
+
+.cl-paper-wide .cl-league-row-name {
+    height: 16px;
+    font-size: 16px;
+}
+
+.cl-paper-wide .cl-league-row > .cl-league-row-points {
+    height: 19px;
+    font-size: 19px;
+}
+
+.cl-paper-wide .cl-league-page.cl-league-page-first {
+    padding-top: 16px;
+}
+
+.cl-paper-wide .cl-league-page.cl-league-page-last {
+    padding-bottom: 20px;
+}
+
+.cl-paper-wide .cl-league-page.cl-league-page-torn {
+    padding-bottom: 18px;
+}
+
+.cl-paper-wide .cl-league-page-torn > .cl-sprockets {
+    bottom: 14px;
+}
+
+.cl-paper-wide .cl-league-page.cl-league-page-after-tear {
+    padding-top: 20px;
+}
+
+.cl-paper-wide .cl-league-page-after-tear > .cl-sprockets {
+    top: 6px;
+}
+
+.cl-paper-wide .cl-league-own .cl-league-place-number {
+    height: 175px;
+    font-size: 250px;
+}
+
+.cl-paper-wide .cl-league-own .cl-league-place-end {
+    height: 47.6px;
+    font-size: 68px;
+}
+
+.cl-paper-wide .cl-league-own .cl-league-place-long .cl-league-place-number {
+    height: 112px;
+    margin-left: -16px;
+    font-size: 160px;
+}
+
+.cl-paper-wide .cl-league-own .cl-league-place-long .cl-league-place-end {
+    height: 34.3px;
+    font-size: 49px;
+}
+
+.cl-paper-wide .cl-league-own .cl-league-place-long .cl-league-place-of {
+    height: 17.28px;
+    font-size: 24px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-league-calendar-week {
+    min-height: 33px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-league-calendar-day > .cl-hole {
+    width: 25px;
+    height: 25px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-league-calendar-day > .cl-league-day-points {
+    height: 17px;
+    margin-left: 4px;
+    font-size: 17px;
+}
+
+/* ---------------- Before the player's first Daily Lot of a period, and while the table is still to come ---------------- */
+
+/* The sheet ends over the plate that leads to the day's lot, which lies on it under its tarp and runs past its edge. */
+.cl-league-start {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-league-start-ticket {
+    margin-bottom: 18px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-league-start-ticket > .cl-league-paper {
+    flex-grow: 1;
+}
+
+.cl-league-start-part {
+    padding: 22px 26px 40px 26px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+/* The right edge's holes stop above the lot. */
+.cl-league-start-part > .cl-sprockets-right {
+    height: 136px;
+    bottom: auto;
+}
+
+.cl-paper-tall .cl-league-start-part > .cl-sprockets-right {
+    height: 102px;
+}
+
+.cl-league-start-words {
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.cl-league-start-word {
+    height: 33.32px;
+    flex-shrink: 0;
+    font-size: 34px;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-league-start-group {
+    width: 116px;
+    font-size: 15px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-league-start-group > .cl-line {
+    height: 20.1px;
+}
+
+.cl-paper-tall .cl-league-start-group {
+    width: 131px;
+    font-size: 17px;
+}
+
+.cl-paper-tall .cl-league-start-group > .cl-line {
+    height: 22.78px;
+}
+
+/* The days have no points yet, and the tags' sentence stands on one line. */
+.cl-league-to-start .cl-league-day-points {
+    display: none;
+}
+
+.cl-league-to-start .cl-league-foot {
+    height: 134px;
+    padding: 20px 26px 0 26px;
+}
+
+.cl-league-to-start .cl-league-foot > .cl-league-tags-show {
+    margin-right: -6px;
+    font-size: 13px;
+}
+
+.cl-paper-tall.cl-league-to-start .cl-league-foot > .cl-league-tags-show {
+    font-size: 14px;
+}
+
+.cl-league .cl-covered-lot {
+    position: absolute;
+    right: -9px;
+    bottom: 127px;
+    width: 189px;
+    height: 159.6px;
+}
+
+.cl-paper-split.cl-league .cl-covered-lot {
+    width: 167.4px;
+    height: 141.36px;
+}
+
+.cl-paper-tall.cl-league .cl-covered-lot {
+    width: 248.4px;
+    height: 209.76px;
+}
+
+/* The blank sheet runs off the window's foot, as the table's does. */
+.cl-league-start-blank > .cl-league-start-ticket {
+    margin-bottom: -80px;
+}
+
+.cl-league-start.cl-league-start-blank .cl-league-start-part > .cl-sprockets-right {
+    height: auto;
+    bottom: 5px;
+}
+
+.cl-paper-large.cl-league-to-start .cl-league-own-first,
+.cl-paper-large.cl-league-to-start .cl-league-own-part,
+.cl-paper-large.cl-league-to-start .cl-league-own-rules {
+    padding-left: 21px;
+    padding-right: 21px;
+}
+
+.cl-paper-large .cl-league-start-ticket {
+    margin-bottom: 16px;
+}
+
+.cl-paper-large .cl-league-start-blank > .cl-league-start-ticket {
+    margin-bottom: -80px;
+}
+
+.cl-paper-large .cl-league-start-part {
+    padding: 28px 24px 30px 24px;
+}
+
+.cl-paper-large .cl-league-start-part > .cl-sprockets-right {
+    height: auto;
+    bottom: 5px;
+}
+
+.cl-paper-large .cl-league-start-word {
+    height: 36.26px;
+    font-size: 37px;
+}
+
+.cl-paper-large.cl-fold-across .cl-league-start-word {
+    height: 39.2px;
+    font-size: 40px;
+}
+
+.cl-paper-large .cl-league-start-group {
+    width: 100%;
+    align-items: center;
+    font-size: 16px;
+}
+
+.cl-paper-large .cl-league-start-group > .cl-line {
+    height: 16px;
+}
+
+/* The lot as wide as the sheet, whatever the window's width: 5.4 of its cells by 4.4 and the slab. */
+.cl-paper-square.cl-league .cl-covered-lot {
+    right: -7.5px;
+    bottom: 78px;
+    width: 104.286%;
+    height: 0;
+    padding-bottom: 88.06%;
+}
+
+.cl-paper-square.cl-fold-across.cl-league .cl-covered-lot {
+    width: 103.06%;
+    padding-bottom: 87.03%;
+}
+
+.cl-paper-wide .cl-league-start-ticket {
+    margin-bottom: 30px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-league-start-word {
+    height: 46.06px;
+    font-size: 47px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-league-start-group {
+    width: 240px;
+    margin-bottom: 58px;
+    align-items: flex-start;
+    font-size: 22px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-league-start-group > .cl-line {
+    height: 28.6px;
+}
+
+.cl-paper-wide.cl-league .cl-covered-lot {
+    bottom: 32px;
+    width: 540px;
+    height: 456px;
+}
+
+.cl-paper-wide .cl-league-start > .cl-word-plate {
+    position: absolute;
+    left: 22px;
+    bottom: 0;
+    width: 246px;
+}
+
+/* ---------------- The choice of the player's sign, over the league's page ---------------- */
+
+/* The page under it shows between the plates, so it is dimmed more than under a slip. */
+.cl-signs {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cl-signs > .cl-dim {
+    --cl-dim-colour: rgba(20, 18, 17, 0.88);
+}
+
+.cl-signs-panes {
+    flex-grow: 1;
+    justify-content: center;
+}
+
+.cl-signs-badge {
+    width: 312px;
+    align-self: center;
+    flex-shrink: 0;
+    rotate: -1.6deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-signs-part {
+    padding: 20px 20px 24px 20px;
+}
+
+.cl-signs-heading {
+    height: 13.87px;
+    flex-shrink: 0;
+    font-size: 19px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-signs-who {
+    margin-top: 18px;
+    flex-direction: row;
+    align-items: center;
+}
+
+/* The sign's place, which stays when the player picks none. */
+.cl-signs-own {
+    width: 104px;
+    height: 104px;
+    margin-left: -4px;
+    flex-shrink: 0;
+}
+
+.cl-signs-own > .cl-icon {
+    --cl-icon: #201e1d;
+}
+
+.cl-signs-named {
+    min-width: 0;
+    margin-left: 16px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    align-items: flex-start;
+}
+
+.cl-signs-name {
+    width: 100%;
+}
+
+.cl-signs-line {
+    height: 29.4px;
+    flex-shrink: 0;
+    font-size: 30px;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W108.asset");
+}
+
+.cl-signs-named > .cl-place-tag {
+    margin-top: 12px;
+}
+
+.cl-signs-seen {
+    height: 14px;
+    margin-top: 17px;
+    flex-shrink: 0;
+    font-size: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+/* Nine plates in three rows, and DONE under them. */
+.cl-signs-picks {
+    margin-top: 18px;
+    flex-shrink: 0;
+}
+
+.cl-signs-row {
+    margin-bottom: 8px;
+    margin-right: -8px;
+    flex-direction: row;
+}
+
+.cl-signs-pick {
+    height: 86px;
+    margin-right: 8px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    --cl-drop: rgba(0, 0, 0, 0.45);
+    --cl-drop-y: 12;
+    --cl-drop-blur: 14;
+}
+
+.cl-signs-none {
+    height: 17px;
+    font-size: 17px;
+    letter-spacing: 6px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-signs-picks > .cl-word-plate {
+    margin-top: 8px;
+}
+
+.cl-paper-tall .cl-signs-badge {
+    width: 436px;
+    rotate: -1.2deg;
+}
+
+.cl-paper-tall .cl-signs-own {
+    width: 128px;
+    height: 128px;
+}
+
+.cl-paper-tall .cl-signs-line {
+    height: 43.12px;
+    font-size: 44px;
+}
+
+.cl-paper-tall .cl-signs-pick {
+    height: 84px;
+}
+
+.cl-paper-large .cl-signs-panes {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+/* The plates end 12 over a sideways inner screen's fold, and DONE begins 12 under it. */
+.cl-paper-large.cl-fold-across .cl-signs-panes {
+    align-items: flex-start;
+}
+
+.cl-paper-large .cl-signs-badge {
+    width: auto;
+    height: 417px;
+    margin-right: 24px;
+    align-self: auto;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    rotate: 0deg;
+}
+
+.cl-paper-large .cl-signs-part {
+    padding: 28px 26px 26px 26px;
+    flex-grow: 1;
+}
+
+.cl-paper-large .cl-signs-heading {
+    height: 17.52px;
+    font-size: 24px;
+}
+
+.cl-paper-large .cl-signs-who {
+    margin-top: 20px;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: space-between;
+    flex-grow: 1;
+}
+
+.cl-paper-large .cl-signs-own {
+    width: 198px;
+    height: 198px;
+    margin-left: -6px;
+}
+
+.cl-paper-large .cl-signs-named {
+    width: 100%;
+    margin-left: 0;
+    flex-direction: row;
+    align-items: flex-end;
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: auto;
+}
+
+.cl-paper-large .cl-signs-name {
+    width: auto;
+    min-width: 0;
+    flex-shrink: 1;
+}
+
+.cl-paper-large .cl-signs-line {
+    height: 36.26px;
+    font-size: 37px;
+}
+
+.cl-paper-large .cl-signs-named > .cl-place-tag {
+    margin-top: 0;
+    margin-left: 12px;
+}
+
+.cl-paper-large .cl-signs-seen {
+    height: 15px;
+    margin-top: 18px;
+    font-size: 15px;
+}
+
+.cl-paper-large .cl-signs-picks {
+    margin-top: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-signs-row {
+    margin-bottom: 10px;
+    margin-right: -10px;
+}
+
+.cl-paper-large .cl-signs-pick {
+    height: 100px;
+    margin-right: 10px;
+}
+
+.cl-paper-large .cl-signs-picks > .cl-word-plate {
+    margin-top: 14px;
+}
+
+.cl-paper-wide .cl-signs-badge {
+    height: 471px;
+    margin-right: 32px;
+}
+
+.cl-paper-wide .cl-signs-own {
+    width: 236px;
+    height: 236px;
+}
+
+.cl-paper-wide .cl-signs-line {
+    height: 41.16px;
+    font-size: 42px;
+}
+
+.cl-paper-wide .cl-signs-pick {
+    height: 118px;
+}
+
+/* ---------------- What a closed period came to ---------------- */
+
+.cl-league-closed {
+}
+
+.cl-closed-page {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+/* The tag hangs from a hole near the ticket's foot, and turns with the ticket. */
+.cl-closed-ticket {
+    width: 312px;
+    margin-top: 6px;
+    align-self: center;
+    flex-shrink: 0;
+    rotate: -1.6deg;
+}
+
+.cl-closed-hole {
+    position: absolute;
+    left: 50%;
+    bottom: 25px;
+    width: 0;
+    height: 0;
+}
+
+.cl-closed-paper {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-closed-front {
+}
+
+.cl-closed-came-to {
+    padding: 18px 18px 16px 18px;
+}
+
+/* A month's ticket has no days under these words, so the hole is punched under them. */
+.cl-closed-came-to.cl-closed-alone {
+    padding-bottom: 54px;
+}
+
+.cl-closed-heading {
+    height: 13.87px;
+    flex-shrink: 0;
+    font-size: 19px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-closed-got {
+    margin-top: 13px;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.cl-closed-got .cl-league-place-number {
+    height: 44.8px;
+    margin-left: -6.4px;
+    font-size: 64px;
+}
+
+.cl-closed-got .cl-league-place-aside {
+    margin-left: 6px;
+}
+
+.cl-closed-got .cl-league-place-end {
+    height: 19.6px;
+    font-size: 28px;
+}
+
+.cl-closed-got .cl-league-place-of {
+    height: 10.08px;
+    font-size: 14px;
+    letter-spacing: 4px;
+}
+
+.cl-closed-got > .cl-league-points {
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.cl-closed-got .cl-league-points-figure {
+    height: 25.92px;
+    font-size: 36px;
+}
+
+.cl-closed-got > .cl-league-points > .cl-paper-caption {
+    height: 6.84px;
+    margin-right: -1.33px;
+}
+
+.cl-closed-days {
+    padding: 12px 18px 50px 18px;
+}
+
+.cl-closed-days > .cl-league-week {
+    margin-top: 0;
+}
+
+.cl-closed-stub {
+}
+
+.cl-closed-ends {
+    margin-top: auto;
+    flex-shrink: 0;
+}
+
+.cl-closed-until {
+    margin-bottom: 13px;
+}
+
+.cl-closed-sentence {
+    align-items: center;
+    font-size: 15px;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+}
+
+.cl-closed-sentence > .cl-line {
+    height: 19px;
+}
+
+.cl-paper-tall .cl-closed-ticket {
+    width: 432px;
+    rotate: -1.2deg;
+}
+
+.cl-paper-tall .cl-closed-came-to,
+.cl-paper-tall .cl-closed-days {
+    padding-left: 26px;
+    padding-right: 26px;
+}
+
+/* On square and wide windows the ticket lies across: its words fill the left half, and the tag hangs in the right one, from a
+   stub that stands out of the ticket's head. */
+.cl-paper-large .cl-closed-ticket {
+    width: 100%;
+    align-self: auto;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    rotate: 0deg;
+}
+
+.cl-paper-large .cl-closed-paper {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+.cl-paper-large .cl-closed-front {
+    min-width: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-closed-stub {
+    height: 88px;
+    align-self: flex-start;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-closed-hole {
+    left: 75.5%;
+    top: 44px;
+    bottom: auto;
+}
+
+.cl-paper-large .cl-closed-came-to {
+    padding: 28px 24px 24px 24px;
+    flex-grow: 1;
+}
+
+.cl-paper-large .cl-closed-heading {
+    height: 29.93px;
+    margin-left: -2px;
+    font-size: 41px;
+}
+
+.cl-paper-large .cl-closed-got {
+    margin-top: 0;
+    flex-direction: column;
+    justify-content: flex-start;
+    flex-grow: 1;
+}
+
+.cl-paper-large .cl-closed-got > .cl-league-place {
+    margin: auto 0;
+}
+
+.cl-paper-large .cl-closed-got .cl-league-place-number {
+    height: 162.4px;
+    margin-left: -23.2px;
+    font-size: 232px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+.cl-paper-large .cl-closed-got .cl-league-place-aside {
+    margin-left: 10px;
+}
+
+.cl-paper-large .cl-closed-got .cl-league-place-end {
+    height: 43.4px;
+    font-size: 62px;
+}
+
+.cl-paper-large .cl-closed-got .cl-league-place-of {
+    height: 19.44px;
+    font-size: 27px;
+    letter-spacing: 1px;
+}
+
+.cl-paper-large .cl-closed-got .cl-league-place-long .cl-league-place-number {
+    height: 105px;
+    margin-left: -15px;
+    font-size: 150px;
+}
+
+.cl-paper-large .cl-closed-got .cl-league-place-long .cl-league-place-end {
+    height: 31.5px;
+    font-size: 45px;
+}
+
+.cl-paper-large .cl-closed-got .cl-league-place-long .cl-league-place-of {
+    height: 18px;
+    font-size: 25px;
+}
+
+.cl-paper-large .cl-closed-got > .cl-league-points {
+    flex-direction: row;
+    justify-content: flex-start;
+}
+
+.cl-paper-large .cl-closed-got .cl-league-points-figure {
+    height: 37.44px;
+    margin-left: -5.2px;
+    margin-right: 9px;
+    font-size: 52px;
+}
+
+.cl-paper-large .cl-closed-got > .cl-league-points > .cl-paper-caption {
+    height: 10.08px;
+    margin-bottom: 0.99px;
+    font-size: 14px;
+}
+
+.cl-paper-large .cl-closed-days {
+    padding: 24px 24px 26px 24px;
+}
+
+.cl-paper-large .cl-closed-ends {
+    margin-top: 16px;
+    flex-direction: row-reverse;
+    align-items: center;
+}
+
+.cl-paper-large .cl-closed-until {
+    margin-bottom: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-closed-sentence {
+    font-size: 17px;
+}
+
+.cl-paper-large .cl-closed-sentence > .cl-line {
+    height: 22px;
+}
+
+.cl-paper-large .cl-closed-ends > .cl-word-plate {
+    margin-right: 24px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-wide .cl-closed-front {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 600px;
+}
+
+.cl-paper-wide .cl-closed-hole {
+    left: 74.2%;
+}
+
+.cl-paper-wide .cl-closed-came-to {
+    padding: 34px 34px 28px 34px;
+}
+
+.cl-paper-wide .cl-closed-heading {
+    height: 43.8px;
+    margin-left: -3px;
+    font-size: 60px;
+}
+
+.cl-paper-wide .cl-closed-got .cl-league-place-number {
+    height: 210px;
+    margin-left: -30px;
+    font-size: 300px;
+}
+
+.cl-paper-wide .cl-closed-got .cl-league-place-aside {
+    margin-left: 14px;
+}
+
+.cl-paper-wide .cl-closed-got .cl-league-place-end {
+    height: 58.8px;
+    font-size: 84px;
+}
+
+.cl-paper-wide .cl-closed-got .cl-league-place-of {
+    height: 26.64px;
+    font-size: 37px;
+}
+
+.cl-paper-wide .cl-closed-got .cl-league-place-long .cl-league-place-number {
+    height: 155.4px;
+    margin-left: -22.2px;
+    font-size: 222px;
+}
+
+.cl-paper-wide .cl-closed-got .cl-league-place-long .cl-league-place-end {
+    height: 47.6px;
+    font-size: 68px;
+}
+
+.cl-paper-wide .cl-closed-got .cl-league-place-long .cl-league-place-of {
+    height: 25.92px;
+    font-size: 36px;
+}
+
+.cl-paper-wide .cl-closed-got .cl-league-points-figure {
+    height: 43.2px;
+    margin-left: -6px;
+    font-size: 60px;
+}
+
+.cl-paper-wide .cl-closed-got > .cl-league-points > .cl-paper-caption {
+    height: 11.52px;
+    margin-bottom: 1.14px;
+    font-size: 16px;
+}
+
+.cl-paper-wide .cl-closed-days {
+    padding: 22px 30px 24px 30px;
+}
+
+.cl-paper-wide .cl-closed-days .cl-league-day {
+    width: 48px;
+}
+
+.cl-paper-wide .cl-closed-days .cl-league-day > .cl-paper-caption {
+    height: 11px;
+    font-size: 11px;
+}
+
+.cl-paper-wide .cl-closed-days .cl-league-day > .cl-hole {
+    width: 40px;
+    height: 40px;
+}
+
+.cl-paper-wide .cl-closed-days .cl-league-day > .cl-league-day-points {
+    height: 23px;
+    font-size: 23px;
+}
+
+.cl-paper-wide .cl-closed-ends > .cl-word-plate {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 600px;
+}
+
+/* ---------------- How the league works, told once ---------------- */
+
+.cl-league-intro {
+}
+
+.cl-intro-paper {
+    margin-top: 8px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-intro-front {
+    flex-grow: 1;
+}
+
+.cl-intro-what {
+    padding: 24px 20px 17px 20px;
+    flex-shrink: 0;
+}
+
+.cl-intro-title {
+}
+
+.cl-intro-line {
+    height: 25.55px;
+    flex-shrink: 0;
+    font-size: 35px;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W118.asset");
+}
+
+.cl-intro-week {
+    margin-top: 15px;
+    font-size: 15px;
+}
+
+.cl-intro-week > .cl-line {
+    height: 20.4px;
+}
+
+.cl-intro-what > .cl-league-how {
+    margin-top: 14px;
+}
+
+.cl-intro-rewards {
+    padding: 17px 20px 0 20px;
+    flex-grow: 1;
+}
+
+.cl-intro-sentence {
+    margin-right: 40px;
+    font-size: 19px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-intro-sentence > .cl-line {
+    height: 22.04px;
+}
+
+/* The tags hang from holes set out about the middle of the room under the words. */
+.cl-intro-room {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+}
+
+.cl-intro-middle {
+    width: 0;
+    height: 0;
+}
+
+.cl-intro-stub {
+}
+
+.cl-intro-plates {
+    margin-top: 14px;
+    flex-shrink: 0;
+}
+
+.cl-intro-plates > .cl-word-plate.cl-intro-out {
+    height: 61px;
+    margin-top: 10px;
+    --cl-drop: rgba(0, 0, 0, 0.4);
+    --cl-drop-y: 10;
+    --cl-drop-blur: 12;
+}
+
+.cl-word-plate.cl-intro-out .cl-button-label {
+    margin-right: 0;
+    font-size: 17px;
+    -unity-text-align: middle-center;
+    translate: 0 0;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-intro-foot {
+    height: 13px;
+    margin-top: 13px;
+    flex-shrink: 0;
+    font-size: 13px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-paper-split .cl-intro-line {
+    height: 28.47px;
+    font-size: 39px;
+}
+
+.cl-paper-split .cl-intro-sentence {
+    margin-right: 0;
+    font-size: 14.7px;
+}
+
+.cl-paper-split .cl-intro-sentence > .cl-line {
+    height: 17.05px;
+}
+
+.cl-paper-tall .cl-intro-what {
+    padding-top: 26px;
+}
+
+.cl-paper-tall .cl-intro-line {
+    height: 33.58px;
+    font-size: 46px;
+}
+
+.cl-paper-tall .cl-intro-week {
+    font-size: 16px;
+}
+
+.cl-paper-tall .cl-intro-week > .cl-line {
+    height: 21.76px;
+}
+
+.cl-paper-tall .cl-intro-sentence {
+    margin-right: 0;
+}
+
+.cl-paper-large .cl-intro-paper {
+    flex-direction: row;
+}
+
+.cl-paper-large .cl-intro-front {
+    min-width: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-intro-stub {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-intro-what {
+    padding: 32px 28px 24px 28px;
+}
+
+.cl-paper-large .cl-intro-line {
+    height: 52.46px;
+    font-size: 61px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-paper-large .cl-intro-week {
+    margin-top: 14px;
+    margin-right: 28px;
+    font-size: 20px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-paper-large .cl-intro-week > .cl-line {
+    height: 26px;
+}
+
+.cl-paper-large .cl-intro-what > .cl-league-how {
+    margin-top: 18px;
+}
+
+.cl-paper-large .cl-intro-rewards {
+    padding: 24px 28px 0 28px;
+}
+
+.cl-paper-large .cl-intro-sentence {
+    margin-right: 28px;
+    font-size: 24px;
+}
+
+.cl-paper-large .cl-intro-sentence > .cl-line {
+    height: 27.84px;
+}
+
+.cl-paper-large .cl-intro-plates {
+    margin-top: 16px;
+    flex-direction: row-reverse;
+}
+
+.cl-paper-large .cl-intro-plates > .cl-word-plate {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-intro-plates > .cl-word-plate.cl-intro-out {
+    height: 73px;
+    margin-top: 0;
+    margin-right: 24px;
+}
+
+/* The line stands under STAY OUT, in the window's left half. */
+.cl-paper-large .cl-intro-foot {
+    width: 50%;
+    padding-right: 12px;
+}
+
+.cl-paper-large.cl-fold-across .cl-intro-line {
+    height: 55.9px;
+    font-size: 65px;
+}
+
+.cl-paper-wide .cl-intro-front {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 420px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-intro-line {
+    height: 59.34px;
+    font-size: 69px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-intro-plates > .cl-word-plate.cl-intro-out {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 408px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-intro-foot {
+    width: 408px;
+    padding-right: 0;
+}
+
+/* ---------------- The league's plate on the Daily Lot's page (daily.css, ".lg") ---------------- */
+
+/* A face of 54 on a base of 5 over PLAY; beside it on square and wide windows, and as high. */
+.cl-league-plate {
+    height: 59px;
+}
+
+.cl-league-plate > .cl-plate-face {
+    padding: 0 12px 0 16px;
+}
+
+.cl-league-plate-standing {
+    flex-shrink: 0;
+}
+
+.cl-league-plate-title {
+    height: 9.5px;
+    flex-shrink: 0;
+    font-size: 9.5px;
+    letter-spacing: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: rgba(243, 242, 242, 0.65);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.65);
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-league-plate-place {
+    margin-top: 5px;
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.cl-league-plate-number,
+.cl-league-plate-name {
+    height: 22px;
+    flex-shrink: 0;
+    font-size: 22px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-league-plate-of,
+.cl-league-plate-points {
+    height: 11px;
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 16px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-league-plate-of {
+    margin-left: 6px;
+    margin-bottom: 1.83px;
+}
+
+/* The points gained and the points stand on one baseline, each in the middle of the plate by its own height. */
+.cl-league-plate-gained {
+    height: 16px;
+    margin-right: 8px;
+    flex-shrink: 0;
+    font-size: 16px;
+    white-space: nowrap;
+    -unity-text-align: middle-right;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-league-plate-points {
+    margin-right: 10px;
+    translate: 0 1.67px;
+}
+
+.cl-paper-large .cl-league-plate {
+    height: 73px;
+}
+
+.cl-paper-large .cl-league-plate > .cl-plate-face {
+    padding: 0 16px 0 22px;
+}
+
+.cl-paper-large .cl-league-plate-number,
+.cl-paper-large .cl-league-plate-name {
+    height: 26px;
+    font-size: 26px;
+}
+
+.cl-paper-large .cl-league-plate-of {
+    margin-bottom: 2.49px;
+}
+
+.cl-paper-large .cl-league-plate-gained {
+    height: 26px;
+    font-size: 26px;
+}
+
+.cl-paper-large .cl-league-plate-points {
+    translate: 0 5.01px;
+}
+
+/* ---------------- The player's place on the home's ticket, where the day's number stands without one ---------------- */
+
+.cl-home-ticket-league {
+    margin-top: 1px;
+    flex-shrink: 0;
+}
+
+.cl-home-ticket-captions {
+    flex-direction: row;
+}
+
+.cl-home-ticket-captions > .cl-paper-caption {
+    height: 7.03px;
+    margin-right: 7px;
+    letter-spacing: 3px;
+}
+
+.cl-home-ticket-place {
+    height: 33.12px;
+    margin-top: 9px;
+    margin-left: -1px;
+    flex-shrink: 0;
+    font-size: 46px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-paper-square .cl-home-ticket-league {
+    margin-top: 0;
+}
+
+.cl-paper-square .cl-home-ticket-place {
+    height: 44.64px;
+    margin-left: -2px;
+    font-size: 62px;
+}
+
+.cl-paper-square.cl-fold-across .cl-home-ticket-place {
+    height: 36.72px;
+    margin-top: 8px;
+    font-size: 51px;
 }

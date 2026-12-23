@@ -20,7 +20,8 @@ namespace CoveredLot.Client
     /// is the place a tester's tag and Test data share (Q170): for a tester the tag comes first, the code and the form as
     /// the home bar showed them. Then each of the three settings the design gives (U18) under its heading: Slide by, Drag or
     /// Tap; Motion speed, Slower and Faster with the speed between them in percent, a step faded where the speed can go no
-    /// further; and Reduce motion, Off or On. With the play data, the Test data plate follows them, as the owner's list
+    /// further; and Reduce motion, Off or On. The league's switch follows them once the player has been told how it works
+    /// (Q190). With the play data, the Test data plate comes after, as the owner's list
     /// showed it, and Test data's Back returns here. A picked choice is cream with a tick, as a marked colour of the mark
     /// sheet is, the other dark. A press changes the setting at once: the navigator keeps it in the save (Q169), and the
     /// host applies it. A press that changes nothing, on the picked choice or on a faded step, keeps nothing. Back returns
@@ -46,6 +47,11 @@ namespace CoveredLot.Client
         private readonly Step _faster;
         private readonly Choice _fullMotion;
         private readonly Choice _reducedMotion;
+        private readonly Choice _outOfLeague;
+        private readonly Choice _inLeague;
+
+        /// <summary>The league's switch, heading and row, shown once the player has been told of the league.</summary>
+        private readonly Setting _league;
 
         /// <param name="navigator">The game's screen flow, which keeps the player's settings.</param>
         /// <param name="ink">The design's colours.</param>
@@ -92,6 +98,10 @@ namespace CoveredLot.Client
             _fullMotion = new Choice(Copy.ReduceMotionOff, () => Change(Current.WithMotion(Motion.Full)));
             _reducedMotion = new Choice(Copy.ReduceMotionOn, () => Change(Current.WithMotion(Motion.Reduced)));
             AddSetting(Copy.ReduceMotionHeading, _fullMotion, _reducedMotion);
+
+            _outOfLeague = new Choice(Copy.LeagueOff, () => Switch(LeagueSwitch.Off));
+            _inLeague = new Choice(Copy.LeagueOn, () => Switch(LeagueSwitch.On));
+            _league = AddSetting(Copy.LeagueHeading, _outOfLeague, _inLeague);
             if (showTestData.TryGet(out Action? openTestData))
             {
                 _scroll.Add(TestDataRow(openTestData));
@@ -129,10 +139,15 @@ namespace CoveredLot.Client
             _faster.Paint(!settings.Speed.IsFastest);
             _fullMotion.Paint(settings.Motion == Motion.Full);
             _reducedMotion.Paint(settings.Motion == Motion.Reduced);
+
+            bool hasLeague = _navigator.LeagueSetting.TryGet(out LeagueSwitch league);
+            _league.Show(hasLeague);
+            _outOfLeague.Paint(league == LeagueSwitch.Off);
+            _inLeague.Paint(league == LeagueSwitch.On);
         }
 
         /// <summary>A setting: its heading, then the row of its parts.</summary>
-        private void AddSetting(string heading, params VisualElement[] parts)
+        private Setting AddSetting(string heading, params VisualElement[] parts)
         {
             Label head = Classed.Label(StyleNames.SettingHead, PickingMode.Ignore);
             head.text = Copy.Caps(heading);
@@ -144,6 +159,7 @@ namespace CoveredLot.Client
 
             _scroll.Add(head);
             _scroll.Add(row);
+            return new Setting(head, row);
         }
 
         /// <summary>The row of the Test data plate: the owner's list's bar and raised plate, which it was on before Q170.</summary>
@@ -172,6 +188,33 @@ namespace CoveredLot.Client
             _navigator.ChangeSettings(settings);
             Show();
             _changed();
+        }
+
+        /// <summary>Turns the league on or off for the player (Q190).</summary>
+        private void Switch(LeagueSwitch to)
+        {
+            _navigator.SwitchLeague(to);
+            Show();
+        }
+
+        /// <summary>A setting's heading and row, which come and go together.</summary>
+        private readonly struct Setting
+        {
+            private readonly VisualElement _head;
+            private readonly VisualElement _row;
+
+            public Setting(VisualElement head, VisualElement row)
+            {
+                _head = head;
+                _row = row;
+            }
+
+            public void Show(bool isShown)
+            {
+                DisplayStyle display = isShown ? DisplayStyle.Flex : DisplayStyle.None;
+                _head.style.display = display;
+                _row.style.display = display;
+            }
         }
 
         /// <summary>A choice of a setting: its words, cream with a tick while it is picked, as a marked colour of the mark sheet is, and dark otherwise.</summary>

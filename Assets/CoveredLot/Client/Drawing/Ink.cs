@@ -95,17 +95,23 @@ namespace CoveredLot.Client.Drawing
 
         public Color Shadow22 { get; private set; }
 
+        public Color Shadow24 { get; private set; }
+
         public Color Shadow28 { get; private set; }
 
         public Color Shadow30 { get; private set; }
 
         public Color Shadow32 { get; private set; }
 
+        public Color Shadow34 { get; private set; }
+
         public Color Shadow35 { get; private set; }
 
         public Color Shadow38 { get; private set; }
 
         public Color Shadow40 { get; private set; }
+
+        public Color Shadow42 { get; private set; }
 
         public Color Shadow50 { get; private set; }
 
@@ -125,6 +131,18 @@ namespace CoveredLot.Client.Drawing
 
         /// <summary>The shade the paper throws on the ground seen through a hole.</summary>
         public Color HoleWall { get; private set; }
+
+        /// <summary>The ring set round the hole a tag's rope goes through.</summary>
+        public Color HoleRing { get; private set; }
+
+        /// <summary>What is seen through that hole.</summary>
+        public Color HoleDark { get; private set; }
+
+        /// <summary>The outline of the rope a tag hangs on.</summary>
+        public Color RopeLine { get; private set; }
+
+        /// <summary>The rope where it runs behind the tag; before it, it has the tarp's colour.</summary>
+        public Color RopeBack { get; private set; }
 
         /// <summary>The side of a lump that a piece makes in the tarp over a covered lot.</summary>
         public Color LumpSide { get; private set; }
@@ -205,12 +223,15 @@ namespace CoveredLot.Client.Drawing
             BevelClear = Get(style, "bevel-clear", missing);
             BevelBottom = Get(style, "bevel-bottom", missing);
             Shadow22 = Get(style, "shadow-22", missing);
+            Shadow24 = Get(style, "shadow-24", missing);
             Shadow28 = Get(style, "shadow-28", missing);
             Shadow30 = Get(style, "shadow-30", missing);
             Shadow32 = Get(style, "shadow-32", missing);
+            Shadow34 = Get(style, "shadow-34", missing);
             Shadow35 = Get(style, "shadow-35", missing);
             Shadow38 = Get(style, "shadow-38", missing);
             Shadow40 = Get(style, "shadow-40", missing);
+            Shadow42 = Get(style, "shadow-42", missing);
             Shadow50 = Get(style, "shadow-50", missing);
             Dust = Get(style, "dust", missing);
             GhostLine = Get(style, "ghost-line", missing);
@@ -219,6 +240,10 @@ namespace CoveredLot.Client.Drawing
             PaperSide = Get(style, "paper-side", missing);
             HoleRim = Get(style, "hole-rim", missing);
             HoleWall = Get(style, "hole-wall", missing);
+            HoleRing = Get(style, "hole-ring", missing);
+            HoleDark = Get(style, "hole-dark", missing);
+            RopeLine = Get(style, "rope-line", missing);
+            RopeBack = Get(style, "rope-back", missing);
             LumpSide = Get(style, "lump-side", missing);
             LumpTop = Get(style, "lump-top", missing);
             CoinEdge = Get(style, "coin-edge", missing);
