@@ -52,13 +52,7 @@ namespace CoveredLot.Client.Paper
             var paper = new TicketPaper(ink, cut, StyleNames.DuelRowPaper)
             {
                 DarklyTorn = Option.Some(theirs),
-                Dull = duel.Outcome switch
-                {
-                    DuelOutcome.Won => Option.Some(theirs),
-                    DuelOutcome.Lost => Option.Some(mine),
-                    DuelOutcome.Drawn => Option.None<VisualElement>(),
-                    _ => throw new ArgumentOutOfRangeException(nameof(duel), duel.Outcome, "Neither half has lost by this outcome."),
-                },
+                Dull = DuelHalves.LostOne(duel.Outcome, mine, theirs),
             };
             paper.Add(mine);
             paper.Add(theirs);

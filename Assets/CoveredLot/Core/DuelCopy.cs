@@ -2,6 +2,7 @@ using System.Globalization;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Online;
+using PuzzleCore;
 
 namespace CoveredLot.Core
 {
@@ -102,13 +103,7 @@ namespace CoveredLot.Core
         /// <summary>A duel that ended without a result: nobody took the player's, or the opponent left the game.</summary>
         public const string NoRival = "NO RIVAL";
 
-        public const string NobodyTookIt = "Nobody took it in 7 days.";
-
         public const string DuelCalledOff = "CALLED OFF";
-
-        public const string YourRivalLeft = "Your rival left the game.";
-
-        public const string RatingStays = "Your rating does not change.";
 
         /// <summary>The slip when three results wait and no rival's does: its heading, its two parts of one sentence and its lines.</summary>
         public const string ThreeWait = "3 OF 3 WAIT";
@@ -240,20 +235,12 @@ namespace CoveredLot.Core
         /// <summary>In the free half beside the player's own while a rival is to come, or a friend is playing, and what happens then.</summary>
         public const string ARival = "A RIVAL";
 
-        public const string WaitsForARival = "It waits for a rival, for 7 days.";
-
         public const string YourFriend = "YOUR FRIEND";
 
-        public const string FriendHasTheCode = "Your friend has the code and one day to play.";
-
-        public const string ResultInDuels = "You see the result in DUELS.";
-
-        /// <summary>The player's own try while its record has had no answer: the two parts of one line, and why.</summary>
+        /// <summary>The player's own try while its record has had no answer: the two parts of one line.</summary>
         public const string NotSentStart = "NOT SENT";
 
         public const string NotSentEnd = "YET";
-
-        public const string SendingNeeds = "It needs the internet.";
 
         /// <summary>Never meeting an opponent again: the word, the slip's lines, its other answer, and the word once it is kept.</summary>
         public const string BlockWord = "BLOCK";
@@ -296,6 +283,24 @@ namespace CoveredLot.Core
 
         public const string SameLotBottom = "ONE TRY EACH";
 
+        /// <summary>
+        /// The sentences beside the player's half of a duel's ticket, where the design breaks each into its lines by hand: why a
+        /// duel ended without a result, what is to come, and what a record that had no answer needs.
+        /// </summary>
+        public static ReadOnlyArray<string> NobodyTookItLines { get; } = ReadOnlyArray.Of("Nobody took it", "in 7 days.");
+
+        public static ReadOnlyArray<string> YourRivalLeftLines { get; } = ReadOnlyArray.Of("Your rival left", "the game.");
+
+        public static ReadOnlyArray<string> RatingStaysLines { get; } = ReadOnlyArray.Of("Your rating", "does not change.");
+
+        public static ReadOnlyArray<string> WaitsForARivalLines { get; } = ReadOnlyArray.Of("It waits for", "a rival,", "for 7 days.");
+
+        public static ReadOnlyArray<string> FriendHasTheCodeLines { get; } = ReadOnlyArray.Of("Your friend has", "the code and", "one day to play.");
+
+        public static ReadOnlyArray<string> ResultInDuelsLines { get; } = ReadOnlyArray.Of("You see the result", "in DUELS.");
+
+        public static ReadOnlyArray<string> SendingNeedsLines { get; } = ReadOnlyArray.Of("It needs", "the internet.");
+
         /// <summary>A rating before the server has given one.</summary>
         internal const string NoRatingYet = RatingUnsettledMark;
 
@@ -329,8 +334,12 @@ namespace CoveredLot.Core
         /// <summary>On home's ticket: "1 NEW RESULT", "2 NEW RESULTS".</summary>
         internal static string NewResults(int results) => Number(results) + (results == 1 ? " NEW RESULT" : " NEW RESULTS");
 
-        /// <summary>When an open try must be sent by, on the player's own clock: "Send it by tomorrow, 14:20."</summary>
-        internal static string SendBy(NearMoment due) => "Send it by " + DayInASentence(due) + ", " + TimeOf(due.Moment) + ".";
+        /// <summary>When an open try must be sent by, on the player's own clock: "Send it by" "tomorrow, 14:20."</summary>
+        internal static ReadOnlyArray<string> SendByLines(NearMoment due) =>
+            ReadOnlyArray.Of("Send it by", DayInASentence(due) + ", " + TimeOf(due.Moment) + ".");
+
+        /// <summary>A sentence of several lines where it stands on one.</summary>
+        internal static string InOneLine(ReadOnlyArray<string> lines) => string.Join(" ", lines);
 
         /// <summary>Since when a result waits: "TODAY", "YESTERDAY", then the weekday, "TUE".</summary>
         internal static string DayOf(NearMoment moment) => moment.DaysFromToday switch

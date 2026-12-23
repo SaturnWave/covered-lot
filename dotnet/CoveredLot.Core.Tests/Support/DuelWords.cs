@@ -44,8 +44,8 @@ namespace CoveredLot.Core.Tests.Support
         {
             OtherHalfPicture.Theirs theirs => Of(theirs.Half),
             OtherHalfPicture.Asked asked => asked.Word,
-            OtherHalfPicture.Free free => "free: " + Join(free.Heading, free.Sentence, free.After),
-            OtherHalfPicture.TornOff torn => "torn: " + Join(torn.Why, torn.RatingStays),
+            OtherHalfPicture.Free free => "free: " + Join(free.Heading, string.Join(" ", free.Sentence), string.Join(" ", free.After)),
+            OtherHalfPicture.TornOff torn => "torn: " + Join(string.Join(" ", torn.Why), string.Join(" ", torn.RatingStays)),
             _ => throw new XunitException("Not the other half of a duel's ticket."),
         };
 

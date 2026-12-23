@@ -614,12 +614,13 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DuelSample_has_exactly_these_twenty_nine_values()
+        public void DuelSample_has_exactly_these_thirty_six_values()
         {
             AssertValues<DuelSample>(
                 "Page", "FirstVisit", "TryOpen", "TryNotSent", "Full", "NoLot", "Offline", "FriendStart", "CodeToSend", "Typing", "CodeRefused", "Sending",
-                "NotSent", "Waiting", "FriendPlays", "Won", "Lost", "Drawn", "FriendWon", "RivalNotSent", "NoRival", "CalledOff", "Blocking", "Watching",
-                "ReplayOffline", "ReplayGone", "Board", "BoardTop", "BoardSettling", "BoardInactive", "BoardEmpty", "BoardOffline");
+                "NotSent", "Waiting", "WaitingNotSolved", "FriendPlays", "Won", "FirstWin", "Lost", "Drawn", "NeitherSolved", "FriendWon", "RivalNotSent",
+                "NoRival", "CalledOff", "OpponentLeft", "Blocking", "Watching", "ReplayOffline", "ReplayGone", "Board", "BoardTop", "BoardSettling",
+                "BoardInactive", "BoardEmpty", "BoardOffline");
         }
 
         [Fact]

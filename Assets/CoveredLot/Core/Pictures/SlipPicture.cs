@@ -173,7 +173,7 @@ namespace CoveredLot.Core.Pictures
             DuelNotice.NoLot => Option.Some(new SlipPicture(
                 Copy.DuelTitle, ReadOnlyArray.Of(Copy.NoDuelLotStart, Copy.RightNowEnd), ReadOnlyArray.Of(Copy.TryAgainLater), ReadOnlyArray.Of(Back))),
             DuelNotice.NotCounted => Option.Some(new SlipPicture(
-                Copy.DuelTitle, ReadOnlyArray.Of(Copy.DuelNotCountedStart, Copy.DuelNotCountedEnd), ReadOnlyArray.Of(Copy.RatingStays), ReadOnlyArray.Of(Back))),
+                Copy.DuelTitle, ReadOnlyArray.Of(Copy.DuelNotCountedStart, Copy.DuelNotCountedEnd), ReadOnlyArray.Of(Copy.InOneLine(Copy.RatingStaysLines)), ReadOnlyArray.Of(Back))),
             _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, "There is no slip for this notice."),
         };
 

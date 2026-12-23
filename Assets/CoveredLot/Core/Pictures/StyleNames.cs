@@ -370,6 +370,7 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The rubber stamp: its word, and under it a second line or the win's stars; in the dull ink for a day not solved.</summary>
         public const string Stamp = "cl-stamp";
         public const string StampQuiet = "cl-stamp-quiet";
+        public const string StampLong = "cl-stamp-long";
         public const string StampWord = "cl-stamp-word";
         public const string StampUnder = "cl-stamp-under";
         public const string StampStars = "cl-stamp-stars";
@@ -456,12 +457,13 @@ namespace CoveredLot.Core.Pictures
         public const string DailyLeagueNone = "cl-daily-league-none";
 
         /// <summary>
-        /// A plate of one word, as high as PLAY; the lower one stands under a ticket that has said how the day went, and the
-        /// second, lower still, under the first.
+        /// A plate of one word, as high as PLAY; the lower one stands under a ticket that has said how the day went, the
+        /// second, lower still, under the first, and the slim one, the lowest, over a page's red plate or beside it.
         /// </summary>
         public const string WordPlate = "cl-word-plate";
         public const string WordPlateLow = "cl-word-plate-low";
         public const string WordPlateSecond = "cl-word-plate-second";
+        public const string WordPlateSlim = "cl-word-plate-slim";
 
         /// <summary>
         /// The slip: a question or a message on a paper ticket of its own over the dimmed screen, its plates over its foot;
@@ -890,6 +892,60 @@ namespace CoveredLot.Core.Pictures
         public const string Key = "cl-key";
         public const string KeyLetter = "cl-key-letter";
         public const string KeyWord = "cl-key-word";
+
+        /// <summary>A duel's own page, and in its bar's corner the way never to meet the opponent again.</summary>
+        public const string DuelEnded = "cl-ended";
+        public const string BlockCorner = "cl-block-corner";
+        public const string BlockWord = "cl-block-word";
+
+        /// <summary>Its ticket: won, or lost, and the player's half alone on it, beside a place that is still free or was torn out.</summary>
+        public const string EndedTicket = "cl-ended-ticket";
+        public const string EndedWon = "cl-ended-won";
+        public const string EndedLost = "cl-ended-lost";
+        public const string EndedAlone = "cl-ended-alone";
+        public const string EndedTorn = "cl-ended-torn";
+        public const string EndedPaper = "cl-ended-paper";
+
+        /// <summary>The halves, with who played each and their bays, or the two words of a try without any; the par between them, and the stamp.</summary>
+        public const string EndedHalves = "cl-ended-halves";
+        public const string EndedHalf = "cl-ended-half";
+        public const string EndedMine = "cl-ended-mine";
+        public const string EndedTheirs = "cl-ended-theirs";
+        public const string EndedWho = "cl-ended-who";
+        public const string EndedName = "cl-ended-name";
+        public const string EndedBays = "cl-ended-bays";
+        public const string EndedWords = "cl-ended-words";
+        public const string EndedWordsLong = "cl-ended-words-long";
+        public const string EndedPar = "cl-ended-par";
+        public const string EndedMark = "cl-ended-mark";
+
+        /// <summary>The place of a half that is not there: who is to come, what the duel waits for or why nobody came, and what follows.</summary>
+        public const string EndedFree = "cl-ended-free";
+        public const string EndedAwaited = "cl-ended-awaited";
+        public const string EndedSay = "cl-ended-say";
+        public const string EndedThen = "cl-ended-then";
+
+        /// <summary>The ticket's foot: the rating before the duel, after it and the change; that a friend's duel changes none; or how far the player's try is.</summary>
+        public const string EndedFoot = "cl-ended-foot";
+        public const string EndedRating = "cl-ended-rating";
+        public const string EndedBefore = "cl-ended-before";
+        public const string EndedAfter = "cl-ended-after";
+        public const string EndedChange = "cl-ended-change";
+        public const string EndedKept = "cl-ended-kept";
+        public const string EndedHeadline = "cl-ended-headline";
+
+        /// <summary>
+        /// The plates under the ticket: those that watch the tries, over how long these stay, or the one to the duels' page while
+        /// the duel waits; and the red one, or its place while there is none.
+        /// </summary>
+        public const string EndedPlates = "cl-ended-plates";
+        public const string EndedPlatesWaiting = "cl-ended-plates-waiting";
+        public const string EndedWatch = "cl-ended-watch";
+        public const string EndedWatchAlone = "cl-ended-watch-alone";
+        public const string EndedWatchPlates = "cl-ended-watch-plates";
+        public const string EndedStay = "cl-ended-stay";
+        public const string EndedDuels = "cl-ended-duels";
+        public const string EndedNoMain = "cl-ended-no-main";
 
         /// <summary>The home on an inner screen held sideways, whose fold runs across the middle.</summary>
         public const string FoldAcross = "cl-fold-across";

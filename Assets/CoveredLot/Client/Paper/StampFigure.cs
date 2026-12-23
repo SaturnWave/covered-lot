@@ -8,8 +8,8 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client.Paper
 {
     /// <summary>
-    /// The rubber stamp over a day's date (docs/design-q198/pick/a.css, ".stamp"): a word in a frame with cut corners, turned
-    /// a little, and under the word the win's stars or a second line. The frame's colour, line and corner come from the
+    /// The rubber stamp over a day's date or across a duel's halves (docs/design-q198/pick/a.css, ".stamp"): a word in a frame
+    /// with cut corners, turned a little, and under the word the win's stars or a second line. The frame's colour, line and corner come from the
     /// sheet, which has them for each size of the paper.
     /// </summary>
     public sealed class StampFigure : VisualElement
@@ -32,13 +32,17 @@ namespace CoveredLot.Client.Paper
         private float _line;
         private float _corner;
 
-        private StampFigure(string word)
+        private StampFigure(params string[] words)
         {
             AddToClassList(StyleNames.Stamp);
             pickingMode = PickingMode.Ignore;
-            Label print = Classed.Label(StyleNames.StampWord, PickingMode.Ignore);
-            print.text = word;
-            Add(print);
+            foreach (string word in words)
+            {
+                Label print = Classed.Label(StyleNames.StampWord, PickingMode.Ignore);
+                print.text = word;
+                Add(print);
+            }
+
             generateVisualContent += Draw;
             RegisterCallback<CustomStyleResolvedEvent>(ReadStyle);
         }
@@ -74,6 +78,15 @@ namespace CoveredLot.Client.Paper
         {
             var stamp = new StampFigure(word);
             stamp.AddToClassList(StyleNames.StampQuiet);
+            return stamp;
+        }
+
+        /// <summary>The stamp of a duel: red for a win, in the dull ink for any other end; its words in one line, or one under the other.</summary>
+        public static StampFigure Of(DuelStampPicture duel, bool inOneLine)
+        {
+            StampFigure stamp = inOneLine ? new StampFigure(duel.Word) : new StampFigure(duel.Parts.ToArray());
+            stamp.EnableInClassList(StyleNames.StampQuiet, !duel.IsLoud);
+            stamp.EnableInClassList(StyleNames.StampLong, duel.IsLong);
             return stamp;
         }
 

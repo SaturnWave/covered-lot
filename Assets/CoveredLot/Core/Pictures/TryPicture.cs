@@ -34,13 +34,20 @@ namespace CoveredLot.Core.Pictures
         /// <summary>It did not, or was never sent: two words, one under the other, where the number would stand.</summary>
         public sealed class Words : TryPicture
         {
-            internal Words(string bottom) => Bottom = bottom;
+            internal Words(string bottom, bool isLong = false)
+            {
+                Bottom = bottom;
+                IsLong = isLong;
+            }
 
             /// <summary>"NOT"</summary>
             public string Top { get; } = Copy.TryNot;
 
             /// <summary>"SOLVED", or "SENT"</summary>
             public string Bottom { get; }
+
+            /// <summary>Whether they are printed smaller where a number would fill its place, as "SOLVED" is too long for it at the size of "SENT".</summary>
+            public bool IsLong { get; }
 
             internal override string InOneLine => Top + " " + Bottom;
         }
@@ -52,7 +59,7 @@ namespace CoveredLot.Core.Pictures
             _ => throw new ArgumentOutOfRangeException(nameof(play), "There is no picture for this kind of play."),
         };
 
-        internal static TryPicture Of(DailyResult result) => result.End == DailyEnd.Won ? new Bays(result.Peak.Bays.Value) : new Words(Copy.TryNotSolved);
+        internal static TryPicture Of(DailyResult result) => result.End == DailyEnd.Won ? new Bays(result.Peak.Bays.Value) : new Words(Copy.TryNotSolved, isLong: true);
 
         /// <summary>"PAR 3" of the lot the plays were made on; None when neither was sent.</summary>
         internal static Option<string> ParOf(params DuelPlay[] plays)

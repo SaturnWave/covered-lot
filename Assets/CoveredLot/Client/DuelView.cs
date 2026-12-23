@@ -132,6 +132,9 @@ namespace CoveredLot.Client
 
         protected void SetTitle(string title) => _bar.Title = title;
 
+        /// <summary>Puts this at the bar's end, after the page's name.</summary>
+        protected void AddToTheBar(VisualElement corner) => _bar.Add(corner);
+
         protected void ShowSlip(Option<SlipPicture> slip) => _slip.Show(slip);
 
         /// <summary>
@@ -149,6 +152,9 @@ namespace CoveredLot.Client
                 _asking.SayLater(() => print(moment));
             }
         }
+
+        /// <summary>Says that the server is being asked, once its answer takes a while: where no plate says it.</summary>
+        protected void SayOnceItTakesAWhile(Action say) => _asking.SayLater(say);
 
         /// <summary>Does a step of the flow, and tells the screens that it may have changed.</summary>
         protected void Do(Action step)

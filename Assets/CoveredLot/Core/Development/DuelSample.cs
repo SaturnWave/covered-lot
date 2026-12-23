@@ -45,14 +45,23 @@ namespace CoveredLot.Core.Development
         /// <summary>A duel's page while the player's result waits for a rival.</summary>
         Waiting,
 
+        /// <summary>The same with a try that did not solve the lot.</summary>
+        WaitingNotSolved,
+
         /// <summary>A friend duel's page once the friend has the lot.</summary>
         FriendPlays,
 
         Won,
 
+        /// <summary>A player's first duel, won: the largest change a rating makes.</summary>
+        FirstWin,
+
         Lost,
 
         Drawn,
+
+        /// <summary>A duel drawn because neither try solved the lot.</summary>
+        NeitherSolved,
 
         /// <summary>A friend duel the player won.</summary>
         FriendWon,
@@ -63,8 +72,11 @@ namespace CoveredLot.Core.Development
         /// <summary>A duel nobody took.</summary>
         NoRival,
 
-        /// <summary>A duel whose rival left the game.</summary>
+        /// <summary>A duel whose rival left the game before it ended.</summary>
         CalledOff,
+
+        /// <summary>A duel that ended, and whose opponent left the game since.</summary>
+        OpponentLeft,
 
         /// <summary>The question whether to block the opponent.</summary>
         Blocking,

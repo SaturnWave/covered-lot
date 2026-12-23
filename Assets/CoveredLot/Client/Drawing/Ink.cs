@@ -137,6 +137,11 @@ namespace CoveredLot.Client.Drawing
         /// <summary>The dashes round a place that is still free, on the ground.</summary>
         public Color FreePlace { get; private set; }
 
+        /// <summary>The place of a stub that is not printed yet, and the dashes around it.</summary>
+        public Color FreeStub { get; private set; }
+
+        public Color FreeStubLine { get; private set; }
+
         /// <summary>The underside of a tarp whose corner is turned back.</summary>
         public Color TarpUnder { get; private set; }
 
@@ -264,6 +269,8 @@ namespace CoveredLot.Client.Drawing
             DullPaper = Get(style, "dull-paper", missing);
             DarkTear = Get(style, "dark-tear", missing);
             FreePlace = Get(style, "free-place", missing);
+            FreeStub = Get(style, "free-stub", missing);
+            FreeStubLine = Get(style, "free-stub-line", missing);
             TarpUnder = Get(style, "tarp-under", missing);
             TarpTurn = Get(style, "tarp-turn", missing);
             EyeletRim = Get(style, "eyelet-rim", missing);

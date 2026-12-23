@@ -7,6 +7,7 @@ using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Online;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
@@ -160,13 +161,17 @@ namespace CoveredLot.Core.Tests
         /// <summary>A duel's own page: the player's half, what stands beside it, the par, the foot, the stamp and the plates.</summary>
         [Theory]
         [InlineData(DuelSample.Won, "YOU Snail 3 BAYS | COPPER FINCH Thumb 4 BAYS | PAR 3 | RATING 1,574 1,586 +12 | YOU WON! | NEXT DUEL")]
+        [InlineData(DuelSample.FirstWin, "YOU Snail 3 BAYS | COPPER FINCH Thumb 4 BAYS | PAR 3 | RATING 1,500 1,741 +241 | YOU WON! | NEXT DUEL")]
         [InlineData(DuelSample.Lost, "YOU Snail 5 BAYS | EPIC MAGPIE Hat 4 BAYS | PAR 4 | RATING 1,582 1,573 -9 | YOU LOST | NEXT DUEL")]
         [InlineData(DuelSample.Drawn, "YOU Snail 4 BAYS | EARLY KESTREL Flag 4 BAYS | PAR 3 | RATING 1,573 1,574 +1 | A DRAW | NEXT DUEL")]
+        [InlineData(DuelSample.NeitherSolved, "YOU Snail NOT SOLVED | COPPER FINCH Thumb NOT SOLVED | PAR 3 | RATING 1,585 1,586 +1 | A DRAW | NEXT DUEL")]
+        [InlineData(DuelSample.OpponentLeft, "YOU Snail 4 BAYS | A REMOVED PLAYER 4 BAYS | PAR 4 | RATING 1,580 1,581 +1 | A DRAW | NEXT DUEL")]
         [InlineData(DuelSample.FriendWon, "YOU Snail 4 BAYS | HIDDEN WREN 5 BAYS | PAR 3 | Friend duels do not change your rating. | YOU WON! | NEXT DUEL")]
         [InlineData(DuelSample.RivalNotSent, "YOU Snail 4 BAYS | GENTLE MOOSE Heart NOT SENT | PAR 3 | RATING 1,569 1,580 +11 | YOU WON! | NEXT DUEL")]
         [InlineData(DuelSample.NoRival, "YOU Snail 3 BAYS | torn: Nobody took it in 7 days. Your rating does not change. | PAR 3 | bare | NO RIVAL | NEXT DUEL")]
         [InlineData(DuelSample.CalledOff, "YOU Snail 3 BAYS | torn: Your rival left the game. Your rating does not change. | PAR 3 | bare | CALLED OFF | NEXT DUEL")]
         [InlineData(DuelSample.Waiting, "YOU Snail 3 BAYS | free: A RIVAL It waits for a rival, for 7 days. You see the result in DUELS. | PAR 3 | YOUR TRY/IS IN | - | START ANOTHER DUELS")]
+        [InlineData(DuelSample.WaitingNotSolved, "YOU Snail NOT SOLVED | free: A RIVAL It waits for a rival, for 7 days. You see the result in DUELS. | PAR 3 | YOUR TRY/IS IN | - | START ANOTHER DUELS")]
         [InlineData(DuelSample.FriendPlays, "YOU Snail 3 BAYS | free: YOUR FRIEND Your friend has the code and one day to play. You see the result in DUELS. | PAR 3 | YOUR TRY/IS IN | - | START ANOTHER DUELS")]
         [InlineData(DuelSample.NotSent, "YOU Snail 3 BAYS | free: NO CONNECTION It needs the internet. Send it by tomorrow, 14:20. | PAR 3 | NOT SENT/YET | - | TRY AGAIN DUELS")]
         [InlineData(DuelSample.Sending, "YOU Snail 3 BAYS | ONE MOMENT | PAR 3 | bare | - | DUELS")]
@@ -184,10 +189,58 @@ namespace CoveredLot.Core.Tests
                 ((page.Main.TryGet(out DuelEndedPlatePicture? main) ? main.Text : string.Empty) + " " + DuelWords.Or(page.Duels)).Trim()));
         }
 
+        /// <summary>The foot's line is one on a square window; on a wide one, whose foot stands upright, each of its words but the last two has a line of its own.</summary>
+        [Theory]
+        [InlineData(DuelSample.Waiting, TicketForm.Phone, "YOUR TRY/IS IN")]
+        [InlineData(DuelSample.Waiting, TicketForm.Split, "YOUR TRY/IS IN")]
+        [InlineData(DuelSample.Waiting, TicketForm.Tall, "YOUR TRY/IS IN")]
+        [InlineData(DuelSample.Waiting, TicketForm.Square, "YOUR TRY IS IN")]
+        [InlineData(DuelSample.Waiting, TicketForm.Wide, "YOUR/TRY/IS IN")]
+        [InlineData(DuelSample.NotSent, TicketForm.Square, "NOT SENT YET")]
+        [InlineData(DuelSample.NotSent, TicketForm.Wide, "NOT/SENT/YET")]
+        public void The_foot_s_line_breaks_as_the_design_s_does(DuelSample sample, TicketForm form, string lines)
+        {
+            DuelFootPicture.Headline foot = Assert.IsType<DuelFootPicture.Headline>(EndedOf(sample).Foot);
+
+            Assert.Equal(lines, string.Join('/', foot.LinesOn(form)));
+        }
+
+        /// <summary>The page dulls the half that lost, so it knows how a duel ended that both have played, and nothing of any other.</summary>
+        [Theory]
+        [InlineData(DuelSample.Won, "Won")]
+        [InlineData(DuelSample.FriendWon, "Won")]
+        [InlineData(DuelSample.RivalNotSent, "Won")]
+        [InlineData(DuelSample.Lost, "Lost")]
+        [InlineData(DuelSample.Drawn, "Drawn")]
+        [InlineData(DuelSample.NeitherSolved, "Drawn")]
+        [InlineData(DuelSample.NoRival, "")]
+        [InlineData(DuelSample.CalledOff, "")]
+        [InlineData(DuelSample.Waiting, "")]
+        [InlineData(DuelSample.Sending, "")]
+        public void The_page_knows_which_half_has_lost(DuelSample sample, string outcome)
+        {
+            Assert.Equal(outcome, EndedOf(sample).Outcome.TryGet(out DuelOutcome how) ? how.ToString() : string.Empty);
+        }
+
+        /// <summary>SOLVED is longer than SENT, and CALLED OFF than the other stamps, so the page prints them smaller.</summary>
+        [Fact]
+        public void The_words_too_long_for_their_place_are_marked()
+        {
+            TryPicture.Words notSolved = Assert.IsType<TryPicture.Words>(EndedOf(DuelSample.NeitherSolved).Mine.Try);
+            TryPicture.Words notSent = Assert.IsType<TryPicture.Words>(Assert.IsType<OtherHalfPicture.Theirs>(EndedOf(DuelSample.RivalNotSent).Other).Half.Try);
+
+            Assert.Equal((true, false), (notSolved.IsLong, notSent.IsLong));
+            Assert.Equal(
+                new[] { "CALLED OFF" },
+                Enum.GetValues<DuelSample>().Select(sample => PictureOf(PlayerOn(sample).Screen)).OfType<DuelEndedPicture>()
+                    .Select(page => page.Stamp).Where(stamp => stamp.HasValue).Select(Held).Where(stamp => stamp.IsLong).Select(stamp => stamp.Word).Distinct());
+        }
+
         /// <summary>Both tries can be watched after a duel that both played; the player's own, after one that no rival has played or that a rival did not send.</summary>
         [Theory]
         [InlineData(DuelSample.Won, "Mine WATCH YOURS, Theirs WATCH THEIRS", "Replays stay 30 days.")]
         [InlineData(DuelSample.FriendWon, "Mine WATCH YOURS, Theirs WATCH THEIRS", "Replays stay 30 days.")]
+        [InlineData(DuelSample.OpponentLeft, "Mine WATCH YOURS", "Replays stay 30 days.")]
         [InlineData(DuelSample.RivalNotSent, "Mine WATCH YOURS", "Replays stay 30 days.")]
         [InlineData(DuelSample.NoRival, "Mine WATCH YOURS", "Replays stay 30 days.")]
         [InlineData(DuelSample.CalledOff, "Mine WATCH YOURS", "Replays stay 30 days.")]

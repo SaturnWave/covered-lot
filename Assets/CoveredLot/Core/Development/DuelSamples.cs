@@ -154,13 +154,14 @@ namespace CoveredLot.Core.Development
         /// <summary>The duel whose own page the sample shows; None for a sample of another page.</summary>
         private static Option<DuelId> PageOf(DuelSample sample) => sample switch
         {
-            DuelSample.Won or DuelSample.FriendWon or DuelSample.CalledOff => Option.Some(IdOf(0)),
+            DuelSample.Won or DuelSample.FirstWin or DuelSample.NeitherSolved or DuelSample.FriendWon or DuelSample.CalledOff => Option.Some(IdOf(0)),
             DuelSample.Drawn => Option.Some(IdOf(1)),
             DuelSample.Lost => Option.Some(IdOf(2)),
             DuelSample.NoRival => Option.Some(IdOf(4)),
+            DuelSample.OpponentLeft => Option.Some(IdOf(7)),
             DuelSample.RivalNotSent => Option.Some(IdOf(8)),
             DuelSample.Sending or DuelSample.NotSent => Option.Some(IdOf(OwnTry)),
-            DuelSample.Waiting or DuelSample.CodeToSend or DuelSample.FriendPlays => Option.Some(IdOf(OwnTry + 1)),
+            DuelSample.Waiting or DuelSample.WaitingNotSolved or DuelSample.CodeToSend or DuelSample.FriendPlays => Option.Some(IdOf(OwnTry + 1)),
             _ => Option.None<DuelId>(),
         };
 
@@ -172,6 +173,9 @@ namespace CoveredLot.Core.Development
             DuelSample.Full => Settled(Rated(3, Tuesday, peak: 4, par: 4), Rated(2, Yesterday, peak: 4, par: 3), Rated(1, Today, peak: 3, par: 3)),
             DuelSample.CodeToSend => Settled(WithACode("7KQ4MXT9", Today, peak: 3, par: 3)),
             DuelSample.FriendPlays => Settled(new DuelWaiting(IdOf(OwnTry + 1), DuelKind.Friend, Solved(3, 3), Today, Option.None<FriendCode>())),
+            DuelSample.WaitingNotSolved => Settled(new DuelWaiting(IdOf(OwnTry + 1), DuelKind.Rated, Failed(3), Today, Option.None<FriendCode>())),
+            DuelSample.FirstWin => WithNewest(Rated(0, "Copper Finch", PlayerSign.Thumb, Solved(3, 3), Solved(4, 3), before: 1500, after: 1741)),
+            DuelSample.NeitherSolved => WithNewest(Rated(0, "Copper Finch", PlayerSign.Thumb, Failed(3), Failed(3), before: 1585, after: 1586)),
             DuelSample.FriendWon => WithNewest(FriendDuel(0, "Hidden Wren", Solved(4, 3), Solved(5, 3), isNew: false)),
             DuelSample.CalledOff => WithNewest(new DuelResult.Withdrawn(IdOf(0), DuelKind.Rated, Solved(3, 3), Today, isNew: false)),
             _ => Settled(Rated(2, Yesterday, peak: 4, par: 3), Rated(1, Today, peak: 3, par: 3)),

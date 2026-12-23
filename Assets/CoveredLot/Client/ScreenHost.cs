@@ -60,6 +60,7 @@ namespace CoveredLot.Client
         private readonly FriendDuelView _friendDuel;
         private readonly CodeToSendView _codeToSend;
         private readonly TypingCodeView _typingCode;
+        private readonly DuelEndedView _duelEnded;
 
         /// <summary>The pages printed on paper, which are all shaped and padded alike.</summary>
         private readonly PaperPage[] _papers;
@@ -161,7 +162,8 @@ namespace CoveredLot.Client
             _friendDuel = new FriendDuelView(navigator, _ink, Repaint);
             _codeToSend = new CodeToSendView(navigator, _ink, Repaint, texts);
             _typingCode = new TypingCodeView(navigator, _ink, Repaint, texts);
-            _papers = new PaperPage[] { _daily, _league, _leagueIntro, _leagueClosed, _duels, _friendDuel, _codeToSend, _typingCode };
+            _duelEnded = new DuelEndedView(navigator, _ink, Repaint);
+            _papers = new PaperPage[] { _daily, _league, _leagueIntro, _leagueClosed, _duels, _friendDuel, _codeToSend, _typingCode, _duelEnded };
             _rules = new RulesView(_ink, HideRules);
             _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData);
             _dataView = playData.TryGet(out IPlayDataChoice? choice)
@@ -239,6 +241,9 @@ namespace CoveredLot.Client
 
         /// <summary>The page where a friend's code is typed (Q196).</summary>
         public TypingCodeView TypingCode => _typingCode;
+
+        /// <summary>A duel's own page, once the player's try in it has ended (Q168).</summary>
+        public DuelEndedView DuelEnded => _duelEnded;
 
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
         public Option<PlayDataView> DataView => _dataView;
@@ -334,6 +339,9 @@ namespace CoveredLot.Client
                 case AppScreen.TypingCode typing when screenShown:
                     _typingCode.Show(typing);
                     break;
+                case AppScreen.DuelEnded ended when screenShown:
+                    _duelEnded.Show(ended);
+                    break;
                 case AppScreen.PlayingDaily playing when screenShown:
                     _play.Show(playing.Play.Session);
                     break;
@@ -367,6 +375,11 @@ namespace CoveredLot.Client
             if (next != _typingCode)
             {
                 _typingCode.Leave();
+            }
+
+            if (next != _duelEnded)
+            {
+                _duelEnded.Leave();
             }
 
             Change(next);
@@ -598,6 +611,7 @@ namespace CoveredLot.Client
             AppScreen.FriendDuel => _friendDuel,
             AppScreen.CodeToSend => _codeToSend,
             AppScreen.TypingCode => _typingCode,
+            AppScreen.DuelEnded => _duelEnded,
             AppScreen.PlayingDaily => _play,
             _ => throw new InvalidOperationException("The screen host has no view for this kind of app screen."),
         };
@@ -608,7 +622,7 @@ namespace CoveredLot.Client
             : view == _home || view == _list || view == _problems ? 1
             : view == _daily || view == _duels ? 2
             : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed ? 3
-            : view == _friendDuel || view == _codeToSend || view == _typingCode ? 3
+            : view == _friendDuel || view == _codeToSend || view == _typingCode || view == _duelEnded ? 3
             : 4;
 
         private void Change(VisualElement next)

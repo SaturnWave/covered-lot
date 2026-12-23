@@ -3,6 +3,7 @@ using System.Linq;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Duels;
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Online;
 using PuzzleCore;
@@ -63,10 +64,10 @@ namespace CoveredLot.Core.Pictures
             public string Word { get; } = Copy.DailyAsking;
         }
 
-        /// <summary>A free place: who is to come, or what keeps them, and what the player should know meanwhile.</summary>
+        /// <summary>A free place: who is to come, or what keeps them, and what the player should know meanwhile, each sentence line by line.</summary>
         public sealed class Free : OtherHalfPicture
         {
-            internal Free(string heading, string sentence, string after)
+            internal Free(string heading, ReadOnlyArray<string> sentence, ReadOnlyArray<string> after)
             {
                 Heading = heading;
                 Sentence = sentence;
@@ -76,23 +77,23 @@ namespace CoveredLot.Core.Pictures
             /// <summary>"A RIVAL"</summary>
             public string Heading { get; }
 
-            /// <summary>"It waits for a rival, for 7 days."</summary>
-            public string Sentence { get; }
+            /// <summary>"It waits for" "a rival," "for 7 days."</summary>
+            public ReadOnlyArray<string> Sentence { get; }
 
-            /// <summary>"You see the result in DUELS."</summary>
-            public string After { get; }
+            /// <summary>"You see the result" "in DUELS."</summary>
+            public ReadOnlyArray<string> After { get; }
         }
 
         /// <summary>No half, and none to come: the ticket is torn beside the player's.</summary>
         public sealed class TornOff : OtherHalfPicture
         {
-            internal TornOff(string why) => Why = why;
+            internal TornOff(ReadOnlyArray<string> why) => Why = why;
 
-            /// <summary>"Nobody took it in 7 days."</summary>
-            public string Why { get; }
+            /// <summary>"Nobody took it" "in 7 days."</summary>
+            public ReadOnlyArray<string> Why { get; }
 
-            /// <summary>"Your rating does not change."</summary>
-            public string RatingStays { get; } = Copy.RatingStays;
+            /// <summary>"Your rating" "does not change."</summary>
+            public ReadOnlyArray<string> RatingStays { get; } = Copy.RatingStaysLines;
         }
     }
 
@@ -148,6 +149,17 @@ namespace CoveredLot.Core.Pictures
             public string Start { get; }
 
             public string End { get; }
+
+            /// <summary>
+            /// Its lines on a ticket of this form: one on a square window, each part on its own on the narrower ones, and on a wide
+            /// one, where the foot stands upright beside the halves, the first part's words under each other too.
+            /// </summary>
+            public ReadOnlyArray<string> LinesOn(TicketForm form) => form switch
+            {
+                TicketForm.Square => ReadOnlyArray.Of(Start + " " + End),
+                TicketForm.Wide => ReadOnlyArray.CopyOf(Start.Split(' ').Append(End)),
+                _ => ReadOnlyArray.Of(Start, End),
+            };
         }
 
         /// <summary>Nothing but the stamp that lies there.</summary>
@@ -162,11 +174,12 @@ namespace CoveredLot.Core.Pictures
     /// <summary>The stamp across a duel's ticket.</summary>
     public sealed class DuelStampPicture
     {
-        private DuelStampPicture(string word, bool isLoud)
+        private DuelStampPicture(string word, bool isLoud, bool isLong = false)
         {
             Word = word;
             Parts = PartsOf(word);
             IsLoud = isLoud;
+            IsLong = isLong;
         }
 
         /// <summary>"YOU WON"</summary>
@@ -178,13 +191,16 @@ namespace CoveredLot.Core.Pictures
         /// <summary>Whether it is the red stamp of a win; any other is quiet.</summary>
         public bool IsLoud { get; }
 
+        /// <summary>Whether its word is so long that it is printed smaller, to take the room the others take.</summary>
+        public bool IsLong { get; }
+
         internal static DuelStampPicture Of(DuelResult result) => result switch
         {
             DuelResult.Played { Outcome: DuelOutcome.Won } => new DuelStampPicture(Copy.YouWon, isLoud: true),
             DuelResult.Played { Outcome: DuelOutcome.Drawn } => new DuelStampPicture(Copy.ADraw, isLoud: false),
             DuelResult.Played { Outcome: DuelOutcome.Lost } => new DuelStampPicture(Copy.YouLost, isLoud: false),
             DuelResult.Voided => new DuelStampPicture(Copy.NoRival, isLoud: false),
-            DuelResult.Withdrawn => new DuelStampPicture(Copy.DuelCalledOff, isLoud: false),
+            DuelResult.Withdrawn => new DuelStampPicture(Copy.DuelCalledOff, isLoud: false, isLong: true),
             _ => throw new ArgumentOutOfRangeException(nameof(result), "There is no stamp for this kind of result."),
         };
 
@@ -279,6 +295,7 @@ namespace CoveredLot.Core.Pictures
             Other = other;
             Foot = foot;
             Stamp = stamp;
+            Outcome = screen.Standing is DuelStanding.Over { Result: DuelResult.Played played } ? Option.Some(played.Outcome) : Option.None<DuelOutcome>();
             Main = main;
             Duels = leadsToTheDuels ? Option.Some(Copy.DuelsPlate) : Option.None<string>();
             IsAsking = screen.Notice == DuelNotice.Asking;
@@ -299,6 +316,9 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>None while the duel is not over.</summary>
         public Option<DuelStampPicture> Stamp { get; }
+
+        /// <summary>How it ended for the player, which leaves one of the two halves dull unless it is a draw; None while it has no result, and for a duel without one.</summary>
+        public Option<DuelOutcome> Outcome { get; }
 
         /// <summary>The page's red plate; None while the server is asked to count the try.</summary>
         public Option<DuelEndedPlatePicture> Main { get; }
@@ -329,7 +349,8 @@ namespace CoveredLot.Core.Pictures
             DuelStanding.Sending sending => OwnTryAlone(screen, sending.Result, new OtherHalfPicture.Asked(), new DuelFootPicture.Bare(), Option.None<DuelEndedPlatePicture>()),
             DuelStanding.Unsent unsent => OwnTryAlone(
                 screen, unsent.Result,
-                new OtherHalfPicture.Free(Copy.NoConnection, Copy.SendingNeeds, unsent.Due.TryGet(out NearMoment? due) ? Copy.SendBy(due) : Copy.DuelTryDayOver),
+                new OtherHalfPicture.Free(
+                    Copy.NoConnection, Copy.SendingNeedsLines, unsent.Due.TryGet(out NearMoment? due) ? Copy.SendByLines(due) : ReadOnlyArray.Of(Copy.DuelTryDayOver)),
                 new DuelFootPicture.Headline(Copy.NotSentStart, Copy.NotSentEnd),
                 Option.Some(new DuelEndedPlatePicture(DuelEndedAct.SendAgain, Copy.TryAgain))),
             DuelStanding.Waiting waiting => WhileItWaits(screen, waiting.Result),
@@ -347,8 +368,8 @@ namespace CoveredLot.Core.Pictures
             TryPicture.Of(result.Mine),
             TryPicture.ParOf(result.Mine),
             result.Kind == DuelKind.Friend
-                ? new OtherHalfPicture.Free(Copy.YourFriend, Copy.FriendHasTheCode, Copy.ResultInDuels)
-                : new OtherHalfPicture.Free(Copy.ARival, Copy.WaitsForARival, Copy.ResultInDuels),
+                ? new OtherHalfPicture.Free(Copy.YourFriend, Copy.FriendHasTheCodeLines, Copy.ResultInDuelsLines)
+                : new OtherHalfPicture.Free(Copy.ARival, Copy.WaitsForARivalLines, Copy.ResultInDuelsLines),
             new DuelFootPicture.Headline(Copy.YourTryIsInStart, Copy.YourTryIsInEnd),
             Option.None<DuelStampPicture>(),
             Option.Some(new DuelEndedPlatePicture(DuelEndedAct.StartADuel, Copy.StartAnother)),
@@ -359,8 +380,8 @@ namespace CoveredLot.Core.Pictures
             (OtherHalfPicture other, DuelFootPicture foot, Option<string> par) = result switch
             {
                 DuelResult.Played played => (new OtherHalfPicture.Theirs(DuelHalfPicture.OfTheOpponent(played)), FootOf(played), TryPicture.ParOf(played.Mine, played.Theirs)),
-                DuelResult.Voided => (new OtherHalfPicture.TornOff(Copy.NobodyTookIt), new DuelFootPicture.Bare(), TryPicture.ParOf(result.Mine)),
-                DuelResult.Withdrawn => ((OtherHalfPicture)new OtherHalfPicture.TornOff(Copy.YourRivalLeft), (DuelFootPicture)new DuelFootPicture.Bare(), TryPicture.ParOf(result.Mine)),
+                DuelResult.Voided => (new OtherHalfPicture.TornOff(Copy.NobodyTookItLines), new DuelFootPicture.Bare(), TryPicture.ParOf(result.Mine)),
+                DuelResult.Withdrawn => ((OtherHalfPicture)new OtherHalfPicture.TornOff(Copy.YourRivalLeftLines), (DuelFootPicture)new DuelFootPicture.Bare(), TryPicture.ParOf(result.Mine)),
                 _ => throw new ArgumentOutOfRangeException(nameof(result), "There is no page for this kind of result."),
             };
 

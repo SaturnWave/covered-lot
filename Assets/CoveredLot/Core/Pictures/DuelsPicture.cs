@@ -48,9 +48,9 @@ namespace CoveredLot.Core.Pictures
         public Option<DuelId> Page { get; }
 
         internal static Option<DuelTryStubPicture> Of(DuelsPage page) =>
-            page.Open.TryGet(out OpenDuel? open) ? Option.Some(new DuelTryStubPicture(Copy.DuelTryOpenEnd, Copy.SendBy(open.Due), Option.None<DuelId>()))
+            page.Open.TryGet(out OpenDuel? open) ? Option.Some(new DuelTryStubPicture(Copy.DuelTryOpenEnd, Copy.InOneLine(Copy.SendByLines(open.Due)), Option.None<DuelId>()))
             : page.Unsent.TryGet(out UnsentDuel? unsent) ? Option.Some(new DuelTryStubPicture(
-                Copy.DuelTryUnsentEnd, unsent.Due.TryGet(out NearMoment? due) ? Copy.SendBy(due) : Copy.DuelTryDayOver, Option.Some(unsent.Duel)))
+                Copy.DuelTryUnsentEnd, unsent.Due.TryGet(out NearMoment? due) ? Copy.InOneLine(Copy.SendByLines(due)) : Copy.DuelTryDayOver, Option.Some(unsent.Duel)))
             : Option.None<DuelTryStubPicture>();
     }
 
@@ -249,8 +249,8 @@ namespace CoveredLot.Core.Pictures
         internal static DuelRowPicture Of(DuelResult result) => result switch
         {
             DuelResult.Played played => new Played(played),
-            DuelResult.Voided => new WithoutResult(result, Copy.NoRival, Copy.NobodyTookIt),
-            DuelResult.Withdrawn => new WithoutResult(result, Copy.DuelCalledOff, Copy.YourRivalLeft),
+            DuelResult.Voided => new WithoutResult(result, Copy.NoRival, Copy.InOneLine(Copy.NobodyTookItLines)),
+            DuelResult.Withdrawn => new WithoutResult(result, Copy.DuelCalledOff, Copy.InOneLine(Copy.YourRivalLeftLines)),
             _ => throw new ArgumentOutOfRangeException(nameof(result), "The list has no row for this kind of result."),
         };
     }

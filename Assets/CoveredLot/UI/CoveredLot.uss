@@ -121,6 +121,8 @@
     --cl-dull-paper: #bcb5ad;
     --cl-dark-tear: #8f8881;
     --cl-free-place: rgba(243, 242, 242, 0.2);
+    --cl-free-stub: rgba(243, 242, 242, 0.04);
+    --cl-free-stub-line: rgba(243, 242, 242, 0.42);
     --cl-tarp-under: #c3bbae;
     --cl-tarp-turn: #f3efe8;
     --cl-eyelet-rim: #a79e92;
@@ -8920,6 +8922,7 @@ Label.cl-code-cell {
     margin-right: -1px;
     font-size: 17px;
     translate: 0 0;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
 }
 
 .cl-code-to-send .cl-word-plate.cl-tone-dark {
@@ -10083,4 +10086,1225 @@ Label.cl-code-cell {
 
 .cl-paper-wide .cl-key {
     height: 77.5px;
+}
+
+/* ================ A duel's own page (Q191 to Q197; docs/design-q198/pick, result.css) ================ */
+
+/* ---------------- The bar's corner: never to meet the opponent again ---------------- */
+
+.cl-block-corner {
+    height: 46px;
+    margin-left: auto;
+    margin-right: -3.3px;
+    padding-left: 10px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-block-corner > .cl-icon {
+    margin-right: 8px;
+    --cl-icon: rgba(243, 242, 242, 0.6);
+}
+
+.cl-block-word {
+    height: 11px;
+    font-size: 11px;
+    letter-spacing: 16px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* ---------------- The ticket: two halves over the foot ---------------- */
+
+.cl-ended-ticket {
+    width: 312px;
+    margin-top: 13px;
+    align-self: center;
+    flex-shrink: 0;
+    rotate: -1.6deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-ended-paper {
+    flex-shrink: 0;
+}
+
+.cl-ended-halves {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.cl-ended-half,
+.cl-ended-free {
+    height: 378px;
+    padding-top: 18px;
+    align-items: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+/* The half that lost. */
+.cl-ended-lost .cl-ended-mine {
+    color: #4d4743;
+    -unity-text-outline-color: #4d4743;
+}
+
+/* Who played it, their sign beside the name. */
+.cl-ended-who {
+    height: 18px;
+    max-width: 100%;
+    padding: 0 7px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-ended-name {
+    height: 18px;
+    font-size: 12px;
+    letter-spacing: 5px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-ended-who > .cl-icon {
+    margin-left: 5.4px;
+    --cl-icon: #201e1d;
+}
+
+.cl-ended-lost .cl-ended-mine .cl-icon {
+    --cl-icon: #4d4743;
+}
+
+/* The most bays in use at once, the largest thing on the page. */
+.cl-ended-bays {
+    height: 120.4px;
+    margin-top: 19px;
+    flex-shrink: 0;
+    font-size: 172px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+.cl-paper-phone .cl-ended-theirs > .cl-ended-bays,
+.cl-paper-split .cl-ended-theirs > .cl-ended-bays {
+    margin-right: 4px;
+}
+
+.cl-ended-half > .cl-paper-caption {
+    height: 12px;
+    margin-top: 14px;
+    margin-right: -1.7px;
+    font-size: 12px;
+}
+
+/* The two words of a try without a number, in the number's place: NOT SENT, or, smaller, NOT SOLVED. */
+.cl-ended-words {
+    height: 120px;
+    margin-top: 19px;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 37px;
+    letter-spacing: -1px;
+    color: #4d4743;
+    -unity-text-outline-color: #4d4743;
+    -unity-font-definition: url("Fonts/Archivo-900-W118.asset");
+}
+
+.cl-ended-words > .cl-line {
+    height: 36.26px;
+    -unity-text-align: middle-center;
+}
+
+.cl-ended-words.cl-ended-words-long {
+    font-size: 28px;
+}
+
+.cl-ended-words.cl-ended-words-long > .cl-line {
+    height: 27.44px;
+}
+
+/* PAR 3, over the tear line between the halves; under the bays where the player's half stands alone. */
+.cl-ended-par {
+    top: 184px;
+    padding: 6px 5.5px 5px 8px;
+    translate: -50% 0;
+}
+
+.cl-ended-par > .cl-ink-plate-word {
+    height: 11px;
+    font-size: 11px;
+    letter-spacing: 14px;
+}
+
+.cl-ended-half > .cl-ended-par {
+    position: relative;
+    left: 0;
+    top: 0;
+    margin-top: 14px;
+    flex-shrink: 0;
+    translate: 0 0;
+}
+
+/* The stamp across the halves. */
+.cl-ended-mark {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 246px;
+    align-items: center;
+}
+
+.cl-ended-mark > .cl-stamp {
+    padding: 22px 15px;
+    --cl-stamp-line: 6;
+    --cl-stamp-corner: 14;
+}
+
+.cl-ended-mark .cl-stamp-word {
+    height: 31.08px;
+    font-size: 42px;
+}
+
+/* ---------------- The foot: the rating, or a sentence ---------------- */
+
+.cl-ended-foot {
+    height: 80px;
+    flex-shrink: 0;
+}
+
+.cl-ended-foot > .cl-duel-heading {
+    margin: 17px 18px 0 18px;
+}
+
+/* The figures stand on one baseline. */
+.cl-ended-rating {
+    height: 24.84px;
+    margin: 13px 18px 0 18px;
+    flex-direction: row;
+    align-items: flex-end;
+    flex-shrink: 0;
+}
+
+.cl-ended-rating > .cl-icon {
+    margin-left: 8px;
+    margin-right: 8px;
+    align-self: center;
+    flex-shrink: 0;
+    --cl-icon: #201e1d;
+}
+
+.cl-ended-before,
+.cl-ended-after,
+.cl-ended-change {
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W112-Tabular.asset");
+}
+
+.cl-ended-before,
+.cl-ended-after {
+    flex-shrink: 0;
+}
+
+.cl-ended-before {
+    height: 13.68px;
+    margin-bottom: 0.4px;
+    font-size: 19px;
+}
+
+.cl-ended-after {
+    height: 24.84px;
+    font-size: 34.5px;
+}
+
+.cl-ended-rating > .cl-paper-room {
+    margin-left: auto;
+    margin-bottom: 0.25px;
+    padding-left: 6px;
+}
+
+.cl-ended-change {
+    height: 18px;
+    font-size: 25px;
+}
+
+.cl-ended-won .cl-ended-change {
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+}
+
+/* After a friend duel: that the rating stays. */
+.cl-ended-kept {
+    margin: auto 0;
+    font-size: 19px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-ended-kept > .cl-line {
+    height: 23.94px;
+    -unity-text-align: middle-center;
+}
+
+/* How far the player's own try is: YOUR TRY IS IN. */
+.cl-ended-headline {
+    margin: auto 0;
+    font-size: 41.6px;
+    letter-spacing: -1px;
+    word-spacing: 10px;
+    -unity-font-definition: url("Fonts/Archivo-900-W118.asset");
+}
+
+.cl-ended-headline > .cl-line {
+    height: 38.95px;
+    -unity-text-align: middle-center;
+}
+
+/* ---------------- The place of a half that is not there: who is to come, or why nobody did ---------------- */
+
+.cl-ended-free {
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-text-outline-width: 0.15px;
+}
+
+.cl-ended-awaited {
+    height: 18px;
+    flex-shrink: 0;
+    font-size: 12px;
+    letter-spacing: 5px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-ended-say {
+    margin-top: 36px;
+    flex-shrink: 0;
+    font-size: 18px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-ended-say > .cl-line {
+    height: 22.32px;
+    -unity-text-align: middle-center;
+}
+
+.cl-ended-then {
+    margin-top: 14px;
+    flex-shrink: 0;
+    font-size: 14px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-ended-then > .cl-line {
+    height: 18.2px;
+    -unity-text-align: middle-center;
+}
+
+/* ---------------- The player's half alone, on a higher foot ---------------- */
+
+.cl-ended-alone .cl-ended-half,
+.cl-ended-alone .cl-ended-free {
+    height: 344px;
+    padding-top: 26px;
+}
+
+.cl-ended-alone .cl-ended-bays,
+.cl-ended-alone .cl-ended-words {
+    margin-top: 35px;
+}
+
+.cl-ended-alone .cl-ended-half > .cl-paper-caption {
+    margin-top: 22px;
+}
+
+.cl-ended-alone .cl-ended-foot {
+    height: 139px;
+}
+
+.cl-ended-alone > .cl-ended-mark {
+    top: 359px;
+}
+
+.cl-ended-torn .cl-ended-half,
+.cl-ended-torn .cl-ended-free {
+    height: 326px;
+    padding-top: 22px;
+}
+
+/* CALLED OFF is longer than NO RIVAL, so it is printed smaller and takes the same room. */
+.cl-ended-mark > .cl-stamp.cl-stamp-long {
+    padding: 21px 15px;
+}
+
+.cl-ended-mark > .cl-stamp-long > .cl-stamp-word {
+    height: 25.9px;
+    font-size: 35px;
+}
+
+/* ---------------- The plates ---------------- */
+
+.cl-ended-plates {
+    margin-top: auto;
+    flex-shrink: 0;
+}
+
+.cl-ended-plates > .cl-word-plate.cl-tone-accent,
+.cl-ended-no-main {
+    height: 73px;
+    margin-top: 14px;
+}
+
+/* START ANOTHER is the longest word of the red plate. */
+.cl-paper-phone.cl-ended .cl-ended-plates-waiting > .cl-word-plate.cl-tone-accent .cl-button-label {
+    font-size: 24px;
+}
+
+/* The low plate over or beside a page's red one. */
+.cl-word-plate.cl-word-plate-slim {
+    height: 57px;
+    --cl-drop: rgba(0, 0, 0, 0);
+}
+
+.cl-word-plate.cl-word-plate-slim .cl-button-label {
+    margin-right: -1px;
+    font-size: 17px;
+    translate: 0 0;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-word-plate.cl-word-plate-slim .cl-icon {
+    margin-right: 8px;
+}
+
+.cl-ended-watch {
+    flex-shrink: 0;
+}
+
+.cl-ended-watch-plates {
+    margin-right: -10px;
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.cl-ended-watch-plates > .cl-word-plate {
+    margin-right: 10px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-ended-watch-plates > .cl-word-plate.cl-word-plate-slim .cl-button-label {
+    margin-right: -0.6px;
+    font-size: 12.5px;
+    letter-spacing: 5px;
+}
+
+.cl-ended-watch-alone > .cl-ended-watch-plates > .cl-word-plate.cl-word-plate-slim .cl-button-label {
+    margin-right: -1px;
+    font-size: 17px;
+    letter-spacing: 6px;
+}
+
+.cl-ended-stay {
+    height: 13px;
+    margin-top: 10px;
+    flex-shrink: 0;
+    font-size: 13px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: rgba(243, 242, 242, 0.65);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.65);
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+/* ---------------- Split screen: lower ---------------- */
+
+.cl-paper-split .cl-ended-ticket {
+    margin-top: 10px;
+}
+
+.cl-paper-split .cl-ended-half {
+    height: 362px;
+}
+
+.cl-paper-split .cl-ended-mark {
+    top: 235px;
+}
+
+.cl-paper-split .cl-ended-alone .cl-ended-half,
+.cl-paper-split .cl-ended-alone .cl-ended-free {
+    height: 330px;
+}
+
+.cl-paper-split .cl-ended-torn .cl-ended-half,
+.cl-paper-split .cl-ended-torn .cl-ended-free {
+    height: 306px;
+    padding-top: 20px;
+}
+
+.cl-paper-split .cl-ended-alone > .cl-ended-mark {
+    top: 339px;
+}
+
+/* ---------------- Tall windows: a wider ticket ---------------- */
+
+.cl-paper-tall .cl-ended-ticket {
+    width: 420px;
+    margin-top: 10px;
+}
+
+.cl-paper-tall .cl-ended-half {
+    height: 388px;
+}
+
+.cl-paper-tall .cl-ended-name,
+.cl-paper-tall .cl-ended-awaited {
+    font-size: 15px;
+}
+
+.cl-paper-tall .cl-ended-who > .cl-icon {
+    margin-left: 7.2px;
+}
+
+.cl-paper-tall .cl-ended-bays {
+    height: 156.8px;
+    margin-top: 17px;
+    font-size: 224px;
+}
+
+.cl-paper-tall .cl-ended-half > .cl-paper-caption {
+    height: 13px;
+    margin-top: 16px;
+    margin-right: -1.8px;
+    font-size: 13px;
+}
+
+.cl-paper-tall .cl-ended-words {
+    height: 157px;
+    margin-top: 17px;
+    font-size: 50px;
+}
+
+.cl-paper-tall .cl-ended-words > .cl-line {
+    height: 49px;
+}
+
+.cl-paper-tall .cl-ended-words.cl-ended-words-long {
+    font-size: 38px;
+}
+
+.cl-paper-tall .cl-ended-words.cl-ended-words-long > .cl-line {
+    height: 37.24px;
+}
+
+.cl-paper-tall .cl-ended-par {
+    top: 222px;
+}
+
+.cl-paper-tall .cl-ended-par > .cl-ink-plate-word {
+    height: 13px;
+    font-size: 13px;
+}
+
+.cl-paper-tall .cl-ended-mark {
+    top: 267px;
+}
+
+.cl-paper-tall .cl-ended-mark > .cl-stamp {
+    padding: 25px 20px;
+    --cl-stamp-line: 7;
+    --cl-stamp-corner: 16;
+}
+
+.cl-paper-tall .cl-ended-mark .cl-stamp-word {
+    height: 39.22px;
+    font-size: 53px;
+}
+
+.cl-paper-tall .cl-ended-foot {
+    height: 92px;
+}
+
+.cl-paper-tall .cl-ended-foot > .cl-duel-heading {
+    margin: 18px 24px 0 24px;
+}
+
+.cl-paper-tall .cl-ended-rating {
+    height: 33.84px;
+    margin: 13px 24px 0 24px;
+}
+
+.cl-paper-tall .cl-ended-rating > .cl-icon {
+    margin-left: 14px;
+    margin-right: 14px;
+}
+
+.cl-paper-tall .cl-ended-before {
+    height: 17.28px;
+    margin-bottom: 0.6px;
+    font-size: 24px;
+}
+
+.cl-paper-tall .cl-ended-after {
+    height: 33.84px;
+    font-size: 47px;
+}
+
+.cl-paper-tall .cl-ended-rating > .cl-paper-room {
+    margin-bottom: 0.4px;
+}
+
+.cl-paper-tall .cl-ended-change {
+    height: 23.04px;
+    font-size: 32px;
+}
+
+.cl-paper-tall .cl-ended-kept {
+    font-size: 22px;
+}
+
+.cl-paper-tall .cl-ended-kept > .cl-line {
+    height: 27.72px;
+}
+
+.cl-paper-tall .cl-ended-headline {
+    font-size: 54.8px;
+}
+
+.cl-paper-tall .cl-ended-headline > .cl-line {
+    height: 51.3px;
+}
+
+.cl-paper-tall .cl-ended-say {
+    font-size: 23px;
+}
+
+.cl-paper-tall .cl-ended-say > .cl-line {
+    height: 28.52px;
+}
+
+.cl-paper-tall .cl-ended-then {
+    margin-top: 18px;
+    font-size: 17px;
+}
+
+.cl-paper-tall .cl-ended-then > .cl-line {
+    height: 22.1px;
+}
+
+.cl-paper-tall .cl-ended-alone .cl-ended-half,
+.cl-paper-tall .cl-ended-alone .cl-ended-free {
+    height: 346px;
+    padding-top: 22px;
+}
+
+.cl-paper-tall .cl-ended-alone .cl-ended-bays,
+.cl-paper-tall .cl-ended-alone .cl-ended-words {
+    margin-top: 24px;
+}
+
+.cl-paper-tall .cl-ended-alone .cl-ended-half > .cl-paper-caption,
+.cl-paper-tall .cl-ended-alone .cl-ended-half > .cl-ended-par {
+    margin-top: 20px;
+}
+
+.cl-paper-tall .cl-ended-half > .cl-ended-par {
+    top: 0;
+}
+
+.cl-paper-tall .cl-ended-alone .cl-ended-foot {
+    height: 160px;
+}
+
+.cl-paper-tall .cl-ended-alone > .cl-ended-mark {
+    top: 358px;
+}
+
+.cl-paper-tall .cl-ended-torn .cl-ended-half,
+.cl-paper-tall .cl-ended-torn .cl-ended-free {
+    height: 322px;
+    padding-top: 18px;
+}
+
+.cl-paper-tall .cl-ended-torn .cl-ended-foot {
+    height: 157px;
+}
+
+.cl-paper-tall .cl-ended-mark > .cl-stamp.cl-stamp-long {
+    padding: 24px 19px;
+}
+
+.cl-paper-tall .cl-ended-mark > .cl-stamp-long > .cl-stamp-word {
+    height: 33.3px;
+    font-size: 45px;
+}
+
+/* ---------------- Square windows: the tear line on the fold, the plates in a row under the ticket ---------------- */
+
+.cl-paper-large .cl-ended-ticket {
+    width: auto;
+    margin-top: 6px;
+    align-self: stretch;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    rotate: 0deg;
+}
+
+.cl-paper-large .cl-ended-paper,
+.cl-paper-large .cl-ended-halves {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-ended-half,
+.cl-paper-large .cl-ended-free {
+    height: auto;
+    padding-top: 28px;
+}
+
+.cl-paper-large .cl-ended-who {
+    height: 24px;
+    padding: 0 20px;
+}
+
+.cl-paper-large .cl-ended-name,
+.cl-paper-large .cl-ended-awaited {
+    height: 24px;
+    font-size: 20px;
+}
+
+.cl-paper-large .cl-ended-who > .cl-icon {
+    margin-left: 9px;
+}
+
+.cl-paper-large .cl-ended-bays {
+    height: 187.6px;
+    margin-top: 24px;
+    font-size: 268px;
+}
+
+.cl-paper-large .cl-ended-half > .cl-paper-caption {
+    height: 16px;
+    margin-top: 18px;
+    margin-right: -2.2px;
+    font-size: 16px;
+}
+
+.cl-paper-large .cl-ended-words {
+    height: 188px;
+    margin-top: 24px;
+    font-size: 84px;
+}
+
+.cl-paper-large .cl-ended-words > .cl-line {
+    height: 82.32px;
+}
+
+.cl-paper-large .cl-ended-words.cl-ended-words-long {
+    font-size: 66px;
+}
+
+.cl-paper-large .cl-ended-words.cl-ended-words-long > .cl-line {
+    height: 64.68px;
+}
+
+.cl-paper-large .cl-ended-par {
+    top: 276px;
+}
+
+.cl-paper-large .cl-ended-par > .cl-ink-plate-word {
+    height: 16px;
+    font-size: 16px;
+}
+
+.cl-paper-large .cl-ended-mark {
+    top: 334px;
+}
+
+.cl-paper-large .cl-ended-mark > .cl-stamp {
+    padding: 30px 26px;
+    --cl-stamp-line: 9;
+    --cl-stamp-corner: 20;
+}
+
+.cl-paper-large .cl-ended-mark .cl-stamp-word {
+    height: 48.84px;
+    font-size: 66px;
+}
+
+/* What the rating was at the left, what it is now in the middle under the tear line, the change at the right. */
+.cl-paper-large .cl-ended-foot {
+    height: 92px;
+}
+
+.cl-paper-large .cl-ended-foot > .cl-duel-heading {
+    position: absolute;
+    left: 30px;
+    top: 26px;
+    margin: 0;
+}
+
+.cl-paper-large .cl-ended-rating {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    height: auto;
+    margin: 0;
+}
+
+.cl-paper-large .cl-ended-before,
+.cl-paper-large .cl-ended-after,
+.cl-paper-large .cl-ended-rating > .cl-icon,
+.cl-paper-large .cl-ended-rating > .cl-paper-room {
+    position: absolute;
+    bottom: 22px;
+    margin: 0;
+}
+
+.cl-paper-large .cl-ended-before {
+    height: 24.48px;
+    left: 29px;
+    font-size: 34px;
+}
+
+.cl-paper-large .cl-ended-rating > .cl-icon {
+    left: 25%;
+    bottom: 20px;
+    margin-left: 6px;
+}
+
+.cl-paper-large .cl-ended-after {
+    height: 44.64px;
+    left: 50%;
+    font-size: 62px;
+    translate: -50% 0;
+}
+
+.cl-paper-large .cl-ended-rating > .cl-paper-room {
+    right: 30px;
+    padding-left: 0;
+}
+
+.cl-paper-large .cl-ended-change {
+    height: 31.68px;
+    font-size: 44px;
+}
+
+.cl-paper-large .cl-ended-kept {
+    font-size: 30px;
+}
+
+.cl-paper-large .cl-ended-kept > .cl-line {
+    height: 30px;
+}
+
+.cl-paper-large .cl-ended-headline {
+    margin: 25px 0 0 0;
+    font-size: 63px;
+}
+
+.cl-paper-large .cl-ended-headline > .cl-line {
+    height: 45.88px;
+}
+
+.cl-paper-large .cl-ended-say {
+    margin-top: 50px;
+    font-size: 30px;
+}
+
+.cl-paper-large .cl-ended-say > .cl-line {
+    height: 37.2px;
+}
+
+.cl-paper-large .cl-ended-then {
+    margin-top: 22px;
+    font-size: 20px;
+}
+
+.cl-paper-large .cl-ended-then > .cl-line {
+    height: 26px;
+}
+
+.cl-paper-large .cl-ended-alone .cl-ended-half,
+.cl-paper-large .cl-ended-alone .cl-ended-free {
+    height: auto;
+    padding-top: 28px;
+}
+
+.cl-paper-large .cl-ended-alone .cl-ended-bays,
+.cl-paper-large .cl-ended-alone .cl-ended-words {
+    margin-top: 48px;
+}
+
+.cl-paper-large .cl-ended-alone .cl-ended-half > .cl-paper-caption {
+    margin-top: 24px;
+}
+
+.cl-paper-large .cl-ended-half > .cl-ended-par {
+    top: 0;
+    margin-top: 20px;
+}
+
+.cl-paper-large .cl-ended-alone .cl-ended-foot {
+    height: 92px;
+}
+
+.cl-paper-large .cl-ended-alone > .cl-ended-mark {
+    top: auto;
+    bottom: 37px;
+}
+
+.cl-paper-large .cl-ended-alone > .cl-ended-mark > .cl-stamp {
+    padding: 24px;
+    --cl-stamp-line: 8;
+    --cl-stamp-corner: 18;
+}
+
+.cl-paper-large .cl-ended-alone > .cl-ended-mark .cl-stamp-word {
+    height: 44.4px;
+    font-size: 60px;
+}
+
+.cl-paper-large .cl-ended-torn .cl-ended-bays,
+.cl-paper-large .cl-ended-torn .cl-ended-words {
+    margin-top: 44px;
+}
+
+.cl-paper-large .cl-ended-torn .cl-ended-foot {
+    height: 168px;
+}
+
+.cl-paper-large .cl-ended-alone > .cl-ended-mark > .cl-stamp-long > .cl-stamp-word {
+    height: 41.44px;
+    font-size: 56px;
+}
+
+/* The red plate at the left, what stands over it on narrower windows at the right. */
+.cl-paper-large .cl-ended-plates {
+    margin-top: 16px;
+    flex-direction: row-reverse;
+}
+
+.cl-paper-large .cl-ended-plates > .cl-word-plate.cl-tone-accent,
+.cl-paper-large .cl-ended-no-main,
+.cl-paper-large .cl-ended-watch,
+.cl-paper-large .cl-ended-duels {
+    margin-top: 0;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-ended-watch,
+.cl-paper-large .cl-ended-duels {
+    margin-left: 24px;
+}
+
+.cl-paper-large .cl-word-plate.cl-ended-duels {
+    --cl-drop: rgba(0, 0, 0, 0.4);
+    --cl-drop-y: 10;
+}
+
+.cl-paper-large .cl-word-plate.cl-ended-duels .cl-button-label {
+    margin-right: -1px;
+    font-size: 17px;
+    translate: 0 0;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* ---------------- Wide windows: three stubs in a row, the foot the third ---------------- */
+
+.cl-paper-wide .cl-ended-paper {
+    flex-direction: row;
+}
+
+.cl-paper-wide .cl-ended-halves {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 824px;
+}
+
+.cl-paper-wide .cl-ended-half,
+.cl-paper-wide .cl-ended-free {
+    padding-top: 34px;
+}
+
+.cl-paper-wide .cl-ended-who {
+    height: 28px;
+}
+
+.cl-paper-wide .cl-ended-name,
+.cl-paper-wide .cl-ended-awaited {
+    height: 28px;
+    font-size: 24px;
+}
+
+.cl-paper-wide .cl-ended-who > .cl-icon {
+    margin-left: 8.8px;
+}
+
+.cl-paper-wide .cl-ended-bays {
+    height: 228.2px;
+    margin-top: 28px;
+    font-size: 326px;
+}
+
+.cl-paper-wide .cl-ended-half > .cl-paper-caption {
+    height: 19px;
+    margin-top: 22px;
+    margin-right: -2.7px;
+    font-size: 19px;
+}
+
+.cl-paper-wide .cl-ended-words {
+    height: 228px;
+    margin-top: 28px;
+    font-size: 100px;
+}
+
+.cl-paper-wide .cl-ended-words > .cl-line {
+    height: 98px;
+}
+
+.cl-paper-wide .cl-ended-words.cl-ended-words-long {
+    font-size: 74px;
+}
+
+.cl-paper-wide .cl-ended-words.cl-ended-words-long > .cl-line {
+    height: 72.52px;
+}
+
+.cl-paper-wide .cl-ended-par {
+    left: 412px;
+    top: 334px;
+}
+
+.cl-paper-wide .cl-ended-par > .cl-ink-plate-word {
+    height: 19px;
+    font-size: 19px;
+}
+
+.cl-paper-wide .cl-ended-mark {
+    right: auto;
+    top: 404px;
+    width: 824px;
+}
+
+.cl-paper-wide .cl-ended-mark > .cl-stamp {
+    padding: 32px 29px;
+    --cl-stamp-line: 10;
+    --cl-stamp-corner: 22;
+}
+
+.cl-paper-wide .cl-ended-mark .cl-stamp-word {
+    height: 54.02px;
+    font-size: 73px;
+}
+
+/* The rating stands upright, one figure under the other. */
+.cl-paper-wide .cl-ended-foot {
+    height: auto;
+    padding-left: 40px;
+    justify-content: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-wide .cl-ended-foot > .cl-duel-heading {
+    position: relative;
+    left: 0;
+    top: 0;
+    height: 14.6px;
+    font-size: 20px;
+}
+
+.cl-paper-wide .cl-ended-rating {
+    position: relative;
+    margin-top: 46px;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.cl-paper-wide .cl-ended-before,
+.cl-paper-wide .cl-ended-after,
+.cl-paper-wide .cl-ended-rating > .cl-icon,
+.cl-paper-wide .cl-ended-rating > .cl-paper-room {
+    position: relative;
+    left: 0;
+    right: auto;
+    bottom: 0;
+}
+
+.cl-paper-wide .cl-ended-before {
+    height: 33.12px;
+    font-size: 46px;
+}
+
+.cl-paper-wide .cl-ended-rating > .cl-icon {
+    margin: 30px 0 0 0;
+    align-self: flex-start;
+    rotate: 90deg;
+}
+
+.cl-paper-wide .cl-ended-after {
+    height: 69.12px;
+    margin: 30px 0 0 -4px;
+    font-size: 96px;
+    translate: 0 0;
+}
+
+.cl-paper-wide .cl-ended-rating > .cl-paper-room {
+    margin: 44px 0 0 -2px;
+}
+
+.cl-paper-wide .cl-ended-change {
+    height: 51.84px;
+    font-size: 72px;
+}
+
+.cl-paper-wide .cl-ended-kept {
+    font-size: 46px;
+    letter-spacing: -1px;
+}
+
+.cl-paper-wide .cl-ended-kept > .cl-line {
+    height: 53.36px;
+    -unity-text-align: middle-left;
+}
+
+.cl-paper-wide .cl-ended-headline {
+    margin: auto 0;
+    font-size: 99.5px;
+}
+
+.cl-paper-wide .cl-ended-headline > .cl-line {
+    height: 96.04px;
+}
+
+.cl-paper-wide .cl-ended-say {
+    margin-top: 70px;
+    font-size: 36px;
+}
+
+.cl-paper-wide .cl-ended-say > .cl-line {
+    height: 44.64px;
+}
+
+.cl-paper-wide .cl-ended-then {
+    margin-top: 26px;
+    font-size: 23px;
+}
+
+.cl-paper-wide .cl-ended-then > .cl-line {
+    height: 29.9px;
+}
+
+.cl-paper-wide .cl-ended-alone .cl-ended-half,
+.cl-paper-wide .cl-ended-alone .cl-ended-free {
+    padding-top: 34px;
+}
+
+.cl-paper-wide .cl-ended-alone .cl-ended-bays,
+.cl-paper-wide .cl-ended-alone .cl-ended-words {
+    margin-top: 64px;
+}
+
+.cl-paper-wide .cl-ended-alone .cl-ended-half > .cl-paper-caption {
+    margin-top: 30px;
+}
+
+.cl-paper-wide .cl-ended-half > .cl-ended-par {
+    left: 0;
+    top: 0;
+    margin-top: 24px;
+}
+
+.cl-paper-wide .cl-ended-alone .cl-ended-foot {
+    height: auto;
+    padding-left: 0;
+}
+
+/* The stamp on the third stub, its words one under the other. */
+.cl-paper-wide .cl-ended-alone > .cl-ended-mark {
+    left: 824px;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: auto;
+    justify-content: center;
+}
+
+.cl-paper-wide .cl-ended-alone > .cl-ended-mark > .cl-stamp {
+    padding: 34px 28px 14px 28px;
+    --cl-stamp-line: 10;
+    --cl-stamp-corner: 22;
+}
+
+.cl-paper-wide .cl-ended-alone > .cl-ended-mark .cl-stamp-word {
+    height: 56.24px;
+    margin-bottom: 20px;
+    font-size: 76px;
+}
+
+.cl-paper-wide .cl-ended-alone > .cl-ended-mark > .cl-stamp-long > .cl-stamp-word {
+    height: 48.84px;
+    font-size: 66px;
+}
+
+.cl-paper-wide .cl-ended-plates > .cl-word-plate.cl-tone-accent,
+.cl-paper-wide .cl-ended-no-main {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: 400px;
+}
+
+.cl-paper-wide .cl-ended-plates-waiting > .cl-word-plate.cl-tone-accent,
+.cl-paper-wide .cl-ended-plates-waiting > .cl-ended-no-main {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-wide .cl-ended-watch-plates {
+    margin-right: -24px;
+}
+
+.cl-paper-wide .cl-ended-watch-plates > .cl-word-plate {
+    margin-right: 24px;
+}
+
+/* One try alone to watch: its plate under its half, how long it stays beside it. */
+.cl-paper-wide .cl-ended-watch-alone {
+    flex-direction: row;
+}
+
+.cl-paper-wide .cl-ended-watch-alone > .cl-ended-watch-plates {
+    width: 424px;
+    margin-right: 0;
+}
+
+.cl-paper-wide .cl-ended-watch-alone > .cl-ended-stay {
+    height: 52px;
+    margin-top: 0;
+    font-size: 16px;
 }
