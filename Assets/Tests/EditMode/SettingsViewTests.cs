@@ -119,7 +119,7 @@ namespace CoveredLot.Tests.EditMode
             Click(simulate, host, host.Home, StyleNames.HomeLevels);
             ClickReading(simulate, host, ListOf(host), "SETTINGS");
             List<string> words = Texts(host.SettingsView, StyleNames.ButtonLabel);
-            List<VisualElement> rows = host.SettingsView.Query(className: StyleNames.SettingRow).ToList();
+            List<VisualElement> rows = RowsSeen(host);
             PlateButton testData = PlateReading(host.SettingsView, "TEST DATA");
             bool underTheSettings = rows.Count == 3 && rows[2].worldBound.yMax < testData.worldBound.yMin;
 
@@ -200,7 +200,7 @@ namespace CoveredLot.Tests.EditMode
             VisualElement column = host.SettingsView.Q(className: StyleNames.Column) ?? throw new AssertionException("The settings have no column.");
             float left = column.worldBound.xMin + column.resolvedStyle.paddingLeft;
             float right = column.worldBound.xMax - column.resolvedStyle.paddingRight;
-            List<VisualElement> rows = host.SettingsView.Query(className: StyleNames.SettingRow).ToList();
+            List<VisualElement> rows = RowsSeen(host);
             Assert.That(rows.Count, Is.EqualTo(3), "the settings' rows");
             for (int index = 0; index < rows.Count; index++)
             {
@@ -233,7 +233,7 @@ namespace CoveredLot.Tests.EditMode
             float left = column.worldBound.xMin + column.resolvedStyle.paddingLeft;
             float right = column.worldBound.xMax - column.resolvedStyle.paddingRight;
             VisualElement tag = host.SettingsView.Q(className: StyleNames.TesterTag) ?? throw new AssertionException("The settings have no tester's tag.");
-            List<VisualElement> rows = host.SettingsView.Query(className: StyleNames.SettingRow).ToList();
+            List<VisualElement> rows = RowsSeen(host);
             PlateButton testData = PlateReading(host.SettingsView, "TEST DATA");
             ScrollView scroll = host.SettingsView.Q<ScrollView>(className: StyleNames.SettingsScroll) ?? throw new AssertionException("The settings have no scroll.");
 
@@ -325,6 +325,10 @@ namespace CoveredLot.Tests.EditMode
 
         private static string WordsOf(PlateButton plate) =>
             plate.Q<Label>(className: StyleNames.ButtonLabel)?.text ?? throw new AssertionException("A plate of the settings has no words.");
+
+        /// <summary>The settings' rows the player sees, from the top; the league's is not one until they have been told of it (Q190).</summary>
+        private static List<VisualElement> RowsSeen(ScreenHost host) =>
+            host.SettingsView.Query(className: StyleNames.SettingRow).ToList().Where(ShownElements.IsShown).ToList();
 
         /// <summary>The words of the choices shown picked: cream.</summary>
         private static List<string> Picked(ScreenHost host) =>
