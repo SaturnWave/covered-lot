@@ -1,10 +1,12 @@
 using System;
+using System.Collections.Generic;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core;
 using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Settings;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -14,13 +16,15 @@ namespace CoveredLot.Client
     /// <summary>
     /// The rules in the user's design (Covered Lot v2: the prototype's rules screen): Back and "HOW TO PLAY" on top, then a
     /// scrolling column with the picture of a piece, a tarp, a pillar and a token in its bay, and a numbered card for each
-    /// line of the rules. Back returns to the screen the rules were opened from, as it was.
+    /// line of the rules, which tell how a piece leaves as the player's setting has it (Q211). Back returns to the screen the
+    /// rules were opened from, as it was.
     /// </summary>
     public sealed class RulesView : VisualElement
     {
         private readonly Ink _ink;
         private readonly Backdrop _backdrop = new(Drawing.Light.High);
         private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
+        private readonly List<Paragraph> _lines = new();
 
         public RulesView(Ink ink, Action back)
         {
@@ -43,8 +47,9 @@ namespace CoveredLot.Client
             scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
             scroll.Add(new Art(ink));
-            ReadOnlyArray<string> numbers = Copy.RuleNumbers;
-            for (int index = 0; index < Copy.RulesLines.Count; index++)
+            ReadOnlyArray<string> lines = Copy.RulesLines(PlaySettings.Default.SlideBy);
+            ReadOnlyArray<string> numbers = Copy.RuleNumbers(lines);
+            for (int index = 0; index < lines.Count; index++)
             {
                 var card = new PlateButton(chamfer: 7, depth: 0, null);
                 card.SetTone(PlateTone.Panel);
@@ -53,8 +58,9 @@ namespace CoveredLot.Client
                 card.Face.pickingMode = PickingMode.Ignore;
                 Label number = Classed.Label(StyleNames.RuleNumber, PickingMode.Ignore);
                 number.text = numbers[index];
-                var text = new Paragraph(Copy.RulesLines[index]);
+                var text = new Paragraph(lines[index]);
                 text.AddToClassList(StyleNames.RuleText);
+                _lines.Add(text);
                 card.Face.Add(number);
                 card.Face.Add(text);
                 scroll.Add(card);
@@ -63,6 +69,16 @@ namespace CoveredLot.Client
             _column.Add(scroll);
             Add(_backdrop);
             Add(_column);
+        }
+
+        /// <summary>Tells the rules as these settings have them: a piece leaves by a slide, or by a tap.</summary>
+        public void Follow(PlaySettings settings)
+        {
+            ReadOnlyArray<string> lines = Copy.RulesLines(settings.SlideBy);
+            for (int index = 0; index < lines.Count; index++)
+            {
+                _lines[index].Text = lines[index];
+            }
         }
 
         public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);

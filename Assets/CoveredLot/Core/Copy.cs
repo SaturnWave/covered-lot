@@ -6,6 +6,7 @@ using CoveredLot.Core.Development;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Rules;
@@ -138,19 +139,28 @@ namespace CoveredLot.Core
         private const string SmokeSeparator = "; ";
 
         /// <summary>
-        /// The rules, one line each, in the words of the user's design (Covered Lot v2, U19): the goal, the slide, the bays,
-        /// the set of three, the fail, the tarps with the ledger and the tags, marking a tarp and the ledger's tap, and the
-        /// stars.
+        /// The rules, one line each, in the words of the user's design (Covered Lot v2, U19): the goal, how a piece leaves, as
+        /// the player's setting has it (Q211), the bays, the set of three, the fail, the tarps with the ledger and the first
+        /// tag, the other tags (Q210), marking a tarp and the ledger's tap, and the stars.
         /// </summary>
-        public static ReadOnlyArray<string> RulesLines { get; } = ReadOnlyArray.Of(
+        public static ReadOnlyArray<string> RulesLines(SlideBy slideBy) => ReadOnlyArray.Of(
             "Get every piece out to win.",
-            "Drag a piece out the way its nose points. It goes only if nothing is in its way.",
+            RuleOfLeaving(slideBy),
             "Each piece that leaves waits in one of the bays below.",
             "Three of one colour in the bays leave together and free their bays.",
             "If every bay is full, the level is lost.",
             "Pieces under a tarp hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.",
+            "Other tags: \"same as ahead\" means the same colour as the first piece in its way at the start, \"differs from ahead\" a different one, and \"touches 2 Y\" that exactly 2 yellow pieces touch it at the start.",
             "Press and hold a tarp to mark the colours it could be. Tap a colour under \"Still covered\" to outline the tarps with no marks or marked with that colour.",
             "\"Most bays used\" counts the most bays full at once. Match the par for 3 stars.");
+
+        /// <summary>The rule of how a piece leaves the lot: by a slide of the finger, or by a tap (SETTINGS' Slide by).</summary>
+        private static string RuleOfLeaving(SlideBy slideBy) => slideBy switch
+        {
+            SlideBy.Drag => "Drag a piece out the way its nose points. It goes only if nothing is in its way.",
+            SlideBy.Tap => "Tap a piece to send it out the way its nose points. It goes only if nothing is in its way.",
+            _ => throw new ArgumentOutOfRangeException(nameof(slideBy), slideBy, "Copy has no rule for this way out."),
+        };
 
         /// <summary>What the level list and the top bar call an entry: "Example", "Level 12" for the twelfth listed level, or "Daily Lot".</summary>
         public static string TitleOf(EntryTitle title) => title switch

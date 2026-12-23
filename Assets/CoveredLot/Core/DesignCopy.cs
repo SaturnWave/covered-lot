@@ -76,11 +76,8 @@ namespace CoveredLot.Core
         /// <summary>The separator of a tag row's tags, as the words between two tags.</summary>
         internal const string TagSeparatorText = TagSeparator;
 
-        /// <summary>
-        /// The numbers of the rules' cards, 1 to the count of <see cref="RulesLines"/>. Worked out at each read, as the rules
-        /// lines are initialised in the other part of this class, in an order C# does not fix across the parts.
-        /// </summary>
-        public static ReadOnlyArray<string> RuleNumbers => NumbersTo(RulesLines.Count);
+        /// <summary>The numbers on these cards of the rules, from 1.</summary>
+        public static ReadOnlyArray<string> RuleNumbers(ReadOnlyArray<string> rules) => NumbersTo(rules.Count);
 
         /// <summary>A line in capitals, as the design sets it: "4 bays free" becomes "4 BAYS FREE".</summary>
         public static string Caps(string line) => line.ToUpperInvariant();

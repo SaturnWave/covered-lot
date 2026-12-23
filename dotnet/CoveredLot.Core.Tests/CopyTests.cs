@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Settings;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
 using PuzzleCore.Jam;
@@ -93,27 +94,33 @@ namespace CoveredLot.Core.Tests
         }
 
         /// <summary>
-        /// The rules' words are the user's design's (Covered Lot v2, U19): a piece leaves by a slide toward its nose, and the
-        /// covers are tarps; the eighth line still tells how to mark a tarp and what the ledger's tap does.
+        /// The rules' words are the user's design's (Covered Lot v2, U19): a piece leaves by a slide toward its nose, or by a
+        /// tap for a player who set it so (Q211), and the covers are tarps; the seventh line tells the tags that the sixth
+        /// does not (Q210), and the eighth how to mark a tarp and what the ledger's tap does.
         /// </summary>
-        [Fact]
-        public void The_rules_read_exactly_their_eight_lines_and_each_keeps_the_text_rules()
+        [Theory]
+        [InlineData(SlideBy.Drag, "Drag a piece out the way its nose points. It goes only if nothing is in its way.")]
+        [InlineData(SlideBy.Tap, "Tap a piece to send it out the way its nose points. It goes only if nothing is in its way.")]
+        public void The_rules_read_exactly_their_nine_lines_and_each_keeps_the_text_rules(SlideBy slideBy, string leaving)
         {
             var expected = new[]
             {
                 "Get every piece out to win.",
-                "Drag a piece out the way its nose points. It goes only if nothing is in its way.",
+                leaving,
                 "Each piece that leaves waits in one of the bays below.",
                 "Three of one colour in the bays leave together and free their bays.",
                 "If every bay is full, the level is lost.",
                 "Pieces under a tarp hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.",
+                "Other tags: \"same as ahead\" means the same colour as the first piece in its way at the start, \"differs from ahead\" a different one, and \"touches 2 Y\" that exactly 2 yellow pieces touch it at the start.",
                 "Press and hold a tarp to mark the colours it could be. Tap a colour under \"Still covered\" to outline the tarps with no marks or marked with that colour.",
                 "\"Most bays used\" counts the most bays full at once. Match the par for 3 stars.",
             };
 
-            IReadOnlyList<string> broken = Copy.RulesLines.SelectMany(line => CopyRules.BrokenBy(line).Select(rule => "'" + line + "' " + rule)).ToList();
+            ReadOnlyArray<string> lines = Copy.RulesLines(slideBy);
+            IReadOnlyList<string> broken = lines.SelectMany(line => CopyRules.BrokenBy(line).Select(rule => "'" + line + "' " + rule)).ToList();
 
-            Assert.Equal(expected, Copy.RulesLines);
+            Assert.Equal(expected, lines);
+            Assert.Equal(new[] { "1", "2", "3", "4", "5", "6", "7", "8", "9" }, Copy.RuleNumbers(lines));
             Assert.True(broken.Count == 0, string.Join("\n", broken));
         }
 

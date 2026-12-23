@@ -175,8 +175,9 @@ to the other form, then a grid of level cells, the Example's (a covered 6x6 lot)
 Levels 1 to 91 in the order the form's `presentation.json` lists them. The save keeps the other form
 only once its levels have loaded.
 
-Rules ("HOW TO PLAY": a drawing of a lot and eight numbered cards) opens from the list, the home
-screen and a level's top bar, and Back returns to the list, the home screen or the level as it was.
+Rules ("HOW TO PLAY": a drawing of a lot and nine numbered cards, the second of which tells a player
+to drag a piece out, or to tap it once the settings say so) opens from the list, the home screen and
+a level's top bar, and Back returns to the list, the home screen or the level as it was.
 A level shows its top bar (Home, which is Levels for a level the owner opened from the list, the
 level's plate, Rules and Restart), three stars that fall as the most bays used passes the par ("MOST
 BAYS USED 2", "PAR 3"), the lot on its slab, with its pillars, and the dock of bays under it, the
@@ -817,8 +818,9 @@ check:
   together.`; a win one bay over its par reads `2 stars`, two over `1 star`, and a
   fail with no move left, which no loaded level reaches, `No move is possible.`. The buttons
   and the headings read as the design gives them, and each entry is titled `Example` or
-  `Level n`; the rules (`How to play`) read exactly their eight lines, one of which tells how to
-  mark a cover and what a tap on the ledger does. Along the winning order
+  `Level n`; the rules (`How to play`) read exactly their nine lines, for a player who drags and for
+  one who taps (`Copy.RulesLines`, Q211), one of which tells what every other tag means (Q210) and
+  one how to mark a cover and what a tap on the ledger does. Along the winning order
   of every shipped level and in the seeded runs, every
   string of the board, the HUD and the end card, found by walking the pictures, is printable
   ASCII and holds none of the banned words (`TextRules`: jam, parking, bus, tray, board and
@@ -1380,8 +1382,9 @@ tests check:
   shows the list, whose way back, left of the title, shows the home again, keeping no save (Q179);
   Level 1's cell opens slot 0, which the development line names; Home on the top bar returns to the
   list, and the Example opened again after a bump shows no blocker ring; Rules on the list shows the
-  eight cards and Back returns to the list, and on a display 360 x 373 units, as short as a folding
-  phone's inner screen held sideways, the cards scroll with Back in view; a catalogue that did not
+  nine cards and Back returns to the list; the rules tell a player who set Slide by to a tap to tap a
+  piece, and to drag it once that is set back (Q211); on a display 360 x 373 units, as short as a
+  folding phone's inner screen held sideways, the cards scroll with Back in view; a catalogue that did not
   load shows the problem screen with a development line for each problem; a release build shows no
   development line, culture plate or problem line; the culture plate steps through tr-TR, sv-SE and
   the device's culture, the development line names each, and putting the cultures back restores each

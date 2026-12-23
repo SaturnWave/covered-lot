@@ -8,6 +8,7 @@ using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Settings;
 using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
@@ -263,7 +264,7 @@ namespace CoveredLot.Tests.EditMode
             bool listWithTheRules = Shows(host, StyleNames.LevelList);
             Click(simulate, host, RulesView(host), StyleNames.Press4, 0);
 
-            Assert.That(lines, Is.EqualTo(Copy.RulesLines), "the rules' cards");
+            Assert.That(lines, Is.EqualTo(Copy.RulesLines(SlideBy.Drag)), "the rules' cards");
             Assert.That(Texts(host, StyleNames.RuleNumber).Count, Is.EqualTo(0), "the rule numbers shown after Back");
             Assert.That(listWithTheRules, Is.False, "whether the level list showed with the rules");
             Assert.That(Shows(host, StyleNames.LevelList), Is.True, "whether the level list shows after Back");
@@ -271,10 +272,11 @@ namespace CoveredLot.Tests.EditMode
         }
 
         /// <summary>
-        /// The rules set as the prototype sets them (the fidelity review's issues 2, 11 and 23): rule 2's and rule 7's lines
-        /// break as Chrome's text-wrap: pretty breaks them, with no lone word on a last line; each rule's lines stand 21.3
-        /// units apart, the design's 15 units at a line-height of 1.42 (the panel rounds each line to whole units); and a
-        /// one-line card is 54 units high, the badge's 3-unit shade outside its row as the prototype's shadow is.
+        /// The rules set as the prototype sets them (the fidelity review's issues 2, 11 and 23): the lines of rule 2, and of
+        /// rule 8, the prototype's 7, break as Chrome's text-wrap: pretty breaks them, with no lone word on a last line; each
+        /// rule's lines stand 21.3 units apart, the design's 15 units at a line-height of 1.42 (the panel rounds each line to
+        /// whole units); and a one-line card is 54 units high, the badge's 3-unit shade outside its row as the prototype's
+        /// shadow is.
         /// </summary>
         [Test]
         public void The_rules_break_and_space_their_lines_as_the_prototype_does_and_a_one_line_card_is_54_units_high()
@@ -287,11 +289,32 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(Lines(rules, StyleNames.RuleText, 1), Is.EqualTo(new[] { "Drag a piece out the way its nose", "points. It goes only if nothing is in", "its way." }), "rule 2's lines");
             Assert.That(
-                Lines(rules, StyleNames.RuleText, 6),
+                Lines(rules, StyleNames.RuleText, 7),
                 Is.EqualTo(new[] { "Press and hold a tarp to mark the", "colours it could be. Tap a colour", "under \"Still covered\" to outline the", "tarps with no marks or marked with", "that colour." }),
-                "rule 7's lines");
-            Assert.That(texts[6].layout.height, Is.EqualTo(5 * 21.3f).Within(0.5f), "rule 7's height, five lines of 21.3 units");
+                "rule 8's lines");
+            Assert.That(texts[7].layout.height, Is.EqualTo(5 * 21.3f).Within(0.5f), "rule 8's height, five lines of 21.3 units");
             Assert.That(Plates(rules, StyleNames.RuleCard)[0].layout.height, Is.EqualTo(54f).Within(0.01f), "rule 1's card, one line");
+        }
+
+        /// <summary>The second rule tells how a piece leaves as the player's setting has it (Q211): Slide by, a drag or a tap.</summary>
+        [Test]
+        public void The_rules_tell_a_player_whose_pieces_leave_by_a_tap_to_tap()
+        {
+            ScreenHost host = Show(TesterNavigator(5, out _), BuildKind.Release);
+            Click(simulate, host, host.Home, StyleNames.HomeSettings);
+
+            ClickReading(simulate, host, host.SettingsView, Copy.Caps(Copy.SlideByTap));
+            host.ScriptShowRules();
+            Settle(simulate, host);
+            List<string> byTap = Texts(host, StyleNames.RuleText);
+            host.ScriptHideRules();
+            Settle(simulate, host);
+            ClickReading(simulate, host, host.SettingsView, Copy.Caps(Copy.SlideByDrag));
+            host.ScriptShowRules();
+            Settle(simulate, host);
+
+            Assert.That(byTap, Is.EqualTo(Copy.RulesLines(SlideBy.Tap)), "the rules once the pieces leave by a tap");
+            Assert.That(Texts(host, StyleNames.RuleText), Is.EqualTo(Copy.RulesLines(SlideBy.Drag)), "the rules once they leave by a slide again");
         }
 
         /// <summary>On a display this short the rules need more height than they have: their cards scroll, and Back stays in view above them.</summary>

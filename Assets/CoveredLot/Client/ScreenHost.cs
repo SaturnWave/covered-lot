@@ -796,15 +796,16 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Applies the settings the navigator keeps (P12 item 11), as the prototype's settings reach its play and home stages:
-        /// the play screen sends a piece out as they say, and the level's clock and the home screen's demo's run at their
-        /// speed and reduce motion as they say, a clock taking the speed as a share of the design's (Core holds no
-        /// floating point, so the settings keep it in percent). The screens' changes, the play screen's cards and the home
-        /// screen's own motions keep the design's timing.
+        /// the play screen sends a piece out as they say, and the rules tell it so (Q211); the level's clock and the home
+        /// screen's demo's run at their speed and reduce motion as they say, a clock taking the speed as a share of the
+        /// design's (Core holds no floating point, so the settings keep it in percent). The screens' changes, the play
+        /// screen's cards and the home screen's own motions keep the design's timing.
         /// </summary>
         private void ApplySettings()
         {
             PlaySettings settings = _navigator.Settings;
             _play.SlideBy = settings.SlideBy;
+            _rules.Follow(settings);
             _sceneClock.Follow(settings);
             _attractClock.Follow(settings);
         }
