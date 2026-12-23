@@ -610,6 +610,7 @@ namespace CoveredLot.Core.Pictures
         public const string LeagueRow = "cl-league-row";
         public const string LeagueRowTinted = "cl-league-row-tinted";
         public const string LeagueRowPlace = "cl-league-row-place";
+        public const string LeagueRowPlaceLong = "cl-league-row-place-long";
         public const string LeagueRowName = "cl-league-row-name";
         public const string LeagueRowPoints = "cl-league-row-points";
 

@@ -23,6 +23,9 @@ namespace CoveredLot.Client.Paper
         /// <summary>The height of a tag that hangs on a tear.</summary>
         private const float HungTag = 26f;
 
+        /// <summary>How many figures of a place a row prints at their full size.</summary>
+        private const int FiguresOfFullSize = 2;
+
         /// <summary>The clear paper between the last row seen and a plate that waits under it.</summary>
         private const float ClearPaper = 12f;
 
@@ -199,7 +202,7 @@ namespace CoveredLot.Client.Paper
         {
             VisualElement element = Classed.Box(
                 StyleNames.LeagueRow,
-                PaperText.Print(StyleNames.LeagueRowPlace, row.Place),
+                PlaceOf(row),
                 LeaguePrint.Sign(row.Sign, RowSign),
                 LeaguePrint.Fitted(StyleNames.LeagueRowName, row.Name));
             if (row.Tag.TryGet(out PlaceTagPicture? tag))
@@ -209,6 +212,14 @@ namespace CoveredLot.Client.Paper
 
             element.Add(PaperText.Print(StyleNames.LeagueRowPoints, row.Points));
             return element;
+        }
+
+        /// <summary>The month's hundredth place has three figures, which are printed smaller to stay on the row's tint.</summary>
+        private static Label PlaceOf(LeagueRowPicture row)
+        {
+            Label place = PaperText.Print(StyleNames.LeagueRowPlace, row.Place);
+            place.EnableInClassList(StyleNames.LeagueRowPlaceLong, row.Place.Length > FiguresOfFullSize);
+            return place;
         }
 
         /// <summary>The heights on a sheet whose head part is as high as its print: the part's own, the plate's head and each row's foot.</summary>

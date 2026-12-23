@@ -5451,6 +5451,10 @@ Label.cl-code-cell {
     -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
 }
 
+.cl-league-row-place-long {
+    font-size: 13px;
+}
+
 .cl-league-row > .cl-league-room {
     margin-left: 8px;
 }

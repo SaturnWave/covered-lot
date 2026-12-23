@@ -95,6 +95,16 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        public void The_month_s_hundredth_place_stays_on_its_row_with_the_others()
+        {
+            ScreenHost host = ShowOnAPhone(At(LeagueSample.Month));
+            List<Label> places = host.League.List.Query(className: StyleNames.LeagueRow).ToList().Select(row => row.Q<Label>(className: StyleNames.LeagueRowPlace)).ToList();
+
+            Assert.That(places.Select(place => place.text), Does.Contain("100"));
+            Assert.That(places.Where(place => place.worldBound.xMax - WidthAsDrawn(place) < place.parent.worldBound.xMin).Select(place => place.text), Is.Empty, "the places off their rows");
+        }
+
+        [Test]
         public void The_tags_to_win_hang_on_the_ticket_clear_of_the_words_over_them()
         {
             foreach (PaperWindow window in PaperWindow.All)
