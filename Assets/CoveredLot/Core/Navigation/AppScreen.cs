@@ -1,7 +1,9 @@
 using System;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Duels;
 using CoveredLot.Core.Leagues;
+using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
 using PuzzleCore;
 
@@ -10,8 +12,8 @@ namespace CoveredLot.Core.Navigation
     /// <summary>
     /// The screen the game shows (design section 7): the first launch's code screen (P12), the problem screen when the
     /// catalogue did not load, the home screen (P12), the level list, a level in play, the Daily Lot's page and a try at its
-    /// lot (Q182), or the league's pages (Q199). The end card is no screen of its own: the play screen shows it whenever its
-    /// session's outcome is not InPlay. Closed; only the navigator makes screens.
+    /// lot (Q182), the league's pages (Q199), or the duels' and a try in one (Q168). The end card is no screen of its own: the
+    /// play screen shows it whenever its session's outcome is not InPlay. Closed; only the navigator makes screens.
     /// </summary>
     public abstract class AppScreen
     {
@@ -19,11 +21,12 @@ namespace CoveredLot.Core.Navigation
         {
         }
 
-        /// <summary>The session the play screen plays, a level's or a try's at the Daily Lot; None on a screen with no lot in play.</summary>
+        /// <summary>The session the play screen plays, a level's or a try's, at the Daily Lot or in a duel; None on a screen with no lot in play.</summary>
         public Option<GameSession> SessionInPlay => this switch
         {
             Playing level => Option.Some(level.Session),
             PlayingDaily daily => Option.Some(daily.Play.Session),
+            PlayingDuel duel => Option.Some(duel.Game.Session),
             _ => Option.None<GameSession>(),
         };
 
@@ -47,7 +50,9 @@ namespace CoveredLot.Core.Navigation
         /// </summary>
         public sealed class Home : AppScreen
         {
-            internal Home(Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars, bool playsInOrder, Option<DailyPage> dailyTicket, Option<LeagueInShort> league)
+            internal Home(
+                Option<LevelNumber> next, int levels, Option<CatalogueEntry> attract, LevelStars stars, bool playsInOrder,
+                Option<DailyPage> dailyTicket, Option<LeagueInShort> league, Option<DuelsPage> duelTicket)
             {
                 Next = next;
                 Levels = levels;
@@ -56,6 +61,7 @@ namespace CoveredLot.Core.Navigation
                 PlaysInOrder = playsInOrder;
                 DailyTicket = dailyTicket;
                 LeagueInShort = league;
+                DuelTicket = duelTicket;
             }
 
             /// <summary>The level Play opens; None once every level is done.</summary>
@@ -78,6 +84,9 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>How the player stands in the league, whose place the ticket shows; None when nothing of it shows.</summary>
             public Option<LeagueInShort> LeagueInShort { get; }
+
+            /// <summary>The player's duels, which their ticket shows in short and opens (Q168); None while they are not open to the player.</summary>
+            public Option<DuelsPage> DuelTicket { get; }
 
             /// <summary>
             /// How the strip shows the level's cell (Q181): the next level's cream; passed, with its stars, for a level before
@@ -227,6 +236,112 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>Where the present period's page, which comes next, leads back to.</summary>
             public LeagueWayBack Back { get; }
+        }
+
+        /// <summary>The duels' page (Q168): the player's rating, their results that wait and the duels that are over, the ways to a new duel, and what it says over them.</summary>
+        public sealed class Duels : AppScreen
+        {
+            internal Duels(DuelsPage page, DuelNotice notice)
+            {
+                Page = page;
+                Notice = notice;
+            }
+
+            public DuelsPage Page { get; }
+
+            public DuelNotice Notice { get; }
+        }
+
+        /// <summary>The player's one try in a duel, in play.</summary>
+        public sealed class PlayingDuel : AppScreen
+        {
+            internal PlayingDuel(DuelGame game) => Game = game;
+
+            public DuelGame Game { get; }
+        }
+
+        /// <summary>What came of a duel once the player's own try in it has ended.</summary>
+        public sealed class DuelEnded : AppScreen
+        {
+            internal DuelEnded(DuelId duel, DuelStanding standing, Option<PlayerSign> sign, DuelNotice notice, OpponentBlock block)
+            {
+                Duel = duel;
+                Standing = standing;
+                Sign = sign;
+                Notice = notice;
+                Block = block;
+            }
+
+            public DuelId Duel { get; }
+
+            public DuelStanding Standing { get; }
+
+            /// <summary>The sign the player stands beside their name, as far as the phone knows.</summary>
+            public Option<PlayerSign> Sign { get; }
+
+            /// <summary>What the page says about the next duel the player asked for from it.</summary>
+            public DuelNotice Notice { get; }
+
+            public OpponentBlock Block { get; }
+
+            /// <summary>The same page at this step of blocking the opponent, which puts away what it said about the next duel.</summary>
+            internal DuelEnded With(OpponentBlock block) => new(Duel, Standing, Sign, DuelNotice.None, block);
+        }
+
+        /// <summary>The page a friend duel starts from: the player's own try comes first, then the code for the friend.</summary>
+        public sealed class FriendDuel : AppScreen
+        {
+            internal FriendDuel(DuelNotice notice) => Notice = notice;
+
+            public DuelNotice Notice { get; }
+        }
+
+        /// <summary>The code of a friend duel that waits for the friend, to send them.</summary>
+        public sealed class CodeToSend : AppScreen
+        {
+            internal CodeToSend(DuelWaiting result, FriendCode code)
+            {
+                Result = result;
+                Code = code;
+            }
+
+            /// <summary>The player's own try, which waits.</summary>
+            public DuelWaiting Result { get; }
+
+            public FriendCode Code { get; }
+        }
+
+        /// <summary>The page where the player types a friend's code.</summary>
+        public sealed class TypingCode : AppScreen
+        {
+            internal TypingCode(CodeSoFar code, Option<DuelJoinRefusal> refusal, DuelNotice notice)
+            {
+                Code = code;
+                Refusal = refusal;
+                Notice = notice;
+            }
+
+            public CodeSoFar Code { get; }
+
+            /// <summary>Why the code typed opens no duel; None while it has not been tried, and once it is changed.</summary>
+            public Option<DuelJoinRefusal> Refusal { get; }
+
+            public DuelNotice Notice { get; }
+        }
+
+        /// <summary>The rating board: the players with the highest ratings, and the player's place among them or their neighbours.</summary>
+        public sealed class RatingBoard : AppScreen
+        {
+            internal RatingBoard(RatingBoardState state, DuelNotice notice)
+            {
+                State = state;
+                Notice = notice;
+            }
+
+            public RatingBoardState State { get; }
+
+            /// <summary>What the page says about the duel the player asked for from it.</summary>
+            public DuelNotice Notice { get; }
         }
     }
 }

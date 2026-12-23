@@ -10,7 +10,7 @@ namespace CoveredLot.Client.Paper
 {
     /// <summary>
     /// A question or a message on a paper ticket of its own, over the dimmed screen (docs/design-q198/pick/a.css, "The
-    /// slip"): its small red heading, its sentence, a line under it, and its plates on the ticket's foot, the main one first.
+    /// slip"): its small red heading, its sentence, the lines under it, and its plates on the ticket's foot, the main one first.
     /// It covers its screen, takes every press while it shows, and tells the screen what the pressed plate does.
     /// </summary>
     public sealed class SlipView : VisualElement
@@ -66,7 +66,10 @@ namespace CoveredLot.Client.Paper
             VisualElement sentence = PaperText.Lines(StyleNames.SlipSentence, slip.Sentence);
             sentence.EnableInClassList(StyleNames.SlipTwo, slip.Sentence.Count > 1);
             print.Add(sentence);
-            print.Add(PaperText.Sentence(StyleNames.SlipLine, slip.Line));
+            foreach (string line in slip.Lines)
+            {
+                print.Add(PaperText.Sentence(StyleNames.SlipLine, line));
+            }
 
             var sheet = new TicketPaper(_ink, PaperCut.Large, StyleNames.SlipSheet) { Foot = PaperEdge.Square };
             sheet.Add(print);

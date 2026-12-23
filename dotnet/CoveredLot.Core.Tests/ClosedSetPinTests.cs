@@ -6,6 +6,7 @@ using System.Reflection;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Duels;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
@@ -30,11 +31,12 @@ namespace CoveredLot.Core.Tests
     /// overlay's DeductionRung and FailCause), and Core's own.
     /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal,
     /// DailyRefusal, DailyEnd, DailyMark, DailyNotice, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook,
-    /// LeagueKind, LeagueBand, LeagueMembership, LeagueSwitch, LeagueWayBack, Swatch, DevCulture, SmokeFailure, DevRun,
-    /// DailySample, LeagueSample, ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation, TicketForm and
-    /// ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a generic
-    /// one through its generic definition; Core's own hierarchies also by their private constructors, which keep any other
-    /// assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
+    /// LeagueKind, LeagueBand, LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelWay,
+    /// DuelEndedAct, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ParPathFailure, SlideBy,
+    /// Motion, WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result hierarchies by every type of
+    /// its assembly that derives from them, a generic one through its generic definition; Core's own hierarchies also by their
+    /// private constructors, which keep any other assembly from adding a case, and by the cases' constructors, none of them
+    /// public, since only Core makes them.
     /// </summary>
     public sealed class ClosedSetPinTests
     {
@@ -162,9 +164,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void EntryTitle_is_closed_with_exactly_the_cases_Daily_Example_and_Numbered()
+        public void EntryTitle_is_closed_with_exactly_the_cases_Daily_Duel_Example_and_Numbered()
         {
-            AssertCoreCases(typeof(EntryTitle), "Daily", "Example", "Numbered");
+            AssertCoreCases(typeof(EntryTitle), "Daily", "Duel", "Example", "Numbered");
         }
 
         [Fact]
@@ -221,17 +223,42 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void AppScreen_is_closed_with_exactly_its_ten_screens()
+        public void AppScreen_is_closed_with_exactly_its_seventeen_screens()
         {
             AssertCoreCases(
                 typeof(AppScreen),
-                "Daily", "FirstLaunch", "Home", "League", "LeagueClosed", "LeagueIntro", "LevelList", "Playing", "PlayingDaily", "Problems");
+                "CodeToSend", "Daily", "DuelEnded", "Duels", "FirstLaunch", "FriendDuel", "Home", "League", "LeagueClosed", "LeagueIntro",
+                "LevelList", "Playing", "PlayingDaily", "PlayingDuel", "Problems", "RatingBoard", "TypingCode");
         }
 
         [Fact]
-        public void LevelPlate_is_closed_with_exactly_the_cases_Dated_Named_and_Numbered()
+        public void DuelAsk_is_closed_with_exactly_the_cases_CodeRefused_Full_NoAnswer_NoLot_and_Open()
         {
-            AssertCoreCases(typeof(LevelPlate), "Dated", "Named", "Numbered");
+            AssertCoreCases(typeof(DuelAsk), "CodeRefused", "Full", "NoAnswer", "NoLot", "Open");
+        }
+
+        [Fact]
+        public void DuelStanding_is_closed_with_exactly_the_cases_Over_Sending_Unknown_Unsent_and_Waiting()
+        {
+            AssertCoreCases(typeof(DuelStanding), "Over", "Sending", "Unknown", "Unsent", "Waiting");
+        }
+
+        [Fact]
+        public void DuelTry_is_closed_with_exactly_the_cases_Ended_and_Open()
+        {
+            AssertCoreCases(typeof(DuelTry), "Ended", "Open");
+        }
+
+        [Fact]
+        public void RatingBoardState_is_closed_with_exactly_the_cases_Asked_Given_and_NoAnswer()
+        {
+            AssertCoreCases(typeof(RatingBoardState), "Asked", "Given", "NoAnswer");
+        }
+
+        [Fact]
+        public void LevelPlate_is_closed_with_exactly_the_cases_Dated_Duel_Named_and_Numbered()
+        {
+            AssertCoreCases(typeof(LevelPlate), "Dated", "Duel", "Named", "Numbered");
         }
 
         [Fact]
@@ -319,6 +346,42 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void TryPicture_is_closed_with_exactly_the_cases_Bays_and_Words()
+        {
+            AssertCoreCases(typeof(TryPicture), "Bays", "Words");
+        }
+
+        [Fact]
+        public void WaitingPlacePicture_is_closed_with_exactly_the_cases_Free_Half_and_WithCode()
+        {
+            AssertCoreCases(typeof(WaitingPlacePicture), "Free", "Half", "WithCode");
+        }
+
+        [Fact]
+        public void DuelRowPicture_is_closed_with_exactly_the_cases_Played_and_WithoutResult()
+        {
+            AssertCoreCases(typeof(DuelRowPicture), "Played", "WithoutResult");
+        }
+
+        [Fact]
+        public void OtherHalfPicture_is_closed_with_exactly_the_cases_Asked_Free_Theirs_and_TornOff()
+        {
+            AssertCoreCases(typeof(OtherHalfPicture), "Asked", "Free", "Theirs", "TornOff");
+        }
+
+        [Fact]
+        public void DuelFootPicture_is_closed_with_exactly_the_cases_Bare_Headline_RatingChanged_and_RatingKept()
+        {
+            AssertCoreCases(typeof(DuelFootPicture), "Bare", "Headline", "RatingChanged", "RatingKept");
+        }
+
+        [Fact]
+        public void RatingBoardBodyPicture_is_closed_with_exactly_the_cases_Asking_Blank_InTheTop_UnderTheTop_and_WithoutThePlayer()
+        {
+            AssertCoreCases(typeof(RatingBoardBodyPicture), "Asking", "Blank", "InTheTop", "UnderTheTop", "WithoutThePlayer");
+        }
+
+        [Fact]
         public void LeagueBodyPicture_is_closed_with_exactly_the_cases_Asking_Empty_Start_and_Table()
         {
             AssertCoreCases(typeof(LeagueBodyPicture), "Asking", "Empty", "Start", "Table");
@@ -377,9 +440,33 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void LeavingTheTry_has_exactly_the_values_StaysOpen_and_IsLost()
+        public void DuelNotice_has_exactly_the_values_None_Asking_NoConnection_Full_NoLot_and_NotCounted()
         {
-            AssertValues<LeavingTheTry>("StaysOpen", "IsLost");
+            AssertValues<DuelNotice>("None", "Asking", "NoConnection", "Full", "NoLot", "NotCounted");
+        }
+
+        [Fact]
+        public void OpponentBlock_has_exactly_the_values_None_Asks_Sending_NoConnection_and_Blocked()
+        {
+            AssertValues<OpponentBlock>("None", "Asks", "Sending", "NoConnection", "Blocked");
+        }
+
+        [Fact]
+        public void DuelWay_has_exactly_the_values_PlayAFriend_EnterACode_and_RatingBoard()
+        {
+            AssertValues<DuelWay>("PlayAFriend", "EnterACode", "RatingBoard");
+        }
+
+        [Fact]
+        public void DuelEndedAct_has_exactly_the_values_StartADuel_and_SendAgain()
+        {
+            AssertValues<DuelEndedAct>("StartADuel", "SendAgain");
+        }
+
+        [Fact]
+        public void LeavingTheTry_has_exactly_the_values_StaysOpen_IsLost_and_DuelStaysOpen()
+        {
+            AssertValues<LeavingTheTry>("StaysOpen", "IsLost", "DuelStaysOpen");
         }
 
         [Fact]
@@ -395,9 +482,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void SlipAct_has_exactly_the_values_TryAgain_Back_KeepPlaying_Leave_and_GiveUp()
+        public void SlipAct_has_exactly_these_eight_values_in_this_order()
         {
-            AssertValues<SlipAct>("TryAgain", "Back", "KeepPlaying", "Leave", "GiveUp");
+            AssertValues<SlipAct>("TryAgain", "Back", "KeepPlaying", "Leave", "GiveUp", "EnterCode", "BlockOpponent", "KeepOpponent");
         }
 
         [Fact]
@@ -500,6 +587,15 @@ namespace CoveredLot.Core.Tests
         public void LeagueSample_has_exactly_these_nine_values()
         {
             AssertValues<LeagueSample>("Week", "Month", "Intro", "Closed", "ClosedFirst", "Waiting", "Sign", "Asking", "Offline");
+        }
+
+        [Fact]
+        public void DuelSample_has_exactly_these_twenty_nine_values()
+        {
+            AssertValues<DuelSample>(
+                "Page", "FirstVisit", "TryOpen", "TryNotSent", "Full", "NoLot", "Offline", "FriendStart", "CodeToSend", "Typing", "CodeRefused", "Sending",
+                "NotSent", "Waiting", "FriendPlays", "Won", "Lost", "Drawn", "FriendWon", "RivalNotSent", "NoRival", "CalledOff", "Blocking", "Board", "BoardTop",
+                "BoardSettling", "BoardInactive", "BoardEmpty", "BoardOffline");
         }
 
         [Fact]

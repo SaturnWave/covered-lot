@@ -42,6 +42,19 @@ namespace CoveredLot.Core.Drawing
         Hat,
         Snail,
         Heart,
+
+        /// <summary>The duels' plates (Q199), as the versions' kit draws them: a friend, a code's key, the rating board's cup, a code to share and to copy.</summary>
+        Friend,
+        Key,
+        Trophy,
+        Share,
+        Copy,
+
+        /// <summary>Never meeting an opponent again: a circle with a line across it.</summary>
+        Block,
+
+        /// <summary>The key that takes the last character of a code away.</summary>
+        Delete,
     }
 
     /// <summary>
@@ -97,6 +110,17 @@ namespace CoveredLot.Core.Drawing
         private const string SnailData = "M2 13a6 6 0 1 0 12 0 4 4 0 1 0-8 0 2 2 0 0 0 4 0 M18 13A8 8 0 1 1 2 13A8 8 0 1 1 18 13z M2 21h12c4.4 0 8-3.6 8-8V7a2 2 0 1 0-4 0v6 M18 3 19.1 5.2 M22 3 20.9 5.2";
         private const string HeartData = "M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z";
 
+        /// <summary>The kit's own friend, key and cup, their circles two arcs.</summary>
+        private const string FriendData = "M12.5 8A3.5 3.5 0 1 1 5.5 8A3.5 3.5 0 1 1 12.5 8z M3 20a6 6 0 0 1 12 0 M17 5.5a3 3 0 0 1 0 5.5 M18.5 14.3A5.5 5.5 0 0 1 21 19";
+        private const string KeyData = "M12.5 15A4.5 4.5 0 1 1 3.5 15A4.5 4.5 0 1 1 12.5 15z M11.2 11.8l8.3-8.3 M16 7l3 3";
+        private const string TrophyData = "M8 4h8v6a4 4 0 0 1-8 0z M8 6H5.5a2.5 2.5 0 0 0 2.5 5 M16 6h2.5a2.5 2.5 0 0 1-2.5 5 M12 14v4 M8 21h8 M9.5 18h5";
+        private const string ShareData = "M21 5A3 3 0 1 1 15 5A3 3 0 1 1 21 5z M9 12A3 3 0 1 1 3 12A3 3 0 1 1 9 12z M21 19A3 3 0 1 1 15 19A3 3 0 1 1 21 19z M8.59 13.51 15.42 17.49 M15.41 6.51 8.59 10.49";
+
+        /// <summary>Two sheets, the front one a 14-unit rounded square at 8, 8.</summary>
+        private const string CopyData = "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2";
+        private const string BlockData = "M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12z M5.3 5.3 18.7 18.7";
+        private const string DeleteData = "M18 6 6 18 M6 6l12 12";
+
         private static readonly ReadOnlyArray<PathCommand> HomePath = PathData.Parse(HomeData);
         private static readonly ReadOnlyArray<PathCommand> HelpPath = PathData.Parse(HelpData);
         private static readonly ReadOnlyArray<PathCommand> RestartPath = PathData.Parse(RestartData);
@@ -119,6 +143,13 @@ namespace CoveredLot.Core.Drawing
         private static readonly ReadOnlyArray<PathCommand> HatPath = PathData.Parse(HatData);
         private static readonly ReadOnlyArray<PathCommand> SnailPath = PathData.Parse(SnailData);
         private static readonly ReadOnlyArray<PathCommand> HeartPath = PathData.Parse(HeartData);
+        private static readonly ReadOnlyArray<PathCommand> FriendPath = PathData.Parse(FriendData);
+        private static readonly ReadOnlyArray<PathCommand> KeyPath = PathData.Parse(KeyData);
+        private static readonly ReadOnlyArray<PathCommand> TrophyPath = PathData.Parse(TrophyData);
+        private static readonly ReadOnlyArray<PathCommand> SharePath = PathData.Parse(ShareData);
+        private static readonly ReadOnlyArray<PathCommand> CopyPath = PathData.Parse(CopyData);
+        private static readonly ReadOnlyArray<PathCommand> BlockPath = PathData.Parse(BlockData);
+        private static readonly ReadOnlyArray<PathCommand> DeletePath = PathData.Parse(DeleteData);
 
         /// <summary>The icon's outline on its 24-unit square.</summary>
         public static ReadOnlyArray<PathCommand> PathOf(Icon icon) => icon switch
@@ -145,6 +176,13 @@ namespace CoveredLot.Core.Drawing
             Icon.Hat => HatPath,
             Icon.Snail => SnailPath,
             Icon.Heart => HeartPath,
+            Icon.Friend => FriendPath,
+            Icon.Key => KeyPath,
+            Icon.Trophy => TrophyPath,
+            Icon.Share => SharePath,
+            Icon.Copy => CopyPath,
+            Icon.Block => BlockPath,
+            Icon.Delete => DeletePath,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), "There is no outline for this icon."),
         };
 

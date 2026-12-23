@@ -1,3 +1,4 @@
+using System;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Online;
 using PuzzleCore;
@@ -25,6 +26,10 @@ namespace CoveredLot.Core.Duels
         public UtcInstant Due { get; }
 
         public CatalogueEntry Entry { get; }
+
+        /// <summary>When the attempt must be sent by, as the player tells it; None once its day is over.</summary>
+        internal Option<NearMoment> DueAsOf(UtcInstant now, Func<UtcInstant, NearMoment> near) =>
+            now.UnixSeconds < Due.UnixSeconds ? Option.Some(near(Due)) : Option.None<NearMoment>();
 
         /// <summary>The record of an attempt at the lot that applied these actions.</summary>
         public ActionRecord<Exit> RecordOf(ReadOnlyArray<RecordAction<Exit>> actions) =>

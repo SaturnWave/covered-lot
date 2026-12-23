@@ -67,6 +67,7 @@ namespace CoveredLot.Core.Tests.Support
             EntryTitle.Example => "Example",
             EntryTitle.Numbered numbered => "Level " + Number(numbered.Number.Value),
             EntryTitle.Daily daily => "the Daily Lot of " + DailyLevel.KeyOf(daily.Day),
+            EntryTitle.Duel => "a duel's lot",
             _ => throw new ArgumentOutOfRangeException(nameof(title), "No description for " + title.GetType().Name + "."),
         };
 

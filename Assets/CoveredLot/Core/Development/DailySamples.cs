@@ -69,7 +69,7 @@ namespace CoveredLot.Core.Development
         }
 
         /// <summary>The first covered level of form A with the design's par and bays, as the server serves a day's lot.</summary>
-        private static ServedBoard BoardFrom(ILevelTexts texts)
+        internal static ServedBoard BoardFrom(ILevelTexts texts)
         {
             if (LevelCatalogue.Load(texts, TestForm.A) is CatalogueResult.Ready ready)
             {

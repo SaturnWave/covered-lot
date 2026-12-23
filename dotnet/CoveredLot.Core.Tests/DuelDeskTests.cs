@@ -66,7 +66,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((1500, true), RatingOf(page));
             Assert.Equal((0, 0, 0), (page.Counts.Won, page.Counts.Drawn, page.Counts.Lost));
             Assert.False(page.Open.HasValue);
-            Assert.False(page.HasUnsent);
+            Assert.False(page.Unsent.HasValue);
             Assert.True(page.Waiting.IsEmpty);
             Assert.True(page.Results.IsEmpty);
             Assert.Equal(0, page.NewResults);
@@ -156,6 +156,41 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void An_open_try_says_until_when_it_can_be_sent_and_a_waiting_result_since_when_by_the_player_s_own_clock()
+        {
+            // Noon in UTC is 21:00 in Tokyo and 02:00 in Honolulu, on the same day.
+            DuelDesk tokyo = Desk(moment => new LocalMoment(moment, 9 * 3600));
+            DuelDesk honolulu = Desk(moment => new LocalMoment(moment, -10 * 3600));
+            tokyo.AskForADuel(_asked.Add);
+            honolulu.PageShown();
+
+            Assert.Equal((1, 21, 0), TimeOf(Some(tokyo.Page.Open).Due));
+            Assert.Equal((1, 2, 0), TimeOf(Some(honolulu.Page.Open).Due));
+
+            LotPlays.WinAtPar(Some(tokyo.Begin()).Session);
+            honolulu.PageShown();
+            _server.Now = _phone = Noon.AddHours(12);
+            Assert.Equal((-1, 21, 0), TimeOf(Some(Assert.Single(tokyo.Page.Waiting).Since)));
+            Assert.Equal((0, 2, 0), TimeOf(Some(Assert.Single(honolulu.Page.Waiting).Since)));
+        }
+
+        [Fact]
+        public void A_record_that_waits_on_the_phone_says_until_when_it_can_be_sent_until_its_day_is_over()
+        {
+            DuelDesk desk = Desk();
+            DuelGame game = Begun(desk);
+            _server.Line.IsOffline = true;
+            LotPlays.WinAtPar(game.Session);
+            NearMoment due = Some(Assert.IsType<DuelStanding.Unsent>(desk.StandingOf(game.Lot.Duel)).Due);
+
+            _phone = Noon.AddDays(1);
+            Option<NearMoment> after = Assert.IsType<DuelStanding.Unsent>(desk.StandingOf(game.Lot.Duel)).Due;
+
+            Assert.Equal((1, 12, 0), TimeOf(due));
+            Assert.False(after.HasValue);
+        }
+
+        [Fact]
         public void A_try_given_up_ends_not_solved_and_one_that_has_ended_has_nothing_to_give_up()
         {
             DuelDesk desk = Desk();
@@ -179,7 +214,7 @@ namespace CoveredLot.Core.Tests
 
             DuelStanding.Unsent unsent = Assert.IsType<DuelStanding.Unsent>(desk.StandingOf(game.Lot.Duel));
             Assert.Equal(DailyEnd.Won, unsent.Result.End);
-            Assert.True(desk.Page.HasUnsent);
+            Assert.True(desk.Page.Unsent.HasValue);
             Assert.False(desk.Page.Open.HasValue);
             Assert.False(desk.Begin().HasValue);
 
@@ -188,7 +223,7 @@ namespace CoveredLot.Core.Tests
             started.ComesBy();
 
             Assert.IsType<DuelStanding.Waiting>(started.StandingOf(game.Lot.Duel));
-            Assert.False(started.Page.HasUnsent);
+            Assert.False(started.Page.Unsent.HasValue);
         }
 
         [Fact]
@@ -226,7 +261,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.IsType<DuelStanding.Waiting>(desk.StandingOf(game.Lot.Duel));
             Assert.Equal(new[] { "SubmitDuel", "GetDuels" }, Calls);
-            Assert.False(desk.Page.HasUnsent);
+            Assert.False(desk.Page.Unsent.HasValue);
         }
 
         [Fact]
@@ -301,7 +336,7 @@ namespace CoveredLot.Core.Tests
 
             DuelResult.Played played = Assert.IsType<DuelResult.Played>(Assert.IsType<DuelStanding.Over>(desk.StandingOf(duel)).Result);
             Assert.IsType<DuelPlay.Unsent>(played.Mine);
-            Assert.False(desk.Page.HasUnsent);
+            Assert.False(desk.Page.Unsent.HasValue);
         }
 
         [Fact]
@@ -372,7 +407,7 @@ namespace CoveredLot.Core.Tests
         public void With_no_lot_left_the_player_hears_so_and_without_a_connection_that_none_answered()
         {
             var empty = new ModuleDuelServer(Noon, Enumerable.Empty<PoolBoard>());
-            var desk = new DuelDesk(_books, empty, () => new UtcInstant(Noon.ToUnixTimeSeconds()), new ManualClock(0));
+            var desk = new DuelDesk(_books, empty, () => new UtcInstant(Noon.ToUnixTimeSeconds()), InUtc, new ManualClock(0));
 
             desk.AskForADuel(_asked.Add);
             empty.Line.IsOffline = true;
@@ -535,12 +570,17 @@ namespace CoveredLot.Core.Tests
             LotPlays.WinAtPar(game.Session);
 
             Assert.IsType<DuelStanding.Unknown>(desk.StandingOf(game.Lot.Duel));
-            Assert.False(desk.Page.HasUnsent);
+            Assert.False(desk.Page.Unsent.HasValue);
             Assert.False(desk.Page.Open.HasValue);
         }
 
         /// <summary>The desk of the game just started on the phone.</summary>
-        private DuelDesk Desk() => new(_books, _server, () => new UtcInstant(_phone.ToUnixTimeSeconds()), new ManualClock(0)) { Changed = () => _changes++ };
+        private DuelDesk Desk() => Desk(InUtc);
+
+        private DuelDesk Desk(Func<UtcInstant, LocalMoment> localOf) =>
+            new(_books, _server, () => new UtcInstant(_phone.ToUnixTimeSeconds()), localOf, new ManualClock(0)) { Changed = () => _changes++ };
+
+        private static LocalMoment InUtc(UtcInstant moment) => new(moment, secondsAheadOfUtc: 0);
 
         /// <summary>The rated duel the player asks for, in play.</summary>
         private DuelGame Begun(DuelDesk desk)
@@ -565,6 +605,9 @@ namespace CoveredLot.Core.Tests
         }
 
         private void ForgetTheCalls() => _server.Line.Calls.Clear();
+
+        /// <summary>How many midnights the moment is away, and its time.</summary>
+        private static (long Days, int Hour, int Minute) TimeOf(NearMoment moment) => (moment.DaysFromToday, moment.Moment.Hour, moment.Moment.Minute);
 
         private static (int Points, bool IsProvisional) RatingOf(DuelsPage page)
         {

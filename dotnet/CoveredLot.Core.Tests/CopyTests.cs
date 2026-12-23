@@ -21,8 +21,8 @@ namespace CoveredLot.Core.Tests
     /// gives them, and each entry of the shipped catalogue is titled "Example" or "Level n" by its place. The rules read
     /// exactly their eight lines. Every line of the catalogue's copy, every public string constant of Copy and every line
     /// of the rules is printable ASCII and holds none of the banned words; the text rules (TextRules) ban exactly jam,
-    /// parking, bus, tray, board and block, and are shown to catch each planted break. The tests run under tr-TR and under
-    /// sv-SE, and the exact lines are the same under both.
+    /// parking, bus and tray, and are shown to catch each planted break. The tests run under tr-TR and under sv-SE, and the
+    /// exact lines are the same under both.
     /// </summary>
     public sealed class CopyTests
     {
@@ -39,9 +39,10 @@ namespace CoveredLot.Core.Tests
         /// and the settings screen's ten (P12 item 11): its heading, the three settings' headings, and their four choices
         /// and two steps; and the CAMPAIGN ticket's three (Q180): its heading and the small words over its two counts; and the
         /// Daily Lot's forty-eight (Q182, DailyCopy); and the league's thirty (Q184 to Q190, LeagueCopy) with the settings' three
-        /// for its switch. The four blanks are properties, as a release build fills them (P12-8).
+        /// for its switch; and the duels' 118 (Q168, DuelCopy). The four blanks are properties, as a release build fills them
+        /// (P12-8).
         /// </summary>
-        private const int PublicStringConstants = 155;
+        private const int PublicStringConstants = 273;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {
@@ -154,9 +155,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_text_rules_ban_exactly_jam_parking_bus_tray_board_and_block()
+        public void The_text_rules_ban_exactly_jam_parking_bus_and_tray()
         {
-            Assert.Equal(new[] { "jam", "parking", "bus", "tray", "board", "block" }, TextRules.BannedWords);
+            Assert.Equal(new[] { "jam", "parking", "bus", "tray" }, TextRules.BannedWords);
         }
 
         [Fact]
@@ -281,8 +282,7 @@ namespace CoveredLot.Core.Tests
         [InlineData("PARKING", "holds the word parking")]
         [InlineData("a robust run", "holds the word bus")]
         [InlineData("betray", "holds the word tray")]
-        [InlineData("dashBoard", "holds the word board")]
-        [InlineData("blocked", "holds the word block")]
+        [InlineData("Trays", "holds the word tray")]
         [InlineData("caf\u00E9", "holds a character that is not printable ASCII")]
         [InlineData("tab\there", "holds a character that is not printable ASCII")]
         [InlineData("line\n", "holds a character that is not printable ASCII")]

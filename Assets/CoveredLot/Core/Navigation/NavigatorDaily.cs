@@ -4,7 +4,6 @@ using CoveredLot.Core.Daily;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
-using PuzzleCore.Rules;
 using PuzzleMeta;
 using SharedClient;
 using SharedClient.Analytics;
@@ -27,20 +26,14 @@ namespace CoveredLot.Core.Navigation
         private readonly Option<DailyDesk> _daily;
 
         /// <summary>
-        /// What to do when the screen changed with no press of the player's: an answer of the server came, or a new day
-        /// began while the game was away. The client repaints. Nothing by default.
-        /// </summary>
-        public Action ScreenUpdated { get; set; } = () => { };
-
-        /// <summary>
         /// The player's Daily Lot once it is open to them: from level 20's win on (Q124), and for good once they know it, as
         /// the owner's switch between the forms takes the stars away. In the test build it is the owner's alone: what the
         /// testers were told of their play data does not cover the Daily Lot's record, which goes to the game's server.
         /// </summary>
         private Option<DailyDesk> OpenDaily =>
-            IsOwner && _daily.TryGet(out DailyDesk? desk) && (desk.IsKnown || _stars.Of(DailyOpensAt).HasValue)
-                ? _daily
-                : Option.None<DailyDesk>();
+            IsOwner && _daily.TryGet(out DailyDesk? desk) && (desk.IsKnown || HasWonLevel20) ? _daily : Option.None<DailyDesk>();
+
+        private bool HasWonLevel20 => _stars.Of(DailyOpensAt).HasValue;
 
         /// <summary>On the home screen, shows the Daily Lot's page of today. Elsewhere, or before it is open to the player, it changes nothing.</summary>
         public void ShowDaily()
@@ -92,96 +85,6 @@ namespace CoveredLot.Core.Navigation
             if (Screen is AppScreen.Daily && !TellsOfTheLeague())
             {
                 Show(HomeScreen(), EndedBy.Quit);
-            }
-        }
-
-        /// <summary>
-        /// What becomes of the try at the Daily Lot when the player leaves it now, which the play screen asks about first;
-        /// None when it leaves at once: the try has ended, or it is a practice with no move made. None off the Daily Lot.
-        /// </summary>
-        public Option<LeavingTheTry> AsksBeforeLeaving
-        {
-            get
-            {
-                if (!(Screen is AppScreen.PlayingDaily playing) || !(playing.Play.Session.Outcome is Outcome.InPlay))
-                {
-                    return Option.None<LeavingTheTry>();
-                }
-
-                return playing.Play.Counts ? Option.Some(LeavingTheTry.StaysOpen)
-                    : playing.Play.Session.MovesMade.Value > 0 ? Option.Some(LeavingTheTry.IsLost)
-                    : Option.None<LeavingTheTry>();
-            }
-        }
-
-        /// <summary>
-        /// Leaves the try at the Daily Lot for its day's page: a first try in play stays open, to go on with, a practice is
-        /// over, and one that has ended shows what came of it. On any other screen it changes nothing.
-        /// </summary>
-        public void LeaveTheTry()
-        {
-            if (Screen is AppScreen.PlayingDaily playing && _daily.TryGet(out DailyDesk? desk))
-            {
-                ShowDailyPage(desk, playing.Play.Lot.Day);
-            }
-        }
-
-        /// <summary>
-        /// Gives the first try at the Daily Lot up: it has ended, not solved, and its day's page says so. A practice, a try
-        /// that has ended or any other screen has none to give up. Returns whether it was given up.
-        /// </summary>
-        public bool GiveUpTheTry()
-        {
-            if (!(Screen is AppScreen.PlayingDaily playing) || !_daily.TryGet(out DailyDesk? desk) || !desk.GiveUp())
-            {
-                return false;
-            }
-
-            ShowDailyPage(desk, playing.Play.Lot.Day);
-            return true;
-        }
-
-        /// <summary>The game goes to the background, where it may be stopped: the first try in play is kept as it stands.</summary>
-        public void GoesToTheBackground()
-        {
-            if (_daily.TryGet(out DailyDesk? desk))
-            {
-                desk.KeepTheTry();
-            }
-        }
-
-        /// <summary>
-        /// The game is in front again, or has just started: what waits for the server is sent, home's ticket and the Daily Lot's
-        /// page turn over to today when a new day began meanwhile, and the league's page asks for its table again, as the
-        /// others have played on.
-        /// </summary>
-        public void ComesToTheFront()
-        {
-            if (!OpenDaily.TryGet(out DailyDesk? desk))
-            {
-                return;
-            }
-
-            desk.SendWaiting();
-            if (_league.TryGet(out LeagueDesk? league))
-            {
-                league.SendWaiting();
-            }
-
-            switch (Screen)
-            {
-                case AppScreen.Home { DailyTicket: var ticket } when ticket.TryGet(out DailyPage? page) && page.Day != desk.Today:
-                    Show(HomeScreen(), EndedBy.Quit);
-                    ScreenUpdated();
-                    break;
-                case AppScreen.Daily { Notice: DailyNotice.None } daily when daily.Page.Day != desk.Today:
-                    ShowDailyPage(desk, desk.Today);
-                    ScreenUpdated();
-                    break;
-                case AppScreen.League { IsChoosingSign: false } page when league is not null:
-                    ShowLeaguePage(league, page.Page.Span.Kind, page.Back);
-                    ScreenUpdated();
-                    break;
             }
         }
 

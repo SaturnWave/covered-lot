@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Duels;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
@@ -53,8 +54,9 @@ namespace CoveredLot.Core.Navigation
     /// <see cref="Concede"/>): the attempt ends as a concede, with no offer shown; a tester's next level opens as on a win
     /// (Q88), but with no gold and the first game going on (Q97). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
-    /// starts again from Level 1 of a new pack, or the owner switching forms, keeps theirs. The Daily Lot's screens are the
-    /// other part of the class. An action that does not apply to the screen shown, or to the player, changes nothing.
+    /// starts again from Level 1 of a new pack, or the owner switching forms, keeps theirs. The screens of the Daily Lot, the
+    /// league and the duels are the class's other parts. An action that does not apply to the screen shown, or to the player,
+    /// changes nothing.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -143,14 +145,23 @@ namespace CoveredLot.Core.Navigation
         {
         }
 
+        /// <summary>The game's navigator with no duels.</summary>
+        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Option<DailyDesk> daily, Option<LeagueDesk> league)
+            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, daily, league, Option.None<DuelDesk>())
+        {
+        }
+
         /// <summary>
         /// The game's navigator: from the install's save, or on the first launch's code screen without one. Its sessions'
         /// records take their times from <paramref name="clock"/>; it tells <paramref name="attempts"/> each attempt it
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player the Daily Lot of
-        /// <paramref name="daily"/>, with the league of <paramref name="league"/> on it, once it is open to them.
+        /// <paramref name="daily"/>, with the league of <paramref name="league"/> on it, and the duels of
+        /// <paramref name="duels"/>, once they are open to them.
         /// </summary>
-        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Option<DailyDesk> daily, Option<LeagueDesk> league)
+        public Navigator(
+            ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
+            Option<DailyDesk> daily, Option<LeagueDesk> league, Option<DuelDesk> duels)
         {
             _clock = clock;
             _attempts = attempts;
@@ -166,6 +177,12 @@ namespace CoveredLot.Core.Navigation
             if (league.TryGet(out LeagueDesk? leagueDesk))
             {
                 Follow(leagueDesk);
+            }
+
+            _duels = duels;
+            if (duels.TryGet(out DuelDesk? duelDesk))
+            {
+                Follow(duelDesk);
             }
 
             _install = Option.Some(new Install(saves, catalogueOf, owner));
@@ -190,6 +207,7 @@ namespace CoveredLot.Core.Navigation
             _analyst = AnalystOnTheSpot.Instance;
             _daily = Option.None<DailyDesk>();
             _league = Option.None<LeagueDesk>();
+            _duels = Option.None<DuelDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }
@@ -382,9 +400,9 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// Whether the player has Insight at all (P12 item 4): in the greybox only a player who does not play in order, the
         /// owner, as the debug grant, and a navigator made over a catalogue; testers get none (Q93). No one has it in a try at
-        /// the Daily Lot, where nothing helps the player (K7).
+        /// the Daily Lot or in a duel, where nothing helps the player (K7).
         /// </summary>
-        public bool HasInsight => !PlaysInOrder && !(Screen is AppScreen.PlayingDaily);
+        public bool HasInsight => !PlaysInOrder && !(Screen is AppScreen.PlayingDaily or AppScreen.PlayingDuel);
 
         /// <summary>
         /// Whether the level in play can still use its Insight: the player has Insight (<see cref="HasInsight"/>); once per
@@ -541,14 +559,12 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// Leaves the level: the home screen when <see cref="LeavesHome"/>, with a tester's next level as the save keeps it,
         /// or the level list. On the problem or code screen it changes nothing, as neither has a place to go back to, nor on
-        /// the Daily Lot's screens and the league's, which have their own ways back (<see cref="LeaveTheTry"/>,
-        /// <see cref="LeaveDaily"/>, <see cref="LeaveLeague"/>).
+        /// the screens of the Daily Lot, the league and the duels, which have their own ways back (<see cref="LeaveTheTry"/>,
+        /// <see cref="LeaveDaily"/>, <see cref="LeaveLeague"/>, <see cref="LeaveDuels"/>).
         /// </summary>
         public void BackToList()
         {
-            if (Screen is AppScreen.Problems or AppScreen.FirstLaunch or AppScreen.Daily or AppScreen.PlayingDaily
-                    or AppScreen.LeagueIntro or AppScreen.League or AppScreen.LeagueClosed
-                || !_list.TryGet(out AppScreen.LevelList? list))
+            if (!(Screen is AppScreen.Playing or AppScreen.LevelList or AppScreen.Home) || !_list.TryGet(out AppScreen.LevelList? list))
             {
                 return;
             }
@@ -697,7 +713,7 @@ namespace CoveredLot.Core.Navigation
                 : _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
             Option<CatalogueEntry> attract = levels >= 1 ? Option.Some(Entries[1]) : Option.None<CatalogueEntry>();
             Option<DailyPage> daily = OpenDaily.TryGet(out DailyDesk? desk) ? Option.Some(desk.PageOf(desk.Today)) : Option.None<DailyPage>();
-            return new AppScreen.Home(next, levels, attract, _stars, PlaysInOrder, daily, LeagueNow);
+            return new AppScreen.Home(next, levels, attract, _stars, PlaysInOrder, daily, LeagueNow, DuelsNow);
         }
 
         /// <summary>
@@ -861,9 +877,21 @@ namespace CoveredLot.Core.Navigation
                 }
             }
 
-            if (before is AppScreen.PlayingDaily && _daily.TryGet(out DailyDesk? desk))
+            if (before is AppScreen.PlayingDaily && _daily.TryGet(out DailyDesk? daily))
             {
-                desk.Leave();
+                daily.Leave();
+            }
+
+            if (_duels.TryGet(out DuelDesk? duels))
+            {
+                if (before is AppScreen.PlayingDuel)
+                {
+                    duels.Leave();
+                }
+                else if (before is AppScreen.Duels && !(next is AppScreen.Duels))
+                {
+                    duels.PageLeft();
+                }
             }
 
             if (next is AppScreen.Playing playing && !(before is AppScreen.Playing same && ReferenceEquals(same.Session, playing.Session)))

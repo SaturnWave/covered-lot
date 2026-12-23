@@ -170,7 +170,7 @@ namespace CoveredLot.Core.Tests
             SlipPicture slip = Held(page.Slip);
 
             Assert.IsType<LeagueBodyPicture.Empty>(page.Body);
-            Assert.Equal(("NO CONNECTION", "Levels play without it."), (slip.Heading, slip.Line));
+            Assert.Equal(("NO CONNECTION", "Levels play without it."), (slip.Heading, Assert.Single(slip.Lines)));
             Assert.Equal(new[] { "Your table needs", "the internet." }, slip.Sentence);
             Assert.Equal(new[] { "TryAgain Main TRY AGAIN", "Back Plain BACK" }, slip.Plates.Select(plate => plate.Act + " " + plate.Look + " " + plate.Text));
         }

@@ -1,0 +1,82 @@
+using System.Globalization;
+using System.Linq;
+using CoveredLot.Core.Drawing;
+using CoveredLot.Core.Pictures;
+using PuzzleCore;
+using Xunit.Sdk;
+
+namespace CoveredLot.Core.Tests.Support
+{
+    /// <summary>What the duels' pictures say, each part in one line, as the tests compare them with the design's.</summary>
+    internal static class DuelWords
+    {
+        /// <summary>"4 BAYS", or "NOT SOLVED".</summary>
+        public static string Of(TryPicture outcome) => outcome switch
+        {
+            TryPicture.Bays bays => bays.Figure + " " + bays.Word,
+            TryPicture.Words words => words.Top + " " + words.Bottom,
+            _ => throw new XunitException("Not a try's picture."),
+        };
+
+        /// <summary>"3 BAYS TODAY", "5 BAYS FRIEND R9BD H2WX", or "free".</summary>
+        public static string Of(WaitingPlacePicture place) => place switch
+        {
+            WaitingPlacePicture.Half half => Of(half.Try) + " " + half.Under,
+            WaitingPlacePicture.WithCode whole => Of(whole.Try) + " " + whole.Under + " " + whole.CodeTop + " " + whole.CodeBottom,
+            WaitingPlacePicture.Free => "free",
+            _ => throw new XunitException("Not a place for a result that waits."),
+        };
+
+        /// <summary>"WON +12 3 BAYS TO 4 BAYS Copper Finch Thumb NEW", or "NO RIVAL Nobody took it in 7 days."</summary>
+        public static string Of(DuelRowPicture row) => row switch
+        {
+            DuelRowPicture.Played played => Join(
+                played.Word, Or(played.Friend), Or(played.Change), Of(played.Mine), played.To, Of(played.Theirs), played.Opponent.First, played.Opponent.Second, Of(played.Opponent.Sign),
+                Or(row.Badge)),
+            DuelRowPicture.WithoutResult without => Join(without.Word, without.Sentence, Or(row.Badge)),
+            _ => throw new XunitException("Not a row of the results."),
+        };
+
+        /// <summary>"COPPER FINCH Thumb 4 BAYS"</summary>
+        public static string Of(DuelHalfPicture half) => Join(half.Name, Of(half.Sign), Of(half.Try));
+
+        public static string Of(OtherHalfPicture other) => other switch
+        {
+            OtherHalfPicture.Theirs theirs => Of(theirs.Half),
+            OtherHalfPicture.Asked asked => asked.Word,
+            OtherHalfPicture.Free free => "free: " + Join(free.Heading, free.Sentence, free.After),
+            OtherHalfPicture.TornOff torn => "torn: " + Join(torn.Why, torn.RatingStays),
+            _ => throw new XunitException("Not the other half of a duel's ticket."),
+        };
+
+        public static string Of(DuelFootPicture foot) => foot switch
+        {
+            DuelFootPicture.RatingChanged rating => Join(rating.Heading, rating.Before, rating.After, rating.Change),
+            DuelFootPicture.RatingKept kept => kept.Sentence,
+            DuelFootPicture.Headline headline => headline.Start + "/" + headline.End,
+            DuelFootPicture.Bare => "bare",
+            _ => throw new XunitException("Not the foot of a duel's ticket."),
+        };
+
+        /// <summary>"12 Snail YOU 2,059"</summary>
+        public static string Of(RatingYouPicture you) => Join(Or(you.Place), Of(you.Sign), you.You, you.Rating);
+
+        /// <summary>"1 Moon Velvet Hare 2,214"</summary>
+        public static string Of(RatingRowPicture row) => Join(Or(row.Place), Of(row.Sign), row.Name, row.Rating);
+
+        /// <summary>A slip's heading, its sentence and its lines: "DUEL/No lot is ready+right now./Try again later."</summary>
+        public static string Of(SlipPicture slip) => slip.Heading + "/" + string.Join("+", slip.Sentence) + "/" + string.Join("+", slip.Lines);
+
+        /// <summary>Its plates: "EnterCode Main Key ENTER A CODE, Back Plain BACK".</summary>
+        public static string PlatesOf(SlipPicture slip) => string.Join(", ", slip.Plates.Select(plate =>
+            Join(plate.Act.ToString(), plate.Look.ToString(), Of(plate.Icon), plate.Text, plate.Under.TryGet(out string? under) ? "(" + under + ")" : string.Empty)));
+
+        public static string Of(Option<Icon> sign) => sign.TryGet(out Icon icon) ? icon.ToString() : string.Empty;
+
+        public static string Or(Option<string> text) => text.Or(string.Empty);
+
+        public static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+
+        private static string Join(params string[] words) => string.Join(" ", words.Where(word => word.Length > 0));
+    }
+}

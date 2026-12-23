@@ -761,6 +761,13 @@ namespace CoveredLot.Client
                     ShowIf(_plateNumber, true);
                     ShowIf(_plateName, false);
                     break;
+                case LevelPlate.Duel duel:
+                    _plateKicker.text = duel.Kicker;
+                    _plateNumber.text = duel.Tries;
+                    ShowIf(_plateKicker, true);
+                    ShowIf(_plateNumber, true);
+                    ShowIf(_plateName, false);
+                    break;
                 case LevelPlate.Named named:
                     _plateName.text = named.Name;
                     ShowIf(_plateKicker, false);

@@ -122,6 +122,9 @@ namespace CoveredLot.Core
         /// <summary>What the development lines call a day's Daily Lot, which has no slot either.</summary>
         private const string DailyLabel = "daily";
 
+        /// <summary>What they call a duel's lot, which has none either.</summary>
+        private const string DuelLabel = "duel";
+
         /// <summary>What stands between the tags of one row of the tags list, as in "not R, not Y".</summary>
         private const string TagSeparator = ", ";
 
@@ -155,6 +158,7 @@ namespace CoveredLot.Core
             EntryTitle.Example => "Example",
             EntryTitle.Numbered numbered => "Level " + Number(numbered.Number.Value),
             EntryTitle.Daily => "Daily Lot",
+            EntryTitle.Duel => "Duel",
             _ => throw new ArgumentOutOfRangeException(nameof(title), "Copy has no title for this kind of entry."),
         };
 
@@ -249,7 +253,7 @@ namespace CoveredLot.Core
         /// <summary>
         /// The development line (design section 9), which only development builds show, its parts joined by " | ": in a
         /// level, "slot 0024 | par 4 | tr-TR | 1080x2400 | safe 0 63 1080 2247 | cell 47". It names the level by its slot in
-        /// four digits or more, or as "example" or "daily", then its par, the culture, the screen's width and height in
+        /// four digits or more, or as "example", "daily" or "duel", then its par, the culture, the screen's width and height in
         /// pixels, the safe area as Screen.safeArea gives it (its left, its bottom, its width and its height, in pixels) and
         /// the side of the board's cells in panel units. Off a level it starts at the culture, and before the board's first
         /// layout it has no cell. An empty culture name, the invariant culture's, reads "invariant".
@@ -259,7 +263,7 @@ namespace CoveredLot.Core
             var parts = new List<string>();
             if (facts.Entry.TryGet(out CatalogueEntry? entry))
             {
-                parts.Add(entry.Slot.TryGet(out LevelIndex slot) ? SlotLabel(slot) : entry.Title is EntryTitle.Daily ? DailyLabel : ExampleLabel);
+                parts.Add(entry.Slot.TryGet(out LevelIndex slot) ? SlotLabel(slot) : SlotlessLabel(entry.Title));
                 parts.Add("par " + Number(entry.PeakPar.Bays.Value));
             }
 
@@ -275,6 +279,13 @@ namespace CoveredLot.Core
 
             return string.Join(DevLineSeparator, parts);
         }
+
+        private static string SlotlessLabel(EntryTitle title) => title switch
+        {
+            EntryTitle.Daily => DailyLabel,
+            EntryTitle.Duel => DuelLabel,
+            _ => ExampleLabel,
+        };
 
         /// <summary>The level list's culture button in development builds, naming the culture set now: "Culture: device", "Culture: tr-TR", "Culture: sv-SE".</summary>
         public static string CultureButton(DevCulture culture) =>

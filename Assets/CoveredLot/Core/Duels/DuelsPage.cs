@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using CoveredLot.Core.Online;
 using PuzzleCore;
 using SharedClient;
@@ -39,16 +41,65 @@ namespace CoveredLot.Core.Duels
         }
     }
 
+    /// <summary>A try the player can go on with, and when it must be sent by.</summary>
+    public sealed class OpenDuel
+    {
+        internal OpenDuel(DuelLot lot, NearMoment due)
+        {
+            Lot = lot;
+            Due = due;
+        }
+
+        public DuelLot Lot { get; }
+
+        public DuelId Duel => Lot.Duel;
+
+        /// <summary>When the try's day is over (Q193).</summary>
+        public NearMoment Due { get; }
+    }
+
+    /// <summary>A try that has ended and waits on this phone for the server to count it, and when it must be sent by.</summary>
+    public sealed class UnsentDuel
+    {
+        internal UnsentDuel(DuelId duel, Option<NearMoment> due)
+        {
+            Duel = duel;
+            Due = due;
+        }
+
+        public DuelId Duel { get; }
+
+        /// <summary>When the try's day is over; None once it is, when the server counts the try as given up (Q193).</summary>
+        public Option<NearMoment> Due { get; }
+    }
+
+    /// <summary>A result of the player's that waits for a rival or for a friend, and since when.</summary>
+    public sealed class WaitingDuel
+    {
+        internal WaitingDuel(DuelWaiting result, Option<NearMoment> since)
+        {
+            Result = result;
+            Since = since;
+        }
+
+        public DuelWaiting Result { get; }
+
+        public DuelId Duel => Result.Duel;
+
+        /// <summary>When the server counted it; None for a time that is none of the calendar's, which no answer has.</summary>
+        public Option<NearMoment> Since { get; }
+    }
+
     /// <summary>The player's duels as their page shows them, and home's ticket in short.</summary>
     public sealed class DuelsPage
     {
-        private DuelsPage(DuelBook book, Option<DuelLot> open, bool hasUnsent)
+        private DuelsPage(DuelBook book, Option<OpenDuel> open, Option<UnsentDuel> unsent, ReadOnlyArray<WaitingDuel> waiting)
         {
             Rating = book.Rating;
             Counts = DuelCounts.Of(book.Results);
             Open = open;
-            HasUnsent = hasUnsent;
-            Waiting = book.Waiting;
+            Unsent = unsent;
+            Waiting = waiting;
             Results = book.Results;
             IsNew = !book.PageSeen;
         }
@@ -59,13 +110,13 @@ namespace CoveredLot.Core.Duels
         public DuelCounts Counts { get; }
 
         /// <summary>The duel whose try the player has open, to go on with; None when there is none, or its day is over.</summary>
-        public Option<DuelLot> Open { get; }
+        public Option<OpenDuel> Open { get; }
 
-        /// <summary>Whether a try that has ended waits on this phone for the server to count it.</summary>
-        public bool HasUnsent { get; }
+        /// <summary>The duel whose try has ended and is not counted yet; None when there is none.</summary>
+        public Option<UnsentDuel> Unsent { get; }
 
         /// <summary>The results that wait for a rival, the oldest first.</summary>
-        public ReadOnlyArray<DuelWaiting> Waiting { get; }
+        public ReadOnlyArray<WaitingDuel> Waiting { get; }
 
         /// <summary>The duels that are over, the newest first, each new until the player has been shown it.</summary>
         public ReadOnlyArray<DuelResult> Results { get; }
@@ -89,10 +140,24 @@ namespace CoveredLot.Core.Duels
         }
 
         /// <param name="book">The player's duels as the phone keeps them.</param>
-        /// <param name="now">The UTC time, which tells whether the open try can still be sent.</param>
-        internal static DuelsPage Of(DuelBook book, UtcInstant now) => new(
-            book,
-            book.OpenAt(now).TryGet(out DuelTry.Open? open) ? Option.Some(open.Lot) : Option.None<DuelLot>(),
-            hasUnsent: book.Try.TryGet(out DuelTry? own) && own is DuelTry.Ended);
+        /// <param name="now">The UTC time, which tells whether the player's own try can still be sent.</param>
+        /// <param name="near">How the player tells a moment near now.</param>
+        internal static DuelsPage Of(DuelBook book, UtcInstant now, Func<UtcInstant, NearMoment> near)
+        {
+            var waiting = new List<WaitingDuel>(book.Waiting.Count);
+            foreach (DuelWaiting result in book.Waiting)
+            {
+                waiting.Add(new WaitingDuel(
+                    result, DuelAnswerJson.InstantOf(result.Since).TryGet(out UtcInstant since) ? Option.Some(near(since)) : Option.None<NearMoment>()));
+            }
+
+            return new DuelsPage(
+                book,
+                book.OpenAt(now).TryGet(out DuelTry.Open? open) ? Option.Some(new OpenDuel(open.Lot, near(open.Lot.Due))) : Option.None<OpenDuel>(),
+                book.Try.TryGet(out DuelTry? own) && own is DuelTry.Ended ended
+                    ? Option.Some(new UnsentDuel(ended.Duel, ended.Lot.DueAsOf(now, near)))
+                    : Option.None<UnsentDuel>(),
+                ReadOnlyArray.CopyOf(waiting));
+        }
     }
 }

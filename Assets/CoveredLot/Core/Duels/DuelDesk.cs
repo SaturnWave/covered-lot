@@ -33,6 +33,7 @@ namespace CoveredLot.Core.Duels
         private readonly IDuelBooks _books;
         private readonly IDuelServer _server;
         private readonly Func<UtcInstant> _now;
+        private readonly Func<UtcInstant, LocalMoment> _localOf;
         private readonly IPlayClock _clock;
 
         private DuelBook _book;
@@ -61,12 +62,14 @@ namespace CoveredLot.Core.Duels
         /// <param name="books">Where the book is kept.</param>
         /// <param name="server">The game's module on Unity Cloud.</param>
         /// <param name="now">The UTC time, as well as the phone knows it (<see cref="Daily.CorrectedClock"/>).</param>
+        /// <param name="localOf">A moment by the time zone the phone is set to.</param>
         /// <param name="clock">The play clock the records take their times from.</param>
-        public DuelDesk(IDuelBooks books, IDuelServer server, Func<UtcInstant> now, IPlayClock clock)
+        public DuelDesk(IDuelBooks books, IDuelServer server, Func<UtcInstant> now, Func<UtcInstant, LocalMoment> localOf, IPlayClock clock)
         {
             _books = books;
             _server = server;
             _now = now;
+            _localOf = localOf;
             _clock = clock;
             _book = books.Read().TryGet(out DuelBook? kept) ? kept : DuelBook.Empty;
         }
@@ -78,7 +81,7 @@ namespace CoveredLot.Core.Duels
         public bool IsKnown => _book.PageSeen || _book.Try.HasValue;
 
         /// <summary>The player's duels as their page shows them now.</summary>
-        public DuelsPage Page => DuelsPage.Of(_book, _now());
+        public DuelsPage Page => DuelsPage.Of(_book, _now(), Near);
 
         /// <summary>What has come of the duel, once the player's try in it has ended.</summary>
         public DuelStanding StandingOf(DuelId duel)
@@ -87,7 +90,7 @@ namespace CoveredLot.Core.Duels
             {
                 return _isSending || _isFindingOut
                     ? new DuelStanding.Sending(ended.Lot, ended.Result)
-                    : new DuelStanding.Unsent(ended.Lot, ended.Result);
+                    : new DuelStanding.Unsent(ended.Lot, ended.Result, ended.Lot.DueAsOf(_now(), Near));
             }
 
             return _book.ResultIn(duel).TryGet(out DuelResult? result) ? new DuelStanding.Over(result)
@@ -196,12 +199,17 @@ namespace CoveredLot.Core.Duels
             return true;
         }
 
-        /// <summary>Asks that the player is never paired again with the opponent of the duel; says whether the server keeps it.</summary>
-        public void Block(DuelId duel, Action<bool> answered) =>
-            _server.BlockOpponent(duel, answer => answered(answer.TryGet(out DuelBlockAnswer? given) && given is DuelBlockAnswer.Blocked));
+        /// <summary>
+        /// Asks that the player is never paired again with the opponent of the duel, and says whether the server answered. An
+        /// opponent it does not know any more has left the game, so they are not paired again either.
+        /// </summary>
+        public void Block(DuelId duel, Action<bool> answered) => _server.BlockOpponent(duel, answer => answered(answer.HasValue));
 
         /// <summary>Asks for the rating board; None is no answer. The phone does not keep it.</summary>
         public void AskForTheBoard(Action<Option<RatingBoardAnswer>> answered) => _server.GetRatingBoard(answered);
+
+        /// <summary>The moment as the player tells it now.</summary>
+        private NearMoment Near(UtcInstant moment) => new(_localOf(moment), now: _localOf(_now()));
 
         private bool IsTimeToLook =>
             !_listedAt.TryGet(out UtcInstant listed) || _now().UnixSeconds - listed.UnixSeconds >= LooksAgainAfterSeconds;
@@ -224,7 +232,7 @@ namespace CoveredLot.Core.Duels
         }
 
         /// <summary>Sends the record of an ended try, when one waits, and makes the next call.</summary>
-        private void SendAgain()
+        public void SendAgain()
         {
             _isSending = !_isFindingOut && _book.Try.TryGet(out DuelTry? own) && own is DuelTry.Ended;
             CallNext();

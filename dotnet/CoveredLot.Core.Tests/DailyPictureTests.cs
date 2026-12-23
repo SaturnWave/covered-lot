@@ -355,7 +355,7 @@ namespace CoveredLot.Core.Tests
 
         private static string Line(Option<RewardLine> reward) => reward.TryGet(out RewardLine? line) ? line.Days + " " + line.Gold : string.Empty;
 
-        private static string Words(SlipPicture slip) => slip.Heading + "/" + string.Join("+", slip.Sentence) + "/" + slip.Line;
+        private static string Words(SlipPicture slip) => slip.Heading + "/" + string.Join("+", slip.Sentence) + "/" + string.Join("+", slip.Lines);
 
         private static string Plate(SlipPlate plate) =>
             plate.Act + " " + plate.Look + " " + plate.Text + (plate.Under.TryGet(out string? under) ? " (" + under + ")" : string.Empty);

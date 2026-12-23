@@ -1,0 +1,151 @@
+using System;
+using CoveredLot.Core.Daily;
+using CoveredLot.Core.Duels;
+using CoveredLot.Core.Leagues;
+using PuzzleCore;
+using PuzzleCore.Rules;
+using SharedClient.Analytics;
+
+namespace CoveredLot.Core.Navigation
+{
+    /// <summary>
+    /// What the navigator's Daily Lot, league and duels, which the game's server counts, have in common: a try the player leaves
+    /// or gives up, the game going to the background and coming back, and a screen that changes with an answer of the server.
+    /// </summary>
+    public sealed partial class Navigator
+    {
+        /// <summary>
+        /// What to do when the screen changed with no press of the player's: an answer of the server came, or a new day
+        /// began while the game was away. The client repaints. Nothing by default.
+        /// </summary>
+        public Action ScreenUpdated { get; set; } = () => { };
+
+        /// <summary>
+        /// What becomes of the try at the Daily Lot, or in a duel, when the player leaves it now, which the play screen asks
+        /// about first; None when it leaves at once: the try has ended, or it is a practice with no move made. None in a level
+        /// and off the play screen.
+        /// </summary>
+        public Option<LeavingTheTry> AsksBeforeLeaving => Screen switch
+        {
+            AppScreen.PlayingDaily { Play: { Counts: true, Session: { Outcome: Outcome.InPlay } } } => Option.Some(LeavingTheTry.StaysOpen),
+            AppScreen.PlayingDaily { Play: { Session: { Outcome: Outcome.InPlay, MovesMade: { Value: > 0 } } } } => Option.Some(LeavingTheTry.IsLost),
+            AppScreen.PlayingDuel { Game: { Session: { Outcome: Outcome.InPlay } } } => Option.Some(LeavingTheTry.DuelStaysOpen),
+            _ => Option.None<LeavingTheTry>(),
+        };
+
+        /// <summary>
+        /// Leaves the try. One at the Daily Lot leads to its day's page: a first try in play stays open, to go on with, a
+        /// practice is over, and one that has ended shows what came of it. One in a duel leads to the duels' page while it is in
+        /// play, where it stays open, and else to what came of the duel. On any other screen it changes nothing.
+        /// </summary>
+        public void LeaveTheTry()
+        {
+            switch (Screen)
+            {
+                case AppScreen.PlayingDaily daily when _daily.TryGet(out DailyDesk? desk):
+                    ShowDailyPage(desk, daily.Play.Lot.Day);
+                    break;
+                case AppScreen.PlayingDuel duel when _duels.TryGet(out DuelDesk? desk):
+                    if (duel.Game.Session.Outcome is Outcome.InPlay && !duel.Game.Session.Conceded)
+                    {
+                        ShowDuelsPage(desk);
+                    }
+                    else
+                    {
+                        ShowWhatCame(desk, duel.Game.Lot.Duel);
+                    }
+
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// Gives up the first try at the Daily Lot, or the one in a duel: it has ended, not solved, and its page says so. A
+        /// practice, a try that has ended or any other screen has none to give up. Returns whether it was given up.
+        /// </summary>
+        public bool GiveUpTheTry()
+        {
+            switch (Screen)
+            {
+                case AppScreen.PlayingDaily daily when _daily.TryGet(out DailyDesk? desk) && desk.GiveUp():
+                    ShowDailyPage(desk, daily.Play.Lot.Day);
+                    return true;
+                case AppScreen.PlayingDuel duel when _duels.TryGet(out DuelDesk? desk) && desk.GiveUp():
+                    ShowWhatCame(desk, duel.Game.Lot.Duel);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>The game goes to the background, where it may be stopped: a try in play that counts is kept as it stands.</summary>
+        public void GoesToTheBackground()
+        {
+            if (_daily.TryGet(out DailyDesk? daily))
+            {
+                daily.KeepTheTry();
+            }
+
+            if (_duels.TryGet(out DuelDesk? duels))
+            {
+                duels.KeepTheTry();
+            }
+        }
+
+        /// <summary>
+        /// The game is in front again, or has just started: what waits for the server is sent, home's ticket and the Daily Lot's
+        /// page turn over to today when a new day began meanwhile, and the league's page and the duels' ask for the server's
+        /// tables again, as the others have played on.
+        /// </summary>
+        public void ComesToTheFront()
+        {
+            if (OpenDaily.TryGet(out DailyDesk? daily))
+            {
+                ComesToTheDaily(daily);
+            }
+
+            if (OpenDuels.TryGet(out DuelDesk? duels))
+            {
+                ComesToTheDuels(duels);
+            }
+        }
+
+        private void ComesToTheDaily(DailyDesk desk)
+        {
+            desk.SendWaiting();
+            if (_league.TryGet(out LeagueDesk? league))
+            {
+                league.SendWaiting();
+            }
+
+            switch (Screen)
+            {
+                case AppScreen.Home { DailyTicket: var ticket } when ticket.TryGet(out DailyPage? page) && page.Day != desk.Today:
+                    Show(HomeScreen(), EndedBy.Quit);
+                    ScreenUpdated();
+                    break;
+                case AppScreen.Daily { Notice: DailyNotice.None } shown when shown.Page.Day != desk.Today:
+                    ShowDailyPage(desk, desk.Today);
+                    ScreenUpdated();
+                    break;
+                case AppScreen.League { IsChoosingSign: false } page when league is not null:
+                    ShowLeaguePage(league, page.Page.Span.Kind, page.Back);
+                    ScreenUpdated();
+                    break;
+            }
+        }
+
+        private void ComesToTheDuels(DuelDesk desk)
+        {
+            if (Screen is AppScreen.Duels { Notice: DuelNotice.None })
+            {
+                ShowDuelsPage(desk);
+                ScreenUpdated();
+            }
+            else
+            {
+                desk.ComesBy();
+            }
+        }
+    }
+}

@@ -1,4 +1,5 @@
 using CoveredLot.Core.Online;
+using PuzzleCore;
 
 namespace CoveredLot.Core.Duels
 {
@@ -26,15 +27,19 @@ namespace CoveredLot.Core.Duels
         /// <summary>The server gave no answer: the try waits on this phone, which sends it when the player next comes by.</summary>
         public sealed class Unsent : DuelStanding
         {
-            internal Unsent(DuelLot lot, DailyResult result)
+            internal Unsent(DuelLot lot, DailyResult result, Option<NearMoment> due)
             {
                 Lot = lot;
                 Result = result;
+                Due = due;
             }
 
             public DuelLot Lot { get; }
 
             public DailyResult Result { get; }
+
+            /// <summary>When the try must be sent by; None once that day is over, when the server counts it as given up (Q193).</summary>
+            public Option<NearMoment> Due { get; }
         }
 
         /// <summary>The try is counted, and waits for a rival or for a friend.</summary>

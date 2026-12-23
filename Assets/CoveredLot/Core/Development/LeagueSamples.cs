@@ -207,29 +207,10 @@ namespace CoveredLot.Core.Development
             for (int index = 0; index < members.Count; index++)
             {
                 Member member = members[index];
-                rows.Add(new LeagueRow(new PlayerBadge(NameOf(member.Name), member.Sign), member.Tag, points[index], places[index], member.IsYou));
+                rows.Add(new LeagueRow(new PlayerBadge(SampleNames.Of(member.Name), member.Sign), member.Tag, points[index], places[index], member.IsYou));
             }
 
             return new LeagueTable.Standings(period, daysLeft, ReadOnlyArray.CopyOf(rows));
-        }
-
-        private static LeagueName NameOf(string words)
-        {
-            int gap = words.IndexOf(' ', StringComparison.Ordinal);
-            return new LeagueName(PlaceIn(NameWords.First, words.Substring(0, gap)), PlaceIn(NameWords.Second, words.Substring(gap + 1)));
-        }
-
-        private static int PlaceIn(ReadOnlyArray<string> list, string word)
-        {
-            for (int index = 0; index < list.Count; index++)
-            {
-                if (string.Equals(list[index], word, StringComparison.Ordinal))
-                {
-                    return index;
-                }
-            }
-
-            throw new InvalidOperationException("The game's names have no word " + word + ".");
         }
 
         private static DailyDays DaysFrom(string first, string marks) =>

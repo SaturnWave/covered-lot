@@ -89,6 +89,9 @@ namespace CoveredLot.Core.Tests.Support
             return Plays(friend, answer is DuelJoinAnswer.Playing playing ? playing.Attempt : throw new XunitException(friend + " has no duel to play."), solves);
         }
 
+        /// <summary>A friend takes the duel the code leads to, and has not played it yet.</summary>
+        public void Takes(string friend, FriendCode code) => _ = Read(DuelsOf(friend).JoinFriendAsync(code.Text), DuelAnswerJson.ReadJoin);
+
         /// <summary>A friend duel of another player's, whose first try they have sent: its code.</summary>
         public FriendCode Invites(string friend, bool solves)
         {
