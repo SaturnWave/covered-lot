@@ -7,6 +7,7 @@ using CoveredLot.Core.Duels;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using CoveredLot.Online;
 using PuzzleCore;
@@ -37,7 +38,9 @@ namespace CoveredLot.Client
     /// <see cref="FileDuelBooks"/>), which ask the game's module on Unity Cloud (<see cref="CloudDaily"/>,
     /// <see cref="CloudLeague"/>, <see cref="CloudDuels"/>) and read the day from the phone's clock as the server's answers
     /// correct it, or, over the tests' and the bot's folders, servers that never answer (<see cref="OfflineDailyServer"/>,
-    /// <see cref="OfflineLeagueServer"/>, <see cref="OfflineDuelServer"/>). This object tells the navigator, too, when the
+    /// <see cref="OfflineLeagueServer"/>, <see cref="OfflineDuelServer"/>). The shop (Q107) keeps what the owner has from it
+    /// beside the save too (<see cref="FileShopBooks"/>), and sells through a store that takes no money until the game has the
+    /// phone's own (<see cref="TestStoreFor"/>). This object tells the navigator, too, when the
     /// app goes to the background and back, and when it has just started.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
@@ -98,6 +101,9 @@ namespace CoveredLot.Client
                     case DevRun.DuelCaptures:
                         StartCoroutine(DuelCaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "duel-captures")));
                         return;
+                    case DevRun.ShopCaptures:
+                        StartCoroutine(ShopCaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "shop-captures")));
+                        return;
                 }
             }
 
@@ -113,6 +119,7 @@ namespace CoveredLot.Client
             var analyst = new FailAnalystOnAWorker();
             _analyst = analyst;
             (DailyDesk daily, LeagueDesk league, DuelDesk duels) = DesksIn(folder, playData);
+            Option<TestStore> testStore = TestStoreFor(build);
             var navigator = new Navigator(
                 new FileTestSaves(folder),
                 form => LevelCatalogue.Load(new ResourcesLevelTexts(), form),
@@ -123,9 +130,10 @@ namespace CoveredLot.Client
                 analyst,
                 Option.Some(daily),
                 Option.Some(league),
-                Option.Some(duels));
+                Option.Some(duels),
+                Option.Some(new ShopDesk(new FileShopBooks(folder), StoreOver(testStore), MoneyPurchases.On)));
             _navigator = navigator;
-            _screens = new DocumentScreens(document, navigator, build, playData);
+            _screens = new DocumentScreens(document, navigator, build, playData, testStore);
             navigator.ComesToTheFront();
             if (build == BuildKind.Development)
             {
@@ -162,6 +170,15 @@ namespace CoveredLot.Client
 
             return (daily, new LeagueDesk(new FileLeagueBooks(folder), leagueServer, daily), duels);
         }
+
+        /// <summary>
+        /// The store the owner tries the shop with until the game has the phone's own (P15 item 6), which takes no money: a
+        /// development build's alone, and none over a folder of the tests' or the bot's own.
+        /// </summary>
+        internal static Option<TestStore> TestStoreFor(BuildKind build) =>
+            build == BuildKind.Development && SaveFolderForTests is null ? Option.Some(new TestStore()) : Option.None<TestStore>();
+
+        private static IAppStore StoreOver(Option<TestStore> testStore) => testStore.TryGet(out TestStore? store) ? store : OfflineStore.Instance;
 
         /// <summary>
         /// EngineSmokeTest on the device (P11): a development build replays the engine's golden records once at start, on
@@ -201,6 +218,7 @@ namespace CoveredLot.Client
                 case DevRun.TicketCaptures:
                 case DevRun.LeagueCaptures:
                 case DevRun.DuelCaptures:
+                case DevRun.ShopCaptures:
                 case DevRun.Bot:
                     break;
                 case DevRun.ParPaths:
@@ -330,11 +348,11 @@ namespace CoveredLot.Client
             /// <summary>The sleep timeout set last; None when it has not been set since this was made or since LetSleep.</summary>
             private Option<int> _sleepTimeout;
 
-            public DocumentScreens(UIDocument document, Navigator navigator, BuildKind build, PlayDataKeeper playData)
+            public DocumentScreens(UIDocument document, Navigator navigator, BuildKind build, PlayDataKeeper playData, Option<TestStore> testStore)
             {
                 _document = document;
                 _navigator = navigator;
-                _host = new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData), new PhoneTexts());
+                _host = new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData), new PhoneTexts(), testStore);
                 StallHooks.Connect(_host, playData.Clock);
             }
 

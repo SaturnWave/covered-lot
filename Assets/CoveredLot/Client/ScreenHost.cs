@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Shop;
 using CoveredLot.Client.Stage;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
@@ -20,7 +21,7 @@ namespace CoveredLot.Client
     /// The root of the screens in the user's design (Covered Lot v2). It holds one view of each screen and shows the one the
     /// navigator's screen names, changing screens as the prototype does: the new screen fades in over 260 ms and grows or
     /// shrinks into place over 420 ms while the old one fades out the other way (the code screen, then home or the list,
-    /// then the Daily Lot's page, then play and the league's pages, then the rules), taking no more touches from the moment it
+    /// then the Daily Lot's page, the duels' and the shop, then play and the pages behind those, then the rules), taking no more touches from the moment it
     /// starts to leave. Rules shows the rules over the screens, and Back brings the navigator's screen back as it was; while a level is in play the host tells both,
     /// as it tells the leave card's coming and going (<see cref="PlayCovered"/>). With the play data (P12 item 8), the
     /// consent screen covers the home screen and the level list until the player answers. The settings (P12 item 11), which
@@ -62,6 +63,8 @@ namespace CoveredLot.Client
         private readonly DuelEndedView _duelEnded;
         private readonly RatingBoardView _ratingBoard;
         private readonly ReplayView _replay;
+        private readonly ShopView _shop;
+        private readonly SkinView _skin;
 
         /// <summary>The pages printed on paper, which are all shaped and padded alike.</summary>
         private readonly PaperPage[] _papers;
@@ -88,6 +91,9 @@ namespace CoveredLot.Client
         /// overlay, in a release build and on the captures run's screens.
         /// </summary>
         private readonly Option<DevFailReader> _failReader;
+
+        /// <summary>What a development build's store asks, over every screen; None where the game has another store.</summary>
+        private readonly Option<TestStoreSlip> _storeSlip;
 
         /// <summary>
         /// Stands over the view that is leaving while it fades out, under the view coming in, and takes the touches that
@@ -135,11 +141,22 @@ namespace CoveredLot.Client
         /// <param name="playData">The play data's consent, which the consent screen and Test data ask and show; None shows neither.</param>
         /// <param name="texts">Where a friend's code goes and comes from when it is copied, shared or pasted.</param>
         public ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneTexts texts)
-            : this(navigator, build, playData, texts, DevOverlay.Shown)
+            : this(navigator, build, playData, texts, Option.None<TestStore>())
         {
         }
 
-        private ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneTexts texts, DevOverlay overlay)
+        /// <param name="navigator">The game's screen flow.</param>
+        /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
+        /// <param name="playData">The play data's consent, which the consent screen and Test data ask and show; None shows neither.</param>
+        /// <param name="texts">Where a friend's code goes and comes from when it is copied, shared or pasted.</param>
+        /// <param name="testStore">The store the shop sells through in a development build, whose window the screens show; None for any other.</param>
+        public ScreenHost(Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneTexts texts, Option<TestStore> testStore)
+            : this(navigator, build, playData, texts, testStore, DevOverlay.Shown)
+        {
+        }
+
+        private ScreenHost(
+            Navigator navigator, BuildKind build, Option<IPlayDataChoice> playData, IPhoneTexts texts, Option<TestStore> testStore, DevOverlay overlay)
         {
             _navigator = navigator;
             _build = build;
@@ -166,10 +183,12 @@ namespace CoveredLot.Client
             _duelEnded = new DuelEndedView(navigator, _ink, Repaint);
             _ratingBoard = new RatingBoardView(navigator, _ink, Repaint);
             _replay = new ReplayView(navigator, _ink, Repaint);
+            _shop = new ShopView(navigator, _ink, Repaint);
+            _skin = new SkinView(navigator, _ink, Repaint);
             _papers = new PaperPage[]
             {
                 _daily, _league, _leagueIntro, _leagueClosed, _duels, _friendDuel, _codeToSend, _typingCode, _duelEnded, _ratingBoard,
-                _replay,
+                _replay, _shop, _skin,
             };
             _rules = new RulesView(_ink, HideRules);
             _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData);
@@ -204,6 +223,12 @@ namespace CoveredLot.Client
             _devBlock.Add(_devOverlay);
             _devBlock.Add(_devLine);
             Add(_devBlock);
+            _storeSlip = testStore.TryGet(out TestStore? store) ? Option.Some(new TestStoreSlip(store, _ink)) : Option.None<TestStoreSlip>();
+            if (_storeSlip.TryGet(out TestStoreSlip? slip))
+            {
+                Add(slip.View);
+            }
+
             RegisterCallback<CustomStyleResolvedEvent>(ReadInk);
             AddToClassList(StyleNames.Of(ScreenLayout.Column));
             RegisterCallback<GeometryChangedEvent>(_ => FollowTheWindow());
@@ -258,6 +283,12 @@ namespace CoveredLot.Client
         /// <summary>The page on which a try of a duel is watched (Q199).</summary>
         public ReplayView Replay => _replay;
 
+        /// <summary>The shop (Q107, Q199).</summary>
+        public ShopView Shop => _shop;
+
+        /// <summary>The page of one of the shop's skins (Q199).</summary>
+        public SkinView Skin => _skin;
+
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
         public Option<PlayDataView> DataView => _dataView;
 
@@ -292,8 +323,11 @@ namespace CoveredLot.Client
         /// debug overlay, which a player never sees, so the captures show the design's screens, the development line at
         /// the foot.
         /// </summary>
-        internal static ScreenHost ForCaptures(Navigator navigator) =>
-            new(navigator, BuildKind.Development, Option.None<IPlayDataChoice>(), new GameOnlyTexts(), DevOverlay.Hidden);
+        internal static ScreenHost ForCaptures(Navigator navigator) => ForCaptures(navigator, Option.None<TestStore>());
+
+        /// <param name="testStore">The store the shop sells through, whose slip the screens show; None for any other.</param>
+        internal static ScreenHost ForCaptures(Navigator navigator, Option<TestStore> testStore) =>
+            new(navigator, BuildKind.Development, Option.None<IPlayDataChoice>(), new GameOnlyTexts(), testStore, DevOverlay.Hidden);
 
         /// <summary>
         /// Shows the rules while they are open, then the play data's view while it covers the screen (<see cref="DataOver"/>),
@@ -301,6 +335,7 @@ namespace CoveredLot.Client
         /// </summary>
         public void Repaint()
         {
+            LayTheGround();
             Option<PlayDataView> data = DataOver();
             VisualElement next = _rulesShown ? _rules
                 : data.TryGet(out PlayDataView? over) ? over
@@ -362,6 +397,12 @@ namespace CoveredLot.Client
                 case AppScreen.Replay replay when screenShown:
                     _replay.Show(replay);
                     break;
+                case AppScreen.Shop shop when screenShown:
+                    _shop.Show(shop);
+                    break;
+                case AppScreen.SkinInShop skin when screenShown:
+                    _skin.Show(skin);
+                    break;
                 case AppScreen.PlayingDaily playing when screenShown:
                     _play.Show(playing.Play.Session);
                     break;
@@ -415,9 +456,31 @@ namespace CoveredLot.Client
                 _replay.Leave();
             }
 
+            if (next != _shop)
+            {
+                _shop.Leave();
+            }
+
+            if (next != _skin)
+            {
+                _skin.Leave();
+            }
+
             Change(next);
             RefreshDevLine();
         }
+
+        /// <summary>Lays the ground of the skin the player's lots have (Q107), and has all that is drawn on the last one drawn again.</summary>
+        private void LayTheGround()
+        {
+            if (_ink.Laid != _navigator.SkinInUse)
+            {
+                _ink.Lay(_navigator.SkinInUse);
+                DrawAnew();
+            }
+        }
+
+        private void DrawAnew() => this.Query<VisualElement>().ForEach(element => element.MarkDirtyRepaint());
 
         /// <summary>
         /// Follows the window's shape (Q174): laid out at a size whose form or orientation differs from the last, the host
@@ -453,6 +516,11 @@ namespace CoveredLot.Client
             foreach (PaperPage page in _papers)
             {
                 page.Shape(shape);
+            }
+
+            if (_storeSlip.TryGet(out TestStoreSlip? slip))
+            {
+                slip.View.Shape(shape);
             }
         }
 
@@ -642,6 +710,8 @@ namespace CoveredLot.Client
             AppScreen.DuelEnded => _duelEnded,
             AppScreen.RatingBoard => _ratingBoard,
             AppScreen.Replay => _replay,
+            AppScreen.Shop => _shop,
+            AppScreen.SkinInShop => _skin,
             AppScreen.PlayingDaily or AppScreen.PlayingDuel => _play,
             _ => throw new InvalidOperationException("The screen host has no view for this kind of app screen."),
         };
@@ -650,8 +720,8 @@ namespace CoveredLot.Client
         private int OrderOf(VisualElement view) =>
             view == _firstLaunch ? 0
             : view == _home || view == _list || view == _problems ? 1
-            : view == _daily || view == _duels ? 2
-            : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed ? 3
+            : view == _daily || view == _duels || view == _shop ? 2
+            : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed || view == _skin ? 3
             : view == _friendDuel || view == _codeToSend || view == _typingCode || view == _duelEnded || view == _ratingBoard ? 3
             : 4;
 
@@ -678,7 +748,7 @@ namespace CoveredLot.Client
             if (before is null)
             {
                 next.BringToFront();
-                _devBlock.BringToFront();
+                BringWhatLiesOverToFront();
                 Settle(next);
                 return;
             }
@@ -686,12 +756,22 @@ namespace CoveredLot.Client
             _curtain.style.display = DisplayStyle.Flex;
             _curtain.BringToFront();
             next.BringToFront();
-            _devBlock.BringToFront();
+            BringWhatLiesOverToFront();
 
             float into = OrderOf(next) > OrderOf(before) ? 1.06f : 0.94f;
             float outOf = OrderOf(next) > OrderOf(before) ? 0.94f : 1.06f;
             VisualElement old = before;
             _screenClock.Start(Fade(next, old, into, outOf));
+        }
+
+        /// <summary>The development line and the test store's slip lie over every screen.</summary>
+        private void BringWhatLiesOverToFront()
+        {
+            _devBlock.BringToFront();
+            if (_storeSlip.TryGet(out TestStoreSlip? slip))
+            {
+                slip.View.BringToFront();
+            }
         }
 
         private IEnumerator<Cue> Fade(VisualElement next, VisualElement old, float into, float outOf)
@@ -774,7 +854,7 @@ namespace CoveredLot.Client
                 dataView.InkResolved();
             }
 
-            this.Query<VisualElement>().ForEach(element => element.MarkDirtyRepaint());
+            DrawAnew();
         }
 
         private void ShowRules()

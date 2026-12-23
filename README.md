@@ -294,6 +294,11 @@ before the first Daily Lot of a week and without a connection, the choice of a s
 `duel-captures` makes the duels' (`DuelSamples`), under `duel-captures`: the home with its two tickets,
 every page of the duels in each of its states, and a duel's try with its slip.
 
+The app store of a development build, `TestStore`, takes no money. The shop sells through it: it has the
+design's prices, and where a phone's store would open its own window it shows a slip with BUY and
+BACK. A release build never has it, so that no player gets for nothing what costs money: until the
+store's own purchases are in, its shop says that the store did not answer, and only gold buys there.
+
 ### On an Android phone
 
 `tools/build-android.sh` builds the development APK through the Unity CLI, with the editor

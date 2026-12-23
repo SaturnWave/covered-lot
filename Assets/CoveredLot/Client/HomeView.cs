@@ -13,6 +13,7 @@ using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -22,7 +23,7 @@ namespace CoveredLot.Client
 {
     /// <summary>
     /// The home screen in the user's design (Covered Lot v2: the prototype's home), a tester's and the owner's (Q179), laid
-    /// out as Q173's design C in its early form (Q180), before the gold and the shop exist:
+    /// out as Q173's design C in its early form (Q180), before the gold and the shop existed:
     /// Settings and Rules on the bar, as plates with their icons (Q170: the tag and Test data are on the settings screen),
     /// and for the owner alone the LEVELS plate at the bar's left, which opens their level list; "COVERED" beside the red
     /// LOT plate, itself a red piece with its disc, which nudges forward every few seconds; the attract lot, which plays the
@@ -37,7 +38,7 @@ namespace CoveredLot.Client
     /// the next level's cell opens a level, as PLAY does; on the owner's a passed level's cell opens that level too. Once the
     /// owner has the Daily Lot and the duels, their tickets (<see cref="HomeTickets"/>, Q199) lie over the levels in every
     /// layout, and the levels' cells are lower, two rows of them on a square window; on a wide one the menu then takes all the
-    /// width the attract lot leaves.
+    /// width the attract lot leaves. At the bar's left the owner's gold stands on the plate that leads to the shop (Q107).
     /// </summary>
     public sealed class HomeView : VisualElement, IStageEvents
     {
@@ -119,6 +120,11 @@ namespace CoveredLot.Client
         private readonly Label _starsWon = Classed.Label(StyleNames.TicketTotal, PickingMode.Ignore);
         private readonly Paragraph _done = new(Copy.TestDone);
 
+        /// <summary>The plate with the player's gold, which leads to the shop (Q199), and its badge; a player without a shop has none.</summary>
+        private readonly PlateButton _shop;
+        private readonly Label _gold = Classed.Label(StyleNames.HomeGoldFigure, PickingMode.Ignore);
+        private readonly Label _shopBadge = Classed.Label(StyleNames.HomeGoldBadge, PickingMode.Ignore);
+
         /// <summary>The owner's LEVELS plate (Q179): the grid and its word; no one else's home shows it.</summary>
         private readonly PlateButton _levelList;
 
@@ -154,6 +160,14 @@ namespace CoveredLot.Client
             pickingMode = PickingMode.Ignore;
             _column.Add(_content);
 
+            _shop = new PlateButton(chamfer: 6, depth: 5, ShowShop);
+            _shop.SetTone(PlateTone.Dark);
+            _shop.AddToClassList(StyleNames.Press4);
+            _shop.AddToClassList(StyleNames.HomeGold);
+            _shop.Face.Add(new IconFigure(Icon.Coin, 19f, 2.3f, IconStroke.Round));
+            _shop.Face.Add(_gold);
+            _shop.Add(_shopBadge);
+            _bar.Add(_shop);
             _levelList = new PlateButton(chamfer: 6, depth: 5, ShowLevelList);
             _levelList.SetTone(PlateTone.Dark);
             _levelList.AddToClassList(StyleNames.Press4);
@@ -541,9 +555,29 @@ namespace CoveredLot.Client
             _campaign.style.display = playing ? DisplayStyle.Flex : DisplayStyle.None;
             _done.style.display = playing ? DisplayStyle.None : DisplayStyle.Flex;
             LayWithTickets(home.DailyTicket.HasValue);
+            Option<DuelTicketPicture> duels = DuelTicketOf(home);
+            bool ticketsAreNew = duels.TryGet(out DuelTicketPicture? duel) && duel.Badge.HasValue;
             if (home.DailyTicket.TryGet(out DailyPage? today))
             {
-                _tickets.Show(DailyTicketPicture.Of(today, home.LeagueInShort), DuelTicketOf(home), _shape.Ticket);
+                DailyTicketPicture daily = DailyTicketPicture.Of(today, home.LeagueInShort);
+                ticketsAreNew |= daily.Badge.HasValue;
+                _tickets.Show(daily, duels, _shape.Ticket);
+            }
+
+            PaintTheShop(home.ShopPlate, ticketsAreNew);
+        }
+
+        /// <summary>The gold's plate. Its badge is red like the tickets', but in the pillars' concrete while one of those has the home's news.</summary>
+        private void PaintTheShop(Option<ShopInShort> shop, bool ticketsAreNew)
+        {
+            _shop.style.display = shop.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
+            if (shop.TryGet(out ShopInShort? open))
+            {
+                ShopPlatePicture plate = ShopPlatePicture.Of(open);
+                _gold.text = plate.Gold;
+                _shopBadge.text = plate.Badge.Or(string.Empty);
+                _shopBadge.style.display = plate.Badge.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
+                _shopBadge.EnableInClassList(StyleNames.HomeGoldBadgeQuiet, ticketsAreNew);
             }
         }
 
@@ -783,6 +817,12 @@ namespace CoveredLot.Client
         private void ShowDuels()
         {
             _navigator.ShowDuels();
+            _screenChanged();
+        }
+
+        private void ShowShop()
+        {
+            _navigator.ShowShop();
             _screenChanged();
         }
 
