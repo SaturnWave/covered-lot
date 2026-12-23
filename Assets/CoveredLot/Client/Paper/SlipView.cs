@@ -55,6 +55,18 @@ namespace CoveredLot.Client.Paper
             style.display = slip.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
+        /// <summary>Android's Back over the screen: does what the slip's plate that changes nothing does. Returns whether a slip shows.</summary>
+        internal bool Back()
+        {
+            if (!_shown.TryGet(out SlipPicture? slip))
+            {
+                return false;
+            }
+
+            _pressed(slip.WayBack);
+            return true;
+        }
+
         /// <summary>
         /// Lays the slip out for the window: on a foldable's inner screen held sideways it stands above the middle, so that
         /// its plates begin under the fold.

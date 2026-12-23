@@ -149,8 +149,9 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// The way back from the league's page and from a result, which counts as shown: to where the player came from. While
-        /// they choose their sign, back to the page, the sign as it was. On any other screen it changes nothing.
+        /// The way back from the league's page, from a result, which counts as shown, and from how the league works, which is
+        /// told another time, as nothing is answered: to where the player came from or was heading. While they choose their
+        /// sign, back to the page, the sign as it was. On any other screen it changes nothing.
         /// </summary>
         public void LeaveLeague()
         {
@@ -161,6 +162,9 @@ namespace CoveredLot.Core.Navigation
                     break;
                 case AppScreen.League page:
                     GoBack(page.Back);
+                    break;
+                case AppScreen.LeagueIntro intro:
+                    GoBack(intro.Back);
                     break;
                 case AppScreen.LeagueClosed closed when _league.TryGet(out LeagueDesk? desk):
                     desk.ResultShown(closed.Closed);

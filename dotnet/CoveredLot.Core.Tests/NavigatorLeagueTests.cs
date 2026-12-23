@@ -113,6 +113,29 @@ namespace CoveredLot.Core.Tests
             Assert.IsType<AppScreen.Home>(_navigator.Screen);
         }
 
+        /// <summary>Android's Back on the page of how the league works, which came up by its plate and then on the way home.</summary>
+        [Fact]
+        public void The_way_back_from_how_the_league_works_answers_nothing_and_it_is_told_another_time()
+        {
+            _navigator.ShowDaily();
+            _navigator.ShowLeague();
+            _navigator.LeaveLeague();
+            AppScreen.Daily page = Assert.IsType<AppScreen.Daily>(_navigator.Screen);
+            LeagueInShort onThePage = Value(page.LeagueInShort);
+            WinToday();
+            _navigator.LeaveDaily();
+            Assert.IsType<AppScreen.LeagueIntro>(_navigator.Screen);
+
+            _navigator.LeaveLeague();
+            LeagueInShort atHome = Value(Assert.IsType<AppScreen.Home>(_navigator.Screen).LeagueInShort);
+            _navigator.ShowDaily();
+            _navigator.LeaveDaily();
+
+            Assert.IsType<LeagueInShort.NotTold>(onThePage);
+            Assert.IsType<LeagueInShort.NotTold>(atHome);
+            Assert.Equal(LeagueWayBack.Home, Assert.IsType<AppScreen.LeagueIntro>(_navigator.Screen).Back);
+        }
+
         [Fact]
         public void A_player_who_says_yes_on_the_way_home_sees_their_table_and_goes_home_from_it()
         {

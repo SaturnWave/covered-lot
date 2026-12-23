@@ -308,26 +308,11 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Texts(host.Daily, StyleNames.LeaguePlatePoints), Is.EqualTo(new[] { "11 POINTS" }), "the points on the league's plate");
         }
 
-        private static Navigator PlayerWith(DailySample sample)
-        {
-            DailyDesk daily = DailySamples.DeskOf(sample, new ResourcesLevelTexts());
-            return PlayerOver(daily, LeagueSamples.DeskBeside(sample, daily));
-        }
-
         /// <summary>The day's page of a player who does not know the league yet.</summary>
         private static Navigator OnTheFirstDay()
         {
             Navigator navigator = PlayerWith(DailySample.FirstDay);
             navigator.ShowDaily();
-
-            return navigator;
-        }
-
-        private static Navigator At(LeagueSample sample)
-        {
-            DailyDesk daily = LeagueSamples.DailyOf(sample, new ResourcesLevelTexts());
-            Navigator navigator = PlayerOver(daily, LeagueSamples.DeskOf(sample, daily));
-            LeagueSamples.Open(sample, navigator);
 
             return navigator;
         }

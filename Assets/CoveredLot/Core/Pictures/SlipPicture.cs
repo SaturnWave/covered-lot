@@ -119,6 +119,7 @@ namespace CoveredLot.Core.Pictures
             Lines = lines;
             LinesRunOn = linesRunOn;
             Plates = plates;
+            WayBack = WayBackOf(plates);
         }
 
         /// <summary>The small red line at the top: "NO CONNECTION".</summary>
@@ -150,6 +151,12 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>The plates, the main one first.</summary>
         public ReadOnlyArray<SlipPlate> Plates { get; }
+
+        /// <summary>
+        /// What Android's Back does on the slip: what its plate that changes nothing does, which goes back, on with the try, or
+        /// keeps the opponent.
+        /// </summary>
+        public SlipAct WayBack { get; }
 
         /// <summary>No answer came when the player wanted to play the day's lot.</summary>
         internal static SlipPicture NoConnection { get; } = WithoutTheInternet(Copy.NoConnectionStart);
@@ -247,6 +254,20 @@ namespace CoveredLot.Core.Pictures
             ShopNotice.StoreSilent => Option.Some(Restoring(Copy.StoreSilentTop, Copy.StoreSilentBottom, TryAgain, Back)),
             _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, "There is no slip for this notice."),
         };
+
+        /// <summary>The act of the plate that changes nothing, which every slip has one of.</summary>
+        private static SlipAct WayBackOf(ReadOnlyArray<SlipPlate> plates)
+        {
+            foreach (SlipPlate plate in plates)
+            {
+                if (plate.Act is SlipAct.Back or SlipAct.KeepPlaying or SlipAct.KeepOpponent)
+                {
+                    return plate.Act;
+                }
+            }
+
+            throw new ArgumentException("A slip has a plate that changes nothing.", nameof(plates));
+        }
 
         private static SlipPicture Restoring(string start, string end, params SlipPlate[] plates) =>
             new(Copy.RestorePurchases, ReadOnlyArray.Of(start, end), ReadOnlyArray.Empty<string>(), ReadOnlyArray.CopyOf(plates));

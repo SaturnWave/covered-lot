@@ -15,7 +15,8 @@ namespace CoveredLot.Client
     /// How the league works, told once, with the choice to be in it or to stay out (Q190, Q199;
     /// docs/design-q198/pick/league.html, "intro"): a ticket as large as the window with the six tags hanging on it to be
     /// won, and the two plates under it. On a square or a wide window the ticket lies across, its words and the wider bands'
-    /// tags on the left and the three places' on the right. It has no way back but the two answers.
+    /// tags on the left and the three places' on the right. It has no plate but the two answers; Android's Back leaves it
+    /// without one, and it is told another time.
     /// </summary>
     public sealed class LeagueIntroView : PaperPage
     {
@@ -24,6 +25,7 @@ namespace CoveredLot.Client
 
         private readonly Action _join;
         private readonly Action _stayOut;
+        private readonly Action _leave;
         private bool _isPrinted;
 
         public LeagueIntroView(Navigator navigator, Ink ink, Action screenChanged)
@@ -39,6 +41,11 @@ namespace CoveredLot.Client
                 navigator.StayOutOfLeague();
                 screenChanged();
             };
+            _leave = () =>
+            {
+                navigator.LeaveLeague();
+                screenChanged();
+            };
         }
 
         /// <summary>Whether the ticket lies across the window, a stub for the three places beside its words.</summary>
@@ -52,6 +59,8 @@ namespace CoveredLot.Client
                 Print(LeagueIntroPicture.Instance);
             }
         }
+
+        internal override void Back() => _leave();
 
         protected override void Reprint()
         {

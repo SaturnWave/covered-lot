@@ -187,8 +187,8 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// The page that tells how the league works, once, and asks whether the player is in (Q190). It has no way back but its
-        /// two answers.
+        /// The page that tells how the league works, once, and asks whether the player is in (Q190). It has no plate but its two
+        /// answers; Android's Back leaves it without one, and it is told another time.
         /// </summary>
         public sealed class LeagueIntro : AppScreen
         {

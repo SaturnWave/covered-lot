@@ -86,6 +86,14 @@ namespace CoveredLot.Client
             Close();
         }
 
+        internal sealed override void Back()
+        {
+            if (!_slip.Back())
+            {
+                _bar.Back();
+            }
+        }
+
         protected sealed override void Reprint()
         {
             _slip.Shape(Window);

@@ -55,6 +55,8 @@ namespace CoveredLot.Client
             }
         }
 
+        internal override void Back() => _bar.Back();
+
         protected override void Reprint()
         {
             if (_shown.TryGet(out AppScreen.LeagueClosed? shown))

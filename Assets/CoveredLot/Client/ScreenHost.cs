@@ -651,14 +651,20 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Android's Back, the system's back gesture or key (<see cref="GameRoot"/>): the screen steps back as its own plates
-        /// would, and the result tells whether it did. The rules close, then Test data; the consent screen, which waits for
-        /// the player's answer, takes nothing; the settings close; over a level the play view steps back
-        /// (<see cref="PlayView.Back"/>); and the owner's level list goes home. The home screen, the code screen and the
+        /// would, and the result tells whether it did. What a development build's store asks is answered with no; the rules
+        /// close, then Test data; the consent screen, which waits for the player's answer, takes nothing; the settings close;
+        /// over a level or a try the play view steps back (<see cref="PlayView.Back"/>), and a page printed on paper itself
+        /// (<see cref="PaperPage.Back"/>); and the owner's level list goes home. The home screen, the code screen and the
         /// problem screen have nothing behind them, so they take nothing, and the game goes to the background as Android's
         /// own Back does at an app's first screen.
         /// </summary>
         internal bool Back()
         {
+            if (_storeSlip.TryGet(out TestStoreSlip? slip) && slip.View.Back())
+            {
+                return true;
+            }
+
             if (_rulesShown)
             {
                 HideRules();
@@ -682,10 +688,14 @@ namespace CoveredLot.Client
                 return true;
             }
 
-            if (_navigator.Screen is AppScreen.Playing)
+            switch (ViewOf(_navigator.Screen))
             {
-                _play.Back();
-                return true;
+                case PlayView play:
+                    play.Back();
+                    return true;
+                case PaperPage page:
+                    page.Back();
+                    return true;
             }
 
             if (_navigator.CanShowHome)

@@ -303,18 +303,5 @@ namespace CoveredLot.Tests.EditMode
             host.Navigator.Screen is AppScreen.Daily page ? DailyPicture.Of(page) : throw new AssertionException("The day's page does not show.");
 
         private static HomeTicket TicketOf(ScreenHost host) => host.Home.Q<HomeTicket>() ?? throw new AssertionException("The home has no ticket.");
-
-        private static Navigator OnThePageOf(DailySample sample)
-        {
-            Navigator navigator = PlayerWith(sample);
-            navigator.ShowDaily();
-            return navigator;
-        }
-
-        private static Navigator PlayerWith(DailySample sample)
-        {
-            DailyDesk daily = DailySamples.DeskOf(sample, new ResourcesLevelTexts());
-            return PlayerOver(daily, LeagueSamples.DeskBeside(sample, daily));
-        }
     }
 }

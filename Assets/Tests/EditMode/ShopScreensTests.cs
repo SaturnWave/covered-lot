@@ -305,34 +305,6 @@ namespace CoveredLot.Tests.EditMode
         private static bool LieOnEachOther(Rect one, Rect other) =>
             Math.Min(one.xMax, other.xMax) - Math.Max(one.xMin, other.xMin) > Rounding && Math.Min(one.yMax, other.yMax) - Math.Max(one.yMin, other.yMin) > Rounding;
 
-        private static Navigator AtHome(ShopSample sample, DailySample day = DailySample.Solved, DuelSample duels = DuelSample.Page) =>
-            PlayerWith(ShopSamples.SaveOf(sample), ShopSamples.DeskOf(sample), day, duels);
-
-        private static Navigator At(ShopSample sample)
-        {
-            Navigator navigator = AtHome(sample);
-            ShopSamples.Open(sample, navigator);
-
-            return navigator;
-        }
-
-        /// <summary>The design's player in a shop that sells through this store, with nothing bought yet.</summary>
-        private static Navigator InTheShopOf(IAppStore store)
-        {
-            Navigator navigator = PlayerWith(
-                ShopSamples.SaveOf(ShopSample.Page), ShopSamples.DeskOver(store), DailySample.Solved, DuelSample.Page);
-            navigator.ShowShop();
-
-            return navigator;
-        }
-
-        private static Navigator PlayerWith(TestSave save, ShopDesk shop, DailySample day, DuelSample duels)
-        {
-            var texts = new ResourcesLevelTexts();
-            DailyDesk daily = DailySamples.DeskOf(day, texts);
-            return PlayerOver(save, daily, LeagueSamples.DeskBeside(day, daily), DuelSamples.DeskOf(duels, texts), shop);
-        }
-
         /// <summary>The shop's page that shows.</summary>
         private static VisualElement PageOf(ScreenHost host) => host.Navigator.Screen switch
         {

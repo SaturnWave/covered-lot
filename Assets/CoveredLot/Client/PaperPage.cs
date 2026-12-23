@@ -69,6 +69,12 @@ namespace CoveredLot.Client
 
         public void InkResolved() => _backdrop.Paint(Ink);
 
+        /// <summary>
+        /// Android's Back on the page (<see cref="ScreenHost.Back"/>): puts away what lies over it, as the plate that changes
+        /// nothing there does, and with nothing over it goes the page's way back.
+        /// </summary>
+        internal abstract void Back();
+
         /// <summary>The column's padding in this window with these insets inside it: the tickets', the same in every window, but on a page that is no ticket.</summary>
         protected virtual ColumnPadding PaddingIn(WindowShape window, SafeInsets insets) => ColumnPadding.ForTicket(insets);
 

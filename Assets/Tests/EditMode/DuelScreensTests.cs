@@ -555,22 +555,6 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        /// <summary>The owner's home with the day and the duels standing so.</summary>
-        private static Navigator AtHome(DailySample day, DuelSample duels)
-        {
-            var texts = new ResourcesLevelTexts();
-            DailyDesk daily = DailySamples.DeskOf(day, texts);
-            return PlayerOver(daily, LeagueSamples.DeskBeside(day, daily), DuelSamples.DeskOf(duels, texts));
-        }
-
-        private static Navigator At(DuelSample sample)
-        {
-            Navigator navigator = AtHome(DailySample.Solved, sample);
-            DuelSamples.Open(sample, navigator);
-
-            return navigator;
-        }
-
         /// <summary>The duels' page that shows.</summary>
         private static VisualElement PageOf(ScreenHost host) => host.Navigator.Screen switch
         {

@@ -92,6 +92,15 @@ namespace CoveredLot.Client
             _asking.Stop();
         }
 
+        /// <summary>The way back puts the choice of the player's sign away first, the sign as it was (<see cref="Navigator.LeaveLeague"/>).</summary>
+        internal override void Back()
+        {
+            if (!_slip.Back())
+            {
+                _bar.Back();
+            }
+        }
+
         protected override void Reprint()
         {
             List.Reach(Padding, Window);

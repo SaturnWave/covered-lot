@@ -1216,13 +1216,19 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Android's Back over a level (<see cref="ScreenHost.Back"/>): it closes what is open on the level, the leave card
-        /// as its Back does, the mark sheet as its DONE does, Insight's picking or the mark mode as their buttons do;
-        /// otherwise it is the top bar's Home (<see cref="Leave"/>), which brings the leave card over a level the player can
-        /// still give up and leaves a won one.
+        /// Android's Back over a level or a try (<see cref="ScreenHost.Back"/>): it closes what is open there, the slip that
+        /// asks before a try is left as its KEEP PLAYING does, the leave card as its Back does, the mark sheet as its DONE
+        /// does, Insight's picking or the mark mode as their buttons do; otherwise it is the top bar's Home
+        /// (<see cref="Leave"/>), which brings the leave card over a level the player can still give up, asks before a try
+        /// that has something to lose, and leaves a won level.
         /// </summary>
         internal void Back()
         {
+            if (_leaveSlip.Back())
+            {
+                return;
+            }
+
             bool inPlay = _session is not null && _session.Outcome is PuzzleCore.Rules.Outcome.InPlay;
             if (_leaving)
             {

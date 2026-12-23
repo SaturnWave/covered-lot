@@ -67,6 +67,79 @@ namespace CoveredLot.Tests.EditMode
             duels,
             shop);
 
+        /// <summary>The home of the design's player with the day standing so.</summary>
+        protected static Navigator PlayerWith(DailySample sample)
+        {
+            DailyDesk daily = DailySamples.DeskOf(sample, new ResourcesLevelTexts());
+            return PlayerOver(daily, LeagueSamples.DeskBeside(sample, daily));
+        }
+
+        /// <summary>The same with the day and the duels standing so.</summary>
+        protected static Navigator AtHome(DailySample day, DuelSample duels)
+        {
+            var texts = new ResourcesLevelTexts();
+            DailyDesk daily = DailySamples.DeskOf(day, texts);
+            return PlayerOver(daily, LeagueSamples.DeskBeside(day, daily), DuelSamples.DeskOf(duels, texts));
+        }
+
+        /// <summary>The same with the shop standing so.</summary>
+        protected static Navigator AtHome(ShopSample sample, DailySample day = DailySample.Solved, DuelSample duels = DuelSample.Page) =>
+            PlayerWith(ShopSamples.SaveOf(sample), ShopSamples.DeskOf(sample), day, duels);
+
+        /// <summary>The Daily Lot's page as the sample has it.</summary>
+        protected static Navigator OnThePageOf(DailySample sample)
+        {
+            Navigator navigator = PlayerWith(sample);
+            navigator.ShowDaily();
+
+            return navigator;
+        }
+
+        /// <summary>The league's page that the sample is of.</summary>
+        protected static Navigator At(LeagueSample sample)
+        {
+            DailyDesk daily = LeagueSamples.DailyOf(sample, new ResourcesLevelTexts());
+            Navigator navigator = PlayerOver(daily, LeagueSamples.DeskOf(sample, daily));
+            LeagueSamples.Open(sample, navigator);
+
+            return navigator;
+        }
+
+        /// <summary>The duels' page that the sample is of.</summary>
+        protected static Navigator At(DuelSample sample)
+        {
+            Navigator navigator = AtHome(DailySample.Solved, sample);
+            DuelSamples.Open(sample, navigator);
+
+            return navigator;
+        }
+
+        /// <summary>The shop's page that the sample is of.</summary>
+        protected static Navigator At(ShopSample sample)
+        {
+            Navigator navigator = AtHome(sample);
+            ShopSamples.Open(sample, navigator);
+
+            return navigator;
+        }
+
+        /// <summary>The design's player in a shop that sells through this store, with nothing bought yet.</summary>
+        protected static Navigator InTheShopOf(IAppStore store)
+        {
+            Navigator navigator = PlayerWith(
+                ShopSamples.SaveOf(ShopSample.Page), ShopSamples.DeskOver(store), DailySample.Solved, DuelSample.Page);
+            navigator.ShowShop();
+
+            return navigator;
+        }
+
+        private static Navigator PlayerWith(TestSave save, ShopDesk shop, DailySample day, DuelSample duels)
+        {
+            var texts = new ResourcesLevelTexts();
+            DailyDesk daily = DailySamples.DeskOf(day, texts);
+            return PlayerOver(save, daily, LeagueSamples.DeskBeside(day, daily), DuelSamples.DeskOf(duels, texts), shop);
+        }
+
         protected static Rect BoundOf(VisualElement within, string className) =>
             (within.Q(className: className) ?? throw new AssertionException("Nothing shows " + className + ".")).worldBound;
 
