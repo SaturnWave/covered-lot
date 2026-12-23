@@ -73,6 +73,9 @@ namespace CoveredLot.Core.Pictures
         {
         }
 
+        /// <summary>"2X", on the last of the plates that play a try, which stand on the page in every state: it is lit while the try plays at twice the speed.</summary>
+        public string Fast { get; } = Copy.TwiceAsFast;
+
         /// <summary>The server is being asked: "ONE MOMENT", once it takes a while.</summary>
         public sealed class Asking : ReplayBodyPicture
         {
@@ -110,6 +113,7 @@ namespace CoveredLot.Core.Pictures
                 NoMoves = Moves.IsEmpty ? Option.Some(Copy.NoPieceLeft) : Option.None<string>();
                 CanStepBack = !watching.IsAtTheStart;
                 CanStepOn = !watching.IsOver;
+                CanPlay = !Moves.IsEmpty;
                 Play = watching.IsPlaying ? Icon.Bars : watching.IsOver ? Icon.Restart : Icon.Play;
                 IsFast = watching.IsFast;
             }
@@ -125,25 +129,37 @@ namespace CoveredLot.Core.Pictures
 
             public bool CanStepOn { get; }
 
+            /// <summary>Whether there is anything to play: the red plate takes no press on a try in which no piece left.</summary>
+            public bool CanPlay { get; }
+
             /// <summary>The mark on the red plate: two bars while it plays, which stop it, the play mark while it is stopped, and at the end the one that begins again.</summary>
             public Icon Play { get; }
 
-            /// <summary>"2X", on the plate that stays down while the try plays at twice the speed.</summary>
-            public string Fast { get; } = Copy.TwiceAsFast;
-
+            /// <summary>Whether the try plays at twice the speed.</summary>
             public bool IsFast { get; }
 
-            /// <summary>The moves in the rows the window's sheet has: as few as hold them all, and all as long but for the last.</summary>
-            public IReadOnlyList<ReadOnlyArray<ReplayMovePicture>> RowsOn(TicketForm form)
+            /// <summary>
+            /// The rows the window's sheet has for the pieces of the lot, as few as hold them, and each as long as the others: its
+            /// places in order, empty after the try's last move, so that the sheet is as large for a try that ended early.
+            /// </summary>
+            public IReadOnlyList<ReadOnlyArray<Option<ReplayMovePicture>>> RowsOn(TicketForm form)
             {
                 int most = form == TicketForm.Wide ? MostInAWideWindowsRow : MostInARow;
-                int rows = DividedUp(_pieces, most);
-                int length = DividedUp(_pieces, rows);
-                return Moves
-                    .Select((move, index) => (move, row: index / length))
-                    .GroupBy(placed => placed.row, placed => placed.move)
-                    .Select(row => ReadOnlyArray.CopyOf(row))
-                    .ToList();
+                int count = DividedUp(_pieces, most);
+                int length = DividedUp(_pieces, count);
+                var rows = new List<ReadOnlyArray<Option<ReplayMovePicture>>>(count);
+                for (int first = 0; first < count * length; first += length)
+                {
+                    var places = new Option<ReplayMovePicture>[length];
+                    for (int place = 0; place < length && first + place < Moves.Count; place++)
+                    {
+                        places[place] = Option.Some(Moves[first + place]);
+                    }
+
+                    rows.Add(ReadOnlyArray.CopyOf(places));
+                }
+
+                return rows;
             }
 
             private static ReplayMoveState StateOf(int move, int step) =>

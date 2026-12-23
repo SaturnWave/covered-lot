@@ -148,13 +148,13 @@ namespace CoveredLot.Core.Layout
 
         private static int PadOf(LotStage stage) => stage switch
         {
-            LotStage.Play or LotStage.Home => 8,
+            LotStage.Play or LotStage.Home or LotStage.Replay => 8,
             _ => throw new ArgumentOutOfRangeException(nameof(stage), "The design draws no lot on this stage."),
         };
 
         private static int FaceRoomOf(LotStage stage) => stage switch
         {
-            LotStage.Play => 22,
+            LotStage.Play or LotStage.Replay => 22,
             LotStage.Home => 12,
             _ => throw new ArgumentOutOfRangeException(nameof(stage), "The design draws no lot on this stage."),
         };

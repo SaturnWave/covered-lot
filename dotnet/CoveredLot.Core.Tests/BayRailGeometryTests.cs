@@ -100,6 +100,43 @@ namespace CoveredLot.Core.Tests
         }
 
         /// <summary>
+        /// The bays beside a lot, worked out from the prototype's layout with its vertBays on: as in the pictures of a replay on
+        /// the open inner screen (its band 88 by 489) and on a tablet held sideways (100 by 640), where the wells are as wide as
+        /// the band allows.
+        /// </summary>
+        [Fact]
+        public void Beside_a_lot_the_wells_stand_one_under_another_4_apart_as_large_as_the_band_allows_in_the_middle_of_its_height()
+        {
+            BayRailGeometry square = UprightOrFail(Band(630, 112, 88, 489), 6);
+            BayRailGeometry wide = UprightOrFail(Band(1158, 46, 100, 640), 6);
+
+            Assert.Equal("6: rail (630,112,88x488), well 76, first (636,118,76x76), last (636,518,76x76)", DescribeUpright(square));
+            Assert.Equal("6: rail (1158,86,100x560), well 88, first (1164,92,88x88), last (1164,552,88x88)", DescribeUpright(wide));
+        }
+
+        [Fact]
+        public void An_upright_rail_has_a_line_in_the_middle_of_the_gap_under_the_par_s_last_well_and_a_lying_one_a_pole()
+        {
+            BayRailGeometry upright = UprightOrFail(Band(630, 112, 88, 489), 6);
+            BayRailGeometry lying = FitOrFail(Band(16, 700, 328, 96), 6);
+
+            Assert.True(upright.IsUpright && !lying.IsUpright, "The rails are turned.");
+            Assert.Equal(new[] { "1: 196", "3: 356", "5: 516", "6: none" }, new[] { 1, 3, 5, 6 }.Select(par =>
+                Number(par) + ": " + (upright.ParLineY(par).TryGet(out VerticalPanelUnits y) ? Number(y.Value) : "none")));
+            Assert.False(upright.ParPoleX(3).HasValue, "An upright rail has a pole.");
+            Assert.False(lying.ParLineY(3).HasValue, "A lying rail has a line across it.");
+        }
+
+        [Fact]
+        public void An_upright_rail_needs_room_for_wells_of_one_unit_and_a_bay()
+        {
+            Assert.True(BayRailGeometry.FitUpright(Band(0, 0, 13, 38), 6).HasValue, "A band of 13 by 38 does not fit six wells of one unit.");
+            Assert.False(BayRailGeometry.FitUpright(Band(0, 0, 12, 38), 6).HasValue, "A band 12 wide fits a well.");
+            Assert.False(BayRailGeometry.FitUpright(Band(0, 0, 13, 37), 6).HasValue, "A band 37 high fits six wells.");
+            Assert.Throws<ArgumentOutOfRangeException>(() => BayRailGeometry.FitUpright(Band(0, 0, 88, 489), 0));
+        }
+
+        /// <summary>
         /// The overlays of the prototype's startLevel: the toast 14 units into the lot band, the fail card 120 units above
         /// the band's middle but never above 150, and the dim's opening from 6 units into the bays band: in design A's column
         /// the screen's foot from there down, the prototype's dim from the top to there.
@@ -135,6 +172,14 @@ namespace CoveredLot.Core.Tests
         private static PanelRect Band(int x, int y, int width, int height) => new(Across(x), Down(y), new PanelSize(Across(width), Down(height)));
 
         private static PanelSize Screen(int width, int height) => new(Across(width), Down(height));
+
+        private static string DescribeUpright(BayRailGeometry rail) =>
+            Number(rail.Bays) + ": rail " + Rect(rail.Rail) + ", well " + Number(rail.Well) + ", first " + Rect(rail.WellAt(0)) + ", last " + Rect(rail.WellAt(rail.Bays - 1));
+
+        private static BayRailGeometry UprightOrFail(PanelRect band, int bays) =>
+            BayRailGeometry.FitUpright(band, bays).TryGet(out BayRailGeometry? rail)
+                ? rail
+                : throw new Xunit.Sdk.XunitException(Rect(band) + ": no upright rail for " + Number(bays) + " bays.");
 
         private static BayRailGeometry FitOrFail(PanelRect band, int bays) =>
             BayRailGeometry.Fit(band, bays).TryGet(out BayRailGeometry? rail)

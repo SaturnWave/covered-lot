@@ -28,8 +28,9 @@ namespace CoveredLot.Client
         /// <param name="ink">The design's colours.</param>
         /// <param name="screenChanged">Tells the screens that a press may have changed the navigator's screen.</param>
         /// <param name="className">The page's own class, under which the sheet lays it out.</param>
-        protected DuelView(Navigator navigator, Ink ink, Action screenChanged, string className)
-            : base(ink, className)
+        /// <param name="light">Where the light on the ground falls (<see cref="PaperPage"/>).</param>
+        protected DuelView(Navigator navigator, Ink ink, Action screenChanged, string className, Drawing.Light light = Drawing.Light.High)
+            : base(ink, className, light)
         {
             Navigator = navigator;
             _screenChanged = screenChanged;
@@ -71,11 +72,17 @@ namespace CoveredLot.Client
             Update(screen);
         }
 
-        /// <summary>Another screen shows, and the page says nothing more.</summary>
+        /// <summary>Another screen shows, and the page says nothing more. Told again while it is already left, it does nothing.</summary>
         public void Leave()
         {
+            if (!_shown.HasValue)
+            {
+                return;
+            }
+
             _shown = Option.None<TScreen>();
             _asking.Stop();
+            Close();
         }
 
         protected sealed override void Reprint()
@@ -91,6 +98,11 @@ namespace CoveredLot.Client
 
         /// <summary>The player comes to the page from another screen; it is printed next.</summary>
         protected virtual void Open()
+        {
+        }
+
+        /// <summary>The player has left the page: what moves on it stops. On most pages nothing does.</summary>
+        protected virtual void Close()
         {
         }
 

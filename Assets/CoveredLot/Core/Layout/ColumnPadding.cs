@@ -71,6 +71,33 @@ namespace CoveredLot.Core.Layout
             new VerticalPanelUnits(16 + insets.Bottom.Value),
             new HorizontalPanelUnits(16 + insets.Right.Value));
 
+        /// <summary>
+        /// The padding of the page of a duel's replay (Q199; docs/design-q198/pick/replay.css), with these insets inside it: on a
+        /// phone the play screen's 30 units for the status bar, or the top inset if that is larger, and elsewhere 10 under the
+        /// top inset; 22 over the bottom one where the lot lies over the page's foot, 10 on a square window and 16 on a wide
+        /// one; and in from the sides 8 on a phone, 16 on a tall window, 22 on a wide one, and on a square one 16, or 10 held
+        /// upright.
+        /// </summary>
+        public static ColumnPadding ForReplay(WindowShape window, SafeInsets insets)
+        {
+            return window.Ticket switch
+            {
+                TicketForm.Phone or TicketForm.Split => In(Math.Max(StatusBar, insets.Top.Value), foot: HomeIndicator, sides: 8),
+                TicketForm.Tall => In(UnderTheInset(), foot: HomeIndicator, sides: 16),
+                TicketForm.Square => In(UnderTheInset(), foot: 10, sides: window.FoldsDownTheMiddle ? 10 : 16),
+                TicketForm.Wide => In(UnderTheInset(), foot: 16, sides: 22),
+                _ => throw new ArgumentOutOfRangeException(nameof(window), window.Ticket, "The page of a replay has no layout for this form."),
+            };
+
+            int UnderTheInset() => 10 + insets.Top.Value;
+
+            ColumnPadding In(int top, int foot, int sides) => new ColumnPadding(
+                new VerticalPanelUnits(top),
+                new HorizontalPanelUnits(sides + insets.Left.Value),
+                new VerticalPanelUnits(foot + insets.Bottom.Value),
+                new HorizontalPanelUnits(sides + insets.Right.Value));
+        }
+
         /// <summary>Design C's home (Q180): 10 units under the top inset, 16 over the bottom one, and this many in from the sides.</summary>
         private static ColumnPadding UnderTheBar(SafeInsets insets, int sides) => new ColumnPadding(
             new VerticalPanelUnits(10 + insets.Top.Value),

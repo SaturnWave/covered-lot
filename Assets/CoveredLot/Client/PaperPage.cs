@@ -13,13 +13,16 @@ namespace CoveredLot.Client
     /// </summary>
     public abstract class PaperPage : VisualElement
     {
-        private readonly Backdrop _backdrop = new(Drawing.Light.High);
+        private readonly Backdrop _backdrop;
+        private SafeInsets _insets;
 
         /// <param name="ink">The design's colours.</param>
         /// <param name="className">The page's own class, under which the sheet lays it out.</param>
-        protected PaperPage(Ink ink, string className)
+        /// <param name="light">Where the light on the ground falls: from over a page of paper, or on a lot that is played there.</param>
+        protected PaperPage(Ink ink, string className, Drawing.Light light = Drawing.Light.High)
         {
             Ink = ink;
+            _backdrop = new Backdrop(light);
             AddToClassList(StyleNames.View);
             AddToClassList(StyleNames.PaperPage);
             AddToClassList(className);
@@ -51,18 +54,23 @@ namespace CoveredLot.Client
             Window = shape;
             PaperSize.SetOn(this, shape.Ticket);
             EnableInClassList(StyleNames.FoldAcross, shape.FoldsAcrossTheMiddle);
+            Pad(_insets);
             Reprint();
         }
 
         /// <summary>Keeps the page inside the display's safe area; its ground stays full-bleed.</summary>
         public void Pad(SafeInsets insets)
         {
-            Padding = ColumnPadding.ForTicket(insets);
+            _insets = insets;
+            Padding = PaddingIn(Window, insets);
             PadColumn();
             Repad(insets);
         }
 
         public void InkResolved() => _backdrop.Paint(Ink);
+
+        /// <summary>The column's padding in this window with these insets inside it: the tickets', the same in every window, but on a page that is no ticket.</summary>
+        protected virtual ColumnPadding PaddingIn(WindowShape window, SafeInsets insets) => ColumnPadding.ForTicket(insets);
 
         /// <summary>Prints what the page shows anew, for <see cref="Window"/>; a page that shows nothing yet prints nothing.</summary>
         protected abstract void Reprint();

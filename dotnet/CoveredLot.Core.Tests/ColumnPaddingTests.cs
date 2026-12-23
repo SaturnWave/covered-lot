@@ -85,6 +85,32 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("top 55, left 26, bottom 40, right 22", Padding(padding));
         }
 
+        /// <summary>The page of a duel's replay, as docs/design-q198/pick/replay.css pads its screen in the six windows of the design's pictures.</summary>
+        [Theory]
+        [InlineData(360, 808, 51, 0, "top 51, left 8, bottom 22, right 8")]
+        [InlineData(396, 800, 24, 52, "top 30, left 8, bottom 74, right 8")]
+        [InlineData(500, 800, 0, 40, "top 10, left 16, bottom 62, right 16")]
+        [InlineData(772, 800, 0, 52, "top 10, left 10, bottom 62, right 10")]
+        [InlineData(829, 800, 0, 52, "top 10, left 16, bottom 62, right 16")]
+        [InlineData(1280, 800, 0, 40, "top 10, left 22, bottom 56, right 22")]
+        public void A_replay_keeps_the_play_screens_room_for_the_status_bar_on_a_phone_and_10_under_the_top_elsewhere(
+            int width, int height, int top, int bottom, string expected)
+        {
+            WindowShape window = WindowShape.Of(new PanelSize(Across(width), Down(height)));
+
+            ColumnPadding padding = ColumnPadding.ForReplay(window, InsetsOf(width, height, top, bottom));
+
+            Assert.Equal(expected, Padding(padding));
+        }
+
+        [Fact]
+        public void A_replay_adds_the_side_insets_to_its_own()
+        {
+            ColumnPadding padding = ColumnPadding.ForReplay(WindowShape.PhoneUpright, InsetsOf(360, 808, top: 51, left: 10, right: 6));
+
+            Assert.Equal("top 51, left 18, bottom 22, right 14", Padding(padding));
+        }
+
         /// <summary>The insets of a screen of one pixel a unit whose safe area leaves this many pixels outside it on each side.</summary>
         private static SafeInsets InsetsOf(int width, int height, int top = 0, int bottom = 0, int left = 0, int right = 0)
         {

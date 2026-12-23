@@ -106,6 +106,7 @@
     --cl-gleam-16: rgba(255, 255, 255, 0.16);
     --cl-gleam-28: rgba(255, 255, 255, 0.28);
     --cl-gleam-30: rgba(255, 255, 255, 0.3);
+    --cl-gleam-55: rgba(255, 255, 255, 0.55);
     --cl-dim: rgba(10, 9, 8, 0.5);
     --cl-ticket: #f3f2f2;
     --cl-ticket-dash: #bab6b6;
@@ -12108,4 +12109,351 @@ Label.cl-code-cell {
 
 .cl-paper-wide .cl-board-mine-say > .cl-line {
     height: 28.6px;
+}
+
+/* ================ A duel's replay (Q199; docs/design-q198/pick/replay.html and replay.css) ================ */
+
+/* The bar holds the plate with the player's name in place of a page's title. */
+.cl-replay .cl-rules-title {
+    display: none;
+}
+
+/* The room that the page's print leaves the lot and the bays, which Core's ReplayTable places in it. On a wide window it is
+   the whole page, from under the bar on, and the column at its left holds the print. */
+.cl-replay-table {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-wide .cl-replay-table {
+    margin-top: -58px;
+    flex-direction: row;
+}
+
+.cl-replay-side {
+    width: 386px;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+/* ---------------- Whose try it is ---------------- */
+
+.cl-replay-title > .cl-plate-face {
+    padding: 0 10px;
+    flex-direction: column;
+}
+
+.cl-paper-bar > .cl-plate.cl-replay-title {
+    width: auto;
+    height: 58px;
+    margin-left: 8px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-replay-side > .cl-replay-title {
+    height: 231px;
+    margin-top: 66px;
+}
+
+.cl-paper-square .cl-replay-title > .cl-plate-face {
+    padding: 0 24px;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.cl-paper-wide .cl-replay-title > .cl-plate-face {
+    padding: 0 26px;
+    align-items: flex-start;
+}
+
+/* The name's place: as wide as the plate, on an inner screen held upright as far as its fold. */
+.cl-replay-name-place {
+    align-self: stretch;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.cl-paper-large .cl-replay-name-place {
+    justify-content: flex-start;
+}
+
+.cl-paper-square .cl-replay-name-place {
+    width: 286px;
+    align-self: center;
+}
+
+.cl-fold-across .cl-replay-name-place {
+    width: auto;
+    margin-right: 24px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-replay-name {
+    align-items: flex-start;
+}
+
+.cl-paper-large .cl-replay-name {
+    transform-origin: left center;
+}
+
+/* A word of the name, or the whole of it, and the last one with the player's sign after it. */
+.cl-replay-name-line {
+    height: 14.6px;
+    margin-right: -0.2px;
+    flex-shrink: 0;
+    font-size: 20px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-paper-square .cl-replay-name-line {
+    height: 19.7px;
+    margin-right: -0.27px;
+    font-size: 27px;
+}
+
+.cl-paper-wide .cl-replay-name-line {
+    height: 55.8px;
+    margin-right: -0.62px;
+    font-size: 62px;
+}
+
+.cl-replay-name-end {
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-paper-wide .cl-replay-name-end {
+    align-items: flex-end;
+}
+
+.cl-replay-sign {
+    margin-left: 9px;
+    flex-shrink: 0;
+}
+
+.cl-paper-square .cl-replay-sign {
+    margin-left: 12px;
+}
+
+.cl-paper-wide .cl-replay-sign {
+    margin-left: 16px;
+}
+
+/* What the try came to, and the lot's par beside it. */
+.cl-replay-result {
+    margin-top: 8px;
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.cl-paper-square .cl-replay-result {
+    margin-top: 0;
+}
+
+.cl-paper-wide .cl-replay-result {
+    margin-top: 30px;
+}
+
+.cl-replay-try,
+.cl-replay-par {
+    height: 8.76px;
+    margin-right: -1.44px;
+    font-size: 12px;
+    letter-spacing: 12px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-replay-par {
+    margin-left: 14px;
+    color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
+}
+
+.cl-paper-square .cl-replay-try,
+.cl-paper-square .cl-replay-par {
+    height: 12.41px;
+    margin-right: -1.36px;
+    font-size: 17px;
+    letter-spacing: 8px;
+}
+
+.cl-paper-square .cl-replay-par {
+    margin-left: 18px;
+}
+
+.cl-paper-wide .cl-replay-try,
+.cl-paper-wide .cl-replay-par {
+    height: 17.52px;
+    margin-right: -0.96px;
+    font-size: 24px;
+    letter-spacing: 4px;
+}
+
+.cl-paper-wide .cl-replay-par {
+    margin-left: 22px;
+}
+
+/* ---------------- The sheet of the moves ---------------- */
+
+/* The sheet with the plates on its foot; on a square window one on each side of the fold. */
+.cl-replay-foot {
+    flex-shrink: 0;
+}
+
+.cl-paper-square .cl-replay-foot {
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-replay-moves {
+    flex-shrink: 0;
+}
+
+.cl-paper-square .cl-replay-moves {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+/* The sheet is as high without a try as with the rows of one. */
+.cl-replay-paper {
+    min-height: 107px;
+    padding: 14px 19px 40px 19px;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-paper-split .cl-replay-paper {
+    min-height: 111px;
+}
+
+.cl-paper-tall .cl-replay-paper {
+    min-height: 111px;
+    padding: 11px 26px 38px 26px;
+}
+
+.cl-paper-square .cl-replay-paper {
+    min-height: 73px;
+    padding: 9px 19px;
+}
+
+.cl-paper-wide .cl-replay-paper {
+    min-height: 218px;
+    padding: 24px 28px 54px 28px;
+}
+
+.cl-replay-row {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.cl-replay-row-next {
+    margin-top: 9px;
+}
+
+.cl-paper-tall .cl-replay-row-next {
+    margin-top: 8px;
+}
+
+.cl-paper-square .cl-replay-row-next {
+    margin-top: 7px;
+}
+
+.cl-paper-wide .cl-replay-row-next {
+    margin-top: 16px;
+}
+
+/* A piece's place, and a piece that is still in the lot. */
+.cl-replay-move {
+    flex-shrink: 0;
+}
+
+.cl-replay-move-to-come {
+    opacity: 0.32;
+}
+
+/* A try in which no piece left, and a sheet that waits for the server. */
+.cl-replay-say,
+.cl-replay-word {
+    flex-grow: 1;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+}
+
+.cl-replay-say {
+    font-size: 14px;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-paper-wide .cl-replay-say {
+    font-size: 18px;
+}
+
+.cl-replay-word {
+    font-size: 24px;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-paper-wide .cl-replay-word {
+    font-size: 34px;
+}
+
+/* ---------------- The plates that play it ---------------- */
+
+.cl-replay-plates {
+    margin: -28px 0 0 -8px;
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+/* The row reaches 8 past its plates, so a basis of 8 leaves the plates as wide as the sheet. */
+.cl-paper-square .cl-replay-plates {
+    margin: 0 0 0 16px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 8px;
+}
+
+.cl-replay-plate {
+    height: 69px;
+    margin-left: 8px;
+    flex-grow: 62;
+    flex-shrink: 1;
+    flex-basis: 0;
+    --cl-drop: rgba(0, 0, 0, 0.4);
+    --cl-drop-y: 10;
+    --cl-drop-blur: 12;
+}
+
+.cl-replay-go {
+    flex-grow: 134;
+    --cl-drop: rgba(0, 0, 0, 0.45);
+    --cl-drop-y: 12;
+    --cl-drop-blur: 14;
+}
+
+.cl-replay-fast {
+    height: 21px;
+    font-size: 21px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-tone-on .cl-replay-fast {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
 }

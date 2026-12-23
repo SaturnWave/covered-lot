@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using CoveredLot.Core.Settings;
 using UnityEngine;
+using Motion = CoveredLot.Core.Settings.Motion;
 
 namespace CoveredLot.Client.Drawing
 {
@@ -130,6 +132,13 @@ namespace CoveredLot.Client.Drawing
 
         /// <summary>Whether nothing runs: no tween and no routine.</summary>
         public bool IsIdle => _tweens.Count == 0 && _routines.Count == 0;
+
+        /// <summary>Takes the speed and the motion that the player has set.</summary>
+        public void Follow(PlaySettings settings)
+        {
+            Speed = settings.Speed.Percent / 100f;
+            Reduced = settings.Motion == Motion.Reduced;
+        }
 
         /// <summary>Starts a tween of this many milliseconds (as designed, before the speed), stepped from the next frame.</summary>
         public Tween Run(float milliseconds, Action<float, float>? step, Curve curve)

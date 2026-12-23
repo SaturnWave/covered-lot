@@ -109,6 +109,9 @@ namespace CoveredLot.Client.Stage
         private Option<BayRailGeometry> _bayRail;
         private int _flyingCount;
 
+        /// <summary>How many pieces are about to leave whose taps the session has taken (<see cref="PlayOut"/>).</summary>
+        private int _settingOut;
+
         /// <summary>The state of the stage's scatter (<see cref="Scatter"/>).</summary>
         private uint _scatter = 0x9E3779B9u;
         private int _clearing;
@@ -125,7 +128,7 @@ namespace CoveredLot.Client.Stage
         /// <param name="ink">The shared ink.</param>
         /// <param name="clock">The clock the stage's motions run on.</param>
         /// <param name="events">What the stage tells its screen.</param>
-        /// <param name="interactive">Whether a player can touch the pieces; the home screen's attract lot is not.</param>
+        /// <param name="interactive">Whether a player can touch the pieces, which they cannot in the home screen's attract lot and in a replay.</param>
         public LotScene(Ink ink, MotionClock clock, IStageEvents events, bool interactive)
         {
             _ink = ink;
@@ -229,7 +232,7 @@ namespace CoveredLot.Client.Stage
             _ending = true;
             Ended = true;
             Finished = true;
-            if (_session.Outcome is Outcome.Failed)
+            if (_session.Outcome is Outcome.Failed && !IsReplay)
             {
                 FadeLayers(FailDim);
             }
@@ -371,6 +374,28 @@ namespace CoveredLot.Client.Stage
         /// <summary>Plays the pieces out in this order, one every gap, as the home screen's attract lot does (the prototype's autoplay).</summary>
         public Routine Autoplay(IReadOnlyList<PieceId> order, float gap) => _clock.Start(AutoplayRoutine(order, gap));
 
+        /// <summary>
+        /// Plays a piece out as the autoplay does, but one whose tap the session has taken already: a replay's page steps
+        /// through the try itself, and may send the next piece off while this one still flies.
+        /// </summary>
+        public void PlayOut(TapFeedback.Moved moved)
+        {
+            if (Find(moved.Piece) is { Gone: false } piece)
+            {
+                _clock.Start(PlayOutRoutine(piece, moved));
+            }
+        }
+
+        /// <summary>Drops one piece into the lot as the start drops them all: the one that a replay's step back has put there again.</summary>
+        public void DropBackIn(PieceId id)
+        {
+            if (Find(id) is { Gone: false } piece)
+            {
+                Raise(piece.Figure);
+                _clock.Start(DropIn(piece.Figure, delay: 0f));
+            }
+        }
+
         /// <summary>Whether the level's end has been told (<see cref="IStageEvents.Ended"/>); a win's replay may still be playing.</summary>
         public bool Ended { get; private set; }
 
@@ -378,6 +403,9 @@ namespace CoveredLot.Client.Stage
         public bool Finished { get; private set; }
 
         private float Depth => _geometry.TryGet(out LotGeometry? geometry) ? geometry.Depth : 6f;
+
+        /// <summary>Whether the lot is only watched: it then shows no clues, and at its end the lot stays as the try left it.</summary>
+        private bool IsReplay => _stageKind == LotStage.Replay;
 
         /// <summary>
         /// Fades the layers a lost level dims under its card (the prototype's pieces, ghosts, links, pillars and marks), each
@@ -412,6 +440,7 @@ namespace CoveredLot.Client.Stage
             _all.Clear();
             _slots.Clear();
             _flyingCount = 0;
+            _settingOut = 0;
             _clearing = 0;
             ClearBlocker();
             _highlighted = Option.None<ColourId>();
@@ -426,7 +455,7 @@ namespace CoveredLot.Client.Stage
             BoardPicture board = BoardPicture.Of(session);
             HudPicture hud = HudPicture.Of(session);
             _geometry = LotGeometry.Fit(lotBand, board.Size, _stageKind);
-            _bayRail = BayRailGeometry.Fit(baysBand, hud.Bays.Count);
+            _bayRail = RailIn(baysBand, hud.Bays.Count);
             if (!_geometry.TryGet(out LotGeometry? geometry) || !_bayRail.TryGet(out BayRailGeometry? rail))
             {
                 return;
@@ -441,9 +470,9 @@ namespace CoveredLot.Client.Stage
             }
 
             _pillars.Show(geometry, pillarCells);
-            _links.Show(geometry, board.AheadLinks);
+            _links.Show(geometry, IsReplay ? ReadOnlyArray.Empty<AheadLinkPicture>() : board.AheadLinks);
             _links.style.opacity = 1f;
-            _rail.Show(rail, rail.ParPoleX(session.Entry.PeakPar.Bays.Value), Copy.ParFlag);
+            _rail.Show(rail, session.Entry.PeakPar.Bays.Value, Copy.ParFlag);
             bool coveredLevel = session.Entry.Level.IsCoveredLevel;
             foreach (TilePicture tile in board.Tiles)
             {
@@ -499,6 +528,13 @@ namespace CoveredLot.Client.Stage
             _events.FreeChanged(FreeCount());
         }
 
+        /// <summary>
+        /// The bays' rail in its band. A replay has it beside the lot on the wider windows, in a band higher than it is wide
+        /// (<see cref="ReplayTable"/>), where it stands upright.
+        /// </summary>
+        private Option<BayRailGeometry> RailIn(PanelRect band, int bays) =>
+            IsReplay && band.Size.Height.Value > band.Size.Width.Value ? BayRailGeometry.FitUpright(band, bays) : BayRailGeometry.Fit(band, bays);
+
         private Piece MakePiece(PieceId id, GridBox box, Facing facing, Option<ClueNumber> badge, LotGeometry geometry, bool startsCovered)
         {
             PanelRect rect = geometry.PieceRect(box);
@@ -513,7 +549,8 @@ namespace CoveredLot.Client.Stage
                 Facing.East => new Vector2(-back, 0f),
                 _ => new Vector2(back, 0f),
             };
-            var piece = new Piece(id, box, facing, vertical, rest, backOffset, badge.TryGet(out ClueNumber number) ? Option.Some(number.Text) : Option.None<string>())
+            Option<string> tag = !IsReplay && badge.TryGet(out ClueNumber number) ? Option.Some(number.Text) : Option.None<string>();
+            var piece = new Piece(id, box, facing, vertical, rest, backOffset, tag)
             {
                 StartsCovered = startsCovered,
             };
@@ -1166,9 +1203,7 @@ namespace CoveredLot.Client.Stage
             List<Piece> pieces = _all.Where(piece => !piece.Gone).OrderBy(piece => piece.Box.Row.Value + piece.Box.Column.Value).ToList();
             foreach (Piece piece in pieces)
             {
-                piece.Figure.Opacity = 0f;
-                piece.Figure.Lift = 22f;
-                piece.Figure.Shape();
+                Raise(piece.Figure);
             }
 
             _links.style.opacity = 0f;
@@ -1180,6 +1215,14 @@ namespace CoveredLot.Client.Stage
 
             yield return MotionClock.All(drops);
             yield return _clock.Run(220, (t, _) => _links.style.opacity = t, Curve.Linear);
+        }
+
+        /// <summary>A piece about to drop in: unseen, over its place.</summary>
+        private static void Raise(PieceFigure figure)
+        {
+            figure.Opacity = 0f;
+            figure.Lift = 22f;
+            figure.Shape();
         }
 
         private IEnumerator<Cue> DropIn(PieceFigure figure, float delay)
@@ -1352,13 +1395,16 @@ namespace CoveredLot.Client.Stage
             Vector2 target = WellCentre(rail, Math.Max(0, _slots.IndexOf(entry)));
             float duration = Mathf.Min(600f, Mathf.Max(320f, 250f + (Vector2.Distance(target, new Vector2(x0, y0)) * 0.45f)));
             float spin = (d.x != 0f ? d.x : d.y) * 14f;
+
+            // The piece comes down on a lying rail, and in from the lot's side on an upright one (the prototype's fly).
+            Vector2 beforeTheWell = rail.IsUpright ? new Vector2(-100f, -30f) : new Vector2(0f, -130f);
             figure.ClearExtras();
             yield return _clock.Run(
                 duration,
                 (t, raw) =>
                 {
                     Vector2 well = WellCentre(rail, Math.Max(0, _slots.IndexOf(entry)));
-                    var p2 = new Vector2(well.x, well.y - 130f);
+                    Vector2 p2 = well + beforeTheWell;
                     float u = 1f - t;
                     figure.X = (u * u * u * x0) + (3f * u * u * t * p1.x) + (3f * u * t * t * p2.x) + (t * t * t * well.x);
                     figure.Y = (u * u * u * y0) + (3f * u * u * t * p1.y) + (3f * u * t * t * p2.y) + (t * t * t * well.y);
@@ -1534,13 +1580,32 @@ namespace CoveredLot.Client.Stage
 
         private void CheckEnd()
         {
-            if (_ending || _flyingCount > 0 || _clearing > 0 || _session is null || _session.Outcome is Outcome.InPlay)
+            if (_ending || _settingOut > 0 || _flyingCount > 0 || _clearing > 0 || _session is null || _session.Outcome is Outcome.InPlay)
             {
                 return;
             }
 
             _ending = true;
-            _clock.Start(_session.Outcome is Outcome.Won ? WinSequence() : FailSequence());
+            if (_session.Outcome is Outcome.Failed)
+            {
+                _clock.Start(FailSequence());
+            }
+            else if (IsReplay)
+            {
+                TellTheEnd(won: true);
+            }
+            else
+            {
+                _clock.Start(WinSequence());
+            }
+        }
+
+        /// <summary>The level has ended, and nothing more plays.</summary>
+        private void TellTheEnd(bool won)
+        {
+            Ended = true;
+            Finished = true;
+            _events.Ended(won);
         }
 
         private IEnumerator<Cue> FailSequence()
@@ -1549,10 +1614,12 @@ namespace CoveredLot.Client.Stage
             int full = _slots.Count;
             Shake(5f, 340f);
             yield return _clock.Run(520, (_, raw) => _rail.Flash(full, 0.5f + (0.5f * Mathf.Cos(Mathf.PI * 4f * raw))), Curve.Linear);
-            yield return _clock.Run(300, (t, _) => FadeLayers(1f - ((1f - FailDim) * t)), Curve.Standard);
-            Ended = true;
-            Finished = true;
-            _events.Ended(won: false);
+            if (!IsReplay)
+            {
+                yield return _clock.Run(300, (t, _) => FadeLayers(1f - ((1f - FailDim) * t)), Curve.Standard);
+            }
+
+            TellTheEnd(won: false);
         }
 
         private IEnumerator<Cue> WinSequence()
@@ -1644,9 +1711,11 @@ namespace CoveredLot.Client.Stage
                     continue;
                 }
 
-                TouchAt(new Vector2(piece.Figure.X, piece.Figure.Y));
-                yield return LiftTo(piece.Figure, -2f, 70f);
-                yield return _clock.Run(120, (t, _) => SetOff(piece, 18f * t), Curve.Decelerate);
+                foreach (Cue motion in SetOut(piece))
+                {
+                    yield return motion;
+                }
+
                 TapFeedback feedback = _events.Tap(piece.Id);
                 if (feedback is TapFeedback.Moved moved)
                 {
@@ -1655,6 +1724,26 @@ namespace CoveredLot.Client.Stage
             }
 
             _auto = false;
+        }
+
+        private IEnumerator<Cue> PlayOutRoutine(Piece piece, TapFeedback.Moved moved)
+        {
+            _settingOut++;
+            foreach (Cue motion in SetOut(piece))
+            {
+                yield return motion;
+            }
+
+            _settingOut--;
+            _clock.Start(Exit(piece, moved));
+        }
+
+        /// <summary>How a piece leaves that no player slides: a touch on it, and the first of its slide.</summary>
+        private IEnumerable<Cue> SetOut(Piece piece)
+        {
+            TouchAt(new Vector2(piece.Figure.X, piece.Figure.Y));
+            yield return LiftTo(piece.Figure, -2f, 70f);
+            yield return _clock.Run(120, (t, _) => SetOff(piece, 18f * t), Curve.Decelerate);
         }
 
         private IEnumerator<Cue> PulsePick(int pulse)

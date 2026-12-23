@@ -181,18 +181,19 @@ namespace CoveredLot.Core.Tests
                 Page().Moves.Select(move => move.Swatch));
         }
 
-        /// <summary>A lot's rows are as long for a try that ended early as for one that solved it, so that the two sheets look alike.</summary>
+        /// <summary>A lot's rows are as many and as long for a try that ended early as for one that solved it, so that the two sheets look alike.</summary>
         [Theory]
         [InlineData(TicketForm.Phone)]
         [InlineData(TicketForm.Wide)]
-        public void The_rows_of_a_try_that_ended_early_are_as_long_as_a_solved_one_s(TicketForm form)
+        public void The_rows_of_a_try_that_ended_early_are_those_of_a_solved_one(TicketForm form)
         {
             _ = Solved();
-            int solved = Page().RowsOn(form)[0].Count;
-            Watching watching = Own(session => LotPlays.PlayTheFirst(solved + 1, session));
+            int[] solved = Page().RowsOn(form).Select(row => row.Count).ToArray();
+            Watching watching = Own(session => LotPlays.PlayTheFirst(3, session));
 
-            Assert.True(solved < watching.Try.Entry.Level.VehicleCount);
-            Assert.Equal(new[] { solved, 1 }, Page().RowsOn(form).Select(row => row.Count));
+            Assert.True(solved.Sum() >= watching.Try.Entry.Level.VehicleCount, "The rows have no place for every piece.");
+            Assert.Equal(solved, Page().RowsOn(form).Select(row => row.Count));
+            Assert.Equal("..." + new string('_', solved.Sum() - 3), string.Concat(Page().RowsOn(form).Select(DuelWords.Of)));
         }
 
         /// <summary>A try given up before its first move is a try all the same: nothing plays, and the sheet says why.</summary>
@@ -204,8 +205,8 @@ namespace CoveredLot.Core.Tests
             watching.PlayOrStop();
 
             Assert.Equal((0, false), (watching.Step, watching.IsPlaying));
-            Assert.Equal(("", "No piece left the lot.", "(OneBack) Restart (OneOn) 2X"), (DuelWords.Of(page.Moves), DuelWords.Or(page.NoMoves), DuelWords.PlatesOf(page)));
-            Assert.Empty(page.RowsOn(TicketForm.Phone));
+            Assert.Equal(("", "No piece left the lot.", "(OneBack) (Restart) (OneOn) 2X"), (DuelWords.Of(page.Moves), DuelWords.Or(page.NoMoves), DuelWords.PlatesOf(page)));
+            Assert.All(page.RowsOn(TicketForm.Phone), row => Assert.DoesNotContain(row, place => place.HasValue));
         }
 
         [Fact]

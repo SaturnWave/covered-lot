@@ -123,6 +123,8 @@ namespace CoveredLot.Client.Drawing
 
         public Color Gleam30 { get; private set; }
 
+        public Color Gleam55 { get; private set; }
+
         public Color TicketDash { get; private set; }
 
         /// <summary>The edge of a paper ticket, seen under it.</summary>
@@ -264,6 +266,7 @@ namespace CoveredLot.Client.Drawing
             Dust = Get(style, "dust", missing);
             GhostLine = Get(style, "ghost-line", missing);
             Gleam30 = Get(style, "gleam-30", missing);
+            Gleam55 = Get(style, "gleam-55", missing);
             TicketDash = Get(style, "ticket-dash", missing);
             PaperSide = Get(style, "paper-side", missing);
             DullPaper = Get(style, "dull-paper", missing);

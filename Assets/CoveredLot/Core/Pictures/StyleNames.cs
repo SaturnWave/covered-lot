@@ -1009,6 +1009,39 @@ namespace CoveredLot.Core.Pictures
         public const string BoardMineWhy = "cl-board-mine-why";
         public const string BoardMineSay = "cl-board-mine-say";
 
+        /// <summary>A duel's replay (Q199): the page, the room of its lot and bays, a wide window's column beside them, and its foot, with the sheet and the plates.</summary>
+        public const string Replay = "cl-replay";
+        public const string ReplayTable = "cl-replay-table";
+        public const string ReplaySide = "cl-replay-side";
+        public const string ReplayFoot = "cl-replay-foot";
+
+        /// <summary>The plate that says whose try it is: the name's place, the name, each line of it, the last with the player's sign, and what the try came to beside the lot's par.</summary>
+        public const string ReplayTitle = "cl-replay-title";
+        public const string ReplayNamePlace = "cl-replay-name-place";
+        public const string ReplayName = "cl-replay-name";
+        public const string ReplayNameLine = "cl-replay-name-line";
+        public const string ReplayNameEnd = "cl-replay-name-end";
+        public const string ReplaySign = "cl-replay-sign";
+        public const string ReplayResult = "cl-replay-result";
+        public const string ReplayTry = "cl-replay-try";
+        public const string ReplayPar = "cl-replay-par";
+
+        /// <summary>The sheet of its moves: the paper, a row, one after another, a piece's place, a piece that is still in the lot, a sentence in place of the rows, and a word on the blank sheet.</summary>
+        public const string ReplayMoves = "cl-replay-moves";
+        public const string ReplayPaper = "cl-replay-paper";
+        public const string ReplayRow = "cl-replay-row";
+        public const string ReplayRowNext = "cl-replay-row-next";
+        public const string ReplayMove = "cl-replay-move";
+        public const string ReplayMoveToCome = "cl-replay-move-to-come";
+        public const string ReplaySay = "cl-replay-say";
+        public const string ReplayWord = "cl-replay-word";
+
+        /// <summary>The plates that play it: their row, a plate, the red one, and the word on the last.</summary>
+        public const string ReplayPlates = "cl-replay-plates";
+        public const string ReplayPlate = "cl-replay-plate";
+        public const string ReplayGo = "cl-replay-go";
+        public const string ReplayFast = "cl-replay-fast";
+
         /// <summary>The home on an inner screen held sideways, whose fold runs across the middle.</summary>
         public const string FoldAcross = "cl-fold-across";
 

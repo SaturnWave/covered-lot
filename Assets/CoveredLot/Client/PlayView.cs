@@ -1108,8 +1108,8 @@ namespace CoveredLot.Client
         /// </summary>
         private void Measure()
         {
-            _lotRect = RectOf(_lotBand);
-            _baysRect = RectOf(_baysBand);
+            _lotRect = StageBand.RectIn(_column, _lotBand);
+            _baysRect = StageBand.RectIn(_column, _baysBand);
             if (_lotRect.TryGet(out PanelRect lot) && _baysRect.TryGet(out PanelRect bays))
             {
                 var screen = new PanelSize(new HorizontalPanelUnits(Whole.Floor(_column.layout.width)), new VerticalPanelUnits(Whole.Floor(_column.layout.height)));
@@ -1121,7 +1121,7 @@ namespace CoveredLot.Client
                 _surveyCard.style.top = overlays.FailCardTop.Value;
                 _dim.Light(overlays.Lit);
                 PlaceLanes(lot);
-                if (_loaded && _session is not null && !(Same(_laidLot, lot) && Same(_laidBays, bays)))
+                if (_loaded && _session is not null && !(StageBand.IsWhereItWas(_laidLot, lot) && StageBand.IsWhereItWas(_laidBays, bays)))
                 {
                     _laidLot = Option.Some(lot);
                     _laidBays = Option.Some(bays);
@@ -1155,12 +1155,6 @@ namespace CoveredLot.Client
             }
         }
 
-        /// <summary>Whether the lot was laid out in a band at exactly this place and size.</summary>
-        private static bool Same(Option<PanelRect> laid, PanelRect band) =>
-            laid.TryGet(out PanelRect was)
-            && was.X.Value == band.X.Value && was.Y.Value == band.Y.Value
-            && was.Size.Width.Value == band.Size.Width.Value && was.Size.Height.Value == band.Size.Height.Value;
-
         /// <summary>
         /// Loads the session's lot, with its pieces dropping in, once both bands are laid out and the lot's band has been
         /// given the height worked out for this lot (a band still at an earlier height would change in the next layout, and
@@ -1179,37 +1173,6 @@ namespace CoveredLot.Client
             _laidBays = Option.Some(bays);
             _scene.Load(_session, lot, bays, LotStage.Play, intro: true);
             Paint(_session);
-        }
-
-        /// <summary>
-        /// A band's rect in the column, where the scene and the overlays stand: its layout's offsets added up through the
-        /// pieces that hold it (design B nests the bands in its row, its column and its panel). The offsets leave out the
-        /// screen host's grow and shrink as a screen comes in, which the column shares with the scene.
-        /// </summary>
-        private Option<PanelRect> RectOf(VisualElement band)
-        {
-            Rect rect = band.layout;
-            if (!(rect.width > 0f && rect.height > 0f) || float.IsNaN(rect.x) || float.IsNaN(rect.y))
-            {
-                // Not laid out yet, or hidden: an element's layout is NaN before its first layout.
-                return Option.None<PanelRect>();
-            }
-
-            Vector2 at = rect.position;
-            for (VisualElement? holder = band.hierarchy.parent; holder is not null && holder != _column; holder = holder.hierarchy.parent)
-            {
-                at += holder.layout.position;
-            }
-
-            if (float.IsNaN(at.x) || float.IsNaN(at.y))
-            {
-                return Option.None<PanelRect>();
-            }
-
-            return Option.Some(new PanelRect(
-                new HorizontalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(at.x))),
-                new VerticalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(at.y))),
-                new PanelSize(new HorizontalPanelUnits(Mathf.RoundToInt(rect.width)), new VerticalPanelUnits(Mathf.RoundToInt(rect.height)))));
         }
 
         // ----- buttons -----

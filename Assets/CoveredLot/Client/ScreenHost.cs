@@ -13,7 +13,6 @@ using CoveredLot.Core.Settings;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
-using Motion = CoveredLot.Core.Settings.Motion;
 
 namespace CoveredLot.Client
 {
@@ -62,6 +61,7 @@ namespace CoveredLot.Client
         private readonly TypingCodeView _typingCode;
         private readonly DuelEndedView _duelEnded;
         private readonly RatingBoardView _ratingBoard;
+        private readonly ReplayView _replay;
 
         /// <summary>The pages printed on paper, which are all shaped and padded alike.</summary>
         private readonly PaperPage[] _papers;
@@ -165,9 +165,11 @@ namespace CoveredLot.Client
             _typingCode = new TypingCodeView(navigator, _ink, Repaint, texts);
             _duelEnded = new DuelEndedView(navigator, _ink, Repaint);
             _ratingBoard = new RatingBoardView(navigator, _ink, Repaint);
+            _replay = new ReplayView(navigator, _ink, Repaint);
             _papers = new PaperPage[]
             {
                 _daily, _league, _leagueIntro, _leagueClosed, _duels, _friendDuel, _codeToSend, _typingCode, _duelEnded, _ratingBoard,
+                _replay,
             };
             _rules = new RulesView(_ink, HideRules);
             _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData);
@@ -252,6 +254,9 @@ namespace CoveredLot.Client
 
         /// <summary>The rating board's page (Q194).</summary>
         public RatingBoardView RatingBoard => _ratingBoard;
+
+        /// <summary>The page on which a try of a duel is watched (Q199).</summary>
+        public ReplayView Replay => _replay;
 
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
         public Option<PlayDataView> DataView => _dataView;
@@ -353,6 +358,9 @@ namespace CoveredLot.Client
                 case AppScreen.RatingBoard board when screenShown:
                     _ratingBoard.Show(board);
                     break;
+                case AppScreen.Replay replay when screenShown:
+                    _replay.Show(replay);
+                    break;
                 case AppScreen.PlayingDaily playing when screenShown:
                     _play.Show(playing.Play.Session);
                     break;
@@ -396,6 +404,11 @@ namespace CoveredLot.Client
             if (next != _ratingBoard)
             {
                 _ratingBoard.Leave();
+            }
+
+            if (next != _replay)
+            {
+                _replay.Leave();
             }
 
             Change(next);
@@ -537,6 +550,7 @@ namespace CoveredLot.Client
             _uiClock.Advance(milliseconds);
             _homeClock.Advance(milliseconds);
             _attractClock.Advance(milliseconds);
+            _replay.Advance(milliseconds);
             _screenClock.Advance(milliseconds);
         }
 
@@ -602,14 +616,8 @@ namespace CoveredLot.Client
         {
             PlaySettings settings = _navigator.Settings;
             _play.SlideBy = settings.SlideBy;
-            Apply(_sceneClock, settings);
-            Apply(_attractClock, settings);
-
-            static void Apply(MotionClock clock, PlaySettings kept)
-            {
-                clock.Speed = kept.Speed.Percent / 100f;
-                clock.Reduced = kept.Motion == Motion.Reduced;
-            }
+            _sceneClock.Follow(settings);
+            _attractClock.Follow(settings);
         }
 
         private VisualElement ViewOf(AppScreen screen) => screen switch
@@ -629,6 +637,7 @@ namespace CoveredLot.Client
             AppScreen.TypingCode => _typingCode,
             AppScreen.DuelEnded => _duelEnded,
             AppScreen.RatingBoard => _ratingBoard,
+            AppScreen.Replay => _replay,
             AppScreen.PlayingDaily => _play,
             _ => throw new InvalidOperationException("The screen host has no view for this kind of app screen."),
         };

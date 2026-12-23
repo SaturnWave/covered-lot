@@ -267,12 +267,12 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((false, false), (body.NoMoves.HasValue, page.Slip.HasValue));
         }
 
-        /// <summary>The design lays the 21 pieces out in two rows, eleven and ten, and on the wide window in three of seven; the same rows hold a try that ended early.</summary>
+        /// <summary>The 21 pieces lie in two rows of eleven places, the last of them empty, and on the wide window in three of seven, as the design lays its 18 out in two rows and in three.</summary>
         [Theory]
-        [InlineData(TicketForm.Phone, "xxxxxxxxX.. ..........")]
-        [InlineData(TicketForm.Split, "xxxxxxxxX.. ..........")]
-        [InlineData(TicketForm.Tall, "xxxxxxxxX.. ..........")]
-        [InlineData(TicketForm.Square, "xxxxxxxxX.. ..........")]
+        [InlineData(TicketForm.Phone, "xxxxxxxxX.. .........._")]
+        [InlineData(TicketForm.Split, "xxxxxxxxX.. .........._")]
+        [InlineData(TicketForm.Tall, "xxxxxxxxX.. .........._")]
+        [InlineData(TicketForm.Square, "xxxxxxxxX.. .........._")]
         [InlineData(TicketForm.Wide, "xxxxxxx xX..... .......")]
         public void The_sheet_of_moves_has_the_design_s_rows(TicketForm form, string rows)
         {

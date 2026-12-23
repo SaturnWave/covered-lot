@@ -198,14 +198,15 @@ namespace CoveredLot.Client.Stage
 
     /// <summary>
     /// The exit dock (the prototype's drawBays): a heavy rail with its shadow and front face, a square well for each bay with
-    /// a shaded rim, the red PAR flag after the par's last well, the next well outlined while a slide is armed, and every
-    /// full well flashing red as a level is lost.
+    /// a shaded rim, the red PAR flag after the par's last well, or a red line under it where the rail stands upright, the next
+    /// well outlined while a slide is armed, and every full well flashing red as a level is lost.
     /// </summary>
     public sealed class RailFigure : StageLayer
     {
         private readonly Label _par = new();
         private Option<BayRailGeometry> _rail;
         private Option<float> _pole;
+        private Option<float> _line;
         private int _armedWell = -1;
         private int _flashing;
         private float _flash;
@@ -218,10 +219,14 @@ namespace CoveredLot.Client.Stage
             Add(_par);
         }
 
-        public void Show(BayRailGeometry rail, Option<HorizontalPanelUnits> pole, string parWord)
+        /// <param name="rail">The rail as laid out.</param>
+        /// <param name="par">How many bays the par takes; its mark is left out when that is all of them.</param>
+        /// <param name="parWord">What stands on the par's flag.</param>
+        public void Show(BayRailGeometry rail, int par, string parWord)
         {
             _rail = Option.Some(rail);
-            _pole = pole.TryGet(out HorizontalPanelUnits x) ? Option.Some((float)x.Value) : Option.None<float>();
+            _pole = rail.ParPoleX(par).TryGet(out HorizontalPanelUnits x) ? Option.Some((float)x.Value) : Option.None<float>();
+            _line = rail.ParLineY(par).TryGet(out VerticalPanelUnits y) ? Option.Some((float)y.Value) : Option.None<float>();
             _par.text = parWord;
             _par.style.display = _pole.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             if (_pole.TryGet(out float at))
@@ -289,6 +294,11 @@ namespace CoveredLot.Client.Stage
                     new Vector2(pole + 34f, y + 2f), new Vector2(pole + 1.5f, y + 2f),
                 };
                 Shapes.FillPolygon(context, flag, 5, Vector2.zero, Ink.Accent);
+            }
+
+            if (_line.TryGet(out float line))
+            {
+                Shapes.FillRect(painter, x - 5f, line - 1.5f, w + 10f, 3f, Ink.Accent);
             }
 
             if (_armedWell >= 0 && _armedWell < rail.Bays)
