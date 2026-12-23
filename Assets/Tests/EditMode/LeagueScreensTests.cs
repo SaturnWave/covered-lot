@@ -35,6 +35,9 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>How far the strip under the waiting plate reaches over the last row seen, below its words: it hides the next hole whole.</summary>
         private const float StripOverARow = 3f;
 
+        /// <summary>How far under the ticket's head the hole of a tag lies at least, for the ring round it.</summary>
+        private const float RoomForARing = 16f;
+
         /// <summary>Longer than the server may take before the sheet says it is being asked, in seconds.</summary>
         private const double LongWait = 1.0;
 
@@ -74,6 +77,38 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(rows.Count, Is.EqualTo(InAMonthsGroup - 1), "the rows of the others");
             Assert.That(last.height, Is.GreaterThan(0f), "the last row's height");
             Assert.That(window.HoldsClear(last), Is.True, "whether the last row lies in the window: " + last);
+        }
+
+        [Test]
+        public void On_a_wide_window_the_first_column_stays_while_the_longer_one_runs_on()
+        {
+            ScreenHost host = Show(At(LeagueSample.Month), PaperWindow.TabletSide);
+            ScrollView scroll = host.League.List.Q<ScrollView>();
+            Rect before = host.League.List.Sheets[0].worldBound;
+            float longerBefore = host.League.List.Sheets[1].worldBound.yMin;
+            scroll.scrollOffset = new Vector2(0f, scroll.verticalScroller.highValue);
+            Settle(simulate, host);
+
+            Assert.That(PaperWindow.TabletSide.HoldsClear(before), Is.True, "whether the first column lies whole in the window: " + before);
+            Assert.That(host.League.List.Sheets[1].worldBound.yMin, Is.LessThan(longerBefore - before.height), "the longer column's head once it is scrolled to its end");
+            Assert.That(host.League.List.Sheets[0].worldBound.yMin, Is.EqualTo(before.yMin).Within(0.5f), "the first column's head then");
+        }
+
+        [Test]
+        public void The_tags_to_win_hang_on_the_ticket_clear_of_the_words_over_them()
+        {
+            foreach (PaperWindow window in PaperWindow.All)
+            {
+                ScreenHost host = Show(At(LeagueSample.Intro), window);
+                Rect paper = BoundOf(host.LeagueIntro, StyleNames.IntroPaper);
+                Rect words = BoundOf(host.LeagueIntro, StyleNames.IntroSentence);
+                List<Rect> tags = host.LeagueIntro.Query<HangingTag>().ToList().Select(tag => tag.worldBound).ToList();
+
+                Assert.That(tags.Count, Is.EqualTo(6), "the tags at " + window);
+                Assert.That(tags.Where(tag => tag.yMin < paper.yMin + RoomForARing || tag.yMax > paper.yMax), Is.Empty, "the tags off the ticket, " + paper + ", at " + window);
+                Assert.That(tags.Where(tag => tag.Overlaps(words)), Is.Empty, "the tags over the words, " + words + ", at " + window);
+                host.RemoveFromHierarchy();
+            }
         }
 
         [Test]

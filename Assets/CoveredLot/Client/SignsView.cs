@@ -151,7 +151,7 @@ namespace CoveredLot.Client
             var plate = new PlateButton(chamfer: 8, depth: 6, () => _pick(picture.Sign));
             plate.AddToClassList(StyleNames.SignsPick);
             plate.AddToClassList(StyleNames.Press5);
-            plate.SetTone(picture.IsPicked ? PlateTone.On : PlateTone.Dark);
+            plate.SetTone(picture.IsPicked ? PlateTone.On : PlateTone.Panel);
             plate.Face.Add(picture.Icon.TryGet(out Icon sign)
                 ? LeaguePrint.SignFigure(sign, PickSize)
                 : PaperText.Print(StyleNames.SignsNone, picture.Word));

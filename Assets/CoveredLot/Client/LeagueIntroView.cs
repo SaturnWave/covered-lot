@@ -138,19 +138,19 @@ namespace CoveredLot.Client
                 new Hung(FirstBand + 1, -1f, 23.3f, 82f, -2f),
                 new Hung(FirstBand + 2, 106f, 1.3f, 82f, -2f)),
             TicketForm.Split => ReadOnlyArray.Of(
-                new Hung(1, -120f, -173.2f, 92f, 3f),
-                new Hung(0, 0f, -183.2f, 110f, 2f),
-                new Hung(2, 118f, -173.2f, 92f, -3f),
-                new Hung(FirstBand, -120f, -23.2f, 80f, 2f),
-                new Hung(FirstBand + 1, 0f, -5.2f, 80f, -2f),
-                new Hung(FirstBand + 2, 118f, -23.2f, 80f, -2f)),
+                new Hung(1, -120f, -135.4f, 92f, 3f),
+                new Hung(0, 0f, -145.4f, 110f, 2f),
+                new Hung(2, 118f, -135.4f, 92f, -3f),
+                new Hung(FirstBand, -120f, 14.6f, 80f, 2f),
+                new Hung(FirstBand + 1, 0f, 32.6f, 80f, -2f),
+                new Hung(FirstBand + 2, 118f, 14.6f, 80f, -2f)),
             TicketForm.Tall => ReadOnlyArray.Of(
-                new Hung(1, -154f, -168.7f, 104f, 3f),
-                new Hung(0, 0f, -180.7f, 128f, 2f),
-                new Hung(2, 154f, -168.7f, 104f, -3f),
-                new Hung(FirstBand, -150f, 3.3f, 84f, 2f),
-                new Hung(FirstBand + 1, 0f, 26.3f, 84f, -2f),
-                new Hung(FirstBand + 2, 150f, 3.3f, 84f, -2f)),
+                new Hung(1, -154f, -148.7f, 104f, 3f),
+                new Hung(0, 0f, -160.7f, 128f, 2f),
+                new Hung(2, 154f, -148.7f, 104f, -3f),
+                new Hung(FirstBand, -150f, 23.3f, 84f, 2f),
+                new Hung(FirstBand + 1, 0f, 46.3f, 84f, -2f),
+                new Hung(FirstBand + 2, 150f, 23.3f, 84f, -2f)),
             _ => throw new InvalidOperationException("The six tags hang together only where the ticket stands upright."),
         };
 
@@ -160,13 +160,13 @@ namespace CoveredLot.Client
                 new Hung(FirstBand + 1, 1f, -85.2f, 112f, -2f),
                 new Hung(FirstBand + 2, 127f, -93.2f, 112f, -2f))
             : Window.FoldsAcrossTheMiddle ? ReadOnlyArray.Of(
-                new Hung(FirstBand, -119f, -113.7f, 102f, 2f),
-                new Hung(FirstBand + 1, -4f, -105.7f, 102f, -2f),
-                new Hung(FirstBand + 2, 111f, -113.7f, 102f, -2f))
+                new Hung(FirstBand, -119f, -87.7f, 102f, 2f),
+                new Hung(FirstBand + 1, -4f, -79.7f, 102f, -2f),
+                new Hung(FirstBand + 2, 111f, -87.7f, 102f, -2f))
             : ReadOnlyArray.Of(
-                new Hung(FirstBand, -109f, -110.3f, 96f, 2f),
-                new Hung(FirstBand + 1, -1f, -102.3f, 96f, -2f),
-                new Hung(FirstBand + 2, 107f, -110.3f, 96f, -2f));
+                new Hung(FirstBand, -109f, -84.3f, 96f, 2f),
+                new Hung(FirstBand + 1, -1f, -76.3f, 96f, -2f),
+                new Hung(FirstBand + 2, 107f, -84.3f, 96f, -2f));
 
         /// <summary>The three places on the stub: side by side on a wide window, and the 1ST over the other two on a square one.</summary>
         private ReadOnlyArray<Hung> PlacesOnTheStub() => Window.Ticket == TicketForm.Wide ? ReadOnlyArray.Of(
@@ -174,13 +174,13 @@ namespace CoveredLot.Client
                 new Hung(0, 0f, -216.5f, 300f, 2f),
                 new Hung(2, 284f, -142.5f, 206f, -2f))
             : Window.FoldsAcrossTheMiddle ? ReadOnlyArray.Of(
-                new Hung(0, 0f, -286.5f, 212f, 2f),
-                new Hung(1, -104f, 23.5f, 152f, 2f),
-                new Hung(2, 104f, 23.5f, 152f, -2f))
+                new Hung(0, 0f, -260.5f, 212f, 2f),
+                new Hung(1, -104f, 49.5f, 152f, 2f),
+                new Hung(2, 104f, 49.5f, 152f, -2f))
             : ReadOnlyArray.Of(
-                new Hung(0, 0f, -286.5f, 206f, 2f),
-                new Hung(1, -94f, 21.5f, 146f, 2f),
-                new Hung(2, 94f, 21.5f, 146f, -2f));
+                new Hung(0, 0f, -260.5f, 206f, 2f),
+                new Hung(1, -94f, 47.5f, 146f, 2f),
+                new Hung(2, 94f, 47.5f, 146f, -2f));
 
         /// <summary>One of the league's six tags in its place on the ticket.</summary>
         private readonly struct Hung

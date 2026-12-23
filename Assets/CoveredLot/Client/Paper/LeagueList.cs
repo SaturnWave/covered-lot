@@ -10,8 +10,9 @@ namespace CoveredLot.Client.Paper
 {
     /// <summary>
     /// The league's table on a sheet that runs off the window's foot and scrolls (docs/design-q198/pick/league.html). On a
-    /// wide window the sheet is torn in two and lies as two columns, which scroll together. On a phone or a tall window the
-    /// player's plate waits at the window's foot, on a strip of blank sheet, while their own row lies below it.
+    /// wide window the sheet is torn in two and lies as two columns, which scroll together until the shorter one has ended.
+    /// On a phone or a tall window the player's plate waits at the window's foot, on a strip of blank sheet, while their own
+    /// row lies below it.
     /// </summary>
     public sealed class LeagueList : VisualElement
     {
@@ -42,7 +43,11 @@ namespace CoveredLot.Client.Paper
             _scroll.AddToClassList(StyleNames.LeagueScroll);
             _scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
             _scroll.horizontalScrollerVisibility = ScrollerVisibility.Hidden;
-            _scroll.verticalScroller.valueChanged += _ => ShowWhetherThePlateWaits();
+            _scroll.verticalScroller.valueChanged += _ =>
+            {
+                HoldTheShorterColumn();
+                ShowWhetherThePlateWaits();
+            };
             _scroll.Add(_sheets);
             _waiting.style.visibility = Visibility.Hidden;
             Add(_scroll);
@@ -82,6 +87,7 @@ namespace CoveredLot.Client.Paper
 
             foreach (LeagueSheet sheet in Sheets)
             {
+                sheet.RegisterCallback<GeometryChangedEvent>(_ => HoldTheShorterColumn());
                 _sheets.Add(sheet);
             }
         }
@@ -121,6 +127,26 @@ namespace CoveredLot.Client.Paper
 
         private LeagueSheet BesideATicket(LeagueSheetPicture table, WindowShape window, PaperEdge head, PaperEdge foot) =>
             LeagueSheet.BesideATicket(_ink, table, window, _chooseSign, head, foot);
+
+        /// <summary>
+        /// Keeps the shorter of a wide window's two columns where it stands once its foot has come up to the window's, rather
+        /// than let it leave the window while the longer one runs on: a month's second column is five times the first.
+        /// </summary>
+        private void HoldTheShorterColumn()
+        {
+            if (Sheets.Count < 2)
+            {
+                return;
+            }
+
+            LeagueSheet shorter = Sheets[0].layout.yMax < Sheets[1].layout.yMax ? Sheets[0] : Sheets[1];
+            float window = _scroll.contentViewport.layout.height - _scroll.contentContainer.resolvedStyle.paddingBottom;
+            if (shorter.layout.height > 0f && window > 0f)
+            {
+                float toItsFoot = Mathf.Max(0f, shorter.layout.yMax - window);
+                shorter.style.translate = new Translate(0f, Mathf.Max(0f, _scroll.scrollOffset.y - toItsFoot));
+            }
+        }
 
         private void LetAPlateWait(LeagueYouPicture you, WindowShape window)
         {

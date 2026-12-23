@@ -5194,7 +5194,7 @@ Label.cl-code-cell {
     font-size: 13px;
     white-space: nowrap;
     -unity-text-align: middle-left;
-    -unity-font-definition: url("Fonts/Archivo-800.asset");
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
 }
 
 /* How points come: each kind of win and its points, side by side. */
@@ -5712,7 +5712,7 @@ Label.cl-code-cell {
 }
 
 .cl-league-own .cl-league-place {
-    margin: auto 0 auto -8px;
+    margin: auto 0 auto -6px;
 }
 
 .cl-league-own .cl-league-place-number {
@@ -5743,7 +5743,7 @@ Label.cl-code-cell {
 
 .cl-league-own .cl-league-place-long .cl-league-place-number {
     height: 96.6px;
-    margin-left: -13.8px;
+    margin-left: -6.9px;
     font-size: 138px;
 }
 
@@ -5823,6 +5823,7 @@ Label.cl-code-cell {
     height: 21.76px;
     margin-top: 16px;
     font-size: 16px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
 }
 
 .cl-paper-large .cl-league-how {
@@ -6008,7 +6009,7 @@ Label.cl-code-cell {
 
 .cl-paper-wide .cl-league-own .cl-league-place-long .cl-league-place-number {
     height: 112px;
-    margin-left: -16px;
+    margin-left: -8px;
     font-size: 160px;
 }
 
@@ -6588,7 +6589,7 @@ Label.cl-code-cell {
 
 .cl-closed-got .cl-league-place-number {
     height: 44.8px;
-    margin-left: -6.4px;
+    margin-left: -3.2px;
     font-size: 64px;
 }
 
@@ -6725,7 +6726,7 @@ Label.cl-code-cell {
 
 .cl-paper-large .cl-closed-got .cl-league-place-number {
     height: 162.4px;
-    margin-left: -23.2px;
+    margin-left: -11.6px;
     font-size: 232px;
     -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
 }
@@ -6747,7 +6748,7 @@ Label.cl-code-cell {
 
 .cl-paper-large .cl-closed-got .cl-league-place-long .cl-league-place-number {
     height: 105px;
-    margin-left: -15px;
+    margin-left: -7.5px;
     font-size: 150px;
 }
 
@@ -6833,7 +6834,7 @@ Label.cl-code-cell {
 
 .cl-paper-wide .cl-closed-got .cl-league-place-number {
     height: 210px;
-    margin-left: -30px;
+    margin-left: -15px;
     font-size: 300px;
 }
 
@@ -6853,7 +6854,7 @@ Label.cl-code-cell {
 
 .cl-paper-wide .cl-closed-got .cl-league-place-long .cl-league-place-number {
     height: 155.4px;
-    margin-left: -22.2px;
+    margin-left: -11.1px;
     font-size: 222px;
 }
 
@@ -6939,7 +6940,7 @@ Label.cl-code-cell {
     height: 25.55px;
     flex-shrink: 0;
     font-size: 35px;
-    letter-spacing: -1px;
+    letter-spacing: 1px;
     white-space: nowrap;
     -unity-text-align: middle-left;
     -unity-font-definition: url("Fonts/Archivo-900-W118.asset");
@@ -6964,7 +6965,7 @@ Label.cl-code-cell {
 }
 
 .cl-intro-sentence {
-    margin-right: 40px;
+    margin-right: 50px;
     font-size: 19px;
     -unity-font-definition: url("Fonts/Archivo-800.asset");
 }
@@ -7028,11 +7029,11 @@ Label.cl-code-cell {
 
 .cl-paper-split .cl-intro-sentence {
     margin-right: 0;
-    font-size: 14.7px;
+    font-size: 14.4px;
 }
 
 .cl-paper-split .cl-intro-sentence > .cl-line {
-    height: 17.05px;
+    height: 16.7px;
 }
 
 .cl-paper-tall .cl-intro-what {
@@ -7077,9 +7078,15 @@ Label.cl-code-cell {
     padding: 32px 28px 24px 28px;
 }
 
+/* The title may run on into the ticket's own edge, as the design's does. */
+.cl-paper-large .cl-intro-title {
+    margin-right: -16px;
+}
+
 .cl-paper-large .cl-intro-line {
     height: 52.46px;
     font-size: 61px;
+    letter-spacing: -1px;
     -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
 }
 
@@ -7139,6 +7146,10 @@ Label.cl-code-cell {
     font-size: 65px;
 }
 
+.cl-paper-large.cl-fold-across .cl-intro-sentence {
+    margin-right: 44px;
+}
+
 .cl-paper-wide .cl-intro-front {
     flex-grow: 0;
     flex-shrink: 0;
@@ -7148,6 +7159,14 @@ Label.cl-code-cell {
 .cl-paper-large.cl-paper-wide .cl-intro-line {
     height: 59.34px;
     font-size: 69px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-intro-week {
+    margin-right: 60px;
+}
+
+.cl-paper-large.cl-paper-wide .cl-intro-sentence {
+    margin-right: 62px;
 }
 
 .cl-paper-large.cl-paper-wide .cl-intro-plates > .cl-word-plate.cl-intro-out {
