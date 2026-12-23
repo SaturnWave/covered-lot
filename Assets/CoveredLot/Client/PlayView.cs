@@ -36,9 +36,10 @@ namespace CoveredLot.Client
     /// stands. Once the player chooses on a fail's card, Retry, an option or the leave card's Home, a player whose play
     /// data is logged is asked whose fault the fail was, and the choice is made at the answer or at SKIP (P12 item 8,
     /// Q98); Give up and the top bar's Restart ask nothing. A tester has no Play again and, once the level is won, no
-    /// Restart. A try at the Daily Lot (Q182) is played here too: its plate has the day, and it has neither Insight nor a
-    /// restart, as nothing helps the player in it. Home asks on a paper slip before it leaves a try in play, and a try that
-    /// has ended shows no card: its day's page says what came of it.
+    /// Restart. A try at the Daily Lot (Q182) or in a duel (Q199) is played here too: its plate has the day, or says that it
+    /// is a duel's one try, and it has neither Insight nor a restart, as nothing helps the player in it. Home asks on a paper
+    /// slip before it leaves a try in play, and a try that has ended shows no card: the day's page, or the duel's, says what
+    /// came of it.
     /// </summary>
     public sealed class PlayView : VisualElement, IStageEvents
     {
@@ -133,7 +134,7 @@ namespace CoveredLot.Client
         private readonly Label _leaveHomeLabel;
         private readonly PlateButton _surveyCard = new(chamfer: 12, depth: 0, null);
 
-        /// <summary>Asks before a try at the Daily Lot is left, over the whole screen.</summary>
+        /// <summary>Asks before a try at the Daily Lot or in a duel is left, over the whole screen.</summary>
         private readonly SlipView _leaveSlip;
         private readonly PlateButton _winCard = new(chamfer: 14, depth: 0, null);
         private readonly Label _winKicker = Classed.Label(StyleNames.WinKicker, PickingMode.Ignore);
@@ -439,10 +440,10 @@ namespace CoveredLot.Client
         public event Action? PlayTouched;
 
         /// <summary>
-        /// The leave card (P12 item 6), or the slip over a try at the Daily Lot, came over the lot (true), or went (false):
-        /// while it shows it hides the board, so the screen host counts it among the views that cover a level in play
-        /// (<see cref="ScreenHost.PlayCovered"/>), whose cover holds the play clock. It goes before the navigator leaves the
-        /// lot, so its going is told while the lot is still in play.
+        /// The leave card (P12 item 6), or the slip over a try at the Daily Lot or in a duel, came over the lot (true), or
+        /// went (false): while it shows it hides the board, so the screen host counts it among the views that cover a level
+        /// in play (<see cref="ScreenHost.PlayCovered"/>), whose cover holds the play clock. It goes before the navigator
+        /// leaves the lot, so its going is told while the lot is still in play.
         /// </summary>
         public event Action<bool>? LeaveCardShown;
 
@@ -713,7 +714,7 @@ namespace CoveredLot.Client
             _toast.Hide(at: true);
             CloseSheet();
             EndPicture end = EndPicture.Of(_session);
-            if (_navigator.Screen is AppScreen.PlayingDaily)
+            if (_navigator.PlaysATry)
             {
                 Paint(_session);
                 TryEnded(end);
@@ -1220,12 +1221,12 @@ namespace CoveredLot.Client
         /// it goes; on a tester's next level its line tells what Give up does: open the level after it, or on the last end
         /// the test (Q88). A press another finger still holds on the lot is let go, so that no move is made and no mark
         /// sheet opens under the card. Over a level won, Home leaves at once; while the survey asks or the simulated ad
-        /// plays, or the card shows already, Home does nothing. From a try at the Daily Lot it leaves for the day's page,
-        /// asking first on the slip while there is something to lose.
+        /// plays, or the card shows already, Home does nothing. From a try at the Daily Lot it leaves for the day's page, and
+        /// from one in a duel for the duels', asking first on the slip while there is something to lose.
         /// </summary>
         private void Leave()
         {
-            if (_navigator.Screen is AppScreen.PlayingDaily)
+            if (_navigator.PlaysATry)
             {
                 AskOrLeaveTheTry();
                 return;
@@ -1263,7 +1264,7 @@ namespace CoveredLot.Client
             LeaveCardShown?.Invoke(true);
         }
 
-        /// <summary>Home, in a try at the Daily Lot: the slip asks when the navigator says so, and otherwise the try is left at once.</summary>
+        /// <summary>Home, in a try: the slip asks when the navigator says so, and otherwise the try is left at once.</summary>
         private void AskOrLeaveTheTry()
         {
             if (!_navigator.AsksBeforeLeaving.TryGet(out LeavingTheTry leaving))
@@ -1305,8 +1306,9 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The try at the Daily Lot has ended, and its last motion has played: a win goes to the day's page at once, where
-        /// its stamp and stars are; a fail first says in a toast why it ended, as the page says only that it did.
+        /// The try at the Daily Lot or in a duel has ended, and its last motion has played: a win goes at once to the day's
+        /// page, or the duel's, where its stamp and stars are; a fail first says in a toast why it ended, as the page says
+        /// only that it did.
         /// </summary>
         private void TryEnded(EndPicture end)
         {
@@ -1324,7 +1326,7 @@ namespace CoveredLot.Client
                 case EndPicture.Playing:
                     break;
                 default:
-                    throw new ArgumentOutOfRangeException(nameof(end), "A try at the Daily Lot has no such end.");
+                    throw new ArgumentOutOfRangeException(nameof(end), "A try has no such end.");
             }
         }
 
@@ -1334,7 +1336,7 @@ namespace CoveredLot.Client
             GameSession? ended = _session;
             ShowToast(why, ToastKind.Bad, Option.None<Swatch>());
             yield return _ui.Wait(ToastShows);
-            if (_navigator.Screen is AppScreen.PlayingDaily playing && playing.Play.Session == ended)
+            if (_navigator.PlaysATry && _navigator.Screen.SessionInPlay.TryGet(out GameSession? inPlay) && inPlay == ended)
             {
                 LeaveTheTry();
             }

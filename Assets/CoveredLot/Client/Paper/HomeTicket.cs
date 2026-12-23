@@ -1,7 +1,6 @@
 using System;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
-using CoveredLot.Core;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -11,11 +10,10 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client.Paper
 {
     /// <summary>
-    /// The home's ticket to the Daily Lot's page (docs/design-q198/pick/home.html): the name and how the player stands with
-    /// the day's lot, their place in the week's league or, before they have one, the day's number, and the day's lot under its
-    /// tarp until the first try has ended. It is the design's one ticket with the room of two, as the duels' is not in the
-    /// game yet. It lies across, the name and the standing beside the place or the number; on a square window it stands, the
-    /// standing under them. A press anywhere on it opens the page.
+    /// A ticket on the home screen (docs/design-q198/pick/home.html, "ticket"), to the Daily Lot's page or the duels': its
+    /// name on one stub, what the player has there beyond the tear line, and how they stand with it, printed under the name
+    /// where the ticket lies across and under the rest where it stands. It is printed anew whenever any of it changes. A press
+    /// anywhere on it opens the page.
     /// </summary>
     public sealed class HomeTicket : VisualElement
     {
@@ -25,91 +23,127 @@ namespace CoveredLot.Client.Paper
         private const float StarSize = 10f;
         private const float StarStroke = 1.8f;
 
-        private readonly Action _pressed;
-        private readonly VisualElement _front = Classed.Element(StyleNames.HomeTicketFront, PickingMode.Ignore);
-        private readonly VisualElement _rest = Classed.Element(StyleNames.HomeTicketRest, PickingMode.Ignore);
-        private readonly Label _name = Classed.Label(StyleNames.HomeTicketName, PickingMode.Ignore);
+        private readonly VisualElement _front;
+        private readonly VisualElement _rest;
 
-        /// <summary>How the player stands with the day's lot: its words, and the stars of a win.</summary>
-        private readonly VisualElement _standing = Classed.Element(StyleNames.HomeTicketState, PickingMode.Ignore);
-        private readonly Label _words = Classed.Label(StyleNames.HomeTicketWord, PickingMode.Ignore);
-        private readonly StarFigure[] _stars = new StarFigure[StarsToWin];
-        private readonly Label _day = Classed.Label(StyleNames.HomeTicketDay, PickingMode.Ignore);
-
-        /// <summary>The player's place in the week's league, under what it is and of how many.</summary>
-        private readonly VisualElement _league = Classed.Element(StyleNames.HomeTicketLeague, PickingMode.Ignore);
-        private readonly Label _badge = Classed.Label(StyleNames.HomeTicketBadge, PickingMode.Ignore);
-
-        /// <param name="pressed">What a press on the ticket does: open the Daily Lot's page.</param>
-        public HomeTicket(Ink ink, Action pressed)
+        private HomeTicket(Ink ink, string name, VisualElement printed, Action pressed)
         {
-            _pressed = pressed;
             AddToClassList(StyleNames.HomeTicket);
             AddToClassList(StyleNames.Pressable);
             this.AddManipulator(new Clickable(pressed));
 
-            _standing.Add(_words);
-            for (int place = 0; place < _stars.Length; place++)
-            {
-                _stars[place] = new StarFigure(StarSize, StarStroke, LineJoin.Miter);
-                _standing.Add(_stars[place]);
-            }
-
-            _front.Add(_name);
-            _rest.Add(_day);
-            _rest.Add(_league);
+            _front = Classed.Box(StyleNames.HomeTicketFront, PaperText.Print(StyleNames.HomeTicketName, name));
+            _rest = Classed.Box(StyleNames.HomeTicketRest, printed);
             var paper = new TicketPaper(ink, PaperCut.Small, StyleNames.HomeTicketPaper);
             paper.Add(_front);
             paper.Add(_rest);
             paper.MakeOf(_front, _rest);
             Add(paper);
-            Add(new CoveredLotFigure(ink));
-            Add(_badge);
-            Lay(TicketForm.Phone);
         }
 
-        /// <summary>Lays the ticket out for this size of the tickets: on a square window the standing is printed under the day.</summary>
-        public void Lay(TicketForm form) => (form == TicketForm.Square ? _rest : _front).Add(_standing);
-
-        public void Show(DailyTicketPicture ticket)
+        /// <summary>
+        /// The Daily Lot's, beside the duels': the player's place in the week's league or, before they have one, the day's
+        /// number, which leaves a ticket that stands the room for the day's lot in its corner until the first try has ended.
+        /// </summary>
+        public static HomeTicket OfTheDay(Ink ink, DailyTicketPicture ticket, TicketForm form, Action pressed)
         {
-            EnableInClassList(StyleNames.HomeTicketPlayed, !ticket.IsCovered);
-            _name.text = ticket.Name;
-            ShowPlaceOrDay(ticket);
-            _words.text = ticket.State;
-            ShowStars(ticket.Stars);
-            bool isNew = ticket.Badge.TryGet(out string? badge);
-            _badge.text = badge ?? string.Empty;
-            _badge.style.display = isNew ? DisplayStyle.Flex : DisplayStyle.None;
-        }
-
-        /// <summary>Does what a press does, as the development builds' captures run presses the ticket.</summary>
-        internal void ScriptPress() => _pressed();
-
-        private void ShowPlaceOrDay(DailyTicketPicture ticket)
-        {
-            _league.Clear();
-            bool hasPlace = ticket.LeaguePlace.TryGet(out PlacePicture? place);
-            if (place is not null)
+            bool liesAcross = LiesAcross(form);
+            VisualElement printed = ticket.LeaguePlace.TryGet(out PlacePicture? place)
+                ? Figure(place.Whole, PaperText.Caption(ticket.League), PaperText.Print(StyleNames.HomeTicketOf, place.Of))
+                : TheDay(ticket);
+            var made = new HomeTicket(ink, ticket.Name, printed, pressed);
+            made.SayHowItStands(Standing(ticket.State, ticket.Stars), isCalm: !ticket.IsCovered, isUnderTheName: liesAcross);
+            if (ticket.IsCovered && !ticket.LeaguePlace.HasValue && !liesAcross)
             {
-                _league.Add(Classed.Box(StyleNames.HomeTicketCaptions, PaperText.Caption(ticket.League), PaperText.Caption(place.Of)));
-                var whole = new FittedLabel(StyleNames.HomeTicketPlace);
-                whole.Show(place.Whole);
-                _league.Add(whole);
+                made.LayTheDaysLotOver(ink);
             }
 
-            _day.text = ticket.DayOfMonth;
-            _league.style.display = hasPlace ? DisplayStyle.Flex : DisplayStyle.None;
-            _day.style.display = hasPlace ? DisplayStyle.None : DisplayStyle.Flex;
+            made.Pin(ticket.Badge);
+            return made;
         }
 
-        private void ShowStars(Option<StarRating> stars)
+        /// <summary>The duels', beside the Daily Lot's: what a duel is until the player has been on their page, and then their rating.</summary>
+        public static HomeTicket OfTheDuels(Ink ink, DuelTicketPicture ticket, TicketForm form, Action pressed)
         {
-            bool isWon = stars.TryGet(out StarRating rating);
-            for (int place = 0; place < _stars.Length; place++)
+            bool isRuled = !ticket.Rule.IsEmpty;
+            VisualElement printed = isRuled ? PaperText.Lines(StyleNames.HomeTicketRule, ticket.Rule) : Figure(ticket.Rating, PaperText.Caption(ticket.RatingWord));
+            var made = new HomeTicket(ink, ticket.Name, printed, pressed);
+            made.EnableInClassList(StyleNames.HomeTicketRuled, isRuled);
+            if (ticket.State.TryGet(out string? state))
             {
-                _stars[place].Show(won: isWon && place < (int)rating);
-                _stars[place].style.display = isWon ? DisplayStyle.Flex : DisplayStyle.None;
+                made.SayHowItStands(Standing(state, Option.None<StarRating>()), isCalm: !ticket.AsksForThePlayer, isUnderTheName: LiesAcross(form));
+            }
+
+            made.Pin(ticket.Badge);
+            return made;
+        }
+
+        /// <summary>
+        /// The Daily Lot's for a player who has no duels, and so no league, with the room of the two: the day's number, and the
+        /// day's lot running past the ticket's end until the first try has ended. It lies across where the two would stand, and on
+        /// a wide window, and stands on a square one.
+        /// </summary>
+        public static HomeTicket Alone(Ink ink, DailyTicketPicture ticket, TicketForm form, Action pressed)
+        {
+            var made = new HomeTicket(ink, ticket.Name, TheDay(ticket), pressed);
+            made.AddToClassList(StyleNames.HomeTicketAlone);
+            made.SayHowItStands(Standing(ticket.State, ticket.Stars), isCalm: !ticket.IsCovered, isUnderTheName: form != TicketForm.Square);
+            if (ticket.IsCovered)
+            {
+                made.LayTheDaysLotOver(ink);
+            }
+
+            made.Pin(ticket.Badge);
+            return made;
+        }
+
+        /// <summary>Whether one of the two tickets lies across in this size of the tickets, rather than stands.</summary>
+        private static bool LiesAcross(TicketForm form) => form is TicketForm.Square or TicketForm.Wide;
+
+        private static Label TheDay(DailyTicketPicture ticket) => PaperText.Print(StyleNames.HomeTicketDay, ticket.DayOfMonth);
+
+        /// <summary>A figure with the captions that say what it is, beside it or over it; a figure wider than its room is drawn smaller.</summary>
+        private static VisualElement Figure(string number, params VisualElement[] captions) => Classed.Box(
+            StyleNames.HomeTicketFigure,
+            PaperText.Fitted(StyleNames.HomeTicketNumber, number),
+            Classed.Box(StyleNames.HomeTicketCaptions, captions));
+
+        /// <summary>How the player stands: its words, and after them the stars of a win.</summary>
+        private static VisualElement Standing(string words, Option<StarRating> stars)
+        {
+            VisualElement standing = Classed.Box(StyleNames.HomeTicketState, PaperText.Print(StyleNames.HomeTicketWord, words));
+            if (stars.TryGet(out StarRating won))
+            {
+                for (int place = 0; place < StarsToWin; place++)
+                {
+                    var star = new StarFigure(StarSize, StarStroke, LineJoin.Miter);
+                    star.Show(won: place < (int)won);
+                    standing.Add(star);
+                }
+            }
+
+            return standing;
+        }
+
+        /// <param name="isCalm">Whether it asks nothing of the player, which prints it in ink rather than in red.</param>
+        private void SayHowItStands(VisualElement standing, bool isCalm, bool isUnderTheName)
+        {
+            (isUnderTheName ? _front : _rest).Add(standing);
+            EnableInClassList(StyleNames.HomeTicketCalm, isCalm);
+        }
+
+        private void LayTheDaysLotOver(Ink ink)
+        {
+            AddToClassList(StyleNames.HomeTicketCovered);
+            Add(new CoveredLotFigure(ink));
+        }
+
+        /// <summary>Pins the badge of a page the player has not been on yet to the ticket's corner.</summary>
+        private void Pin(Option<string> badge)
+        {
+            if (badge.TryGet(out string? word))
+            {
+                Add(PaperText.Print(StyleNames.HomeTicketBadge, word));
             }
         }
     }

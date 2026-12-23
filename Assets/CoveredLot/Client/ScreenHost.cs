@@ -277,10 +277,11 @@ namespace CoveredLot.Client
         public bool IsIdle => _sceneClock.IsIdle && _uiClock.IsIdle && _screenClock.IsIdle;
 
         /// <summary>
-        /// The Rules view, the play screen's leave card (P12 item 6) or its slip over a try at the Daily Lot covered a level in
-        /// play (true), or the last of them went (false): told only while a level or the Daily Lot is in play, so the rules
-        /// opened from the list or home tell nothing. The stall clock's hooks hold the play clock while the board is covered (FrontPlayClock.BoardCovered)
-        /// and take the cover's coming and going as touches of the screen (GameSession.Touched; <see cref="StallHooks"/>).
+        /// The Rules view, the play screen's leave card (P12 item 6) or its slip over a try at the Daily Lot or in a duel
+        /// covered a level in play (true), or the last of them went (false): told only while a level or a try is in play, so
+        /// the rules opened from the list or home tell nothing. The stall clock's hooks hold the play clock while the board is
+        /// covered (FrontPlayClock.BoardCovered) and take the cover's coming and going as touches of the screen
+        /// (GameSession.Touched; <see cref="StallHooks"/>).
         /// </summary>
         public event Action<bool>? PlayCovered;
 
@@ -363,6 +364,9 @@ namespace CoveredLot.Client
                     break;
                 case AppScreen.PlayingDaily playing when screenShown:
                     _play.Show(playing.Play.Session);
+                    break;
+                case AppScreen.PlayingDuel playing when screenShown:
+                    _play.Show(playing.Game.Session);
                     break;
             }
 
@@ -638,7 +642,7 @@ namespace CoveredLot.Client
             AppScreen.DuelEnded => _duelEnded,
             AppScreen.RatingBoard => _ratingBoard,
             AppScreen.Replay => _replay,
-            AppScreen.PlayingDaily => _play,
+            AppScreen.PlayingDaily or AppScreen.PlayingDuel => _play,
             _ => throw new InvalidOperationException("The screen host has no view for this kind of app screen."),
         };
 

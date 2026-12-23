@@ -4,6 +4,7 @@ using CoveredLot.Client;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Duels;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
@@ -20,8 +21,8 @@ using static CoveredLot.Tests.EditMode.DesignDriver;
 namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
-    /// The tests of the screens the user picked the paper design for, the Daily Lot's and the league's (Q199): the game shown
-    /// to the design's own player, in the owner's build, in one of the windows the design was drawn in.
+    /// The tests of the screens the user picked the paper design for, the Daily Lot's, the league's and the duels' (Q199): the
+    /// game shown to the design's own player, in the owner's build, in one of the windows the design was drawn in.
     /// </summary>
     [HostileCulture]
     public abstract class PaperScreensFixture : UITestFixture
@@ -36,8 +37,13 @@ namespace CoveredLot.Tests.EditMode
 
         protected static CatalogueResult Catalogue(TestForm form) => LevelCatalogue.Load(new ResourcesLevelTexts(), form);
 
-        /// <summary>The navigator of the design's player over these, on the owner's home.</summary>
-        protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league) => new(
+        /// <summary>The navigator of the design's player over these, on the owner's home, for a player who has no duels.</summary>
+        protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league) => PlayerOver(daily, league, Option.None<DuelDesk>());
+
+        /// <summary>The same for a player who has duels.</summary>
+        protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league, DuelDesk duels) => PlayerOver(daily, league, Option.Some(duels));
+
+        private static Navigator PlayerOver(DailyDesk daily, LeagueDesk league, Option<DuelDesk> duels) => new(
             new MemorySaves(DailySamples.Save),
             Catalogue,
             TestOwner,
@@ -46,7 +52,8 @@ namespace CoveredLot.Tests.EditMode
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
             Option.Some(daily),
-            Option.Some(league));
+            Option.Some(league),
+            duels);
 
         protected static Rect BoundOf(VisualElement within, string className) =>
             (within.Q(className: className) ?? throw new AssertionException("Nothing shows " + className + ".")).worldBound;

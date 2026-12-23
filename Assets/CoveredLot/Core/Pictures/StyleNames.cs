@@ -495,12 +495,25 @@ namespace CoveredLot.Core.Pictures
         public const string SlipQuietLine = "cl-slip-quiet-line";
 
         /// <summary>
-        /// The home with the ticket to the Daily Lot's page, the ticket, its look once the day's first try has ended, its paper
-        /// and two stubs, what is printed on them, and the badge of a page the player has not been on yet.
+        /// The home with tickets over its levels, to the Daily Lot's page and the duels', and the tickets' place; a ticket, the
+        /// second of two, and one that has the room of the two.
         /// </summary>
         public const string HomeWithTicket = "cl-home-with-ticket";
+        public const string HomeTickets = "cl-home-tickets";
         public const string HomeTicket = "cl-home-ticket";
-        public const string HomeTicketPlayed = "cl-home-ticket-played";
+        public const string HomeTicketNext = "cl-home-ticket-next";
+        public const string HomeTicketAlone = "cl-home-ticket-alone";
+
+        /// <summary>A ticket that says what a duel is, one with the day's lot over it, and one that asks nothing of the player.</summary>
+        public const string HomeTicketRuled = "cl-home-ticket-ruled";
+        public const string HomeTicketCovered = "cl-home-ticket-covered";
+        public const string HomeTicketCalm = "cl-home-ticket-calm";
+
+        /// <summary>
+        /// A ticket's paper and two stubs, and what is printed on them: the name; how the player stands, and its words; the day's
+        /// number; a figure, its number, its captions, and of how many it is; what a duel is; and the badge of a page the player
+        /// has not been on yet.
+        /// </summary>
         public const string HomeTicketPaper = "cl-home-ticket-paper";
         public const string HomeTicketFront = "cl-home-ticket-front";
         public const string HomeTicketRest = "cl-home-ticket-rest";
@@ -508,6 +521,11 @@ namespace CoveredLot.Core.Pictures
         public const string HomeTicketState = "cl-home-ticket-state";
         public const string HomeTicketWord = "cl-home-ticket-word";
         public const string HomeTicketDay = "cl-home-ticket-day";
+        public const string HomeTicketFigure = "cl-home-ticket-figure";
+        public const string HomeTicketNumber = "cl-home-ticket-number";
+        public const string HomeTicketCaptions = "cl-home-ticket-captions";
+        public const string HomeTicketOf = "cl-home-ticket-of";
+        public const string HomeTicketRule = "cl-home-ticket-rule";
         public const string HomeTicketBadge = "cl-home-ticket-badge";
 
         /// <summary>A page printed on paper: the dark ground, and its column as wide as the window.</summary>
@@ -732,11 +750,6 @@ namespace CoveredLot.Core.Pictures
         public const string LeaguePlateGained = "cl-league-plate-gained";
         public const string LeaguePlatePoints = "cl-league-plate-points";
         public const string LeaguePlateBadge = "cl-league-plate-badge";
-
-        /// <summary>The home's ticket with the player's place in the league where the day's number stands without one.</summary>
-        public const string HomeTicketLeague = "cl-home-ticket-league";
-        public const string HomeTicketCaptions = "cl-home-ticket-captions";
-        public const string HomeTicketPlace = "cl-home-ticket-place";
 
         /// <summary>A page of the duels, whose bar lies over what scrolls away under it, and the room under the bar.</summary>
         public const string DuelPage = "cl-duel-page";

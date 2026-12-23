@@ -4669,54 +4669,119 @@ Label.cl-code-cell {
 .cl-slip-leaving {
 }
 
-/* ---------------- The home's ticket to the Daily Lot ---------------- */
+/* ---------------- The home's tickets to the Daily Lot and the duels ---------------- */
 
-/* One ticket with the room of two (docs/design-q198/pick/home.css, ".ent.alone"), over the levels. It lies across, the name and the
-   standing left of the tear line and the day right of it, with the day's lot running past its end; on a square window it stands,
-   the day as large as it has room for over the standing. What is printed is as high as its capitals. */
-.cl-home-ticket {
+/* Two tickets over the levels (docs/design-q198/pick/home.css, ".entries"), each in two stubs. On a phone and a tall window they
+   stand side by side, the name over the figure and how the player stands; on a square window they lie one under the other and on a
+   wide one side by side, the name and the standing left of the tear line and the figure right of it. What is printed is as high as
+   its capitals. */
+.cl-home-tickets {
     display: none;
     flex-shrink: 0;
-    rotate: -1.2deg;
+    flex-direction: row;
+}
+
+.cl-home-with-ticket .cl-home-tickets {
+    display: flex;
+}
+
+.cl-paper-square .cl-home-tickets {
+    flex-direction: column;
+}
+
+.cl-home-ticket {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+    rotate: -1.6deg;
     color: #201e1d;
     -unity-text-outline-color: #201e1d;
     -unity-text-outline-width: 0;
 }
 
-.cl-home-with-ticket .cl-home-ticket {
-    display: flex;
+.cl-paper-square .cl-home-ticket {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: auto;
 }
 
 .cl-home-ticket:active {
     translate: 0 2px;
 }
 
-.cl-home-ticket-paper {
-    height: 76.78px;
-    flex-direction: row;
+.cl-home-ticket-next {
+    margin-left: 12px;
+}
+
+.cl-paper-wide .cl-home-ticket-next {
+    margin-left: 14px;
+}
+
+.cl-paper-square .cl-home-ticket-next {
+    margin: 16px 0 0 0;
+}
+
+.cl-paper-square.cl-fold-across .cl-home-ticket-next {
+    margin-top: 15px;
 }
 
 .cl-home-ticket-front {
-    width: 130px;
+    height: 23.03px;
     flex-shrink: 0;
-    justify-content: center;
-    padding-left: 16px;
+    padding: 9px 12px 0 12px;
 }
 
 .cl-home-ticket-rest {
+    height: 53.75px;
+    flex-shrink: 0;
+    padding: 10px 12px 0 12px;
+}
+
+.cl-paper-large .cl-home-ticket-paper {
+    height: 62px;
+    flex-direction: row;
+}
+
+.cl-paper-wide .cl-home-ticket-paper {
+    height: 76px;
+}
+
+.cl-paper-square.cl-fold-across .cl-home-ticket-paper {
+    height: 56px;
+}
+
+.cl-paper-large .cl-home-ticket-front {
+    width: 50%;
+    height: auto;
+    justify-content: center;
+    padding: 0 0 0 15px;
+}
+
+.cl-paper-large .cl-home-ticket-rest {
+    height: auto;
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
-    align-items: center;
+    min-width: 0;
     justify-content: center;
-    padding-right: 57px;
+    padding: 0 8px 0 13px;
+}
+
+.cl-paper-wide .cl-home-ticket-front {
+    width: 47%;
+    padding-left: 17px;
+}
+
+.cl-paper-wide .cl-home-ticket-ruled .cl-home-ticket-front {
+    width: 37%;
 }
 
 .cl-home-ticket-name {
-    height: 10.95px;
+    height: 8.03px;
     flex-shrink: 0;
-    font-size: 15px;
-    letter-spacing: 10px;
+    font-size: 11px;
+    letter-spacing: 16px;
     white-space: nowrap;
     -unity-text-align: middle-left;
     color: #ec3013;
@@ -4724,14 +4789,31 @@ Label.cl-code-cell {
     -unity-font-definition: url("Fonts/Archivo-900.asset");
 }
 
+.cl-paper-large .cl-home-ticket-name {
+    height: 9.49px;
+    font-size: 13px;
+    letter-spacing: 10px;
+}
+
+.cl-paper-wide .cl-home-ticket-name {
+    height: 10.95px;
+    font-size: 15px;
+}
+
+/* How the player stands: in red while it asks something of them, and in ink once it does not. */
 .cl-home-ticket-state {
     height: 7.03px;
-    margin-top: 14px;
+    margin-top: 8px;
     flex-shrink: 0;
     flex-direction: row;
     align-items: center;
     color: #ec3013;
     -unity-text-outline-color: #ec3013;
+}
+
+.cl-home-ticket-calm .cl-home-ticket-state {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
 }
 
 .cl-home-ticket-word {
@@ -4739,10 +4821,33 @@ Label.cl-code-cell {
     margin-right: 4px;
     flex-shrink: 0;
     font-size: 9.5px;
-    letter-spacing: 8px;
+    letter-spacing: 14px;
     white-space: nowrap;
     -unity-text-align: middle-left;
     -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* The day's lot leaves the words of a standing ticket less room. */
+.cl-home-ticket-covered .cl-home-ticket-word {
+    letter-spacing: 7px;
+}
+
+.cl-paper-large .cl-home-ticket-state {
+    margin-top: 13px;
+}
+
+.cl-paper-large .cl-home-ticket-word {
+    letter-spacing: 8px;
+}
+
+.cl-paper-wide .cl-home-ticket-state {
+    height: 7.4px;
+    margin-top: 15px;
+}
+
+.cl-paper-wide .cl-home-ticket-word {
+    height: 7.4px;
+    font-size: 10px;
 }
 
 .cl-home-ticket-state > .cl-star {
@@ -4754,27 +4859,143 @@ Label.cl-code-cell {
     --cl-star-fill: #201e1d;
 }
 
-.cl-home-ticket-day {
-    height: 46.08px;
-    margin-top: 4px;
+/* The league's place or the rating, its captions beside it on a ticket that stands and over it on one that lies across. */
+.cl-home-ticket-figure {
+    height: 18.72px;
     flex-shrink: 0;
-    font-size: 64px;
+    flex-direction: row;
+}
+
+.cl-home-ticket-number {
+    height: 18.72px;
+    margin-left: -1px;
+    flex-shrink: 0;
+    font-size: 26px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-home-ticket-captions {
+    margin-left: 7px;
+    flex-shrink: 0;
+    justify-content: space-between;
+}
+
+.cl-home-ticket-captions > .cl-paper-caption {
+    height: 6.84px;
+    letter-spacing: 3px;
+    color: #9b9797;
+    -unity-text-outline-color: #9b9797;
+}
+
+.cl-home-ticket-of {
+    height: 7.92px;
+    flex-shrink: 0;
+    font-size: 11px;
+    letter-spacing: 6px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-large .cl-home-ticket-figure {
+    height: auto;
+    flex-direction: column-reverse;
+}
+
+.cl-paper-large .cl-home-ticket-number {
+    height: 21.6px;
+    font-size: 30px;
+}
+
+.cl-paper-large .cl-home-ticket-captions {
+    margin: 0 0 10px 0;
+    flex-direction: row;
+    justify-content: flex-start;
+}
+
+.cl-paper-large .cl-home-ticket-of {
+    height: 6.84px;
+    margin-left: 7px;
+    font-size: 9.5px;
+}
+
+.cl-paper-wide .cl-home-ticket-number {
+    height: 24.48px;
+    font-size: 34px;
+}
+
+.cl-paper-wide .cl-home-ticket-captions {
+    margin-bottom: 12px;
+}
+
+.cl-paper-wide .cl-home-ticket-captions > .cl-paper-caption,
+.cl-paper-wide .cl-home-ticket-of {
+    height: 7.56px;
+    font-size: 10.5px;
+}
+
+/* The day's number, before the player has a place in the league. */
+.cl-home-ticket-day {
+    height: 20.88px;
+    margin: -1.2px 0 -1px -2px;
+    flex-shrink: 0;
+    font-size: 29px;
     letter-spacing: -2px;
     white-space: nowrap;
     -unity-text-align: middle-left;
-    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
 }
 
-/* The day's lot at 12 units a cell, and at 17 on a ticket that stands. */
+.cl-paper-large .cl-home-ticket-day {
+    height: 33.12px;
+    margin: 3px 0 0 -4px;
+    font-size: 46px;
+}
+
+/* What a duel is, on the duels' ticket until the player has been on their page. */
+.cl-home-ticket-rule {
+    flex-shrink: 0;
+}
+
+.cl-home-ticket-rule > .cl-line {
+    height: 16.875px;
+    font-size: 15px;
+    letter-spacing: 1px;
+    -unity-font-definition: url("Fonts/Archivo-900-W108.asset");
+}
+
+.cl-paper-square .cl-home-ticket-rule {
+    margin-top: 7px;
+}
+
+.cl-paper-square .cl-home-ticket-rule > .cl-line {
+    height: 16px;
+    font-size: 12.5px;
+    letter-spacing: 0;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-wide .cl-home-ticket-rule {
+    margin-top: 2px;
+}
+
+.cl-paper-wide .cl-home-ticket-rule > .cl-line {
+    height: 21px;
+    font-size: 17px;
+}
+
+/* The day's lot, at 8.4 units a cell in the corner of a ticket that stands. */
 .cl-home .cl-home-ticket > .cl-covered-lot {
     position: absolute;
-    right: -8px;
-    bottom: 9px;
-    width: 64.8px;
-    height: 56.8px;
+    right: -3px;
+    bottom: 6px;
+    width: 45.36px;
+    height: 40.96px;
 }
 
-/* The badge of a page the player has not been on yet, as INSIGHT's count has it: on the home's ticket and the league's plate. */
+/* The badge of a page the player has not been on yet, as INSIGHT's count has it: on the home's tickets and the league's plate. */
 .cl-home-ticket-badge,
 .cl-league-plate-badge,
 .cl-duel-row-badge {
@@ -4794,114 +5015,165 @@ Label.cl-code-cell {
     -unity-font-definition: url("Fonts/Archivo-900.asset");
 }
 
-/* The first try has ended: the standing is in ink, and the day has the lot's room. */
-.cl-home-ticket-played .cl-home-ticket-state {
-    color: #201e1d;
-    -unity-text-outline-color: #201e1d;
+/* The Daily Lot's alone, for a player without duels, with the room of the two (home.css, ".ent.alone"). It lies across, the day
+   right of the tear line and the day's lot running past its end; on a square window it stands, the day as large as it has room for
+   over the standing. */
+.cl-home-ticket-alone {
+    rotate: -1.2deg;
 }
 
-.cl-home-ticket-played .cl-home-ticket-rest {
-    padding-right: 0;
+.cl-home-ticket-alone .cl-home-ticket-paper {
+    height: 76.78px;
+    flex-direction: row;
 }
 
-.cl-home .cl-home-ticket-played > .cl-covered-lot {
-    display: none;
+.cl-home-ticket-alone .cl-home-ticket-front {
+    width: 130px;
+    height: auto;
+    justify-content: center;
+    padding: 0 0 0 16px;
 }
 
-.cl-paper-tall .cl-home-ticket-front {
+.cl-home-ticket-alone .cl-home-ticket-rest {
+    height: auto;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.cl-home-ticket-alone.cl-home-ticket-covered .cl-home-ticket-rest {
+    padding-right: 57px;
+}
+
+.cl-home-ticket-alone .cl-home-ticket-name {
+    height: 10.95px;
+    font-size: 15px;
+    letter-spacing: 10px;
+}
+
+.cl-home-ticket-alone .cl-home-ticket-state {
+    height: 7.03px;
+    margin-top: 14px;
+}
+
+.cl-home-ticket-alone .cl-home-ticket-word {
+    height: 7.03px;
+    font-size: 9.5px;
+    letter-spacing: 8px;
+}
+
+.cl-home-ticket-alone .cl-home-ticket-day {
+    height: 46.08px;
+    margin: 4px 0 0 0;
+    font-size: 64px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+/* The day's lot at 12 units a cell, and at 17 on a ticket that stands. */
+.cl-home .cl-home-ticket-alone > .cl-covered-lot {
+    right: -8px;
+    bottom: 9px;
+    width: 64.8px;
+    height: 56.8px;
+}
+
+.cl-paper-tall .cl-home-ticket-alone .cl-home-ticket-front {
     width: 190px;
     padding-left: 20px;
 }
 
-.cl-paper-tall .cl-home-ticket-name {
+.cl-paper-tall .cl-home-ticket-alone .cl-home-ticket-name {
     height: 13.87px;
     font-size: 19px;
 }
 
-.cl-paper-tall .cl-home-ticket-state,
-.cl-paper-tall .cl-home-ticket-word {
+.cl-paper-tall .cl-home-ticket-alone .cl-home-ticket-state {
     height: 8.14px;
 }
 
-.cl-paper-tall .cl-home-ticket-word {
+.cl-paper-tall .cl-home-ticket-alone .cl-home-ticket-word {
+    height: 8.14px;
     font-size: 11px;
 }
 
-.cl-paper-wide .cl-home-ticket-paper {
+.cl-paper-wide .cl-home-ticket-alone .cl-home-ticket-paper {
     height: 76px;
 }
 
-.cl-paper-wide .cl-home-ticket-front {
+.cl-paper-wide .cl-home-ticket-alone .cl-home-ticket-front {
     width: 43%;
     padding-left: 24px;
 }
 
-.cl-paper-wide .cl-home-ticket-name {
+.cl-paper-wide .cl-home-ticket-alone .cl-home-ticket-name {
     height: 14.6px;
     font-size: 20px;
 }
 
-.cl-paper-wide .cl-home-ticket-state,
-.cl-paper-wide .cl-home-ticket-word {
+.cl-paper-wide .cl-home-ticket-alone .cl-home-ticket-state {
     height: 8.88px;
 }
 
-.cl-paper-wide .cl-home-ticket-word {
+.cl-paper-wide .cl-home-ticket-alone .cl-home-ticket-word {
+    height: 8.88px;
     font-size: 12px;
 }
 
-.cl-paper-square .cl-home-ticket-paper {
+.cl-paper-square .cl-home-ticket-alone .cl-home-ticket-paper {
     height: 140px;
     flex-direction: column;
 }
 
-.cl-paper-square .cl-home-ticket-front {
+.cl-paper-square .cl-home-ticket-alone .cl-home-ticket-front {
     width: auto;
     height: 33px;
     justify-content: flex-start;
     padding: 13px 15px 0 15px;
 }
 
-.cl-paper-square .cl-home-ticket-rest {
+.cl-paper-square .cl-home-ticket-alone .cl-home-ticket-rest {
     align-items: flex-start;
     justify-content: space-between;
     padding: 16px 15px 13px 15px;
 }
 
-.cl-paper-square .cl-home-ticket-name {
+.cl-paper-square .cl-home-ticket-alone .cl-home-ticket-name {
     height: 9.49px;
     font-size: 13px;
 }
 
-.cl-paper-square .cl-home-ticket-state {
+.cl-paper-square .cl-home-ticket-alone .cl-home-ticket-state {
     height: 7.77px;
     margin-top: 0;
 }
 
-.cl-paper-square .cl-home-ticket-word {
+.cl-paper-square .cl-home-ticket-alone .cl-home-ticket-word {
     height: 7.77px;
     font-size: 10.5px;
 }
 
-.cl-paper-square .cl-home-ticket-day {
+.cl-paper-square .cl-home-ticket-alone .cl-home-ticket-day {
     height: 60.48px;
     margin: 0 0 0 -7px;
     font-size: 84px;
 }
 
-.cl-home.cl-paper-square .cl-home-ticket > .cl-covered-lot {
+.cl-home.cl-paper-square .cl-home-ticket-alone > .cl-covered-lot {
     right: -9px;
     bottom: 14px;
     width: 91.8px;
     height: 78.8px;
 }
 
-/* Sideways, the fold runs across the inner screen's middle: the ticket is lower there, and joins the levels under the fold. */
-.cl-paper-square.cl-fold-across .cl-home-ticket-paper {
+/* Sideways, the fold runs across the inner screen's middle: the tickets are lower there, and join the levels under the fold. */
+.cl-paper-square.cl-fold-across .cl-home-ticket-alone .cl-home-ticket-paper {
     height: 127px;
 }
 
-.cl-paper-square.cl-fold-across .cl-home-ticket-day {
+.cl-paper-square.cl-fold-across .cl-home-ticket-alone .cl-home-ticket-day {
     height: 51.84px;
     margin-left: -6px;
     font-size: 72px;
@@ -4911,8 +5183,8 @@ Label.cl-code-cell {
     flex-grow: 1;
 }
 
-/* The ticket and the levels under it: the design's spaces. In the column the title, the attract lot and PLAY stand closer than
-   on the home without a ticket, so that the lot keeps its size, and the ticket keeps clear of the bays. */
+/* The tickets and the levels under them: the design's spaces. In the column the title, the attract lot and PLAY stand closer than
+   on the home without tickets, so that the lot keeps its size, and the tickets keep clear of the bays. */
 .cl-home-with-ticket .cl-home-lead > .cl-title-row {
     margin-top: 6px;
 }
@@ -4921,7 +5193,7 @@ Label.cl-code-cell {
     margin-top: 9px;
 }
 
-.cl-home-with-ticket .cl-home-content > .cl-home-ticket {
+.cl-home-with-ticket .cl-home-content > .cl-home-tickets {
     margin-top: 16px;
 }
 
@@ -4933,7 +5205,7 @@ Label.cl-code-cell {
     margin-top: 12px;
 }
 
-/* The lower cells of the strip under the ticket: 61 units with their base (Core's LevelStrip). */
+/* The lower cells of the strip under the tickets: 61 units with their base (Core's LevelStrip). */
 .cl-home-with-ticket .cl-level-window {
     margin-top: 8px;
 }
@@ -4947,7 +5219,7 @@ Label.cl-code-cell {
     font-size: 23px;
 }
 
-.cl-home-with-ticket .cl-home-menu > .cl-home-ticket {
+.cl-home-with-ticket .cl-home-menu > .cl-home-tickets {
     margin-top: 14px;
 }
 
@@ -4977,6 +5249,21 @@ Label.cl-code-cell {
 
 .cl-layout-wide .cl-home-with-ticket .cl-campaign .cl-ticket-rule {
     margin: 12px -20px 14px -20px;
+}
+
+/* On a wide window the attract lot keeps the size it has beside the usual menu and stands at the page's right edge
+   (HomeView.FitAttract), and the menu takes all the rest, where the two tickets lie side by side. */
+.cl-layout-wide .cl-home-with-ticket .cl-home-menu {
+    width: auto;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.cl-layout-wide .cl-home-with-ticket .cl-home-page > .cl-attract {
+    flex-grow: 0;
+    flex-shrink: 0;
 }
 
 /* ================ The league (Q184 to Q190; docs/design-q198/pick, league.css and a.css) ================
@@ -7344,59 +7631,6 @@ Label.cl-code-cell {
 .cl-paper-large .cl-league-plate-points {
     translate: 0 5.01px;
 }
-
-/* ---------------- The player's place on the home's ticket, where the day's number stands without one ---------------- */
-
-/* It keeps clear of the tear line and of the day's lot, which lies over the ticket's end until the first try has ended: a place that
-   is wider than its room is drawn smaller. */
-.cl-home-ticket-league {
-    max-width: 90%;
-    margin-top: 1px;
-    flex-shrink: 0;
-}
-
-.cl-home-ticket-captions {
-    flex-direction: row;
-}
-
-.cl-home-ticket-captions > .cl-paper-caption {
-    height: 7.03px;
-    margin-right: 7px;
-    letter-spacing: 3px;
-}
-
-.cl-home-ticket-place {
-    height: 33.12px;
-    margin-top: 9px;
-    margin-left: -1px;
-    flex-shrink: 0;
-    font-size: 46px;
-    white-space: nowrap;
-    -unity-text-align: middle-left;
-    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
-}
-
-.cl-paper-square .cl-home-ticket-league {
-    max-width: 66%;
-    margin-top: 0;
-}
-
-.cl-paper-square .cl-home-ticket-played .cl-home-ticket-league {
-    max-width: 100%;
-}
-
-.cl-paper-square .cl-home-ticket-place {
-    height: 44.64px;
-    margin-left: -2px;
-    font-size: 62px;
-}
-
-.cl-paper-square.cl-fold-across .cl-home-ticket-place {
-    height: 36.72px;
-    margin-top: 8px;
-    font-size: 51px;
-}
-
 
 /* ================ The duels (Q191 to Q197; docs/design-q198/pick, duel.css and a.css) ================
    Papers of the duels print alike: a small red heading, bays in the widest digits, and "TO" on a plate of ink where two

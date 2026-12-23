@@ -21,6 +21,12 @@ namespace CoveredLot.Core.Navigation
         public Action ScreenUpdated { get; set; } = () => { };
 
         /// <summary>
+        /// Whether the play screen shows a try at the Daily Lot or in a duel rather than a level: nothing helps the player in it,
+        /// leaving it asks first, and what came of it is said on a page of its own.
+        /// </summary>
+        public bool PlaysATry => Screen is AppScreen.PlayingDaily or AppScreen.PlayingDuel;
+
+        /// <summary>
         /// What becomes of the try at the Daily Lot, or in a duel, when the player leaves it now, which the play screen asks
         /// about first; None when it leaves at once: the try has ended, or it is a practice with no move made. None in a level
         /// and off the play screen.

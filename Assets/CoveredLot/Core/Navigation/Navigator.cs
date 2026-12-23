@@ -402,7 +402,7 @@ namespace CoveredLot.Core.Navigation
         /// owner, as the debug grant, and a navigator made over a catalogue; testers get none (Q93). No one has it in a try at
         /// the Daily Lot or in a duel, where nothing helps the player (K7).
         /// </summary>
-        public bool HasInsight => !PlaysInOrder && !(Screen is AppScreen.PlayingDaily or AppScreen.PlayingDuel);
+        public bool HasInsight => !PlaysInOrder && !PlaysATry;
 
         /// <summary>
         /// Whether the level in play can still use its Insight: the player has Insight (<see cref="HasInsight"/>); once per

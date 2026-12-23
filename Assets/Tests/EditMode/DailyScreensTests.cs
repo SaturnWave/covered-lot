@@ -27,7 +27,8 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// The Daily Lot on the design's screens (Q199), driven as a player drives it, for the picked design's own player
     /// (<see cref="DailySamples"/>), in the windows the design was drawn in, each with its safe area in units. The home's
-    /// ticket says how the day stands, keeps clear of a fold, and opens the day's page; a tester has none. The page's
+    /// ticket, alone as a player without duels has it, says how the day stands, keeps clear of a fold, and opens the day's
+    /// page; a tester has none. The page's
     /// ticket lies whole over its plate in every state and window, its words whole and its print sharp. PLAY begins the
     /// first try, which has the day on the play screen's plate, no Insight and no Restart; leaving it asks in a slip, which
     /// holds the play clock; a win goes to the day's page at once, and a fail says why first. With no connection PLAY
@@ -75,7 +76,7 @@ namespace CoveredLot.Tests.EditMode
             HomeTicket ticket = TicketOf(host);
 
             Assert.That(Texts(ticket, StyleNames.HomeTicketName), Is.EqualTo(new[] { "DAILY LOT" }), "the ticket's name");
-            Assert.That(Texts(ticket, StyleNames.HomeTicketDay), Is.EqualTo(isNew ? new[] { "17" } : System.Array.Empty<string>()), "the ticket's day, before the player has a place in the league");
+            Assert.That(Texts(ticket, StyleNames.HomeTicketDay), Is.EqualTo(new[] { "17" }), "the ticket's day");
             Assert.That(Texts(ticket, StyleNames.HomeTicketWord), Is.EqualTo(new[] { says }), "how the day stands");
             Assert.That(Shows(ticket, StyleNames.CoveredLot), Is.EqualTo(isCovered), "whether the covered lot lies on the ticket");
             Assert.That(Texts(ticket, StyleNames.HomeTicketBadge), Is.EqualTo(isNew ? new[] { "NEW" } : System.Array.Empty<string>()), "the ticket's badge");
@@ -104,7 +105,7 @@ namespace CoveredLot.Tests.EditMode
             var saves = new MemorySaves(TestSave.Of(new TestPlayer.Tester(code), new LevelNumber(5)));
             ScreenHost host = ShowOnAPhone(new Navigator(saves, Catalogue, TestOwner));
 
-            Assert.That(ShownElements.IsShown(TicketOf(host)), Is.False, "whether the ticket shows");
+            Assert.That(host.Home.Query<HomeTicket>().ToList(), Is.Empty, "the tickets on the home");
             Assert.That(host.Home.ClassListContains(StyleNames.HomeWithTicket), Is.False, "whether the home is laid out for a ticket");
         }
 

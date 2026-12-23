@@ -80,6 +80,9 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>Whether this lies whole in what the display leaves of the window.</summary>
         public bool HoldsClear(Rect bound) => Holds(bound) && bound.yMin >= _top - Rounding && bound.yMax <= _height - _bottom + Rounding;
 
+        /// <summary>Whether this lies between the window's sides, as what scrolls past its foot does.</summary>
+        public bool HoldsAcross(Rect bound) => bound.xMin >= -Rounding && bound.xMax <= _width + Rounding;
+
         /// <summary>Whether this touches the band around the window's fold; what the design lays along the band's edge does not.</summary>
         public bool FoldsThrough(Rect bound)
         {
