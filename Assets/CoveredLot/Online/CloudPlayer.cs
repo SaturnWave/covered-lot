@@ -21,11 +21,11 @@ namespace CoveredLot.Online
     /// <summary>
     /// The game's player on Unity Cloud (Q171): an anonymous account in the project's one environment, production (U30),
     /// signed in through Unity's Authentication package with Targeting off, so signing in sends no device attributes. The
-    /// player calls the game's Cloud Code module over HTTPS with its own token, which is Cloud Code's public client API, and
-    /// deletes its own data and its account as the phone will. The Daily Lot signs in the installation's player
-    /// (<see cref="SignIn"/>, through <see cref="CloudDaily"/>); the sign-in test, which runs on demand, signs in new ones.
-    /// Each call is a coroutine that reports its outcome once, when it ends; the player's token is read when a request is
-    /// made and is never kept or logged. Each answer's Date header, the server's clock, goes to
+    /// player calls the game's Cloud Code module over HTTPS with its own token, which is Cloud Code's public client API,
+    /// and deletes its own data and its account as the phone will. The Daily Lot and the league sign in the installation's
+    /// player (<see cref="SignIn"/>, through <see cref="InstallationPlayer"/>); the sign-in test, which runs on demand,
+    /// signs in new ones. Each call is a coroutine that reports its outcome once, when it ends; the player's token is read
+    /// when a request is made and is never kept or logged. Each answer's Date header, the server's clock, goes to
     /// <see cref="ServerClockRead"/>.
     /// </summary>
     public sealed class CloudPlayer
@@ -203,10 +203,30 @@ namespace CoveredLot.Online
             report(Read(call, reply, DailyAnswerJson.ReadRecordAnswer));
         }
 
-        /// <summary>Deletes the player's Cloud Save data, in each access class, through the module's DeleteMyData.</summary>
-        public IEnumerator DeleteMyData(Action<CloudOutcome> report)
+        /// <summary>
+        /// Asks the module's GetLeague how the player stands in the league (Q184 to Q190), with the month's table when asked
+        /// for, and reports the answer as the phone reads it. A player with a counted first try joins their groups with it.
+        /// </summary>
+        public IEnumerator GetLeague(bool withMonth, Action<CloudOutcome<LeagueAnswer>> report)
         {
-            ModuleCall call = ModuleCall.DeleteMyData();
+            ModuleCall call = ModuleCall.GetLeague(withMonth);
+            CloudOutcome<string> reply = Unanswered(call);
+            yield return Send(call, outcome => reply = outcome);
+            report(Read(call, reply, LeagueAnswerJson.ReadLeague));
+        }
+
+        /// <summary>Takes the player out of their league groups and forgets their results, through the module's LeaveLeague (Q190).</summary>
+        public IEnumerator LeaveLeague(Action<CloudOutcome> report) => Do(ModuleCall.LeaveLeague(), report);
+
+        /// <summary>Stands this sign beside the player's name, or none, through the module's ChooseSign (Q101).</summary>
+        public IEnumerator ChooseSign(Option<PlayerSign> sign, Action<CloudOutcome> report) => Do(ModuleCall.ChooseSign(sign), report);
+
+        /// <summary>Deletes the player's Cloud Save data, in each access class, through the module's DeleteMyData.</summary>
+        public IEnumerator DeleteMyData(Action<CloudOutcome> report) => Do(ModuleCall.DeleteMyData(), report);
+
+        /// <summary>Makes a call whose answer says only that it was done.</summary>
+        private IEnumerator Do(ModuleCall call, Action<CloudOutcome> report)
+        {
             CloudOutcome<string> reply = Unanswered(call);
             yield return Send(call, outcome => reply = outcome);
             if (reply is CloudOutcome<string>.Failed failed)

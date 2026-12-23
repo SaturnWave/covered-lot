@@ -135,7 +135,7 @@ namespace CoveredLot.Client
         {
             var clock = new CorrectedClock(PhoneClock.Now);
             IDailyServer server = SaveFolderForTests is null
-                ? new CloudDaily(routine => StartCoroutine(routine), clock.ServerSaid)
+                ? new CloudDaily(new InstallationPlayer(routine => StartCoroutine(routine), clock.ServerSaid))
                 : OfflineDailyServer.Instance;
             return new DailyDesk(new FileDailyBooks(folder), server, () => clock.Now, playData.Clock);
         }
