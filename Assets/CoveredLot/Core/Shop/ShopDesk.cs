@@ -1,0 +1,214 @@
+using System;
+using System.Linq;
+using PuzzleCore;
+using PuzzleMeta;
+
+namespace CoveredLot.Core.Shop
+{
+    /// <summary>
+    /// The shop on the phone (Q107 to Q110): it asks the store for its prices, lets the player buy there, and keeps the skins,
+    /// the starter pack and Remove Ads (<see cref="ShopBook"/>). The player's gold is the navigator's, which takes a skin's
+    /// price from it and adds what a purchase brings.
+    /// <list type="bullet">
+    /// <item><description>The store is asked for its prices when the shop is opened, and again only while it has not answered.</description></item>
+    /// <item><description>One thing at a time is asked of the store's own window (<see cref="IsAtTheStore"/>).</description></item>
+    /// <item><description>With money purchases off the store is asked nothing at all.</description></item>
+    /// </list>
+    /// </summary>
+    public sealed class ShopDesk
+    {
+        private static readonly ReadOnlyArray<LotSkin> ShopOrder = ReadOnlyArray.Of(
+            LotSkin.Concrete, LotSkin.Slate, LotSkin.Asphalt, LotSkin.Sandstone, LotSkin.Brick);
+
+        private readonly IShopBooks _books;
+        private readonly IAppStore _store;
+        private readonly MoneyPurchases _purchases;
+
+        private ShopBook _book;
+        private Option<StorePrices> _prices;
+        private bool _isAskingForPrices;
+
+        /// <param name="books">Where the book is kept.</param>
+        /// <param name="store">The phone's app store.</param>
+        /// <param name="purchases">Whether the player can buy for money.</param>
+        public ShopDesk(IShopBooks books, IAppStore store, MoneyPurchases purchases)
+        {
+            _books = books;
+            _store = store;
+            _purchases = purchases;
+            _book = books.Read().TryGet(out ShopBook? kept) ? kept : ShopBook.Empty;
+        }
+
+        /// <summary>What to do when an answer of the store changed what the shop shows. Nothing by default.</summary>
+        public Action Changed { get; set; } = () => { };
+
+        /// <summary>What to do with the gold a purchase brings. Nothing by default.</summary>
+        public Action<Gold> GoldBought { get; set; } = _ => { };
+
+        /// <summary>The skin the player's lots have.</summary>
+        public LotSkin SkinInUse => _book.InUse;
+
+        /// <summary>Whether the player is in the store's own window, or the desk waits for it to say what they have bought.</summary>
+        public bool IsAtTheStore { get; private set; }
+
+        /// <summary>Whether the starter pack waits in the shop and the player has not seen it there.</summary>
+        /// <param name="isOpen">Whether the player has won the level that opens it.</param>
+        public bool HasNewStarterPack(bool isOpen) => OfferTo(isOpen) == StarterPackOffer.New;
+
+        /// <summary>The shop as the player finds it.</summary>
+        /// <param name="gold">The player's gold.</param>
+        /// <param name="isStarterPackOpen">Whether the player has won the level that opens the starter pack.</param>
+        public ShopPage PageOf(Gold gold, bool isStarterPackOpen) => new(
+            gold, MoneyGoodsNow(), OfferTo(isStarterPackOpen), _book.AdsRemoved,
+            ReadOnlyArray.CopyOf(ShopOrder.Where(IsInTheShop).Select(skin => new ShopSkin(skin, HoldOf(skin))).ToList()));
+
+        /// <summary>The player opens the shop, or asks again: the store is asked for its prices unless it has given them.</summary>
+        public void AskForPrices()
+        {
+            if (_purchases == MoneyPurchases.Off || _prices.HasValue || _isAskingForPrices)
+            {
+                return;
+            }
+
+            _isAskingForPrices = true;
+            _store.AskForPrices(prices =>
+            {
+                _isAskingForPrices = false;
+                _prices = prices;
+                Changed();
+            });
+        }
+
+        /// <summary>The player has seen this page: a starter pack that lay there is not new any more.</summary>
+        public void Seen(ShopPage page)
+        {
+            if (page.StarterPack == StarterPackOffer.New && page.MoneyGoods is MoneyGoods.OnSale)
+            {
+                Keep(_book.WithStarterPack(StarterPackMark.Seen));
+            }
+        }
+
+        /// <summary>
+        /// The skin becomes the player's, and their lots have it at once. The caller has seen that the gold reaches, and takes
+        /// the price after this: a phone that stops between the two leaves the player the gold, never without the skin.
+        /// </summary>
+        public void KeepSkin(LotSkin skin)
+        {
+            if (ShopGold.IsForGold(skin) && !_book.Has(skin))
+            {
+                Keep(_book.WithSkin(skin).WithInUse(skin));
+            }
+        }
+
+        /// <summary>The player's lots have the skin from now on, if it is theirs.</summary>
+        public void Use(LotSkin skin)
+        {
+            if (_book.Has(skin) && _book.InUse != skin)
+            {
+                Keep(_book.WithInUse(skin));
+            }
+        }
+
+        /// <summary>Lets the player buy the product in the store's window, and keeps what it brings.</summary>
+        /// <param name="product">One that is on sale.</param>
+        /// <param name="ended">Told once the player is back, with the product or without it.</param>
+        public void Buy(StoreProduct product, Action ended)
+        {
+            IsAtTheStore = true;
+            _store.Buy(product, end =>
+            {
+                IsAtTheStore = false;
+                if (end == PurchaseEnd.Bought)
+                {
+                    Receive(product);
+                    TakeTheGoldOf(product);
+                }
+
+                ended();
+            });
+        }
+
+        /// <summary>
+        /// Asks the store what the player has bought before, and keeps what was not on this phone. The starter pack brings its
+        /// skin back, and no gold: that was granted once.
+        /// </summary>
+        /// <param name="answered">Told how many products came back; None when the store did not answer.</param>
+        public void Restore(Action<Option<int>> answered)
+        {
+            IsAtTheStore = true;
+            _store.AskForPurchases(purchases =>
+            {
+                IsAtTheStore = false;
+                if (!purchases.TryGet(out ReadOnlyArray<StoreProduct> bought))
+                {
+                    answered(Option.None<int>());
+                    return;
+                }
+
+                StoreProduct[] missing = bought.Where(product => !IsKept(product)).ToArray();
+                foreach (StoreProduct product in missing)
+                {
+                    Receive(product);
+                }
+
+                answered(Option.Some(missing.Length));
+            });
+        }
+
+        private MoneyGoods MoneyGoodsNow() =>
+            _purchases == MoneyPurchases.Off ? new MoneyGoods.Off()
+            : _prices.TryGet(out StorePrices? prices) ? new MoneyGoods.OnSale(prices)
+            : _isAskingForPrices ? new MoneyGoods.Asked()
+            : new MoneyGoods.NoAnswer();
+
+        private StarterPackOffer OfferTo(bool isOpen) =>
+            !isOpen || _purchases == MoneyPurchases.Off || _book.StarterPack == StarterPackMark.Bought ? StarterPackOffer.None
+            : _book.StarterPack == StarterPackMark.Seen ? StarterPackOffer.Open
+            : StarterPackOffer.New;
+
+        private bool IsInTheShop(LotSkin skin) => _book.Has(skin) || ShopGold.IsForGold(skin);
+
+        private SkinHold HoldOf(LotSkin skin) =>
+            _book.InUse == skin ? SkinHold.InUse
+            : _book.Has(skin) ? SkinHold.Theirs
+            : SkinHold.ForGold;
+
+        /// <summary>Whether the product that lasts is on this phone already.</summary>
+        private bool IsKept(StoreProduct product) => product switch
+        {
+            StoreProduct.StarterPack => _book.StarterPack == StarterPackMark.Bought,
+            StoreProduct.RemoveAds => _book.AdsRemoved,
+            _ => throw new ArgumentOutOfRangeException(nameof(product), product, "The store knows only of the products that last."),
+        };
+
+        /// <summary>Keeps what the product brings besides gold.</summary>
+        private void Receive(StoreProduct product)
+        {
+            switch (product)
+            {
+                case StoreProduct.StarterPack:
+                    Keep(_book.WithStarterPack(StarterPackMark.Bought));
+                    break;
+                case StoreProduct.RemoveAds:
+                    Keep(_book.WithAdsRemoved());
+                    break;
+            }
+        }
+
+        /// <summary>Hands on the gold the product brings, if it brings any.</summary>
+        private void TakeTheGoldOf(StoreProduct product)
+        {
+            Gold gold = ShopGold.In(product);
+            if (gold.Value > 0)
+            {
+                GoldBought(gold);
+            }
+        }
+
+        private void Keep(ShopBook book)
+        {
+            _book = book;
+            _books.Write(book);
+        }
+    }
+}

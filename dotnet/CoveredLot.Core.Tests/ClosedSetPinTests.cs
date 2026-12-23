@@ -14,6 +14,7 @@ using CoveredLot.Core.Online;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
+using CoveredLot.Core.Shop;
 using PuzzleCore.Jam;
 using PuzzleCore.Packs;
 using PuzzleCore.Play;
@@ -32,7 +33,8 @@ namespace CoveredLot.Core.Tests
     /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal,
     /// DailyRefusal, DailyEnd, DailyMark, DailyNotice, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook,
     /// LeagueKind, LeagueBand, LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay,
-    /// DuelEndedAct, ReplayMoveState, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample,
+    /// DuelEndedAct, ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseEnd, StarterPackMark, StarterPackOffer,
+    /// SkinHold, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample,
     /// ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result
     /// hierarchies by every type of its assembly that derives from them, a generic one through its generic definition; Core's
     /// own hierarchies also by their private constructors, which keep any other assembly from adding a case, and by the cases'
@@ -455,6 +457,55 @@ namespace CoveredLot.Core.Tests
         public void DuelNotice_has_exactly_the_values_None_Asking_NoConnection_Full_NoLot_and_NotCounted()
         {
             AssertValues<DuelNotice>("None", "Asking", "NoConnection", "Full", "NoLot", "NotCounted");
+        }
+
+        /// <summary>The skins, in the shop's order.</summary>
+        [Fact]
+        public void LotSkin_has_exactly_the_values_Concrete_Slate_Asphalt_Sandstone_and_Brick()
+        {
+            AssertValues<LotSkin>("Concrete", "Slate", "Asphalt", "Sandstone", "Brick");
+        }
+
+        [Fact]
+        public void StoreProduct_has_exactly_the_starter_pack_four_packs_of_gold_and_Remove_Ads()
+        {
+            AssertValues<StoreProduct>("StarterPack", "SmallGold", "MediumGold", "LargeGold", "HugeGold", "RemoveAds");
+        }
+
+        [Fact]
+        public void MoneyPurchases_has_exactly_the_values_Off_and_On()
+        {
+            AssertValues<MoneyPurchases>("Off", "On");
+        }
+
+        [Fact]
+        public void PurchaseEnd_has_exactly_the_values_Bought_and_NotBought()
+        {
+            AssertValues<PurchaseEnd>("Bought", "NotBought");
+        }
+
+        [Fact]
+        public void StarterPackMark_has_exactly_the_values_NotSeen_Seen_and_Bought()
+        {
+            AssertValues<StarterPackMark>("NotSeen", "Seen", "Bought");
+        }
+
+        [Fact]
+        public void StarterPackOffer_has_exactly_the_values_None_New_and_Open()
+        {
+            AssertValues<StarterPackOffer>("None", "New", "Open");
+        }
+
+        [Fact]
+        public void SkinHold_has_exactly_the_values_ForGold_Theirs_and_InUse()
+        {
+            AssertValues<SkinHold>("ForGold", "Theirs", "InUse");
+        }
+
+        [Fact]
+        public void MoneyGoods_is_closed_with_exactly_the_cases_Asked_NoAnswer_Off_and_OnSale()
+        {
+            AssertCoreCases(typeof(MoneyGoods), "Asked", "NoAnswer", "Off", "OnSale");
         }
 
         [Fact]

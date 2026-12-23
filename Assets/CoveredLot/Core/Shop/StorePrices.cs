@@ -1,0 +1,46 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using PuzzleCore;
+using PuzzleMeta;
+
+namespace CoveredLot.Core.Shop
+{
+    /// <summary>What everything the shop sells for money costs this player, as the store answered: every product, in one currency.</summary>
+    public sealed class StorePrices
+    {
+        private readonly IReadOnlyDictionary<StoreProduct, StorePrice> _prices;
+        private readonly StorePrice _smallest;
+
+        /// <param name="prices">A price for every product.</param>
+        public StorePrices(IReadOnlyDictionary<StoreProduct, StorePrice> prices)
+        {
+            foreach (StoreProduct product in ShopGold.Packs.Append(StoreProduct.StarterPack).Append(StoreProduct.RemoveAds))
+            {
+                if (!prices.ContainsKey(product))
+                {
+                    throw new ArgumentException("The store gives a price for " + product + " too.", nameof(prices));
+                }
+            }
+
+            _prices = prices;
+            _smallest = prices[ShopGold.Packs[0]];
+        }
+
+        public StorePrice Of(StoreProduct product) => _prices[product];
+
+        /// <summary>
+        /// What the price in gold is in money, at the smallest pack's rate and rounded up, as the store writes its prices:
+        /// "$6.97" for 2,100 gold (K24: every gold price shows it while gold is sold).
+        /// </summary>
+        public string WorthOf(Gold price)
+        {
+            RealMoneyLabel label = RealMoney.For(price, ShopGold.Packs.Select(PackOf).ToList());
+            return label is RealMoneyLabel.Shown shown
+                ? _smallest.Written(shown.Equivalent)
+                : throw new InvalidOperationException("Gold is sold wherever the store gives its prices.");
+        }
+
+        private GoldPack PackOf(StoreProduct product) => new(new ProductId(product.ToString()), ShopGold.In(product), _prices[product].Amount);
+    }
+}
