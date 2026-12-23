@@ -151,7 +151,7 @@ namespace CoveredLotCloud.Check
             Console.WriteLine(calls);
         }
 
-        /// <summary>GetDuel at once of the bots that finished a duel, each for its last one: both records, as the two bots sent them.</summary>
+        /// <summary>GetDuel at once of the bots that finished a duel, each for its last one: the board, and both records, as the two bots sent them.</summary>
         private async Task ExpectTheReplaysAsync(IReadOnlyList<RunBot> bots)
         {
             const string What = "the replays";
@@ -170,6 +170,7 @@ namespace CoveredLotCloud.Check
         {
             (SentAttempt mine, SentAttempt theirs) = duel.First == bot ? (duel.FirstSent, duel.SecondSent) : (duel.SecondSent, duel.FirstSent);
             return answer is DuelReplaysAnswer.Replays replays
+                && DuelCalls.IsOf(replays, duel.Board)
                 && replays.Mine.TryGet(out string? shown) && shown == mine.Record
                 && replays.Theirs.TryGet(out string? other) && other == theirs.Record;
         }

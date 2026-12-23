@@ -36,16 +36,15 @@ namespace CoveredLot.Core.Duels
             new(GameKind.Jam, PlayMode.Competitive, Attempt.Board.Level, LotText.RulesVersion, actions);
 
         /// <summary>The attempt's board, loaded; None when the engine does not load its text as a level, or its day is before 1970.</summary>
-        public static Option<DuelLot> Of(DuelAttempt attempt)
-        {
-            if (!DuelAnswerJson.InstantOf(attempt.Due).TryGet(out UtcInstant due)
-                || !(LotText.Read(attempt.Board.Text) is LotTextResult.Read read)
-                || !(LotLoader.Load(read.Definition) is LoadResult.Loaded loaded))
-            {
-                return Option.None<DuelLot>();
-            }
+        public static Option<DuelLot> Of(DuelAttempt attempt) =>
+            DuelAnswerJson.InstantOf(attempt.Due).TryGet(out UtcInstant due) && EntryOf(attempt.Board).TryGet(out CatalogueEntry? entry)
+                ? Option.Some(new DuelLot(attempt, due, entry))
+                : Option.None<DuelLot>();
 
-            return Option.Some(new DuelLot(attempt, due, CatalogueEntry.ForDuel(loaded.Level, attempt.Board.Par, attempt.Board.Level)));
-        }
+        /// <summary>The board as a session plays it; None when the engine does not load its text as a level.</summary>
+        internal static Option<CatalogueEntry> EntryOf(DuelBoard board) =>
+            LotText.Read(board.Text) is LotTextResult.Read read && LotLoader.Load(read.Definition) is LoadResult.Loaded loaded
+                ? Option.Some(CatalogueEntry.ForDuel(loaded.Level, board.Par, board.Level))
+                : Option.None<CatalogueEntry>();
     }
 }

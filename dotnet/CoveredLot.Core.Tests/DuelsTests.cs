@@ -569,7 +569,7 @@ namespace CoveredLot.Core.Tests
 
             string answer = await ReplaysAsync(One, Noon + Week, Id(1).Hex);
 
-            Assert.Equal("{\"state\":\"replays\",\"mine\":" + JsonConvert.ToString(record) + "}", answer);
+            Assert.Equal(ReplaysText(record), answer);
         }
 
         [Fact]

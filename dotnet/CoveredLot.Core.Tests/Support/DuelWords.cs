@@ -58,6 +58,22 @@ namespace CoveredLot.Core.Tests.Support
             _ => throw new XunitException("Not the foot of a duel's ticket."),
         };
 
+        /// <summary>"COPPER FINCH Thumb 4 BAYS PAR 3"</summary>
+        public static string Of(ReplayTitlePicture title) => Join(title.Name, Of(title.Sign), title.Try, Or(title.Par));
+
+        /// <summary>The plates under a replay's sheet, those that take no press in brackets and the one that stays down with a mark: "OneBack Bars OneOn 2X", "(OneBack) Play OneOn 2X!".</summary>
+        public static string PlatesOf(ReplayBodyPicture.Shown body) => Join(
+            body.CanStepBack ? "OneBack" : "(OneBack)", body.Play.ToString(), body.CanStepOn ? "OneOn" : "(OneOn)", body.IsFast ? body.Fast + "!" : body.Fast);
+
+        /// <summary>The sheet's pieces: a letter for each that has left, a capital for the one that left last, and a dot for each that is to come.</summary>
+        public static string Of(ReadOnlyArray<ReplayMovePicture> moves) => string.Concat(moves.Select(move => move.State switch
+        {
+            ReplayMoveState.Left => "x",
+            ReplayMoveState.Latest => "X",
+            ReplayMoveState.ToCome => ".",
+            _ => throw new XunitException("Not a state of a move."),
+        }));
+
         /// <summary>"12 Snail YOU 2,059"</summary>
         public static string Of(RatingYouPicture you) => Join(Or(you.Place), Of(you.Sign), you.You, you.Rating);
 

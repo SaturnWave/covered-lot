@@ -20,6 +20,8 @@ namespace CoveredLot.Core.Duels
     /// and no answer is older than what the phone knows.</description></item>
     /// <item><description>A record with no answer is sent again when the player comes by (<see cref="ComesBy"/>,
     /// <see cref="PageShown"/>), and before the next duel.</description></item>
+    /// <item><description>What only reads, the rating board and a duel's two tries, is asked for beside these. The tries of one
+    /// duel stay in memory while the game runs, so that a player who watches both asks once.</description></item>
     /// </list>
     /// </summary>
     public sealed class DuelDesk
@@ -29,6 +31,8 @@ namespace CoveredLot.Core.Duels
         /// whether one was taken, when the player comes back to the game: ten minutes, in seconds.
         /// </summary>
         public const long LooksAgainAfterSeconds = 600;
+
+        private const long SecondsInADay = 86_400;
 
         private readonly IDuelBooks _books;
         private readonly IDuelServer _server;
@@ -58,6 +62,9 @@ namespace CoveredLot.Core.Duels
 
         /// <summary>When the server last gave the list; None before the first time since the game started.</summary>
         private Option<UtcInstant> _listedAt;
+
+        /// <summary>The tries of the duel watched last, or ended last by the player's own; None before the first.</summary>
+        private Option<DuelReplays> _replays;
 
         /// <param name="books">Where the book is kept.</param>
         /// <param name="server">The game's module on Unity Cloud.</param>
@@ -93,7 +100,7 @@ namespace CoveredLot.Core.Duels
                     : new DuelStanding.Unsent(ended.Lot, ended.Result, ended.Lot.DueAsOf(_now(), Near));
             }
 
-            return _book.ResultIn(duel).TryGet(out DuelResult? result) ? new DuelStanding.Over(result)
+            return _book.ResultIn(duel).TryGet(out DuelResult? result) ? new DuelStanding.Over(result, IsKept(result))
                 : _book.WaitingIn(duel).TryGet(out DuelWaiting? waiting) ? new DuelStanding.Waiting(waiting)
                 : new DuelStanding.Unknown();
         }
@@ -208,6 +215,38 @@ namespace CoveredLot.Core.Duels
         /// <summary>Asks for the rating board; None is no answer. The phone does not keep it.</summary>
         public void AskForTheBoard(Action<Option<RatingBoardAnswer>> answered) => _server.GetRatingBoard(answered);
 
+        /// <summary>
+        /// Asks for the tries of a duel that is over, to watch them; None is no answer. The server is not asked while the phone
+        /// still has them, from the last time they were watched or from the player's own try, which ended the duel.
+        /// </summary>
+        public void AskForTheReplays(DuelId duel, Action<Option<DuelReplays>> answered)
+        {
+            if (_replays.TryGet(out DuelReplays? kept) && kept.Duel.Equals(duel))
+            {
+                answered(_replays);
+            }
+            else
+            {
+                _server.GetDuel(duel, answer => answered(Kept(duel, answer)));
+            }
+        }
+
+        /// <summary>The tries the server gave, which stay in place of those of the duel before; None when it gave no answer.</summary>
+        private Option<DuelReplays> Kept(DuelId duel, Option<DuelReplaysAnswer> answer)
+        {
+            if (!answer.TryGet(out DuelReplaysAnswer? given))
+            {
+                return Option.None<DuelReplays>();
+            }
+
+            _replays = Option.Some(DuelReplays.Of(duel, given));
+            return _replays;
+        }
+
+        /// <summary>Whether the server still keeps the tries of the duel.</summary>
+        private bool IsKept(DuelResult result) =>
+            DuelAnswerJson.InstantOf(result.At).TryGet(out UtcInstant endedAt) && _now().UnixSeconds - endedAt.UnixSeconds < DuelRules.ReplayDays * SecondsInADay;
+
         /// <summary>The moment as the player tells it now.</summary>
         private NearMoment Near(UtcInstant moment) => new(_localOf(moment), now: _localOf(_now()));
 
@@ -254,7 +293,7 @@ namespace CoveredLot.Core.Duels
             if (_isSending && _book.Try.TryGet(out DuelTry? own) && own is DuelTry.Ended ended)
             {
                 _isCalling = true;
-                _server.SubmitDuel(ended.Record, Sent);
+                _server.SubmitDuel(ended.Record, answer => Sent(ended, answer));
             }
             else if (!_isFindingOut && _wish.TryGet(out Wish? wish))
             {
@@ -273,7 +312,7 @@ namespace CoveredLot.Core.Duels
         /// duel waits for a rival or is over. Refused, the list tells what became of the duel: the server had counted the try
         /// before, when its answer was lost, or the try came after its day, or the duel was called off.
         /// </summary>
-        private void Sent(Option<DuelRecordAnswer> answer)
+        private void Sent(DuelTry.Ended mine, Option<DuelRecordAnswer> answer)
         {
             _isCalling = false;
             _isSending = false;
@@ -289,6 +328,7 @@ namespace CoveredLot.Core.Duels
                     Keep(_book.WithoutTry().WithWaiting(waiting.Result));
                     break;
                 case DuelRecordAnswer.Ended ended:
+                    _replays = Option.Some(DuelReplays.Of(mine, ended.TheirReplay));
                     Keep(_book.WithoutTry().WithResult(ended.Result));
                     break;
                 case DuelRecordAnswer.Refused:

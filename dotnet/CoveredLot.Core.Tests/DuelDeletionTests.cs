@@ -77,8 +77,7 @@ namespace CoveredLot.Core.Tests
 
             AssertNamedNowhere(Two);
             Assert.Equal(UnratedText(null, null, WithdrawnText(Id(1), WonPlay, deleted, isNew: true)), await GetAsync(One, deleted + Hour));
-            Assert.Equal(
-                "{\"state\":\"replays\",\"mine\":" + JsonConvert.ToString(record) + "}", await ReplaysAsync(One, deleted + Hour, Id(1).Hex));
+            Assert.Equal(ReplaysText(record), await ReplaysAsync(One, deleted + Hour, Id(1).Hex));
         }
 
         [Fact]
@@ -94,7 +93,7 @@ namespace CoveredLot.Core.Tests
             AssertNamedNowhere(One);
             Assert.Equal(expected.ToString(), Cloud.RecordOf(Two).ToJson().ToString());
             Assert.Equal((DuelStage.Ended, true), (Cloud.StateOf(Id(1)).Progress.Stage, Cloud.StateOf(Id(1)).PlayOf(DuelSeat.First).HasValue));
-            Assert.Equal("{\"state\":\"replays\",\"mine\":" + JsonConvert.ToString(mine) + "}", await ReplaysAsync(Two, Noon + 2 * Day, Id(1).Hex));
+            Assert.Equal(ReplaysText(mine), await ReplaysAsync(Two, Noon + 2 * Day, Id(1).Hex));
             Assert.Equal(Unknown, await BlockAsync(Two, Noon + 2 * Day, Id(1).Hex));
             string shown = await GetAsync(Two, Noon + 2 * Day);
             Assert.Contains("\"outcome\":\"lost\"", shown, StringComparison.Ordinal);

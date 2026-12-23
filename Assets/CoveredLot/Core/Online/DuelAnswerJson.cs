@@ -26,9 +26,10 @@ namespace CoveredLot.Core.Online
     /// with the outcome "withdrawn" for one the opponent left by deleting their data: "opponent" is absent when the opponent deleted
     /// their data, "rating" in a friend duel, which changes none, and "new" unless the answer shows the result for the first time. A play is
     /// <c>{"end":"won","peak":5,"par":4}</c>, or <c>{"end":"unsent"}</c> for an attempt not sent in its time. GetDuel answers
-    /// <c>{"state":"replays","mine":"…","theirs":"…"}</c>, a side's replay absent when it sent no attempt, or
-    /// <c>{"state":"unknown"}</c>; BlockOpponent answers <c>{"state":"blocked"}</c> or <c>{"state":"unknown"}</c>. Times are UTC,
-    /// written <c>yyyy-MM-ddTHH:mm:ssZ</c>, by the server's clock. GetRatingBoard's answer is <see cref="RatingBoardJson"/>'s.
+    /// <c>{"state":"replays","text":"…","par":4,"mine":"…","theirs":"…"}</c>, the duel's board and what its two sides did on
+    /// it, a side's replay absent when it sent no attempt, or <c>{"state":"unknown"}</c>; BlockOpponent answers
+    /// <c>{"state":"blocked"}</c> or <c>{"state":"unknown"}</c>. Times are UTC, written <c>yyyy-MM-ddTHH:mm:ssZ</c>, by the
+    /// server's clock. GetRatingBoard's answer is <see cref="RatingBoardJson"/>'s.
     /// </summary>
     public static class DuelAnswerJson
     {
@@ -428,9 +429,11 @@ namespace CoveredLot.Core.Online
             switch (answer.RequiredString(StateMember))
             {
                 case ReplaysState:
+                    string? text = TextIn(answer);
+                    PeakPar? par = ParIn(answer);
                     bool mineRead = OptionalRecordIn(answer, MineMember, out Option<string> mine);
                     bool theirsRead = OptionalRecordIn(answer, TheirsMember, out Option<string> theirs);
-                    read = mineRead && theirsRead ? new DuelReplaysAnswer.Replays(mine, theirs) : null;
+                    read = text != null && par != null && mineRead && theirsRead ? new DuelReplaysAnswer.Replays(text, par.Value, mine, theirs) : null;
                     break;
                 case UnknownState:
                     read = new DuelReplaysAnswer.Unknown();

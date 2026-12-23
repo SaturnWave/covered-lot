@@ -55,6 +55,11 @@ namespace CoveredLot.Core.Drawing
 
         /// <summary>The key that takes the last character of a code away.</summary>
         Delete,
+
+        /// <summary>A replay's plates (Q199): one piece back and one piece on, the game's piece with its nose the way it goes, and two bars, which stop the play.</summary>
+        OneBack,
+        OneOn,
+        Bars,
     }
 
     /// <summary>
@@ -120,6 +125,9 @@ namespace CoveredLot.Core.Drawing
         private const string CopyData = "M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z M4 16a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2";
         private const string BlockData = "M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12z M5.3 5.3 18.7 18.7";
         private const string DeleteData = "M18 6 6 18 M6 6l12 12";
+        private const string OneBackData = "M9 4.5H22V19.5H9L2 12.5V11.5z";
+        private const string OneOnData = "M15 4.5H2V19.5H15L22 12.5V11.5z";
+        private const string BarsData = "M3.5 3.5h6.6v17H3.5z M13.9 3.5h6.6v17h-6.6z";
 
         private static readonly ReadOnlyArray<PathCommand> HomePath = PathData.Parse(HomeData);
         private static readonly ReadOnlyArray<PathCommand> HelpPath = PathData.Parse(HelpData);
@@ -150,6 +158,9 @@ namespace CoveredLot.Core.Drawing
         private static readonly ReadOnlyArray<PathCommand> CopyPath = PathData.Parse(CopyData);
         private static readonly ReadOnlyArray<PathCommand> BlockPath = PathData.Parse(BlockData);
         private static readonly ReadOnlyArray<PathCommand> DeletePath = PathData.Parse(DeleteData);
+        private static readonly ReadOnlyArray<PathCommand> OneBackPath = PathData.Parse(OneBackData);
+        private static readonly ReadOnlyArray<PathCommand> OneOnPath = PathData.Parse(OneOnData);
+        private static readonly ReadOnlyArray<PathCommand> BarsPath = PathData.Parse(BarsData);
 
         /// <summary>The icon's outline on its 24-unit square.</summary>
         public static ReadOnlyArray<PathCommand> PathOf(Icon icon) => icon switch
@@ -183,6 +194,9 @@ namespace CoveredLot.Core.Drawing
             Icon.Copy => CopyPath,
             Icon.Block => BlockPath,
             Icon.Delete => DeletePath,
+            Icon.OneBack => OneBackPath,
+            Icon.OneOn => OneOnPath,
+            Icon.Bars => BarsPath,
             _ => throw new ArgumentOutOfRangeException(nameof(icon), "There is no outline for this icon."),
         };
 

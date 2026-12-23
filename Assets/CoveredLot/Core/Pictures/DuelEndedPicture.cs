@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Duels;
@@ -11,7 +12,7 @@ namespace CoveredLot.Core.Pictures
     /// <summary>A player's half of a duel's ticket: who they are, the sign beside it, and what their try came to.</summary>
     public sealed class DuelHalfPicture
     {
-        internal DuelHalfPicture(string name, Option<Icon> sign, TryPicture outcome)
+        private DuelHalfPicture(string name, Option<Icon> sign, TryPicture outcome)
         {
             Name = name;
             Sign = sign;
@@ -25,6 +26,16 @@ namespace CoveredLot.Core.Pictures
         public Option<Icon> Sign { get; }
 
         public TryPicture Try { get; }
+
+        /// <summary>The player's own, with the sign the phone knows them by.</summary>
+        internal static DuelHalfPicture OfThePlayer(Option<PlayerSign> sign, TryPicture outcome) =>
+            new(Copy.DailyYou, sign.TryGet(out PlayerSign own) ? Option.Some(Icons.Of(own)) : Option.None<Icon>(), outcome);
+
+        internal static DuelHalfPicture OfTheOpponent(DuelResult.Played played)
+        {
+            OpponentPicture opponent = OpponentPicture.Of(played);
+            return new DuelHalfPicture(Copy.Caps(opponent.Whole), opponent.Sign, TryPicture.Of(played.Theirs));
+        }
     }
 
     /// <summary>What stands beside the player's half of a duel's ticket. Closed set.</summary>
@@ -205,6 +216,30 @@ namespace CoveredLot.Core.Pictures
         public string Text { get; }
     }
 
+    /// <summary>A plate that watches a try of a duel that is over.</summary>
+    public sealed class WatchPlatePicture
+    {
+        private static readonly ReadOnlyArray<WatchPlatePicture> Both = ReadOnlyArray.Of(
+            new WatchPlatePicture(DuelSide.Mine, Copy.WatchYours),
+            new WatchPlatePicture(DuelSide.Theirs, Copy.WatchTheirs));
+
+        private WatchPlatePicture(DuelSide side, string text)
+        {
+            Side = side;
+            Text = text;
+        }
+
+        public DuelSide Side { get; }
+
+        /// <summary>"WATCH YOURS"</summary>
+        public string Text { get; }
+
+        /// <summary>A plate for each try of the duel that can be watched now.</summary>
+        internal static ReadOnlyArray<WatchPlatePicture> AllOf(DuelStanding standing) => standing is DuelStanding.Over over
+            ? ReadOnlyArray.CopyOf(Both.Where(plate => over.CanWatch(plate.Side)))
+            : ReadOnlyArray.Empty<WatchPlatePicture>();
+    }
+
     /// <summary>The way, in the page's corner, never to meet the opponent again.</summary>
     public sealed class DuelBlockPicture
     {
@@ -239,7 +274,7 @@ namespace CoveredLot.Core.Pictures
             AppScreen.DuelEnded screen, TryPicture mine, Option<string> par, OtherHalfPicture other, DuelFootPicture foot, Option<DuelStampPicture> stamp,
             Option<DuelEndedPlatePicture> main, bool leadsToTheDuels)
         {
-            Mine = new DuelHalfPicture(Copy.DailyYou, screen.Sign.TryGet(out PlayerSign sign) ? Option.Some(Icons.Of(sign)) : Option.None<Icon>(), mine);
+            Mine = DuelHalfPicture.OfThePlayer(screen.Sign, mine);
             Par = par;
             Other = other;
             Foot = foot;
@@ -247,6 +282,8 @@ namespace CoveredLot.Core.Pictures
             Main = main;
             Duels = leadsToTheDuels ? Option.Some(Copy.DuelsPlate) : Option.None<string>();
             IsAsking = screen.Notice == DuelNotice.Asking;
+            Replays = WatchPlatePicture.AllOf(screen.Standing);
+            ReplaysStay = Replays.IsEmpty ? Option.None<string>() : Option.Some(Copy.ReplaysStay);
             Block = DuelBlockPicture.Of(screen.Standing, screen.Block);
             Slip = SlipOver(screen);
         }
@@ -274,6 +311,12 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>The plate's word once the answer takes a while: "ONE MOMENT".</summary>
         public string AskingPlate { get; } = Copy.DailyAsking;
+
+        /// <summary>The plates that watch the duel's tries, the player's own first; none while the duel is not over, or its tries are kept no more.</summary>
+        public ReadOnlyArray<WatchPlatePicture> Replays { get; }
+
+        /// <summary>"Replays stay 30 days.", under those plates.</summary>
+        public Option<string> ReplaysStay { get; }
 
         /// <summary>None when the duel has no opponent, or one who has left the game.</summary>
         public Option<DuelBlockPicture> Block { get; }
@@ -315,7 +358,7 @@ namespace CoveredLot.Core.Pictures
         {
             (OtherHalfPicture other, DuelFootPicture foot, Option<string> par) = result switch
             {
-                DuelResult.Played played => (new OtherHalfPicture.Theirs(HalfOfTheOpponent(played)), FootOf(played), TryPicture.ParOf(played.Mine, played.Theirs)),
+                DuelResult.Played played => (new OtherHalfPicture.Theirs(DuelHalfPicture.OfTheOpponent(played)), FootOf(played), TryPicture.ParOf(played.Mine, played.Theirs)),
                 DuelResult.Voided => (new OtherHalfPicture.TornOff(Copy.NobodyTookIt), new DuelFootPicture.Bare(), TryPicture.ParOf(result.Mine)),
                 DuelResult.Withdrawn => ((OtherHalfPicture)new OtherHalfPicture.TornOff(Copy.YourRivalLeft), (DuelFootPicture)new DuelFootPicture.Bare(), TryPicture.ParOf(result.Mine)),
                 _ => throw new ArgumentOutOfRangeException(nameof(result), "There is no page for this kind of result."),
@@ -324,12 +367,6 @@ namespace CoveredLot.Core.Pictures
             return new(
                 screen, TryPicture.Of(result.Mine), par, other, foot, Option.Some(DuelStampPicture.Of(result)),
                 Option.Some(new DuelEndedPlatePicture(DuelEndedAct.StartADuel, Copy.NextDuel)), leadsToTheDuels: false);
-        }
-
-        private static DuelHalfPicture HalfOfTheOpponent(DuelResult.Played played)
-        {
-            OpponentPicture opponent = OpponentPicture.Of(played);
-            return new DuelHalfPicture(Copy.Caps(opponent.Whole), opponent.Sign, TryPicture.Of(played.Theirs));
         }
 
         private static DuelFootPicture FootOf(DuelResult.Played played) =>

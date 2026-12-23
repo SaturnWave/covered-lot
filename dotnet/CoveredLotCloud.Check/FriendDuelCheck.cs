@@ -68,11 +68,11 @@ namespace CoveredLotCloud.Check
             await ExpectResultAsync(friend, opened.Board.Duel, DuelOutcome.Lost, hostBadge, isNew: false);
             await ExpectResultAsync(host, opened.Board.Duel, DuelOutcome.Won, friendBadge, isNew: true);
             await ExpectRefusedAsync(friend, code, DuelJoinRefusal.Taken, "the code it used");
-            await ExpectDeletionAsync(host, friend, opened.Board.Duel, records);
+            await ExpectDeletionAsync(host, friend, opened.Board, records);
         }
 
         /// <summary>The host's deletion with a duel in every stage, and what the friend then sees of them.</summary>
-        private async Task ExpectDeletionAsync(TestPlayer host, TestPlayer friend, DuelId ended, DuelRecords endedRecords)
+        private async Task ExpectDeletionAsync(TestPlayer host, TestPlayer friend, DuelBoard ended, DuelRecords endedRecords)
         {
             DuelAttempt played = await CreateAsync(host, "opens a second friend duel", IsToPlayFirst);
             DuelRecords records = DuelRecords.Of(played.Board);
@@ -83,13 +83,13 @@ namespace CoveredLotCloud.Check
             await CreateAsync(host, "opens a fourth friend duel, which it does not send", IsToPlayFirst);
 
             await new CloudSaveDeletion(_ugs, _report).RunAsync(host);
-            await ExpectWithdrawnAsync(friend, played.Board.Duel, ended);
+            await ExpectWithdrawnAsync(friend, played.Board.Duel, ended.Duel);
             await _expect.RefusedAsync(friend, records.Won, DuelRefusal.UnknownDuel, "its attempt in the duel the host's deletion withdrew");
             await ExpectRefusedAsync(friend, playedCode, DuelJoinRefusal.UnknownCode, "the code of the duel it was playing");
             await ExpectRefusedAsync(friend, waitingCode, DuelJoinRefusal.UnknownCode, "the code of the duel that waited");
             await _expect.ReplaysAsync(
                 friend, ended, mine: Option.Some(endedRecords.Conceded), theirs: Option.None<string>(), "its own replay of the ended duel alone, the host's deleted");
-            await _expect.BlockAsync(friend, ended, DuelBlockKind.Unknown, "the ended duel, whose host deleted its data");
+            await _expect.BlockAsync(friend, ended.Duel, DuelBlockKind.Unknown, "the ended duel, whose host deleted its data");
         }
 
         /// <summary>

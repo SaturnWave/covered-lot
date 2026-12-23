@@ -69,6 +69,15 @@ namespace CoveredLot.Core.Development
         /// <summary>The question whether to block the opponent.</summary>
         Blocking,
 
+        /// <summary>The rival's try, watched and stopped once its ninth piece has left.</summary>
+        Watching,
+
+        /// <summary>The slip when no answer came with a try to watch.</summary>
+        ReplayOffline,
+
+        /// <summary>The slip when a try to watch is kept no more.</summary>
+        ReplayGone,
+
         /// <summary>The rating board with the player under its top.</summary>
         Board,
 

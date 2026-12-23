@@ -149,7 +149,7 @@ namespace CoveredLotCloud
         [CloudCodeFunction(ModuleCall.GetDuelsFunction)]
         public Task<GetDuelsAnswer> GetDuels(IExecutionContext context) => DuelsOf(PlayerCall.Of(context)).GetAsync();
 
-        /// <summary>Answers the records a closed duel of the caller's kept, as the duel's id names it.</summary>
+        /// <summary>Answers the lot of a closed duel of the caller's and the records kept of its tries, as the duel's id names it.</summary>
         [CloudCodeFunction(ModuleCall.GetDuelFunction)]
         public Task<GetDuelAnswer> GetDuel(IExecutionContext context, string duel) => DuelsOf(PlayerCall.Of(context)).ReplaysAsync(duel);
 

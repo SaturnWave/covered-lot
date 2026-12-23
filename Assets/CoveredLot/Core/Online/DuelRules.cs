@@ -6,10 +6,10 @@ namespace CoveredLot.Core.Online
 {
     /// <summary>
     /// The duels' rules as the user decided them (docs/duel-server.md): how two results compare (Q192), how many attempts and
-    /// waiting results a player holds at once (Q193), how many past duels a player's record sums up, and how much of the
-    /// rating board a player sees (Q194). They hold no time and no rating, since Core reads no clock and holds no floating
-    /// point: the deadlines, the pairing's rating window and the rating itself are the module's. The module decides with
-    /// these, and the phone shows what they gave.
+    /// waiting results a player holds at once (Q193), how many past duels a player's record sums up, how much of the rating
+    /// board a player sees (Q194), and how long the two tries can be watched. They hold no other time and no rating, since
+    /// Core reads no clock and holds no floating point: the deadlines, the pairing's rating window and the rating itself are
+    /// the module's. The module decides with these, and the phone shows what they gave.
     /// </summary>
     public static class DuelRules
     {
@@ -27,6 +27,9 @@ namespace CoveredLot.Core.Online
 
         /// <summary>How many players the board shows just above, and just below, a player's own rating: 5 each way (Q194).</summary>
         public const int BoardNeighbours = 5;
+
+        /// <summary>How many days the server keeps a duel that is over, and both players can watch its tries: 30.</summary>
+        public const int ReplayDays = 30;
 
         /// <summary>
         /// How a duel came out for the player of <paramref name="mine"/> against the player of <paramref name="theirs"/>

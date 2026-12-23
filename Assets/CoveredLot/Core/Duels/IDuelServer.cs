@@ -30,6 +30,9 @@ namespace CoveredLot.Core.Duels
         /// <summary>Asks for the player's duels: their rating, the attempt they have open, the results that wait and the past ones.</summary>
         void GetDuels(Action<Option<DuelsAnswer>> answered);
 
+        /// <summary>Asks for the two tries of a duel of the player's that is over, to watch them.</summary>
+        void GetDuel(DuelId duel, Action<Option<DuelReplaysAnswer>> answered);
+
         /// <summary>Asks that the player is never paired again with the opponent of the duel.</summary>
         void BlockOpponent(DuelId duel, Action<Option<DuelBlockAnswer>> answered);
 

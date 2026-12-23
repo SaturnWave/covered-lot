@@ -217,6 +217,20 @@ namespace CoveredLot.Core
 
         public const string ReplaysStay = "Replays stay 30 days.";
 
+        /// <summary>The page of a replay: the plate that plays it twice as fast, and its sheet of moves after a try given up before the first.</summary>
+        public const string TwiceAsFast = "2X";
+
+        public const string NoPieceLeft = "No piece left the lot.";
+
+        /// <summary>The slips over it: no answer came with the try, or it is kept no more, under the slip's own heading.</summary>
+        public const string ReplayNeeds = "A replay needs";
+
+        public const string ReplayTitle = "REPLAY";
+
+        public const string ReplayGoneStart = "This replay";
+
+        public const string ReplayGoneEnd = "is gone.";
+
         public const string NextDuel = "NEXT DUEL";
 
         public const string StartAnother = "START ANOTHER";

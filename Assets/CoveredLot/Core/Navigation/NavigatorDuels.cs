@@ -13,8 +13,9 @@ namespace CoveredLot.Core.Navigation
     /// have played (<see cref="PlayAFriend"/>), to the page where a friend's code is typed (<see cref="EnterFriendCode"/>), to
     /// the rating board and to each duel's own page (<see cref="ShowDuel"/>). A page with a duel to play asks the server for
     /// it itself (<see cref="StartDuel"/>), says so while it waits, and says why when none comes. The try is the player's one
-    /// try: left, it stays open for a day, and ended, it leads to what came of the duel. The desk knows the duels
-    /// (<see cref="DuelDesk"/>). A duel pays no gold and is no attempt at a level: the attempts' log hears nothing of it.
+    /// try: left, it stays open for a day, and ended, it leads to what came of the duel. Both tries of a duel that is over can
+    /// be watched from its page (<see cref="Watch"/>). The desk knows the duels (<see cref="DuelDesk"/>). A duel pays no gold
+    /// and is no attempt at a level: the attempts' log hears nothing of it.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -196,8 +197,32 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// The way back from a page of the duels: from their own page to the home screen, from any other to theirs. The question
-        /// whether to block an opponent is put away first. On any other screen it changes nothing.
+        /// On the page of a duel that is over, watches the player's own try or the opponent's, which the server is asked for
+        /// unless the phone still has it. For a try that cannot be watched (<see cref="DuelStanding.Over.CanWatch"/>), while the
+        /// page asks or says something, and elsewhere, it changes nothing.
+        /// </summary>
+        public void Watch(DuelSide side)
+        {
+            if (Screen is AppScreen.DuelEnded { Notice: DuelNotice.None, Block: OpponentBlock.None or OpponentBlock.Blocked, Standing: DuelStanding.Over over } ended
+                && over.CanWatch(side))
+            {
+                AskForTheReplay(ended, side);
+            }
+        }
+
+        /// <summary>On the page of a replay that had no answer, asks the server once more. Elsewhere it changes nothing.</summary>
+        public void AskForTheReplayAgain()
+        {
+            if (Screen is AppScreen.Replay { State: ReplayState.NoAnswer } replay)
+            {
+                AskForTheReplay(replay.From, replay.Side);
+            }
+        }
+
+        /// <summary>
+        /// The way back from a page of the duels: from their own page to the home screen, from a replay to its duel's page, from
+        /// any other to theirs. The question whether to block an opponent is put away first. On any other screen it changes
+        /// nothing.
         /// </summary>
         public void LeaveDuels()
         {
@@ -215,6 +240,9 @@ namespace CoveredLot.Core.Navigation
                     // The page's results are seen before home's ticket counts the new ones.
                     desk.PageLeft();
                     Show(HomeScreen(), EndedBy.Quit);
+                    break;
+                case AppScreen.Replay replay:
+                    Show(replay.From, EndedBy.Quit);
                     break;
                 case AppScreen.DuelEnded or AppScreen.FriendDuel or AppScreen.CodeToSend or AppScreen.TypingCode or AppScreen.RatingBoard:
                     ShowDuelsPage(desk);
@@ -371,6 +399,31 @@ namespace CoveredLot.Core.Navigation
 
             RatingBoardState state = answer.TryGet(out RatingBoardAnswer? given) ? new RatingBoardState.Given(given) : new RatingBoardState.NoAnswer();
             Show(new AppScreen.RatingBoard(state, DuelNotice.None), EndedBy.Quit);
+            ScreenUpdated();
+        }
+
+        private void AskForTheReplay(AppScreen.DuelEnded from, DuelSide side)
+        {
+            if (_duels.TryGet(out DuelDesk? desk))
+            {
+                var asking = new AppScreen.Replay(from, side, new ReplayState.Asked());
+                Show(asking, EndedBy.Quit);
+                desk.AskForTheReplays(from.Duel, answer => Answered(asking, answer));
+            }
+        }
+
+        /// <summary>The duel's tries, or no answer, while the player is still on the page that asked: the try begins to play.</summary>
+        private void Answered(AppScreen.Replay asking, Option<DuelReplays> answer)
+        {
+            if (!ReferenceEquals(Screen, asking))
+            {
+                return;
+            }
+
+            ReplayState state = !answer.TryGet(out DuelReplays? replays) ? new ReplayState.NoAnswer()
+                : replays.Of(asking.Side).TryGet(out WatchedTry? watched) ? new ReplayState.Given(new Watching(watched))
+                : new ReplayState.Gone();
+            Show(new AppScreen.Replay(asking.From, asking.Side, state), EndedBy.Quit);
             ScreenUpdated();
         }
 

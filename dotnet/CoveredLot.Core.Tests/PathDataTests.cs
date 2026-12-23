@@ -55,7 +55,7 @@ namespace CoveredLot.Core.Tests
             }
 
             Assert.Empty(broken);
-            Assert.Equal(29, Enum.GetValues<Icon>().Length);
+            Assert.Equal(32, Enum.GetValues<Icon>().Length);
         }
 
         [Fact]

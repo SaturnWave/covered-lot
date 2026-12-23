@@ -12,6 +12,9 @@ namespace CoveredLot.Core.Pictures
         {
         }
 
+        /// <summary>Its two words in one line, as the plate over a replay has them: "4 BAYS", "NOT SOLVED".</summary>
+        internal abstract string InOneLine { get; }
+
         /// <summary>It solved the lot: the most bays in use at once, "4" "BAYS".</summary>
         public sealed class Bays : TryPicture
         {
@@ -24,6 +27,8 @@ namespace CoveredLot.Core.Pictures
             public string Figure { get; }
 
             public string Word { get; }
+
+            internal override string InOneLine => Figure + " " + Word;
         }
 
         /// <summary>It did not, or was never sent: two words, one under the other, where the number would stand.</summary>
@@ -36,6 +41,8 @@ namespace CoveredLot.Core.Pictures
 
             /// <summary>"SOLVED", or "SENT"</summary>
             public string Bottom { get; }
+
+            internal override string InOneLine => Top + " " + Bottom;
         }
 
         internal static TryPicture Of(DuelPlay play) => play switch

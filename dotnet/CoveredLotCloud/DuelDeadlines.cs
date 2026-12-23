@@ -1,4 +1,5 @@
 using System;
+using CoveredLot.Core.Online;
 
 namespace CoveredLotCloud
 {
@@ -14,8 +15,8 @@ namespace CoveredLotCloud
         /// <summary>How long a first result waits for a second player: 7 days, then the duel is void (Q193).</summary>
         public static TimeSpan WaitTime { get; } = TimeSpan.FromDays(7);
 
-        /// <summary>How long an ended or void duel is kept, its replays with it, before the cleanup deletes it.</summary>
-        public static TimeSpan KeptAfterEnd { get; } = TimeSpan.FromDays(30);
+        /// <summary>How long an ended or void duel is kept, its replays with it, before the cleanup deletes it: 30 days, as the phone's pages say.</summary>
+        public static TimeSpan KeptAfterEnd { get; } = TimeSpan.FromDays(DuelRules.ReplayDays);
 
         /// <summary>The shortest time between two pairings of the same two players in rated duels: 24 hours (Q191).</summary>
         public static TimeSpan SamePairGap { get; } = TimeSpan.FromHours(24);

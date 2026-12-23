@@ -357,8 +357,10 @@ namespace CoveredLot.Core.Tests.Support
                 + ",\"waiting\":[" + (waiting ?? string.Empty) + "],\"results\":[" + result + "]}";
         }
 
-        private protected static string ReplaysText(string mine, string theirs) =>
-            "{\"state\":\"replays\",\"mine\":" + JsonConvert.ToString(mine) + ",\"theirs\":" + JsonConvert.ToString(theirs) + "}";
+        /// <summary>GetDuel's answer for a duel over, with the board, the player's own record and, when it ended, the opponent's.</summary>
+        private protected static string ReplaysText(string mine, string? theirs = null) =>
+            "{\"state\":\"replays\",\"text\":" + JsonConvert.ToString(BoardOne.Text) + ",\"par\":" + N(Par) + ",\"mine\":" + JsonConvert.ToString(mine)
+            + (theirs is null ? string.Empty : ",\"theirs\":" + JsonConvert.ToString(theirs)) + "}";
 
         private static string NoOutcomeText(string why, DuelId duel, string mine, DateTimeOffset at, bool isNew, DuelKind kind) =>
             "{" + DuelText(duel, kind) + ",\"outcome\":\"" + why + "\",\"mine\":" + mine + ",\"at\":\"" + Time(at) + "\"" + (isNew ? ",\"new\":true" : string.Empty) + "}";

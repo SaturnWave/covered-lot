@@ -11,6 +11,7 @@ using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Records;
 using PuzzleCore.Rules;
+using PuzzleCore.Search;
 using SharedClient;
 
 namespace CoveredLot.Core.Development
@@ -34,6 +35,9 @@ namespace CoveredLot.Core.Development
 
         /// <summary>The number the ids of the player's own try and of the results that wait begin at, past those of the duels that are over.</summary>
         private const int OwnTry = 100;
+
+        /// <summary>How far the rival's try has been watched in <see cref="DuelSample.Watching"/>: its ninth piece has just left.</summary>
+        private const int PieceWatched = 9;
 
         /// <summary>The duels before the design's ten, the newest first: won, drawn or lost.</summary>
         private const string EarlierOutcomes = "WLWWDLWLWWLWDWL";
@@ -86,7 +90,7 @@ namespace CoveredLot.Core.Development
         /// <summary>The player's duels in the sample.</summary>
         /// <param name="texts">Where the shipped levels' texts are read from, one of which is the lot of the player's own try.</param>
         public static DuelDesk DeskOf(DuelSample sample, ILevelTexts texts) =>
-            new(new Books(BookOf(sample, texts)), new Server(sample), () => DailySamples.Noon, moment => new LocalMoment(moment, SecondsAheadOfUtc), StoppedClock.Instance);
+            new(new Books(BookOf(sample, texts)), new Server(sample, texts), () => DailySamples.Noon, moment => new LocalMoment(moment, SecondsAheadOfUtc), StoppedClock.Instance);
 
         /// <summary>Presses the way from the owner's home to the sample's page.</summary>
         public static void Open(DuelSample sample, Navigator navigator)
@@ -120,6 +124,11 @@ namespace CoveredLot.Core.Development
                     navigator.ShowDuel(IdOf(0));
                     navigator.AskToBlock();
                     break;
+                case DuelSample.Watching or DuelSample.ReplayOffline or DuelSample.ReplayGone:
+                    navigator.ShowDuel(IdOf(0));
+                    navigator.Watch(DuelSide.Theirs);
+                    StepOn(PieceWatched, navigator.Screen);
+                    break;
                 default:
                     if (PageOf(sample).TryGet(out DuelId? duel))
                     {
@@ -127,6 +136,18 @@ namespace CoveredLot.Core.Development
                     }
 
                     break;
+            }
+        }
+
+        /// <summary>Watches this many pieces leave, when the page has a try to watch, and stops there.</summary>
+        private static void StepOn(int pieces, AppScreen page)
+        {
+            if (page is AppScreen.Replay { State: ReplayState.Given { Watching: var watching } })
+            {
+                for (int piece = 0; piece < pieces; piece++)
+                {
+                    _ = watching.StepOn();
+                }
             }
         }
 
@@ -233,6 +254,26 @@ namespace CoveredLot.Core.Development
             return DuelLot.Of(attempt).TryGet(out DuelLot? lot) ? lot : throw new InvalidOperationException("The samples' lot does not load.");
         }
 
+        /// <summary>The two tries of the newest duel, as its result has them: both solved the samples' lot, the player with three bays and the rival with four.</summary>
+        private static DuelReplaysAnswer TriesFrom(ILevelTexts texts)
+        {
+            DuelLot lot = LotFrom(texts);
+            return new DuelReplaysAnswer.Replays(
+                lot.Attempt.Board.Text, lot.Attempt.Board.Par, Option.Some(RecordOf(lot, bays: 3)), Option.Some(RecordOf(lot, bays: 4)));
+        }
+
+        /// <summary>The record of a try that solves the lot with this many bays, its pieces at once one after the other.</summary>
+        private static string RecordOf(DuelLot lot, int bays)
+        {
+            if (!(LotSolver.Solve(lot.Entry.Level, new CapacityCount(bays), LotBudgets.PeakPar) is SolveResult<Exit>.Solved solved))
+            {
+                throw new InvalidOperationException("The samples' lot cannot be solved with so few bays.");
+            }
+
+            var moves = solved.Path.Select(exit => (RecordAction<Exit>)new RecordAction<Exit>.Move(exit, new ElapsedMs(0)));
+            return RecordJson.Write(lot.RecordOf(ReadOnlyArray.CopyOf(moves)), ExitJson.Instance);
+        }
+
         private static DuelId IdOf(int number) =>
             DuelId.Parse(number.ToString("x32", System.Globalization.CultureInfo.InvariantCulture)).TryGet(out DuelId? id) ? id : throw new InvalidOperationException("The samples' duel has no such id.");
 
@@ -333,8 +374,13 @@ namespace CoveredLot.Core.Development
         private sealed class Server : IDuelServer
         {
             private readonly DuelSample _sample;
+            private readonly ILevelTexts _texts;
 
-            public Server(DuelSample sample) => _sample = sample;
+            public Server(DuelSample sample, ILevelTexts texts)
+            {
+                _sample = sample;
+                _texts = texts;
+            }
 
             public void StartDuel(Action<Option<DuelStartAnswer>> answered) => answered(_sample switch
             {
@@ -357,6 +403,13 @@ namespace CoveredLot.Core.Development
             }
 
             public void GetDuels(Action<Option<DuelsAnswer>> answered) => answered(Option.None<DuelsAnswer>());
+
+            public void GetDuel(DuelId duel, Action<Option<DuelReplaysAnswer>> answered) => answered(_sample switch
+            {
+                DuelSample.ReplayOffline => Option.None<DuelReplaysAnswer>(),
+                DuelSample.ReplayGone => Option.Some<DuelReplaysAnswer>(new DuelReplaysAnswer.Unknown()),
+                _ => Option.Some(TriesFrom(_texts)),
+            });
 
             public void BlockOpponent(DuelId duel, Action<Option<DuelBlockAnswer>> answered) => answered(Option.None<DuelBlockAnswer>());
 

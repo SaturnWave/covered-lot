@@ -238,9 +238,9 @@ namespace CoveredLotCloud
         }
 
         /// <summary>
-        /// GetDuel: the records a closed duel of the player's kept, as its text gives the duel's id: the player's own, and the
-        /// opponent's once the duel ended (docs/duel-server.md section 8), each when that seat sent one. Unknown for any other
-        /// text or duel.
+        /// GetDuel: the board of a closed duel of the player's, as its text gives the duel's id, and the records the duel kept:
+        /// the player's own, and the opponent's once the duel ended (docs/duel-server.md section 8), each when that seat sent
+        /// one. Unknown for any other text or duel.
         /// </summary>
         public async Task<GetDuelAnswer> ReplaysAsync(string duel)
         {
@@ -257,7 +257,7 @@ namespace CoveredLotCloud
             }
 
             Option<string> theirs = state.Progress is DuelProgress.Ended ? read.RecordOf(DuelState.OtherSeat(seat)) : Option.None<string>();
-            return GetDuelAnswer.Replays(read.RecordOf(seat), theirs);
+            return GetDuelAnswer.Replays(read.Board, read.RecordOf(seat), theirs);
         }
 
         /// <summary>

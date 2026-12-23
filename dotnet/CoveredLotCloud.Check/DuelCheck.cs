@@ -78,8 +78,8 @@ namespace CoveredLotCloud.Check
             await ExpectResultAsync(second, duel, DuelOutcome.Lost, firstBadge, Shown.BySubmitDuel);
             await ExpectResultAsync(first, duel, DuelOutcome.Won, secondBadge, Shown.NotYet);
             await ExpectUnsettledAsync(first, ShownAfter(DuelOutcome.Won));
-            await _expect.ReplaysAsync(first, duel, mine: Option.Some(records.Won), theirs: Option.Some(records.Conceded), BothReplays);
-            await _expect.ReplaysAsync(second, duel, mine: Option.Some(records.Conceded), theirs: Option.Some(records.Won), BothReplays);
+            await _expect.ReplaysAsync(first, opened.Board, mine: Option.Some(records.Won), theirs: Option.Some(records.Conceded), BothReplays);
+            await _expect.ReplaysAsync(second, opened.Board, mine: Option.Some(records.Conceded), theirs: Option.Some(records.Won), BothReplays);
             await _expect.BlockAsync(second, duel, DuelBlockKind.Blocked, "the first player, its opponent in the duel");
             await _expect.BlockAsync(second, Id(DuelRecords.NoDuelHex), DuelBlockKind.Unknown, "the opponent of a duel it did not play");
             await new GameDataProbes(_ugs, _report).RunAsync(first, GameDataProbes.OfOwnDuelRecord(first.Id));

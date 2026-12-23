@@ -26,7 +26,7 @@ namespace CoveredLot.Core.Tests
     /// waiting result, a friend duel's with its code, a duel ended with the first player's replay and one ended without it,
     /// and every refusal; GetDuels' rating, open attempt, waiting results and results, rated, a friend's, void and withdrawn,
     /// each opponent with the sign beside their name or with none;
-    /// GetDuel's replays and unknown; and BlockOpponent's blocked and unknown. Only a friend duel's waiting result holds a code, until
+    /// GetDuel's replays on their board, and unknown; and BlockOpponent's blocked and unknown. Only a friend duel's waiting result holds a code, until
     /// a friend took the duel, and only a rated duel's result a change to the rating. A reply out of the contract is invalid
     /// at the path of its fault.
     /// </summary>
@@ -277,11 +277,13 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void GetDuel_s_and_BlockOpponent_s_answers_read_back_as_the_module_wrote_them()
         {
+            PoolBoard board = PoolBoards.Board(1);
             DuelReplaysAnswer.Replays both = Assert.IsType<DuelReplaysAnswer.Replays>(
-                Loaded(DuelAnswerJson.ReadReplays, GetDuelAnswer.Replays(Option.Some(Record.Value), Option.Some(Record.Value))));
+                Loaded(DuelAnswerJson.ReadReplays, GetDuelAnswer.Replays(board, Option.Some(Record.Value), Option.Some(Record.Value))));
             DuelReplaysAnswer.Replays mine = Assert.IsType<DuelReplaysAnswer.Replays>(
-                Loaded(DuelAnswerJson.ReadReplays, GetDuelAnswer.Replays(Option.Some(Record.Value), Option.None<string>())));
+                Loaded(DuelAnswerJson.ReadReplays, GetDuelAnswer.Replays(board, Option.Some(Record.Value), Option.None<string>())));
 
+            Assert.Equal((board.Text, board.Par.Bays.Value), (both.Text, both.Par.Bays.Value));
             Assert.Equal((Record.Value, Record.Value), (Some(both.Mine), Some(both.Theirs)));
             Assert.Equal(Record.Value, Some(mine.Mine));
             Assert.False(mine.Theirs.HasValue);
@@ -300,6 +302,7 @@ namespace CoveredLot.Core.Tests
         {
             string attempt = "{\"duel\":\"" + Hex + "\",\"kind\":\"rated\",\"seat\":\"first\",\"text\":" + JsonConvert.ToString(PoolBoards.Board(1).Text) + ",\"par\":4,\"due\":\"" + Due + "\"}";
             string record = JsonConvert.ToString(Record.Value);
+            string board = "\"text\":" + JsonConvert.ToString(PoolBoards.Board(1).Text) + ",\"par\":4";
             string unsentTheirs = Played.Replace("\"theirs\":" + Failed, "\"theirs\":" + Unsent, StringComparison.Ordinal);
             string friendPlayed = Played.Replace("\"rated\"", "\"friend\"", StringComparison.Ordinal);
             string unratedPlayed = Played.Replace("\"rating\":{\"before\":1500,\"after\":1662},", string.Empty, StringComparison.Ordinal);
@@ -353,7 +356,10 @@ namespace CoveredLot.Core.Tests
                 { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + unratedPlayed + "]}", "$.output.results[0].rating" },
                 { DuelCall.GetDuels, "{\"rating\":1500,\"provisional\":true,\"waiting\":[],\"results\":[" + Played.Replace("\"kind\":\"rated\",", string.Empty, StringComparison.Ordinal) + "]}", "$.output.results[0].kind" },
                 { DuelCall.GetDuel, "{\"state\":\"blocked\"}", "$.output.state" },
-                { DuelCall.GetDuel, "{\"state\":\"replays\",\"mine\":\"not a record\"}", "$.output.mine" },
+                { DuelCall.GetDuel, "{\"state\":\"replays\"," + board + ",\"mine\":\"not a record\"}", "$.output.mine" },
+                { DuelCall.GetDuel, "{\"state\":\"replays\"," + board.Replace(",\"par\":4", string.Empty, StringComparison.Ordinal) + ",\"mine\":" + record + "}", "$.output.par" },
+                { DuelCall.GetDuel, "{\"state\":\"replays\",\"text\":\"a board\",\"par\":4,\"mine\":" + record + "}", "$.output.text" },
+                { DuelCall.GetDuel, "{\"state\":\"unknown\"," + board.Replace(",\"par\":4", string.Empty, StringComparison.Ordinal) + "}", "$.output.text" },
                 { DuelCall.GetDuel, "{\"state\":\"unknown\",\"mine\":" + record + "}", "$.output.mine" },
                 { DuelCall.BlockOpponent, "{\"state\":\"replays\"}", "$.output.state" },
                 { DuelCall.BlockOpponent, "{\"state\":\"blocked\",\"duel\":\"" + Hex + "\"}", "$.output.duel" },

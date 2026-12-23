@@ -31,12 +31,12 @@ namespace CoveredLot.Core.Tests
     /// overlay's DeductionRung and FailCause), and Core's own.
     /// The enums are pinned with their values, the engine's of which grow only at the end, and Core's own TileMark, Refusal,
     /// DailyRefusal, DailyEnd, DailyMark, DailyNotice, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook,
-    /// LeagueKind, LeagueBand, LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelWay,
-    /// DuelEndedAct, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ParPathFailure, SlideBy,
-    /// Motion, WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result hierarchies by every type of
-    /// its assembly that derives from them, a generic one through its generic definition; Core's own hierarchies also by their
-    /// private constructors, which keep any other assembly from adding a case, and by the cases' constructors, none of them
-    /// public, since only Core makes them.
+    /// LeagueKind, LeagueBand, LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay,
+    /// DuelEndedAct, ReplayMoveState, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample,
+    /// ParPathFailure, SlideBy, Motion, WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result
+    /// hierarchies by every type of its assembly that derives from them, a generic one through its generic definition; Core's
+    /// own hierarchies also by their private constructors, which keep any other assembly from adding a case, and by the cases'
+    /// constructors, none of them public, since only Core makes them.
     /// </summary>
     public sealed class ClosedSetPinTests
     {
@@ -223,12 +223,12 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void AppScreen_is_closed_with_exactly_its_seventeen_screens()
+        public void AppScreen_is_closed_with_exactly_its_eighteen_screens()
         {
             AssertCoreCases(
                 typeof(AppScreen),
                 "CodeToSend", "Daily", "DuelEnded", "Duels", "FirstLaunch", "FriendDuel", "Home", "League", "LeagueClosed", "LeagueIntro",
-                "LevelList", "Playing", "PlayingDaily", "PlayingDuel", "Problems", "RatingBoard", "TypingCode");
+                "LevelList", "Playing", "PlayingDaily", "PlayingDuel", "Problems", "RatingBoard", "Replay", "TypingCode");
         }
 
         [Fact]
@@ -253,6 +253,18 @@ namespace CoveredLot.Core.Tests
         public void RatingBoardState_is_closed_with_exactly_the_cases_Asked_Given_and_NoAnswer()
         {
             AssertCoreCases(typeof(RatingBoardState), "Asked", "Given", "NoAnswer");
+        }
+
+        [Fact]
+        public void ReplayState_is_closed_with_exactly_the_cases_Asked_Given_Gone_and_NoAnswer()
+        {
+            AssertCoreCases(typeof(ReplayState), "Asked", "Given", "Gone", "NoAnswer");
+        }
+
+        [Fact]
+        public void ReplayBodyPicture_is_closed_with_exactly_the_cases_Asking_Blank_and_Shown()
+        {
+            AssertCoreCases(typeof(ReplayBodyPicture), "Asking", "Blank", "Shown");
         }
 
         [Fact]
@@ -458,6 +470,18 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void DuelSide_has_exactly_the_values_Mine_and_Theirs()
+        {
+            AssertValues<DuelSide>("Mine", "Theirs");
+        }
+
+        [Fact]
+        public void ReplayMoveState_has_exactly_the_values_Left_Latest_and_ToCome()
+        {
+            AssertValues<ReplayMoveState>("Left", "Latest", "ToCome");
+        }
+
+        [Fact]
         public void DuelEndedAct_has_exactly_the_values_StartADuel_and_SendAgain()
         {
             AssertValues<DuelEndedAct>("StartADuel", "SendAgain");
@@ -594,8 +618,8 @@ namespace CoveredLot.Core.Tests
         {
             AssertValues<DuelSample>(
                 "Page", "FirstVisit", "TryOpen", "TryNotSent", "Full", "NoLot", "Offline", "FriendStart", "CodeToSend", "Typing", "CodeRefused", "Sending",
-                "NotSent", "Waiting", "FriendPlays", "Won", "Lost", "Drawn", "FriendWon", "RivalNotSent", "NoRival", "CalledOff", "Blocking", "Board", "BoardTop",
-                "BoardSettling", "BoardInactive", "BoardEmpty", "BoardOffline");
+                "NotSent", "Waiting", "FriendPlays", "Won", "Lost", "Drawn", "FriendWon", "RivalNotSent", "NoRival", "CalledOff", "Blocking", "Watching",
+                "ReplayOffline", "ReplayGone", "Board", "BoardTop", "BoardSettling", "BoardInactive", "BoardEmpty", "BoardOffline");
         }
 
         [Fact]

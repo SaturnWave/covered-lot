@@ -1,3 +1,4 @@
+using CoveredLot.Core.Catalogue;
 using PuzzleCore;
 
 namespace CoveredLot.Core.Online
@@ -13,14 +14,24 @@ namespace CoveredLot.Core.Online
         {
         }
 
-        /// <summary>Both players' records, as the engine's RecordJson writes them; a side's is None when its attempt was not sent in time.</summary>
+        /// <summary>
+        /// The board both had, and both players' records, as the engine's RecordJson writes them; a side's is None when its
+        /// attempt was not sent in time, or the opponent has deleted their data.
+        /// </summary>
         public sealed class Replays : DuelReplaysAnswer
         {
-            internal Replays(Option<string> mine, Option<string> theirs)
+            internal Replays(string text, PeakPar par, Option<string> mine, Option<string> theirs)
             {
+                Text = text;
+                Par = par;
                 Mine = mine;
                 Theirs = theirs;
             }
+
+            /// <summary>The board's level text.</summary>
+            public string Text { get; }
+
+            public PeakPar Par { get; }
 
             public Option<string> Mine { get; }
 

@@ -4,11 +4,13 @@ using System.Linq;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Drawing;
+using CoveredLot.Core.Duels;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
+using PuzzleCore.Rules;
 using Xunit;
 using Xunit.Sdk;
 
@@ -16,10 +18,10 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The captures run's samples of the duels show what the picked design's pages show (docs/design-q198/STATES.md and
-    /// pick/duel.html, friend.html, result.html, board.html and home.html, with the players of kit/data.js and
+    /// pick/duel.html, friend.html, result.html, replay.html, board.html and home.html, with the players of kit/data.js and
     /// pick/states.js): the same words and numbers in each state, on 17 December 2026, so the captures can be laid beside the
-    /// design's pictures. Where the design has no state of its own, for a try without a connection, a friend who is playing
-    /// and a rating that is settling beside a board that is full, the words are the game's.
+    /// design's pictures. Where the design has no state of its own, for a try without a connection, a friend who is playing,
+    /// a replay that does not come and a rating that is settling beside a board that is full, the words are the game's.
     /// </summary>
     public sealed class DuelSamplesTests
     {
@@ -181,6 +183,77 @@ namespace CoveredLot.Core.Tests
                 ((page.Main.TryGet(out DuelEndedPlatePicture? main) ? main.Text : string.Empty) + " " + DuelWords.Or(page.Duels)).Trim()));
         }
 
+        /// <summary>Both tries can be watched after a duel that both played; the player's own, after one that no rival has played or that a rival did not send.</summary>
+        [Theory]
+        [InlineData(DuelSample.Won, "Mine WATCH YOURS, Theirs WATCH THEIRS", "Replays stay 30 days.")]
+        [InlineData(DuelSample.FriendWon, "Mine WATCH YOURS, Theirs WATCH THEIRS", "Replays stay 30 days.")]
+        [InlineData(DuelSample.RivalNotSent, "Mine WATCH YOURS", "Replays stay 30 days.")]
+        [InlineData(DuelSample.NoRival, "Mine WATCH YOURS", "Replays stay 30 days.")]
+        [InlineData(DuelSample.CalledOff, "Mine WATCH YOURS", "Replays stay 30 days.")]
+        [InlineData(DuelSample.Waiting, "", "")]
+        [InlineData(DuelSample.NotSent, "", "")]
+        public void The_plates_that_watch_a_duel_s_tries_are_the_design_s(DuelSample sample, string plates, string sentence)
+        {
+            DuelEndedPicture page = EndedOf(sample);
+
+            Assert.Equal((plates, sentence), (string.Join(", ", page.Replays.Select(plate => plate.Side + " " + plate.Text)), DuelWords.Or(page.ReplaysStay)));
+        }
+
+        /// <summary>The design's moment, but stopped: the ninth piece of the rival's try has just left, and those to come are pale.</summary>
+        [Fact]
+        public void The_rival_s_try_is_watched_as_the_design_draws_it()
+        {
+            ReplayPicture page = ReplayOf(DuelSample.Watching);
+            ReplayBodyPicture.Shown body = Assert.IsType<ReplayBodyPicture.Shown>(page.Body);
+
+            Assert.Equal("COPPER FINCH Thumb 4 BAYS PAR 3", DuelWords.Of(page.Title));
+            Assert.Equal(new[] { "COPPER", "FINCH" }, page.Title.NameLines);
+            Assert.Equal("xxxxxxxxX............", DuelWords.Of(body.Moves));
+            Assert.Equal("OneBack Play OneOn 2X", DuelWords.PlatesOf(body));
+            Assert.Equal((false, false), (body.NoMoves.HasValue, page.Slip.HasValue));
+        }
+
+        /// <summary>The design lays the 21 pieces out in two rows, eleven and ten, and on the wide window in three of seven; the same rows hold a try that ended early.</summary>
+        [Theory]
+        [InlineData(TicketForm.Phone, "xxxxxxxxX.. ..........")]
+        [InlineData(TicketForm.Split, "xxxxxxxxX.. ..........")]
+        [InlineData(TicketForm.Tall, "xxxxxxxxX.. ..........")]
+        [InlineData(TicketForm.Square, "xxxxxxxxX.. ..........")]
+        [InlineData(TicketForm.Wide, "xxxxxxx xX..... .......")]
+        public void The_sheet_of_moves_has_the_design_s_rows(TicketForm form, string rows)
+        {
+            ReplayBodyPicture.Shown body = Assert.IsType<ReplayBodyPicture.Shown>(ReplayOf(DuelSample.Watching).Body);
+
+            Assert.Equal(rows, string.Join(' ', body.RowsOn(form).Select(DuelWords.Of)));
+        }
+
+        /// <summary>What the page's plate says of the rival's try is what the player sees: it solves the lot with four bays.</summary>
+        [Fact]
+        public void The_rival_s_try_comes_to_what_its_plate_says()
+        {
+            Watching watching = Assert.IsType<ReplayState.Given>(Assert.IsType<AppScreen.Replay>(PlayerOn(DuelSample.Watching).Screen).State).Watching;
+
+            while (watching.StepOn().HasValue)
+            {
+            }
+
+            Assert.IsType<Outcome.Won>(watching.Session.Outcome);
+            Assert.Equal(4, watching.Session.Peak.Bays.Value);
+        }
+
+        [Theory]
+        [InlineData(DuelSample.ReplayOffline, "NO CONNECTION/A replay needs+the internet./Levels play without it.", "TryAgain Main TRY AGAIN, Back Plain BACK")]
+        [InlineData(DuelSample.ReplayGone, "REPLAY/This replay+is gone./Replays stay 30 days.", "Back Plain BACK")]
+        public void When_no_try_comes_to_watch_the_slip_says_why(DuelSample sample, string says, string plates)
+        {
+            ReplayPicture page = ReplayOf(sample);
+            SlipPicture slip = Held(page.Slip);
+
+            Assert.IsType<ReplayBodyPicture.Blank>(page.Body);
+            Assert.Equal("COPPER FINCH Thumb 4 BAYS PAR 3", DuelWords.Of(page.Title));
+            Assert.Equal((says, plates), (DuelWords.Of(slip), DuelWords.PlatesOf(slip)));
+        }
+
         [Fact]
         public void The_question_whether_to_block_is_the_design_s()
         {
@@ -301,6 +374,7 @@ namespace CoveredLot.Core.Tests
             AppScreen.CodeToSend code => CodeToSendPicture.Of(code),
             AppScreen.TypingCode typing => TypingCodePicture.Of(typing),
             AppScreen.RatingBoard board => RatingBoardPicture.Of(board),
+            AppScreen.Replay replay => ReplayPicture.Of(replay),
             _ => throw new XunitException("A sample shows a screen that is none of the duels': " + screen.GetType().Name),
         };
 
@@ -321,6 +395,8 @@ namespace CoveredLot.Core.Tests
         private static DuelEndedPicture EndedOf(DuelSample sample) => DuelEndedPicture.Of(Assert.IsType<AppScreen.DuelEnded>(PlayerOn(sample).Screen));
 
         private static RatingBoardPicture BoardOf(DuelSample sample) => RatingBoardPicture.Of(Assert.IsType<AppScreen.RatingBoard>(PlayerOn(sample).Screen));
+
+        private static ReplayPicture ReplayOf(DuelSample sample) => ReplayPicture.Of(Assert.IsType<AppScreen.Replay>(PlayerOn(sample).Screen));
 
         /// <summary>The design's player on the sample's page.</summary>
         private static Navigator PlayerOn(DuelSample sample)

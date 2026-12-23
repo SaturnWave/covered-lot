@@ -31,12 +31,12 @@ namespace CoveredLotCloud.Check
             _report.Expect(held, "SubmitDuel refuses " + player + " " + what + " as " + DuelAnswerJson.NameOf(reason), reply);
         }
 
-        /// <summary>GetDuel shows the player exactly these replays of the duel, as they were sent.</summary>
-        public async Task ReplaysAsync(TestPlayer player, DuelId duel, Option<string> mine, Option<string> theirs, string what)
+        /// <summary>GetDuel shows the player exactly these replays of the board's duel, as they were sent, and the board they were played on.</summary>
+        public async Task ReplaysAsync(TestPlayer player, DuelBoard board, Option<string> mine, Option<string> theirs, string what)
         {
-            Reply reply = await _calls.GetDuelAsync(player, duel);
+            Reply reply = await _calls.GetDuelAsync(player, board.Duel);
             bool held = DuelCalls.ReplaysIn(reply).TryGet(out DuelReplaysAnswer? answer)
-                && answer is DuelReplaysAnswer.Replays replays && replays.Mine.Equals(mine) && replays.Theirs.Equals(theirs);
+                && answer is DuelReplaysAnswer.Replays replays && DuelCalls.IsOf(replays, board) && replays.Mine.Equals(mine) && replays.Theirs.Equals(theirs);
             _report.Expect(held, "GetDuel shows " + player + " " + what, reply);
         }
 

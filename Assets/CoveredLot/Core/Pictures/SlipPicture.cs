@@ -9,7 +9,7 @@ namespace CoveredLot.Core.Pictures
     /// <summary>What a press on a slip's plate does. Closed set.</summary>
     public enum SlipAct
     {
-        /// <summary>Asks the server once more, for the day's lot, the league's table, a duel or the rating board.</summary>
+        /// <summary>Asks the server once more, for the day's lot, the league's table, a duel, the rating board or a replay.</summary>
         TryAgain,
 
         /// <summary>Puts the slip away, or leaves the page that has nothing to show without the answer.</summary>
@@ -125,6 +125,13 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>No answer came with the rating board.</summary>
         internal static SlipPicture NoRatingBoard { get; } = WithoutTheInternet(Copy.RatingBoardNeeds);
+
+        /// <summary>No answer came with the try the player wants to watch.</summary>
+        internal static SlipPicture NoReplay { get; } = WithoutTheInternet(Copy.ReplayNeeds);
+
+        /// <summary>The try the player wants to watch is kept no more.</summary>
+        internal static SlipPicture ReplayGone { get; } = new(
+            Copy.ReplayTitle, ReadOnlyArray.Of(Copy.ReplayGoneStart, Copy.ReplayGoneEnd), ReadOnlyArray.Of(Copy.ReplaysStay), ReadOnlyArray.Of(Back));
 
         /// <summary>There is no lot today.</summary>
         internal static SlipPicture NoLot { get; } = new(

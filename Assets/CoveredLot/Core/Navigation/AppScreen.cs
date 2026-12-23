@@ -288,6 +288,24 @@ namespace CoveredLot.Core.Navigation
             internal DuelEnded With(OpponentBlock block) => new(Duel, Standing, Sign, DuelNotice.None, block);
         }
 
+        /// <summary>A try of a duel that is over, to watch: the player's own or the opponent's.</summary>
+        public sealed class Replay : AppScreen
+        {
+            internal Replay(DuelEnded from, DuelSide side, ReplayState state)
+            {
+                From = from;
+                Side = side;
+                State = state;
+            }
+
+            /// <summary>The duel's own page, which the way back leads to.</summary>
+            public DuelEnded From { get; }
+
+            public DuelSide Side { get; }
+
+            public ReplayState State { get; }
+        }
+
         /// <summary>The page a friend duel starts from: the player's own try comes first, then the code for the friend.</summary>
         public sealed class FriendDuel : AppScreen
         {

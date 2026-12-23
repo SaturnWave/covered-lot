@@ -107,6 +107,9 @@ namespace CoveredLotCloud.Check
         public static bool SameBoard(DuelBoard left, DuelBoard right) =>
             left.Duel.Equals(right.Duel) && left.Text == right.Text && left.Par.Bays.Value == right.Par.Bays.Value && left.Level.Equals(right.Level);
 
+        /// <summary>Whether the replays are of attempts at the board.</summary>
+        public static bool IsOf(DuelReplaysAnswer.Replays replays, DuelBoard board) => replays.Text == board.Text && replays.Par.Bays.Value == board.Par.Bays.Value;
+
         /// <summary>Whether the play is a sent attempt counted at the result.</summary>
         public static bool IsCountedAs(DuelPlay play, DailyResult result) => play is DuelPlay.Counted counted && DailyResults.Same(counted.Result, result);
 

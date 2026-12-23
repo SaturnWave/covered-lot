@@ -67,6 +67,9 @@ namespace CoveredLot.Core.Tests.Support
         public void GetDuels(Action<Option<DuelsAnswer>> answered) =>
             Ask(ModuleCall.GetDuelsFunction, duels => duels.GetAsync(), DuelAnswerJson.ReadDuels, answered);
 
+        public void GetDuel(DuelId duel, Action<Option<DuelReplaysAnswer>> answered) =>
+            Ask(ModuleCall.GetDuelFunction, duels => duels.ReplaysAsync(duel.Hex), DuelAnswerJson.ReadReplays, answered);
+
         public void BlockOpponent(DuelId duel, Action<Option<DuelBlockAnswer>> answered) =>
             Ask(ModuleCall.BlockOpponentFunction, duels => duels.BlockAsync(duel.Hex), DuelAnswerJson.ReadBlock, answered);
 
@@ -81,6 +84,9 @@ namespace CoveredLot.Core.Tests.Support
             DuelStartAnswer answer = Read(DuelsOf(rival).StartAsync(), DuelAnswerJson.ReadStart);
             return Plays(rival, answer is DuelStartAnswer.Playing playing ? playing.Attempt : throw new XunitException(rival + " has no duel to play."), solves);
         }
+
+        /// <summary>Another player opens a rated try, in the duel the server gives them, and has not played it yet.</summary>
+        public void Opens(string rival) => _ = Read(DuelsOf(rival).StartAsync(), DuelAnswerJson.ReadStart);
 
         /// <summary>A friend's whole try in the duel the code leads to: they solve its lot at par, or fail it.</summary>
         public DuelId PlaysWith(string friend, FriendCode code, bool solves)

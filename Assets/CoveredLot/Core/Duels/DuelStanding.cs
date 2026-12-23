@@ -1,3 +1,4 @@
+using System;
 using CoveredLot.Core.Online;
 using PuzzleCore;
 
@@ -53,9 +54,25 @@ namespace CoveredLot.Core.Duels
         /// <summary>The duel is over.</summary>
         public sealed class Over : DuelStanding
         {
-            internal Over(DuelResult result) => Result = result;
+            private readonly bool _isKept;
+
+            /// <param name="result">What came of the duel.</param>
+            /// <param name="isKept">Whether the server still keeps the duel's tries (<see cref="DuelRules.ReplayDays"/>).</param>
+            internal Over(DuelResult result, bool isKept)
+            {
+                Result = result;
+                _isKept = isKept;
+            }
 
             public DuelResult Result { get; }
+
+            /// <summary>Whether this side's try can be watched: it was sent, its player has not left the game, and the server still keeps it.</summary>
+            public bool CanWatch(DuelSide side) => _isKept && side switch
+            {
+                DuelSide.Mine => Result.Mine is DuelPlay.Counted,
+                DuelSide.Theirs => Result is DuelResult.Played { Theirs: DuelPlay.Counted } played && played.Opponent.HasValue,
+                _ => throw new ArgumentOutOfRangeException(nameof(side), side, "A duel has no such side."),
+            };
         }
 
         /// <summary>The server did not take the try, and has the duel among none of the player's.</summary>
