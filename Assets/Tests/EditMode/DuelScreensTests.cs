@@ -584,39 +584,8 @@ namespace CoveredLot.Tests.EditMode
             _ => throw new AssertionException("No page of the duels shows."),
         };
 
-        /// <summary>
-        /// The page's words and plates that do not lie whole in the window, what takes a press on the window's fold (a plate
-        /// that only shows something may lie across it), and the words with too little room or drawn too large for their glyphs.
-        /// </summary>
-        private IEnumerable<string> FaultsOf(VisualElement page, PaperWindow window)
-        {
-            List<Label> print = ShownElements.OfType<Label>(page).Where(label => label.text.Length > 0).ToList();
-            List<PlateButton> plates = ShownElements.OfType<PlateButton>(page);
-            Assert.That(print, Is.Not.Empty, "the page's words at " + window);
-            Assert.That(plates, Is.Not.Empty, "the page's plates at " + window);
-
-            return print.Where(label => !LiesIn(window, label)).Select(label => "runs off the window: " + label.text + " at " + label.worldBound)
-                .Concat(plates.Where(plate => !LiesIn(window, plate)).Select(plate => "runs off the window: " + NameOf(plate)))
-                .Concat(plates.Where(plate => TakesAPress(plate) && !Scrolls(plate) && window.FoldsThrough(plate.worldBound)).Select(plate => "lies on the fold: " + NameOf(plate)))
-                .Concat(SqueezedLabels(page).Select(words => "has too little room: " + words))
-                .Concat(StretchedPrint(page).Select(words => "is drawn too large for its glyphs: " + words));
-        }
-
-        private static bool TakesAPress(PlateButton plate) => plate.ClassListContains(StyleNames.Pressable);
-
-        /// <summary>Whether this lies whole in the window; of what scrolls, which runs off its foot, whether it lies between its sides.</summary>
-        private static bool LiesIn(PaperWindow window, VisualElement element) =>
-            Scrolls(element) ? window.HoldsAcross(element.worldBound) : window.HoldsClear(element.worldBound);
-
-        private static bool Scrolls(VisualElement element) => element.GetFirstAncestorOfType<ScrollView>() is not null;
-
-        private static string NameOf(PlateButton plate) => string.Join(".", plate.GetClasses()) + " at " + plate.worldBound;
-
         private static T Held<T>(Option<T> plate)
             where T : class => plate.TryGet(out T? held) ? held : throw new AssertionException("The board has no such plate.");
-
-        /// <summary>The one shown element of the class.</summary>
-        private static VisualElement TheOne(VisualElement within, string className) => ShownElements.WithClass(within, className).Single();
 
         /// <summary>The lines of the sentences with this class on the slip over the duels' page.</summary>
         private List<string> LinesOver(DuelSample sample, PaperWindow window, string className)
@@ -669,19 +638,7 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>How many pieces the sheet has as still in the lot.</summary>
         private static int ToComeOn(ScreenHost host) => ShownElements.WithClass(host.Replay, StyleNames.ReplayMoveToCome).Count;
 
-        private void Press(ScreenHost host, VisualElement pressed)
-        {
-            simulate.Click(pressed);
-            Settle(simulate, host);
-        }
-
         private void PressTheWayBack(ScreenHost host) => Click(simulate, host, PageOf(host).Q<PaperBar>(), StyleNames.Press4);
-
-        private void ScrollTo(ScreenHost host, ScrollView scroll, float offset)
-        {
-            scroll.scrollOffset = new Vector2(0f, offset);
-            Settle(simulate, host);
-        }
 
         /// <summary>Goes on with the open try from the duels' page.</summary>
         private GameSession BeginTheTry(ScreenHost host)

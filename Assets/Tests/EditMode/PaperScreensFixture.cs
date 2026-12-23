@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
+using CoveredLot.Client.Chrome;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
@@ -9,6 +10,7 @@ using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
@@ -24,8 +26,8 @@ using static CoveredLot.Tests.EditMode.DesignDriver;
 namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
-    /// The tests of the screens the user picked the paper design for, the Daily Lot's, the league's and the duels' (Q199): the
-    /// game shown to the design's own player, in the owner's build, in one of the windows the design was drawn in.
+    /// The tests of the screens the user picked the paper design for, the Daily Lot's, the league's, the duels' and the shop's
+    /// (Q199): the game shown to the design's own player, in the owner's build, in one of the windows the design was drawn in.
     /// </summary>
     [HostileCulture]
     public abstract class PaperScreensFixture : UITestFixture
@@ -41,13 +43,19 @@ namespace CoveredLot.Tests.EditMode
         protected static CatalogueResult Catalogue(TestForm form) => LevelCatalogue.Load(new ResourcesLevelTexts(), form);
 
         /// <summary>The navigator of the design's player over these, on the owner's home, for a player who has no duels.</summary>
-        protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league) => PlayerOver(daily, league, Option.None<DuelDesk>());
+        protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league) =>
+            PlayerOver(DailySamples.Save, daily, league, Option.None<DuelDesk>(), Option.None<ShopDesk>());
 
         /// <summary>The same for a player who has duels.</summary>
-        protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league, DuelDesk duels) => PlayerOver(daily, league, Option.Some(duels));
+        protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league, DuelDesk duels) =>
+            PlayerOver(DailySamples.Save, daily, league, Option.Some(duels), Option.None<ShopDesk>());
 
-        private static Navigator PlayerOver(DailyDesk daily, LeagueDesk league, Option<DuelDesk> duels) => new(
-            new MemorySaves(DailySamples.Save),
+        /// <summary>The same for the player with this save, who has duels and a shop.</summary>
+        protected static Navigator PlayerOver(TestSave save, DailyDesk daily, LeagueDesk league, DuelDesk duels, ShopDesk shop) =>
+            PlayerOver(save, daily, league, Option.Some(duels), Option.Some(shop));
+
+        private static Navigator PlayerOver(TestSave save, DailyDesk daily, LeagueDesk league, Option<DuelDesk> duels, Option<ShopDesk> shop) => new(
+            new MemorySaves(save),
             Catalogue,
             TestOwner,
             StoppedClock.Instance,
@@ -56,7 +64,8 @@ namespace CoveredLot.Tests.EditMode
             AnalystOnTheSpot.Instance,
             Option.Some(daily),
             Option.Some(league),
-            duels);
+            duels,
+            shop);
 
         protected static Rect BoundOf(VisualElement within, string className) =>
             (within.Q(className: className) ?? throw new AssertionException("Nothing shows " + className + ".")).worldBound;
@@ -80,11 +89,16 @@ namespace CoveredLot.Tests.EditMode
         protected ScreenHost Show(Navigator navigator, PaperWindow window) => Show(navigator, window, new GameOnlyTexts());
 
         /// <param name="texts">What is copied, pasted and shared.</param>
-        protected ScreenHost Show(Navigator navigator, PaperWindow window, GameOnlyTexts texts)
+        protected ScreenHost Show(Navigator navigator, PaperWindow window, GameOnlyTexts texts) => Show(navigator, window, texts, Option.None<TestStore>());
+
+        /// <param name="testStore">The store the shop sells through, whose window the screens show; None for any other.</param>
+        protected ScreenHost Show(Navigator navigator, PaperWindow window, Option<TestStore> testStore) => Show(navigator, window, new GameOnlyTexts(), testStore);
+
+        private ScreenHost Show(Navigator navigator, PaperWindow window, GameOnlyTexts texts, Option<TestStore> testStore)
         {
             pixelsPerPoint = window.PixelsPerUnit;
             panelSize = window.Size;
-            var host = new ScreenHost(navigator, BuildKind.Release, Option.None<IPlayDataChoice>(), texts);
+            var host = new ScreenHost(navigator, BuildKind.Release, Option.None<IPlayDataChoice>(), texts, testStore);
             rootVisualElement.Add(host);
             host.Pad(window.Insets);
             Settle(simulate, host);
@@ -92,6 +106,49 @@ namespace CoveredLot.Tests.EditMode
 
             return host;
         }
+
+        protected void Press(ScreenHost host, VisualElement pressed)
+        {
+            simulate.Click(pressed);
+            Settle(simulate, host);
+        }
+
+        protected void ScrollTo(ScreenHost host, ScrollView scroll, float offset)
+        {
+            scroll.scrollOffset = new Vector2(0f, offset);
+            Settle(simulate, host);
+        }
+
+        /// <summary>The one shown element of the class.</summary>
+        protected static VisualElement TheOne(VisualElement within, string className) => ShownElements.WithClass(within, className).Single();
+
+        /// <summary>
+        /// The page's words and plates that do not lie whole in the window, what takes a press on the window's fold (a plate
+        /// that only shows something may lie across it), and the words with too little room or drawn too large for their glyphs.
+        /// </summary>
+        protected IEnumerable<string> FaultsOf(VisualElement page, PaperWindow window)
+        {
+            List<Label> print = ShownElements.OfType<Label>(page).Where(label => label.text.Length > 0).ToList();
+            List<PlateButton> plates = ShownElements.OfType<PlateButton>(page);
+            Assert.That(print, Is.Not.Empty, "the page's words at " + window);
+            Assert.That(plates, Is.Not.Empty, "the page's plates at " + window);
+
+            return print.Where(label => !LiesIn(window, label)).Select(label => "runs off the window: " + label.text + " at " + label.worldBound)
+                .Concat(plates.Where(plate => !LiesIn(window, plate)).Select(plate => "runs off the window: " + NameOf(plate)))
+                .Concat(plates.Where(plate => TakesAPress(plate) && !Scrolls(plate) && window.FoldsThrough(plate.worldBound)).Select(plate => "lies on the fold: " + NameOf(plate)))
+                .Concat(SqueezedLabels(page).Select(words => "has too little room: " + words))
+                .Concat(StretchedPrint(page).Select(words => "is drawn too large for its glyphs: " + words));
+        }
+
+        private static bool TakesAPress(PlateButton plate) => plate.ClassListContains(StyleNames.Pressable);
+
+        /// <summary>Whether this lies whole in the window; of what scrolls, which runs off its foot, whether it lies between its sides.</summary>
+        private static bool LiesIn(PaperWindow window, VisualElement element) =>
+            Scrolls(element) ? window.HoldsAcross(element.worldBound) : window.HoldsClear(element.worldBound);
+
+        private static bool Scrolls(VisualElement element) => element.GetFirstAncestorOfType<ScrollView>() is not null;
+
+        private static string NameOf(PlateButton plate) => string.Join(".", plate.GetClasses()) + " at " + plate.worldBound;
 
         /// <summary>The print shown larger than <see cref="MostStretch"/> times the size its font asset samples its glyphs at.</summary>
         protected List<string> StretchedPrint(VisualElement within) => within.Query<Label>().ToList()

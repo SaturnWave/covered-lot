@@ -246,13 +246,13 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Whether a command line asks for a captures run: these (`-covered-lot-run captures`), the tickets'
-        /// (`-covered-lot-run ticket-captures`), the league's (`-covered-lot-run league-captures`) or the duels'
-        /// (`-covered-lot-run duel-captures`).
+        /// (`-covered-lot-run ticket-captures`), the league's (`-covered-lot-run league-captures`), the duels'
+        /// (`-covered-lot-run duel-captures`) or the shop's (`-covered-lot-run shop-captures`).
         /// </summary>
         public static bool RequestedOn(IReadOnlyList<string> arguments) =>
             Core.Development.DevRuns.OnCommandLine(arguments).TryGet(out Core.Development.DevRun run)
             && run is Core.Development.DevRun.Captures or Core.Development.DevRun.TicketCaptures or Core.Development.DevRun.LeagueCaptures
-                or Core.Development.DevRun.DuelCaptures;
+                or Core.Development.DevRun.DuelCaptures or Core.Development.DevRun.ShopCaptures;
 
         /// <summary>Whether the captures run has saved its last capture: the editor's launcher then ends Play mode and the editor.</summary>
         public static bool Finished { get; internal set; }
@@ -303,11 +303,14 @@ namespace CoveredLot.Client
         /// A host for the navigator on the document, padded for the window's safe area as the game pads it: in the panel's
         /// units, read from the panel's own layout at the window's size.
         /// </summary>
-        internal static ScreenHost Host(UIDocument document, Navigator navigator, Window window)
+        internal static ScreenHost Host(UIDocument document, Navigator navigator, Window window) =>
+            Host(document, ScreenHost.ForCaptures(navigator), window);
+
+        /// <summary>Puts these screens on the document, alone, and pads them for the window.</summary>
+        internal static ScreenHost Host(UIDocument document, ScreenHost host, Window window)
         {
             VisualElement root = document.rootVisualElement;
             root.Clear();
-            ScreenHost host = ScreenHost.ForCaptures(navigator);
             root.Add(host);
             Rect panel = root.panel.visualTree.layout;
             var units = new PanelSize(new HorizontalPanelUnits(Whole.Floor(panel.width)), new VerticalPanelUnits(Whole.Floor(panel.height)));

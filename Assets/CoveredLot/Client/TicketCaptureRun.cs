@@ -9,6 +9,7 @@ using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using UnityEngine;
@@ -90,12 +91,19 @@ namespace CoveredLot.Client
 
         /// <summary>The navigator of the design's player over these, and over a save in a folder of the captures' own.</summary>
         /// <param name="duels">None for a player who has no duels.</param>
-        internal static Navigator PlayerOver(DailyDesk daily, LeagueDesk league, Option<DuelDesk> duels, string folder)
+        internal static Navigator PlayerOver(DailyDesk daily, LeagueDesk league, Option<DuelDesk> duels, string folder) =>
+            PlayerOver(DailySamples.Save, daily, league, duels, Option.None<ShopDesk>(), folder);
+
+        /// <summary>The navigator of the player with this save over these.</summary>
+        /// <param name="duels">None for a player who has no duels.</param>
+        /// <param name="shop">None for a player who has no shop.</param>
+        internal static Navigator PlayerOver(
+            TestSave save, DailyDesk daily, LeagueDesk league, Option<DuelDesk> duels, Option<ShopDesk> shop, string folder)
         {
             string own = Path.Combine(folder, "save");
             Directory.CreateDirectory(own);
             var saves = new FileTestSaves(own);
-            saves.Write(DailySamples.Save);
+            saves.Write(save);
             var texts = new ResourcesLevelTexts();
             return new Navigator(
                 saves,
@@ -107,7 +115,8 @@ namespace CoveredLot.Client
                 AnalystOnTheSpot.Instance,
                 Option.Some(daily),
                 Option.Some(league),
-                duels);
+                duels,
+                shop);
         }
     }
 }

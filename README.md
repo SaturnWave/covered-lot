@@ -293,8 +293,11 @@ week's and the month's table, scrolled to their end too, how the league works, a
 before the first Daily Lot of a week and without a connection, the choice of a sign and the settings.
 `duel-captures` makes the duels' (`DuelSamples`), under `duel-captures`: the home with its two tickets,
 every page of the duels in each of its states, and a duel's try with its slip.
+`shop-captures` makes the shop's (`ShopSamples`), under `shop-captures`: the home with its gold plate,
+the shop and a skin's page in each of their states, a page longer than its window scrolled to its end
+too, and what the development build's store asks.
 
-The app store of a development build, `TestStore`, takes no money. The shop sells through it: it has the
+That store, `TestStore`, takes no money. In a development build the shop sells through it: it has the
 design's prices, and where a phone's store would open its own window it shows a slip with BUY and
 BACK. A release build never has it, so that no player gets for nothing what costs money: until the
 store's own purchases are in, its shop says that the store did not answer, and only gold buys there.
@@ -1096,8 +1099,9 @@ check:
   level, which the leave card tells; and a retry after the spare starting afresh with the
   level's own bays and the gold still spent (`NavigatorFailOfferTests`);
 - the development runs a launch names (`DevRuns`): `par-paths`, `captures`, `ticket-captures`, `league-captures`,
-  `duel-captures` and `fail-timings` under the key `covered-lot-run`, and no run for any other name; on a command line, the argument after the
-  first `-covered-lot-run`, and none when nothing follows it or the flag is missing;
+  `duel-captures`, `shop-captures` and `fail-timings` under the key `covered-lot-run`, and no run for any other name;
+  on a command line, the argument after the first `-covered-lot-run`, and none when nothing follows it or the flag is
+  missing;
 - the closed sets Core switches over or makes, pinned case by case: the values of the engine's
   `LotTextProblem`, `LoadProblem`, `FailKind`, `InvalidReason`, `Facing`, `AheadRelation` and
   `DeductionRung`, the cases of its `LotTextResult`, `LoadResult`, `PresentationReadResult`,

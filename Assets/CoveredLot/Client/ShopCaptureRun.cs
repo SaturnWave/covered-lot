@@ -1,0 +1,114 @@
+using System.Collections;
+using CoveredLot.Core.Daily;
+using CoveredLot.Core.Development;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Shop;
+using CoveredLot.Core.Testing;
+using PuzzleCore;
+using UnityEngine.UIElements;
+using static CoveredLot.Client.CaptureRun;
+using static CoveredLot.Client.LeagueCaptureRun;
+using static CoveredLot.Client.TicketCaptureRun;
+
+namespace CoveredLot.Client
+{
+    /// <summary>
+    /// The shop's captures, a development run (DevRun.ShopCaptures, Q199), in the windows of the paper tickets'
+    /// (<see cref="TicketCaptureRun"/>): the home with its gold plate, new and played; each of <see cref="ShopSamples"/>, a page
+    /// longer than its window scrolled to its end too; and what the development build's store asks. A release build never
+    /// runs it.
+    /// </summary>
+    public static class ShopCaptureRun
+    {
+        /// <summary>How long a page that waits for the store takes to say so, and a little more, in seconds.</summary>
+        private const float UntilThePageSaysItAsks = 1f;
+
+        private static readonly (ShopSample Sample, string Name)[] Pages =
+        {
+            (ShopSample.Page, "shop"), (ShopSample.BeforeTheStarterPack, "shop-early"), (ShopSample.PackBought, "shop-pack-bought"),
+            (ShopSample.AdsRemoved, "shop-ads-removed"), (ShopSample.Owned, "shop-owned"),
+            (ShopSample.MoneyOff, "shop-off"), (ShopSample.MoneyOffWithFiveSkins, "shop-off-five"),
+            (ShopSample.Asking, "shop-asking"), (ShopSample.NoAnswer, "shop-offline"), (ShopSample.AtTheStore, "shop-at-the-store"),
+            (ShopSample.Restored, "shop-restored"), (ShopSample.NothingMissing, "shop-nothing-missing"), (ShopSample.StoreSilent, "shop-store-silent"),
+            (ShopSample.Skin, "shop-skin"), (ShopSample.SkinInReach, "shop-skin-reach"), (ShopSample.SkinWithMoneyOff, "shop-skin-off"), (ShopSample.SkinGot, "shop-skin-got"),
+        };
+
+        public static IEnumerator Run(UIDocument document, string folder) =>
+            InEachWindow(document, folder, (shot, window) => Shop(document, shot, folder, window));
+
+        private static IEnumerator Shop(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            yield return Homes(document, shot, folder, window);
+            yield return AtTheTestStore(document, shot, folder, window);
+            foreach ((ShopSample sample, string name) in Pages)
+            {
+                Navigator navigator = PlayerWith(DailySample.Solved, DuelSample.Page, sample, folder);
+                ShopSamples.Open(sample, navigator);
+                ScreenHost host = Host(document, navigator, window);
+                yield return Settled(host);
+                if (sample is ShopSample.Asking or ShopSample.AtTheStore)
+                {
+                    yield return Wait(UntilThePageSaysItAsks);
+                }
+
+                yield return shot.Take(window.Name + "-" + name);
+                if (host.Shop.Q<ScrollView>() is { } scroll && navigator.Screen is AppScreen.Shop && scroll.verticalScroller.highValue > 0f)
+                {
+                    ScrollToTheEnd(scroll);
+                    yield return Settled(host);
+                    yield return shot.Take(window.Name + "-" + name + "-end");
+                }
+            }
+        }
+
+        /// <summary>The home while its two tickets are new, and once they have been seen, each with the shop's starter pack still unseen.</summary>
+        private static IEnumerator Homes(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            Navigator seen = PlayerWith(DailySample.Solved, DuelSample.Page, ShopSample.Page, folder);
+            seen.ShowDuels();
+            seen.LeaveDuels();
+            foreach ((Navigator navigator, string name) in new[]
+            {
+                (PlayerWith(DailySample.FirstDay, DuelSample.FirstVisit, ShopSample.Page, folder), "home-fresh"),
+                (seen, "home-played"),
+            })
+            {
+                ScreenHost home = Host(document, navigator, window);
+                yield return Wait(0.9f);
+                yield return AtRest(home.Home, StyleNames.PlayButton);
+                yield return shot.Take(window.Name + "-" + name);
+            }
+        }
+
+        /// <summary>A development build's store asking about the starter pack, on its slip over the shop.</summary>
+        private static IEnumerator AtTheTestStore(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            var store = new TestStore();
+            Navigator navigator = PlayerWith(DailySample.Solved, DuelSample.Page, ShopSamples.SaveOf(ShopSample.Page), ShopSamples.DeskOver(store), folder);
+            ScreenHost host = Host(document, ScreenHost.ForCaptures(navigator, Option.Some(store)), window);
+            navigator.ShowShop();
+            navigator.Buy(StoreProduct.StarterPack);
+            host.Repaint();
+            yield return Settled(host);
+            yield return shot.Take(window.Name + "-shop-test-store");
+        }
+
+        /// <summary>The navigator of the design's player with the day, their duels and their shop standing so, at their home.</summary>
+        private static Navigator PlayerWith(DailySample day, DuelSample duels, ShopSample shop, string folder) =>
+            PlayerWith(day, duels, ShopSamples.SaveOf(shop), ShopSamples.DeskOf(shop), folder);
+
+        private static Navigator PlayerWith(DailySample day, DuelSample duels, TestSave save, ShopDesk shop, string folder)
+        {
+            var texts = new ResourcesLevelTexts();
+            DailyDesk daily = DailySamples.DeskOf(day, texts);
+            return PlayerOver(
+                save,
+                daily,
+                LeagueSamples.DeskBeside(day, daily),
+                Option.Some(DuelSamples.DeskOf(duels, texts)),
+                Option.Some(shop),
+                folder);
+        }
+    }
+}
