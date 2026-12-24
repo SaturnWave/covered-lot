@@ -74,7 +74,7 @@ namespace CoveredLot.Client.Shop
         {
             'S' => new Bridge[] { new(across: 0.62f, from: 0f, to: 0.3f), new(across: 0.38f, from: 0.7f, to: 1f) },
             'O' => new Bridge[] { new(across: 0.5f, from: 0f, to: 1f) },
-            'D' or 'E' or 'P' => new Bridge[] { new(across: 0.43f, from: 0f, to: 1f) },
+            'B' or 'D' or 'E' or 'P' => new Bridge[] { new(across: 0.43f, from: 0f, to: 1f) },
             'L' => new Bridge[] { new(across: 0.47f, from: 0.6f, to: 1f) },
             'U' => new Bridge[] { new(across: 0.5f, from: 0.6f, to: 1f) },
             'R' => new Bridge[] { new(across: 0.385f, from: 0f, to: 0.7f) },

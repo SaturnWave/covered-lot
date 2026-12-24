@@ -194,6 +194,7 @@
     --cl-dim: rgba(10, 9, 8, 0.5);
     --cl-ticket: #f3f2f2;
     --cl-ticket-dash: #bab6b6;
+    --cl-day-to-come: #d8d4d0;
     --cl-code-cell: #201e1d;
     --cl-backdrop-glow: #3b3633;
     --cl-backdrop-mid: #24201e;
@@ -14117,24 +14118,32 @@ Label.cl-code-cell {
     padding: 12px 8px 12px 8px;
     flex-grow: 1;
     flex-shrink: 0;
-    justify-content: space-between;
 }
 
 .cl-shop-without-money .cl-yard {
     margin-bottom: 14px;
 }
 
+/* What fills it: one column, or on a large window two halves, a gap of 32 between them, the fold in it where there is one. */
+.cl-in-halves {
+    flex-grow: 1;
+    flex-shrink: 0;
+    justify-content: space-between;
+}
+
 .cl-wares {
     flex-shrink: 0;
 }
 
-/* On a large window: two halves, a gap of 32 between them, the fold in it where there is one. */
 .cl-paper-large .cl-yard {
     padding: 16px 8px 18px 8px;
+}
+
+.cl-paper-large .cl-in-halves {
     flex-direction: row;
 }
 
-.cl-paper-large .cl-yard > * {
+.cl-paper-large .cl-in-halves > * {
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
@@ -15049,6 +15058,95 @@ Label.cl-code-cell {
     margin-left: 44px;
 }
 
+/* ---------------- The Daily Lot's grounds, on a shelf under all of that ---------------- */
+
+.cl-grounds {
+    padding: 17px 0 14px 0;
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.cl-grounds-row {
+    flex-direction: row;
+    justify-content: space-between;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-grounds .cl-small-lot {
+    width: 71px;
+}
+
+.cl-paper-split .cl-grounds .cl-small-lot {
+    width: 81px;
+}
+
+.cl-paper-tall .cl-grounds .cl-small-lot {
+    width: 106px;
+}
+
+.cl-paper-square .cl-grounds .cl-small-lot {
+    width: 143px;
+}
+
+/* Upright, the inner screen's two rows stand in its two halves, as far apart as the rest. */
+.cl-paper-square .cl-grounds {
+    margin-left: -32px;
+    padding-top: 14px;
+}
+
+.cl-paper-square .cl-grounds-row {
+    margin-left: 32px;
+    justify-content: space-around;
+}
+
+.cl-paper-square.cl-fold-across .cl-grounds-row {
+    justify-content: space-between;
+}
+
+/* A wide window has little height left there: the words stand beside the lots. */
+.cl-paper-wide .cl-grounds-row {
+    margin-right: -32px;
+}
+
+.cl-paper-wide .cl-grounds .cl-shop-skin {
+    margin-right: 32px;
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-wide .cl-grounds .cl-small-lot {
+    max-width: 138px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-wide .cl-grounds .cl-skin-print {
+    margin-left: 18px;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.cl-paper-wide .cl-grounds .cl-skin-name {
+    height: 16px;
+    margin-top: 0;
+    font-size: 16px;
+}
+
+.cl-paper-wide .cl-grounds .cl-skin-term {
+    height: 13px;
+    margin-top: 9px;
+    font-size: 13px;
+}
+
+.cl-paper-wide .cl-grounds .cl-skin-use {
+    margin-top: 9px;
+}
+
 .cl-paper-large .cl-skins-rule-place > .cl-line,
 .cl-paper-large .cl-skins-rule-rest > .cl-line {
     -unity-text-align: middle-left;
@@ -15366,7 +15464,7 @@ Label.cl-code-cell {
     height: 70px;
 }
 
-.cl-paper-large .cl-word-plate.cl-get-plate,
+.cl-paper-large .cl-skin-foot > .cl-word-plate,
 .cl-paper-large .cl-skin-foot > .cl-plate-face.cl-flat-tile {
     margin-right: 0;
     margin-left: 32px;
@@ -15389,6 +15487,414 @@ Label.cl-code-cell {
 .cl-word-plate.cl-get-plate-dull .cl-button-label {
     color: rgba(243, 242, 242, 0.42);
     -unity-text-outline-color: rgba(243, 242, 242, 0.42);
+}
+
+/* ---------------- A ground of the Daily Lot's, looked at (shop.css, "ground" and "earned") ----------------
+   It is laid out as a skin's page. Where that has its price, a stub of the Daily Lot's ticket lies on the ground. */
+
+.cl-ground-page {
+}
+
+/* The strip of brass runs round the whole yard: the words keep clear of it. */
+.cl-ground-in-strip {
+    padding: 0 6px;
+}
+
+.cl-paper-large .cl-ground-in-strip {
+    padding-left: 0;
+}
+
+/* A line as wide as its place. Its letters are measured in the size given here, once, and printed in the size at which the
+   line fills the place (Client/Paper/WideLine.cs). */
+.cl-wide-line-letters {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    font-size: 100px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-ground-reach {
+    margin-top: 15px;
+    flex-shrink: 0;
+}
+
+.cl-paper-tall .cl-ground-reach {
+    margin-top: 14px;
+}
+
+.cl-paper-square .cl-ground-reach {
+    margin-top: 18px;
+}
+
+.cl-paper-wide .cl-ground-reach {
+    margin-top: 27px;
+}
+
+.cl-ground-stub {
+    margin-top: 15px;
+    flex-shrink: 0;
+    rotate: -1.2deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-paper-tall .cl-ground-stub {
+    margin-top: 14px;
+}
+
+.cl-paper-large .cl-ground-stub {
+    margin-top: auto;
+}
+
+/* It lies nearer the ground than a ticket over a page does, in a darker shadow, which falls through its holes too. */
+.cl-ground-stub,
+.cl-ground-holes {
+    --cl-paper-shadow: rgba(0, 0, 0, 0.6);
+}
+
+/* Its two halves, over the tear line and under it. */
+.cl-ground-days {
+    padding: 14px 14px 12px 14px;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-ground-tells {
+    padding: 12px 14px 13px 14px;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-ground-earned .cl-ground-tells {
+    padding-bottom: 21px;
+}
+
+.cl-ground-stamped-alone .cl-ground-tells {
+    padding-top: 21px;
+}
+
+.cl-paper-tall .cl-ground-days {
+    padding: 14px 13px 12px 13px;
+}
+
+.cl-paper-tall .cl-ground-earned .cl-ground-days {
+    padding-top: 13px;
+    padding-bottom: 10px;
+}
+
+.cl-paper-tall .cl-ground-earned .cl-ground-tells {
+    padding-top: 9px;
+    padding-bottom: 15px;
+}
+
+.cl-paper-tall .cl-ground-stamped-alone .cl-ground-tells {
+    padding-top: 15px;
+}
+
+.cl-paper-square .cl-ground-days {
+    padding-top: 26px;
+    padding-bottom: 20px;
+}
+
+.cl-paper-square .cl-ground-tells {
+    padding-top: 19px;
+    padding-bottom: 21px;
+}
+
+.cl-paper-square .cl-ground-earned .cl-ground-tells {
+    padding-top: 30px;
+    padding-bottom: 38px;
+}
+
+.cl-paper-square .cl-ground-stamped-alone .cl-ground-tells {
+    padding-top: 38px;
+}
+
+.cl-paper-wide .cl-ground-days {
+    padding-top: 27px;
+    padding-bottom: 21px;
+}
+
+.cl-paper-wide .cl-ground-tells {
+    padding-top: 21px;
+    padding-bottom: 24px;
+}
+
+.cl-paper-wide .cl-ground-earned .cl-ground-tells {
+    padding-top: 38px;
+    padding-bottom: 50px;
+}
+
+.cl-paper-wide .cl-ground-stamped-alone .cl-ground-tells {
+    padding-top: 50px;
+}
+
+/* The days, a hole for each: how many stand in a row, how wide each is, and what is between two and between two rows. More
+   than thirty share the room that thirty have, or so many times its height (Client/Shop/DayHoles.cs). What the stub says of
+   them is as wide as a row. */
+.cl-ground-holes,
+.cl-ground-have {
+    width: 291px;
+    max-width: 100%;
+    flex-shrink: 0;
+}
+
+.cl-ground-holes {
+    --cl-in-a-row: 10;
+    --cl-hole-width: 21;
+    --cl-between: 9;
+    --cl-between-rows: 9;
+    --cl-room-for-many: 1;
+}
+
+.cl-paper-split .cl-ground-holes,
+.cl-paper-split .cl-ground-have {
+    width: 324.5px;
+}
+
+.cl-paper-split .cl-ground-holes {
+    --cl-hole-width: 23;
+    --cl-between: 10.5;
+}
+
+.cl-paper-tall .cl-ground-holes,
+.cl-paper-tall .cl-ground-have {
+    width: 442px;
+}
+
+.cl-paper-tall .cl-ground-holes {
+    --cl-in-a-row: 15;
+    --cl-hole-width: 22;
+    --cl-between: 8;
+    --cl-between-rows: 8;
+    --cl-room-for-many: 1.45;
+}
+
+.cl-paper-square .cl-ground-holes {
+    --cl-in-a-row: 5;
+    --cl-hole-width: 43;
+    --cl-between: 19;
+    --cl-between-rows: 14;
+}
+
+.cl-paper-square.cl-fold-across .cl-ground-holes,
+.cl-paper-square.cl-fold-across .cl-ground-have {
+    width: 329px;
+}
+
+.cl-paper-square.cl-fold-across .cl-ground-holes {
+    --cl-in-a-row: 6;
+    --cl-hole-width: 44;
+    --cl-between: 13;
+    --cl-between-rows: 13;
+}
+
+.cl-paper-wide .cl-ground-holes,
+.cl-paper-wide .cl-ground-have {
+    width: 558px;
+}
+
+.cl-paper-wide .cl-ground-holes {
+    --cl-in-a-row: 10;
+    --cl-hole-width: 45;
+    --cl-between: 12;
+    --cl-between-rows: 12;
+}
+
+/* A month's over the stamp, which on a large window leaves them less room. */
+.cl-paper-square .cl-ground-earned .cl-ground-holes {
+    width: 305.5px;
+    --cl-in-a-row: 10;
+    --cl-hole-width: 22;
+    --cl-between: 9.5;
+    --cl-between-rows: 9.5;
+}
+
+.cl-paper-square.cl-fold-across .cl-ground-earned .cl-ground-holes {
+    width: 330px;
+    --cl-in-a-row: 10;
+    --cl-hole-width: 24;
+    --cl-between: 10;
+    --cl-between-rows: 10;
+}
+
+.cl-paper-wide .cl-ground-earned .cl-ground-holes {
+    width: 542px;
+    --cl-hole-width: 38;
+    --cl-between: 18;
+    --cl-between-rows: 18;
+}
+
+/* A week's, in one row. */
+.cl-ground-week .cl-ground-holes,
+.cl-ground-week .cl-ground-have {
+    width: 284px;
+}
+
+.cl-ground-week .cl-ground-holes {
+    --cl-in-a-row: 7;
+    --cl-hole-width: 32;
+    --cl-between: 10;
+}
+
+.cl-paper-split .cl-ground-week .cl-ground-holes,
+.cl-paper-split .cl-ground-week .cl-ground-have {
+    width: 322px;
+}
+
+.cl-paper-split .cl-ground-week .cl-ground-holes {
+    --cl-hole-width: 34;
+    --cl-between: 14;
+}
+
+.cl-paper-tall .cl-ground-week .cl-ground-holes,
+.cl-paper-tall .cl-ground-week .cl-ground-have {
+    width: 394px;
+}
+
+.cl-paper-tall .cl-ground-week .cl-ground-holes {
+    --cl-in-a-row: 7;
+    --cl-hole-width: 34;
+    --cl-between: 26;
+}
+
+.cl-paper-square .cl-ground-week .cl-ground-holes,
+.cl-paper-square .cl-ground-week .cl-ground-have {
+    width: 306px;
+}
+
+.cl-paper-square .cl-ground-week .cl-ground-holes {
+    --cl-in-a-row: 7;
+    --cl-hole-width: 36;
+    --cl-between: 9;
+}
+
+.cl-paper-square.cl-fold-across .cl-ground-week .cl-ground-holes,
+.cl-paper-square.cl-fold-across .cl-ground-week .cl-ground-have {
+    width: 333px;
+}
+
+.cl-paper-square.cl-fold-across .cl-ground-week .cl-ground-holes {
+    --cl-in-a-row: 7;
+    --cl-hole-width: 39;
+    --cl-between: 10;
+}
+
+.cl-paper-wide .cl-ground-week .cl-ground-holes,
+.cl-paper-wide .cl-ground-week .cl-ground-have {
+    width: 542px;
+}
+
+.cl-paper-wide .cl-ground-week .cl-ground-holes {
+    --cl-in-a-row: 7;
+    --cl-hole-width: 62;
+    --cl-between: 18;
+}
+
+.cl-ground-have {
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.cl-ground-have-words {
+    height: 15px;
+    font-size: 15px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-paper-square .cl-ground-have-words {
+    height: 20px;
+    font-size: 20px;
+}
+
+.cl-paper-wide .cl-ground-have-words {
+    height: 26px;
+    font-size: 26px;
+}
+
+/* The Daily Lot's stamp, in the middle of its place, in which it is drawn smaller where that is too narrow. */
+.cl-ground-stamp-place {
+    align-self: stretch;
+}
+
+.cl-ground-stamp {
+    left: 50%;
+    translate: -50% 0;
+}
+
+.cl-paper-tall .cl-ground-stamp > .cl-stamp {
+    padding: 16px 20px;
+    rotate: -4.5deg;
+    --cl-stamp-line: 5.5;
+    --cl-stamp-corner: 13;
+}
+
+.cl-paper-tall .cl-ground-stamp .cl-stamp-word {
+    height: 34.04px;
+    font-size: 46px;
+}
+
+.cl-paper-tall .cl-ground-stamp .cl-stamp-under {
+    height: 14.43px;
+    font-size: 19.5px;
+}
+
+.cl-paper-square .cl-ground-stamp > .cl-stamp {
+    padding: 21px 23px;
+    --cl-stamp-line: 6.5;
+    --cl-stamp-corner: 15;
+}
+
+.cl-paper-square .cl-ground-stamp .cl-stamp-word {
+    height: 37px;
+    font-size: 50px;
+}
+
+.cl-paper-square .cl-ground-stamp .cl-stamp-under {
+    height: 15.54px;
+    margin-top: 12px;
+    font-size: 21px;
+}
+
+.cl-paper-square.cl-fold-across .cl-ground-stamp > .cl-stamp {
+    padding: 23px 25px;
+    --cl-stamp-line: 7;
+    --cl-stamp-corner: 16;
+}
+
+.cl-paper-square.cl-fold-across .cl-ground-stamp .cl-stamp-word {
+    height: 39.96px;
+    font-size: 54px;
+}
+
+.cl-paper-square.cl-fold-across .cl-ground-stamp .cl-stamp-under {
+    height: 16.8px;
+    margin-top: 13px;
+    font-size: 22.7px;
+}
+
+.cl-paper-wide .cl-ground-stamp > .cl-stamp {
+    padding: 29px 32px;
+    --cl-stamp-line: 9.5;
+    --cl-stamp-corner: 22;
+}
+
+.cl-paper-wide .cl-ground-stamp .cl-stamp-word {
+    height: 53.28px;
+    font-size: 72px;
+}
+
+.cl-paper-wide .cl-ground-stamp .cl-stamp-under {
+    height: 22.2px;
+    margin-top: 17px;
+    font-size: 30px;
 }
 
 /* ---------------- The player's stats (stats.css, Q229) ---------------- */

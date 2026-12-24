@@ -144,10 +144,13 @@ namespace CoveredLot.Tests.EditMode
             return navigator;
         }
 
-        /// <summary>The shop's page that the sample is of.</summary>
+        /// <summary>The shop's page that the sample is of, with the days the sample's player has solved.</summary>
         protected static Navigator At(ShopSample sample)
         {
-            Navigator navigator = AtHome(sample);
+            var texts = new ResourcesLevelTexts();
+            DailyDesk daily = ShopSamples.DailyOf(sample, texts);
+            Navigator navigator = PlayerWith(
+                ShopSamples.SaveOf(sample), ShopSamples.DeskOf(sample), daily, LeagueSamples.DeskBeside(DailySample.NotPlayed, daily), DuelSamples.DeskOf(DuelSample.Page, texts));
             ShopSamples.Open(sample, navigator);
 
             return navigator;
@@ -167,8 +170,11 @@ namespace CoveredLot.Tests.EditMode
         {
             var texts = new ResourcesLevelTexts();
             DailyDesk daily = DailySamples.DeskOf(day, texts);
-            return PlayerOver(save, Desks.None.With(daily).With(LeagueSamples.DeskBeside(day, daily)).With(DuelSamples.DeskOf(duels, texts)).With(shop));
+            return PlayerWith(save, shop, daily, LeagueSamples.DeskBeside(day, daily), DuelSamples.DeskOf(duels, texts));
         }
+
+        private static Navigator PlayerWith(TestSave save, ShopDesk shop, DailyDesk daily, LeagueDesk league, DuelDesk duels) =>
+            PlayerOver(save, Desks.None.With(daily).With(league).With(duels).With(shop));
 
         protected static Rect BoundOf(VisualElement within, string className) =>
             (within.Q(className: className) ?? throw new AssertionException("Nothing shows " + className + ".")).worldBound;

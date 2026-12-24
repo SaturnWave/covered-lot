@@ -3,7 +3,6 @@ using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Client.Paper;
 using CoveredLot.Client.Shop;
-using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Shop;
@@ -38,8 +37,7 @@ namespace CoveredLot.Client
             Func<GroundInk> ground = () => Ink.GroundOf(shown);
             SetTitle(skin.Title);
             _purse.Gold = skin.Gold;
-            var yard = new Yard(Ink, ground);
-            yard.Add(new LotOnItsGround(Ink, ground, across: Window.Ticket is TicketForm.Tall or TicketForm.Wide ? 7 : 5));
+            var yard = new Yard(Ink, ground, new LotOnItsGround(Ink, ground, Window.Ticket, PicturedLot.ShowingItsGround));
             yard.Add(WordsOf(skin, ground));
             Body.Clear();
             Body.Add(yard);

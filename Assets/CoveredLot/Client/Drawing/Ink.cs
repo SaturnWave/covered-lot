@@ -141,6 +141,9 @@ namespace CoveredLot.Client.Drawing
 
         public Color TicketDash { get; private set; }
 
+        /// <summary>The printed dot of a day still to come, where a ticket counts more of them than it has room for rings.</summary>
+        public Color DayToCome { get; private set; }
+
         /// <summary>The edge of a paper ticket, seen under it.</summary>
         public Color PaperSide { get; private set; }
 
@@ -328,6 +331,7 @@ namespace CoveredLot.Client.Drawing
             Gleam30 = Get(style, "gleam-30", missing);
             Gleam55 = Get(style, "gleam-55", missing);
             TicketDash = Get(style, "ticket-dash", missing);
+            DayToCome = Get(style, "day-to-come", missing);
             PaperSide = Get(style, "paper-side", missing);
             DullPaper = Get(style, "dull-paper", missing);
             DarkTear = Get(style, "dark-tear", missing);

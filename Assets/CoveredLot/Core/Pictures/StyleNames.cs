@@ -1225,8 +1225,9 @@ namespace CoveredLot.Core.Pictures
         public const string Purse = "cl-purse";
         public const string PurseGold = "cl-purse-gold";
 
-        /// <summary>The ground the wares stand on, what stands under or beside the starter pack on it, and a small lot on a skin's ground.</summary>
+        /// <summary>The ground the wares stand on, what fills it in one column or in two halves, what stands under or beside the starter pack there, and a small lot on a skin's ground.</summary>
         public const string Yard = "cl-yard";
+        public const string InHalves = "cl-in-halves";
         public const string Wares = "cl-wares";
         public const string SmallLot = "cl-small-lot";
 
@@ -1284,6 +1285,10 @@ namespace CoveredLot.Core.Pictures
         public const string SkinsRuleInAPlace = "cl-skins-rule-place";
         public const string SkinsRuleInTheRest = "cl-skins-rule-rest";
 
+        /// <summary>The shelf of the Daily Lot's grounds under the wares, and a row of it, one of two on an inner screen held upright.</summary>
+        public const string Grounds = "cl-grounds";
+        public const string GroundsRow = "cl-grounds-row";
+
         /// <summary>What stands under the shop's ground: the plate that sells Remove Ads with its words, the flat tile in a plate's place, and the words that restore the purchases.</summary>
         public const string ShopFoot = "cl-shop-foot";
         public const string AdsPlate = "cl-ads-plate";
@@ -1307,6 +1312,25 @@ namespace CoveredLot.Core.Pictures
         public const string SkinFoot = "cl-skin-foot";
         public const string GetPlate = "cl-get-plate";
         public const string GetPlateDull = "cl-get-plate-dull";
+
+        /// <summary>The page of one of the Daily Lot's grounds: its words where a strip runs round the yard, the days that give it in a line as wide as its place, and that line's letters.</summary>
+        public const string GroundPage = "cl-ground-page";
+        public const string GroundInStrip = "cl-ground-in-strip";
+        public const string GroundReach = "cl-ground-reach";
+        public const string WideLineLetters = "cl-wide-line-letters";
+
+        /// <summary>The stub on it: the same for a week, once the ground is the player's, and with the stamp alone; its days, their holes, what it says under them, how many days the player has, and the stamp in its place.</summary>
+        public const string GroundStub = "cl-ground-stub";
+        public const string GroundWeek = "cl-ground-week";
+        public const string GroundEarned = "cl-ground-earned";
+        public const string GroundStampedAlone = "cl-ground-stamped-alone";
+        public const string GroundDays = "cl-ground-days";
+        public const string GroundHoles = "cl-ground-holes";
+        public const string GroundTells = "cl-ground-tells";
+        public const string GroundHave = "cl-ground-have";
+        public const string GroundHaveWords = "cl-ground-have-words";
+        public const string GroundStampPlace = "cl-ground-stamp-place";
+        public const string GroundStamp = "cl-ground-stamp";
 
         /// <summary>A screen on an inner screen held sideways, whose fold runs across the middle.</summary>
         public const string FoldAcross = "cl-fold-across";

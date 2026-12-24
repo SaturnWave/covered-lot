@@ -67,9 +67,15 @@ namespace CoveredLot.Client.Paper
         public static StampFigure WithStars(string word, StarRating earned, string under)
         {
             StampFigure stamp = WithStars(word, earned);
-            Label line = Classed.Label(StyleNames.StampUnder, PickingMode.Ignore);
-            line.text = under;
-            stamp.Add(line);
+            stamp.Add(LineUnder(under));
+            return stamp;
+        }
+
+        /// <summary>The red stamp with no stars: a word, and a second line under it.</summary>
+        public static StampFigure Saying(string word, string under)
+        {
+            var stamp = new StampFigure(word);
+            stamp.Add(LineUnder(under));
             return stamp;
         }
 
@@ -88,6 +94,13 @@ namespace CoveredLot.Client.Paper
             stamp.EnableInClassList(StyleNames.StampQuiet, !duel.IsLoud);
             stamp.EnableInClassList(StyleNames.StampLong, duel.IsLong);
             return stamp;
+        }
+
+        private static Label LineUnder(string words)
+        {
+            Label line = Classed.Label(StyleNames.StampUnder, PickingMode.Ignore);
+            line.text = words;
+            return line;
         }
 
         private void ReadStyle(CustomStyleResolvedEvent resolved)

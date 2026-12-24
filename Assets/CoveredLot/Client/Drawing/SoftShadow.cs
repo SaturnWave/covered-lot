@@ -48,12 +48,12 @@ namespace CoveredLot.Client.Drawing
             int rows = Lines(Ys, top, bottom, deviation);
             for (int column = 0; column < columns; column++)
             {
-                Across[column] = Spread(Xs[column], left, right, deviation);
+                Across[column] = ShareBetween(Xs[column], left, right, deviation);
             }
 
             for (int row = 0; row < rows; row++)
             {
-                Down[row] = Spread(Ys[row], top, bottom, deviation);
+                Down[row] = ShareBetween(Ys[row], top, bottom, deviation);
             }
 
             MeshWriteData mesh = context.Allocate(columns * rows, (columns - 1) * (rows - 1) * 6);
@@ -118,7 +118,7 @@ namespace CoveredLot.Client.Drawing
         }
 
         /// <summary>The share of a Gaussian of the deviation, centred at the point, that lies between the span's two edges.</summary>
-        private static float Spread(float at, float from, float to, float deviation) =>
+        internal static float ShareBetween(float at, float from, float to, float deviation) =>
             Mathf.Clamp01(Cumulative((to - at) / deviation) - Cumulative((from - at) / deviation));
 
         /// <summary>The standard normal distribution's share below z, through erf (Abramowitz and Stegun 7.1.26, within 1.5e-7).</summary>

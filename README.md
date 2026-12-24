@@ -299,8 +299,9 @@ before the first Daily Lot of a week and without a connection, the choice of a s
 `duel-captures` makes the duels' (`DuelSamples`), under `duel-captures`: the home with its two tickets,
 every page of the duels in each of its states, and a duel's try with its slip.
 `shop-captures` makes the shop's (`ShopSamples`), under `shop-captures`: the home with its gold plate,
-the shop and a skin's page in each of their states, a page longer than its window scrolled to its end
-too, and what the development build's store asks.
+the shop, a skin's page and the page of a ground that days at the Daily Lot give in each of their
+states, a page longer than its window scrolled to its end too, and what the development build's store
+asks.
 `meta-captures` makes the lives' (`LivesSamples`) and Insight's (`InsightSamples`), under
 `meta-captures`: the home with the count beside its gold, and the card over it with no life held,
 with no ad left and with a life back; and a covered level with the card that teaches Insight, with

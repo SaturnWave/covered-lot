@@ -85,7 +85,11 @@ namespace CoveredLot.Tests.EditMode
         {
             foreach (PaperWindow window in PaperWindow.All.Where(each => each.Size.x <= 500f).Append(PaperWindow.InnerSide))
             {
-                foreach (ShopSample sample in new[] { ShopSample.Page, ShopSample.Owned, ShopSample.MoneyOff, ShopSample.NoAnswer, ShopSample.Skin })
+                foreach (ShopSample sample in new[]
+                {
+                    ShopSample.Page, ShopSample.Owned, ShopSample.MoneyOff, ShopSample.NoAnswer, ShopSample.Skin,
+                    ShopSample.Ground, ShopSample.GroundEarned, ShopSample.GroundOfAYearEarned,
+                })
                 {
                     ScreenHost host = Show(At(sample), window.At(pixelsPerUnit));
                     Assert.That(PageOf(host).worldBound.height, Is.GreaterThan(0f), "the page's height at " + window);
@@ -324,6 +328,7 @@ namespace CoveredLot.Tests.EditMode
         {
             AppScreen.Shop => host.Shop,
             AppScreen.SkinInShop => host.Skin,
+            AppScreen.GroundInShop => host.Ground,
             _ => throw new AssertionException("No page of the shop shows."),
         };
 

@@ -16,13 +16,6 @@ namespace CoveredLot.Client.Paper
         private const float RimDepth = 2f;
         private const float WallDepth = 4f;
 
-        private const float RingThickness = 2f;
-        private const float RingDash = 6f;
-        private const float RingGap = 4f;
-
-        /// <summary>The sides a dash of the ring is drawn with.</summary>
-        private const int DashSides = 4;
-
         private readonly Ink _ink;
         private readonly Crescent _crescent = new();
         private DayHole _hole = DayHole.None;
@@ -54,7 +47,7 @@ namespace CoveredLot.Client.Paper
                 case DayHole.None:
                     break;
                 case DayHole.Ring:
-                    DrawRing(context.painter2D, radius);
+                    DashedRing.Draw(context.painter2D, new Vector2(radius, radius), radius, _ink.TicketDash);
                     break;
                 case DayHole.Punched:
                     DrawPunched(context, radius);
@@ -71,32 +64,6 @@ namespace CoveredLot.Client.Paper
             Shapes.FillCircle(context.painter2D, middle, radius, _ink.Well);
             _crescent.Fill(context, middle, radius, WallDepth, _ink.HoleWall);
             _crescent.Fill(context, middle, radius, RimDepth, _ink.HoleRim);
-        }
-
-        /// <summary>The ring: dashes and gaps evened so that a whole number of them goes round, as the browser draws a dashed round border.</summary>
-        private void DrawRing(Painter2D painter, float radius)
-        {
-            var middle = new Vector2(radius, radius);
-            float line = radius - (RingThickness / 2f);
-            int dashes = Mathf.Max(1, Mathf.RoundToInt(2f * Mathf.PI * radius / (RingDash + RingGap)));
-            float turn = 2f * Mathf.PI / dashes;
-            float dash = turn * RingDash / (RingDash + RingGap);
-            painter.strokeColor = _ink.TicketDash;
-            painter.lineWidth = RingThickness;
-            painter.lineCap = LineCap.Butt;
-            painter.lineJoin = LineJoin.Round;
-            painter.BeginPath();
-            for (int index = 0; index < dashes; index++)
-            {
-                float start = (index * turn) - (Mathf.PI / 2f);
-                painter.MoveTo(Crescent.On(middle, line, start));
-                for (int side = 1; side <= DashSides; side++)
-                {
-                    painter.LineTo(Crescent.On(middle, line, start + (dash * side / DashSides)));
-                }
-            }
-
-            painter.Stroke();
         }
     }
 }

@@ -1,5 +1,4 @@
 using System;
-using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Client.Paper;
 using CoveredLot.Core.Layout;
@@ -25,9 +24,9 @@ namespace CoveredLot.Client.Shop
     }
 
     /// <summary>
-    /// The skins in the shop (docs/design-q198/pick/shop.html, "skins"): each a small lot on its own ground, with its name and
-    /// what it costs, or that the player's lots have it. The rule that a skin changes nothing but the look stands under them,
-    /// or in the room their last row leaves. A press on a skin chooses it.
+    /// The skins in the shop (docs/design-q198/pick/shop.html, "skins"), each a <see cref="SkinTile"/>. The rule that a skin
+    /// changes nothing but the look stands under them, or in the room their last row leaves. A press on a skin chooses it, but
+    /// for the one the player's lots have.
     /// </summary>
     internal static class SkinShelf
     {
@@ -44,7 +43,9 @@ namespace CoveredLot.Client.Shop
                     rows.Add(row);
                 }
 
-                row.Add(SkinOf(ink, shop.Skins[index], size, window, choose));
+                ShopSkinPicture skin = shop.Skins[index];
+                Action chosen = () => choose(skin.Skin);
+                row.Add(SkinTile.Of(ink, skin, LotFor(size, window), skin.Terms is SkinTermsPicture.InUse ? Option.None<Action>() : Option.Some(chosen), chosen));
             }
 
             VisualElement shelf = Classed.Box(StyleNames.Skins, rows);
@@ -93,53 +94,5 @@ namespace CoveredLot.Client.Shop
             (SkinSize.BesideTheGold, TicketForm.Square) when window.FoldsAcrossTheMiddle => PicturedLot.ShowingItsGround(new LotCells(across: 5, down: 7)),
             _ => PicturedLot.Small,
         };
-
-        private static VisualElement SkinOf(Ink ink, ShopSkinPicture skin, SkinSize size, WindowShape window, Action<LotSkin> choose)
-        {
-            VisualElement print = Classed.Box(StyleNames.SkinPrint, PaperText.Print(StyleNames.SkinName, skin.Name));
-            AddTerms(print, skin, choose);
-            VisualElement made = Classed.Box(StyleNames.ShopSkin, new SmallLotFigure(ink, LotFor(size, window), () => ink.GroundOf(skin.Skin)), print);
-            if (skin.Terms is not SkinTermsPicture.InUse)
-            {
-                Classed.OpenByAPress(made, () => choose(skin.Skin));
-            }
-
-            return made;
-        }
-
-        private static void AddTerms(VisualElement print, ShopSkinPicture skin, Action<LotSkin> choose)
-        {
-            switch (skin.Terms)
-            {
-                case SkinTermsPicture.ForGold terms:
-                    print.Add(PaperText.Print(StyleNames.SkinTerm, terms.Price));
-                    if (terms.Worth.TryGet(out string? worth))
-                    {
-                        print.Add(PaperText.Print(StyleNames.SkinTerm, worth));
-                    }
-
-                    break;
-                case SkinTermsPicture.Theirs terms:
-                    print.Add(UsePlate(terms.Use, () => choose(skin.Skin)));
-                    break;
-                case SkinTermsPicture.InUse terms:
-                    Label inUse = PaperText.Print(StyleNames.SkinTerm, terms.Words);
-                    inUse.AddToClassList(StyleNames.SkinInUse);
-                    print.Add(inUse);
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(skin), "The shelf has no print for these terms.");
-            }
-        }
-
-        private static PlateButton UsePlate(string word, Action pressed)
-        {
-            var plate = new PlateButton(chamfer: 4, depth: 4, pressed);
-            plate.SetTone(PlateTone.On);
-            plate.AddToClassList(StyleNames.SkinUse);
-            plate.AddToClassList(StyleNames.Press4);
-            plate.Face.Add(PaperText.Print(StyleNames.SkinUseWord, word));
-            return plate;
-        }
     }
 }

@@ -3,8 +3,8 @@ namespace CoveredLot.Client.Paper
     /// <summary>
     /// How a ticket's paper is cut for its size, in units: its corners, the notches at its tear lines, how far from them the
     /// dashes start, and the shadow it throws. Closed set: a screen's own ticket, the one in the picture of a day that is
-    /// shared, a sheet that runs on, a small one among other things, the one on a win's card, and those the duels' lists are
-    /// made of.
+    /// shared, a sheet that runs on, a small one among other things, the one on a win's card, those the duels' lists are made
+    /// of, and the stub that lies on a ground in the shop.
     /// </summary>
     public sealed class PaperCut
     {
@@ -31,6 +31,9 @@ namespace CoveredLot.Client.Paper
 
         /// <summary>Those two halves as large as a wide window has them.</summary>
         public static readonly PaperCut LargePair = new(corner: 12f, notch: 6f, tearInset: 5f, shadowDrop: 8f, shadowDeviation: 8f);
+
+        /// <summary>The stub on the page of one of the Daily Lot's grounds (docs/design-q198/pick/shop.css, ".stub").</summary>
+        public static readonly PaperCut OnAGround = new(corner: 14f, notch: 7f, tearInset: 11f, shadowDrop: 10f, shadowDeviation: 11f);
 
         private PaperCut(float corner, float notch, float tearInset, float shadowDrop, float shadowDeviation)
         {

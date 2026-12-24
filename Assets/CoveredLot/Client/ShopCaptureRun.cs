@@ -1,6 +1,8 @@
 using System.Collections;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Duels;
+using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Shop;
@@ -32,6 +34,9 @@ namespace CoveredLot.Client
             (ShopSample.Asking, "shop-asking"), (ShopSample.NoAnswer, "shop-offline"), (ShopSample.AtTheStore, "shop-at-the-store"),
             (ShopSample.Restored, "shop-restored"), (ShopSample.NothingMissing, "shop-nothing-missing"), (ShopSample.StoreSilent, "shop-store-silent"),
             (ShopSample.Skin, "shop-skin"), (ShopSample.SkinInReach, "shop-skin-reach"), (ShopSample.SkinWithMoneyOff, "shop-skin-off"), (ShopSample.SkinGot, "shop-skin-got"),
+            (ShopSample.Ground, "shop-ground"), (ShopSample.GroundOfAHundred, "shop-ground-marble"), (ShopSample.GroundOfAYear, "shop-ground-brass"),
+            (ShopSample.GroundEarned, "shop-earned"), (ShopSample.GroundOfAMonthEarned, "shop-earned-timber"), (ShopSample.GroundOfAYearEarned, "shop-earned-brass"),
+            (ShopSample.GroundInUse, "shop-ground-in-use"),
         };
 
         public static IEnumerator Run(UIDocument document, string folder) =>
@@ -43,8 +48,7 @@ namespace CoveredLot.Client
             yield return AtTheTestStore(document, shot, folder, window);
             foreach ((ShopSample sample, string name) in Pages)
             {
-                Navigator navigator = PlayerWith(DailySample.Solved, DuelSample.Page, sample, folder);
-                ShopSamples.Open(sample, navigator);
+                Navigator navigator = PlayerOn(sample, folder);
                 ScreenHost host = Host(document, navigator, window);
                 yield return Settled(host);
                 if (sample is ShopSample.Asking or ShopSample.AtTheStore)
@@ -94,6 +98,18 @@ namespace CoveredLot.Client
             yield return shot.Take(window.Name + "-shop-test-store");
         }
 
+        /// <summary>The navigator of the design's player on the sample's page, with the days they have solved in it.</summary>
+        private static Navigator PlayerOn(ShopSample sample, string folder)
+        {
+            var texts = new ResourcesLevelTexts();
+            DailyDesk daily = ShopSamples.DailyOf(sample, texts);
+            Navigator navigator = PlayerWith(
+                daily, LeagueSamples.DeskBeside(DailySample.NotPlayed, daily), DuelSamples.DeskOf(DuelSample.Page, texts), ShopSamples.SaveOf(sample), ShopSamples.DeskOf(sample), folder);
+            ShopSamples.Open(sample, navigator);
+
+            return navigator;
+        }
+
         /// <summary>The navigator of the design's player with the day, their duels and their shop standing so, at their home.</summary>
         private static Navigator PlayerWith(DailySample day, DuelSample duels, ShopSample shop, string folder) =>
             PlayerWith(day, duels, ShopSamples.SaveOf(shop), ShopSamples.DeskOf(shop), folder);
@@ -102,7 +118,10 @@ namespace CoveredLot.Client
         {
             var texts = new ResourcesLevelTexts();
             DailyDesk daily = DailySamples.DeskOf(day, texts);
-            return PlayerOver(save, Desks.None.With(daily).With(LeagueSamples.DeskBeside(day, daily)).With(DuelSamples.DeskOf(duels, texts)).With(shop), folder);
+            return PlayerWith(daily, LeagueSamples.DeskBeside(day, daily), DuelSamples.DeskOf(duels, texts), save, shop, folder);
         }
+
+        private static Navigator PlayerWith(DailyDesk daily, LeagueDesk league, DuelDesk duels, TestSave save, ShopDesk shop, string folder) =>
+            PlayerOver(save, Desks.None.With(daily).With(league).With(duels).With(shop), folder);
     }
 }

@@ -105,6 +105,30 @@ namespace CoveredLot.Client.Paper
             Piece(row: 5, column: 5, Facing.East, Swatch.Pink),
         };
 
+        /// <summary>The pieces left on a lot half emptied, so that the pattern of its ground is seen (the same, "HALF_EMPTY").</summary>
+        private static readonly PicturedPiece[] HalfLeft =
+        {
+            Piece(row: 0, column: 0, Facing.West, Swatch.Blue),
+            Piece(row: 0, column: 3, Facing.East, Swatch.Yellow),
+            Piece(row: 1, column: 0, Facing.North, Swatch.Red),
+            Covered(row: 2, column: 4, Facing.South),
+            Piece(row: 3, column: 0, Facing.West, Swatch.Pink),
+            Piece(row: 0, column: 6, Facing.North, Swatch.Green),
+            Piece(row: 3, column: 5, Facing.East, Swatch.Orange),
+            Piece(row: 5, column: 1, Facing.East, Swatch.Green),
+            Piece(row: 6, column: 4, Facing.South, Swatch.Red),
+            Piece(row: 6, column: 0, Facing.South, Swatch.Orange),
+        };
+
+        /// <summary>Those on one of three rows, over whose foot too few of the others end (the same, "LOW").</summary>
+        private static readonly PicturedPiece[] HalfLeftOnThreeRows =
+        {
+            Piece(row: 0, column: 0, Facing.West, Swatch.Blue),
+            Piece(row: 0, column: 3, Facing.East, Swatch.Yellow),
+            Piece(row: 1, column: 0, Facing.South, Swatch.Red),
+            Covered(row: 1, column: 4, Facing.South),
+        };
+
         private PicturedLot(LotCells cells, IReadOnlyList<PicturedPiece> pieces)
         {
             Cells = cells;
@@ -125,8 +149,14 @@ namespace CoveredLot.Client.Paper
         public IReadOnlyList<PicturedPiece> Pieces { get; }
 
         /// <summary>A lot of this size that leaves its ground bare past the design's own pieces.</summary>
-        public static PicturedLot ShowingItsGround(LotCells cells) =>
-            new(cells, SmallPieces.Concat(FarApart).Where(piece => piece.FitsIn(cells)).ToArray());
+        public static PicturedLot ShowingItsGround(LotCells cells) => With(SmallPieces.Concat(FarApart), cells);
+
+        /// <summary>A lot of this size half emptied, so that the pattern of its ground is seen.</summary>
+        public static PicturedLot HalfEmptied(LotCells cells) => With(cells.Down > 3 ? HalfLeft : HalfLeftOnThreeRows, cells);
+
+        /// <summary>A lot of this size with those of the pieces that stand on it.</summary>
+        private static PicturedLot With(IEnumerable<PicturedPiece> pieces, LotCells cells) =>
+            new(cells, pieces.Where(piece => piece.FitsIn(cells)).ToArray());
 
         private static PicturedPiece Piece(int row, int column, Facing facing, Swatch swatch) => new(row, column, facing, Option.Some(swatch));
 

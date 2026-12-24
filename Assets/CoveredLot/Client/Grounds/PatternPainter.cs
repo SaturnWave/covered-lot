@@ -21,9 +21,13 @@ namespace CoveredLot.Client.Grounds
         /// <param name="ground">The ground, its colours read.</param>
         /// <param name="place">The slab.</param>
         /// <param name="corner">Where the upper left corner of the first cell lies.</param>
-        public static void Draw(MeshGenerationContext context, GroundInk ground, PatternPlace place, Vector2 corner)
+        public static void Draw(MeshGenerationContext context, GroundInk ground, PatternPlace place, Vector2 corner) =>
+            Draw(context, ground, GroundPatterns.Of(ground.Skin, place), corner);
+
+        /// <summary>Draws this pattern in the ground's tones, its places told from the corner.</summary>
+        public static void Draw(MeshGenerationContext context, GroundInk ground, GroundPattern pattern, Vector2 corner)
         {
-            foreach (PatternLayer layer in GroundPatterns.Of(ground.Skin, place).Layers)
+            foreach (PatternLayer layer in pattern.Layers)
             {
                 Color tone = ground.ToneOf(layer.Tone);
                 switch (layer)
@@ -50,7 +54,7 @@ namespace CoveredLot.Client.Grounds
                         Stroke(context.painter2D, lines, corner, tone);
                         break;
                     default:
-                        throw new ArgumentOutOfRangeException(nameof(place), "The pattern has a layer that cannot be drawn.");
+                        throw new ArgumentOutOfRangeException(nameof(pattern), "The pattern has a layer that cannot be drawn.");
                 }
             }
 

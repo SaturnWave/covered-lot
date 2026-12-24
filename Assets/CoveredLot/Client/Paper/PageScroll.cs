@@ -24,6 +24,10 @@ namespace CoveredLot.Client.Paper
         /// <summary>Where the page is to stand once it is laid out; None as soon as it is.</summary>
         private Option<float> _returnsTo;
 
+        /// <summary>Whether a part of the page runs on past its place, and how high that part was when it was last laid out.</summary>
+        private bool _runsOn;
+        private readonly FollowedSize _past = new();
+
         /// <param name="scrolled">Is told whenever the page has been scrolled; null on a page where nothing else moves with it.</param>
         public PageScroll(Action? scrolled = null)
         {
@@ -84,6 +88,28 @@ namespace CoveredLot.Client.Paper
         }
 
         /// <summary>
+        /// Lets this part of the page run on past its place, so that the rest fills the place as if the part were not there.
+        /// None for a page that is all to fill it.
+        /// </summary>
+        public void RunOn(Option<VisualElement> part)
+        {
+            _runsOn = part.HasValue;
+            if (part.TryGet(out VisualElement? past))
+            {
+                // Until it is laid out it counts as high as the last one was: the page is printed anew with one like it.
+                past.RegisterCallback<GeometryChangedEvent>(_ =>
+                {
+                    if (_past.Follow(past.layout.size))
+                    {
+                        FillThePlace();
+                    }
+                });
+            }
+
+            FillThePlace();
+        }
+
+        /// <summary>
         /// Laying the page out takes several passes, as its sentences find their lines and its tickets their heights: it is
         /// scrolled in each of them, and the next frame's update ends that.
         /// </summary>
@@ -108,7 +134,7 @@ namespace CoveredLot.Client.Paper
             float place = _scroll.contentViewport.layout.height - HeadRoom - _scroll.contentContainer.resolvedStyle.paddingBottom;
             if (place > 0f)
             {
-                Page.style.minHeight = place;
+                Page.style.minHeight = place + (_runsOn ? _past.Value.y : 0f);
             }
         }
     }

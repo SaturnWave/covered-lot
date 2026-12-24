@@ -69,6 +69,7 @@ namespace CoveredLot.Client
         private readonly ReplayView _replay;
         private readonly ShopView _shop;
         private readonly SkinView _skin;
+        private readonly GroundView _ground;
 
         /// <summary>The pages printed on paper, which are all shaped and padded alike.</summary>
         private readonly PaperPage[] _papers;
@@ -243,11 +244,12 @@ namespace CoveredLot.Client
             _replay = new ReplayView(navigator, _ink, Repaint, _sounds);
             _shop = new ShopView(navigator, _ink, Repaint);
             _skin = new SkinView(navigator, _ink, Repaint);
+            _ground = new GroundView(navigator, _ink, Repaint);
             _stats = new StatsView(_ink, HideStats);
             _papers = new PaperPage[]
             {
                 _daily, _league, _leagueIntro, _leagueClosed, _duels, _friendDuel, _codeToSend, _typingCode, _duelEnded, _ratingBoard,
-                _replay, _shop, _skin, _stats,
+                _replay, _shop, _skin, _ground, _stats,
             };
             _rules = new RulesView(_ink, HideRules);
             _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, ShowStats, showTestData, identity, privacyNotice, open);
@@ -347,6 +349,9 @@ namespace CoveredLot.Client
 
         /// <summary>The page of one of the shop's skins (Q199).</summary>
         public SkinView Skin => _skin;
+
+        /// <summary>The page of one of the Daily Lot's grounds in the shop (Q222).</summary>
+        public GroundView Ground => _ground;
 
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
         public Option<PlayDataView> DataView => _dataView;
@@ -473,6 +478,9 @@ namespace CoveredLot.Client
                 case AppScreen.SkinInShop skin when screenShown:
                     _skin.Show(skin);
                     break;
+                case AppScreen.GroundInShop ground when screenShown:
+                    _ground.Show(ground);
+                    break;
                 case AppScreen.PlayingDaily playing when screenShown:
                     _play.Show(playing.Play.Session);
                     break;
@@ -481,7 +489,11 @@ namespace CoveredLot.Client
                     break;
             }
 
-            if (next != _home)
+            if (next == _home)
+            {
+                _shop.OpenAtTheTop();
+            }
+            else
             {
                 _home.Leave();
             }
@@ -534,6 +546,11 @@ namespace CoveredLot.Client
             if (next != _skin)
             {
                 _skin.Leave();
+            }
+
+            if (next != _ground)
+            {
+                _ground.Leave();
             }
 
             Change(next);
@@ -886,6 +903,7 @@ namespace CoveredLot.Client
             AppScreen.Replay => _replay,
             AppScreen.Shop => _shop,
             AppScreen.SkinInShop => _skin,
+            AppScreen.GroundInShop => _ground,
             AppScreen.PlayingDaily or AppScreen.PlayingDuel => _play,
             _ => throw new InvalidOperationException("The screen host has no view for this kind of app screen."),
         };
@@ -895,7 +913,7 @@ namespace CoveredLot.Client
             view == _firstLaunch ? 0
             : view == _home || view == _list || view == _problems ? 1
             : view == _daily || view == _duels || view == _shop ? 2
-            : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed || view == _skin ? 3
+            : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed || view == _skin || view == _ground ? 3
             : view == _friendDuel || view == _codeToSend || view == _typingCode || view == _duelEnded || view == _ratingBoard ? 3
             : view == _stats ? 5
             : 4;

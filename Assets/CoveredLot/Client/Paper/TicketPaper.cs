@@ -15,6 +15,9 @@ namespace CoveredLot.Client.Paper
     /// </summary>
     public sealed class TicketPaper : VisualElement
     {
+        /// <summary>The colour of the shadow under a paper that has one of its own in the sheet.</summary>
+        internal static readonly CustomStyleProperty<Color> ShadowProperty = new("--cl-paper-shadow");
+
         /// <summary>How far the paper's darker edge shows below it.</summary>
         private const float EdgeDepth = 2f;
 
@@ -45,6 +48,7 @@ namespace CoveredLot.Client.Paper
         private VisualElement[] _stubs = { };
         private Option<VisualElement> _missing = Option.None<VisualElement>();
         private MissingStub _missingAs;
+        private Option<Color> _shadow = Option.None<Color>();
 
         /// <summary>Where each stub lies on the paper, as the drawing under way has read it.</summary>
         private Rect[] _places = { };
@@ -65,6 +69,7 @@ namespace CoveredLot.Client.Paper
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
             RegisterCallback<GeometryChangedEvent>(Redraw);
+            RegisterCallback<CustomStyleResolvedEvent>(ReadTheShadow);
         }
 
         /// <summary>How the paper ends at its head.</summary>
@@ -89,6 +94,8 @@ namespace CoveredLot.Client.Paper
         public bool NotchesInside { get; set; } = true;
 
         private bool IsTornOut => _missing.HasValue && _missingAs == MissingStub.TornOut;
+
+        private Color Shadow => _shadow.Or(_ink.Shadow50);
 
         /// <summary>
         /// Makes the paper of these stubs, each an element inside it, or the paper itself for a sheet of one stub. A stub that
@@ -142,6 +149,12 @@ namespace CoveredLot.Client.Paper
             }
         }
 
+        private void ReadTheShadow(CustomStyleResolvedEvent resolved)
+        {
+            _shadow = resolved.customStyle.TryGetValue(ShadowProperty, out Color shadow) ? Option.Some(shadow) : Option.None<Color>();
+            MarkDirtyRepaint();
+        }
+
         private void Redraw(GeometryChangedEvent changed) => MarkDirtyRepaint();
 
         private void Draw(MeshGenerationContext context)
@@ -186,7 +199,7 @@ namespace CoveredLot.Client.Paper
             var drop = new Vector2(0f, _cut.ShadowDrop);
             if (filled >= WholeShare * paper.width * paper.height)
             {
-                SoftShadow.Draw(context, paper, drop, _cut.ShadowDeviation, _ink.Shadow50);
+                SoftShadow.Draw(context, paper, drop, _cut.ShadowDeviation, Shadow);
                 return;
             }
 
@@ -194,7 +207,7 @@ namespace CoveredLot.Client.Paper
             {
                 if (IsShown(stub))
                 {
-                    SoftShadow.Draw(context, stub, drop, _cut.ShadowDeviation, _ink.Shadow50);
+                    SoftShadow.Draw(context, stub, drop, _cut.ShadowDeviation, Shadow);
                 }
             }
         }
