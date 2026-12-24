@@ -1353,7 +1353,6 @@
 
 .cl-rescue-again .cl-button-label {
     height: 18px;
-    margin-right: -2.5px;
     font-size: 25px;
     letter-spacing: 5px;
     -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
@@ -1361,14 +1360,12 @@
 
 .cl-rescue-across .cl-rescue-again .cl-button-label {
     height: 21.6px;
-    margin-right: -3px;
     font-size: 30px;
 }
 
 .cl-rescue-cost {
     height: 10.8px;
     flex-shrink: 0;
-    margin-right: -0.75px;
     font-size: 15px;
     letter-spacing: 5px;
     white-space: nowrap;
@@ -1378,7 +1375,6 @@
 
 .cl-rescue-across .cl-rescue-cost {
     height: 12.24px;
-    margin-right: -0.85px;
     font-size: 17px;
 }
 
@@ -1390,13 +1386,11 @@
 
 .cl-rescue-ad .cl-rescue-cost {
     height: 12.24px;
-    margin-right: -0.85px;
     font-size: 17px;
 }
 
 .cl-rescue-across .cl-rescue-ad .cl-rescue-cost {
     height: 13.68px;
-    margin-right: -0.95px;
     font-size: 19px;
 }
 
@@ -1404,7 +1398,6 @@
     height: 7.2px;
     flex-shrink: 0;
     margin-top: 6px;
-    margin-right: -0.6px;
     font-size: 10px;
     letter-spacing: 6px;
     color: rgba(243, 242, 242, 0.75);
@@ -1417,7 +1410,6 @@
 .cl-rescue-across .cl-rescue-worth {
     height: 7.92px;
     margin-top: 8px;
-    margin-right: -0.66px;
     font-size: 11px;
 }
 
@@ -1451,7 +1443,6 @@
 .cl-rescue-moves-back {
     height: 6.84px;
     flex-shrink: 0;
-    margin-right: -2.47px;
     font-size: 9.5px;
     letter-spacing: 14px;
     color: rgba(243, 242, 242, 0.65);
@@ -1516,7 +1507,7 @@
 
 .cl-rescue-abreast .cl-rescue-price > .cl-rescue-cost {
     height: 10.08px;
-    margin-right: -0.7px;
+    margin-right: 0.7px;
     font-size: 14px;
 }
 
@@ -1527,7 +1518,7 @@
 
 .cl-rescue-split .cl-rescue-price > .cl-rescue-cost {
     height: 9.36px;
-    margin-right: -0.39px;
+    margin-right: 0.39px;
     font-size: 13px;
     letter-spacing: 3px;
 }
@@ -1536,7 +1527,6 @@
     height: 6.84px;
     margin-top: 2.43px;
     margin-left: 6px;
-    margin-right: -0.38px;
     font-size: 9.5px;
     letter-spacing: 4px;
 }
@@ -1698,7 +1688,6 @@
 }
 
 .cl-rescue-way-out .cl-button-label {
-    margin-right: -1.2px;
     font-size: 15px;
     letter-spacing: 8px;
     color: rgba(243, 242, 242, 0.75);
@@ -2624,20 +2613,18 @@ Label.cl-levels-head {
     -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
 }
 
-/* TextCore makes a letter-spaced label one spacing (0.06em: 1.56 units here) wider than the browser's span and centres its
-   run in that box, which stood PLAY a spacing further from its triangle and the pair half a spacing left; set from the
-   left and pulled back by the spacing, the label takes the span's place. TextCore also sets a centred line's baseline
+/* A letter-spaced label ends with its last letter, where the browser's span has a spacing after it (LetterSpacingTests):
+   what stands in a plate's middle stands there by its letters, and what stands before something else on its line has the
+   spacing as a margin of its own. The run is set from the label's left. TextCore also sets a centred line's baseline
    about 0.36em under the box's middle, where the browser, rounding the font's ascent and descent to whole units, sets it
    0.346em under at 26px (0.333em under at START's 21px, below): the labels are raised by the difference. */
 .cl-home .cl-play-button .cl-button-label {
-    margin-right: -1.56px;
     -unity-text-align: middle-left;
     translate: 0 -0.33px;
 }
 
 /* PLAY's face on a phone or a tall window (Q180): its words in a row over the next level's line, 4 units apart and each
-   as high as its font, in the face's middle. The line is set from the left and pulled back by its spacing (0.18em: 1.8
-   units here), as PLAY's word is. */
+   as high as its font, in the face's middle. The line is set from the left, as PLAY's word is. */
 .cl-play-stack {
     flex-direction: column;
     align-items: center;
@@ -2655,7 +2642,6 @@ Label.cl-levels-head {
 .cl-play-line {
     height: 10px;
     margin-top: 4px;
-    margin-right: -1.8px;
     -unity-text-align: middle-left;
     font-size: 10px;
     letter-spacing: 18px;
@@ -3262,8 +3248,8 @@ Label.cl-code-cell {
    brighter than the words beside it, on their line. */
 .cl-settings-code {
     height: 9.5px;
-    margin-left: 5.67px;
-    margin-right: -1.04px;
+    margin-left: 8.33px;
+    margin-right: 1.04px;
     flex-shrink: 0;
     font-size: 13px;
     letter-spacing: 8px;
@@ -5577,7 +5563,6 @@ Label.cl-code-cell {
 }
 
 .cl-word-plate .cl-button-label {
-    margin-right: -1.56px;
     font-size: 26px;
     -unity-text-align: middle-left;
     translate: 0 -0.33px;
@@ -5585,7 +5570,6 @@ Label.cl-code-cell {
 }
 
 .cl-word-plate.cl-daily-share .cl-button-label {
-    margin-right: -1px;
     font-size: 17px;
     translate: 0 0;
     -unity-font-definition: url("Fonts/Archivo-900.asset");
@@ -5596,7 +5580,6 @@ Label.cl-code-cell {
 }
 
 .cl-word-plate.cl-daily-again .cl-button-label {
-    margin-right: -1.3px;
     font-size: 13px;
     letter-spacing: 10px;
     translate: 0 0;
@@ -6313,7 +6296,6 @@ Label.cl-code-cell {
 
 /* WATCH AN AD: +1 LIFE, the longest word a main plate has. */
 .cl-word-plate.cl-lives-watch .cl-button-label {
-    margin-right: -1.2px;
     font-size: 20px;
     translate: 0 0;
     -unity-font-definition: url("Fonts/Archivo-900.asset");
@@ -6520,7 +6502,6 @@ Label.cl-code-cell {
 }
 
 .cl-paper-large .cl-word-plate.cl-lives-watch .cl-button-label {
-    margin-right: -1.08px;
     font-size: 18px;
 }
 
@@ -9016,7 +8997,6 @@ Label.cl-code-cell {
 .cl-league-you-caption {
     height: 7px;
     margin-top: 9px;
-    margin-right: -1.4px;
     flex-shrink: 0;
     font-size: 10px;
     letter-spacing: 14px;
@@ -10036,7 +10016,6 @@ Label.cl-code-cell {
 
 .cl-closed-got > .cl-league-points > .cl-paper-caption {
     height: 6.84px;
-    margin-right: -1.33px;
 }
 
 .cl-closed-days {
@@ -12222,7 +12201,6 @@ Label.cl-code-cell {
 }
 
 .cl-word-plate.cl-word-plate-second .cl-button-label {
-    margin-right: -1px;
     font-size: 17px;
     translate: 0 0;
     -unity-font-definition: url("Fonts/Archivo-900.asset");
@@ -13506,7 +13484,6 @@ Label.cl-code-cell {
 .cl-ended-half > .cl-paper-caption {
     height: 12px;
     margin-top: 14px;
-    margin-right: -1.7px;
     font-size: 12px;
 }
 
@@ -13785,7 +13762,6 @@ Label.cl-code-cell {
 }
 
 .cl-word-plate.cl-word-plate-slim .cl-button-label {
-    margin-right: -1px;
     font-size: 17px;
     translate: 0 0;
     -unity-font-definition: url("Fonts/Archivo-900.asset");
@@ -13813,13 +13789,11 @@ Label.cl-code-cell {
 }
 
 .cl-ended-watch-plates > .cl-word-plate.cl-word-plate-slim .cl-button-label {
-    margin-right: -0.6px;
     font-size: 12.5px;
     letter-spacing: 5px;
 }
 
 .cl-ended-watch-alone > .cl-ended-watch-plates > .cl-word-plate.cl-word-plate-slim .cl-button-label {
-    margin-right: -1px;
     font-size: 17px;
     letter-spacing: 6px;
 }
@@ -13894,7 +13868,6 @@ Label.cl-code-cell {
 .cl-paper-tall .cl-ended-half > .cl-paper-caption {
     height: 13px;
     margin-top: 16px;
-    margin-right: -1.8px;
     font-size: 13px;
 }
 
@@ -14108,7 +14081,6 @@ Label.cl-code-cell {
 .cl-paper-large .cl-ended-half > .cl-paper-caption {
     height: 16px;
     margin-top: 18px;
-    margin-right: -2.2px;
     font-size: 16px;
 }
 
@@ -14335,7 +14307,6 @@ Label.cl-code-cell {
 }
 
 .cl-paper-large .cl-word-plate.cl-ended-duels .cl-button-label {
-    margin-right: -1px;
     font-size: 17px;
     translate: 0 0;
     -unity-font-definition: url("Fonts/Archivo-900.asset");
@@ -14381,7 +14352,6 @@ Label.cl-code-cell {
 .cl-paper-wide .cl-ended-half > .cl-paper-caption {
     height: 19px;
     margin-top: 22px;
-    margin-right: -2.7px;
     font-size: 19px;
 }
 
@@ -14689,7 +14659,6 @@ Label.cl-code-cell {
 
 .cl-line-place-word {
     height: 11.52px;
-    margin-right: -0.6px;
     flex-shrink: 0;
     font-size: 15.78px;
     letter-spacing: 4px;
@@ -15838,7 +15807,7 @@ Label.cl-code-cell {
 .cl-replay-try,
 .cl-replay-par {
     height: 8.76px;
-    margin-right: -1.44px;
+    margin-right: 1.44px;
     font-size: 12px;
     letter-spacing: 12px;
     white-space: nowrap;
@@ -15855,7 +15824,7 @@ Label.cl-code-cell {
 .cl-paper-square .cl-replay-try,
 .cl-paper-square .cl-replay-par {
     height: 12.41px;
-    margin-right: -1.36px;
+    margin-right: 1.36px;
     font-size: 17px;
     letter-spacing: 8px;
 }
@@ -15867,7 +15836,7 @@ Label.cl-code-cell {
 .cl-paper-wide .cl-replay-try,
 .cl-paper-wide .cl-replay-par {
     height: 17.52px;
-    margin-right: -0.96px;
+    margin-right: 0.96px;
     font-size: 24px;
     letter-spacing: 4px;
 }
@@ -16263,7 +16232,6 @@ Label.cl-code-cell {
 }
 
 .cl-pack-price-word {
-    margin-right: -1.56px;
     font-size: 26px;
     letter-spacing: 6px;
     color: #ffffff;
