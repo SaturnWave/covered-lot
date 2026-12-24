@@ -49,7 +49,7 @@ namespace CoveredLot.Core
         public const string TestData = "Test data";
 
         /// <summary>The plate under the settings that opens the privacy notice in a release build (Q200).</summary>
-        public const string PrivacyPolicy = "Privacy policy";
+        public static string PrivacyPolicy => Say("Privacy policy");
 
         /// <summary>The answer that starts the play data.</summary>
         public const string SendMyPlayData = "Send my play data";

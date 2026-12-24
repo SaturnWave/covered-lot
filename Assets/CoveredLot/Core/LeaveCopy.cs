@@ -12,7 +12,7 @@ namespace CoveredLot.Core
     public static partial class Copy
     {
         /// <summary>The leave card's heading, which Home shows over a level the player can still give up.</summary>
-        public const string LeaveHeading = "Leave the level?";
+        public static string LeaveHeading => Say("Leave the level?");
 
         /// <summary>
         /// The leave card's line for a tester, who plays the levels in order, on their next level with another after it:
@@ -27,7 +27,7 @@ namespace CoveredLot.Core
         public const string GiveUpLastLine = "Give up and finish the test: this is the last level. Home keeps this level for later.";
 
         /// <summary>The leave card's button that gives the level up: the attempt ends as a concede.</summary>
-        public const string GiveUp = "Give up";
+        public static string GiveUp => Say("Give up");
 
         /// <summary>The leave card's line for what giving up does to a tester's next level (Q88); none where it changes nothing.</summary>
         public static Option<string> GiveUpLineFor(ConcedeNext next) => next switch

@@ -205,9 +205,9 @@ namespace CoveredLot.Core.Pictures
         {
             internal WatchAnAd(string brings) => Brings = brings;
 
-            public string Watch { get; } = Copy.WatchWord;
+            public string Watch { get; } = Copy.WatchAnAdLines[0];
 
-            public string AnAd { get; } = Copy.AnAd;
+            public string AnAd { get; } = Copy.WatchAnAdLines[1];
 
             /// <summary>"+1 BAY" or "REWIND"</summary>
             public string Brings { get; }

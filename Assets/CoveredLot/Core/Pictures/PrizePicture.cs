@@ -17,6 +17,7 @@ namespace CoveredLot.Core.Pictures
         {
             Days = screen.Reward.DaysSolved;
             Total = Copy.DailyNumber(Days);
+            TotalWords = Copy.DaysSolvedLines(Days);
             Skin = screen.Reward.Ground;
             Name = Copy.NameOf(Skin);
             Gold = Copy.GoldGiven(screen.Reward.Gold);
@@ -32,7 +33,7 @@ namespace CoveredLot.Core.Pictures
         public string Total { get; }
 
         /// <summary>"DAYS" over "SOLVED".</summary>
-        public ReadOnlyArray<string> TotalWords { get; } = ReadOnlyArray.Of(Copy.DailyDaysSolvedTop, Copy.DailyDaysSolvedBottom);
+        public ReadOnlyArray<string> TotalWords { get; }
 
         /// <summary>"DAYS SOLVED"</summary>
         public string TotalWordsInOneLine => Copy.InOneLine(TotalWords);

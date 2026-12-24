@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
@@ -32,43 +33,43 @@ namespace CoveredLot.Core
         public const string TicketNumber = "01";
 
         /// <summary>The heading of the CAMPAIGN ticket on design C's home on a square or wide window (Q180), beside its number.</summary>
-        public const string CampaignHeading = "CAMPAIGN";
+        public static string CampaignHeading => Say("CAMPAIGN");
 
         /// <summary>The CAMPAIGN ticket's small words over the next level's number.</summary>
-        public const string NextLevelKicker = "NEXT LEVEL";
+        public static string NextLevelKicker => Say("NEXT LEVEL");
 
         /// <summary>The CAMPAIGN ticket's small word over the stars won.</summary>
-        public const string StarsKicker = "STARS";
+        public static string StarsKicker => Say("STARS");
 
         /// <summary>The home screen's heading over the level cells.</summary>
-        public const string LevelsHeading = "LEVELS";
+        public static string LevelsHeading => Say("LEVELS");
 
         /// <summary>The small word over the level's number on the top bar's plate.</summary>
-        public const string PlateKicker = "LEVEL";
+        public static string PlateKicker => Say("LEVEL");
 
         /// <summary>The ledger's heading, beside its pills.</summary>
-        public const string StillCoveredCaption = "STILL COVERED";
+        public static string StillCoveredCaption => Say("STILL COVERED");
 
         /// <summary>The caption under the Insight button.</summary>
-        public const string InsightCaption = "INSIGHT";
+        public static string InsightCaption => Say("INSIGHT");
 
         /// <summary>The caption under the Insight button while a cover is being picked.</summary>
-        public const string CancelCaption = "CANCEL";
+        public static string CancelCaption => Say("CANCEL");
 
         /// <summary>The caption under the Mark button, and the button's name.</summary>
-        public const string MarkCaption = "MARK";
+        public static string MarkCaption => Say("MARK");
 
         /// <summary>The Mark button's name for screen readers.</summary>
-        public const string MarkButton = "Mark";
+        public static string MarkButton => Say("Mark");
 
         /// <summary>The word on the PAR flag over the bays.</summary>
-        public const string ParFlag = "PAR";
+        public static string ParFlag => Say("PAR");
 
         /// <summary>The toast after a tap on a piece that could leave, while pieces leave by a slide (U18).</summary>
-        public const string DragHint = "Drag it out the way its nose points.";
+        public static string DragHint => Say("Drag it out the way its nose points.");
 
         /// <summary>The toast while Mark is on: the next tap on a tarp opens its marks.</summary>
-        public const string PickACoverToMark = "Pick a cover to mark.";
+        public static string PickACoverToMark => Say("Pick a cover to mark.");
 
         /// <summary>The number on the tag of the tarp in the rules' picture.</summary>
         public const string RulesArtTag = "1";
@@ -80,25 +81,40 @@ namespace CoveredLot.Core
         public static ReadOnlyArray<string> RuleNumbers(ReadOnlyArray<string> rules) => NumbersTo(rules.Count);
 
         /// <summary>A line in capitals, as the design sets it: "4 bays free" becomes "4 BAYS FREE".</summary>
-        public static string Caps(string line) => line.ToUpperInvariant();
+        public static string Caps(string line) => line.Replace(SharpS, "SS", StringComparison.Ordinal).ToUpperInvariant();
+
+        /// <summary>The German letter that has no capital in the game's print, and stands as two in a line of capitals.</summary>
+        private const string SharpS = "\u00DF";
 
         /// <summary>The HUD's peak, before the dot: "MOST BAYS USED 3".</summary>
-        public static string PeakCaption(Peak peak) => "MOST BAYS USED " + Number(peak.Bays.Value);
+        public static string PeakCaption(Peak peak) => Filled(MostBaysUsedCaption, Number(peak.Bays.Value));
+
+        /// <summary>The most bays full at once so far, under the lot.</summary>
+        private static string MostBaysUsedCaption => Say("MOST BAYS USED {0}");
 
         /// <summary>The HUD's par, after the dot: "PAR 3".</summary>
-        public static string ParCaption(PeakPar par) => "PAR " + Number(par.Bays.Value);
+        public static string ParCaption(PeakPar par) => Filled(ParWithItsNumber, Number(par.Bays.Value));
+
+        /// <summary>The lot's par: the fewest bays that can do.</summary>
+        private static string ParWithItsNumber => Say("PAR {0}");
 
         /// <summary>The number on a level's plate or cell: "12".</summary>
         public static string LevelNumberText(LevelNumber number) => Number(number.Value);
 
         /// <summary>The line under PLAY on design C's home on a phone or a tall window (Q180): the next level, "LEVEL 7".</summary>
-        public static string PlayLine(LevelNumber next) => PlateKicker + " " + Number(next.Value);
+        public static string PlayLine(LevelNumber next) => Filled(LevelToPlay, Number(next.Value));
+
+        /// <summary>The level a plate plays, under the plate's word.</summary>
+        private static string LevelToPlay => Say("LEVEL {0}");
 
         /// <summary>The CAMPAIGN ticket's count of stars (Q180): every level's stars together, "14".</summary>
         public static string StarsWonText(LevelStars stars) => Number(stars.Total);
 
         /// <summary>The home screen's line once every level is played: "ALL 91 PLAYED".</summary>
-        public static string AllPlayedLine(int levels) => "ALL " + Number(levels) + " PLAYED";
+        public static string AllPlayedLine(int levels) => Filled(AllLevelsPlayed, Number(levels));
+
+        /// <summary>How many levels there were, once every one is played.</summary>
+        private static string AllLevelsPlayed => Say("ALL {0} PLAYED");
 
         /// <summary>The home screen's tester tag, before the dot: "TESTER K7Q2MU".</summary>
         public static string TesterCaption(TesterCode code) => "TESTER " + code.Text;
@@ -123,20 +139,50 @@ namespace CoveredLot.Core
         /// </summary>
         internal static ReadOnlyArray<TagPart> TagParts(LotClue clue) => clue switch
         {
-            LotClue.Not not => ReadOnlyArray.Of<TagPart>(new TagPart.Words("not "), new TagPart.Colour(not.Colour)),
+            LotClue.Not not => AroundTheColour(NotTag, not.Colour),
             LotClue.Ahead ahead => ReadOnlyArray.Of<TagPart>(new TagPart.Words(Of(ahead.Relation))),
-            LotClue.Touch touch => ReadOnlyArray.Of<TagPart>(new TagPart.Words("touches " + Number(touch.Count) + " "), new TagPart.Colour(touch.Colour)),
+            LotClue.Touch touch => AroundTheColour(Filled(TouchesTag, PlaceOfTheColour, Number(touch.Count)), touch.Colour),
             _ => throw new UnknownEngineCaseException(clue),
         };
 
+        /// <summary>Where a tag's words have the letter of its colour.</summary>
+        private const string PlaceOfTheColour = "{0}";
+
+        /// <summary>A tag's runs: its words before its colour, the colour, and the words after it, where the language has any.</summary>
+        private static ReadOnlyArray<TagPart> AroundTheColour(string tag, ColourId colour)
+        {
+            int place = tag.IndexOf(PlaceOfTheColour, StringComparison.Ordinal);
+            string before = tag.Substring(0, place);
+            string after = tag.Substring(place + PlaceOfTheColour.Length);
+            var parts = new List<TagPart>();
+            if (before.Length > 0)
+            {
+                parts.Add(new TagPart.Words(before));
+            }
+
+            parts.Add(new TagPart.Colour(colour));
+            if (after.Length > 0)
+            {
+                parts.Add(new TagPart.Words(after));
+            }
+
+            return ReadOnlyArray.CopyOf(parts);
+        }
+
         /// <summary>The toast when a tarp comes off as its piece leaves: "Cover lifted: blue."</summary>
-        public static string CoverLiftedLine(ColourId colour) => "Cover lifted: " + NameOf(colour) + ".";
+        public static string CoverLiftedLine(ColourId colour) => CoverLifted.For(Palette.SwatchOf(colour));
+
+        /// <summary>A tarp has come off, and shows the colour of the piece under it.</summary>
+        private static ColouredText CoverLifted => SayOfColour("Cover lifted: {colour}.");
 
         /// <summary>The toast when three of a colour leave the bays: "Three blue cleared."</summary>
-        public static string SetClearedLine(ColourId colour) => "Three " + NameOf(colour) + " cleared.";
+        public static string SetClearedLine(ColourId colour) => ThreeCleared.For(Palette.SwatchOf(colour));
+
+        /// <summary>Three pieces of a colour have left the bays together.</summary>
+        private static ColouredText ThreeCleared => SayOfColour("Three {colour} cleared.");
 
         /// <summary>The toast when one move both lifted a tarp and cleared its colour, as the status line joins them: "Cover lifted: blue. Three blue cleared."</summary>
-        public static string LiftedAndClearedLine(ColourId colour) => CoverLiftedLine(colour) + StatusSeparator + SetClearedLine(colour);
+        public static string LiftedAndClearedLine(ColourId colour) => InOneLine(ReadOnlyArray.Of(CoverLiftedLine(colour), SetClearedLine(colour)));
 
         /// <summary>
         /// The six cells of the code ticket for what has been typed (Covered Lot v2: the first launch's code cells): the
@@ -167,16 +213,10 @@ namespace CoveredLot.Core
         }
 
         /// <summary>The colour's name for screen readers on the mark sheet's buttons: "red".</summary>
-        public static string ColourName(Swatch swatch) => swatch switch
-        {
-            Swatch.Red => "red",
-            Swatch.Blue => "blue",
-            Swatch.Yellow => "yellow",
-            Swatch.Green => "green",
-            Swatch.Pink => "pink",
-            Swatch.Orange => "orange",
-            _ => throw new ArgumentOutOfRangeException(nameof(swatch), "Copy has no name for this swatch."),
-        };
+        public static string ColourName(Swatch swatch) => ColourNames.For(swatch);
+
+        /// <summary>The colours' names by themselves.</summary>
+        private static ColouredText ColourNames => SayOfColour("{colour}");
 
         private static ReadOnlyArray<string> NumbersTo(int count)
         {

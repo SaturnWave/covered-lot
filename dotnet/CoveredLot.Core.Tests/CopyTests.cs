@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Reflection;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Tests.Support;
@@ -20,34 +19,13 @@ namespace CoveredLot.Core.Tests
     /// from explicit maps, never an enum's name, which cover every value the engine declares, found by reflection, so a
     /// new value fails here (and in the pins) at the next sync. The buttons and the headings read exactly as the design
     /// gives them, and each entry of the shipped catalogue is titled "Example" or "Level n" by its place. The rules read
-    /// exactly their eight lines. Every line of the catalogue's copy, every public string constant of Copy and every line
-    /// of the rules is printable ASCII and holds none of the banned words; the text rules (TextRules) ban exactly jam,
+    /// exactly their nine lines. Every line of the catalogue's copy and of the rules is printable ASCII and holds none of the
+    /// banned words (the texts of the players' screens: <see cref="WordsTests"/>); the text rules (TextRules) ban exactly jam,
     /// parking, bus and tray, and are shown to catch each planted break. The tests run under tr-TR and under sv-SE, and the
     /// exact lines are the same under both.
     /// </summary>
     public sealed class CopyTests
     {
-        /// <summary>
-        /// Copy's public string constants: the game's title, the problem screen's sentence, thirteen buttons, five headings, the
-        /// smoke test's first line, the par-path replay's first line, the first launch's prompt and wrong-code line, the home
-        /// screen's line once the test is done and once the campaign is, and the status line while a cover is picked for Insight; and the design's
-        /// fourteen words (Covered Lot v2): the title's two words, the ticket's heading and number, the levels' heading, the
-        /// plate's kicker, the ledger's caption, the three booster captions, the Mark button's name, the PAR flag, the drag
-        /// hint and the prompt while Mark is on, the bump's toast (once internal) and the tag of the rules' picture; and the
-        /// play data's screens' eight (P12 item 8): the blanks' mark, the notice's version, two headings and four answers; the
-        /// simulated ad's heading and line (P12 item 5); the leave card's heading, its two lines (the second on the last
-        /// level) and Give up (P12 item 6); the fail survey's question, its three answers and its Skip (P12 item 8, Q98);
-        /// and the settings screen's ten (P12 item 11): its heading, the three settings' headings, and their four choices
-        /// and two steps; and the CAMPAIGN ticket's three (Q180): its heading and the small words over its two counts; and the
-        /// Daily Lot's fifty-two (Q182, Q115, DailyCopy) with the settings' three for its streak's switch (Q103); and the league's thirty (Q184 to Q190, LeagueCopy) with the settings' three
-        /// for its switch; and the duels' 116 (Q168, DuelCopy); and the shop's thirty-six (Q107 to Q110, ShopCopy) with the
-        /// names of the Daily Lot's four grounds and the three words said of them (Q103); and the
-        /// privacy notice's plate under the settings in a release build (Q200); and the lives' ten (Q102, LivesCopy); and
-        /// Insight's five (Q105, InsightCopy); and the stats' thirteen (Q101, StatsCopy); and the settings' three for the switch of
-        /// the duels' ready-made lines (Q232). The four blanks are properties, as a release build fills them (P12-8).
-        /// </summary>
-        private const int PublicStringConstants = 366;
-
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {
             ["an unreadable presentation"] = () => Case(FakeLevelTexts.Shipped().WithPresentation("{\"format\":"), "presentation: missing or unreadable"),
@@ -154,24 +132,6 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(ShippedCatalogue.ListedLevelCount + 1, entries.Count);
             Assert.Equal(expected, titles);
-        }
-
-        [Fact]
-        public void Every_public_string_constant_of_Copy_is_printable_ascii_and_holds_no_banned_word()
-        {
-            IReadOnlyList<FieldInfo> constants = typeof(Copy).GetFields(BindingFlags.Public | BindingFlags.Static)
-                .Where(field => field.IsLiteral && field.FieldType == typeof(string))
-                .ToList();
-
-            var broken = new List<string>();
-            foreach (FieldInfo constant in constants)
-            {
-                string line = (string?)constant.GetRawConstantValue() ?? string.Empty;
-                broken.AddRange(CopyRules.BrokenBy(line).Select(rule => constant.Name + " '" + line + "' " + rule));
-            }
-
-            Assert.Equal(PublicStringConstants, constants.Count);
-            Assert.True(broken.Count == 0, string.Join("\n", broken));
         }
 
         [Fact]

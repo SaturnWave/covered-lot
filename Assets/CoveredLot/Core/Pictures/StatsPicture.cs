@@ -57,7 +57,7 @@ namespace CoveredLot.Core.Pictures
             PassedWords = Copy.LevelsPassed(stats.LevelsPassed);
             Stars = Copy.StatsNumber(stats.Stars);
             Covered = stats.Covered.TryGet(out CoveredWins? covered)
-                ? Option.Some(new StatsFigure(Copy.WithoutInsightOf(covered), ReadOnlyArray.Of(Copy.StatsCoveredLevels, Copy.StatsWithoutInsight)))
+                ? Option.Some(new StatsFigure(Copy.WithoutInsightOf(covered), Copy.StatsWithoutInsightLines))
                 : Option.None<StatsFigure>();
         }
 
@@ -145,8 +145,8 @@ namespace CoveredLot.Core.Pictures
             internal Totals(DailyStats.Totals daily)
             {
                 Solved = new StatsFigure(Copy.StatsNumber(daily.Counts.Solved), Copy.DaysSolvedLines(daily.Counts.Solved));
-                OnTheFirstTry = new StatsFigure(Copy.StatsNumber(daily.Counts.OnTheFirstTry), ReadOnlyArray.Of(Copy.StatsOnThe, Copy.StatsFirstTry));
-                BestStreak = new StatsFigure(Copy.StatsNumber(daily.Counts.Best), ReadOnlyArray.Of(Copy.DailyBest, Copy.StatsStreak));
+                OnTheFirstTry = new StatsFigure(Copy.StatsNumber(daily.Counts.OnTheFirstTry), Copy.StatsFirstTryLines);
+                BestStreak = new StatsFigure(Copy.StatsNumber(daily.Counts.Best), Copy.StatsBestStreakLines);
             }
 
             /// <summary>"23" "DAYS" "SOLVED"</summary>
@@ -162,7 +162,7 @@ namespace CoveredLot.Core.Pictures
         internal static StatsDailyPicture Of(DailyStats daily) => daily switch
         {
             DailyStats.NotOpen waiting => new StillToCome(Copy.DailyOpensLines(waiting.OpensAt)),
-            DailyStats.NoneSolved => new StillToCome(ReadOnlyArray.Of(Copy.StatsNoDay, Copy.StatsSolvedYet)),
+            DailyStats.NoneSolved => new StillToCome(Copy.StatsNoDayLines),
             DailyStats.Totals totals => new Totals(totals),
             _ => throw new ArgumentOutOfRangeException(nameof(daily), "The stats have no print for this standing with the Daily Lot."),
         };

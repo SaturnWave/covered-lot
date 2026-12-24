@@ -12,7 +12,7 @@ namespace CoveredLot.Core.Pictures
         private DuelTicketPicture(DuelsPage page)
         {
             Badge = page.IsNew ? Option.Some(Copy.NewBadge) : Option.None<string>();
-            Rule = page.IsNew ? ReadOnlyArray.Of(Copy.SameLotTop, Copy.SameLotBottom) : ReadOnlyArray.Empty<string>();
+            Rule = page.IsNew ? Copy.SameLotLines : ReadOnlyArray.Empty<string>();
             Rating = page.Rating.TryGet(out ShownRating rating) ? Copy.RatingOf(rating) : Copy.NoRatingYet;
             AsksForThePlayer = page.Open.HasValue || page.Unsent.HasValue || page.NewResults > 0;
             State = page.IsNew ? Option.None<string>() : Option.Some(StateOf(page));
@@ -43,7 +43,7 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The one thing the ticket has room for: a try that is not in comes first, then what is new, then what waits.</summary>
         private static string StateOf(DuelsPage page) =>
             page.Open.HasValue ? Copy.TicketTryOpen
-            : page.Unsent.HasValue ? Copy.NotSentStart + " " + Copy.NotSentEnd
+            : page.Unsent.HasValue ? Copy.InOneLine(Copy.NotSentYetLines)
             : page.NewResults > 0 ? Copy.NewResults(page.NewResults)
             : page.Waiting.Count > 0 ? Copy.WaitingInShort(page.Waiting.Count)
             : Copy.DuelStart;

@@ -140,10 +140,10 @@ namespace CoveredLot.Core.Pictures
         /// <summary>How far the player's own try is: one line in two parts that each stay whole, "YOUR TRY" "IS IN".</summary>
         public sealed class Headline : DuelFootPicture
         {
-            internal Headline(string start, string end)
+            internal Headline(ReadOnlyArray<string> parts)
             {
-                Start = start;
-                End = end;
+                Start = parts[0];
+                End = parts[1];
             }
 
             public string Start { get; }
@@ -156,7 +156,7 @@ namespace CoveredLot.Core.Pictures
             /// </summary>
             public ReadOnlyArray<string> LinesOn(TicketForm form) => form switch
             {
-                TicketForm.Square => ReadOnlyArray.Of(Start + " " + End),
+                TicketForm.Square => ReadOnlyArray.Of(Copy.InOneLine(ReadOnlyArray.Of(Start, End))),
                 TicketForm.Wide => ReadOnlyArray.CopyOf(Start.Split(' ').Append(End)),
                 _ => ReadOnlyArray.Of(Start, End),
             };
@@ -235,7 +235,7 @@ namespace CoveredLot.Core.Pictures
     /// <summary>A plate that watches a try of a duel that is over.</summary>
     public sealed class WatchPlatePicture
     {
-        private static readonly ReadOnlyArray<WatchPlatePicture> Both = ReadOnlyArray.Of(
+        private static ReadOnlyArray<WatchPlatePicture> Both => ReadOnlyArray.Of(
             new WatchPlatePicture(DuelSide.Mine, Copy.WatchYours),
             new WatchPlatePicture(DuelSide.Theirs, Copy.WatchTheirs));
 
@@ -360,7 +360,7 @@ namespace CoveredLot.Core.Pictures
                 screen, unsent.Result,
                 new OtherHalfPicture.Free(
                     Copy.NoConnection, Copy.SendingNeedsLines, unsent.Due.TryGet(out NearMoment? due) ? Copy.SendByLines(due) : ReadOnlyArray.Of(Copy.DuelTryDayOver)),
-                new DuelFootPicture.Headline(Copy.NotSentStart, Copy.NotSentEnd),
+                new DuelFootPicture.Headline(Copy.NotSentYetLines),
                 Option.Some(new DuelEndedPlatePicture(DuelEndedAct.SendAgain, Copy.TryAgain))),
             DuelStanding.Waiting waiting => WhileItWaits(screen, waiting.Result),
             DuelStanding.Over over => Ended(screen, over.Result),
@@ -379,7 +379,7 @@ namespace CoveredLot.Core.Pictures
             result.Kind == DuelKind.Friend
                 ? new OtherHalfPicture.Free(Copy.YourFriend, Copy.FriendHasTheCodeLines, Copy.ResultInDuelsLines)
                 : new OtherHalfPicture.Free(Copy.ARival, Copy.WaitsForARivalLines, Copy.ResultInDuelsLines),
-            new DuelFootPicture.Headline(Copy.YourTryIsInStart, Copy.YourTryIsInEnd),
+            new DuelFootPicture.Headline(Copy.YourTryIsInLines),
             Option.None<DuelStampPicture>(),
             Option.Some(new DuelEndedPlatePicture(DuelEndedAct.StartADuel, Copy.StartAnother)),
             leadsToTheDuels: true);

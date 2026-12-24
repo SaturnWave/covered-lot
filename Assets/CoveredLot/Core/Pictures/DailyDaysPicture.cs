@@ -100,7 +100,7 @@ namespace CoveredLot.Core.Pictures
             public string InARow { get; }
 
             /// <summary>"IN A" over "ROW".</summary>
-            public ReadOnlyArray<string> InARowWords { get; } = ReadOnlyArray.Of(Copy.DailyInARowTop, Copy.DailyInARowBottom);
+            public ReadOnlyArray<string> InARowWords { get; } = Copy.DailyInARowLines;
 
             /// <summary>"11", after <see cref="BestWord"/>.</summary>
             public string Best { get; }

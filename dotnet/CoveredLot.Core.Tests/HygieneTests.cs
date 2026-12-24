@@ -109,11 +109,11 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void Core_has_no_static_field_that_can_be_reassigned()
+        public void Core_has_no_static_field_that_can_be_reassigned_but_the_words_it_speaks()
         {
             using var core = CoreScanner();
 
-            IReadOnlyList<Violation> violations = core.ReassignableStaticFields();
+            IReadOnlyList<Violation> violations = CodeHygiene.ReassignableStaticFieldsOfCore(core);
 
             Assert.True(violations.Count == 0, Report(violations));
         }

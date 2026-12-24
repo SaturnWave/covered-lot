@@ -22,7 +22,7 @@ namespace CoveredLot.Core.Pictures
         public string Points { get; }
 
         /// <summary>The three, from the most points down.</summary>
-        internal static ReadOnlyArray<PointsRule> All { get; } = ReadOnlyArray.Of(
+        internal static ReadOnlyArray<PointsRule> All => ReadOnlyArray.Of(
             new PointsRule(Copy.LeagueAtPar, StarRating.Three),
             new PointsRule(Copy.LeagueOneOver, StarRating.Two),
             new PointsRule(Copy.LeagueOtherWins, StarRating.One));
@@ -34,11 +34,11 @@ namespace CoveredLot.Core.Pictures
     /// </summary>
     public sealed class LeagueStartPicture
     {
-        private readonly string _your;
+        private readonly bool _isMonthly;
 
         internal LeagueStartPicture(LeagueKind kind)
         {
-            _your = kind == LeagueKind.Monthly ? Copy.LeagueYourMonth : Copy.LeagueYourWeek;
+            _isMonthly = kind == LeagueKind.Monthly;
             Group = Copy.GroupJoined(kind);
         }
 
@@ -51,10 +51,9 @@ namespace CoveredLot.Core.Pictures
         /// <summary>"YOUR WEEK STARTS WITH TODAY'S LOT" in the lines the design breaks it into on the window's ticket: two on the wide papers, else three.</summary>
         public ReadOnlyArray<string> LinesOn(TicketForm form) => form switch
         {
-            TicketForm.Phone or TicketForm.Split or TicketForm.Square =>
-                ReadOnlyArray.Of(_your, Copy.LeagueStarts + " " + Copy.LeagueWith, Copy.LeagueTodaysLot),
-            TicketForm.Tall => ReadOnlyArray.Of(_your + " " + Copy.LeagueStarts, Copy.LeagueWith + " " + Copy.LeagueTodaysLot),
-            TicketForm.Wide => ReadOnlyArray.Of(_your + " " + Copy.LeagueStarts + " " + Copy.LeagueWith, Copy.LeagueTodaysLot),
+            TicketForm.Phone or TicketForm.Split or TicketForm.Square => _isMonthly ? Copy.LeagueMonthStartsInThree : Copy.LeagueWeekStartsInThree,
+            TicketForm.Tall => _isMonthly ? Copy.LeagueMonthStartsInTwo : Copy.LeagueWeekStartsInTwo,
+            TicketForm.Wide => _isMonthly ? Copy.LeagueMonthStartsWide : Copy.LeagueWeekStartsWide,
             _ => throw new ArgumentOutOfRangeException(nameof(form), form, "There are no lines for this ticket."),
         };
     }

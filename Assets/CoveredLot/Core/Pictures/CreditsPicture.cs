@@ -12,7 +12,7 @@ namespace CoveredLot.Core.Pictures
         {
         }
 
-        public static CreditsPicture OfTheGame { get; } = new();
+        public static CreditsPicture OfTheGame => new();
 
         /// <summary>"CREDITS"</summary>
         public string Title { get; } = Copy.CreditsHead;

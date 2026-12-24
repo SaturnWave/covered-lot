@@ -1,3 +1,5 @@
+using PuzzleCore;
+
 namespace CoveredLot.Core
 {
     /// <summary>
@@ -6,48 +8,46 @@ namespace CoveredLot.Core
     /// </summary>
     public static partial class Copy
     {
-        internal const string PrivacyHead = "PRIVACY";
+        internal static string PrivacyHead => Say("PRIVACY");
 
-        internal const string OnlineDataHead = "YOUR ONLINE DATA";
+        internal static string OnlineDataHead => Say("YOUR ONLINE DATA");
 
-        internal const string AboutHead = "ABOUT";
+        internal static string AboutHead => Say("ABOUT");
 
-        internal const string HelpPlate = "HELP";
+        internal static string HelpPlate => Say("HELP");
 
-        internal const string CreditsHead = "CREDITS";
+        internal static string CreditsHead => Say("CREDITS");
 
         /// <summary>Before the code by which the game's maker finds the player's online data.</summary>
-        internal const string PlayerCodeHead = "PLAYER CODE";
+        internal static string PlayerCodeHead => Say("PLAYER CODE");
 
-        internal const string DeleteIt = "DELETE IT";
+        internal static string DeleteIt => Say("DELETE IT");
 
-        internal const string KeepIt = "KEEP IT";
+        internal static string KeepIt => Say("KEEP IT");
 
-        internal const string OkWord = "OK";
+        internal static string OkWord => Say("OK");
 
-        internal const string DeleteForGoodStart = "Delete it";
-
-        internal const string DeleteForGoodEnd = "for good?";
+        internal static ReadOnlyArray<string> DeleteForGoodLines => SayLines("Delete it\nfor good?");
 
         /// <summary>Under what the servers hold of the player.</summary>
-        internal const string OnlineDataGoes = "Your league, duels and daily results go.";
+        internal static string OnlineDataGoes => Say("Your league, duels and daily results go.");
 
         /// <summary>Under what they do not hold.</summary>
-        internal const string PhoneKeeps = "Your levels and gold stay on this phone.";
+        internal static string PhoneKeeps => Say("Your levels and gold stay on this phone.");
 
-        internal const string ItIsDeleted = "It is deleted.";
+        internal static string ItIsDeleted => Say("It is deleted.");
 
-        internal const string StartsNewStart = "The league and the duels start new";
+        internal static ReadOnlyArray<string> StartsNewLines => SayLines("The league and the duels start new\nif you play them again.");
 
-        internal const string StartsNewEnd = "if you play them again.";
+        internal static string NotDeletedYet => Say("Not deleted yet.");
 
-        internal const string NotDeletedYet = "Not deleted yet.";
+        internal static string ServerDidNotAnswer => Say("The server did not answer.");
 
-        internal const string ServerDidNotAnswer = "The server did not answer.";
-
-        internal const string TryAgainOnline = "Try again when you are online.";
+        internal static string TryAgainOnline => Say("Try again when you are online.");
 
         /// <summary>The game's version, as the build has it: "VERSION 1.0.0".</summary>
-        internal static string VersionLine(string version) => "VERSION " + version;
+        internal static string VersionLine(string version) => Filled(VersionOfTheGame, version);
+
+        private static string VersionOfTheGame => Say("VERSION {0}");
     }
 }

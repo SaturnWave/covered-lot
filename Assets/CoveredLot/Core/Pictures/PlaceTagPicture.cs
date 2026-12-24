@@ -70,7 +70,7 @@ namespace CoveredLot.Core.Pictures
                 case LeagueBand.EleventhToTwentieth:
                 case LeagueBand.TwentyFirstOn:
                     (string top, string to) = Copy.TopBand(band, kind);
-                    return (top, to, top + " " + to);
+                    return (top, to, Copy.InOneLine(ReadOnlyArray.Of(top, to)));
                 default:
                     throw new ArgumentOutOfRangeException(nameof(band), band, "This band has no tag.");
             }

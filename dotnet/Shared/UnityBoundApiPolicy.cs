@@ -304,6 +304,8 @@ namespace CoveredLot.Shared
                 "System.Runtime.CompilerServices.IsExternalInit", "System.Runtime.CompilerServices.ExtensionAttribute",
                 "System.Runtime.CompilerServices.TupleElementNamesAttribute", "System.Runtime.CompilerServices.IteratorStateMachineAttribute",
                 "System.Runtime.CompilerServices.NullableAttribute", "System.Runtime.CompilerServices.NullableContextAttribute",
+                // Not the engine's: read by the compiler alone, which writes the caller's name into the call, the key of each of the game's texts.
+                "System.Runtime.CompilerServices.CallerMemberNameAttribute",
                 "System.Runtime.CompilerServices.InternalsVisibleToAttribute",
                 "System.Diagnostics.DebuggableAttribute", "System.Diagnostics.DebuggableAttribute+DebuggingModes",
                 "System.Diagnostics.DebuggerBrowsableAttribute", "System.Diagnostics.DebuggerBrowsableState",

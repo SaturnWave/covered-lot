@@ -124,13 +124,6 @@ namespace CoveredLot.Core.Pictures
     /// </summary>
     public sealed class SlipPicture
     {
-        private static readonly SlipPlate TryAgain = new(SlipAct.TryAgain, SlipPlateLook.Main, Copy.TryAgain);
-        private static readonly SlipPlate Back = new(SlipAct.Back, SlipPlateLook.Plain, Copy.Caps(Copy.Back));
-
-        /// <summary>The way back where the slip has no other plate: a lone plate is the main one.</summary>
-        private static readonly SlipPlate OnlyBack = new(SlipAct.Back, SlipPlateLook.Main, Copy.Caps(Copy.Back));
-        private static readonly SlipPlate EnterCode = new(SlipAct.EnterCode, SlipPlateLook.Main, Copy.EnterACode, Drawing.Icon.Key);
-
         private SlipPicture(
             string heading,
             ReadOnlyArray<string> sentence,
@@ -185,25 +178,24 @@ namespace CoveredLot.Core.Pictures
         public SlipAct WayBack { get; }
 
         /// <summary>No answer came when the player wanted to play the day's lot.</summary>
-        internal static SlipPicture NoConnection { get; } = WithoutTheInternet(Copy.NoConnectionStart);
+        internal static SlipPicture NoConnection => WithoutTheInternet(Copy.DailyNeedsTheInternet);
 
         /// <summary>No answer came with the league's table.</summary>
-        internal static SlipPicture NoTable { get; } = WithoutTheInternet(Copy.LeagueTableNeeds);
+        internal static SlipPicture NoTable => WithoutTheInternet(Copy.LeagueTableNeedsTheInternet);
 
         /// <summary>No answer came with the rating board.</summary>
-        internal static SlipPicture NoRatingBoard { get; } = WithoutTheInternet(Copy.RatingBoardNeeds);
+        internal static SlipPicture NoRatingBoard => WithoutTheInternet(Copy.RatingBoardNeedsTheInternet);
 
         /// <summary>No answer came with the try the player wants to watch.</summary>
-        internal static SlipPicture NoReplay { get; } = WithoutTheInternet(Copy.ReplayNeeds);
+        internal static SlipPicture NoReplay => WithoutTheInternet(Copy.ReplayNeedsTheInternet);
 
         /// <summary>The try the player wants to watch is kept no more.</summary>
-        internal static SlipPicture ReplayGone { get; } = new(
-            Copy.ReplayTitle, ReadOnlyArray.Of(Copy.ReplayGoneStart, Copy.ReplayGoneEnd), ReadOnlyArray.Of(Copy.ReplaysStay), ReadOnlyArray.Of(OnlyBack));
+        internal static SlipPicture ReplayGone => new(Copy.ReplayTitle, Copy.ReplayGoneLines, ReadOnlyArray.Of(Copy.ReplaysStay), ReadOnlyArray.Of(OnlyBack));
 
         /// <summary>There is no lot today.</summary>
-        internal static SlipPicture NoLot { get; } = new(
+        internal static SlipPicture NoLot => new(
             Copy.DailyTitle,
-            ReadOnlyArray.Of(Copy.NoLotTodayStart, Copy.NoLotTodayEnd),
+            Copy.NoLotTodayLines,
             ReadOnlyArray.Of(Copy.LevelsAreOpen),
             ReadOnlyArray.Of(OnlyBack));
 
@@ -233,7 +225,7 @@ namespace CoveredLot.Core.Pictures
             ReadOnlyArray.Of(new SlipPlate(SlipAct.Buy, SlipPlateLook.Main, Copy.BuyWord), Back));
 
         /// <summary>What a development build shows in place of an ad between two levels, until the player closes it.</summary>
-        public static SlipPicture OfTheTestAd { get; } = new(
+        public static SlipPicture OfTheTestAd => new(
             Copy.TestAdHeading,
             ReadOnlyArray.Of(Copy.TestAdStart, Copy.TestAdEnd),
             ReadOnlyArray.Of(Copy.TestAdWhy),
@@ -245,14 +237,14 @@ namespace CoveredLot.Core.Pictures
         internal static Option<SlipPicture> Of(DuelNotice notice, DuelKind kind) => notice switch
         {
             DuelNotice.None or DuelNotice.Asking => Option.None<SlipPicture>(),
-            DuelNotice.NoConnection => Option.Some(WithoutTheInternet(Copy.DuelNeeds)),
+            DuelNotice.NoConnection => Option.Some(WithoutTheInternet(Copy.DuelNeedsTheInternet)),
             DuelNotice.Full => Option.Some(kind == DuelKind.Friend
-                ? ThreeWait(ReadOnlyArray.Of(Copy.ThreeWaitStart, Copy.ThreeWaitEnd), Copy.FriendCodeStillWorks)
-                : ThreeWait(ReadOnlyArray.Of(Copy.NoRivalStart, Copy.RightNowEnd), Copy.ThreeStillWait)),
+                ? ThreeWait(Copy.ThreeWaitLines, Copy.FriendCodeStillWorks)
+                : ThreeWait(Copy.NoRivalLines, Copy.ThreeStillWait)),
             DuelNotice.NoLot => Option.Some(new SlipPicture(
-                Copy.DuelTitle, ReadOnlyArray.Of(Copy.NoDuelLotStart, Copy.RightNowEnd), ReadOnlyArray.Of(Copy.TryAgainLater), ReadOnlyArray.Of(OnlyBack))),
+                Copy.DuelTitle, Copy.NoDuelLotLines, ReadOnlyArray.Of(Copy.TryAgainLater), ReadOnlyArray.Of(OnlyBack))),
             DuelNotice.NotCounted => Option.Some(new SlipPicture(
-                Copy.DuelTitle, ReadOnlyArray.Of(Copy.DuelNotCountedStart, Copy.DuelNotCountedEnd), ReadOnlyArray.Of(Copy.InOneLine(Copy.RatingStaysLines)), ReadOnlyArray.Of(OnlyBack))),
+                Copy.DuelTitle, Copy.DuelNotCountedLines, ReadOnlyArray.Of(Copy.InOneLine(Copy.RatingStaysLines)), ReadOnlyArray.Of(OnlyBack))),
             _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, "There is no slip for this notice."),
         };
 
@@ -262,14 +254,14 @@ namespace CoveredLot.Core.Pictures
             OpponentBlock.None => Option.None<SlipPicture>(),
             OpponentBlock.Asks or OpponentBlock.Sending => Option.Some(new SlipPicture(
                 Copy.BlockWord,
-                ReadOnlyArray.Of(opponent + Copy.QuestionMark),
+                ReadOnlyArray.Of(Copy.BlockAsked(opponent)),
                 ReadOnlyArray.Of(Copy.NeverPairedAgain, Copy.TheyAreNotTold),
                 ReadOnlyArray.Of(
                     new SlipPlate(SlipAct.BlockOpponent, SlipPlateLook.Main, Copy.BlockWord, Drawing.Icon.Block),
                     new SlipPlate(SlipAct.KeepOpponent, SlipPlateLook.Plain, Copy.KeepWord)))),
             OpponentBlock.NoConnection => Option.Some(new SlipPicture(
                 Copy.NoConnection,
-                ReadOnlyArray.Of(Copy.BlockingNeeds, Copy.NoConnectionEnd),
+                Copy.BlockingNeedsTheInternet,
                 ReadOnlyArray.Empty<string>(),
                 ReadOnlyArray.Of(
                     new SlipPlate(SlipAct.BlockOpponent, SlipPlateLook.Main, Copy.TryAgain),
@@ -282,7 +274,7 @@ namespace CoveredLot.Core.Pictures
         internal static Option<SlipPicture> Of(LineStep step) => step is LineStep.NoConnection
             ? Option.Some(new SlipPicture(
                 Copy.NoConnection,
-                ReadOnlyArray.Of(Copy.SayingNeeds, Copy.NoConnectionEnd),
+                Copy.SayingNeedsTheInternet,
                 ReadOnlyArray.Empty<string>(),
                 ReadOnlyArray.Of(
                     new SlipPlate(SlipAct.SayTheLine, SlipPlateLook.Main, Copy.TryAgain),
@@ -294,10 +286,10 @@ namespace CoveredLot.Core.Pictures
         internal static Option<SlipPicture> Of(ShopNotice notice) => notice switch
         {
             ShopNotice.None or ShopNotice.AtTheStore => Option.None<SlipPicture>(),
-            ShopNotice.Restored => Option.Some(Restoring(Copy.RestoredTop, Copy.RestoredBottom, OnlyBack)),
-            ShopNotice.NothingMissing => Option.Some(Restoring(Copy.NothingMissingTop, Copy.NothingMissingBottom, OnlyBack)),
-            ShopNotice.StoreSilent => Option.Some(Restoring(Copy.StoreSilentTop, Copy.StoreSilentBottom, TryAgain, Back)),
-            ShopNotice.PaidLater => Option.Some(OfPurchases(Copy.NotPaidYet, Copy.PaidLaterTop, Copy.PaidLaterBottom, OnlyBack)),
+            ShopNotice.Restored => Option.Some(Restoring(Copy.RestoredLines, OnlyBack)),
+            ShopNotice.NothingMissing => Option.Some(Restoring(Copy.NothingMissingLines, OnlyBack)),
+            ShopNotice.StoreSilent => Option.Some(Restoring(Copy.StoreSilentInTwo, TryAgain, Back)),
+            ShopNotice.PaidLater => Option.Some(OfPurchases(Copy.NotPaidYet, Copy.PaidLaterLines, OnlyBack)),
             _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, "There is no slip for this notice."),
         };
 
@@ -315,15 +307,24 @@ namespace CoveredLot.Core.Pictures
             throw new ArgumentException("A slip has a plate that changes nothing.", nameof(plates));
         }
 
-        private static SlipPicture Restoring(string start, string end, params SlipPlate[] plates) => OfPurchases(Copy.RestorePurchases, start, end, plates);
+        private static SlipPlate TryAgain => new(SlipAct.TryAgain, SlipPlateLook.Main, Copy.TryAgain);
 
-        private static SlipPicture OfPurchases(string heading, string start, string end, params SlipPlate[] plates) =>
-            new(heading, ReadOnlyArray.Of(start, end), ReadOnlyArray.Empty<string>(), ReadOnlyArray.CopyOf(plates));
+        private static SlipPlate Back => new(SlipAct.Back, SlipPlateLook.Plain, Copy.Caps(Copy.Back));
+
+        /// <summary>The way back where the slip has no other plate: a lone plate is the main one.</summary>
+        private static SlipPlate OnlyBack => new(SlipAct.Back, SlipPlateLook.Main, Copy.Caps(Copy.Back));
+
+        private static SlipPlate EnterCode => new(SlipAct.EnterCode, SlipPlateLook.Main, Copy.EnterACode, Drawing.Icon.Key);
+
+        private static SlipPicture Restoring(ReadOnlyArray<string> sentence, params SlipPlate[] plates) => OfPurchases(Copy.RestorePurchases, sentence, plates);
+
+        private static SlipPicture OfPurchases(string heading, ReadOnlyArray<string> sentence, params SlipPlate[] plates) =>
+            new(heading, sentence, ReadOnlyArray.Empty<string>(), ReadOnlyArray.CopyOf(plates));
 
         /// <summary>No answer came to what needs the internet: "Today's lot needs" "the internet."</summary>
-        private static SlipPicture WithoutTheInternet(string needs) => new(
+        private static SlipPicture WithoutTheInternet(ReadOnlyArray<string> needsIt) => new(
             Copy.NoConnection,
-            ReadOnlyArray.Of(needs, Copy.NoConnectionEnd),
+            needsIt,
             ReadOnlyArray.Of(Copy.LevelsNeedNoConnection),
             ReadOnlyArray.Of(TryAgain, Back),
             keepsItsLines: true);

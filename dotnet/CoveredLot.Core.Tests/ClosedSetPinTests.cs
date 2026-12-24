@@ -8,6 +8,7 @@ using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Insights;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
@@ -39,7 +40,7 @@ namespace CoveredLot.Core.Tests
     /// DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook, ServersStub, LeagueKind, LeagueBand,
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelLine, LinesSwitch, DuelSide, DuelWay, DuelEndedAct,
     /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseState, StarterPackMark, StarterPackOffer, SkinHold,
-    /// ShopNotice, Swatch, SlotKind, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
+    /// ShopNotice, Swatch, SlotKind, Language, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
     /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, NewTagSample, TagKind, ParPathFailure,
     /// SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm, FailCardForm and
     /// ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
@@ -891,6 +892,13 @@ namespace CoveredLot.Core.Tests
         public void Swatch_has_exactly_these_six_values_in_the_order_of_the_colour_ids()
         {
             AssertValues<Swatch>("Red", "Blue", "Yellow", "Green", "Pink", "Orange");
+        }
+
+        /// <summary>The languages of Q117: a language more needs its rules and its words first.</summary>
+        [Fact]
+        public void Language_has_exactly_these_eight_values_in_this_order()
+        {
+            AssertValues<Language>("English", "French", "German", "Italian", "Spanish", "BrazilianPortuguese", "Japanese", "Korean");
         }
 
         /// <summary>The enum's names in value order, and its values 0 to n-1, so each value's place is pinned too.</summary>

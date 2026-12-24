@@ -28,15 +28,16 @@ namespace CoveredLot.Core.Pictures
     /// </summary>
     public sealed class DuelTryStubPicture
     {
-        private DuelTryStubPicture(string end, string sentence, Option<DuelId> page)
+        private DuelTryStubPicture(ReadOnlyArray<string> headline, string sentence, Option<DuelId> page)
         {
-            End = end;
+            Start = headline[0];
+            End = headline[1];
             Sentence = sentence;
             Page = page;
         }
 
         /// <summary>"YOUR TRY", the first of the headline's two parts, which each stay on one line.</summary>
-        public string Start { get; } = Copy.DuelTryOpenStart;
+        public string Start { get; }
 
         /// <summary>"IS OPEN", or "IS NOT SENT".</summary>
         public string End { get; }
@@ -48,9 +49,9 @@ namespace CoveredLot.Core.Pictures
         public Option<DuelId> Page { get; }
 
         internal static Option<DuelTryStubPicture> Of(DuelsPage page) =>
-            page.Open.TryGet(out OpenDuel? open) ? Option.Some(new DuelTryStubPicture(Copy.DuelTryOpenEnd, Copy.InOneLine(Copy.SendByLines(open.Due)), Option.None<DuelId>()))
+            page.Open.TryGet(out OpenDuel? open) ? Option.Some(new DuelTryStubPicture(Copy.DuelTryOpenLines, Copy.InOneLine(Copy.SendByLines(open.Due)), Option.None<DuelId>()))
             : page.Unsent.TryGet(out UnsentDuel? unsent) ? Option.Some(new DuelTryStubPicture(
-                Copy.DuelTryUnsentEnd, unsent.Due.TryGet(out NearMoment? due) ? Copy.InOneLine(Copy.SendByLines(due)) : Copy.DuelTryDayOver, Option.Some(unsent.Duel)))
+                Copy.DuelTryNotSentLines, unsent.Due.TryGet(out NearMoment? due) ? Copy.InOneLine(Copy.SendByLines(due)) : Copy.DuelTryDayOver, Option.Some(unsent.Duel)))
             : Option.None<DuelTryStubPicture>();
     }
 
@@ -69,12 +70,12 @@ namespace CoveredLot.Core.Pictures
     /// <summary>One of the page's three small plates: its icon and its words on two lines.</summary>
     public sealed class DuelWayPicture
     {
-        internal DuelWayPicture(DuelWay way, Icon icon, string top, string bottom, bool isOpen)
+        internal DuelWayPicture(DuelWay way, Icon icon, ReadOnlyArray<string> words, bool isOpen)
         {
             Way = way;
             Icon = icon;
-            Top = top;
-            Bottom = bottom;
+            Top = words[0];
+            Bottom = words[1];
             IsOpen = isOpen;
         }
 
@@ -258,10 +259,11 @@ namespace CoveredLot.Core.Pictures
     /// <summary>The opponent beside their try: their name and the sign they stand beside it.</summary>
     public sealed class OpponentPicture
     {
-        private OpponentPicture(string first, string second, Option<Icon> sign)
+        private OpponentPicture(string first, string second, string whole, Option<Icon> sign)
         {
             First = first;
             Second = second;
+            Whole = whole;
             Sign = sign;
         }
 
@@ -275,14 +277,14 @@ namespace CoveredLot.Core.Pictures
         public Option<Icon> Sign { get; }
 
         /// <summary>"Copper Finch"</summary>
-        internal string Whole => First + " " + Second;
+        internal string Whole { get; }
 
         internal static OpponentPicture Of(DuelResult.Played result) =>
             result.Opponent.TryGet(out PlayerBadge badge)
                 ? new OpponentPicture(
-                    Copy.FirstWordOf(badge.Name), Copy.SecondWordOf(badge.Name),
+                    Copy.FirstWordOf(badge.Name), Copy.SecondWordOf(badge.Name), Copy.NameOf(badge.Name),
                     badge.Sign.TryGet(out PlayerSign sign) ? Option.Some(Icons.Of(sign)) : Option.None<Icon>())
-                : new OpponentPicture(Copy.RemovedTop, Copy.RemovedBottom, Option.None<Icon>());
+                : new OpponentPicture(Copy.RemovedPlayerLines[0], Copy.RemovedPlayerLines[1], Copy.InOneLine(Copy.RemovedPlayerLines), Option.None<Icon>());
     }
 
     /// <summary>
@@ -306,9 +308,9 @@ namespace CoveredLot.Core.Pictures
             Plate = page.Open.HasValue ? Copy.DailyContinue : Copy.DuelStart;
             IsAsking = notice == DuelNotice.Asking;
             Ways = ReadOnlyArray.Of(
-                new DuelWayPicture(DuelWay.PlayAFriend, Icon.Friend, Copy.PlayAFriendTop, Copy.PlayAFriendBottom, isOpen: !page.Open.HasValue),
-                new DuelWayPicture(DuelWay.EnterACode, Icon.Key, Copy.EnterACodeTop, Copy.EnterACodeBottom, isOpen: !page.Open.HasValue),
-                new DuelWayPicture(DuelWay.RatingBoard, Icon.Trophy, Copy.RatingBoardTop, Copy.RatingBoardBottom, isOpen: true));
+                new DuelWayPicture(DuelWay.PlayAFriend, Icon.Friend, Copy.PlayAFriendLines, isOpen: !page.Open.HasValue),
+                new DuelWayPicture(DuelWay.EnterACode, Icon.Key, Copy.EnterACodeLines, isOpen: !page.Open.HasValue),
+                new DuelWayPicture(DuelWay.RatingBoard, Icon.Trophy, Copy.RatingBoardLines, isOpen: true));
             WaitingCount = Copy.WaitingOf(page.Waiting.Count);
             Waiting = WaitingPlacePicture.AllOf(page);
             Results = RowsOf(page);

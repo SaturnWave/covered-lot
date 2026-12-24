@@ -138,9 +138,10 @@ namespace CoveredLot.Core.Tests
             DailyPicture page = Picture(Counted("2026-12-17", "1", Failed, Figures(failed: 1, conceded: 0, 3)));
 
             DailyFacePicture.NotSolved face = Assert.IsType<DailyFacePicture.NotSolved>(page.Face);
-            Assert.Equal(
-                new[] { "NOT SOLVED", "PAR", Number(Par), "A later try still", "earns the day", "and its gold." },
-                new[] { face.Stamp, face.ParWord, face.Par, face.LaterEarnsStart, face.LaterEarnsDay, face.LaterEarnsGold });
+            Assert.Equal(("NOT SOLVED", "PAR", Number(Par)), (face.Stamp, face.ParWord, face.Par));
+            Assert.Equal(new[] { "A later try still", "earns the day", "and its gold." }, DailyFacePicture.NotSolved.LaterEarnsOn(TicketForm.Square));
+            Assert.Equal(new[] { "A later try still", "earns the day and its gold." }, DailyFacePicture.NotSolved.LaterEarnsOn(TicketForm.Wide));
+            Assert.Equal(new[] { "A later try still earns the day and its gold." }, DailyFacePicture.NotSolved.LaterEarnsOn(TicketForm.Phone));
             Assert.True(FiguresOf(page).Unsolved.IsYours);
             Assert.Empty(IndicesOf(FiguresOf(page).Wins, bar => bar.IsYours));
             Assert.Equal("PLAY AGAIN", page.Plate);

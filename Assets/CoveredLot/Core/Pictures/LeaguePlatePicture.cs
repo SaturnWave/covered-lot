@@ -18,7 +18,7 @@ namespace CoveredLot.Core.Pictures
             if (league is LeagueInShort.Placed placed)
             {
                 Place = Option.Some(new PlacePicture(placed.Place, placed.Size));
-                Points = Copy.LeagueNumber(placed.Points.Value) + " " + Copy.PointsWord(placed.Points);
+                Points = Copy.PointsInFull(placed.Points);
                 Gained = GainedOn(page);
             }
             else

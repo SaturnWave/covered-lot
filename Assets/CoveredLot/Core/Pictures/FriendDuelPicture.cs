@@ -26,7 +26,7 @@ namespace CoveredLot.Core.Pictures
         public ReadOnlyArray<string> Letters { get; } = CodeWells.Of(string.Empty);
 
         /// <summary>The words painted on the tarp over the code's wells, a line each: "YOU", "PLAY", "FIRST".</summary>
-        public ReadOnlyArray<string> Tarp { get; } = ReadOnlyArray.Of(Copy.YouPlayFirstTop, Copy.YouPlayFirstMiddle, Copy.YouPlayFirstBottom);
+        public ReadOnlyArray<string> Tarp { get; } = Copy.YouPlayFirstLines;
 
         /// <summary>"Then you get a code for one friend."</summary>
         public string ThenACode { get; } = Copy.ThenACode;
@@ -82,7 +82,7 @@ namespace CoveredLot.Core.Pictures
         public string WhatTheyDo { get; } = Copy.TheyTapEnterACode;
 
         /// <summary>"YOUR TRY IS IN", over it.</summary>
-        public string TryHeading { get; } = Copy.YourTryIsInStart + " " + Copy.YourTryIsInEnd;
+        public string TryHeading { get; } = Copy.InOneLine(Copy.YourTryIsInLines);
 
         public TryPicture Try { get; }
 

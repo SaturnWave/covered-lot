@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Shop;
 using PuzzleCore;
 using PuzzleMeta;
@@ -15,97 +16,81 @@ namespace CoveredLot.Core
     public static partial class Copy
     {
         /// <summary>The page's title, beside its way back.</summary>
-        public const string ShopHeading = "SHOP";
+        public static string ShopHeading => Say("SHOP");
 
         /// <summary>The starter pack's name, on two lines of its tarp, and under it how often a player can buy it.</summary>
-        public const string StarterPackTop = "STARTER";
+        internal static ReadOnlyArray<string> StarterPackLines => SayLines("STARTER\nPACK");
 
-        public const string StarterPackBottom = "PACK";
-
-        public const string StarterPackOnce = "ONCE PER PLAYER";
+        public static string StarterPackOnce => Say("ONCE PER PLAYER");
 
         /// <summary>The plate that sells Remove Ads, what it brings, and the tile in its place once it is bought.</summary>
-        public const string RemoveAds = "REMOVE ADS";
+        public static string RemoveAds => Say("REMOVE ADS");
 
-        public const string RemoveAdsBrings = "No more ads between levels.";
+        public static string RemoveAdsBrings => Say("No more ads between levels.");
 
-        public const string AdsRemoved = "ADS REMOVED";
+        public static string AdsRemoved => Say("ADS REMOVED");
 
-        public const string RestorePurchases = "RESTORE PURCHASES";
+        public static string RestorePurchases => Say("RESTORE PURCHASES");
 
         /// <summary>Under the skins, and under one that is looked at.</summary>
-        public const string SkinsRule = "Skins change how the lot looks, never how it plays.";
+        public static string SkinsRule => Say("Skins change how the lot looks, never how it plays.");
 
         /// <summary>Under the skin the player's lots have, on the plate under another of the player's own, and on the plate of one that gold buys.</summary>
-        public const string SkinInUse = "IN USE";
+        public static string SkinInUse => Say("IN USE");
 
-        public const string UseSkin = "USE";
+        public static string UseSkin => Say("USE");
 
-        public const string GetSkin = "GET IT";
+        public static string GetSkin => Say("GET IT");
 
         /// <summary>The names of the skins.</summary>
-        public const string SkinConcrete = "CONCRETE";
+        public static string SkinConcrete => Say("CONCRETE");
 
-        public const string SkinSlate = "SLATE";
+        public static string SkinSlate => Say("SLATE");
 
-        public const string SkinAsphalt = "ASPHALT";
+        public static string SkinAsphalt => Say("ASPHALT");
 
-        public const string SkinSandstone = "SANDSTONE";
+        public static string SkinSandstone => Say("SANDSTONE");
 
-        public const string SkinBrick = "BRICK";
+        public static string SkinBrick => Say("BRICK");
 
-        public const string SkinCobble = "COBBLE";
+        public static string SkinCobble => Say("COBBLE");
 
-        public const string SkinTimber = "TIMBER";
+        public static string SkinTimber => Say("TIMBER");
 
-        public const string SkinMarble = "MARBLE";
+        public static string SkinMarble => Say("MARBLE");
 
-        public const string SkinBrass = "BRASS";
+        public static string SkinBrass => Say("BRASS");
 
         /// <summary>The stamp on the stub of a ground of the player's, over the days it took (Q103, docs/design-q198/STATES-Q228.md, 2.4).</summary>
-        public const string GroundEarned = "EARNED";
+        public static string GroundEarned => Say("EARNED");
 
         /// <summary>The plate that puts a ground in use, on its page and on the card that gives it.</summary>
-        public const string UseGround = "USE IT";
+        public static string UseGround => Say("USE IT");
 
         /// <summary>On that card: the ground stays the player's whatever becomes of their days.</summary>
-        public const string GroundIsTheirs = "It is yours for good.";
+        public static string GroundIsTheirs => Say("It is yours for good.");
 
         /// <summary>On the tarp over the goods while the player cannot buy for money: three lines, or two where the first two stand side by side.</summary>
-        public const string MoneyOffTop = "MONEY";
+        internal static ReadOnlyArray<string> MoneyOffInThree => SayLines("MONEY\nPURCHASES\nARE OFF");
 
-        public const string MoneyOffMiddle = "PURCHASES";
+        internal static ReadOnlyArray<string> MoneyOffInTwo => SayLines("MONEY PURCHASES\nARE OFF");
 
-        public const string MoneyOffBottom = "ARE OFF";
-
-        public const string MoneyOffWhy = "A parent can turn them on in SETTINGS.";
+        public static string MoneyOffWhy => Say("A parent can turn them on in SETTINGS.");
 
         /// <summary>In the goods' empty place when the store did not answer: two lines, or three on a large window.</summary>
-        public const string StoreSilentTop = "The store did";
+        internal static ReadOnlyArray<string> StoreSilentInTwo => SayLines("The store did\nnot answer.");
 
-        public const string StoreSilentBottom = "not answer.";
-
-        public const string StoreSilentFirst = "The store";
-
-        public const string StoreSilentSecond = "did not";
-
-        public const string StoreSilentThird = "answer.";
+        internal static ReadOnlyArray<string> StoreSilentInThree => SayLines("The store\ndid not\nanswer.");
 
         /// <summary>What came of restoring the purchases: they are back, or none was missing.</summary>
-        public const string RestoredTop = "Your purchases";
+        internal static ReadOnlyArray<string> RestoredLines => SayLines("Your purchases\nare back.");
 
-        public const string RestoredBottom = "are back.";
-
-        public const string NothingMissingTop = "You have all";
-
-        public const string NothingMissingBottom = "your purchases.";
+        internal static ReadOnlyArray<string> NothingMissingLines => SayLines("You have all\nyour purchases.");
 
         /// <summary>After the player has chosen at the store to pay later: what the slip is headed, and its two lines.</summary>
-        public const string NotPaidYet = "NOT PAID YET";
+        public static string NotPaidYet => Say("NOT PAID YET");
 
-        public const string PaidLaterTop = "It is yours";
-
-        public const string PaidLaterBottom = "once it is paid.";
+        internal static ReadOnlyArray<string> PaidLaterLines => SayLines("It is yours\nonce it is paid.");
 
         /// <summary>The slip a development build shows where a phone's store opens its own window, and its plate.</summary>
         public const string TestStoreHeading = "TEST STORE";
@@ -117,49 +102,84 @@ namespace CoveredLot.Core
         /// <summary>What that slip asks: "Buy the starter pack" "for $1.99?"</summary>
         internal static ReadOnlyArray<string> TestStoreAsks(StoreProduct product, StorePrice price) => ReadOnlyArray.Of(
             "Buy " + InASentence(product),
-            "for " + price.Text + QuestionMark);
+            "for " + price.Text + "?");
 
         /// <summary>An amount of gold, its thousands apart: "1,250".</summary>
         internal static string GoldFigure(Gold gold) => InThousands(gold.Value);
 
         /// <summary>A price in gold: "2,100 GOLD".</summary>
-        internal static string GoldPriceTag(Gold price) => GoldFigure(price) + " " + DailyGold;
+        internal static string GoldPriceTag(Gold price) => Filled(SoMuchGold, GoldFigure(price));
+
+        /// <summary>An amount of gold with its word, in capitals: a price, or what a prize pays.</summary>
+        private static string SoMuchGold => Say("{0} GOLD");
 
         /// <summary>What a gold price is in money (K24): "WORTH $6.97".</summary>
-        internal static string Worth(string money) => "WORTH " + money;
+        internal static string Worth(string money) => Filled(WorthInMoney, money);
+
+        /// <summary>{0} is an amount of real money, as the store writes it.</summary>
+        private static string WorthInMoney => Say("WORTH {0}");
 
         /// <summary>What the starter pack holds: "1,200 GOLD AND THE SLATE SKIN".</summary>
-        internal static string StarterPackHolds(Gold gold) => GoldPriceTag(gold) + " AND THE " + SkinSlate + " SKIN";
+        internal static string StarterPackHolds(Gold gold) => Filled(GoldAndTheSlateSkin, GoldFigure(gold));
+
+        /// <summary>It names the skin <see cref="SkinSlate"/>.</summary>
+        private static string GoldAndTheSlateSkin => Say("{0} GOLD AND THE SLATE SKIN");
 
         /// <summary>The gold the player has beside a skin's price: "You have 1,250. 850 more to go.", "You have 2,450. You keep 350."</summary>
         internal static string GoldBeside(Gold have, Gold price)
         {
             int left = have.Value - price.Value;
-            string rest = left < 0 ? MoreToGo(-left)
-                : left > 0 ? "You keep " + InThousands(left) + "."
-                : "Just enough.";
-            return YouHave(have) + " " + rest;
+            string rest = left < 0 ? Filled(GoldToGo, InThousands(-left))
+                : left > 0 ? Filled(GoldKept, InThousands(left))
+                : JustEnoughGold;
+            return InOneLine(ReadOnlyArray.Of(YouHave(have), rest));
         }
 
+        /// <summary>The gold still missing to a skin's price.</summary>
+        private static string GoldToGo => Say("{0} more to go.");
+
+        /// <summary>The gold left after a skin is paid.</summary>
+        private static string GoldKept => Say("You keep {0}.");
+
+        /// <summary>The player has exactly a skin's price.</summary>
+        private static string JustEnoughGold => Say("Just enough.");
+
         /// <summary>"You have 350."</summary>
-        internal static string YouHave(Gold gold) => "You have " + GoldFigure(gold) + ".";
+        internal static string YouHave(Gold gold) => Filled(GoldYouHave, GoldFigure(gold));
+
+        /// <summary>{0} is the player's gold.</summary>
+        private static string GoldYouHave => Say("You have {0}.");
 
         /// <summary>When the Daily Lot gives a ground, under its name in the shop: "AT 30 DAYS".</summary>
-        internal static string GroundAt(DailyReward reward) => "AT " + Number(reward.DaysSolved) + " " + DailyDaysSolvedTop;
+        internal static string GroundAt(DailyReward reward) => Filled(GroundAtDays, Number(reward.DaysSolved));
+
+        /// <summary>How many days solved, 7 or more, give the skin.</summary>
+        private static string GroundAtDays => Say("AT {0} DAYS");
 
         /// <summary>The same on the ground's own page: "AT 30 DAYS SOLVED".</summary>
-        internal static string GroundAtSolved(DailyReward reward) => GroundAt(reward) + " " + DailyDaysSolvedBottom;
+        internal static string GroundAtSolved(DailyReward reward) => Filled(GroundAtDaysSolved, Number(reward.DaysSolved));
+
+        private static string GroundAtDaysSolved => Say("AT {0} DAYS SOLVED");
 
         /// <summary>The days the player has beside those a ground takes: "You have 23.", and how many are left: "7 more to go."</summary>
-        internal static string DaysYouHave(int days) => "You have " + InThousands(days) + ".";
+        internal static string DaysYouHave(int days) => Filled(DaysSolvedSoFar, InThousands(days));
 
-        internal static string MoreToGo(int left) => InThousands(left) + " more to go.";
+        /// <summary>{0} is a number of days solved.</summary>
+        private static string DaysSolvedSoFar => Say("You have {0}.");
+
+        internal static string DaysToGo(int left) => DaysMissing.For(left, InThousands(left));
+
+        /// <summary>The days still missing to a skin that solved days give.</summary>
+        private static CountedText DaysMissing => SayCounted("{0} more to go.", "{0} more to go.");
 
         /// <summary>The gold that comes with a ground: "+300 GOLD".</summary>
         internal static string GoldGiven(Gold gold) => "+" + GoldPriceTag(gold);
 
         /// <summary>The plate that leaves the lots as they are: "KEEP CONCRETE".</summary>
-        internal static string KeepSkin(LotSkin inUse) => "KEEP " + NameOf(inUse);
+        internal static string KeepSkin(LotSkin inUse) => Filled(KeepTheSkin, NameOf(inUse));
+
+        /// <summary>{0} is the name of the skin the player's lots have.</summary>
+        private static string KeepTheSkin => Say("KEEP {0}");
 
         internal static string NameOf(LotSkin skin) => skin switch
         {
@@ -183,6 +203,7 @@ namespace CoveredLot.Core
         };
 
         /// <summary>A whole number with its thousands apart: "1,586".</summary>
-        private static string InThousands(int value) => value.ToString("#,##0", CultureInfo.InvariantCulture);
+        private static string InThousands(int value) =>
+            value.ToString("#,##0", CultureInfo.InvariantCulture).Replace(",", LanguageRules.BetweenThousands(Language), StringComparison.Ordinal);
     }
 }

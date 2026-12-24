@@ -1,8 +1,10 @@
 using System;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
+using PuzzleCore;
 
 namespace CoveredLot.Core
 {
@@ -10,76 +12,74 @@ namespace CoveredLot.Core
     public static partial class Copy
     {
         /// <summary>The league's name: its page's title, the plate on the Daily Lot's page, home's ticket and the settings' heading in capitals.</summary>
-        public const string LeagueTitle = "LEAGUE";
+        public static string LeagueTitle => Say("LEAGUE");
 
         /// <summary>The page's two tabs.</summary>
-        public const string LeagueWeekTab = "WEEK";
+        public static string LeagueWeekTab => Say("WEEK");
 
-        public const string LeagueMonthTab = "MONTH";
-
-        /// <summary>The word after a count of league points, and after a single one.</summary>
-        public const string LeaguePointsWord = "POINTS";
-
-        public const string LeaguePointWord = "POINT";
+        public static string LeagueMonthTab => Say("MONTH");
 
         /// <summary>How a day's points come: a win at par, one bay over it, and any other win.</summary>
-        public const string LeagueAtPar = "AT PAR";
+        public static string LeagueAtPar => Say("AT PAR");
 
-        public const string LeagueOneOver = "ONE OVER";
+        public static string LeagueOneOver => Say("ONE OVER");
 
-        public const string LeagueOtherWins = "OTHER WINS";
+        public static string LeagueOtherWins => Say("OTHER WINS");
 
         /// <summary>Under the tags a period can win: when the player's shows.</summary>
-        public const string LeagueTagNextWeek = "Your tag shows beside your name next week.";
+        public static string LeagueTagNextWeek => Say("Your tag shows beside your name next week.");
 
-        public const string LeagueTagNextMonth = "Your tag shows beside your name next month.";
+        public static string LeagueTagNextMonth => Say("Your tag shows beside your name next month.");
 
         /// <summary>How the league works, told once: its heading in two parts, what the rewards are, the two answers, and the line at the foot.</summary>
-        public const string LeagueIntroTop = "THE";
+        internal static ReadOnlyArray<string> LeagueIntroLines => SayLines("THE\nLEAGUE");
 
-        public const string LeagueIntroBottom = "LEAGUE";
+        public static string LeagueRewards => Say("The best rewards are tags beside your name.");
 
-        public const string LeagueRewards = "The best rewards are tags beside your name.";
+        public static string LeagueIn => Say("I AM IN");
 
-        public const string LeagueIn = "I AM IN";
+        public static string LeagueOut => Say("STAY OUT");
 
-        public const string LeagueOut = "STAY OUT";
+        public static string LeagueInSettings => Say("You can change this in SETTINGS.");
 
-        public const string LeagueInSettings = "You can change this in SETTINGS.";
+        /// <summary>
+        /// Before the player's first counted Daily Lot of a week or of a month: what it waits for, in the lines of a narrow
+        /// window's ticket or the open phone's, of a tablet's held upright, and of one's held sideways.
+        /// </summary>
+        internal static ReadOnlyArray<string> LeagueWeekStartsInThree => SayLines("YOUR WEEK\nSTARTS WITH\nTODAY'S LOT");
 
-        /// <summary>Before the player's first counted Daily Lot of a week or of a month: what it waits for, in the parts that stay whole.</summary>
-        public const string LeagueYourWeek = "YOUR WEEK";
+        internal static ReadOnlyArray<string> LeagueWeekStartsInTwo => SayLines("YOUR WEEK STARTS\nWITH TODAY'S LOT");
 
-        public const string LeagueYourMonth = "YOUR MONTH";
+        internal static ReadOnlyArray<string> LeagueWeekStartsWide => SayLines("YOUR WEEK STARTS WITH\nTODAY'S LOT");
 
-        public const string LeagueStarts = "STARTS";
+        internal static ReadOnlyArray<string> LeagueMonthStartsInThree => SayLines("YOUR MONTH\nSTARTS WITH\nTODAY'S LOT");
 
-        public const string LeagueWith = "WITH";
+        internal static ReadOnlyArray<string> LeagueMonthStartsInTwo => SayLines("YOUR MONTH STARTS\nWITH TODAY'S LOT");
 
-        public const string LeagueTodaysLot = "TODAY'S LOT";
+        internal static ReadOnlyArray<string> LeagueMonthStartsWide => SayLines("YOUR MONTH STARTS WITH\nTODAY'S LOT");
 
         /// <summary>A closed period's result: its heading, how long the tag shows, and the plate that leads on.</summary>
-        public const string LeagueLastWeek = "LAST WEEK";
+        public static string LeagueLastWeek => Say("LAST WEEK");
 
-        public const string LeagueLastMonth = "LAST MONTH";
+        public static string LeagueLastMonth => Say("LAST MONTH");
 
-        public const string LeagueTagUntilMonday = "It shows beside your name until Monday.";
+        public static string LeagueTagUntilMonday => Say("It shows beside your name until Monday.");
 
-        public const string LeagueThisWeek = "THIS WEEK";
+        public static string LeagueThisWeek => Say("THIS WEEK");
 
-        public const string LeagueThisMonth = "THIS MONTH";
+        public static string LeagueThisMonth => Say("THIS MONTH");
 
-        /// <summary>The first part of the slip's sentence when no answer came with the table; the second is <see cref="NoConnectionEnd"/>.</summary>
-        public const string LeagueTableNeeds = "Your table needs";
+        /// <summary>The slip's sentence when no answer came with the table.</summary>
+        internal static ReadOnlyArray<string> LeagueTableNeedsTheInternet => SayLines("Your table needs\nthe internet.");
 
         /// <summary>The choice of the sign beside the player's name: its heading, who sees it, and the plate for none.</summary>
-        public const string YourSign = "YOUR SIGN";
+        public static string YourSign => Say("YOUR SIGN");
 
-        public const string SignIsSeen = "Everyone in your group sees it.";
+        public static string SignIsSeen => Say("Everyone in your group sees it.");
 
-        public const string NoSign = "NONE";
+        public static string NoSign => Say("NONE");
 
-        private const string TopTag = "TOP";
+        private static string TopTag => Say("TOP");
 
         /// <summary>A player's name in the league and the duels: "Quiet Marten", a word of each list (<see cref="NameWords"/>).</summary>
         public static string NameOf(LeagueName name) => FirstWordOf(name) + " " + SecondWordOf(name);
@@ -97,34 +97,49 @@ namespace CoveredLot.Core
             CalendarDate first = CalendarDate.Of(span.First);
             return span.Kind == LeagueKind.Monthly
                 ? NameOf(first.Month)
-                : LeagueWeekTab + " OF " + Number(first.DayOfMonth) + " " + NameOf(first.Month);
+                : Filled(WeekOf, Number(first.DayOfMonth), NameOf(first.Month));
         }
 
+        /// <summary>A week by its first day: {0} is the day of the month and {1} the month's name in capitals.</summary>
+        private static string WeekOf => Say("WEEK OF {0} {1}");
+
         /// <summary>The day of the period, at the head's other end: "DAY 4 OF 7".</summary>
-        internal static string DayOf(int number, int days) => "DAY " + Number(number) + " OF " + Number(days);
+        internal static string DayOf(int number, int days) => Filled(DayOfAll, Number(number), Number(days));
+
+        /// <summary>Which day of the week or month it is, and how many it has.</summary>
+        private static string DayOfAll => Say("DAY {0} OF {1}");
 
         /// <summary>How many of the period's days count: "Your best 5 days count."</summary>
-        internal static string BestDays(LeagueKind kind) => "Your best " + Number(LeagueRules.DaysCounted(kind)) + " days count.";
+        internal static string BestDays(LeagueKind kind) => Filled(BestDaysCount, Number(LeagueRules.DaysCounted(kind)));
+
+        /// <summary>How many days' points are added up, five in a week and more in a month.</summary>
+        private static string BestDaysCount => Say("Your best {0} days count.");
 
         /// <summary>A day's points for a win of these stars: "3".</summary>
         internal static string PointsFor(StarRating stars) => Number((int)stars);
 
         /// <summary>What a place ends in: "TH" of "14TH", "ST" of "1ST".</summary>
-        internal static string OrdinalEnd(LeaguePlace place) => (place.Value % 100) is >= 11 and <= 13
-            ? "TH"
-            : (place.Value % 10) switch
-            {
-                1 => "ST",
-                2 => "ND",
-                3 => "RD",
-                _ => "TH",
-            };
+        internal static string OrdinalEnd(LeaguePlace place) => PlaceEnd.For(place.Value);
+
+        /// <summary>What stands small after the number of a place, as "ST" in "1ST".</summary>
+        private static OrdinalText PlaceEnd => SayOrdinal("ST", "ND", "RD", "TH");
 
         /// <summary>The group's size after a place: "OF 30".</summary>
-        internal static string OutOf(int size) => "OF " + Number(size);
+        internal static string OutOf(int size) => Filled(OutOfAll, Number(size));
+
+        /// <summary>How many players there are, after a player's place.</summary>
+        private static string OutOfAll => Say("OF {0}");
 
         /// <summary>The word after so many points.</summary>
-        internal static string PointsWord(LeaguePoints points) => points.Value == 1 ? LeaguePointWord : LeaguePointsWord;
+        internal static string PointsWord(LeaguePoints points) => PointsAfterACount.For(points.Value);
+
+        /// <summary>The word alone, after a number of points that stands large before it.</summary>
+        private static CountedText PointsAfterACount => SayCounted("POINT", "POINTS");
+
+        /// <summary>Points with their word, on the Daily Lot's plate: "11 POINTS".</summary>
+        internal static string PointsInFull(LeaguePoints points) => SoManyPoints.For(points.Value, Number(points.Value));
+
+        private static CountedText SoManyPoints => SayCounted("{0} POINT", "{0} POINTS");
 
         /// <summary>The points a day has added, on the Daily Lot's plate: "+3".</summary>
         internal static string PointsGained(LeaguePoints points) => "+" + Number(points.Value);
@@ -139,12 +154,19 @@ namespace CoveredLot.Core
         });
 
         /// <summary>What the league is, told once: "Every week about 30 players play the same seven lots."</summary>
-        internal static string LeagueInAWeek() => "Every week about " + Number(LeagueRules.GroupSize(LeagueKind.Weekly)) + " players play the same seven lots.";
+        internal static string LeagueInAWeek() => Filled(LeagueInShort, Number(LeagueRules.GroupSize(LeagueKind.Weekly)));
+
+        private static string LeagueInShort => Say("Every week about {0} players play the same seven lots.");
 
         /// <summary>Whom the first counted Daily Lot of the period brings the player together with: "You join a group of about 30 players."</summary>
-        internal static string GroupJoined(LeagueKind kind) => "You join a group of about " + Number(LeagueRules.GroupSize(kind)) + " players.";
+        internal static string GroupJoined(LeagueKind kind) => Filled(YouJoinAGroup, Number(LeagueRules.GroupSize(kind)));
+
+        private static string YouJoinAGroup => Say("You join a group of about {0} players.");
 
         /// <summary>How long a month's tag shows: "It shows beside your name until February."</summary>
-        internal static string TagUntil(Month month) => "It shows beside your name until " + MonthInASentence(month) + ".";
+        internal static string TagUntil(Month month) => Filled(TagUntilAMonth, MonthInASentence(month));
+
+        /// <summary>{0} is a month's name.</summary>
+        private static string TagUntilAMonth => Say("It shows beside your name until {0}.");
     }
 }

@@ -12,7 +12,7 @@ namespace CoveredLot.Core.Pictures
         private InsightCardPicture(int charges) => Lines = ReadOnlyArray.Of(Copy.InsightHeld(charges), Copy.HowInsightIsEarned);
 
         /// <summary>The card for the charges that the teaching gives.</summary>
-        public static InsightCardPicture WhenTaught { get; } = new(InsightStock.WhenTaught.Charges);
+        public static InsightCardPicture WhenTaught => new(InsightStock.WhenTaught.Charges);
 
         /// <summary>The red line at the top: "INSIGHT".</summary>
         public string Heading { get; } = Copy.InsightCaption;

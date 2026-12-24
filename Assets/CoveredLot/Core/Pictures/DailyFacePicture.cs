@@ -1,6 +1,8 @@
 using System;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Online;
+using PuzzleCore;
 
 namespace CoveredLot.Core.Pictures
 {
@@ -38,10 +40,10 @@ namespace CoveredLot.Core.Pictures
             }
 
             /// <summary>"YOUR FIRST", before the part that stays on one line.</summary>
-            public string OpenStart { get; } = Copy.DailyTryOpenStart;
+            public string OpenStart { get; } = Copy.DailyTryOpenLines[0];
 
             /// <summary>"TRY IS OPEN"</summary>
-            public string OpenEnd { get; } = Copy.DailyTryOpenEnd;
+            public string OpenEnd { get; } = Copy.DailyTryOpenLines[1];
 
             public string FinishToday { get; } = Copy.DailyFinishToday;
 
@@ -67,14 +69,13 @@ namespace CoveredLot.Core.Pictures
 
             public string Par { get; }
 
-            /// <summary>"A later try still", the first of the sentence's three parts, each of which stays on one line.</summary>
-            public string LaterEarnsStart { get; } = Copy.DailyLaterEarnsStart;
-
-            /// <summary>"earns the day"</summary>
-            public string LaterEarnsDay { get; } = Copy.DailyLaterEarnsDay;
-
-            /// <summary>"and its gold."</summary>
-            public string LaterEarnsGold { get; } = Copy.DailyLaterEarnsGold;
+            /// <summary>"A later try still earns the day and its gold.": on three lines on a square window, on two on a wide one, and on one on the hanging ticket.</summary>
+            public static ReadOnlyArray<string> LaterEarnsOn(TicketForm form) => form switch
+            {
+                TicketForm.Square => Copy.DailyLaterEarnsInThree,
+                TicketForm.Wide => Copy.DailyLaterEarnsInTwo,
+                _ => ReadOnlyArray.Of(Copy.InOneLine(Copy.DailyLaterEarnsInTwo)),
+            };
         }
 
         /// <summary>

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -20,7 +21,8 @@ namespace CoveredLot.Core
     /// game's title, the entries' titles, the buttons and the headings, the rules, the HUD's lines, the status lines, the
     /// end card's lines, the board's and the tags list's words and glyphs, the problem screen's lines, and the development
     /// line and its culture button. The pictures hold every string they show, so the members that only the pictures use are
-    /// internal, and the public ones are what the screens show by themselves.
+    /// internal, and the public ones are what the screens show by themselves. What a player can meet says its English here
+    /// and is translated by its name (CopyWords.cs).
     /// </summary>
     public static partial class Copy
     {
@@ -28,58 +30,55 @@ namespace CoveredLot.Core
         public const string GameTitle = "Covered Lot";
 
         /// <summary>The problem screen's one sentence for players, whatever the catalogue's problems are.</summary>
-        public const string LevelsNotLoaded = "Some levels could not be loaded.";
+        public static string LevelsNotLoaded => Say("Some levels could not be loaded.");
 
         /// <summary>
         /// The button that goes to the level list: on the top bar, and on the win card, the fail card and the leave card;
         /// and the owner's plate on the home's bar (Q179).
         /// </summary>
-        public const string Levels = "Levels";
+        public static string Levels => Say("Levels");
 
         /// <summary>The top bar's button that starts the level again.</summary>
-        public const string Restart = "Restart";
+        public static string Restart => Say("Restart");
 
         /// <summary>The heading of the ledger, before its pills.</summary>
-        public const string StillCoveredHeading = "Still covered:";
+        public static string StillCoveredHeading => Say("Still covered:");
 
         /// <summary>The heading of the tags list, above its rows.</summary>
-        public const string TagsHeading = "Tags:";
+        public static string TagsHeading => Say("Tags:");
 
         /// <summary>The win card's heading.</summary>
-        public const string ClearedHeading = "Cleared!";
+        public static string ClearedHeading => Say("Cleared!");
 
         /// <summary>The win card's button that plays the level again.</summary>
-        public const string PlayAgain = "Play again";
+        public static string PlayAgain => Say("Play again");
 
         /// <summary>The win card's button that opens the next entry of the list; the card has none after the last entry.</summary>
-        public const string NextLevel = "Next level";
+        public static string NextLevel => Say("Next level");
 
         /// <summary>The fail card's button that starts the level again.</summary>
-        public const string Retry = "Retry";
+        public static string Retry => Say("Retry");
 
         /// <summary>The heading of the pencil-mark wheel, which a long press on a covered tile opens (P12 item 4).</summary>
-        public const string PencilWheelHeading = "Mark the colours it could be.";
+        public static string PencilWheelHeading => Say("Mark the colours it could be.");
 
         /// <summary>The pencil-mark wheel's button that closes it.</summary>
-        public const string Done = "Done";
-
-        /// <summary>The button under the ledger that picks a cover for the level's Insight, shown for the whole of a covered level to a player who has Insight (P12 item 4: the owner's alone in the greybox), greyed once it is spent.</summary>
-        public const string InsightButton = "Insight";
+        public static string Done => Say("Done");
 
         /// <summary>The Insight button while a cover is being picked, which stops picking; and the withdrawal's confirmation's way back.</summary>
-        public const string Cancel = "Cancel";
+        public static string Cancel => Say("Cancel");
 
         /// <summary>What the status line says while a cover is being picked for Insight.</summary>
-        public const string PickACover = "Pick a cover to lift.";
+        public static string PickACover => Say("Pick a cover to lift.");
 
         /// <summary>The button that opens the rules: on the level list, and on the play screen's top bar.</summary>
-        public const string RulesButton = "Rules";
+        public static string RulesButton => Say("Rules");
 
         /// <summary>The heading of the rules.</summary>
-        public const string RulesHeading = "How to play";
+        public static string RulesHeading => Say("How to play");
 
         /// <summary>The rules' button that closes them and shows again the screen they cover; and the leave card's, which takes it away (P12 item 6).</summary>
-        public const string Back = "Back";
+        public static string Back => Say("Back");
 
         /// <summary>The first launch's prompt over the tester code's field (P12).</summary>
         public const string TesterCodePrompt = "Type the tester code from your invitation.";
@@ -91,16 +90,16 @@ namespace CoveredLot.Core
         public const string NotATesterCode = "That is not a tester code. Check it and try again.";
 
         /// <summary>A tester's button that leaves a level for the home screen, where the owner's reads Levels (P12).</summary>
-        public const string Home = "Home";
+        public static string Home => Say("Home");
 
         /// <summary>The home screen's button that plays the next level.</summary>
-        public const string Play = "Play";
+        public static string Play => Say("Play");
 
         /// <summary>The home screen's line once every level of a form of the greybox test is done.</summary>
         public const string TestDone = "You have played every level. Thank you for testing!";
 
         /// <summary>The home screen's line once every level of the campaign is won (Q118).</summary>
-        public const string CampaignDone = "You have played every level. An update may bring more.";
+        public static string CampaignDone => Say("You have played every level. An update may bring more.");
 
         /// <summary>The home screen's line once every level of the pack is done.</summary>
         public static string AllPlayedNote(ShippedPack pack) => pack == ShippedPack.Campaign ? CampaignDone : TestDone;
@@ -112,16 +111,16 @@ namespace CoveredLot.Core
         internal const string PillarGlyph = "#";
 
         /// <summary>The status line after a bump, whatever stands first on the vehicle's path.</summary>
-        public const string SomethingInTheWay = "Something is in its way.";
+        public static string SomethingInTheWay => Say("Something is in its way.");
 
         /// <summary>The fail card's sentence when every bay is full, Failed(SlotsFull).</summary>
-        internal const string AllBaysFull = "All bays are full.";
+        internal static string AllBaysFull => Say("All bays are full.");
 
         /// <summary>The fail card's sentence when no vehicle can leave, Failed(NoLegalMove), which no loaded level reaches (BRIEF:47).</summary>
-        internal const string NoMovePossible = "No move is possible.";
+        internal static string NoMovePossible => Say("No move is possible.");
 
         /// <summary>The fail card's line under "All bays are full.": the rule that frees bays, as the bays left in view show it broken.</summary>
-        internal const string ThreeOfOneColourLeave = "Three of one colour leave the bays together.";
+        internal static string ThreeOfOneColourLeave => Say("Three of one colour leave the bays together.");
 
         private const string PresentationLabel = "presentation";
         private const string IndexLabel = "index";
@@ -136,9 +135,6 @@ namespace CoveredLot.Core
         /// <summary>What stands between the tags of one row of the tags list, as in "not R, not Y".</summary>
         private const string TagSeparator = ", ";
 
-        /// <summary>What stands between the parts of a status line, as in "Cover lifted: red. Three red cleared."</summary>
-        private const string StatusSeparator = " ";
-
         /// <summary>What stands between the parts of the development line, as in "slot 0024 | par 4".</summary>
         private const string DevLineSeparator = " | ";
 
@@ -151,36 +147,80 @@ namespace CoveredLot.Core
         /// tag, the other tags (Q210), marking a tarp and the ledger's tap, and the stars.
         /// </summary>
         public static ReadOnlyArray<string> RulesLines(SlideBy slideBy) => ReadOnlyArray.Of(
-            "Get every piece out to win.",
+            RuleOfTheGoal,
             RuleOfLeaving(slideBy),
-            "Each piece that leaves waits in one of the bays below.",
-            "Three of one colour in the bays leave together and free their bays.",
-            "If every bay is full, the level is lost.",
-            "Pieces under a tarp hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.",
-            "Other tags: \"same as ahead\" means the same colour as the first piece in its way at the start, \"differs from ahead\" a different one, and \"touches 2 Y\" that exactly 2 yellow pieces touch it at the start.",
-            "Press and hold a tarp to mark the colours it could be. Tap a colour under \"Still covered\" to outline the tarps with no marks or marked with that colour.",
-            "\"Most bays used\" counts the most bays full at once. Match the par for 3 stars.");
+            RuleOfTheBays,
+            RuleOfThree,
+            RuleOfLosing,
+            RuleOfTarps,
+            RuleOfOtherTags,
+            RuleOfMarking,
+            RuleOfTheStars);
+
+        private static string RuleOfTheGoal => Say("Get every piece out to win.");
+
+        /// <summary>How a piece leaves, for a player who slides it out.</summary>
+        private static string RuleOfDragging => Say("Drag a piece out the way its nose points. It goes only if nothing is in its way.");
+
+        /// <summary>The same for a player who taps it.</summary>
+        private static string RuleOfTapping => Say("Tap a piece to send it out the way its nose points. It goes only if nothing is in its way.");
+
+        private static string RuleOfTheBays => Say("Each piece that leaves waits in one of the bays below.");
+
+        private static string RuleOfThree => Say("Three of one colour in the bays leave together and free their bays.");
+
+        private static string RuleOfLosing => Say("If every bay is full, the level is lost.");
+
+        /// <summary>It quotes <see cref="StillCoveredHeading"/> and <see cref="NotTag"/> with the letter for red.</summary>
+        private static string RuleOfTarps => Say(
+            "Pieces under a tarp hide their colour until they leave. \"Still covered\" counts them by colour. A tag gives a clue: \"not R\" means not red.");
+
+        /// <summary>It quotes <see cref="SameAsAhead"/>, <see cref="DiffersFromAhead"/> and <see cref="TouchesTag"/> with a 2 and the letter for yellow.</summary>
+        private static string RuleOfOtherTags => Say(
+            "Other tags: \"same as ahead\" means the same colour as the first piece in its way at the start, \"differs from ahead\" a different one, and \"touches 2 Y\" that exactly 2 yellow pieces touch it at the start.");
+
+        /// <summary>It quotes <see cref="StillCoveredHeading"/>.</summary>
+        private static string RuleOfMarking => Say(
+            "Press and hold a tarp to mark the colours it could be. Tap a colour under \"Still covered\" to outline the tarps with no marks or marked with that colour.");
+
+        /// <summary>It quotes the first words of <see cref="MostBaysUsed"/>.</summary>
+        private static string RuleOfTheStars => Say("\"Most bays used\" counts the most bays full at once. Match the par for 3 stars.");
 
         /// <summary>The rule of how a piece leaves the lot: by a slide of the finger, or by a tap (SETTINGS' Slide by).</summary>
         private static string RuleOfLeaving(SlideBy slideBy) => slideBy switch
         {
-            SlideBy.Drag => "Drag a piece out the way its nose points. It goes only if nothing is in its way.",
-            SlideBy.Tap => "Tap a piece to send it out the way its nose points. It goes only if nothing is in its way.",
+            SlideBy.Drag => RuleOfDragging,
+            SlideBy.Tap => RuleOfTapping,
             _ => throw new ArgumentOutOfRangeException(nameof(slideBy), slideBy, "Copy has no rule for this way out."),
         };
 
         /// <summary>What the level list and the top bar call an entry: "Example", "Level 12" for the twelfth listed level, or "Daily Lot".</summary>
         public static string TitleOf(EntryTitle title) => title switch
         {
-            EntryTitle.Example => "Example",
-            EntryTitle.Numbered numbered => "Level " + Number(numbered.Number.Value),
-            EntryTitle.Daily => "Daily Lot",
-            EntryTitle.Duel => "Duel",
+            EntryTitle.Example => ExampleEntry,
+            EntryTitle.Numbered numbered => Filled(LevelEntry, Number(numbered.Number.Value)),
+            EntryTitle.Daily => DailyEntry,
+            EntryTitle.Duel => DuelEntry,
             _ => throw new ArgumentOutOfRangeException(nameof(title), "Copy has no title for this kind of entry."),
         };
 
+        /// <summary>The name of the small lot on which the game shows how it is played.</summary>
+        private static string ExampleEntry => Say("Example");
+
+        /// <summary>A level's name, with its number.</summary>
+        private static string LevelEntry => Say("Level {0}");
+
+        /// <summary>The name of the day's lot: <see cref="DailyTitle"/> as a sentence has it.</summary>
+        private static string DailyEntry => Say("Daily Lot");
+
+        /// <summary>The name of a duel's lot.</summary>
+        private static string DuelEntry => Say("Duel");
+
         /// <summary>A tester's home screen line (P12): "Level 12 of 91".</summary>
-        public static string HomeLine(LevelNumber next, int levels) => "Level " + Number(next.Value) + " of " + Number(levels);
+        public static string HomeLine(LevelNumber next, int levels) => Filled(LevelOfAll, Number(next.Value), Number(levels));
+
+        /// <summary>The next level's number, and how many there are.</summary>
+        private static string LevelOfAll => Say("Level {0} of {1}");
 
         /// <summary>The owner's pack button on the level list (P12), naming the pack played now: "Form: A", "Form: B" or "Campaign".</summary>
         public static string PackButton(ShippedPack pack) => pack switch
@@ -192,20 +232,22 @@ namespace CoveredLot.Core
         };
 
         /// <summary>The HUD's line of the bays that are free now (BRIEF:408): "4 bays free", and "1 bay free" for one.</summary>
-        public static string BaysFreeLine(int freeBays) => freeBays == 1 ? "1 bay free" : Number(freeBays) + " bays free";
+        public static string BaysFreeLine(int freeBays) => BaysFree.For(freeBays, Number(freeBays));
+
+        /// <summary>How many of the bays are free, over them.</summary>
+        private static CountedText BaysFree => SayCounted("1 bay free", "{0} bays free");
 
         /// <summary>The peak against the par, on the HUD and on the win card (BRIEF:74): "Most bays used: 3 (par 3)".</summary>
-        internal static string PeakLine(Peak peak, PeakPar par) =>
-            "Most bays used: " + Number(peak.Bays.Value) + " (par " + Number(par.Bays.Value) + ")";
+        internal static string PeakLine(Peak peak, PeakPar par) => Filled(MostBaysUsed, Number(peak.Bays.Value), Number(par.Bays.Value));
+
+        /// <summary>The most bays the player had full at once, and the lot's par, the fewest that can do.</summary>
+        private static string MostBaysUsed => Say("Most bays used: {0} (par {1})");
 
         /// <summary>The win card's stars: "3 stars", "2 stars" or "1 star".</summary>
-        internal static string StarsLine(StarRating rating) => rating switch
-        {
-            StarRating.One => "1 star",
-            StarRating.Two => "2 stars",
-            StarRating.Three => "3 stars",
-            _ => throw new ArgumentOutOfRangeException(nameof(rating), "Copy has no words for this star rating."),
-        };
+        internal static string StarsLine(StarRating rating) => StarsWon.For((int)rating, Number((int)rating));
+
+        /// <summary>How many stars a win has earned, one to three.</summary>
+        private static CountedText StarsWon => SayCounted("1 star", "{0} stars");
 
         /// <summary>A pill of the ledger: the colour's letter, then how many vehicles of it are still covered, "R 1".</summary>
         internal static string PillText(ColourId colour, int covered) => Palette.LetterOf(colour) + " " + Number(covered);
@@ -243,11 +285,26 @@ namespace CoveredLot.Core
         /// </summary>
         internal static string TagText(LotClue clue) => clue switch
         {
-            LotClue.Not not => "not " + Palette.LetterOf(not.Colour),
+            LotClue.Not not => Filled(NotTag, Palette.LetterOf(not.Colour)),
             LotClue.Ahead ahead => Of(ahead.Relation),
-            LotClue.Touch touch => "touches " + Number(touch.Count) + " " + Palette.LetterOf(touch.Colour),
+            LotClue.Touch touch => Filled(TouchesTag, Palette.LetterOf(touch.Colour), Number(touch.Count)),
             _ => throw new UnknownEngineCaseException(clue),
         };
+
+        /// <summary>The letters of the lot's colours, in the order red, blue, yellow, green, pink, orange: one for each, and each another.</summary>
+        internal static string ColourLetters => Say("RBYGPO");
+
+        /// <summary>A tag that says which colour the covered piece does not have, by its letter.</summary>
+        private static string NotTag => Say("not {0}");
+
+        /// <summary>A tag that says how many pieces of a colour touch the covered one at the start: {0} is the colour's letter and {1} the count.</summary>
+        private static string TouchesTag => Say("touches {1} {0}");
+
+        /// <summary>A tag that says the covered piece has the colour of the first piece in its way at the start.</summary>
+        private static string SameAsAhead => Say("same as ahead");
+
+        /// <summary>A tag that says it has another.</summary>
+        private static string DiffersFromAhead => Say("differs from ahead");
 
         /// <summary>
         /// The development-only line for one catalogue problem: its source, a colon, and what is wrong, as in
@@ -451,8 +508,8 @@ namespace CoveredLot.Core
 
         private static string Of(AheadRelation relation) => relation switch
         {
-            AheadRelation.Same => "same as ahead",
-            AheadRelation.Differs => "differs from ahead",
+            AheadRelation.Same => SameAsAhead,
+            AheadRelation.Differs => DiffersFromAhead,
             _ => throw new UnknownEngineCaseException(relation),
         };
 
@@ -468,7 +525,7 @@ namespace CoveredLot.Core
                 }
             }
 
-            return string.Join(StatusSeparator, parts);
+            return InOneLine(ReadOnlyArray.CopyOf(parts));
         }
 
         /// <summary>
@@ -482,18 +539,6 @@ namespace CoveredLot.Core
             PuzzleEvent.SetCleared cleared => Option.Some(SetClearedLine(cleared.Colour)),
             PuzzleEvent.Exited or PuzzleEvent.Won or PuzzleEvent.Failed or PuzzleEvent.SpareAdded or PuzzleEvent.Rewound => Option.None<string>(),
             _ => throw new UnknownEngineCaseException(item),
-        };
-
-        /// <summary>A colour's name in a status line, by its swatch: "blue" for colour id 2.</summary>
-        private static string NameOf(ColourId colour) => Palette.SwatchOf(colour) switch
-        {
-            Swatch.Red => "red",
-            Swatch.Blue => "blue",
-            Swatch.Yellow => "yellow",
-            Swatch.Green => "green",
-            Swatch.Pink => "pink",
-            Swatch.Orange => "orange",
-            _ => throw new ArgumentOutOfRangeException(nameof(colour), "Copy has no name for this colour's swatch."),
         };
 
         private static string LabelOf(LevelSource source) => source switch

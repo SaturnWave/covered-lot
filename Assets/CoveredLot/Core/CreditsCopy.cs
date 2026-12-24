@@ -6,25 +6,25 @@ namespace CoveredLot.Core
     /// </summary>
     public static partial class Copy
     {
-        internal const string GameByHead = "A GAME BY";
+        internal static string GameByHead => Say("A GAME BY");
 
         internal const string Maker = "SATURNWAVE";
 
-        internal const string TypeHead = "TYPE";
+        internal static string TypeHead => Say("TYPE");
 
-        internal const string TypeName = "Archivo, by the";
+        internal static string TypeName => Say("Archivo, by the");
 
         internal const string TypeAuthors = "Archivo Project Authors";
 
         internal const string TypeLicence = "SIL Open Font License 1.1";
 
-        internal const string IconsHead = "ICONS";
+        internal static string IconsHead => Say("ICONS");
 
         internal const string IconsName = "Lucide";
 
         internal const string IconsLicence = "ISC License";
 
-        internal const string MadeWithUnity = "MADE WITH UNITY";
+        internal static string MadeWithUnity => Say("MADE WITH UNITY");
 
         /// <summary>The number on a cover of the lot beside the names.</summary>
         internal static string CoverNumber(int number) => Number(number);

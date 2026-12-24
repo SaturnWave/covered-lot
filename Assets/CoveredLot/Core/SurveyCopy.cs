@@ -12,19 +12,19 @@ namespace CoveredLot.Core
     public static partial class Copy
     {
         /// <summary>The survey's heading, which comes once the player has chosen on a fail's card.</summary>
-        public const string WhoseFault = "Whose fault was it?";
+        public static string WhoseFault => Say("Whose fault was it?");
 
         /// <summary>The answer that the fail was the player's own mistake: my_mistake.</summary>
-        public const string MyMistake = "My mistake";
+        public static string MyMistake => Say("My mistake");
 
         /// <summary>The answer that the level was unfair: unfair.</summary>
-        public const string Unfair = "Unfair";
+        public static string Unfair => Say("Unfair");
 
         /// <summary>The answer that the player did not know what would happen: didnt_know.</summary>
-        public const string DidntKnow = "I didn't know";
+        public static string DidntKnow => Say("I didn't know");
 
         /// <summary>The survey's way out with no answer (Q98): the choice is made, and nothing is told.</summary>
-        public const string Skip = "Skip";
+        public static string Skip => Say("Skip");
 
         /// <summary>
         /// The survey's answers in the order its card shows them: each answer self_blame names, once.

@@ -29,19 +29,19 @@ namespace CoveredLot.Bot
     {
         private static readonly LevelNumber LevelOne = new(1);
 
-        private static readonly string SoundRow = Copy.Caps(Copy.SoundHeading);
+        private static string SoundRow => Copy.Caps(Copy.SoundHeading);
 
-        private static readonly string MusicRow = Copy.Caps(Copy.MusicHeading);
+        private static string MusicRow => Copy.Caps(Copy.MusicHeading);
 
-        private static readonly string SlideByRow = Copy.Caps(Copy.SlideByHeading);
+        private static string SlideByRow => Copy.Caps(Copy.SlideByHeading);
 
-        private static readonly string SpeedRow = Copy.Caps(Copy.MotionSpeedHeading);
+        private static string SpeedRow => Copy.Caps(Copy.MotionSpeedHeading);
 
-        private static readonly string MotionRow = Copy.Caps(Copy.ReduceMotionHeading);
+        private static string MotionRow => Copy.Caps(Copy.ReduceMotionHeading);
 
-        private static readonly string Slower = Copy.Caps(Copy.Slower);
+        private static string Slower => Copy.Caps(Copy.Slower);
 
-        private static readonly string Faster = Copy.Caps(Copy.Faster);
+        private static string Faster => Copy.Caps(Copy.Faster);
 
         public static IEnumerator Play(BotPlayer bot, string folder)
         {

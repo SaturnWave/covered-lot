@@ -75,11 +75,11 @@ namespace CoveredLot.UnityChecks
         }
 
         [Fact]
-        public void Core_has_no_static_field_that_can_be_reassigned()
+        public void Core_has_no_static_field_that_can_be_reassigned_but_the_words_it_speaks()
         {
             using AssemblyScanner core = UnityOutputs.Scan(Core);
 
-            AssertNone(Core, core.ReassignableStaticFields());
+            AssertNone(Core, CodeHygiene.ReassignableStaticFieldsOfCore(core));
         }
 
         private static void AssertNone(string assembly, IReadOnlyList<Violation> violations) =>

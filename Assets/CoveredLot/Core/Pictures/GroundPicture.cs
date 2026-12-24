@@ -31,7 +31,7 @@ namespace CoveredLot.Core.Pictures
             {
                 Solved = solved;
                 Have = Copy.DaysYouHave(solved);
-                ToGo = Copy.MoreToGo(reward.DaysSolved - solved);
+                ToGo = Copy.DaysToGo(reward.DaysSolved - solved);
             }
 
             public int Solved { get; }

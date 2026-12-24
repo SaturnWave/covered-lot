@@ -11,7 +11,7 @@ namespace CoveredLot.Core.Pictures
     public sealed class LinePicture
     {
         /// <summary>All of them, in the order the game offers them in.</summary>
-        internal static ReadOnlyArray<LinePicture> All { get; } = ReadOnlyArray.CopyOf(DuelAnswerJson.Lines.Select(line => new LinePicture(line)));
+        internal static ReadOnlyArray<LinePicture> All => ReadOnlyArray.CopyOf(DuelAnswerJson.Lines.Select(Of));
 
         private LinePicture(DuelLine line)
         {
@@ -24,7 +24,7 @@ namespace CoveredLot.Core.Pictures
         /// <summary>"THAT WAS" "TIGHT", one under the other; a line of one word is printed a little larger.</summary>
         public ReadOnlyArray<string> Words { get; }
 
-        internal static LinePicture Of(DuelLine line) => All.First(picture => picture.Line == line);
+        internal static LinePicture Of(DuelLine line) => new(line);
     }
 
     /// <summary>

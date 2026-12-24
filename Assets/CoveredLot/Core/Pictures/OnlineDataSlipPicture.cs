@@ -43,9 +43,9 @@ namespace CoveredLot.Core.Pictures
         }
 
         /// <summary>Whether all of it shall be deleted: "Delete it for good?" Its main plate keeps it.</summary>
-        public static OnlineDataSlipPicture Asks { get; } = new(
+        public static OnlineDataSlipPicture Asks => new(
             ServersStub.LeansAway,
-            ReadOnlyArray.Of(Copy.DeleteForGoodStart, Copy.DeleteForGoodEnd),
+            Copy.DeleteForGoodLines,
             ReadOnlyArray.Empty<string>(),
             linesRunOn: false,
             goes: Option.Some(Copy.OnlineDataGoes),
@@ -55,17 +55,17 @@ namespace CoveredLot.Core.Pictures
                 new SlipPlate(SlipAct.DeleteOnlineData, SlipPlateLook.Plain, Copy.DeleteIt)));
 
         /// <summary>The servers hold nothing of the player any more: "It is deleted."</summary>
-        public static OnlineDataSlipPicture Deleted { get; } = new(
+        public static OnlineDataSlipPicture Deleted => new(
             ServersStub.IsGone,
             ReadOnlyArray.Of(Copy.ItIsDeleted),
-            ReadOnlyArray.Of(Copy.StartsNewStart, Copy.StartsNewEnd),
+            Copy.StartsNewLines,
             linesRunOn: true,
             goes: Option.None<string>(),
             stays: Option.None<string>(),
             ReadOnlyArray.Of(new SlipPlate(SlipAct.Back, SlipPlateLook.Main, Copy.OkWord)));
 
         /// <summary>No answer came, so that some of it, or all, may still be there: "Not deleted yet."</summary>
-        public static OnlineDataSlipPicture NotDeleted { get; } = new(
+        public static OnlineDataSlipPicture NotDeleted => new(
             ServersStub.IsWhole,
             ReadOnlyArray.Of(Copy.NotDeletedYet),
             ReadOnlyArray.Of(Copy.ServerDidNotAnswer, Copy.TryAgainOnline),

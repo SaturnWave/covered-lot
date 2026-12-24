@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Online;
 using PuzzleCore;
 
@@ -15,324 +16,309 @@ namespace CoveredLot.Core
     public static partial class Copy
     {
         /// <summary>A duel's name: home's ticket, the play screen's kicker and the heading of its slips, in capitals.</summary>
-        public const string DuelTitle = "DUEL";
+        public static string DuelTitle => Say("DUEL");
 
         /// <summary>Beside it on the play screen's plate.</summary>
-        public const string DuelOneTry = "ONE TRY";
+        public static string DuelOneTry => Say("ONE TRY");
 
         /// <summary>The pages' titles, beside their way back; the page where a code is typed has <see cref="EnterACode"/>.</summary>
-        public const string DuelsHeading = "DUELS";
+        public static string DuelsHeading => Say("DUELS");
 
-        public const string FriendDuelHeading = "FRIEND DUEL";
+        public static string FriendDuelHeading => Say("FRIEND DUEL");
 
-        public const string RatingBoardHeading = "RATING BOARD";
+        public static string RatingBoardHeading => Say("RATING BOARD");
 
         /// <summary>Over the player's rating, and under it while it carries a question mark.</summary>
-        public const string DuelYourRating = "YOUR RATING";
+        public static string DuelYourRating => Say("YOUR RATING");
 
-        public const string DuelRatingSettles = "The ? goes when your rating settles.";
+        public static string DuelRatingSettles => Say("The ? goes when your rating settles.");
 
         /// <summary>The words after the counts of the player's duels.</summary>
-        public const string DuelsWon = "WON";
+        public static string DuelsWon => Say("WON");
 
-        public const string DuelsDrawn = "DRAWN";
+        public static string DuelsDrawn => Say("DRAWN");
 
-        public const string DuelsLost = "LOST";
+        public static string DuelsLost => Say("LOST");
 
         /// <summary>The duels' page's plate, and what a duel is, under it.</summary>
-        public const string DuelStart = "START A DUEL";
+        public static string DuelStart => Say("START A DUEL");
 
-        public const string DuelInShort = "Same lot, one try each. Fewest bays wins.";
+        public static string DuelInShort => Say("Same lot, one try each. Fewest bays wins.");
 
         /// <summary>Over the rating while a try is open: the two parts of one line, each kept whole.</summary>
-        public const string DuelTryOpenStart = "YOUR TRY";
+        internal static ReadOnlyArray<string> DuelTryOpenLines => SayLines("YOUR TRY\nIS OPEN");
 
-        public const string DuelTryOpenEnd = "IS OPEN";
+        /// <summary>Over the rating while the record of a try waits for a connection, in two parts too; and once its day is over.</summary>
+        internal static ReadOnlyArray<string> DuelTryNotSentLines => SayLines("YOUR TRY\nIS NOT SENT");
 
-        /// <summary>Over the rating while the record of a try waits for a connection, after the first of the two parts above; and once its day is over.</summary>
-        public const string DuelTryUnsentEnd = "IS NOT SENT";
-
-        public const string DuelTryDayOver = "Its day is over.";
+        public static string DuelTryDayOver => Say("Its day is over.");
 
         /// <summary>The page's three other plates, each on two lines.</summary>
-        public const string PlayAFriendTop = "PLAY A";
+        internal static ReadOnlyArray<string> PlayAFriendLines => SayLines("PLAY A\nFRIEND");
 
-        public const string PlayAFriendBottom = "FRIEND";
+        internal static ReadOnlyArray<string> EnterACodeLines => SayLines("ENTER\nA CODE");
 
-        public const string EnterACodeTop = "ENTER";
-
-        public const string EnterACodeBottom = "A CODE";
-
-        public const string RatingBoardTop = "RATING";
-
-        public const string RatingBoardBottom = "BOARD";
+        internal static ReadOnlyArray<string> RatingBoardLines => SayLines("RATING\nBOARD");
 
         /// <summary>Over the three places for results that wait.</summary>
-        public const string DuelsWaiting = "WAITING FOR A RIVAL";
+        public static string DuelsWaiting => Say("WAITING FOR A RIVAL");
 
         /// <summary>In place of the day on a friend duel that waits, and of the rating's change on one that is over.</summary>
-        public const string DuelFriend = "FRIEND";
+        public static string DuelFriend => Say("FRIEND");
 
         /// <summary>Over the duels that are over, and in their place before the first.</summary>
-        public const string DuelResults = "RESULTS";
+        public static string DuelResults => Say("RESULTS");
 
-        public const string NoDuelsYet = "No duels yet.";
+        public static string NoDuelsYet => Say("No duels yet.");
 
         /// <summary>How a duel in the list ended for the player, and the word between its two halves.</summary>
-        public const string DuelWon = "WON";
+        public static string DuelWon => Say("WON");
 
-        public const string DuelDrew = "DREW";
+        public static string DuelDrew => Say("DREW");
 
-        public const string DuelLost = "LOST";
+        public static string DuelLost => Say("LOST");
 
-        public const string DuelTo = "TO";
+        public static string DuelTo => Say("TO");
 
         /// <summary>In place of the bays of a try that did not solve the lot, or was never sent, on two lines.</summary>
-        public const string TryNot = "NOT";
+        internal static ReadOnlyArray<string> TryNotSolvedLines => SayLines("NOT\nSOLVED");
 
-        public const string TryNotSolved = "SOLVED";
-
-        public const string TryNotSent = "SENT";
+        internal static ReadOnlyArray<string> TryNotSentLines => SayLines("NOT\nSENT");
 
         /// <summary>In place of the name of an opponent who has left the game, or whom the server took out of the results.</summary>
-        public const string RemovedTop = "A removed";
-
-        public const string RemovedBottom = "player";
+        internal static ReadOnlyArray<string> RemovedPlayerLines => SayLines("A removed\nplayer");
 
         /// <summary>A duel that ended without a result: nobody took the player's, or the opponent left the game.</summary>
-        public const string NoRival = "NO RIVAL";
+        public static string NoRival => Say("NO RIVAL");
 
-        public const string DuelCalledOff = "CALLED OFF";
+        public static string DuelCalledOff => Say("CALLED OFF");
 
         /// <summary>The slip when three results wait and no rival's does: its heading, its two parts of one sentence and its lines.</summary>
-        public const string ThreeWait = "3 OF 3 WAIT";
+        public static string ThreeWait => Say("3 OF 3 WAIT");
 
-        public const string NoRivalStart = "No rival is waiting";
+        internal static ReadOnlyArray<string> NoRivalLines => SayLines("No rival is waiting\nright now.");
 
-        public const string RightNowEnd = "right now.";
+        public static string ThreeStillWait => Say("Your three results still wait for one.");
 
-        public const string ThreeStillWait = "Your three results still wait for one.";
-
-        public const string TryAgainLater = "Try again later.";
+        public static string TryAgainLater => Say("Try again later.");
 
         /// <summary>The way to type a friend's code, and the title of the page where it is typed.</summary>
-        public const string EnterACode = "ENTER A CODE";
+        public static string EnterACode => Say("ENTER A CODE");
 
         /// <summary>The same slip for a new duel with a friend.</summary>
-        public const string ThreeWaitStart = "Three results";
+        internal static ReadOnlyArray<string> ThreeWaitLines => SayLines("Three results\nwait already.");
 
-        public const string ThreeWaitEnd = "wait already.";
-
-        public const string FriendCodeStillWorks = "A friend's code still works.";
+        public static string FriendCodeStillWorks => Say("A friend's code still works.");
 
         /// <summary>The slip when the game has no lot for a new duel.</summary>
-        public const string NoDuelLotStart = "No lot is ready";
+        internal static ReadOnlyArray<string> NoDuelLotLines => SayLines("No lot is ready\nright now.");
 
         /// <summary>The slip when no answer came to the player who wants to duel, and when none came with the rating board.</summary>
-        public const string DuelNeeds = "A duel needs";
+        internal static ReadOnlyArray<string> DuelNeedsTheInternet => SayLines("A duel needs\nthe internet.");
 
-        public const string RatingBoardNeeds = "The board needs";
+        internal static ReadOnlyArray<string> RatingBoardNeedsTheInternet => SayLines("The board needs\nthe internet.");
 
         /// <summary>The slip over a try the server did not take, and has no such duel of.</summary>
-        public const string DuelNotCountedStart = "This duel could";
-
-        public const string DuelNotCountedEnd = "not be counted.";
+        internal static ReadOnlyArray<string> DuelNotCountedLines => SayLines("This duel could\nnot be counted.");
 
         /// <summary>Before the player's own try in a friend duel: the tarp's words over the code's wells, a line each, and what comes.</summary>
-        public const string YouPlayFirstTop = "YOU";
+        internal static ReadOnlyArray<string> YouPlayFirstLines => SayLines("YOU\nPLAY\nFIRST");
 
-        public const string YouPlayFirstMiddle = "PLAY";
+        public static string ThenACode => Say("Then you get a code for one friend.");
 
-        public const string YouPlayFirstBottom = "FIRST";
+        public static string TheyPlayTheSame => Say("They play the same lot.");
 
-        public const string ThenACode = "Then you get a code for one friend.";
+        public static string OneTryEach => Say("One try each.");
 
-        public const string TheyPlayTheSame = "They play the same lot.";
+        public static string FewestBaysWins => Say("Fewest bays wins.");
 
-        public const string OneTryEach = "One try each.";
-
-        public const string FewestBaysWins = "Fewest bays wins.";
-
-        public const string FriendDuelsKeepRating = "Friend duels do not change your rating.";
+        public static string FriendDuelsKeepRating => Say("Friend duels do not change your rating.");
 
         /// <summary>The code to send: over it, what it is good for, what the friend does with it, and the plates.</summary>
-        public const string SendThisCode = "SEND THEM THIS CODE";
+        public static string SendThisCode => Say("SEND THEM THIS CODE");
 
-        public const string CodeForOneFriend = "For one friend, for 7 days.";
+        public static string CodeForOneFriend => Say("For one friend, for 7 days.");
 
-        public const string TheyTapEnterACode = "They open DUELS and tap ENTER A CODE.";
+        public static string TheyTapEnterACode => Say("They open DUELS and tap ENTER A CODE.");
 
-        public const string FriendSeesItAfter = "Your friend sees it after their own try.";
+        public static string FriendSeesItAfter => Say("Your friend sees it after their own try.");
 
-        public const string ShareCode = "SHARE";
+        public static string ShareCode => Say("SHARE");
 
-        public const string CopyCode = "COPY";
+        public static string CopyCode => Say("COPY");
 
-        public const string CodeCopied = "COPIED";
+        public static string CodeCopied => Say("COPIED");
 
         /// <summary>Once the player's own try is in: the parts of one line that stay whole.</summary>
-        public const string YourTryIsInStart = "YOUR TRY";
-
-        public const string YourTryIsInEnd = "IS IN";
+        internal static ReadOnlyArray<string> YourTryIsInLines => SayLines("YOUR TRY\nIS IN");
 
         /// <summary>Where a friend's code is typed.</summary>
-        public const string TypeTheCode = "The 8 letters and numbers your friend sent.";
+        public static string TypeTheCode => Say("The 8 letters and numbers your friend sent.");
 
-        public const string PasteCode = "PASTE";
+        public static string PasteCode => Say("PASTE");
 
         /// <summary>Why a code opens no duel: the stamp over the wells, and the sentence.</summary>
-        public const string CodeUsed = "ALREADY USED";
+        public static string CodeUsed => Say("ALREADY USED");
 
-        public const string CodeUsedWhy = "This code is already used. Ask for a new one.";
+        public static string CodeUsedWhy => Say("This code is already used. Ask for a new one.");
 
-        public const string CodeUnknown = "NO SUCH CODE";
+        public static string CodeUnknown => Say("NO SUCH CODE");
 
-        public const string CodeUnknownWhy = "No duel has this code. Check it with your friend.";
+        public static string CodeUnknownWhy => Say("No duel has this code. Check it with your friend.");
 
-        public const string CodeYourOwn = "YOUR OWN";
+        public static string CodeYourOwn => Say("YOUR OWN");
 
-        public const string CodeYourOwnWhy = "This is your own code. Send it to a friend.";
+        public static string CodeYourOwnWhy => Say("This is your own code. Send it to a friend.");
 
-        public const string CodeEnded = "ENDED";
+        public static string CodeEnded => Say("ENDED");
 
-        public const string CodeEndedWhy = "This code has ended. Ask for a new one.";
+        public static string CodeEndedWhy => Say("This code has ended. Ask for a new one.");
 
         /// <summary>A duel's own page: over the rating's change, the stamps, and the plates.</summary>
-        public const string DuelRating = "RATING";
+        public static string DuelRating => Say("RATING");
 
-        public const string YouWon = "YOU WON";
+        public static string YouWon => Say("YOU WON");
 
-        public const string YouLost = "YOU LOST";
+        public static string YouLost => Say("YOU LOST");
 
-        public const string ADraw = "A DRAW";
+        public static string ADraw => Say("A DRAW");
 
-        public const string WatchYours = "WATCH YOURS";
+        public static string WatchYours => Say("WATCH YOURS");
 
-        public const string WatchTheirs = "WATCH THEIRS";
+        public static string WatchTheirs => Say("WATCH THEIRS");
 
-        public const string ReplaysStay = "Replays stay 30 days.";
+        public static string ReplaysStay => Say("Replays stay 30 days.");
 
         /// <summary>The page of a replay: the plate that plays it twice as fast, and its sheet of moves after a try given up before the first.</summary>
-        public const string TwiceAsFast = "2X";
+        public static string TwiceAsFast => Say("2X");
 
-        public const string NoPieceLeft = "No piece left the lot.";
+        public static string NoPieceLeft => Say("No piece left the lot.");
 
         /// <summary>The slips over it: no answer came with the try, or it is kept no more, under the slip's own heading.</summary>
-        public const string ReplayNeeds = "A replay needs";
+        internal static ReadOnlyArray<string> ReplayNeedsTheInternet => SayLines("A replay needs\nthe internet.");
 
-        public const string ReplayTitle = "REPLAY";
+        public static string ReplayTitle => Say("REPLAY");
 
-        public const string ReplayGoneStart = "This replay";
+        internal static ReadOnlyArray<string> ReplayGoneLines => SayLines("This replay\nis gone.");
 
-        public const string ReplayGoneEnd = "is gone.";
+        public static string NextDuel => Say("NEXT DUEL");
 
-        public const string NextDuel = "NEXT DUEL";
+        public static string StartAnother => Say("START ANOTHER");
 
-        public const string StartAnother = "START ANOTHER";
-
-        public const string DuelsPlate = "DUELS";
+        public static string DuelsPlate => Say("DUELS");
 
         /// <summary>In the free half beside the player's own while a rival is to come, or a friend is playing, and what happens then.</summary>
-        public const string ARival = "A RIVAL";
+        public static string ARival => Say("A RIVAL");
 
-        public const string YourFriend = "YOUR FRIEND";
+        public static string YourFriend => Say("YOUR FRIEND");
 
         /// <summary>The player's own try while its record has had no answer: the two parts of one line.</summary>
-        public const string NotSentStart = "NOT SENT";
-
-        public const string NotSentEnd = "YET";
+        internal static ReadOnlyArray<string> NotSentYetLines => SayLines("NOT SENT\nYET");
 
         /// <summary>Never meeting an opponent again: the word, the slip's lines, its other answer, and the word once it is kept.</summary>
-        public const string BlockWord = "BLOCK";
+        public static string BlockWord => Say("BLOCK");
 
-        public const string NeverPairedAgain = "You will never be paired again.";
+        public static string NeverPairedAgain => Say("You will never be paired again.");
 
-        public const string TheyAreNotTold = "They are not told.";
+        public static string TheyAreNotTold => Say("They are not told.");
 
-        public const string KeepWord = "KEEP";
+        public static string KeepWord => Say("KEEP");
 
-        public const string BlockedWord = "BLOCKED";
+        public static string BlockedWord => Say("BLOCKED");
 
-        public const string BlockingNeeds = "Blocking needs";
+        internal static ReadOnlyArray<string> BlockingNeedsTheInternet => SayLines("Blocking needs\nthe internet.");
 
         /// <summary>The ready-made lines (Q232): what stands in the free place for the player's, over the lines, and what one needs that had no answer.</summary>
-        internal const string SayIt = "SAY IT";
+        internal static string SayIt => Say("SAY IT");
 
-        internal const string OneLine = "One line.";
+        internal static string OneLine => Say("One line.");
 
-        internal const string SayingNeeds = "Saying it needs";
+        internal static ReadOnlyArray<string> SayingNeedsTheInternet => SayLines("Saying it needs\nthe internet.");
 
         /// <summary>The rating board: over its list, over the player's part of it, and what a place needs.</summary>
-        public const string TopHundred = "TOP 100";
+        public static string TopHundred => Say("TOP 100");
 
-        public const string AroundYou = "AROUND YOU";
+        public static string AroundYou => Say("AROUND YOU");
 
-        public const string OnlyTheTopHaveAPlace = "Only the top 100 have a place.";
+        public static string OnlyTheTopHaveAPlace => Say("Only the top 100 have a place.");
 
-        /// <summary>A board without a player on it: one sentence in the parts its lines are made of.</summary>
-        public const string NoOne = "No one";
+        /// <summary>A board without a player on it: one sentence, in the lines of a large window's paper and in those of a phone's.</summary>
+        internal static ReadOnlyArray<string> NoOneOnTheBoardInThree => SayLines("No one\nis on the\nboard yet.");
 
-        public const string IsOn = "is on";
-
-        public const string The = "the";
-
-        public const string BoardYet = "board yet.";
+        internal static ReadOnlyArray<string> NoOneOnTheBoardInTwo => SayLines("No one is on\nthe board yet.");
 
         /// <summary>In place of the player's part: a rating that has not settled, and a player who has not duelled for a week.</summary>
-        public const string StillSettling = "Your rating is still settling.";
+        public static string StillSettling => Say("Your rating is still settling.");
 
-        public const string PlayMoreRated = "Play more rated duels.";
+        public static string PlayMoreRated => Say("Play more rated duels.");
 
-        public const string BoardShowsTheLastWeek = "The board shows players who duelled in the last 7 days.";
+        public static string BoardShowsTheLastWeek => Say("The board shows players who duelled in the last 7 days.");
 
         /// <summary>Home's ticket for a player who has not been on the duels' page, in place of the rating, on two lines.</summary>
-        public const string SameLotTop = "SAME LOT,";
-
-        public const string SameLotBottom = "ONE TRY EACH";
+        internal static ReadOnlyArray<string> SameLotLines => SayLines("SAME LOT,\nONE TRY EACH");
 
         /// <summary>
         /// The sentences beside the player's half of a duel's ticket, where the design breaks each into its lines by hand: why a
         /// duel ended without a result, what is to come, and what a record that had no answer needs.
         /// </summary>
-        public static ReadOnlyArray<string> NobodyTookItLines { get; } = ReadOnlyArray.Of("Nobody took it", "in 7 days.");
+        public static ReadOnlyArray<string> NobodyTookItLines => SayLines("Nobody took it\nin 7 days.");
 
-        public static ReadOnlyArray<string> YourRivalLeftLines { get; } = ReadOnlyArray.Of("Your rival left", "the game.");
+        public static ReadOnlyArray<string> YourRivalLeftLines => SayLines("Your rival left\nthe game.");
 
-        public static ReadOnlyArray<string> RatingStaysLines { get; } = ReadOnlyArray.Of("Your rating", "does not change.");
+        public static ReadOnlyArray<string> RatingStaysLines => SayLines("Your rating\ndoes not change.");
 
-        public static ReadOnlyArray<string> WaitsForARivalLines { get; } = ReadOnlyArray.Of("It waits for", "a rival,", "for 7 days.");
+        public static ReadOnlyArray<string> WaitsForARivalLines => SayLines("It waits for\na rival,\nfor 7 days.");
 
-        public static ReadOnlyArray<string> FriendHasTheCodeLines { get; } = ReadOnlyArray.Of("Your friend has", "the code and", "one day to play.");
+        public static ReadOnlyArray<string> FriendHasTheCodeLines => SayLines("Your friend has\nthe code and\none day to play.");
 
-        public static ReadOnlyArray<string> ResultInDuelsLines { get; } = ReadOnlyArray.Of("You see the result", "in DUELS.");
+        public static ReadOnlyArray<string> ResultInDuelsLines => SayLines("You see the result\nin DUELS.");
 
-        public static ReadOnlyArray<string> SendingNeedsLines { get; } = ReadOnlyArray.Of("It needs", "the internet.");
+        public static ReadOnlyArray<string> SendingNeedsLines => SayLines("It needs\nthe internet.");
 
         /// <summary>The words of a rubber stamp once the server's answer takes a while, one under the other as a line's are: "ONE" "MOMENT".</summary>
-        internal static ReadOnlyArray<string> OneMomentLines { get; } = ReadOnlyArray.Of("ONE", "MOMENT");
+        internal static ReadOnlyArray<string> OneMomentLines => SayLines("ONE\nMOMENT");
 
         /// <summary>A rating before the server has given one.</summary>
         internal const string NoRatingYet = RatingUnsettledMark;
 
         private const string RatingUnsettledMark = "?";
 
-        /// <summary>After an opponent's name, when the player is asked whether to block them: "Copper Finch?"</summary>
-        internal const string QuestionMark = "?";
+        /// <summary>What the player is asked before they block an opponent: "Copper Finch?"</summary>
+        internal static string BlockAsked(string opponent) => Filled(BlockThem, opponent);
+
+        /// <summary>A question that is the opponent's name alone, under the heading <see cref="BlockWord"/>.</summary>
+        private static string BlockThem => Say("{0}?");
 
         /// <summary>Whom the player's line is for, over the lines: "FOR COPPER FINCH".</summary>
-        internal static string LineFor(string opponent) => "FOR " + Caps(opponent);
+        internal static string LineFor(string opponent) => Filled(ForThem, Caps(opponent));
+
+        /// <summary>{0} is the opponent's name in capitals.</summary>
+        private static string ForThem => Say("FOR {0}");
 
         /// <summary>The words of a ready-made line, one under the other as a stamp prints them: "THAT WAS" "TIGHT".</summary>
         internal static ReadOnlyArray<string> WordsOf(DuelLine line) => line switch
         {
-            DuelLine.WellPlayed => ReadOnlyArray.Of("WELL", "PLAYED"),
-            DuelLine.GoodDuel => ReadOnlyArray.Of("GOOD", "DUEL"),
-            DuelLine.ToughLot => ReadOnlyArray.Of("TOUGH", "LOT"),
-            DuelLine.ThatWasTight => ReadOnlyArray.Of("THAT WAS", "TIGHT"),
-            DuelLine.Thanks => ReadOnlyArray.Of("THANKS"),
-            DuelLine.AgainSoon => ReadOnlyArray.Of("AGAIN", "SOON"),
+            DuelLine.WellPlayed => LineWellPlayed,
+            DuelLine.GoodDuel => LineGoodDuel,
+            DuelLine.ToughLot => LineToughLot,
+            DuelLine.ThatWasTight => LineThatWasTight,
+            DuelLine.Thanks => LineThanks,
+            DuelLine.AgainSoon => LineAgainSoon,
             _ => throw new ArgumentOutOfRangeException(nameof(line), line, "There are no words for this line."),
         };
+
+        /// <summary>The ready-made lines a player can say to the other after a duel, each a rubber stamp on the duel's ticket.</summary>
+        private static ReadOnlyArray<string> LineWellPlayed => SayLines("WELL\nPLAYED");
+
+        private static ReadOnlyArray<string> LineGoodDuel => SayLines("GOOD\nDUEL");
+
+        private static ReadOnlyArray<string> LineToughLot => SayLines("TOUGH\nLOT");
+
+        private static ReadOnlyArray<string> LineThatWasTight => SayLines("THAT WAS\nTIGHT");
+
+        private static ReadOnlyArray<string> LineThanks => SayLines("THANKS");
+
+        private static ReadOnlyArray<string> LineAgainSoon => SayLines("AGAIN\nSOON");
 
         /// <summary>A rating as the game prints it, its thousands apart, with the mark of one that has not settled: "1,586", "1,662?".</summary>
         internal static string RatingOf(ShownRating rating) => RatingNumber(rating.Points) + (rating.IsProvisional ? RatingUnsettledMark : string.Empty);
@@ -348,53 +334,72 @@ namespace CoveredLot.Core
         internal static string DuelNumber(int value) => Number(value);
 
         /// <summary>The word beside a try's bays: "BAYS", and "BAY" for one.</summary>
-        internal static string BaysWord(int bays) => bays == 1 ? DailyBay : DailyBays;
+        internal static string BaysWord(int bays) => BaysAfterACount.For(bays);
+
+        /// <summary>The word alone, after a number of bays that stands large before it.</summary>
+        private static CountedText BaysAfterACount => SayCounted("BAY", "BAYS");
 
         /// <summary>How many of the places for waiting results are taken: "2 OF 3".</summary>
-        internal static string WaitingOf(int waiting) => Number(waiting) + " OF " + Number(DuelRules.MostWaiting);
+        internal static string WaitingOf(int waiting) => Filled(PlacesTaken, Number(waiting), Number(DuelRules.MostWaiting));
+
+        /// <summary>How many of the places for results that wait for a rival are taken, and how many there are.</summary>
+        private static string PlacesTaken => Say("{0} OF {1}");
 
         /// <summary>On home's ticket: "2 WAITING".</summary>
-        internal static string WaitingInShort(int waiting) => Number(waiting) + " WAITING";
+        internal static string WaitingInShort(int waiting) => ResultsWaiting.For(waiting, Number(waiting));
+
+        /// <summary>How many of the player's results wait for a rival.</summary>
+        private static CountedText ResultsWaiting => SayCounted("{0} WAITING", "{0} WAITING");
 
         /// <summary>On home's ticket: "1 NEW RESULT", "2 NEW RESULTS".</summary>
-        internal static string NewResults(int results) => Number(results) + (results == 1 ? " NEW RESULT" : " NEW RESULTS");
+        internal static string NewResults(int results) => ResultsNotSeen.For(results, Number(results));
+
+        /// <summary>How many duels have ended that the player has not looked at.</summary>
+        private static CountedText ResultsNotSeen => SayCounted("{0} NEW RESULT", "{0} NEW RESULTS");
 
         /// <summary>When an open try must be sent by, on the player's own clock: "Send it by" "tomorrow, 14:20."</summary>
-        internal static ReadOnlyArray<string> SendByLines(NearMoment due) =>
-            ReadOnlyArray.Of("Send it by", DayInASentence(due) + ", " + TimeOf(due.Moment) + ".");
+        internal static ReadOnlyArray<string> SendByLines(NearMoment due) => LinesOf(Filled(SendBy, DayInASentence(due), TimeOf(due.Moment)));
+
+        /// <summary>{0} is <see cref="TodayInASentence"/>, <see cref="TomorrowInASentence"/> or a weekday, and {1} the time.</summary>
+        private static string SendBy => Say("Send it by\n{0}, {1}.");
 
         /// <summary>A sentence of several lines where it stands on one.</summary>
-        internal static string InOneLine(ReadOnlyArray<string> lines) => string.Join(" ", lines);
+        internal static string InOneLine(ReadOnlyArray<string> lines) => string.Join(LanguageRules.BetweenWords(Language), lines);
 
         /// <summary>Since when a result waits: "TODAY", "YESTERDAY", then the weekday, "TUE".</summary>
         internal static string DayOf(NearMoment moment) => moment.DaysFromToday switch
         {
-            0 => "TODAY",
-            -1 => "YESTERDAY",
+            0 => Today,
+            -1 => Yesterday,
             _ => ShortNameOf(moment.Moment.Date.Weekday),
         };
 
+        /// <summary>Since when a result waits, in capitals.</summary>
+        private static string Today => Say("TODAY");
+
+        private static string Yesterday => Say("YESTERDAY");
+
         private static string DayInASentence(NearMoment moment) => moment.DaysFromToday switch
         {
-            0 => "today",
-            1 => "tomorrow",
-            _ => InASentence(moment.Moment.Date.Weekday),
+            0 => TodayInASentence,
+            1 => TomorrowInASentence,
+            _ => WeekdayInASentence(moment.Moment.Date.Weekday),
         };
 
-        /// <summary>A weekday as a sentence has it: "Thursday".</summary>
-        private static string InASentence(Weekday weekday)
-        {
-            string name = NameOf(weekday);
-            return name.Substring(0, 1) + name.Substring(1).ToLowerInvariant();
-        }
+        /// <summary>The days that <see cref="SendBy"/> says beside the weekdays.</summary>
+        private static string TodayInASentence => Say("today");
+
+        private static string TomorrowInASentence => Say("tomorrow");
 
         /// <summary>A code as its two groups are read out: "7KQ4 MXT9".</summary>
         internal static string CodeInGroups(FriendCode code) =>
             code.Text.Substring(0, CodeSoFar.GroupLength) + " " + code.Text.Substring(CodeSoFar.GroupLength);
 
         /// <summary>What a player sends a friend with a code; the page where codes are typed finds the code in it.</summary>
-        internal static string Invitation(FriendCode code) =>
-            "Duel me in Covered Lot! Open DUELS, tap ENTER A CODE and paste this: " + CodeInGroups(code);
+        internal static string Invitation(FriendCode code) => Filled(DuelMe, CodeInGroups(code));
+
+        /// <summary>It quotes <see cref="DuelsPlate"/> and <see cref="EnterACode"/>; {0} is the code.</summary>
+        private static string DuelMe => Say("Duel me in Covered Lot! Open DUELS, tap ENTER A CODE and paste this: {0}");
 
         /// <summary>The time of day on a 24-hour clock: "14:20", "09:05".</summary>
         private static string TimeOf(LocalMoment moment) => TwoDigits(moment.Hour) + ":" + TwoDigits(moment.Minute);

@@ -6,13 +6,14 @@ namespace CoveredLot.Core.Pictures
 {
     /// <summary>
     /// The level colours the screen can show (design section 8.1): colour ids 1 to 6, each with its swatch and its letter,
-    /// the letter the engine's level texts write for it (LotText.ColourLetters, R B Y G P O). A colour id can be up to 15,
-    /// but a level text has letters for 1 to 6 only, so every level the catalogue loads uses those six; any other id throws.
+    /// in English the one the engine's level texts write for it (LotText.ColourLetters, R B Y G P O). A colour id can be up to
+    /// 15, but a level text has letters for 1 to 6 only, so every level the catalogue loads uses those six; any other id throws.
     /// </summary>
     public static class Palette
     {
-        /// <summary>The colours the palette has: ids 1 to this.</summary>
-        private const int ColourCount = 6;
+        /// <summary>The swatches of the colour ids 1 to 6, in their order.</summary>
+        public static ReadOnlyArray<Swatch> Swatches { get; } =
+            ReadOnlyArray.Of(Swatch.Red, Swatch.Blue, Swatch.Yellow, Swatch.Green, Swatch.Pink, Swatch.Orange);
 
         /// <summary>The swatch of a level colour.</summary>
         /// <exception cref="ArgumentOutOfRangeException">The colour id is not 1 to 6.</exception>
@@ -39,17 +40,17 @@ namespace CoveredLot.Core.Pictures
             _ => throw new ArgumentOutOfRangeException(nameof(swatch), "The palette has no mark for this swatch."),
         };
 
-        /// <summary>The letter of a level colour, as the level texts and the screen write it: "R" for colour id 1.</summary>
+        /// <summary>The letter of a level colour, as the tags and the screen write it: "R" for colour id 1.</summary>
         /// <exception cref="ArgumentOutOfRangeException">The colour id is not 1 to 6.</exception>
         public static string LetterOf(ColourId colour)
         {
             // default(ColourId) skips the engine's constructor and has the value 0, which names no colour.
-            if (colour.Value < ColourId.MinValue || colour.Value > ColourCount)
+            if (colour.Value < ColourId.MinValue || colour.Value > Swatches.Count)
             {
                 throw new ArgumentOutOfRangeException(nameof(colour), "The palette has letters for the colour ids 1 to 6 only.");
             }
 
-            return LotText.ColourLetters.Substring(colour.Value - 1, 1);
+            return Copy.ColourLetters.Substring(colour.Value - 1, 1);
         }
     }
 }

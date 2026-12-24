@@ -271,8 +271,8 @@ namespace CoveredLot.Core.Pictures
 
             /// <summary>What the board's paper says while nobody is on it, in the lines this window breaks it into: "No one is on", "the board yet."</summary>
             public static ReadOnlyArray<string> NoOneOn(TicketForm form) => IsLarge(form)
-                ? ReadOnlyArray.Of(Copy.NoOne, Copy.IsOn + " " + Copy.The, Copy.BoardYet)
-                : ReadOnlyArray.Of(Copy.NoOne + " " + Copy.IsOn, Copy.The + " " + Copy.BoardYet);
+                ? Copy.NoOneOnTheBoardInThree
+                : Copy.NoOneOnTheBoardInTwo;
 
             private static bool IsLarge(TicketForm form) => form switch
             {

@@ -15,8 +15,6 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The first figure of two digits, which leaves its unit less of the line.</summary>
         private const int TwoDigits = 10;
 
-        private static readonly SlipPlate Back = new(SlipAct.Back, SlipPlateLook.Plain, Copy.Caps(Copy.Back));
-
         private LivesCardPicture(string heading, int figure, string unit, int held, ReadOnlyArray<ReadOnlyArray<string>> sentences, params SlipPlate[] plates)
         {
             Heading = heading;
@@ -56,12 +54,12 @@ namespace CoveredLot.Core.Pictures
                 none.MinutesToNext,
                 Copy.MinutesUnit,
                 held: 0,
-                ReadOnlyArray.Of(ReadOnlyArray.Of(Copy.OneComesBack, Copy.EverySoManyMinutes), ReadOnlyArray.Of(Copy.NeedNoLifeStart, Copy.NeedNoLifeEnd)),
+                ReadOnlyArray.Of(Copy.OneComesBackLines, Copy.NeedNoLifeLines),
                 WaysOn(none.OffersAnAd)),
             LivesCard.SomeHeld some => new LivesCardPicture(
                 Copy.LivesYouHave,
                 some.Held,
-                some.Held == 1 ? Copy.LifeUnit : Copy.LivesUnit,
+                Copy.LivesUnit(some.Held),
                 some.Held,
                 ReadOnlyArray.Of(ReadOnlyArray.Of(Copy.WhatTakesALife)),
                 new SlipPlate(SlipAct.PlayTheLevel, SlipPlateLook.Main, Copy.Caps(Copy.Play), Drawing.Icon.Play, Copy.PlayLine(some.Level)),
@@ -76,6 +74,8 @@ namespace CoveredLot.Core.Pictures
         private static SlipPlate[] WaysOn(bool offersAnAd) => offersAnAd
             ? new[] { new SlipPlate(SlipAct.WatchForALife, SlipPlateLook.Main, Copy.WatchForALife), DailyLot(SlipPlateLook.Plain), Back }
             : new[] { DailyLot(SlipPlateLook.Main), Back };
+
+        private static SlipPlate Back => new(SlipAct.Back, SlipPlateLook.Plain, Copy.Caps(Copy.Back));
 
         private static SlipPlate DailyLot(SlipPlateLook look) => new(SlipAct.GoToTheDailyLot, look, Copy.DailyTitle);
     }

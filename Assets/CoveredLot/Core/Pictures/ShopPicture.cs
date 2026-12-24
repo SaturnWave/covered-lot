@@ -53,9 +53,9 @@ namespace CoveredLot.Core.Pictures
             Badge = offer == StarterPackOffer.New ? Option.Some(Copy.NewBadge) : Option.None<string>();
         }
 
-        public string Top { get; } = Copy.StarterPackTop;
+        public string Top { get; } = Copy.StarterPackLines[0];
 
-        public string Bottom { get; } = Copy.StarterPackBottom;
+        public string Bottom { get; } = Copy.StarterPackLines[1];
 
         /// <summary>"1,200 GOLD AND THE SLATE SKIN"</summary>
         public string Holds { get; } = Copy.StarterPackHolds(ShopGold.In(StoreProduct.StarterPack));
@@ -121,9 +121,6 @@ namespace CoveredLot.Core.Pictures
         /// <summary>One closed tarp over all of them, with the reason painted on it: the player cannot buy for money.</summary>
         public sealed class Covered : ShopGoodsPicture
         {
-            private static readonly ReadOnlyArray<string> ThreeLines = ReadOnlyArray.Of(Copy.MoneyOffTop, Copy.MoneyOffMiddle, Copy.MoneyOffBottom);
-            private static readonly ReadOnlyArray<string> TwoLines = ReadOnlyArray.Of(Copy.MoneyOffTop + " " + Copy.MoneyOffMiddle, Copy.MoneyOffBottom);
-
             internal Covered()
             {
             }
@@ -134,7 +131,7 @@ namespace CoveredLot.Core.Pictures
             public ReadOnlyArray<ReadOnlyArray<int>> Piles { get; } = ReadOnlyArray.CopyOf(ShopGold.Packs.Select(GoldPackPicture.StacksOf));
 
             /// <summary>The lines painted on it: a tablet held upright has the width for two.</summary>
-            public static ReadOnlyArray<string> LinesOn(TicketForm form) => form == TicketForm.Tall ? TwoLines : ThreeLines;
+            public static ReadOnlyArray<string> LinesOn(TicketForm form) => form == TicketForm.Tall ? Copy.MoneyOffInTwo : Copy.MoneyOffInThree;
         }
 
         /// <summary>Their place, empty while the store is asked; the words come only when it takes a while.</summary>
@@ -150,9 +147,6 @@ namespace CoveredLot.Core.Pictures
         /// <summary>Their place, empty because the store did not answer.</summary>
         public sealed class Missing : ShopGoodsPicture
         {
-            private static readonly ReadOnlyArray<string> TwoLines = ReadOnlyArray.Of(Copy.StoreSilentTop, Copy.StoreSilentBottom);
-            private static readonly ReadOnlyArray<string> ThreeLines = ReadOnlyArray.Of(Copy.StoreSilentFirst, Copy.StoreSilentSecond, Copy.StoreSilentThird);
-
             internal Missing()
             {
             }
@@ -160,7 +154,7 @@ namespace CoveredLot.Core.Pictures
             public string TryAgain { get; } = Copy.TryAgain;
 
             /// <summary>What happened, one line to a row of the empty place.</summary>
-            public static ReadOnlyArray<string> LinesOn(TicketForm form) => form is TicketForm.Square or TicketForm.Wide ? ThreeLines : TwoLines;
+            public static ReadOnlyArray<string> LinesOn(TicketForm form) => form is TicketForm.Square or TicketForm.Wide ? Copy.StoreSilentInThree : Copy.StoreSilentInTwo;
         }
 
         public sealed class OnSale : ShopGoodsPicture

@@ -171,7 +171,7 @@ namespace CoveredLot.Client.Paper
         {
             VisualElement par = Classed.Box(StyleNames.DailyPair, PaperText.Caption(unsolved.ParWord), PaperText.Figure(unsolved.Par));
             par.AddToClassList(StyleNames.DailyPar);
-            VisualElement left = PaperText.Lines(StyleNames.DailyCounts, WhatIsLeftInLines(unsolved));
+            VisualElement left = PaperText.Lines(StyleNames.DailyCounts, DailyFacePicture.NotSolved.LaterEarnsOn(_form));
             if (HangsInOneColumn)
             {
                 stub.Add(left);
@@ -181,14 +181,6 @@ namespace CoveredLot.Client.Paper
 
             stub.Add(Classed.Box(StyleNames.DailyAside, par, left));
         }
-
-        /// <summary>The sentence's three parts, each on a line on a square window; the last two on one on a wide one; and all on one on the hanging ticket.</summary>
-        private string[] WhatIsLeftInLines(DailyFacePicture.NotSolved unsolved) => _form switch
-        {
-            TicketForm.Square => new[] { unsolved.LaterEarnsStart, unsolved.LaterEarnsDay, unsolved.LaterEarnsGold },
-            TicketForm.Wide => new[] { unsolved.LaterEarnsStart, unsolved.LaterEarnsDay + " " + unsolved.LaterEarnsGold },
-            _ => new[] { unsolved.LaterEarnsStart + " " + unsolved.LaterEarnsDay + " " + unsolved.LaterEarnsGold },
-        };
 
         private void AddEveryone(VisualElement middle, EveryonePicture everyone)
         {
