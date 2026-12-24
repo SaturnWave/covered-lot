@@ -15,6 +15,7 @@
 #     and nothing else (Q199); and tools/check-permissions.sh: the bundle asks Android for no permission but AndroidX's
 #     own, INTERNET above all, which ReleaseBuild takes out (Q200), and, with --billing, but those of Google Play's
 #     billing;
+#   - tools/check-notices.sh: the notices it carries of others' software name every Android library in it (P15 item 10);
 #   - the bundle holds the native libraries' debug symbols (ReleaseBuild asks Unity for their symbol table), from which
 #     Play names the functions of a native crash or ANR in Android vitals;
 #   - the native libraries are for arm64-v8a alone, and each LOAD segment of each is aligned to 16 KB or more (Play's page
@@ -408,6 +409,15 @@ if MSYS_NO_PATHCONV=1 "$java" -jar "$bundletool" build-apks --mode=universal --b
   fi
 else
   fail_check "bundletool built no universal APK, so the backup, the orientation, the shared picture and the permissions went unchecked (Q131, Q176, Q199, Q200): $(grep -a -v '^INFO: ' "$WORK/build-apks.txt" | tr -d '\r' | head -n 2 | tr '\n' ' ')"
+fi
+# P15 item 10: tools/check-notices.sh, with the same meaning of its exit codes. It reads the bundle itself, whose metadata
+# names its libraries.
+notices_status=0
+notices_problem="$(tools/check-notices.sh "$unsigned")" || notices_status=$?
+if [ "$notices_status" -eq 1 ]; then
+  fail_check "the bundle does not carry the notices of all others' software in it: $notices_problem"
+elif [ "$notices_status" -ne 0 ]; then
+  fail_check "the bundle's notices went unchecked: $notices_problem"
 fi
 bundle_files="$(unzip -Z1 "$unsigned")" || fail_check "unzip could not list the bundle's files"
 # The native libraries' debug symbols, which bundletool keeps in the bundle's metadata for Play alone: no phone gets them.

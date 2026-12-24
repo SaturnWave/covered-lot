@@ -548,6 +548,14 @@ the build gets as `GooglePlayKey`. Such a bundle asks for the permission to sell
 library does, for the network; `tools/check-permissions.sh` refuses both in any other. The Play
 Console lets the products be made only once a track has had a bundle with the billing.
 
+Every build carries what the licences of others' software in it ask for, as files in
+`StreamingAssets/Licences`: the font's, the icons', and `Third-party-notices.txt` (P15 item 10) for
+the Android libraries, which are all under the Apache License 2.0, and for what Unity's packages
+bring along. `tools/gather-notices.sh` writes that file from `tools/notices/` and the packages in
+Unity's cache. `ThirdPartyNoticesTests` fails when a package's version changes without it, and the
+release script refuses a bundle with an Android library that the notices do not name
+(`tools/check-notices.sh`, which reads the list Gradle keeps in the bundle).
+
 The version name is the build the play data is sent under. `tools/play-versions.txt` lists the
 bundles Play has had: the script refuses a bundle for Play whose version code is not higher than all
 of theirs, or whose name one of them has, before the build (P15 item 9). In the closed test the
