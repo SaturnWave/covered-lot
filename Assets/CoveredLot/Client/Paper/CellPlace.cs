@@ -2,21 +2,21 @@ using UnityEngine;
 
 namespace CoveredLot.Client.Paper
 {
-    /// <summary>Where a piece is drawn whose shapes are given in cells about its middle: that middle, and how large a cell is.</summary>
+    /// <summary>Where shapes given in cells are drawn: the point they are counted from, a piece's middle or a lot's corner, and how large a cell is.</summary>
     internal readonly struct CellPlace
     {
-        private readonly Vector2 _middle;
+        private readonly Vector2 _origin;
 
-        public CellPlace(Vector2 middle, float cell)
+        public CellPlace(Vector2 origin, float cell)
         {
-            _middle = middle;
+            _origin = origin;
             Cell = cell;
         }
 
         /// <summary>A cell's side, in units.</summary>
         public float Cell { get; }
 
-        public Vector2 At(Vector2 point) => _middle + (point * Cell);
+        public Vector2 At(Vector2 point) => _origin + (point * Cell);
 
         public Vector2[] Of(Vector2[] shape)
         {

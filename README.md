@@ -343,7 +343,8 @@ asks, and what that build shows in place of an ad.
 with no ad left and with a life back; and a covered level with the card that teaches Insight, with
 what INSIGHT answers while it can lift no cover, and with the ticket on its win's card. It makes the
 stats' too (`StatsSamples`): the design's player's, a new one's and one's who has solved no day yet,
-with the settings that lead to them; the card of each ground that days at the Daily Lot give
+with the settings that lead to them; the settings' foot, the slips about the online data over it and
+the credits (`AccountSamples`); the card of each ground that days at the Daily Lot give
 (`PrizeSamples`); the card of each fail that something can still save (`FailSamples`); and the card
 for each kind of tag (`NewTagSamples`).
 
@@ -588,33 +589,48 @@ While it is a blank, no card takes a press.
 ### The settings
 
 The design gives three settings (U18) in its settings panel and draws no screen for them, so
-`SettingsView` builds one from the rules' bar, the levels' heading and the design's plates, plain
-until the user designs it (Q128). SETTINGS on the owner's list and on the home bar opens it, and
-Back closes it. It is the place a tester's tag and Test data share (Q170): everything under its bar
-scrolls, so that a display as short as a folding phone's inner screen reaches all of it while Back
-stays in view; for a tester, the tag comes first, the code and the form; then SOUND and MUSIC, each
-OFF or ON (P15 item 3, below); SLIDE BY, DRAG or TAP, how a piece is sent out; MOTION SPEED, SLOWER
-and FASTER with the speed between them in percent of the design's, from 25 to 150 in steps of 5, a
-step faded where the speed can go no further; and REDUCE MOTION, OFF or ON. With it on, each motion
-lasts at most 120 ms, pages, cards, toasts and the mark sheet fade where they stand, a piece fades
-out and in at its bay instead of flying there, and nothing shakes, nudges or goes past its place and
-back, while what the player looks at or reads stays as long as ever. Until the player picks one of
-the two it is as their phone is set, ON where Android's Remove animations is on (`PhoneMotion`),
-which the game asks as it starts and each time it gains the focus. A player who knows the Daily Lot
-has two more under them: DAILY STREAK (Q103), whose OFF leaves the Daily Lot's page the days solved
-and the best streak alone, and LEAGUE (Q190), once they have been told how it works. The Daily Lot's
-data and the league's keep these two, not the save. With the play data, TEST DATA follows them and
-opens Test data (above), whose Back returns to the settings. A picked choice is cream with a tick,
-the other dark. A press changes its setting at once, and the save keeps it (Q169); a new player
-starts with both sounds ON, DRAG, 100% and their phone's motion, and starting over and switching
-packs keep the settings. As the prototype's settings reach its play and home stages, they set how
-the play screen sends a piece out and the speed of the level's clock and the home screen's demo's,
-from the launch on. The screens' changes, the play screen's cards and toasts and the home screen's
-own two motions, the LOT plate's nudge and PLAY's pulse, keep the design's timing at any speed; with
-REDUCE MOTION on, those two stand still, and so does the outline round the covers that Insight can
-lift, which otherwise pulses until the player has picked one. The play screen offers no way to the
-settings. The words are plain ones for the greybox (`SettingsCopy`), the speed in percent and its
-steps in words, as every string the game shows is printable ASCII; P15 settles them.
+`SettingsView` builds one from the rules' bar, the levels' heading and the design's plates (Q128).
+SETTINGS on the owner's list and on the home bar opens it, and Back closes it. It is the place a
+tester's tag and Test data share (Q170): everything under its bar scrolls, so that a display as
+short as a folding phone's inner screen reaches all of it while Back stays in view; for a tester,
+the tag comes first, the code and the form; then SOUND and MUSIC, each OFF or ON (P15 item 3,
+below); SLIDE BY, DRAG or TAP, how a piece is sent out; MOTION SPEED, SLOWER and FASTER with the
+speed between them in percent of the design's, from 25 to 150 in steps of 5, a step faded where the
+speed can go no further; and REDUCE MOTION, OFF or ON. With it on, each motion lasts at most 120 ms,
+pages, cards, toasts and the mark sheet fade where they stand, a piece fades out and in at its bay
+instead of flying there, and nothing shakes, nudges or goes past its place and back, while what the
+player looks at or reads stays as long as ever. Until the player picks one of the two it is as their
+phone is set, ON where Android's Remove animations is on (`PhoneMotion`), which the game asks as it
+starts and each time it gains the focus. A player who knows the Daily Lot has two more under them:
+DAILY STREAK (Q103), whose OFF leaves the Daily Lot's page the days solved and the best streak
+alone, and LEAGUE (Q190), once they have been told how it works. The Daily Lot's data and the
+league's keep these two, not the save. With the play data, TEST DATA follows them and opens Test
+data (above), whose Back returns to the settings. A picked choice is cream with a tick, the other
+dark. A press changes its setting at once, and the save keeps it (Q169); a new player starts with
+both sounds ON, DRAG, 100% and their phone's motion, and starting over and switching packs keep the
+settings. As the prototype's settings reach its play and home stages, they set how the play screen
+sends a piece out and the speed of the level's clock and the home screen's demo's, from the launch
+on. The screens' changes, the play screen's cards and toasts and the home screen's own two motions,
+the LOT plate's nudge and PLAY's pulse, keep the design's timing at any speed; with REDUCE MOTION
+on, those two stand still, and so does the outline round the covers that Insight can lift, which
+otherwise pulses until the player has picked one. The play screen offers no way to the settings. The
+words are plain ones for the greybox (`SettingsCopy`), the speed in percent and its steps in words,
+as every string the game shows is printable ASCII; P15 settles them.
+
+Under all that, and apart from it, lies what opens something else (`SettingsFoot`, Q234): PRIVACY
+POLICY, once the policy has an address (Q200); DELETE IT, under YOUR ONLINE DATA, while the player
+has an account online; HELP, which opens the rules, and CREDITS (`CreditsView`): who made the game,
+and whose type and icons it has, whose licences lie in `Assets/StreamingAssets/Licences`. The last
+line has the version and the player's code, by which an account is found whose player asks for its
+deletion outside the game (Q115). On an inner screen held upright the first two stand beside each
+other, one in each half, so that neither lies on the fold.
+
+DELETE IT opens a slip (`OnlineDataSlipView`), a ticket whose one stub has what the servers hold of
+the player, the league, the duels and the days, and the other what stays on the phone. It asks
+first, with that stub torn off, and its red plate keeps the data. Once DELETE IT there is pressed,
+nothing takes a press until the servers have answered, Android's Back neither, as a deletion on its
+way can't be called back; then the stub is gone, or, without an answer, whole again, with TRY AGAIN,
+which goes on where the deletion stopped. So far the owner's development build alone has an account.
 
 ### The sounds
 
@@ -1590,12 +1606,21 @@ tests check:
   150 percent the step that can go no further is faded, and a press on it or on a picked choice
   keeps nothing; every plate and the speed lie whole inside the column, a row apart, each as wide as
   its words need, in a release and in a development build, and so do a tester's tag over them and
-  TEST DATA under them; on a display 360 x 373 units the settings scroll to their end, where TEST
-  DATA takes a press, with Back in view; the play screen offers no way to the settings; and settings
+  TEST DATA under them; on a display 360 x 373 units the settings scroll to TEST DATA, which then
+  takes a press, with Back in view; the play screen offers no way to the settings; and settings
   a script changes before a fresh install's code, as the bot does as a leg begins, reach the play
   screen and the clocks at once, and the first save keeps them; on a phone without animations REDUCE
   MOTION shows ON and the clocks follow, with nothing kept, until the player turns it off, whatever
   the phone is set to then;
+- the settings' foot (`SettingsFootTests`), over `AccountSamples`: its words, and for a player with
+  nothing online no deletion and no code; PRIVACY POLICY opens its address; HELP opens the rules and
+  CREDITS the credits, whose plate and Android's Back lead to the settings again; the slip asks
+  before the servers are asked, KEEP IT puts it away, and once DELETE IT is pressed neither KEEP IT
+  nor Back does anything until the answer comes, while the plate says ONE MOMENT after a while; once
+  all is gone the foot has no code and no deletion any more; without an answer TRY AGAIN asks again
+  and Back puts the slip away; the foot, each slip, a plate that waits and the credits lie whole in
+  every window and on a phone with bars at both ends, no plate on the words of its ticket and the
+  credits' lot on none; and an inner screen's fold runs along a tear line of the credits;
 - reduced motion (`ReducedMotionTests`), each time beside full motion, where the same thing travels:
   a page only fades in and the one before it out, a toast shows as long as ever and fades where it
   stands, the fail card, the win card and the mark sheet fade in their places, the stars of a win

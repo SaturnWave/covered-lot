@@ -36,7 +36,7 @@ namespace CoveredLot.Core.Tests
     /// InvalidReason), the sets that the pictures and the copy switch over (Facing, AheadRelation, LotClue, and the
     /// debug overlay's DeductionRung and FailCause), and Core's own. The enums are pinned with their values, the
     /// engine's of which grow only at the end, and Core's own TileMark, Refusal, DailyRefusal, DailyEnd, DailyMark,
-    /// DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook, LeagueKind, LeagueBand,
+    /// DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook, ServersStub, LeagueKind, LeagueBand,
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay, DuelEndedAct,
     /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseState, StarterPackMark, StarterPackOffer, SkinHold,
     /// ShopNotice, Swatch, SlotKind, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
@@ -674,17 +674,23 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void SlipAct_has_exactly_these_thirteen_values_in_this_order()
+        public void SlipAct_has_exactly_these_fourteen_values_in_this_order()
         {
             AssertValues<SlipAct>(
                 "TryAgain", "Back", "KeepPlaying", "Leave", "GiveUp", "EnterCode", "BlockOpponent", "KeepOpponent", "Buy", "WatchForALife", "GoToTheDailyLot",
-                "PlayTheLevel", "LiftACover");
+                "PlayTheLevel", "LiftACover", "DeleteOnlineData");
         }
 
         [Fact]
         public void SlipPlateLook_has_exactly_the_values_Main_Plain_and_Quiet()
         {
             AssertValues<SlipPlateLook>("Main", "Plain", "Quiet");
+        }
+
+        [Fact]
+        public void ServersStub_has_exactly_the_values_LeansAway_IsGone_and_IsWhole()
+        {
+            AssertValues<ServersStub>("LeansAway", "IsGone", "IsWhole");
         }
 
         [Fact]

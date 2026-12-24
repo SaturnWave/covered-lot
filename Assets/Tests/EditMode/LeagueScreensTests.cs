@@ -359,11 +359,7 @@ namespace CoveredLot.Tests.EditMode
             Settle(simulate, host);
         }
 
-        /// <summary>Presses a choice of the league's switch, whose row is the last of the settings'.</summary>
-        private void PressTheLeaguesChoice(ScreenHost host, string choice)
-        {
-            VisualElement row = host.SettingsView.Query(className: StyleNames.SettingRow).ToList().Last(ShownElements.IsShown);
-            ClickReading(simulate, host, row, choice);
-        }
+        /// <summary>Presses a choice of the league's switch.</summary>
+        private void PressTheLeaguesChoice(ScreenHost host, string choice) => ClickReading(simulate, host, SettingRow(host, "LEAGUE"), choice);
     }
 }

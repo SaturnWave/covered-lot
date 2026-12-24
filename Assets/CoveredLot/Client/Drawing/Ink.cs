@@ -269,8 +269,8 @@ namespace CoveredLot.Client.Drawing
         /// <summary>The colour of a piece's side face: its top's colour 42% darker, as the prototype's shade(hex, -0.42).</summary>
         public Color SideOf(Swatch swatch) => _sides[IndexOf(swatch)];
 
-        /// <summary>The colour of a facet of a tarp folded back over itself, counted from the fold's head: there are four.</summary>
-        public Color TarpFacet(int facet) => _tarpFacets[facet];
+        /// <summary>The colour of a facet of a tarp folded back over itself, counted from the fold's head: there are four, and a longer fold has them again.</summary>
+        public Color TarpFacet(int facet) => _tarpFacets[facet % _tarpFacets.Length];
 
         /// <summary>The ground of a lot with this skin.</summary>
         public GroundInk GroundOf(LotSkin skin) => _grounds[IndexOf(skin)];

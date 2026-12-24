@@ -18,7 +18,9 @@ namespace CoveredLot.Client
     /// waits for one, as each of <see cref="LivesSamples"/> has them; and a covered level with the card that teaches Insight,
     /// with what INSIGHT answers while it can lift no cover, and with what its win gave, as each of
     /// <see cref="InsightSamples"/> has it; the player's stats, as each of <see cref="StatsSamples"/> has them, with the
-    /// settings that lead to them; the card of each ground the Daily Lot gives, as <see cref="PrizeSamples"/> has it; the card of
+    /// settings that lead to them; the settings' foot, the slips about the player's online data over it, and the credits, with
+    /// the account of <see cref="AccountSamples"/>; the card of each ground the Daily Lot gives, as <see cref="PrizeSamples"/>
+    /// has it; the card of
     /// a fail that something can still save, as each of <see cref="FailSamples"/> brings it; and the card for each kind of tag
     /// over the lot that <see cref="NewTagSamples"/> has for it. A release build never runs it.
     /// </summary>
@@ -65,6 +67,7 @@ namespace CoveredLot.Client
             yield return HomesWithLives(document, shot, folder, window);
             yield return LevelsWithInsight(document, shot, folder, window);
             yield return PagesOfStats(document, shot, folder, window);
+            yield return FootOfTheSettings(document, shot, folder, window);
             yield return CardsOfPrizes(document, shot, folder, window);
             yield return CardsOfFails(document, shot, folder, window);
             yield return CardsOfNewTags(document, shot, folder, window);
@@ -115,6 +118,40 @@ namespace CoveredLot.Client
                 yield return Settled(host);
                 yield return shot.Take(window.Name + "-" + name);
             }
+        }
+
+        /// <summary>
+        /// The settings' foot as a release build has it, whose privacy policy has an address; the slips over it, as they come when
+        /// a deletion is asked for, finds no answer, is tried again and is done; and the credits.
+        /// </summary>
+        private static IEnumerator FootOfTheSettings(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            var servers = new SampleAccountServer();
+            Navigator navigator = PlayerOver(StatsSamples.SaveOf(StatsSample.Player), DesksOfThePlayer().With(AccountSamples.DeskOver(servers)), folder);
+            ScreenHost host = ReleaseHost(document, navigator, window);
+            yield return Settled(host);
+            PressAll(host.Home, StyleNames.HomeSettings, 0);
+            yield return Settled(host);
+            LeagueCaptureRun.ScrollToTheEnd(host.SettingsView.Q<ScrollView>());
+            yield return Settled(host);
+            yield return shot.Take(window.Name + "-settings-foot");
+
+            PressAll(host.SettingsView, StyleNames.SettingsDelete, 0);
+            yield return Settled(host);
+            yield return shot.Take(window.Name + "-settings-delete");
+            PressAll(host.SettingsView, StyleNames.SlipOther, 0);
+            servers.Answer(isGone: false);
+            yield return Settled(host);
+            yield return shot.Take(window.Name + "-settings-offline");
+            PressAll(host.SettingsView, StyleNames.ToneAccent, 0);
+            servers.Answer(isGone: true);
+            yield return Settled(host);
+            yield return shot.Take(window.Name + "-settings-deleted");
+
+            PressAll(host.SettingsView, StyleNames.ToneAccent, 0);
+            PressAll(host.SettingsView, StyleNames.SettingsCredits, 0);
+            yield return Settled(host);
+            yield return shot.Take(window.Name + "-credits");
         }
 
         private static IEnumerator CardsOfPrizes(UIDocument document, Shooter shot, string folder, Window window)

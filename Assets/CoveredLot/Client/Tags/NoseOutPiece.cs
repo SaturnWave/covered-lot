@@ -92,7 +92,7 @@ namespace CoveredLot.Client.Tags
             CellCloth.Fill(context, place, Lying, Vector2.zero, ink.Tarp);
             Vector2[] edge = place.Of(LyingBevel);
             Bevel.Draw(context, edge, edge.Length, Vector2.zero, BevelInk.Of(ink, GroundFade.None), ClothLight * place.Cell);
-            CellCloth.StitchHem(context.painter2D, ink, place, LyingHem);
+            CellCloth.StitchHem(context.painter2D, ink, place, LyingHem, HemStitch.OverAPiece);
             CellCloth.Fill(context, place, TurnedShade, Vector2.zero, ink.Shadow24);
         }
 

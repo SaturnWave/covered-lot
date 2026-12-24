@@ -119,7 +119,7 @@ namespace CoveredLot.Client.Paper
             CellCloth.Fill(context, place, Lying, Vector2.zero, _ink.Tarp);
             DrawBevel(context, place, LyingBevel, BevelInk.OnCloth(_ink));
             DrawItsCrease(context.painter2D, place);
-            CellCloth.StitchHem(context.painter2D, _ink, place, LyingHem);
+            CellCloth.StitchHem(context.painter2D, _ink, place, LyingHem, HemStitch.OverAPiece);
             CellCloth.Fill(context, place, FoldedShade, Vector2.zero, _ink.Shadow24);
         }
 
@@ -149,7 +149,7 @@ namespace CoveredLot.Client.Paper
                 CellCloth.Fill(context, place, Facets[facet], Vector2.zero, _ink.TarpFacet(facet));
             }
 
-            CellCloth.StitchHem(context.painter2D, _ink, place, FoldedHem);
+            CellCloth.StitchHem(context.painter2D, _ink, place, FoldedHem, HemStitch.OverAPiece);
         }
 
         private void DrawTurn(MeshGenerationContext context, CellPlace place)

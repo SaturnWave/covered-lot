@@ -81,6 +81,12 @@ namespace CoveredLot.Client.Paper
         /// <summary>Whether what stood at the paper's right side has been torn off it, which leaves teeth there.</summary>
         public bool IsTornAtTheRight { get; set; }
 
+        /// <summary>
+        /// Whether the paper is a stub that has been torn off another one, whose head it lay under and which had more to the
+        /// right of it: it has teeth along its head and its right side, as that one has where it was.
+        /// </summary>
+        public bool IsAStubTornOff { get; set; }
+
         /// <summary>The stub whose paper has gone dull; None on a paper that is all fresh.</summary>
         public Option<VisualElement> Dull { get; set; }
 
@@ -258,6 +264,11 @@ namespace CoveredLot.Client.Paper
                 return new Tear(new Vector2(stub.xMin, stub.yMin), new Vector2(stub.xMax, stub.yMin), EndTeeth, inward * EndToothDepth);
             }
 
+            if (IsAStubTornOff)
+            {
+                return TearBetween(new Vector2(stub.xMin, stub.yMin), new Vector2(stub.xMax, stub.yMin), inward);
+            }
+
             return IsTornOut && IsNear(_gap.yMax, stub.yMin)
                 ? TearBetween(new Vector2(Mathf.Max(stub.xMin, _gap.xMin), stub.yMin), new Vector2(Mathf.Min(stub.xMax, _gap.xMax), stub.yMin), inward)
                 : Tear.None;
@@ -269,6 +280,11 @@ namespace CoveredLot.Client.Paper
             if (IsTornAtTheRight && IsNear(stub.xMax, paper.xMax))
             {
                 return new Tear(new Vector2(stub.xMax, stub.yMin), new Vector2(stub.xMax, stub.yMax), SideTeeth, inward * ToothDepth);
+            }
+
+            if (IsAStubTornOff)
+            {
+                return TearBetween(new Vector2(stub.xMax, stub.yMin), new Vector2(stub.xMax, stub.yMax), inward);
             }
 
             return IsTornOut && IsNear(_gap.xMin, stub.xMax)

@@ -163,10 +163,14 @@ namespace CoveredLot.Client.Paper
         /// <summary>Sets a piece's outline about its own middle, for cells of this size, and gives its size.</summary>
         public static Vector2 Outline(Vector2[] into, PicturedPiece piece, float cell)
         {
-            var size = new Vector2(piece.Cells.Across - (2f * PieceGap), piece.Cells.Down - (2f * PieceGap)) * cell;
+            Vector2 size = SizeOf(piece, cell);
             Shapes.Nose(into, size.x, size.y, piece.Facing, PieceNose * cell);
             return size;
         }
+
+        /// <summary>The size of a piece's top, for cells of this size.</summary>
+        public static Vector2 SizeOf(PicturedPiece piece, float cell) =>
+            new Vector2(piece.Cells.Across - (2f * PieceGap), piece.Cells.Down - (2f * PieceGap)) * cell;
 
         /// <summary>A piece: its shadow, its side, its top, its mark and its bevel.</summary>
         public void DrawPiece(MeshGenerationContext context, LotPlace place, PicturedPiece piece) => DrawPiece(context, place, piece, LotLight.Full);

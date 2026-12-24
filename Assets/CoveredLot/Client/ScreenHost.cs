@@ -76,6 +76,7 @@ namespace CoveredLot.Client
         private readonly RulesView _rules;
         private readonly SettingsView _settings;
         private readonly StatsView _stats;
+        private readonly CreditsView _credits;
 
         /// <summary>The play data's consent, which the consent screen and Test data ask and show; None without play data.</summary>
         private readonly Option<IPlayDataChoice> _choice;
@@ -122,6 +123,9 @@ namespace CoveredLot.Client
 
         /// <summary>Whether the player's stats are open over the settings, from their plate there until Back.</summary>
         private bool _statsShown;
+
+        /// <summary>Whether the credits are open over the settings, from their plate there until Back.</summary>
+        private bool _creditsShown;
         private bool _inkMissingLogged;
         private VisualElement? _shown;
         private long _lastTick = -1;
@@ -166,7 +170,7 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The screens of a release build (Q200): no consent screen and no Test data, as this build sends nothing; no
-        /// tester's tag; and under the settings the privacy notice's plate, once the notice has an address.
+        /// tester's tag; and at the settings' foot the privacy policy's plate, once the policy has an address.
         /// </summary>
         /// <param name="navigator">The game's screen flow.</param>
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
@@ -247,13 +251,20 @@ namespace CoveredLot.Client
             _ground = new GroundView(navigator, _ink, Repaint);
             _prize = new PrizeView(navigator, _ink, Repaint);
             _stats = new StatsView(_ink, HideStats);
+            _credits = new CreditsView(_ink, HideCredits);
             _papers = new PaperPage[]
             {
                 _daily, _league, _leagueIntro, _leagueClosed, _duels, _friendDuel, _codeToSend, _typingCode, _duelEnded, _ratingBoard,
-                _replay, _shop, _skin, _ground, _prize, _stats,
+                _replay, _shop, _skin, _ground, _prize, _stats, _credits,
             };
             _rules = new RulesView(_ink, HideRules);
-            _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, ShowStats, showTestData, identity, privacyNotice, open);
+            var ways = new SettingsWays(
+                stats: ShowStats,
+                help: ShowRules,
+                credits: ShowCredits,
+                testData: showTestData,
+                privacyPolicy: privacyNotice.TryGet(out string? address) ? Option.Some<Action>(() => open(address)) : Option.None<Action>());
+            _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, ways, identity, UnityEngine.Application.version);
             _dataView = playData.TryGet(out IPlayDataChoice? choice)
                 ? Option.Some(new PlayDataView(navigator, _ink, choice, HideTestData, Repaint))
                 : Option.None<PlayDataView>();
@@ -359,6 +370,9 @@ namespace CoveredLot.Client
         /// <summary>The page of the player's stats (Q101), which a plate in the settings opens.</summary>
         public StatsView Stats => _stats;
 
+        /// <summary>The credits (Q234), which a plate at the settings' foot opens.</summary>
+        public CreditsView Credits => _credits;
+
         /// <summary>The level's motion clock, whose speed and reduce motion the player's settings set.</summary>
         internal MotionClock SceneClock => _sceneClock;
 
@@ -404,8 +418,8 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Shows the rules while they are open, then the play data's view while it covers the screen (<see cref="DataOver"/>),
-        /// then the player's stats while they are open over the settings, then the settings while they are open, and otherwise
-        /// the view for the navigator's screen now, repainted.
+        /// then the player's stats or the credits while they are open over the settings, then the settings while they are open,
+        /// and otherwise the view for the navigator's screen now, repainted.
         /// </summary>
         public void Repaint()
         {
@@ -414,6 +428,7 @@ namespace CoveredLot.Client
             VisualElement next = _rulesShown ? _rules
                 : data.TryGet(out PlayDataView? over) ? over
                 : _statsShown ? _stats
+                : _creditsShown ? _credits
                 : _settingsShown ? _settings
                 : ViewOf(_navigator.Screen);
             bool screenShown = !_rulesShown && !data.HasValue && !_settingsShown;
@@ -701,7 +716,8 @@ namespace CoveredLot.Client
         /// Android's Back, the system's back gesture or key (<see cref="GameRoot"/>): the screen steps back as its own plates
         /// would, and the result tells whether it did. What a development build's store asks is answered with no, and its ad
         /// is closed; the rules close, then Test data; the consent screen, which waits for the player's answer, takes nothing;
-        /// the stats close, then the settings; over a level or a try the play view steps back (<see cref="PlayView.Back"/>),
+        /// the stats and the credits close, then what the settings have over them, then the settings; over a level or a try the
+        /// play view steps back (<see cref="PlayView.Back"/>),
         /// and a page printed on paper itself (<see cref="PaperPage.Back"/>); the card of the lives over the home goes
         /// (<see cref="HomeView.Back"/>); and the owner's level list goes home. The home screen itself, the code screen and
         /// the problem screen have nothing behind them, so they take nothing, and the game goes to the background as
@@ -740,9 +756,19 @@ namespace CoveredLot.Client
                 return true;
             }
 
+            if (_creditsShown)
+            {
+                HideCredits();
+                return true;
+            }
+
             if (_settingsShown)
             {
-                HideSettings();
+                if (!_settings.Back())
+                {
+                    HideSettings();
+                }
+
                 return true;
             }
 
@@ -887,6 +913,18 @@ namespace CoveredLot.Client
             Repaint();
         }
 
+        private void ShowCredits()
+        {
+            _creditsShown = true;
+            Repaint();
+        }
+
+        private void HideCredits()
+        {
+            _creditsShown = false;
+            Repaint();
+        }
+
         /// <summary>
         /// Applies the settings the navigator keeps (P12 item 11), as the prototype's settings reach its play and home stages:
         /// the play screen sends a piece out as they say, and the rules tell it so (Q211); the level's clock and the home
@@ -941,7 +979,7 @@ namespace CoveredLot.Client
             : view == _daily || view == _duels || view == _shop ? 2
             : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed || view == _skin || view == _ground || view == _prize ? 3
             : view == _friendDuel || view == _codeToSend || view == _typingCode || view == _duelEnded || view == _ratingBoard ? 3
-            : view == _stats ? 5
+            : view == _stats || view == _credits || view == _rules ? 5
             : 4;
 
         private void Change(VisualElement next)

@@ -29,7 +29,8 @@ namespace CoveredLot.Tests.EditMode
     /// which show the save's, a picked choice cream with a tick and the other dark, and Back returns to the screen they
     /// were opened from. They are the place a tester's tag and Test data share (Q170): over a tester's settings the tag
     /// names the tester's code and form, and none shows over the owner's; with the play data, TEST DATA under the
-    /// settings opens Test data, whose Back returns to the settings. A press changes its setting at once: the save
+    /// settings opens Test data, whose Back returns to the settings. Under all that lies what opens something else, which
+    /// <see cref="SettingsFootTests"/> goes through. A press changes its setting at once: the save
     /// keeps it (Q169), and the play screen and the clocks take it. Slower fades at the slowest speed and Faster at the
     /// fastest, and a press on a faded step or on the picked choice keeps nothing. Every plate and the speed lie whole
     /// inside the column, each as wide as its words need, in a release and in a development build, a tester's tag over
@@ -47,6 +48,10 @@ namespace CoveredLot.Tests.EditMode
         private static readonly Vector2 ShortPanel = new(360, 373);
         private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
         private static readonly TestPlayer Owner = new TestPlayer.Owner(TestForm.A);
+
+        /// <summary>The heading and the plates at the settings' foot, for a player with nothing online in a build whose privacy policy has no address.</summary>
+        private const string FootHeading = "ABOUT";
+        private static readonly string[] Foot = { "HELP", "CREDITS" };
 
         /// <summary>The headings of the settings every player has.</summary>
         private static readonly string[] Headings = { "SOUND", "MUSIC", "SLIDE BY", "MOTION SPEED", "REDUCE MOTION" };
@@ -88,8 +93,8 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(attractAtLaunch, Is.EqualTo((0.7f, true)), "the home screen's demo's clock's speed and reduce motion at the launch");
             Assert.That(listCovered, Is.True, "whether the settings covered the level list");
             Assert.That(tag, Is.Empty, "the tester's tag over the owner's settings");
-            Assert.That(heads, Is.EqualTo(Headings), "the settings' headings");
-            Assert.That(words, Is.EqualTo(Choices), "the plates' words");
+            Assert.That(heads, Is.EqualTo(Headings.Append(FootHeading)), "the settings' headings");
+            Assert.That(words, Is.EqualTo(Choices.Concat(Foot)), "the plates' words");
             Assert.That(picked, Is.EqualTo(new[] { "OFF", "ON", "TAP", "ON" }), "the choices shown picked: cream");
             Assert.That(ticked, Is.EqualTo(picked), "the choices with a tick");
             Assert.That(speed, Is.EqualTo("70%"), "the speed shown");
@@ -114,7 +119,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(homeCovered, Is.True, "whether the settings covered the home screen");
             Assert.That(tag, Is.EqualTo(new[] { "TESTER K7Q2MU", "FORM B" }), "the tester's tag over the settings");
             Assert.That(tagFirst, Is.True, "whether the tag's foot lies above the first heading");
-            Assert.That(heads, Is.EqualTo(Headings), "the settings' headings");
+            Assert.That(heads, Is.EqualTo(Headings.Append(FootHeading)), "the settings' headings");
             Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the home screen shows after Back");
             Assert.That(Shows(host, StyleNames.Settings), Is.False, "whether the settings show after Back");
         }
@@ -137,7 +142,7 @@ namespace CoveredLot.Tests.EditMode
             bool settingsAfterTestData = Shows(host, StyleNames.Settings);
             Click(simulate, host, host.SettingsView, StyleNames.Press4);
 
-            Assert.That(words, Is.EqualTo(Choices.Append("TEST DATA")), "the plates' words");
+            Assert.That(words, Is.EqualTo(Choices.Append("TEST DATA").Concat(Foot)), "the plates' words");
             Assert.That(underTheSettings, Is.True, "whether TEST DATA lies under the last of the settings' rows");
             Assert.That(testDataShown, Is.True, "whether Test data shows after TEST DATA");
             Assert.That(settingsCovered, Is.True, "whether Test data covered the settings");
@@ -259,10 +264,6 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(SqueezedLabels(host.SettingsView), Is.Empty, "the words with less room than they need, the tag's included");
         }
 
-        /// <summary>
-        /// The scroll goes to its end, as far as a finger takes it, where a development build's line under its foot leaves
-        /// the plate clear.
-        /// </summary>
         [TestCase(BuildKind.Release)]
         [TestCase(BuildKind.Development)]
         public void On_a_short_display_the_settings_scroll_to_TEST_DATA_which_then_takes_a_press_while_Back_stays_in_view(BuildKind build)
@@ -274,7 +275,7 @@ namespace CoveredLot.Tests.EditMode
             PlateButton testData = PlateReading(host.SettingsView, "TEST DATA");
             bool belowTheViewAtFirst = testData.worldBound.yMin > scroll.contentViewport.worldBound.yMax;
 
-            scroll.scrollOffset = new Vector2(0f, scroll.verticalScroller.highValue);
+            scroll.ScrollTo(testData);
             Settle(simulate, host);
             Rect view = scroll.contentViewport.worldBound;
             PlateButton back = Plates(host.SettingsView, StyleNames.Press4)[0];
@@ -397,9 +398,13 @@ namespace CoveredLot.Tests.EditMode
         private static string WordsOf(PlateButton plate) =>
             plate.Q<Label>(className: StyleNames.ButtonLabel)?.text ?? throw new AssertionException("A plate of the settings has no words.");
 
-        /// <summary>The settings' rows the player sees, from the top; the league's is not one until they have been told of it (Q190).</summary>
-        private static List<VisualElement> RowsSeen(ScreenHost host) =>
-            host.SettingsView.Query(className: StyleNames.SettingRow).ToList().Where(ShownElements.IsShown).ToList();
+        /// <summary>The settings' rows the player sees, from the top, without the foot's; the league's is not one until they have been told of it (Q190).</summary>
+        private static List<VisualElement> RowsSeen(ScreenHost host)
+        {
+            VisualElement foot = host.SettingsView.Q(className: StyleNames.SettingsFoot) ?? throw new AssertionException("The settings have no foot.");
+
+            return host.SettingsView.Query(className: StyleNames.SettingRow).ToList().Where(row => ShownElements.IsShown(row) && !foot.Contains(row)).ToList();
+        }
 
         /// <summary>The words of the choices shown picked: cream.</summary>
         private static List<string> Picked(ScreenHost host) =>
@@ -435,7 +440,7 @@ namespace CoveredLot.Tests.EditMode
             ClickReading(simulate, host, host.SettingsView, "PRIVACY POLICY");
 
             Assert.That(tag, Is.Empty, "the tester's tag over the settings");
-            Assert.That(words, Is.EqualTo(Choices.Append("PRIVACY POLICY")), "the plates' words");
+            Assert.That(words, Is.EqualTo(Choices.Append("PRIVACY POLICY").Concat(Foot)), "the plates' words");
             Assert.That(opened, Is.EqualTo(new[] { notice }), "the addresses opened");
             Assert.That(host.DataView.HasValue, Is.False, "whether the host has the play data's screens");
         }

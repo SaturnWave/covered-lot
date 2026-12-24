@@ -367,6 +367,22 @@ namespace CoveredLot.Core.Pictures
         /// </summary>
         public const string SettingsStats = "cl-settings-stats";
         public const string SettingPair = "cl-setting-pair";
+
+        /// <summary>
+        /// The settings' foot (Q234): what opens something, the settings of one plate each, one of them, the plates that open the
+        /// privacy policy, have the online data deleted and open the credits; and the last line, its words, and the player's code
+        /// with what it is.
+        /// </summary>
+        public const string SettingsFoot = "cl-settings-foot";
+        public const string SettingsSingles = "cl-settings-singles";
+        public const string SettingsSingle = "cl-settings-single";
+        public const string SettingsPolicy = "cl-settings-policy";
+        public const string SettingsDelete = "cl-settings-delete";
+        public const string SettingsCredits = "cl-settings-credits";
+        public const string SettingsLast = "cl-settings-last";
+        public const string SettingsLastWords = "cl-settings-last-words";
+        public const string SettingsAccount = "cl-settings-account";
+        public const string SettingsCode = "cl-settings-code";
         public const string Message = "cl-message";
         public const string ProblemLine = "cl-problem-line";
         public const string DevLine = "cl-dev-line";
@@ -1218,6 +1234,70 @@ namespace CoveredLot.Core.Pictures
         public const string NewTagSecond = "cl-new-tag-second";
         public const string NewTagLot = "cl-new-tag-lot";
         public const string NewTagNumber = "cl-new-tag-number";
+
+        /// <summary>
+        /// The slip about the player's online data, over the settings (Q115, Q234): its place, the card on it, and what the card
+        /// says, that it asks, that the data is gone, or that it is still there; its plates, two of them beside each other, and
+        /// the one that says that the server is being asked.
+        /// </summary>
+        public const string DataSlip = "cl-data-slip";
+        public const string DataCard = "cl-data-card";
+        public const string DataAsks = "cl-data-asks";
+        public const string DataGone = "cl-data-gone";
+        public const string DataStillThere = "cl-data-still-there";
+        public const string DataPlates = "cl-data-plates";
+        public const string DataAbreast = "cl-data-abreast";
+        public const string DataMoment = "cl-data-moment";
+
+        /// <summary>
+        /// That slip's ticket: the stub torn off it, its paper, its head with the sentence and the lines, of which a next one stands
+        /// apart or runs on; its two stubs, one, the one of what stays, the things on it and what it says; a duel's two results
+        /// and the word between them; the days; and a level's plate, its number and its stars, and the gold.
+        /// </summary>
+        public const string DataTicket = "cl-data-ticket";
+        public const string DataAway = "cl-data-away";
+        public const string DataPaper = "cl-data-paper";
+        public const string DataHead = "cl-data-head";
+        public const string DataSentence = "cl-data-sentence";
+        public const string DataLine = "cl-data-line";
+        public const string DataLineNext = "cl-data-line-next";
+        public const string DataLineOn = "cl-data-line-on";
+        public const string DataStubs = "cl-data-stubs";
+        public const string DataStub = "cl-data-stub";
+        public const string DataStays = "cl-data-stays";
+        public const string DataThings = "cl-data-things";
+        public const string DataSay = "cl-data-say";
+        public const string DataDuel = "cl-data-duel";
+        public const string DataBays = "cl-data-bays";
+        public const string DataTo = "cl-data-to";
+        public const string DataDays = "cl-data-days";
+        public const string DataLevel = "cl-data-level";
+        public const string DataLevelNumber = "cl-data-level-number";
+        public const string DataStars = "cl-data-stars";
+        public const string DataGold = "cl-data-gold";
+
+        /// <summary>
+        /// The credits' page (Q234): its ticket and the ticket's paper; the paper's words, which are the name's stub and the
+        /// thanks' one; the game's name as large as the window has it, that name, its first word, the lot's room, and the maker;
+        /// whose something is, the type's place, the lines that say so, and the engine; and the stub under the lot, and the lot.
+        /// </summary>
+        public const string Credits = "cl-credits";
+        public const string CreditsTicket = "cl-credits-ticket";
+        public const string CreditsPaper = "cl-credits-paper";
+        public const string CreditsWords = "cl-credits-words";
+        public const string CreditsName = "cl-credits-name";
+        public const string CreditsLogoSize = "cl-credits-logo-size";
+        public const string CreditsLogo = "cl-credits-logo";
+        public const string CreditsCovered = "cl-credits-covered";
+        public const string CreditsRoom = "cl-credits-room";
+        public const string CreditsMaker = "cl-credits-maker";
+        public const string CreditsThanks = "cl-credits-thanks";
+        public const string CreditsOne = "cl-credits-one";
+        public const string CreditsType = "cl-credits-type";
+        public const string CreditsLines = "cl-credits-lines";
+        public const string CreditsEngine = "cl-credits-engine";
+        public const string CreditsShow = "cl-credits-show";
+        public const string CreditsLot = "cl-credits-lot";
 
         /// <summary>
         /// The ticket with what a win gave (Q229), and the win card that has one; the ticket of a win that gave gold alone; its

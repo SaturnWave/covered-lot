@@ -3114,7 +3114,7 @@ Label.cl-code-cell {
 }
 
 .cl-settings-scroll .unity-scroll-view__content-container {
-    padding-bottom: 36px;
+    padding-bottom: 38px;
 }
 
 /* A tester's tag over the settings (Q170), as it was on the home bar: as wide as its words, at the headings' left. */
@@ -3124,8 +3124,7 @@ Label.cl-code-cell {
     flex-shrink: 0;
 }
 
-/* The Test data plate's row under the settings (Q170), and the privacy notice's plate in the closed test's release build
-   (Q200): the list bar it was in, set apart from the settings above it. */
+/* The Test data plate's row under the settings (Q170): the list bar it was in, set apart from the settings above it. */
 .cl-settings-data {
     margin-top: 30px;
 }
@@ -3173,6 +3172,106 @@ Label.cl-code-cell {
 
 .cl-fold-across .cl-settings-scroll .unity-scroll-view__content-container {
     padding-top: 6px;
+}
+
+/* The settings' foot (Q234; docs/design-q198/pick/settings.css, "The page's foot"): what opens something stands apart from what
+   is switched, and under it the version and the player's code. */
+.cl-settings-foot {
+    margin-top: 26px;
+    flex-shrink: 0;
+}
+
+.cl-fold-across .cl-settings-foot {
+    margin-top: 29px;
+}
+
+.cl-settings-singles {
+    flex-shrink: 0;
+}
+
+.cl-settings-single {
+    flex-shrink: 0;
+}
+
+/* On an inner screen held upright a plate as wide as the column would lie on the fold, so there each has a half. */
+.cl-fold-down .cl-settings-singles {
+    flex-direction: row;
+    margin-left: 4px;
+    margin-right: 4px;
+}
+
+.cl-fold-down .cl-settings-single {
+    width: 176px;
+}
+
+.cl-fold-down .cl-settings-single > .cl-setting-head {
+    margin-left: 12px;
+    margin-right: 0;
+}
+
+.cl-fold-down .cl-settings-single > .cl-setting-row {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.cl-fold-down .cl-settings-single .cl-setting-choice {
+    margin-left: 12px;
+    margin-right: 12px;
+}
+
+.cl-fold-down .cl-settings-policy .cl-button-label {
+    font-size: 11px;
+}
+
+.cl-settings-delete .cl-button-label {
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+}
+
+/* The way to the credits, by which the runs and the tests find it: it looks like HELP beside it. */
+.cl-settings-credits {
+}
+
+.cl-settings-last {
+    height: 9.5px;
+    margin: 18px 16px 0 16px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-settings-last-words {
+    height: 9.5px;
+    flex-shrink: 0;
+    font-size: 9.5px;
+    letter-spacing: 14px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: rgba(243, 242, 242, 0.55);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.55);
+}
+
+.cl-settings-account {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+/* The code by which the website finds the player's online data (Q115). It is read off the screen and typed, so it is larger and
+   brighter than the words beside it, on their line. */
+.cl-settings-code {
+    height: 9.5px;
+    margin-left: 5.67px;
+    margin-right: -1.04px;
+    flex-shrink: 0;
+    font-size: 13px;
+    letter-spacing: 8px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    translate: 0 -1.2px;
 }
 
 .cl-level-scroll .cl-level-cells {
@@ -6622,6 +6721,828 @@ Label.cl-code-cell {
 
 .cl-layout-wide .cl-tags.cl-new-tag-row {
     margin: 0;
+}
+
+/* ================ YOUR ONLINE DATA, a slip over the settings (Q115, Q234; docs/design-q198/pick/settings.css) ================ */
+
+.cl-data-slip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.cl-data-slip > .cl-dim {
+    --cl-dim-colour: rgba(20, 18, 17, 0.78);
+}
+
+/* The ticket's top edge stands in one place in all three slips; how high it stands is set by window, so that no heading of the
+   page behind shows in the tear. */
+.cl-data-card {
+    position: absolute;
+    left: 50%;
+    top: 165px;
+    width: 328px;
+    translate: -50% 0;
+}
+
+.cl-paper-tall .cl-data-card {
+    top: 170px;
+    width: 400px;
+}
+
+.cl-paper-large .cl-data-card {
+    top: 163px;
+    width: 560px;
+}
+
+.cl-paper-wide .cl-data-card {
+    top: 147px;
+}
+
+.cl-fold-across .cl-data-card {
+    top: 62px;
+}
+
+.cl-data-ticket {
+    width: 312px;
+    align-self: center;
+    flex-shrink: 0;
+    rotate: -1.6deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-paper-tall .cl-data-ticket {
+    width: 382px;
+}
+
+.cl-paper-large .cl-data-ticket {
+    width: 540px;
+    rotate: 0deg;
+}
+
+.cl-data-paper {
+    flex-shrink: 0;
+}
+
+/* The stub that is torn off leans away from the middle of the ticket's foot. */
+.cl-data-away {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 50%;
+    transform-origin: 100% 100%;
+    rotate: -4.3deg;
+}
+
+.cl-data-head {
+    flex-shrink: 0;
+    padding: 19px 20px 21px 20px;
+}
+
+.cl-data-still-there .cl-data-head {
+    padding-bottom: 19px;
+}
+
+.cl-paper-phone .cl-data-asks .cl-data-head,
+.cl-paper-split .cl-data-asks .cl-data-head {
+    padding-bottom: 30px;
+}
+
+.cl-paper-tall .cl-data-gone .cl-data-head {
+    padding-bottom: 15px;
+}
+
+.cl-paper-tall .cl-data-still-there .cl-data-head {
+    padding-bottom: 26px;
+}
+
+.cl-paper-large .cl-data-head {
+    padding: 30px 32px 26px 32px;
+}
+
+.cl-paper-large .cl-data-still-there .cl-data-head {
+    padding-bottom: 19px;
+}
+
+.cl-paper-square .cl-data-gone .cl-data-head {
+    padding-bottom: 38px;
+}
+
+.cl-data-sentence {
+    margin-top: 16px;
+    margin-left: -1px;
+    flex-shrink: 0;
+    font-size: 31px;
+    letter-spacing: -1px;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-data-sentence > .cl-line {
+    height: 30.38px;
+    flex-shrink: 0;
+}
+
+.cl-data-still-there .cl-data-sentence {
+    font-size: 29px;
+}
+
+.cl-data-still-there .cl-data-sentence > .cl-line {
+    height: 28.42px;
+}
+
+.cl-paper-phone .cl-data-asks .cl-data-sentence,
+.cl-paper-split .cl-data-asks .cl-data-sentence {
+    margin-top: 18px;
+    font-size: 38px;
+}
+
+.cl-paper-phone .cl-data-asks .cl-data-sentence > .cl-line,
+.cl-paper-split .cl-data-asks .cl-data-sentence > .cl-line {
+    height: 37.24px;
+}
+
+.cl-paper-tall .cl-data-gone .cl-data-sentence {
+    font-size: 38px;
+}
+
+.cl-paper-tall .cl-data-gone .cl-data-sentence > .cl-line {
+    height: 37.24px;
+}
+
+.cl-paper-tall .cl-data-asks .cl-data-sentence {
+    font-size: 41px;
+}
+
+.cl-paper-tall .cl-data-asks .cl-data-sentence > .cl-line {
+    height: 40.18px;
+}
+
+.cl-paper-tall .cl-data-still-there .cl-data-sentence {
+    font-size: 37px;
+}
+
+.cl-paper-tall .cl-data-still-there .cl-data-sentence > .cl-line {
+    height: 36.26px;
+}
+
+.cl-paper-large .cl-data-card .cl-data-sentence {
+    margin-top: 22px;
+    font-size: 45px;
+}
+
+.cl-paper-large .cl-data-card .cl-data-sentence > .cl-line {
+    height: 44.1px;
+}
+
+.cl-data-line {
+    height: 20.4px;
+    margin-top: 13px;
+    flex-shrink: 0;
+    font-size: 15px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-data-line.cl-data-line-next {
+    margin-top: 6px;
+}
+
+.cl-paper-tall .cl-data-still-there .cl-data-line {
+    height: 23.12px;
+    font-size: 17px;
+}
+
+.cl-paper-large .cl-data-line {
+    height: 24.48px;
+    margin-top: 18px;
+    font-size: 18px;
+}
+
+.cl-paper-large .cl-data-line.cl-data-line-next {
+    margin-top: 8px;
+}
+
+.cl-data-card .cl-data-line.cl-data-line-on {
+    margin-top: 0;
+}
+
+.cl-data-stubs {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.cl-data-stub {
+    width: 50%;
+    flex-shrink: 0;
+    padding: 21px 10px 62px 20px;
+}
+
+.cl-data-away > .cl-data-stub {
+    width: 100%;
+}
+
+.cl-data-stub.cl-data-stays {
+    padding-left: 18px;
+}
+
+.cl-paper-phone .cl-data-asks .cl-data-stub,
+.cl-paper-split .cl-data-asks .cl-data-stub {
+    padding-top: 18px;
+}
+
+.cl-data-gone .cl-data-stub {
+    padding-top: 23px;
+    padding-bottom: 57px;
+}
+
+.cl-paper-tall .cl-data-gone .cl-data-stub {
+    padding-top: 21px;
+    padding-bottom: 54px;
+}
+
+.cl-paper-tall .cl-data-still-there .cl-data-stub {
+    padding-top: 26px;
+    padding-bottom: 80px;
+}
+
+.cl-paper-large .cl-data-stub {
+    padding: 25px 12px 58px 32px;
+}
+
+.cl-paper-large .cl-data-stub.cl-data-stays {
+    padding-left: 28px;
+}
+
+.cl-data-things {
+    height: 98px;
+    flex-shrink: 0;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.cl-paper-tall .cl-data-things {
+    height: 114px;
+}
+
+.cl-paper-large .cl-data-things {
+    height: 134px;
+}
+
+.cl-data-say {
+    margin-top: 18px;
+    font-size: 16px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-data-say > .cl-line {
+    height: 20.8px;
+}
+
+.cl-paper-phone .cl-data-say,
+.cl-paper-split .cl-data-say {
+    margin-top: 13px;
+}
+
+.cl-paper-large .cl-data-say {
+    margin-top: 19px;
+    font-size: 18px;
+}
+
+.cl-paper-large .cl-data-say > .cl-line {
+    height: 23.76px;
+}
+
+.cl-data-duel {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-data-bays {
+    height: 30.24px;
+    flex-shrink: 0;
+    font-size: 42px;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W118.asset");
+}
+
+.cl-data-to {
+    height: 19px;
+    margin-left: 6px;
+    margin-right: 6px;
+    padding: 5px 4.4px 4px 6px;
+    flex-shrink: 0;
+    background-color: #201e1d;
+    font-size: 10px;
+    letter-spacing: 6px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-text-outline-width: 0.15px;
+}
+
+.cl-data-days {
+    flex-direction: row;
+    flex-shrink: 0;
+}
+
+.cl-data-days > .cl-hole {
+    width: 13px;
+    height: 13px;
+    margin-right: 4px;
+}
+
+.cl-plate.cl-data-level {
+    width: 76px;
+    height: 82px;
+}
+
+.cl-data-level > .cl-plate-face {
+    flex-direction: column;
+}
+
+.cl-data-level-number {
+    height: 30px;
+    flex-shrink: 0;
+    font-size: 30px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-text-outline-width: 0.15px;
+    -unity-font-definition: url("Fonts/Archivo-900-W112-Tabular.asset");
+}
+
+.cl-data-stars {
+    flex-direction: row;
+    margin-top: 8px;
+    flex-shrink: 0;
+}
+
+.cl-data-stars > .cl-star {
+    width: 13px;
+    height: 13px;
+    margin-left: 1px;
+    margin-right: 1px;
+}
+
+.cl-data-gold {
+    position: absolute;
+    left: 64px;
+    bottom: 0;
+}
+
+.cl-paper-tall .cl-data-bays {
+    height: 35.28px;
+    font-size: 49px;
+}
+
+.cl-paper-tall .cl-data-to {
+    height: 23px;
+    margin-left: 7px;
+    margin-right: 7px;
+    padding: 6px 5.28px 5px 7px;
+    font-size: 12px;
+}
+
+.cl-paper-tall .cl-data-days > .cl-hole {
+    width: 15px;
+    height: 15px;
+    margin-right: 5px;
+}
+
+.cl-paper-tall .cl-plate.cl-data-level {
+    width: 90px;
+    height: 95px;
+}
+
+.cl-paper-tall .cl-data-level-number {
+    height: 35px;
+    font-size: 35px;
+}
+
+.cl-paper-tall .cl-data-stars {
+    margin-top: 9px;
+}
+
+.cl-paper-tall .cl-data-stars > .cl-star {
+    width: 15px;
+    height: 15px;
+    margin-left: 1.5px;
+    margin-right: 1.5px;
+}
+
+.cl-paper-tall .cl-data-gold {
+    left: 75px;
+}
+
+.cl-paper-large .cl-data-bays {
+    height: 40.32px;
+    font-size: 56px;
+}
+
+.cl-paper-large .cl-data-to {
+    height: 27px;
+    margin-left: 9px;
+    margin-right: 9px;
+    padding: 7px 6.16px 6px 8px;
+    font-size: 14px;
+}
+
+.cl-paper-large .cl-data-days > .cl-hole {
+    width: 19px;
+    height: 19px;
+    margin-right: 7px;
+}
+
+.cl-paper-large .cl-plate.cl-data-level {
+    width: 112px;
+    height: 114px;
+}
+
+.cl-paper-large .cl-data-level-number {
+    height: 42px;
+    font-size: 42px;
+}
+
+.cl-paper-large .cl-data-stars {
+    margin-top: 11px;
+}
+
+.cl-paper-large .cl-data-stars > .cl-star {
+    width: 20px;
+    height: 20px;
+    margin-left: 2px;
+    margin-right: 2px;
+}
+
+.cl-paper-large .cl-data-gold {
+    left: 98px;
+}
+
+/* The plates lie on the ticket's foot as every slip's do; where two stand beside each other, the red one is at the right. */
+.cl-slip-plates.cl-data-plates {
+    margin-top: -42px;
+}
+
+.cl-paper-tall .cl-data-still-there > .cl-slip-plates.cl-data-plates {
+    margin-top: -56px;
+}
+
+.cl-paper-large .cl-slip-plates.cl-data-plates {
+    margin-top: -38px;
+}
+
+.cl-slip-plates.cl-data-abreast {
+    flex-direction: row-reverse;
+}
+
+.cl-slip-plates.cl-data-abreast > .cl-word-plate {
+    height: 73px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-slip-plates.cl-data-abreast > .cl-word-plate.cl-slip-next {
+    margin-top: 0;
+    margin-right: 10px;
+}
+
+.cl-paper-large .cl-slip-plates.cl-data-abreast > .cl-word-plate.cl-slip-next {
+    margin-right: 24px;
+}
+
+.cl-paper-phone .cl-data-asks .cl-data-plates > .cl-tone-accent .cl-button-label,
+.cl-paper-split .cl-data-asks .cl-data-plates > .cl-tone-accent .cl-button-label {
+    font-size: 21px;
+}
+
+.cl-paper-tall .cl-data-still-there .cl-data-plates > .cl-tone-accent .cl-button-label {
+    font-size: 22px;
+}
+
+/* ONE MOMENT, in the place of TRY AGAIN, which is shorter. */
+.cl-paper-tall .cl-data-still-there .cl-data-plates > .cl-tone-accent.cl-data-moment .cl-button-label {
+    font-size: 19px;
+}
+
+/* ================ The credits (Q234; docs/design-q198/pick/settings.css, "CREDITS") ================ */
+
+.cl-credits {
+}
+
+.cl-credits-ticket {
+    width: 316px;
+    margin-top: 8px;
+    align-self: center;
+    flex-shrink: 1;
+    min-height: 0;
+    rotate: -1.6deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-paper-split .cl-credits-ticket {
+    width: 352px;
+    margin-top: 5px;
+}
+
+.cl-paper-tall .cl-credits-ticket {
+    width: 440px;
+    margin-top: 5px;
+}
+
+/* On square and wide windows the ticket lies open, its words left of the fold and the lot right of it. */
+.cl-paper-large .cl-credits-ticket {
+    width: auto;
+    margin-top: 6px;
+    align-self: stretch;
+    flex-grow: 1;
+    flex-basis: 0;
+    rotate: 0deg;
+}
+
+.cl-credits-paper {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.cl-paper-large .cl-credits-paper {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: row;
+}
+
+.cl-credits-words {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.cl-paper-large .cl-credits-words {
+    width: 50%;
+    flex-shrink: 0;
+}
+
+.cl-paper-wide .cl-credits-words {
+    width: 404px;
+}
+
+.cl-credits-show {
+    flex-grow: 1;
+}
+
+.cl-credits-name {
+    flex-shrink: 1;
+    min-height: 0;
+    padding: 24px 20px 21px 20px;
+}
+
+.cl-paper-split .cl-credits-name {
+    padding: 20px 20px 18px 20px;
+}
+
+.cl-paper-tall .cl-credits-name {
+    padding: 20px 24px 18px 24px;
+}
+
+.cl-paper-large .cl-credits-name {
+    height: 46%;
+    flex-shrink: 0;
+    padding: 34px 32px 32px 32px;
+}
+
+/* Held sideways, an inner screen's fold runs along the tear line under the maker's name. */
+.cl-credits.cl-fold-across .cl-credits-name {
+    height: 50%;
+}
+
+.cl-credits-logo-size {
+    align-self: flex-start;
+    --cl-zoom: 0.845;
+}
+
+.cl-paper-split .cl-credits-logo-size {
+    --cl-zoom: 0.955;
+}
+
+.cl-paper-tall .cl-credits-logo-size {
+    --cl-zoom: 1.19;
+}
+
+.cl-paper-large .cl-credits-logo-size {
+    --cl-zoom: 0.935;
+}
+
+.cl-paper-wide .cl-credits-logo-size {
+    --cl-zoom: 1.035;
+}
+
+.cl-credits.cl-fold-across .cl-credits-logo-size {
+    --cl-zoom: 1.02;
+}
+
+/* The game's name as on the home screen; the LOT plate is a little longer than there, so that its T keeps clear of the cut
+   corner. */
+.cl-credits-logo {
+    width: 326px;
+    flex-direction: row;
+    align-items: center;
+}
+
+.cl-credits-covered {
+    margin-right: 12px;
+    flex-shrink: 0;
+    font-size: 28px;
+    letter-spacing: -1.5px;
+    white-space: nowrap;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-credits-logo > .cl-title-lot {
+    width: 136px;
+    height: 46px;
+    padding-left: 11px;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-credits-room {
+    flex-shrink: 1;
+    min-height: 0;
+}
+
+.cl-paper-large .cl-credits-room {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.cl-credits.cl-paper-large .cl-paper-caption {
+    height: 12px;
+    font-size: 12px;
+}
+
+.cl-credits-maker {
+    height: 21.6px;
+    margin-top: 11px;
+    flex-shrink: 0;
+    font-size: 30px;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-paper-split .cl-credits-maker {
+    height: 24.48px;
+    font-size: 34px;
+}
+
+.cl-paper-tall .cl-credits-maker {
+    height: 30.24px;
+    font-size: 42px;
+}
+
+.cl-paper-large .cl-credits-maker {
+    height: 23.76px;
+    margin-top: 15px;
+    font-size: 33px;
+}
+
+.cl-paper-wide .cl-credits-maker {
+    height: 26.28px;
+    font-size: 36.5px;
+}
+
+.cl-credits.cl-fold-across .cl-credits-maker {
+    height: 25.92px;
+    font-size: 36px;
+}
+
+.cl-credits-thanks {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    flex-shrink: 0;
+    padding: 19px 20px;
+}
+
+.cl-paper-split .cl-credits-thanks {
+    padding: 16px 20px 17px 20px;
+}
+
+.cl-paper-tall .cl-credits-thanks {
+    padding: 16px 24px 17px 24px;
+}
+
+.cl-paper-large .cl-credits-thanks {
+    flex-grow: 1;
+    flex-basis: 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    padding: 32px;
+}
+
+.cl-credits-one {
+    flex-shrink: 0;
+}
+
+.cl-credits-type {
+    width: 184px;
+}
+
+.cl-paper-split .cl-credits-type {
+    width: 206px;
+}
+
+.cl-paper-tall .cl-credits-type {
+    width: 236px;
+}
+
+.cl-paper-large .cl-credits-type {
+    width: auto;
+    margin-bottom: 30px;
+}
+
+.cl-credits-lines {
+    margin-top: 8px;
+    font-size: 13px;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-credits-lines > .cl-line {
+    height: 17.16px;
+    flex-shrink: 0;
+}
+
+.cl-paper-tall .cl-credits-lines {
+    font-size: 15px;
+}
+
+.cl-paper-tall .cl-credits-lines > .cl-line {
+    height: 19.8px;
+}
+
+.cl-paper-large .cl-credits-lines {
+    margin-top: 12px;
+    font-size: 17px;
+}
+
+.cl-paper-large .cl-credits-lines > .cl-line {
+    height: 23.12px;
+}
+
+.cl-credits-engine {
+    width: 100%;
+    margin-top: 14px;
+}
+
+.cl-paper-large .cl-credits-engine {
+    width: auto;
+    margin-top: auto;
+}
+
+/* On the ticket's own corner, whichever part of the paper is under it; as it is drawn smaller towards its upper left corner, it
+   keeps its place under the game's name. */
+.cl-credits-lot {
+    position: absolute;
+    left: 20px;
+    top: 83.87px;
+    transform-origin: 0 0;
+}
+
+.cl-paper-split .cl-credits-lot {
+    top: 80.93px;
+}
+
+.cl-paper-tall .cl-credits-lot {
+    left: 24px;
+    top: 91.74px;
+}
+
+.cl-paper-large .cl-credits-lot {
+    left: 50%;
+    top: 50%;
+    margin-left: 15px;
+    transform-origin: 50% 50%;
+    translate: 0 -50%;
+    rotate: -2deg;
+}
+
+.cl-paper-wide .cl-credits-lot {
+    left: 436px;
+    margin-left: 0;
+    rotate: -1.6deg;
 }
 
 /* ---------------- The home's tickets to the Daily Lot and the duels ---------------- */

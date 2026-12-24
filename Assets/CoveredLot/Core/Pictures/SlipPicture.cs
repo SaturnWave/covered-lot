@@ -49,6 +49,9 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>Starts to pick the cover that Insight lifts.</summary>
         LiftACover,
+
+        /// <summary>Has all that the servers hold of the player deleted, or what a deletion without an answer may have left.</summary>
+        DeleteOnlineData,
     }
 
     /// <summary>How a slip's plate looks. Closed set.</summary>

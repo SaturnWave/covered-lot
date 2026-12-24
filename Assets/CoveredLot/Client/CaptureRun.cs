@@ -357,7 +357,7 @@ namespace CoveredLot.Client
         /// A host as a release build makes it, padded as <see cref="Host(UIDocument, Navigator, Window)"/> pads it: no
         /// development line, no tester code, and the settings' privacy policy plate, whose link opens nothing here.
         /// </summary>
-        private static ScreenHost ReleaseHost(UIDocument document, Navigator navigator, Window window) =>
+        internal static ScreenHost ReleaseHost(UIDocument document, Navigator navigator, Window window) =>
             Host(document, new ScreenHost(navigator, BuildKind.Release, TesterIdentity.Hidden, Option.Some("https://example.com/privacy"), _ => { }), window);
 
         /// <summary>Puts these screens on the document, alone, and pads them for the window.</summary>

@@ -12,21 +12,31 @@ namespace CoveredLot.Client.Paper
     /// </summary>
     public sealed class HoleFigure : VisualElement
     {
-        /// <summary>How far the paper's thickness shows at the hole's top, and how far its shade reaches.</summary>
-        private const float RimDepth = 2f;
-        private const float WallDepth = 4f;
-
         private readonly Ink _ink;
+
+        /// <summary>How far the paper's thickness shows at the hole's top, and how far its shade reaches.</summary>
+        private readonly float _rimDepth;
+        private readonly float _wallDepth;
         private readonly Crescent _crescent = new();
         private DayHole _hole = DayHole.None;
 
         public HoleFigure(Ink ink)
+            : this(ink, rimDepth: 2f, wallDepth: 4f)
+        {
+        }
+
+        private HoleFigure(Ink ink, float rimDepth, float wallDepth)
         {
             _ink = ink;
+            _rimDepth = rimDepth;
+            _wallDepth = wallDepth;
             AddToClassList(StyleNames.Hole);
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
         }
+
+        /// <summary>One about half as wide or less, whose paper is as much thinner.</summary>
+        public static HoleFigure Small(Ink ink) => new(ink, rimDepth: 1.5f, wallDepth: 2.5f);
 
         public void Show(DayHole hole)
         {
@@ -62,8 +72,8 @@ namespace CoveredLot.Client.Paper
         {
             var middle = new Vector2(radius, radius);
             Shapes.FillCircle(context.painter2D, middle, radius, _ink.Well);
-            _crescent.Fill(context, middle, radius, WallDepth, _ink.HoleWall);
-            _crescent.Fill(context, middle, radius, RimDepth, _ink.HoleRim);
+            _crescent.Fill(context, middle, radius, _wallDepth, _ink.HoleWall);
+            _crescent.Fill(context, middle, radius, _rimDepth, _ink.HoleRim);
         }
     }
 }

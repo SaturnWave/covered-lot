@@ -35,6 +35,14 @@ namespace CoveredLot.Client.Paper
             return plain;
         }
 
+        /// <summary>A dark plate on a slip where nothing beside the red one shall draw the eye: a shade darker than the others.</summary>
+        public static WordPlate Darker(SlipPlate plate, bool isHigh, Action<SlipAct> pressed)
+        {
+            WordPlate darker = Plain(plate, isHigh, pressed);
+            darker.SetTone(PlateTone.Panel);
+            return darker;
+        }
+
         private static void SetIcon(WordPlate button, SlipPlate plate, float size)
         {
             if (plate.Icon.TryGet(out Icon icon))

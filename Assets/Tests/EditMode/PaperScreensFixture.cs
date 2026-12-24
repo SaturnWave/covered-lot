@@ -226,11 +226,14 @@ namespace CoveredLot.Tests.EditMode
         /// <param name="testStore">The store the shop sells through, whose window the screens show; None for any other.</param>
         protected ScreenHost Show(Navigator navigator, PaperWindow window, Option<TestStore> testStore) => Show(navigator, window, new GameOnlySharing(), testStore);
 
-        private ScreenHost Show(Navigator navigator, PaperWindow window, GameOnlySharing phone, Option<TestStore> testStore)
+        private ScreenHost Show(Navigator navigator, PaperWindow window, GameOnlySharing phone, Option<TestStore> testStore) =>
+            Show(new ScreenHost(navigator, BuildKind.Release, Option.None<IPlayDataChoice>(), phone, testStore), window);
+
+        /// <summary>These screens in the window, where they start, every motion played out.</summary>
+        protected ScreenHost Show(ScreenHost host, PaperWindow window)
         {
             pixelsPerPoint = window.PixelsPerUnit;
             panelSize = window.Size;
-            var host = new ScreenHost(navigator, BuildKind.Release, Option.None<IPlayDataChoice>(), phone, testStore);
             rootVisualElement.Add(host);
             host.Pad(window.Insets);
             Settle(simulate, host);

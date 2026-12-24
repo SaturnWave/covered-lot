@@ -65,7 +65,7 @@ namespace CoveredLot.Client.Tags
             DrawUnder(context, ink, place, ink.TarpSide);
             CellCloth.Fill(context, place, Top, Vector2.zero, ink.Tarp);
             DrawFolds(context.painter2D, ink, place);
-            CellCloth.StitchHem(context.painter2D, ink, place, Hem);
+            CellCloth.StitchHem(context.painter2D, ink, place, Hem, HemStitch.OverAPiece);
             DrawBevel(context, ink, place);
         }
 

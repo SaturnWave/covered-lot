@@ -1,4 +1,5 @@
 using System;
+using CoveredLot.Client.Account;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core;
@@ -9,14 +10,13 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Testing;
-using PuzzleCore;
 using UnityEngine.UIElements;
 
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// The settings (P12 item 11), which the design does not draw: built from the rules' bar, the levels' heading and the
-    /// design's plates (Q128), and plain until the user designs them. Back and "SETTINGS" on top, and at the bar's other end,
+    /// The settings (P12 item 11), built from the rules' bar, the levels' heading and the design's plates (Q128), as they are
+    /// drawn in docs/design-q198/pick/settings.html (Q234). Back and "SETTINGS" on top, and at the bar's other end,
     /// from the first level won on, the plate that leads to the player's stats (Q101); under them a scroll holds
     /// the rest, so that a display as short as the Fold's inner screen reaches all of it while Back stays in view. Settings
     /// is the place a tester's tag and Test data share (Q170): for a tester the tag comes first, the code and the form as
@@ -25,7 +25,9 @@ namespace CoveredLot.Client
     /// Motion speed, Slower and Faster with the speed between them in percent, a step faded where the speed can go no
     /// further; and Reduce motion, Off or On. The Daily Lot's switches follow them: the streak's once the player knows that
     /// page (Q103), and the league's once they have been told how it works (Q190). With the play data, the Test data plate
-    /// comes after, as the owner's list showed it, and Test data's Back returns here. A picked choice is cream with a tick,
+    /// comes after, as the owner's list showed it, and Test data's Back returns here. Apart from all that lies what opens
+    /// something else, and under it the version and the player's code (<see cref="SettingsFoot"/>); the slips about the
+    /// player's online data lie over the settings (<see cref="OnlineDataSlipView"/>). A picked choice is cream with a tick,
     /// as a marked colour of the mark sheet is, the other dark. A press changes the setting at once: the navigator keeps it
     /// in the save (Q169), and the host applies it. A press that changes nothing, on the picked choice or on a faded step,
     /// keeps nothing, and on a faded step it is silent. Back returns to the screen the settings were opened from, as it was.
@@ -70,31 +72,31 @@ namespace CoveredLot.Client
 
         /// <summary>The league's switch, heading and row, shown once the player has been told of the league.</summary>
         private readonly Setting _league;
+        private readonly string _version;
+        private readonly SettingsFoot _foot;
+        private readonly OnlineDataSlipView _onlineData;
 
         /// <param name="navigator">The game's screen flow, which keeps the player's settings.</param>
         /// <param name="ink">The design's colours.</param>
         /// <param name="back">Closes the settings.</param>
         /// <param name="changed">Applies the settings the navigator keeps, after each change.</param>
-        /// <param name="showStats">Opens the player's stats.</param>
-        /// <param name="showTestData">Opens Test data, whose plate goes under the settings; None without play data, and no plate.</param>
+        /// <param name="ways">What the plates open that lead elsewhere.</param>
         /// <param name="identity">Whether the tester's tag goes over the settings while a tester plays.</param>
-        /// <param name="privacyNotice">The privacy notice's address, whose plate goes under the settings (Q200); None, and no plate.</param>
-        /// <param name="open">Opens an address: the privacy notice's, when its plate is pressed.</param>
+        /// <param name="version">The game's version, as the player reads it at the settings' foot.</param>
         public SettingsView(
             Navigator navigator,
             Ink ink,
             Action back,
             Action changed,
-            Action showStats,
-            Option<Action> showTestData,
+            SettingsWays ways,
             TesterIdentity identity,
-            Option<string> privacyNotice,
-            Action<string> open)
+            string version)
         {
             _navigator = navigator;
             _ink = ink;
             _changed = changed;
             _identity = identity;
+            _version = version;
             AddToClassList(StyleNames.View);
             AddToClassList(StyleNames.Settings);
             pickingMode = PickingMode.Ignore;
@@ -107,7 +109,7 @@ namespace CoveredLot.Client
             Label title = Classed.Label(StyleNames.RulesTitle, PickingMode.Ignore);
             title.text = Copy.Caps(Copy.SettingsHeading);
             bar.Add(title);
-            _stats = WayToTheStats(showStats);
+            _stats = WayToTheStats(ways.Stats);
             bar.Add(_stats);
             _column.Add(bar);
             _scroll.AddToClassList(StyleNames.SettingsScroll);
@@ -147,29 +149,36 @@ namespace CoveredLot.Client
             _outOfLeague = new Choice(Copy.LeagueOff, () => Switch(LeagueSwitch.Off));
             _inLeague = new Choice(Copy.LeagueOn, () => Switch(LeagueSwitch.On));
             _league = AddSetting(Copy.LeagueHeading, _outOfLeague, _inLeague);
-            if (showTestData.TryGet(out Action? openTestData))
+            if (ways.TestData.TryGet(out Action? openTestData))
             {
-                _scroll.Add(PlateRow(Copy.TestData, openTestData));
+                _scroll.Add(TestDataRow(openTestData));
             }
 
-            if (privacyNotice.TryGet(out string? notice))
-            {
-                _scroll.Add(PlateRow(Copy.PrivacyPolicy, () => open(notice)));
-            }
+            _onlineData = new OnlineDataSlipView(ink, DeleteOnlineData);
+            _foot = new SettingsFoot(FootNow, ways, _onlineData.Ask);
+            _scroll.Add(_foot);
 
             Add(_backdrop);
             Add(_column);
+            Add(_onlineData);
         }
 
         private PlaySettings Current => _navigator.Settings;
 
-        public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);
+        private SettingsFootPicture FootNow => SettingsFootPicture.Of(_version, _navigator.OnlineCode);
+
+        public void Pad(SafeInsets insets)
+        {
+            ScreenColumns.Pad(_column, insets);
+            _onlineData.Pad(insets);
+        }
 
         /// <summary>Keeps the plates clear of the fold a window of this shape may have.</summary>
         public void Shape(WindowShape shape)
         {
             EnableInClassList(StyleNames.FoldDown, shape.FoldsDownTheMiddle);
             EnableInClassList(StyleNames.FoldAcross, shape.FoldsAcrossTheMiddle);
+            _onlineData.Shape(shape);
         }
 
         public void InkResolved() => _backdrop.Paint(_ink);
@@ -211,7 +220,11 @@ namespace CoveredLot.Client
             _league.Show(hasLeague);
             _outOfLeague.Paint(league == LeagueSwitch.Off);
             _inLeague.Paint(league == LeagueSwitch.On);
+            _foot.Show(FootNow);
         }
+
+        /// <summary>Android's Back over the settings: puts away the slip about the online data, if it shows. Returns whether it did.</summary>
+        internal bool Back() => _onlineData.Back();
 
         private static PlateButton WayToTheStats(Action showStats)
         {
@@ -230,34 +243,22 @@ namespace CoveredLot.Client
         /// <summary>A setting: its heading, then the row of its parts.</summary>
         private Setting AddSetting(string heading, params VisualElement[] parts)
         {
-            Label head = Classed.Label(StyleNames.SettingHead, PickingMode.Ignore);
-            head.text = Copy.Caps(heading);
-            VisualElement row = Classed.Element(StyleNames.SettingRow, PickingMode.Ignore);
-            row.EnableInClassList(StyleNames.SettingPair, parts.Length == 2);
-            foreach (VisualElement part in parts)
-            {
-                row.Add(part);
-            }
-
+            Label head = SettingParts.Head(Copy.Caps(heading));
+            VisualElement row = SettingParts.Row(parts);
             _scroll.Add(head);
             _scroll.Add(row);
             return new Setting(head, row);
         }
 
-        /// <summary>
-        /// The row of a plate under the settings: the owner's list's bar and raised plate, which Test data's plate was on
-        /// before Q170, and which the privacy notice's plate takes in a release build (Q200).
-        /// </summary>
-        private static VisualElement PlateRow(string words, Action pressed)
+        /// <summary>The row of Test data's plate under the settings: the owner's list's bar and raised plate, which it was on before Q170.</summary>
+        private static VisualElement TestDataRow(Action open)
         {
             VisualElement row = Classed.Element(StyleNames.ListBar, PickingMode.Ignore);
             row.AddToClassList(StyleNames.SettingsData);
-            var plate = new PlateButton(chamfer: 7, depth: 5, pressed);
+            var plate = new PlateButton(chamfer: 7, depth: 5, open);
             plate.SetTone(PlateTone.Raised);
             plate.AddToClassList(StyleNames.Press4);
-            Label label = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
-            label.text = Copy.Caps(words);
-            plate.Face.Add(label);
+            plate.Face.Add(SettingParts.Words(Copy.Caps(Copy.TestData)));
             row.Add(plate);
             return row;
         }
@@ -289,6 +290,13 @@ namespace CoveredLot.Client
             Show();
         }
 
+        /// <summary>Has all that the servers hold of the player deleted, and says what came of it.</summary>
+        private void DeleteOnlineData() => _navigator.DeleteOnlineData(isGone =>
+        {
+            _onlineData.Tell(isGone);
+            Show();
+        });
+
         /// <summary>A setting's heading and row, which come and go together.</summary>
         private readonly struct Setting
         {
@@ -319,9 +327,7 @@ namespace CoveredLot.Client
             {
                 AddToClassList(StyleNames.SettingChoice);
                 AddToClassList(StyleNames.Press4);
-                Label label = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
-                label.text = Copy.Caps(words);
-                Face.Add(label);
+                Face.Add(SettingParts.Words(Copy.Caps(words)));
                 _tick.style.marginLeft = 6f;
                 Face.Add(_tick);
             }
@@ -342,9 +348,7 @@ namespace CoveredLot.Client
                 SetTone(PlateTone.Dark);
                 AddToClassList(StyleNames.SettingChoice);
                 AddToClassList(StyleNames.Press4);
-                Label label = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
-                label.text = Copy.Caps(words);
-                Face.Add(label);
+                Face.Add(SettingParts.Words(Copy.Caps(words)));
 
                 // The veil adds itself to the plate, as its last child.
                 _ = new Veil(backdrop, this);
