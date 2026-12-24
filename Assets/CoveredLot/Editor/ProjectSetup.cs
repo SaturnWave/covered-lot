@@ -67,7 +67,8 @@ namespace CoveredLot.EditorTools
         /// <summary>
         /// The design's 360 x 800 phone (Covered Lot v2), so one panel unit is one of the prototype's pixels; the panel is
         /// scaled in Expand mode, so it is at least 360 units wide and 800 high on every screen and the whole design fits
-        /// (design-v2 Unity plan, section 3).
+        /// (design-v2 Unity plan, section 3). That is what the editor shows: the game gives a copy of the panel the units of
+        /// its window (Core's PanelScale), which holds this phone too.
         /// </summary>
         private static readonly Vector2Int ReferenceResolution = new Vector2Int(360, 800);
 

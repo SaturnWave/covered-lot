@@ -1,5 +1,7 @@
 using System.Collections;
 using System.IO;
+using CoveredLot.Client;
+using CoveredLot.Core.Layout;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
@@ -20,6 +22,17 @@ namespace CoveredLot.Bot
 
         private const int Height = 2424;
 
+        /// <summary>The units the game's panel has on that phone.</summary>
+        private static PanelScale Scale
+        {
+            get
+            {
+                var phone = new PixelSize(new HorizontalPixels(Width), new VerticalPixels(Height));
+
+                return PanelScale.For(phone, new PixelRect(new HorizontalPixels(0), new VerticalPixels(0), phone));
+            }
+        }
+
         public static IEnumerator Take(GameOnScreen game, string path)
         {
             UIDocument document = game.Document;
@@ -32,6 +45,7 @@ namespace CoveredLot.Bot
                 texture.Create();
                 toTexture.targetTexture = texture;
                 toTexture.clearColor = true;
+                PanelFit.To(toTexture, Scale);
                 document.panelSettings = toTexture;
                 yield return null;
                 yield return null;

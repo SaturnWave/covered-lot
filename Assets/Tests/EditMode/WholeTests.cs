@@ -7,7 +7,8 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// How the Client makes Unity's floats whole and non-negative before they become Core's pixel and panel-unit values,
     /// which throw on a negative value (Whole): Floor rounds down and Ceiling up, and a NaN, as a layout gives before its
-    /// first pass, a negative value and zero give 0; a value beyond the largest int gives the largest int.
+    /// first pass, a negative value and zero give 0; a value beyond the largest int gives the largest int. Units rounds down
+    /// too, but not what a float's rounding took from a whole length.
     /// </summary>
     [HostileCulture]
     public sealed class WholeTests
@@ -22,6 +23,14 @@ namespace CoveredLot.Tests.EditMode
             };
 
             Assert.That(floors, Is.EqualTo(new[] { 0, 0, 0, 343, 344, int.MaxValue }), "Floor of NaN, -1.5, 0, 343.6, 344 and infinity");
+        }
+
+        [Test]
+        public void Units_counts_the_whole_ones_of_a_length_that_rounding_may_have_shortened()
+        {
+            int[] units = { Whole.Units(float.NaN), Whole.Units(0f), Whole.Units(771.99994f), Whole.Units(772f), Whole.Units(772.75f), Whole.Units(771.99f) };
+
+            Assert.That(units, Is.EqualTo(new[] { 0, 0, 772, 772, 772, 771 }), "the units in NaN, 0, 771.99994, 772, 772.75 and 771.99");
         }
 
         [Test]

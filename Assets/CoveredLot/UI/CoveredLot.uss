@@ -15907,25 +15907,10 @@ Label.cl-code-cell {
 .cl-prize-page {
 }
 
-.cl-prize-place {
+.cl-prize-sheet {
     flex-grow: 1;
     flex-shrink: 1;
     flex-basis: 0;
-}
-
-.cl-paper-square .cl-prize-place {
-    --cl-least: 740;
-}
-
-.cl-paper-square.cl-fold-across .cl-prize-place {
-    --cl-least: 796;
-}
-
-.cl-paper-wide .cl-prize-place {
-    --cl-least: 1248;
-}
-
-.cl-prize-sheet {
 }
 
 /* Thirty holes in a row ask for more paper than a figure does. */
@@ -16257,8 +16242,7 @@ Label.cl-code-cell {
 .cl-stats {
 }
 
-/* The season ticket: turned a little on phones and tall windows. On square and wide ones it lies open across the window, in
-   a place that lays it out at least as wide as it was drawn (Client/Paper/TicketPlace.cs). */
+/* The season ticket: turned a little on phones and tall windows. On square and wide ones it lies open across the window. */
 .cl-stats-ticket {
     width: 312px;
     margin-top: 6px;
@@ -16279,27 +16263,11 @@ Label.cl-code-cell {
 }
 
 .cl-paper-large .cl-stats-ticket {
-    margin-top: 0;
-    rotate: 0deg;
-}
-
-.cl-stats-place {
-    margin-top: 6px;
+    width: auto;
+    align-self: stretch;
     flex-grow: 1;
-    flex-shrink: 1;
     flex-basis: 0;
-}
-
-.cl-paper-square .cl-stats-place {
-    --cl-least: 740;
-}
-
-.cl-paper-square.cl-fold-across .cl-stats-place {
-    --cl-least: 797;
-}
-
-.cl-paper-wide .cl-stats-place {
-    --cl-least: 1248;
+    rotate: 0deg;
 }
 
 /* The ring the cord goes through, from whose width the whole cord's size follows (Client/Paper/TicketCord.cs). */

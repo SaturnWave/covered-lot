@@ -28,8 +28,6 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>How far two things may lie from where they belong: layouts round to whole pixels.</summary>
         private const float Rounding = 0.5f;
 
-        private static readonly PaperWindow[] Windows = PaperWindow.All.Concat(PaperWindow.Narrower).ToArray();
-
         [Test]
         public void The_ticket_lies_whole_in_every_window([Values] StatsSample sample) => CheckInEveryWindow(() => PlayerOf(sample));
 
@@ -43,7 +41,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void The_ticket_comes_to_rest_at_other_densities_too([Values(2f, 2.3f, 2.56f, 3.2f, 3.6f)] float pixelsPerUnit)
         {
-            foreach (PaperWindow window in Windows.Where(each => each.Size.x < 1000f))
+            foreach (PaperWindow window in PaperWindow.Every.Where(each => each.Size.x < 1000f))
             {
                 ScreenHost host = OpenTheStats(PlayerOf(StatsSample.Player), window.At(pixelsPerUnit));
                 Assert.That(BoundOf(host.Stats, StyleNames.StatsPaper).height, Is.GreaterThan(0f), "the paper's height at " + window);
@@ -100,7 +98,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void An_inner_screen_s_fold_lies_on_the_ticket_s_long_tear_line()
         {
-            foreach (PaperWindow window in Windows.Where(each => each.Size.x is > 600f and < 800f))
+            foreach (PaperWindow window in PaperWindow.Every.Where(each => each.Size.x is > 600f and < 800f))
             {
                 ScreenHost host = OpenTheStats(PlayerOf(StatsSample.Player), window);
 
@@ -173,7 +171,7 @@ namespace CoveredLot.Tests.EditMode
         public void The_settings_show_whole_with_no_plate_on_a_fold()
         {
             var faults = new List<string>();
-            foreach (PaperWindow window in Windows)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = OpenTheSettings(PlayerOf(StatsSample.Player), window);
                 faults.AddRange(FaultsOf(host.SettingsView, window).Select(fault => "at " + window + " " + fault));
@@ -188,7 +186,7 @@ namespace CoveredLot.Tests.EditMode
         private void CheckInEveryWindow(System.Func<Navigator> player)
         {
             var faults = new List<string>();
-            foreach (PaperWindow window in Windows)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = OpenTheStats(player(), window);
                 faults.AddRange(FaultsOf(host.Stats, window).Select(fault => "at " + window + " " + fault));

@@ -1174,11 +1174,10 @@ namespace CoveredLot.Core.Pictures
         public const string EarnedWord = "cl-earned-word";
 
         /// <summary>
-        /// The page of the player's stats (Q101, Q229): the place of a ticket that lies open, the ticket, the cord that hangs
-        /// by, its paper, the two stubs that share the left of an open one, the three stubs, and a stub's red heading.
+        /// The page of the player's stats (Q101, Q229): the ticket, the cord it hangs by, its paper, the two stubs that share the
+        /// left of an open one, the three stubs, and a stub's red heading.
         /// </summary>
         public const string Stats = "cl-stats";
-        public const string StatsPlace = "cl-stats-place";
         public const string StatsTicket = "cl-stats-ticket";
         public const string StatsCord = "cl-stats-cord";
         public const string StatsPaper = "cl-stats-paper";
@@ -1333,11 +1332,10 @@ namespace CoveredLot.Core.Pictures
         public const string GroundStamp = "cl-ground-stamp";
 
         /// <summary>
-        /// The card of a ground that the Daily Lot has given: its page, the ticket's place there, and all that is printed for it,
-        /// which has the class of the ground too.
+        /// The card of a ground that the Daily Lot has given: its page, and all that is printed for it, which has the class of the
+        /// ground too.
         /// </summary>
         public const string PrizePage = "cl-prize-page";
-        public const string PrizePlace = "cl-prize-place";
         public const string PrizeSheet = "cl-prize-sheet";
         public const string PrizeCobble = "cl-prize-cobble";
         public const string PrizeTimber = "cl-prize-timber";

@@ -582,8 +582,8 @@ namespace CoveredLot.Client
         /// </summary>
         private void FollowTheWindow()
         {
-            int width = Whole.Floor(layout.width);
-            int height = Whole.Floor(layout.height);
+            int width = Whole.Units(layout.width);
+            int height = Whole.Units(layout.height);
             if (width == 0 || height == 0)
             {
                 return;

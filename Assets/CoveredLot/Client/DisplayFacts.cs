@@ -6,7 +6,8 @@ namespace CoveredLot.Client
 {
     /// <summary>
     /// The display as Unity's Screen reported it at one moment, in whole pixels: its size, and its safe area from its
-    /// bottom-left corner. The safe-area padding (GameRoot) and the development line (ScreenHost) read it.
+    /// bottom-left corner. The panel's units and the safe-area padding (GameRoot) follow from it, and the development line
+    /// (ScreenHost) reads it.
     /// </summary>
     internal readonly struct DisplayFacts
     {
@@ -24,6 +25,12 @@ namespace CoveredLot.Client
         /// and its right and top edges down, so a fraction of a pixel never moves an edge into a cutout.
         /// </summary>
         public PixelRect SafeArea { get; }
+
+        /// <summary>The units that the screens' panel has on this display.</summary>
+        public PanelScale Scale => PanelScale.For(Size, SafeArea);
+
+        /// <summary>What the display takes at the screens' edges, in those units.</summary>
+        public SafeInsets Insets => Scale.InsetsOf(Size, SafeArea);
 
         /// <summary>The screen as Unity reports it now.</summary>
         public static DisplayFacts Now()

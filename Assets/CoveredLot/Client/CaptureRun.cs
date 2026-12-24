@@ -51,13 +51,15 @@ namespace CoveredLot.Client
         };
 
         /// <summary>
-        /// Two real windows that no design was drawn in, of a drawn one's form but narrower, for the pages printed on paper: an
-        /// older foldable's inner screen held upright, and a 4:3 tablet held sideways.
+        /// Three real windows that no design was drawn in, for the pages printed on paper: an older foldable's inner screen held
+        /// upright and a 4:3 tablet held sideways, both narrower for their height than the drawn ones, and a 16:10 tablet whose
+        /// bars take more.
         /// </summary>
-        private static readonly Window[] NarrowerWindows =
+        private static readonly Window[] OtherWindows =
         {
             new("narrow-inner", 1812, 2176, top: 65, bottom: 131),
             new("tablet-4-3", 2048, 1536, top: 46, bottom: 92),
+            new("tablet-with-bars", 1920, 1200, top: 36, bottom: 90),
         };
 
         /// <summary>
@@ -78,9 +80,8 @@ namespace CoveredLot.Client
         public static IEnumerator Run(UIDocument document, string folder)
         {
             Directory.CreateDirectory(folder);
-            RenderTexture texture = Prototype.NewTexture();
             PanelSettings panel = PanelOf(document);
-            panel.targetTexture = texture;
+            RenderTexture texture = ShowIn(panel, Prototype);
             var shot = new Shooter(texture, folder);
             yield return null;
 
@@ -205,8 +206,7 @@ namespace CoveredLot.Client
 
             foreach (Window window in FormWindows)
             {
-                RenderTexture shown = window.NewTexture();
-                panel.targetTexture = shown;
+                RenderTexture shown = ShowIn(panel, window);
                 texture.Release();
                 texture = shown;
                 yield return null;
@@ -214,8 +214,7 @@ namespace CoveredLot.Client
                 yield return Forms(document, new Shooter(shown, folder), folder, window);
             }
 
-            RenderTexture storeTexture = Store.NewTexture();
-            panel.targetTexture = storeTexture;
+            RenderTexture storeTexture = ShowIn(panel, Store);
             texture.Release();
             texture = storeTexture;
             yield return null;
@@ -295,18 +294,17 @@ namespace CoveredLot.Client
         public static bool Finished { get; internal set; }
 
         /// <summary>
-        /// Takes a run's captures in each window of the forms' captures and in the two narrower ones, the panel rendering to a
-        /// texture of the window's own size.
+        /// Takes a run's captures in each window of the forms' captures and in the three others, the panel rendering to a texture
+        /// of the window's own size.
         /// </summary>
         internal static IEnumerator InEachWindow(UIDocument document, string folder, System.Func<Shooter, Window, IEnumerator> captures)
         {
             Directory.CreateDirectory(folder);
             PanelSettings panel = PanelOf(document);
-            foreach (Window window in FormWindows.Concat(NarrowerWindows))
+            foreach (Window window in FormWindows.Concat(OtherWindows))
             {
                 RenderTexture before = panel.targetTexture;
-                RenderTexture shown = window.NewTexture();
-                panel.targetTexture = shown;
+                RenderTexture shown = ShowIn(panel, window);
                 if (before != null)
                 {
                     before.Release();
@@ -330,6 +328,16 @@ namespace CoveredLot.Client
             return panel;
         }
 
+        /// <summary>Has the panel render to a new texture of this window's size, in the units the game has in such a window. The caller releases the texture.</summary>
+        private static RenderTexture ShowIn(PanelSettings panel, Window window)
+        {
+            RenderTexture shown = window.NewTexture();
+            panel.targetTexture = shown;
+            PanelFit.To(panel, window.Scale);
+
+            return shown;
+        }
+
         /// <summary>The way out for each of the Example's pieces: up for the ones facing north, and so on (its level text).</summary>
         private static Vector2 Away(int piece) => piece switch
         {
@@ -340,8 +348,7 @@ namespace CoveredLot.Client
         };
 
         /// <summary>
-        /// A host for the navigator on the document, padded for the window's safe area as the game pads it: in the panel's
-        /// units, read from the panel's own layout at the window's size.
+        /// A host for the navigator on the document, padded for the window's safe area as the game pads it.
         /// </summary>
         internal static ScreenHost Host(UIDocument document, Navigator navigator, Window window) =>
             Host(document, ScreenHost.ForCaptures(navigator), window);
@@ -359,9 +366,7 @@ namespace CoveredLot.Client
             VisualElement root = document.rootVisualElement;
             root.Clear();
             root.Add(host);
-            Rect panel = root.panel.visualTree.layout;
-            var units = new PanelSize(new HorizontalPanelUnits(Whole.Floor(panel.width)), new VerticalPanelUnits(Whole.Floor(panel.height)));
-            host.Pad(SafeInsets.ToPanel(window.Size, window.SafeArea, units));
+            host.Pad(window.Scale.InsetsOf(window.Size, window.SafeArea));
             return host;
         }
 
@@ -579,6 +584,9 @@ namespace CoveredLot.Client
             public PixelSize Size { get; }
 
             public PixelRect SafeArea { get; }
+
+            /// <summary>The units that the game's panel has in it.</summary>
+            public PanelScale Scale => PanelScale.For(Size, SafeArea);
 
             /// <summary>A render texture of the window's size, created; its owner releases it.</summary>
             public RenderTexture NewTexture()

@@ -40,7 +40,7 @@ namespace CoveredLot.Tests.EditMode
         public void The_card_lies_whole_in_every_window([ValueSource(nameof(Cards))] LivesSample sample)
         {
             var faults = new List<string>();
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(AtHome(sample), window);
                 faults.AddRange(FaultsOf(CardOver(host), window).Select(fault => "at " + window + " " + fault));
@@ -57,7 +57,7 @@ namespace CoveredLot.Tests.EditMode
         {
             UtcInstant now = MinutesBeforeTheNext(minutes);
             var faults = new List<string>();
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(AtHomeBy(() => now), window);
                 Assert.That(FigureOf(host), Is.EqualTo(minutes.ToString(CultureInfo.InvariantCulture)), "the minutes at " + window);
@@ -229,7 +229,7 @@ namespace CoveredLot.Tests.EditMode
         public void Two_lives_back_fit_the_card_too()
         {
             var faults = new List<string>();
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 UtcInstant now = MinutesBeforeTheNext(25);
                 Navigator navigator = AtHomeBy(() => now);
@@ -250,7 +250,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(faults, Is.Empty);
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_card_stays_where_it_is_when_a_life_comes_back(PaperWindow window)
         {
             UtcInstant now = MinutesBeforeTheNext(25);
@@ -277,7 +277,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(BoundOf(CardOver(host), StyleNames.LivesStrip).yMin, Is.GreaterThan(fold), "the strip's head");
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_count_stands_whole_between_the_widest_gold_and_the_plates_beside_it(PaperWindow window)
         {
             ScreenHost host = Show(PlayerOver(LivesSamples.Save.WithGold(new Gold(12450)), DesksWith(LivesSamples.DeskOf(LivesSample.FourHeld))), window);

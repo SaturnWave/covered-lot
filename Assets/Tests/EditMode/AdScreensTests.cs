@@ -158,7 +158,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Shows(host.Play, StyleNames.WinCard), Is.True, "whether the win's card shows");
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_test_ad_lies_whole_over_the_level(PaperWindow window)
         {
             var ads = new TestAds();

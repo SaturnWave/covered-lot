@@ -242,12 +242,12 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>
         /// Once every level is played, a wide window's home settles with the note in the ticket's place and its strip's last
-        /// four rows, Levels 77 to 91 (Q180, Q181): on a tablet sideways and in PlayMode's editor window, 1067 x 800 units.
+        /// four rows, Levels 77 to 91 (Q180, Q181): on a tablet sideways and in PlayMode's editor window, 1280 x 960 units.
         /// In the editor's window it once never settled, as the title's box followed the title row's height, rounded to the
         /// pixels, up and down.
         /// </summary>
         [TestCase(1280, 800, 0, 40, 1.5f)]
-        [TestCase(1067, 800, 0, 0, 0.6f)]
+        [TestCase(1280, 960, 0, 0, 0.5f)]
         public void After_the_last_level_a_wide_window_s_menu_shows_the_note_and_the_last_four_rows(int width, int height, int top, int bottom, float pixelsPerUnit)
         {
             pixelsPerPoint = pixelsPerUnit;

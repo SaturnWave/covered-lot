@@ -123,11 +123,12 @@ user's design, Covered Lot v2: each is a column 360 units wide, laid out from th
 800 phone and drawn with UI Toolkit's vector API (plates, pieces, tarps, the slab, the bays) in
 the Archivo font (OFL, `Assets/CoveredLot/UI/Fonts`, static cuts of the design's variable font,
 whose licence text every build carries as a file of its own,
-`StreamingAssets/Licences/Archivo-OFL.txt`); its colours live in `CoveredLot.uss` alone. The panel
-scales with the screen in Expand mode from that 360 x 800 reference, so the column always fits
-whole and a longer or wider display adds room around it: the lot takes the largest cells that fit
-the column's width and the room the rest of the play screen leaves (`LotGeometry`), on a phone the
-full width. The game ships the two forms of P12's greybox test, and at its first launch, with no
+`StreamingAssets/Licences/Archivo-OFL.txt`); its colours live in `CoveredLot.uss` alone. The panel's
+units follow its window (`PanelScale`): every window holds that 360 x 800 phone whole, and has at
+least the room of the one its shape was drawn in, so a narrower tablet or foldable shows the same
+page smaller, never cut off. A longer or wider display adds room around it: the lot takes the largest
+cells that fit the column's width and the room the rest of the play screen leaves (`LotGeometry`),
+on a phone the full width. The game ships the two forms of P12's greybox test, and at its first launch, with no
 save, it opens on the code screen: COVERED LOT, a ticket ("Type the tester code from your
 invitation.") whose six cells show the code as it is typed, and START. A tester's code is six
 characters of `23456789ABCDEFGHJKMNPQRSTUVWXYZ`, the last a check character that catches any one
@@ -707,8 +708,7 @@ Daily Lot opens, and then, until a day is solved, that none is yet.
 The settings keep their plates clear of an inner screen's fold: held upright, the two plates of a
 row stand 24 units apart where it runs between them, and held sideways a heading lies on it. The
 ticket's long tear line lies on it in the first case. On a square or a wide window the ticket lies
-open across the page, and where such a window is narrower than the one it was drawn for, the whole
-ticket is drawn smaller (`TicketPlace`).
+open across the page.
 
 ### The Daily Lot's grounds
 

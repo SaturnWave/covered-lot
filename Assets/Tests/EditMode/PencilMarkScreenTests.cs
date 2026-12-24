@@ -117,7 +117,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         /// <summary>On a large screen and in a split one the display's own bar lies over the window's foot, where the sheet stands.</summary>
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_sheet_s_plates_lie_clear_of_the_display_s_bar(PaperWindow window)
         {
             pixelsPerPoint = window.PixelsPerUnit;

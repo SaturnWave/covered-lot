@@ -1,3 +1,4 @@
+using System.Linq;
 using CoveredLot.Core.Layout;
 using NUnit.Framework;
 using UnityEngine;
@@ -43,14 +44,19 @@ namespace CoveredLot.Tests.EditMode
         };
 
         /// <summary>
-        /// Two real windows it was not drawn in, of a drawn one's form but narrower: a foldable's inner screen of 1812 x 2176
-        /// pixels held upright, and a 4:3 tablet held sideways.
+        /// Three displays it was not drawn on, in the units the game has there (<see cref="PanelScale"/>): an older foldable's
+        /// inner screen held upright and a 4:3 tablet held sideways, both narrower for their height than the drawn ones, and a
+        /// 16:10 tablet whose bars take more.
         /// </summary>
-        public static readonly PaperWindow[] Narrower =
+        public static readonly PaperWindow[] Others =
         {
-            new("narrow-inner", 666, 800, top: 24, bottom: 48, pixelsPerUnit: 2.72f, Fold.Down),
-            new("tablet-4-3", 1067, 800, top: 24, bottom: 48, pixelsPerUnit: 1.92f, Fold.None),
+            OnADisplay("narrow-inner", 1812, 2176, top: 65, bottom: 131, Fold.Down),
+            OnADisplay("tablet-4-3", 2048, 1536, top: 46, bottom: 92, Fold.None),
+            OnADisplay("tablet-with-bars", 1920, 1200, top: 36, bottom: 90, Fold.None),
         };
+
+        /// <summary>The design's windows and the others.</summary>
+        public static readonly PaperWindow[] Every = All.Concat(Others).ToArray();
 
         /// <summary>A usual phone held upright, 1080 x 2400 pixels, between a deep cut-out and the bar with three buttons: the least height a page has.</summary>
         public static readonly PaperWindow PhoneBetweenBars = new("phone-between-bars", 360, 800, top: 51, bottom: 48, pixelsPerUnit: 3f, Fold.None);
@@ -79,6 +85,19 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>The form the game gives this window.</summary>
         public WindowShape Shape => WindowShape.Of(new PanelSize(new HorizontalPanelUnits(_width), new VerticalPanelUnits(_height)));
+
+        /// <summary>A window of so many pixels, of which the display's bars take these.</summary>
+        private static PaperWindow OnADisplay(string name, int width, int height, int top, int bottom, Fold fold)
+        {
+            var size = new PixelSize(new HorizontalPixels(width), new VerticalPixels(height));
+            var clear = new PixelSize(size.Width, new VerticalPixels(height - top - bottom));
+            var safeArea = new PixelRect(new HorizontalPixels(0), new VerticalPixels(bottom), clear);
+            PanelScale scale = PanelScale.For(size, safeArea);
+            PanelSize panel = scale.PanelOf(size);
+            SafeInsets insets = scale.InsetsOf(size, safeArea);
+
+            return new PaperWindow(name, panel.Width.Value, panel.Height.Value, insets.Top.Value, insets.Bottom.Value, (float)scale.Pixels / scale.Units, fold);
+        }
 
         /// <summary>The same window on a display with so many pixels to a unit.</summary>
         public PaperWindow At(float pixelsPerUnit) => new(_name, _width, _height, _top, _bottom, pixelsPerUnit, _fold);

@@ -57,7 +57,7 @@ namespace CoveredLot.Client
         private void Print(PrizePicture prize)
         {
             Column.Clear();
-            Column.Add(new TicketPlace(StyleNames.PrizePlace, new PrizeSheet(Ink, prize, Window, _use, _keep)));
+            Column.Add(new PrizeSheet(Ink, prize, Window, _use, _keep));
         }
     }
 }

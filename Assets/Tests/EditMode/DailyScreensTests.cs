@@ -49,7 +49,7 @@ namespace CoveredLot.Tests.EditMode
         [SetUp]
         public void StopTheSteadyClock() => _steadyMs = 0;
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_home_s_ticket_lies_whole_over_the_levels_and_off_the_fold(PaperWindow window)
         {
             ScreenHost host = Show(PlayerWith(DailySample.NotPlayed), window);
@@ -116,7 +116,7 @@ namespace CoveredLot.Tests.EditMode
         public void The_day_s_ticket_lies_whole_over_its_plates_in_every_window_and_state(
             [ValueSource(nameof(PagesDrawn))] DailySample sample, [Values] StreakSwitch streak)
         {
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(OnThePageOf(sample, streak), window);
                 Rect paper = BoundOf(host.Daily, StyleNames.DailyPaper);
@@ -148,7 +148,7 @@ namespace CoveredLot.Tests.EditMode
         public void The_words_among_everyone_s_tries_lie_clear_of_each_other_in_every_window(
             [ValueSource(nameof(TriesEnded))] DailySample sample, [Values] bool isAnEasyDay)
         {
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(isAnEasyDay ? OnThePageOfAnEasyDay(sample) : OnThePageOf(sample), window);
                 VisualElement stub = TheOne(host.Daily, StyleNames.DailyMiddle);
@@ -199,7 +199,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void The_totals_of_a_year_lie_whole_on_their_stub_in_every_window([Values] StreakSwitch streak)
         {
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(OnThePageAfterAYear(streak), window);
                 VisualElement stub = TheOne(host.Daily, StyleNames.DailyDays);
@@ -250,7 +250,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         /// <summary>Beside SHARE the plate that plays is a small one, and while the server is asked for the lot it says so.</summary>
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void ONE_MOMENT_fits_the_plate_beside_SHARE(PaperWindow window)
         {
             Navigator navigator = OnThePageOf(DailySample.Solved);
@@ -449,7 +449,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(PictureOf(host).Face, Is.InstanceOf<DailyFacePicture.NotSolved>(), "the day's face after the fail");
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void Without_a_connection_PLAY_brings_a_slip_whole_and_off_the_fold_and_BACK_puts_it_away(PaperWindow window)
         {
             ScreenHost host = Show(OnThePageOf(DailySample.Offline), window);

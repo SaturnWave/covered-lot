@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using CoveredLot.Client;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
@@ -22,7 +23,8 @@ namespace CoveredLot.Tests.PlayMode
     /// screen alone (Q179), at form A's first level, with the LEVELS plate only the owner's home has
     /// (PlayScreenInMainTests presses it); with a tester's save and an answer kept, the home screen alone, at the
     /// save's next level, with no LEVELS plate; with a save and no answer kept, the consent screen over the home
-    /// screen, with its two answers (P12 item 8). Each test points GameRoot's save at a folder of its own, so no test
+    /// screen, with its two answers (P12 item 8). Its panel has the units that the window calls for, which the document keeps
+    /// when it is disabled and enabled again. Each test points GameRoot's save at a folder of its own, so no test
     /// touches a save of the editor's own play. The scene loads inside [HostileCulture], so GameRoot runs under the
     /// test culture as well.
     /// </summary>
@@ -122,6 +124,26 @@ namespace CoveredLot.Tests.PlayMode
             Assert.That(ShownElements.WithClass(root, StyleNames.Choice).Count, Is.EqualTo(2), "the answers shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.Home), Is.Empty, "the home screens shown");
             Assert.That(ShownElements.WithClass(root, StyleNames.LevelList), Is.Empty, "the level lists shown");
+        }
+
+        [UnityTest]
+        public IEnumerator The_panel_has_the_units_that_its_window_calls_for()
+        {
+            var window = new PixelSize(new HorizontalPixels(Screen.width), new VerticalPixels(Screen.height));
+            PanelSize units = PanelScale.For(window, new PixelRect(new HorizontalPixels(0), new VerticalPixels(0), window)).PanelOf(window);
+            yield return LoadMain();
+
+            Vector2 loaded = ShownRoot().panel.visualTree.layout.size;
+            UIDocument document = GameObject.Find(GameObjectName).GetComponent<UIDocument>();
+            document.enabled = false;
+            yield return null;
+            document.enabled = true;
+            yield return null;
+            Vector2 enabledAgain = ShownRoot().panel.visualTree.layout.size;
+
+            Assert.That(loaded.x, Is.EqualTo(units.Width.Value).Within(1f), "the panel's width");
+            Assert.That(loaded.y, Is.EqualTo(units.Height.Value).Within(1f), "the panel's height");
+            Assert.That(enabledAgain, Is.EqualTo(loaded), "its size once the document was enabled again");
         }
 
         /// <summary>

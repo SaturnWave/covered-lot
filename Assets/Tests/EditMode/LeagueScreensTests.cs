@@ -46,7 +46,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void A_page_of_the_league_lies_whole_in_every_window([Values] LeagueSample sample)
         {
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(At(sample), window);
                 VisualElement page = PageOf(host);
@@ -66,7 +66,7 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_table_has_a_row_for_every_player_the_last_of_them_over_the_window_s_foot_once_it_is_scrolled_there(PaperWindow window)
         {
             ScreenHost host = Show(At(LeagueSample.Month), window);
@@ -109,7 +109,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void The_tags_to_win_hang_on_the_ticket_clear_of_the_words_over_them()
         {
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(At(LeagueSample.Intro), window);
                 Rect paper = BoundOf(host.LeagueIntro, StyleNames.IntroPaper);
@@ -223,7 +223,7 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void A_press_on_the_player_s_plate_opens_the_choice_of_their_sign_and_DONE_keeps_the_picked_one(PaperWindow window)
         {
             ScreenHost host = Show(At(LeagueSample.Week), window);

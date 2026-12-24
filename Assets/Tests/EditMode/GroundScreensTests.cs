@@ -40,8 +40,6 @@ namespace CoveredLot.Tests.EditMode
             ShopSample.GroundOfAMonthEarned, ShopSample.GroundOfAYearEarned, ShopSample.GroundInUse,
         };
 
-        private static readonly PaperWindow[] Windows = PaperWindow.All.Concat(PaperWindow.Narrower).ToArray();
-
         /// <summary>The four lots on the shelf as they are drawn: how wide each is, and where they begin from the window's left.</summary>
         private static readonly Dictionary<string, (float Width, float[] Lefts)> DrawnShelves = new()
         {
@@ -91,7 +89,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void The_wares_stand_where_they_stood_without_the_shelf([Values(ShopSample.Page, ShopSample.Owned, ShopSample.MoneyOff, ShopSample.NoAnswer)] ShopSample sample)
         {
-            foreach (PaperWindow window in Windows)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 Navigator withoutDays = PlayerOver(ShopSamples.SaveOf(sample), Desks.None.With(ShopSamples.DeskOf(sample)));
                 withoutDays.ShowShop();
@@ -118,7 +116,7 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void A_ground_is_looked_at_and_the_way_back_leads_to_the_same_place_in_the_shop(PaperWindow window)
         {
             ScreenHost host = Show(At(ShopSample.Page), window);
@@ -213,10 +211,10 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void A_page_lies_whole_in_narrower_windows_too([ValueSource(nameof(Grounds))] ShopSample sample)
+        public void A_page_lies_whole_in_other_windows_too([ValueSource(nameof(Grounds))] ShopSample sample)
         {
             var faults = new List<string>();
-            foreach (PaperWindow window in PaperWindow.Narrower)
+            foreach (PaperWindow window in PaperWindow.Others)
             {
                 ScreenHost host = Show(At(sample), window);
                 faults.AddRange(FaultsOf(host.Ground, window).Select(fault => "at " + window + " " + fault));
@@ -230,7 +228,7 @@ namespace CoveredLot.Tests.EditMode
         public void The_parts_of_a_page_keep_clear_of_each_other_in_every_window([ValueSource(nameof(Grounds))] ShopSample sample)
         {
             var faults = new List<string>();
-            foreach (PaperWindow window in Windows)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(At(sample), window);
                 (string Name, Rect Place)[] parts = new[] { StyleNames.SkinLot, StyleNames.PaintedWord, StyleNames.GroundReach, StyleNames.GroundStub, StyleNames.SkinFoot }
@@ -263,7 +261,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void The_yard_is_laid_in_line_with_the_lot_s_cells([ValueSource(nameof(Grounds))] ShopSample sample)
         {
-            foreach (PaperWindow window in Windows)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(At(sample), window);
                 Yard yard = host.Ground.Q<Yard>();

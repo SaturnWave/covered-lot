@@ -31,7 +31,7 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>How far a place may lie from the drawing's, whose boxes were read in whole units: on the tablet a pixel is two thirds of one.</summary>
         private const float FromTheDrawing = 2f;
 
-        private static readonly PaperWindow[] Windows = PaperWindow.All.Concat(PaperWindow.Narrower).Append(PaperWindow.PhoneBetweenBars).ToArray();
+        private static readonly PaperWindow[] Windows = PaperWindow.Every.Append(PaperWindow.PhoneBetweenBars).ToArray();
 
         /// <summary>Where the middle between the board's eyelets is drawn, for each card in the windows of <see cref="PaperWindow.All"/>.</summary>
         private static IEnumerable<TestCaseData> DrawnHooks()

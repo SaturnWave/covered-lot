@@ -361,7 +361,7 @@ namespace CoveredLot.Client
         {
             if (_screens is not null)
             {
-                _screens.RestoreCultures();
+                _screens.End();
             }
         }
 
@@ -372,10 +372,10 @@ namespace CoveredLot.Client
         /// element each time it is enabled, so the host is put back into the document's current root whenever it is not
         /// there, and the same screens, with the same navigator and session, come back after the document is disabled and
         /// enabled again.</description></item>
-        /// <item><description>The safe-area padding: the screen's size and safe area in pixels and the panel's size in
-        /// units, made whole and non-negative (<see cref="Whole"/>), give SafeInsets, which the host takes as its padding
-        /// whenever it differs from the padding it has. When the screen's size or safe area differs from the last seen,
-        /// the host also writes its development line again.</description></item>
+        /// <item><description>The panel's units and the safe-area padding: whenever the screen's size or safe area in pixels
+        /// differs from the last seen (<see cref="DisplayFacts"/>), the panel gets the units for its new window
+        /// (<see cref="PanelScale"/>), the host the padding for its safe area in them (SafeInsets), and the host writes its
+        /// development line again.</description></item>
         /// <item><description>The sleep timeout: NeverSleep while a level or the Daily Lot is in play, and the device's own
         /// setting on any other screen, set whenever it should change.</description></item>
         /// <item><description>The stall clock's hooks: the play screen's touches and the Rules view's cover of a level in
@@ -391,11 +391,11 @@ namespace CoveredLot.Client
         private sealed class DocumentScreens
         {
             private readonly UIDocument _document;
+
+            /// <summary>The document's panel: a copy of the project's own, which in the editor would keep the units it is given.</summary>
+            private readonly PanelSettings _panel;
             private readonly Navigator _navigator;
             private readonly ScreenHost _host;
-
-            /// <summary>The padding the host has; None until the first padding is worked out.</summary>
-            private Option<SafeInsets> _padding;
 
             /// <summary>The display as it was last seen; None until it is first seen.</summary>
             private Option<DisplayFacts> _display;
@@ -407,6 +407,9 @@ namespace CoveredLot.Client
                 UIDocument document, Navigator navigator, BuildKind build, PlayDataKeeper playData, Option<TestStore> testStore, Option<TestAds> testAds)
             {
                 _document = document;
+                _panel = UnityEngine.Object.Instantiate(document.panelSettings);
+                PanelFit.To(_panel, DisplayFacts.Now().Scale);
+                document.panelSettings = _panel;
                 _navigator = navigator;
                 var phone = new PhoneSharing(new CardPrinter(document));
                 _host = build == BuildKind.Release
@@ -422,8 +425,12 @@ namespace CoveredLot.Client
 
             public void SoundThrough(ISpeaker speaker) => _host.SoundThrough(speaker);
 
-            /// <summary>Puts back the device's cultures, which a development build's culture button may have changed.</summary>
-            public void RestoreCultures() => _host.RestoreCultures();
+            /// <summary>Puts back the device's cultures, which a development build's culture button may have changed, and lets go of the panel.</summary>
+            public void End()
+            {
+                _host.RestoreCultures();
+                UnityEngine.Object.Destroy(_panel);
+            }
 
             /// <summary>Puts the screens into the document's current root, unless they are there already; a disabled document has no root.</summary>
             public void KeepInDocument()
@@ -435,28 +442,22 @@ namespace CoveredLot.Client
                 }
             }
 
-            /// <summary>Keeps the safe-area padding current, and the development line told when the display's size or safe area changes.</summary>
+            /// <summary>
+            /// Once the display's size or safe area has changed, as by a fold, a split or a turn, gives the panel the units of its
+            /// new window and the screens their padding there, and has the development line told.
+            /// </summary>
             public void KeepUpWithTheDisplay()
             {
-                IPanel? panel = _host.panel;
-                if (panel is null)
+                DisplayFacts display = DisplayFacts.Now();
+                if (_display.TryGet(out DisplayFacts seen) && seen.Matches(display))
                 {
                     return;
                 }
 
-                DisplayFacts display = DisplayFacts.Now();
-                SafeInsets padding = SafeInsets.ToPanel(display.Size, display.SafeArea, PanelSizeOf(panel));
-                if (!_padding.TryGet(out SafeInsets current) || !SamePadding(current, padding))
-                {
-                    _host.Pad(padding);
-                    _padding = Option.Some(padding);
-                }
-
-                if (!_display.TryGet(out DisplayFacts seen) || !seen.Matches(display))
-                {
-                    _display = Option.Some(display);
-                    _host.RefreshDevLine();
-                }
+                _display = Option.Some(display);
+                PanelFit.To(_panel, display.Scale);
+                _host.Pad(display.Insets);
+                _host.RefreshDevLine();
             }
 
             public void KeepAwakeWhileALevelIsOpen()
@@ -505,17 +506,6 @@ namespace CoveredLot.Client
                 UnityEngine.Android.AndroidApplication.currentActivity.Call<bool>("moveTaskToBack", true);
 #endif
             }
-
-            /// <summary>The panel's size in its own units, as its root's layout gives it: at least 360 wide and 800 high.</summary>
-            private static PanelSize PanelSizeOf(IPanel panel)
-            {
-                Rect layout = panel.visualTree.layout;
-                return new PanelSize(new HorizontalPanelUnits(Whole.Floor(layout.width)), new VerticalPanelUnits(Whole.Floor(layout.height)));
-            }
-
-            private static bool SamePadding(SafeInsets one, SafeInsets other) =>
-                one.Top.Value == other.Top.Value && one.Left.Value == other.Left.Value
-                && one.Bottom.Value == other.Bottom.Value && one.Right.Value == other.Right.Value;
         }
     }
 }

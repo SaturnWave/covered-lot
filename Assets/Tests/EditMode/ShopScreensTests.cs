@@ -47,7 +47,7 @@ namespace CoveredLot.Tests.EditMode
         public void A_page_of_the_shop_lies_whole_in_every_window([Values] ShopSample sample)
         {
             var faults = new List<string>();
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(At(sample), window);
                 faults.AddRange(FaultsOf(PageOf(host), window).Select(fault => "at " + window + " " + fault));
@@ -61,7 +61,7 @@ namespace CoveredLot.Tests.EditMode
         public void What_a_player_presses_keeps_clear_of_the_fold_and_of_the_rest([Values(ShopSample.Page, ShopSample.Owned, ShopSample.MoneyOff, ShopSample.NoAnswer)] ShopSample sample)
         {
             var faults = new List<string>();
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(At(sample), window);
                 List<(string Name, Rect Place)> wares = Wares.SelectMany(name => ShownElements.WithClass(host.Shop, name).Select(ware => (name, ware.worldBound))).ToList();
@@ -96,7 +96,7 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_home_s_gold_lies_whole_at_the_bar_s_left_clear_of_what_stands_beside_it(PaperWindow window)
         {
             ScreenHost host = Show(AtHome(ShopSample.Owned), window);
@@ -147,7 +147,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Shows(host.Home, StyleNames.HomeGold), Is.False);
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void A_skin_that_gold_buys_is_looked_at_and_the_way_back_leads_to_the_same_place_in_the_shop(PaperWindow window)
         {
             ScreenHost host = Show(At(ShopSample.Owned), window);
@@ -228,7 +228,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(StoreSays(host), Is.Empty, "what the store still says after BUY");
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_test_store_s_slip_lies_whole_over_the_shop(PaperWindow window)
         {
             var store = new TestStore();

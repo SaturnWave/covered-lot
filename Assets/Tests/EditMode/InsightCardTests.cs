@@ -32,7 +32,7 @@ namespace CoveredLot.Tests.EditMode
         public void The_card_lies_whole_in_every_window()
         {
             var faults = new List<string>();
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = OnTheLevel(InsightSample.Due, window);
                 faults.AddRange(FaultsOf(CardOver(host), window).Select(fault => "at " + window + " " + fault));
@@ -42,7 +42,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(faults, Is.Empty);
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void Insight_is_lit_where_the_screen_has_it_and_the_card_lies_beside_it(PaperWindow window)
         {
             ScreenHost host = OnTheLevel(InsightSample.Due, window);
@@ -220,7 +220,7 @@ namespace CoveredLot.Tests.EditMode
         [TestCase(InsightSample.NoCharge, "0", "Win covered levels to earn more.")]
         public void Insight_answers_why_it_can_lift_no_cover_and_lifts_none(InsightSample sample, string held, string answer)
         {
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = OnTheLevel(sample, window);
                 InsightColumn insight = host.Play.Q<InsightColumn>();
@@ -240,7 +240,7 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void A_win_s_card_has_a_ticket_with_the_gold_and_the_charge_it_gave(PaperWindow window)
         {
             ScreenHost host = OnTheLevel(InsightSample.OneToEarn, window);

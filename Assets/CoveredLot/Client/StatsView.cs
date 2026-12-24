@@ -1,7 +1,6 @@
 using System;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Client.Paper;
-using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Stats;
 using PuzzleCore;
@@ -50,10 +49,8 @@ namespace CoveredLot.Client
                 return;
             }
 
-            var ticket = new StatsTicket(Ink, picture, Window.Ticket);
-            bool liesOpen = Window.Ticket is TicketForm.Square or TicketForm.Wide;
             _body.Clear();
-            _body.Add(liesOpen ? new TicketPlace(StyleNames.StatsPlace, ticket) : ticket);
+            _body.Add(new StatsTicket(Ink, picture, Window.Ticket));
         }
     }
 }

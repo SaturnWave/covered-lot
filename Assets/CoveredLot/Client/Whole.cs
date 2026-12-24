@@ -10,6 +10,12 @@ namespace CoveredLot.Client
     /// </summary>
     public static class Whole
     {
+        /// <summary>How far under a whole number a float's rounding may leave a length that is one.</summary>
+        private const float Rounding = 1e-3f;
+
+        /// <summary>The whole units in a length the panel laid out: 771.99994, as a length of 772 can come out, is 772.</summary>
+        public static int Units(float length) => Floor(length + Rounding);
+
         /// <summary>The largest whole number at most the value, never negative: 343.6 gives 343.</summary>
         public static int Floor(float value)
         {

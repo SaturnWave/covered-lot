@@ -61,7 +61,7 @@ namespace CoveredLot.Tests.EditMode
         public void A_page_of_the_duels_lies_whole_in_every_window([Values] DuelSample sample)
         {
             var faults = new List<string>();
-            foreach (PaperWindow window in PaperWindow.All)
+            foreach (PaperWindow window in PaperWindow.Every)
             {
                 ScreenHost host = Show(At(sample), window);
                 faults.AddRange(FaultsOf(PageOf(host), window).Select(fault => "at " + window + " " + fault));
@@ -89,7 +89,7 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_home_s_two_tickets_lie_whole_over_the_levels_and_off_the_fold(PaperWindow window)
         {
             foreach ((DailySample day, DuelSample duels) in Homes)
@@ -120,7 +120,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         /// <summary>A stub's print keeps to the stub, clear of the tear line, and the day's lot lies on none of it.</summary>
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void What_is_printed_on_the_home_s_tickets_keeps_to_its_stub(PaperWindow window)
         {
             foreach ((DailySample day, DuelSample duels) in Homes)
@@ -177,7 +177,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Texts(DuelsTicketOf(host), StyleNames.HomeTicketWord), Is.EqualTo(new[] { "2 WAITING" }), "how the duels stand once their page has been seen");
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_oldest_duel_comes_up_over_the_window_s_foot_once_the_list_is_scrolled(PaperWindow window)
         {
             ScreenHost host = Show(At(DuelSample.Page), window);
@@ -229,7 +229,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(scroll.scrollOffset.y, Is.Zero, "how far down it stands once the page is opened from the home");
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_places_for_three_results_share_their_row_and_a_friend_s_code_leaves_the_free_one_its_frame(PaperWindow window)
         {
             foreach (DuelSample sample in new[] { DuelSample.FirstVisit, DuelSample.Page, DuelSample.Full, DuelSample.TryOpen })
@@ -253,7 +253,7 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void A_slip_s_sentence_has_the_lines_that_the_design_gives_it(PaperWindow window)
         {
             bool isNarrow = window.Size.x <= WidestNarrowWindow;
@@ -443,7 +443,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Texts(host.CodeToSend, StyleNames.ButtonLabel), Is.EqualTo(new[] { "SHARE", "COPY" }), "the plates a while later");
         }
 
-        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void A_watched_lot_lies_whole_beside_the_sheet_and_the_plates_of_its_page(PaperWindow window)
         {
             ScreenHost host = Show(At(DuelSample.Watching), window);
