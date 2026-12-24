@@ -8,7 +8,10 @@ using PuzzleCore;
 
 namespace CoveredLot.Core.Tests.Support
 {
-    /// <summary>The player the picked design is drawn for, at home, with the captures' samples of the Daily Lot, the league beside it and the duels, of the shop, of their lives, or of their Insight.</summary>
+    /// <summary>
+    /// The player the picked design is drawn for, at home, with the captures' samples of the Daily Lot, the league beside it and
+    /// the duels, of the shop, of their lives, of their Insight, or of their stats.
+    /// </summary>
     internal static class SamplePlayers
     {
         public static Navigator With(DailySample daily, DuelSample duels)
@@ -60,5 +63,15 @@ namespace CoveredLot.Core.Tests.Support
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
             Desks.None.With(InsightSamples.DeskOf(sample)));
+
+        public static Navigator WithStats(StatsSample sample) => new(
+            new MemorySaves(StatsSamples.SaveOf(sample)),
+            new RecordingCatalogues().Load,
+            OwnerCode.Shipped,
+            StoppedClock.Instance,
+            NoAttemptLog.Instance,
+            NoOfferBook.Instance,
+            AnalystOnTheSpot.Instance,
+            StatsSamples.DesksOf(sample, new DiskLevelTexts()));
     }
 }

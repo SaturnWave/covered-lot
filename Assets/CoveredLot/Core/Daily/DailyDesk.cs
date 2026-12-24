@@ -86,6 +86,9 @@ namespace CoveredLot.Core.Daily
         /// <summary>What each of the player's days has come to.</summary>
         public DailyDays Days => _book.Days;
 
+        /// <summary>What their days have come to by today.</summary>
+        public DailyCounts Counts => _book.Days.CountsOn(Today);
+
         /// <summary>Whether the page shows the player their streak (Q103).</summary>
         public StreakSwitch Streak => _book.Streak;
 
@@ -247,12 +250,12 @@ namespace CoveredLot.Core.Daily
         {
             _inPlay = Option.None<DailyPlay>();
             int paidBefore = PaidFor(play.Lot.Day);
-            int solvedBefore = SolvedDays;
+            int solvedBefore = Counts.Solved;
             KeepTheResult(play, new DailyResult(end, play.Session.Peak, play.Lot.Board.Par));
 
-            bool solvesTheDay = SolvedDays > solvedBefore;
+            bool solvesTheDay = Counts.Solved > solvedBefore;
             int gold = PaidFor(play.Lot.Day) - paidBefore;
-            gold += solvesTheDay && DailyReward.At(SolvedDays).TryGet(out DailyReward? reward) ? reward.Gold.Value : 0;
+            gold += solvesTheDay && DailyReward.At(Counts.Solved).TryGet(out DailyReward? reward) ? reward.Gold.Value : 0;
             if (gold > 0)
             {
                 Earned(new Gold(gold));
@@ -280,8 +283,6 @@ namespace CoveredLot.Core.Daily
                 Keep(_book.WithLater(day, result).WithDays(_book.Days.With(day, DailyMark.SolvedLater)));
             }
         }
-
-        private int SolvedDays => _book.Days.CountsOn(Today).Solved;
 
         /// <summary>What the day's lot has paid by the stars of its best try so far; nothing once the phone has a newer lot, and nothing more after that.</summary>
         private int PaidFor(UtcDay day) => StandingOn(day) is DailyStanding.Played played ? DailyGold.Of(played.Best).Value : 0;

@@ -27,6 +27,9 @@ namespace CoveredLot.Core.Drawing
         /// <summary>A level the home's strip shows locked, in its stars' place (Q181): Lucide's lock.</summary>
         Lock,
 
+        /// <summary>The plate in SETTINGS that opens the player's stats (Q101), the drawings' own: three bars on a line.</summary>
+        Stats,
+
         /// <summary>That a plate opens a page: the league's on the Daily Lot's page (Q199), the design's own chevron.</summary>
         Chevron,
 
@@ -71,12 +74,12 @@ namespace CoveredLot.Core.Drawing
     /// <summary>
     /// The outlines of the design's icons, as the prototype's inline SVG gives them on a 24-unit square: Lucide's house,
     /// circle-help's mark, rotate-ccw, eye, pencil, arrow-left, arrow-right, play, check, settings-2, lock and the players'
-    /// eight signs, the design's own star, and the levels grid and the chevron of the versions' kit. Each of Lucide's
-    /// separate paths starts with an absolute move here, as a relative one would count from the path before it, a circle is
-    /// two arcs, a rounded square is four sides and four corner arcs, closed, a smooth curve has its first control point
-    /// written out, and the eye's outline, which ends where it starts, is closed: left open, its two round ends overlap
-    /// there, which shows as a brighter dot where Unity fades the icon (Insight with none left). The Client strokes or
-    /// fills them at the widths the design sets at each place.
+    /// eight signs, the design's own star, and the levels grid, the stats' bars and the chevron of the versions' kit. Each
+    /// of Lucide's separate paths starts with an absolute move here, as a relative one would count from the path before it,
+    /// a circle is two arcs, a rounded square is four sides and four corner arcs, closed, a smooth curve has its first
+    /// control point written out, and the eye's outline, which ends where it starts, is closed: left open, its two round
+    /// ends overlap there, which shows as a brighter dot where Unity fades the icon (Insight with none left). The Client
+    /// strokes or fills them at the widths the design sets at each place.
     /// </summary>
     public static class Icons
     {
@@ -104,6 +107,9 @@ namespace CoveredLot.Core.Drawing
 
         /// <summary>Lucide's lock: its body, an 18 x 11 square at 3, 11 with corners rounded by 2, then its shackle.</summary>
         private const string LockData = "M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z M7 11V7a5 5 0 0 1 10 0v4";
+
+        /// <summary>The drawings' own (docs/design-q173/kit/kit.js): a line under three bars, the middle one the highest.</summary>
+        private const string StatsData = "M4 20h16 M7 16v-4 M12 16V6 M17 16v-7";
 
         /// <summary>The design's chevron (docs/design-q173/kit/kit.js).</summary>
         private const string ChevronData = "M9 5l7 7-7 7";
@@ -157,6 +163,7 @@ namespace CoveredLot.Core.Drawing
         private static readonly ReadOnlyArray<PathCommand> SettingsPath = PathData.Parse(SettingsData);
         private static readonly ReadOnlyArray<PathCommand> LevelsPath = PathData.Parse(LevelsData);
         private static readonly ReadOnlyArray<PathCommand> LockPath = PathData.Parse(LockData);
+        private static readonly ReadOnlyArray<PathCommand> StatsPath = PathData.Parse(StatsData);
         private static readonly ReadOnlyArray<PathCommand> ChevronPath = PathData.Parse(ChevronData);
         private static readonly ReadOnlyArray<PathCommand> ThumbPath = PathData.Parse(ThumbData);
         private static readonly ReadOnlyArray<PathCommand> WavePath = PathData.Parse(WaveData);
@@ -195,6 +202,7 @@ namespace CoveredLot.Core.Drawing
             Icon.Settings => SettingsPath,
             Icon.Levels => LevelsPath,
             Icon.Lock => LockPath,
+            Icon.Stats => StatsPath,
             Icon.Chevron => ChevronPath,
             Icon.Thumb => ThumbPath,
             Icon.Wave => WavePath,

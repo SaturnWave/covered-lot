@@ -80,6 +80,21 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((solved, running, best), (counts.Solved, counts.Running, counts.Best));
         }
 
+        [Theory]
+        [InlineData("0", 0)]
+        [InlineData("1", 0)]
+        [InlineData("2", 0)]
+        [InlineData("345", 3)]
+        [InlineData("5230120154", 4)]
+        public void The_days_solved_on_the_first_try_are_counted_among_them(string row, int onTheFirstTry)
+        {
+            // A row of the kept text begins and ends with a day played, so one more such day stands on either side.
+            DailyCounts counts = DaysOf("5" + row + "5").CountsOn(new UtcDay(First.Number + row.Length + 1));
+
+            Assert.Equal(onTheFirstTry + 2, counts.OnTheFirstTry);
+            Assert.True(counts.OnTheFirstTry <= counts.Solved);
+        }
+
         [Fact]
         public void The_days_solved_and_the_best_run_never_go_down_as_the_days_pass()
         {
@@ -101,7 +116,7 @@ namespace CoveredLot.Core.Tests
             DailyCounts counts = DailyDays.None.CountsOn(First);
 
             Assert.True(DailyDays.None.IsEmpty);
-            Assert.Equal((0, 0, 0), (counts.Solved, counts.Running, counts.Best));
+            Assert.Equal((0, 0, 0, 0), (counts.Solved, counts.OnTheFirstTry, counts.Running, counts.Best));
             Assert.Equal(First, DailyDays.None.RowStartOn(First));
             Assert.Equal(Option.None<UtcDay>(), DailyDays.None.First);
             Assert.Equal(Option.None<UtcDay>(), DailyDays.None.Last);

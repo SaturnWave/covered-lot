@@ -147,24 +147,34 @@ namespace CoveredLot.Client.Paper
         {
             float cell = place.Cell;
             Vector2 middle = place.MiddleOf(piece.Row, piece.Column, piece.Cells);
-            float side = Mathf.Max(2.5f, 0.12f * cell);
-            bool isBare = piece.Colour.TryGet(out Swatch swatch);
             Vector2 size = Outline(_piece, piece, cell);
-            Shapes.FillPolygon(context, _piece, _piece.Length, middle + new Vector2(0.04f * cell, side + (0.06f * cell)), _ink.Shadow40);
-            Shapes.FillPolygon(context, _piece, _piece.Length, middle + new Vector2(0f, side), isBare ? _ink.SideOf(swatch) : _ink.TarpSide);
-            Shapes.FillPolygon(context, _piece, _piece.Length, middle, isBare ? _ink.TopOf(swatch) : _ink.Tarp);
-            if (isBare)
+            if (piece.Colour.TryGet(out Swatch swatch))
             {
                 const float toTheBack = (PicturedPiece.Length - 1) / 2f;
-                Shapes.FillMark(context.painter2D, Palette.MarkOf(swatch), 0.16f * cell, middle - (piece.Forward * toTheBack * cell), _ink.Mark);
+                DrawBody(context, middle, cell, _ink.SideOf(swatch), _ink.TopOf(swatch));
+                DrawMark(context.painter2D, middle - (piece.Forward * toTheBack * cell), cell, swatch);
             }
             else
             {
+                DrawBody(context, middle, cell, _ink.TarpSide, _ink.Tarp);
                 TarpFolds.Draw(context.painter2D, middle, size, cell, _ink.TarpFold);
                 DrawSmallHem(context.painter2D, middle, size, piece.Facing, cell);
             }
 
-            Bevel.Draw(context, _piece, _piece.Length, middle, BevelInk.Of(_ink, GroundFade.None), Mathf.Max(0.9f, 0.032f * cell));
+            DrawEdgeLight(context, middle, cell);
+        }
+
+        /// <summary>
+        /// A bare piece of any length that stands nose up, its top as large as this place, as the stats have one in a bay; its
+        /// mark is in its last cell, as every piece's is.
+        /// </summary>
+        public void DrawStanding(MeshGenerationContext context, Rect top, Swatch swatch)
+        {
+            float cell = top.width / (1f - (2f * PieceGap));
+            Shapes.Nose(_piece, top.width, top.height, Facing.North, PieceNose * cell);
+            DrawBody(context, top.center, cell, _ink.SideOf(swatch), _ink.TopOf(swatch));
+            DrawMark(context.painter2D, new Vector2(top.center.x, top.yMax - (top.width / 2f)), cell, swatch);
+            DrawEdgeLight(context, top.center, cell);
         }
 
         /// <summary>A concrete pillar in the middle of its cell.</summary>
@@ -187,6 +197,21 @@ namespace CoveredLot.Client.Paper
             float ring = 0.22f * side;
             Shapes.StrokeRect(painter, x + ring, y + ring, side - (2f * ring), side - (2f * ring), _ink.PillarRing, 1.5f * unit);
         }
+
+        /// <summary>What every piece is made of, in the outline that is set: its shadow, its side and its top.</summary>
+        private void DrawBody(MeshGenerationContext context, Vector2 middle, float cell, Color side, Color top)
+        {
+            float depth = Mathf.Max(2.5f, 0.12f * cell);
+            Shapes.FillPolygon(context, _piece, _piece.Length, middle + new Vector2(0.04f * cell, depth + (0.06f * cell)), _ink.Shadow40);
+            Shapes.FillPolygon(context, _piece, _piece.Length, middle + new Vector2(0f, depth), side);
+            Shapes.FillPolygon(context, _piece, _piece.Length, middle, top);
+        }
+
+        private void DrawMark(Painter2D painter, Vector2 at, float cell, Swatch swatch) =>
+            Shapes.FillMark(painter, Palette.MarkOf(swatch), 0.16f * cell, at, _ink.Mark);
+
+        private void DrawEdgeLight(MeshGenerationContext context, Vector2 middle, float cell) =>
+            Bevel.Draw(context, _piece, _piece.Length, middle, BevelInk.Of(_ink, GroundFade.None), Mathf.Max(0.9f, 0.032f * cell));
 
         /// <summary>The slab, its shadow and its thickness.</summary>
         private void DrawSlab(Painter2D painter, LotPlace place, LotCells cells, GroundInk ground, LotGround on)

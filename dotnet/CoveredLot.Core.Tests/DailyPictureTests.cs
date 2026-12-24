@@ -334,6 +334,16 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_single_day_solved_has_its_word_in_the_singular()
+        {
+            DailyDaysPicture.Running days = Running(Picture(Days("2026-12-16", "5")));
+            DailyDaysPicture.Totals totals = Totals(Picture(WithTheStreakOff(Days("2026-12-16", "5"))));
+
+            Assert.Equal("1 DAY SOLVED", days.Solved + " " + string.Join(" ", days.SolvedWords));
+            Assert.Equal(("1", "DAY SOLVED"), (totals.Solved, totals.SolvedWord));
+        }
+
+        [Fact]
         public void With_the_streak_off_before_the_very_first_try_the_totals_stand_at_nothing()
         {
             var seenAlone = new JObject { ["format"] = "covered-lot-daily", ["formatVersion"] = 1, ["pageSeen"] = true };

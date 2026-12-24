@@ -266,23 +266,17 @@ namespace CoveredLot.Client.Stage
             }
 
             const float face = 7f;
+            const float wellShade = 5f;
             float x = rail.Rail.X.Value;
             float y = rail.Rail.Y.Value;
             float w = rail.Rail.Size.Width.Value;
             float h = rail.Rail.Size.Height.Value;
             float s = rail.Well;
-            Shapes.FillRect(painter, x + 3f, y + face + 8f, w - 6f, h, Ink.Shadow35);
-            Shapes.FillRect(painter, x, y + 4f, w, h + face - 4f, Ink.RailFace);
-            Shapes.FillRect(painter, x, y, w, h, Ink.RailTop);
-            Shapes.FillRect(painter, x, y, w, 2f, Ink.RailRim);
+            BayRail.DrawRail(painter, new Rect(x, y, w, h), face, Ink);
             for (int place = 0; place < rail.Bays; place++)
             {
                 PanelRect well = rail.WellAt(place);
-                float wx = well.X.Value;
-                float wy = well.Y.Value;
-                Shapes.FillRect(painter, wx, wy, s, s, Ink.Well);
-                Shapes.FillRect(painter, wx, wy, s, 5f, Ink.WellShade);
-                Shapes.FillRect(painter, wx, wy + s - 1.5f, s, 1.5f, Ink.WellLip);
+                BayRail.DrawWell(painter, new Rect(well.X.Value, well.Y.Value, s, s), wellShade, Ink);
             }
 
             if (_pole.TryGet(out float pole))

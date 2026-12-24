@@ -22,7 +22,10 @@ namespace CoveredLot.Core.Development
         public static TestSave Save { get; } = DailySamples.SaveUpTo(LevelInPlay - 1);
 
         /// <summary>The player's Insight in the sample, before what <see cref="Open"/> does.</summary>
-        public static InsightDesk DeskOf(InsightSample sample) => new(new Books(BookOf(sample)));
+        public static InsightDesk DeskOf(InsightSample sample) => DeskOver(BookOf(sample));
+
+        /// <summary>A desk that keeps its book in memory, this one at first, for the stats' samples.</summary>
+        internal static InsightDesk DeskOver(InsightBook book) => new(new Books(book));
 
         /// <summary>Opens the level from the owner's home, and lifts a cover where the sample has one lifted.</summary>
         public static void Open(InsightSample sample, Navigator navigator)

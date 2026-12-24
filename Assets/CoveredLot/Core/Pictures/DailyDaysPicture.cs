@@ -59,6 +59,7 @@ namespace CoveredLot.Core.Pictures
             {
                 Row = RowOf(page);
                 Solved = Copy.DailyNumber(page.Counts.Solved);
+                SolvedWords = Copy.DaysSolvedLines(page.Counts.Solved);
                 Reward = RewardLine.After(page.Counts.Solved);
             }
 
@@ -68,7 +69,7 @@ namespace CoveredLot.Core.Pictures
             public string Solved { get; }
 
             /// <summary>"DAYS" over "SOLVED".</summary>
-            public ReadOnlyArray<string> SolvedWords { get; } = ReadOnlyArray.Of(Copy.DailyDaysSolvedTop, Copy.DailyDaysSolvedBottom);
+            public ReadOnlyArray<string> SolvedWords { get; }
 
             /// <summary>The first reward; None when none is left.</summary>
             public Option<RewardLine> Reward { get; }
@@ -81,6 +82,7 @@ namespace CoveredLot.Core.Pictures
             {
                 Row = RowOf(page);
                 Solved = Copy.DailyNumber(page.Counts.Solved);
+                SolvedWords = Copy.DaysSolvedLines(page.Counts.Solved);
                 InARow = Copy.DailyNumber(page.Counts.Running);
                 Best = Copy.DailyNumber(page.Counts.Best);
                 Reward = RewardOn(page);
@@ -92,7 +94,7 @@ namespace CoveredLot.Core.Pictures
             public string Solved { get; }
 
             /// <summary>"DAYS" over "SOLVED".</summary>
-            public ReadOnlyArray<string> SolvedWords { get; } = ReadOnlyArray.Of(Copy.DailyDaysSolvedTop, Copy.DailyDaysSolvedBottom);
+            public ReadOnlyArray<string> SolvedWords { get; }
 
             /// <summary>"6", before <see cref="InARowWords"/>.</summary>
             public string InARow { get; }
@@ -118,6 +120,7 @@ namespace CoveredLot.Core.Pictures
             internal Totals(DailyPage page)
             {
                 Solved = Copy.DailyNumber(page.Counts.Solved);
+                SolvedWord = Copy.InOneLine(Copy.DaysSolvedLines(page.Counts.Solved));
                 Best = Copy.DailyNumber(page.Counts.Best);
                 Reward = RewardOn(page);
             }
@@ -125,7 +128,8 @@ namespace CoveredLot.Core.Pictures
             /// <summary>"23", over <see cref="SolvedWord"/>.</summary>
             public string Solved { get; }
 
-            public string SolvedWord { get; } = Copy.DailyDaysSolved;
+            /// <summary>"DAYS SOLVED"</summary>
+            public string SolvedWord { get; }
 
             /// <summary>"11", over <see cref="BestWord"/>.</summary>
             public string Best { get; }

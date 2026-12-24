@@ -113,14 +113,17 @@ namespace CoveredLot.Core.Daily
         public DailyCounts CountsOn(UtcDay today)
         {
             int solved = 0;
+            int onTheFirstTry = 0;
             int running = 0;
             int best = 0;
             Option<long> forgiven = Option.None<long>();
             for (long day = _first.Number; !IsEmpty && day <= today.Number; day++)
             {
-                if (DailyMarks.IsSolved(Of(new UtcDay(day))))
+                DailyMark mark = Of(new UtcDay(day));
+                if (DailyMarks.IsSolved(mark))
                 {
                     solved++;
+                    onTheFirstTry += mark == DailyMark.SolvedLater ? 0 : 1;
                     running++;
                     best = Math.Max(best, running);
                 }
@@ -132,7 +135,7 @@ namespace CoveredLot.Core.Daily
                 }
             }
 
-            return new DailyCounts(solved, running, best);
+            return new DailyCounts(solved, onTheFirstTry, running, best);
         }
 
         /// <summary>

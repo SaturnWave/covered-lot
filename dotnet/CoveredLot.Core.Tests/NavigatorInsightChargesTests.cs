@@ -4,6 +4,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Insights;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Stats;
 using CoveredLot.Core.Testing;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
@@ -321,7 +322,7 @@ namespace CoveredLot.Core.Tests
             Assert.False(navigator.IsInsightDue);
             Assert.False(navigator.InsightNow.HasValue);
             Assert.False(navigator.UseInsight(CoveredVehicleOf(navigator)));
-            Assert.False(navigator.CoveredLevelsWonWithoutInsight().HasValue);
+            Assert.False(navigator.Stats.HasValue);
         }
 
         /// <summary>
@@ -343,7 +344,10 @@ namespace CoveredLot.Core.Tests
             _ = navigator.UseInsight(CoveredVehicleOf(navigator));
             LotPlays.WinAtPar(InPlay(navigator));
 
-            Assert.Equal(Option.Some(3), navigator.CoveredLevelsWonWithoutInsight());
+            CoveredWins covered = navigator.Stats.TryGet(out PlayerStats? stats) && stats.Covered.TryGet(out CoveredWins? wins)
+                ? wins
+                : throw new Xunit.Sdk.XunitException("The stats count no covered level.");
+            Assert.Equal((4, 3), (covered.Levels, covered.WithoutInsight));
         }
 
         private Navigator StartedOn(int index)

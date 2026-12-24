@@ -18,6 +18,7 @@ using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Sounds;
+using CoveredLot.Core.Stats;
 using PuzzleCore.Jam;
 using PuzzleCore.Packs;
 using PuzzleCore.Play;
@@ -38,11 +39,11 @@ namespace CoveredLot.Core.Tests
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay, DuelEndedAct,
     /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseEnd, StarterPackMark, StarterPackOffer, SkinHold,
     /// ShopNotice, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
-    /// LivesSample, InsightStanding, InsightSample, ParPathFailure, SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel,
-    /// WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result hierarchies by every type of its
-    /// assembly that derives from them, a generic one through its generic definition; Core's own hierarchies also by their
-    /// private constructors, which keep any other assembly from adding a case, and by the cases' constructors, none of them
-    /// public, since only Core makes them.
+    /// LivesSample, InsightStanding, InsightSample, StatsSample, ParPathFailure, SlideBy, Motion, SoundSwitch, MusicSwitch,
+    /// MusicLevel, WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result hierarchies by every
+    /// type of its assembly that derives from them, a generic one through its generic definition; Core's own hierarchies also
+    /// by their private constructors, which keep any other assembly from adding a case, and by the cases' constructors, none
+    /// of them public, since only Core makes them.
     /// </summary>
     public sealed class ClosedSetPinTests
     {
@@ -337,6 +338,18 @@ namespace CoveredLot.Core.Tests
         public void LivesCard_is_closed_with_exactly_the_cases_NoneHeld_and_SomeHeld()
         {
             AssertCoreCases(typeof(LivesCard), "NoneHeld", "SomeHeld");
+        }
+
+        [Fact]
+        public void DailyStats_is_closed_with_exactly_the_cases_NoneSolved_NotOpen_and_Totals()
+        {
+            AssertCoreCases(typeof(DailyStats), "NoneSolved", "NotOpen", "Totals");
+        }
+
+        [Fact]
+        public void StatsDailyPicture_is_closed_with_exactly_the_cases_StillToCome_and_Totals()
+        {
+            AssertCoreCases(typeof(StatsDailyPicture), "StillToCome", "Totals");
         }
 
         [Fact]
@@ -753,6 +766,12 @@ namespace CoveredLot.Core.Tests
         public void InsightSample_has_exactly_these_five_values()
         {
             AssertValues<InsightSample>("Due", "UsedHere", "NoCharge", "OneToEarn", "EveryChargeHeld");
+        }
+
+        [Fact]
+        public void StatsSample_has_exactly_these_three_values()
+        {
+            AssertValues<StatsSample>("Player", "NewPlayer", "NoDaySolved");
         }
 
         [Fact]

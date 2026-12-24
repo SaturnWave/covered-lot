@@ -42,6 +42,16 @@ namespace CoveredLot.Tests.EditMode
             TabletSide,
         };
 
+        /// <summary>
+        /// Two real windows it was not drawn in, of a drawn one's form but narrower: a foldable's inner screen of 1812 x 2176
+        /// pixels held upright, and a 4:3 tablet held sideways.
+        /// </summary>
+        public static readonly PaperWindow[] Narrower =
+        {
+            new("narrow-inner", 666, 800, top: 24, bottom: 48, pixelsPerUnit: 2.72f, Fold.Down),
+            new("tablet-4-3", 1067, 800, top: 24, bottom: 48, pixelsPerUnit: 1.92f, Fold.None),
+        };
+
         private readonly string _name;
         private readonly int _width;
         private readonly int _height;

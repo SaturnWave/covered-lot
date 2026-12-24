@@ -66,6 +66,17 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void The_levels_are_counted_by_the_stars_they_keep()
+        {
+            LevelStars won = LevelStars.None.Won(new LevelNumber(1), StarRating.Three).Won(Two, StarRating.One).Won(Five, StarRating.One).Won(new LevelNumber(6), StarRating.Three);
+            LevelStars better = won.Won(Five, StarRating.Two);
+
+            Assert.Equal((0, 0, 0), CountsOf(LevelStars.None));
+            Assert.Equal((2, 0, 2), CountsOf(won));
+            Assert.Equal((1, 1, 2), CountsOf(better));
+        }
+
+        [Fact]
         public void Level_1_won_alone_is_the_highest_won()
         {
             LevelStars first = LevelStars.None.Won(new LevelNumber(1), StarRating.Two);
@@ -116,5 +127,9 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(every, again);
             Assert.Equal(every.GetHashCode(), again.GetHashCode());
         }
+
+        /// <summary>How many levels keep one, two and three stars.</summary>
+        private static (int One, int Two, int Three) CountsOf(LevelStars stars) =>
+            (stars.CountOf(StarRating.One), stars.CountOf(StarRating.Two), stars.CountOf(StarRating.Three));
     }
 }

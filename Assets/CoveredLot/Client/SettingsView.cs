@@ -16,7 +16,8 @@ namespace CoveredLot.Client
 {
     /// <summary>
     /// The settings (P12 item 11), which the design does not draw: built from the rules' bar, the levels' heading and the
-    /// design's plates (Q128), and plain until the user designs them. Back and "SETTINGS" on top; under them a scroll holds
+    /// design's plates (Q128), and plain until the user designs them. Back and "SETTINGS" on top, and at the bar's other end,
+    /// from the first level won on, the plate that leads to the player's stats (Q101); under them a scroll holds
     /// the rest, so that a display as short as the Fold's inner screen reaches all of it while Back stays in view. Settings
     /// is the place a tester's tag and Test data share (Q170): for a tester the tag comes first, the code and the form as
     /// the home bar showed them. Then Sound and Music, each Off or On (P15 item 3), above the others, as a player looks for
@@ -28,6 +29,8 @@ namespace CoveredLot.Client
     /// as a marked colour of the mark sheet is, the other dark. A press changes the setting at once: the navigator keeps it
     /// in the save (Q169), and the host applies it. A press that changes nothing, on the picked choice or on a faded step,
     /// keeps nothing, and on a faded step it is silent. Back returns to the screen the settings were opened from, as it was.
+    /// On an inner screen no plate lies on the fold: the two of a row stand apart where it runs between them, and the rows
+    /// where it runs across stand so that a heading lies on it.
     /// </summary>
     public sealed class SettingsView : VisualElement
     {
@@ -38,6 +41,9 @@ namespace CoveredLot.Client
         private readonly Backdrop _backdrop = new(Drawing.Light.High);
         private readonly VisualElement _column = Classed.Element(StyleNames.Column, PickingMode.Ignore);
         private readonly ScrollView _scroll = new(ScrollViewMode.Vertical);
+
+        /// <summary>The way to the player's stats, shown once they have any.</summary>
+        private readonly PlateButton _stats;
 
         /// <summary>The row of a tester's tag, shown only while a tester plays.</summary>
         private readonly VisualElement _tag = Classed.Element(StyleNames.SettingsTag, PickingMode.Ignore);
@@ -69,6 +75,7 @@ namespace CoveredLot.Client
         /// <param name="ink">The design's colours.</param>
         /// <param name="back">Closes the settings.</param>
         /// <param name="changed">Applies the settings the navigator keeps, after each change.</param>
+        /// <param name="showStats">Opens the player's stats.</param>
         /// <param name="showTestData">Opens Test data, whose plate goes under the settings; None without play data, and no plate.</param>
         /// <param name="identity">Whether the tester's tag goes over the settings while a tester plays.</param>
         /// <param name="privacyNotice">The privacy notice's address, whose plate goes under the settings (Q200); None, and no plate.</param>
@@ -78,6 +85,7 @@ namespace CoveredLot.Client
             Ink ink,
             Action back,
             Action changed,
+            Action showStats,
             Option<Action> showTestData,
             TesterIdentity identity,
             Option<string> privacyNotice,
@@ -99,6 +107,8 @@ namespace CoveredLot.Client
             Label title = Classed.Label(StyleNames.RulesTitle, PickingMode.Ignore);
             title.text = Copy.Caps(Copy.SettingsHeading);
             bar.Add(title);
+            _stats = WayToTheStats(showStats);
+            bar.Add(_stats);
             _column.Add(bar);
             _scroll.AddToClassList(StyleNames.SettingsScroll);
             _scroll.verticalScrollerVisibility = ScrollerVisibility.Hidden;
@@ -155,6 +165,13 @@ namespace CoveredLot.Client
 
         public void Pad(SafeInsets insets) => ScreenColumns.Pad(_column, insets);
 
+        /// <summary>Keeps the plates clear of the fold a window of this shape may have.</summary>
+        public void Shape(WindowShape shape)
+        {
+            EnableInClassList(StyleNames.FoldDown, shape.FoldsDownTheMiddle);
+            EnableInClassList(StyleNames.FoldAcross, shape.FoldsAcrossTheMiddle);
+        }
+
         public void InkResolved() => _backdrop.Paint(_ink);
 
         /// <summary>Shows the settings the navigator keeps, under the tag of the tester who plays, if a tester does and the tag is shown.</summary>
@@ -171,6 +188,7 @@ namespace CoveredLot.Client
                 _tag.style.display = DisplayStyle.None;
             }
 
+            _stats.style.display = _navigator.Stats.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
             PlaySettings settings = Current;
             _soundOff.Paint(settings.Sound == SoundSwitch.Off);
             _soundOn.Paint(settings.Sound == SoundSwitch.On);
@@ -195,12 +213,27 @@ namespace CoveredLot.Client
             _inLeague.Paint(league == LeagueSwitch.On);
         }
 
+        private static PlateButton WayToTheStats(Action showStats)
+        {
+            var plate = new PlateButton(chamfer: 6, depth: 5, showStats);
+            plate.SetTone(PlateTone.Dark);
+            plate.AddToClassList(StyleNames.SettingsStats);
+            plate.AddToClassList(StyleNames.Press4);
+            Label word = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
+            word.text = Copy.Caps(Copy.StatsHeading);
+            plate.Face.Add(new IconFigure(Icon.Stats, 21f, 2.3f, IconStroke.Round));
+            plate.Face.Add(word);
+
+            return plate;
+        }
+
         /// <summary>A setting: its heading, then the row of its parts.</summary>
         private Setting AddSetting(string heading, params VisualElement[] parts)
         {
             Label head = Classed.Label(StyleNames.SettingHead, PickingMode.Ignore);
             head.text = Copy.Caps(heading);
             VisualElement row = Classed.Element(StyleNames.SettingRow, PickingMode.Ignore);
+            row.EnableInClassList(StyleNames.SettingPair, parts.Length == 2);
             foreach (VisualElement part in parts)
             {
                 row.Add(part);

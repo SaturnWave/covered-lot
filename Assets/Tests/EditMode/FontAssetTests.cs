@@ -51,6 +51,7 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>The figures of the tickets, and the letters of a friend duel's code, of which a page shows eight at most.</summary>
         [TestCase("Archivo-900-W125", "0123456789", 1)]
+        [TestCase("Archivo-900-W125-Tabular", "0123456789", 1)]
         [TestCase("Archivo-900-W115", "23456789BCDFGHJKMNPQRSTVWXYZ", 3)]
         public void The_largest_print_lies_on_few_atlases_of_its_font_s_large_asset(string font, string characters, int atlases)
         {

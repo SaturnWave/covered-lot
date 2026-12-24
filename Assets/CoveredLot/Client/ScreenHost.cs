@@ -12,6 +12,7 @@ using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Sounds;
+using CoveredLot.Core.Stats;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -73,6 +74,7 @@ namespace CoveredLot.Client
         private readonly PaperPage[] _papers;
         private readonly RulesView _rules;
         private readonly SettingsView _settings;
+        private readonly StatsView _stats;
 
         /// <summary>The play data's consent, which the consent screen and Test data ask and show; None without play data.</summary>
         private readonly Option<IPlayDataChoice> _choice;
@@ -116,6 +118,9 @@ namespace CoveredLot.Client
 
         /// <summary>Whether the settings are open, from a Settings plate until Back.</summary>
         private bool _settingsShown;
+
+        /// <summary>Whether the player's stats are open over the settings, from their plate there until Back.</summary>
+        private bool _statsShown;
         private bool _inkMissingLogged;
         private VisualElement? _shown;
         private long _lastTick = -1;
@@ -238,13 +243,14 @@ namespace CoveredLot.Client
             _replay = new ReplayView(navigator, _ink, Repaint, _sounds);
             _shop = new ShopView(navigator, _ink, Repaint);
             _skin = new SkinView(navigator, _ink, Repaint);
+            _stats = new StatsView(_ink, HideStats);
             _papers = new PaperPage[]
             {
                 _daily, _league, _leagueIntro, _leagueClosed, _duels, _friendDuel, _codeToSend, _typingCode, _duelEnded, _ratingBoard,
-                _replay, _shop, _skin,
+                _replay, _shop, _skin, _stats,
             };
             _rules = new RulesView(_ink, HideRules);
-            _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, showTestData, identity, privacyNotice, open);
+            _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, ShowStats, showTestData, identity, privacyNotice, open);
             _dataView = playData.TryGet(out IPlayDataChoice? choice)
                 ? Option.Some(new PlayDataView(navigator, _ink, choice, HideTestData, Repaint))
                 : Option.None<PlayDataView>();
@@ -348,6 +354,9 @@ namespace CoveredLot.Client
         /// <summary>The settings (P12 item 11), which the home bar's and the level list's plates open.</summary>
         public SettingsView SettingsView => _settings;
 
+        /// <summary>The page of the player's stats (Q101), which a plate in the settings opens.</summary>
+        public StatsView Stats => _stats;
+
         /// <summary>The level's motion clock, whose speed and reduce motion the player's settings set.</summary>
         internal MotionClock SceneClock => _sceneClock;
 
@@ -390,7 +399,8 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Shows the rules while they are open, then the play data's view while it covers the screen (<see cref="DataOver"/>),
-        /// then the settings while they are open, and otherwise the view for the navigator's screen now, repainted.
+        /// then the player's stats while they are open over the settings, then the settings while they are open, and otherwise
+        /// the view for the navigator's screen now, repainted.
         /// </summary>
         public void Repaint()
         {
@@ -398,6 +408,7 @@ namespace CoveredLot.Client
             Option<PlayDataView> data = DataOver();
             VisualElement next = _rulesShown ? _rules
                 : data.TryGet(out PlayDataView? over) ? over
+                : _statsShown ? _stats
                 : _settingsShown ? _settings
                 : ViewOf(_navigator.Screen);
             bool screenShown = !_rulesShown && !data.HasValue && !_settingsShown;
@@ -546,8 +557,9 @@ namespace CoveredLot.Client
         /// Follows the window's shape (Q174): laid out at a size whose form or orientation differs from the last, the host
         /// puts the layout's class on the screens, so the sheet lays the home and play screens out for it (design A's column
         /// on a phone or a tall window, design B on a square or a wide one), and tells both screens, which pad and arrange
-        /// themselves for it. A fold, a split or a turn resizes the panel and the host with it, as the captures run's and the
-        /// tests' panels do; until the first layout the screens stand in the column.
+        /// themselves for it, and the settings, whose plates keep clear of a fold. A fold, a split or a turn resizes the
+        /// panel and the host with it, as the captures run's and the tests' panels do; until the first layout the screens
+        /// stand in the column.
         /// </summary>
         private void FollowTheWindow()
         {
@@ -573,6 +585,7 @@ namespace CoveredLot.Client
 
             _play.Shape(shape);
             _home.Shape(shape);
+            _settings.Shape(shape);
             foreach (PaperPage page in _papers)
             {
                 page.Shape(shape);
@@ -667,11 +680,12 @@ namespace CoveredLot.Client
         /// <summary>
         /// Android's Back, the system's back gesture or key (<see cref="GameRoot"/>): the screen steps back as its own plates
         /// would, and the result tells whether it did. What a development build's store asks is answered with no; the rules
-        /// close, then Test data; the consent screen, which waits for the player's answer, takes nothing; the settings close;
-        /// over a level or a try the play view steps back (<see cref="PlayView.Back"/>), and a page printed on paper itself
-        /// (<see cref="PaperPage.Back"/>); the card of the lives over the home goes (<see cref="HomeView.Back"/>); and the
-        /// owner's level list goes home. The home screen itself, the code screen and the problem screen have nothing behind
-        /// them, so they take nothing, and the game goes to the background as Android's own Back does at an app's first screen.
+        /// close, then Test data; the consent screen, which waits for the player's answer, takes nothing; the stats close,
+        /// then the settings; over a level or a try the play view steps back (<see cref="PlayView.Back"/>), and a page
+        /// printed on paper itself (<see cref="PaperPage.Back"/>); the card of the lives over the home goes
+        /// (<see cref="HomeView.Back"/>); and the owner's level list goes home. The home screen itself, the code screen and
+        /// the problem screen have nothing behind them, so they take nothing, and the game goes to the background as
+        /// Android's own Back does at an app's first screen.
         /// </summary>
         internal bool Back()
         {
@@ -695,6 +709,12 @@ namespace CoveredLot.Client
             if (ConsentAsks)
             {
                 return false;
+            }
+
+            if (_statsShown)
+            {
+                HideStats();
+                return true;
             }
 
             if (_settingsShown)
@@ -811,6 +831,23 @@ namespace CoveredLot.Client
             Repaint();
         }
 
+        /// <summary>Opens the player's stats, counted now, over the settings; without any the settings have no plate for them.</summary>
+        private void ShowStats()
+        {
+            if (_navigator.Stats.TryGet(out PlayerStats? stats))
+            {
+                _stats.Show(stats);
+                _statsShown = true;
+                Repaint();
+            }
+        }
+
+        private void HideStats()
+        {
+            _statsShown = false;
+            Repaint();
+        }
+
         /// <summary>
         /// Applies the settings the navigator keeps (P12 item 11), as the prototype's settings reach its play and home stages:
         /// the play screen sends a piece out as they say, and the rules tell it so (Q211); the level's clock and the home
@@ -860,6 +897,7 @@ namespace CoveredLot.Client
             : view == _daily || view == _duels || view == _shop ? 2
             : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed || view == _skin ? 3
             : view == _friendDuel || view == _codeToSend || view == _typingCode || view == _duelEnded || view == _ratingBoard ? 3
+            : view == _stats ? 5
             : 4;
 
         private void Change(VisualElement next)

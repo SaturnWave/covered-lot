@@ -51,6 +51,18 @@ namespace CoveredLot.Core.Session
             }
         }
 
+        /// <summary>How many levels keep exactly this many stars.</summary>
+        public int CountOf(StarRating rating)
+        {
+            int levels = 0;
+            foreach (byte stars in _stars)
+            {
+                levels += stars == (byte)rating ? 1 : 0;
+            }
+
+            return levels;
+        }
+
         /// <summary>The most stars a win of the level earned; None when it was never won.</summary>
         public Option<StarRating> Of(LevelNumber level) =>
             level.Value <= _stars.Length && _stars[level.Value - 1] > 0

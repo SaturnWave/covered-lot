@@ -304,7 +304,9 @@ too, and what the development build's store asks.
 `meta-captures` makes the lives' (`LivesSamples`) and Insight's (`InsightSamples`), under
 `meta-captures`: the home with the count beside its gold, and the card over it with no life held,
 with no ad left and with a life back; and a covered level with the card that teaches Insight, with
-what INSIGHT answers while it can lift no cover, and with the ticket on its win's card.
+what INSIGHT answers while it can lift no cover, and with the ticket on its win's card. It makes the
+stats' too (`StatsSamples`): the design's player's, a new one's and one's who has solved no day yet,
+with the settings that lead to them.
 
 That store, `TestStore`, takes no money. In a development build the shop sells through it: it has the
 design's prices, and where a phone's store would open its own window it shows a slip with BUY and
@@ -663,6 +665,27 @@ a level.", or "Win covered levels to earn more." A win's card has a ticket with 
 gave (`EarnedPicture`, `EarnedTicket`), a tester's too, and beside it the charge if it earned one; a
 win that gives nothing has none. The phone keeps the charges and the covers lifted beside the save,
 in `covered-lot-insight.json` (`InsightBookJson`, format `covered-lot-insight` 1).
+
+### The stats
+
+From the first level won on, STATS in the settings' bar leads to the player's record (Q101;
+`Navigator.Stats`, `Core/Stats`), in the test build the owner's alone, and Back leads to the
+settings again. Nothing is kept for it: it is counted from what the game keeps anyway as the page
+opens, so it agrees with the level list and the Daily Lot's page, and a level that an update took
+off the map stays in it (Q166). One season ticket holds it in three stubs (`StatsPicture`,
+`StatsTicket`). The campaign's has the levels passed and the stars, and once a covered level is won
+how many of those needed no Insight. MOST BAYS USED sorts the wins as their stars do, by the most
+bays they had in use at once: as many as par, one more, or more than that. Each kind is a piece in
+one of the game's own bays, as long as its share of the largest count (`StatsBaysMeasures`). The
+Daily Lot's has the days solved, how many of them on the first try, and the best streak, which every
+player sees, also with the streak off, as it never goes down. Before Level 20's win it says when the
+Daily Lot opens, and then, until a day is solved, that none is yet.
+
+The settings keep their plates clear of an inner screen's fold: held upright, the two plates of a
+row stand 24 units apart where it runs between them, and held sideways a heading lies on it. The
+ticket's long tear line lies on it in the first case. On a square or a wide window the ticket lies
+open across the page, and where such a window is narrower than the one it was drawn for, the whole
+ticket is drawn smaller (`TicketPlace`).
 
 ### Giving a level up
 

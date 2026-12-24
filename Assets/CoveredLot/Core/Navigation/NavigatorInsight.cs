@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Insights;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Stats;
 using PuzzleCore;
 using PuzzleCore.Records;
 using PuzzleCore.Rules;
@@ -107,27 +108,26 @@ namespace CoveredLot.Core.Navigation
             return true;
         }
 
-        /// <summary>
-        /// How many covered levels of the list the player has won without Insight, for their stats: every one won but those
-        /// whose cover it had lifted before their first win. None where no desk keeps the covers.
-        /// </summary>
-        public Option<int> CoveredLevelsWonWithoutInsight()
+        /// <summary>The covered levels of the list the player has won, for their stats. None while there is none, and where no desk keeps the covers.</summary>
+        private Option<CoveredWins> CoveredLevelsWon()
         {
             if (!OpenInsight.TryGet(out InsightDesk? desk))
             {
-                return Option.None<int>();
+                return Option.None<CoveredWins>();
             }
 
-            int without = 0;
+            int levels = 0;
+            int helped = 0;
             for (int index = 1; index < Entries.Count; index++)
             {
-                if (Entries[index].HasCovers && !NotWonAt(index).HasValue && !HelpedToWin(desk, Entries[index]))
+                if (Entries[index].HasCovers && !NotWonAt(index).HasValue)
                 {
-                    without++;
+                    levels++;
+                    helped += HelpedToWin(desk, Entries[index]) ? 1 : 0;
                 }
             }
 
-            return Option.Some(without);
+            return levels > 0 ? Option.Some(new CoveredWins(levels, withoutInsight: levels - helped)) : Option.None<CoveredWins>();
         }
 
         private static bool HelpedToWin(InsightDesk desk, CatalogueEntry entry) =>

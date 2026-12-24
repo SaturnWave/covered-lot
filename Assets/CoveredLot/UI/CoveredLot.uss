@@ -2660,6 +2660,51 @@ Label.cl-code-cell {
     margin-top: 30px;
 }
 
+/* The plate at the bar's other end that leads to the player's stats (Q101), printed as LEVELS is in the home's bar. */
+.cl-rules-bar > .cl-settings-stats {
+    width: 104px;
+    margin-left: auto;
+    margin-right: 2px;
+}
+
+.cl-settings-stats .cl-icon {
+    margin-top: -2px;
+    margin-right: 8px;
+}
+
+.cl-settings-stats .cl-button-label {
+    font-size: 13px;
+    letter-spacing: 10px;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+}
+
+/* The settings on an inner screen. Held upright its fold runs down the middle, between the two plates of a row, which stand
+   further apart there; held sideways it runs across, and the settings stand so that a heading lies on it and no plate. */
+.cl-fold-down {
+}
+
+.cl-setting-pair {
+}
+
+.cl-fold-down .cl-setting-row.cl-setting-pair {
+    margin-left: 4px;
+    margin-right: 4px;
+}
+
+.cl-fold-down .cl-setting-pair > .cl-setting-choice {
+    margin-left: 12px;
+    margin-right: 12px;
+}
+
+.cl-fold-across .cl-setting-head {
+    margin-top: 19px;
+}
+
+.cl-fold-across .cl-settings-scroll .unity-scroll-view__content-container {
+    padding-top: 26px;
+}
+
 .cl-level-scroll .cl-level-cells {
     flex-wrap: wrap;
     margin: 0 11px 24px 11px;
@@ -15285,4 +15330,909 @@ Label.cl-code-cell {
 .cl-word-plate.cl-get-plate-dull .cl-button-label {
     color: rgba(243, 242, 242, 0.42);
     -unity-text-outline-color: rgba(243, 242, 242, 0.42);
+}
+
+/* ---------------- The player's stats (stats.css, Q229) ---------------- */
+
+.cl-stats {
+}
+
+/* The season ticket: turned a little on phones and tall windows. On square and wide ones it lies open across the window, in
+   a place that lays it out at least as wide as it was drawn (Client/Paper/TicketPlace.cs). */
+.cl-stats-ticket {
+    width: 312px;
+    margin-top: 6px;
+    align-self: center;
+    flex-shrink: 1;
+    rotate: -1.6deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-paper-split .cl-stats-ticket {
+    margin-top: 4px;
+}
+
+.cl-paper-tall .cl-stats-ticket {
+    width: 416px;
+}
+
+.cl-paper-large .cl-stats-ticket {
+    margin-top: 0;
+    rotate: 0deg;
+}
+
+.cl-stats-place {
+    margin-top: 6px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-square .cl-stats-place {
+    --cl-least: 740;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-place {
+    --cl-least: 797;
+}
+
+.cl-paper-wide .cl-stats-place {
+    --cl-least: 1248;
+}
+
+/* The ring the cord goes through, from whose width the whole cord's size follows (Client/Paper/TicketCord.cs). */
+.cl-stats-cord {
+    position: absolute;
+    right: 14.5px;
+    top: 6.5px;
+    width: 29px;
+    height: 29px;
+}
+
+.cl-paper-tall .cl-stats-cord {
+    right: 18.05px;
+    top: 9.05px;
+    width: 31.9px;
+    height: 31.9px;
+}
+
+.cl-paper-square .cl-stats-cord {
+    right: auto;
+    left: 50%;
+    top: 15.15px;
+    width: 37.7px;
+    height: 37.7px;
+    margin-left: -62.85px;
+}
+
+.cl-paper-wide .cl-stats-cord {
+    right: auto;
+    left: 412.25px;
+    top: 24.25px;
+    width: 43.5px;
+    height: 43.5px;
+}
+
+/* The paper and its stubs. A phone's hang one under the other, and the bays' gives way where the window is lower than the
+   ticket; a square window's paper has the campaign over the Daily Lot at the fold's left and the bays at its right; a wide
+   one's has all three side by side. */
+.cl-stats-paper {
+    flex-direction: column;
+    flex-shrink: 1;
+}
+
+.cl-paper-large .cl-stats-paper {
+    flex-direction: row;
+    flex-grow: 1;
+}
+
+.cl-stats-left {
+    width: 50%;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.cl-paper-wide .cl-stats-left {
+    width: auto;
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-stats-campaign {
+    padding: 17px 18px 16px 18px;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.cl-paper-split .cl-stats-campaign {
+    padding: 15px 18px 14px 18px;
+}
+
+.cl-paper-tall .cl-stats-campaign {
+    padding: 20px 22px;
+}
+
+.cl-paper-square .cl-stats-campaign {
+    height: 60%;
+    padding: 32px 26px 0 26px;
+}
+
+.cl-paper-wide .cl-stats-campaign {
+    width: 486px;
+    padding: 40px 36px 48px 36px;
+}
+
+.cl-stats-bays {
+    height: 293px;
+    min-height: 230px;
+    padding: 16px 18px 0 18px;
+    align-items: flex-start;
+    flex-shrink: 1;
+}
+
+.cl-paper-split .cl-stats-bays {
+    height: 281px;
+    padding-top: 14px;
+}
+
+.cl-paper-tall .cl-stats-bays {
+    height: 343px;
+    padding: 19px 22px 0 22px;
+}
+
+.cl-paper-square .cl-stats-bays {
+    width: 50%;
+    height: auto;
+    padding: 32px 26px 0 26px;
+    flex-shrink: 0;
+}
+
+.cl-paper-wide .cl-stats-bays {
+    width: 452px;
+    height: auto;
+    padding: 40px 36px 0 36px;
+    flex-shrink: 0;
+}
+
+.cl-stats-daily {
+    padding: 17px 18px;
+    align-items: flex-start;
+    flex-shrink: 0;
+}
+
+.cl-paper-split .cl-stats-daily {
+    padding: 15px 18px;
+}
+
+.cl-paper-tall .cl-stats-daily {
+    padding: 20px 22px;
+}
+
+.cl-paper-square .cl-stats-daily {
+    height: 40%;
+    padding: 32px 26px 0 26px;
+}
+
+.cl-paper-wide .cl-stats-daily {
+    padding: 40px 35px 48px 35px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+/* The print is set solid: a line is as high as its capitals, 0.69 of their size. */
+.cl-stats-head {
+    height: 13.11px;
+    flex-shrink: 0;
+    font-size: 19px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-paper-tall .cl-stats-head {
+    height: 15.18px;
+    font-size: 22px;
+}
+
+.cl-paper-square .cl-stats-head {
+    height: 17.94px;
+    font-size: 26px;
+}
+
+.cl-paper-wide .cl-stats-head {
+    height: 21.39px;
+    font-size: 31px;
+}
+
+/* ---------------- Its campaign ---------------- */
+
+/* The levels passed, as wide as the line under them; --cl-giant is the size of two digits (Client/Paper/GiantFigure.cs). */
+.cl-stats-giant {
+    margin-top: 15px;
+    flex-shrink: 0;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Tabular-Large.asset");
+    --cl-giant: 180;
+}
+
+.cl-paper-split .cl-stats-giant {
+    margin-top: 12px;
+}
+
+.cl-paper-tall .cl-stats-giant {
+    margin-top: 18px;
+    --cl-giant: 149.4;
+}
+
+.cl-paper-square .cl-stats-giant {
+    margin-top: 34px;
+    --cl-giant: 207.36;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-giant {
+    --cl-giant: 225.9;
+}
+
+.cl-paper-wide .cl-stats-giant {
+    margin-top: 40px;
+    --cl-giant: 270;
+}
+
+.cl-stats-passed {
+    height: 17.39px;
+    margin-top: 14px;
+    flex-shrink: 0;
+    font-size: 25.2px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-paper-split .cl-stats-passed {
+    margin-top: 12px;
+}
+
+.cl-paper-tall .cl-stats-passed {
+    height: 14.43px;
+    margin-top: 15px;
+    font-size: 20.916px;
+}
+
+.cl-paper-square .cl-stats-passed {
+    height: 20.03px;
+    margin-top: 28px;
+    font-size: 29.03px;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-passed {
+    height: 21.82px;
+    margin-top: 24px;
+    font-size: 31.626px;
+}
+
+.cl-paper-wide .cl-stats-passed {
+    height: 26.08px;
+    margin-top: 34px;
+    font-size: 37.8px;
+}
+
+/* What the levels came to: the stars and the covered levels won without Insight, beside each other under the giant; on a tall
+   window one over the other beside it, and on a wide one at the stub's foot. */
+.cl-stats-got {
+    width: 100%;
+    margin-top: 16px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.cl-paper-split .cl-stats-got {
+    margin-top: 13px;
+}
+
+.cl-paper-tall .cl-stats-got {
+    position: absolute;
+    right: 19.7px;
+    top: 53px;
+    bottom: 20px;
+    width: 124px;
+    margin-top: 0;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.cl-paper-square .cl-stats-got {
+    margin-top: 38px;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-got {
+    margin-top: 31px;
+}
+
+.cl-paper-wide .cl-stats-got {
+    margin-top: auto;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.cl-stats-stars {
+    width: 147px;
+    flex-shrink: 0;
+}
+
+.cl-paper-tall .cl-stats-stars {
+    width: 124px;
+}
+
+.cl-paper-square .cl-stats-stars {
+    width: 171px;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-stars {
+    width: 182px;
+}
+
+.cl-paper-wide .cl-stats-stars {
+    width: 100%;
+}
+
+.cl-stats-stars-print {
+    flex-direction: row;
+    align-items: center;
+    transform-origin: left center;
+}
+
+.cl-stats-stars-figure {
+    height: 41.4px;
+    margin-left: -2px;
+    flex-shrink: 0;
+    font-size: 60px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Tabular.asset");
+}
+
+.cl-paper-tall .cl-stats-stars-figure {
+    height: 33.81px;
+    margin-left: -2.08px;
+    font-size: 49px;
+}
+
+.cl-paper-square .cl-stats-stars-figure {
+    height: 47.69px;
+    margin-left: -2.3px;
+    font-size: 69.12px;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-stars-figure {
+    height: 51.96px;
+    margin-left: -2.5px;
+    font-size: 75.3px;
+}
+
+.cl-paper-wide .cl-stats-stars-figure {
+    height: 85.56px;
+    margin-left: -4px;
+    font-size: 124px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Tabular-Large.asset");
+}
+
+.cl-star.cl-stats-star {
+    width: 45px;
+    height: 45px;
+    margin-left: 7px;
+    flex-shrink: 0;
+    --cl-star-fill: #ec3013;
+    --cl-star-stroke: #ec3013;
+}
+
+.cl-paper-tall .cl-star.cl-stats-star {
+    width: 38px;
+    height: 38px;
+    margin-left: 7.28px;
+}
+
+.cl-paper-square .cl-star.cl-stats-star {
+    width: 53px;
+    height: 53px;
+    margin-left: 8.06px;
+}
+
+.cl-paper-square.cl-fold-across .cl-star.cl-stats-star {
+    margin-left: 8.8px;
+}
+
+.cl-paper-wide .cl-star.cl-stats-star {
+    width: 94px;
+    height: 94px;
+    margin-left: 14px;
+}
+
+.cl-stats-covered {
+    width: 119px;
+    height: 41px;
+    margin-right: -2px;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.cl-paper-tall .cl-stats-covered {
+    width: 124px;
+    height: 42.64px;
+    margin-right: 0;
+}
+
+.cl-paper-square .cl-stats-covered {
+    width: 138px;
+    height: 47.23px;
+    margin-right: -3.2px;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-covered {
+    width: 150px;
+    height: 51.46px;
+}
+
+.cl-paper-wide .cl-stats-covered {
+    width: 100%;
+    height: auto;
+    margin: 40px 0 0 0;
+}
+
+.cl-stats-covered-figure {
+    height: 13.8px;
+    flex-shrink: 0;
+    font-size: 20px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Tabular.asset");
+}
+
+.cl-paper-tall .cl-stats-covered-figure {
+    height: 14.35px;
+    font-size: 20.8px;
+}
+
+.cl-paper-square .cl-stats-covered-figure {
+    height: 15.9px;
+    font-size: 23.04px;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-covered-figure {
+    height: 17.32px;
+    font-size: 25.1px;
+}
+
+.cl-paper-wide .cl-stats-covered-figure {
+    height: 31.74px;
+    font-size: 46px;
+}
+
+/* A figure's words, their lines 1.26 of the letters' size apart. */
+.cl-stats-words {
+    flex-shrink: 0;
+}
+
+.cl-stats-words > .cl-line {
+    height: 11.97px;
+    font-size: 9.5px;
+    letter-spacing: 14px;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-tall .cl-stats-words > .cl-line {
+    height: 12.45px;
+    font-size: 9.88px;
+}
+
+.cl-paper-square .cl-stats-words > .cl-line {
+    height: 13.79px;
+    font-size: 10.944px;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-words > .cl-line {
+    height: 15.02px;
+    font-size: 11.923px;
+}
+
+.cl-paper-wide .cl-stats-words > .cl-line {
+    height: 17.96px;
+    font-size: 14.25px;
+}
+
+/* The last line's own leading hangs under the place, so that its letters stand on the foot of what is beside them. */
+.cl-stats-covered > .cl-stats-words {
+    margin-bottom: -2.5px;
+}
+
+.cl-paper-tall .cl-stats-covered > .cl-stats-words {
+    margin-bottom: -2.6px;
+}
+
+.cl-paper-square .cl-stats-covered > .cl-stats-words {
+    margin-bottom: -2.88px;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-covered > .cl-stats-words {
+    margin-bottom: -3.14px;
+}
+
+.cl-paper-wide .cl-stats-covered > .cl-stats-words {
+    margin-top: 16px;
+    margin-bottom: -3.75px;
+}
+
+/* ---------------- Its Daily Lot ---------------- */
+
+/* The days solved, large under the heading, and the other two one over the other at the stub's right, in line with the
+   covered levels; on square and wide windows the words stand under each figure, on one line. */
+.cl-stats-solved {
+    width: 150px;
+    margin-top: 14px;
+    flex-shrink: 0;
+}
+
+.cl-paper-split .cl-stats-solved {
+    margin-top: 13px;
+}
+
+.cl-paper-tall .cl-stats-solved {
+    width: 230px;
+    margin-top: 16px;
+}
+
+.cl-paper-square .cl-stats-solved {
+    position: absolute;
+    left: 26px;
+    bottom: 46px;
+    width: 172px;
+    margin-top: 0;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-solved {
+    width: 186px;
+}
+
+.cl-paper-wide .cl-stats-solved {
+    width: 100%;
+    margin-top: 40px;
+}
+
+.cl-stats-others {
+    position: absolute;
+    right: 12px;
+    top: 17px;
+    bottom: 17px;
+    width: 123px;
+    justify-content: space-between;
+}
+
+.cl-paper-split .cl-stats-others {
+    top: 15px;
+    bottom: 15px;
+}
+
+.cl-paper-tall .cl-stats-others {
+    right: 15.7px;
+    top: 20px;
+    bottom: 20px;
+    width: 128px;
+}
+
+.cl-paper-square .cl-stats-others {
+    right: 22.8px;
+    top: 62px;
+    bottom: 46px;
+    width: 138px;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-others {
+    width: 150px;
+}
+
+.cl-paper-wide .cl-stats-others {
+    position: relative;
+    right: auto;
+    top: auto;
+    bottom: auto;
+    width: 100%;
+    margin-top: 98px;
+    flex-grow: 1;
+}
+
+.cl-stats-other {
+    flex-shrink: 0;
+}
+
+.cl-stats-pair {
+    flex-direction: row;
+    align-items: center;
+    transform-origin: left center;
+}
+
+.cl-paper-large .cl-stats-pair {
+    flex-direction: column;
+    align-items: flex-start;
+    transform-origin: left bottom;
+}
+
+.cl-stats-figure {
+    flex-shrink: 0;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Tabular.asset");
+}
+
+.cl-stats-solved .cl-stats-figure {
+    height: 37.26px;
+    margin-left: -2px;
+    font-size: 54px;
+}
+
+.cl-paper-tall .cl-stats-solved .cl-stats-figure {
+    height: 42.78px;
+    font-size: 62px;
+}
+
+.cl-paper-square .cl-stats-solved .cl-stats-figure {
+    height: 72.33px;
+    margin-left: -3px;
+    font-size: 104.83px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Tabular-Large.asset");
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-solved .cl-stats-figure {
+    height: 78.8px;
+    font-size: 114.2px;
+}
+
+.cl-paper-wide .cl-stats-solved .cl-stats-figure {
+    height: 100.74px;
+    margin-left: -3px;
+    font-size: 146px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Tabular-Large.asset");
+}
+
+.cl-stats-other .cl-stats-figure {
+    height: 20.7px;
+    margin-left: -1px;
+    font-size: 30px;
+}
+
+.cl-paper-tall .cl-stats-other .cl-stats-figure {
+    height: 21.39px;
+    font-size: 31px;
+}
+
+.cl-paper-square .cl-stats-other .cl-stats-figure {
+    height: 44.85px;
+    margin-left: -5px;
+    font-size: 65px;
+}
+
+.cl-paper-wide .cl-stats-other .cl-stats-figure {
+    height: 71.76px;
+    margin-left: -8px;
+    font-size: 104px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Tabular-Large.asset");
+}
+
+.cl-stats-solved .cl-stats-words {
+    margin-left: 7px;
+}
+
+.cl-paper-tall .cl-stats-solved .cl-stats-words {
+    margin-left: 9px;
+}
+
+.cl-stats-other .cl-stats-words {
+    margin-left: 6px;
+}
+
+.cl-paper-square .cl-stats-pair > .cl-stats-words {
+    margin: 13.02px 0 0 0;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-pair > .cl-stats-words {
+    margin-top: 14.18px;
+}
+
+.cl-paper-wide .cl-stats-pair > .cl-stats-words {
+    margin: 16.95px 0 0 0;
+}
+
+.cl-paper-square .cl-stats-pair > .cl-stats-words > .cl-line {
+    height: 7.99px;
+}
+
+.cl-paper-square.cl-fold-across .cl-stats-pair > .cl-stats-words > .cl-line {
+    height: 8.7px;
+}
+
+.cl-paper-wide .cl-stats-pair > .cl-stats-words > .cl-line {
+    height: 10.4px;
+}
+
+/* Before the first day solved: when the Daily Lot opens, or that none is solved yet, and the day's lot under its tarp, lying
+   over the paper's edge. */
+.cl-stats-sentence {
+    margin-top: 11px;
+    margin-bottom: -3px;
+    flex-shrink: 0;
+}
+
+.cl-stats-sentence > .cl-line {
+    height: 21.24px;
+    font-size: 18px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-paper-tall .cl-stats-sentence {
+    margin-top: 13px;
+}
+
+.cl-paper-tall .cl-stats-sentence > .cl-line {
+    height: 24.78px;
+    font-size: 21px;
+}
+
+.cl-paper-square .cl-stats-sentence {
+    margin-top: 24px;
+}
+
+.cl-paper-square .cl-stats-sentence > .cl-line {
+    height: 28.32px;
+    font-size: 24px;
+}
+
+.cl-paper-wide .cl-stats-sentence {
+    margin-top: 36px;
+}
+
+.cl-paper-wide .cl-stats-sentence > .cl-line {
+    height: 33.04px;
+    font-size: 28px;
+}
+
+.cl-covered-lot.cl-stats-lot {
+    position: absolute;
+    right: -9px;
+    bottom: -9px;
+    width: 97.2px;
+    height: 83.2px;
+}
+
+.cl-paper-tall .cl-covered-lot.cl-stats-lot {
+    width: 118.8px;
+    height: 100.8px;
+}
+
+.cl-paper-square .cl-covered-lot.cl-stats-lot {
+    right: 22px;
+    bottom: -10px;
+    width: 162px;
+    height: 136.8px;
+}
+
+.cl-paper-wide .cl-covered-lot.cl-stats-lot {
+    right: 34px;
+    bottom: -12px;
+    width: 237.6px;
+    height: 200.64px;
+}
+
+/* ---------------- Its bays ---------------- */
+
+/* The rail lies across a phone's ticket and 8 past both its edges, and on an open one 10 past the right edge. How large its
+   wells are, and where its print and the flag stand, follows from this place (Client/Paper/StatsBaysMeasures.cs). */
+.cl-stats-rail {
+    position: absolute;
+    left: -8px;
+    right: -8px;
+    top: 45.1px;
+    bottom: 16px;
+}
+
+.cl-paper-split .cl-stats-rail {
+    top: 43.1px;
+}
+
+.cl-paper-tall .cl-stats-rail {
+    top: 52.2px;
+    bottom: 19px;
+}
+
+.cl-paper-square .cl-stats-rail {
+    left: 26px;
+    right: -10px;
+    top: 81.9px;
+    bottom: 46px;
+}
+
+.cl-paper-wide .cl-stats-rail {
+    left: 36px;
+    right: -10px;
+    top: 101.4px;
+    bottom: 48px;
+}
+
+.cl-stats-count {
+    position: absolute;
+    font-size: 30px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-W112-Tabular.asset");
+}
+
+.cl-paper-tall .cl-stats-count {
+    font-size: 33px;
+}
+
+.cl-paper-square .cl-stats-count {
+    font-size: 40px;
+}
+
+.cl-paper-wide .cl-stats-count {
+    font-size: 48px;
+}
+
+.cl-stats-bay-word {
+    position: absolute;
+    font-size: 11px;
+    letter-spacing: 10px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-tall .cl-stats-bay-word {
+    font-size: 12px;
+}
+
+.cl-paper-square .cl-stats-bay-word {
+    font-size: 13px;
+}
+
+.cl-paper-wide .cl-stats-bay-word {
+    font-size: 15px;
+}
+
+/* Par's flag over the second bay, as large against the counts as the game has it. */
+.cl-stats-rail .cl-paper-flag-word {
+    height: 23px;
+    padding: 0 14px 0 6px;
+    font-size: 16px;
+}
+
+.cl-paper-tall .cl-stats-rail .cl-paper-flag-word {
+    height: 25.3px;
+    padding: 0 15.4px 0 6.6px;
+    font-size: 17.6px;
+}
+
+.cl-paper-square .cl-stats-rail .cl-paper-flag-word {
+    height: 30.67px;
+    padding: 0 18.67px 0 8px;
+    font-size: 21.33px;
+}
+
+.cl-paper-wide .cl-stats-rail .cl-paper-flag-word {
+    height: 36.8px;
+    padding: 0 22.4px 0 9.6px;
+    font-size: 25.6px;
 }

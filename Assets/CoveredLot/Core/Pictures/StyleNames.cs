@@ -312,6 +312,13 @@ namespace CoveredLot.Core.Pictures
         public const string SettingsScroll = "cl-settings-scroll";
         public const string SettingsTag = "cl-settings-tag";
         public const string SettingsData = "cl-settings-data";
+
+        /// <summary>
+        /// The plate in the settings' bar that leads to the player's stats, and the row of a setting with two plates, which a
+        /// fold may run between.
+        /// </summary>
+        public const string SettingsStats = "cl-settings-stats";
+        public const string SettingPair = "cl-setting-pair";
         public const string Message = "cl-message";
         public const string ProblemLine = "cl-problem-line";
         public const string DevLine = "cl-dev-line";
@@ -1166,6 +1173,54 @@ namespace CoveredLot.Core.Pictures
         public const string EarnedCount = "cl-earned-count";
         public const string EarnedWord = "cl-earned-word";
 
+        /// <summary>
+        /// The page of the player's stats (Q101, Q229): the place of a ticket that lies open, the ticket, the cord that hangs
+        /// by, its paper, the two stubs that share the left of an open one, the three stubs, and a stub's red heading.
+        /// </summary>
+        public const string Stats = "cl-stats";
+        public const string StatsPlace = "cl-stats-place";
+        public const string StatsTicket = "cl-stats-ticket";
+        public const string StatsCord = "cl-stats-cord";
+        public const string StatsPaper = "cl-stats-paper";
+        public const string StatsLeft = "cl-stats-left";
+        public const string StatsCampaign = "cl-stats-campaign";
+        public const string StatsBays = "cl-stats-bays";
+        public const string StatsDaily = "cl-stats-daily";
+        public const string StatsHead = "cl-stats-head";
+
+        /// <summary>The levels passed, in giant print and in words, and what they came to under them.</summary>
+        public const string StatsGiant = "cl-stats-giant";
+        public const string StatsPassed = "cl-stats-passed";
+        public const string StatsGot = "cl-stats-got";
+
+        /// <summary>The stars' place, their print, its figure and its star; and the covered levels won without Insight, with their figure.</summary>
+        public const string StatsStars = "cl-stats-stars";
+        public const string StatsStarsPrint = "cl-stats-stars-print";
+        public const string StatsStarsFigure = "cl-stats-stars-figure";
+        public const string StatsStar = "cl-stats-star";
+        public const string StatsCovered = "cl-stats-covered";
+        public const string StatsCoveredFigure = "cl-stats-covered-figure";
+
+        /// <summary>
+        /// The place of the days solved, the two others' and each one's place in it; a figure with its words, the figure, and
+        /// the words of any.
+        /// </summary>
+        public const string StatsSolved = "cl-stats-solved";
+        public const string StatsOthers = "cl-stats-others";
+        public const string StatsOther = "cl-stats-other";
+        public const string StatsPair = "cl-stats-pair";
+        public const string StatsFigure = "cl-stats-figure";
+        public const string StatsWords = "cl-stats-words";
+
+        /// <summary>What stands in the Daily Lot's stub before the first day solved: a sentence, and the day's lot under its tarp.</summary>
+        public const string StatsSentence = "cl-stats-sentence";
+        public const string StatsLot = "cl-stats-lot";
+
+        /// <summary>The bays the wins stand in, a bay's count, and its word.</summary>
+        public const string StatsRail = "cl-stats-rail";
+        public const string StatsCount = "cl-stats-count";
+        public const string StatsBayWord = "cl-stats-bay-word";
+
         /// <summary>The player's gold at the end of the bar.</summary>
         public const string Purse = "cl-purse";
         public const string PurseGold = "cl-purse-gold";
@@ -1253,8 +1308,11 @@ namespace CoveredLot.Core.Pictures
         public const string GetPlate = "cl-get-plate";
         public const string GetPlateDull = "cl-get-plate-dull";
 
-        /// <summary>The home on an inner screen held sideways, whose fold runs across the middle.</summary>
+        /// <summary>A screen on an inner screen held sideways, whose fold runs across the middle.</summary>
         public const string FoldAcross = "cl-fold-across";
+
+        /// <summary>The settings on an inner screen held upright, whose fold runs down the middle.</summary>
+        public const string FoldDown = "cl-fold-down";
 
         /// <summary>The plates' tones, each a class, one at a time on a plate.</summary>
         public static ReadOnlyArray<string> Tones { get; } = ReadOnlyArray.Of(ToneDark, ToneAccent, ToneOn, ToneRaised, TonePanel);

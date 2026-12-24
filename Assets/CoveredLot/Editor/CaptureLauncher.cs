@@ -11,8 +11,8 @@ namespace CoveredLot.EditorTools
     /// game makes the captures run (DevRun.Captures); once it has saved its last capture, the editor leaves Play mode and
     /// quits. `-covered-lot-run ticket-captures` makes the paper tickets' captures the same way (DevRun.TicketCaptures),
     /// `league-captures` the league's (DevRun.LeagueCaptures), `duel-captures` the duels' (DevRun.DuelCaptures),
-    /// `shop-captures` the shop's (DevRun.ShopCaptures) and `meta-captures` the lives' (DevRun.MetaCaptures). Run it
-    /// without -nographics, so the panel renders:
+    /// `shop-captures` the shop's (DevRun.ShopCaptures) and `meta-captures` the lives', Insight's and the stats'
+    /// (DevRun.MetaCaptures). Run it without -nographics, so the panel renders:
     /// `Unity.exe -batchmode -projectPath . -covered-lot-run captures -logFile captures.log`.
     /// </summary>
     [InitializeOnLoad]

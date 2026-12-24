@@ -17,7 +17,8 @@ namespace CoveredLot.Client
     /// tickets' (<see cref="TicketCaptureRun"/>): the home of a player whose lives count, and the card over it while a level
     /// waits for one, as each of <see cref="LivesSamples"/> has them; and a covered level with the card that teaches Insight,
     /// with what INSIGHT answers while it can lift no cover, and with what its win gave, as each of
-    /// <see cref="InsightSamples"/> has it. A release build never runs it.
+    /// <see cref="InsightSamples"/> has it; and the player's stats, as each of <see cref="StatsSamples"/> has them, with the
+    /// settings that lead to them. A release build never runs it.
     /// </summary>
     public static class MetaCaptureRun
     {
@@ -32,12 +33,18 @@ namespace CoveredLot.Client
             (InsightSample.OneToEarn, "insight-won"), (InsightSample.EveryChargeHeld, "insight-won-gold"),
         };
 
+        private static readonly (StatsSample Sample, string Name)[] Stats =
+        {
+            (StatsSample.Player, "stats"), (StatsSample.NewPlayer, "stats-new"), (StatsSample.NoDaySolved, "stats-noday"),
+        };
+
         public static IEnumerator Run(UIDocument document, string folder) => InEachWindow(document, folder, (shot, window) => All(document, shot, folder, window));
 
         private static IEnumerator All(UIDocument document, Shooter shot, string folder, Window window)
         {
             yield return HomesWithLives(document, shot, folder, window);
             yield return LevelsWithInsight(document, shot, folder, window);
+            yield return PagesOfStats(document, shot, folder, window);
         }
 
         private static IEnumerator HomesWithLives(UIDocument document, Shooter shot, string folder, Window window)
@@ -62,6 +69,27 @@ namespace CoveredLot.Client
                 ScreenHost host = Host(document, navigator, window);
                 yield return Still(host);
                 yield return BringAbout(sample, host);
+                yield return shot.Take(window.Name + "-" + name);
+            }
+        }
+
+        /// <summary>The stats of each sample's player, reached as a player reaches them; and on the first one's way the settings.</summary>
+        private static IEnumerator PagesOfStats(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            foreach ((StatsSample sample, string name) in Stats)
+            {
+                Desks desks = StatsSamples.DesksOf(sample, new ResourcesLevelTexts());
+                ScreenHost host = Host(document, PlayerOver(StatsSamples.SaveOf(sample), desks, folder), window);
+                yield return Settled(host);
+                PressAll(host.Home, StyleNames.HomeSettings, 0);
+                yield return Settled(host);
+                if (sample == StatsSample.Player)
+                {
+                    yield return shot.Take(window.Name + "-settings");
+                }
+
+                PressAll(host.SettingsView, StyleNames.SettingsStats, 0);
+                yield return Settled(host);
                 yield return shot.Take(window.Name + "-" + name);
             }
         }

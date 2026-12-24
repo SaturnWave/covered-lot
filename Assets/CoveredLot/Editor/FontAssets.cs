@@ -65,10 +65,13 @@ namespace CoveredLot.EditorTools
         private const string SheetPath = "Assets/CoveredLot/UI/CoveredLot.uss";
 
         /// <summary>
-        /// The fonts of the largest print (Q199): the letters of a friend duel's code, up to 150 units high, and the figures of
-        /// the Daily Lot's, the league's and the duels' tickets, up to 326.
+        /// The fonts of the largest print (Q199, Q229): the letters of a friend duel's code, up to 150 units high, the figures of
+        /// the Daily Lot's, the league's and the duels' tickets, up to 326, and those of the player's stats, up to 270.
         /// </summary>
-        private static readonly string[] LargePrintFonts = { FontsFolder + "/Archivo-900-W115.ttf", FontsFolder + "/Archivo-900-W125.ttf" };
+        private static readonly string[] LargePrintFonts =
+        {
+            FontsFolder + "/Archivo-900-W115.ttf", FontsFolder + "/Archivo-900-W125.ttf", FontsFolder + "/Archivo-900-W125-Tabular.ttf",
+        };
 
         private const int AtlasSize = 1024;
         private const string PairRecordsPath = "m_FontFeatureTable.m_GlyphPairAdjustmentRecords";

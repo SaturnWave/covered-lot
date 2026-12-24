@@ -71,6 +71,9 @@ namespace CoveredLot.Core
         /// <summary>The totals' words: the days solved and the running count, each on two lines, and the longest run.</summary>
         public const string DailyDaysSolvedTop = "DAYS";
 
+        /// <summary>The first of them after a single day.</summary>
+        public const string DailyDaySolvedTop = "DAY";
+
         public const string DailyDaysSolvedBottom = "SOLVED";
 
         public const string DailyInARowTop = "IN A";
@@ -79,9 +82,7 @@ namespace CoveredLot.Core
 
         public const string DailyBest = "BEST";
 
-        /// <summary>The words under the two totals of a player who has their streak off.</summary>
-        public const string DailyDaysSolved = "DAYS SOLVED";
-
+        /// <summary>The words of the longest run where it stands without the running count.</summary>
         public const string DailyBestStreak = "BEST STREAK";
 
         /// <summary>The page's plate before the first try, while it is open, once it has ended, and while the server is asked.</summary>
@@ -142,6 +143,9 @@ namespace CoveredLot.Core
 
         /// <summary>A number of the Daily Lot's page in digits: a day of the month, a count of days, league points.</summary>
         internal static string DailyNumber(int value) => Number(value);
+
+        /// <summary>The words after a count of days solved, on two lines: "DAYS" over "SOLVED", or "DAY" for a single one.</summary>
+        internal static ReadOnlyArray<string> DaysSolvedLines(int days) => ReadOnlyArray.Of(days == 1 ? DailyDaySolvedTop : DailyDaysSolvedTop, DailyDaysSolvedBottom);
 
         /// <summary>The flag after par's bay: "PAR 3".</summary>
         internal static string DailyParFlag(int bays) => DailyPar + " " + Number(bays);
