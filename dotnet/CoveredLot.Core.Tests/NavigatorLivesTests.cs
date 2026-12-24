@@ -95,7 +95,7 @@ namespace CoveredLot.Core.Tests
             LotPlays.Lose(attempt);
             int afterTheFail = HeldBy(navigator);
             navigator.FailCardShown();
-            bool wentOn = navigator.Take(PaidOption.SpareForGold, new MoveCount(0));
+            bool wentOn = navigator.TakeSpare();
             LoseAgainAfterTheSpare(attempt);
             int afterTheSecond = HeldBy(navigator);
             navigator.Again();

@@ -18,8 +18,9 @@ namespace CoveredLot.Client
     /// waits for one, as each of <see cref="LivesSamples"/> has them; and a covered level with the card that teaches Insight,
     /// with what INSIGHT answers while it can lift no cover, and with what its win gave, as each of
     /// <see cref="InsightSamples"/> has it; the player's stats, as each of <see cref="StatsSamples"/> has them, with the
-    /// settings that lead to them; and the card of each ground the Daily Lot gives, as <see cref="PrizeSamples"/> has it. A
-    /// release build never runs it.
+    /// settings that lead to them; the card of each ground the Daily Lot gives, as <see cref="PrizeSamples"/> has it; and the
+    /// card of a fail that something can still save, as each of <see cref="FailSamples"/> brings it. A release build never runs
+    /// it.
     /// </summary>
     public static class MetaCaptureRun
     {
@@ -44,6 +45,12 @@ namespace CoveredLot.Client
             (PrizeSample.Week, "prize-week"), (PrizeSample.Month, "prize"), (PrizeSample.Hundred, "prize-hundred"), (PrizeSample.Year, "prize-year"),
         };
 
+        private static readonly (FailSample Sample, string Name)[] Fails =
+        {
+            (FailSample.EveryRescue, "fail"), (FailSample.TooLittleGold, "fail-poor"), (FailSample.RewindAlone, "fail-rewind"),
+            (FailSample.EarnedRewind, "fail-earned"), (FailSample.FreeBay, "fail-free"),
+        };
+
         public static IEnumerator Run(UIDocument document, string folder) => InEachWindow(document, folder, (shot, window) => All(document, shot, folder, window));
 
         private static IEnumerator All(UIDocument document, Shooter shot, string folder, Window window)
@@ -52,6 +59,7 @@ namespace CoveredLot.Client
             yield return LevelsWithInsight(document, shot, folder, window);
             yield return PagesOfStats(document, shot, folder, window);
             yield return CardsOfPrizes(document, shot, folder, window);
+            yield return CardsOfFails(document, shot, folder, window);
         }
 
         private static IEnumerator HomesWithLives(UIDocument document, Shooter shot, string folder, Window window)
@@ -112,6 +120,29 @@ namespace CoveredLot.Client
             }
         }
 
+        /// <summary>The card of each sample's fail, brought by the level's last move.</summary>
+        private static IEnumerator CardsOfFails(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            foreach ((FailSample sample, string name) in Fails)
+            {
+                Desks desks = DesksOfThePlayer().With(InsightSamples.DeskOf(InsightSample.EveryChargeHeld));
+                Navigator navigator = PlayerOver(FailSamples.SaveOf(sample), desks, folder);
+                PieceId last = FailSamples.PlayUpToTheLastMove(sample, navigator);
+                ScreenHost host = Host(document, navigator, window);
+                yield return Settled(host);
+                host.Play.Scene.ScriptSlide(last);
+                yield return PlayedOut(host);
+                if (sample == FailSample.EarnedRewind)
+                {
+                    PressAll(host.Play, StyleNames.RescueAd, 0);
+                    yield return PlayedOut(host);
+                }
+
+                yield return Settled(host);
+                yield return shot.Take(window.Name + "-" + name);
+            }
+        }
+
         /// <summary>Brings about what the sample shows on its level.</summary>
         private static IEnumerator BringAbout(InsightSample sample, ScreenHost host)
         {
@@ -147,14 +178,20 @@ namespace CoveredLot.Client
             foreach (PieceId piece in InsightSamples.WinningOrder(session))
             {
                 host.Play.Scene.ScriptSlide(piece);
-                while (!host.IsIdle)
-                {
-                    host.Advance(100f);
-                    yield return null;
-                }
+                yield return PlayedOut(host);
             }
 
             yield return Settled(host);
+        }
+
+        /// <summary>Waits until the screens lie still, faster than the game shows it.</summary>
+        private static IEnumerator PlayedOut(ScreenHost host)
+        {
+            while (!host.IsIdle)
+            {
+                host.Advance(100f);
+                yield return null;
+            }
         }
 
         /// <summary>What the design's player has beside their lives and their Insight: the day's lot still to play, and a duel's result new.</summary>

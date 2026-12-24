@@ -27,8 +27,8 @@ namespace CoveredLot.Core.Session
 
     /// <summary>
     /// What a fail shows beside the free retry and leaving (P12 item 5): nothing more; P10's onboarding sample, the spare
-    /// bay for free; or the fail screen with the paid options of the one fail offer (FailOffer.Eligible, shared §7).
-    /// Closed set.
+    /// bay for free; the fail screen with the paid options of the one fail offer (FailOffer.Eligible, shared §7); or, once the
+    /// screen's ad has brought a rewind, that rewind. Closed set.
     /// </summary>
     public abstract class FailChoices
     {
@@ -66,8 +66,20 @@ namespace CoveredLot.Core.Session
 
             public ReadOnlyArray<PaidOption> Paid { get; }
 
-            /// <summary>The longest rewind the attempt allows at the fail: the picker offers 1 to this, and its line names it.</summary>
+            /// <summary>The longest rewind the attempt allows at the fail: no length on the card goes past it, and its sentence names it.</summary>
             public MoveCount RewindLimit { get; }
+        }
+
+        /// <summary>
+        /// The player has watched the fail screen's ad for a rewind: the rewind is theirs, and how far back is still theirs to
+        /// say.
+        /// </summary>
+        public sealed class EarnedRewind : FailChoices
+        {
+            internal EarnedRewind(Screen offer) => Offer = offer;
+
+            /// <summary>The fail screen whose ad they watched.</summary>
+            public Screen Offer { get; }
         }
 
         /// <summary>

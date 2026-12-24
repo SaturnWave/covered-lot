@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
@@ -19,15 +20,15 @@ using static CoveredLot.Tests.EditMode.DesignDriver;
 namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
-    /// The fail screen's offers on the play screen (P12 item 5), built from the design's parts (Q128), driven as a player
+    /// The fail screen's offers on the play screen (P12 item 5), on the card drawn for them (Q234), driven as a player
     /// drives them in a 360 x 800 panel with the game's theme: the owner's save holds the gold and the first game, the
     /// fail's facts are given (a near miss, a rewind that can win, two moves of reach), and form A's first plain level from
-    /// Level 12 is lost along a losing order. The card shows a plate for the spare and for the ad, the rewind's caption and
-    /// a plate for each length, and the player's gold; a plate the gold does not pay for is dimmed and takes no press;
-    /// taking an option closes the card and the level goes on, with one more bay or the vehicles a rewind took back, and
-    /// no dim over it, even when taken as the card comes in; the ad shows its card counting down before it grants. The
-    /// card waits for the fail's facts, and a broken analysis shows it with the free retry alone. The Example's fail shows
-    /// no offer.
+    /// Level 12 is lost along a losing order. Beside the free retry the card has one more bay, a plate for each length of a
+    /// rewind and the ad, and the player's gold; what the gold does not pay for is dull and takes no press; taking an option
+    /// closes the card and the level goes on, with one more bay or the vehicles a rewind took back, and no dim over it, even
+    /// when taken as the card comes in; the ad shows its card counting down before it grants, and one that brings a rewind
+    /// has the card come again for its length. The card waits for the fail's facts, and a broken analysis shows the plain
+    /// card with the free retry alone, as the Example's fail does.
     /// </summary>
     [HostileCulture]
     public sealed class FailOfferScreenTests : UITestFixture
@@ -47,12 +48,13 @@ namespace CoveredLot.Tests.EditMode
         {
             (ScreenHost host, _, _) = LostFromLevel12(gold: 200);
 
-            Assert.That(Shows(host.Play, StyleNames.FailCard), Is.True, "whether the fail card shows");
-            Assert.That(Plates(host.Play, StyleNames.Offer).Select(plate => Texts(plate, StyleNames.ButtonLabel)[0]), Is.EqualTo(new[] { "+1 BAY", "WATCH AN AD: +1 BAY" }), "the spares' plates");
-            Assert.That(Texts(host.Play.Q(className: StyleNames.FailCard), StyleNames.OfferPrice), Is.EqualTo(new[] { "150 GOLD", "REWIND", "UP TO 2 MOVES", "50 GOLD" }), "the prices and the rewind's caption");
-            Assert.That(Plates(host.Play, StyleNames.OfferLength).Select(plate => Texts(plate, StyleNames.ButtonLabel)[0]), Is.EqualTo(new[] { "1", "2" }), "the rewind's lengths");
-            Assert.That(Texts(host.Play, StyleNames.FailGold), Is.EqualTo(new[] { "YOUR GOLD: 200" }), "the gold line");
-            Assert.That(Plates(host.Play, StyleNames.Offer).All(plate => plate.enabledSelf), Is.True, "whether every spare's plate takes a press");
+            VisualElement card = host.Play.Q(className: StyleNames.RescueCard);
+            Assert.That(Shows(host.Play, StyleNames.RescueCard), Is.True, "whether the card with the rescues shows");
+            Assert.That(Texts(card, StyleNames.RescueWhy), Is.EqualTo(new[] { "One more bay or a rewind can still win." }), "why they stand there");
+            Assert.That(Plates(card, StyleNames.RescueChoice).Select(plate => string.Join(" ", ShownElements.LabelTexts(plate))), Is.EqualTo(new[] { "RETRY FREE", "+1 BAY 150 GOLD", "WATCH AN AD +1 BAY" }), "the plates");
+            Assert.That(ShownElements.LabelTexts(card.Q(className: StyleNames.RescueRewind)), Is.EqualTo(new[] { "REWIND", "MOVES BACK", "1", "2", "50 GOLD" }), "the rewind's lengths and price");
+            Assert.That(Texts(card, StyleNames.PurseGold), Is.EqualTo(new[] { "200" }), "the player's gold");
+            Assert.That(Shows(card, StyleNames.RescueDull), Is.False, "whether anything is dull");
         }
 
         [Test]
@@ -61,7 +63,7 @@ namespace CoveredLot.Tests.EditMode
             (ScreenHost host, Navigator navigator, MemorySaves saves) = LostFromLevel12(gold: 200);
             string freeBefore = Texts(host.Play, StyleNames.FreeLine)[0];
 
-            ClickReading(simulate, host, host.Play, "+1 BAY");
+            Click(simulate, host, host.Play, StyleNames.RescueBay);
 
             Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether the fail card still shows");
             Assert.That(Playing(navigator).Session.Outcome, Is.EqualTo(new Outcome.InPlay()), "the level's outcome");
@@ -88,11 +90,11 @@ namespace CoveredLot.Tests.EditMode
         {
             (ScreenHost host, Navigator navigator, MemorySaves saves) = LostFromLevel12(gold: 0);
 
-            simulate.Click(PlateReading(host.Play, "WATCH AN AD: +1 BAY"));
+            simulate.Click(Plates(host.Play, StyleNames.RescueAd)[0]);
             host.Advance(1500f);
             simulate.FrameUpdate();
             bool adShown = Shows(host.Play, StyleNames.AdCard);
-            bool cardShown = Shows(host.Play, StyleNames.Offers);
+            bool cardShown = Shows(host.Play, StyleNames.RescueCard);
             string countdown = Texts(host.Play, StyleNames.AdCountdown)[0];
             Settle(simulate, host);
 
@@ -105,44 +107,41 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void A_plate_the_gold_does_not_pay_for_is_dimmed_and_takes_no_press()
+        public void An_ad_that_brings_a_rewind_has_the_card_come_again_for_its_length()
+        {
+            var rewindAlone = new FixedAnalyst(new OfferFacts(new NearMiss.No(), RewindReach.Winnable, new MoveCount(3)));
+            (ScreenHost host, Navigator navigator, MemorySaves saves) = LostFromLevel12(gold: 0, rewindAlone);
+            int inTheLot = Tiles(host).Count;
+
+            Click(simulate, host, host.Play, StyleNames.RescueAd);
+            bool stillLost = Playing(navigator).Session.Outcome is Outcome.Failed;
+            List<string> rewind = ShownElements.LabelTexts(host.Play.Q(className: StyleNames.RescueRewind));
+            ClickReading(simulate, host, host.Play, "3");
+
+            Assert.That(stillLost, Is.True, "whether the level stayed lost until the length was chosen");
+            Assert.That(rewind, Is.EqualTo(new[] { "REWIND", "MOVES BACK", "1", "2", "3", "FREE" }), "the rewind on the card once the ad has played");
+            Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether the fail card still shows");
+            Assert.That(Tiles(host).Count, Is.EqualTo(inTheLot + 3), "the pieces in the lot after it");
+            Assert.That(saves.Written, Is.Empty, "the saves written: an ad costs no gold");
+        }
+
+        [Test]
+        public void What_the_gold_does_not_pay_for_is_dull_and_takes_no_press_while_the_rest_does()
         {
             (ScreenHost host, Navigator navigator, MemorySaves saves) = LostFromLevel12(gold: 100);
-            PlateButton spare = PlateReading(host.Play, "+1 BAY");
+            PlateButton spare = Plates(host.Play, StyleNames.RescueBay)[0];
 
             simulate.Click(spare);
             Settle(simulate, host);
+            bool stillShows = Shows(host.Play, StyleNames.RescueCard);
+            int written = saves.Written.Count;
+            ClickReading(simulate, host, host.Play, "1");
 
-            Assert.That(spare.enabledSelf, Is.False, "whether the spare's plate takes a press");
-            Assert.That(Texts(spare, StyleNames.OfferPrice), Is.EqualTo(new[] { "NOT ENOUGH GOLD" }), "the spare's price line");
-            Assert.That(Shows(host.Play, StyleNames.FailCard), Is.True, "whether the fail card still shows");
+            Assert.That(spare.ClassListContains(StyleNames.RescueDull), Is.True, "whether one more bay is dull");
+            Assert.That(stillShows, Is.True, "whether the card still shows after a press on it");
             Assert.That(Playing(navigator).Session.SpareUsed, Is.False, "whether the spare was taken");
-            Assert.That(saves.Written, Is.Empty, "the saves written");
-        }
-
-        /// <summary>
-        /// The rewind's caption keeps its words inside the card at 360 units, where Q156's phone check saw "NOT ENOUGH GOLD"
-        /// cut at the card's edge: with the gold short, the price goes on to a second line, which starts where the first does,
-        /// its dot hidden; with gold enough, the caption keeps one line and both its dots.
-        /// </summary>
-        [TestCase(20, new[] { "REWIND", "UP TO 2 MOVES", "NOT ENOUGH GOLD" }, 2)]
-        [TestCase(200, new[] { "REWIND", "UP TO 2 MOVES", "50 GOLD" }, 1)]
-        public void The_rewind_s_caption_keeps_its_words_inside_the_card(int gold, string[] words, int lines)
-        {
-            (ScreenHost host, _, _) = LostFromLevel12(gold);
-            Settle(simulate, host);
-
-            VisualElement card = host.Play.Q(className: StyleNames.FailCard);
-            VisualElement caption = card.Q(className: StyleNames.OfferCaption);
-            var labels = caption.Query<Label>().ToList();
-            Visibility[] dotsShown = lines == 1 ? new[] { Visibility.Visible, Visibility.Visible } : new[] { Visibility.Visible, Visibility.Hidden };
-            Assert.That(labels.Select(label => label.text), Is.EqualTo(words), "the caption's words");
-            Assert.That(labels.Select(label => label.worldBound.yMin).Distinct().Count(), Is.EqualTo(lines), "the lines the caption takes");
-            Assert.That(labels.GroupBy(label => label.worldBound.yMin).Select(line => line.Min(label => label.worldBound.xMin)), Is.All.EqualTo(labels[0].worldBound.xMin).Within(0.5f), "where each line's words start");
-            Assert.That(labels.Max(label => label.worldBound.xMax), Is.LessThanOrEqualTo(caption.worldBound.xMax + 0.5f), "the right edge of the caption's words, inside the caption");
-            Assert.That(caption.worldBound.xMax, Is.LessThanOrEqualTo(card.worldBound.xMax - card.resolvedStyle.paddingRight + 0.5f), "the caption's right edge, inside the card");
-            Assert.That(SqueezedLabels(caption), Is.Empty, "the words with less room than they need");
-            Assert.That(caption.Query<SeparatorFigure>().ToList().Select(dot => dot.resolvedStyle.visibility), Is.EqualTo(dotsShown), "whether each dot shows");
+            Assert.That(written, Is.Zero, "the saves written by that press");
+            Assert.That(GoldKept(saves), Is.EqualTo("gold 50"), "the gold the save keeps after the rewind, which it did pay for");
         }
 
         [Test]
@@ -155,8 +154,7 @@ namespace CoveredLot.Tests.EditMode
             SlideAll(simulate, host, 0, 3, 1, 8);
 
             Assert.That(Shows(host.Play, StyleNames.FailCard), Is.True, "whether the fail card shows");
-            Assert.That(Shows(host.Play, StyleNames.Offers), Is.False, "whether offers show");
-            Assert.That(Shows(host.Play, StyleNames.FailGold), Is.False, "whether the gold shows");
+            Assert.That(Shows(host.Play, StyleNames.RescueCard), Is.False, "whether it is the one with the rescues");
         }
 
         [Test]
@@ -171,7 +169,7 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(cardBeforeTheFacts, Is.False, "whether the fail card showed before the facts were in");
             Assert.That(Shows(host.Play, StyleNames.FailCard), Is.True, "whether the fail card shows once they are");
-            Assert.That(Plates(host.Play, StyleNames.Offer).Count, Is.EqualTo(2), "the spares' plates");
+            Assert.That(Plates(host.Play, StyleNames.RescueChoice).Count, Is.EqualTo(3), "the card's plates: the retry, one more bay and the ad");
         }
 
         [Test]
@@ -184,8 +182,7 @@ namespace CoveredLot.Tests.EditMode
             Settle(simulate, host);
 
             Assert.That(Shows(host.Play, StyleNames.FailCard), Is.True, "whether the fail card shows");
-            Assert.That(Shows(host.Play, StyleNames.Offers), Is.False, "whether offers show");
-            Assert.That(Shows(host.Play, StyleNames.FailGold), Is.False, "whether the gold shows");
+            Assert.That(Shows(host.Play, StyleNames.RescueCard), Is.False, "whether it is the one with the rescues");
             Assert.That(navigator.FailShown.TryGet(out FailChoices? choices) ? choices : null, Is.InstanceOf<FailChoices.RetryOnly>(), "the fail's choices");
         }
 
@@ -194,7 +191,7 @@ namespace CoveredLot.Tests.EditMode
         {
             (ScreenHost host, Navigator navigator) = LostUntilTheCardShows(gold: 200);
 
-            simulate.Click(PlateReading(host.Play, "+1 BAY"));
+            simulate.Click(Plates(host.Play, StyleNames.RescueBay)[0]);
             Settle(simulate, host);
 
             Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether the fail card still shows");

@@ -39,8 +39,9 @@ namespace CoveredLot.Core.Tests
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay, DuelEndedAct,
     /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseState, StarterPackMark, StarterPackOffer, SkinHold,
     /// ShopNotice, Swatch, SlotKind, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
-    /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, ParPathFailure, SlideBy, Motion, SoundSwitch,
-    /// MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result
+    /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, ParPathFailure, SlideBy, Motion,
+    /// SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm, FailCardForm and ScreenLayout too; the
+    /// engine's result
     /// hierarchies by every type of its assembly that derives from them, a generic one through its generic definition; Core's
     /// own hierarchies also by their private constructors, which keep any other assembly from adding a case, and by the
     /// cases' constructors, none of them public, since only Core makes them.
@@ -561,6 +562,24 @@ namespace CoveredLot.Core.Tests
             AssertValues<PurchaseState>("ToBePaid", "Paid", "Settled");
         }
 
+        [Fact]
+        public void FailChoices_is_closed_with_exactly_the_cases_EarnedRewind_FreeSpare_RetryOnly_and_Screen()
+        {
+            AssertCoreCases(typeof(FailChoices), "EarnedRewind", "FreeSpare", "RetryOnly", "Screen");
+        }
+
+        [Fact]
+        public void RescuePicture_is_closed_with_exactly_the_cases_OneMoreBay_Rewind_and_WatchAnAd()
+        {
+            AssertCoreCases(typeof(RescuePicture), "OneMoreBay", "Rewind", "WatchAnAd");
+        }
+
+        [Fact]
+        public void RescueTerms_is_closed_with_exactly_the_cases_ForGold_and_Free()
+        {
+            AssertCoreCases(typeof(RescueTerms), "ForGold", "Free");
+        }
+
         /// <summary>Whoever stands for a phone's store makes the cases, so only they are pinned, not who makes them.</summary>
         [Fact]
         public void PurchaseEnd_is_closed_with_exactly_the_cases_Bought_NotBought_PaidLater_and_TheirsAlready()
@@ -735,6 +754,12 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void FailCardForm_has_exactly_these_six_values_in_this_order()
+        {
+            AssertValues<FailCardForm>("Phone", "Split", "Tall", "Upright", "Sideways", "Wide");
+        }
+
+        [Fact]
         public void ScreenLayout_has_exactly_the_values_Column_Square_and_Wide_in_this_order()
         {
             AssertValues<ScreenLayout>("Column", "Square", "Wide");
@@ -781,6 +806,12 @@ namespace CoveredLot.Core.Tests
                 "Page", "BeforeTheStarterPack", "PackBought", "AdsRemoved", "Owned", "MoneyOff", "MoneyOffWithFiveSkins", "Asking", "NoAnswer", "AtTheStore",
                 "Restored", "NothingMissing", "StoreSilent", "PaidLater", "Skin", "SkinInReach", "SkinWithMoneyOff", "SkinGot", "Ground", "GroundOfAHundred",
                 "GroundOfAYear", "GroundEarned", "GroundOfAMonthEarned", "GroundOfAYearEarned", "GroundInUse");
+        }
+
+        [Fact]
+        public void FailSample_has_exactly_these_five_values()
+        {
+            AssertValues<FailSample>("EveryRescue", "TooLittleGold", "RewindAlone", "EarnedRewind", "FreeBay");
         }
 
         [Fact]

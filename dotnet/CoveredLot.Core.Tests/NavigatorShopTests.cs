@@ -460,7 +460,7 @@ namespace CoveredLot.Core.Tests
             _navigator.ComesToTheFront();
 
             Assert.Equal((3050, 1), (PlateOf(_navigator).Gold.Value, _changes));
-            Assert.Equal(new[] { "purchases", "purchases" }, _store.Asked);
+            Assert.Equal(new[] { "prices", "purchases", "purchases" }, _store.Asked);
             Assert.Equal(new[] { "a" }, _store.Settled);
         }
 

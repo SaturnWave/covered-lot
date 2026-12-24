@@ -277,63 +277,91 @@ namespace CoveredLot.Core.Navigation
         public bool CanAfford(PaidOption option) => PriceOf(option).Value <= _gold.Value;
 
         /// <summary>
-        /// Takes the free spare the fail card shows (P10's onboarding): the attempt goes on with one more bay. The save
-        /// counted the free spare when the card showed it. Otherwise nothing changes. Returns whether it was taken.
+        /// What a price in gold is in money, as the player's store writes it: "$0.50" for 150 gold (K24). None while no gold is
+        /// sold to the player, or the store has not said for how much.
         /// </summary>
-        public bool TakeFreeSpare()
+        public Option<string> WorthOf(Gold price) => OpenShop.TryGet(out ShopDesk? desk) ? desk.WorthOf(price) : Option.None<string>();
+
+        /// <summary>
+        /// Takes the spare bay the fail card offers, for what the card says: nothing (P10's onboarding, whose free spare the save
+        /// counted when the card showed it) or test gold, which the player must have. The attempt goes on with one more bay; the
+        /// gold and the offer's answer are told to the book. A card without such a spare, gold short of its price and no card
+        /// shown change nothing. Returns whether it was taken.
+        /// </summary>
+        public bool TakeSpare()
         {
-            if (!(_fail.TryGet(out FailInPlay? fail) && fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.FreeSpare)
-                || !fail.Session.TakeSpare())
+            if (!CardOnScreen.TryGet(out (FailInPlay Fail, FailChoices Choices) card))
             {
                 return false;
             }
 
-            _fail = Option.None<FailInPlay>();
-            TellTheFault(fail);
-            return true;
+            switch (card.Choices)
+            {
+                case FailChoices.FreeSpare when card.Fail.Session.TakeSpare():
+                    _fail = Option.None<FailInPlay>();
+                    TellTheFault(card.Fail);
+                    return true;
+                case FailChoices.Screen screen when Sells(screen, PaidOption.SpareForGold) && card.Fail.Session.TakeSpare():
+                    GoOnWith(card.Fail, screen, OfferAnswer.Spare(PaidOption.SpareForGold));
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         /// <summary>
-        /// Takes a paid option of the fail screen on screen: the spare bay, or a rewind of <paramref name="rewind"/> moves (1
-        /// to the screen's limit; ignored for the spare), for test gold, which the player must have, or for a rewarded ad
-        /// the Client has just played. The attempt goes on; the gold, the ads and the offer's answer are told to the book.
-        /// An option the screen does not show, gold short of the price, a rewind out of range or no fail screen shown change
-        /// nothing. Returns whether the option was taken.
+        /// Takes the rewind the fail card offers, this many moves back, for what the card says: test gold, which the player must
+        /// have, or nothing once an ad has brought it (<see cref="RewardedAdPlayed"/>). The attempt goes on; the gold and the
+        /// offer's answer are told to the book. A card without a rewind, gold short of its price, a length past the card's
+        /// longest and no card shown change nothing. Returns whether it was taken.
         /// </summary>
-        public bool Take(PaidOption option, MoveCount rewind)
+        public bool TakeRewind(MoveCount moves)
         {
-            if (!(_fail.TryGet(out FailInPlay? fail) && fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.Screen screen)
-                || !screen.Paid.Contains(option)
-                || !CanAfford(option))
+            if (!CardOnScreen.TryGet(out (FailInPlay Fail, FailChoices Choices) card))
             {
                 return false;
             }
 
-            bool rewinds = OfferAnswer.GrantsRewind(option);
-            bool wentOn = rewinds ? rewind.Value <= screen.RewindLimit.Value && fail.Session.Rewind(rewind) : fail.Session.TakeSpare();
-            if (!wentOn)
+            switch (card.Choices)
+            {
+                case FailChoices.Screen screen when Sells(screen, PaidOption.RewindForGold) && GoesBack(card.Fail, screen, moves):
+                    GoOnWith(card.Fail, screen, OfferAnswer.Rewind(PaidOption.RewindForGold, moves));
+                    return true;
+                case FailChoices.EarnedRewind earned when GoesBack(card.Fail, earned.Offer, moves):
+                    GoOnWith(card.Fail, earned.Offer, OfferAnswer.Rewind(PaidOption.AdForRewind, moves));
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>
+        /// The ad the fail card offers has played to its end, and is counted. When it brings the spare bay, the attempt goes on
+        /// with it. When it brings a rewind, the card shows again with that rewind alone beside the free retry, as the player
+        /// still says how far back (<see cref="TakeRewind"/>). With no such ad on the card it changes nothing. Returns whether
+        /// the attempt goes on.
+        /// </summary>
+        public bool RewardedAdPlayed()
+        {
+            if (!CardOnScreen.TryGet(out (FailInPlay Fail, FailChoices Choices) card) || !(card.Choices is FailChoices.Screen screen))
             {
                 return false;
             }
 
-            _fail = Option.None<FailInPlay>();
-            Gold balanceOnScreen = _gold;
-            Gold price = PriceOf(option);
-            if (price.Value > 0)
+            if (screen.Paid.Contains(PaidOption.AdForSpare) && card.Fail.Session.TakeSpare())
             {
-                _gold = new Gold(_gold.Value - price.Value);
-                KeepSave();
-                _book.GoldChanged(rewinds ? GoldSource.Rewind : GoldSource.Spare, price, _gold);
-            }
-            else
-            {
-                _adsThisAttempt++;
-                RewardedAdWatched(rewinds ? AdGrant.Rewind : AdGrant.Spare, new AdCount(_adsThisAttempt));
+                CountTheRewardedAd(AdGrant.Spare);
+                GoOnWith(card.Fail, screen, OfferAnswer.Spare(PaidOption.AdForSpare));
+                return true;
             }
 
-            _book.ScreenAnswered(screen, balanceOnScreen, fail.ScreensShown, rewinds ? OfferAnswer.Rewind(option, rewind) : OfferAnswer.Spare(option));
-            TellTheFault(fail);
-            return true;
+            if (screen.Paid.Contains(PaidOption.AdForRewind))
+            {
+                CountTheRewardedAd(AdGrant.Rewind);
+                card.Fail.Choices = Option.Some<FailChoices>(new FailChoices.EarnedRewind(screen));
+            }
+
+            return false;
         }
 
         /// <summary>
@@ -384,7 +412,7 @@ namespace CoveredLot.Core.Navigation
                     _freeSpares++;
                     KeepSave();
                     break;
-                case FailChoices.RetryOnly:
+                case FailChoices.RetryOnly or FailChoices.EarnedRewind:
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(choices), "The navigator has no step for this kind of fail choices.");
@@ -879,7 +907,7 @@ namespace CoveredLot.Core.Navigation
                 return;
             }
 
-            if (fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && choices is FailChoices.Screen screen && screen.Paid.Count > 0)
+            if (fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && ScreenIn(choices).TryGet(out FailChoices.Screen? screen) && screen.Paid.Count > 0)
             {
                 _book.ScreenAnswered(screen, fail.BalanceShown, fail.ScreensShown, OfferAnswer.Declined);
             }
@@ -890,6 +918,62 @@ namespace CoveredLot.Core.Navigation
             {
                 TellTheFault(fail);
             }
+        }
+
+        /// <summary>The fail whose card the player sees, with its choices; None before the card shows.</summary>
+        private Option<(FailInPlay Fail, FailChoices Choices)> CardOnScreen =>
+            _fail.TryGet(out FailInPlay? fail) && fail.Shown && fail.Choices.TryGet(out FailChoices? choices)
+                ? Option.Some((fail, choices))
+                : Option.None<(FailInPlay Fail, FailChoices Choices)>();
+
+        /// <summary>The fail screen among a fail's choices, also once its ad has brought a rewind; None where nothing is sold.</summary>
+        private static Option<FailChoices.Screen> ScreenIn(FailChoices choices) => choices switch
+        {
+            FailChoices.Screen screen => Option.Some(screen),
+            FailChoices.EarnedRewind earned => Option.Some(earned.Offer),
+            FailChoices.RetryOnly or FailChoices.FreeSpare => Option.None<FailChoices.Screen>(),
+            _ => throw new ArgumentOutOfRangeException(nameof(choices), "The navigator does not know this kind of fail choices."),
+        };
+
+        private bool Sells(FailChoices.Screen screen, PaidOption option) => screen.Paid.Contains(option) && CanAfford(option);
+
+        private static bool GoesBack(FailInPlay fail, FailChoices.Screen screen, MoveCount moves) =>
+            moves.Value <= screen.RewindLimit.Value && fail.Session.Rewind(moves);
+
+        /// <summary>
+        /// The attempt goes on from its fail with what the player took of the fail screen: they pay its price, and the book
+        /// hears the answer, with the gold they had, and then whose fault they said the fail was.
+        /// </summary>
+        private void GoOnWith(FailInPlay fail, FailChoices.Screen screen, OfferAnswer answer)
+        {
+            _fail = Option.None<FailInPlay>();
+            Gold balanceOnScreen = _gold;
+            if (answer.Taken.TryGet(out PaidOption taken))
+            {
+                Pay(taken);
+            }
+
+            _book.ScreenAnswered(screen, balanceOnScreen, fail.ScreensShown, answer);
+            TellTheFault(fail);
+        }
+
+        /// <summary>The option's price goes from the player's gold, which the save keeps; an ad costs none.</summary>
+        private void Pay(PaidOption option)
+        {
+            Gold price = PriceOf(option);
+            if (price.Value > 0)
+            {
+                _gold = new Gold(_gold.Value - price.Value);
+                KeepSave();
+                _book.GoldChanged(OfferAnswer.GrantsRewind(option) ? GoldSource.Rewind : GoldSource.Spare, price, _gold);
+            }
+        }
+
+        /// <summary>One more rewarded ad watched to its end in this attempt.</summary>
+        private void CountTheRewardedAd(AdGrant grant)
+        {
+            _adsThisAttempt++;
+            RewardedAdWatched(grant, new AdCount(_adsThisAttempt));
         }
 
         /// <summary>The survey's reply is kept with the fail on screen, while the survey asks.</summary>

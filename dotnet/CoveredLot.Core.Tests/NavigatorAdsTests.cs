@@ -181,7 +181,7 @@ namespace CoveredLot.Core.Tests
             LotPlays.Lose(InPlay(navigator));
             navigator.FailCardShown();
 
-            bool wentOn = navigator.Take(PaidOption.AdForSpare, new MoveCount(0));
+            bool wentOn = navigator.RewardedAdPlayed();
             navigator.BackToList();
             _now += (5 * Minute) - 1;
             bool tooSoon = WinAgain(navigator, 4);

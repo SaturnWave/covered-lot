@@ -45,7 +45,7 @@ namespace CoveredLot.EditorTools
     /// font files. Given a font file, Unity 6000.3 makes its font asset at run time and fetches the font's kerning pairs
     /// from the font engine as text first needs them. The engine leaves each pair's lookup flags unset, so a pair can carry
     /// IgnoreSpacingAdjustments by chance, and the text generator then drops the letter spacing on both sides of the pair:
-    /// on the phone, the rewind caption's UP TO read as UPTO. An asset this tool builds holds every kerning pair of its
+    /// on the phone, the UP TO of an earlier fail card read as UPTO. An asset this tool builds holds every kerning pair of its
     /// font, imported here once with no lookup flag, and fetches no pair at run time. It takes the settings Unity gives a
     /// font file's asset (sampled at 90 points, SDF, 9 pixels of padding, atlases of 1024 by 1024 and more as they fill),
     /// so the glyphs look as they did, and its glyphs are still added at run time, as text needs them. Each font of the

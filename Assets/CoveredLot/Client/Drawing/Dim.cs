@@ -1,3 +1,5 @@
+using System.Linq;
+using CoveredLot.Client.Stage;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using PuzzleCore;
@@ -9,9 +11,10 @@ namespace CoveredLot.Client.Drawing
     /// <summary>
     /// The dim behind the play screen's cards (the prototype's dim behind the fail card): its colour over the whole play
     /// screen but an opening it leaves lit, where the full bays that ended the level stay bright (Core's PlayOverlays.Lit).
-    /// It is drawn as one mesh, the four sides around the opening sharing their corners, so no seam shows where two sides
-    /// meet; until it is given an opening it covers its box whole. The sheet gives its colour (--cl-dim-colour); the play
-    /// screen fades it in and out by its opacity, and lets it take the presses while a card stands over it.
+    /// Under the card with a fail's rescues the opening is the bays themselves with PAR's flag over them, as no more is lit
+    /// there. It is drawn as one mesh, the four sides around the opening sharing their corners, so no seam shows where two
+    /// sides meet; until it is given an opening it covers its box whole. The sheet gives its colour (--cl-dim-colour); the
+    /// play screen fades it in and out by its opacity, and lets it take the presses while a card stands over it.
     /// </summary>
     public sealed class Dim : VisualElement
     {
@@ -21,6 +24,9 @@ namespace CoveredLot.Client.Drawing
 
         /// <summary>The opening left lit, in the dim's own box; None until the play screen has laid its bays out.</summary>
         private Option<PanelRect> _lit;
+
+        /// <summary>The middle of PAR's pole, where the opening is the bays and the upper <see cref="ParFlag.Rise"/> of it is the flag's.</summary>
+        private Option<HorizontalPanelUnits> _pole;
 
         public Dim()
         {
@@ -35,15 +41,32 @@ namespace CoveredLot.Client.Drawing
             RegisterCallback<GeometryChangedEvent>(_ => MarkDirtyRepaint());
         }
 
+        /// <summary>What the dim leaves lit of its own box; None until the play screen has laid its bays out.</summary>
+        internal Option<PanelRect> Lit => _lit;
+
         /// <summary>Leaves this rectangle of the dim's own box lit, and dims the rest of the box.</summary>
-        public void Light(PanelRect lit)
+        public void Light(PanelRect lit) => Light(lit, Option.None<HorizontalPanelUnits>());
+
+        /// <summary>Leaves the bays lit, with PAR's flag over them, and dims the rest of the box.</summary>
+        /// <param name="par">How many bays the par takes; its flag is left out when that is all of them.</param>
+        internal void LightTheBays(BayRailGeometry rail, int par)
         {
-            if (_lit.TryGet(out PanelRect shown) && Same(shown, lit))
+            Option<HorizontalPanelUnits> pole = rail.ParPoleX(par);
+            int over = pole.HasValue ? (int)ParFlag.Rise : 0;
+            PanelRect bays = rail.Rail;
+            var high = new VerticalPanelUnits(over + bays.Size.Height.Value + (int)RailFigure.Face);
+            Light(new PanelRect(bays.X, new VerticalPanelUnits(bays.Y.Value - over), new PanelSize(bays.Size.Width, high)), pole);
+        }
+
+        private void Light(PanelRect lit, Option<HorizontalPanelUnits> pole)
+        {
+            if (_lit.TryGet(out PanelRect shown) && Same(shown, lit) && _pole == pole)
             {
                 return;
             }
 
             _lit = Option.Some(lit);
+            _pole = pole;
             MarkDirtyRepaint();
         }
 
@@ -73,6 +96,36 @@ namespace CoveredLot.Client.Drawing
             Side(mesh, 1, 2, 6, 5);
             Side(mesh, 2, 3, 7, 6);
             Side(mesh, 3, 0, 4, 7);
+            if (_pole.TryGet(out HorizontalPanelUnits pole))
+            {
+                DrawBesideTheFlag(context, open, pole.Value);
+            }
+        }
+
+        /// <summary>Dims the opening's upper part, over the rail, to the left of PAR's pole and to the right of its flag.</summary>
+        private void DrawBesideTheFlag(MeshGenerationContext context, Rect open, float pole)
+        {
+            float rail = open.yMin + ParFlag.Rise;
+            float left = pole - ParFlag.HalfPole;
+            DrawConvex(context, new Vector2(open.xMin, open.yMin), new Vector2(left, open.yMin), new Vector2(left, rail), new Vector2(open.xMin, rail));
+            DrawConvex(context, ParFlag.TailOver(pole, rail).Reverse().Append(new Vector2(open.xMax, open.yMin)).Append(new Vector2(open.xMax, rail)).ToArray());
+        }
+
+        /// <summary>A convex part of the dim, its corners clockwise.</summary>
+        private void DrawConvex(MeshGenerationContext context, params Vector2[] corners)
+        {
+            MeshWriteData mesh = context.Allocate(corners.Length, 3 * (corners.Length - 2));
+            foreach (Vector2 corner in corners)
+            {
+                Corner(mesh, corner.x, corner.y);
+            }
+
+            for (ushort corner = 2; corner < corners.Length; corner++)
+            {
+                mesh.SetNextIndex(0);
+                mesh.SetNextIndex((ushort)(corner - 1));
+                mesh.SetNextIndex(corner);
+            }
         }
 
         /// <summary>The opening as far as it lies inside the dim's box.</summary>

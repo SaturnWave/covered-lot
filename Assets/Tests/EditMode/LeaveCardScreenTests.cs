@@ -255,7 +255,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(underTheCard, Is.EqualTo(new[] { Copy.LeaveHeading }), "the headings shown once the choices came in under the card");
             Assert.That(dimAtBack, Is.EqualTo(1f), "the dim's opacity as BACK shows the fail card: the level never shows undimmed");
             Assert.That(Texts(host.Play, StyleNames.CardTitle), Does.Not.Contain(Copy.LeaveHeading), "the headings shown after BACK");
-            Assert.That(Plates(host.Play, StyleNames.Offer).Count, Is.EqualTo(2), "the spares' plates on the fail card after BACK");
+            Assert.That(Plates(host.Play, StyleNames.RescueChoice).Count, Is.EqualTo(3), "the plates on the fail card after BACK: the retry, one more bay and the ad");
         }
 
         [Test]
@@ -343,7 +343,7 @@ namespace CoveredLot.Tests.EditMode
         public void While_the_ad_plays_Home_shows_no_leave_card()
         {
             (ScreenHost host, Navigator navigator) = OwnerLostWithNoGold();
-            simulate.Click(PlateReading(host.Play, "WATCH AN AD: +1 BAY"));
+            simulate.Click(Plates(host.Play, StyleNames.RescueAd)[0]);
             host.Advance(1500f);
             simulate.FrameUpdate();
 
@@ -362,7 +362,7 @@ namespace CoveredLot.Tests.EditMode
         public void Once_the_ad_has_played_Home_shows_the_leave_card()
         {
             (ScreenHost host, Navigator navigator) = OwnerLostWithNoGold();
-            simulate.Click(PlateReading(host.Play, "WATCH AN AD: +1 BAY"));
+            simulate.Click(Plates(host.Play, StyleNames.RescueAd)[0]);
             Settle(simulate, host);
             bool granted = Playing(navigator).Session.SpareUsed;
 
@@ -377,7 +377,7 @@ namespace CoveredLot.Tests.EditMode
         {
             (ScreenHost host, Navigator navigator) = OwnerLostWithNoGold();
             GameSession lost = Playing(navigator).Session;
-            simulate.Click(PlateReading(host.Play, "WATCH AN AD: +1 BAY"));
+            simulate.Click(Plates(host.Play, StyleNames.RescueAd)[0]);
             host.Advance(1500f);
             simulate.FrameUpdate();
 

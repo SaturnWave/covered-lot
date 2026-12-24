@@ -160,6 +160,7 @@
     --cl-bevel-top: rgba(255, 255, 255, 0.6);
     --cl-bevel-clear: rgba(255, 255, 255, 0);
     --cl-bevel-bottom: rgba(0, 0, 0, 0.3);
+    --cl-shadow-18: rgba(0, 0, 0, 0.18);
     --cl-shadow-22: rgba(0, 0, 0, 0.22);
     --cl-shadow-24: rgba(0, 0, 0, 0.24);
     --cl-shadow-25: rgba(0, 0, 0, 0.25);
@@ -231,6 +232,11 @@
     --cl-raised-top: #e4dfd6;
     --cl-raised-front: #cdc5b9;
     --cl-raised-slab: #dbd4ca;
+    --cl-new-bay-top: #38322f;
+    --cl-new-bay-rim: #7a726b;
+    --cl-board-top: #958d85;
+    --cl-board-rim: #c3bbb2;
+    --cl-rescue-dull: #35302d;
     --cl-tarp-crease: #aba295;
     --cl-tarp-crease-side: #6f675c;
     --cl-tarp-edge: #e6dfd4;
@@ -1242,71 +1248,460 @@
     margin-right: 10px;
 }
 
-/* The fail card's offers (P12 item 5). The design shows no priced fail screen, so they are built plainly from its parts
-   (Q128): a raised plate for each spare, its words and its price; a rewind's caption, its words, line and price with the
-   HUD's dots between them, going on to a new line where the card has no room for them (each dot with the words after it),
-   above a raised plate for each length; the player's gold under them, in the caption's voice. A plate the player's gold
-   does not pay for is dimmed and takes no press. */
-.cl-offers {
-    flex-direction: column;
-    margin-top: 10px;
+/* The fail card grown to hold what can still win (Q234; docs/design-q198/pick/fail.css): the fail card's ground, corners, red
+   edge and words, and in it the free retry and the rescues, all of one size. RescueMeasures gives the size of the choices
+   and of what is drawn on them, FailCardPlace where the card stands and how far under its words they begin. A letter-spaced
+   line in the middle of its plate has a margin at its right for the space after its last letter. */
+.cl-plate.cl-rescue-card {
+    right: auto;
 }
 
-.cl-plate.cl-offer {
-    height: 52px;
+.cl-rescue-card > .cl-plate-face {
+    justify-content: flex-start;
+    padding: 20px 12px 12px 12px;
+}
+
+.cl-rescue-across > .cl-plate-face {
+    padding: 28px 22px 20px 22px;
+}
+
+.cl-rescue-sideways > .cl-plate-face {
+    padding-top: 26px;
+}
+
+.cl-rescue-head {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.cl-rescue-words {
+    flex-shrink: 0;
+    align-items: flex-start;
+}
+
+.cl-rescue-title {
+    height: 28.35px;
+    font-size: 27px;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W108.asset");
+}
+
+.cl-rescue-why {
+    height: 20.25px;
+    margin-top: 4px;
+    font-size: 15px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-rescue-across .cl-rescue-title {
+    height: 35.7px;
+    font-size: 34px;
+}
+
+.cl-rescue-across .cl-rescue-why {
+    height: 23.1px;
+    margin-top: 6px;
+    font-size: 16.5px;
+}
+
+.cl-rescue-row {
+    flex-direction: row;
+    flex-shrink: 0;
     margin-top: 8px;
 }
 
-.cl-offer > .cl-plate-face {
-    justify-content: space-between;
-    padding-left: 16px;
-    padding-right: 16px;
+.cl-rescue-next {
+    margin-left: 8px;
 }
 
-.cl-offer-price {
-    font-size: 12px;
+.cl-rescue-past-the-fold {
+    margin-left: 24px;
+}
+
+/* A choice: its thing in the free height of the plate, and at the plate's foot what it costs. */
+.cl-rescue-choice > .cl-plate-face {
+    flex-direction: column;
+    justify-content: flex-end;
+    padding-bottom: 13px;
+}
+
+.cl-rescue-across .cl-rescue-choice > .cl-plate-face {
+    padding-bottom: 17px;
+}
+
+.cl-rescue-art {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+/* The strip runs in from the plate's left edge, which cuts off what of it lies further left. */
+.cl-rescue-bay .cl-rescue-art {
+    align-self: stretch;
+    overflow: hidden;
+}
+
+.cl-rescue-again .cl-button-label {
+    height: 18px;
+    margin-right: -2.5px;
+    font-size: 25px;
+    letter-spacing: 5px;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-rescue-across .cl-rescue-again .cl-button-label {
+    height: 21.6px;
+    margin-right: -3px;
+    font-size: 30px;
+}
+
+.cl-rescue-cost {
+    height: 10.8px;
+    flex-shrink: 0;
+    margin-right: -0.75px;
+    font-size: 15px;
+    letter-spacing: 5px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-rescue-across .cl-rescue-cost {
+    height: 12.24px;
+    margin-right: -0.85px;
+    font-size: 17px;
+}
+
+.cl-rescue-again .cl-rescue-cost {
+    margin-top: 10px;
+    color: #ffffff;
+    -unity-text-outline-color: #ffffff;
+}
+
+.cl-rescue-ad .cl-rescue-cost {
+    height: 12.24px;
+    margin-right: -0.85px;
+    font-size: 17px;
+}
+
+.cl-rescue-across .cl-rescue-ad .cl-rescue-cost {
+    height: 13.68px;
+    margin-right: -0.95px;
+    font-size: 19px;
+}
+
+.cl-rescue-worth {
+    height: 7.2px;
+    flex-shrink: 0;
+    margin-top: 6px;
+    margin-right: -0.6px;
+    font-size: 10px;
+    letter-spacing: 6px;
+    color: rgba(243, 242, 242, 0.75);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-rescue-across .cl-rescue-worth {
+    height: 7.92px;
+    margin-top: 8px;
+    margin-right: -0.66px;
+    font-size: 11px;
+}
+
+/* A rewind is a flat bed with a plate for each length lying across it; the bed is a little narrower than its plates. */
+.cl-rescue-rewind {
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 10px;
+}
+
+.cl-rescue-across .cl-rescue-rewind {
+    padding-bottom: 24px;
+}
+
+.cl-rescue-rewind > .cl-rescue-art {
+    align-self: stretch;
+    align-items: flex-start;
+}
+
+.cl-rescue-bed {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 0;
+    bottom: 0;
+    --cl-face: #46413d;
+    --cl-gleam: rgba(255, 255, 255, 0.12);
+}
+
+.cl-rescue-moves-back {
+    height: 6.84px;
+    flex-shrink: 0;
+    margin-right: -2.47px;
+    font-size: 9.5px;
+    letter-spacing: 14px;
+    color: rgba(243, 242, 242, 0.65);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.65);
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-rescue-lengths {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-self: stretch;
+    margin-top: 5px;
+}
+
+.cl-rescue-across .cl-rescue-lengths {
+    margin-top: 7px;
+}
+
+.cl-rescue-length {
+    height: 44px;
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.cl-rescue-across .cl-rescue-length {
+    height: 47px;
+}
+
+.cl-rescue-length > .cl-plate-face {
+    --cl-face: #5f5751;
+}
+
+.cl-rescue-length:hover > .cl-plate-face {
+    --cl-face: #6a615b;
+}
+
+.cl-rescue-length .cl-button-label {
+    font-size: 21px;
+    letter-spacing: 0;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-rescue-price {
+    flex-shrink: 0;
+    align-items: center;
+    margin-top: 8px;
+}
+
+.cl-rescue-across .cl-rescue-price {
+    margin-top: 14px;
+}
+
+/* On a split screen and on a tall window a rewind has less height and more width: its price and its worth stand on one line. */
+.cl-rescue-abreast .cl-rescue-price {
+    flex-direction: row;
+    align-items: flex-start;
+}
+
+.cl-rescue-abreast .cl-rescue-price > .cl-rescue-cost {
+    height: 10.08px;
+    margin-right: -0.7px;
+    font-size: 14px;
+}
+
+.cl-rescue-abreast .cl-rescue-price > .cl-rescue-worth {
+    margin-top: 2.78px;
+    margin-left: 7px;
+}
+
+.cl-rescue-split .cl-rescue-price > .cl-rescue-cost {
+    height: 9.36px;
+    margin-right: -0.39px;
+    font-size: 13px;
+    letter-spacing: 3px;
+}
+
+.cl-rescue-split .cl-rescue-price > .cl-rescue-worth {
+    height: 6.84px;
+    margin-top: 2.43px;
+    margin-left: 6px;
+    margin-right: -0.38px;
+    font-size: 9.5px;
+    letter-spacing: 4px;
+}
+
+/* A rescue that the player's gold does not reach: dull, its words still readable. Its drawing fades by its own colours
+   (Client/Fail/RescuePainter.cs), and the words on the drawing by these. */
+.cl-plate.cl-rescue-dull,
+.cl-rescue-dull .cl-rescue-length {
+    --cl-base: #1a1716;
+}
+
+.cl-rescue-dull > .cl-plate-face,
+.cl-rescue-dull > .cl-rescue-bed {
+    --cl-face: #35302d;
+    --cl-gleam: rgba(255, 255, 255, 0.06);
+}
+
+.cl-rescue-dull .cl-rescue-cost {
+    color: rgba(243, 242, 242, 0.7);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.7);
+}
+
+.cl-rescue-dull .cl-rescue-worth {
+    color: rgba(243, 242, 242, 0.6);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
+}
+
+.cl-rescue-dull .cl-rescue-moves-back {
+    color: rgba(243, 242, 242, 0.45);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.45);
+}
+
+.cl-rescue-dull .cl-rescue-length > .cl-plate-face {
+    --cl-face: #3f3935;
+    --cl-gleam: rgba(255, 255, 255, 0.06);
+}
+
+.cl-rescue-dull .cl-rescue-length .cl-button-label {
+    color: rgba(243, 242, 242, 0.4);
+    -unity-text-outline-color: rgba(243, 242, 242, 0.4);
+}
+
+/* The words on the drawings (Client/Fail/DrawnWord.cs). */
+.cl-rescue-drawn-word {
+    position: absolute;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-rescue-plus {
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-rescue-bay-word {
+    letter-spacing: 8px;
+}
+
+.cl-rescue-back-word {
+    letter-spacing: 4px;
+    color: #1a1817;
+    -unity-text-outline-color: #1a1817;
+    -unity-text-outline-width: 0;
+}
+
+.cl-rescue-board-word {
+    letter-spacing: 2px;
+    -unity-text-align: middle-left;
+}
+
+.cl-rescue-dull .cl-rescue-plus,
+.cl-rescue-dull .cl-rescue-bay-word {
+    color: #797674;
+    -unity-text-outline-color: #797674;
+}
+
+.cl-rescue-dull .cl-rescue-back-word {
+    color: #2b2725;
+    -unity-text-outline-color: #2b2725;
+}
+
+/* The player's gold and the way out: over four choices in one row, in the fourth place beside three, else under them. */
+.cl-rescue-end {
+    flex-shrink: 0;
+    align-items: center;
+}
+
+.cl-rescue-end-above {
+    flex-direction: row;
+    margin-left: auto;
+}
+
+.cl-rescue-end-beside {
+    justify-content: space-between;
+}
+
+.cl-rescue-end-under {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-top: 8px;
+}
+
+.cl-rescue-end-above > .cl-purse {
+    margin-right: 24px;
+}
+
+.cl-rescue-end-above .cl-coins {
+    --cl-coin: 31;
+}
+
+.cl-rescue-end-above .cl-purse-gold {
+    font-size: 26px;
+}
+
+.cl-rescue-end-beside > .cl-purse {
+    flex-grow: 1;
+    flex-basis: 0;
+    margin-left: 0;
+}
+
+.cl-rescue-end-beside .cl-coins {
+    --cl-coin: 32;
+}
+
+.cl-rescue-end-beside .cl-purse-gold {
+    margin-left: 12px;
+    font-size: 26px;
+}
+
+.cl-rescue-across .cl-rescue-end-beside .cl-coins {
+    --cl-coin: 40;
+}
+
+.cl-rescue-across .cl-rescue-end-beside .cl-purse-gold {
+    margin-left: 14px;
+    font-size: 33px;
+}
+
+.cl-rescue-end-under > .cl-purse {
+    margin-left: 3px;
+}
+
+.cl-rescue-end-under .cl-coins {
+    --cl-coin: 27;
+}
+
+.cl-rescue-way-out {
+    height: 45px;
+    --cl-base: #1a1716;
+}
+
+.cl-rescue-way-out > .cl-plate-face {
+    --cl-face: #35302d;
+    --cl-gleam: rgba(255, 255, 255, 0.08);
+}
+
+.cl-rescue-way-out:hover > .cl-plate-face {
+    --cl-face: #3e3835;
+}
+
+.cl-rescue-way-out .cl-button-label {
+    margin-right: -1.2px;
+    font-size: 15px;
     letter-spacing: 8px;
     color: rgba(243, 242, 242, 0.75);
     -unity-text-outline-color: rgba(243, 242, 242, 0.75);
-    -unity-font-definition: url("Fonts/Archivo-800.asset");
-}
-
-.cl-offer-caption {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    margin-top: 12px;
-}
-
-.cl-offer-caption-part {
-    flex-direction: row;
-    align-items: center;
-}
-
-.cl-card-buttons.cl-offer-lengths {
-    margin-top: 8px;
-    margin-left: -4px;
-    margin-right: -4px;
-}
-
-.cl-card-buttons > .cl-plate.cl-offer-length {
-    height: 48px;
-    margin-left: 4px;
-    margin-right: 4px;
-}
-
-.cl-plate.cl-offer:disabled,
-.cl-plate.cl-offer-length:disabled {
-    opacity: 0.4;
-}
-
-.cl-fail-gold {
-    margin-top: 12px;
-    font-size: 12px;
-    letter-spacing: 8px;
-    color: rgba(243, 242, 242, 0.6);
-    -unity-text-outline-color: rgba(243, 242, 242, 0.6);
-    -unity-font-definition: url("Fonts/Archivo-800.asset");
 }
 
 /* The simulated rewarded ad (no ads SDK in the greybox): the fail card's plate, its words and the seconds counting down

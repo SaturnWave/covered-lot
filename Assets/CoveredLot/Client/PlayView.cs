@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Fail;
 using CoveredLot.Client.Paper;
 using CoveredLot.Client.Stage;
 using CoveredLot.Core;
@@ -13,7 +14,6 @@ using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Sounds;
 using PuzzleCore;
-using PuzzleCore.Play;
 using SharedClient.Analytics;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -42,7 +42,7 @@ namespace CoveredLot.Client
     /// before it leaves a try in play, and a try that has ended shows no card: the day's page, or the duel's, says what
     /// came of it.
     /// </summary>
-    public sealed class PlayView : VisualElement, IStageEvents
+    public sealed class PlayView : VisualElement, IStageEvents, IFailCardChoices
     {
         /// <summary>How long a toast shows, in milliseconds of the device's time.</summary>
         private const float ToastShows = 1500f;
@@ -124,12 +124,15 @@ namespace CoveredLot.Client
 
         private readonly VisualElement _cardLane = Classed.Element(StyleNames.OverlayLane, PickingMode.Ignore);
         private readonly Dim _dim = new();
+
+        /// <summary>The card of a fail that nothing can save: its sentence, RETRY and HOME.</summary>
         private readonly PlateButton _failCard = new(chamfer: 12, depth: 0, null);
         private readonly Paragraph _failTitle = new(string.Empty);
         private readonly Paragraph _failLine = new(string.Empty);
         private readonly Label _failLeaveLabel;
-        private readonly VisualElement _offers = Classed.Element(StyleNames.Offers, PickingMode.Ignore);
-        private readonly Label _failGold = Classed.Label(StyleNames.FailGold, PickingMode.Ignore);
+
+        /// <summary>The card of a fail that something can still save (Q234), filled only for one.</summary>
+        private readonly RescueCard _rescueCard;
         private readonly RewardedAdCard _adCard = new();
         private readonly PlateButton _leaveCard = new(chamfer: 12, depth: 0, null);
         private readonly Paragraph _leaveLine = new(Copy.GiveUpLine);
@@ -309,6 +312,8 @@ namespace CoveredLot.Client
             _toastLane.Add(_toast);
             _column.Add(_toastLane);
             _column.Add(_dim);
+            _rescueCard = new RescueCard(ink, this);
+            _column.Add(_rescueCard);
             _column.Add(_cardLane);
 
             _failCard.SetTone(PlateTone.Panel);
@@ -318,8 +323,6 @@ namespace CoveredLot.Client
             _failLine.AddToClassList(StyleNames.CardLine);
             _failCard.Face.Add(_failTitle);
             _failCard.Face.Add(_failLine);
-            _failCard.Face.Add(_offers);
-            _failCard.Face.Add(_failGold);
             VisualElement failButtons = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
             PlateButton retry = Wide(PlateTone.Accent, Copy.Caps(Copy.Retry), () => Chosen(Again), out _);
             var retryIcon = new IconFigure(Icon.Restart, 19f, 2.6f, IconStroke.Round);
@@ -472,6 +475,9 @@ namespace CoveredLot.Client
 
         /// <summary>Whether the rules lie over the level, where no ad comes. The screen host says so.</summary>
         internal bool RulesLieOver { get; set; }
+
+        /// <summary>The fail's card: the one with the rescues while something can still win, and else the plain one.</summary>
+        private PlateButton FailCard => _rescueCard.HasRescues ? _rescueCard : _failCard;
 
         /// <summary>Whether the fail card has come for this fail: it shows, or the leave card, the survey or the ad's card hides it a while.</summary>
         private bool FailCardCame => _failStage is FailCardStage.Shown or FailCardStage.Surveying or FailCardStage.AdPlaying;
@@ -835,12 +841,19 @@ namespace CoveredLot.Client
             PaintSheet(session);
         }
 
+        /// <summary>
+        /// Takes INSIGHT and MARK away in design A's column while the card with the rescues stands there: it covers them, and
+        /// only their captions would look out at its foot.
+        /// </summary>
+        private void ShowBoosters() =>
+            _boosters.style.visibility = _rescueCard.HasRescues && _shape.Layout == ScreenLayout.Column ? Visibility.Hidden : StyleKeyword.Null;
+
         /// <summary>INSIGHT as the player has it on this level. A player without it sees its place empty, so that nothing moves once they have it.</summary>
         private void PaintInsight()
         {
             _picking = _picking && _navigator.CanUseInsight;
             Option<InsightPlatePicture> insight = InsightPlatePicture.Of(_navigator);
-            _insight.style.visibility = insight.HasValue ? Visibility.Visible : Visibility.Hidden;
+            _insight.style.visibility = insight.HasValue ? StyleKeyword.Null : Visibility.Hidden;
             if (insight.TryGet(out InsightPlatePicture? picture))
             {
                 _insight.Paint(picture, _picking);
@@ -1161,22 +1174,14 @@ namespace CoveredLot.Client
             _baysRect = StageBand.RectIn(_column, _baysBand);
             if (_lotRect.TryGet(out PanelRect lot) && _baysRect.TryGet(out PanelRect bays))
             {
-                var screen = new PanelSize(new HorizontalPanelUnits(Whole.Floor(_column.layout.width)), new VerticalPanelUnits(Whole.Floor(_column.layout.height)));
-                PlayOverlays overlays = PlayOverlays.For(_shape.Layout, lot, bays, screen);
-                _toast.style.top = overlays.ToastTop.Value;
-                _failCard.style.top = overlays.FailCardTop.Value;
-                _adCard.style.top = overlays.FailCardTop.Value;
-                _leaveCard.style.top = overlays.FailCardTop.Value;
-                _surveyCard.style.top = overlays.FailCardTop.Value;
-                _dim.Light(overlays.Lit);
-                _insightCard.StandBeside(_column, _insight, lot);
-                PlaceLanes(lot);
                 if (_loaded && _session is not null && !(StageBand.IsWhereItWas(_laidLot, lot) && StageBand.IsWhereItWas(_laidBays, bays)))
                 {
                     _laidLot = Option.Some(lot);
                     _laidBays = Option.Some(bays);
                     _scene.Relayout(lot, bays);
                 }
+
+                PlaceOverlays(lot, bays);
             }
 
             LoadWhenLaidOut();
@@ -1187,6 +1192,30 @@ namespace CoveredLot.Client
             }
 
             _laidOut();
+        }
+
+        /// <summary>Stands the toast and the cards by the bands of the lot and of the bays, and leaves lit what the dim is not to cover.</summary>
+        private void PlaceOverlays(PanelRect lot, PanelRect bays)
+        {
+            var screen = new PanelSize(new HorizontalPanelUnits(Whole.Floor(_column.layout.width)), new VerticalPanelUnits(Whole.Floor(_column.layout.height)));
+            PlayOverlays overlays = PlayOverlays.For(_shape.Layout, lot, bays, screen);
+            _toast.style.top = overlays.ToastTop.Value;
+            _failCard.style.top = overlays.FailCardTop.Value;
+            _adCard.style.top = overlays.FailCardTop.Value;
+            _leaveCard.style.top = overlays.FailCardTop.Value;
+            _surveyCard.style.top = overlays.FailCardTop.Value;
+            _insightCard.StandBeside(_column, _insight, lot);
+            PlaceLanes(lot);
+            ShowBoosters();
+            if (_rescueCard.HasRescues && _session is not null && _scene.Geometry.TryGet(out LotGeometry? laidOut) && _scene.Rail.TryGet(out BayRailGeometry? rail))
+            {
+                _rescueCard.Stand(FailCardPlace.For(_shape, _rescueCard.Choices, screen, laidOut, bays), screen);
+                _dim.LightTheBays(rail, _session.Entry.PeakPar.Bays.Value);
+            }
+            else
+            {
+                _dim.Light(overlays.Lit);
+            }
         }
 
         /// <summary>
@@ -1337,7 +1366,7 @@ namespace CoveredLot.Client
             _leaving = true;
             _scene.CancelPress();
             CloseSheet();
-            ShowIf(_failCard, false);
+            ShowIf(FailCard, false);
             Option<string> line = Copy.GiveUpLineFor(_navigator.ConcedeNext);
             if (line.TryGet(out string? words))
             {
@@ -1454,7 +1483,7 @@ namespace CoveredLot.Client
             CloseLeaveCard();
             if (FailCardCame)
             {
-                ShowIf(_failCard, true);
+                ShowIf(FailCard, true);
                 return;
             }
 
@@ -1496,8 +1525,8 @@ namespace CoveredLot.Client
             }
 
             _failStage = FailCardStage.Surveying;
-            _chosen = Option.Some((choice, Shows(_failCard)));
-            ShowIf(_failCard, false);
+            _chosen = Option.Some((choice, Shows(FailCard)));
+            ShowIf(FailCard, false);
             _dim.pickingMode = PickingMode.Position;
             DropIn(_surveyCard);
         }
@@ -1524,7 +1553,7 @@ namespace CoveredLot.Client
 
             tellTheNavigator();
             CloseSurvey();
-            ShowIf(_failCard, chosen.OverTheFailCard);
+            ShowIf(FailCard, chosen.OverTheFailCard);
             chosen.Choice();
         }
 
@@ -1733,6 +1762,9 @@ namespace CoveredLot.Client
         {
             ShowIf(_adCard, false);
             ShowIf(_failCard, false);
+            ShowIf(_rescueCard, false);
+            _rescueCard.Empty();
+            ShowBoosters();
             ShowIf(_leaveCard, false);
             ShowIf(_surveyCard, false);
             ShowIf(_winCard, false);
@@ -1766,129 +1798,76 @@ namespace CoveredLot.Client
             }
 
             _failStage = FailCardStage.Shown;
-            BuildOffers(picture);
-            ShowFailCard(_failText, _failHint);
+            FillFailCard(picture);
+
+            // The dim follows the card from where it stands, laid already after the leave card's Back: a rescue taken while
+            // the card still comes in leaves no dim over the level in play.
+            float from = _dim.style.opacity.value;
+            _ui.Run(320, (t, _) => _dim.style.opacity = FailCardCame ? Mathf.Lerp(from, 1f, t) : 0f, Curve.Linear);
+            DropIn(FailCard);
             _navigator.FailCardShown();
         }
 
         /// <summary>
-        /// The fail card's rows (Q128: built from the design's parts, plainly): a plate for each spare, the option's words
-        /// and its price, and for a rewind its caption (<see cref="OfferCaption"/>) above a plate for each length; a plate
-        /// the player's gold does not pay for shows dimmed and takes no press, and a plate pressed may first ask whose fault
-        /// the fail was (P12 item 8). Under them, the player's gold.
+        /// Fills the fail's card, and stands it where it belongs: the one with the rescues where something can still win, and
+        /// else the plain one with the fail's sentence and its line.
         /// </summary>
-        private void BuildOffers(FailCardPicture picture)
+        private void FillFailCard(FailCardPicture picture)
         {
-            _offers.Clear();
-            foreach (OfferRowPicture row in picture.Rows)
+            if (picture.Rescues.Count > 0)
             {
-                if (row.Lengths.Count == 0)
-                {
-                    PlateButton plate = OfferPlate(row.Label, row.Price, row.CanTake, () => Chosen(() => TakeSpareRow(row)));
-                    _offers.Add(plate);
-                    continue;
-                }
-
-                var caption = new OfferCaption();
-                caption.AddWords(Copy.Caps(row.Label));
-                caption.AddWords(Copy.Caps(row.LengthsLine));
-                if (row.Price.Length > 0)
-                {
-                    caption.AddWords(Copy.Caps(row.Price));
-                }
-
-                _offers.Add(caption);
-                VisualElement lengths = Classed.Element(StyleNames.CardButtons, PickingMode.Ignore);
-                lengths.AddToClassList(StyleNames.OfferLengths);
-                foreach (RewindLengthPicture length in row.Lengths)
-                {
-                    PlateButton plate = Wide(PlateTone.Raised, length.Label, () => Chosen(() => TakeRewindRow(row, length)), out _);
-                    plate.AddToClassList(StyleNames.OfferLength);
-                    plate.SetEnabled(row.CanTake);
-                    lengths.Add(plate);
-                }
-
-                _offers.Add(lengths);
+                _rescueCard.Fill(_failText, picture);
+            }
+            else
+            {
+                _rescueCard.Empty();
+                _failTitle.Text = _failText;
+                _failLine.Text = _failHint.Or(string.Empty);
+                ShowIf(_failLine, _failHint.HasValue);
             }
 
-            _failGold.text = picture.GoldLine.TryGet(out string? gold) ? Copy.Caps(gold) : string.Empty;
-            ShowIf(_failGold, picture.GoldLine.HasValue);
-            ShowIf(_offers, picture.Rows.Count > 0);
+            if (_laidLot.TryGet(out PanelRect lot) && _laidBays.TryGet(out PanelRect bays))
+            {
+                PlaceOverlays(lot, bays);
+            }
         }
 
-        /// <summary>One spare's plate: its words on the left, its price on the right.</summary>
-        private static PlateButton OfferPlate(string label, string price, bool canTake, Action clicked)
-        {
-            PlateButton plate = Wide(PlateTone.Raised, Copy.Caps(label), clicked, out _);
-            plate.AddToClassList(StyleNames.Offer);
-            if (price.Length > 0)
-            {
-                Label priceLabel = Classed.Label(StyleNames.OfferPrice, PickingMode.Ignore);
-                priceLabel.text = Copy.Caps(price);
-                plate.Face.Add(priceLabel);
-            }
+        void IFailCardChoices.PlayAgain() => Chosen(Again);
 
-            plate.SetEnabled(canTake);
-            return plate;
-        }
+        void IFailCardChoices.TakeTheBay() => Chosen(() => GoOnIf(_navigator.TakeSpare()));
 
-        private void TakeSpareRow(OfferRowPicture row)
-        {
-            if (!row.Paid.TryGet(out PaidOption option))
-            {
-                GoOnIf(_navigator.TakeFreeSpare());
-                return;
-            }
+        void IFailCardChoices.GoBack(MoveCount moves) => Chosen(() => GoOnIf(_navigator.TakeRewind(moves)));
 
-            if (option == PaidOption.AdForSpare)
-            {
-                PlayAd(() => _navigator.Take(option, new MoveCount(0)));
-                return;
-            }
+        void IFailCardChoices.WatchTheAd() => Chosen(PlayAd);
 
-            GoOnIf(_navigator.Take(option, new MoveCount(0)));
-        }
-
-        private void TakeRewindRow(OfferRowPicture row, RewindLengthPicture length)
-        {
-            if (!row.Paid.TryGet(out PaidOption option))
-            {
-                return;
-            }
-
-            if (option == PaidOption.AdForRewind)
-            {
-                PlayAd(() => _navigator.Take(option, length.Moves));
-                return;
-            }
-
-            GoOnIf(_navigator.Take(option, length.Moves));
-        }
+        void IFailCardChoices.LeaveTheLevel() => Leave();
 
         /// <summary>
-        /// The simulated rewarded ad (no ads SDK in the greybox): the fail card makes way for the ad's card, which counts
-        /// down its seconds, and then the ad's grant is taken; the attempt goes on, or the fail card shows again.
+        /// The simulated rewarded ad (no ads SDK in the greybox): the fail card makes way for the ad's card, which counts down
+        /// its seconds. With the bay it brings the attempt goes on; for a rewind the card comes again, for the player to say
+        /// how far back.
         /// </summary>
-        private void PlayAd(Func<bool> grant)
+        private void PlayAd()
         {
             _failStage = FailCardStage.AdPlaying;
-            ShowIf(_failCard, false);
+            ShowIf(FailCard, false);
             ShowIf(_adCard, true);
-            _ui.Start(AdRoutine(grant));
+            _ui.Start(AdRoutine());
         }
 
-        private IEnumerator<Cue> AdRoutine(Func<bool> grant)
+        private IEnumerator<Cue> AdRoutine()
         {
             yield return _ui.Start(_adCard.CountDown(_ui));
             _failStage = FailCardStage.Shown;
             ShowIf(_adCard, false);
-            if (grant())
+            if (_navigator.RewardedAdPlayed())
             {
                 GoOn();
             }
-            else
+            else if (FailCardPicture.Of(_navigator).TryGet(out FailCardPicture? picture))
             {
-                ShowIf(_failCard, true);
+                FillFailCard(picture);
+                DropIn(FailCard);
             }
         }
 
@@ -1907,27 +1886,16 @@ namespace CoveredLot.Client
         private void GoOn()
         {
             _failStage = FailCardStage.None;
-            ShowIf(_failCard, false);
+            ShowIf(FailCard, false);
+            _rescueCard.Empty();
             ShowIf(_adCard, false);
             _dim.style.opacity = 0f;
             if (_session is not null && _laidLot.TryGet(out PanelRect lot) && _laidBays.TryGet(out PanelRect bays))
             {
                 _scene.Load(_session, lot, bays, LotStage.Play, intro: false);
+                PlaceOverlays(lot, bays);
                 Paint(_session);
             }
-        }
-
-        private void ShowFailCard(string title, Option<string> line)
-        {
-            _failTitle.Text = title;
-            _failLine.Text = line.TryGet(out string? text) ? text : string.Empty;
-            ShowIf(_failLine, line.HasValue);
-
-            // The dim follows the card from where it stands, laid already after the leave card's Back: an option taken while
-            // the card still comes in leaves no dim over the level in play.
-            float from = _dim.style.opacity.value;
-            _ui.Run(320, (t, _) => _dim.style.opacity = FailCardCame ? Mathf.Lerp(from, 1f, t) : 0f, Curve.Linear);
-            DropIn(_failCard);
         }
 
         /// <summary>

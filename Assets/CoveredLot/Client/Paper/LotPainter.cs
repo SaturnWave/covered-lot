@@ -80,7 +80,7 @@ namespace CoveredLot.Client.Paper
         private readonly Vector2[] _bound = new Vector2[4];
         private readonly Vector2[] _piece = new Vector2[6];
         private readonly Vector2[] _hem = new Vector2[6];
-        private readonly Vector2[] _stripe = new Vector2[4];
+        private readonly HazardStripes _stripes = new();
 
         public LotPainter(Ink ink) => _ink = ink;
 
@@ -190,7 +190,7 @@ namespace CoveredLot.Client.Paper
             float y = middle.y - (side / 2f);
             Shapes.FillRect(painter, x + (2f * unit), y + depth + (3f * unit), side, side, _ink.Shadow35);
             Shapes.FillRect(painter, x, y + depth - unit, side, side, _ink.PillarSide);
-            DrawStripes(painter, new Rect(x, y + side - unit, side, depth), 8f * unit);
+            _stripes.Draw(painter, new Rect(x, y + side - unit, side, depth), period: 8f * unit, _ink);
             Shapes.FillRect(painter, x, y, side, side, _ink.PillarTop);
             SetSquare(new Vector2(x, y), new Vector2(side, side));
             Bevel.Draw(context, _bound, _bound.Length, Vector2.zero, BevelInk.Of(_ink, GroundFade.None), 1.6f * unit);
@@ -251,26 +251,6 @@ namespace CoveredLot.Client.Paper
             painter.lineWidth = Mathf.Max(0.8f, 0.02f * cell);
             painter.lineCap = LineCap.Butt;
             Shapes.StrokeDashedPolygon(painter, _hem, _hem.Length, middle, Mathf.Max(2f, 0.06f * cell), Mathf.Max(1.6f, 0.05f * cell));
-        }
-
-        /// <summary>The hazard stripes round a pillar's foot, half of each period dark; each leans 45 degrees and is cut at the band's ends.</summary>
-        private void DrawStripes(Painter2D painter, Rect band, float period)
-        {
-            Shapes.FillRect(painter, band.x, band.y, band.width, band.height, _ink.Hazard);
-
-            // Turned 45 degrees, a period is this long across the band.
-            float step = period * Mathf.Sqrt(2f);
-            for (float from = band.xMin; from < band.xMax + band.height; from += step)
-            {
-                _stripe[0] = new Vector2(Mathf.Clamp(from, band.xMin, band.xMax), band.yMin);
-                _stripe[1] = new Vector2(Mathf.Clamp(from + (step / 2f), band.xMin, band.xMax), band.yMin);
-                _stripe[2] = new Vector2(Mathf.Clamp(from + (step / 2f) - band.height, band.xMin, band.xMax), band.yMax);
-                _stripe[3] = new Vector2(Mathf.Clamp(from - band.height, band.xMin, band.xMax), band.yMax);
-                painter.fillColor = _ink.Mark;
-                painter.BeginPath();
-                Shapes.Polygon(painter, _stripe, _stripe.Length, Vector2.zero);
-                painter.Fill();
-            }
         }
 
         private void SetSquare(Vector2 corner, Vector2 size)

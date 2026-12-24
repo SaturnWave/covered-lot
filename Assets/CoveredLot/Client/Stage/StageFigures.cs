@@ -210,6 +210,9 @@ namespace CoveredLot.Client.Stage
     /// </summary>
     public sealed class RailFigure : StageLayer
     {
+        /// <summary>How high the rail's front is, seen under it.</summary>
+        internal const float Face = 7f;
+
         private readonly Label _par = new();
         private Option<BayRailGeometry> _rail;
         private Option<float> _pole;
@@ -239,7 +242,7 @@ namespace CoveredLot.Client.Stage
             if (_pole.TryGet(out float at))
             {
                 _par.style.left = at + 5f;
-                _par.style.top = rail.Rail.Y.Value - 13f;
+                _par.style.top = rail.Rail.Y.Value - ParFlag.Rise;
             }
 
             _armedWell = -1;
@@ -272,14 +275,13 @@ namespace CoveredLot.Client.Stage
                 return;
             }
 
-            const float face = 7f;
             const float wellShade = 5f;
             float x = rail.Rail.X.Value;
             float y = rail.Rail.Y.Value;
             float w = rail.Rail.Size.Width.Value;
             float h = rail.Rail.Size.Height.Value;
             float s = rail.Well;
-            BayRail.DrawRail(painter, new Rect(x, y, w, h), face, Ink);
+            BayRail.DrawRail(painter, new Rect(x, y, w, h), Face, Ink);
             for (int place = 0; place < rail.Bays; place++)
             {
                 PanelRect well = rail.WellAt(place);
@@ -288,13 +290,7 @@ namespace CoveredLot.Client.Stage
 
             if (_pole.TryGet(out float pole))
             {
-                Shapes.FillRect(painter, pole - 1.5f, y - 13f, 3f, h + 13f, Ink.Accent);
-                var flag = new[]
-                {
-                    new Vector2(pole + 1.5f, y - 13f), new Vector2(pole + 34f, y - 13f), new Vector2(pole + 29f, y - 5.5f),
-                    new Vector2(pole + 34f, y + 2f), new Vector2(pole + 1.5f, y + 2f),
-                };
-                Shapes.FillPolygon(context, flag, 5, Vector2.zero, Ink.Accent);
+                ParFlag.Draw(context, pole, new Rect(x, y, w, h), Ink.Accent);
             }
 
             if (_line.TryGet(out float line))

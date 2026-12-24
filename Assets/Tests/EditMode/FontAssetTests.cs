@@ -19,8 +19,8 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// The font assets the theme names in place of the game's font files (EditorTools.FontAssets). Given a font file, Unity
     /// 6000.3 fetches the font's kerning pairs at run time and leaves their lookup flags unset; a pair whose flags come with
-    /// IgnoreSpacingAdjustments by chance loses the letter spacing on both of its sides, as the rewind caption's P and space
-    /// did on the phone (in this editor, that flag on that one pair narrows UP TO 5 MOVES from 107 units to 105). So each
+    /// IgnoreSpacingAdjustments by chance loses the letter spacing on both of its sides, as the P and the space of an earlier
+    /// fail card's UP TO 5 MOVES did on the phone (in this editor, that flag on that one pair narrows it by 2 units). So each
     /// font file has its font asset, the theme names the assets and no font file, every pair an asset holds is free of
     /// lookup flags, an asset holds every pair its font gives, and it fetches none when glyphs are added to it. Each is
     /// saved as the editor leaves a dynamic font asset when it quits, so no Unity run writes it again. The fonts of the
@@ -80,19 +80,19 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void The_rewind_caption_takes_its_font_asset_from_the_theme()
+        public void A_label_takes_its_font_asset_from_the_theme()
         {
             var screen = new VisualElement();
             screen.AddToClassList(StyleNames.Screen);
-            var caption = new Label("UP TO 5 MOVES");
-            caption.AddToClassList(StyleNames.OfferPrice);
+            var caption = new Label("MOVES BACK");
+            caption.AddToClassList(StyleNames.RescueMovesBack);
             screen.Add(caption);
             rootVisualElement.Add(screen);
             simulate.FrameUpdate();
 
             FontDefinition definition = caption.resolvedStyle.unityFontDefinition;
 
-            Assert.That(definition.fontAsset, Is.SameAs(AssetDatabase.LoadAssetAtPath<FontAsset>(FontAssets.FontsFolder + "/Archivo-800.asset")), "the caption's font asset");
+            Assert.That(definition.fontAsset, Is.SameAs(AssetDatabase.LoadAssetAtPath<FontAsset>(FontAssets.FontsFolder + "/Archivo-900.asset")), "the caption's font asset");
             Assert.That(definition.font, Is.Null, "a font file the caption would take instead");
         }
 

@@ -163,20 +163,8 @@ namespace CoveredLot.Bot
             throw new ArgumentOutOfRangeException(nameof(card), card, "The play screen shows no such card.");
         }
 
-        /// <summary>
-        /// The shown plates of the fail card's rewind rows: for each row, in the card's order, the plates of its lengths, the
-        /// first going one move back.
-        /// </summary>
-        public List<List<PlateButton>> RewindLengthPlates()
-        {
-            var rows = new List<List<PlateButton>>();
-            foreach (VisualElement lengths in Elements.ShownWithClass(Host.Play, StyleNames.OfferLengths))
-            {
-                rows.Add(lengths.Query<PlateButton>().ToList());
-            }
-
-            return rows;
-        }
+        /// <summary>The shown plates of the fail card's rewind, one for each length, the shortest first.</summary>
+        public List<PlateButton> RewindLengthPlates() => Elements.ShownWithClass(Host.Play, StyleNames.RescueLength).OfType<PlateButton>().ToList();
 
         /// <summary>The words of the one shown element with the USS class, a paragraph's whole text; None while none shows, or more than one.</summary>
         public Option<string> WordsShown(string className)

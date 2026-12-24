@@ -279,12 +279,13 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void With_money_purchases_off_the_store_is_not_looked_at()
         {
-            _store.Purchases = ReadOnlyArray.Of(ScriptedStore.Paid(StoreProduct.SmallGold, "a"));
+            var store = new ScriptedStore { Purchases = ReadOnlyArray.Of(ScriptedStore.Paid(StoreProduct.SmallGold, "a")) };
+            var desk = new ShopDesk(_books, store, MoneyPurchases.Off, () => new UtcInstant(_now)) { GoldBought = gold => _gold += gold.Value };
 
-            Started(MoneyPurchases.Off).LookAtTheStore();
-            _store.HasNews();
+            desk.LookAtTheStore();
+            store.HasNews();
 
-            Assert.Empty(_store.Asked);
+            Assert.Empty(store.Asked);
             Assert.Equal(0, _gold);
         }
 
@@ -295,10 +296,14 @@ namespace CoveredLot.Core.Tests
             _desk.LookAtTheStore();
         }
 
-        private ShopDesk Started(MoneyPurchases purchases = MoneyPurchases.On) => new(_books, _store, purchases, () => new UtcInstant(_now))
+        /// <summary>The desk as the game starts with it, the store's prices in, which are no change to count here.</summary>
+        private ShopDesk Started()
         {
-            GoldBought = gold => _gold += gold.Value,
-            Changed = () => _changes++,
-        };
+            var desk = new ShopDesk(_books, _store, MoneyPurchases.On, () => new UtcInstant(_now)) { GoldBought = gold => _gold += gold.Value };
+            desk.AskForPrices();
+            desk.Changed = () => _changes++;
+
+            return desk;
+        }
     }
 }

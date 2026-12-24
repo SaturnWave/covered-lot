@@ -80,7 +80,7 @@ namespace CoveredLot.Client
         /// </summary>
         public void EachFrame()
         {
-            if (_navigator.FailShown.TryGet(out FailChoices? shown) && !IsBegun(shown))
+            if (OnScreen.TryGet(out FailChoices? shown) && !IsBegun(shown))
             {
                 _begun = Option.Some(shown);
                 Begin(shown);
@@ -106,7 +106,11 @@ namespace CoveredLot.Client
         private bool IsBegun(FailChoices fail) => _begun.TryGet(out FailChoices? begun) && ReferenceEquals(begun, fail);
 
         /// <summary>Whether the fail with these choices is the one on screen.</summary>
-        private bool IsOnScreen(FailChoices fail) => _navigator.FailShown.TryGet(out FailChoices? shown) && ReferenceEquals(shown, fail);
+        private bool IsOnScreen(FailChoices fail) => OnScreen.TryGet(out FailChoices? shown) && ReferenceEquals(shown, fail);
+
+        /// <summary>The choices the fail on screen first had: a rewind an ad has brought is still the same fail's.</summary>
+        private Option<FailChoices> OnScreen =>
+            _navigator.FailShown.TryGet(out FailChoices? shown) && shown is FailChoices.EarnedRewind earned ? Option.Some<FailChoices>(earned.Offer) : _navigator.FailShown;
 
         /// <summary>
         /// Starts reading the fail with these choices, the attempt as it failed, on the worker. A fail shows its choices

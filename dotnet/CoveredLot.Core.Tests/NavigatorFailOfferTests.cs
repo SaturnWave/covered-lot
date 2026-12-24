@@ -37,6 +37,8 @@ namespace CoveredLot.Core.Tests
 
         private static readonly OfferFacts NearMissAndRewind = new(new NearMiss.Yes(new MoveCount(3)), RewindReach.Winnable, new MoveCount(2));
 
+        private static readonly OfferFacts OnlyARewind = new(new NearMiss.No(), RewindReach.Winnable, new MoveCount(2));
+
         [Fact]
         public void A_fail_from_Level_12_waits_for_its_facts_and_its_card_counts_its_screen_once()
         {
@@ -71,15 +73,15 @@ namespace CoveredLot.Core.Tests
             Lose(screenFixture.Playing);
             Lose(spareFixture.Playing);
 
-            bool paidBeforeTheCard = screenFixture.Navigator.Take(PaidOption.SpareForGold, new MoveCount(0));
-            bool freeBeforeTheCard = spareFixture.Navigator.TakeFreeSpare();
+            bool paidBeforeTheCard = screenFixture.Navigator.TakeSpare();
+            bool freeBeforeTheCard = spareFixture.Navigator.TakeSpare();
             screenFixture.Navigator.FailCardShown();
             spareFixture.Navigator.FailCardShown();
 
             Assert.False(paidBeforeTheCard);
             Assert.False(freeBeforeTheCard);
-            Assert.True(screenFixture.Navigator.Take(PaidOption.SpareForGold, new MoveCount(0)));
-            Assert.True(spareFixture.Navigator.TakeFreeSpare());
+            Assert.True(screenFixture.Navigator.TakeSpare());
+            Assert.True(spareFixture.Navigator.TakeSpare());
         }
 
         [Fact]
@@ -108,7 +110,7 @@ namespace CoveredLot.Core.Tests
             Lose(fixture.Playing);
             fixture.Navigator.FailCardShown();
 
-            bool taken = fixture.Navigator.Take(PaidOption.SpareForGold, new MoveCount(0));
+            bool taken = fixture.Navigator.TakeSpare();
 
             Assert.True(taken);
             Assert.Equal(new Gold(50), fixture.Navigator.Gold);
@@ -128,7 +130,7 @@ namespace CoveredLot.Core.Tests
             fixture.Navigator.FailCardShown();
 
             bool affords = fixture.Navigator.CanAfford(PaidOption.SpareForGold);
-            bool taken = fixture.Navigator.Take(PaidOption.SpareForGold, new MoveCount(0));
+            bool taken = fixture.Navigator.TakeSpare();
 
             Assert.False(affords);
             Assert.True(fixture.Navigator.CanAfford(PaidOption.RewindForGold));
@@ -146,8 +148,8 @@ namespace CoveredLot.Core.Tests
             fixture.Navigator.FailCardShown();
             int movesAtTheFail = fixture.Playing.Session.MovesMade.Value;
 
-            bool beyondTheLimit = fixture.Navigator.Take(PaidOption.RewindForGold, new MoveCount(3));
-            bool taken = fixture.Navigator.Take(PaidOption.RewindForGold, new MoveCount(2));
+            bool beyondTheLimit = fixture.Navigator.TakeRewind(new MoveCount(3));
+            bool taken = fixture.Navigator.TakeRewind(new MoveCount(2));
 
             Assert.False(beyondTheLimit);
             Assert.True(taken);
@@ -163,12 +165,76 @@ namespace CoveredLot.Core.Tests
             Lose(fixture.Playing);
             fixture.Navigator.FailCardShown();
 
-            bool taken = fixture.Navigator.Take(PaidOption.AdForSpare, new MoveCount(0));
+            bool taken = fixture.Navigator.RewardedAdPlayed();
 
             Assert.True(taken);
             Assert.Equal(new Gold(0), fixture.Navigator.Gold);
             Assert.True(fixture.Playing.Session.SpareUsed);
             Assert.Equal(new[] { "shown 3 at 0", "ad Spare Completed 1", "answered AdForSpare at 0" }, fixture.Book.Told);
+        }
+
+        [Fact]
+        public void A_rewind_an_ad_brings_waits_on_the_card_for_its_length_and_costs_no_gold()
+        {
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(60), FirstGame.Completed, new FixedAnalyst(OnlyARewind));
+            Lose(fixture.Playing);
+            bool beforeTheCard = fixture.Navigator.RewardedAdPlayed();
+            fixture.Navigator.FailCardShown();
+            FailChoices offered = Shown(fixture.Navigator);
+            int movesAtTheFail = fixture.Playing.Session.MovesMade.Value;
+
+            bool wentOn = fixture.Navigator.RewardedAdPlayed();
+            FailChoices earned = Shown(fixture.Navigator);
+            fixture.Navigator.FailCardShown();
+            bool asASpare = fixture.Navigator.TakeSpare();
+            bool withASecondAd = fixture.Navigator.RewardedAdPlayed();
+            bool beyondTheLimit = fixture.Navigator.TakeRewind(new MoveCount(3));
+            string[] toldBeforeTheLength = fixture.Book.Told.ToArray();
+            bool taken = fixture.Navigator.TakeRewind(new MoveCount(2));
+
+            Assert.Equal((false, false, false, false, false, true), (beforeTheCard, wentOn, asASpare, withASecondAd, beyondTheLimit, taken));
+            Assert.Same(offered, Assert.IsType<FailChoices.EarnedRewind>(earned).Offer);
+            Assert.Equal(new[] { "shown 2 at 60", "ad Rewind Completed 1" }, toldBeforeTheLength);
+            Assert.Equal(new[] { "shown 2 at 60", "ad Rewind Completed 1", "answered AdForRewind 2 at 60" }, fixture.Book.Told);
+            Assert.Equal(movesAtTheFail - 2, fixture.Playing.Session.MovesMade.Value);
+            Assert.Equal(new Gold(60), fixture.Navigator.Gold);
+            Assert.False(fixture.Navigator.FailShown.HasValue);
+            Assert.Equal(1, fixture.Book.FailScreensThisSession.Value);
+        }
+
+        [Fact]
+        public void A_player_who_retries_with_an_ad_s_rewind_still_theirs_declines_the_screen_s_options()
+        {
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(0), FirstGame.Completed, new FixedAnalyst(OnlyARewind));
+            GameSession failed = fixture.Playing.Session;
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+            _ = fixture.Navigator.RewardedAdPlayed();
+
+            fixture.Navigator.Again();
+
+            Assert.Equal(new[] { "shown 2 at 0", "ad Rewind Completed 1", "answered none at 0" }, fixture.Book.Told);
+            Assert.Equal(1, fixture.Log.Told.Count(line => line == "end " + RecordingAttemptLog.Id(failed) + " slots_full"));
+            Assert.False(fixture.Navigator.FailShown.HasValue);
+        }
+
+        [Fact]
+        public void A_card_without_an_ad_counts_none_and_goes_on_with_nothing()
+        {
+            Fixture firstGame = OwnerAt(FirstPlainFrom(12), new Gold(0), FirstGame.InProgress, new FixedAnalyst(OnlyARewind));
+            Fixture freeSpare = OwnerAt(5, new Gold(0), FirstGame.Completed, new FixedAnalyst(NearMissAndRewind));
+
+            foreach (Fixture fixture in new[] { firstGame, freeSpare })
+            {
+                Lose(fixture.Playing);
+                fixture.Navigator.FailCardShown();
+                FailChoices before = Shown(fixture.Navigator);
+
+                Assert.False(fixture.Navigator.RewardedAdPlayed());
+                Assert.False(fixture.Navigator.TakeRewind(new MoveCount(1)));
+                Assert.Same(before, Shown(fixture.Navigator));
+                Assert.DoesNotContain(fixture.Book.Told, line => line.StartsWith("ad", StringComparison.Ordinal));
+            }
         }
 
         [Fact]
@@ -179,7 +245,7 @@ namespace CoveredLot.Core.Tests
             int baysAtFirst = HudPicture.Of(first).Bays.Count;
             Lose(fixture.Playing);
             fixture.Navigator.FailCardShown();
-            _ = fixture.Navigator.Take(PaidOption.SpareForGold, new MoveCount(0));
+            _ = fixture.Navigator.TakeSpare();
             int baysWithTheSpare = HudPicture.Of(first).Bays.Count;
 
             fixture.Navigator.Again();
@@ -200,7 +266,7 @@ namespace CoveredLot.Core.Tests
             Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(200), FirstGame.Completed, new FixedAnalyst(NearMissAndRewind));
             Lose(fixture.Playing);
             fixture.Navigator.FailCardShown();
-            Assert.True(fixture.Navigator.Take(PaidOption.SpareForGold, new MoveCount(0)));
+            Assert.True(fixture.Navigator.TakeSpare());
 
             LoseAgainAfterTheSpare(fixture.Playing.Session);
             fixture.Navigator.FailCardShown();
@@ -223,7 +289,7 @@ namespace CoveredLot.Core.Tests
             var screen = Assert.IsType<FailChoices.Screen>(Shown(fixture.Navigator));
 
             Assert.Equal(new[] { PaidOption.SpareForGold, PaidOption.RewindForGold }, screen.Paid);
-            Assert.False(fixture.Navigator.Take(PaidOption.AdForSpare, new MoveCount(0)));
+            Assert.False(fixture.Navigator.RewardedAdPlayed());
         }
 
         [Fact]
@@ -333,8 +399,7 @@ namespace CoveredLot.Core.Tests
             Assert.IsType<FailChoices.FreeSpare>(Shown(fixture.Navigator));
             fixture.Navigator.FailCardShown();
             int hadAtTheCard = fixture.Saves.Written[^1].FreeSpares;
-            Assert.False(fixture.Navigator.Take(PaidOption.SpareForGold, new MoveCount(0)));
-            bool taken = fixture.Navigator.TakeFreeSpare();
+            bool taken = fixture.Navigator.TakeSpare();
 
             Assert.Equal(1, hadAtTheCard);
             Assert.True(taken);
@@ -342,7 +407,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new Gold(500), fixture.Navigator.Gold);
             Assert.Equal(new Outcome.InPlay(), fixture.Playing.Session.Outcome);
             Assert.Empty(fixture.Book.Told);
-            Assert.False(fixture.Navigator.TakeFreeSpare());
+            Assert.False(fixture.Navigator.TakeSpare());
         }
 
         [Fact]

@@ -1,9 +1,7 @@
 using System.Collections;
 using System.Globalization;
 using System.Linq;
-using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
-using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
@@ -22,7 +20,8 @@ namespace CoveredLot.Bot
     /// <item>A near miss a rewind also wins: the screen sells the spare and the rewind for gold, and the ad grants the
     /// spare. The spare is bought for its 150 gold: one more bay.</item>
     /// <item>A fail only a rewind wins: the screen sells the rewind, and the ad grants it. The ad is watched, its card
-    /// counting down from five, and the attempt goes one move back, for no gold.</item>
+    /// counting down from five, the fail card comes again with the rewind it brought, and the attempt goes one move back,
+    /// for no gold.</item>
     /// <item>Another such fail: the rewind is bought for its 50 gold, two moves back where the attempt allows two.</item>
     /// <item>A near miss: the ad grants the spare, the game session's second ad.</item>
     /// <item>A fifth fail: the session has shown its four fail screens, so the card offers RETRY only.</item>
@@ -57,7 +56,7 @@ namespace CoveredLot.Bot
 
             yield return LevelPlay.ToAFail(bot, 3, WantedFail.RewindOnly);
             Sells(bot, "a second fail only a rewind wins", PaidOption.RewindForGold, PaidOption.AdForRewind);
-            yield return FailCardChoices.TakeTheRewind(bot, PaidOption.RewindForGold, RewindUpTo(bot, 2));
+            yield return FailCardChoices.TakeTheRewind(bot, PaidOption.RewindForGold, FailCardChoices.LongestRewindUpTo(bot, new MoveCount(2)));
             yield return OnThenAgain(bot, 3);
 
             yield return LevelPlay.ToAFail(bot, 4, WantedFail.NearMiss);
@@ -105,27 +104,21 @@ namespace CoveredLot.Bot
             ShowsTheGold(bot);
         }
 
-        /// <summary>Records a failed check unless the fail screen's gold line reads the player's gold, as the game's picture of the card words it.</summary>
+        /// <summary>Records a failed check unless the fail screen shows the player's gold, as the game's picture of the card words it.</summary>
         private static void ShowsTheGold(BotPlayer bot)
         {
-            if (!(FailCardPicture.Of(bot.Game.Navigator).TryGet(out FailCardPicture? picture) && picture.GoldLine.TryGet(out string? line)))
+            if (!(FailCardPicture.Of(bot.Game.Navigator).TryGet(out FailCardPicture? picture) && picture.Gold.TryGet(out string? expected)))
             {
-                bot.Fail("gold", "the fail screen's picture has no gold line");
+                bot.Fail("gold", "the fail screen's picture has no gold");
                 return;
             }
 
-            string expected = Copy.Caps(line);
-            if (!bot.Game.TextShown(StyleNames.FailGold).TryGet(out string? shown) || shown != expected)
+            Option<string> shown = bot.Game.TextShown(StyleNames.PurseGold);
+            if (shown != Option.Some(expected))
             {
-                bot.Fail("gold", "the fail screen reads \"" + bot.Game.TextShown(StyleNames.FailGold).Or("no gold") + "\", not \"" + expected + "\"");
+                bot.Fail("gold", "the fail screen reads \"" + shown.Or("no gold") + "\", not \"" + expected + "\"");
             }
         }
-
-        /// <summary>The longest rewind the screen on show allows, up to the moves given.</summary>
-        private static MoveCount RewindUpTo(BotPlayer bot, int moves) =>
-            bot.Game.Navigator.FailShown.TryGet(out FailChoices? choices) && choices is FailChoices.Screen screen
-                ? new MoveCount(System.Math.Min(moves, screen.RewindLimit.Value))
-                : new MoveCount(moves);
 
         /// <summary>The attempt the option let go on takes a move, and the top bar's Restart starts the level again.</summary>
         private static IEnumerator OnThenAgain(BotPlayer bot, int attempt)

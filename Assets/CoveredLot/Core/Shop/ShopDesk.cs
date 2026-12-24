@@ -105,6 +105,13 @@ namespace CoveredLot.Core.Shop
             });
         }
 
+        /// <summary>
+        /// What a price in gold is in money, as the store writes it: "$0.50" for 150 gold (K24). None while no gold is sold to
+        /// the player, or the store has not said for how much.
+        /// </summary>
+        public Option<string> WorthOf(Gold price) =>
+            MoneyGoodsNow() is MoneyGoods.OnSale sale ? Option.Some(sale.Prices.WorthOf(price)) : Option.None<string>();
+
         /// <summary>The player has seen this page: a starter pack that lay there is not new any more.</summary>
         public void Seen(ShopPage page)
         {
@@ -202,7 +209,9 @@ namespace CoveredLot.Core.Shop
         /// <summary>
         /// Goes by what the store has of the player's while nobody waits for it: when the game starts, when the player comes
         /// back to it, and from then on whenever the store has news. So a payment that came through late, or that the phone
-        /// stopped at, still brings what it paid for, and what was refunded goes. A store that does not answer changes nothing.
+        /// stopped at, still brings what it paid for, and what was refunded goes. The store is asked for its prices too, which
+        /// stand beside every price in gold, also where the player has not been to the shop. A store that does not answer
+        /// changes nothing.
         /// </summary>
         public void LookAtTheStore()
         {
@@ -211,6 +220,7 @@ namespace CoveredLot.Core.Shop
                 return;
             }
 
+            AskForPrices();
             _store.HasNews = LookAtTheStore;
             _store.AskForPurchases(purchases =>
             {

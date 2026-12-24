@@ -105,6 +105,8 @@ namespace CoveredLot.Client.Drawing
 
         public Color BevelBottom { get; private set; }
 
+        public Color Shadow18 { get; private set; }
+
         public Color Shadow22 { get; private set; }
 
         public Color Shadow24 { get; private set; }
@@ -219,6 +221,19 @@ namespace CoveredLot.Client.Drawing
 
         public Color RaisedSlab { get; private set; }
 
+        /// <summary>The bay that the fail card holds over the full strip, nearer to the eye: its top, and the light on its edge.</summary>
+        public Color NewBayTop { get; private set; }
+
+        public Color NewBayRim { get; private set; }
+
+        /// <summary>The board of the fail card's ad, and the light on its edge.</summary>
+        public Color BoardTop { get; private set; }
+
+        public Color BoardRim { get; private set; }
+
+        /// <summary>The plate of a rescue that the player's gold does not reach.</summary>
+        public Color RescueDull { get; private set; }
+
         /// <summary>A crease of a tarp folded together, its underside up.</summary>
         public Color TarpCrease { get; private set; }
 
@@ -313,6 +328,7 @@ namespace CoveredLot.Client.Drawing
             BevelTop = Get(style, "bevel-top", missing);
             BevelClear = Get(style, "bevel-clear", missing);
             BevelBottom = Get(style, "bevel-bottom", missing);
+            Shadow18 = Get(style, "shadow-18", missing);
             Shadow22 = Get(style, "shadow-22", missing);
             Shadow24 = Get(style, "shadow-24", missing);
             Shadow25 = Get(style, "shadow-25", missing);
@@ -360,6 +376,11 @@ namespace CoveredLot.Client.Drawing
             RaisedTop = Get(style, "raised-top", missing);
             RaisedFront = Get(style, "raised-front", missing);
             RaisedSlab = Get(style, "raised-slab", missing);
+            NewBayTop = Get(style, "new-bay-top", missing);
+            NewBayRim = Get(style, "new-bay-rim", missing);
+            BoardTop = Get(style, "board-top", missing);
+            BoardRim = Get(style, "board-rim", missing);
+            RescueDull = Get(style, "rescue-dull", missing);
             TarpCrease = Get(style, "tarp-crease", missing);
             TarpCreaseSide = Get(style, "tarp-crease-side", missing);
             TarpEdge = Get(style, "tarp-edge", missing);

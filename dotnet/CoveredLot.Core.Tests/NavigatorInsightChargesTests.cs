@@ -103,7 +103,7 @@ namespace CoveredLot.Core.Tests
             navigator.FailCardShown();
             bool onTheFail = navigator.IsInsightDue;
 
-            bool wentOn = navigator.Take(PaidOption.SpareForGold, new MoveCount(0));
+            bool wentOn = navigator.TakeSpare();
 
             Assert.Equal((false, true, true), (onTheFail, wentOn, navigator.IsInsightDue));
         }

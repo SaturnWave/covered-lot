@@ -75,7 +75,7 @@ namespace CoveredLot.Tests.EditMode
         {
             (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 200);
 
-            ClickReading(simulate, host, host.Play, "+1 BAY");
+            Click(simulate, host, host.Play, StyleNames.RescueBay);
             bool asked = Shows(host.Play, StyleNames.SurveyCard);
             bool sparedBeforeTheAnswer = Playing(navigator).Session.SpareUsed;
             ClickReading(simulate, host, host.Play, "MY MISTAKE");
@@ -146,7 +146,7 @@ namespace CoveredLot.Tests.EditMode
             (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 200);
             int toldOnTheCard = told.Count;
 
-            ClickReading(simulate, host, host.Play, "+1 BAY");
+            Click(simulate, host, host.Play, StyleNames.RescueBay);
             ClickReading(simulate, host, host.Play, "SKIP");
 
             Assert.That(Playing(navigator).Session.SpareUsed, Is.True, "whether the spare was taken after SKIP");
@@ -161,7 +161,7 @@ namespace CoveredLot.Tests.EditMode
             (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 0);
             GameSession failed = Playing(navigator).Session;
             int toldOnTheCard = told.Count;
-            ClickReading(simulate, host, host.Play, "WATCH AN AD: +1 BAY");
+            Click(simulate, host, host.Play, StyleNames.RescueAd);
 
             simulate.Click(PlateReading(host.Play, "SKIP"));
             simulate.FrameUpdate();
@@ -182,11 +182,11 @@ namespace CoveredLot.Tests.EditMode
             (ScreenHost host, Navigator navigator, List<string> told) = LostFrom(Onboarding.FirstFreeSpareLevel, gold: 0);
             int toldOnTheCard = told.Count;
 
-            ClickReading(simulate, host, host.Play, "+1 BAY, FREE");
+            Click(simulate, host, host.Play, StyleNames.RescueBay);
             bool asked = Shows(host.Play, StyleNames.SurveyCard);
             ClickReading(simulate, host, host.Play, "SKIP");
 
-            Assert.That(asked, Is.True, "whether the survey showed after +1 BAY, FREE");
+            Assert.That(asked, Is.True, "whether the survey showed after the free bay");
             Assert.That(Playing(navigator).Session.SpareUsed, Is.True, "whether the free spare was taken after SKIP");
             Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether a card still shows over the level in play");
             Assert.That(told.Skip(toldOnTheCard), Is.Empty, "what the book and the attempt log heard from the card on");
@@ -280,7 +280,7 @@ namespace CoveredLot.Tests.EditMode
         {
             (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 200);
             GameSession failed = Playing(navigator).Session;
-            PlateButton spare = PlateReading(host.Play, "+1 BAY");
+            PlateButton spare = Plates(host.Play, StyleNames.RescueBay)[0];
 
             simulate.Click(PlateReading(host.Play, "RETRY"));
             spare.ScriptPress(); // a second finger's release: the plate fires though the survey has hidden its card
@@ -300,7 +300,7 @@ namespace CoveredLot.Tests.EditMode
             GameSession failed = Playing(navigator).Session;
             PlateButton retry = PlateReading(host.Play, "RETRY");
 
-            simulate.Click(PlateReading(host.Play, "WATCH AN AD: +1 BAY"));
+            simulate.Click(Plates(host.Play, StyleNames.RescueAd)[0]);
             retry.ScriptPress(); // a second finger's release: the plate fires though the ad has hidden its card
             Settle(simulate, host);
 

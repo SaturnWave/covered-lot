@@ -674,23 +674,31 @@ the near miss and the rewind reach, which run on a worker thread while the fail 
 Example, and when the solves broke, only RETRY and leaving; on Levels 5 to 11 (P10's onboarding) a
 free +1 BAY on a near miss, twice for a player; from Level 12 the fail screen of the one fail offer
 (`FailOffer.Eligible`, with the game session's counts): +1 BAY for 150 gold on a near miss while the
-attempt's spare is unused, a rewind for 50 gold when one can still win, its picker offering 1 to N
-moves under "UP TO N MOVES" (Q129, N the attempt's `RewindLimit` at the fail), and one rewarded ad
-within its caps, never in the first game. A screen counts toward the game session's four, and a free
-spare toward the player's two, once its card shows; a fail left before its card showed counts for
-nothing. The ad is simulated: its card counts down five seconds, then grants the spare, or else the
-rewind. The design shows no such screen, so the card's rows are built plainly from its parts (Q128):
-a raised plate for each spare, the rewind's caption above a plate for each length, the player's gold
-under them; a plate the gold does not pay for is dimmed and takes no press. Taking an option closes
-the card and the level goes on, the lot laid out again with one more bay or the vehicles a rewind
-took back, and it may fail again to a screen of its own. A win after a rewind earns the stars of the
-attempt's peak, the moves the rewind took back counted (Q123). RETRY or leaving declines every
-option, and only then does the attempt end as the fail; even a fail nothing can let go on waits for
-that choice, as giving the level up ends it as a concede (below). The fail cause, the third solve,
-is worked out on a worker while the player chooses and logged with the end, after the screen has
-answered (TC9). The play log has `offer_shown` and `offer_result` for each paid option,
-`gold_change` and `ad_rewarded`; `level_end` tells the win's gold and whether the spare was taken,
-and `session_end` adds up the gold its session moved.
+attempt's spare is unused, a rewind for 50 gold when one can still win (Q129: of up to N moves, the
+attempt's `RewindLimit` at the fail), and one rewarded ad within its caps, never in the first game.
+A screen counts toward the game session's four, and a free spare toward the player's two, once its
+card shows; a fail left before its card showed counts for nothing.
+
+A fail that something can still save has a card of its own (`RescueCard`, Q234, drawn in
+docs/design-q198): the free retry first and alone in red, then one more bay, a rewind and the ad,
+all of one size, each with its thing on it, and under each price in gold what that gold is worth in
+money, once the store has said what gold costs (`ShopDesk.WorthOf`). A rewind offers three lengths
+at most, N always among them: 1, 2 and 3 of three, 1, 2 and 4 of four, 1, 3 and 5 of five. A choice
+that the player's gold does not reach stands there dull, by itself, and takes no press.
+`FailCardPlace` stands the card clear of the bays that ended the level, which alone stay lit, and of
+a fold, in a form for each shape of window; in design A's column INSIGHT and MARK are away under it.
+Any other fail keeps the plain card with its sentence. The ad is simulated: its card counts down
+five seconds and then brings the bay, or else a rewind, for which the card comes once more, free, to
+be told how far back. `FailSamples` has the fails the design draws, for the captures and the tests.
+Taking an option closes the card and the level goes on, the lot laid out again with one more bay or
+the vehicles a rewind took back, and it may fail again to a screen of its own. A win after a rewind
+earns the stars of the attempt's peak, the moves the rewind took back counted (Q123). RETRY or
+leaving declines every option, and only then does the attempt end as the fail; even a fail nothing
+can let go on waits for that choice, as giving the level up ends it as a concede (below). The fail
+cause, the third solve, is worked out on a worker while the player chooses and logged with the end,
+after the screen has answered (TC9). The play log has `offer_shown` and `offer_result` for each paid
+option, `gold_change` and `ad_rewarded`; `level_end` tells the win's gold and whether the spare was
+taken, and `session_end` adds up the gold its session moved.
 
 The Daily Lot pays 10 gold for each star of the day's best try, a later one included, and never a
 star twice (`DailyGold`, Q227); the day's book keeps the best later try beside the first for it.

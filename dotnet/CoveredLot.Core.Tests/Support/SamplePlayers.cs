@@ -10,7 +10,8 @@ namespace CoveredLot.Core.Tests.Support
 {
     /// <summary>
     /// The player the picked design is drawn for, at home, with the captures' samples of the Daily Lot, the league beside it and
-    /// the duels, of the shop, of the Daily Lot's prizes, of their lives, of their Insight, or of their stats.
+    /// the duels, of the shop, of the Daily Lot's prizes, of their lives, of their Insight, of their stats, or before one of the
+    /// fails something can still save.
     /// </summary>
     internal static class SamplePlayers
     {
@@ -39,6 +40,9 @@ namespace CoveredLot.Core.Tests.Support
 
         /// <summary>The player at home whose way to the Daily Lot's page leads past the card of a ground just earned.</summary>
         public static Navigator WithAPrize(PrizeSample sample) => Over(DailySamples.Save, PrizeSamples.DesksOf(sample, new DiskLevelTexts()));
+
+        /// <summary>The player at home before the level the sample loses, with the shop whose store says what gold is worth.</summary>
+        public static Navigator BeforeAFail(FailSample sample) => Over(FailSamples.SaveOf(sample), Desks.None.With(ShopSamples.DeskOf(ShopSample.Page)));
 
         private static Navigator Over(TestSave save, Desks desks) => new(
             new MemorySaves(save),

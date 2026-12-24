@@ -63,7 +63,7 @@ namespace CoveredLot.Core.Tests
             LosingOrders.Play(session, losing);
             Peak atTheFail = session.Peak;
             navigator.FailCardShown();
-            bool rewound = navigator.Take(PaidOption.RewindForGold, new MoveCount(losing.Count));
+            bool rewound = navigator.TakeRewind(new MoveCount(losing.Count));
             PlayParPath(session);
 
             StarRating rating = Stars.For(atTheFail, session.Entry.PeakPar);
@@ -83,7 +83,7 @@ namespace CoveredLot.Core.Tests
 
             LosingOrders.Play(session, losing);
             navigator.FailCardShown();
-            Assert.True(navigator.Take(PaidOption.RewindForGold, new MoveCount(losing.Count)));
+            Assert.True(navigator.TakeRewind(new MoveCount(losing.Count)));
             PlayParPath(session);
 
             Assert.NotEqual(StarRating.Three, Stars.For(session.Peak, session.Entry.PeakPar));

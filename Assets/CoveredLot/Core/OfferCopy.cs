@@ -1,12 +1,10 @@
 using PuzzleCore;
-using PuzzleMeta;
 
 namespace CoveredLot.Core
 {
     /// <summary>
-    /// The fail screen's words (P12 item 5): its options, their prices in test gold, the rewind's line, the player's gold and
-    /// the simulated rewarded ad. The user's design shows no fail screen with offers, so these are plain words for the
-    /// greybox; the user decides the final ones in P15, item 0 (Q128).
+    /// The fail card's words with its rescues, as drawn and approved (Q234; docs/design-q198/pick/notes-fail.md), and the
+    /// pretend ads'. Each rescue says under what conditions it stands there: it can still win.
     /// </summary>
     public static partial class Copy
     {
@@ -27,41 +25,46 @@ namespace CoveredLot.Core
 
         public const string CloseWord = "CLOSE";
 
-        /// <summary>The spare bay, the fail screen's first option.</summary>
-        internal const string SpareOffer = "+1 bay";
+        /// <summary>The fail card's first choice, the level again, and what every choice costs that costs nothing.</summary>
+        internal const string RetryWord = "RETRY";
 
-        /// <summary>The rewind, the fail screen's second option.</summary>
-        internal const string RewindOffer = "Rewind";
+        internal const string FreeWord = "FREE";
 
-        /// <summary>The rewarded ad's option, when it grants the spare.</summary>
-        internal const string AdForSpareOffer = "Watch an ad: +1 bay";
+        /// <summary>One more bay, on the floor of the bay itself: "+1" over "BAY".</summary>
+        internal const string OneMore = "+1";
 
-        /// <summary>The rewarded ad's option, when it grants a rewind.</summary>
-        internal const string AdForRewindOffer = "Watch an ad: rewind";
+        internal const string BayWord = "BAY";
 
-        /// <summary>The onboarding's spare bay, which costs nothing (P10).</summary>
-        internal const string FreeSpareOffer = "+1 bay, free";
+        /// <summary>What an ad brings when it brings the spare bay.</summary>
+        internal const string OneMoreBay = "+1 BAY";
 
-        /// <summary>What a gold option shows when the player's gold is short of its price.</summary>
-        internal const string NotEnoughGold = "Not enough gold";
+        /// <summary>The rewind, on the piece that backs out of its bay; an ad that brings one says so too.</summary>
+        internal const string RewindWord = "REWIND";
+
+        /// <summary>Over the rewind's lengths.</summary>
+        internal const string MovesBack = "MOVES BACK";
+
+        /// <summary>The ad's board, in two lines.</summary>
+        internal const string WatchWord = "WATCH";
+
+        internal const string AnAd = "AN AD";
+
+        /// <summary>Why the rescues stand on the card.</summary>
+        internal const string BayOrRewindWins = "One more bay or a rewind can still win.";
+
+        internal const string BayWins = "One more bay can still win.";
 
         /// <summary>The seconds the simulated ad's card counts down: "5".</summary>
         public static string AdCountdown(int seconds) => Number(seconds);
 
-        /// <summary>A gold option's price: "150 gold".</summary>
-        internal static string GoldPrice(Gold price) => Number(price.Value) + " gold";
-
-        /// <summary>The player's test gold under the fail screen's options: "Your gold: 230".</summary>
-        internal static string GoldLine(Gold balance) => "Your gold: " + Number(balance.Value);
-
         /// <summary>
-        /// The rewind's line (Q129): "Up to 3 moves", the longest rewind the attempt allows at the fail, so the line stays
-        /// true when a cover lifted fewer than five moves ago; "Up to 1 move" for one.
+        /// Why the rewind stands on the card alone: "A rewind of up to 3 moves can still win.", the longest the attempt allows at
+        /// the fail (Q129).
         /// </summary>
-        internal static string RewindLine(MoveCount limit) =>
-            limit.Value == 1 ? "Up to 1 move" : "Up to " + Number(limit.Value) + " moves";
+        internal static string RewindWins(MoveCount limit) =>
+            limit.Value == 1 ? "A rewind of 1 move can still win." : "A rewind of up to " + Number(limit.Value) + " moves can still win.";
 
-        /// <summary>A rewind length's button in the picker: "2", for two moves back.</summary>
+        /// <summary>A rewind length's plate: "2", for two moves back.</summary>
         internal static string RewindLength(MoveCount moves) => Number(moves.Value);
     }
 }

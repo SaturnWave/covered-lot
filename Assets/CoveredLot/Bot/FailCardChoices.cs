@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Linq;
 using CoveredLot.Client.Chrome;
@@ -15,10 +16,10 @@ using SharedClient.Analytics;
 namespace CoveredLot.Bot
 {
     /// <summary>
-    /// The choices on a fail's card, as a player makes them, each through its plate, and what each must do. A row's plate
-    /// reads as the game's own picture of the card words it (FailCardPicture), so the bot presses the row the navigator
-    /// offers; the leg checks first that the card offers what it planned the fail for. When the survey asks whose fault the
-    /// fail was, which it does for a player whose play data is logged, the choice waits for its answer, and the bot gives it.
+    /// The choices on a fail's card, as a player makes them, each through its plate, and what each must do. A rescue's plate
+    /// reads as the game's own picture of the card words it (FailCardPicture), so the bot presses what the navigator offers;
+    /// the leg checks first that the card offers what it planned the fail for. When the survey asks whose fault the fail was,
+    /// which it does for a player whose play data is logged, the choice waits for its answer, and the bot gives it.
     /// </summary>
     internal static class FailCardChoices
     {
@@ -28,7 +29,7 @@ namespace CoveredLot.Bot
         /// <summary>RETRY: the level again from its start, in a new session.</summary>
         public static IEnumerator Retry(BotPlayer bot, SelfBlameAnswer answer)
         {
-            yield return bot.Press(Copy.Caps(Copy.Retry));
+            yield return bot.Press(RetryWords(bot));
             yield return AnswerTheSurvey(bot, answer);
             if (!bot.Stopped && bot.Expect(ShownScreen.InPlay) && bot.Game.Navigator.Screen is AppScreen.Playing playing && playing.Session.MovesMade.Value != 0)
             {
@@ -42,7 +43,7 @@ namespace CoveredLot.Bot
         /// </summary>
         public static IEnumerator RetryReplying(BotPlayer bot, string reply)
         {
-            yield return bot.Press(Copy.Caps(Copy.Retry));
+            yield return bot.Press(RetryWords(bot));
             if (!bot.Expect(ShownScreen.SurveyCard))
             {
                 yield break;
@@ -85,7 +86,7 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            yield return TakeTheSpareRow(bot, Option.None<PaidOption>());
+            yield return TakeTheBay(bot, Option.None<PaidOption>());
         }
 
         /// <summary>
@@ -99,12 +100,13 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            yield return TakeTheSpareRow(bot, Option.Some(option));
+            yield return TakeTheBay(bot, Option.Some(option));
         }
 
         /// <summary>
         /// A rewind the fail screen sells, of the moves given, for gold or for the ad: taken, the gold goes down by its
-        /// price, or the ad plays its countdown first; the attempt goes on in play at the position the moves back left.
+        /// price, or the ad plays its countdown first and the card comes again with the rewind it brought; the attempt goes
+        /// on in play at the position the moves back left.
         /// </summary>
         public static IEnumerator TakeTheRewind(BotPlayer bot, PaidOption option, MoveCount moves)
         {
@@ -113,15 +115,24 @@ namespace CoveredLot.Bot
                 yield break;
             }
 
-            if (!PlateOfTheRewind(bot, option, moves).TryGet(out PlateButton? plate))
+            Gold gold = bot.Game.Navigator.Gold;
+            if (IsAd(option))
+            {
+                yield return WatchTheAd(bot);
+                if (!TheAdBroughtARewind(bot))
+                {
+                    yield break;
+                }
+            }
+
+            if (!PlateOfTheRewind(bot, moves).TryGet(out PlateButton? plate))
             {
                 yield break;
             }
 
             GameSession session = playing.Session;
             int movesMade = session.MovesMade.Value;
-            Gold gold = bot.Game.Navigator.Gold;
-            yield return PressTheOffer(bot, plate, option);
+            yield return bot.PressAtItsCentre(plate);
             yield return AnswerTheSurvey(bot, AnswerAtAnOffer);
             if (!bot.Expect(ShownScreen.InPlay))
             {
@@ -152,14 +163,21 @@ namespace CoveredLot.Bot
             {
                 FailChoices.RetryOnly => "RETRY only",
                 FailChoices.FreeSpare => "the free spare",
+                FailChoices.EarnedRewind => "the rewind an ad brought",
                 FailChoices.Screen screen => "a fail screen selling " + (screen.Paid.Count == 0 ? "nothing" : string.Join(", ", screen.Paid.Select(option => option.ToString()))),
                 _ => "choices of no kind the bot knows",
             }
             : "no choices shown";
 
-        private static IEnumerator TakeTheSpareRow(BotPlayer bot, Option<PaidOption> option)
+        /// <summary>The longest rewind that the card on show offers, up to the moves given.</summary>
+        public static MoveCount LongestRewindUpTo(BotPlayer bot, MoveCount moves) =>
+            RescueOf<RescuePicture.Rewind>(bot).TryGet(out RescuePicture.Rewind? rewind)
+                ? rewind.Lengths.Select(length => length.Moves).Last(length => length.Value <= moves.Value)
+                : moves;
+
+        private static IEnumerator TakeTheBay(BotPlayer bot, Option<PaidOption> option)
         {
-            if (!(bot.Game.Navigator.Screen is AppScreen.Playing playing) || !RowOf(bot, option).TryGet(out OfferRowPicture? row))
+            if (!(bot.Game.Navigator.Screen is AppScreen.Playing playing))
             {
                 yield break;
             }
@@ -167,9 +185,7 @@ namespace CoveredLot.Bot
             GameSession session = playing.Session;
             int bays = session.State.Capacity.Value;
             Gold gold = bot.Game.Navigator.Gold;
-            yield return option.TryGet(out PaidOption paid)
-                ? PressTheOffer(bot, row, paid)
-                : bot.Press(PlateWordsOf(row));
+            yield return option.TryGet(out PaidOption paid) && IsAd(paid) ? WatchTheAd(bot) : PressTheBay(bot);
             yield return AnswerTheSurvey(bot, AnswerAtAnOffer);
             if (!bot.Expect(ShownScreen.InPlay))
             {
@@ -188,12 +204,38 @@ namespace CoveredLot.Bot
             }
         }
 
-        /// <summary>Presses an offer's plate, and watches the ad where it is one.</summary>
-        private static IEnumerator PressTheOffer(BotPlayer bot, OfferRowPicture row, PaidOption option) =>
-            IsAd(option) ? AdWatch.Watch(bot, PlateWordsOf(row)) : bot.Press(PlateWordsOf(row));
+        private static IEnumerator PressTheBay(BotPlayer bot)
+        {
+            if (TheCardHas(bot, out RescuePicture.OneMoreBay? bay))
+            {
+                yield return bot.Press(string.Join(" ", bay.OneMore, bay.Bay, WordsOf(bay.Terms)));
+            }
+        }
 
-        private static IEnumerator PressTheOffer(BotPlayer bot, PlateButton plate, PaidOption option) =>
-            IsAd(option) ? AdWatch.Watch(bot, plate) : bot.PressAtItsCentre(plate);
+        private static IEnumerator WatchTheAd(BotPlayer bot)
+        {
+            if (TheCardHas(bot, out RescuePicture.WatchAnAd? ad))
+            {
+                yield return AdWatch.Watch(bot, string.Join(" ", ad.Watch, ad.AnAd, ad.Brings));
+            }
+        }
+
+        /// <summary>Whether the fail card came again after an ad with the rewind that it brought; a failed check unless it did.</summary>
+        private static bool TheAdBroughtARewind(BotPlayer bot)
+        {
+            if (!bot.Expect(ShownScreen.FailCard))
+            {
+                return false;
+            }
+
+            if (bot.Game.Navigator.FailShown.TryGet(out FailChoices? choices) && choices is FailChoices.EarnedRewind)
+            {
+                return true;
+            }
+
+            bot.Fail("ad", "the ad for a rewind left the card with " + ChoicesOf(bot.Game.Navigator.FailShown));
+            return false;
+        }
 
         /// <summary>The gold after an option was taken: its price less for gold, the same for an ad; the save keeps it either way.</summary>
         private static void PaidFor(BotPlayer bot, PaidOption option, Gold before)
@@ -229,56 +271,67 @@ namespace CoveredLot.Bot
             return false;
         }
 
-        /// <summary>The card's row of the option, or of the free spare for None, as the game's picture of the card has it.</summary>
-        private static Option<OfferRowPicture> RowOf(BotPlayer bot, Option<PaidOption> option)
+        /// <summary>The rescue of this kind, as the game's picture of the card on show has it; None where the card has none.</summary>
+        private static Option<TRescue> RescueOf<TRescue>(BotPlayer bot)
+            where TRescue : RescuePicture
         {
             if (FailCardPicture.Of(bot.Game.Navigator).TryGet(out FailCardPicture? picture))
             {
-                foreach (OfferRowPicture row in picture.Rows)
+                foreach (TRescue rescue in picture.Rescues.OfType<TRescue>())
                 {
-                    if (row.Paid.Equals(option))
-                    {
-                        return Option.Some(row);
-                    }
+                    return Option.Some(rescue);
                 }
             }
 
-            bot.Fail("offer", "the fail card's picture has no row for " + (option.TryGet(out PaidOption paid) ? paid.ToString() : "the free spare"));
-            return Option.None<OfferRowPicture>();
+            return Option.None<TRescue>();
         }
 
-        /// <summary>The plate of the rewind's length in the option's row: the rewind rows' lengths stand in the card's order.</summary>
-        private static Option<PlateButton> PlateOfTheRewind(BotPlayer bot, PaidOption option, MoveCount moves)
+        /// <summary>Records a failed check unless the card on show has a rescue of this kind; says whether it does.</summary>
+        private static bool TheCardHas<TRescue>(BotPlayer bot, [NotNullWhen(true)] out TRescue? rescue)
+            where TRescue : RescuePicture
         {
-            if (!FailCardPicture.Of(bot.Game.Navigator).TryGet(out FailCardPicture? picture))
+            bool has = RescueOf<TRescue>(bot).TryGet(out rescue);
+            if (!has)
             {
-                bot.Fail("offer", "no fail card's picture to find the rewind in");
-                return Option.None<PlateButton>();
+                bot.Fail("offer", "the fail card's picture has no " + typeof(TRescue).Name);
             }
 
-            List<OfferRowPicture> rewinds = picture.Rows.Where(row => row.Lengths.Count > 0).ToList();
-            int index = rewinds.FindIndex(row => row.Paid.Equals(Option.Some(option)));
-            List<List<PlateButton>> shown = bot.Game.RewindLengthPlates();
-            if (index < 0 || shown.Count != rewinds.Count || moves.Value < 1 || moves.Value > shown[index].Count)
-            {
-                bot.Fail("offer", "the card shows " + Number(shown.Count) + " rewind rows where its picture has " + Number(rewinds.Count) + ", or none of " + Number(moves.Value) + " moves for " + option.ToString());
-                return Option.None<PlateButton>();
-            }
-
-            PlateButton plate = shown[index][moves.Value - 1];
-            string words = Elements.WordsOf(plate.Face);
-            string expected = rewinds[index].Lengths[moves.Value - 1].Label;
-            if (words != expected)
-            {
-                bot.Fail("offer", "the rewind's plate for " + Number(moves.Value) + " moves reads \"" + words + "\", not \"" + expected + "\"");
-                return Option.None<PlateButton>();
-            }
-
-            return Option.Some(plate);
+            return has;
         }
 
-        /// <summary>A spare row's plate words: its words, and its price when it has one, as the card writes them.</summary>
-        private static string PlateWordsOf(OfferRowPicture row) => Copy.Caps(row.Label) + (row.Price.Length > 0 ? " " + Copy.Caps(row.Price) : string.Empty);
+        /// <summary>The plate of the rewind's length: the card shows a plate for each length of its picture, in the picture's order.</summary>
+        private static Option<PlateButton> PlateOfTheRewind(BotPlayer bot, MoveCount moves)
+        {
+            if (!TheCardHas(bot, out RescuePicture.Rewind? rewind))
+            {
+                return Option.None<PlateButton>();
+            }
+
+            List<PlateButton> plates = bot.Game.RewindLengthPlates();
+            string shown = string.Join(" ", plates.Select(plate => Elements.WordsOf(plate.Face)));
+            string expected = string.Join(" ", rewind.Lengths.Select(length => length.Label));
+            int place = rewind.Lengths.Select(length => length.Moves.Value).ToList().IndexOf(moves.Value);
+            if (shown != expected || place < 0)
+            {
+                bot.Fail("offer", "the rewind's plates read \"" + shown + "\" where the card's picture has \"" + expected + "\", and one of " + Number(moves.Value) + " was wanted");
+                return Option.None<PlateButton>();
+            }
+
+            return Option.Some(plates[place]);
+        }
+
+        /// <summary>The words of RETRY's plate, which beside a rescue says that it is free.</summary>
+        private static string RetryWords(BotPlayer bot) =>
+            FailCardPicture.Of(bot.Game.Navigator).TryGet(out FailCardPicture? picture) && picture.Rescues.Count > 0
+                ? picture.Retry + " " + picture.RetryCost
+                : Copy.Caps(Copy.Retry);
+
+        private static string WordsOf(RescueTerms terms) => terms switch
+        {
+            RescueTerms.Free free => free.Words,
+            RescueTerms.ForGold forGold => forGold.Worth.TryGet(out string? worth) ? forGold.Price + " " + worth : forGold.Price,
+            _ => throw new System.ArgumentOutOfRangeException(nameof(terms), "The fail card has no other terms."),
+        };
 
         private static bool IsAd(PaidOption option) => option switch
         {

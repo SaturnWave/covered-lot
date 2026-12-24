@@ -182,6 +182,9 @@ namespace CoveredLot.Client.Stage
         /// <summary>The lot's geometry as laid out; None before the first layout.</summary>
         public Option<LotGeometry> Geometry => _geometry;
 
+        /// <summary>The bays' rail as laid out; None before the first layout.</summary>
+        internal Option<BayRailGeometry> Rail => _bayRail;
+
         /// <summary>Whether nothing moves on the stage.</summary>
         public bool IsIdle => _clock.IsIdle;
 

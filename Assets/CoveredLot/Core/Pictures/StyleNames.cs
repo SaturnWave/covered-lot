@@ -159,14 +159,58 @@ namespace CoveredLot.Core.Pictures
         public const string CardTitle = "cl-card-title";
         public const string CardLine = "cl-card-line";
         public const string CardButtons = "cl-card-buttons";
-        public const string Offers = "cl-offers";
-        public const string Offer = "cl-offer";
-        public const string OfferPrice = "cl-offer-price";
-        public const string OfferCaption = "cl-offer-caption";
-        public const string OfferCaptionPart = "cl-offer-caption-part";
-        public const string OfferLengths = "cl-offer-lengths";
-        public const string OfferLength = "cl-offer-length";
-        public const string FailGold = "cl-fail-gold";
+
+        /// <summary>The fail card that holds what can still win (Q234).</summary>
+        public const string RescueCard = "cl-rescue-card";
+
+        /// <summary>That card on an open window: its choices in one row under larger words.</summary>
+        public const string RescueAcross = "cl-rescue-across";
+
+        /// <summary>That card on a split screen or a tall window, where a rewind's price and its worth stand on one line.</summary>
+        public const string RescueAbreast = "cl-rescue-abreast";
+        public const string RescueSplit = "cl-rescue-split";
+        public const string RescueSideways = "cl-rescue-sideways";
+        public const string RescueHead = "cl-rescue-head";
+        public const string RescueWords = "cl-rescue-words";
+        public const string RescueTitle = "cl-rescue-title";
+        public const string RescueWhy = "cl-rescue-why";
+        public const string RescueRow = "cl-rescue-row";
+
+        /// <summary>What stands beside another in a row: a choice, or a rewind's length.</summary>
+        public const string RescueNext = "cl-rescue-next";
+        public const string RescuePastTheFold = "cl-rescue-past-the-fold";
+        public const string RescueChoice = "cl-rescue-choice";
+        public const string RescueAgain = "cl-rescue-again";
+        public const string RescueBay = "cl-rescue-bay";
+        public const string RescueRewind = "cl-rescue-rewind";
+        public const string RescueAd = "cl-rescue-ad";
+
+        /// <summary>A rescue that the player's gold does not reach.</summary>
+        public const string RescueDull = "cl-rescue-dull";
+        public const string RescueArt = "cl-rescue-art";
+        public const string RescueCost = "cl-rescue-cost";
+        public const string RescueWorth = "cl-rescue-worth";
+
+        /// <summary>The flat ground of a rewind, under its lengths' plates.</summary>
+        public const string RescueBed = "cl-rescue-bed";
+        public const string RescueMovesBack = "cl-rescue-moves-back";
+        public const string RescueLengths = "cl-rescue-lengths";
+        public const string RescueLength = "cl-rescue-length";
+        public const string RescuePrice = "cl-rescue-price";
+
+        /// <summary>A word on one of the card's drawings, which sets its size and its place.</summary>
+        public const string RescueDrawnWord = "cl-rescue-drawn-word";
+        public const string RescuePlus = "cl-rescue-plus";
+        public const string RescueBayWord = "cl-rescue-bay-word";
+        public const string RescueBackWord = "cl-rescue-back-word";
+        public const string RescueBoardWord = "cl-rescue-board-word";
+
+        /// <summary>The player's gold and the way out, over, beside or under the choices.</summary>
+        public const string RescueEnd = "cl-rescue-end";
+        public const string RescueEndAbove = "cl-rescue-end-above";
+        public const string RescueEndBeside = "cl-rescue-end-beside";
+        public const string RescueEndUnder = "cl-rescue-end-under";
+        public const string RescueWayOut = "cl-rescue-way-out";
         public const string AdCard = "cl-ad-card";
         public const string AdCountdown = "cl-ad-countdown";
         public const string LeaveCard = "cl-leave-card";
