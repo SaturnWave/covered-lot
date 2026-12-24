@@ -1,6 +1,7 @@
 # The user's details for the blanks of the game's privacy texts (P12 item 8), which a release build fills in. The closed
 # test's release build (Q200) shows notice_url alone: the PRIVACY POLICY plate of its settings opens it. The consent
-# screen and Test data, which show the other three, are off in it, but a bundle for Play still needs every blank filled.
+# screen and Test data, which show the next two and the country, are off in it, but a bundle for Play still needs all four
+# filled. The last blank, google_play_key, only a build with Google Play's billing needs.
 # Copy this template outside every repository and every synced folder, beside the upload keystore, fill in the copy,
 # and give it to tools/build-release.sh with --blanks. Never put a filled copy in a repository.
 #
@@ -21,3 +22,7 @@ deletion_time=[to be filled]
 
 # The developer's country, which the consent screen names: "on servers outside" it.
 developer_country=[to be filled]
+
+# Google Play's licence key of the app, which tools/build-release.sh --billing builds in (P15 item 6): the one long line
+# the Play Console shows under Monetization setup, Licensing. By it the game knows which purchases Google has signed.
+google_play_key=[to be filled]

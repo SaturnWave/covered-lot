@@ -51,8 +51,9 @@ namespace CoveredLot.Client
     /// day from the phone's clock as the server's answers correct it, or, over the tests' and the bot's folders, servers
     /// that never answer (<see cref="OfflineDailyServer"/>, <see cref="OfflineLeagueServer"/>,
     /// <see cref="OfflineDuelServer"/>). The shop (Q107) keeps what the player has from it beside the save too
-    /// (<see cref="FileShopBooks"/>), and sells through a store that takes no money until the game has the phone's own
-    /// (<see cref="TestStoreFor"/>). Their lives (Q102), which come back by the phone's own clock, and their Insight
+    /// (<see cref="FileShopBooks"/>), and sells through Google Play in a release build that has its billing
+    /// (<see cref="PhonesStore"/>), and in every other through a store that takes no money (<see cref="TestStoreFor"/>).
+    /// Their lives (Q102), which come back by the phone's own clock, and their Insight
     /// (Q105) are kept beside the save too (<see cref="FileLivesBooks"/>, <see cref="FileInsightBooks"/>). They have ads
     /// between levels, which only say that one would play (P15 item 5, <see cref="TestAdsFor"/>), as often as the
     /// engine's rules let them by what the phone keeps (<see cref="FileAdBooks"/>). The screens sound through the phone's
@@ -233,8 +234,8 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The store the shop is tried with until the game has the phone's own (P15 item 6), which takes no money: every
-        /// build's but the release, and none over a folder of the tests' or the bot's own.
+        /// The store the shop is tried with, which takes no money: every build's but the release, and none over a folder of the
+        /// tests' or the bot's own.
         /// </summary>
         internal static Option<TestStore> TestStoreFor(BuildKind build) =>
             build != BuildKind.Release && SaveFolderForTests is null ? Option.Some(new TestStore(PhoneClock.Now())) : Option.None<TestStore>();
@@ -249,11 +250,18 @@ namespace CoveredLot.Client
         /// <summary>The shop over the book in the folder. A store that forgets what it sold once the game ends is told by that book.</summary>
         private static ShopDesk ShopOver(Option<TestStore> testStore, string folder)
         {
-            IAppStore store = testStore.TryGet(out TestStore? test) ? test : new OfflineStore();
+            IAppStore store = testStore.TryGet(out TestStore? test) ? test : PhonesStore();
             var shop = new ShopDesk(new FileShopBooks(folder), store, PhoneClock.Now);
             test?.SoldBefore(shop.BoughtForGood);
             return shop;
         }
+
+        /// <summary>
+        /// The phone's own store (P15 item 6): Google Play in a build that has its billing, which holds its key. Any other has
+        /// none, nor has a game over a folder of the tests' or the bot's own, so that they never reach Google.
+        /// </summary>
+        private static IAppStore PhonesStore() =>
+            SaveFolderForTests is null && GooglePlayKey.OfThisBuild.TryGet(out string? key) ? new GooglePlayStore(new PhoneGooglePlay(key)) : new OfflineStore();
 
         /// <summary>
         /// EngineSmokeTest on the device (P11): a development build replays the engine's golden records once at start, on

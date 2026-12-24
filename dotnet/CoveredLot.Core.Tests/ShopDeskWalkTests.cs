@@ -11,19 +11,20 @@ using Xunit;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// Whatever happens between a player, their phone and a store that behaves as Google Play does (MemoryPlayStore), the phone
+    /// Whatever happens between a player, their phone and a store that behaves as Google Play does (MemoryGoogle), the phone
     /// ends up with what the store has: walks of random steps, in which the player buys, pays now, later or never, gets money
     /// back, loses the connection, closes the game at any moment and comes back, while the store's answers overtake each other
     /// and the phone stops with a payment half handed out. Every payment brings its gold, once more only for each such stop;
     /// none is left unsettled; what lasts is on the phone while it is at the store; and what the player has spent is what they
-    /// paid for and still have.
+    /// paid for and still have. Half of the walks ask the store itself, and half go through the game's own way to Google Play
+    /// (GooglePlayStore), whose window now and then closes without a word.
     /// </summary>
     public sealed class ShopDeskWalkTests
     {
         private const int Steps = 80;
         private const long Hour = 60 * 60;
 
-        private static readonly IReadOnlyList<Walk> Walks = Enumerable.Range(0, 400).Select(Walk.Gone).ToList();
+        private static readonly IReadOnlyList<Walk> Walks = Enumerable.Range(0, 800).Select(Walk.Gone).ToList();
 
         [Fact]
         public void However_a_player_and_their_phone_go_about_it_the_phone_ends_up_with_what_the_store_has()
@@ -37,8 +38,9 @@ namespace CoveredLot.Core.Tests
         {
             Assert.Equal(StoreProducts.All, Walks.SelectMany(walk => walk.Store.PaidFor).Distinct().Order());
             Assert.Equal(StoreProducts.Lasting, Walks.SelectMany(walk => walk.Refunded).Distinct().Order());
-            Assert.InRange(Walks.Count(walk => walk.HasPaidLate), 100, Walks.Count);
-            Assert.InRange(Walks.Count(walk => walk.GoldOfHalfHandedOut > 0), 100, Walks.Count);
+            Assert.InRange(Walks.Count(walk => walk.HasPaidLate), 150, Walks.Count);
+            Assert.InRange(Walks.Count(walk => walk.GoldOfHalfHandedOut > 0), 150, Walks.Count);
+            Assert.InRange(Walks.Count(walk => walk.HasSilentWindow), 100, Walks.Count);
         }
 
         /// <summary>One walk, whose steps follow from its number alone.</summary>
@@ -56,14 +58,18 @@ namespace CoveredLot.Core.Tests
             {
                 _number = number;
                 _random = Pcg32.Seeded((ulong)number, 0);
+                Store = number % 2 == 0 ? new MemoryPlayStore() : new MemoryGooglePlay();
                 _desk = Started();
             }
 
-            public MemoryPlayStore Store { get; } = new();
+            public MemoryGoogle Store { get; }
 
             public HashSet<StoreProduct> Refunded { get; } = new();
 
             public bool HasPaidLate { get; private set; }
+
+            /// <summary>Whether the player has been at a window of Google's that did not say how it closed.</summary>
+            public bool HasSilentWindow { get; private set; }
 
             /// <summary>What the player got of payments the phone stopped at before it had noted them, and handed out once more.</summary>
             public long GoldOfHalfHandedOut { get; private set; }
@@ -139,7 +145,13 @@ namespace CoveredLot.Core.Tests
             {
                 if (!_desk.IsAtTheStore)
                 {
-                    Store.Pays = (MemoryPlayStore.Payment)Draw(3);
+                    Store.Pays = (MemoryGoogle.Payment)Draw(3);
+                    if (Store is MemoryGooglePlay google)
+                    {
+                        google.KeepsTheWindowToItself = Draw(5) == 0;
+                        HasSilentWindow |= google.KeepsTheWindowToItself;
+                    }
+
                     _desk.Buy(StoreProducts.All[Draw(StoreProducts.All.Count)], _ => { });
                 }
             }
@@ -215,7 +227,7 @@ namespace CoveredLot.Core.Tests
 
             private int Draw(int below) => _random.NextIndex(below);
 
-            private ShopDesk Started() => new(_books, Store, () => new UtcInstant(_now)) { GoldBought = gold => _gold += gold.Value };
+            private ShopDesk Started() => new(_books, Store.ForAStartedGame(), () => new UtcInstant(_now)) { GoldBought = gold => _gold += gold.Value };
 
             private sealed class PhoneStoppedException : Exception
             {

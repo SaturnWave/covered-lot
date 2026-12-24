@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Fills the text blanks of the play data's screens (P12 item 8; consent.md's P12-8) for one release build. The user's
-# details come from a blanks file kept outside every repository and every synced folder, beside the upload keystore;
-# tools/release-blanks.template.txt shows its form. Given a second path, the script writes them there as a C# file that
-# implements Copy's partial method Fill: tools/build-release.sh has it write Assets/CoveredLot/Core/PlayDataCopy.Filled.cs,
-# which git ignores, just before Unity builds, and deletes that file, and the .meta Unity gives it, when the build ends.
-# Given none, it only reads the blanks file and names the blanks it leaves unfilled.
+# Fills the text blanks of the play data's screens (P12 item 8; consent.md's P12-8) for one release build, and gives one
+# with Google Play's billing its key (P15 item 6). The user's details come from a blanks file kept outside every
+# repository and every synced folder, beside the upload keystore; tools/release-blanks.template.txt shows its form. Given
+# a second path, the script writes them there as a C# file that implements the partial methods Fill of Copy and of
+# GooglePlayKey: tools/build-release.sh has it write Assets/CoveredLot/Core/PlayDataCopy.Filled.cs, which git ignores,
+# just before Unity builds, and deletes that file, and the .meta Unity gives it, when the build ends. Given none, it only
+# reads the blanks file and names the blanks it leaves unfilled.
 #
 # The blanks file holds one key=value pair per line, with LF or CRLF line ends and an optional UTF-8 byte order mark;
 # blank lines and lines that start with # are skipped, and the white space around a key or a value is trimmed. The
@@ -12,7 +13,10 @@
 #   privacy_email      B3, the email that answers questions on privacy: no space, one @ and a dot after it;
 #   notice_url         B6, the address of the full notice: https:// and then no space;
 #   deletion_time      B9, how long the developer takes to delete play data already sent, as "within" reads it: 30 days;
-#   developer_country  the developer's country, which the consent screen names.
+#   developer_country  the developer's country, which the consent screen names;
+#   google_play_key    Google Play's licence key of the app, by which the game knows what Google has signed: the public
+#                      half of an RSA key of 2048 bits as the Play Console shows it, 392 characters of base64 in one
+#                      line. With --billing it is a blank like the others; without, no C# file gets it and none lacks it.
 # Each value is printable ASCII, as every text of the game is (Core's TextRules: the font holds no more), and written
 # bare: a value in quotes is refused, while quotes inside one are kept. A key left out, left empty or left as
 # [to be filled] stays a blank. The tests hold every text of the game to the banned words of Core's TextRules; the
@@ -21,7 +25,8 @@
 # The values are the user's details, so no message of this script holds one, nor a line of the blanks file, and the C#
 # file holds each character of a value as a \u escape, which makes any value a valid string literal.
 #
-# Usage: tools/fill-blanks.sh <blanks-file> [<generated-file>]
+# Usage: tools/fill-blanks.sh [--billing] <blanks-file> [<generated-file>]
+#   --billing: for a build with Google Play's billing.
 # Exit codes: 0 when every blank is filled; 1 when some stay blanks, which it names (a check of the pipeline builds so,
 # with a warning; a bundle for Play refuses it); 2 for a wrong argument, a blanks file that is missing, cannot be read
 # or breaks a rule above, a C# file that cannot be written, or any other failure, and then nothing is written.
@@ -32,12 +37,16 @@ set -Eeuo pipefail
 written=0
 trap 'unexpected_failure "$LINENO"' ERR
 
-readonly USAGE="usage: tools/fill-blanks.sh <blanks-file> [<generated-file>]"
+readonly USAGE="usage: tools/fill-blanks.sh [--billing] <blanks-file> [<generated-file>]"
 readonly TO_BE_FILLED="[to be filled]"
 # Printable ASCII, spelled as a range: Git Bash counts the bytes of other letters as printable even under LC_ALL=C.
 readonly ASCII_RE='^[ -~]+$'
 readonly EMAIL_RE='^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'
 readonly ADDRESS_RE='^https://[^[:space:]]+$'
+# What stands around the key itself is the same for every RSA key of 2048 bits, so a key that was cut short, or that lost
+# a letter or gained a space on its way here, does not have this form. The key's own 342 characters are counted in two
+# halves, as Git Bash counts no further than 255.
+readonly PLAY_KEY_RE='^MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA[A-Za-z0-9+/]{171}[A-Za-z0-9+/]{171}IDAQAB$'
 # Each blank: its key in the blanks file, its name in Copy.UnfilledBlanks, and its parameter of Fill.
 readonly BLANKS=(
   "privacy_email|B3 privacy email|privacyEmail"
@@ -46,6 +55,11 @@ readonly BLANKS=(
   "developer_country|developer's country|developerCountry"
 )
 
+billing=0
+if [ "${1:-}" = "--billing" ]; then
+  billing=1
+  shift
+fi
 if [ "$#" -lt 1 ] || [ "$#" -gt 2 ]; then
   echo "fill-blanks: $USAGE" >&2
   exit 2
@@ -97,6 +111,7 @@ privacy_email=""
 notice_url=""
 deletion_time=""
 developer_country=""
+google_play_key=""
 seen=" "
 byte_order_mark="$(printf '\357\273\277')"
 line_number=0
@@ -117,8 +132,8 @@ while IFS= read -r line || [ -n "$line" ]; do
   trim "${line#*=}"
   value="$trimmed"
   case "$key" in
-    privacy_email | notice_url | deletion_time | developer_country) ;;
-    *) refuse "line $line_number of the blanks file names no key of the blanks (privacy_email, notice_url, deletion_time, developer_country)" ;;
+    privacy_email | notice_url | deletion_time | developer_country | google_play_key) ;;
+    *) refuse "line $line_number of the blanks file names no key of the blanks (privacy_email, notice_url, deletion_time, developer_country, google_play_key)" ;;
   esac
   case "$seen" in
     *" $key "*) refuse "line $line_number of the blanks file gives $key again" ;;
@@ -132,26 +147,37 @@ while IFS= read -r line || [ -n "$line" ]; do
     case "$key" in
       privacy_email) [[ "$value" =~ $EMAIL_RE ]] || refuse "the value of privacy_email is no email address: no space, one @ and a dot after it" ;;
       notice_url) [[ "$value" =~ $ADDRESS_RE ]] || refuse "the value of notice_url is no https:// address with no space" ;;
+      google_play_key) [[ "$value" =~ $PLAY_KEY_RE ]] || refuse "the value of google_play_key is no licence key as the Play Console shows it: 392 letters, digits, + and / in one line" ;;
     esac
   fi
   printf -v "$key" '%s' "$value"
 done < "$blanks_file"
 
-assignments=""
 unfilled=""
+# assign <value> <the blank's name> <parameter>: sets assignment to the line of Fill that gives its parameter the value; for
+# a value still to be filled it is empty, and unfilled names the blank.
+assign() {
+  assignment=""
+  if [ -z "$1" ] || [ "$1" = "$TO_BE_FILLED" ]; then
+    unfilled="${unfilled:+$unfilled, }$2"
+    return
+  fi
+  literal "$1"
+  assignment="            $3 = $csharp_literal;"$'\n'
+}
+
+assignments=""
 for blank in "${BLANKS[@]}"; do
   key="${blank%%|*}"
   rest="${blank#*|}"
-  name="${rest%%|*}"
-  parameter="${rest#*|}"
-  value="${!key}"
-  if [ -z "$value" ] || [ "$value" = "$TO_BE_FILLED" ]; then
-    unfilled="${unfilled:+$unfilled, }$name"
-  else
-    literal "$value"
-    assignments="$assignments            $parameter = $csharp_literal;"$'\n'
-  fi
+  assign "${!key}" "${rest%%|*}" "${rest#*|}"
+  assignments="$assignments$assignment"
 done
+key_assignment=""
+if [ "$billing" -eq 1 ]; then
+  assign "$google_play_key" "Google Play's key" key
+  key_assignment="$assignment"
+fi
 
 # write_generated: the C# file that puts the filled values in place of their blanks.
 write_generated() {
@@ -168,6 +194,19 @@ write_generated() {
     echo "        }"
     echo "    }"
     echo "}"
+    if [ -n "$key_assignment" ]; then
+      echo
+      echo "namespace CoveredLot.Core.Shop"
+      echo "{"
+      echo "    public static partial class GooglePlayKey"
+      echo "    {"
+      echo "        static partial void Fill(ref string key)"
+      echo "        {"
+      printf '%s' "$key_assignment"
+      echo "        }"
+      echo "    }"
+      echo "}"
+    fi
   } > "$generated"
 }
 
@@ -183,7 +222,7 @@ if [ -z "$unfilled" ]; then
   exit 0
 fi
 where_filled=""
-if [ -n "$generated" ] && [ -n "$assignments" ]; then
+if [ -n "$generated" ] && [ -n "$assignments$key_assignment" ]; then
   where_filled=" (the others are filled, in $generated)"
 elif [ -n "$generated" ]; then
   where_filled=" (none is filled: $generated fills nothing)"

@@ -4,23 +4,33 @@
 # without it, Android lets the game open no connection at all. The change that opens the pages that ask Unity Cloud to
 # every player (ReleaseManifest) allows INTERNET here too. tools/build-release.sh runs this on the universal APK that
 # bundletool builds from the bundle, so that it reads what a phone gets. aapt2, from the Android SDK Unity ships, dumps
-# the merged manifest's permissions. The one allowed is the package's own DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,
-# which AndroidX declares at the signature level and asks for itself, so that no other app can reach the receivers it
-# registers. The development and the trial APK keep INTERNET, for the pages that ask Unity Cloud and Unity's profiler, so
-# tools/build-android.sh does not run this check.
+# the merged manifest's permissions. The one always allowed is the package's own
+# DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION, which AndroidX declares at the signature level and asks for itself, so that no
+# other app can reach the receivers it registers. A build with Google Play's billing (P15 item 6) must ask for the
+# permission to sell, com.android.vending.BILLING, and may ask for INTERNET and ACCESS_NETWORK_STATE: Google's billing
+# library brings all three, the last two to report to Google how its calls went. The development and the trial APK keep
+# INTERNET, for the pages that ask Unity Cloud and Unity's profiler, so tools/build-android.sh does not run this check.
 #
-# Usage: tools/check-permissions.sh <aapt2> <apk>
-# Exit codes: 0 when the APK asks for no other permission; 1 when it does; 2 for a wrong argument, a missing aapt2 or
-# APK, or an APK aapt2 cannot read. For 1 and 2 the one line on standard output says why, with the start of aapt2's own
-# message when aapt2 failed.
+# Usage: tools/check-permissions.sh [--billing] <aapt2> <apk>
+#   --billing: the APK is to hold Google Play's billing.
+# Exit codes: 0 when the APK asks for no other permission, and with --billing for the one to sell; 1 when it does not hold
+# to that; 2 for a wrong argument, a missing aapt2 or APK, or an APK aapt2 cannot read. For 1 and 2 the one line on
+# standard output says why, with the start of aapt2's own message when aapt2 failed.
 export LC_ALL=C LANG=C
 set -euo pipefail
 
 readonly PACKAGE=com.saturnwave.deduce
-readonly ALLOWED="$PACKAGE.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+readonly TO_SELL=com.android.vending.BILLING
+allowed="$PACKAGE.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 
+billing=0
+if [ "${1:-}" = "--billing" ]; then
+  billing=1
+  allowed="$allowed $TO_SELL android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE"
+  shift
+fi
 if [ "$#" -ne 2 ]; then
-  echo "usage: tools/check-permissions.sh <aapt2> <apk>"
+  echo "usage: tools/check-permissions.sh [--billing] <aapt2> <apk>"
   exit 2
 fi
 aapt2="$1"
@@ -49,15 +59,20 @@ fi
 
 # aapt2 writes "uses-permission: name='<name>'" for each permission the app asks for ("uses-permission-sdk-23: ..." for
 # one asked from Android 6 on) and "permission: <name>" for each it declares; only the asked ones are read here.
-unexpected="$(awk -v allowed="$ALLOWED" '
+awk '
   /^uses-permission[^:]*: name=\047/ {
     name = $0
     sub(/^[^\047]*\047/, "", name)
     sub(/\047.*$/, "", name)
-    if (name != allowed) print name
+    print name
   }
-' "$work/permissions.txt" | sort -u)"
+' "$work/permissions.txt" | sort -u > "$work/asked.txt"
+unexpected="$(awk -v allowed=" $allowed " 'index(allowed, " " $0 " ") == 0' "$work/asked.txt")"
 if [ -n "$unexpected" ]; then
-  echo "it asks for $(tr '\n' ' ' <<< "$unexpected" | sed 's/ $//'), beyond $ALLOWED"
+  echo "it asks for $(tr '\n' ' ' <<< "$unexpected" | sed 's/ $//'), beyond $allowed"
+  exit 1
+fi
+if [ "$billing" -eq 1 ] && ! grep -q -x -F "$TO_SELL" "$work/asked.txt"; then
+  echo "it does not ask for $TO_SELL, so it holds no billing of Google Play's"
   exit 1
 fi

@@ -5,8 +5,8 @@ using PuzzleCore;
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// An app store that answers every call at once with no answer, as an offline phone's calls end: the release build's until the
-    /// game has the phone's own (P15 item 6), and the PlayMode tests' and the development bot's, which never reach a store.
+    /// An app store that answers every call at once with no answer, as an offline phone's calls end: that of a release build
+    /// without Google Play's billing, and the PlayMode tests' and the development bot's, which never reach a store.
     /// </summary>
     internal sealed class OfflineStore : IAppStore
     {

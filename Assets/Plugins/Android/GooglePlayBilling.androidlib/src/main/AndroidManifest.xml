@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing of this library's own: what the shop needs in the app's manifest comes with Google's billing library. -->
+<manifest />

@@ -590,6 +590,12 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void GooglePlayAnswer_is_closed_with_exactly_the_cases_Closed_News_Prices_Purchases_Silence_and_TheirsAlready()
+        {
+            AssertCoreCases(typeof(GooglePlayAnswer), "Closed", "News", "Prices", "Purchases", "Silence", "TheirsAlready");
+        }
+
+        [Fact]
         public void StarterPackMark_has_exactly_the_values_NotSeen_Seen_and_Bought()
         {
             AssertValues<StarterPackMark>("NotSeen", "Seen", "Bought");

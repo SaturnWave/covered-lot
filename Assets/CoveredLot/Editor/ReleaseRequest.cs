@@ -7,10 +7,11 @@ namespace CoveredLot.EditorTools
     /// <summary>
     /// What a release build was asked for (P12 item 9), read from the editor's command line: the App Bundle's path
     /// (-buildOutput, which the CLI forwards from --output-path), the version's name and code (-versionName,
-    /// -versionCode), and whom the bundle is for (-bundleFor: play, or check). No key or password reaches the editor:
-    /// tools/build-release.sh signs the bundle with the upload key after Unity has built it. A bundle for Play carries no
-    /// text blank still to be filled (the user's details, which tools/build-release.sh fills from a blanks file outside
-    /// the repository, P12-8), so it is refused while one is. Closed set: a request, or the problem that stopped it.
+    /// -versionCode), whom the bundle is for (-bundleFor: play, or check), and whether it holds Google Play's billing
+    /// (-billing: yes, or no). No signing key or password reaches the editor: tools/build-release.sh signs the bundle with the
+    /// upload key after Unity has built it. A bundle for Play carries no text blank still to be filled (the user's details,
+    /// which tools/build-release.sh fills from a blanks file outside the repository, P12-8), so it is refused while one is, and
+    /// so is one with Google Play's billing and without its key. Closed set: a request, or the problem that stopped it.
     /// </summary>
     public abstract class ReleaseRequest
     {
@@ -27,12 +28,14 @@ namespace CoveredLot.EditorTools
         /// <summary>
         /// The request the arguments make, or why they make none: a missing or empty argument, a path not ending in .aab,
         /// a version name that is not a letter or a digit followed by at most 63 letters, digits and . _ + -, a version code
-        /// that is not plain digits from 1 to <see cref="MostVersionCode"/>, a bundle for neither Play nor a check, or a
-        /// bundle for Play while <paramref name="unfilledBlanks"/> names a text blank still to be filled.
+        /// that is not plain digits from 1 to <see cref="MostVersionCode"/>, a bundle for neither Play nor a check, one that is
+        /// neither to hold Google Play's billing nor to go without, or a bundle for Play while
+        /// <paramref name="unfilledBlanks"/> names a text blank still to be filled, or with the billing and without its key.
         /// </summary>
         /// <param name="arguments">The editor's command line.</param>
         /// <param name="unfilledBlanks">The texts' blanks still to be filled, by their names (Copy.UnfilledBlanks).</param>
-        public static ReleaseRequest Of(string[] arguments, IReadOnlyList<string> unfilledBlanks)
+        /// <param name="hasGooglePlaysKey">Whether the build holds Google Play's key (Core's GooglePlayKey).</param>
+        public static ReleaseRequest Of(string[] arguments, IReadOnlyList<string> unfilledBlanks, bool hasGooglePlaysKey)
         {
             string? output = ValueOf(arguments, "-buildOutput");
             string? name = ValueOf(arguments, "-versionName");
@@ -65,13 +68,25 @@ namespace CoveredLot.EditorTools
                     return new Problem("-bundleFor must be play (the bundle Play gets) or check (a check of the pipeline); run tools/build-release.sh");
             }
 
+            string? billing = ValueOf(arguments, "-billing");
+            if (billing != "yes" && billing != "no")
+            {
+                return new Problem("-billing must be yes (the bundle holds Google Play's billing) or no; run tools/build-release.sh");
+            }
+
             if (bundle == ReleaseBundle.ForPlay && unfilledBlanks.Count > 0)
             {
                 return new Problem("a bundle for Play carries no text blank still to be filled, and these are: " + string.Join(", ", unfilledBlanks)
                     + "; tools/build-release.sh fills them from the blanks file it is given with --blanks");
             }
 
-            return new Valid(output, name, versionCode, bundle);
+            if (bundle == ReleaseBundle.ForPlay && billing == "yes" && !hasGooglePlaysKey)
+            {
+                return new Problem("a bundle for Play with Google Play's billing needs its key, or it could not tell what Google has signed;"
+                    + " tools/build-release.sh takes it from the blanks file it is given with --blanks");
+            }
+
+            return new Valid(output, name, versionCode, bundle, billing == "yes");
         }
 
         /// <summary>The value after the argument; null when the argument is missing, last, or followed by an empty value.</summary>
@@ -110,12 +125,13 @@ namespace CoveredLot.EditorTools
         /// <summary>A release build to make.</summary>
         public sealed class Valid : ReleaseRequest
         {
-            public Valid(string output, string versionName, int versionCode, ReleaseBundle bundle)
+            public Valid(string output, string versionName, int versionCode, ReleaseBundle bundle, bool hasBilling)
             {
                 Output = output;
                 VersionName = versionName;
                 VersionCode = versionCode;
                 Bundle = bundle;
+                HasBilling = hasBilling;
             }
 
             public string Output { get; }
@@ -125,6 +141,9 @@ namespace CoveredLot.EditorTools
             public int VersionCode { get; }
 
             public ReleaseBundle Bundle { get; }
+
+            /// <summary>Whether the bundle holds Google Play's billing (<see cref="GooglePlayInBuild"/>).</summary>
+            public bool HasBilling { get; }
         }
 
         /// <summary>Why no build is made.</summary>

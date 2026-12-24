@@ -360,11 +360,20 @@ it: it has the design's prices, and where a phone's store would open its own win
 with BUY and BACK. A release build never has it, so that no player of the store's version gets for
 nothing what costs money.
 
-The shop's desk (`ShopDesk`) is ready for a phone's own store (`IAppStore`). It hands out what a
-player paid for once, notes that, and only then tells the store, so a payment that comes late, or
-that the phone stopped at, is never lost; it asks the store for the player's purchases whenever they
-come to the game; and it takes a product back that the store has not had for three days, as refunded.
-`ShopDeskWalkTests` plays that against a store in memory that behaves as Google Play does.
+The shop's desk (`ShopDesk`) hands out what a player paid for once, notes that, and only then tells
+the store (`IAppStore`), so a payment that comes late, or that the phone stopped at, is never lost;
+it asks the store for the player's purchases whenever they come to the game; and it takes a product
+back that the store has not had for three days, as refunded. `ShopDeskWalkTests` plays that against
+a store in memory that behaves as Google Play does.
+
+The phone's own store is Google Play (`GooglePlayStore`; Q236). A piece of Java speaks with it
+through Google's billing library (`GooglePlayBilling.androidlib`, in `Assets/Plugins/Android`), so
+nothing about a purchase goes to anybody but Google; the game calls it through `PhoneGooglePlay`. It
+passes on what Google says, as lines of JSON (`GooglePlayAnswerJson`), but for a purchase that
+Google has not signed with the app's licence key. `tools/check-google-play.sh` plays it without a
+phone. Only a release build that is asked to hold it has it (below), and the shop itself opens in
+the store's version once the ads, the consent and the online pages are ready with it (P15 items 5 to
+7).
 
 ### On an Android phone
 
@@ -510,8 +519,8 @@ or where git cannot tell, or inside a folder that the cloud drive's client syncs
 those in the environment (another sync client goes unseen). `--check` builds and checks a bundle
 that keeps the debug key's signature, which Play refuses, to try the pipeline without the key:
 
-    tools/build-release.sh 0.2.0 2 --check [--blanks <file>]
-    tools/build-release.sh 0.2.0 2 --keystore <path> --alias <alias> --blanks <file>
+    tools/build-release.sh 0.2.0 2 --check [--blanks <file>] [--billing]
+    tools/build-release.sh 0.2.0 2 --keystore <path> --alias <alias> --blanks <file> [--billing]
 
 The play data's screens hold blanks for the user's details (below): the privacy email (B3), the
 notice's address (B6), the deletion time (B9) and the developer's country. Their values live in a
@@ -525,12 +534,19 @@ printable ASCII with no quotes around it, the address starting with `https://`, 
 `Assets/CoveredLot/Core/PlayDataCopy.Filled.cs`, which git ignores, each character as a `\u` escape,
 and the script deletes that file and its `.meta` when it ends, whatever the result, unless it is
 killed outright (a forced kill, a crash, a power cut): then the next release build deletes them. No
-message or log holds a value. A bundle for Play needs every blank filled, and the editor refuses one
+message or log holds a value. A bundle for Play needs these four filled, and the editor refuses one
 with a blank unfilled, naming each; `--check` builds with no blanks file or with blanks unfilled,
 and the editor's warning names them. `tools/check-repo.sh` fails, `tools/check.sh` and
 `tools/build-android.sh` refuse to start while that C# file or its `.meta` is left behind, and the
 push scan refuses a commit that holds either. The script shows the release build's own lines from
 the editor's log, which hold no token.
+
+With `--billing` the bundle holds Google Play's billing (P15 item 6), which `GooglePlayInBuild`
+keeps out of every other build. Then a bundle for Play needs one more line of the blanks file
+filled: Google Play's licence key of the app (`google_play_key`), which the Play Console shows and
+the build gets as `GooglePlayKey`. Such a bundle asks for the permission to sell and, as Google's
+library does, for the network; `tools/check-permissions.sh` refuses both in any other. The Play
+Console lets the products be made only once a track has had a bundle with the billing.
 
 The version name is the build the play data is sent under. `tools/play-versions.txt` lists the
 bundles Play has had: the script refuses a bundle for Play whose version code is not higher than all
@@ -1013,25 +1029,24 @@ and, for form A's long run, `artifacts/local/bot/long-run-form-a`, for the scrip
 Run these from the repository root in Git Bash:
 
 - `tools/check.sh` runs the repository, .NET and Unity checks, but not the push scan or its
-  self-test (both below), and reports each step:
-  `tools/check-repo.sh`, `tools/fill-blanks-self-test.sh`, `tools/check-dotnet.sh`, the Unity
-  tests in EditMode and in PlayMode,
-  each under tr-TR and under sv-SE, and then `dotnet/CoveredLot.UnityChecks` under both
-  cultures. It needs the Unity CLI (`unity`) and the .NET SDK, and the Unity editor closed: it
-  refuses to start while `Temp/UnityLockfile` exists, or while a release build's C# file of the
-  user's details or its `.meta` is left behind. Once the project is imported, a run takes
-  two to four minutes. In a fresh clone the first Unity run imports the whole project first,
-  which takes about seven minutes on a quiet machine and took more than half an hour while
-  another Unity build ran, so the CLI stops the first run after an hour and each other run
-  after half an hour; a run stopped so is reported as one that reached its timeout, which only
-  the CLI's own output (`artifacts/local/unity/<run>.cli.txt`) records, not the editor's log.
-  Before the Unity runs it deletes their old reports and logs in
-  `artifacts/local/unity/`, Unity's build of the CoveredLot assemblies and of the shared client
-  package's two (in `Library/ScriptAssemblies/` and Bee's copies in `Library/Bee/artifacts/`) and
-  any `Assembly-CSharp` DLL, so the first run compiles every one of those assemblies and everything
-  UnityChecks reads comes from this run. After them it fails if a `.meta` file is untracked,
-  or if the runs changed git status, the diff against HEAD or an untracked file; while it runs
-  it keeps what it compares in `artifacts/local/check/`. It exits 1 when any step failed.
+  self-test (both below), and reports each step: `tools/check-repo.sh`,
+  `tools/fill-blanks-self-test.sh`, `tools/check-google-play.sh`, `tools/check-dotnet.sh`, the Unity
+  tests in EditMode and in PlayMode, each under tr-TR and under sv-SE, and then
+  `dotnet/CoveredLot.UnityChecks` under both cultures. It needs the Unity CLI (`unity`) and the .NET
+  SDK, and the Unity editor closed: it refuses to start while `Temp/UnityLockfile` exists, or while
+  a release build's C# file of the user's details or its `.meta` is left behind. Once the project is
+  imported, a run takes two to four minutes. In a fresh clone the first Unity run imports the whole
+  project first, which takes about seven minutes on a quiet machine and took more than half an hour
+  while another Unity build ran, so the CLI stops the first run after an hour and each other run
+  after half an hour; a run stopped so is reported as one that reached its timeout, which only the
+  CLI's own output (`artifacts/local/unity/<run>.cli.txt`) records, not the editor's log. Before the
+  Unity runs it deletes their old reports and logs in `artifacts/local/unity/`, Unity's build of the
+  CoveredLot assemblies and of the shared client package's two (in `Library/ScriptAssemblies/` and
+  Bee's copies in `Library/Bee/artifacts/`) and any `Assembly-CSharp` DLL, so the first run compiles
+  every one of those assemblies and everything UnityChecks reads comes from this run. After them it
+  fails if a `.meta` file is untracked, or if the runs changed git status, the diff against HEAD or
+  an untracked file; while it runs it keeps what it compares in `artifacts/local/check/`. It exits 1
+  when any step failed.
 - `tools/check-repo.sh` checks the ignore and line-ending rules against a fixed table, and
   that every script is executable and fixes its locale, that `.editorconfig` leaves the
   bytes of the level texts and of Unity's own files alone, and that no release build left its
@@ -1040,17 +1055,26 @@ Run these from the repository root in Git Bash:
   made-up details, in a fresh folder outside the repository: a complete file, one saved on Windows
   (CRLF, a byte order mark, notes and spaces), a key left out, a value left empty or as `[to be
   filled]` and the template (named, exit 1), and each value it refuses (an unknown or repeated key,
-  a line with no `=`, a letter beyond ASCII, a tab, quotes around a value, an email or an address
-  out of form), a missing file, one it may not read (where `icacls` can deny it), an output path
-  that is a folder or lies in a missing one, and wrong arguments (exit 2, nothing written). It
-  decodes the values back from the C# file, one of them full of quotes, backslashes and an
-  apostrophe, and checks that the file implements `Fill` as `PlayDataCopy.cs` declares it and that
-  no message holds a value. It also runs `tools/build-release.sh` up to the point where it would ask
-  for a terminal: a bundle for Play with no blanks file, a missing one, one inside a git repository,
-  in one whose owner git doubts or in a synced folder, or one that leaves a blank unfilled, and a
-  keystore missing, inside a git repository or inside a synced folder, are each refused, and a
-  complete file with a keystore outside both, named by full paths or by paths relative to the
-  caller's folder, gets as far as asking for the terminal. It needs no Unity.
+  a line with no `=`, a letter beyond ASCII, a tab, quotes around a value, an email, an address or a
+  licence key out of form), a missing file, one it may not read (where `icacls` can deny it), an
+  output path that is a folder or lies in a missing one, and wrong arguments (exit 2, nothing
+  written). It decodes the values back from the C# file, one of them full of quotes, backslashes and
+  an apostrophe, and checks that the file implements `Fill` as `PlayDataCopy.cs` and
+  `GooglePlayKey.cs` declare it, that a build without Google Play's billing gets no licence key, and
+  that no message holds a value. It also runs `tools/build-release.sh` up to the point where it
+  would ask for a terminal: a bundle for Play with no blanks file, a missing one, one inside a git
+  repository, in one whose owner git doubts or in a synced folder, or one that leaves a blank
+  unfilled, and a keystore missing, inside a git repository or inside a synced folder, are each
+  refused, and a complete file with a keystore outside both, named by full paths or by paths
+  relative to the caller's folder, gets as far as asking for the terminal. It needs no Unity.
+- `tools/check-google-play.sh` checks the Android library that speaks with Google Play without a
+  phone: it compiles it as Gradle does, against Unity's Android SDK and Google's billing library, but
+  with every warning an error, and plays it against a make-believe Google Play
+  (`tools/google-play/Checks.java`): one connection, made again after a failure; prices as Google has
+  them; a purchase that Google has not signed, or signed for something else, left out; the window's
+  end; and silence once Google has taken half a minute. The stand-ins beside it play the few parts of
+  Android it uses; products and purchases are Google's own classes. It needs the editor's JDK and the
+  billing library in Gradle's cache, where the first build with `--billing` puts it.
 - Run `tools/scan-before-push.sh` before every push, with the branch you push checked out; no hook
   runs it for you. The repository is public, so it refuses the secrets it knows by their form
   (private keys, GitHub, Slack, AWS, Google and Stripe live keys or tokens, password assignments,

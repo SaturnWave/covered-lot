@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using CoveredLot.Core;
+using CoveredLot.Core.Shop;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -13,7 +14,8 @@ namespace CoveredLot.EditorTools
     /// The Android release build (P12 item 9; Q85, Q89): an App Bundle for Google Play's internal testing track, of
     /// package com.saturnwave.deduce, in strict mode and without the development player, signed with the debug key. Its
     /// manifest asks for no INTERNET permission (<see cref="ReleaseManifest"/>, Q200), and it holds the native libraries'
-    /// symbol table for Play alone, from which Android vitals names the functions of a native crash or ANR.
+    /// symbol table for Play alone, from which Android vitals names the functions of a native crash or ANR. When it is asked
+    /// to, it holds Google Play's billing too (<see cref="GooglePlayInBuild"/>), which brings INTERNET back.
     /// tools/build-release.sh then takes that signature off and signs the bundle with the upload key through jarsigner,
     /// which asks the user for the passwords itself, so no key or password ever reaches the editor, its files or its log.
     /// The project keeps the development build's settings: this build puts the release's package and version in place for
@@ -38,7 +40,7 @@ namespace CoveredLot.EditorTools
         public static void Android()
         {
             ReleaseRequest.Valid request;
-            switch (ReleaseRequest.Of(Environment.GetCommandLineArgs(), Copy.UnfilledBlanks))
+            switch (ReleaseRequest.Of(Environment.GetCommandLineArgs(), Copy.UnfilledBlanks, GooglePlayKey.IsInThisBuild))
             {
                 case ReleaseRequest.Valid valid:
                     request = valid;
@@ -55,6 +57,11 @@ namespace CoveredLot.EditorTools
             {
                 Debug.LogWarning("ReleaseBuild: a check of the pipeline with text blanks still to be filled (" + string.Join(", ", Copy.UnfilledBlanks)
                     + "), which a bundle for Play refuses.");
+            }
+
+            if (request.HasBilling && !GooglePlayKey.IsInThisBuild)
+            {
+                Debug.LogWarning("ReleaseBuild: a check of the pipeline with Google Play's billing and without its key, so this build sells nothing; a bundle for Play refuses that.");
             }
 
             string? wrongSetting = WrongAndroidSetting();
@@ -83,6 +90,7 @@ namespace CoveredLot.EditorTools
                 UnityEditor.Android.UserBuildSettings.DebugSymbols.level = Unity.Android.Types.DebugSymbolLevel.SymbolTable;
                 UnityEditor.Android.UserBuildSettings.DebugSymbols.format = Unity.Android.Types.DebugSymbolFormat.IncludeInBundle;
                 ReleaseManifest.ForRelease = true;
+                GooglePlayInBuild.IsIn = request.HasBilling;
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = scenes,
@@ -94,13 +102,15 @@ namespace CoveredLot.EditorTools
             }
             finally
             {
+                GooglePlayInBuild.IsIn = false;
                 ReleaseManifest.ForRelease = false;
                 kept.PutBack();
                 AssetDatabase.SaveAssets();
             }
 
             Debug.Log("ReleaseBuild: " + SummaryLine(report.summary) + ", version " + request.VersionName + " ("
-                + request.VersionCode.ToString(CultureInfo.InvariantCulture) + "), signed with the debug key until the script signs it");
+                + request.VersionCode.ToString(CultureInfo.InvariantCulture) + "), " + (request.HasBilling ? "with" : "without")
+                + " Google Play's billing, signed with the debug key until the script signs it");
             if (report.summary.result != BuildResult.Succeeded)
             {
                 ExitWithFailure("the build did not succeed");

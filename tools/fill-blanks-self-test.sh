@@ -29,6 +29,10 @@ repository="$(pwd)"
 fill_signature="$(grep -E '^ +static partial void Fill\(' Assets/CoveredLot/Core/PlayDataCopy.cs || true)"
 fill_signature="${fill_signature%;}"
 [ -n "$fill_signature" ] || fail "PlayDataCopy.cs declares no Fill"
+# The same of GooglePlayKey.cs, which gets Google Play's key.
+key_signature="$(grep -E '^ +static partial void Fill\(' Assets/CoveredLot/Core/Shop/GooglePlayKey.cs || true)"
+key_signature="${key_signature%;}"
+[ -n "$key_signature" ] || fail "GooglePlayKey.cs declares no Fill"
 
 # The made-up details. The email is put together here, so that this file holds no address the push scan would flag.
 email="tester.desk""@""example.org"
@@ -39,7 +43,9 @@ apostrophe="'"
 # backslash and a u, which a writer could take for an escape of its own.
 deletion="30 days (\"thirty\"), a ${backslash} and an ${apostrophe} and ${backslash}u0041 too"
 country="Atlantis"
-values=("$email" "$address" "$deletion" "$country")
+# A licence key of the right form, whose own 342 characters are made up.
+play_key="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA$(printf 'Made+/%.0s' {1..57})IDAQAB"
+values=("$email" "$address" "$deletion" "$country" "$play_key")
 
 # blanks_file <name> <line>...: writes a blanks file of these lines, each ended by LF, and prints its path.
 blanks_file() {
@@ -136,6 +142,20 @@ expect "a blanks file without notice_url" 1 "still to be filled: B6 notice URL"
 [ "$(assigned "$work/missing-key.cs" noticeUrl)" = "(none)" ] || fail "a blanks file without notice_url: the C# file gives it a value"
 [ "$(assigned "$work/missing-key.cs" privacyEmail)" = "$email" ] || fail "a blanks file without notice_url: the email is not filled"
 
+# Google Play's key, which only a build with its billing needs.
+with_key="$(blanks_file with-key "privacy_email=$email" "notice_url=$address" "deletion_time=$deletion" "developer_country=$country" "google_play_key=$play_key")"
+fill --billing "$with_key" "$work/with-key.cs"
+expect "a complete blanks file for a build with the billing" 0 "every blank is filled"
+filled_as_given "a complete blanks file for a build with the billing" "$work/with-key.cs"
+[ "$(assigned "$work/with-key.cs" key)" = "$play_key" ] || fail "a complete blanks file for a build with the billing: Google Play's key does not decode back from the C# file"
+grep -q -F -x -e "$key_signature" "$work/with-key.cs" || fail "a complete blanks file for a build with the billing: the C# file does not implement Fill as GooglePlayKey.cs declares it"
+fill "$with_key" "$work/without-billing.cs"
+expect "a blanks file with Google Play's key for a build without the billing" 0 "every blank is filled"
+[ "$(assigned "$work/without-billing.cs" key)" = "(none)" ] || fail "a build without the billing gets Google Play's key"
+fill --billing "$complete" "$work/without-key.cs"
+expect "a blanks file without Google Play's key for a build with the billing" 1 "still to be filled: Google Play's key (the others are filled"
+[ "$(assigned "$work/without-key.cs" key)" = "(none)" ] || fail "a blanks file without Google Play's key: the C# file gives it a value"
+
 fill "$(blanks_file left "privacy_email=" "notice_url=$address" "deletion_time=[to be filled]" "developer_country=$country")" "$work/left.cs"
 expect "a blanks file with an empty value and one left as the mark" 1 "still to be filled: B3 privacy email, B9 deletion time"
 
@@ -176,6 +196,9 @@ refused space-in-email "no email address" "privacy_email=tester desk""@""example
 refused http "no https:// address" "notice_url=http://example.org/notice"
 refused space-in-address "no https:// address" "notice_url=https://example.org/the notice"
 refused scheme-alone "no https:// address" "notice_url=https://"
+refused short-key "no licence key" "google_play_key=${play_key:0:391}"
+refused changed-key "no licence key" "google_play_key=${play_key/IBCg/IBCh}"
+refused key-with-a-space "no licence key" "google_play_key=${play_key/Made/Ma e}"
 
 fill "$work/none.txt" "$work/none.cs"
 expect "a missing blanks file" 2 "there is no blanks file at"
@@ -207,6 +230,8 @@ fill
 expect "no argument" 2 "usage:"
 fill "$complete" "$work/a.cs" "$work/b.cs"
 expect "three arguments" 2 "usage:"
+fill --billing
+expect "no argument but --billing" 2 "usage:"
 
 # build-release.sh judges the version before the blanks file, that before the keystore, and both before it asks for a
 # terminal. The version that passes is one past the newest that Play has had, by the list's last line.
@@ -245,6 +270,11 @@ expect "a blanks file inside a synced folder" 2 "the blanks file lies inside a s
 build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$partial"
 expect "a bundle for Play with a blank unfilled" 2 "a bundle for Play needs every blank filled"
 grep -q -F -e "still to be filled: B6 notice URL" <<< "$output" || fail "a bundle for Play with a blank unfilled: the blank is not named"
+build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$complete" --billing
+expect "a bundle for Play with the billing and without Google Play's key" 2 "a bundle for Play needs every blank filled"
+grep -q -F -e "still to be filled: Google Play's key" <<< "$output" || fail "a bundle for Play with the billing and without Google Play's key: the key is not named"
+build_release tools/build-release.sh "$new_name" "$new_code" --billing --keystore "$key" --alias upload --blanks "$with_key"
+expect "a bundle for Play with the billing whose blanks and keystore pass, with no terminal" 2 "run this in a terminal"
 build_release tools/build-release.sh 0.12.1 1 --check --blanks "$unusable"
 expect "a check with an unusable blanks file" 2 "names no key of the blanks"
 build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$work/no-key" --alias upload --blanks "$complete"

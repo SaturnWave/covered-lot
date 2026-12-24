@@ -1,0 +1,26 @@
+// The Android library that speaks with Google Play for the game's shop (src/main/java), through Google's billing library.
+// It is in a release build that is asked to hold it alone (tools/build-release.sh --billing): the editor leaves this
+// folder out of every other (GooglePlayInBuild). The billing library brings the permission to sell,
+// com.android.vending.BILLING, the activities of Google's own window, and INTERNET and ACCESS_NETWORK_STATE, with which it
+// reports to Google how its calls went. Google takes updates built with this version until 31 August 2028. Unity's own
+// Gradle properties give the SDK levels, so they follow the project's settings; a library needs no target SDK of its own.
+apply plugin: 'com.android.library'
+
+dependencies {
+    implementation 'com.android.billingclient:billing:9.0.0'
+}
+
+android {
+    namespace 'com.saturnwave.deduce.billing'
+    compileSdk getProperty('unity.compileSdkVersion') as int
+    buildToolsVersion = getProperty('unity.buildToolsVersion')
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        minSdk getProperty('unity.minSdkVersion') as int
+    }
+}
