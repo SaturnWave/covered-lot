@@ -19,8 +19,8 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The shop; None for a navigator made without one.</summary>
         private readonly Option<ShopDesk> _shop;
 
-        /// <summary>The shop once it is open to the player. In the test build it is the owner's alone, as the Daily Lot is.</summary>
-        private Option<ShopDesk> OpenShop => IsOwner ? _shop : Option.None<ShopDesk>();
+        /// <summary>The shop once it is open to the player; a tester has none.</summary>
+        private Option<ShopDesk> OpenShop => HasMoreThanLevels ? _shop : Option.None<ShopDesk>();
 
         /// <summary>The skin the player's lots have: every player's own until they put another in use.</summary>
         public LotSkin SkinInUse => OpenShop.TryGet(out ShopDesk? desk) ? desk.SkinInUse : LotSkin.Concrete;
@@ -161,7 +161,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>The shop in short for home's plate; None while it is not open to the player.</summary>
         private Option<ShopInShort> ShopNow =>
-            OpenShop.TryGet(out ShopDesk? desk) ? Option.Some(new ShopInShort(_gold, desk.HasNewStarterPack(HasWonLevel20))) : Option.None<ShopInShort>();
+            OpenShop.TryGet(out ShopDesk? desk) ? Option.Some(new ShopInShort(_gold, desk.HasNewStarterPack(IsPastLevel20))) : Option.None<ShopInShort>();
 
         /// <summary>How many days the player has solved; None while the Daily Lot is not open to them.</summary>
         private Option<int> DaysSolved => OpenDaily.TryGet(out DailyDesk? daily) ? Option.Some(daily.Counts.Solved) : Option.None<int>();
@@ -178,7 +178,7 @@ namespace CoveredLot.Core.Navigation
                 desk.KeepGrounds(days);
             }
 
-            return desk.PageOf(_gold, isStarterPackOpen: HasWonLevel20, daysSolved);
+            return desk.PageOf(_gold, isStarterPackOpen: IsPastLevel20, daysSolved);
         }
 
         /// <summary>Shows the shop's page with this notice; while a purchase the player walked away from is still open at the store, it waits for that.</summary>

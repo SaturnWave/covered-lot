@@ -22,8 +22,8 @@ namespace CoveredLot.Core.Navigation
         /// <summary>Whether the rules let an ad follow the win on screen, until it comes or the player leaves the level.</summary>
         private bool _adMayFollowTheWin;
 
-        /// <summary>The ads between levels. In the test build they are the owner's alone, as the shop is, whose Remove Ads ends them.</summary>
-        private Option<AdDesk> OpenAds => IsOwner ? _adDesk : Option.None<AdDesk>();
+        /// <summary>The ads between levels: a tester has none, as they have no shop, whose Remove Ads ends them.</summary>
+        private Option<AdDesk> OpenAds => HasMoreThanLevels ? _adDesk : Option.None<AdDesk>();
 
         /// <summary>Whether an ad comes now, between the win on screen and its card: the rules let one come, and one is loaded.</summary>
         public bool AdComesNext => _adMayFollowTheWin && OpenAds.TryGet(out AdDesk? desk) && desk.IsLoaded;

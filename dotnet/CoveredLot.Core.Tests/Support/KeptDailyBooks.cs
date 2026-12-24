@@ -69,6 +69,13 @@ namespace CoveredLot.Core.Tests.Support
             return new JObject { ["opened"] = won + failed + conceded, ["won"] = won, ["failed"] = failed, ["conceded"] = conceded, ["peaks"] = peaks };
         }
 
+        /// <summary>The desk of a player who has not seen the Daily Lot yet, on a phone that never reaches the server.</summary>
+        public static DailyDesk DeskOfAPlayerNewToIt()
+        {
+            DateTimeOffset noon = NoonOf(Today);
+            return new DailyDesk(new MemoryDailyBooks(), new ModuleDailyServer(noon) { IsOffline = true }, () => new UtcInstant(noon.ToUnixTimeSeconds()), new ManualClock(0));
+        }
+
         /// <summary>The player's result at the books' lot.</summary>
         public static DailyResult Result(DailyEnd end, int bays) => new(end, new Peak(new CapacityCount(bays)), Board.Par);
 
@@ -76,7 +83,7 @@ namespace CoveredLot.Core.Tests.Support
         public static Navigator Started(JObject? book, string day = Today)
         {
             var books = new MemoryDailyBooks { Kept = book is null ? Option.None<string>() : Option.Some(book.ToString()) };
-            DateTimeOffset noon = new DateTimeOffset(DateTime.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture), TimeSpan.Zero).AddHours(12);
+            DateTimeOffset noon = NoonOf(day);
             return StartedOver(books, new ModuleDailyServer(noon) { IsOffline = true }, noon);
         }
 
@@ -106,6 +113,9 @@ namespace CoveredLot.Core.Tests.Support
             navigator.ShowDaily();
             return Assert.IsType<AppScreen.Daily>(navigator.Screen);
         }
+
+        private static DateTimeOffset NoonOf(string day) =>
+            new DateTimeOffset(DateTime.ParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture), TimeSpan.Zero).AddHours(12);
 
         private static JObject Try(string state, DailyResult result, params (string Name, JToken Value)[] more)
         {

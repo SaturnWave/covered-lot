@@ -16,6 +16,7 @@ using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Sounds;
+using CoveredLot.Core.Testing;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -127,7 +128,7 @@ namespace CoveredLot.Client
         private readonly PlateButton _menuPlay;
         private readonly Label _nextLevel = Classed.Label(StyleNames.TicketValue, PickingMode.Ignore);
         private readonly Label _starsWon = Classed.Label(StyleNames.TicketTotal, PickingMode.Ignore);
-        private readonly Paragraph _done = new(Copy.TestDone);
+        private readonly Paragraph _done = new(string.Empty);
 
         /// <summary>The plate with the player's gold, which leads to the shop (Q199), and its badge; a player without a shop has none.</summary>
         private readonly PlateButton _shop;
@@ -552,6 +553,10 @@ namespace CoveredLot.Client
             {
                 _columnPlay.Line = Copy.PlayLine(next);
                 _nextLevel.text = Copy.LevelNumberText(next);
+            }
+            else if (_navigator.Player.TryGet(out TestPlayer? player))
+            {
+                _done.Text = Copy.AllPlayedNote(player.Pack);
             }
 
             _starsWon.text = Copy.StarsWonText(home.Stars);

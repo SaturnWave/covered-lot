@@ -29,13 +29,18 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The player's Daily Lot once it is open to them: from level 20's win on (Q124), and for good once they know it, as
-        /// the owner's switch between the forms takes the stars away. In the test build it is the owner's alone: what the
-        /// testers were told of their play data does not cover the Daily Lot's record, which goes to the game's server.
+        /// the owner's switch between the packs takes the stars away and an update may move the numbers. A tester has none
+        /// (<see cref="HasMoreThanLevels"/>).
         /// </summary>
         private Option<DailyDesk> OpenDaily =>
-            IsOwner && _daily.TryGet(out DailyDesk? desk) && (desk.IsKnown || HasWonLevel20) ? _daily : Option.None<DailyDesk>();
+            HasMoreThanLevels && _daily.TryGet(out DailyDesk? desk) && (desk.IsKnown || IsPastLevel20) ? _daily : Option.None<DailyDesk>();
 
-        private bool HasWonLevel20 => _stars.Of(DailyOpensAt).HasValue;
+        /// <summary>
+        /// Whether the player is past level 20, whose win opens what the onboarding keeps back (Q124). One who plays in order is
+        /// while their next level is a later one, whatever stars the level with that number has: an update may have put another
+        /// there (Q120).
+        /// </summary>
+        private bool IsPastLevel20 => PlaysInOrder ? _next.Value > DailyOpensAt.Value : _stars.Of(DailyOpensAt).HasValue;
 
         /// <summary>How the settings' switch for the streak stands (Q103); None until the player knows the Daily Lot, whose page alone shows it.</summary>
         public Option<StreakSwitch> StreakSetting =>

@@ -17,6 +17,9 @@ namespace CoveredLot.Client
     {
         private static readonly Encoding Utf8WithoutMark = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
+        /// <summary>What a file put aside has after its name: the first of these that is free. The last is used again once all are taken.</summary>
+        private static readonly string[] AsideEndings = { ".unread-1", ".unread-2", ".unread-3", ".unread-4", ".unread-5" };
+
         /// <summary>What the file keeps, as the log names it, such as "save".</summary>
         private readonly string _keeps;
 
@@ -82,6 +85,29 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
+        /// Renames the file, so that a later one takes no place of it (<see cref="AsideEndings"/>). Returns whether it is out of
+        /// the way; one that could not be renamed is logged as an error.
+        /// </summary>
+        public bool PutAside()
+        {
+            string free = Array.Find(AsideEndings, ending => !File.Exists(Path + ending)) ?? AsideEndings[AsideEndings.Length - 1];
+            try
+            {
+                File.Delete(Path + free);
+                File.Move(Path, Path + free);
+                return true;
+            }
+            catch (IOException problem)
+            {
+                return NotPutAside(problem);
+            }
+            catch (UnauthorizedAccessException problem)
+            {
+                return NotPutAside(problem);
+            }
+        }
+
+        /// <summary>
         /// Deletes the file, and a new text left beside it by a write that was stopped. Returns whether both are gone; one
         /// that could not be deleted is logged as an error.
         /// </summary>
@@ -118,6 +144,12 @@ namespace CoveredLot.Client
         {
             Debug.LogError("The " + _keeps + " at " + Path + " could not be read: " + problem.Message);
             return Option.None<string>();
+        }
+
+        private bool NotPutAside(Exception problem)
+        {
+            Debug.LogError("The " + _keeps + " at " + Path + " could not be put aside: " + problem.Message);
+            return false;
         }
 
         private bool Undeleted(Exception problem)

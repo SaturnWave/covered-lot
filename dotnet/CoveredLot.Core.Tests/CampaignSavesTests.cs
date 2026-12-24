@@ -25,10 +25,7 @@ namespace CoveredLot.Core.Tests
     /// </summary>
     public sealed class CampaignSavesTests
     {
-        /// <summary>Levels 1 to 12 won on version 1, and Level 13 next, as the build that shipped that version wrote it.</summary>
-        private const string OnVersionOne =
-            "{\"firstGameOver\":true,\"format\":\"covered-lot-save\",\"formatVersion\":1,\"freeSpares\":2,\"gold\":415,\"next\":12,\"pack\":\"campaign-jam\",\"packVersion\":1," +
-            "\"settings\":{\"motion\":\"reduced\",\"music\":true,\"slideBy\":\"tap\",\"sound\":false,\"speed\":50},\"stars\":\"321313212313\"}";
+        private const string OnVersionOne = EarlierSaves.OnVersionOne;
 
         private static readonly TestSave NewPlayers = TestSave.Start(new TestPlayer.StorePlayer());
 

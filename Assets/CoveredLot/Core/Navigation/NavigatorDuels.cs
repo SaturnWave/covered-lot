@@ -24,10 +24,10 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The player's duels once they are open to them, with the Daily Lot: from level 20's win on, and for good once they know
-        /// them. In the test build they are the owner's alone, as the Daily Lot is.
+        /// them. A tester has none.
         /// </summary>
         private Option<DuelDesk> OpenDuels =>
-            IsOwner && _duels.TryGet(out DuelDesk? desk) && (desk.IsKnown || HasWonLevel20) ? _duels : Option.None<DuelDesk>();
+            HasMoreThanLevels && _duels.TryGet(out DuelDesk? desk) && (desk.IsKnown || IsPastLevel20) ? _duels : Option.None<DuelDesk>();
 
         /// <summary>On the home screen, shows the duels' page. Elsewhere, or before the duels are open to the player, it changes nothing.</summary>
         public void ShowDuels()

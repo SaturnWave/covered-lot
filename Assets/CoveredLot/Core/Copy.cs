@@ -96,8 +96,14 @@ namespace CoveredLot.Core
         /// <summary>The home screen's button that plays the next level.</summary>
         public const string Play = "Play";
 
-        /// <summary>The home screen's line once every level of the form is done.</summary>
+        /// <summary>The home screen's line once every level of a form of the greybox test is done.</summary>
         public const string TestDone = "You have played every level. Thank you for testing!";
+
+        /// <summary>The home screen's line once every level of the campaign is won (Q118).</summary>
+        public const string CampaignDone = "You have played every level. An update may bring more.";
+
+        /// <summary>The home screen's line once every level of the pack is done.</summary>
+        public static string AllPlayedNote(ShippedPack pack) => pack == ShippedPack.Campaign ? CampaignDone : TestDone;
 
         /// <summary>What a covered vehicle's label shows in place of its colour's letter, as in "?v".</summary>
         internal const string HiddenColourGlyph = "?";

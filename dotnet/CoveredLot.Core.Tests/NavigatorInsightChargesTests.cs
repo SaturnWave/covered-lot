@@ -335,7 +335,8 @@ namespace CoveredLot.Core.Tests
         {
             _books = MemoryInsightBooks.WithCharges(3);
             _saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)).WithLevelWon(new LevelNumber(Covered[3]), StarRating.One));
-            Navigator navigator = StartedOn(Covered[0]);
+            Navigator navigator = Started(Desks.None.With(KeptDailyBooks.DeskOfAPlayerNewToIt()));
+            navigator.Open(Covered[0]);
             _ = navigator.UseInsight(CoveredVehicleOf(navigator));
             LotPlays.WinAtPar(InPlay(navigator));
             _ = ChargesAfterWinning(navigator, Covered[1]);
@@ -367,7 +368,10 @@ namespace CoveredLot.Core.Tests
         }
 
         /// <summary>The navigator of a game just started over the save and the book kept so far.</summary>
-        private Navigator Started() => new(
+        private Navigator Started() => Started(Desks.None);
+
+        /// <summary>The same beside other desks of the game's.</summary>
+        private Navigator Started(Desks others) => new(
             _saves,
             new RecordingCatalogues().Load,
             TestOwner,
@@ -375,7 +379,7 @@ namespace CoveredLot.Core.Tests
             new RecordingAttemptLog(),
             new RecordingOfferBook(),
             new FixedAnalyst(SpareCanStillWin),
-            Desks.None.With(new InsightDesk(_books)));
+            others.With(new InsightDesk(_books)));
 
         private static int ChargesAfterWinning(Navigator navigator, int index)
         {

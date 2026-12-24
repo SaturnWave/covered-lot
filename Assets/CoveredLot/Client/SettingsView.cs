@@ -246,7 +246,7 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The row of a plate under the settings: the owner's list's bar and raised plate, which Test data's plate was on
-        /// before Q170, and which the privacy notice's plate takes in the closed test's release build (Q200).
+        /// before Q170, and which the privacy notice's plate takes in a release build (Q200).
         /// </summary>
         private static VisualElement PlateRow(string words, Action pressed)
         {

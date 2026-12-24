@@ -1,0 +1,116 @@
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using CoveredLot.Client;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Saves;
+using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
+using CoveredLot.Core.Testing;
+using CoveredLot.Tests.Support;
+using NUnit.Framework;
+using PuzzleCore;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace CoveredLot.Tests.EditMode
+{
+    /// <summary>
+    /// The start of a release build, the version the store gives everyone (P15 item 9): a new install opens on the campaign's
+    /// home at Level 1, with nothing to type and nothing answered in the player's name; what the player changes is there at the
+    /// next start; the game has its levels alone, for now; and a save it cannot play on from is put aside, where the ones put
+    /// aside before it stay.
+    /// </summary>
+    [HostileCulture]
+    public sealed class StoreStartTests
+    {
+        private const string Version = "0.2.0";
+
+        private string _folder = string.Empty;
+
+        [SetUp]
+        public void MakeAFolderOfItsOwn()
+        {
+            _folder = Path.Combine(Path.GetTempPath(), "covered-lot-store-start-" + System.Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(_folder);
+        }
+
+        [TearDown]
+        public void DeleteTheFolder()
+        {
+            if (Directory.Exists(_folder))
+            {
+                Directory.Delete(_folder, recursive: true);
+            }
+        }
+
+        [Test]
+        public void A_new_install_opens_on_the_campaign_s_home_with_nothing_to_type_or_to_answer()
+        {
+            PlayDataKeeper playData = PlayDataKeeper.Open(_folder, Version);
+
+            AppScreen.Home home = HomeOf(StoreStart.NavigatorIn(_folder, playData, new FailAnalystOnAWorker()));
+
+            Assert.That(home.Levels, Is.EqualTo(1083), "the campaign's levels");
+            Assert.That(home.Next, Is.EqualTo(Option.Some(new LevelNumber(1))), "the next level");
+            Assert.That(playData.Consent.HasValue, Is.False, "whether the game has answered for the player");
+            Assert.That(File.Exists(SavePath), Is.False, "whether there is a save before the player has done anything");
+        }
+
+        [Test]
+        public void What_the_player_changed_is_there_at_the_next_start()
+        {
+            Navigator first = Started();
+            first.ChangeSettings(first.Settings.WithSlideBy(SlideBy.Tap));
+
+            Assert.That(Started().Settings.SlideBy, Is.EqualTo(SlideBy.Tap));
+        }
+
+        /// <summary>The commit that opens the store, the ads and the online pages to every player opens these with them.</summary>
+        [Test]
+        public void The_game_has_its_levels_alone()
+        {
+            TestSave pastLevel20 = Enumerable.Range(1, 30).Aggregate(
+                TestSave.Of(new TestPlayer.StorePlayer(), new LevelNumber(31)), (save, level) => save.WithLevelWon(new LevelNumber(level), StarRating.Three));
+            new CampaignSaves(new FileCampaignSave(_folder), new ResourcesLevelTexts()).Write(pastLevel20);
+
+            Navigator navigator = Started();
+            AppScreen.Home home = HomeOf(navigator);
+            navigator.Play();
+
+            Assert.That(home.Next, Is.EqualTo(Option.Some(new LevelNumber(31))), "the next level");
+            Assert.That(home.DailyTicket.HasValue, Is.False, "whether the Daily Lot is open");
+            Assert.That(home.DuelTicket.HasValue, Is.False, "whether the duels are open");
+            Assert.That(home.ShopPlate.HasValue, Is.False, "whether the shop is open");
+            Assert.That(navigator.LivesNow().HasValue, Is.False, "whether lives count");
+            Assert.That(navigator.Stats.HasValue, Is.False, "whether there are stats");
+            Assert.That(navigator.HasInsight, Is.False, "whether there is Insight");
+        }
+
+        [Test]
+        public void Each_save_the_game_cannot_play_on_from_has_a_place_of_its_own_and_past_the_fifth_the_last_makes_way()
+        {
+            foreach (string text in new[] { "one", "two", "three", "four", "five", "six" })
+            {
+                File.WriteAllText(SavePath, text);
+                LogAssert.Expect(LogType.Warning, new Regex("cannot play on from the campaign's save"));
+
+                Assert.That(HomeOf(Started()).Next, Is.EqualTo(Option.Some(new LevelNumber(1))), "the next level over the save " + text);
+                Assert.That(File.Exists(SavePath), Is.False, "whether the save " + text + " is still in the game's way");
+            }
+
+            Assert.That(
+                Directory.GetFiles(_folder, FileCampaignSave.FileName + ".*").OrderBy(path => path, System.StringComparer.Ordinal).Select(File.ReadAllText),
+                Is.EqualTo(new[] { "one", "two", "three", "four", "six" }),
+                "the saves put aside, by their names");
+        }
+
+        private string SavePath => Path.Combine(_folder, FileCampaignSave.FileName);
+
+        private Navigator Started() => StoreStart.NavigatorIn(_folder, PlayDataKeeper.Open(_folder, Version), new FailAnalystOnAWorker());
+
+        private static AppScreen.Home HomeOf(Navigator navigator) =>
+            navigator.Screen is AppScreen.Home home ? home : throw new AssertionException("The game does not show its home but " + navigator.Screen.GetType().Name + ".");
+    }
+}

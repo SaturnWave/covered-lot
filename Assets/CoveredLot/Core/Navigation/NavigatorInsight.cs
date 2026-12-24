@@ -13,8 +13,9 @@ namespace CoveredLot.Core.Navigation
     /// <summary>
     /// The navigator's Insight (P12 item 4; Q28, Q42, Q93, Q105, Q124): it lifts one cover of a campaign level, once a level,
     /// and the level keeps that cover open in its every new session. The desk counts the player's charges
-    /// (<see cref="InsightDesk"/>), which they have once they are taught Insight; without the desk, as the greybox plays, the
-    /// owner has it on every level for nothing. A tester has none, and no one has it in a try at the Daily Lot or in a duel.
+    /// (<see cref="InsightDesk"/>), which they have once they are taught Insight; without the desk the owner has it on every
+    /// level for nothing, and a player who plays in order none. A tester has none either way, and no one has it in a try at
+    /// the Daily Lot or in a duel.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -33,15 +34,15 @@ namespace CoveredLot.Core.Navigation
         /// <summary>Whether the player has failed on a covered level since the game started, which makes the teaching due.</summary>
         private bool _failedUnderCovers;
 
-        /// <summary>The player's Insight charges and covers, where they count: in the test build for the owner alone (Q93).</summary>
-        private Option<InsightDesk> OpenInsight => IsOwner ? _insight : Option.None<InsightDesk>();
+        /// <summary>The player's Insight charges and covers, where they count: not for a tester (Q93).</summary>
+        private Option<InsightDesk> OpenInsight => HasMoreThanLevels ? _insight : Option.None<InsightDesk>();
 
         /// <summary>
         /// Whether the player has Insight at all: once they have been taught it, or with no desk the owner, as the debug grant,
         /// and a navigator made over a catalogue; testers get none (Q93). No one has it in a try at the Daily Lot or in a
         /// duel, where nothing helps the player (K7).
         /// </summary>
-        public bool HasInsight => !PlaysInOrder && !PlaysATry && (!OpenInsight.TryGet(out InsightDesk? desk) || desk.Charges.HasValue);
+        public bool HasInsight => !PlaysATry && (OpenInsight.TryGet(out InsightDesk? desk) ? desk.Charges.HasValue : !PlaysInOrder);
 
         /// <summary>The charges the player holds, 0 to 3; None before they are taught Insight, and with no desk to count them.</summary>
         public Option<int> InsightCharges => OpenInsight.TryGet(out InsightDesk? desk) ? desk.Charges : Option.None<int>();

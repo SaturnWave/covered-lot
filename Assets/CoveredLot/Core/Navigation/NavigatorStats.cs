@@ -11,11 +11,11 @@ namespace CoveredLot.Core.Navigation
     public sealed partial class Navigator
     {
         /// <summary>
-        /// The player's stats, from the first level they win on: a plate in SETTINGS leads to them. In the test build they are
-        /// the owner's alone, as the Daily Lot and the Insight charges they tell of are.
+        /// The player's stats, from the first level they win on: a plate in SETTINGS leads to them. They come with the Daily
+        /// Lot, of which they say when it opens and then its days: a tester has none, nor has a game made without it.
         /// </summary>
         public Option<PlayerStats> Stats =>
-            IsOwner && _stars.HighestWon.HasValue
+            HasMoreThanLevels && _daily.HasValue && _stars.HighestWon.HasValue
                 ? Option.Some(new PlayerStats(_stars, CoveredLevelsWon(), DailyStatsNow()))
                 : Option.None<PlayerStats>();
 

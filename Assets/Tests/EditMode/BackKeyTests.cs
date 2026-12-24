@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using CoveredLot.Client;
-using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;

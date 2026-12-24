@@ -48,7 +48,7 @@ namespace CoveredLot.Core
         /// <summary>The heading of Test data's bar, and the plate that opens it on the home screen and the level list.</summary>
         public const string TestData = "Test data";
 
-        /// <summary>The plate under the settings that opens the privacy notice in the closed test's release build (Q200).</summary>
+        /// <summary>The plate under the settings that opens the privacy notice in a release build (Q200).</summary>
         public const string PrivacyPolicy = "Privacy policy";
 
         /// <summary>The answer that starts the play data.</summary>

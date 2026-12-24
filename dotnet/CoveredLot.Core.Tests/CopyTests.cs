@@ -30,7 +30,7 @@ namespace CoveredLot.Core.Tests
         /// <summary>
         /// Copy's public string constants: the game's title, the problem screen's sentence, thirteen buttons, five headings, the
         /// smoke test's first line, the par-path replay's first line, the first launch's prompt and wrong-code line, the home
-        /// screen's line once the test is done, and the status line while a cover is picked for Insight; and the design's
+        /// screen's line once the test is done and once the campaign is, and the status line while a cover is picked for Insight; and the design's
         /// fourteen words (Covered Lot v2): the title's two words, the ticket's heading and number, the levels' heading, the
         /// plate's kicker, the ledger's caption, the three booster captions, the Mark button's name, the PAR flag, the drag
         /// hint and the prompt while Mark is on, the bump's toast (once internal) and the tag of the rules' picture; and the
@@ -46,7 +46,7 @@ namespace CoveredLot.Core.Tests
         /// Insight's five (Q105, InsightCopy); and the stats' thirteen (Q101, StatsCopy). The four blanks are properties, as a
         /// release build fills them (P12-8).
         /// </summary>
-        private const int PublicStringConstants = 359;
+        private const int PublicStringConstants = 360;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {
@@ -83,6 +83,14 @@ namespace CoveredLot.Core.Tests
         public void The_problem_screen_tells_players_exactly_that_some_levels_could_not_be_loaded()
         {
             Assert.Equal("Some levels could not be loaded.", Copy.LevelsNotLoaded);
+        }
+
+        [Fact]
+        public void The_home_s_note_after_the_last_level_is_the_pack_s()
+        {
+            Assert.Equal("You have played every level. Thank you for testing!", Copy.AllPlayedNote(ShippedPack.FormA));
+            Assert.Equal(Copy.AllPlayedNote(ShippedPack.FormA), Copy.AllPlayedNote(ShippedPack.FormB));
+            Assert.Equal("You have played every level. An update may bring more.", Copy.AllPlayedNote(ShippedPack.Campaign));
         }
 
         [Fact]

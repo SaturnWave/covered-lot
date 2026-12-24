@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Text;
 using CoveredLot.Core.Catalogue;
 using PuzzleCore;
 
@@ -42,33 +40,6 @@ namespace CoveredLot.Core.Testing
                 && IsOfTheAlphabet(text)
                 && text[Length - 1] == CheckCharacterOf(text.Substring(0, Length - 1));
             return isWellFormed ? Option.Some(new TesterCode(text)) : Option.None<TesterCode>();
-        }
-
-        /// <summary>
-        /// A new code from five places in the alphabet, each from 0 to 30, and their check character: the code a release
-        /// build of the closed test makes for a new install, where no invitation hands one out (Q200). The first place picks
-        /// the form, as in any code.
-        /// </summary>
-        public static TesterCode Made(IReadOnlyList<int> places)
-        {
-            if (places.Count != Length - 1)
-            {
-                throw new ArgumentException("A code is made from five places in the alphabet.", nameof(places));
-            }
-
-            var payload = new StringBuilder(Length);
-            foreach (int place in places)
-            {
-                if (place < 0 || place >= Alphabet.Length)
-                {
-                    throw new ArgumentOutOfRangeException(nameof(places), "A place in the alphabet is from 0 to 30.");
-                }
-
-                payload.Append(Alphabet[place]);
-            }
-
-            string text = payload.ToString();
-            return new TesterCode(text + CheckCharacterOf(text));
         }
 
         /// <summary>

@@ -1,7 +1,5 @@
-using System;
 using System.Globalization;
 using CoveredLot.Core.Catalogue;
-using CoveredLot.Core.Daily;
 using CoveredLot.Core.Insights;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
@@ -9,17 +7,16 @@ using CoveredLot.Core.Stats;
 using CoveredLot.Core.Testing;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
-using SharedClient;
 using Xunit;
 using Xunit.Sdk;
 
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The player's stats through the navigator (Q101): in the test build the owner's alone, from the first level they win on.
-    /// A level passed counts once, by its best win, and stays counted when an update has taken it off the map (Q166). The
-    /// covered ones need a desk that keeps the covers Insight lifted, which NavigatorInsightChargesTests holds, and the Daily
-    /// Lot's days come with the lot itself, at level 20's win.
+    /// The player's stats through the navigator (Q101): from the first level they win on, in a game that has the Daily Lot, of
+    /// which they tell; a tester has none. A level passed counts once, by its best win, and stays counted when an update has
+    /// taken it off the map (Q166). The covered ones need a desk that keeps the covers Insight lifted, which
+    /// NavigatorInsightChargesTests holds, and the Daily Lot's days come with the lot itself, at level 20's win.
     /// </summary>
     public sealed class NavigatorStatsTests
     {
@@ -42,6 +39,8 @@ namespace CoveredLot.Core.Tests
             Assert.False(tester.Stats.HasValue);
             Assert.False(before);
             Assert.Equal((1, 3), (StatsOf(owner).LevelsPassed, StatsOf(owner).Stars));
+            Assert.False(Started(OwnerWith("3"), Desks.None).Stats.HasValue);
+            Assert.True(Started(TestSave.Of(new TestPlayer.StorePlayer(), new LevelNumber(2)).WithLevelWon(new LevelNumber(1), StarRating.Three)).Stats.HasValue);
         }
 
         [Fact]
@@ -73,7 +72,7 @@ namespace CoveredLot.Core.Tests
         public void The_covered_levels_count_from_the_first_one_won_where_a_desk_keeps_their_covers()
         {
             var insight = new InsightDesk(new MemoryInsightBooks());
-            Navigator navigator = Started(OwnerWith(UpToTheFirstCovered.Substring(1)), Desks.None.With(insight));
+            Navigator navigator = Started(OwnerWith(UpToTheFirstCovered.Substring(1)), TheDailyLot.With(insight));
             bool before = StatsOf(navigator).Covered.HasValue;
             Win(navigator, level: UpToTheFirstCovered.Length);
             CoveredWins covered = Held(StatsOf(navigator).Covered);
@@ -86,7 +85,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void The_Daily_Lot_is_said_to_open_at_level_20_until_it_is_won()
         {
-            Navigator navigator = Started(OwnerWith(new string('3', 19)), Desks.None.With(DailyDeskOfAPlayerNewToIt()));
+            Navigator navigator = Started(OwnerWith(new string('3', 19)));
             DailyStats before = StatsOf(navigator).Daily;
             Win(navigator, level: 20);
 
@@ -114,12 +113,6 @@ namespace CoveredLot.Core.Tests
         private static T Held<T>(Option<T> value)
             where T : class => value.TryGet(out T? held) ? held : throw new XunitException("There is none.");
 
-        private static DailyDesk DailyDeskOfAPlayerNewToIt()
-        {
-            var noon = new DateTimeOffset(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
-            return new DailyDesk(new MemoryDailyBooks(), new ModuleDailyServer(noon) { IsOffline = true }, () => new UtcInstant(noon.ToUnixTimeSeconds()), new ManualClock(0));
-        }
-
         /// <summary>Plays the level at par from the owner's list.</summary>
         private static void Win(Navigator navigator, int level)
         {
@@ -127,7 +120,9 @@ namespace CoveredLot.Core.Tests
             LotPlays.WinAtPar(Held(navigator.Screen.SessionInPlay));
         }
 
-        private static Navigator Started(TestSave save) => Started(save, Desks.None);
+        private static Desks TheDailyLot => Desks.None.With(KeptDailyBooks.DeskOfAPlayerNewToIt());
+
+        private static Navigator Started(TestSave save) => Started(save, TheDailyLot);
 
         private static Navigator Started(TestSave save, Desks desks) => new(
             new MemorySaves(save),

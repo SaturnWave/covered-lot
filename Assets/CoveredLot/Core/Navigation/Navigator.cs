@@ -37,6 +37,8 @@ namespace CoveredLot.Core.Navigation
     /// it, and winning it opens the one after: the save keeps the new next level at once, and the win card's Next level
     /// plays it. A level they have passed plays again, from its cell on the home screen or with Play again after its win
     /// (Q212). A tester has no level list, and leaving a level goes home.</description></item>
+    /// <item><description>A player of the store's version plays the campaign in the same order from the first launch on, with no
+    /// code to type (P15 item 9), but only a win opens their next level (Q126).</description></item>
     /// <item><description>The owner, and a navigator made over a catalogue, play freely: the level list, Open, Next, Again
     /// (the win card's Play again, the fail card's Retry and the top bar's Restart) and BackToList; the owner also switches
     /// between the packs, and the save keeps a pack only once its catalogue has loaded. The owner starts on the home screen
@@ -59,7 +61,7 @@ namespace CoveredLot.Core.Navigation
     /// level won before only for the stars it adds (Q125), and ends the player's first game. The player may give the level
     /// up, in play or on its fail (P12 item 6,
     /// <see cref="Concede"/>): the attempt ends as a concede, with no offer shown; a tester's next level opens as on a win
-    /// (Q88), but with no gold and the first game going on (Q97). The player's settings (P12 item 11) come from the save and
+    /// (Q88), but with no gold and the first game going on (Q97), and nobody else's does (Q126). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
     /// starts again from Level 1 of a new pack, or the owner switching packs, keeps theirs. The screens of the Daily Lot, the
     /// league, the duels and the shop, the player's lives and Insight, the ads between levels and the player's account online are
@@ -89,7 +91,10 @@ namespace CoveredLot.Core.Navigation
         /// <summary>Who plays; None for a navigator made over a catalogue, and on the code screen.</summary>
         private Option<TestPlayer> _player;
 
-        /// <summary>The next level a tester plays, from the save; the owner's is kept but not used: their home screen plays the first level they have not won.</summary>
+        /// <summary>
+        /// The next level of a player who plays in order, from the save; the owner's is kept but not used: their home screen
+        /// plays the first level they have not won.
+        /// </summary>
         private LevelNumber _next = new(1);
 
         /// <summary>
@@ -112,7 +117,7 @@ namespace CoveredLot.Core.Navigation
         /// <summary>Who works out a fail screen's facts (P12 item 5).</summary>
         private readonly IFailAnalyst _analyst;
 
-        /// <summary>Whether a fail screen may offer a rewarded ad: simulated, or none in the closed test's release build (Q200).</summary>
+        /// <summary>Whether a fail screen may offer a rewarded ad: simulated, or none in a release build (Q200).</summary>
         private readonly RewardedAds _ads;
 
         /// <summary>The player's test gold, from the save (P12 item 5); a navigator made over a catalogue starts with none and keeps it in memory.</summary>
@@ -397,13 +402,16 @@ namespace CoveredLot.Core.Navigation
         /// <summary>Who plays: None for a navigator made over a catalogue, and on the code screen.</summary>
         public Option<TestPlayer> Player => _player;
 
-        /// <summary>Whether a level opens only once the one before it is won or given up: a tester's do, who has no level list.</summary>
-        public bool PlaysInOrder => _player.TryGet(out TestPlayer? player) && player is TestPlayer.Tester;
+        /// <summary>
+        /// Whether a level opens only once the one before it is won: a store player's do and a tester's, for whom giving that
+        /// one up opens it too (Q88). Neither has a level list.
+        /// </summary>
+        public bool PlaysInOrder => _player.TryGet(out TestPlayer? player) && player is TestPlayer.Tester or TestPlayer.StorePlayer;
 
         /// <summary>
-        /// Whether leaving the level in play goes to the home screen rather than the level list: a tester's always does, and
-        /// the owner's when they came from the home screen (Q179). The play screen's ways out read Home then, and Levels
-        /// otherwise.
+        /// Whether leaving the level in play goes to the home screen rather than the level list: always for a player who plays
+        /// in order, and for the owner when they came from the home screen (Q179). The play screen's ways out read Home then,
+        /// and Levels otherwise.
         /// </summary>
         public bool LeavesHome => PlaysInOrder || (IsOwner && _ownerFromHome);
 
@@ -422,8 +430,18 @@ namespace CoveredLot.Core.Navigation
         private bool IsOwner => _player.TryGet(out TestPlayer? player) && player is TestPlayer.Owner;
 
         /// <summary>
-        /// Whether Next would play an entry: a level is in play and another entry follows it; for a tester, only once the
-        /// level in play is won. The win card offers Next level only then.
+        /// Whether the game has more for the player than its levels, as far as it was made with the desks for it: their lives,
+        /// Insight, stats and shop, the Daily Lot, the duels and the ads between levels. A tester has none of it: the greybox
+        /// test is of the levels, and what its testers were told of their play data does not cover what these send.
+        /// </summary>
+        private bool HasMoreThanLevels => _player.TryGet(out TestPlayer? player) && player is TestPlayer.Owner or TestPlayer.StorePlayer;
+
+        /// <summary>Whether giving the next level up opens the one after it: in the greybox test (Q88), while in the game only a win does (Q126).</summary>
+        private bool GivingUpOpensTheNext => _player.TryGet(out TestPlayer? player) && player is TestPlayer.Tester;
+
+        /// <summary>
+        /// Whether Next would play an entry: a level is in play and another entry follows it; for a player who plays in order,
+        /// only once the level in play is won. The win card offers Next level only then.
         /// </summary>
         public bool HasNext => Screen is AppScreen.Playing playing && IsEntry(playing.Index + 1) && (!PlaysInOrder || IsWon(playing));
 
@@ -541,7 +559,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Plays the entry after the one in play, with a new session, and returns its screen. None, with nothing changed,
-        /// after the last entry and when no level is in play; for a tester, also before the level in play is won. None, too,
+        /// after the last entry and when no level is in play; for a player in order, also before that level is won. None, too,
         /// when a player who came from home holds no life for that level: the home screen then shows, with the card that says
         /// so (<see cref="LivesCardNow"/>).
         /// </summary>
@@ -599,14 +617,14 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// What <see cref="Concede"/> would do to a tester's next level (Q88): on their next level it opens the one after,
-        /// or on the last ends the test; for the owner, a level that is not the tester's next, or one that cannot be given
+        /// or on the last ends the test; for anybody else, a level that is not the tester's next, or one that cannot be given
         /// up, nothing. The leave card's line tells a tester which.
         /// </summary>
         public ConcedeNext ConcedeNext
         {
             get
             {
-                if (!CanConcede || !PlaysInOrder || !(Screen is AppScreen.Playing playing) || playing.Index != _next.Value)
+                if (!CanConcede || !GivingUpOpensTheNext || !(Screen is AppScreen.Playing playing) || playing.Index != _next.Value)
                 {
                     return ConcedeNext.Unchanged;
                 }
@@ -630,7 +648,7 @@ namespace CoveredLot.Core.Navigation
                 return false;
             }
 
-            if (PlaysInOrder && playing.Index == _next.Value)
+            if (GivingUpOpensTheNext && playing.Index == _next.Value)
             {
                 _next = new LevelNumber(playing.Index + 1);
                 KeepSave();
@@ -729,8 +747,8 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// The player's home screen: a tester's next level, or the first level the owner has not won (Q179), None once past
-        /// the last; Level 1 for its attract lot; and today's Daily Lot, the player's league, their duels and the shop, once
+        /// The player's home screen: the next level of one who plays in order, or the first the owner has not won (Q179), None
+        /// once past the last; Level 1 for its attract lot; and today's Daily Lot, the player's league, their duels and the shop, once
         /// they are open to them.
         /// </summary>
         private AppScreen.Home HomeScreen()
@@ -745,8 +763,8 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Keeps a win of the session's level at this index, Level 1 to N: the test gold it pays, the level's stars when they
-        /// are the most of its wins, the player's first game over, and for a tester whose next level it is, the level after
-        /// it next; the save keeps them at once, with one write. Then it counts toward Insight and the ads between levels.
+        /// are the most of its wins, the player's first game over, and for a player in order whose next level it is, the level
+        /// after it next; the save keeps them at once, with one write. Then it counts toward Insight and the ads between levels.
         /// The Example, the owner's, is no level of a form: its win pays nothing and changes nothing kept. Returns the win
         /// with what it gave.
         /// </summary>
@@ -761,7 +779,7 @@ namespace CoveredLot.Core.Navigation
             Option<StarRating> before = _stars.Of(level);
 
             // Level 20's own win still belongs to the onboarding (Q124): the stage is the one the level was played in.
-            OnboardingStage onboarding = HasWonLevel20 ? OnboardingStage.Completed : OnboardingStage.InProgress;
+            OnboardingStage onboarding = IsPastLevel20 ? OnboardingStage.Completed : OnboardingStage.InProgress;
             Gold paid = TestGold.ForWin(session.Entry, rating, before);
             _gold = new Gold(_gold.Value + paid.Value);
             _stars = _stars.Won(level, rating);
@@ -784,7 +802,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The session's attempt at this index ended at a tap, while the session is the one on screen (a session the screen
-        /// has left is no longer the navigator's): a win pays its gold and moves a tester's next level on, and the log hears
+        /// has left is no longer the navigator's): a win pays its gold and may move the next level on, and the log hears
         /// how it ended; a fail takes its life, if it costs one (<see cref="AttemptFailed"/>), may make Insight's teaching due
         /// (<see cref="FailedOn"/>), and waits for its facts (<see cref="FailFacts"/>), which decide whether it may go on.
         /// </summary>

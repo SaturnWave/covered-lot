@@ -26,15 +26,14 @@ namespace CoveredLot.Client
     /// <summary>
     /// The game's one MonoBehaviour and its composition root (design sections 6 and 8.5). It sits on the Main scene's
     /// Game object next to the UIDocument and finds that document itself, so it has no serialized reference fields. In
-    /// Awake it makes the navigator over the install's save (<see cref="FileTestSaves"/>, in
-    /// Application.persistentDataPath), the forms' catalogues, loaded through ResourcesLevelTexts when the navigator
-    /// asks, and the owner's code: it starts on the first launch's code screen without a save (P12); with one, on the
-    /// home screen of the save's form, a tester's or the owner's (Q179), or on the problem screen when that catalogue
-    /// did not load. A release build passes the code screen and the consent screen at once
-    /// (<see cref="ClosedTestStart"/>, Q200); its screens show no tester code, and its fail screens no rewarded ad. It
-    /// builds the screens once, with the development line and the culture button only in a development build
-    /// (Debug.isDebugBuild), which also replays the engine's golden records once and logs the result
-    /// (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
+    /// Awake it makes the navigator, which loads its packs' catalogues through ResourcesLevelTexts when it asks for them. A
+    /// release build's plays the campaign, its levels alone, from a save of its own (<see cref="StoreStart"/>). A
+    /// development build's is the greybox test's, with the install's save (<see cref="FileTestSaves"/>, in
+    /// Application.persistentDataPath) and the owner's code: it starts on the first launch's code screen without a save
+    /// (P12); with one, on the home screen of the save's form, a tester's or the owner's (Q179), or on the problem screen
+    /// when that catalogue did not load. This object builds the screens once, with the development line and the culture
+    /// button only in a development build (Debug.isDebugBuild), which also replays the engine's golden records once and
+    /// logs the result (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
     /// (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the document's root, its safe-area padding
     /// current, the development line told of each change of the display and the debug overlay of each fail's reading
     /// once it is done (P12 item 10), the screen awake while a level or a try is in play, and Android's Back followed
@@ -141,31 +140,10 @@ namespace CoveredLot.Client
             _analyst = analyst;
             Option<TestStore> testStore = TestStoreFor(build);
             Option<TestAds> testAds = TestAdsFor(build);
-            Desks desks = OnlineDesksIn(folder, playData)
-                .With(new ShopDesk(new FileShopBooks(folder), StoreOver(testStore), MoneyPurchases.On, PhoneClock.Now))
-                .With(new LivesDesk(new FileLivesBooks(folder), PhoneClock.Now))
-                .With(new InsightDesk(new FileInsightBooks(folder)));
-            if (testAds.TryGet(out TestAds? ads))
-            {
-                desks = desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now));
-            }
-
-            var navigator = new Navigator(
-                new FileTestSaves(folder),
-                pack => LevelCatalogue.Load(new ResourcesLevelTexts(), pack),
-                OwnerCode.Shipped,
-                playData.Clock,
-                playData,
-                playData.Offers,
-                analyst,
-                desks,
-                build == BuildKind.Release ? RewardedAds.None : RewardedAds.Simulated);
+            Navigator navigator = build == BuildKind.Release
+                ? StoreStart.NavigatorIn(folder, playData, analyst)
+                : TestNavigatorIn(folder, playData, analyst, testStore, testAds);
             _navigator = navigator;
-            if (build == BuildKind.Release)
-            {
-                ClosedTestStart.Settle(navigator, playData);
-            }
-
             _screens = new DocumentScreens(document, navigator, build, playData, testStore, testAds);
             if (SaveFolderForTests is null)
             {
@@ -182,6 +160,30 @@ namespace CoveredLot.Client
                     Run(run);
                 }
             }
+        }
+
+        /// <summary>A development build's navigator, the greybox test's, over the save in the folder, with all the game has for its owner.</summary>
+        private Navigator TestNavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, Option<TestStore> testStore, Option<TestAds> testAds)
+        {
+            Desks desks = OnlineDesksIn(folder, playData)
+                .With(new ShopDesk(new FileShopBooks(folder), StoreOver(testStore), MoneyPurchases.On, PhoneClock.Now))
+                .With(new LivesDesk(new FileLivesBooks(folder), PhoneClock.Now))
+                .With(new InsightDesk(new FileInsightBooks(folder)));
+            if (testAds.TryGet(out TestAds? ads))
+            {
+                desks = desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now));
+            }
+
+            return new Navigator(
+                new FileTestSaves(folder),
+                pack => LevelCatalogue.Load(new ResourcesLevelTexts(), pack),
+                OwnerCode.Shipped,
+                playData.Clock,
+                playData,
+                playData.Offers,
+                analyst,
+                desks,
+                RewardedAds.Simulated);
         }
 
         /// <summary>

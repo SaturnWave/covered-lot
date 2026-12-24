@@ -32,10 +32,10 @@ namespace CoveredLot.Core.Navigation
         private Option<LevelNumber> _waiting;
 
         /// <summary>
-        /// The player's lives once they count: from level 20's win on. In the test build they are the owner's alone, as the
-        /// Daily Lot is, which is one of the ways out for a player who holds none.
+        /// The player's lives once they count: from level 20's win on. A tester has none, as they have no Daily Lot, which is
+        /// one of the ways out for a player who holds none.
         /// </summary>
-        private Option<LivesDesk> OpenLives => IsOwner && HasWonLevel20 ? _lives : Option.None<LivesDesk>();
+        private Option<LivesDesk> OpenLives => HasMoreThanLevels && IsPastLevel20 ? _lives : Option.None<LivesDesk>();
 
         /// <summary>The player's lives now; None before they count.</summary>
         public Option<LivesInShort> LivesNow() => OpenLives.TryGet(out LivesDesk? desk) ? Option.Some(desk.InShort()) : Option.None<LivesInShort>();

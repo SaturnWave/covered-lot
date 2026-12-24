@@ -6,11 +6,12 @@ This repository holds the game's Unity client. The rules engine it uses lives in
 [SaturnWave/puzzle-engine](https://github.com/SaturnWave/puzzle-engine) and is copied
 into the Unity project as DLLs.
 
-Status: pre-production. The client has a simple, playable UI for P12's greybox test: a code screen
-at the first launch, a tester's home screen that plays the levels of the tester's form in order, the
-owner's home screen, whose LEVELS plate opens their level list of any pack, the rules, the board,
-the bays, the covers, the tags and the ledger, and a win or fail card. It has no money, offers or
-meta, and its look is a placeholder until the designs arrive.
+Status: in development. A release build plays the campaign's 1,083 levels in order. The rest of the
+game is in the development build so far: the Daily Lot with its league and the duels, which play on
+the game's server, the lives, Insight, the stats, the shop and the ads. That build is also the
+greybox test it began as (P12): a code screen at the first launch, a tester's home screen that plays
+the levels of the tester's form in order, and the owner's, whose LEVELS plate opens their level list
+of any pack.
 
 ## The engine and the levels
 
@@ -137,17 +138,27 @@ units follow its window (`PanelScale`): every window holds that 360 x 800 phone 
 least the room of the one its shape was drawn in, so a narrower tablet or foldable shows the same
 page smaller, never cut off. A longer or wider display adds room around it: the lot takes the largest
 cells that fit the column's width and the room the rest of the play screen leaves (`LotGeometry`),
-on a phone the full width. The game ships the two forms of P12's greybox test, and at its first launch, with no
-save, it opens on the code screen: COVERED LOT, a ticket ("Type the tester code from your
-invitation.") whose six cells show the code as it is typed, and START. A tester's code is six
+on a phone the full width.
+
+A release build plays the campaign (`StoreStart`, P15 item 9). It opens on the home screen at once,
+at Level 1 for a new player, with no code to type and nothing asked, as it sends nothing. Its player
+goes through the levels in order as a tester does below, but only a win opens the next one (Q126),
+and after the last the home screen reads "You have played every level. An update may bring more."
+It has the levels alone: the lives, Insight, the stats, the shop, the Daily Lot, its league, the
+duels and the ads open in it together, once the store, the ad network and the consent are in the
+game.
+
+A development build is the greybox test's (P12), whose two forms the game ships too. At its first
+launch, with no save, it opens on the code screen: COVERED LOT, a ticket ("Type the tester code from
+your invitation.") whose six cells show the code as it is typed, and START. A tester's code is six
 characters of `23456789ABCDEFGHJKMNPQRSTUVWXYZ`, the last a check character that catches any one
-wrong character and any swap of two neighbours; it reads in any case, without the spaces, dashes
-and invisible characters typed or pasted with it, and the place of its first character in that
-alphabet picks the tester's form, A when even and B when odd. The owner's code, of which the
-repository holds only the SHA-256 (`OwnerCode`), opens form A. Anything else shows "That is not a
-tester code. Check it and try again." on the ticket and asks again, until the code is edited. The
-field takes more than six characters, as the owner's code is longer: past six the cells show the
-last six, so a key pressed twice shows. A code keeps the install's save and opens its form.
+wrong character and any swap of two neighbours; it reads in any case, without the spaces, dashes and
+invisible characters typed or pasted with it, and the place of its first character in that alphabet
+picks the tester's form, A when even and B when odd. The owner's code, of which the repository holds
+only the SHA-256 (`OwnerCode`), opens form A. Anything else shows "That is not a tester code. Check
+it and try again." on the ticket and asks again, until the code is edited. The field takes more than
+six characters, as the owner's code is longer: past six the cells show the last six, so a key
+pressed twice shows. A code keeps the install's save and opens its form.
 
 A tester plays the form's levels in order and has no level list. The home screen shows the
 tester's code and form, COVERED beside the red LOT plate, which nudges forward every few
@@ -247,6 +258,15 @@ the game no longer ships starts its player again from Level 1 of the shipped one
 file that does not read as a save is logged as a warning and one that cannot be read as an error,
 and the game starts on the code screen; a save that cannot be written is logged as an error, and the
 game goes on without it.
+
+A release build keeps the campaign's save (`CampaignSave`, P15 item 9) in the same folder and the
+same way, in `covered-lot-save.json`: the pack's id and the version of it the player played on, the
+next level and the stars of those won, by their slots in the pack, the wins an update has left
+without a slot, the gold, the onboarding's state and the settings. `CampaignSaves` gives the
+navigator the levels by the numbers the player sees. As the game starts, it carries a save of an
+earlier version of the pack through the engine's maps (Q120) and keeps it so. A save the game cannot
+play on from is never written over: it is renamed, `.unread-1` to `.unread-5` after its name
+(`FileCampaignSave`), a warning says why, and the player starts at Level 1.
 
 A development build, and Play mode in the editor, replays the engine's golden records once at start
 (EngineSmokeTest) and logs one line, `EngineSmokeTest: 3 of 3 golden records replay as the engine pins them`, or an error
@@ -670,7 +690,7 @@ star twice (`DailyGold`, Q227); the day's book keeps the best later try beside t
 ### The lives
 
 From Level 20's win on the home counts the player's lives beside their gold (Q102, Q223;
-`Core/Lives`), in the test build the owner's alone, as the Daily Lot is. A player holds 6 at most,
+`Core/Lives`), so far in the development build alone, for its owner. A player holds 6 at most,
 and one comes back every 30 minutes, also while the game is closed. A Campaign attempt at a level
 not won yet takes one at its first fail, before anything else happens; retries, restarts, giving up,
 passed levels, the Daily Lot and the duels take none, and the fail card says nothing of it. With no
@@ -690,11 +710,11 @@ the next. It keeps the level begun last by its id, not its number, which an upda
 ### Insight
 
 The player learns what Insight does when it can first help them (Q105, Q124;
-`Navigator.IsInsightDue`), in the test build the owner alone: over a covered level in play once they
-have stalled on it for 20 seconds or failed on a covered level before, and otherwise on the first
-covered level from Level 27 on. The game looks each frame (`PlayView.EachFrame`), and once the lot
-lies still with nothing open over it the card comes (`InsightCardPicture`, `InsightCardView`), never
-over the fail screen. It shows a piece half out from under its tarp (`HalfCoveredFigure`) and
+`Navigator.IsInsightDue`), so far the development build's owner: over a covered level in play once
+they have stalled on it for 20 seconds or failed on a covered level before, and otherwise on the
+first covered level from Level 27 on. The game looks each frame (`PlayView.EachFrame`), and once the
+lot lies still with nothing open over it the card comes (`InsightCardPicture`, `InsightCardView`),
+never over the fail screen. It shows a piece half out from under its tarp (`HalfCoveredFigure`) and
 offers TRY IT and NOT NOW, which Android's Back does too. INSIGHT itself, lit over the dim, already
 counts the player's first three charges and does what TRY IT does. The card comes once, and the play
 clock stands still under it, as under the rules.
@@ -713,17 +733,17 @@ another board (Q120), its covers are all down and its Insight can be used again.
 ### The stats
 
 From the first level won on, STATS in the settings' bar leads to the player's record (Q101;
-`Navigator.Stats`, `Core/Stats`), in the test build the owner's alone, and Back leads to the
-settings again. Nothing is kept for it: it is counted from what the game keeps anyway as the page
-opens, so it agrees with the level list and the Daily Lot's page, and a level that an update took
-off the map stays in it (Q166). One season ticket holds it in three stubs (`StatsPicture`,
-`StatsTicket`). The campaign's has the levels passed and the stars, and once a covered level is won
-how many of those needed no Insight. MOST BAYS USED sorts the wins as their stars do, by the most
-bays they had in use at once: as many as par, one more, or more than that. Each kind is a piece in
-one of the game's own bays, as long as its share of the largest count (`StatsBaysMeasures`). The
-Daily Lot's has the days solved, how many of them on the first try, and the best streak, which every
-player sees, also with the streak off, as it never goes down. Before Level 20's win it says when the
-Daily Lot opens, and then, until a day is solved, that none is yet.
+`Navigator.Stats`, `Core/Stats`), so far in the development build alone, for its owner, and Back
+leads to the settings again. Nothing is kept for it: it is counted from what the game keeps anyway
+as the page opens, so it agrees with the level list and the Daily Lot's page, and a level that an
+update took off the map stays in it (Q166). One season ticket holds it in three stubs
+(`StatsPicture`, `StatsTicket`). The campaign's has the levels passed and the stars, and once a
+covered level is won how many of those needed no Insight. MOST BAYS USED sorts the wins as their
+stars do, by the most bays they had in use at once: as many as par, one more, or more than that.
+Each kind is a piece in one of the game's own bays, as long as its share of the largest count
+(`StatsBaysMeasures`). The Daily Lot's has the days solved, how many of them on the first try, and
+the best streak, which every player sees, also with the streak off, as it never goes down. Before
+Level 20's win it says when the Daily Lot opens, and then, until a day is solved, that none is yet.
 
 The settings keep their plates clear of an inner screen's fold: held upright, the two plates of a
 row stand 24 units apart where it runs between them, and held sideways a heading lies on it. The
@@ -1122,6 +1142,12 @@ check:
   code less its last character are no code. Against the shipped owner code, `K7Q2MU` stays a
   tester's code and the tests' owner code is no code. `OwnerCode.Sha256Of` gives the known
   digests of the empty text and of `abc`, and an owner code takes only 64 lower-case hex digits;
+- a player of the store's version (`NavigatorStorePlayerTests`, P15 item 9): a new one is on the
+  home at Level 1 of 1,083 with no code typed and nothing kept yet; giving a level up opens no
+  other, and a win opens the next; after the last the save says so; without its desks the game has
+  no lives, Insight, stats, shop, Daily Lot or duels, and with them what Level 20 opens is open once
+  the player is past it, whatever stars the level with that number has; and the save of version 1
+  opens under version 2, is won on there, and goes on under version 3;
 - the campaign's save (`CampaignSaveJson`, `CampaignSaves`, P15 item 9): a save of each kind reads
   back as it was written, and texts with a fault name its place; the levels go by their slots, so
   Level 146 is slot 146 where slot 145 is empty. Over the campaign with two updates it never had
@@ -1655,6 +1681,11 @@ tests check:
   restores each of four different ones to its own place; while the list fades out under a level it
   has opened it takes no touch; the rules opened from the list tell no level covered; and the
   screens read every colour of their ink from the game's sheet;
+- a release build's start (`StoreStartTests`, P15 item 9), over a folder of the test's own: the
+  campaign's home at Level 1, with no consent answered in the player's name and no save written yet;
+  a setting changed is there at the next start; past Level 20 there are still no lives, Insight,
+  stats, shop, Daily Lot or duels; and of six saves that do not read, each is put aside under a name
+  of its own, the sixth in the fifth's place;
 - the first launch (P12), in the same kind of panel, with the screens of a release build over a save
   kept in memory (`MemorySaves`, which the EditMode tests share), the forms' catalogues as
   `ResourcesLevelTexts` loads them and an owner code of the test's own: without a save the code
