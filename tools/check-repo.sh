@@ -39,6 +39,8 @@ must_be_ignored=(
   dotnet/CoveredLotCloud.Check/obj/x
   dotnet/CoveredLotCloud.Pool/bin/Release/x.dll
   dotnet/CoveredLotCloud.Pool/obj/x
+  dotnet/CoveredLotCloud.Players/bin/Release/x.dll
+  dotnet/CoveredLotCloud.Players/obj/x
   CoveredLot.Core.csproj
   Assembly-CSharp.csproj
   covered-lot.sln
@@ -66,6 +68,7 @@ must_be_tracked=(
   dotnet/CoveredLotCloud.Check/CoveredLotCloud.Check.csproj
   dotnet/CoveredLotCloud.Pool/CoveredLotCloud.Pool.csproj
   dotnet/CoveredLotCloud.Pool/daily-jam.plan.json
+  dotnet/CoveredLotCloud.Players/CoveredLotCloud.Players.csproj
   cloud/test-bracket.lb
   cloud/players-cannot-write-scores.ac
   cloud/players-cannot-reach-game-data.ac
@@ -75,6 +78,9 @@ must_be_tracked=(
   cloud/players-cannot-clean-duels.ac
   cloud/clean-duels.sched
   cloud/clean-duels.tr
+  cloud/players-cannot-delete-players.ac
+  cloud/delete-players.sched
+  cloud/delete-players.tr
   dotnet/Shared/Samples/UnityReports/passed.xml
   dotnet/Shared/Samples/UnityLogs/clean.txt
   Assets/Tests/EditMode/CoreInUnityTests.cs

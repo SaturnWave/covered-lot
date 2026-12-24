@@ -125,7 +125,7 @@ namespace CoveredLotCloud
         }
 
         public Task DeleteSentRecordAsync(DuelId duel, DuelSeat seat) =>
-            DeleteAsync(() => _client.CloudSaveData.DeletePrivateCustomItemAsync(
+            CustomItems.DeleteAsync(() => _client.CloudSaveData.DeletePrivateCustomItemAsync(
                 _context, _context.ServiceToken, _context.ProjectId, DuelItems.Of(duel), DuelItems.RecordKeyOf(seat)));
 
         public Task DeleteDuelAsync(DuelId duel) => DeleteItemAsync(DuelItems.Of(duel));
@@ -218,33 +218,12 @@ namespace CoveredLotCloud
 
         /// <summary>Deletes the custom item, every key of it.</summary>
         private Task DeleteItemAsync(string customId) =>
-            DeleteAsync(() => _client.CloudSaveData.DeletePrivateCustomItemsAsync(_context, _context.ServiceToken, _context.ProjectId, customId));
+            CustomItems.DeleteAsync(() => _client.CloudSaveData.DeletePrivateCustomItemsAsync(
+                _context, _context.ServiceToken, _context.ProjectId, customId));
 
-        private static async Task DeleteAsync(Func<Task> delete)
-        {
-            try
-            {
-                await delete();
-            }
-            catch (ApiException gone) when (gone.Response?.StatusCode == HttpStatusCode.NotFound)
-            {
-                // Nothing to do: what the delete is for is gone already. Every other refusal still throws.
-            }
-        }
-
-        private async Task<List<Item>> ItemsAsync(string customId, List<string> keys)
-        {
-            try
-            {
-                ApiResponse<GetItemsResponse> response = await _client.CloudSaveData.GetPrivateCustomItemsAsync(
-                    _context, _context.ServiceToken, _context.ProjectId, customId, keys);
-                return response.Data.Results ?? new List<Item>();
-            }
-            catch (ApiException missing) when (missing.Response?.StatusCode == HttpStatusCode.NotFound)
-            {
-                return new List<Item>();
-            }
-        }
+        private Task<List<Item>> ItemsAsync(string customId, List<string> keys) =>
+            CustomItems.ReadAsync(() => _client.CloudSaveData.GetPrivateCustomItemsAsync(
+                _context, _context.ServiceToken, _context.ProjectId, customId, keys));
 
         /// <summary>The item under the key; null when there is none.</summary>
         private static Item? ItemIn(IEnumerable<Item> items, string key) =>

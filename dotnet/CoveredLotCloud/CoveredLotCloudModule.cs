@@ -15,7 +15,8 @@ namespace CoveredLotCloud
     /// SubmitDuel, GetDuels, GetDuel, BlockOpponent and GetRatingBoard are the duels' (docs/duel-server.md): the caller's
     /// attempt in a rated duel, in a friend duel of their own and in the one a friend's code leads to, an attempt's record,
     /// their rating and results, a closed duel's replays, blocking an opponent, and the rating board; CleanDuels is their
-    /// cleanup, the Scheduler's too. A player's call reaches their own data, their own entries in the league's groups, and,
+    /// cleanup, the Scheduler's too. DeletePlayers, the Scheduler's as well, deletes the data of the players who asked for it on
+    /// the website (docs/online-data.md). A player's call reaches their own data, their own entries in the league's groups, and,
     /// when it closes their group, the results of its members; and the duels they play, the duels that wait for an
     /// opponent, the duel of a code they were given, whether its first player blocked them, their opponent's duel record
     /// when the call ends a duel or deletes their data, and the rating board's rows: the caller's id comes from their
@@ -54,19 +55,24 @@ namespace CoveredLotCloud
             }
         }
 
-        /// <summary>
-        /// Deletes the caller's entries in the league's groups; takes them out of their duels and of their opponents' duel
-        /// records, and deletes their own with their row of the rating board (<see cref="DuelDeletion"/>), all of them the
-        /// project's items; then deletes the caller's Cloud Save data in each access class, their league record with it. The
-        /// board score and the account go by other paths.
-        /// </summary>
+        /// <summary>Deletes what the module keeps of the caller (<see cref="PlayerDeletion"/>). The phone deletes the account next.</summary>
         [CloudCodeFunction(ModuleCall.DeleteMyDataFunction)]
-        public async Task DeleteMyData(IExecutionContext context)
+        public Task DeleteMyData(IExecutionContext context)
         {
             PlayerCall call = PlayerCall.Of(context);
-            await LeagueOf(call).DeleteEntriesAsync();
-            await new DuelDeletion(new CloudDuelStore(_client, call.Context), call.PlayerId, TimeProvider.System).RunAsync();
-            await _store.DeleteCloudSaveAsync(call);
+            return new PlayerDeletion(_client, call.Context, TimeProvider.System).RunAsync(call.PlayerId);
+        }
+
+        /// <summary>
+        /// The deletions asked for on the website (<see cref="RequestedDeletions"/>), which Unity's Scheduler calls through the
+        /// trigger of cloud/delete-players.tr, as a service with no player (<see cref="ScheduledCall"/>).
+        /// </summary>
+        [CloudCodeFunction(RequestedDeletions.FunctionName)]
+        public Task DeletePlayers(IExecutionContext context)
+        {
+            IExecutionContext call = ScheduledCall.Of(context);
+            var deletion = new PlayerDeletion(_client, call, TimeProvider.System);
+            return new RequestedDeletions(new CloudDeletionRequests(_client, call), deletion.RunAsync, TimeProvider.System).RunAsync();
         }
 
         /// <summary>

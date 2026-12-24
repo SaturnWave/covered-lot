@@ -1,0 +1,74 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net;
+using System.Threading.Tasks;
+using CoveredLot.Core.Tests.Support;
+using CoveredLotCloud;
+using Newtonsoft.Json.Linq;
+using Unity.Services.CloudCode.Shared;
+using Unity.Services.CloudSave.Model;
+using Xunit;
+
+namespace CoveredLot.Core.Tests
+{
+    /// <summary>
+    /// The open deletion requests in Cloud Save (docs/online-data.md), as the store calls the SDK: a key each, the player's id,
+    /// in the Private custom item test-deletions, read a page at a time. An item no request was ever written to holds none,
+    /// and the close of a request that is gone is done; any other refusal fails the call with the SDK's exception.
+    /// </summary>
+    public sealed class CloudDeletionRequestsTests
+    {
+        private const string Player = "player-1";
+
+        private static readonly DateTimeOffset Due = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
+
+        [Fact]
+        public async Task The_open_requests_are_read_with_the_players_ids_as_their_keys()
+        {
+            var calls = new List<string>();
+            var cloudSave = new AnsweringCloudSave((method, arguments) =>
+            {
+                calls.Add(AnsweringCloudSave.Described(method, arguments));
+                return AnsweringCloudSave.Answered(new GetItemsResponse(
+                    new[] { Player, "player-2" }.Select(StoredRequest).ToList(), new GetItemsResponseLinks(string.Empty)));
+            });
+
+            IReadOnlyList<DeletionRequest> open = await new CloudDeletionRequests(cloudSave.Client, cloudSave.Context).OpenAsync();
+
+            Assert.Equal(new[] { new DeletionRequest(Player, Due), new DeletionRequest("player-2", Due) }, open);
+            Assert.Equal(new[] { "GetPrivateCustomItemsAsync test-deletions" }, calls);
+        }
+
+        [Fact]
+        public async Task An_item_that_is_not_there_holds_no_request_and_a_request_that_is_gone_is_closed()
+        {
+            var cloudSave = new RefusingCloudSave(HttpStatusCode.NotFound);
+            var requests = new CloudDeletionRequests(cloudSave.Client, cloudSave.Context);
+
+            Assert.Empty(await requests.OpenAsync());
+            await requests.CloseAsync(Player);
+
+            Assert.Equal(new[] { "GetPrivateCustomItemsAsync test-deletions", "DeletePrivateCustomItemAsync test-deletions " + Player }, cloudSave.Calls);
+        }
+
+        [Theory]
+        [InlineData(HttpStatusCode.Forbidden)]
+        [InlineData(HttpStatusCode.TooManyRequests)]
+        [InlineData(HttpStatusCode.InternalServerError)]
+        public async Task Any_other_refusal_fails_the_call(HttpStatusCode status)
+        {
+            var cloudSave = new RefusingCloudSave(status);
+            var requests = new CloudDeletionRequests(cloudSave.Client, cloudSave.Context);
+
+            Assert.Equal(status, (await Assert.ThrowsAsync<ApiException>(requests.OpenAsync)).Response.StatusCode);
+            Assert.Equal(status, (await Assert.ThrowsAsync<ApiException>(() => requests.CloseAsync(Player))).Response.StatusCode);
+        }
+
+        private static Item StoredRequest(string player)
+        {
+            var value = new JObject { ["v"] = 1, ["due"] = Due.ToUnixTimeSeconds() };
+            return new Item(player, MemoryDuelCloud.GivenBack(value), "lock", new ModifiedMetadata(Due.UtcDateTime), new ModifiedMetadata(Due.UtcDateTime));
+        }
+    }
+}

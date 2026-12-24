@@ -11,10 +11,10 @@ namespace CoveredLotCloud
     /// <summary>
     /// The parts the duels' stored values share (<see cref="DuelState"/>, <see cref="DuelRecord"/>), beside the league's
     /// (<see cref="StoredJson"/>): a rating, <c>{"value":1500.0,"deviation":500.0,"volatility":0.09}</c>; a play, as the
-    /// answers write one (<see cref="DuelAnswerJson"/>); a moment, as its Unix seconds (<see cref="MomentJson"/>); and a duel's id. Only the module
-    /// writes them, so the readers throw <see cref="FormatException"/>, with the text given, for any other shape. A rating's
-    /// numbers read as whole numbers too, since a whole number may come back from Cloud Save without its ".0"
-    /// (<see cref="SameAsWritten"/>).
+    /// answers write one (<see cref="DuelAnswerJson"/>); a moment, as its Unix seconds (<see cref="MomentJson"/>), which a
+    /// <see cref="DeletionRequest"/> holds too; and a duel's id. Only the module and its tools write them, so the readers throw
+    /// <see cref="FormatException"/>, with the text given, for any other shape. A rating's numbers read as whole numbers too,
+    /// since a whole number may come back from Cloud Save without its ".0" (<see cref="SameAsWritten"/>).
     /// </summary>
     internal static class DuelJson
     {

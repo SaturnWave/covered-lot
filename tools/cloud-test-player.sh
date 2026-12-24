@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# What tools/cloud-check.sh and tools/cloud-play-test.sh share about a test player in production (Q171): both source
-# this file from the repository root, after they set SCRIPT_NAME, the name their messages start with. It names the
+# What tools/cloud-check.sh and tools/cloud-play-test.sh share about a test player in production (Q171), and
+# tools/cloud-delete-player.sh about a player who asked on the website that their data be deleted (Q115): each sources
+# this file from the repository root, after it set SCRIPT_NAME, the name its messages start with. It names the
 # environment and the test board, finds the UGS tool (set UGS to its path when it is not on PATH) and the project, and
-# defines the checks and deletions of a test player's data, which go in the order the phone deletes it: its Cloud Save
+# defines the checks and deletions of a player's data, a test player's in the order the phone deletes it: its Cloud Save
 # data first, then its board scores, its account last (the stats map's consequence 2). The UGS tool names a player in
 # full, so every output these functions show has the player's id cut short. It is meant to be sourced, not run.
 export LC_ALL=C LANG=C
@@ -65,11 +66,11 @@ gone() {
   shift 2
   output="$(ask "$@")" || status=$?
   if [ "$status" -eq 0 ]; then
-    echo "$SCRIPT_NAME: test player $(mask "$id") still has $what" >&2
+    echo "$SCRIPT_NAME: player $(mask "$id") still has $what" >&2
     return 1
   fi
   if ! grep -q -E -i 'not ?found|404' <<< "$output"; then
-    echo "$SCRIPT_NAME: could not tell whether $what of test player $(mask "$id") is gone:" >&2
+    echo "$SCRIPT_NAME: could not tell whether $what of player $(mask "$id") is gone:" >&2
     head -n 3 <<< "${output//$id/$(mask "$id")}" >&2
     return 1
   fi
@@ -129,11 +130,12 @@ purge_board_scores() {
   gone "a board score" "$id" "$ugs" leaderboards scores get "$BOARD" "$id" -p "$project_id" -e "$ENVIRONMENT"
 }
 
-# delete_account <id>: deletes the player's account and checks that it is gone. It goes last, once the rest is gone.
+# delete_account <id>: deletes the player's account and checks that it is gone. A test player's goes last, once the rest is
+# gone.
 delete_account() {
   local id="$1"
   if ! quietly "$id" "$ugs" player delete "$id" -p "$project_id"; then
-    echo "$SCRIPT_NAME: the account of test player $(mask "$id") was not deleted" >&2
+    echo "$SCRIPT_NAME: the account of player $(mask "$id") was not deleted" >&2
     return 1
   fi
   gone "an account" "$id" "$ugs" player get "$id" -p "$project_id"

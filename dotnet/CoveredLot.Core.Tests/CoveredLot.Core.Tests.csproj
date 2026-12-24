@@ -22,6 +22,8 @@
     <ProjectReference Include="..\CoveredLotCloud.Check\CoveredLotCloud.Check.csproj" />
     <!-- The Daily Lot's pool tool, whose readers and checks are tested offline here; its fill runs only by hand. -->
     <ProjectReference Include="..\CoveredLotCloud.Pool\CoveredLotCloud.Pool.csproj" />
+    <!-- The search for a player by their code, for a deletion asked for on the website. -->
+    <ProjectReference Include="..\CoveredLotCloud.Players\CoveredLotCloud.Players.csproj" />
   </ItemGroup>
   <!-- The tests also call the engine themselves, on the same shipped DLLs that Core is built against. -->
   <ItemGroup>

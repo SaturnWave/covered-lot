@@ -158,18 +158,8 @@ namespace CoveredLotCloud
         private static SetItemBody BodyOf(string key, JObject value, string? writeLock) =>
             writeLock is null ? new SetItemBody(key, value) : new SetItemBody(key, value, writeLock);
 
-        /// <summary>Runs the delete of a key or of a whole item; one that Cloud Save answers with 404 is done, as what it deletes is gone.</summary>
-        private async Task DeleteAsync(Func<IExecutionContext, Task> delete)
-        {
-            try
-            {
-                await delete(_context);
-            }
-            catch (ApiException gone) when (gone.Response?.StatusCode == HttpStatusCode.NotFound)
-            {
-                // Nothing is left to do: the key or the item is gone, as the delete asks. Every other refusal still throws.
-            }
-        }
+        /// <summary>Runs the delete of a key or of a whole item in the call's context; one that Cloud Save answers with 404 is done.</summary>
+        private Task DeleteAsync(Func<IExecutionContext, Task> delete) => CustomItems.DeleteAsync(() => delete(_context));
 
         /// <summary>Runs the write; false when Cloud Save refused it for its lock, because another call wrote the value first.</summary>
         private static async Task<bool> TryWriteAsync(Func<Task> write)

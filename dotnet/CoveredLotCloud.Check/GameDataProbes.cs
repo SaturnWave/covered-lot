@@ -35,12 +35,12 @@ namespace CoveredLotCloud.Check
     /// The live check's access probes (docs/daily-lot-server.md section 4, item 3; docs/league-server.md section 8;
     /// docs/duel-server.md section 12): as a test player, each route Cloud Save documents to a project's custom items is
     /// tried on the pool, on the item of the figures' parts of today's month, on the items of this week's and this month's
-    /// join counts, on the item of the week's first group, on the duels' first pool item and on their pool's count, and
-    /// each must be refused; the duel steps try the reads on a duel's item, on a friend duel's code's item and on the item of
-    /// the player's own duel record too. A probe's line shows its status and error code only, never a body, since a read that
-    /// got through would answer with boards. Writes go to <see cref="UnusedCustomId"/> only, an id the game never reads, each
-    /// with a write lock that matches no item, so a write that got through would still change nothing; no probe deletes all
-    /// of an item's keys.
+    /// join counts, on the item of the week's first group, on the duels' first pool item, on their pool's count and on the open
+    /// deletion requests (docs/online-data.md), and each must be refused; the duel steps try the reads on a duel's item, on a
+    /// friend duel's code's item and on the item of the player's own duel record too. A probe's line shows its status and error
+    /// code only, never a body, since a read that got through would answer with boards. Writes go to
+    /// <see cref="UnusedCustomId"/> only, an id the game never reads, each with a write lock that matches no item, so a write
+    /// that got through would still change nothing; no probe deletes all of an item's keys.
     /// </summary>
     public sealed class GameDataProbes
     {
@@ -64,7 +64,8 @@ namespace CoveredLotCloud.Check
         /// <summary>
         /// Every probe. The reads name keys that the module writes for <paramref name="today"/>, a day the pool holds a board
         /// for: the day's key in the pool, the key of the day's first part in its month's item of the figures, the first part
-        /// of this week's and this month's join counts, and a key in the week's first group, whose entries hold player ids.
+        /// of this week's and this month's join counts, and a key in the week's first group and in the open deletion requests,
+        /// whose keys are player ids.
         /// </summary>
         public static IReadOnlyList<GameDataProbe> For(DailyDay today)
         {
@@ -81,6 +82,7 @@ namespace CoveredLotCloud.Check
                 ("a week's group", "a week's group's", LeagueItems.OfGroup(new LeagueGroup(week, 0)), ProbeKey),
                 ("the duels' pool", "the duels' pool's", DuelPoolItems.OfSlot(new DuelSlot(0)), DuelPoolItems.KeyOf(new DuelSlot(0))),
                 ("the duels' pool count", "the duels' pool count's", DuelPoolItems.Count, DuelPoolItems.MadeKey),
+                ("the deletion requests", "the deletion requests'", DeletionRequest.Item, ProbeKey),
             };
             foreach ((string name, string owner, string id, string key) in gameData)
             {

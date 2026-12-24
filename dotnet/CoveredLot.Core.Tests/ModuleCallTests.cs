@@ -26,10 +26,11 @@ namespace CoveredLot.Core.Tests
     /// sign's name, or "none"; GetDuel's and BlockOpponent's hold the duel's id, and JoinFriendDuel's the friend's code;
     /// DeleteMyData's, GetDaily's, LeaveLeague's, StartDuel's, CreateFriendDuel's, GetDuels' and GetRatingBoard's hold no
     /// parameter; each call goes to its function in the project's module. The module offers exactly these fifteen
-    /// functions, the league's CloseLeagues and the duels' CleanDuels, under these names and with these parameters, and its
-    /// assembly and the deploy script's archive carry the module's name, which Cloud Code takes from the archive. The
-    /// schedules' triggers call each of those two every hour, at minutes of its own, twelve minutes apart in all, players
-    /// are denied them, and the deploy script deploys the files that say so.
+    /// functions, the league's CloseLeagues, the duels' CleanDuels, and DeletePlayers for the deletions asked for on the
+    /// website, under these names and with these parameters, and its assembly and the deploy script's archive carry the
+    /// module's name, which Cloud Code takes from the archive. The schedules' triggers call each of those three every hour,
+    /// at minutes of its own, twelve minutes apart at the most in all, players are denied them, and the deploy script deploys
+    /// the files that say so.
     /// </summary>
     public sealed class ModuleCallTests
     {
@@ -141,7 +142,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_module_offers_exactly_its_seventeen_functions_with_the_parameters_the_calls_fill()
+        public void The_module_offers_exactly_its_eighteen_functions_with_the_parameters_the_calls_fill()
         {
             MethodInfo[] functions = typeof(CoveredLotCloudModule).GetMethods()
                 .Where(method => method.GetCustomAttribute<CloudCodeFunctionAttribute>() != null)
@@ -157,6 +158,7 @@ namespace CoveredLot.Core.Tests
                     LeagueCleanup.FunctionName + "(IExecutionContext)",
                     ModuleCall.CreateFriendDuelFunction + "(IExecutionContext)",
                     ModuleCall.DeleteMyDataFunction + "(IExecutionContext)",
+                    RequestedDeletions.FunctionName + "(IExecutionContext)",
                     ModuleCall.GetDailyFunction + "(IExecutionContext)",
                     ModuleCall.GetDuelFunction + "(IExecutionContext, String " + ModuleCall.DuelParameter + ")",
                     ModuleCall.GetDuelsFunction + "(IExecutionContext)",
@@ -185,6 +187,7 @@ namespace CoveredLot.Core.Tests
         [Theory]
         [InlineData("close-leagues", LeagueCleanup.FunctionName, "5")]
         [InlineData("clean-duels", DuelCleanup.FunctionName, "17 29 41 53")]
+        [InlineData("delete-players", RequestedDeletions.FunctionName, "35")]
         public void A_schedule_s_trigger_calls_its_function_at_its_minutes_and_players_are_denied_it(string name, string function, string minutes)
         {
             string[] files = { "cloud/" + name + ".sched", "cloud/" + name + ".tr", "cloud/players-cannot-" + name + ".ac" };
@@ -220,7 +223,7 @@ namespace CoveredLot.Core.Tests
         /// the next call, which the first production runs of the duels saw take 13 seconds.
         /// </summary>
         [Fact]
-        public void The_schedules_together_call_the_module_every_twelve_minutes_so_that_it_never_goes_cold()
+        public void The_schedules_together_call_the_module_at_least_every_twelve_minutes_so_that_it_never_goes_cold()
         {
             int[] minutes = Directory.GetFiles(RepositoryLayout.FullPath("cloud"), "*.sched")
                 .SelectMany(file => ((JObject)JObject.Parse(File.ReadAllText(file))["Configs"]!).Properties())
@@ -229,7 +232,7 @@ namespace CoveredLot.Core.Tests
                 .Order()
                 .ToArray();
 
-            Assert.Equal(new[] { 5, 17, 29, 41, 53 }, minutes);
+            Assert.Equal(new[] { 5, 17, 29, 35, 41, 53 }, minutes);
             Assert.All(minutes.Zip(minutes.Skip(1).Append(minutes[0] + 60)), pair => Assert.InRange(pair.Second - pair.First, 1, 12));
         }
 

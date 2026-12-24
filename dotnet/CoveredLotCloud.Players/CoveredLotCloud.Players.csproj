@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Finds the account that a player's code belongs to, for tools/cloud-delete-player.sh, which builds and runs it on
+       demand when a player asked on the website that their online data be deleted (Q115, docs/online-data.md). The code is
+       worked out from an account's id by the game's own Core, and never the id from the code, so the script hands it the
+       ids to look through. It reaches no network itself. The .NET tests check it offline. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CoveredLotCloud.Players</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CoveredLot.Core\CoveredLot.Core.csproj" />
+  </ItemGroup>
+  <!-- The engine DLL the game ships, for the types Core answers with. -->
+  <ItemGroup>
+    <Reference Include="PuzzleCore">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

@@ -16,9 +16,9 @@ namespace CoveredLotCloud
 {
     /// <summary>
     /// What the module keeps for a player, written with the module's service token: the player's best stars in Protected
-    /// Cloud Save, which a player can read but only a server can write; their total on the test board, which the access
-    /// rule closes to players; and the deletion of the player's Cloud Save data. The player is always the caller: the id
-    /// comes from the context, that is from the caller's own token.
+    /// Cloud Save, which a player can read but only a server can write; and their total on the test board, which the access
+    /// rule closes to players. The player is always the caller: the id comes from the context, that is from the caller's own
+    /// token.
     /// </summary>
     public sealed class ProgressStore
     {
@@ -44,16 +44,6 @@ namespace CoveredLotCloud
             await _client.Leaderboards.AddLeaderboardPlayerScoreAsync(
                 context, context.ServiceToken, Guid.Parse(context.ProjectId), TestBoard, call.PlayerId, new AddLeaderboardScore(best.Total));
             return best;
-        }
-
-        /// <summary>Deletes the player's Cloud Save items in each access class.</summary>
-        public async Task DeleteCloudSaveAsync(PlayerCall call)
-        {
-            IExecutionContext context = call.Context;
-            await _client.CloudSaveData.DeleteItemsAsync(context, context.ServiceToken, context.ProjectId, call.PlayerId);
-            await _client.CloudSaveData.DeleteProtectedItemsAsync(context, context.ServiceToken, context.ProjectId, call.PlayerId);
-            await _client.CloudSaveData.DeletePrivateItemsAsync(context, context.ServiceToken, context.ProjectId, call.PlayerId);
-            await _client.CloudSaveData.DeletePublicItemsAsync(context, context.ServiceToken, context.ProjectId, call.PlayerId);
         }
 
         /// <summary>

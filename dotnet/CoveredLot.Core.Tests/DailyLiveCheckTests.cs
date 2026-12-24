@@ -177,6 +177,7 @@ namespace CoveredLot.Core.Tests
                 ("test-league-week-2026-12-14-g0000", "probe"),
                 ("test-duel-pool-0000", "slot-0"),
                 ("test-duel-pool-count", "made"),
+                ("test-deletions", "probe"),
             };
             foreach ((string id, string key) in named)
             {
