@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Navigation;
@@ -19,9 +20,9 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The player's lives through the navigator (Q102, Q104, Q123, Q223). They count from level 20's win on, in the test build
     /// for the owner alone. An attempt at a level not won yet costs one at its first fail, at once and never twice; a level
-    /// passed, the Example, giving up and leaving cost none. With none held a level not begun yet waits, on the home screen
-    /// and after a win, until a life is back or an ad gives one; the level begun last, the levels passed and the owner's list
-    /// do not wait.
+    /// passed, the Example, giving up and leaving cost none. With none held a level not begun yet waits until a life is back
+    /// or an ad gives one, and the home screen's card says so, after a win too; the level begun last, the levels passed and
+    /// the owner's list do not wait.
     /// </summary>
     public sealed class NavigatorLivesTests
     {
@@ -133,22 +134,125 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void With_no_life_a_level_not_begun_waits_on_the_home_screen_until_one_is_back()
+        public void With_no_life_a_level_not_begun_waits_behind_a_card_on_the_home_screen_until_one_is_back()
         {
             _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
             Navigator navigator = Started(OwnerPast(21));
             AppScreen home = navigator.Screen;
 
-            bool waits = navigator.WaitsForALife(LevelTwentyTwo);
+            string unasked = CardOver(navigator);
             navigator.Play();
-            navigator.Play(LevelTwentyTwo);
+            string asked = CardOver(navigator);
+            navigator.PlayTheLevelThatWaited();
             AppScreen meanwhile = navigator.Screen;
             _now += HalfAnHour;
+            string onceOneIsBack = CardOver(navigator);
+            navigator.PlayTheLevelThatWaited();
+
+            Assert.Equal(("no card", "none, 30 minutes, an ad", "1, level 22"), (unasked, asked, onceOneIsBack));
+            Assert.Same(home, meanwhile);
+            Assert.Equal((22, "no card"), (Assert.IsType<AppScreen.Playing>(navigator.Screen).Index, CardOver(navigator)));
+        }
+
+        [Fact]
+        public void The_cell_of_a_level_that_waits_opens_the_card_as_Play_does()
+        {
+            _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
+            Navigator navigator = Started(OwnerPast(21));
+
+            navigator.Play(LevelTwentyTwo);
+
+            Assert.True(navigator.WaitsForALife(LevelTwentyTwo));
+            Assert.IsType<AppScreen.Home>(navigator.Screen);
+            Assert.Equal("none, 30 minutes, an ad", CardOver(navigator));
+        }
+
+        [Theory]
+        [InlineData(0, "none, 30 minutes, an ad")]
+        [InlineData(59, "none, 30 minutes, an ad")]
+        [InlineData(60, "none, 29 minutes, an ad")]
+        [InlineData(1739, "none, 2 minutes, an ad")]
+        [InlineData(1740, "none, 1 minutes, an ad")]
+        [InlineData(1799, "none, 1 minutes, an ad")]
+        [InlineData(1800, "1, level 22")]
+        [InlineData(5400, "3, level 22")]
+        public void The_card_follows_the_clock_and_counts_a_begun_minute_whole(int secondsLater, string says)
+        {
+            _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
+            Navigator navigator = Started(OwnerPast(21));
             navigator.Play();
 
-            Assert.True(waits);
-            Assert.Same(home, meanwhile);
+            _now += secondsLater;
+
+            Assert.Equal(says, CardOver(navigator));
+        }
+
+        [Fact]
+        public void The_card_put_away_stays_away_until_the_player_asks_for_the_level_again()
+        {
+            _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
+            Navigator navigator = Started(OwnerPast(21));
+            navigator.Play();
+
+            navigator.PutTheLivesCardAway();
+            string putAway = CardOver(navigator);
+            navigator.PlayTheLevelThatWaited();
+            _now += HalfAnHour;
+            navigator.PlayTheLevelThatWaited();
+            AppScreen meanwhile = navigator.Screen;
+            navigator.Play();
+
+            Assert.Equal("no card", putAway);
+            Assert.IsType<AppScreen.Home>(meanwhile);
             Assert.Equal(22, Assert.IsType<AppScreen.Playing>(navigator.Screen).Index);
+        }
+
+        [Fact]
+        public void The_card_stays_when_the_home_screen_is_made_again_and_goes_with_it()
+        {
+            _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
+            Navigator navigator = Started(OwnerPast(21));
+            navigator.Play();
+            AppScreen first = navigator.Screen;
+
+            navigator.BackToList();
+            AppScreen madeAgain = navigator.Screen;
+            string afterIt = CardOver(navigator);
+            navigator.ShowLevelList();
+            navigator.ShowHome();
+
+            Assert.NotSame(first, madeAgain);
+            Assert.Equal("none, 30 minutes, an ad", afterIt);
+            Assert.Equal("no card", CardOver(navigator));
+        }
+
+        [Fact]
+        public void Cards_that_say_the_same_are_equal_and_no_others()
+        {
+            _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
+            Navigator navigator = Started(OwnerPast(21));
+            navigator.Play();
+
+            Option<LivesCard> first = navigator.LivesCardNow();
+            _now += 30;
+            Option<LivesCard> inTheSameMinute = navigator.LivesCardNow();
+            _now += 60;
+            Option<LivesCard> aMinuteLater = navigator.LivesCardNow();
+            _offers.AdsThisSession = new AdCount(2);
+            Option<LivesCard> withoutAnAd = navigator.LivesCardNow();
+            _now += HalfAnHour;
+            Option<LivesCard> oneBack = navigator.LivesCardNow();
+            _now += 60;
+            Option<LivesCard> stillOne = navigator.LivesCardNow();
+            _now += HalfAnHour;
+            Option<LivesCard> twoBack = navigator.LivesCardNow();
+
+            Assert.Equal(first, inTheSameMinute);
+            Assert.Equal(first.GetHashCode(), inTheSameMinute.GetHashCode());
+            Assert.Equal(oneBack, stillOne);
+            Assert.Equal(oneBack.GetHashCode(), stillOne.GetHashCode());
+            Option<LivesCard>[] different = { first, aMinuteLater, withoutAnAd, oneBack, twoBack };
+            Assert.Equal(different.Length, different.Distinct().Count());
         }
 
         [Fact]
@@ -171,22 +275,53 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void With_no_life_the_level_after_a_win_waits_on_the_win_s_card()
+        public void With_no_life_Next_after_a_win_goes_home_with_the_card()
         {
             _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
             Navigator navigator = Started(OwnerPast(20));
             navigator.Play();
-            AppScreen won = navigator.Screen;
             LotPlays.WinAtPar(InPlay(navigator));
 
-            (bool hasNext, bool waits, bool played) = (navigator.HasNext, navigator.NextWaitsForALife(), navigator.Next().HasValue);
-            AppScreen meanwhile = navigator.Screen;
+            (bool hasNext, bool played) = (navigator.HasNext, navigator.Next().HasValue);
+            AppScreen shown = navigator.Screen;
+            string card = CardOver(navigator);
             _now += HalfAnHour;
+            navigator.PlayTheLevelThatWaited();
 
-            Assert.Equal((true, true, false), (hasNext, waits, played));
-            Assert.Same(won, meanwhile);
-            Assert.False(navigator.NextWaitsForALife());
-            Assert.True(navigator.Next().HasValue);
+            Assert.Equal((true, false, "none, 30 minutes, an ad"), (hasNext, played, card));
+            Assert.Equal(Option.Some(LevelTwentyTwo), Assert.IsType<AppScreen.Home>(shown).Next);
+            Assert.Equal(22, Assert.IsType<AppScreen.Playing>(navigator.Screen).Index);
+        }
+
+        [Fact]
+        public void The_card_is_about_the_level_after_the_win_even_when_home_s_next_is_another()
+        {
+            _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
+            Navigator navigator = Started(OwnerPast(20).WithLevelWon(new LevelNumber(30), StarRating.One));
+            navigator.Play(new LevelNumber(30));
+            LotPlays.WinAtPar(InPlay(navigator));
+
+            navigator.Next();
+            _now += HalfAnHour;
+            string card = CardOver(navigator);
+            navigator.PlayTheLevelThatWaited();
+
+            Assert.Equal("1, level 31", card);
+            Assert.Equal(31, Assert.IsType<AppScreen.Playing>(navigator.Screen).Index);
+        }
+
+        [Fact]
+        public void Next_on_a_level_opened_from_the_owner_s_list_waits_for_nothing()
+        {
+            _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
+            Navigator navigator = Started(OwnerPast(20));
+            navigator.Open(21);
+            LotPlays.WinAtPar(InPlay(navigator));
+
+            bool played = navigator.Next().HasValue;
+
+            Assert.True(played);
+            Assert.Equal((22, 0), (Assert.IsType<AppScreen.Playing>(navigator.Screen).Index, HeldBy(navigator)));
         }
 
         [Fact]
@@ -209,13 +344,15 @@ namespace CoveredLot.Core.Tests
             Navigator navigator = Started(OwnerPast(21));
 
             bool offered = navigator.CanWatchForALife();
+            navigator.Play();
             navigator.LifeAdWatched();
             bool offeredAgain = navigator.CanWatchForALife();
-            navigator.Play();
+            string card = CardOver(navigator);
+            navigator.PlayTheLevelThatWaited();
 
             Assert.True(offered);
             Assert.Equal(new[] { "ad Life Completed 0" }, _offers.Told);
-            Assert.Equal(1, HeldBy(navigator));
+            Assert.Equal((1, "1, level 22"), (HeldBy(navigator), card));
             Assert.False(offeredAgain);
             Assert.Equal(22, Assert.IsType<AppScreen.Playing>(navigator.Screen).Index);
         }
@@ -229,8 +366,12 @@ namespace CoveredLot.Core.Tests
             _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
             _offers.AdsThisSession = new AdCount(thisSession);
             _offers.AdsThisUtcDay = new AdCount(thisUtcDay);
+            Navigator navigator = Started(OwnerPast(21));
 
-            Assert.Equal(offered, Started(OwnerPast(21)).CanWatchForALife());
+            navigator.Play();
+
+            Assert.Equal(offered, navigator.CanWatchForALife());
+            Assert.Equal(offered ? "none, 30 minutes, an ad" : "none, 30 minutes", CardOver(navigator));
         }
 
         [Fact]
@@ -269,6 +410,16 @@ namespace CoveredLot.Core.Tests
 
         private static int HeldBy(Navigator navigator) =>
             navigator.LivesNow().TryGet(out LivesInShort? lives) ? lives.Held : throw new Xunit.Sdk.XunitException("The player's lives do not count.");
+
+        /// <summary>What the card of the lives says: "none, 25 minutes, an ad" while one may be offered, "2, level 22", or "no card".</summary>
+        private static string CardOver(Navigator navigator) => navigator.LivesCardNow().TryGet(out LivesCard? card)
+            ? card switch
+            {
+                LivesCard.NoneHeld none => "none, " + DuelWords.Number(none.MinutesToNext) + " minutes" + (none.OffersAnAd ? ", an ad" : string.Empty),
+                LivesCard.SomeHeld some => DuelWords.Number(some.Held) + ", level " + DuelWords.Number(some.Level.Value),
+                _ => throw new Xunit.Sdk.XunitException("Not a card of the lives."),
+            }
+            : "no card";
 
         /// <summary>Loses the attempt again, which went on with the spare from the fail of <see cref="LotPlays.Lose"/>.</summary>
         private static void LoseAgainAfterTheSpare(GameSession attempt)

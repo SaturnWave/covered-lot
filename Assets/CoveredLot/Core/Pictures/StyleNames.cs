@@ -1109,6 +1109,36 @@ namespace CoveredLot.Core.Pictures
         public const string HomeGoldBadge = "cl-home-gold-badge";
         public const string HomeGoldBadgeQuiet = "cl-home-gold-badge-quiet";
 
+        /// <summary>The home of a player whose lives count (Q102), and those beside the gold: the heart, and how many they hold.</summary>
+        public const string HomeWithLives = "cl-home-with-lives";
+        public const string Lives = "cl-lives";
+        public const string LivesHeart = "cl-lives-heart";
+        public const string LivesHeld = "cl-lives-held";
+
+        /// <summary>
+        /// The card over the home while a level waits for a life (Q104, Q229), a slip of its own: its print, the red line, the
+        /// giant figure, whether that is one digit, and its unit, the longest one smaller.
+        /// </summary>
+        public const string LivesCard = "cl-lives-card";
+        public const string LivesPart = "cl-lives-part";
+        public const string LivesHeading = "cl-lives-heading";
+        public const string LivesAmount = "cl-lives-amount";
+        public const string LivesOne = "cl-lives-one";
+        public const string LivesFigure = "cl-lives-figure";
+        public const string LivesUnit = "cl-lives-unit";
+        public const string LivesUnitLong = "cl-lives-unit-long";
+
+        /// <summary>What the card says under the strip of lives: a sentence, the one after it, and one that stands alone.</summary>
+        public const string LivesTell = "cl-lives-tell";
+        public const string LivesSay = "cl-lives-say";
+        public const string LivesSayNext = "cl-lives-say-next";
+        public const string LivesSayAlone = "cl-lives-say-alone";
+
+        /// <summary>The strip of lives across the card's paper; the two ways on that share a row; and the plate that plays an ad, whose words are long.</summary>
+        public const string LivesStrip = "cl-lives-strip";
+        public const string LivesWays = "cl-lives-ways";
+        public const string LivesWatch = "cl-lives-watch";
+
         /// <summary>The player's gold at the end of the bar.</summary>
         public const string Purse = "cl-purse";
         public const string PurseGold = "cl-purse-gold";

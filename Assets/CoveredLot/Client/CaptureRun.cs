@@ -272,12 +272,13 @@ namespace CoveredLot.Client
         /// <summary>
         /// Whether a command line asks for a captures run: these (`-covered-lot-run captures`), the tickets'
         /// (`-covered-lot-run ticket-captures`), the league's (`-covered-lot-run league-captures`), the duels'
-        /// (`-covered-lot-run duel-captures`) or the shop's (`-covered-lot-run shop-captures`).
+        /// (`-covered-lot-run duel-captures`), the shop's (`-covered-lot-run shop-captures`) or those of what stands around the
+        /// levels (`-covered-lot-run meta-captures`).
         /// </summary>
         public static bool RequestedOn(IReadOnlyList<string> arguments) =>
             Core.Development.DevRuns.OnCommandLine(arguments).TryGet(out Core.Development.DevRun run)
             && run is Core.Development.DevRun.Captures or Core.Development.DevRun.TicketCaptures or Core.Development.DevRun.LeagueCaptures
-                or Core.Development.DevRun.DuelCaptures or Core.Development.DevRun.ShopCaptures;
+                or Core.Development.DevRun.DuelCaptures or Core.Development.DevRun.ShopCaptures or Core.Development.DevRun.MetaCaptures;
 
         /// <summary>Whether the captures run has saved its last capture: the editor's launcher then ends Play mode and the editor.</summary>
         public static bool Finished { get; internal set; }

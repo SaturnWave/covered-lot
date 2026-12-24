@@ -50,7 +50,7 @@ namespace CoveredLot.Tests.EditMode
             PlayerOver(DailySamples.Save, Desks.None.With(daily).With(league).With(duels));
 
         /// <summary>The same for the player with this save.</summary>
-        private static Navigator PlayerOver(TestSave save, Desks desks) => new(
+        protected static Navigator PlayerOver(TestSave save, Desks desks) => new(
             new MemorySaves(save),
             Catalogue,
             TestOwner,

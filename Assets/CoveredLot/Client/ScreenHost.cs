@@ -663,9 +663,9 @@ namespace CoveredLot.Client
         /// would, and the result tells whether it did. What a development build's store asks is answered with no; the rules
         /// close, then Test data; the consent screen, which waits for the player's answer, takes nothing; the settings close;
         /// over a level or a try the play view steps back (<see cref="PlayView.Back"/>), and a page printed on paper itself
-        /// (<see cref="PaperPage.Back"/>); and the owner's level list goes home. The home screen, the code screen and the
-        /// problem screen have nothing behind them, so they take nothing, and the game goes to the background as Android's
-        /// own Back does at an app's first screen.
+        /// (<see cref="PaperPage.Back"/>); the card of the lives over the home goes (<see cref="HomeView.Back"/>); and the
+        /// owner's level list goes home. The home screen itself, the code screen and the problem screen have nothing behind
+        /// them, so they take nothing, and the game goes to the background as Android's own Back does at an app's first screen.
         /// </summary>
         internal bool Back()
         {
@@ -704,6 +704,8 @@ namespace CoveredLot.Client
                     return true;
                 case PaperPage page:
                     page.Back();
+                    return true;
+                case HomeView home when home.Back():
                     return true;
             }
 

@@ -103,6 +103,7 @@
     --cl-bevel-bottom: rgba(0, 0, 0, 0.3);
     --cl-shadow-22: rgba(0, 0, 0, 0.22);
     --cl-shadow-24: rgba(0, 0, 0, 0.24);
+    --cl-shadow-25: rgba(0, 0, 0, 0.25);
     --cl-shadow-26: rgba(0, 0, 0, 0.26);
     --cl-shadow-28: rgba(0, 0, 0, 0.28);
     --cl-shadow-30: rgba(0, 0, 0, 0.3);
@@ -156,6 +157,10 @@
     --cl-hole-wall: #0b0a09;
     --cl-hole-ring: #c9c0b5;
     --cl-hole-dark: #0f0e0d;
+    --cl-spent-light: #c9c3bb;
+    --cl-spent-shade: #aea69d;
+    --cl-spent-shade-side: #7a7268;
+    --cl-spent-tear: #7d756b;
     --cl-rope-line: #6f675c;
     --cl-rope-back: #a39a8d;
     --cl-lump-side: #bdb5a9;
@@ -1616,6 +1621,41 @@ Label.cl-sheet-colour {
     -unity-text-outline-color: #f3f2f2;
 }
 
+/* The player's lives beside their gold, once they count (docs/design-q198/pick/home.css, ".lives"): the heart 18 units and the
+   number 6 beside it, 14 units from the plates at either side. They stand on no plate and are a little dimmer than the gold. */
+.cl-lives {
+    display: none;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    height: 46px;
+    margin-left: 6px;
+    margin-right: 14px;
+}
+
+.cl-home-with-lives .cl-lives {
+    display: flex;
+}
+
+.cl-lives-heart {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin-right: 6px;
+    --cl-icon: #c4c2c1;
+}
+
+.cl-lives-held {
+    height: 15px;
+    font-size: 15px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
+    -unity-text-align: middle-left;
+    color: #c4c2c1;
+    -unity-text-outline-color: #c4c2c1;
+}
+
 /* The owner's LEVELS plate at the home bar's left (Q179), as design C's bar has it: the bar's height, the grid 19 units
    and its word 7 apart, 10 units in from the plate's left and 12 from its right; the word is the Q173 kit's small word,
    13 units of Archivo 900 at 0.1em. */
@@ -1637,6 +1677,28 @@ Label.cl-sheet-colour {
     letter-spacing: 10px;
     color: #f3f2f2;
     -unity-text-outline-color: #f3f2f2;
+}
+
+/* A phone's bar has no room for the word beside the lives: the grid stands alone, on a plate as wide as SETTINGS'. */
+.cl-paper-phone.cl-home-with-lives .cl-plate.cl-home-levels,
+.cl-paper-split.cl-home-with-lives .cl-plate.cl-home-levels {
+    width: 46px;
+}
+
+.cl-paper-phone.cl-home-with-lives .cl-home-levels > .cl-plate-face,
+.cl-paper-split.cl-home-with-lives .cl-home-levels > .cl-plate-face {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.cl-paper-phone.cl-home-with-lives .cl-home-levels .cl-icon,
+.cl-paper-split.cl-home-with-lives .cl-home-levels .cl-icon {
+    margin-right: 0;
+}
+
+.cl-paper-phone.cl-home-with-lives .cl-home-levels .cl-button-label,
+.cl-paper-split.cl-home-with-lives .cl-home-levels .cl-button-label {
+    display: none;
 }
 
 .cl-home-lead {
@@ -5139,7 +5201,8 @@ Label.cl-code-cell {
     margin-top: 10px;
 }
 
-.cl-slip-plates > .cl-word-plate.cl-slip-other {
+.cl-slip-plates > .cl-word-plate.cl-slip-other,
+.cl-lives-ways > .cl-word-plate.cl-slip-other {
     height: 61px;
     --cl-drop: rgba(0, 0, 0, 0.4);
     --cl-drop-y: 10;
@@ -5236,6 +5299,367 @@ Label.cl-code-cell {
 }
 
 .cl-slip-leaving {
+}
+
+/* ================ The card of the lives over the home (Q229; docs/design-q198/pick/home.css, "Lives") ================ */
+
+/* A slip with a giant figure. Each line of its print is set to the paper's width, and the strip of lives is as long as the
+   plates. On a phone and a tall window the paper runs on under the plates to the middle of the last row, so that nothing of the
+   home shows between them. A tall window prints the card 1.22 times as large as a phone does, a large one 1.707 times. */
+.cl-lives-part {
+    padding: 22px 17px 133px 17px;
+}
+
+.cl-lives-heading {
+    height: 15.33px;
+    flex-shrink: 0;
+    font-size: 21px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+/* The figure and its unit stand on one line: the box ends as far under it as the figure's own does, and the unit is set up by what
+   it ends higher. */
+.cl-lives-amount {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-shrink: 0;
+    height: 98px;
+    margin-top: 16px;
+}
+
+.cl-lives-figure {
+    height: 98px;
+    flex-shrink: 0;
+    margin-left: -5.74px;
+    font-size: 140px;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+.cl-lives-unit {
+    height: 14.7px;
+    flex-shrink: 0;
+    margin-right: -2.31px;
+    margin-bottom: 1.9px;
+    font-size: 21px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+/* A figure of one digit leaves its unit most of the line: LIFE, and LIVES as large as the line then has room for. */
+.cl-lives-one > .cl-lives-figure {
+    margin-left: -8.4px;
+}
+
+.cl-lives-one > .cl-lives-unit {
+    height: 43.4px;
+    margin-right: -1.24px;
+    margin-bottom: 1.25px;
+    font-size: 62px;
+    letter-spacing: -1px;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Large.asset");
+}
+
+.cl-lives-one > .cl-lives-unit.cl-lives-unit-long {
+    height: 30.8px;
+    margin-bottom: 1.54px;
+    font-size: 44px;
+}
+
+/* What the card says, under the strip. One sentence has the room of two, so that the card stays where it is when a life comes
+   back. */
+.cl-lives-tell {
+    flex-shrink: 0;
+    justify-content: center;
+    height: 52px;
+    margin-top: 121px;
+}
+
+.cl-lives-say {
+    height: 21.9px;
+    flex-shrink: 0;
+    font-size: 16.1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-lives-say.cl-lives-say-next {
+    height: 19.04px;
+    margin-top: 3px;
+    font-size: 14px;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-lives-say.cl-lives-say-alone {
+    height: 23.26px;
+    font-size: 17.1px;
+}
+
+/* The strip lies across the paper and past both its sides, turned a little against it (Client/Paper/LifeStrip.cs draws it). */
+.cl-lives-strip {
+    position: absolute;
+    left: -8px;
+    top: 171px;
+    width: 328px;
+    height: 80.5px;
+    rotate: 2.6deg;
+}
+
+.cl-lives-card .cl-slip-plates {
+    margin-top: -111px;
+}
+
+.cl-lives-card .cl-plate.cl-play-button {
+    margin-top: 0;
+}
+
+/* WATCH AN AD: +1 LIFE, the longest word a main plate has. */
+.cl-word-plate.cl-lives-watch .cl-button-label {
+    margin-right: -1.2px;
+    font-size: 20px;
+    translate: 0 0;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* DAILY LOT and BACK share a row, the first the wider. */
+.cl-lives-ways {
+    flex-direction: row;
+    flex-shrink: 0;
+    margin-top: 10px;
+}
+
+.cl-lives-ways > .cl-word-plate {
+    flex-grow: 1.6;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-lives-ways > .cl-word-plate.cl-slip-next {
+    flex-grow: 1;
+    margin-top: 0;
+    margin-left: 10px;
+}
+
+/* The test build's ad for a life, in the card's place. */
+.cl-lives-card > .cl-plate.cl-ad-card {
+    position: relative;
+    left: 0;
+    right: 0;
+    width: 328px;
+    flex-shrink: 0;
+}
+
+.cl-paper-tall .cl-lives-part {
+    padding: 26.84px 20.74px 133px 20.74px;
+}
+
+.cl-paper-tall .cl-lives-heading {
+    height: 18.7px;
+    font-size: 25.62px;
+}
+
+.cl-paper-tall .cl-lives-amount {
+    height: 119.56px;
+    margin-top: 19.52px;
+}
+
+.cl-paper-tall .cl-lives-figure {
+    height: 119.56px;
+    margin-left: -7px;
+    font-size: 170.8px;
+}
+
+.cl-paper-tall .cl-lives-unit {
+    height: 17.93px;
+    margin-right: -2.82px;
+    margin-bottom: 2.32px;
+    font-size: 25.62px;
+}
+
+.cl-paper-tall .cl-lives-one > .cl-lives-figure {
+    margin-left: -10.25px;
+}
+
+.cl-paper-tall .cl-lives-one > .cl-lives-unit {
+    height: 52.95px;
+    margin-right: -1.51px;
+    margin-bottom: 1.52px;
+    font-size: 75.64px;
+}
+
+.cl-paper-tall .cl-lives-one > .cl-lives-unit.cl-lives-unit-long {
+    height: 37.58px;
+    margin-bottom: 1.87px;
+    font-size: 53.68px;
+}
+
+.cl-paper-tall .cl-lives-tell {
+    height: 63.44px;
+    margin-top: 147.62px;
+}
+
+.cl-paper-tall .cl-lives-say {
+    height: 26.71px;
+    font-size: 19.64px;
+}
+
+.cl-paper-tall .cl-lives-say.cl-lives-say-next {
+    height: 23.23px;
+    margin-top: 3.66px;
+    font-size: 17.08px;
+}
+
+.cl-paper-tall .cl-lives-say.cl-lives-say-alone {
+    height: 28.37px;
+    font-size: 20.86px;
+}
+
+.cl-paper-tall .cl-lives-strip {
+    left: -9.76px;
+    top: 208.62px;
+    width: 400.16px;
+    height: 98.21px;
+}
+
+/* A large window: the paper lies straight and ends under the plates as every slip's does, the strip is lower for its length, and
+   the two sentences stand side by side, each in its two lines. */
+.cl-paper-large .cl-lives-part {
+    padding: 30px 32.7px 62px 32.7px;
+}
+
+.cl-paper-large .cl-lives-heading {
+    height: 26.17px;
+    font-size: 35.85px;
+}
+
+.cl-paper-large .cl-lives-amount {
+    height: 167.29px;
+    margin-top: 27.31px;
+}
+
+.cl-paper-large .cl-lives-figure {
+    height: 167.29px;
+    margin-left: -9.8px;
+    font-size: 238.98px;
+}
+
+.cl-paper-large .cl-lives-unit {
+    height: 25.09px;
+    margin-right: -3.94px;
+    margin-bottom: 3.25px;
+    font-size: 35.85px;
+}
+
+.cl-paper-large .cl-lives-one > .cl-lives-figure {
+    margin-left: -14.34px;
+}
+
+.cl-paper-large .cl-lives-one > .cl-lives-unit {
+    height: 74.08px;
+    margin-right: -2.12px;
+    margin-bottom: 2.13px;
+    font-size: 105.83px;
+}
+
+.cl-paper-large .cl-lives-one > .cl-lives-unit.cl-lives-unit-long {
+    height: 52.58px;
+    margin-bottom: 2.62px;
+    font-size: 75.11px;
+}
+
+.cl-paper-large .cl-lives-tell {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    height: 54px;
+    margin-top: 162px;
+}
+
+.cl-paper-large .cl-lives-say {
+    height: auto;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    font-size: 20px;
+}
+
+.cl-paper-large .cl-lives-say > .cl-line {
+    height: 27.2px;
+}
+
+.cl-paper-large .cl-lives-say.cl-lives-say-next {
+    height: auto;
+    margin-top: 0;
+    margin-left: 24px;
+    font-size: 20px;
+}
+
+.cl-paper-large .cl-lives-say.cl-lives-say-alone {
+    height: auto;
+    font-size: 24px;
+}
+
+.cl-paper-large .cl-lives-say.cl-lives-say-alone > .cl-line {
+    height: 32.64px;
+}
+
+.cl-paper-large .cl-lives-strip {
+    left: -10px;
+    top: 266px;
+    width: 560px;
+    height: 118.66px;
+    rotate: 1.2deg;
+}
+
+.cl-lives-card.cl-paper-large .cl-slip-plates {
+    margin-top: -38px;
+}
+
+.cl-paper-large .cl-slip-plates > .cl-plate.cl-play-button {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-large .cl-word-plate.cl-lives-watch .cl-button-label {
+    margin-right: -1.08px;
+    font-size: 18px;
+}
+
+.cl-paper-large .cl-lives-ways {
+    flex-direction: row-reverse;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    margin-top: 0;
+    margin-right: 24px;
+}
+
+.cl-paper-large .cl-lives-ways > .cl-word-plate {
+    height: 73px;
+}
+
+.cl-paper-large .cl-lives-ways > .cl-word-plate.cl-slip-next {
+    margin-left: 0;
+    margin-right: 12px;
+}
+
+/* On an inner screen held sideways the fold runs between the figure and the strip. */
+.cl-slip.cl-lives-card.cl-slip-raised {
+    justify-content: flex-start;
+    padding-top: 145px;
+    padding-bottom: 0;
 }
 
 /* ---------------- The home's tickets to the Daily Lot and the duels ---------------- */

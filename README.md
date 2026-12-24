@@ -301,6 +301,8 @@ every page of the duels in each of its states, and a duel's try with its slip.
 `shop-captures` makes the shop's (`ShopSamples`), under `shop-captures`: the home with its gold plate,
 the shop and a skin's page in each of their states, a page longer than its window scrolled to its end
 too, and what the development build's store asks.
+`meta-captures` makes the lives' (`LivesSamples`), under `meta-captures`: the home with the count
+beside its gold, and the card over it with no life held, with no ad left and with a life back.
 
 That store, `TestStore`, takes no money. In a development build the shop sells through it: it has the
 design's prices, and where a phone's store would open its own window it shows a slip with BUY and
@@ -618,6 +620,26 @@ and `session_end` adds up the gold its session moved.
 
 The Daily Lot pays 10 gold for each star of the day's best try, a later one included, and never a
 star twice (`DailyGold`, Q227); the day's book keeps the best later try beside the first for it.
+
+### The lives
+
+From Level 20's win on the home counts the player's lives beside their gold (Q102, Q223;
+`Core/Lives`), in the test build the owner's alone, as the Daily Lot is. A player holds 6 at most,
+and one comes back every 30 minutes, also while the game is closed. A Campaign attempt at a level
+not won yet takes one at its first fail, before anything else happens; retries, restarts, giving up,
+passed levels, the Daily Lot and the duels take none, and the fail card says nothing of it. With no
+life held, a level the player has not begun waits (`Navigator.WaitsForALife`): PLAY and its cell
+open a card over the home in the level's place (`LivesCardPicture`, `LivesCardView`), while the
+level they began last stays free to go back to, and the owner's own list opens every level at once.
+
+The card says how many minutes the next life takes and keeps up with the clock; once a life is back
+it says so and offers PLAY. Its ways on are an ad for a life, three a UTC day within the caps every
+rewarded ad shares (Q104), the Daily Lot, and BACK, which Android's Back does too. Lives are never
+sold, and nothing outside the game tells of them. The ad is the fail card's simulated one
+(`RewardedAdCard`). The phone keeps the lives beside the save, in `covered-lot-lives.json`
+(`LivesBookJson`, format `covered-lot-lives` 1), by its own clock: one put forward brings them
+early, which harms no other player, and one put back makes nobody wait longer than 30 minutes for
+the next.
 
 ### Giving a level up
 
@@ -1171,7 +1193,8 @@ check:
   level, which the leave card tells; and a retry after the spare starting afresh with the
   level's own bays and the gold still spent (`NavigatorFailOfferTests`);
 - the development runs a launch names (`DevRuns`): `par-paths`, `captures`, `ticket-captures`, `league-captures`,
-  `duel-captures`, `shop-captures` and `fail-timings` under the key `covered-lot-run`, and no run for any other name;
+  `duel-captures`, `shop-captures`, `meta-captures` and `fail-timings` under the key `covered-lot-run`, and no run for any
+  other name;
   on a command line, the argument after the first `-covered-lot-run`, and none when nothing follows it or the flag is
   missing;
 - the closed sets Core switches over or makes, pinned case by case: the values of the engine's

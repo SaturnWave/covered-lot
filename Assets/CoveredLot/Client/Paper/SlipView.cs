@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
-using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using PuzzleCore;
@@ -18,10 +17,6 @@ namespace CoveredLot.Client.Paper
     /// </summary>
     public sealed class SlipView : VisualElement
     {
-        /// <summary>The size of the icon before a plate's word, on the main plate and on the others.</summary>
-        private const float MainIconSize = 24f;
-        private const float OtherIconSize = 20f;
-
         private readonly Ink _ink;
         private readonly Action<SlipAct> _pressed;
         private readonly VisualElement _card = Classed.Element(StyleNames.SlipCard, PickingMode.Ignore);
@@ -163,42 +158,11 @@ namespace CoveredLot.Client.Paper
 
         private PlateButton PlateOf(SlipPlate plate) => plate.Look switch
         {
-            SlipPlateLook.Main => MainPlate(plate),
-            SlipPlateLook.Plain => PlainPlate(plate),
+            SlipPlateLook.Main => SlipPlates.Main(plate, _pressed),
+            SlipPlateLook.Plain => SlipPlates.Plain(plate, IsLarge, _pressed),
             SlipPlateLook.Quiet => QuietPlate(plate),
             _ => throw new ArgumentOutOfRangeException(nameof(plate), plate.Look, "A slip has no plate of this look."),
         };
-
-        private WordPlate MainPlate(SlipPlate plate)
-        {
-            WordPlate main = WordPlate.High(() => _pressed(plate.Act));
-            main.SetTone(PlateTone.Accent);
-            main.Word = plate.Text;
-            main.EnableInClassList(StyleNames.SlipLeaving, plate.Act == SlipAct.KeepPlaying);
-            main.EnableInClassList(StyleNames.SlipCode, plate.Act == SlipAct.EnterCode);
-            SetIcon(main, plate, MainIconSize);
-            return main;
-        }
-
-        /// <summary>A dark plate: as high as the main one beside it on a square or a wide window, and lower under it on the others.</summary>
-        private WordPlate PlainPlate(SlipPlate plate)
-        {
-            WordPlate plain = IsLarge ? WordPlate.High(() => _pressed(plate.Act)) : WordPlate.Lesser(() => _pressed(plate.Act));
-            plain.SetTone(PlateTone.Dark);
-            plain.AddToClassList(StyleNames.SlipOther);
-            plain.Word = plate.Text;
-            SetIcon(plain, plate, OtherIconSize);
-            return plain;
-        }
-
-        private static void SetIcon(WordPlate button, SlipPlate plate, float size)
-        {
-            if (plate.Icon.TryGet(out Icon icon))
-            {
-                button.AddToClassList(StyleNames.SlipIcon);
-                button.SetIcon(icon, size);
-            }
-        }
 
         /// <summary>The way out that cannot be taken back: a plate darker than the others, its small word over what it comes to.</summary>
         private PlateButton QuietPlate(SlipPlate plate)

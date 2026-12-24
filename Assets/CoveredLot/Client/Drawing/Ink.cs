@@ -96,6 +96,8 @@ namespace CoveredLot.Client.Drawing
 
         public Color Shadow24 { get; private set; }
 
+        public Color Shadow25 { get; private set; }
+
         public Color Shadow26 { get; private set; }
 
         public Color Shadow28 { get; private set; }
@@ -165,6 +167,15 @@ namespace CoveredLot.Client.Drawing
 
         /// <summary>What is seen through that hole.</summary>
         public Color HoleDark { get; private set; }
+
+        /// <summary>The paper of a life that is spent, in the light and in the shade of a fold, the edge of the shaded one, and the tear lines between lives.</summary>
+        public Color SpentLight { get; private set; }
+
+        public Color SpentShade { get; private set; }
+
+        public Color SpentShadeSide { get; private set; }
+
+        public Color SpentTear { get; private set; }
 
         /// <summary>The outline of the rope a tag hangs on.</summary>
         public Color RopeLine { get; private set; }
@@ -271,6 +282,7 @@ namespace CoveredLot.Client.Drawing
             BevelBottom = Get(style, "bevel-bottom", missing);
             Shadow22 = Get(style, "shadow-22", missing);
             Shadow24 = Get(style, "shadow-24", missing);
+            Shadow25 = Get(style, "shadow-25", missing);
             Shadow26 = Get(style, "shadow-26", missing);
             Shadow28 = Get(style, "shadow-28", missing);
             Shadow30 = Get(style, "shadow-30", missing);
@@ -300,6 +312,10 @@ namespace CoveredLot.Client.Drawing
             HoleWall = Get(style, "hole-wall", missing);
             HoleRing = Get(style, "hole-ring", missing);
             HoleDark = Get(style, "hole-dark", missing);
+            SpentLight = Get(style, "spent-light", missing);
+            SpentShade = Get(style, "spent-shade", missing);
+            SpentShadeSide = Get(style, "spent-shade-side", missing);
+            SpentTear = Get(style, "spent-tear", missing);
             RopeLine = Get(style, "rope-line", missing);
             RopeBack = Get(style, "rope-back", missing);
             LumpSide = Get(style, "lump-side", missing);

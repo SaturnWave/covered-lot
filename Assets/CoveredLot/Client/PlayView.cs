@@ -45,8 +45,6 @@ namespace CoveredLot.Client
     {
         private const float ToastShows = 1500f;
 
-        /// <summary>The seconds the simulated rewarded ad's card shows.</summary>
-        private const int AdSeconds = 5;
         private const float LiftAndClearTogether = 1600f;
 
         /// <summary>The gap between two pills on a line of design B's square panel (<see cref="SizePills"/>).</summary>
@@ -128,8 +126,7 @@ namespace CoveredLot.Client
         private readonly Label _failLeaveLabel;
         private readonly VisualElement _offers = Classed.Element(StyleNames.Offers, PickingMode.Ignore);
         private readonly Label _failGold = Classed.Label(StyleNames.FailGold, PickingMode.Ignore);
-        private readonly PlateButton _adCard = new(chamfer: 12, depth: 0, null);
-        private readonly Label _adCountdown = Classed.Label(StyleNames.AdCountdown, PickingMode.Ignore);
+        private readonly RewardedAdCard _adCard = new();
         private readonly PlateButton _leaveCard = new(chamfer: 12, depth: 0, null);
         private readonly Paragraph _leaveLine = new(Copy.GiveUpLine);
         private readonly Label _leaveHomeLabel;
@@ -320,17 +317,6 @@ namespace CoveredLot.Client
             _failCard.Face.Add(failButtons);
             _cardLane.Add(_failCard);
 
-            _adCard.SetTone(PlateTone.Panel);
-            _adCard.AddToClassList(StyleNames.Card);
-            _adCard.AddToClassList(StyleNames.FailCard);
-            _adCard.AddToClassList(StyleNames.AdCard);
-            var adTitle = new Paragraph(Copy.AdHeading);
-            adTitle.AddToClassList(StyleNames.CardTitle);
-            var adLine = new Paragraph(Copy.AdLine);
-            adLine.AddToClassList(StyleNames.CardLine);
-            _adCard.Face.Add(adTitle);
-            _adCard.Face.Add(adLine);
-            _adCard.Face.Add(_adCountdown);
             _cardLane.Add(_adCard);
             _navigator.FailDecided = TryShowFailCard;
 
@@ -1786,12 +1772,7 @@ namespace CoveredLot.Client
 
         private IEnumerator<Cue> AdRoutine(Func<bool> grant)
         {
-            for (int seconds = AdSeconds; seconds > 0; seconds--)
-            {
-                _adCountdown.text = Copy.AdCountdown(seconds);
-                yield return _ui.Wait(1000f);
-            }
-
+            yield return _ui.Start(_adCard.CountDown(_ui));
             _failStage = FailCardStage.Shown;
             ShowIf(_adCard, false);
             if (grant())

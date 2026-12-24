@@ -449,26 +449,27 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// On the home screen, plays its next level with a new session: a tester's next, or the first level the owner has
-        /// not won (Q179). Once every level is done, while the level waits for a life, or elsewhere, it changes nothing.
+        /// not won (Q179); a level that waits for a life opens the card of the lives there instead
+        /// (<see cref="LivesCardNow"/>). Once every level is done, or elsewhere, it changes nothing.
         /// </summary>
         public void Play()
         {
-            if (Screen is AppScreen.Home home && home.Next.TryGet(out LevelNumber next) && !WaitsForALife(next))
+            if (Screen is AppScreen.Home home && home.Next.TryGet(out LevelNumber next))
             {
-                Show(PlayingAt(next.Value), EndedBy.Quit);
+                PlayOrWait(next);
             }
         }
 
         /// <summary>
         /// On the home screen, plays the level of a level cell that plays it (<see cref="AppScreen.Home.Plays"/>, Q181) with a
         /// new session: the next level, as <see cref="Play()"/> does, or a level the player has passed. Leaving it goes back
-        /// home. A locked level, one that waits for a life, or any other screen, changes nothing.
+        /// home. A locked level, or any other screen, changes nothing.
         /// </summary>
         public void Play(LevelNumber level)
         {
-            if (Screen is AppScreen.Home home && home.Plays(level) && !WaitsForALife(level))
+            if (Screen is AppScreen.Home home && home.Plays(level))
             {
-                Show(PlayingAt(level.Value), EndedBy.Quit);
+                PlayOrWait(level);
             }
         }
 
@@ -514,19 +515,28 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Plays the entry after the one in play, with a new session, and returns its screen. None, with nothing changed,
-        /// after the last entry and when no level is in play; for a tester, also before the level in play is won; and while
-        /// that entry waits for a life (<see cref="NextWaitsForALife"/>).
+        /// after the last entry and when no level is in play; for a tester, also before the level in play is won. None, too,
+        /// when a player who came from home holds no life for that level: the home screen then shows, with the card that says
+        /// so (<see cref="LivesCardNow"/>).
         /// </summary>
         public Option<AppScreen.Playing> Next()
         {
-            if (HasNext && Screen is AppScreen.Playing playing && !NextWaitsForALife())
+            if (!HasNext || !(Screen is AppScreen.Playing playing))
             {
-                AppScreen.Playing next = PlayingAt(playing.Index + 1);
-                Show(next, EndedBy.Quit);
-                return Option.Some(next);
+                return Option.None<AppScreen.Playing>();
             }
 
-            return Option.None<AppScreen.Playing>();
+            var level = new LevelNumber(playing.Index + 1);
+            if (LeavesHome && WaitsForALife(level))
+            {
+                Show(HomeScreen(), EndedBy.Quit);
+                _waiting = Option.Some(level);
+                return Option.None<AppScreen.Playing>();
+            }
+
+            AppScreen.Playing next = PlayingAt(level.Value);
+            Show(next, EndedBy.Quit);
+            return Option.Some(next);
         }
 
         /// <summary>Plays the entry in play once more, with a new session, when <see cref="CanPlayAgain"/>; otherwise it changes nothing.</summary>
@@ -852,13 +862,18 @@ namespace CoveredLot.Core.Navigation
         /// Shows <paramref name="next"/>, then tells the log: the attempt of the level left ends as <paramref name="leftAs"/>
         /// when it is still in play, or on its fail, when the fail's end is not told yet, as a concede when it was given up
         /// (P12 item 6) and as its fail otherwise; and the attempt of a level shown starts, with no rewarded ad watched. A try
-        /// at the Daily Lot left in play is the desk's to keep. The screen changes first, so the navigator is never caught
-        /// between two screens.
+        /// at the Daily Lot left in play is the desk's to keep. The card of the lives lies on the home screen alone, so any
+        /// other screen puts it away. The screen changes first, so the navigator is never caught between two screens.
         /// </summary>
         private void Show(AppScreen next, EndedBy leftAs)
         {
             AppScreen before = Screen;
             Screen = next;
+            if (!(next is AppScreen.Home))
+            {
+                PutTheLivesCardAway();
+            }
+
             Option<FailInPlay> fail = _fail;
             _fail = Option.None<FailInPlay>();
             if (before is AppScreen.Playing left)

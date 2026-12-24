@@ -10,6 +10,7 @@ using CoveredLot.Core.Daily;
 using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Layout;
+using CoveredLot.Core.Lives;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -39,7 +40,9 @@ namespace CoveredLot.Client
     /// and a passed level's cell opens that level again (Q212); a locked level's opens nothing. Once the owner has the Daily
     /// Lot and the duels, their tickets (<see cref="HomeTickets"/>, Q199) lie over the levels in every layout, and the
     /// levels' cells are lower, two rows of them on a square window; on a wide one the menu then takes all the width the
-    /// attract lot leaves. At the bar's left the owner's gold stands on the plate that leads to the shop (Q107).
+    /// attract lot leaves. At the bar's left the owner's gold stands on the plate that leads to the shop (Q107), and beside it
+    /// their lives once those count (Q102, Q229). A level that waits for one shows a card over the home
+    /// (<see cref="LivesCardView"/>), which with the count keeps up with the time.
     /// </summary>
     public sealed class HomeView : VisualElement, IStageEvents
     {
@@ -70,6 +73,9 @@ namespace CoveredLot.Client
         /// it for its tall form); on a phone the sheet's 408 holds.
         /// </summary>
         private const float TallAttractHeight = 520f;
+
+        /// <summary>How often the home looks at the player's lives, which come back as time passes, in milliseconds.</summary>
+        private const float LivesLook = 500f;
 
         private readonly Navigator _navigator;
         private readonly Ink _ink;
@@ -112,8 +118,7 @@ namespace CoveredLot.Client
         private readonly Label _levelsLine = Classed.Label(StyleNames.LevelsHead, PickingMode.Ignore);
 
         /// <summary>PLAY in design A's column, its words over the next level's line (Q180).</summary>
-        private readonly PlateButton _columnPlay;
-        private readonly Label _playLine = Classed.Label(StyleNames.PlayLine, PickingMode.Ignore);
+        private readonly PlayPlate _columnPlay;
 
         /// <summary>PLAY in design C's menu, under the CAMPAIGN ticket.</summary>
         private readonly PlateButton _menuPlay;
@@ -125,6 +130,10 @@ namespace CoveredLot.Client
         private readonly PlateButton _shop;
         private readonly Label _gold = Classed.Label(StyleNames.HomeGoldFigure, PickingMode.Ignore);
         private readonly Label _shopBadge = Classed.Label(StyleNames.HomeGoldBadge, PickingMode.Ignore);
+
+        /// <summary>The player's lives beside their gold, and the card over the home while a level waits for one (Q229).</summary>
+        private readonly LivesCount _lives = new();
+        private readonly LivesCardView _livesCard;
 
         /// <summary>The owner's LEVELS plate (Q179): the grid and its word; no one else's home shows it.</summary>
         private readonly PlateButton _levelList;
@@ -169,6 +178,7 @@ namespace CoveredLot.Client
             _shop.Face.Add(_gold);
             _shop.Add(_shopBadge);
             _bar.Add(_shop);
+            _bar.Add(_lives);
             _levelList = new PlateButton(chamfer: 6, depth: 5, ShowLevelList);
             _levelList.SetTone(PlateTone.Dark);
             _levelList.AddToClassList(StyleNames.Press4);
@@ -197,22 +207,17 @@ namespace CoveredLot.Client
             _levelsHead.Add(_levelsLine);
             _strip = new LevelStripView(clock, PlayLevel);
 
-            _columnPlay = PlayPlate(chamfer: 10, depth: 7, StyleNames.Press6);
-            VisualElement stack = Classed.Element(StyleNames.PlayStack, PickingMode.Ignore);
-            VisualElement words = Classed.Element(StyleNames.PlayWords, PickingMode.Ignore);
-            AddPlayWords(words, icon: 22f);
-            stack.Add(words);
-            stack.Add(_playLine);
-            _columnPlay.Face.Add(stack);
-            _menuPlay = PlayPlate(chamfer: 8, depth: 6, StyleNames.Press5);
-            AddPlayWords(_menuPlay.Face, icon: 20f);
+            _columnPlay = new PlayPlate(Play);
+            _menuPlay = MenuPlay();
             _campaign.Add(CampaignTicket(ink));
             _campaign.Add(_menuPlay);
             _done.AddToClassList(StyleNames.DoneNote);
             _tickets = new HomeTickets(ink, ShowDaily, ShowDuels);
+            _livesCard = new LivesCardView(ink, TakeAWayOn);
 
             Add(_backdrop);
             Add(_column);
+            Add(_livesCard);
             SizeTheTickets();
             Arrange();
             _page.RegisterCallback<GeometryChangedEvent>(_ => FitAttract());
@@ -237,25 +242,17 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// PLAY: a red plate that opens the next level. Design A's, in the column, is 66 units with a base of 7 and corners
-        /// cut 10; design C's, in the menu, is the first launch's START plate, 60 units with a base of 6 and corners cut 8.
+        /// Design C's PLAY, in the menu, lower than design A's (<see cref="PlayPlate"/>): the first launch's START plate, 60 units
+        /// with a base of 6 and corners cut 8.
         /// </summary>
-        private PlateButton PlayPlate(int chamfer, int depth, string press)
+        private PlateButton MenuPlay()
         {
-            var plate = new PlateButton(chamfer: chamfer, depth: depth, Play);
+            var plate = new PlateButton(chamfer: 8, depth: 6, Play);
             plate.SetTone(PlateTone.Accent);
             plate.AddToClassList(StyleNames.PlayButton);
-            plate.AddToClassList(press);
+            plate.AddToClassList(StyleNames.Press5);
+            PlayPlate.AddWords(plate.Face, triangle: 20f);
             return plate;
-        }
-
-        /// <summary>PLAY's words: the triangle at this size, then PLAY.</summary>
-        private static void AddPlayWords(VisualElement parent, float icon)
-        {
-            parent.Add(new IconFigure(Icon.Play, icon, 0f, IconStroke.Filled));
-            Label word = Classed.Label(StyleNames.ButtonLabel, PickingMode.Ignore);
-            word.text = Copy.Caps(Copy.Play);
-            parent.Add(word);
         }
 
         /// <summary>
@@ -326,6 +323,7 @@ namespace CoveredLot.Client
             bool relaid = shape.Layout != _shape.Layout;
             _shape = shape;
             SizeTheTickets();
+            _livesCard.Shape(shape);
             if (relaid)
             {
                 Arrange();
@@ -517,7 +515,7 @@ namespace CoveredLot.Client
 
         public void InkResolved() => _backdrop.Paint(_ink);
 
-        /// <summary>Shows the home screen, and starts its motions: the attract lot, the LOT plate's nudge and PLAY's pulse.</summary>
+        /// <summary>Shows the home screen, and starts its motions: the attract lot, the LOT plate's nudge and PLAY's pulse, and its look at the lives.</summary>
         public void Show(AppScreen.Home home)
         {
             _shown = Option.Some(home);
@@ -532,13 +530,14 @@ namespace CoveredLot.Client
                 StartAttract();
                 _clock.Start(Nudge());
                 _clock.Start(Pulse());
+                _clock.Start(FollowTheLives());
             }
         }
 
         /// <summary>
         /// Paints the home's levels: their line, the cells of the layout's strip, PLAY's line and the CAMPAIGN ticket, or the
-        /// note in PLAY's and the ticket's place once every level is played; and the tickets to the Daily Lot's page and the
-        /// duels', for a player who has them.
+        /// note in PLAY's and the ticket's place once every level is played; the tickets to the Daily Lot's page and the duels',
+        /// for a player who has them; and the bar's gold and lives.
         /// </summary>
         private void Paint(AppScreen.Home home)
         {
@@ -548,7 +547,7 @@ namespace CoveredLot.Client
             _strip.Show(home);
             if (playing)
             {
-                _playLine.text = Copy.PlayLine(next);
+                _columnPlay.Line = Copy.PlayLine(next);
                 _nextLevel.text = Copy.LevelNumberText(next);
             }
 
@@ -567,6 +566,7 @@ namespace CoveredLot.Client
             }
 
             PaintTheShop(home.ShopPlate, ticketsAreNew);
+            PaintTheLives();
         }
 
         /// <summary>The gold's plate. Its badge is red like the tickets', but in the pillars' concrete while one of those has the home's news.</summary>
@@ -581,6 +581,19 @@ namespace CoveredLot.Client
                 _shopBadge.style.display = plate.Badge.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
                 _shopBadge.EnableInClassList(StyleNames.HomeGoldBadgeQuiet, ticketsAreNew);
             }
+        }
+
+        /// <summary>The count of the player's lives, once they count, and the card while a level waits for one, as both stand now.</summary>
+        private void PaintTheLives()
+        {
+            Option<LivesInShort> lives = _navigator.LivesNow();
+            EnableInClassList(StyleNames.HomeWithLives, lives.HasValue);
+            if (lives.TryGet(out LivesInShort? now))
+            {
+                _lives.Show(LivesCountPicture.Of(now));
+            }
+
+            _livesCard.Show(_navigator.LivesCardNow());
         }
 
         private static Option<DuelTicketPicture> DuelTicketOf(AppScreen.Home home) =>
@@ -612,10 +625,14 @@ namespace CoveredLot.Client
             _scene.StopAll();
             _strip.Stop();
             _clock.StopAll();
+            _livesCard.StopTheAd();
             _lotPlate.style.translate = new Translate(0, 0);
             _columnPlay.style.scale = new Scale(Vector2.one);
             _menuPlay.style.scale = new Scale(Vector2.one);
         }
+
+        /// <summary>Android's Back over the home: puts the card of the lives away. Returns whether one was open; the home itself has nothing behind it.</summary>
+        internal bool Back() => _livesCard.Back();
 
         /// <summary>The PLAY the layout shows: design A's in the column, design C's in the menu.</summary>
         private PlateButton PlacedPlay => _shape.Layout == ScreenLayout.Column ? _columnPlay : _menuPlay;
@@ -789,6 +806,48 @@ namespace CoveredLot.Client
                     },
                     ease);
             }
+        }
+
+        /// <summary>Keeps the count of lives and the card up with the time: a life comes back every half an hour, and the card counts the minutes to it.</summary>
+        private IEnumerator<Cue> FollowTheLives()
+        {
+            while (_active)
+            {
+                yield return _clock.Wait(LivesLook);
+                PaintTheLives();
+            }
+        }
+
+        /// <summary>A press on a plate of the card of the lives.</summary>
+        private void TakeAWayOn(SlipAct act)
+        {
+            switch (act)
+            {
+                case SlipAct.WatchForALife:
+                    _clock.Start(WatchForALife());
+                    return;
+                case SlipAct.GoToTheDailyLot:
+                    ShowDaily();
+                    return;
+                case SlipAct.PlayTheLevel:
+                    _navigator.PlayTheLevelThatWaited();
+                    _screenChanged();
+                    return;
+                case SlipAct.Back:
+                    _navigator.PutTheLivesCardAway();
+                    _screenChanged();
+                    return;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(act), act, "The card of the lives has no such plate.");
+            }
+        }
+
+        /// <summary>The ad for a life, and the life it brings, with which the card says that the level can be played.</summary>
+        private IEnumerator<Cue> WatchForALife()
+        {
+            yield return _clock.Start(_livesCard.PlayTheAd(_clock));
+            _navigator.LifeAdWatched();
+            _screenChanged();
         }
 
         private void Play()

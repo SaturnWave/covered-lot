@@ -95,7 +95,9 @@ namespace CoveredLot.Core.Tests.Support
         public static string Of(SlipPicture slip) => slip.Heading + "/" + string.Join("+", slip.Sentence) + "/" + string.Join("+", slip.Lines);
 
         /// <summary>Its plates: "EnterCode Main Key ENTER A CODE, Back Plain BACK".</summary>
-        public static string PlatesOf(SlipPicture slip) => string.Join(", ", slip.Plates.Select(plate =>
+        public static string PlatesOf(SlipPicture slip) => PlatesOf(slip.Plates);
+
+        public static string PlatesOf(ReadOnlyArray<SlipPlate> plates) => string.Join(", ", plates.Select(plate =>
             Join(plate.Act.ToString(), plate.Look.ToString(), Of(plate.Icon), plate.Text, plate.Under.TryGet(out string? under) ? "(" + under + ")" : string.Empty)));
 
         public static string Of(Option<Icon> sign) => sign.TryGet(out Icon icon) ? icon.ToString() : string.Empty;

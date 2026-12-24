@@ -9,6 +9,7 @@ using CoveredLot.Core.Development;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Leagues;
+using CoveredLot.Core.Lives;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Pictures;
@@ -36,11 +37,11 @@ namespace CoveredLot.Core.Tests
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay, DuelEndedAct,
     /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseEnd, StarterPackMark, StarterPackOffer, SkinHold,
     /// ShopNotice, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
-    /// ParPathFailure, SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm
-    /// and ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a
-    /// generic one through its generic definition; Core's own hierarchies also by their private constructors, which keep
-    /// any other assembly from adding a case, and by the cases' constructors, none of them public, since only Core makes
-    /// them.
+    /// LivesSample, ParPathFailure, SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation,
+    /// TicketForm and ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from
+    /// them, a generic one through its generic definition; Core's own hierarchies also by their private constructors, which
+    /// keep any other assembly from adding a case, and by the cases' constructors, none of them public, since only Core
+    /// makes them.
     /// </summary>
     public sealed class ClosedSetPinTests
     {
@@ -332,6 +333,12 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void LivesCard_is_closed_with_exactly_the_cases_NoneHeld_and_SomeHeld()
+        {
+            AssertCoreCases(typeof(LivesCard), "NoneHeld", "SomeHeld");
+        }
+
+        [Fact]
         public void EveryonePicture_is_closed_with_exactly_the_cases_Figures_Later_and_NotCounted()
         {
             AssertCoreCases(typeof(EveryonePicture), "Figures", "Later", "NotCounted");
@@ -602,9 +609,11 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void SlipAct_has_exactly_these_nine_values_in_this_order()
+        public void SlipAct_has_exactly_these_twelve_values_in_this_order()
         {
-            AssertValues<SlipAct>("TryAgain", "Back", "KeepPlaying", "Leave", "GiveUp", "EnterCode", "BlockOpponent", "KeepOpponent", "Buy");
+            AssertValues<SlipAct>(
+                "TryAgain", "Back", "KeepPlaying", "Leave", "GiveUp", "EnterCode", "BlockOpponent", "KeepOpponent", "Buy", "WatchForALife", "GoToTheDailyLot",
+                "PlayTheLevel");
         }
 
         [Fact]
@@ -692,9 +701,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DevRun_has_exactly_these_eight_values_in_this_order()
+        public void DevRun_has_exactly_these_nine_values_in_this_order()
         {
-            AssertValues<DevRun>("ParPaths", "Captures", "FailTimings", "TicketCaptures", "LeagueCaptures", "DuelCaptures", "ShopCaptures", "Bot");
+            AssertValues<DevRun>("ParPaths", "Captures", "FailTimings", "TicketCaptures", "LeagueCaptures", "DuelCaptures", "ShopCaptures", "MetaCaptures", "Bot");
         }
 
         [Fact]
@@ -725,6 +734,12 @@ namespace CoveredLot.Core.Tests
             AssertValues<ShopSample>(
                 "Page", "BeforeTheStarterPack", "PackBought", "AdsRemoved", "Owned", "MoneyOff", "MoneyOffWithFiveSkins", "Asking", "NoAnswer", "AtTheStore",
                 "Restored", "NothingMissing", "StoreSilent", "Skin", "SkinInReach", "SkinWithMoneyOff", "SkinGot");
+        }
+
+        [Fact]
+        public void LivesSample_has_exactly_these_four_values()
+        {
+            AssertValues<LivesSample>("FourHeld", "NoneHeld", "NoAdLeft", "OneBack");
         }
 
         [Fact]

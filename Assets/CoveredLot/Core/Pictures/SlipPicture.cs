@@ -37,6 +37,15 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>Pays a development build's store for what it asks about, which takes no money.</summary>
         Buy,
+
+        /// <summary>Plays the ad that brings a life.</summary>
+        WatchForALife,
+
+        /// <summary>Goes to the Daily Lot's page, whose lot needs no life.</summary>
+        GoToTheDailyLot,
+
+        /// <summary>Plays the level that waited for a life.</summary>
+        PlayTheLevel,
     }
 
     /// <summary>How a slip's plate looks. Closed set.</summary>
@@ -67,6 +76,11 @@ namespace CoveredLot.Core.Pictures
 
         internal SlipPlate(SlipAct act, SlipPlateLook look, string text, string under)
             : this(act, look, text, Option.None<Icon>(), Option.Some(under))
+        {
+        }
+
+        internal SlipPlate(SlipAct act, SlipPlateLook look, string text, Icon icon, string under)
+            : this(act, look, text, Option.Some(icon), Option.Some(under))
         {
         }
 

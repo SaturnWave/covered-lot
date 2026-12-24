@@ -10,9 +10,10 @@ namespace CoveredLot.Core.Navigation
     /// <summary>
     /// The navigator's lives (Q102, Q104, Q123, Q223), which the desk counts (<see cref="LivesDesk"/>). An attempt at a level
     /// not won yet takes one at its first fail, however it goes on; and while the player holds none, a level they have not
-    /// begun waits (<see cref="WaitsForALife"/>): Play, its cell on the home screen and Next change nothing then. Retries,
-    /// restarts, giving up, leaving, the levels passed and every other mode are free. The owner's level list opens any level
-    /// at once, whatever lives they hold.
+    /// begun waits (<see cref="WaitsForALife"/>): Play, its cell on the home screen and Next then open the home screen's card
+    /// of the lives (<see cref="LivesCardNow"/>) in place of the level. Retries, restarts, giving up, leaving, the levels
+    /// passed and every other mode are free. The owner's level list opens any level at once, whatever lives they hold, and so
+    /// does Next on a level opened from it.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -22,8 +23,13 @@ namespace CoveredLot.Core.Navigation
         /// <summary>How many ads of an attempt an ad for a life is, which belongs to none.</summary>
         private static readonly AdCount AdsOfNoAttempt = new(0);
 
+        private const int SecondsAMinute = 60;
+
         /// <summary>Whether the attempt on screen has failed before: only an attempt's first fail takes a life (Q123).</summary>
         private bool _failedThisAttempt;
+
+        /// <summary>The level the player asked for while it waited for a life, which the home screen's card is about; None with no card open.</summary>
+        private Option<LevelNumber> _waiting;
 
         /// <summary>
         /// The player's lives once they count: from level 20's win on. In the test build they are the owner's alone, as the
@@ -38,8 +44,35 @@ namespace CoveredLot.Core.Navigation
         public bool WaitsForALife(LevelNumber level) =>
             OpenLives.TryGet(out LivesDesk? desk) && !_stars.Of(level).HasValue && desk.MakesWait(level);
 
-        /// <summary>Whether the level after the one in play, which <see cref="Next"/> plays, waits for a life.</summary>
-        public bool NextWaitsForALife() => HasNext && Screen is AppScreen.Playing playing && WaitsForALife(new LevelNumber(playing.Index + 1));
+        /// <summary>
+        /// The card of the lives over the home screen, as it stands now: the player holds none, or one is back since the card
+        /// opened. None while no card is open, which opens when the player asks for a level that waits and goes when they put
+        /// it away or leave the home screen.
+        /// </summary>
+        public Option<LivesCard> LivesCardNow()
+        {
+            if (!_waiting.TryGet(out LevelNumber level) || !OpenLives.TryGet(out LivesDesk? desk))
+            {
+                return Option.None<LivesCard>();
+            }
+
+            LivesInShort lives = desk.InShort();
+            return lives.Held == 0 && lives.SecondsToNext.TryGet(out int seconds)
+                ? Option.Some<LivesCard>(new LivesCard.NoneHeld((seconds + SecondsAMinute - 1) / SecondsAMinute, CanWatchForALife()))
+                : Option.Some<LivesCard>(new LivesCard.SomeHeld(lives.Held, level));
+        }
+
+        /// <summary>The player puts the card of the lives away.</summary>
+        public void PutTheLivesCardAway() => _waiting = Option.None<LevelNumber>();
+
+        /// <summary>Plays the level the card of the lives is about, once a life is back; while it waits, or with no card open, it changes nothing.</summary>
+        public void PlayTheLevelThatWaited()
+        {
+            if (_waiting.TryGet(out LevelNumber level))
+            {
+                PlayOrWait(level);
+            }
+        }
 
         /// <summary>
         /// Whether an ad for a life may be offered (Q104): to a player who holds none, three a UTC day at most, inside the
@@ -62,6 +95,18 @@ namespace CoveredLot.Core.Navigation
                 desk.GiveOneForAnAd();
                 _book.AdWatched(AdGrant.Life, _firstGame, AdsOfNoAttempt);
             }
+        }
+
+        /// <summary>Plays the level the player asked for on the home screen, or opens the card that says it waits for a life.</summary>
+        private void PlayOrWait(LevelNumber level)
+        {
+            if (WaitsForALife(level))
+            {
+                _waiting = Option.Some(level);
+                return;
+            }
+
+            Show(PlayingAt(level.Value), EndedBy.Quit);
         }
 
         /// <summary>An attempt at the level at this index begins.</summary>
