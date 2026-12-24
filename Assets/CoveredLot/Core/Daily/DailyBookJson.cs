@@ -24,10 +24,10 @@ namespace CoveredLot.Core.Daily
     /// </code>
     /// The days' marks are a digit for each day from the first (<see cref="DailyMark"/>). A try holds its board, and by its
     /// state: open, its record so far, as the text RecordJson writes, and the pencil marks of each vehicle as bits; ended,
-    /// its record and its result; counted, its result and everyone's figures; refused, its result. The board, the result and
-    /// the figures are spelt as the server's answers spell them (<see cref="DailyAnswerJson"/>). The best later try at the
-    /// newest lot is a win, held by its peak, where one earned more stars than the first try. A player with no day yet has
-    /// no "days", and one with no try no "newest"; one who has turned their streak off has "streakOff": true. Reading is
+    /// its record and its result; counted, its result and everyone's figures; refused or deleted, its result. The board, the
+    /// result and the figures are spelt as the server's answers spell them (<see cref="DailyAnswerJson"/>). The best later try
+    /// at the newest lot is a win, held by its peak, where one earned more stars than the first try. A player with no day yet
+    /// has no "days", and one with no try no "newest"; one who has turned their streak off has "streakOff": true. Reading is
     /// strict: a text that holds anything else is no book.
     /// </summary>
     public static class DailyBookJson
@@ -46,6 +46,7 @@ namespace CoveredLot.Core.Daily
 
         private const string EndedState = "ended";
         private const string RefusedState = "refused";
+        private const string DeletedState = "deleted";
 
         public static string Write(DailyBook book)
         {
@@ -115,6 +116,10 @@ namespace CoveredLot.Core.Daily
                 case DailyTry.Refused refused:
                     members.Add(StateOf(RefusedState));
                     KeptAttemptJson.AddResult(members, refused.Result);
+                    break;
+                case DailyTry.Deleted deleted:
+                    members.Add(StateOf(DeletedState));
+                    KeptAttemptJson.AddResult(members, deleted.Result);
                     break;
                 default:
                     throw new System.ArgumentOutOfRangeException(nameof(attempt), "The book has no state for this kind of try.");
@@ -283,6 +288,9 @@ namespace CoveredLot.Core.Daily
                 case RefusedState:
                     DailyResult? refused = DailyAnswerJson.ResultOf(fields, lot.Board.Par);
                     return refused == null ? null : new DailyTry.Refused(lot, refused);
+                case DeletedState:
+                    DailyResult? deleted = DailyAnswerJson.ResultOf(fields, lot.Board.Par);
+                    return deleted == null ? null : new DailyTry.Deleted(lot, deleted);
                 default:
                     fields.Report(DailyAnswerJson.StateMember, "is no state of a try");
                     return null;

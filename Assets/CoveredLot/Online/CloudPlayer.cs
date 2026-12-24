@@ -41,8 +41,8 @@ namespace CoveredLot.Online
         /// <summary>The profile the installation's player is kept in: Unity's own default, which a game that names none uses.</summary>
         private const string InstallationProfile = "default";
 
-        /// <summary>How long starting Unity's services, or a sign-in, may take before the game stops waiting for it.</summary>
-        private const float SignInSeconds = 30f;
+        /// <summary>How long Unity's own services may take, to start, to sign a player in or to delete an account, before the game stops waiting for them.</summary>
+        private const float ServiceSeconds = 30f;
 
         /// <summary>The HTTP header that carries the server's clock, as RFC 1123 writes it.</summary>
         private const string DateHeader = "Date";
@@ -66,22 +66,53 @@ namespace CoveredLot.Online
         }
 
         /// <summary>
-        /// Starts Unity's services if they have not started, then signs in the installation's player, keeping its session
-        /// (Q114): the first sign-in makes the anonymous account, and every later one signs the same account in again from
-        /// the session its profile keeps. The player signed in already, with a sign-in that holds, is reported at once; one
-        /// whose sign-in has lapsed, or a player of another profile, is signed out first, keeping its session. Starting the
-        /// services and signing in each fail once they have taken 30 seconds; Unity's task goes on, and a later sign-in finds
+        /// Signs in the installation's player, keeping its session (Q114): every sign-in signs the same account in again
+        /// (<see cref="SignInIfKnown"/>), and one that finds no account, the first or the one after the account was deleted,
+        /// makes the anonymous account. It fails once it has taken 30 seconds; Unity's task goes on, and a later sign-in finds
         /// what it did.
         /// </summary>
         public static IEnumerator SignIn(Action<CloudOutcome<CloudPlayer>> report)
         {
+            CloudOutcome<Option<CloudPlayer>> known = new CloudOutcome<Option<CloudPlayer>>.Failed("The installation's player's sign-in ended without an outcome.");
+            yield return SignInIfKnown(ended => known = ended);
+            switch (known)
+            {
+                case CloudOutcome<Option<CloudPlayer>>.Failed failed:
+                    report(new CloudOutcome<CloudPlayer>.Failed(failed.Reason));
+                    yield break;
+                case CloudOutcome<Option<CloudPlayer>>.Done done when done.Value.TryGet(out CloudPlayer? player):
+                    report(new CloudOutcome<CloudPlayer>.Done(player));
+                    yield break;
+            }
+
+            Task signIn = AuthenticationService.Instance.SignInAnonymouslyAsync();
+            yield return WaitAtMost(signIn, ServiceSeconds);
+            if (EndOf(signIn, "The installation's player was not signed in") is CloudOutcome.Failed notSignedIn)
+            {
+                report(new CloudOutcome<CloudPlayer>.Failed(notSignedIn.Reason));
+            }
+            else
+            {
+                report(new CloudOutcome<CloudPlayer>.Done(new CloudPlayer(AuthenticationService.Instance.PlayerId)));
+            }
+        }
+
+        /// <summary>
+        /// Starts Unity's services if they have not started, then signs in the installation's player to the account whose session
+        /// its profile keeps, and makes none: None when there is no session, or its account is no more. The player signed in
+        /// already, with a sign-in that holds, is reported at once; one whose sign-in has lapsed, or a player of another
+        /// profile, is signed out first, keeping its session. Starting the services and signing in each fail once they have
+        /// taken 30 seconds.
+        /// </summary>
+        public static IEnumerator SignInIfKnown(Action<CloudOutcome<Option<CloudPlayer>>> report)
+        {
             if (UnityServices.State != ServicesInitializationState.Initialized)
             {
                 Task start = UnityServices.InitializeAsync(new InitializationOptions().SetEnvironmentName(Environment).SetProfile(InstallationProfile));
-                yield return WaitAtMost(start, SignInSeconds);
+                yield return WaitAtMost(start, ServiceSeconds);
                 if (EndOf(start, "Unity's services did not start") is CloudOutcome.Failed notStarted)
                 {
-                    report(new CloudOutcome<CloudPlayer>.Failed(notStarted.Reason));
+                    report(new CloudOutcome<Option<CloudPlayer>>.Failed(notStarted.Reason));
                     yield break;
                 }
             }
@@ -91,7 +122,7 @@ namespace CoveredLot.Online
             bool inItsProfile = string.Equals(authentication.Profile, InstallationProfile, StringComparison.Ordinal);
             if (inItsProfile && authentication.IsAuthorized)
             {
-                report(new CloudOutcome<CloudPlayer>.Done(new CloudPlayer(authentication.PlayerId)));
+                report(new CloudOutcome<Option<CloudPlayer>>.Done(Option.Some(new CloudPlayer(authentication.PlayerId))));
                 yield break;
             }
 
@@ -105,15 +136,26 @@ namespace CoveredLot.Online
                 authentication.SwitchProfile(InstallationProfile);
             }
 
-            Task signIn = authentication.SignInAnonymouslyAsync();
-            yield return WaitAtMost(signIn, SignInSeconds);
-            if (EndOf(signIn, "The installation's player was not signed in") is CloudOutcome.Failed notSignedIn)
+            if (!authentication.SessionTokenExists)
             {
-                report(new CloudOutcome<CloudPlayer>.Failed(notSignedIn.Reason));
+                report(new CloudOutcome<Option<CloudPlayer>>.Done(Option.None<CloudPlayer>()));
+                yield break;
+            }
+
+            Task signIn = authentication.SignInAnonymouslyAsync(new SignInOptions { CreateAccount = false });
+            yield return WaitAtMost(signIn, ServiceSeconds);
+            if (FailedWith(signIn, AuthenticationErrorCodes.InvalidSessionToken))
+            {
+                // The session's account is no more: it was deleted, and Unity's package has forgotten the session just now.
+                report(new CloudOutcome<Option<CloudPlayer>>.Done(Option.None<CloudPlayer>()));
+            }
+            else if (EndOf(signIn, "The installation's player was not signed in again") is CloudOutcome.Failed notSignedIn)
+            {
+                report(new CloudOutcome<Option<CloudPlayer>>.Failed(notSignedIn.Reason));
             }
             else
             {
-                report(new CloudOutcome<CloudPlayer>.Done(new CloudPlayer(authentication.PlayerId)));
+                report(new CloudOutcome<Option<CloudPlayer>>.Done(Option.Some(new CloudPlayer(authentication.PlayerId))));
             }
         }
 
@@ -267,13 +309,23 @@ namespace CoveredLot.Online
 
         /// <summary>
         /// Deletes the player's account the phone's way, with DeleteAccountAsync, which also forgets its session. The account
-        /// goes last, once every other piece of the player's data is gone (Q115).
+        /// goes last, once every other piece of the player's data is gone (Q115). One that is gone already, deleted elsewhere, is
+        /// done with too, and its session forgotten. It fails once it has taken 30 seconds; Unity's task goes on.
         /// </summary>
         public IEnumerator DeleteAccount(Action<CloudOutcome> report)
         {
-            Task deletion = AuthenticationService.Instance.DeleteAccountAsync();
-            yield return new WaitUntil(() => deletion.IsCompleted);
-            report(OutcomeOf(deletion, "The account was not deleted"));
+            IAuthenticationService authentication = AuthenticationService.Instance;
+            Task deletion = authentication.DeleteAccountAsync();
+            yield return WaitAtMost(deletion, ServiceSeconds);
+            if (FailedWith(deletion, CommonErrorCodes.NotFound))
+            {
+                authentication.SignOut(clearCredentials: true);
+                report(new CloudOutcome.Done());
+            }
+            else
+            {
+                report(EndOf(deletion, "The account was not deleted"));
+            }
         }
 
         /// <summary>
@@ -379,6 +431,10 @@ namespace CoveredLot.Online
         /// <summary>The outcome of a task waited for at most a while: failed when it has not ended, otherwise as it ended.</summary>
         private static CloudOutcome EndOf(Task task, string failure) =>
             task.IsCompleted ? OutcomeOf(task, failure) : new CloudOutcome.Failed(failure + ": it took more than 30 seconds.");
+
+        /// <summary>Whether the task has ended with this error of Unity's services.</summary>
+        private static bool FailedWith(Task task, int errorCode) =>
+            task.Exception?.InnerException is RequestFailedException failure && failure.ErrorCode == errorCode;
 
         /// <summary>What a call reports until its request ends: it has had no answer.</summary>
         private static CloudOutcome<string> Unanswered(ModuleCall call) =>

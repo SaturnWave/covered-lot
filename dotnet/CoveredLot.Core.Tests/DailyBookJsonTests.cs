@@ -53,6 +53,11 @@ namespace CoveredLot.Core.Tests
                 server.Now = Noon.AddDays(2);
                 desk.SendWaiting();
             }),
+            ["deleted"] = () => KeptAfter((_, _, desk) =>
+            {
+                LotPlays.WinAtPar(Begun(desk));
+                desk.OnlineDataDeleted();
+            }),
             ["unsent"] = () => KeptAfter((server, phone, desk) =>
             {
                 server.IsOffline = true;
@@ -96,6 +101,7 @@ namespace CoveredLot.Core.Tests
         [InlineData("ended", "day,end,par,peak,record,state,text")]
         [InlineData("counted", "day,end,figures,par,peak,state,text")]
         [InlineData("refused", "day,end,par,peak,state,text")]
+        [InlineData("deleted", "day,end,par,peak,state,text")]
         public void The_newest_try_holds_the_members_of_its_state(string state, string members)
         {
             JObject newest = Member(Books[state](), "newest");

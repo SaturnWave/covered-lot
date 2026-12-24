@@ -91,6 +91,9 @@ namespace CoveredLot.Core.Duels
 
         internal DuelBook WithoutTry() => new(PageSeen, Rating, Waiting, Results, Option.None<DuelTry>());
 
+        /// <summary>This book once the servers hold nothing of the player any more: a new player's, who knows the duels' page if this one did.</summary>
+        internal DuelBook WithNothingOnline() => PageSeen ? Empty.WithPageSeen() : Empty;
+
         /// <summary>This book with the server's answer in place of what it held of the rating and the results. The own try stays as it is.</summary>
         internal DuelBook With(DuelsAnswer answer)
         {

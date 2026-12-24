@@ -196,6 +196,16 @@ namespace CoveredLot.Core.Daily
             }
         }
 
+        /// <summary>
+        /// The servers hold nothing of the player any more, at their own wish (Q115): no record is sent, and a first try still
+        /// open is over. Their days, their streak and the results stay, which the phone counts itself.
+        /// </summary>
+        public void OnlineDataDeleted()
+        {
+            _inPlay = Option.None<DailyPlay>();
+            Keep(_book.WithNothingOnline());
+        }
+
         private DailyStanding StandingOn(UtcDay day)
         {
             if (!TryOn(day).TryGet(out DailyTry? attempt))
@@ -209,6 +219,7 @@ namespace CoveredLot.Core.Daily
                 DailyTry.Ended ended => Played(ended.Lot, ended.Result, new DailyFigures.Awaited()),
                 DailyTry.Counted counted => Played(counted.Lot, counted.Result, new DailyFigures.Given(counted.Figures)),
                 DailyTry.Refused refused => Played(refused.Lot, refused.Result, new DailyFigures.Refused()),
+                DailyTry.Deleted deleted => Played(deleted.Lot, deleted.Result, new DailyFigures.Deleted()),
                 _ => throw new ArgumentOutOfRangeException(nameof(day), "The desk has no standing for this kind of try."),
             };
         }

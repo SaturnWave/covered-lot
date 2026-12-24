@@ -80,5 +80,16 @@ namespace CoveredLot.Core.Daily
 
             public override Option<DailyResult> Ending => Option.Some(Result);
         }
+
+        /// <summary>The player had all that the servers held of them deleted, this try with it (Q115): the result stands on this phone alone.</summary>
+        public sealed class Deleted : DailyTry
+        {
+            internal Deleted(DailyLot lot, DailyResult result)
+                : base(lot) => Result = result;
+
+            public DailyResult Result { get; }
+
+            public override Option<DailyResult> Ending => Option.Some(Result);
+        }
     }
 }

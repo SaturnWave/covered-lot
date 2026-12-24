@@ -84,5 +84,13 @@ namespace CoveredLot.Core.Daily
             {
             }
         }
+
+        /// <summary>The player had their online data deleted, this day's with it, so the phone gets no figures of the day.</summary>
+        public sealed class Deleted : DailyFigures
+        {
+            internal Deleted()
+            {
+            }
+        }
     }
 }

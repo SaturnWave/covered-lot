@@ -81,6 +81,18 @@ namespace CoveredLot.Core.Daily
 
         internal DailyBook WithNothingUnsent() => new(PageSeen, Streak, Days, Newest, BestLater, Option.None<DailyTry.Ended>());
 
+        /// <summary>
+        /// This book once the servers hold nothing of the player any more. No record waits for them, and an open first try goes,
+        /// as its lot has to be served anew; of one that has ended the result stays, and so does all that the phone alone counts.
+        /// </summary>
+        internal DailyBook WithNothingOnline()
+        {
+            Option<DailyTry> newest = Newest.TryGet(out DailyTry? first) && first.Ending.TryGet(out DailyResult? result)
+                ? Option.Some<DailyTry>(new DailyTry.Deleted(first.Lot, result))
+                : Option.None<DailyTry>();
+            return new(PageSeen, Streak, Days, newest, BestLater, Option.None<DailyTry.Ended>());
+        }
+
         /// <summary>Whether the newest lot is the day's.</summary>
         internal bool HoldsTheLotOf(UtcDay day) => Newest.TryGet(out DailyTry? newest) && newest.Day == day;
 

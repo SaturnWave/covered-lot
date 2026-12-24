@@ -903,6 +903,97 @@ namespace CoveredLot.Core.Tests
             Assert.False(session.Rewind(new MoveCount(1)));
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void Once_the_online_data_is_deleted_an_ended_try_stays_on_the_phone_alone_and_the_server_hears_no_more_of_it(bool waited)
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession session = Begun(desk, Today).Session;
+            _server.IsOffline = waited;
+            LotPlays.WinWith(StarRating.One, session);
+            LotPlays.WinWith(StarRating.Two, Begun(desk, Today).Session);
+            _server.IsOffline = false;
+            DailyStanding.Played before = Assert.IsType<DailyStanding.Played>(desk.PageOf(Today).Standing);
+            _server.Calls.Clear();
+
+            desk.OnlineDataDeleted();
+            desk.SendWaiting();
+            desk.PageShown(Today);
+
+            Assert.False(before.Figures is DailyFigures.Deleted);
+            Assert.All(new[] { desk, Desk() }, now =>
+            {
+                DailyStanding.Played played = Assert.IsType<DailyStanding.Played>(now.PageOf(Today).Standing);
+                Assert.IsType<DailyFigures.Deleted>(played.Figures);
+                Assert.Equal((DailyEnd.Won, before.Result.Peak, StarRating.Two), (played.Result.End, played.Result.Peak, Held(played.Best.Stars)));
+                Assert.Equal(1, now.PageOf(Today).Counts.Solved);
+                Assert.False(now.IsWaiting);
+            });
+            Assert.Empty(_server.Calls);
+
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+            Assert.Equal(new[] { 10, 10, 10 }, _earned);
+            Assert.Empty(_server.Calls);
+        }
+
+        [Fact]
+        public void Once_the_online_data_is_deleted_an_open_first_try_is_over_and_its_lot_is_served_anew()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession session = Begun(desk, Today).Session;
+            LotPlays.PlayTheFirst(2, session);
+
+            desk.OnlineDataDeleted();
+            LotPlays.WinAtPar(session);
+            desk.KeepTheTry();
+            Option<DailyPlay> withoutItsLot = desk.Begin(Today);
+            int earned = _earned.Count;
+            DailyAsk asked = AskForToday(desk);
+
+            Assert.False(withoutItsLot.HasValue);
+            Assert.Equal(0, earned);
+            Assert.IsType<DailyAsk.Open>(asked);
+            Assert.Equal((0, true), (Begun(desk, Today).Session.MovesMade.Value, Begun(desk, Today).Counts));
+        }
+
+        [Fact]
+        public void An_earlier_day_s_record_that_waits_goes_with_the_online_data()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession session = Begun(desk, Today).Session;
+            _server.IsOffline = true;
+            LotPlays.WinAtPar(session);
+            _server.IsOffline = false;
+            TurnTheDay(1);
+            _ = AskForToday(desk);
+            bool waited = desk.IsWaiting;
+            _server.Calls.Clear();
+
+            desk.OnlineDataDeleted();
+            desk.SendWaiting();
+
+            Assert.True(waited);
+            Assert.False(desk.IsWaiting || Desk().IsWaiting);
+            Assert.Empty(_server.Calls);
+            Assert.Equal(1, desk.Counts.Solved);
+        }
+
+        [Fact]
+        public void The_page_seen_and_the_streak_s_switch_outlast_the_online_data()
+        {
+            DailyDesk desk = Desk();
+            desk.PageShown(Today);
+            desk.SwitchStreak(StreakSwitch.Off);
+
+            desk.OnlineDataDeleted();
+
+            Assert.All(new[] { desk, Desk() }, now => Assert.Equal((true, StreakSwitch.Off, false), (now.IsKnown, now.Streak, now.PageOf(Today).IsNew)));
+        }
+
         private DailyDesk Desk() => new(_books, _server, () => new UtcInstant(_phone.ToUnixTimeSeconds()), new ManualClock(0))
         {
             Earned = gold => _earned.Add(gold.Value),

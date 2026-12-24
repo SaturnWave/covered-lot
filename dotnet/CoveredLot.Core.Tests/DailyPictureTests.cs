@@ -210,10 +210,14 @@ namespace CoveredLot.Core.Tests
             LotPlays.WinAtPar(SessionInPlay(offline));
             offline.LeaveTheTry();
             DailyPicture waiting = DailyPicture.Of(Assert.IsType<AppScreen.Daily>(offline.Screen));
+            JObject deletedBook = Refused("2026-12-17", "5", AtPar);
             DailyPicture refused = Picture(Refused("2026-12-17", "5", AtPar));
+            (deletedBook["newest"] ?? throw new XunitException("The book has no try."))["state"] = "deleted";
+            DailyPicture deleted = Picture(deletedBook);
 
             Assert.Equal("How everyone did shows once you are online.", Assert.IsType<EveryonePicture.Later>(Held(waiting.Everyone)).Line);
             Assert.Equal("This try could not be counted.", Assert.IsType<EveryonePicture.NotCounted>(Held(refused.Everyone)).Line);
+            Assert.Equal("This day's online data is deleted.", Assert.IsType<EveryonePicture.Deleted>(Held(deleted.Everyone)).Line);
         }
 
         [Theory]

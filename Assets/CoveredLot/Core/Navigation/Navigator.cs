@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CoveredLot.Core.Accounts;
 using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
@@ -61,8 +62,8 @@ namespace CoveredLot.Core.Navigation
     /// (Q88), but with no gold and the first game going on (Q97). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
     /// starts again from Level 1 of a new pack, or the owner switching forms, keeps theirs. The screens of the Daily Lot, the
-    /// league, the duels and the shop, the player's lives and Insight, and the ads between levels are the class's other
-    /// parts. An action that does not apply to the screen shown, or to the player, changes nothing.
+    /// league, the duels and the shop, the player's lives and Insight, the ads between levels and the player's account online are
+    /// the class's other parts. An action that does not apply to the screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -202,6 +203,11 @@ namespace CoveredLot.Core.Navigation
             _lives = desks.Lives;
             _insight = desks.Insight;
             _adDesk = desks.Ads;
+            _account = desks.Account;
+            if (_account.TryGet(out AccountDesk? accountDesk))
+            {
+                Follow(accountDesk);
+            }
 
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? kept))
@@ -231,6 +237,7 @@ namespace CoveredLot.Core.Navigation
             _lives = Option.None<LivesDesk>();
             _insight = Option.None<InsightDesk>();
             _adDesk = Option.None<AdDesk>();
+            _account = Option.None<AccountDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }

@@ -10,11 +10,8 @@ namespace CoveredLot.Core.Online
     /// </summary>
     public sealed class FriendCode : IEquatable<FriendCode>
     {
-        /// <summary>
-        /// The characters of a code: digits and capital letters, without 0, 1, I, L and O, which readers confuse, and without
-        /// the other vowels, A, E and U, so that no code spells a word.
-        /// </summary>
-        public const string Alphabet = "23456789BCDFGHJKMNPQRSTVWXYZ";
+        /// <summary>The characters of a code (<see cref="CodeLetters.All"/>).</summary>
+        public const string Alphabet = CodeLetters.All;
 
         /// <summary>A code's length.</summary>
         public const int Length = 8;
@@ -25,7 +22,8 @@ namespace CoveredLot.Core.Online
         public string Text { get; }
 
         /// <summary>The code the text writes, as it stands; None unless it is eight characters of the alphabet.</summary>
-        public static Option<FriendCode> Parse(string text) => IsCode(text) ? Option.Some(new FriendCode(text)) : Option.None<FriendCode>();
+        public static Option<FriendCode> Parse(string text) =>
+            CodeLetters.Spell(text, Length) ? Option.Some(new FriendCode(text)) : Option.None<FriendCode>();
 
         /// <summary>
         /// The code a player typed or pasted: in either case, with any spaces, dashes and invisible characters of formatted
@@ -40,23 +38,5 @@ namespace CoveredLot.Core.Online
         public override int GetHashCode() => StringComparer.Ordinal.GetHashCode(Text);
 
         public override string ToString() => Text;
-
-        private static bool IsCode(string text)
-        {
-            if (text.Length != Length)
-            {
-                return false;
-            }
-
-            foreach (char character in text)
-            {
-                if (Alphabet.IndexOf(character, StringComparison.Ordinal) < 0)
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
     }
 }

@@ -317,15 +317,15 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DailyFigures_is_closed_with_exactly_the_cases_Awaited_Given_and_Refused()
+        public void DailyFigures_is_closed_with_exactly_the_cases_Awaited_Deleted_Given_and_Refused()
         {
-            AssertCoreCases(typeof(DailyFigures), "Awaited", "Given", "Refused");
+            AssertCoreCases(typeof(DailyFigures), "Awaited", "Deleted", "Given", "Refused");
         }
 
         [Fact]
-        public void DailyTry_is_closed_with_exactly_the_cases_Counted_Ended_Open_and_Refused()
+        public void DailyTry_is_closed_with_exactly_the_cases_Counted_Deleted_Ended_Open_and_Refused()
         {
-            AssertCoreCases(typeof(DailyTry), "Counted", "Ended", "Open", "Refused");
+            AssertCoreCases(typeof(DailyTry), "Counted", "Deleted", "Ended", "Open", "Refused");
         }
 
         [Fact]
@@ -359,9 +359,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void EveryonePicture_is_closed_with_exactly_the_cases_Figures_Later_and_NotCounted()
+        public void EveryonePicture_is_closed_with_exactly_the_cases_Deleted_Figures_Later_and_NotCounted()
         {
-            AssertCoreCases(typeof(EveryonePicture), "Figures", "Later", "NotCounted");
+            AssertCoreCases(typeof(EveryonePicture), "Deleted", "Figures", "Later", "NotCounted");
         }
 
         [Fact]

@@ -67,6 +67,9 @@ namespace CoveredLot.Core
         /// <summary>In place of everyone's figures when the server refused the player's try.</summary>
         public const string DailyNotCounted = "This try could not be counted.";
 
+        /// <summary>In place of everyone's figures once the player has had their online data deleted (Q115).</summary>
+        public const string DailyOnlineDataDeleted = "This day's online data is deleted.";
+
         /// <summary>The totals' words: the days solved and the running count, each on two lines, and the longest run.</summary>
         public const string DailyDaysSolvedTop = "DAYS";
 

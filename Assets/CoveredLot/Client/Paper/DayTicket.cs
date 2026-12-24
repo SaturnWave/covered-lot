@@ -207,6 +207,9 @@ namespace CoveredLot.Client.Paper
                 case EveryonePicture.NotCounted notCounted:
                     middle.Add(PaperText.Sentence(StyleNames.DailyFiguresLine, notCounted.Line));
                     break;
+                case EveryonePicture.Deleted deleted:
+                    middle.Add(PaperText.Sentence(StyleNames.DailyFiguresLine, deleted.Line));
+                    break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(everyone), "The ticket has no stub for these figures.");
             }

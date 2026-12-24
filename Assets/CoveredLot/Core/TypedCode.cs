@@ -4,8 +4,8 @@ namespace CoveredLot.Core
 {
     /// <summary>
     /// How a short code a player types or pastes is read, before any kind of code is looked for in it: a tester's
-    /// (<see cref="Testing.TesterCode"/>), the owner's (<see cref="Testing.OwnerCode"/>) and a friend duel's
-    /// (<see cref="Online.FriendCode"/>).
+    /// (<see cref="Testing.TesterCode"/>), the owner's (<see cref="Testing.OwnerCode"/>), a friend duel's
+    /// (<see cref="Online.FriendCode"/>) and a player's own (<see cref="Accounts.PlayerCode"/>).
     /// </summary>
     internal static class TypedCode
     {

@@ -1,0 +1,68 @@
+using System;
+using CoveredLot.Core.Accounts;
+using CoveredLot.Core.Daily;
+using CoveredLot.Core.Duels;
+using CoveredLot.Core.Leagues;
+using PuzzleCore;
+using SharedClient.Analytics;
+
+namespace CoveredLot.Core.Navigation
+{
+    /// <summary>
+    /// The player's account online (Q114): the settings show its code, by which it is found when the player asks for the
+    /// deletion of their data outside the game, and can have all that the servers hold of them deleted (Q115,
+    /// <see cref="DeleteOnlineData"/>). What the phone counts itself, the levels, the gold and the days, stays.
+    /// </summary>
+    public sealed partial class Navigator
+    {
+        /// <summary>The player's account online; None for a navigator made without one.</summary>
+        private readonly Option<AccountDesk> _account;
+
+        /// <summary>The code of the player's account online; None while the servers hold nothing of them, when the settings have nothing to delete.</summary>
+        public Option<PlayerCode> OnlineCode => _account.TryGet(out AccountDesk? desk) ? desk.Code : Option.None<PlayerCode>();
+
+        /// <summary>Whether a deletion of the player's online data is on its way.</summary>
+        public bool IsDeletingOnlineData => _account.TryGet(out AccountDesk? desk) && desk.IsDeleting;
+
+        /// <summary>
+        /// Deletes all that the servers hold of the player, and says whether it is gone. A deletion that had no answer on the way
+        /// may have deleted a part, and goes on from there when the player asks again; it is never asked for without them. While
+        /// one is on its way, or for a navigator with no account, it changes nothing.
+        /// </summary>
+        public void DeleteOnlineData(Action<bool> answered)
+        {
+            if (_account.TryGet(out AccountDesk? desk))
+            {
+                desk.Delete(answered);
+            }
+        }
+
+        private void Follow(AccountDesk desk) => desk.DataDeleted = OnlineDataDeleted;
+
+        /// <summary>The servers hold nothing of the player any more: the desks that play over them begin anew, and home's tickets with them.</summary>
+        private void OnlineDataDeleted()
+        {
+            if (_daily.TryGet(out DailyDesk? daily))
+            {
+                daily.OnlineDataDeleted();
+            }
+
+            if (_league.TryGet(out LeagueDesk? league))
+            {
+                league.OnlineDataDeleted();
+            }
+
+            if (_duels.TryGet(out DuelDesk? duels))
+            {
+                duels.OnlineDataDeleted();
+            }
+
+            // The settings lie over the home screen, or over the owner's level list, which shows nothing of it.
+            if (Screen is AppScreen.Home)
+            {
+                Show(HomeScreen(), EndedBy.Quit);
+                ScreenUpdated();
+            }
+        }
+    }
+}

@@ -231,6 +231,22 @@ namespace CoveredLot.Core.Duels
             }
         }
 
+        /// <summary>
+        /// The servers hold nothing of the player any more, at their own wish (Q115): the rating, the results and their own try
+        /// go, and the duels begin anew for them. No call of the desk's is on its way then, and a duel asked for is not.
+        /// </summary>
+        public void OnlineDataDeleted()
+        {
+            _inPlay = Option.None<DuelGame>();
+            _isSending = false;
+            _isFindingOut = false;
+            _isListWanted = false;
+            _wish = Option.None<Wish>();
+            _listedAt = Option.None<UtcInstant>();
+            _replays = Option.None<DuelReplays>();
+            Keep(_book.WithNothingOnline());
+        }
+
         /// <summary>The tries the server gave, which stay in place of those of the duel before; None when it gave no answer.</summary>
         private Option<DuelReplays> Kept(DuelId duel, Option<DuelReplaysAnswer> answer)
         {

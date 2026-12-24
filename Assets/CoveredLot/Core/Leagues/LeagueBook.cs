@@ -57,6 +57,13 @@ namespace CoveredLot.Core.Leagues
         internal static LeagueBook WithPlayerOut(LeagueMembership leavingOrOut) => EmptyOf(leavingOrOut);
 
         /// <summary>
+        /// This book once the servers hold nothing of the player any more. One who was in is told how the league works and asked
+        /// again, before the server hears of them anew; one who stays out stays out, with nobody left to tell.
+        /// </summary>
+        internal LeagueBook WithNothingOnline() =>
+            Membership is LeagueMembership.In or LeagueMembership.NotAsked ? Empty : EmptyOf(LeagueMembership.Out);
+
+        /// <summary>
         /// This book with the server's answer: its tables in place of the kept ones, and its results beside the ones the
         /// player has not seen. A sign the server has not kept yet stands in the new tables all the same.
         /// </summary>

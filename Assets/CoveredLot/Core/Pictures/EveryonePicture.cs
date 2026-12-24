@@ -99,11 +99,22 @@ namespace CoveredLot.Core.Pictures
             public string Line { get; } = Copy.DailyNotCounted;
         }
 
+        /// <summary>The player had their online data deleted, the day's with it, so there are no figures.</summary>
+        public sealed class Deleted : EveryonePicture
+        {
+            internal Deleted()
+            {
+            }
+
+            public string Line { get; } = Copy.DailyOnlineDataDeleted;
+        }
+
         internal static EveryonePicture Of(DailyStanding.Played played) => played.Figures switch
         {
             DailyFigures.Given given => new Figures(played, given.Tally),
             DailyFigures.Awaited => new Later(),
             DailyFigures.Refused => new NotCounted(),
+            DailyFigures.Deleted => new Deleted(),
             _ => throw new ArgumentOutOfRangeException(nameof(played), "The ticket has no stub for these figures."),
         };
 

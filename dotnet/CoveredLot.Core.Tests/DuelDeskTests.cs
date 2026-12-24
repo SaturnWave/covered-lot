@@ -592,6 +592,68 @@ namespace CoveredLot.Core.Tests
             Assert.False(desk.Page.Open.HasValue);
         }
 
+        [Fact]
+        public void Once_the_online_data_is_deleted_the_duels_begin_anew_on_the_page_the_player_knows()
+        {
+            DuelDesk desk = Desk();
+            desk.PageShown();
+            DuelId ended = EndedWith(desk, rivalSolves: false);
+            DuelGame open = Begun(desk);
+            bool hadReplays = false;
+            desk.AskForTheReplays(ended, replays => hadReplays = replays.HasValue);
+            ForgetTheCalls();
+
+            desk.OnlineDataDeleted();
+            LotPlays.WinAtPar(open.Session);
+            desk.KeepTheTry();
+            desk.ComesBy();
+            string[] unasked = Calls.ToArray();
+
+            Assert.True(hadReplays);
+            Assert.Empty(unasked);
+            Assert.All(new[] { desk, Desk() }, now =>
+            {
+                Assert.True(now.IsKnown && !now.Page.IsNew);
+                Assert.False(now.Page.Rating.HasValue || now.Page.Open.HasValue || now.Page.Unsent.HasValue);
+                Assert.True(now.Page.Waiting.IsEmpty && now.Page.Results.IsEmpty);
+                Assert.IsType<DuelStanding.Unknown>(now.StandingOf(ended));
+                Assert.False(now.Begin().HasValue);
+            });
+            desk.AskForTheReplays(ended, _ => { });
+            Assert.Equal(new[] { "GetDuel" }, Calls);
+        }
+
+        [Fact]
+        public void A_record_that_waits_and_what_was_wanted_after_it_go_with_the_online_data()
+        {
+            DuelDesk desk = Desk();
+            DuelGame game = Begun(desk);
+            _server.Line.IsOffline = true;
+            LotPlays.WinAtPar(game.Session);
+            desk.PageShown();
+            _server.Line.IsOffline = false;
+            bool waited = desk.Page.Unsent.HasValue;
+            ForgetTheCalls();
+
+            desk.OnlineDataDeleted();
+            desk.SendAgain();
+            Desk().ComesBy();
+
+            Assert.True(waited);
+            Assert.Empty(Calls);
+            Assert.False(desk.Page.Unsent.HasValue);
+        }
+
+        [Fact]
+        public void A_player_who_never_saw_the_duels_page_still_finds_it_new_without_the_online_data()
+        {
+            DuelDesk desk = Desk();
+
+            desk.OnlineDataDeleted();
+
+            Assert.True(desk.Page.IsNew && !desk.IsKnown);
+        }
+
         /// <summary>The desk of the game just started on the phone.</summary>
         private DuelDesk Desk() => Desk(InUtc);
 

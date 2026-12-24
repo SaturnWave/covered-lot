@@ -1,5 +1,6 @@
 using System;
 using CoveredLot.Core;
+using CoveredLot.Core.Accounts;
 using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
@@ -184,10 +185,10 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The Daily Lot's desk (Q182), the league's (Q184) and the duels' (Q191) over the player's books in the save's
-        /// folder. They ask the game's module on Unity Cloud as one player, and its answers' clock corrects the phone's for
-        /// the day they read; over a folder of the tests' or the bot's own they ask servers that never answer, so that they
-        /// never reach Unity Cloud.
+        /// The Daily Lot's desk (Q182), the league's (Q184), the duels' (Q191) and that of the player's account (Q114) over the
+        /// player's books in the save's folder. They ask the game's module on Unity Cloud as one player, whose account the last
+        /// one can delete, and its answers' clock corrects the phone's for the day they read; over a folder of the tests' or the
+        /// bot's own they ask servers that never answer, so that they never reach Unity Cloud.
         /// </summary>
         private Desks OnlineDesksIn(string folder, PlayDataKeeper playData)
         {
@@ -195,18 +196,23 @@ namespace CoveredLot.Client
             IDailyServer dailyServer = OfflineDailyServer.Instance;
             ILeagueServer leagueServer = OfflineLeagueServer.Instance;
             IDuelServer duelServer = OfflineDuelServer.Instance;
+            var gate = new CallGate();
+            var accountBooks = new FileAccountBooks(folder);
+            var account = new AccountDesk(accountBooks, OfflineAccountServer.Instance, gate);
             if (SaveFolderForTests is null)
             {
-                var player = new InstallationPlayer(routine => StartCoroutine(routine), clock.ServerSaid);
+                var player = new InstallationPlayer(routine => StartCoroutine(routine), gate, clock.ServerSaid);
                 dailyServer = new CloudDaily(player);
                 leagueServer = new CloudLeague(player);
                 duelServer = new CloudDuels(player);
+                account = new AccountDesk(accountBooks, new CloudAccount(player), gate);
+                player.PlayerSignedIn = account.SignedIn;
             }
 
             var daily = new DailyDesk(new FileDailyBooks(folder), dailyServer, () => clock.Now, playData.Clock);
             var duels = new DuelDesk(new FileDuelBooks(folder), duelServer, () => clock.Now, PhoneClock.LocalOf, playData.Clock);
 
-            return Desks.None.With(daily).With(new LeagueDesk(new FileLeagueBooks(folder), leagueServer, daily)).With(duels);
+            return Desks.None.With(daily).With(new LeagueDesk(new FileLeagueBooks(folder), leagueServer, daily)).With(duels).With(account);
         }
 
         /// <summary>

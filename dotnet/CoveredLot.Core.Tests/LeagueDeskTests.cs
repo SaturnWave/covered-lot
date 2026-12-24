@@ -401,6 +401,63 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void Once_the_online_data_is_deleted_the_league_begins_anew_and_the_server_hears_nothing_before_the_player_is_in_again()
+        {
+            _server.Joins(Rival, Thursday, AtPar);
+            Lose();
+            _desk.Join();
+            GoTo(NextTuesday);
+            Win();
+            _dailyServer.IsOffline = true;
+            _desk.ChooseSign(Option.Some(PlayerSign.Snail));
+            _dailyServer.IsOffline = false;
+            bool hadResult = _desk.ResultOf(LeagueKind.Weekly).HasValue;
+            Calls.Clear();
+
+            _daily.OnlineDataDeleted();
+            _desk.OnlineDataDeleted();
+            _desk.SendWaiting();
+            _desk.PageShown(LeagueKind.Weekly);
+            LeagueDesk sameGame = _desk;
+            StartTheGameAgain();
+            _desk.SendWaiting();
+
+            Assert.True(hadResult);
+            Assert.Empty(Calls);
+            Assert.All(new[] { sameGame, _desk }, desk =>
+            {
+                Assert.Equal(LeagueMembership.NotAsked, desk.Membership);
+                Assert.True(desk.IsIntroDue);
+                Assert.IsType<LeagueStanding.NotStarted>(desk.PageOf(LeagueKind.Weekly).Standing);
+                Assert.False(desk.ResultOf(LeagueKind.Weekly).HasValue || desk.OwnRow.HasValue || desk.Sign.HasValue);
+            });
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void A_player_who_stays_out_stays_out_once_the_online_data_is_deleted_with_nobody_left_to_tell(bool isStillLeaving)
+        {
+            Win();
+            _desk.Join();
+            _dailyServer.IsOffline = isStillLeaving;
+            _desk.StayOut();
+            LeagueMembership before = _desk.Membership;
+            _dailyServer.IsOffline = false;
+            Calls.Clear();
+
+            _daily.OnlineDataDeleted();
+            _desk.OnlineDataDeleted();
+            _desk.SendWaiting();
+            StartTheGameAgain();
+            _desk.SendWaiting();
+
+            Assert.Equal(isStillLeaving ? LeagueMembership.Leaving : LeagueMembership.Out, before);
+            Assert.Equal(LeagueMembership.Out, _desk.Membership);
+            Assert.Empty(Calls);
+        }
+
+        [Fact]
         public void Each_answer_that_changes_what_a_page_shows_is_told()
         {
             Win();

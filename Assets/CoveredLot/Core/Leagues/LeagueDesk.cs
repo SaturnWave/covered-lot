@@ -175,6 +175,17 @@ namespace CoveredLot.Core.Leagues
         /// <summary>Tells the server what it has not heard yet of the player's choices. Called whenever the player comes by.</summary>
         public void SendWaiting() => CallNext();
 
+        /// <summary>
+        /// The servers hold nothing of the player any more, at their own wish (Q115): the tables, the results and a sign not sent
+        /// go, and the league begins anew for them.
+        /// </summary>
+        public void OnlineDataDeleted()
+        {
+            _weekAsk = TableAsk.NotAsked;
+            _monthAsk = TableAsk.NotAsked;
+            Keep(_book.WithNothingOnline());
+        }
+
         private LeagueInShort PlaceThisWeek()
         {
             if (!_book.TableOf(LeagueSpan.Of(LeagueKind.Weekly, _daily.Today)).TryGet(out LeagueTable.Standings? table))
