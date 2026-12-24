@@ -4,8 +4,8 @@ using CoveredLot.Core.Catalogue;
 namespace CoveredLot.Core.Testing
 {
     /// <summary>
-    /// Who plays this install (P12): a tester, with the code they typed and the form it picks, or the owner, with the pack
-    /// the owner plays now. Closed.
+    /// Who plays this install: a tester (P12), with the code they typed and the form it picks; the owner, with the pack the
+    /// owner plays now; or, in the version the store gives everyone, a player of the campaign (P15 item 9). Closed.
     /// </summary>
     public abstract class TestPlayer : IEquatable<TestPlayer>
     {
@@ -50,6 +50,14 @@ namespace CoveredLot.Core.Testing
             public override ShippedPack Pack { get; }
 
             public override bool Equals(TestPlayer? other) => other is Owner owner && owner.Pack == Pack;
+        }
+
+        /// <summary>A player of the version the store gives everyone: they play the campaign in order, and have no code.</summary>
+        public sealed class StorePlayer : TestPlayer
+        {
+            public override ShippedPack Pack => ShippedPack.Campaign;
+
+            public override bool Equals(TestPlayer? other) => other is StorePlayer;
         }
     }
 }

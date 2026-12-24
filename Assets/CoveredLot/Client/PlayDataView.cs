@@ -107,19 +107,18 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Shows Test data as the kept answer tells it, with Back; the confirmation stays up until it is answered or Back is
-        /// pressed. With no one named as playing it shows nothing, as only a player's settings open it.
+        /// pressed. With no one named as playing whose play the log keeps it shows nothing, as only their settings open it.
         /// </summary>
         public void ShowTestData()
         {
             _backButton.style.display = DisplayStyle.Flex;
             _title.text = Copy.Caps(Copy.TestData);
-            if (!_navigator.Player.TryGet(out TestPlayer? player))
+            if (!_navigator.Player.TryGet(out TestPlayer? player) || !PlayData.TesterIdOf(player).TryGet(out TesterId tester))
             {
                 Fill(ReadOnlyArray.Empty<string>());
                 return;
             }
 
-            TesterId tester = PlayData.TesterIdOf(player);
             Option<PlayDataConsent> consent = _choice.Consent;
             if (consent.TryGet(out PlayDataConsent? kept) && kept is PlayDataConsent.Sending)
             {

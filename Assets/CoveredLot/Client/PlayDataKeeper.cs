@@ -363,13 +363,16 @@ namespace CoveredLot.Client
         private AttemptCounts KeptAttempts(Option<string> kept) => ParsedText(_attempts, kept, AttemptCounts.Read).Or(AttemptCounts.None);
 
         /// <summary>
-        /// The log begins when the player chose to send and has none yet, once the save names who plays. While the
+        /// The log begins when the player chose to send and has none yet, once the save names whose play it is. While the
         /// outbox's or the attempt counts' file is there but cannot be read, it waits for the next attempt, so a file
         /// held shut for a moment is never written over.
         /// </summary>
         private void BeginWhenAwaited(UtcInstant at)
         {
-            if (!(Data.AwaitsLog && _build.TryGet(out BuildName build) && _saves.Read().TryGet(out TestSave? save)))
+            if (!(Data.AwaitsLog
+                && _build.TryGet(out BuildName build)
+                && _saves.Read().TryGet(out TestSave? save)
+                && PlayData.TesterIdOf(save.Player).TryGet(out TesterId tester)))
             {
                 return;
             }
@@ -381,7 +384,7 @@ namespace CoveredLot.Client
                 return;
             }
 
-            Change(Data.Begun(build, PlayData.TesterIdOf(save.Player), KeptOutbox(outbox), KeptAttempts(attempts), at));
+            Change(Data.Begun(build, tester, KeptOutbox(outbox), KeptAttempts(attempts), at));
         }
 
         /// <summary>The outbox the file's text holds: empty for no text, and for one that does not read, which is logged as a warning.</summary>

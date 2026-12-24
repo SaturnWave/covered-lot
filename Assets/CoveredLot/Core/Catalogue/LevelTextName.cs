@@ -1,15 +1,16 @@
+using PuzzleCore.Packs;
 using PuzzleCore.Randomness;
 using PuzzleCore.Records;
 
 namespace CoveredLot.Core.Catalogue
 {
     /// <summary>
-    /// A level text the catalogue asks the host for (design section 5): a form's presentation file or a level it lists,
-    /// both in the form's folder, named by its pack id (P12); the index of a pack in parts, or the levels or the grades of one
-    /// part, in that pack's folder (P15 item 9); or the Example. Each carries both names a host may need: its
-    /// path for Resources.Load, which takes no extension ("Levels/greybox-jam-1-a/greybox-jam-1-a-0000"), and its path in
-    /// Assets/Generated/Resources/Levels, where tools/sync-engine.sh writes it ("greybox-jam-1-a/greybox-jam-1-a-0000.txt").
-    /// Closed: only the catalogue names texts.
+    /// A text about the levels that the game asks the host for (design section 5): a form's presentation file or a level it
+    /// lists, both in the form's folder, named by its pack id (P12); the index of a pack in parts, the levels or the grades of
+    /// one part, or the map to one of its versions, in that pack's folder (P15 item 9); or the Example. Each carries both names
+    /// a host may need: its path for Resources.Load, which takes no extension
+    /// ("Levels/greybox-jam-1-a/greybox-jam-1-a-0000"), and its path in Assets/Generated/Resources/Levels, where
+    /// tools/sync-engine.sh writes it ("greybox-jam-1-a/greybox-jam-1-a-0000.txt"). Closed: only Core names texts.
     /// </summary>
     public abstract class LevelTextName
     {
@@ -86,6 +87,17 @@ namespace CoveredLot.Core.Catalogue
         {
             internal PartGrades(PackId pack, PackPart part)
                 : base(pack.Value + "/grades-" + part.ToString())
+            {
+            }
+
+            public override string FileName => _assetName + JsonExtension;
+        }
+
+        /// <summary>The map that carries a player's progress to a version of a pack from the one before it (Q120), as the engine's pack writer writes it.</summary>
+        public sealed class Map : LevelTextName
+        {
+            internal Map(PackId pack, PackVersion to)
+                : base(pack.Value + "/map-" + to.ToString())
             {
             }
 

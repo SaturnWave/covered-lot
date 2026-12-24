@@ -14,17 +14,18 @@ using Xunit;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The campaign as tools/sync-engine.sh stages it (P15 item 9): the index and, for each 25 levels, their texts and their
-    /// grades, exactly as dotnet/CoveredLot.PackParts writes them from the pack the parts make together; the index says of
-    /// each level which slot it is at and whether it is covered, as the engine loads it. The tool refuses files that are not
-    /// one pack and its grades, and its message quotes no level.
+    /// The campaign as tools/sync-engine.sh stages it (P15 item 9): the index, a map to each version after the first and, for
+    /// each 25 levels, their texts and their grades, exactly as dotnet/CoveredLot.PackParts writes them from the pack the parts
+    /// make together; the index says of each level which slot it is at and whether it is covered, as the engine loads it. The
+    /// tool refuses files that are not one pack, its grades and its maps, and its message quotes no level.
     /// </summary>
     public sealed class CampaignFilesTests
     {
         [Fact]
         public void The_files_are_what_the_tool_writes_from_the_pack_they_make_together()
         {
-            Dictionary<string, string> written = GradedPack.Read(PackJson.Write(ShippedCampaign.Pack), PresentationJson.Write(ShippedCampaign.Grades))
+            Dictionary<string, string> written = GradedPack
+                .Read(PackJson.Write(ShippedCampaign.Pack), PresentationJson.Write(ShippedCampaign.Grades), ShippedCampaign.Maps)
                 .InParts()
                 .ToDictionary(file => file.Path, file => file.Text, StringComparer.Ordinal);
 
@@ -74,7 +75,32 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("the presentation file grades other levels than the pack holds", Refusal(pack, fewerGrades));
         }
 
-        private static string Refusal(string pack, string grades) => Assert.Throws<PackRefusedException>(() => GradedPack.Read(pack, grades)).Message;
+        [Fact]
+        public void The_tool_refuses_maps_that_do_not_lead_from_the_first_version_to_the_pack_s()
+        {
+            PackFile first = ShippedCampaign.Pack;
+            PackFile second = Revised(first, 2, first.Levels.Skip(1));
+            string pack = PackJson.Write(second);
+            string grades = PresentationJson.Write(new PresentationFile(first.Game, first.Pack, ReadOnlyArray.CopyOf(ShippedCampaign.Grades.Levels.Skip(1))));
+            string toSecond = PackMapJson.Write(PackMap.Between(released: first, next: second));
+            string toThird = PackMapJson.Write(PackMap.Between(released: second, next: Revised(first, 3, first.Levels)));
+            string toOtherLevels = PackMapJson.Write(PackMap.Between(released: first, next: Revised(first, 2, first.Levels.Skip(2))));
+
+            Assert.Equal("a pack map does not read", Refusal(pack, grades, "{}"));
+            Assert.Equal("a pack map is another pack's", Refusal(pack, grades, toSecond.Replace("campaign-jam", "other-jam", StringComparison.Ordinal)));
+            Assert.Equal("the pack maps are not one to each version after the first", Refusal(pack, grades));
+            Assert.Equal("the pack maps are not one to each version after the first", Refusal(pack, grades, toSecond, toThird));
+            Assert.Equal("the pack map to version 2 leads to other levels than that version has", Refusal(pack, grades, toOtherLevels));
+            Assert.Contains("campaign-jam/map-2.json", GradedPack.Read(pack, grades, new[] { toSecond }).InParts().Select(file => file.Path));
+        }
+
+        /// <summary>The pack at another version, with these of its levels.</summary>
+        private static PackFile Revised(PackFile pack, int version, IEnumerable<PackLevel> levels) => new(
+            pack.Game, pack.Pack, new PackVersion(version), pack.RulesVersion, pack.GeneratorVersion,
+            levels: ReadOnlyArray.CopyOf(levels), retired: ReadOnlyArray.Empty<PackLevel>());
+
+        private static string Refusal(string pack, string grades, params string[] maps) =>
+            Assert.Throws<PackRefusedException>(() => GradedPack.Read(pack, grades, maps)).Message;
 
         private static List<string> Sorted(IEnumerable<string> paths) => paths.OrderBy(path => path, StringComparer.Ordinal).ToList();
     }

@@ -61,7 +61,10 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_level_that_has_left_the_map_stays_in_the_stats()
         {
-            PlayerStats stats = StatsOf(Started(OwnerWith("333").WithLevelWon(new LevelNumber(200), StarRating.Two)));
+            TestSave save = OwnerWith("333");
+            LevelStars stars = save.Stars.WithOffTheMap(ReadOnlyArray.Of(StarRating.Two));
+
+            PlayerStats stats = StatsOf(Started(new TestSave(save.Player, save.Pack, save.Next, save.Gold, save.FirstGame, save.FreeSpares, stars)));
 
             Assert.Equal((4, 11), (stats.LevelsPassed, stats.Stars));
         }

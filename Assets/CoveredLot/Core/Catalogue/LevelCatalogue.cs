@@ -95,7 +95,7 @@ namespace CoveredLot.Core.Catalogue
         }
 
         /// <summary>The pack's index; None when it is missing, does not read or is another pack's.</summary>
-        private static Option<PackIndex> ReadIndex(ILevelTexts texts, PackId pack) =>
+        internal static Option<PackIndex> ReadIndex(ILevelTexts texts, PackId pack) =>
             texts.Read(new LevelTextName.Index(pack)).TryGet(out string? text)
             && PackIndexJson.Read(text) is FileLoadResult<PackIndex>.Loaded loaded
             && loaded.Value.Pack == pack

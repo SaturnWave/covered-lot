@@ -40,7 +40,10 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>Every part's grades in the parts' order, as one presentation file.</summary>
         public static PresentationFile Grades => GradesOnce.Value;
 
-        /// <summary>The paths of the folder's texts that begin so, in the order of the parts: "levels-" or "grades-".</summary>
+        /// <summary>The texts of the maps to each version of the pack after the first: none while it is on that one.</summary>
+        public static IEnumerable<string> Maps => Parts("map-").Select(path => Texts[path]);
+
+        /// <summary>The paths of the folder's texts that begin so, in the order of the parts: "levels-", "grades-" or "map-".</summary>
         public static IReadOnlyList<string> Parts(string kind) => Texts.Keys
             .Where(path => path.StartsWith(PackName + "/" + kind, StringComparison.Ordinal))
             .OrderBy(path => path.Length)

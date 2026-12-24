@@ -74,17 +74,17 @@ namespace CoveredLot.Core.Data
             return new PlayData(launched, consent, Option.None<PlayLog>(), lastEnd);
         }
 
-        /// <summary>The id the player's play is logged under: a tester's code, or <see cref="OwnerTesterId"/> for the owner's.</summary>
-        public static TesterId TesterIdOf(TestPlayer player)
+        /// <summary>
+        /// The id the player's play is logged under: a tester's code, or <see cref="OwnerTesterId"/> for the owner's; None for
+        /// a player of the store's version, whose play this log, the greybox test's, never holds.
+        /// </summary>
+        public static Option<TesterId> TesterIdOf(TestPlayer player) => player switch
         {
-            string text = player switch
-            {
-                TestPlayer.Tester tester => tester.Code.Text,
-                TestPlayer.Owner => OwnerTesterId,
-                _ => throw new ArgumentOutOfRangeException(nameof(player), player, "Unknown player: the family is closed."),
-            };
-            return TesterId.Parse(text).TryGet(out TesterId id) ? id : throw new ArgumentException("Every tester code is a tester id.", nameof(player));
-        }
+            TestPlayer.Tester tester => TesterId.Parse(tester.Code.Text),
+            TestPlayer.Owner => TesterId.Parse(OwnerTesterId),
+            TestPlayer.StorePlayer => Option.None<TesterId>(),
+            _ => throw new ArgumentOutOfRangeException(nameof(player), player, "Unknown player: the family is closed."),
+        };
 
         /// <summary>
         /// The log begins, for a player who chose to send and has none yet (<see cref="AwaitsLog"/>; otherwise nothing

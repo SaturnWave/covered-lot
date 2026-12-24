@@ -32,7 +32,9 @@ from one engine commit:
   commits as one pack file and one presentation file in `packs/jam`. The game loads it a part at a
   time, so `dotnet/CoveredLot.PackParts` writes it in parts of 25 levels, `levels-NN.json` with
   their texts and `grades-NN.json` with their grades, each in the engine's own format, and
-  `index.json`, which says what each of the pack's slots holds: a level, a covered level or none;
+  `index.json`, which says what each of the pack's slots holds: a level, a covered level or none.
+  Once the engine revises the pack (Q120), each version after the first comes with the engine's map,
+  `map-N.json`, which carries a player's progress there from the version before;
 - `Resources/Golden/`: the engine's golden records (`packs/jam/golden/*.pc-record.json`), which
   EngineSmokeTest replays (see Play and Unity tests below);
 - `SharedClient/`: the shared client package's `Runtime/` and `Tests/Editor/` folders, as the engine
@@ -939,7 +941,8 @@ check:
   for every `LoadProblem` and for every `LotTextProblem` the engine's reader returns among them;
 - the campaign (P15 item 9): the staged files are byte for byte what `dotnet/CoveredLot.PackParts`
   writes from the pack they make together, each part's grades those of its own levels, and the index
-  says of each level the slot it is at and whether it is covered, as the engine loads it
+  says of each level the slot it is at and whether it is covered, as the engine loads it; the tool
+  refuses maps that do not lead from the pack's first version to this one, one version at a time
   (`CampaignFilesTests`, `PackIndexTests`, `PackPartTests`). In the game
   (`LevelCatalogue.Load(texts, pack)`, `CampaignEntriesTests`) each of the 1,083 levels loads with
   the engine's text, slot, fingerprint and grade and a par its bays reach; a level reads the two
@@ -1119,6 +1122,15 @@ check:
   code less its last character are no code. Against the shipped owner code, `K7Q2MU` stays a
   tester's code and the tests' owner code is no code. `OwnerCode.Sha256Of` gives the known
   digests of the empty text and of `abc`, and an owner code takes only 64 lower-case hex digits;
+- the campaign's save (`CampaignSaveJson`, `CampaignSaves`, P15 item 9): a save of each kind reads
+  back as it was written, and texts with a fault name its place; the levels go by their slots, so
+  Level 146 is slot 146 where slot 145 is empty. Over the campaign with two updates it never had
+  (`UpdatedCampaign`), which drop a slot, change a board and add levels, a save of the first version
+  keeps its place, stars, gold and settings, whether the player had the update between or not; a win
+  whose slot is gone stays in the save, its stars still counted, and is back with a level there; and
+  a player past the last level goes on with the first one added at the end. A save that does not
+  read, of another pack or a later version, or that no map carries, is put aside and never written
+  over;
 - the save (`TestSave`, `TestSaveText`, P12): a tester's save with Level 12 next, 230 test gold, the
   first game over, one free spare, the stars 3, 2, none, 1 and 3 of Levels 1 to 5 and the default
   settings writes exactly the thirteen lines `covered-lot-greybox-save 5`, `tester K7Q2MU`, `pack

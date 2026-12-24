@@ -13,8 +13,9 @@
 #     of each, as the engine's own greybox command writes them from the engine's greybox plan,
 #     checked byte for byte against the forms the engine commits and pins;
 #   - the campaign (P15 item 9): the engine's committed pack and presentation file, written in the
-#     parts the game loads them in, 25 levels each, by dotnet/CoveredLot.PackParts, and the index
-#     that says what each slot holds;
+#     parts the game loads them in, 25 levels each, by dotnet/CoveredLot.PackParts, the index that
+#     says what each slot holds, and every map from one version of the pack to the next (Q120),
+#     which the engine commits beside the pack once it has a second version;
 #   - the brief's covered 6x6 board, the Example;
 #   - the engine's golden records, which EngineSmokeTest replays (P11);
 #   - the shared client package's Runtime and Tests/Editor folders, which Unity compiles (P11).
@@ -154,8 +155,14 @@ if ! (cd dotnet && dotnet build CoveredLot.PackParts -c Release -nologo -o "$rep
   tail -n 40 "$stage/pack-parts.log" >&2
   fail "dotnet/CoveredLot.PackParts did not build"
 fi
+campaign_maps=()
+for map in "$archive/$CAMPAIGN_FOLDER/$CAMPAIGN".v*.pack-map.json; do
+  [ -f "$map" ] || continue
+  campaign_maps+=("$map")
+done
 campaign_levels="$(dotnet "$stage/pack-parts/CoveredLot.PackParts.dll" "$archive/$CAMPAIGN_FOLDER/$CAMPAIGN.pack.json" \
-  "$archive/$CAMPAIGN_FOLDER/$CAMPAIGN.presentation.json" "$out/Resources/Levels")" || fail "the campaign's parts were not written"
+  "$archive/$CAMPAIGN_FOLDER/$CAMPAIGN.presentation.json" "$out/Resources/Levels" "${campaign_maps[@]}")" ||
+  fail "the campaign's parts were not written"
 cp "$archive/$EXAMPLE" "$out/Resources/Levels/six-by-six.txt"
 golden_records=0
 for record in "$archive/$GOLDEN"/*.pc-record.json; do

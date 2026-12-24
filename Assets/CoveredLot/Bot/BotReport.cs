@@ -157,7 +157,8 @@ namespace CoveredLot.Bot
             {
                 TestPlayer.Tester tester => "tester " + tester.Code.Text + " on " + PackName(tester.Pack),
                 TestPlayer.Owner owner => "the owner on " + PackName(owner.Pack),
-                _ => throw new ArgumentOutOfRangeException(nameof(player), player, "A save's player is a tester or the owner."),
+                TestPlayer.StorePlayer => "a player of the store's version",
+                _ => throw new ArgumentOutOfRangeException(nameof(player), player, "Unknown player: the family is closed."),
             };
         }
 

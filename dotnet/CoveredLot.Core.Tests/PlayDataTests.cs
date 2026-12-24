@@ -255,12 +255,13 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_owners_play_is_logged_as_owner_and_a_testers_under_the_code()
+        public void The_owners_play_is_logged_as_owner_a_testers_under_the_code_and_a_store_players_not_at_all()
         {
             TesterCode code = Parsed(TesterCode.Parse("K7Q2MU"));
 
-            Assert.Equal("owner", PlayData.TesterIdOf(new TestPlayer.Owner(TestForm.B)).Text);
-            Assert.Equal("K7Q2MU", PlayData.TesterIdOf(new TestPlayer.Tester(code)).Text);
+            Assert.Equal("owner", Parsed(PlayData.TesterIdOf(new TestPlayer.Owner(TestForm.B))).Text);
+            Assert.Equal("K7Q2MU", Parsed(PlayData.TesterIdOf(new TestPlayer.Tester(code))).Text);
+            Assert.False(PlayData.TesterIdOf(new TestPlayer.StorePlayer()).HasValue);
             Assert.Equal(20, PlayData.WritesPerDay.Value);
         }
 

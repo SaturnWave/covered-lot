@@ -75,12 +75,16 @@ namespace CoveredLot.Core.Tests.Support
         public string LevelText(LevelId id) =>
             Levels.TryGetValue(id, out string? text) ? text : throw new XunitException("The fake holds no text for " + id.Value + ".");
 
+        /// <summary>The text this fake holds for the campaign's file at the path in the Levels folder.</summary>
+        public string CampaignFile(string path) =>
+            Campaign.TryGetValue(path, out string? text) ? text : throw new XunitException("The fake holds no " + path + ".");
+
         public Option<string> Read(LevelTextName name) => name switch
         {
             LevelTextName.Presentation => Presentation,
             LevelTextName.Example => Example,
             LevelTextName.Level level => Levels.TryGetValue(level.Id, out string? text) ? Option.Some(text) : Option.None<string>(),
-            LevelTextName.Index or LevelTextName.PartLevels or LevelTextName.PartGrades =>
+            LevelTextName.Index or LevelTextName.PartLevels or LevelTextName.PartGrades or LevelTextName.Map =>
                 Campaign.TryGetValue(name.FileName, out string? file) ? Option.Some(file) : Option.None<string>(),
             _ => throw new ArgumentOutOfRangeException(nameof(name), "The fake has no texts of the kind " + name.GetType().Name + "."),
         };

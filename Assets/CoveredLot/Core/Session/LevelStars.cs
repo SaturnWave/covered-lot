@@ -14,10 +14,17 @@ namespace CoveredLot.Core.Session
         /// <summary>The stars of Level 1 up to the highest level won, each 0 for a level never won or its number of stars.</summary>
         private readonly byte[] _stars;
 
-        private LevelStars(byte[] stars) => _stars = stars;
+        /// <summary>The stars of the wins whose levels an update has taken off the map (Q120): no number names them any more, and they only count.</summary>
+        private readonly ReadOnlyArray<StarRating> _offTheMap;
+
+        private LevelStars(byte[] stars, ReadOnlyArray<StarRating> offTheMap)
+        {
+            _stars = stars;
+            _offTheMap = offTheMap;
+        }
 
         /// <summary>No level won: a new player's.</summary>
-        public static LevelStars None { get; } = new(Array.Empty<byte>());
+        public static LevelStars None { get; } = new(Array.Empty<byte>(), ReadOnlyArray.Empty<StarRating>());
 
         /// <summary>
         /// The stars kept for Level 1 up to the highest won, each 0 for a level not won or its number of stars, as the save
@@ -26,7 +33,7 @@ namespace CoveredLot.Core.Session
         internal static Option<LevelStars> Kept(byte[] stars)
         {
             bool kept = stars.Length > 0 && stars[stars.Length - 1] > 0 && Array.TrueForAll(stars, value => value <= (byte)StarRating.Three);
-            return kept ? Option.Some(new LevelStars((byte[])stars.Clone())) : Option.None<LevelStars>();
+            return kept ? Option.Some(new LevelStars((byte[])stars.Clone(), ReadOnlyArray.Empty<StarRating>())) : Option.None<LevelStars>();
         }
 
         /// <summary>The highest level won; None when no level is.</summary>
@@ -34,8 +41,8 @@ namespace CoveredLot.Core.Session
             _stars.Length > 0 ? Option.Some(new LevelNumber(_stars.Length)) : Option.None<LevelNumber>();
 
         /// <summary>
-        /// The stars of every level won, together: what the CAMPAIGN ticket of design C's home counts (Q180). At most three
-        /// a level, so no pack's count comes near an overflow.
+        /// The stars of every level won, together, those off the map too: what the CAMPAIGN ticket of design C's home counts
+        /// (Q180). At most three a level, so no pack's count comes near an overflow.
         /// </summary>
         public int Total
         {
@@ -47,17 +54,27 @@ namespace CoveredLot.Core.Session
                     total += stars;
                 }
 
+                foreach (StarRating stars in _offTheMap)
+                {
+                    total += (int)stars;
+                }
+
                 return total;
             }
         }
 
-        /// <summary>How many levels keep exactly this many stars.</summary>
+        /// <summary>How many levels, on the map or off it, keep exactly this many stars.</summary>
         public int CountOf(StarRating rating)
         {
             int levels = 0;
             foreach (byte stars in _stars)
             {
                 levels += stars == (byte)rating ? 1 : 0;
+            }
+
+            foreach (StarRating stars in _offTheMap)
+            {
+                levels += stars == rating ? 1 : 0;
             }
 
             return levels;
@@ -105,10 +122,14 @@ namespace CoveredLot.Core.Session
             var stars = new byte[Math.Max(_stars.Length, level.Value)];
             Array.Copy(_stars, stars, _stars.Length);
             stars[level.Value - 1] = (byte)rating;
-            return new LevelStars(stars);
+            return new LevelStars(stars, _offTheMap);
         }
 
-        public bool Equals(LevelStars? other) => other is not null && _stars.AsSpan().SequenceEqual(other._stars);
+        /// <summary>These stars with those of the wins whose levels an update has taken off the map, in place of any before.</summary>
+        public LevelStars WithOffTheMap(ReadOnlyArray<StarRating> offTheMap) => new(_stars, offTheMap);
+
+        public bool Equals(LevelStars? other) =>
+            other is not null && _stars.AsSpan().SequenceEqual(other._stars) && _offTheMap.Equals(other._offTheMap);
 
         public override bool Equals(object? obj) => Equals(obj as LevelStars);
 

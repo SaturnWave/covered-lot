@@ -218,9 +218,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void LevelTextName_is_closed_with_exactly_its_six_cases()
+        public void LevelTextName_is_closed_with_exactly_its_seven_cases()
         {
-            AssertCoreCases(typeof(LevelTextName), "Example", "Index", "Level", "PartGrades", "PartLevels", "Presentation");
+            AssertCoreCases(typeof(LevelTextName), "Example", "Index", "Level", "Map", "PartGrades", "PartLevels", "Presentation");
         }
 
         [Fact]
@@ -480,9 +480,9 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>A player is a value anyone may make (a save names one), so only its cases are pinned, not who makes them.</summary>
         [Fact]
-        public void TestPlayer_is_closed_with_exactly_the_cases_Owner_and_Tester()
+        public void TestPlayer_is_closed_with_exactly_the_cases_Owner_StorePlayer_and_Tester()
         {
-            AssertEngineCases(typeof(CoveredLot.Core.Testing.TestPlayer), "Owner", "Tester");
+            AssertEngineCases(typeof(CoveredLot.Core.Testing.TestPlayer), "Owner", "StorePlayer", "Tester");
             Assert.All(typeof(CoveredLot.Core.Testing.TestPlayer).GetConstructors(AnyInstanceConstructor), constructor => Assert.True(constructor.IsPrivate));
         }
 

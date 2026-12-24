@@ -70,6 +70,9 @@ namespace CoveredLot.Core.Catalogue
             return place >= 0 ? Option.Some(new LevelNumber(place + 1)) : Option.None<LevelNumber>();
         }
 
+        /// <summary>The number of the level with the id; None for an id of another pack, and for a slot without a level.</summary>
+        public Option<LevelNumber> NumberOf(LevelId level) => level.SlotIn(Pack).TryGet(out LevelIndex slot) ? LevelAt(slot) : Option.None<LevelNumber>();
+
         public bool HasCovers(LevelNumber level) => Slots[SlotOf(level).Value] == SlotKind.Covered;
 
         public LevelId IdOf(LevelNumber level) =>

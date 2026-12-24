@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
 using PuzzleCore.Json;
 using PuzzleCore.Packs;
@@ -44,6 +45,17 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(
                 new[] { 1, 2, 0, 3, 0, 4, 0 },
                 Enumerable.Range(0, 7).Select(slot => index.LevelAt(new LevelIndex(slot)).TryGet(out LevelNumber level) ? level.Value : 0));
+        }
+
+        [Fact]
+        public void A_level_has_its_number_by_its_id_too_and_an_id_of_no_level_here_has_none()
+        {
+            PackIndex index = Sample;
+
+            Assert.Equal(
+                new[] { 1, 3, 0, 0, 0 },
+                new[] { "campaign-jam-0000", "campaign-jam-0003", "campaign-jam-0004", "campaign-jam-0006", "greybox-jam-1-a-0000" }
+                    .Select(id => index.NumberOf(FakeLevelTexts.Id(id)).TryGet(out LevelNumber level) ? level.Value : 0));
         }
 
         [Fact]
