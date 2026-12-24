@@ -72,14 +72,15 @@ namespace CoveredLot.Tests.EditMode
         public void The_card_of_a_lost_level_fades_in_and_drops_only_with_full_motion(Motion motion, bool drops)
         {
             ScreenHost host = AtTheLastOf(FailingLine, motion);
-            VisualElement card = host.Play.Q(className: StyleNames.RescueCard);
+            List<VisualElement> cards = host.Play.Query(className: StyleNames.FailCard).ToList();
 
             host.Play.Scene.ScriptSlide(PieceAt(FailingLine, FailingLine.Length - 1));
-            var seen = Watch(4000f, () => (IsShown: ShownElements.IsShown(card), Opacity: card.style.opacity.value, Place: PlaceOf(card))).Where(moment => moment.IsShown).ToList();
+            var seen = Watch(4000f, () => cards.Where(ShownElements.IsShown).Select(card => (Opacity: card.style.opacity.value, Place: PlaceOf(card))).ToArray())
+                .SelectMany(moment => moment).ToList();
 
-            Assert.That(seen, Is.Not.Empty, "the premise: the moments the card shows");
+            Assert.That(seen, Is.Not.Empty, "the premise: the moments the card shows, with or without a rescue on it");
             Assert.That(seen.Any(moment => moment.Opacity < 1f), Is.True, "whether it came by fading in");
-            Assert.That(seen.Last(), Is.EqualTo((true, 1f, InItsPlace)), "the card in the end");
+            Assert.That(seen.Last(), Is.EqualTo((1f, InItsPlace)), "the card in the end");
             Assert.That(seen.Any(moment => moment.Place != InItsPlace), Is.EqualTo(drops), "whether it was ever drawn out of its place");
         }
 

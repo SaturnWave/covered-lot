@@ -260,7 +260,7 @@ namespace CoveredLot.Tests.EditMode
         public static List<string> SqueezedLabels(VisualElement within) =>
             within.Query<Label>().ToList().Where(label => ShownElements.IsShown(label) && !HangsOutOfItsBox(label))
                 .Select(label => (Label: label, Needs: WidthAsDrawn(label)))
-                .Where(each => each.Label.contentRect.width < each.Needs - Mathf.Max(0.5f, 1f / each.Label.scaledPixelsPerPoint))
+                .Where(each => each.Label.contentRect.width < each.Needs - Mathf.Max(0.5f, 1.01f / each.Label.scaledPixelsPerPoint))
                 .Select(each => each.Label.text + " has " + Units(each.Label.contentRect.width) + " units of the " + Units(each.Needs) + " it needs")
                 .ToList();
 

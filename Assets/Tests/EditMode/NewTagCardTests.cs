@@ -40,7 +40,7 @@ namespace CoveredLot.Tests.EditMode
                 host.RemoveFromHierarchy();
             }
 
-            Assert.That(faults, Is.Empty);
+            Assert.That(string.Join("\n", faults), Is.Empty);
         }
 
         [TestCase(NewTagSample.NotAColour, "UNDER A TARP|Read|its tag.|1|not|R|Its colour is hidden.|This tag says it is not red.|1|GOT IT")]
@@ -79,7 +79,10 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(PlaceOn(card, GotIt(host)).width, Is.EqualTo(lot.width).Within(pixel), "its width, against the lot's");
         }
 
-        /// <summary>The tag is on the second piece of the list, whose first row has an older kind.</summary>
+        /// <summary>
+        /// The tag is on the second piece of the list, whose first row has an older kind. A wide window's list stands its rows beside
+        /// each other about its middle, where the lit one then stands alone.
+        /// </summary>
         [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_tag_s_own_row_stays_lit_at_the_head_of_the_list_where_the_card_leaves_room_for_it(PaperWindow window)
         {
@@ -95,7 +98,15 @@ namespace CoveredLot.Tests.EditMode
             {
                 Rect head = rows[0].worldBound;
                 Assert.That(ShownElements.LabelTexts(row), Is.EqualTo(ShownElements.LabelTexts(rows[1])), "the words of the lit row, against the second's");
-                Assert.That(row.worldBound.xMin, Is.EqualTo(head.xMin).Within(1f), "its left side, against the first row's");
+                if (window.Shape.Ticket == TicketForm.Wide)
+                {
+                    Assert.That(row.worldBound.center.x, Is.EqualTo(list.worldBound.center.x).Within(1f), "its middle, against the list's");
+                }
+                else
+                {
+                    Assert.That(row.worldBound.xMin, Is.EqualTo(head.xMin).Within(1f), "its left side, against the first row's");
+                }
+
                 Assert.That(row.worldBound.yMin, Is.EqualTo(head.yMin).Within(1f), "its head");
                 Assert.That(row.worldBound.Overlaps(BoundOf(CardOver(host), StyleNames.SlipSheet)), Is.False, "whether the card lies on it");
             }
@@ -292,9 +303,19 @@ namespace CoveredLot.Tests.EditMode
             Rect lot = PlaceOn(card, card.Q<NewTagLotFigure>());
             Rect plate = PlaceOn(card, GotIt(host));
 
-            return ShownElements.OfType<Label>(words).Cast<VisualElement>().Append(words.Q<ClueWindow>())
-                .Select(part => PlaceOn(card, part))
-                .SelectMany(place => new[] { ("the lot", lot), ("the plate", plate) }.Where(other => place.Overlaps(other.Item2)).Select(other => "lies on " + other.Item1 + ": words at " + place));
+            return ShownElements.OfType<Label>(words).Select(label => (label.text, Place: PrintOn(card, label)))
+                .Append((text: "the tag's window", Place: PlaceOn(card, words.Q<ClueWindow>())))
+                .SelectMany(part => new[] { ("the lot", lot), ("the plate", plate) }
+                    .Where(other => part.Place.Overlaps(other.Item2))
+                    .Select(other => "lies on " + other.Item1 + ": " + part.text + " at " + part.Place));
+        }
+
+        /// <summary>Where the label's words lie on the card: from its left side as far as they go, however wide its box is.</summary>
+        private static Rect PrintOn(VisualElement card, Label label)
+        {
+            Rect box = PlaceOn(card, label);
+
+            return new Rect(box.position, new Vector2(WidthAsDrawn(label), box.height));
         }
 
         /// <summary>Where a part of the card lies on it, as if the card's sheet were not turned.</summary>

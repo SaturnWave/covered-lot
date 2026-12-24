@@ -6535,8 +6535,10 @@ Label.cl-code-cell {
     font-size: 40px;
 }
 
+/* "from ahead." is a little wider than the print's column on a phone: it runs on into the margin beside it. */
 .cl-new-tag .cl-slip-sentence > .cl-line {
     height: 39.2px;
+    margin-right: -6px;
 }
 
 .cl-new-tag-lot {
