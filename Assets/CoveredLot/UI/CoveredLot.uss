@@ -4720,7 +4720,7 @@ Label.cl-code-cell {
     font-size: 140px;
 }
 
-/* The next reward: one line under the totals, or two beside the first day's. */
+/* The next reward: one line under the totals, or two beside the first day's and on a wide window's narrow stub. */
 .cl-daily-reward {
     flex-direction: row;
     margin-top: 11px;
@@ -4743,14 +4743,15 @@ Label.cl-code-cell {
 }
 
 .cl-daily.cl-paper-wide .cl-daily-reward {
+    flex-direction: column;
     margin-top: 0;
-    margin-left: -4px;
+    margin-left: 0;
     font-size: 20px;
 }
 
 .cl-daily.cl-paper-wide .cl-daily-reward > .cl-line {
     height: 26px;
-    margin-left: 4px;
+    margin-left: 0;
 }
 
 .cl-daily.cl-daily-first .cl-daily-reward {
@@ -4929,7 +4930,6 @@ Label.cl-code-cell {
 }
 
 .cl-daily.cl-paper-wide.cl-daily-streak-off .cl-daily-reward {
-    flex-direction: column;
     margin-top: 0;
     margin-left: 0;
     font-size: 22px;

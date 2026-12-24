@@ -188,7 +188,7 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = ShowOnAPhone(OnThePageOf(DailySample.NotPlayed, StreakSwitch.Off));
             VisualElement stub = TheOne(host.Daily, StyleNames.DailyDays);
 
-            Assert.That(ShownElements.LabelTexts(stub), Is.EqualTo(new[] { "23", "DAYS SOLVED", "11", "BEST STREAK", "At 30 days:", "300 gold." }), "the stub's words");
+            Assert.That(ShownElements.LabelTexts(stub), Is.EqualTo(new[] { "23", "DAYS SOLVED", "11", "BEST STREAK", "At 30 days:", "300 gold and a skin." }), "the stub's words");
             Assert.That(ShownElements.WithClass(stub, StyleNames.DailyDay), Is.Empty, "the days of the row of seven");
         }
 

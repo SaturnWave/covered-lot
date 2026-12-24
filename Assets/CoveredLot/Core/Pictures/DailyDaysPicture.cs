@@ -162,25 +162,25 @@ namespace CoveredLot.Core.Pictures
     }
 
     /// <summary>
-    /// What a total of days solved pays, in two parts of one line, the second kept whole: "At 30 days:" "300 gold." for the
-    /// next reward, "30 days:" "+300 gold." for the one the day has just paid.
+    /// What a total of days solved pays, in two parts of one line, the second kept whole: "At 30 days:" "300 gold and a skin."
+    /// for the next reward, "30 days:" "+300 gold and a skin." for the one the day has just paid.
     /// </summary>
     public sealed class RewardLine
     {
-        private RewardLine(string days, string gold)
+        private RewardLine(string days, string given)
         {
             Days = days;
-            Gold = gold;
+            Given = given;
         }
 
         public string Days { get; }
 
-        public string Gold { get; }
+        public string Given { get; }
 
         /// <summary>The next reward after this total; None past the last.</summary>
         internal static Option<RewardLine> After(int daysSolved) =>
             DailyReward.After(daysSolved).TryGet(out DailyReward? next)
-                ? Option.Some(new RewardLine(Copy.RewardDays(next), Copy.RewardGold(next)))
+                ? Option.Some(new RewardLine(Copy.RewardDays(next), Copy.RewardGiven(next)))
                 : Option.None<RewardLine>();
 
         /// <summary>The reward this very total has paid; None for a total without one.</summary>

@@ -45,7 +45,7 @@ namespace CoveredLot.Core.Tests
             DailyDaysPicture.FirstDay days = Assert.IsType<DailyDaysPicture.FirstDay>(page.Days);
             Assert.Equal("THU o|FRI o|SAT o|SUN o|MON o|TUE o|WED o", Row(days.Row));
             Assert.Equal("0 DAYS SOLVED", days.Solved + " " + string.Join(" ", days.SolvedWords));
-            Assert.Equal("At 7 days: 100 gold.", Line(days.Reward));
+            Assert.Equal("At 7 days: 100 gold and a skin.", Line(days.Reward));
         }
 
         [Fact]
@@ -272,7 +272,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("6 DAYS SOLVED", days.Solved + " " + string.Join(" ", days.SolvedWords));
             Assert.Equal(new[] { "IN A", "ROW" }, days.InARowWords);
             Assert.Equal("BEST", days.BestWord);
-            Assert.Equal("At 7 days: 100 gold.", Line(days.Reward));
+            Assert.Equal("At 7 days: 100 gold and a skin.", Line(days.Reward));
         }
 
         [Theory]
@@ -289,10 +289,10 @@ namespace CoveredLot.Core.Tests
         }
 
         [Theory]
-        [InlineData(6, "5", "7 days: +100 gold.")]
-        [InlineData(29, "5", "30 days: +300 gold.")]
-        [InlineData(99, "2", "100 days: +1,000 gold.")]
-        [InlineData(364, "5", "365 days: +3,650 gold.")]
+        [InlineData(6, "5", "7 days: +100 gold and a skin.")]
+        [InlineData(29, "5", "30 days: +300 gold and a skin.")]
+        [InlineData(99, "2", "100 days: +1,000 gold and a skin.")]
+        [InlineData(364, "5", "365 days: +3,650 gold and a skin.")]
         [InlineData(7, "5", "")]
         [InlineData(7, "1", "")]
         public void A_day_that_reached_a_total_says_what_it_paid(int solvedBefore, string today, string line)
@@ -306,8 +306,8 @@ namespace CoveredLot.Core.Tests
         }
 
         [Theory]
-        [InlineData(7, "At 30 days: 300 gold.")]
-        [InlineData(100, "At 365 days: 3,650 gold.")]
+        [InlineData(7, "At 30 days: 300 gold and a skin.")]
+        [InlineData(100, "At 365 days: 3,650 gold and a skin.")]
         [InlineData(365, "")]
         public void Before_the_day_s_try_the_next_total_s_reward_shows_while_one_is_left(int solved, string line)
         {
@@ -330,7 +330,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(("6", "DAYS SOLVED"), (totals.Solved, totals.SolvedWord));
             Assert.Equal(("3", "BEST STREAK"), (totals.Best, totals.BestWord));
-            Assert.Equal("At 7 days: 100 gold.", Line(totals.Reward));
+            Assert.Equal("At 7 days: 100 gold and a skin.", Line(totals.Reward));
         }
 
         [Fact]
@@ -350,11 +350,11 @@ namespace CoveredLot.Core.Tests
 
             DailyDaysPicture.Totals totals = Totals(Picture(WithTheStreakOff(seenAlone)));
 
-            Assert.Equal(("0", "0", "At 7 days: 100 gold."), (totals.Solved, totals.Best, Line(totals.Reward)));
+            Assert.Equal(("0", "0", "At 7 days: 100 gold and a skin."), (totals.Solved, totals.Best, Line(totals.Reward)));
         }
 
         [Theory]
-        [InlineData(6, "5", "7 days: +100 gold.")]
+        [InlineData(6, "5", "7 days: +100 gold and a skin.")]
         [InlineData(6, "1", "")]
         [InlineData(7, "5", "")]
         public void With_the_streak_off_a_day_that_reached_a_total_still_says_what_it_paid(int solvedBefore, string today, string line)
@@ -499,7 +499,7 @@ namespace CoveredLot.Core.Tests
             return day.Name + hole + (day.Points.TryGet(out string? points) ? points : string.Empty);
         }));
 
-        private static string Line(Option<RewardLine> reward) => reward.TryGet(out RewardLine? line) ? line.Days + " " + line.Gold : string.Empty;
+        private static string Line(Option<RewardLine> reward) => reward.TryGet(out RewardLine? line) ? line.Days + " " + line.Given : string.Empty;
 
         /// <summary>What a win came to: "SOLVED Three, 3 BAYS PAR 3, +30 GOLD".</summary>
         private static string Words(DailyWinPicture win) =>

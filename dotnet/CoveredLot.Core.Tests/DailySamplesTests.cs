@@ -74,7 +74,7 @@ namespace CoveredLot.Core.Tests
             DailyDaysPicture.Totals totals = Assert.IsType<DailyDaysPicture.Totals>(DailyPicture.Of(Assert.IsType<AppScreen.Daily>(navigator.Screen)).Days);
 
             Assert.Equal("23 DAYS SOLVED, 11 BEST STREAK", totals.Solved + " " + totals.SolvedWord + ", " + totals.Best + " " + totals.BestWord);
-            Assert.Equal("At 30 days: 300 gold.", LineOf(totals.Reward));
+            Assert.Equal("At 30 days: 300 gold and a skin.", LineOf(totals.Reward));
         }
 
         [Fact]
@@ -159,7 +159,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(0, session.MovesMade.Value);
         }
 
-        private static string LineOf(Option<RewardLine> reward) => Held(reward).Days + " " + Held(reward).Gold;
+        private static string LineOf(Option<RewardLine> reward) => Held(reward).Days + " " + Held(reward).Given;
 
         private static DailyTicketPicture TicketOf(DailyPage page) => DailyTicketPicture.Of(page, Option.None<LeagueInShort>());
 

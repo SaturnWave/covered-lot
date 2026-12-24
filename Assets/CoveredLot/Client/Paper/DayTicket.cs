@@ -305,7 +305,7 @@ namespace CoveredLot.Client.Paper
         {
             if (reward.TryGet(out RewardLine? line))
             {
-                VisualElement print = PaperText.Lines(StyleNames.DailyReward, new[] { line.Days, line.Gold });
+                VisualElement print = PaperText.Lines(StyleNames.DailyReward, new[] { line.Days, line.Given });
                 print.AddToClassList(StyleNames.PaperSay);
                 place.Add(print);
             }
