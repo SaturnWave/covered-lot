@@ -23,7 +23,8 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// The settings (P12 item 11), in a 360 x 800 panel with the game's theme, over a save the tests keep and read
     /// back. A launch over a save's settings applies them before any screen opens: the play screen sends a piece out as
-    /// they say, and the level's and the home screen's demo clocks run at their speed and reduce motion as they say.
+    /// they say, and the level's and the home screen's demo clocks run at their speed and reduce motion as they say. The
+    /// home screen's own two motions, the LOT plate's nudge and PLAY's pulse, stand still while motion is reduced.
     /// The owner's level list, which their home's LEVELS plate shows (Q179), and a tester's home open the settings,
     /// which show the save's, a picked choice cream with a tick and the other dark, and Back returns to the screen they
     /// were opened from. They are the place a tester's tag and Test data share (Q170): over a tester's settings the tag
@@ -294,6 +295,24 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        public void With_reduced_motion_the_home_s_LOT_plate_and_PLAY_stand_still_until_motion_is_full_again()
+        {
+            ScreenHost host = Show(new MemorySaves(TesterAtLevel5), BuildKind.Release);
+            PlaySettings full = host.Navigator.Settings;
+
+            (bool Plate, bool Play) atFirst = MovesOnTheHome(host);
+            host.ScriptChangeSettings(full.WithMotion(Motion.Reduced));
+            host.Advance(20f);
+            (bool Plate, bool Play) reduced = MovesOnTheHome(host);
+            host.ScriptChangeSettings(full);
+            (bool Plate, bool Play) again = MovesOnTheHome(host);
+
+            Assert.That(atFirst, Is.EqualTo((true, true)), "whether the LOT plate and PLAY move at first");
+            Assert.That(reduced, Is.EqualTo((false, false)), "whether they move with reduced motion");
+            Assert.That(again, Is.EqualTo((true, true)), "whether they move once motion is full again");
+        }
+
+        [Test]
         public void The_play_screen_offers_no_way_to_the_settings()
         {
             ScreenHost host = Show(new MemorySaves(TestSave.Start(Owner)), BuildKind.Release);
@@ -325,6 +344,23 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(attract, Is.EqualTo((0.9f, true)), "the home screen's demo's clock's speed and reduce motion once the settings changed");
             Assert.That(writtenBeforeTheCode, Is.EqualTo(0), "the saves written before the code: a fresh install keeps none");
             Assert.That(saves.Written.Select(save => save.Settings), Is.EqualTo(new[] { changed }), "the settings of the saves written: the first save's");
+        }
+
+        /// <summary>Whether the LOT plate leaves its place, and whether PLAY grows, in 4 s of the home, in which the design has each move.</summary>
+        private static (bool Plate, bool Play) MovesOnTheHome(ScreenHost host)
+        {
+            LotPlate lot = host.Home.Q<LotPlate>() ?? throw new AssertionException("The home has no LOT plate.");
+            PlateButton play = Plates(host.Home, StyleNames.PlayButton)[0];
+            bool plateMoves = false;
+            bool playMoves = false;
+            for (int step = 0; step < 80; step++)
+            {
+                host.Advance(50f);
+                plateMoves |= !Mathf.Approximately(lot.style.translate.value.x.value, 0f);
+                playMoves |= !Mathf.Approximately(play.style.scale.value.value.x, 1f);
+            }
+
+            return (plateMoves, playMoves);
         }
 
         private static MotionSpeed Speed(int percent) =>

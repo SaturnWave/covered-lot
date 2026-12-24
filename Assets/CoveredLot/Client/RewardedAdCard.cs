@@ -35,7 +35,7 @@ namespace CoveredLot.Client
             for (int seconds = Seconds; seconds > 0; seconds--)
             {
                 _countdown.text = Copy.AdCountdown(seconds);
-                yield return clock.Wait(1000f);
+                yield return clock.WaitOnTheDevice(1000f);
             }
         }
 

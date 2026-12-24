@@ -76,6 +76,43 @@ namespace CoveredLot.Client.Drawing
         }
     }
 
+    /// <summary>
+    /// A motion that plays over and over until it is stopped (<see cref="MotionClock.Repeat"/>): a step called each frame
+    /// with the raw share of its time, 0 to 1. It ends as it begins, so that it shows no seam.
+    /// </summary>
+    public sealed class RepeatedMotion
+    {
+        private readonly float _milliseconds;
+        private readonly Action<float> _step;
+        private float _elapsed;
+
+        internal RepeatedMotion(float milliseconds, Action<float> step)
+        {
+            _milliseconds = milliseconds;
+            _step = step;
+        }
+
+        /// <summary>Whether it was stopped: its clock then lets go of it.</summary>
+        internal bool IsStopped { get; private set; }
+
+        /// <summary>Stops it where it is.</summary>
+        public void Stop() => IsStopped = true;
+
+        /// <summary>Steps it on by this many milliseconds of its time.</summary>
+        internal void Advance(float milliseconds)
+        {
+            _elapsed = Mathf.Repeat(_elapsed + milliseconds, _milliseconds);
+            _step(_elapsed / _milliseconds);
+        }
+
+        /// <summary>Puts it back to its start, where it goes on from.</summary>
+        internal void Rest()
+        {
+            _elapsed = 0f;
+            _step(0f);
+        }
+    }
+
     /// <summary>Done when every one of its motions is done (the prototype's Promise.all).</summary>
     public sealed class AllCues : Cue
     {
@@ -106,8 +143,9 @@ namespace CoveredLot.Client.Drawing
     /// keeps the prototype's timing rules: a tween lasts its time over the motion speed, at least a millisecond, and no
     /// more than 120 ms when motion is reduced; within a frame every tween steps first, then every routine whose wait is
     /// over goes on, as the prototype's promises resolve after its frame. A routine started inside another runs at once to
-    /// its first wait, as an async function does. Stopping drops every tween and routine, as the prototype's stopAll does
-    /// once its generation check has stopped every chain.
+    /// its first wait, as an async function does. A motion that repeats goes on beside them until it is stopped, and nothing
+    /// waits for it. Stopping drops everything the clock runs, as the prototype's stopAll does once its generation check has
+    /// stopped every chain.
     /// </summary>
     public sealed class MotionClock
     {
@@ -115,6 +153,7 @@ namespace CoveredLot.Client.Drawing
 
         private readonly List<Tween> _tweens = new();
         private readonly List<Routine> _routines = new();
+        private readonly List<RepeatedMotion> _repeated = new();
         private readonly List<Tween> _tweenStep = new();
         private readonly List<Routine> _routineStep = new();
 
@@ -133,15 +172,18 @@ namespace CoveredLot.Client.Drawing
         /// <summary>The milliseconds of device time the clock has been stepped by, at its speed of 1.</summary>
         public float Now { get; private set; }
 
-        /// <summary>Whether nothing runs: no tween and no routine.</summary>
+        /// <summary>Whether nothing plays out: no tween and no routine. A motion that repeats has no end to wait for, so it does not count.</summary>
         public bool IsIdle => _tweens.Count == 0 && _routines.Count == 0;
 
         /// <summary>Takes the speed and the motion that the player has set.</summary>
         public void Follow(PlaySettings settings)
         {
             Speed = settings.Speed.Percent / 100f;
-            Reduced = settings.Motion == Motion.Reduced;
+            FollowTheMotion(settings);
         }
+
+        /// <summary>Takes the motion that the player has set, and keeps its own speed.</summary>
+        public void FollowTheMotion(PlaySettings settings) => Reduced = settings.Motion == Motion.Reduced;
 
         /// <summary>Starts a tween of this many milliseconds (as designed, before the speed), stepped from the next frame.</summary>
         public Tween Run(float milliseconds, Action<float, float>? step, Curve curve)
@@ -155,6 +197,19 @@ namespace CoveredLot.Client.Drawing
 
         /// <summary>A wait of this many milliseconds of the device's time, at any motion speed and with reduced motion too.</summary>
         public Tween WaitOnTheDevice(float milliseconds) => RunFor(milliseconds, null, Curve.Linear);
+
+        /// <summary>
+        /// Starts a motion that repeats until it is stopped, each time over this many milliseconds (as designed, before the
+        /// speed), stepped from the next frame, as an outline pulses for as long as the game waits for the player's pick. Its
+        /// step only draws. With reduced motion it rests at its start: cut to 120 ms, as a tween is, it would flicker.
+        /// </summary>
+        public RepeatedMotion Repeat(float milliseconds, Action<float> step)
+        {
+            var motion = new RepeatedMotion(milliseconds, step);
+            _repeated.Add(motion);
+
+            return motion;
+        }
 
         /// <summary>Starts a routine and runs it at once to its first wait.</summary>
         public Routine Start(IEnumerator<Cue> body)
@@ -182,6 +237,7 @@ namespace CoveredLot.Client.Drawing
             }
 
             Now += milliseconds;
+            StepTheRepeated(milliseconds);
             int generation = _generation;
             _tweenStep.Clear();
             _tweenStep.AddRange(_tweens);
@@ -220,12 +276,29 @@ namespace CoveredLot.Client.Drawing
             }
         }
 
-        /// <summary>Drops every tween and routine.</summary>
+        /// <summary>Drops every tween, every routine and every motion that repeats.</summary>
         public void StopAll()
         {
             _generation++;
             _tweens.Clear();
             _routines.Clear();
+            _repeated.Clear();
+        }
+
+        private void StepTheRepeated(float milliseconds)
+        {
+            _repeated.RemoveAll(motion => motion.IsStopped);
+            foreach (RepeatedMotion motion in _repeated)
+            {
+                if (Reduced)
+                {
+                    motion.Rest();
+                }
+                else
+                {
+                    motion.Advance(milliseconds * Speed);
+                }
+            }
         }
 
         /// <summary>Starts a tween that lasts this many milliseconds of the device's time.</summary>

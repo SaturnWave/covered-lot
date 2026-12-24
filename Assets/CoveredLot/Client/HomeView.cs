@@ -77,6 +77,9 @@ namespace CoveredLot.Client
         /// <summary>How often the home looks at the player's lives, which come back as time passes, in milliseconds.</summary>
         private const float LivesLook = 500f;
 
+        private static readonly Curve NudgeCurve = Curve.Bezier(0.3f, 0f, 0.8f, 0.2f);
+        private static readonly Curve PulseCurve = Curve.Bezier(0.42f, 0f, 0.58f, 1f);
+
         private readonly Navigator _navigator;
         private readonly Ink _ink;
         private readonly MotionClock _clock;
@@ -528,8 +531,8 @@ namespace CoveredLot.Client
             {
                 _active = true;
                 StartAttract();
-                _clock.Start(Nudge());
-                _clock.Start(Pulse());
+                _clock.Repeat(3600, Nudge);
+                _clock.Repeat(1700, Pulse);
                 _clock.Start(FollowTheLives());
             }
         }
@@ -772,40 +775,21 @@ namespace CoveredLot.Client
         }
 
         /// <summary>The LOT plate's nudge: still for 80% of 3.6 s, forward 10 units, back past its place by 3, and home.</summary>
-        private IEnumerator<Cue> Nudge()
+        private void Nudge(float share)
         {
-            Curve snap = Curve.Bezier(0.3f, 0f, 0.8f, 0.2f);
-            while (_active)
-            {
-                yield return _clock.Run(
-                    3600,
-                    (_, raw) =>
-                    {
-                        float x = raw < 0.8f ? 0f
-                            : raw < 0.87f ? 10f * ((raw - 0.8f) / 0.07f)
-                            : raw < 0.94f ? 10f - (13f * snap.At((raw - 0.87f) / 0.07f))
-                            : -3f + (3f * ((raw - 0.94f) / 0.06f));
-                        _lotPlate.style.translate = new Translate(x, 0);
-                    },
-                    Curve.Linear);
-            }
+            float x = share < 0.8f ? 0f
+                : share < 0.87f ? 10f * ((share - 0.8f) / 0.07f)
+                : share < 0.94f ? 10f - (13f * NudgeCurve.At((share - 0.87f) / 0.07f))
+                : -3f + (3f * ((share - 0.94f) / 0.06f));
+            _lotPlate.style.translate = new Translate(x, 0);
         }
 
         /// <summary>PLAY's pulse: grown to 103% and back over 1.7 s, eased in and out.</summary>
-        private IEnumerator<Cue> Pulse()
+        private void Pulse(float share)
         {
-            Curve ease = Curve.Bezier(0.42f, 0f, 0.58f, 1f);
-            while (_active)
-            {
-                yield return _clock.Run(
-                    1700,
-                    (t, _) =>
-                    {
-                        float grown = t < 0.5f ? 0.03f * (t / 0.5f) : 0.03f * (1f - ((t - 0.5f) / 0.5f));
-                        PlacedPlay.style.scale = new Scale(Vector2.one * (1f + grown));
-                    },
-                    ease);
-            }
+            float eased = PulseCurve.At(share);
+            float grown = eased < 0.5f ? 0.03f * (eased / 0.5f) : 0.03f * (1f - ((eased - 0.5f) / 0.5f));
+            PlacedPlay.style.scale = new Scale(Vector2.one * (1f + grown));
         }
 
         /// <summary>Keeps the count of lives and the card up with the time: a life comes back every half an hour, and the card counts the minutes to it.</summary>
@@ -813,7 +797,7 @@ namespace CoveredLot.Client
         {
             while (_active)
             {
-                yield return _clock.Wait(LivesLook);
+                yield return _clock.WaitOnTheDevice(LivesLook);
                 PaintTheLives();
             }
         }

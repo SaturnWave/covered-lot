@@ -128,7 +128,7 @@ namespace CoveredLot.Client.Stage
         private RingFigure? _blockRing;
         private Option<ColourId> _highlighted;
         private Drag? _drag;
-        private int _pickPulse;
+        private RepeatedMotion? _pickPulse;
 
         /// <summary>The tarp whose marks are open, outlined in red (<see cref="Select"/>).</summary>
         private Option<PieceId> _selected;
@@ -274,15 +274,16 @@ namespace CoveredLot.Client.Stage
             _droppingIn = false;
         }
 
-        /// <summary>Turns Insight's pick on or off: a dashed red outline, pulsing, round every tarp it can lift.</summary>
+        /// <summary>
+        /// Turns Insight's pick on or off: a dashed red outline round every tarp it can lift, pulsing until the player has
+        /// picked, or standing where motion is reduced.
+        /// </summary>
         public void SetPick(bool on)
         {
+            EndThePick();
             PickMode = on;
-            _pickPulse++;
-            _pick.style.opacity = 1f;
             if (!on || _session is null)
             {
-                _pick.Show(Array.Empty<Rect>());
                 return;
             }
 
@@ -296,7 +297,16 @@ namespace CoveredLot.Client.Stage
             }
 
             _pick.Show(boxes);
-            _clock.Start(PulsePick(_pickPulse));
+            _pickPulse = _clock.Repeat(900, share => _pick.style.opacity = 0.55f + (0.45f * Mathf.Cos(Mathf.PI * 2f * share)));
+        }
+
+        private void EndThePick()
+        {
+            PickMode = false;
+            _pickPulse?.Stop();
+            _pickPulse = null;
+            _pick.style.opacity = 1f;
+            _pick.Show(Array.Empty<Rect>());
         }
 
         /// <summary>Outlines in cream the tarps that could still be the colour (the ledger highlight) and dims the rest; None clears it.</summary>
@@ -464,13 +474,12 @@ namespace CoveredLot.Client.Stage
             _clearing = 0;
             ClearBlocker();
             _highlighted = Option.None<ColourId>();
-            PickMode = false;
+            EndThePick();
             MarkMode = false;
             Ended = false;
             Finished = false;
             _highlight.Show(Array.Empty<Rect>());
             _selection.Show(Array.Empty<Rect>());
-            _pick.Show(Array.Empty<Rect>());
             _lane.Hide();
             BoardPicture board = BoardPicture.Of(session);
             HudPicture hud = HudPicture.Of(session);
@@ -1780,14 +1789,6 @@ namespace CoveredLot.Client.Stage
             TouchAt(new Vector2(piece.Figure.X, piece.Figure.Y));
             yield return LiftTo(piece.Figure, -2f, 70f);
             yield return _clock.Run(120, (t, _) => SetOff(piece, 18f * t), Curve.Decelerate);
-        }
-
-        private IEnumerator<Cue> PulsePick(int pulse)
-        {
-            while (PickMode && pulse == _pickPulse)
-            {
-                yield return _clock.Run(900, (_, raw) => _pick.style.opacity = 0.55f + (0.45f * Mathf.Cos(Mathf.PI * 2f * raw)), Curve.Linear);
-            }
         }
 
         private IEnumerator<Cue> FadeAndDrop(VisualElement element, float milliseconds)

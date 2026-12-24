@@ -875,8 +875,8 @@ namespace CoveredLot.Client
         /// the play screen sends a piece out as they say, and the rules tell it so (Q211); the level's clock and the home
         /// screen's demo's run at their speed and reduce motion as they say, a clock taking the speed as a share of the
         /// design's (Core holds no floating point, so the settings keep it in percent); and the effects and the music go on
-        /// or off as they say. The screens' changes, the play screen's cards and the home screen's own motions keep the
-        /// design's timing.
+        /// or off as they say. The screens' changes, the play screen's cards and the home screen's own two motions keep the
+        /// design's timing, but for the home's two standing still while the player reduces motion.
         /// </summary>
         private void ApplySettings()
         {
@@ -885,6 +885,7 @@ namespace CoveredLot.Client
             _rules.Follow(settings);
             _sceneClock.Follow(settings);
             _attractClock.Follow(settings);
+            _homeClock.FollowTheMotion(settings);
             _sounds.Follow(_navigator.Screen, settings);
         }
 

@@ -564,10 +564,12 @@ dark. A press changes its setting at once, and the save keeps it (Q169); a new p
 both sounds ON, DRAG, 100% and OFF, and starting over and switching forms keep the settings. As the
 prototype's settings reach its play and home stages, they set how the play screen sends a piece out
 and the speed and reduce motion of the level's clock and the home screen's demo's, from the launch
-on; the screens' changes, the play screen's cards and the home screen's own motions keep the
-design's timing. The play screen offers no way to the settings. The words are plain ones for the
-greybox (`SettingsCopy`), the speed in percent and its steps in words, as every string the game
-shows is printable ASCII; P15 settles them.
+on. The screens' changes, the play screen's cards and the home screen's own two motions, the LOT
+plate's nudge and PLAY's pulse, keep the design's timing; with REDUCE MOTION on, those two stand
+still, and so does the outline round the covers that Insight can lift, which otherwise pulses until
+the player has picked one. The play screen offers no way to the settings. The words are plain ones
+for the greybox (`SettingsCopy`), the speed in percent and its steps in words, as every string the
+game shows is printable ASCII; P15 settles them.
 
 ### The sounds
 
