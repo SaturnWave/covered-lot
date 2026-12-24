@@ -52,12 +52,12 @@ WRAPPED = Alignment(vertical="top", wrap_text=True)
 CENTRED = Alignment(horizontal="center", vertical="top")
 AS_TEXT = "@"  # What a translator writes stays text, "+1" too.
 
-# A picture as the file holds it and as the page shows it, in pixels, the page's columns and rows under it, and how many
-# stand beside one another.
+# A picture as the file holds it and as the page shows it, in pixels, the page's columns under it, and how many stand beside
+# one another. The rows under it are given their height, as a program's own differs, and a caption would end under a picture.
 KEPT_WIDTH, SHOWN_WIDTH = 540, 300
 PICTURE_COLUMN = 44
 PICTURES_ACROSS = 6
-ROW_PIXELS = 20
+ROW_PIXELS, ROW_POINTS = 20, 15
 
 # About how many letters of the body's print a line across the first page has.
 LETTERS_ACROSS = 150
@@ -221,7 +221,10 @@ def write_pictures(sheet, pages):
                 image = SheetImage(io.BytesIO(picture.jpeg))
                 image.width, image.height = SHOWN_WIDTH, picture.height
                 sheet.add_image(image, f"{caption.column_letter}{row + 1}")
-            row += 3 + max(picture.height for picture in line) // ROW_PIXELS
+            taken = 1 + max(picture.height for picture in line) // ROW_PIXELS
+            for under in range(row + 1, row + 1 + taken):
+                sheet.row_dimensions[under].height = ROW_POINTS
+            row += 2 + taken
         row += 1
     return rows
 
