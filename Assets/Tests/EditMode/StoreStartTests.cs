@@ -4,9 +4,11 @@ using System.Text.RegularExpressions;
 using CoveredLot.Client;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Saves;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
+using CoveredLot.Core.Tags;
 using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
@@ -19,8 +21,8 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// The start of a release build, the version the store gives everyone (P15 item 9): a new install opens on the campaign's
     /// home at Level 1, with nothing to type and nothing answered in the player's name; what the player changes is there at the
-    /// next start; the game has its levels alone, for now; and a save it cannot play on from is put aside, where the ones put
-    /// aside before it stay.
+    /// next start; the game has its levels alone, for now, with the cards that explain their tags; and a save it cannot play on
+    /// from is put aside, where the ones put aside before it stay.
     /// </summary>
     [HostileCulture]
     public sealed class StoreStartTests
@@ -86,6 +88,24 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(navigator.LivesNow().HasValue, Is.False, "whether lives count");
             Assert.That(navigator.Stats.HasValue, Is.False, "whether there are stats");
             Assert.That(navigator.HasInsight, Is.False, "whether there is Insight");
+        }
+
+        /// <summary>The campaign's Level 10 is the first with tarps, and its tags are all of one kind.</summary>
+        [Test]
+        public void The_first_tag_is_explained_once_and_not_again_at_the_next_start()
+        {
+            new CampaignSaves(new FileCampaignSave(_folder), new ResourcesLevelTexts()).Write(TestSave.Of(new TestPlayer.StorePlayer(), new LevelNumber(10)));
+            Navigator first = Started();
+            first.Play();
+            NewTagPicture tag = first.NewTag.TryGet(out NewTagPicture? shown) ? shown : throw new AssertionException("Level 10 explains no tag.");
+            first.TagExplained(tag.Kind);
+
+            Navigator next = Started();
+            next.Play();
+
+            Assert.That(tag.Kind, Is.EqualTo(TagKind.NotAColour), "the kind of tag explained");
+            Assert.That(first.NewTag.HasValue, Is.False, "whether another card follows it");
+            Assert.That(next.NewTag.HasValue, Is.False, "whether the next start explains it again");
         }
 
         [Test]

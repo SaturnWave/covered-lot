@@ -18,6 +18,32 @@ namespace CoveredLot.Client.Paper
         Yard,
     }
 
+    /// <summary>
+    /// The light a piece of a pictured lot stands in: full, or so little that its colours are most of the way to the slab's own,
+    /// its mark as black as in the light.
+    /// </summary>
+    internal readonly struct LotLight
+    {
+        /// <summary>How much of its colour a piece in the dark keeps.</summary>
+        private const float KeptInTheDark = 0.36f;
+
+        private LotLight(GroundFade top, GroundFade side)
+        {
+            Top = top;
+            Side = side;
+        }
+
+        public static LotLight Full => new(top: GroundFade.None, side: GroundFade.None);
+
+        /// <summary>The fade of a piece's top, towards the slab's top.</summary>
+        public GroundFade Top { get; }
+
+        /// <summary>The fade of its side, towards the slab's.</summary>
+        public GroundFade Side { get; }
+
+        public static LotLight DarkOn(GroundInk ground) => new(top: new GroundFade(ground.Top, KeptInTheDark), side: new GroundFade(ground.Face, KeptInTheDark));
+    }
+
     /// <summary>Where a pictured lot lies: the upper left corner of its slab, how large its cells are, and how far the slab reaches past them.</summary>
     internal readonly struct LotPlace
     {
@@ -143,7 +169,10 @@ namespace CoveredLot.Client.Paper
         }
 
         /// <summary>A piece: its shadow, its side, its top, its mark and its bevel.</summary>
-        public void DrawPiece(MeshGenerationContext context, LotPlace place, PicturedPiece piece)
+        public void DrawPiece(MeshGenerationContext context, LotPlace place, PicturedPiece piece) => DrawPiece(context, place, piece, LotLight.Full);
+
+        /// <summary>The same in this light.</summary>
+        public void DrawPiece(MeshGenerationContext context, LotPlace place, PicturedPiece piece, LotLight light)
         {
             float cell = place.Cell;
             Vector2 middle = place.MiddleOf(piece.Row, piece.Column, piece.Cells);
@@ -151,17 +180,17 @@ namespace CoveredLot.Client.Paper
             if (piece.Colour.TryGet(out Swatch swatch))
             {
                 float toTheBack = (piece.Length - 1) / 2f;
-                DrawBody(context, middle, cell, _ink.SideOf(swatch), _ink.TopOf(swatch));
+                DrawBody(context, middle, cell, light.Side.Of(_ink.SideOf(swatch)), light.Top.Of(_ink.TopOf(swatch)));
                 DrawMark(context.painter2D, middle - (piece.Forward * toTheBack * cell), cell, swatch);
             }
             else
             {
-                DrawBody(context, middle, cell, _ink.TarpSide, _ink.Tarp);
-                TarpFolds.Draw(context.painter2D, middle, size, cell, _ink.TarpFold);
+                DrawBody(context, middle, cell, light.Side.Of(_ink.TarpSide), light.Top.Of(_ink.Tarp));
+                TarpFolds.Draw(context.painter2D, middle, size, cell, light.Top.Of(_ink.TarpFold));
                 DrawSmallHem(context.painter2D, middle, size, piece.Facing, cell);
             }
 
-            DrawEdgeLight(context, middle, cell);
+            DrawEdgeLight(context, middle, cell, light.Top);
         }
 
         /// <summary>
@@ -174,7 +203,7 @@ namespace CoveredLot.Client.Paper
             Shapes.Nose(_piece, top.width, top.height, Facing.North, PieceNose * cell);
             DrawBody(context, top.center, cell, _ink.SideOf(swatch), _ink.TopOf(swatch));
             DrawMark(context.painter2D, new Vector2(top.center.x, top.yMax - (top.width / 2f)), cell, swatch);
-            DrawEdgeLight(context, top.center, cell);
+            DrawEdgeLight(context, top.center, cell, GroundFade.None);
         }
 
         /// <summary>A concrete pillar in the middle of its cell.</summary>
@@ -210,8 +239,8 @@ namespace CoveredLot.Client.Paper
         private void DrawMark(Painter2D painter, Vector2 at, float cell, Swatch swatch) =>
             Shapes.FillMark(painter, Palette.MarkOf(swatch), 0.16f * cell, at, _ink.Mark);
 
-        private void DrawEdgeLight(MeshGenerationContext context, Vector2 middle, float cell) =>
-            Bevel.Draw(context, _piece, _piece.Length, middle, BevelInk.Of(_ink, GroundFade.None), Mathf.Max(0.9f, 0.032f * cell));
+        private void DrawEdgeLight(MeshGenerationContext context, Vector2 middle, float cell, GroundFade fade) =>
+            Bevel.Draw(context, _piece, _piece.Length, middle, BevelInk.Of(_ink, fade), Mathf.Max(0.9f, 0.032f * cell));
 
         /// <summary>The slab, its shadow and its thickness.</summary>
         private void DrawSlab(MeshGenerationContext context, LotPlace place, LotCells cells, GroundInk ground, LotGround on)

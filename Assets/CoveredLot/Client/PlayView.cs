@@ -5,6 +5,7 @@ using CoveredLot.Client.Drawing;
 using CoveredLot.Client.Fail;
 using CoveredLot.Client.Paper;
 using CoveredLot.Client.Stage;
+using CoveredLot.Client.Tags;
 using CoveredLot.Core;
 using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Layout;
@@ -36,7 +37,8 @@ namespace CoveredLot.Client
     /// chooses on a fail's card, Retry, an option or the leave card's Home, a player whose play data is logged is asked
     /// whose fault the fail was, and the choice is made at the answer or at SKIP (P12 item 8, Q98); Give up and the top
     /// bar's Restart ask nothing. Once it is time to teach a player Insight, the card that does so comes over the lot
-    /// (Q105), and a win's card has a ticket with the gold and the charge of Insight that the win gave (Q229). A try at
+    /// (Q105), and a win's card has a ticket with the gold and the charge of Insight that the win gave (Q229). The first
+    /// lot with a tag of a kind the player does not know explains it on a card before their first move (Q234). A try at
     /// the Daily Lot (Q182) or in a duel (Q199) is played here too: its plate has the day, or says that it is a duel's
     /// one try, and it has neither Insight nor a restart, as nothing helps the player in it. Home asks on a paper slip
     /// before it leaves a try in play, and a try that has ended shows no card: the day's page, or the duel's, says what
@@ -54,9 +56,6 @@ namespace CoveredLot.Client
 
         /// <summary>The gap between two pills on a line of design B's square panel (<see cref="SizePills"/>).</summary>
         private const float PillGap = 8f;
-
-        /// <summary>How far a tag row's words may reach past its end, by the layout's rounding, and still lie on one line.</summary>
-        private const float RowSlack = 0.5f;
 
         /// <summary>How long the lot stands still before an ad covers the game (K24), in milliseconds of the device's time.</summary>
         private const float BeforeAnAdMs = 1000f;
@@ -145,6 +144,9 @@ namespace CoveredLot.Client
         /// <summary>Teaches Insight (Q105), over the whole screen.</summary>
         private readonly InsightCardView _insightCard;
 
+        /// <summary>Explains a kind of tag the player does not know (Q234), over the whole screen.</summary>
+        private readonly NewTagCardView _newTagCard;
+
         /// <summary>Takes every press on the screen while an ad comes between a win and its card.</summary>
         private readonly VisualElement _adCurtain = Classed.Curtain();
         private readonly PlateButton _winCard = new(chamfer: 14, depth: 0, null);
@@ -196,6 +198,9 @@ namespace CoveredLot.Client
         private Option<ColourId> _highlight;
         private bool _picking;
         private bool _loaded;
+
+        /// <summary>Whether the lot in play is still to be looked through for a kind of tag the player does not know (Q234).</summary>
+        private bool _looksForNewTags;
         private Option<PanelRect> _lotRect;
         private Option<PanelRect> _baysRect;
         private Option<ColourId> _lastLift;
@@ -433,10 +438,12 @@ namespace CoveredLot.Client
 
             _leaveSlip = new SlipView(ink, PressLeaveSlip);
             _insightCard = new InsightCardView(ink, PressInsightCard);
+            _newTagCard = new NewTagCardView(ink, NewTagRead);
             Add(_backdrop);
             Add(_column);
             Add(_leaveSlip);
             Add(_insightCard);
+            Add(_newTagCard);
             Add(_adCurtain);
             HideOverlays();
             foreach (VisualElement reporter in new VisualElement[] { _lotBand, _baysBand, _column, _body, _main, _under, _tags, _boosters })
@@ -460,9 +467,10 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// A card came over a lot in play (true), or went (false): the leave card (P12 item 6), the slip over a try at the
-        /// Daily Lot or in a duel, or the card that teaches Insight (Q105). While it shows it hides the board, so the screen
-        /// host counts it among the views that cover a level in play (<see cref="ScreenHost.PlayCovered"/>), whose cover holds
-        /// the play clock. It goes before the navigator leaves the lot, so its going is told while the lot is still in play.
+        /// Daily Lot or in a duel, the card that teaches Insight (Q105) or the one that explains a tag (Q234). While it shows
+        /// it hides the board, so the screen host counts it among the views that cover a level in play
+        /// (<see cref="ScreenHost.PlayCovered"/>), whose cover holds the play clock. It goes before the navigator leaves the
+        /// lot, so its going is told while the lot is still in play.
         /// </summary>
         public event Action<bool>? LotCovered;
 
@@ -490,7 +498,7 @@ namespace CoveredLot.Client
         private bool SurveyAsksOrAdPlays => _adComes || _failStage is FailCardStage.Surveying or FailCardStage.AdPlaying;
 
         /// <summary>Whether the player has something open over the lot in play, or a tool of play at hand.</summary>
-        private bool IsBusyWithTheLot => _leaving || _insightCard.IsShown || _sheetPiece.HasValue || _picking || _scene.MarkMode;
+        private bool IsBusyWithTheLot => _leaving || _insightCard.IsShown || _newTagCard.IsShown || _sheetPiece.HasValue || _picking || _scene.MarkMode;
 
         /// <summary>Pads the column so that nothing reaches into the display's cutouts, the backdrop staying full-bleed.</summary>
         public void Pad(SafeInsets insets)
@@ -517,6 +525,7 @@ namespace CoveredLot.Client
             _shape = shape;
             _leaveSlip.Shape(shape);
             _insightCard.Shape(shape);
+            _newTagCard.Shape(shape);
             if (relaid)
             {
                 Arrange();
@@ -583,7 +592,7 @@ namespace CoveredLot.Client
                     throw new ArgumentOutOfRangeException(nameof(_shape), _shape.Layout, "The play screen has three layouts.");
             }
 
-            _tags.Query(className: StyleNames.TagWords).ForEach(words => words.RemoveFromClassList(StyleNames.TagWrap));
+            _tags.Query<TagRow>().ForEach(row => row.Unwrap());
             ShowSide();
             SizePills();
             _fit = Option.None<LotBandFit>();
@@ -641,6 +650,7 @@ namespace CoveredLot.Client
             {
                 CloseLeaveCard();
                 CloseInsightCard();
+                CloseNewTagCard();
                 CloseSurvey();
                 HoldForTheAd(false);
                 _ui.StopAll();
@@ -657,6 +667,7 @@ namespace CoveredLot.Client
                 _failStage = FailCardStage.None;
                 _shownRating = StarRating.Three;
                 _loaded = false;
+                _looksForNewTags = true;
                 _fit = Option.None<LotBandFit>();
                 _lotFitted = false;
                 HideOverlays();
@@ -669,12 +680,28 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Looks, in each of the game's frames while this screen shows, whether it is time to teach the player Insight (Q105),
-        /// which the passing time alone can make it: its card comes once the lot lies still with nothing open over it.
+        /// Looks, in each of the game's frames while this screen shows, whether the lot has a card for the player, which comes once
+        /// it lies still with nothing open over it: one for a kind of tag they do not know (Q234), looked for once a lot and again
+        /// after each such card, and the one that teaches Insight (Q105), whose time the passing time alone can bring.
         /// </summary>
         internal void EachFrame()
         {
-            if (_session is not null && _loaded && _scene.IsIdle && !IsBusyWithTheLot && _navigator.IsInsightDue)
+            if (_session is null || !_loaded || !_scene.IsIdle || IsBusyWithTheLot)
+            {
+                return;
+            }
+
+            if (_looksForNewTags)
+            {
+                _looksForNewTags = false;
+                if (_navigator.NewTag.TryGet(out NewTagPicture? tag))
+                {
+                    ExplainTheTag(tag);
+                    return;
+                }
+            }
+
+            if (_navigator.IsInsightDue)
             {
                 TeachInsight(_session);
             }
@@ -842,11 +869,20 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Takes INSIGHT and MARK away in design A's column while the card with the rescues stands there: it covers them, and
-        /// only their captions would look out at its foot.
+        /// Takes away what a card in design A's column covers only in part, so that nothing looks out at its edges: INSIGHT and MARK
+        /// under the card with the rescues, and those and STILL COVERED under the card for a new kind of tag. That one also has the
+        /// tag's row, or a place for it, so the list goes under it in every layout.
         /// </summary>
-        private void ShowBoosters() =>
-            _boosters.style.visibility = _rescueCard.HasRescues && _shape.Layout == ScreenLayout.Column ? Visibility.Hidden : StyleKeyword.Null;
+        private void ShowWhatTheCardsLeave()
+        {
+            bool isAColumn = _shape.Layout == ScreenLayout.Column;
+            TakeAway(_boosters, isAColumn && (_rescueCard.HasRescues || _newTagCard.IsShown));
+            TakeAway(_ledger, isAColumn && _newTagCard.IsShown);
+            TakeAway(_tags, _newTagCard.IsShown);
+        }
+
+        /// <summary>Hides an element whose place stays, so that nothing else moves, or shows it again.</summary>
+        private static void TakeAway(VisualElement element, bool isAway) => element.style.visibility = isAway ? Visibility.Hidden : StyleKeyword.Null;
 
         /// <summary>INSIGHT as the player has it on this level. A player without it sees its place empty, so that nothing moves once they have it.</summary>
         private void PaintInsight()
@@ -971,68 +1007,8 @@ namespace CoveredLot.Client
 
             foreach (ClueRow row in picture.Rows)
             {
-                var plate = new PlateButton(chamfer: 5, depth: 0, null) { pickingMode = PickingMode.Ignore };
-                plate.SetTone(PlateTone.Panel);
-                plate.AddToClassList(StyleNames.TagRow);
-                plate.Face.pickingMode = PickingMode.Ignore;
-                VisualElement line = plate.Face;
-                line.Add(new TagBadge(_ink, row.Badge.Text));
-                VisualElement words = Classed.Element(StyleNames.TagWords, PickingMode.Ignore);
-                foreach (TagPart part in row.Parts)
-                {
-                    words.Add(TagRunOf(part));
-                }
-
-                line.Add(words);
-                _tags.Add(plate);
-                plate.RegisterCallback<GeometryChangedEvent>(_ => WrapIfWide(plate, words));
+                _tags.Add(new TagRow(_ink, row));
             }
-        }
-
-        /// <summary>
-        /// Lets a tag row break its words onto more lines once it is seen to be wider than the list, as the prototype's rows
-        /// wrap, or, stretched to the list's width as design B's square panel stacks them (Q174), once its words are seen to
-        /// run past the row's end; a row lies on one line until then, since Unity's layout can break a wrapping row that
-        /// fits by a fraction of a unit. A row that wraps keeps wrapping, so the check settles.
-        /// </summary>
-        private void WrapIfWide(PlateButton plate, VisualElement words)
-        {
-            float room = _tags.contentRect.width - plate.resolvedStyle.marginLeft - plate.resolvedStyle.marginRight;
-            bool wider = room > 0f && plate.layout.width > room;
-            bool spills = words.childCount > 0 && words[words.childCount - 1].layout.xMax > words.contentRect.width + RowSlack;
-            if (wider || spills)
-            {
-                words.AddToClassList(StyleNames.TagWrap);
-            }
-        }
-
-        /// <summary>
-        /// One run of a tag's words, as the prototype sets each part in a span of its own: its words, or a colour's token
-        /// and letter, so a long row breaks its line only between runs. A space the run ends with ("not ") is a margin of a
-        /// space's width, so that the run measures the same however much room its line has.
-        /// </summary>
-        private VisualElement TagRunOf(TagPart part)
-        {
-            VisualElement run = Classed.Element(StyleNames.TagRun, PickingMode.Ignore);
-            string text;
-            switch (part)
-            {
-                case TagPart.Words words:
-                    text = words.Text;
-                    break;
-                case TagPart.Colour colour:
-                    var token = new SwatchToken(_ink, 13f, 0f);
-                    token.Show(colour.Swatch);
-                    run.Add(token);
-                    text = colour.Letter;
-                    break;
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(part), "The tags have no look for this kind of part.");
-            }
-
-            run.Add(new Label(text.TrimEnd(' ')) { pickingMode = PickingMode.Ignore });
-            run.EnableInClassList(StyleNames.TagSpace, text.EndsWith(' '));
-            return run;
         }
 
         // ----- layout -----
@@ -1205,8 +1181,13 @@ namespace CoveredLot.Client
             _leaveCard.style.top = overlays.FailCardTop.Value;
             _surveyCard.style.top = overlays.FailCardTop.Value;
             _insightCard.StandBeside(_column, _insight, lot);
+            if (StageBand.PlaceIn(_column, _tags).TryGet(out Rect list))
+            {
+                _newTagCard.StandOver(screen, _insets, list, lot);
+            }
+
             PlaceLanes(lot);
-            ShowBoosters();
+            ShowWhatTheCardsLeave();
             if (_rescueCard.HasRescues && _session is not null && _scene.Geometry.TryGet(out LotGeometry? laidOut) && _scene.Rail.TryGet(out BayRailGeometry? rail))
             {
                 _rescueCard.Stand(FailCardPlace.For(_shape, _rescueCard.Choices, screen, laidOut, bays), screen);
@@ -1295,14 +1276,15 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Android's Back over a level or a try (<see cref="ScreenHost.Back"/>): it closes what is open there, the slip that
-        /// asks before a try is left as its KEEP PLAYING does, the card that teaches Insight as its NOT NOW does, the
-        /// leave card as its Back does, the mark sheet as its DONE does, Insight's picking or the mark mode as their
+        /// asks before a try is left as its KEEP PLAYING does, the card that teaches Insight as its NOT NOW does, the card
+        /// that explains a tag as its GOT IT does, the leave card as its Back does, the mark sheet as its DONE does, Insight's
+        /// picking or the mark mode as their
         /// buttons do; otherwise it is the top bar's Home (<see cref="Leave"/>), which brings the leave card over a level
         /// the player can still give up, asks before a try that has something to lose, and leaves a won level.
         /// </summary>
         internal void Back()
         {
-            if (_leaveSlip.Back() || _insightCard.Back())
+            if (_leaveSlip.Back() || _insightCard.Back() || _newTagCard.Back())
             {
                 return;
             }
@@ -1643,6 +1625,42 @@ namespace CoveredLot.Client
             LotCovered?.Invoke(false);
         }
 
+        /// <summary>
+        /// Explains the kind of a tag that the player does not know yet (Q234). A press another finger still holds on the lot is let
+        /// go, so that no move is made under the card.
+        /// </summary>
+        private void ExplainTheTag(NewTagPicture tag)
+        {
+            _scene.CancelPress();
+            _toast.Hide(at: true);
+            _newTagCard.Show(tag);
+            ShowWhatTheCardsLeave();
+            LotCovered?.Invoke(true);
+        }
+
+        /// <summary>The card's GOT IT. The lot may have a tag of another kind that the player does not know.</summary>
+        private void NewTagRead()
+        {
+            if (_newTagCard.Shown.TryGet(out NewTagPicture? tag))
+            {
+                CloseNewTagCard();
+                _navigator.TagExplained(tag.Kind);
+                _looksForNewTags = true;
+            }
+        }
+
+        private void CloseNewTagCard()
+        {
+            if (!_newTagCard.IsShown)
+            {
+                return;
+            }
+
+            _newTagCard.Hide();
+            ShowWhatTheCardsLeave();
+            LotCovered?.Invoke(false);
+        }
+
         /// <summary>INSIGHT's press: it starts picking the cover to lift, ends it, or says why Insight can lift none on this level now (Q229).</summary>
         private void TogglePicking()
         {
@@ -1764,7 +1782,7 @@ namespace CoveredLot.Client
             ShowIf(_failCard, false);
             ShowIf(_rescueCard, false);
             _rescueCard.Empty();
-            ShowBoosters();
+            ShowWhatTheCardsLeave();
             ShowIf(_leaveCard, false);
             ShowIf(_surveyCard, false);
             ShowIf(_winCard, false);
@@ -2213,50 +2231,6 @@ namespace CoveredLot.Client
                 _count.text = pill.Count;
                 SetTone(on ? PlateTone.On : PlateTone.Panel);
                 EnableInClassList(StyleNames.Faded, pill.IsEmpty && !on);
-            }
-        }
-
-        /// <summary>
-        /// The clue badge that starts a tag row (the prototype's badge span): a white luggage tag, its left corners cut by 4
-        /// units, with a grey hole before the clue's number.
-        /// </summary>
-        private sealed class TagBadge : VisualElement
-        {
-            private const float Cut = 4f;
-            private const float HoleX = 4.5f;
-            private const float HoleRadius = 1.5f;
-
-            private readonly Ink _ink;
-            private readonly Vector2[] _outline = new Vector2[6];
-
-            public TagBadge(Ink ink, string number)
-            {
-                _ink = ink;
-                AddToClassList(StyleNames.TagBadge);
-                pickingMode = PickingMode.Ignore;
-                Label label = Classed.Label(StyleNames.BadgeNumber, PickingMode.Ignore);
-                label.text = number;
-                Add(label);
-                generateVisualContent += Draw;
-            }
-
-            private void Draw(MeshGenerationContext context)
-            {
-                float w = resolvedStyle.width;
-                float h = resolvedStyle.height;
-                if (!_ink.IsResolved || !(w > 0f) || !(h > 0f))
-                {
-                    return;
-                }
-
-                _outline[0] = new Vector2(Cut, 0f);
-                _outline[1] = new Vector2(w, 0f);
-                _outline[2] = new Vector2(w, h);
-                _outline[3] = new Vector2(Cut, h);
-                _outline[4] = new Vector2(0f, h - Cut);
-                _outline[5] = new Vector2(0f, Cut);
-                Shapes.FillPolygon(context, _outline, 6, Vector2.zero, _ink.White);
-                Shapes.FillCircle(context.painter2D, new Vector2(HoleX, h / 2f), HoleRadius, _ink.TarpSide);
             }
         }
 

@@ -19,6 +19,7 @@ using CoveredLot.Core.Settings;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Sounds;
 using CoveredLot.Core.Stats;
+using CoveredLot.Core.Tags;
 using PuzzleCore.Jam;
 using PuzzleCore.Packs;
 using PuzzleCore.Play;
@@ -39,12 +40,11 @@ namespace CoveredLot.Core.Tests
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay, DuelEndedAct,
     /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseState, StarterPackMark, StarterPackOffer, SkinHold,
     /// ShopNotice, Swatch, SlotKind, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
-    /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, ParPathFailure, SlideBy, Motion,
-    /// SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm, FailCardForm and ScreenLayout too; the
-    /// engine's result
-    /// hierarchies by every type of its assembly that derives from them, a generic one through its generic definition; Core's
-    /// own hierarchies also by their private constructors, which keep any other assembly from adding a case, and by the
-    /// cases' constructors, none of them public, since only Core makes them.
+    /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, NewTagSample, TagKind, ParPathFailure,
+    /// SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm, FailCardForm and
+    /// ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
+    /// through its generic definition; Core's own hierarchies also by their private constructors, which keep any other assembly
+    /// from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
     /// </summary>
     public sealed class ClosedSetPinTests
     {
@@ -812,6 +812,18 @@ namespace CoveredLot.Core.Tests
         public void FailSample_has_exactly_these_five_values()
         {
             AssertValues<FailSample>("EveryRescue", "TooLittleGold", "RewindAlone", "EarnedRewind", "FreeBay");
+        }
+
+        [Fact]
+        public void NewTagSample_has_exactly_these_seven_values()
+        {
+            AssertValues<NewTagSample>("NotAColour", "SameAsAhead", "DiffersFromAhead", "TouchesTwo", "TouchesOne", "TouchesNone", "TouchesThree");
+        }
+
+        [Fact]
+        public void TagKind_has_exactly_these_four_values_in_this_order()
+        {
+            AssertValues<TagKind>("NotAColour", "SameAsAhead", "DiffersFromAhead", "TouchesAColour");
         }
 
         [Fact]

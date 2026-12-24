@@ -357,25 +357,7 @@ namespace CoveredLot.Client.Stage
         {
             foreach ((Vector2 from, Vector2 to, bool same) in _links)
             {
-                Line(painter, from, to, Ink.White, 6f);
-                Line(painter, from, to, Ink.Ink900, 2f);
-                Shapes.FillRect(painter, to.x - 4.5f, to.y - 4.5f, 9f, 9f, Ink.Ink900);
-                Shapes.StrokeRect(painter, to.x - 4.5f, to.y - 4.5f, 9f, 9f, Ink.White, 1.5f);
-                Shapes.FillCircle(painter, from, _radius, Ink.White);
-                painter.strokeColor = Ink.Ink900;
-                painter.lineWidth = 2f;
-                painter.BeginPath();
-                Shapes.Circle(painter, from, _radius);
-                painter.Stroke();
-                float bar = _radius * 0.5f;
-                float gap = _radius * 0.2f;
-                float weight = Mathf.Max(1.6f, _radius * 0.16f);
-                Line(painter, from + new Vector2(-bar, -gap), from + new Vector2(bar, -gap), Ink.Ink900, weight);
-                Line(painter, from + new Vector2(-bar, gap), from + new Vector2(bar, gap), Ink.Ink900, weight);
-                if (!same)
-                {
-                    Line(painter, from + new Vector2(bar * 0.45f, -bar * 0.95f), from + new Vector2(-bar * 0.45f, bar * 0.95f), Ink.Ink900, weight);
-                }
+                AheadLink.Draw(painter, Ink, from, to, _radius, unit: 1f, same);
             }
         }
 
@@ -383,17 +365,6 @@ namespace CoveredLot.Client.Stage
         {
             PanelRect rect = geometry.CellRect(cell);
             return new Vector2(rect.X.Value + (geometry.Cell / 2f), rect.Y.Value + (geometry.Cell / 2f));
-        }
-
-        private static void Line(Painter2D painter, Vector2 a, Vector2 b, Color colour, float width)
-        {
-            painter.strokeColor = colour;
-            painter.lineWidth = width;
-            painter.lineCap = LineCap.Butt;
-            painter.BeginPath();
-            painter.MoveTo(a);
-            painter.LineTo(b);
-            painter.Stroke();
         }
     }
 

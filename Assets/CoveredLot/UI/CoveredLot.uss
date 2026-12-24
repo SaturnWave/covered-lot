@@ -963,7 +963,7 @@
     --cl-gleam: rgba(0, 0, 0, 0);
 }
 
-/* The badge's tag is drawn (PlayView's TagBadge): the hole, 3 units in, and a 4-unit gap before the number. */
+/* The badge's tag is drawn (Client/Tags/TagBadge.cs): the hole, 3 units in, and a 4-unit gap before the number. */
 .cl-tag-badge {
     flex-shrink: 0;
     height: 17px;
@@ -1580,7 +1580,7 @@
 }
 
 /* The words on the drawings (Client/Fail/DrawnWord.cs). */
-.cl-rescue-drawn-word {
+.cl-drawn-word {
     position: absolute;
     white-space: nowrap;
     -unity-text-align: middle-center;
@@ -6412,6 +6412,216 @@ Label.cl-code-cell {
 
 .cl-insight-card.cl-paper-large .cl-slip-plates > .cl-word-plate.cl-slip-next {
     margin-right: 24px;
+}
+
+/* ================ The card for a new kind of tag, over the play screen (Q234; docs/design-q198/pick/tag.css) ================ */
+
+/* The play screen gives the card its left side, its width and its head (Core/Layout/NewTagPlace.cs). The sheet is as high whatever
+   the tag says. On a phone and a tall window the small lot lies across it, as wide as the plate, over the tag in its window and what
+   that means; the sheet is turned about a point low in it, so that its long lower corner stays behind the plate. */
+.cl-new-tag > .cl-slip-card {
+    position: absolute;
+}
+
+.cl-new-tag .cl-slip-sheet {
+    transform-origin: 50% 62%;
+}
+
+.cl-new-tag-part {
+    height: 619px;
+    padding: 19px 20px 0 20px;
+}
+
+.cl-new-tag .cl-slip-sentence {
+    font-size: 40px;
+}
+
+.cl-new-tag .cl-slip-sentence > .cl-line {
+    height: 39.2px;
+}
+
+.cl-new-tag-lot {
+    position: absolute;
+    left: -8px;
+    bottom: 196px;
+}
+
+.cl-new-tag-number {
+    color: #1a1817;
+    -unity-text-outline-color: #1a1817;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+/* The tag as the list has it, a third larger; on a large window half as large again. */
+.cl-clue-window {
+    position: absolute;
+    left: 20px;
+    top: 445px;
+    height: 42px;
+    padding: 3px 16px 0 12px;
+    flex-direction: row;
+    align-items: center;
+    --cl-face: #2c2826;
+}
+
+.cl-clue-window > .cl-tag-badge {
+    height: 23px;
+    margin-right: 11px;
+    padding-left: 14px;
+    padding-right: 8px;
+}
+
+.cl-clue-window .cl-badge-number {
+    height: 15.5px;
+    font-size: 15.5px;
+}
+
+.cl-clue-window > .cl-tag-words {
+    font-size: 17px;
+}
+
+.cl-clue-window .cl-tag-run > .unity-label {
+    height: 20.4px;
+}
+
+.cl-clue-window .cl-tag-run > .cl-token {
+    margin-right: 5px;
+}
+
+.cl-clue-window .cl-tag-space {
+    margin-right: 3.3px;
+}
+
+.cl-new-tag-meaning {
+    position: absolute;
+    left: 20px;
+    top: 502px;
+    font-size: 15px;
+    -unity-font-definition: url("Fonts/Archivo-800.asset");
+}
+
+.cl-new-tag-meaning > .cl-line {
+    height: 20.4px;
+}
+
+.cl-line.cl-new-tag-second {
+    margin-top: 6px;
+    -unity-font-definition: url("Fonts/Archivo-600.asset");
+}
+
+.cl-new-tag .cl-slip-plates {
+    margin-top: -58px;
+}
+
+.cl-paper-tall .cl-new-tag-part {
+    height: 698px;
+}
+
+.cl-new-tag.cl-paper-tall .cl-slip-sentence {
+    font-size: 46px;
+}
+
+.cl-new-tag.cl-paper-tall .cl-slip-sentence > .cl-line {
+    height: 45.08px;
+}
+
+.cl-paper-tall .cl-new-tag-lot {
+    left: -9px;
+    bottom: 208px;
+}
+
+.cl-paper-tall .cl-clue-window {
+    top: 512px;
+}
+
+.cl-paper-tall .cl-new-tag-meaning {
+    top: 569px;
+    font-size: 17px;
+}
+
+.cl-paper-tall .cl-new-tag-meaning > .cl-line {
+    height: 23.12px;
+}
+
+/* On a square and a wide window the words stand at the left, and at the right the small lot over the plate, edge on edge, so that
+   the fold of the open phone held upright runs between them. */
+.cl-new-tag.cl-paper-large .cl-slip-sheet {
+    width: 660px;
+}
+
+.cl-paper-large .cl-new-tag-part {
+    height: 390px;
+    padding: 30px 32px 0 32px;
+}
+
+.cl-new-tag.cl-paper-large .cl-slip-sentence {
+    font-size: 41px;
+}
+
+.cl-new-tag.cl-paper-large .cl-slip-sentence > .cl-line {
+    height: 40.18px;
+}
+
+.cl-paper-large .cl-new-tag-lot {
+    left: auto;
+    right: -10px;
+    bottom: 83px;
+}
+
+.cl-paper-large .cl-clue-window {
+    left: 32px;
+    top: 236px;
+    height: 48px;
+    padding: 3px 17px 0 13px;
+}
+
+.cl-paper-large .cl-clue-window > .cl-tag-badge {
+    height: 26px;
+}
+
+.cl-paper-large .cl-clue-window .cl-badge-number {
+    height: 17.5px;
+    font-size: 17.5px;
+}
+
+.cl-paper-large .cl-clue-window > .cl-tag-words {
+    font-size: 19.5px;
+}
+
+.cl-paper-large .cl-clue-window .cl-tag-run > .unity-label {
+    height: 23.4px;
+}
+
+.cl-paper-large .cl-clue-window .cl-tag-space {
+    margin-right: 3.8px;
+}
+
+.cl-paper-large .cl-new-tag-meaning {
+    left: 32px;
+    top: 304px;
+    font-size: 18px;
+}
+
+.cl-paper-large .cl-new-tag-meaning > .cl-line {
+    height: 24.48px;
+}
+
+.cl-new-tag.cl-paper-large .cl-slip-plates {
+    margin-top: -62px;
+}
+
+.cl-new-tag.cl-paper-large .cl-slip-plates > .cl-word-plate {
+    flex-grow: 0;
+    flex-basis: 328px;
+}
+
+/* The tag's own row over the dim, at the head of the list, which a phone's and a tall window's card covers. */
+.cl-tags.cl-new-tag-row {
+    position: absolute;
+}
+
+.cl-layout-wide .cl-tags.cl-new-tag-row {
+    margin: 0;
 }
 
 /* ---------------- The home's tickets to the Daily Lot and the duels ---------------- */

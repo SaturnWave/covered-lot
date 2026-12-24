@@ -22,8 +22,9 @@ namespace CoveredLot.Bot
     /// won.</item>
     /// <item>NEXT LEVEL leads to the home and its card: Level 22 waits for a life. Level 21, a passed level now, plays from
     /// its cell all the same.</item>
-    /// <item>The card's ad gives a life, and its PLAY begins Level 22, whose fail takes that life. Left there, the level is
-    /// one the player has begun: the home's PLAY goes back to it with no life.</item>
+    /// <item>The card's ad gives a life, and its PLAY begins Level 22, the first lot with tags that this player meets: each kind
+    /// on it has its card (Q234). Its fail takes the life. Left there, the level is one the player has begun: the home's PLAY
+    /// goes back to it with no life, and the tags' cards do not come again.</item>
     /// <item>As it is a covered level and they failed on it, the game teaches them Insight (Q105): TRY IT, and a press on a
     /// covered piece lifts its cover for one of the three charges. The level is won.</item>
     /// <item>Level 23 waits, too. The app is closed until the next life is seconds away; started again, the home counts
@@ -158,7 +159,10 @@ namespace CoveredLot.Bot
             Holds(bot, 0, "at the card of the lives");
         }
 
-        /// <summary>The card says that a life is back, and its PLAY begins the level that waited, which keeps the life until it fails.</summary>
+        /// <summary>
+        /// The card says that a life is back, and its PLAY begins the level that waited, which keeps the life until it fails and
+        /// first explains the tags that are new to the player.
+        /// </summary>
         private static IEnumerator PlayFromTheCard(BotPlayer bot, LevelNumber level)
         {
             yield return bot.UntilShown("the card of a player with a life", () => IsPrinted(bot, card => card is LivesCard.SomeHeld));
@@ -175,6 +179,7 @@ namespace CoveredLot.Bot
             }
 
             yield return bot.PressAtItsCentre(play);
+            yield return NewTagCards.Read(bot);
             IsInPlay(bot, level, "after the card's PLAY");
             Holds(bot, 1, "as the level begins");
         }

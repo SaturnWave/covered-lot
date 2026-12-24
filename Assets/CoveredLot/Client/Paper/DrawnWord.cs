@@ -1,9 +1,8 @@
-using CoveredLot.Client.Paper;
 using CoveredLot.Core.Pictures;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-namespace CoveredLot.Client.Fail
+namespace CoveredLot.Client.Paper
 {
     /// <summary>The words that belong to a drawing, set by their baseline as the drawing gives it.</summary>
     internal static class DrawnWord
@@ -24,7 +23,7 @@ namespace CoveredLot.Client.Fail
 
         private static Label Set(Vector2 baseline, string className, string word, float size)
         {
-            Label label = PaperText.Print(StyleNames.RescueDrawnWord, word);
+            Label label = PaperText.Print(StyleNames.DrawnWord, word);
             label.AddToClassList(className);
             label.style.fontSize = size;
             label.style.left = baseline.x;

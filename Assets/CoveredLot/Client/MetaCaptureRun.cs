@@ -18,9 +18,9 @@ namespace CoveredLot.Client
     /// waits for one, as each of <see cref="LivesSamples"/> has them; and a covered level with the card that teaches Insight,
     /// with what INSIGHT answers while it can lift no cover, and with what its win gave, as each of
     /// <see cref="InsightSamples"/> has it; the player's stats, as each of <see cref="StatsSamples"/> has them, with the
-    /// settings that lead to them; the card of each ground the Daily Lot gives, as <see cref="PrizeSamples"/> has it; and the
-    /// card of a fail that something can still save, as each of <see cref="FailSamples"/> brings it. A release build never runs
-    /// it.
+    /// settings that lead to them; the card of each ground the Daily Lot gives, as <see cref="PrizeSamples"/> has it; the card of
+    /// a fail that something can still save, as each of <see cref="FailSamples"/> brings it; and the card for each kind of tag
+    /// over the lot that <see cref="NewTagSamples"/> has for it. A release build never runs it.
     /// </summary>
     public static class MetaCaptureRun
     {
@@ -51,6 +51,13 @@ namespace CoveredLot.Client
             (FailSample.EarnedRewind, "fail-earned"), (FailSample.FreeBay, "fail-free"),
         };
 
+        private static readonly (NewTagSample Sample, string Name)[] NewTags =
+        {
+            (NewTagSample.NotAColour, "tag"), (NewTagSample.SameAsAhead, "tag-ahead"), (NewTagSample.DiffersFromAhead, "tag-differs"),
+            (NewTagSample.TouchesTwo, "tag-touch"), (NewTagSample.TouchesNone, "tag-touch-none"), (NewTagSample.TouchesOne, "tag-touch-one"),
+            (NewTagSample.TouchesThree, "tag-touch-three"),
+        };
+
         public static IEnumerator Run(UIDocument document, string folder) => InEachWindow(document, folder, (shot, window) => All(document, shot, folder, window));
 
         private static IEnumerator All(UIDocument document, Shooter shot, string folder, Window window)
@@ -60,6 +67,7 @@ namespace CoveredLot.Client
             yield return PagesOfStats(document, shot, folder, window);
             yield return CardsOfPrizes(document, shot, folder, window);
             yield return CardsOfFails(document, shot, folder, window);
+            yield return CardsOfNewTags(document, shot, folder, window);
         }
 
         private static IEnumerator HomesWithLives(UIDocument document, Shooter shot, string folder, Window window)
@@ -143,15 +151,35 @@ namespace CoveredLot.Client
             }
         }
 
+        /// <summary>The card of each sample's tag, over the level that brings it.</summary>
+        private static IEnumerator CardsOfNewTags(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            foreach ((NewTagSample sample, string name) in NewTags)
+            {
+                Desks desks = DesksOfThePlayer().With(InsightSamples.DeskOf(InsightSample.EveryChargeHeld)).With(NewTagSamples.DeskOf(sample));
+                Navigator navigator = PlayerOver(NewTagSamples.SaveOf(sample), desks, folder);
+                navigator.Play();
+                ScreenHost host = Host(document, navigator, window);
+                yield return Settled(host);
+                yield return AFrameOfTheGame(host);
+                yield return shot.Take(window.Name + "-" + name);
+            }
+        }
+
+        /// <summary>What the game does in each of its frames, which brings a card over a lot that lies still: a run's screens are not the game's.</summary>
+        private static IEnumerator AFrameOfTheGame(ScreenHost host)
+        {
+            host.EachFrame();
+            yield return Settled(host);
+        }
+
         /// <summary>Brings about what the sample shows on its level.</summary>
         private static IEnumerator BringAbout(InsightSample sample, ScreenHost host)
         {
             switch (sample)
             {
                 case InsightSample.Due:
-                    // A run's screens are not the game's, whose frames bring the card.
-                    host.EachFrame();
-                    yield return Settled(host);
+                    yield return AFrameOfTheGame(host);
                     break;
                 case InsightSample.UsedHere:
                 case InsightSample.NoCharge:

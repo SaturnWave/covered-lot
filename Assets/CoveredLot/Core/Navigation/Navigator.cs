@@ -12,6 +12,7 @@ using CoveredLot.Core.Lives;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Shop;
+using CoveredLot.Core.Tags;
 using CoveredLot.Core.Testing;
 using PuzzleClient;
 using PuzzleCore;
@@ -64,8 +65,9 @@ namespace CoveredLot.Core.Navigation
     /// (Q88), but with no gold and the first game going on (Q97), and nobody else's does (Q126). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
     /// starts again from Level 1 of a new pack, or the owner switching packs, keeps theirs. The screens of the Daily Lot, the
-    /// league, the duels and the shop, the player's lives and Insight, the ads between levels and the player's account online are
-    /// the class's other parts. An action that does not apply to the screen shown, or to the player, changes nothing.
+    /// league, the duels and the shop, the player's lives and Insight, the ads between levels, the player's account online and the
+    /// cards for new kinds of tags are the class's other parts. An action that does not apply to the screen shown, or to the
+    /// player, changes nothing.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -174,9 +176,9 @@ namespace CoveredLot.Core.Navigation
         /// records take their times from <paramref name="clock"/>; it tells <paramref name="attempts"/> each attempt it
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player what
-        /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels, the shop, the lives, Insight and
-        /// the ads between levels, once each is open to them. Its fail screens offer the rewarded ads <paramref name="ads"/>
-        /// says (Q200).
+        /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels, the shop, the lives, Insight, the ads
+        /// between levels and the cards for new kinds of tags, once each is open to them. Its fail screens offer the rewarded ads
+        /// <paramref name="ads"/> says (Q200).
         /// </summary>
         public Navigator(
             ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
@@ -214,6 +216,7 @@ namespace CoveredLot.Core.Navigation
             _lives = desks.Lives;
             _insight = desks.Insight;
             _adDesk = desks.Ads;
+            _tags = desks.Tags;
             _account = desks.Account;
             if (_account.TryGet(out AccountDesk? accountDesk))
             {
@@ -248,6 +251,7 @@ namespace CoveredLot.Core.Navigation
             _lives = Option.None<LivesDesk>();
             _insight = Option.None<InsightDesk>();
             _adDesk = Option.None<AdDesk>();
+            _tags = Option.None<TagDesk>();
             _account = Option.None<AccountDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);

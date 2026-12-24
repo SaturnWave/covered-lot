@@ -14,6 +14,7 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Sounds;
+using CoveredLot.Core.Tags;
 using CoveredLot.Core.Testing;
 using CoveredLot.Online;
 using PuzzleCore;
@@ -168,7 +169,8 @@ namespace CoveredLot.Client
             Desks desks = OnlineDesksIn(folder, playData)
                 .With(ShopOver(testStore, folder))
                 .With(new LivesDesk(new FileLivesBooks(folder), PhoneClock.Now))
-                .With(new InsightDesk(new FileInsightBooks(folder)));
+                .With(new InsightDesk(new FileInsightBooks(folder)))
+                .With(new TagDesk(new FileTagBooks(folder)));
             if (testAds.TryGet(out TestAds? ads))
             {
                 desks = desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now));

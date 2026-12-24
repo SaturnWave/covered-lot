@@ -6,15 +6,16 @@ using CoveredLot.Core.Insights;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Shop;
+using CoveredLot.Core.Tags;
 using PuzzleCore;
 
 namespace CoveredLot.Core.Navigation
 {
     /// <summary>
     /// The desks a game has beside its levels: the Daily Lot's, the league's, the duels', the shop's, the lives', Insight's, that
-    /// of the ads between levels and that of the player's account online. A game made without one, as most tests make theirs,
-    /// shows its player nothing of it, and gives its owner Insight for nothing. Immutable: each With gives the set with that
-    /// desk too.
+    /// of the ads between levels, that of the player's account online and that of the kinds of tags they know. A game made
+    /// without one, as most tests make theirs, shows its player nothing of it, and gives its owner Insight for nothing.
+    /// Immutable: each With gives the set with that desk too.
     /// </summary>
     public sealed class Desks
     {
@@ -26,7 +27,8 @@ namespace CoveredLot.Core.Navigation
             Option<LivesDesk> lives,
             Option<InsightDesk> insight,
             Option<AdDesk> ads,
-            Option<AccountDesk> account)
+            Option<AccountDesk> account,
+            Option<TagDesk> tags)
         {
             Daily = daily;
             League = league;
@@ -36,12 +38,13 @@ namespace CoveredLot.Core.Navigation
             Insight = insight;
             Ads = ads;
             Account = account;
+            Tags = tags;
         }
 
         /// <summary>The set of a game with its levels alone.</summary>
         public static Desks None { get; } = new(
             Option.None<DailyDesk>(), Option.None<LeagueDesk>(), Option.None<DuelDesk>(), Option.None<ShopDesk>(), Option.None<LivesDesk>(),
-            Option.None<InsightDesk>(), Option.None<AdDesk>(), Option.None<AccountDesk>());
+            Option.None<InsightDesk>(), Option.None<AdDesk>(), Option.None<AccountDesk>(), Option.None<TagDesk>());
 
         public Option<DailyDesk> Daily { get; }
 
@@ -59,20 +62,24 @@ namespace CoveredLot.Core.Navigation
 
         public Option<AccountDesk> Account { get; }
 
-        public Desks With(DailyDesk daily) => new(Option.Some(daily), League, Duels, Shop, Lives, Insight, Ads, Account);
+        public Option<TagDesk> Tags { get; }
 
-        public Desks With(LeagueDesk league) => new(Daily, Option.Some(league), Duels, Shop, Lives, Insight, Ads, Account);
+        public Desks With(DailyDesk daily) => new(Option.Some(daily), League, Duels, Shop, Lives, Insight, Ads, Account, Tags);
 
-        public Desks With(DuelDesk duels) => new(Daily, League, Option.Some(duels), Shop, Lives, Insight, Ads, Account);
+        public Desks With(LeagueDesk league) => new(Daily, Option.Some(league), Duels, Shop, Lives, Insight, Ads, Account, Tags);
 
-        public Desks With(ShopDesk shop) => new(Daily, League, Duels, Option.Some(shop), Lives, Insight, Ads, Account);
+        public Desks With(DuelDesk duels) => new(Daily, League, Option.Some(duels), Shop, Lives, Insight, Ads, Account, Tags);
 
-        public Desks With(LivesDesk lives) => new(Daily, League, Duels, Shop, Option.Some(lives), Insight, Ads, Account);
+        public Desks With(ShopDesk shop) => new(Daily, League, Duels, Option.Some(shop), Lives, Insight, Ads, Account, Tags);
 
-        public Desks With(InsightDesk insight) => new(Daily, League, Duels, Shop, Lives, Option.Some(insight), Ads, Account);
+        public Desks With(LivesDesk lives) => new(Daily, League, Duels, Shop, Option.Some(lives), Insight, Ads, Account, Tags);
 
-        public Desks With(AdDesk ads) => new(Daily, League, Duels, Shop, Lives, Insight, Option.Some(ads), Account);
+        public Desks With(InsightDesk insight) => new(Daily, League, Duels, Shop, Lives, Option.Some(insight), Ads, Account, Tags);
 
-        public Desks With(AccountDesk account) => new(Daily, League, Duels, Shop, Lives, Insight, Ads, Option.Some(account));
+        public Desks With(AdDesk ads) => new(Daily, League, Duels, Shop, Lives, Insight, Option.Some(ads), Account, Tags);
+
+        public Desks With(AccountDesk account) => new(Daily, League, Duels, Shop, Lives, Insight, Ads, Option.Some(account), Tags);
+
+        public Desks With(TagDesk tags) => new(Daily, League, Duels, Shop, Lives, Insight, Ads, Account, Option.Some(tags));
     }
 }

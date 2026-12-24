@@ -198,8 +198,8 @@ namespace CoveredLot.Core.Pictures
         public const string RescueLength = "cl-rescue-length";
         public const string RescuePrice = "cl-rescue-price";
 
-        /// <summary>A word on one of the card's drawings, which sets its size and its place.</summary>
-        public const string RescueDrawnWord = "cl-rescue-drawn-word";
+        /// <summary>A word on a drawing, which sets its size and its place, and those on the card's own.</summary>
+        public const string DrawnWord = "cl-drawn-word";
         public const string RescuePlus = "cl-rescue-plus";
         public const string RescueBayWord = "cl-rescue-bay-word";
         public const string RescueBackWord = "cl-rescue-back-word";
@@ -1204,6 +1204,20 @@ namespace CoveredLot.Core.Pictures
         public const string InsightPart = "cl-insight-part";
         public const string InsightHeading = "cl-insight-heading";
         public const string HalfCovered = "cl-half-covered";
+
+        /// <summary>
+        /// The card for a new kind of tag (Q234), a slip of its own; the place of the row of the list that stays lit; its print;
+        /// the window cut in it with the tag, and what the tag means, whose second sentence is lighter; its small lot, and the
+        /// number on the tag there.
+        /// </summary>
+        public const string NewTag = "cl-new-tag";
+        public const string NewTagRow = "cl-new-tag-row";
+        public const string NewTagPart = "cl-new-tag-part";
+        public const string ClueWindow = "cl-clue-window";
+        public const string NewTagMeaning = "cl-new-tag-meaning";
+        public const string NewTagSecond = "cl-new-tag-second";
+        public const string NewTagLot = "cl-new-tag-lot";
+        public const string NewTagNumber = "cl-new-tag-number";
 
         /// <summary>
         /// The ticket with what a win gave (Q229), and the win card that has one; the ticket of a win that gave gold alone; its

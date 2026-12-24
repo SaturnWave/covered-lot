@@ -39,6 +39,9 @@ namespace CoveredLot.Bot
         /// <summary>The card that teaches Insight, over the lot.</summary>
         InsightCard,
 
+        /// <summary>The card that explains a kind of tag, over the lot.</summary>
+        NewTagCard,
+
         /// <summary>The leave card: Give up, Back, Home.</summary>
         LeaveCard,
 

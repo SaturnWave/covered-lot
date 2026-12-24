@@ -144,9 +144,9 @@ A release build plays the campaign (`StoreStart`, P15 item 9). It opens on the h
 at Level 1 for a new player, with no code to type and nothing asked, as it sends nothing. Its player
 goes through the levels in order as a tester does below, but only a win opens the next one (Q126),
 and after the last the home screen reads "You have played every level. An update may bring more."
-It has the levels alone: the lives, Insight, the stats, the shop, the Daily Lot, its league, the
-duels and the ads open in it together, once the store, the ad network and the consent are in the
-game.
+It has the levels, with the cards that explain their tags ("The cards for new tags", below); the
+lives, Insight, the stats, the shop, the Daily Lot, its league, the duels and the ads open in it
+together, once the store, the ad network and the consent are in the game.
 
 A development build is the greybox test's (P12), whose two forms the game ships too. At its first
 launch, with no save, it opens on the code screen: COVERED LOT, a ticket ("Type the tester code from
@@ -343,8 +343,9 @@ asks, and what that build shows in place of an ad.
 with no ad left and with a life back; and a covered level with the card that teaches Insight, with
 what INSIGHT answers while it can lift no cover, and with the ticket on its win's card. It makes the
 stats' too (`StatsSamples`): the design's player's, a new one's and one's who has solved no day yet,
-with the settings that lead to them; and the card of each ground that days at the Daily Lot give
-(`PrizeSamples`).
+with the settings that lead to them; the card of each ground that days at the Daily Lot give
+(`PrizeSamples`); the card of each fail that something can still save (`FailSamples`); and the card
+for each kind of tag (`NewTagSamples`).
 
 That store, `TestStore`, takes no money. In a development build the shop sells through it: it has the
 design's prices, and where a phone's store would open its own window it shows a slip with BUY and
@@ -746,6 +747,25 @@ in `covered-lot-insight.json` (`InsightBookJson`, format `covered-lot-insight` 1
 the id of its level and the fingerprint of the board it was lifted on: when an update gives a level
 another board (Q120), its covers are all down and its Insight can be used again.
 
+### The cards for new tags
+
+The first lot with a tag of a kind the player does not know explains it before their first move
+(Q234; `Core/Tags`): "not R", "same as ahead", "differs from ahead", and the tags that count
+("touches 2 G"), on a level, in the Daily Lot and in a duel. Testers get none, so that their levels
+stay the same from one version to the next. Once the lot lies still the card comes
+(`PlayView.EachFrame`), before Insight's, and the play clock stands still under it. It says in large
+print what the lot's own tag says (`NewTagPicture`), shows it on a small lot (`NewTagLot`) and as
+the list has it, and says what it means; GOT IT puts it away for good, as Android's Back does, and
+the next new kind on the lot has its card then. Of a lot's tags that count, one that counts a piece
+is shown rather than one that counts none, and a count past five, for which the small lot has no
+room, waits for a later lot.
+
+`NewTagPlace` stands the card in a form for each shape of window. On a square or a wide one the
+tag's own row stays lit at the head of the list; what the card would cover only in part is away
+under it. The phone keeps the kinds explained beside the save, in `covered-lot-tags.json`
+(`TagBookJson`, format `covered-lot-tags` 1), a release build too. `NewTagSamples` has a level for
+each kind, for the captures and the tests.
+
 ### The stats
 
 From the first level won on, STATS in the settings' bar leads to the player's record (Q101;
@@ -839,11 +859,11 @@ its legs one after another, each from a save of its own in a folder of its own:
   among them, which shows each change at once while the save keeps it and the play screen and its
   clocks take it, wins Level 1 so, finds the settings applied after the app starts again, then puts
   them back;
-- `lives`: the owner at Level 21 with two lives fails until none is left and wins all the same; Level
-  22 then waits on the home's card, while the passed Level 21 plays from its cell. The ad gives a
-  life, Level 22's fail takes it, and the owner goes back to the level without one, is taught Insight
-  there and lifts a cover. Level 23 waits until the time has brought a life back, a few seconds after
-  the app starts again (Q102, Q104, Q105);
+- `lives`: the owner at Level 21 with two lives fails until none is left and wins all the same;
+  Level 22 then waits on the home's card, while the passed Level 21 plays from its cell. The ad
+  gives a life, and Level 22 explains its tags; its fail takes the life, and the owner goes back to
+  the level without one, is taught Insight there and lifts a cover. Level 23 waits until the time
+  has brought a life back, a few seconds after the app starts again (Q102, Q104, Q105, Q234);
 - `long-run`: a tester who sends play data wins every level of the tester's form in turn, from the
   settings' `from=` level to the last, and home and the save then keep every level played.
 
@@ -1669,6 +1689,14 @@ tests check:
   and nothing is open over it, and the board counts as covered while it shows; a greyed INSIGHT says
   why and lifts nothing; and a win's card has its ticket, with the charge, with the gold alone, or
   none;
+- the card for a new kind of tag (`NewTagCardTests`), over `NewTagSamples`: it lies whole in every
+  window, its words clear of its small lot and its plate, and its parts lie where they are drawn; it
+  says what the lot's own tag says; the tag's row alone stays lit, on a square or a wide window, and
+  what the card covers only in part comes back once it has been read; GOT IT and Android's Back put
+  it away for good, and the book has its kind; each new kind on a lot has its card in turn, with
+  Insight's after them; it waits while something is open over the lot, ends a press held there, and
+  the board counts as covered while it shows; and it is laid out anew when the window turns, and
+  comes to rest at other pixel densities;
 - the play screen's touches (`PlayTouchTests`): taps, a long press and a slide through the panel's
   own pointer events; a cancelled press sends its piece back unsent, even once armed, while another
   pointer's cancel leaves the press going; every press on a piece in play is told once as a touch

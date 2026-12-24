@@ -25,13 +25,14 @@ namespace CoveredLot.Bot
         /// <summary>The play screen's top bar holds four plates: Home, the level's plate, the rules' and Restart.</summary>
         private const int TopBarPlateCount = 4;
 
-        /// <summary>The play screen's cards, the one on top first: the ad over the fail card; the survey, the leave card and Insight's over the lot.</summary>
+        /// <summary>The play screen's cards, the one on top first: the ad over the fail card; the survey, the leave card, Insight's and a tag's over the lot.</summary>
         private static readonly (string ClassName, ShownScreen Screen)[] Cards =
         {
             (StyleNames.AdCard, ShownScreen.AdCard),
             (StyleNames.SurveyCard, ShownScreen.SurveyCard),
             (StyleNames.LeaveCard, ShownScreen.LeaveCard),
             (StyleNames.InsightCard, ShownScreen.InsightCard),
+            (StyleNames.NewTag, ShownScreen.NewTagCard),
             (StyleNames.FailCard, ShownScreen.FailCard),
             (StyleNames.WinCard, ShownScreen.WinCard),
         };

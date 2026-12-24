@@ -1,4 +1,5 @@
 using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Paper;
 using CoveredLot.Core.Pictures;
 using UnityEngine;
 using UnityEngine.UIElements;
