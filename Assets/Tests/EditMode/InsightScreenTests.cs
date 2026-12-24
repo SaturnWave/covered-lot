@@ -1,7 +1,5 @@
-using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
-using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Stage;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;

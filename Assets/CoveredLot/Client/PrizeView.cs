@@ -1,6 +1,5 @@
 using System;
 using CoveredLot.Client.Drawing;
-using CoveredLot.Client.Paper;
 using CoveredLot.Client.Prize;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;

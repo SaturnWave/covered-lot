@@ -4,7 +4,6 @@ using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Paper;
 using CoveredLot.Client.Stage;
-using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Navigation;
