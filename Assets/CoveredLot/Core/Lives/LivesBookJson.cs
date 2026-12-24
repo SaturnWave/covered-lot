@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Online;
 using PuzzleCore;
 using PuzzleCore.Json;
 using PuzzleCore.Play;
+using PuzzleCore.Records;
 using SharedClient;
 
 namespace CoveredLot.Core.Lives
@@ -13,7 +13,7 @@ namespace CoveredLot.Core.Lives
     /// <code>
     /// {
     ///   "format": "covered-lot-lives", "formatVersion": 1,
-    ///   "held": 4, "nextAt": 1798022400, "begun": 34, "ads": { "day": "2026-12-23", "watched": 2 }
+    ///   "held": 4, "nextAt": 1798022400, "begun": "campaign-jam-0033", "ads": { "day": "2026-12-23", "watched": 2 }
     /// }
     /// </code>
     /// "nextAt", when the next life comes back, is in seconds since 1970-01-01 UTC, and is there while the player holds fewer
@@ -41,9 +41,9 @@ namespace CoveredLot.Core.Lives
                 members.Add(new JsonMember(NextAtMember, new JsonInteger(next.UnixSeconds)));
             }
 
-            if (book.Begun.TryGet(out LevelNumber begun))
+            if (book.Begun.TryGet(out LevelId begun))
             {
-                members.Add(new JsonMember(BegunMember, new JsonInteger(begun.Value)));
+                members.Add(new JsonMember(BegunMember, new JsonString(begun.Value)));
             }
 
             if (book.Ads.TryGet(out DayAdCount ads))
@@ -64,7 +64,7 @@ namespace CoveredLot.Core.Lives
         private static LivesBook? BookOf(JsonFields root, List<FileProblem> problems)
         {
             LifeCounter? lives = LivesIn(root);
-            bool begunReads = BegunIn(root, out Option<LevelNumber> begun);
+            bool begunReads = BegunIn(root, out Option<LevelId> begun);
             bool adsRead = AdsIn(root, problems, out Option<DayAdCount> ads);
             return lives != null && begunReads && adsRead ? new LivesBook(lives, begun, ads) : null;
         }
@@ -91,22 +91,27 @@ namespace CoveredLot.Core.Lives
             return LifeCounter.Full;
         }
 
-        /// <summary>Whether the level begun last reads: none, or its number; false after reporting why not.</summary>
-        private static bool BegunIn(JsonFields root, out Option<LevelNumber> begun)
+        /// <summary>Whether the level begun last reads: none, or its id; false after reporting why not.</summary>
+        private static bool BegunIn(JsonFields root, out Option<LevelId> begun)
         {
-            begun = Option.None<LevelNumber>();
+            begun = Option.None<LevelId>();
             if (root.Optional(BegunMember) == null)
             {
                 return true;
             }
 
-            if (!(root.RequiredInteger(BegunMember, 1, int.MaxValue) is long level))
+            if (!(root.RequiredString(BegunMember) is string id))
             {
                 return false;
             }
 
-            begun = Option.Some(new LevelNumber((int)level));
-            return true;
+            begun = LevelId.Parse(id);
+            if (!begun.HasValue)
+            {
+                root.Report(BegunMember, "is no level's id");
+            }
+
+            return begun.HasValue;
         }
 
         /// <summary>Whether the ads read: none, or a day's and how many; false after reporting why not.</summary>

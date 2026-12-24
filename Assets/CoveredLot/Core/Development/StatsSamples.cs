@@ -54,7 +54,7 @@ namespace CoveredLot.Core.Development
             {
                 if (entry.Reference.TryGet(out LevelRef? level))
                 {
-                    desk.Lifted(level.Level, entry.Level.Vehicles.First(vehicle => vehicle.StartsCovered).Id, afterAWin: false);
+                    desk.Lifted(level, entry.Level.Vehicles.First(vehicle => vehicle.StartsCovered).Id, afterAWin: false);
                 }
             }
 

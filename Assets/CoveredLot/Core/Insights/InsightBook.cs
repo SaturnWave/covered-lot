@@ -28,7 +28,7 @@ namespace CoveredLot.Core.Insights
         /// <summary>The covers lifted, in the ordinal order of their levels' ids.</summary>
         public ReadOnlyArray<LiftedCover> Covers { get; }
 
-        /// <summary>The cover lifted on the level; None while its Insight is unused.</summary>
+        /// <summary>The cover lifted on the level, on the board it has or on an earlier one; None while its Insight is unused.</summary>
         internal Option<LiftedCover> CoverOn(LevelId level)
         {
             foreach (LiftedCover cover in Covers)
@@ -44,13 +44,16 @@ namespace CoveredLot.Core.Insights
 
         internal InsightBook WithStock(InsightStock stock) => new(Option.Some(stock), Covers);
 
-        /// <summary>The book with this cover too, on a level that has none yet.</summary>
+        /// <summary>The book with this cover too, in place of one lifted on an earlier board of its level.</summary>
         internal InsightBook WithCover(LiftedCover lifted)
         {
             var covers = new List<LiftedCover>(Covers.Count + 1);
             foreach (LiftedCover cover in Covers)
             {
-                covers.Add(cover);
+                if (cover.Level != lifted.Level)
+                {
+                    covers.Add(cover);
+                }
             }
 
             int place = covers.FindIndex(cover => string.CompareOrdinal(cover.Level.Value, lifted.Level.Value) > 0);

@@ -12,6 +12,8 @@ namespace CoveredLot.Core.Insights
     /// gold, money or an ad. One earned before the teaching or beside three is lost.</description></item>
     /// <item><description>A charge is spent and its cover kept in one write (<see cref="InsightBook"/>), so a game closed right
     /// after neither gives the charge back nor lets the level be peeked at twice.</description></item>
+    /// <item><description>A cover stays open on the board it was lifted on. When an update gives the level another board (Q120),
+    /// its covers are all down again, and its Insight is there again for another charge.</description></item>
     /// </list>
     /// </summary>
     public sealed class InsightDesk
@@ -39,24 +41,32 @@ namespace CoveredLot.Core.Insights
             }
         }
 
-        /// <summary>The cover that the level's Insight has lifted; None while it is unused.</summary>
-        public Option<LiftedCover> CoverOn(LevelId level) => _book.CoverOn(level);
+        /// <summary>The cover that the level's Insight has lifted on this board; None while it is unused there.</summary>
+        public Option<LiftedCover> CoverOn(LevelRef level) =>
+            _book.CoverOn(level.Level).TryGet(out LiftedCover? cover) && cover.Board == level.Fingerprint
+                ? Option.Some(cover)
+                : Option.None<LiftedCover>();
 
-        /// <summary>Whether Insight may lift a cover on the level: it has lifted none there, and the player holds a charge.</summary>
-        public bool MayLiftOn(LevelId level) => Charges.Or(0) > 0 && !_book.CoverOn(level).HasValue;
+        /// <summary>Whether Insight lifted a cover on the level, on any board it has had, before the player had won it without.</summary>
+        public bool HelpedOn(LevelId level) => _book.CoverOn(level).TryGet(out LiftedCover? cover) && !cover.AfterAWin;
+
+        /// <summary>Whether Insight may lift a cover on the level: it has lifted none on this board, and the player holds a charge.</summary>
+        public bool MayLiftOn(LevelRef level) => Charges.Or(0) > 0 && !CoverOn(level).HasValue;
 
         /// <summary>
         /// The level's Insight has lifted the cover of the vehicle: a charge is spent, and the level keeps the cover open. It
-        /// may (<see cref="MayLiftOn"/>). <paramref name="afterAWin"/> says whether the player had won the level before.
+        /// may (<see cref="MayLiftOn"/>). <paramref name="afterAWin"/> says whether the player had won the level before; a level
+        /// that Insight helped with on an earlier board stays one it helped with (<see cref="HelpedOn"/>).
         /// </summary>
-        public void Lifted(LevelId level, PieceId vehicle, bool afterAWin)
+        public void Lifted(LevelRef level, PieceId vehicle, bool afterAWin)
         {
             if (!MayLiftOn(level) || !_book.Stock.TryGet(out InsightStock? stock))
             {
                 throw new InvalidOperationException("Insight lifts one cover a level, for a charge the player holds.");
             }
 
-            Keep(_book.WithStock(stock.WithOneSpent()).WithCover(new LiftedCover(level, vehicle, afterAWin)));
+            var cover = new LiftedCover(level.Level, level.Fingerprint, vehicle, afterAWin && !HelpedOn(level.Level));
+            Keep(_book.WithStock(stock.WithOneSpent()).WithCover(cover));
         }
 
         /// <summary>The player has won a covered level they had not won before: every third one earns a charge. Returns whether this one has.</summary>

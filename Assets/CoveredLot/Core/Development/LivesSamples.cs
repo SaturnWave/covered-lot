@@ -1,10 +1,10 @@
 using System;
-using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleCore.Play;
+using PuzzleCore.Records;
 using SharedClient;
 
 namespace CoveredLot.Core.Development
@@ -48,7 +48,7 @@ namespace CoveredLot.Core.Development
             Option<DayAdCount> ads = sample == LivesSample.NoAdLeft
                 ? Option.Some(new DayAdCount(DailySamples.Noon.Day, new AdCount(LivesDesk.AdsPerUtcDay)))
                 : Option.None<DayAdCount>();
-            return new LivesBook(LifeCounter.Refilling(sample == LivesSample.FourHeld ? 4 : 0, next), Option.None<LevelNumber>(), ads);
+            return new LivesBook(LifeCounter.Refilling(sample == LivesSample.FourHeld ? 4 : 0, next), Option.None<LevelId>(), ads);
         }
 
         private sealed class Books : ILivesBooks

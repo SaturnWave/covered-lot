@@ -1,6 +1,6 @@
 using System;
-using CoveredLot.Core.Catalogue;
 using PuzzleCore;
+using PuzzleCore.Records;
 using SharedClient;
 
 namespace CoveredLot.Core.Lives
@@ -52,10 +52,10 @@ namespace CoveredLot.Core.Lives
         }
 
         /// <summary>Whether the level, one the player has not won, waits for a life: they hold none, and it is not the one they began last.</summary>
-        public bool MakesWait(LevelNumber level) => _book.Begun != Option.Some(level) && LivesAt(_now()).Held == 0;
+        public bool MakesWait(LevelId level) => _book.Begun != Option.Some(level) && LivesAt(_now()).Held == 0;
 
         /// <summary>The player begins the level, which they have not won.</summary>
-        public void Begun(LevelNumber level)
+        public void Begun(LevelId level)
         {
             if (_book.Begun != Option.Some(level))
             {

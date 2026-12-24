@@ -28,7 +28,7 @@ namespace CoveredLot.Core.Tests
     public sealed class NavigatorLivesTests
     {
         /// <summary>The members of a book (LivesBookJson) with no life held, the next one half an hour away and level 21 begun last.</summary>
-        private const string NoLifeAndTwentyOneBegun = "\"held\":0,\"nextAt\":1798029000,\"begun\":21";
+        private const string NoLifeAndTwentyOneBegun = "\"held\":0,\"nextAt\":1798029000,\"begun\":\"greybox-jam-1-a-0020\"";
 
         private const long HalfAnHour = 30 * 60;
 

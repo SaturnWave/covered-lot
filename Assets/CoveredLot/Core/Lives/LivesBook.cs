@@ -1,6 +1,6 @@
-using CoveredLot.Core.Catalogue;
 using PuzzleCore;
 using PuzzleCore.Play;
+using PuzzleCore.Records;
 using SharedClient;
 
 namespace CoveredLot.Core.Lives
@@ -12,7 +12,7 @@ namespace CoveredLot.Core.Lives
     /// </summary>
     public sealed class LivesBook
     {
-        internal LivesBook(LifeCounter lives, Option<LevelNumber> begun, Option<DayAdCount> ads)
+        internal LivesBook(LifeCounter lives, Option<LevelId> begun, Option<DayAdCount> ads)
         {
             Lives = lives;
             Begun = begun;
@@ -20,12 +20,15 @@ namespace CoveredLot.Core.Lives
         }
 
         /// <summary>The book of a player who has not begun a level since their lives count.</summary>
-        public static LivesBook Empty { get; } = new(LifeCounter.Full, Option.None<LevelNumber>(), Option.None<DayAdCount>());
+        public static LivesBook Empty { get; } = new(LifeCounter.Full, Option.None<LevelId>(), Option.None<DayAdCount>());
 
         public LifeCounter Lives { get; }
 
-        /// <summary>The level the player began last without having won it: going back to it is a retry, which waits for no life.</summary>
-        public Option<LevelNumber> Begun { get; }
+        /// <summary>
+        /// The level the player began last without having won it: going back to it is a retry, which waits for no life. It goes
+        /// by its id, as an update may move the levels' numbers (Q120).
+        /// </summary>
+        public Option<LevelId> Begun { get; }
 
         /// <summary>The ads watched for a life on the newest UTC day there was one.</summary>
         public Option<DayAdCount> Ads { get; }
@@ -35,7 +38,7 @@ namespace CoveredLot.Core.Lives
 
         internal LivesBook WithLives(LifeCounter lives) => new(lives, Begun, Ads);
 
-        internal LivesBook WithBegun(LevelNumber level) => new(Lives, Option.Some(level), Ads);
+        internal LivesBook WithBegun(LevelId level) => new(Lives, Option.Some(level), Ads);
 
         /// <summary>The book with one more ad on this UTC day.</summary>
         internal LivesBook WithAdOn(UtcDay day) => new(Lives, Begun, Option.Some(new DayAdCount(day, new AdCount(AdsOn(day).Value + 1))));

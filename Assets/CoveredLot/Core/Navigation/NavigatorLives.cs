@@ -42,7 +42,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>Whether the level waits for a life: the player holds none, has not won it, and it is not the one they began last.</summary>
         public bool WaitsForALife(LevelNumber level) =>
-            OpenLives.TryGet(out LivesDesk? desk) && !_stars.Of(level).HasValue && desk.MakesWait(level);
+            OpenLives.TryGet(out LivesDesk? desk) && !_stars.Of(level).HasValue && desk.MakesWait(Entries.IdOf(level));
 
         /// <summary>
         /// The card of the lives over the home screen, as it stands now: the player holds none, or one is back since the card
@@ -115,7 +115,7 @@ namespace CoveredLot.Core.Navigation
             _failedThisAttempt = false;
             if (NotWonAt(index).TryGet(out LevelNumber level) && OpenLives.TryGet(out LivesDesk? desk))
             {
-                desk.Begun(level);
+                desk.Begun(Entries.IdOf(level));
             }
         }
 

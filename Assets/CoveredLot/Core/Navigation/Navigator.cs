@@ -1006,9 +1006,10 @@ namespace CoveredLot.Core.Navigation
         private AppScreen.Playing PlayingAt(int index)
         {
             GameSession? made = null;
-            var session = new GameSession(Entries[index], _clock, ended: outcome => Ended(index, made, outcome));
+            CatalogueEntry entry = Entries[index];
+            var session = new GameSession(entry, _clock, ended: outcome => Ended(index, made, outcome));
             made = session;
-            if (CoverLiftedOn(index).TryGet(out PieceId cover))
+            if (CoverLiftedOn(index, entry).TryGet(out PieceId cover))
             {
                 // The level's Insight carries over to its every new session; a fresh attempt always allows it.
                 _ = session.CarryInsight(cover);

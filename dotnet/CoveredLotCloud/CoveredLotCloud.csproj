@@ -34,10 +34,12 @@
       <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleMeta.dll</HintPath>
     </Reference>
   </ItemGroup>
-  <!-- The level texts the game ships, embedded under "Levels/" and the path the sync gives them, so the module reads no
-       file. EmbeddedLevelTexts reads them by that name. -->
+  <!-- The level texts of the forms and the Example, embedded under "Levels/" and the path the sync gives them, so the
+       module reads no file. EmbeddedLevelTexts reads them by that name. The campaign's stay out: the module judges none of
+       its wins. -->
   <ItemGroup>
     <EmbeddedResource Include="..\..\Assets\Generated\Resources\Levels\**\*.txt;..\..\Assets\Generated\Resources\Levels\**\*.json"
+                      Exclude="..\..\Assets\Generated\Resources\Levels\campaign-jam\**"
                       LogicalName="Levels/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <!-- tools/cloud-deploy.sh passes ModuleArchive: the publish output, zipped, is the .ccm that ugs deploy sends. -->

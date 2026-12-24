@@ -12,12 +12,12 @@ namespace CoveredLot.Core.Insights
     /// {
     ///   "format": "covered-lot-insight", "formatVersion": 1,
     ///   "stock": { "charges": 2, "winsTowardNext": 1 },
-    ///   "covers": [{ "level": "greybox-jam-1-a-0011", "vehicle": 3 }, { "level": "greybox-jam-1-a-0026", "vehicle": 7, "afterAWin": true }]
+    ///   "covers": [{ "level": "campaign-jam-0011", "board": "&lt;64 hex&gt;", "vehicle": 3, "afterAWin": true }]
     /// }
     /// </code>
     /// "stock" is there once the player has been taught Insight, and no cover is before that. The covers are in the ordinal
-    /// order of their levels' ids; "afterAWin" is there, as true, where the player had won the level before. Reading is
-    /// strict: a text that holds anything else is no book.
+    /// order of their levels' ids, each with the fingerprint of the board it was lifted on; "afterAWin" is there, as true,
+    /// where the player had won the level before. Reading is strict: a text that holds anything else is no book.
     /// </summary>
     public static class InsightBookJson
     {
@@ -29,6 +29,7 @@ namespace CoveredLot.Core.Insights
         private const string WinsTowardNextMember = "winsTowardNext";
         private const string CoversMember = "covers";
         private const string LevelMember = "level";
+        private const string BoardMember = "board";
         private const string VehicleMember = "vehicle";
         private const string AfterAWinMember = "afterAWin";
 
@@ -56,6 +57,7 @@ namespace CoveredLot.Core.Insights
             var members = new List<JsonMember>
             {
                 new(LevelMember, new JsonString(cover.Level.Value)),
+                new(BoardMember, new JsonString(cover.Board.Hex)),
                 new(VehicleMember, new JsonInteger(cover.Vehicle.Value)),
             };
             if (cover.AfterAWin)
@@ -114,10 +116,11 @@ namespace CoveredLot.Core.Insights
         private static LiftedCover? CoverIn(JsonFields fields)
         {
             string? id = fields.RequiredString(LevelMember);
+            string? hex = fields.RequiredString(BoardMember);
             long? vehicle = fields.RequiredInteger(VehicleMember, 0, PieceId.MaxValue);
             bool? afterAWin = AnswerFields.MarkIn(fields, AfterAWinMember, "is there without being true");
             fields.RejectUnknownFields();
-            if (id == null || vehicle == null || afterAWin == null)
+            if (id == null || hex == null || vehicle == null || afterAWin == null)
             {
                 return null;
             }
@@ -128,7 +131,13 @@ namespace CoveredLot.Core.Insights
                 return null;
             }
 
-            return new LiftedCover(level, new PieceId((byte)vehicle.Value), afterAWin.Value);
+            if (!LevelFingerprint.Parse(hex).TryGet(out LevelFingerprint board))
+            {
+                fields.Report(BoardMember, "is no board's fingerprint");
+                return null;
+            }
+
+            return new LiftedCover(level, board, new PieceId((byte)vehicle.Value), afterAWin.Value);
         }
 
         private static bool AreInOrder(List<LiftedCover> covers)

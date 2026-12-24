@@ -99,7 +99,7 @@ namespace CoveredLot.Core.Navigation
 
             if (OpenInsight.TryGet(out InsightDesk? desk) && playing.Session.Entry.Reference.TryGet(out LevelRef? reference))
             {
-                desk.Lifted(reference.Level, piece, afterAWin: !NotWonAt(playing.Index).HasValue);
+                desk.Lifted(reference, piece, afterAWin: !NotWonAt(playing.Index).HasValue);
             }
             else
             {
@@ -125,19 +125,17 @@ namespace CoveredLot.Core.Navigation
                 if (Entries.HasCovers(level) && _stars.Of(level).HasValue)
                 {
                     levels++;
-                    helped += HelpedToWin(desk, Entries.IdOf(level)) ? 1 : 0;
+                    helped += desk.HelpedOn(Entries.IdOf(level)) ? 1 : 0;
                 }
             }
 
             return levels > 0 ? Option.Some(new CoveredWins(levels, withoutInsight: levels - helped)) : Option.None<CoveredWins>();
         }
 
-        private static bool HelpedToWin(InsightDesk desk, LevelId level) => desk.CoverOn(level).TryGet(out LiftedCover? cover) && !cover.AfterAWin;
-
         private InsightStanding StandingOn(AppScreen.Playing playing)
         {
             bool isInPlay = playing.Session.Outcome is Outcome.InPlay;
-            if (isInPlay && CoverLiftedOn(playing.Index).HasValue)
+            if (isInPlay && CoverLiftedOn(playing.Index, playing.Session.Entry).HasValue)
             {
                 return InsightStanding.UsedHere;
             }
@@ -151,15 +149,15 @@ namespace CoveredLot.Core.Navigation
             return OpenInsight.TryGet(out InsightDesk? desk) && desk.Charges.Or(0) == 0 ? InsightStanding.NoCharge : InsightStanding.Ready;
         }
 
-        /// <summary>The vehicle whose cover the Insight of the entry at the index has lifted; None while it is unused.</summary>
-        private Option<PieceId> CoverLiftedOn(int index)
+        /// <summary>The vehicle whose cover the Insight of the entry, which is at the index, has lifted; None while it is unused.</summary>
+        private Option<PieceId> CoverLiftedOn(int index, CatalogueEntry entry)
         {
             if (!OpenInsight.TryGet(out InsightDesk? desk))
             {
                 return _coversShown.TryGetValue(index, out PieceId shown) ? Option.Some(shown) : Option.None<PieceId>();
             }
 
-            return LevelNumberOf(index).TryGet(out LevelNumber level) && desk.CoverOn(Entries.IdOf(level)).TryGet(out LiftedCover? cover)
+            return entry.Reference.TryGet(out LevelRef? level) && desk.CoverOn(level).TryGet(out LiftedCover? cover)
                 ? Option.Some(cover.Vehicle)
                 : Option.None<PieceId>();
         }

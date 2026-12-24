@@ -683,7 +683,7 @@ sold, and nothing outside the game tells of them. The ad is the fail card's simu
 (`RewardedAdCard`). The phone keeps the lives beside the save, in `covered-lot-lives.json`
 (`LivesBookJson`, format `covered-lot-lives` 1), by its own clock: one put forward brings them
 early, which harms no other player, and one put back makes nobody wait longer than 30 minutes for
-the next.
+the next. It keeps the level begun last by its id, not its number, which an update may move.
 
 ### Insight
 
@@ -704,7 +704,9 @@ lift nothing on a level it is greyed, and a press on it says why (`InsightPlateP
 a level.", or "Win covered levels to earn more." A win's card has a ticket with the gold the win
 gave (`EarnedPicture`, `EarnedTicket`), a tester's too, and beside it the charge if it earned one; a
 win that gives nothing has none. The phone keeps the charges and the covers lifted beside the save,
-in `covered-lot-insight.json` (`InsightBookJson`, format `covered-lot-insight` 1).
+in `covered-lot-insight.json` (`InsightBookJson`, format `covered-lot-insight` 1), each cover with
+the id of its level and the fingerprint of the board it was lifted on: when an update gives a level
+another board (Q120), its covers are all down and its Insight can be used again.
 
 ### The stats
 

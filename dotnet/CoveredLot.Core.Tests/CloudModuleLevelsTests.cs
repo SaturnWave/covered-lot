@@ -17,8 +17,9 @@ using Xunit.Sdk;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The Cloud Code module's levels (Q171): it embeds every level text the game ships, byte for byte, under the name its
-    /// reader looks up, and reads each text the catalogue asks for as the game's files hold it; it holds every level both
+    /// The Cloud Code module's levels (Q171): it embeds every level text of the forms and the Example, byte for byte, under the
+    /// name its reader looks up, and none of the campaign's, whose wins it does not judge; it reads each text the catalogue of
+    /// a form asks for as the game's files hold it; it holds every level both
     /// forms list, by the reference the phone's records name, with the par the game gives it; and a record of each listed
     /// level with no action yet replays, which only a level found with its own fingerprint does, and is refused as not won.
     /// </summary>
@@ -29,7 +30,7 @@ namespace CoveredLot.Core.Tests
         private static readonly Lazy<ServerLevels> Levels = new(() => ServerLevels.Load(new EmbeddedLevelTexts()));
 
         [Fact]
-        public void The_module_embeds_every_level_text_the_game_ships_byte_for_byte()
+        public void The_module_embeds_every_level_text_but_the_campaign_s_byte_for_byte()
         {
             Assembly module = typeof(EmbeddedLevelTexts).Assembly;
             Dictionary<string, string> embedded = module.GetManifestResourceNames()
@@ -37,6 +38,7 @@ namespace CoveredLot.Core.Tests
             Dictionary<string, string> shipped = Directory.EnumerateFiles(RepositoryLayout.FullPath(ShippedLevels.Folder), "*", SearchOption.AllDirectories)
                 .Select(path => RepositoryLayout.Relative(path))
                 .Where(path => !UnityAssets.IsHidden(path) && !path.EndsWith(".meta", StringComparison.Ordinal))
+                .Where(path => !path.StartsWith(ShippedLevels.Folder + "/" + ShippedCampaign.PackName + "/", StringComparison.Ordinal))
                 .ToDictionary(path => string.Concat(EmbeddedFolder, path.AsSpan(ShippedLevels.Folder.Length + 1)), path => path, StringComparer.Ordinal);
 
             Assert.NotEmpty(shipped);

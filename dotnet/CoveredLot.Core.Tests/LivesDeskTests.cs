@@ -1,7 +1,7 @@
-using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
+using PuzzleCore.Records;
 using SharedClient;
 using Xunit;
 
@@ -20,9 +20,9 @@ namespace CoveredLot.Core.Tests
         /// <summary>2026-12-23 12:00 UTC, twelve hours before the UTC day ends.</summary>
         private const long Noon = 1_798_027_200;
 
-        private static readonly LevelNumber LevelTwentyOne = new(21);
+        private static readonly LevelId LevelTwentyOne = FakeLevelTexts.Id("campaign-jam-0020");
 
-        private static readonly LevelNumber LevelTwentyTwo = new(22);
+        private static readonly LevelId LevelTwentyTwo = FakeLevelTexts.Id("campaign-jam-0021");
 
         private long _now = Noon;
 
@@ -146,7 +146,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void With_a_life_held_no_level_waits()
         {
-            LivesDesk desk = DeskOver(MemoryLivesBooks.Keeping("\"held\":1,\"nextAt\":1798027260,\"begun\":21"));
+            LivesDesk desk = DeskOver(MemoryLivesBooks.Keeping("\"held\":1,\"nextAt\":1798027260,\"begun\":\"campaign-jam-0020\""));
 
             Assert.False(desk.MakesWait(LevelTwentyOne));
             Assert.False(desk.MakesWait(LevelTwentyTwo));
@@ -155,7 +155,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void With_no_life_a_level_waits_until_one_is_back_but_not_the_one_begun_last()
         {
-            LivesDesk desk = DeskOver(MemoryLivesBooks.Keeping(NoLife(nextAt: Noon + 60) + ",\"begun\":21"));
+            LivesDesk desk = DeskOver(MemoryLivesBooks.Keeping(NoLife(nextAt: Noon + 60) + ",\"begun\":\"campaign-jam-0020\""));
 
             bool begunWaits = desk.MakesWait(LevelTwentyOne);
             bool anotherWaits = desk.MakesWait(LevelTwentyTwo);

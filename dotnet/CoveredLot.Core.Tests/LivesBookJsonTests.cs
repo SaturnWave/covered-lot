@@ -1,10 +1,10 @@
 using System.Linq;
-using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Online;
 using PuzzleCore;
 using PuzzleCore.Json;
 using PuzzleCore.Play;
+using PuzzleCore.Records;
 using SharedClient;
 using Xunit;
 
@@ -28,9 +28,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Theory]
-        [InlineData("\"held\":6,\"begun\":21}")]
+        [InlineData("\"held\":6,\"begun\":\"greybox-jam-1-a-0020\"}")]
         [InlineData("\"held\":5,\"nextAt\":1798027200}")]
-        [InlineData("\"held\":0,\"nextAt\":1798027200,\"begun\":34,\"ads\":{\"day\":\"2026-12-23\",\"watched\":3}}")]
+        [InlineData("\"held\":0,\"nextAt\":1798027200,\"begun\":\"campaign-jam-1042\",\"ads\":{\"day\":\"2026-12-23\",\"watched\":3}}")]
         [InlineData("\"held\":6,\"ads\":{\"day\":\"1970-01-01\",\"watched\":1}}")]
         public void A_kept_book_reads_back_to_the_same_text(string members)
         {
@@ -45,13 +45,13 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_read_book_holds_what_its_text_says()
         {
-            const string Text = Head + "\"held\":2,\"nextAt\":1798027200,\"begun\":34,\"ads\":{\"day\":\"2026-12-23\",\"watched\":3}}";
+            const string Text = Head + "\"held\":2,\"nextAt\":1798027200,\"begun\":\"campaign-jam-0033\",\"ads\":{\"day\":\"2026-12-23\",\"watched\":3}}";
 
             LivesBook book = Assert.IsType<FileLoadResult<LivesBook>.Loaded>(LivesBookJson.Read(Text)).Value;
 
             Assert.Equal(2, book.Lives.Held);
             Assert.Equal(Option.Some(new UtcInstant(1_798_027_200)), book.Lives.NextAt);
-            Assert.Equal(Option.Some(new LevelNumber(34)), book.Begun);
+            Assert.Equal("campaign-jam-0033", book.Begun.TryGet(out LevelId begun) ? begun.Value : "none");
             Assert.Equal(DailyLevel.DayOf("2026-12-23"), book.Ads.TryGet(out DayAdCount ads) ? Option.Some(ads.Day) : Option.None<UtcDay>());
             Assert.Equal(new AdCount(3), ads.Ads);
         }
@@ -68,8 +68,8 @@ namespace CoveredLot.Core.Tests
         [InlineData(Head + "\"held\":4}", "$.nextAt")]
         [InlineData(Head + "\"held\":4,\"nextAt\":-1}", "$.nextAt")]
         [InlineData(Head + "\"held\":6,\"nextAt\":1798027200}", "$.nextAt")]
-        [InlineData(Head + "\"held\":6,\"begun\":0}", "$.begun")]
-        [InlineData(Head + "\"held\":6,\"begun\":\"34\"}", "$.begun")]
+        [InlineData(Head + "\"held\":6,\"begun\":34}", "$.begun")]
+        [InlineData(Head + "\"held\":6,\"begun\":\"Level 34\"}", "$.begun")]
         [InlineData(Head + "\"held\":6,\"ads\":3}", "$.ads")]
         [InlineData(Head + "\"held\":6,\"ads\":{\"watched\":3}}", "$.ads.day")]
         [InlineData(Head + "\"held\":6,\"ads\":{\"day\":\"23.12.2026\",\"watched\":3}}", "$.ads.day")]

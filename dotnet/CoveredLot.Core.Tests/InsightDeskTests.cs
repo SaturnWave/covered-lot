@@ -3,6 +3,7 @@ using System.Linq;
 using CoveredLot.Core.Insights;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
+using PuzzleCore.Randomness;
 using PuzzleCore.Records;
 using Xunit;
 
@@ -11,12 +12,14 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The player's Insight on the phone (InsightDesk; Q105, Q124). The teaching gives three charges, once. Every third
     /// covered level won after it earns one, and so does each Daily Lot solved; three are held at most, and one earned beside
-    /// three is lost. A charge lifts one cover a level, and the book holds both at once.
+    /// three is lost. A charge lifts one cover a level, and the book holds both at once. Once an update has put another board
+    /// at the level, its covers are down again and its Insight is there again, while the level stays one Insight helped with.
     /// </summary>
     public sealed class InsightDeskTests
     {
-        private static readonly LevelId Eleven = Level("greybox-jam-1-a-0011");
-        private static readonly LevelId TwentySix = Level("greybox-jam-1-a-0026");
+        private static readonly LevelRef Eleven = Board("campaign-jam-0010", 'a');
+        private static readonly LevelRef TwentySix = Board("campaign-jam-0025", 'b');
+        private static readonly LevelRef ElevenAfterAnUpdate = Board("campaign-jam-0010", 'c');
 
         private MemoryInsightBooks _books = new();
 
@@ -105,8 +108,8 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(1, written.Stock.TryGet(out InsightStock? stock) ? stock.Charges : -1);
             LiftedCover kept = Assert.Single(written.Covers);
-            Assert.Equal((TwentySix, new PieceId(7), true), (kept.Level, kept.Vehicle, kept.AfterAWin));
-            Assert.Equal(new[] { Eleven, TwentySix }, _books.Written[^1].Covers.Select(cover => cover.Level));
+            Assert.Equal((TwentySix.Level, TwentySix.Fingerprint, new PieceId(7), true), (kept.Level, kept.Board, kept.Vehicle, kept.AfterAWin));
+            Assert.Equal(new[] { Eleven.Level, TwentySix.Level }, _books.Written[^1].Covers.Select(cover => cover.Level));
             Assert.Equal(Option.Some(0), desk.Charges);
         }
 
@@ -124,6 +127,37 @@ namespace CoveredLot.Core.Tests
             _ = Assert.Throws<InvalidOperationException>(() => desk.Lifted(Eleven, new PieceId(4), afterAWin: false));
             _ = Assert.Throws<InvalidOperationException>(() => spent.Lifted(TwentySix, new PieceId(4), afterAWin: false));
             Assert.Single(_books.Written);
+        }
+
+        [Fact]
+        public void Another_board_at_the_level_has_every_cover_down_and_its_Insight_again()
+        {
+            _books = MemoryInsightBooks.WithCharges(2);
+            var desk = new InsightDesk(_books);
+            desk.Lifted(Eleven, new PieceId(3), afterAWin: false);
+
+            bool isDown = !desk.CoverOn(ElevenAfterAnUpdate).HasValue;
+            bool may = desk.MayLiftOn(ElevenAfterAnUpdate);
+            desk.Lifted(ElevenAfterAnUpdate, new PieceId(5), afterAWin: true);
+
+            Assert.Equal((true, true), (isDown, may));
+            Assert.Equal(Option.Some(0), desk.Charges);
+            Assert.False(desk.CoverOn(Eleven).HasValue);
+            LiftedCover kept = Assert.Single(_books.Written[^1].Covers);
+            Assert.Equal((Eleven.Level, ElevenAfterAnUpdate.Fingerprint, new PieceId(5)), (kept.Level, kept.Board, kept.Vehicle));
+        }
+
+        [Fact]
+        public void A_level_that_Insight_helped_with_stays_one_whatever_its_board()
+        {
+            _books = MemoryInsightBooks.WithCharges(3);
+            var desk = new InsightDesk(_books);
+            desk.Lifted(Eleven, new PieceId(3), afterAWin: false);
+            desk.Lifted(TwentySix, new PieceId(7), afterAWin: true);
+
+            desk.Lifted(ElevenAfterAnUpdate, new PieceId(5), afterAWin: true);
+
+            Assert.Equal((true, false), (desk.HelpedOn(Eleven.Level), desk.HelpedOn(TwentySix.Level)));
         }
 
         [Fact]
@@ -156,7 +190,10 @@ namespace CoveredLot.Core.Tests
             return desk.Charges.Or(-1);
         }
 
-        private static LevelId Level(string id) =>
-            LevelId.Parse(id).TryGet(out LevelId level) ? level : throw new Xunit.Sdk.XunitException(id + " is no level's id.");
+        /// <summary>The level at this slot of the campaign with a board whose fingerprint is this digit over and over.</summary>
+        private static LevelRef Board(string id, char digit) =>
+            PackId.Parse(ShippedCampaign.PackName).TryGet(out PackId pack) && LevelFingerprint.Parse(new string(digit, 64)).TryGet(out LevelFingerprint board)
+                ? new LevelRef(pack, FakeLevelTexts.Id(id), board)
+                : throw new Xunit.Sdk.XunitException("The test's board does not parse.");
     }
 }
