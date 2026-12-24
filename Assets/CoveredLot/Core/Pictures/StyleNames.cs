@@ -477,7 +477,7 @@ namespace CoveredLot.Core.Pictures
         /// </summary>
         public const string DailyOwn = "cl-daily-own";
         public const string DailyShare = "cl-daily-share";
-        public const string DailyPractice = "cl-daily-practice";
+        public const string DailyAgain = "cl-daily-again";
 
         /// <summary>
         /// The picture SHARE sends of such a day: the game's name over the day's ticket, its paper and two stubs, what is

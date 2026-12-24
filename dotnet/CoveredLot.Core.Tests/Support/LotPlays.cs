@@ -30,6 +30,18 @@ namespace CoveredLot.Core.Tests.Support
             Assert.IsType<Outcome.Won>(session.Outcome);
         }
 
+        /// <summary>Plays a session that has made no move to a win with exactly these stars.</summary>
+        public static void WinWith(StarRating stars, GameSession session)
+        {
+            foreach (PieceId piece in WinningOrders.With(stars, session.Entry))
+            {
+                Assert.IsType<TapFeedback.Moved>(session.Tap(piece));
+            }
+
+            Assert.IsType<Outcome.Won>(session.Outcome);
+            Assert.Equal(stars, Stars.For(session.Peak, session.Entry.PeakPar));
+        }
+
         /// <summary>Plays the first moves of the level's par path on a session that has made none.</summary>
         public static void PlayTheFirst(int moves, GameSession session)
         {

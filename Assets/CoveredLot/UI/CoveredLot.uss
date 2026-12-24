@@ -4710,11 +4710,11 @@ Label.cl-code-cell {
     -unity-font-definition: url("Fonts/Archivo-900.asset");
 }
 
-.cl-word-plate.cl-daily-practice {
+.cl-word-plate.cl-daily-again {
     --cl-drop: rgba(0, 0, 0, 0);
 }
 
-.cl-word-plate.cl-daily-practice .cl-button-label {
+.cl-word-plate.cl-daily-again .cl-button-label {
     margin-right: -1.3px;
     font-size: 13px;
     letter-spacing: 10px;

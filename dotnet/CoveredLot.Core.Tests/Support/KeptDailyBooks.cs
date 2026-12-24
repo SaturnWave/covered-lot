@@ -42,6 +42,13 @@ namespace CoveredLot.Core.Tests.Support
         public static JObject Counted(string firstDay, string marks, DailyResult result, JObject figures) =>
             Book(new JObject { ["first"] = firstDay, ["marks"] = marks }, Try("counted", result, ("figures", figures)));
 
+        /// <summary>The book once a later try at today's lot has solved it with so many bays in use at most.</summary>
+        public static JObject SolvedLater(JObject book, int bays)
+        {
+            book["laterPeak"] = bays;
+            return book;
+        }
+
         /// <summary>A book whose newest try, today's, the server refused.</summary>
         public static JObject Refused(string firstDay, string marks, DailyResult result) =>
             Book(new JObject { ["first"] = firstDay, ["marks"] = marks }, Try("refused", result));

@@ -17,14 +17,16 @@ namespace CoveredLot.Core.Daily
     /// {
     ///   "format": "covered-lot-daily", "formatVersion": 1, "pageSeen": true,
     ///   "days": { "first": "2026-12-17", "marks": "5013" },
-    ///   "newest": { "state": "open", "day": "2026-12-20", "text": "…", "par": 3, "record": "…", "pencil": [0, 6, 0] },
+    ///   "newest": { "state": "ended", "day": "2026-12-20", "text": "…", "par": 3, "record": "…", "end": "failed", "peak": 6 },
+    ///   "laterPeak": 4,
     ///   "unsent": { "state": "ended", "day": "2026-12-19", "text": "…", "par": 4, "record": "…", "end": "won", "peak": 4 }
     /// }
     /// </code>
     /// The days' marks are a digit for each day from the first (<see cref="DailyMark"/>). A try holds its board, and by its
     /// state: open, its record so far, as the text RecordJson writes, and the pencil marks of each vehicle as bits; ended,
     /// its record and its result; counted, its result and everyone's figures; refused, its result. The board, the result and
-    /// the figures are spelt as the server's answers spell them (<see cref="DailyAnswerJson"/>). A player with no day yet has
+    /// the figures are spelt as the server's answers spell them (<see cref="DailyAnswerJson"/>). The best later try at the
+    /// newest lot is a win, held by its peak, where one earned more stars than the first try. A player with no day yet has
     /// no "days", and one with no try no "newest"; one who has turned their streak off has "streakOff": true. Reading is
     /// strict: a text that holds anything else is no book.
     /// </summary>
@@ -39,6 +41,7 @@ namespace CoveredLot.Core.Daily
         private const string FirstMember = "first";
         private const string MarksMember = "marks";
         private const string NewestMember = "newest";
+        private const string LaterPeakMember = "laterPeak";
         private const string UnsentMember = "unsent";
 
         private const string EndedState = "ended";
@@ -65,6 +68,11 @@ namespace CoveredLot.Core.Daily
             if (book.Newest.TryGet(out DailyTry? newest))
             {
                 members.Add(new JsonMember(NewestMember, JsonOf(newest)));
+            }
+
+            if (book.BestLater.TryGet(out DailyResult? later))
+            {
+                members.Add(new JsonMember(LaterPeakMember, new JsonInteger(later.Peak.Bays.Value)));
             }
 
             if (book.Unsent.TryGet(out DailyTry.Ended? unsent))
@@ -151,14 +159,16 @@ namespace CoveredLot.Core.Daily
             bool? streakOff = AnswerFields.MarkIn(root, StreakOffMember, "is there without being true");
             DailyDays? days = DaysOf(root, problems);
             DailyTry? newest = TryIn(root, NewestMember, problems);
+            bool laterReads = LaterIn(root, newest, out Option<DailyResult> later);
             DailyTry? unsent = TryIn(root, UnsentMember, problems);
             if (unsent != null && !(unsent is DailyTry.Ended))
             {
                 root.Report(UnsentMember, "is not a try whose record waits for the server");
             }
 
-            return pageSeen != null && streakOff != null && days != null
-                ? new DailyBook(pageSeen.Value, streakOff.Value ? StreakSwitch.Off : StreakSwitch.On, days, OptionOf(newest), OptionOf(unsent as DailyTry.Ended))
+            return pageSeen != null && streakOff != null && days != null && laterReads
+                ? new DailyBook(
+                    pageSeen.Value, streakOff.Value ? StreakSwitch.Off : StreakSwitch.On, days, OptionOf(newest), later, OptionOf(unsent as DailyTry.Ended))
                 : null;
         }
 
@@ -190,6 +200,40 @@ namespace CoveredLot.Core.Daily
 
             days.Report(MarksMember, "are not the marks of the days from a first day played");
             return null;
+        }
+
+        /// <summary>
+        /// Whether the best later try at the newest lot reads: None where the book has none, and otherwise a win with more stars
+        /// than the first try, which has ended; false after reporting why not.
+        /// </summary>
+        private static bool LaterIn(JsonFields root, DailyTry? newest, out Option<DailyResult> later)
+        {
+            later = Option.None<DailyResult>();
+            if (root.Optional(LaterPeakMember) == null)
+            {
+                return true;
+            }
+
+            if (!(root.RequiredInteger(LaterPeakMember, 0, int.MaxValue) is long peak))
+            {
+                return false;
+            }
+
+            if (newest == null || !newest.Ending.TryGet(out DailyResult? first))
+            {
+                root.Report(LaterPeakMember, "stands beside no first try that has ended");
+                return false;
+            }
+
+            var win = new DailyResult(DailyEnd.Won, new Peak(new CapacityCount((int)peak)), first.Par);
+            if (peak < first.Par.Bays.Value || peak > newest.Lot.Entry.Level.Bays.Value || !win.HasMoreStarsThan(first))
+            {
+                root.Report(LaterPeakMember, "is no win at this lot with more stars than the first try");
+                return false;
+            }
+
+            later = Option.Some(win);
+            return true;
         }
 
         /// <summary>The try the member holds; null when the book has none, and after reporting why it does not read.</summary>

@@ -1,5 +1,6 @@
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
+using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Records;
 using SharedClient;
@@ -7,8 +8,9 @@ using SharedClient;
 namespace CoveredLot.Core.Daily
 {
     /// <summary>
-    /// The player's first try at a day's lot, the only one that counts (Q9), from the moment the server served the board. The
-    /// later tries are practice, and the phone keeps nothing of them but the day's mark. Closed set.
+    /// The player's first try at a day's lot, the only one the server counts (Q9), from the moment it served the board. Of
+    /// the later tries the phone keeps the best one's result alone, beside this one (<see cref="DailyBook.BestLater"/>).
+    /// Closed set.
     /// </summary>
     public abstract class DailyTry
     {
@@ -18,6 +20,9 @@ namespace CoveredLot.Core.Daily
 
         public UtcDay Day => Lot.Day;
 
+        /// <summary>How the try ended; None while it is open.</summary>
+        public abstract Option<DailyResult> Ending { get; }
+
         /// <summary>The try is open: in play, or left to go on with.</summary>
         public sealed class Open : DailyTry
         {
@@ -25,6 +30,8 @@ namespace CoveredLot.Core.Daily
                 : base(lot) => SoFar = soFar;
 
             public KeptAttempt SoFar { get; }
+
+            public override Option<DailyResult> Ending => Option.None<DailyResult>();
         }
 
         /// <summary>The try has ended, and its record waits for the server to count it.</summary>
@@ -41,6 +48,8 @@ namespace CoveredLot.Core.Daily
 
             /// <summary>The result by the phone's own count, as the server's will be.</summary>
             public DailyResult Result { get; }
+
+            public override Option<DailyResult> Ending => Option.Some(Result);
         }
 
         /// <summary>The server took the try's record, so that everyone's figures hold it.</summary>
@@ -57,6 +66,8 @@ namespace CoveredLot.Core.Daily
 
             /// <summary>Everyone's figures of the day, as the server last gave them.</summary>
             public DailyTally Figures { get; }
+
+            public override Option<DailyResult> Ending => Option.Some(Result);
         }
 
         /// <summary>The server refused the try's record, which is not sent again: the result stands on this phone alone.</summary>
@@ -66,6 +77,8 @@ namespace CoveredLot.Core.Daily
                 : base(lot) => Result = result;
 
             public DailyResult Result { get; }
+
+            public override Option<DailyResult> Ending => Option.Some(Result);
         }
     }
 }

@@ -173,7 +173,7 @@ namespace CoveredLot.Core.Navigation
             public Option<LeagueInShort> LeagueInShort { get; }
         }
 
-        /// <summary>A try at a day's lot in play (Q182): the first, which counts, or a practice.</summary>
+        /// <summary>A try at a day's lot in play (Q182): the first, which counts, or a later one.</summary>
         public sealed class PlayingDaily : AppScreen
         {
             internal PlayingDaily(DailyPlay play) => Play = play;

@@ -62,6 +62,11 @@ namespace CoveredLot.Core.Tests
                 phone.Now = Noon.AddDays(1);
                 desk.AskForToday(_ => { });
             }),
+            ["solved later"] = () => KeptAfter((_, _, desk) =>
+            {
+                LotPlays.WinWith(StarRating.One, Begun(desk));
+                LotPlays.WinWith(StarRating.Two, Begun(desk));
+            }),
             ["streak off"] = () => KeptAfter((_, _, desk) =>
             {
                 LotPlays.WinAtPar(Begun(desk));
@@ -98,6 +103,20 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(state, (string?)newest["state"]);
             Assert.Equal(TodayKey, (string?)newest["day"]);
             Assert.Equal(members, string.Join(",", newest.Properties().Select(property => property.Name).Order(StringComparer.Ordinal)));
+        }
+
+        [Fact]
+        public void A_later_try_with_more_stars_is_kept_by_its_most_bays_beside_the_first()
+        {
+            string text = Books["solved later"]();
+            int par = (int)(Member(text, "newest")["par"] ?? throw new XunitException("no par"));
+
+            DailyBook book = Loaded(text);
+
+            Assert.Equal(par + 1, (int?)JObject.Parse(text)["laterPeak"]);
+            Assert.True(book.BestLater.TryGet(out DailyResult? later));
+            Assert.Equal((DailyEnd.Won, par + 1, par), (later.End, later.Peak.Bays.Value, later.Par.Bays.Value));
+            Assert.All(new[] { "empty", "open", "ended", "counted", "unsent" }, first => Assert.DoesNotContain("laterPeak", Books[first](), StringComparison.Ordinal));
         }
 
         [Fact]
@@ -224,6 +243,42 @@ namespace CoveredLot.Core.Tests
             newest["record"] = record.Replace(theirs, another, StringComparison.Ordinal);
 
             Assert.Equal(new[] { "$.newest.record" }, FaultsIn(root.ToString()));
+        }
+
+        /// <summary>The first try of the book won with one star, so a later one is a win with two or three: with par's bays in use, or one more.</summary>
+        [Theory]
+        [InlineData(-1)]
+        [InlineData(2)]
+        [InlineData(1_000_000)]
+        public void A_later_try_that_is_no_win_with_more_stars_than_the_first_is_refused(int baysOverPar)
+        {
+            JObject root = JObject.Parse(Books["solved later"]());
+            root["laterPeak"] = (int)(Member(root.ToString(), "newest")["par"] ?? throw new XunitException("no par")) + baysOverPar;
+
+            Assert.Equal(new[] { "$.laterPeak" }, FaultsIn(root.ToString()));
+        }
+
+        [Theory]
+        [InlineData("empty")]
+        [InlineData("open")]
+        public void A_later_try_without_a_first_that_has_ended_is_refused(string book)
+        {
+            JObject root = JObject.Parse(Books[book]());
+            root["laterPeak"] = 4;
+
+            Assert.Equal(new[] { "$.laterPeak" }, FaultsIn(root.ToString()));
+        }
+
+        [Theory]
+        [InlineData("\"4\"")]
+        [InlineData("true")]
+        [InlineData("-4")]
+        public void A_later_try_s_most_bays_are_a_number(string value)
+        {
+            JObject root = JObject.Parse(Books["solved later"]());
+            root["laterPeak"] = JToken.Parse(value);
+
+            Assert.Equal(new[] { "$.laterPeak" }, FaultsIn(root.ToString()));
         }
 
         [Fact]

@@ -318,6 +318,22 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_later_try_pays_the_stars_it_adds_into_the_same_gold()
+        {
+            Navigator navigator = Started();
+            LotPlays.WinWith(StarRating.One, Begun(navigator));
+            navigator.LeaveTheTry();
+            navigator.PlayDaily();
+
+            LotPlays.WinAtPar(SessionInPlay(navigator));
+            navigator.LeaveTheTry();
+
+            Assert.Equal(30, _saves.Read().TryGet(out TestSave? kept) ? kept.Gold.Value : 0);
+            Assert.Equal(new[] { "gold Daily 10 to 10", "gold Daily 20 to 30" }, _told);
+            Assert.Equal(StarRating.Three, Assert.IsType<DailyStanding.Played>(Assert.IsType<AppScreen.Daily>(navigator.Screen).Page.Standing).Best.Stars.Or(StarRating.One));
+        }
+
+        [Fact]
         public void A_first_try_left_stays_open_and_the_plate_goes_on_with_it()
         {
             Navigator navigator = Started();
@@ -335,7 +351,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_first_try_asks_before_it_is_left_even_with_no_move_a_practice_only_with_one_and_neither_once_it_has_ended()
+        public void A_first_try_asks_before_it_is_left_even_with_no_move_a_later_one_only_with_one_and_neither_once_it_has_ended()
         {
             Navigator navigator = Started();
             GameSession first = Begun(navigator);
@@ -345,18 +361,18 @@ namespace CoveredLot.Core.Tests
             navigator.LeaveTheTry();
             Option<LeavingTheTry> onThePage = navigator.AsksBeforeLeaving;
             navigator.PlayDaily();
-            Option<LeavingTheTry> practiceUntouched = navigator.AsksBeforeLeaving;
+            Option<LeavingTheTry> laterUntouched = navigator.AsksBeforeLeaving;
             LotPlays.PlayTheFirst(1, SessionInPlay(navigator));
-            Option<LeavingTheTry> practiceInPlay = navigator.AsksBeforeLeaving;
+            Option<LeavingTheTry> laterInPlay = navigator.AsksBeforeLeaving;
             LotPlays.WinAtPar(SessionInPlay(navigator));
 
             Assert.Equal(Option.Some(LeavingTheTry.StaysOpen), firstUntouched);
-            Assert.Equal(Option.Some(LeavingTheTry.IsLost), practiceInPlay);
-            Assert.All(new[] { firstEnded, onThePage, practiceUntouched, navigator.AsksBeforeLeaving }, asks => Assert.False(asks.HasValue));
+            Assert.Equal(Option.Some(LeavingTheTry.IsLost), laterInPlay);
+            Assert.All(new[] { firstEnded, onThePage, laterUntouched, navigator.AsksBeforeLeaving }, asks => Assert.False(asks.HasValue));
         }
 
         [Fact]
-        public void A_first_try_given_up_shows_its_day_not_solved_and_a_practice_has_nothing_to_give_up()
+        public void A_first_try_given_up_shows_its_day_not_solved_and_a_later_one_has_nothing_to_give_up()
         {
             Navigator navigator = Started();
             _ = Begun(navigator);
@@ -365,15 +381,15 @@ namespace CoveredLot.Core.Tests
             AppScreen.Daily page = Assert.IsType<AppScreen.Daily>(navigator.Screen);
             bool onThePage = navigator.GiveUpTheTry();
             navigator.PlayDaily();
-            AppScreen practice = navigator.Screen;
-            bool practiceGivenUp = navigator.GiveUpTheTry();
+            AppScreen later = navigator.Screen;
+            bool laterGivenUp = navigator.GiveUpTheTry();
 
             Assert.True(givenUp);
             Assert.Equal(DailyMark.NotSolved, page.Page.Mark);
             Assert.Equal(DailyEnd.Conceded, Assert.IsType<DailyStanding.Played>(page.Page.Standing).Result.End);
             Assert.False(onThePage);
-            Assert.False(practiceGivenUp);
-            Assert.Same(practice, navigator.Screen);
+            Assert.False(laterGivenUp);
+            Assert.Same(later, navigator.Screen);
             Assert.Empty(_told);
         }
 
@@ -483,14 +499,18 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_first_try_that_solves_the_day_earns_an_Insight_charge_and_a_later_one_none()
+        public void Each_day_solved_earns_one_Insight_charge_on_whichever_try()
         {
-            var insight = MemoryInsightBooks.WithCharges(1);
+            var insight = MemoryInsightBooks.WithCharges(0);
             Navigator navigator = Started(Desks.None.With(new InsightDesk(insight)));
             GameSession firstOfToday = Begun(navigator);
             bool inTheTry = navigator.HasInsight;
-            LotPlays.WinAtPar(firstOfToday);
+            LotPlays.WinWith(StarRating.One, firstOfToday);
             int solved = navigator.InsightCharges.Or(-1);
+            navigator.LeaveTheTry();
+            navigator.PlayDaily();
+            LotPlays.WinAtPar(SessionInPlay(navigator));
+            int solvedBetter = navigator.InsightCharges.Or(-1);
             navigator.LeaveTheTry();
             TurnTheDay(1);
             navigator.LeaveDaily();
@@ -499,7 +519,7 @@ namespace CoveredLot.Core.Tests
             navigator.PlayDaily();
             LotPlays.WinAtPar(SessionInPlay(navigator));
 
-            Assert.Equal((false, 2, 2), (inTheTry, solved, navigator.InsightCharges.Or(-1)));
+            Assert.Equal((false, 1, 1, 2), (inTheTry, solved, solvedBetter, navigator.InsightCharges.Or(-1)));
         }
 
         [Fact]

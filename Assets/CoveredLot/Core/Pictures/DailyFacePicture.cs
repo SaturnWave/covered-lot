@@ -28,7 +28,7 @@ namespace CoveredLot.Core.Pictures
 
             public string LaterTries { get; } = Copy.DailyLaterTries;
 
-            public string GoldTag { get; } = Copy.GoldTag(DailyDesk.WinGold);
+            public string GoldTag { get; } = Copy.GoldTag(DailyGold.ADay);
         }
 
         /// <summary>The first try is open, left to go on with: the covered lot still stands there.</summary>
@@ -46,19 +46,21 @@ namespace CoveredLot.Core.Pictures
 
             public string FinishToday { get; } = Copy.DailyFinishToday;
 
-            public string GoldTag { get; } = Copy.GoldTag(DailyDesk.WinGold);
+            public string GoldTag { get; } = Copy.GoldTag(DailyGold.ADay);
         }
 
         /// <summary>The first try solved the lot: the red stamp with the win's stars, the bays it used, the par and the gold.</summary>
         public sealed class Solved : DailyFacePicture
         {
-            internal Solved(DailyResult result)
+            internal Solved(DailyStanding.Played played)
             {
+                DailyResult result = played.Result;
                 Stars = Session.Stars.For(result.Peak, result.Par);
                 int bays = result.Peak.Bays.Value;
                 Bays = Copy.DailyNumber(bays);
                 BaysWord = bays == 1 ? Copy.DailyBay : Copy.DailyBays;
                 Par = Copy.DailyNumber(result.Par.Bays.Value);
+                Gold = Copy.GoldWon(DailyGold.Of(played.Best));
             }
 
             public string Stamp { get; } = Copy.DailySolved;
@@ -74,8 +76,8 @@ namespace CoveredLot.Core.Pictures
 
             public string Par { get; }
 
-            /// <summary>"+30", before <see cref="GoldWord"/>.</summary>
-            public string Gold { get; } = Copy.GoldWon(DailyDesk.WinGold);
+            /// <summary>What the day has paid so far, "+30", before <see cref="GoldWord"/>.</summary>
+            public string Gold { get; }
 
             public string GoldWord { get; } = Copy.DailyGold;
         }
@@ -132,8 +134,8 @@ namespace CoveredLot.Core.Pictures
         {
             DailyStanding.NotPlayed => new Covered(),
             DailyStanding.Open => new TryOpen(),
-            DailyStanding.Played { Result: { End: DailyEnd.Won } result } => new Solved(result),
-            DailyStanding.Played { IsSolvedLater: true } played => new SolvedLater(played),
+            DailyStanding.Played { Result: { End: DailyEnd.Won } } played => new Solved(played),
+            DailyStanding.Played { BestLater: { HasValue: true } } played => new SolvedLater(played),
             DailyStanding.Played played => new NotSolved(played.Result),
             _ => throw new ArgumentOutOfRangeException(nameof(standing), "The ticket has no face for this standing."),
         };

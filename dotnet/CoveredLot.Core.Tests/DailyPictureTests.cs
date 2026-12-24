@@ -86,7 +86,8 @@ namespace CoveredLot.Core.Tests
         {
             DailyPicture page = Picture(Counted("2026-12-17", "4", Result(DailyEnd.Won, Par + 1), Figures(failed: 0, conceded: 0, 0, 1)));
 
-            Assert.Equal(StarRating.Two, Assert.IsType<DailyFacePicture.Solved>(page.Face).Stars);
+            DailyFacePicture.Solved face = Assert.IsType<DailyFacePicture.Solved>(page.Face);
+            Assert.Equal((StarRating.Two, "+20"), (face.Stars, face.Gold));
             Assert.Equal(new[] { 1 }, IndicesOf(FiguresOf(page).Wins, bar => bar.IsYours));
             Assert.Equal(new[] { 0 }, IndicesOf(FiguresOf(page).Wins, bar => bar.IsPar));
         }
@@ -114,7 +115,7 @@ namespace CoveredLot.Core.Tests
             Assert.False(Picture(book: null).Shared.HasValue, "a day not played yet");
             Assert.False(DailyPicture.Of(Assert.IsType<AppScreen.Daily>(open.Screen)).Shared.HasValue, "a day whose first try is open");
             Assert.False(Picture(Counted(Today, "1", Failed, figures)).Shared.HasValue, "a day not solved");
-            Assert.False(Picture(Counted(Today, "2", Failed, figures)).Shared.HasValue, "a day solved later");
+            Assert.False(Picture(SolvedLater(Counted(Today, "2", Failed, figures), Par)).Shared.HasValue, "a day solved later");
         }
 
         [Fact]
@@ -146,7 +147,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_day_solved_on_a_later_try_says_so_and_keeps_the_player_s_bar_at_not_solved()
         {
-            DailyPicture page = Picture(Counted("2026-12-17", "2", Failed, Figures(failed: 1, conceded: 0, 3)));
+            DailyPicture page = Picture(SolvedLater(Counted("2026-12-17", "2", Failed, Figures(failed: 1, conceded: 0, 3)), Par + 1));
 
             DailyFacePicture.SolvedLater face = Assert.IsType<DailyFacePicture.SolvedLater>(page.Face);
             Assert.Equal(("SOLVED", "ON A LATER TRY", "PAR", Number(Par)), (face.Stamp, face.Under, face.ParWord, face.Par));
@@ -355,7 +356,8 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("17 TRY IS OPEN covered", Ticket(TicketOf(Held(Assert.IsType<AppScreen.Home>(open.Screen).DailyTicket))));
             Assert.Equal("17 SOLVED Three", Ticket(TicketOf(KeptDailyBooks.Ticket(Counted(Today, "5", AtPar, figures)))));
             Assert.Equal("17 NOT SOLVED", Ticket(TicketOf(KeptDailyBooks.Ticket(Counted(Today, "1", Failed, figures)))));
-            Assert.Equal("17 SOLVED LATER", Ticket(TicketOf(KeptDailyBooks.Ticket(Counted(Today, "2", Failed, figures)))));
+            Assert.Equal("17 SOLVED LATER", Ticket(TicketOf(KeptDailyBooks.Ticket(SolvedLater(Counted(Today, "2", Failed, figures), Par)))));
+            Assert.Equal("17 SOLVED Three", Ticket(TicketOf(KeptDailyBooks.Ticket(SolvedLater(Counted(Today, "4", Result(DailyEnd.Won, Par + 1), figures), Par)))));
             Assert.Equal("1 NOT PLAYED YET covered", Ticket(TicketOf(KeptDailyBooks.Ticket(Days("2026-12-31", "5"), day: "2027-01-01"))));
             Assert.Equal("DAILY LOT", TicketOf(KeptDailyBooks.Ticket(book: null)).Name);
         }
@@ -381,7 +383,7 @@ namespace CoveredLot.Core.Tests
                 Picture(WithTheStreakOff(Days("2026-12-09", "54301254"))),
                 Picture(Counted(Today, "5", AtPar, figures)),
                 Picture(Counted(Today, "1", Failed, figures)),
-                Picture(Counted(Today, "2", Failed, figures)),
+                Picture(SolvedLater(Counted(Today, "2", Failed, figures), Par)),
                 Picture(Refused(Today, "5", AtPar)),
                 SlipPicture.Of(LeavingTheTry.StaysOpen),
                 SlipPicture.Of(LeavingTheTry.IsLost),

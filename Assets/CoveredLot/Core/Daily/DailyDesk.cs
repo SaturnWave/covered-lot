@@ -18,8 +18,9 @@ namespace CoveredLot.Core.Daily
     /// <list type="bullet">
     /// <item><description>The server is asked for a lot only when the player wants to play it, since its answer opens the
     /// first try there. A try that was left goes on from the phone, with no server.</description></item>
-    /// <item><description>The first try counts; once it has ended, every later one is practice on the same lot. A practice
-    /// can still solve the day.</description></item>
+    /// <item><description>The first try counts, for the league and everyone's figures. Once it has ended, the lot can be
+    /// tried as often as the player likes: a later try can still solve the day, and pays for the stars it adds
+    /// (<see cref="DailyGold"/>).</description></item>
     /// <item><description>A record the server has not answered for is sent again whenever the player comes by
     /// (<see cref="SendWaiting"/>).</description></item>
     /// <item><description>Gold is earned when the phone sees the end itself. The book is kept before the gold is paid, so
@@ -54,16 +55,13 @@ namespace CoveredLot.Core.Daily
             _book = books.Read().TryGet(out DailyBook? kept) ? kept : DailyBook.Empty;
         }
 
-        /// <summary>The gold a first try that solves the lot pays (Q35).</summary>
-        public static Gold WinGold { get; } = new(30);
-
         /// <summary>What to do when an answer of the server changed what a page shows. Nothing by default.</summary>
         public Action Changed { get; set; } = () => { };
 
         /// <summary>What to do with gold the player has just earned. Nothing by default.</summary>
         public Action<Gold> Earned { get; set; } = _ => { };
 
-        /// <summary>What to do when the try that pays has solved its day's lot, once its gold is earned. Nothing by default.</summary>
+        /// <summary>What to do when a day's lot is solved, on the first try or a later one, once its gold is earned: once a day. Nothing by default.</summary>
         public Action DaySolved { get; set; } = () => { };
 
         /// <summary>
@@ -135,7 +133,7 @@ namespace CoveredLot.Core.Daily
         public void AskForToday(Action<DailyAsk> answered) => _server.GetDaily(answer => answered(TakeIn(answer)));
 
         /// <summary>
-        /// Begins a try at the day's lot, when the phone has it: the first, from where it was left, or a practice once the
+        /// Begins a try at the day's lot, when the phone has it: the first, from where it was left, or a later one once the
         /// first has ended. None while the phone has no lot of the day: the server is asked first
         /// (<see cref="AskForToday"/>).
         /// </summary>
@@ -146,12 +144,12 @@ namespace CoveredLot.Core.Daily
                 return Option.None<DailyPlay>();
             }
 
-            DailyPlay play = attempt is DailyTry.Open open ? FirstTry(open) : Practice(attempt.Lot);
+            DailyPlay play = attempt is DailyTry.Open open ? FirstTry(open) : LaterTry(attempt.Lot);
             _inPlay = Option.Some(play);
             return _inPlay;
         }
 
-        /// <summary>Keeps the first try in play as it stands, for the game may be stopped at any moment now; a practice is not kept.</summary>
+        /// <summary>Keeps the first try in play as it stands, for the game may be stopped at any moment now; a later one is not kept.</summary>
         public void KeepTheTry()
         {
             if (_inPlay.TryGet(out DailyPlay? play) && play.Counts && IsUnfinished(play.Session))
@@ -160,7 +158,7 @@ namespace CoveredLot.Core.Daily
             }
         }
 
-        /// <summary>The player leaves the try: the first stays open, to go on with, and a practice is over.</summary>
+        /// <summary>The player leaves the try: the first stays open, to go on with, and a later one is over.</summary>
         public void Leave()
         {
             KeepTheTry();
@@ -168,8 +166,8 @@ namespace CoveredLot.Core.Daily
         }
 
         /// <summary>
-        /// The player gives the first try up: it has ended, unsolved, and the server counts it so. A practice has nothing to
-        /// give up, nor has a try that has ended. Returns whether it was given up.
+        /// The player gives the first try up: it has ended, unsolved, and the server counts it so. A later try has nothing to
+        /// give up, nor has one that has ended. Returns whether it was given up.
         /// </summary>
         public bool GiveUp()
         {
@@ -213,11 +211,10 @@ namespace CoveredLot.Core.Daily
         }
 
         private DailyStanding.Played Played(DailyLot lot, DailyResult result, DailyFigures figures) =>
-            new(result, lot.Entry.Level.Bays, _book.Days.Of(lot.Day) == DailyMark.SolvedLater, figures);
+            new(result, lot.Entry.Level.Bays, _book.BestLater, figures);
 
         /// <summary>The first try at the day's lot; None when the phone has no lot of the day.</summary>
-        private Option<DailyTry> TryOn(UtcDay day) =>
-            _book.Newest.TryGet(out DailyTry? newest) && newest.Day == day ? _book.Newest : Option.None<DailyTry>();
+        private Option<DailyTry> TryOn(UtcDay day) => _book.HoldsTheLotOf(day) ? _book.Newest : Option.None<DailyTry>();
 
         private DailyPlay FirstTry(DailyTry.Open open)
         {
@@ -228,8 +225,8 @@ namespace CoveredLot.Core.Daily
             return made;
         }
 
-        /// <summary>A practice is played in the first try's mode, so it helps the player no more than that did; its record goes nowhere.</summary>
-        private DailyPlay Practice(DailyLot lot)
+        /// <summary>A later try is played in the first one's mode, so it helps the player no more than that did; its record goes nowhere.</summary>
+        private DailyPlay LaterTry(DailyLot lot)
         {
             DailyPlay? made = null;
             var session = new GameSession(lot.Entry, PlayMode.DailyProof, _clock, outcome => EndedAtATap(made, outcome));
@@ -249,28 +246,19 @@ namespace CoveredLot.Core.Daily
         private void Ended(DailyPlay play, DailyEnd end)
         {
             _inPlay = Option.None<DailyPlay>();
+            int paidBefore = PaidFor(play.Lot.Day);
             int solvedBefore = SolvedDays;
-            if (play.Counts)
-            {
-                var result = new DailyResult(end, play.Session.Peak, play.Lot.Board.Par);
-                ActionRecord<Exit> record = play.Lot.RecordOf(play.Session.Kept.Actions);
-                Keep(_book.WithTry(new DailyTry.Ended(play.Lot, record, result)).WithDays(_book.Days.With(play.Lot.Day, DailyMarks.Of(result))));
-            }
-            else if (end == DailyEnd.Won)
-            {
-                Keep(_book.WithDays(_book.Days.With(play.Lot.Day, DailyMark.SolvedLater)));
-            }
+            KeepTheResult(play, new DailyResult(end, play.Session.Peak, play.Lot.Board.Par));
 
-            int solved = SolvedDays;
-            bool pays = play.Counts && end == DailyEnd.Won;
-            int gold = pays ? WinGold.Value : 0;
-            gold += solved > solvedBefore && DailyReward.At(solved).TryGet(out DailyReward? reward) ? reward.Gold.Value : 0;
+            bool solvesTheDay = SolvedDays > solvedBefore;
+            int gold = PaidFor(play.Lot.Day) - paidBefore;
+            gold += solvesTheDay && DailyReward.At(SolvedDays).TryGet(out DailyReward? reward) ? reward.Gold.Value : 0;
             if (gold > 0)
             {
                 Earned(new Gold(gold));
             }
 
-            if (pays)
+            if (solvesTheDay)
             {
                 DaySolved();
             }
@@ -278,7 +266,25 @@ namespace CoveredLot.Core.Daily
             SendWaiting();
         }
 
+        /// <summary>Keeps what came of a try: of the first its record too, which the server counts, and of a later one only a win.</summary>
+        private void KeepTheResult(DailyPlay play, DailyResult result)
+        {
+            UtcDay day = play.Lot.Day;
+            if (play.Counts)
+            {
+                ActionRecord<Exit> record = play.Lot.RecordOf(play.Session.Kept.Actions);
+                Keep(_book.WithTry(new DailyTry.Ended(play.Lot, record, result)).WithDays(_book.Days.With(day, DailyMarks.Of(result))));
+            }
+            else if (result.End == DailyEnd.Won)
+            {
+                Keep(_book.WithLater(day, result).WithDays(_book.Days.With(day, DailyMark.SolvedLater)));
+            }
+        }
+
         private int SolvedDays => _book.Days.CountsOn(Today).Solved;
+
+        /// <summary>What the day's lot has paid by the stars of its best try so far; nothing once the phone has a newer lot, and nothing more after that.</summary>
+        private int PaidFor(UtcDay day) => StandingOn(day) is DailyStanding.Played played ? DailyGold.Of(played.Best).Value : 0;
 
         /// <summary>Whether the session can be gone on with: its level is neither over nor given up.</summary>
         private static bool IsUnfinished(GameSession session) => session.Outcome is Outcome.InPlay && !session.Conceded;

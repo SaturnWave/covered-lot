@@ -2,7 +2,7 @@ using CoveredLot.Core.Session;
 
 namespace CoveredLot.Core.Daily
 {
-    /// <summary>A try at a day's lot in play: the first, which counts, or a later one, which is practice.</summary>
+    /// <summary>A try at a day's lot in play: the first, which counts, or a later one.</summary>
     public sealed class DailyPlay
     {
         internal DailyPlay(DailyLot lot, GameSession session, bool counts)

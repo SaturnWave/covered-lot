@@ -141,7 +141,7 @@ namespace CoveredLot.Client
         /// <summary>
         /// Makes the day's plates: the one that plays the lot, high, but lower on a phone or a tall window once the first try
         /// has ended. It is the page's red plate while the lot is still to be solved. After a win at the first try that is
-        /// SHARE, and the one beside it is dark, as it only plays for practice.
+        /// SHARE, and the one beside it, which plays the lot again, is dark.
         /// </summary>
         private void SetPlates(DailyPicture picture)
         {
@@ -150,7 +150,7 @@ namespace CoveredLot.Client
             if (picture.Shared.TryGet(out SharedDayPicture? day))
             {
                 _own.Add(PlateToShare(picture.SharePlate, day, isLow));
-                SetPlay(PlateToPractise(isLow));
+                SetPlay(PlateToPlayAgain(isLow));
                 return;
             }
 
@@ -177,11 +177,11 @@ namespace CoveredLot.Client
             return plate;
         }
 
-        private WordPlate PlateToPractise(bool isLow)
+        private WordPlate PlateToPlayAgain(bool isLow)
         {
             WordPlate plate = isLow ? WordPlate.Low(Play) : WordPlate.High(Play);
             plate.SetTone(PlateTone.Dark);
-            plate.AddToClassList(StyleNames.DailyPractice);
+            plate.AddToClassList(StyleNames.DailyAgain);
 
             return plate;
         }

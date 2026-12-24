@@ -58,7 +58,7 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// On the Daily Lot's page, plays the day's lot: the first try, from where it was left, or a practice once the first
+        /// On the Daily Lot's page, plays the day's lot: the first try, from where it was left, or a later one once the first
         /// has ended. While the phone does not have the lot, the page asks the server for it
         /// (<see cref="DailyNotice.Asking"/>) and the try begins with the answer; the page says so when none comes, or there
         /// is no lot, and the same press asks again. While it asks, and on any other screen, it changes nothing.
@@ -117,7 +117,7 @@ namespace CoveredLot.Core.Navigation
             desk.PageShown(day);
         }
 
-        /// <summary>Plays the day's lot when the phone has it, the first try or a practice; returns whether it has.</summary>
+        /// <summary>Plays the day's lot when the phone has it, the first try or a later one; returns whether it has.</summary>
         private bool BeginsTheTry(DailyDesk desk, UtcDay day)
         {
             if (!desk.Begin(day).TryGet(out DailyPlay? play))

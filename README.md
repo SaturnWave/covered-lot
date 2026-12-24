@@ -616,6 +616,9 @@ answered (TC9). The play log has `offer_shown` and `offer_result` for each paid 
 `gold_change` and `ad_rewarded`; `level_end` tells the win's gold and whether the spare was taken,
 and `session_end` adds up the gold its session moved.
 
+The Daily Lot pays 10 gold for each star of the day's best try, a later one included, and never a
+star twice (`DailyGold`, Q227); the day's book keeps the best later try beside the first for it.
+
 ### Giving a level up
 
 Home over a level the player can still give up, in play or on its fail, shows the leave card in the

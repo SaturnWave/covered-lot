@@ -62,8 +62,8 @@ namespace CoveredLot.Core.Development
         internal static DailyDesk DeskOver(DailyDays days, UtcInstant now, ILevelTexts texts)
         {
             DailyBook book = days.Of(now.Day) == DailyMark.SolvedForThreePoints
-                ? Counted(days, BoardFrom(texts), DailyEnd.Won, Par)
-                : Book(days, Option.None<DailyTry>());
+                ? Counted(days, BoardFrom(texts), DailyEnd.Won, Par, Option.None<DailyResult>())
+                : Book(days, Option.None<DailyTry>(), Option.None<DailyResult>());
             return new DailyDesk(new Books(book), new Server(Option.None<DailyAnswer>()), () => now, StoppedClock.Instance);
         }
 
@@ -119,22 +119,24 @@ namespace CoveredLot.Core.Development
         private static DailyBook BookOf(DailySample sample, ServedBoard board) => sample switch
         {
             DailySample.FirstDay => DailyBook.Empty,
-            DailySample.NotPlayed or DailySample.Offline => Book(DaysToYesterday(), Option.None<DailyTry>()),
-            DailySample.TryOpen => Book(DaysToYesterday(), Option.Some<DailyTry>(new DailyTry.Open(LotOf(board), new GameSession(LotOf(board).Entry).Kept))),
-            DailySample.Solved => Counted(DaysWithToday(DailyMark.SolvedForThreePoints), board, DailyEnd.Won, Par),
-            DailySample.NotSolved => Counted(DaysWithToday(DailyMark.NotSolved), board, DailyEnd.Failed, Bays),
-            DailySample.SolvedLater => Counted(DaysWithToday(DailyMark.SolvedLater), board, DailyEnd.Failed, Bays),
+            DailySample.NotPlayed or DailySample.Offline => Book(DaysToYesterday(), Option.None<DailyTry>(), Option.None<DailyResult>()),
+            DailySample.TryOpen => Book(
+                DaysToYesterday(), Option.Some<DailyTry>(new DailyTry.Open(LotOf(board), new GameSession(LotOf(board).Entry).Kept)), Option.None<DailyResult>()),
+            DailySample.Solved => Counted(DaysWithToday(DailyMark.SolvedForThreePoints), board, DailyEnd.Won, Par, Option.None<DailyResult>()),
+            DailySample.NotSolved => Counted(DaysWithToday(DailyMark.NotSolved), board, DailyEnd.Failed, Bays, Option.None<DailyResult>()),
+            DailySample.SolvedLater => Counted(
+                DaysWithToday(DailyMark.SolvedLater), board, DailyEnd.Failed, Bays, Option.Some(ResultOn(board, DailyEnd.Won, Par + 1))),
             _ => throw new ArgumentOutOfRangeException(nameof(sample), sample, "Not a sample of the Daily Lot."),
         };
 
         /// <summary>The book of a player whose first try at today's lot the server has counted; the days hold today's mark.</summary>
-        private static DailyBook Counted(DailyDays days, ServedBoard board, DailyEnd end, int peak)
-        {
-            var result = new DailyResult(end, new Peak(new CapacityCount(peak)), board.Par);
-            return Book(days, Option.Some<DailyTry>(new DailyTry.Counted(LotOf(board), result, EveryonesFirstTries())));
-        }
+        private static DailyBook Counted(DailyDays days, ServedBoard board, DailyEnd end, int peak, Option<DailyResult> bestLater) =>
+            Book(days, Option.Some<DailyTry>(new DailyTry.Counted(LotOf(board), ResultOn(board, end, peak), EveryonesFirstTries())), bestLater);
 
-        private static DailyBook Book(DailyDays days, Option<DailyTry> newest) => new(pageSeen: true, StreakSwitch.On, days, newest, Option.None<DailyTry.Ended>());
+        private static DailyResult ResultOn(ServedBoard board, DailyEnd end, int peak) => new(end, new Peak(new CapacityCount(peak)), board.Par);
+
+        private static DailyBook Book(DailyDays days, Option<DailyTry> newest, Option<DailyResult> bestLater) =>
+            new(pageSeen: true, StreakSwitch.On, days, newest, bestLater, Option.None<DailyTry.Ended>());
 
         private static DailyTally EveryonesFirstTries() => new(opened: 1310, won: 812, failed: 394, conceded: 71, new SortedDictionary<CapacityCount, int>
         {

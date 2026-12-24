@@ -21,10 +21,11 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The player's Daily Lot on the phone (Q182), against the module's own code in memory. The server is asked for a lot only
-    /// when the player wants to play it; the first try counts, pays 30 gold when it solves the lot, goes on from where it was
-    /// left, also after a new start of the game, and its record reaches the server whenever the phone is online in time; a
-    /// later try is practice, which pays nothing but still solves the day. A total of 7, 30, 100 or 365 days solved pays its
-    /// gold at the solve that reaches it. The player can turn their streak off, which changes what they see and nothing else.
+    /// when the player wants to play it; the first try counts, goes on from where it was left, also after a new start of the
+    /// game, and its record reaches the server whenever the phone is online in time; a later try can still solve the day.
+    /// The day pays 10 gold for each star of its best try, whichever it was (Q227). A total of 7, 30, 100 or 365 days solved
+    /// pays its gold at the solve that reaches it. The player can turn their streak off, which changes what they see and
+    /// nothing else.
     /// </summary>
     public sealed class DailyDeskTests
     {
@@ -51,6 +52,9 @@ namespace CoveredLot.Core.Tests
         private DateTimeOffset _phone = Noon;
 
         private int _changes;
+
+        /// <summary>How often the desk said that a day is solved.</summary>
+        private int _daysSolved;
 
         public DailyDeskTests()
         {
@@ -98,7 +102,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_first_try_that_solves_the_lot_pays_30_gold_and_the_server_counts_it()
+        public void A_first_try_that_solves_the_lot_at_par_pays_30_gold_and_the_server_counts_it()
         {
             DailyDesk desk = Desk();
             _ = AskForToday(desk);
@@ -113,7 +117,8 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(DailyEnd.Won, played.Result.End);
             Assert.Equal(played.Result.Par.Bays, played.Result.Peak.Bays);
             Assert.Equal(play.Lot.Entry.Level.Bays, played.Bays);
-            Assert.False(played.IsSolvedLater);
+            Assert.False(played.BestLater.HasValue);
+            Assert.Same(played.Result, played.Best);
             DailyTally tally = Assert.IsType<DailyFigures.Given>(played.Figures).Tally;
             Assert.Equal((1, 1, 0, 0), (tally.Opened, tally.Won, tally.Failed, tally.Conceded));
             Assert.Equal(DailyMark.SolvedForThreePoints, page.Mark);
@@ -121,35 +126,206 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { 30 }, _earned);
             Assert.Equal(new[] { "GetDaily", "SubmitDaily" }, _server.Calls);
             Assert.Equal(1, _changes);
+            Assert.Equal(1, _daysSolved);
+        }
+
+        [Theory]
+        [InlineData(StarRating.Three, 30)]
+        [InlineData(StarRating.Two, 20)]
+        [InlineData(StarRating.One, 10)]
+        public void A_solve_pays_10_gold_for_each_star_on_the_first_try_and_on_a_later_one(StarRating stars, int gold)
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.WinWith(stars, Begun(desk, Today).Session);
+            int[] paidForTheFirst = _earned.ToArray();
+            TurnTheDay(1);
+            _ = AskForToday(desk);
+            LotPlays.Lose(Begun(desk, Tomorrow).Session);
+            _earned.Clear();
+
+            LotPlays.WinWith(stars, Begun(desk, Tomorrow).Session);
+
+            Assert.Equal(new[] { gold }, paidForTheFirst);
+            Assert.Equal(new[] { gold }, _earned);
+            Assert.Equal(Option.Some(stars), Assert.IsType<DailyStanding.Played>(desk.PageOf(Tomorrow).Standing).Best.Stars);
         }
 
         [Fact]
-        public void A_first_try_that_fails_pays_nothing_and_a_practice_that_solves_the_lot_counts_the_day_but_no_gold()
+        public void A_first_try_that_fails_pays_nothing_and_a_later_one_that_solves_the_lot_counts_the_day_for_the_streak_alone()
         {
             DailyDesk desk = Desk();
             _ = AskForToday(desk);
             LotPlays.Lose(Begun(desk, Today).Session);
             DailyPage failed = desk.PageOf(Today);
+            int paidForTheFail = _earned.Count;
 
-            DailyPlay practice = Begun(desk, Today);
-            LotPlays.WinAtPar(practice.Session);
+            DailyPlay later = Begun(desk, Today);
+            LotPlays.WinAtPar(later.Session);
 
             DailyPage solved = desk.PageOf(Today);
             Assert.Equal(DailyMark.NotSolved, failed.Mark);
             Assert.Equal(0, failed.Counts.Solved);
-            Assert.False(practice.Counts);
+            Assert.Equal(0, paidForTheFail);
+            Assert.False(later.Counts);
             Assert.Equal(DailyMark.SolvedLater, solved.Mark);
             Assert.Equal(1, solved.Counts.Solved);
             DailyStanding.Played played = Assert.IsType<DailyStanding.Played>(solved.Standing);
             Assert.Equal(DailyEnd.Failed, played.Result.End);
-            Assert.True(played.IsSolvedLater);
+            Assert.Equal(played.Result.Par.Bays, Held(played.BestLater).Peak.Bays);
             Assert.Equal(1, Assert.IsType<DailyFigures.Given>(played.Figures).Tally.Failed);
-            Assert.Empty(_earned);
+            Assert.Equal(new[] { 30 }, _earned);
+            Assert.Equal(1, _daysSolved);
             Assert.Equal(new[] { "GetDaily", "SubmitDaily" }, _server.Calls);
         }
 
+        /// <summary>However often the lot is tried, the day pays 30 gold at the most, and each star once.</summary>
         [Fact]
-        public void A_practice_after_a_win_changes_nothing_however_it_goes()
+        public void A_later_try_pays_only_for_the_stars_it_adds_to_the_best_before_it()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            var paid = new List<int>();
+            var best = new List<StarRating>();
+            StarRating[] tries = { StarRating.One, StarRating.One, StarRating.Two, StarRating.One, StarRating.Two, StarRating.Three, StarRating.Three };
+
+            foreach (StarRating stars in tries)
+            {
+                _earned.Clear();
+                LotPlays.WinWith(stars, Begun(desk, Today).Session);
+                paid.Add(_earned.Sum());
+                best.Add(Held(Assert.IsType<DailyStanding.Played>(desk.PageOf(Today).Standing).Best.Stars));
+            }
+
+            Assert.Equal(new[] { 10, 0, 10, 0, 0, 10, 0 }, paid);
+            Assert.Equal(new[] { StarRating.One, StarRating.One, StarRating.Two, StarRating.Two, StarRating.Two, StarRating.Three, StarRating.Three }, best);
+            Assert.Equal(StarRating.One, Held(Assert.IsType<DailyStanding.Played>(desk.PageOf(Today).Standing).Result.Stars));
+            Assert.Equal(DailyMark.SolvedForOnePoint, desk.PageOf(Today).Mark);
+            Assert.Equal(1, _daysSolved);
+        }
+
+        [Fact]
+        public void What_a_later_try_earned_is_not_paid_again_after_a_new_start_of_the_game()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.Lose(Begun(desk, Today).Session);
+            LotPlays.WinWith(StarRating.Two, Begun(desk, Today).Session);
+            _earned.Clear();
+            DailyDesk startedAgain = Desk();
+
+            LotPlays.WinWith(StarRating.Two, Begun(startedAgain, Today).Session);
+            int[] forAsMany = _earned.ToArray();
+            LotPlays.WinAtPar(Begun(startedAgain, Today).Session);
+
+            Assert.Empty(forAsMany);
+            Assert.Equal(new[] { 10 }, _earned);
+            Assert.Equal(1, _daysSolved);
+        }
+
+        [Fact]
+        public void A_later_try_that_ends_after_midnight_pays_its_own_day()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.Lose(Begun(desk, Today).Session);
+            GameSession later = Begun(desk, Today).Session;
+            TurnTheDay(1);
+
+            LotPlays.WinAtPar(later);
+
+            Assert.Equal(new[] { 30 }, _earned);
+            Assert.Equal(1, _daysSolved);
+            Assert.Equal(DailyMark.SolvedLater, desk.PageOf(Today).Mark);
+            Assert.Equal(DailyMark.NotPlayed, desk.PageOf(Tomorrow).Mark);
+        }
+
+        [Fact]
+        public void A_new_day_s_lot_pays_all_its_stars_whatever_the_day_before_paid()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.Lose(Begun(desk, Today).Session);
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+            TurnTheDay(1);
+            _ = AskForToday(desk);
+            DailyStanding atFirst = desk.PageOf(Tomorrow).Standing;
+            _earned.Clear();
+
+            LotPlays.WinWith(StarRating.One, Begun(desk, Tomorrow).Session);
+            LotPlays.WinWith(StarRating.Two, Begun(desk, Tomorrow).Session);
+
+            Assert.IsType<DailyStanding.Open>(atFirst);
+            Assert.Equal(new[] { 10, 10 }, _earned);
+            Assert.Equal(2, _daysSolved);
+        }
+
+        [Fact]
+        public void What_a_later_try_earned_stays_when_the_server_counts_the_first()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            _server.IsOffline = true;
+            LotPlays.WinWith(StarRating.One, Begun(desk, Today).Session);
+            LotPlays.WinWith(StarRating.Two, Begun(desk, Today).Session);
+            _server.IsOffline = false;
+
+            desk.SendWaiting();
+
+            DailyStanding.Played played = Assert.IsType<DailyStanding.Played>(desk.PageOf(Today).Standing);
+            Assert.IsType<DailyFigures.Given>(played.Figures);
+            Assert.Equal((StarRating.One, StarRating.Two), (Held(played.Result.Stars), Held(played.Best.Stars)));
+            _earned.Clear();
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+            Assert.Equal(new[] { 10 }, _earned);
+        }
+
+        /// <summary>The player has two phones: the first try that counts was made on the other one, and this one's later try is no better than it.</summary>
+        [Fact]
+        public void A_first_try_counted_from_another_phone_leaves_no_later_one_that_it_beats()
+        {
+            DailyDesk here = Desk();
+            _ = AskForToday(here);
+            var there = new DailyDesk(new MemoryDailyBooks(), _server, () => new UtcInstant(_phone.ToUnixTimeSeconds()), new ManualClock(0));
+            _ = AskForToday(there);
+            LotPlays.WinAtPar(Begun(there, Today).Session);
+            _server.IsOffline = true;
+            LotPlays.Lose(Begun(here, Today).Session);
+            LotPlays.WinWith(StarRating.Two, Begun(here, Today).Session);
+            _server.IsOffline = false;
+
+            here.SendWaiting();
+
+            DailyStanding.Played played = Assert.IsType<DailyStanding.Played>(Desk().PageOf(Today).Standing);
+            Assert.Equal(StarRating.Three, Held(played.Result.Stars));
+            Assert.False(played.BestLater.HasValue);
+        }
+
+        /// <summary>
+        /// The next day's lot came while the player was in a later try at the day before's: the phone keeps no more what that
+        /// day has paid, so the solve counts the day and pays nothing, rather than a star twice.
+        /// </summary>
+        [Fact]
+        public void A_later_try_that_solves_its_day_once_the_next_day_s_lot_has_come_pays_nothing_and_leaves_that_lot_alone()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.Lose(Begun(desk, Today).Session);
+            GameSession later = Begun(desk, Today).Session;
+            TurnTheDay(1);
+            _ = AskForToday(desk);
+
+            LotPlays.WinAtPar(later);
+
+            Assert.Empty(_earned);
+            Assert.Equal(1, _daysSolved);
+            Assert.Equal(DailyMark.SolvedLater, desk.PageOf(Today).Mark);
+            Assert.IsType<DailyStanding.Open>(desk.PageOf(Tomorrow).Standing);
+            Assert.DoesNotContain("laterPeak", Kept(), StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public void A_later_try_after_a_win_at_par_changes_nothing_however_it_goes()
         {
             DailyDesk desk = Desk();
             _ = AskForToday(desk);
@@ -164,6 +340,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(DailyMark.SolvedForThreePoints, desk.PageOf(Today).Mark);
             Assert.Equal(kept, _books.Kept);
             Assert.Equal(new[] { 30 }, _earned);
+            Assert.Equal(1, _daysSolved);
         }
 
         [Fact]
@@ -194,7 +371,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_first_try_in_play_is_kept_as_it_stands_and_a_practice_is_not()
+        public void A_first_try_in_play_is_kept_as_it_stands_and_a_later_one_is_not()
         {
             DailyDesk desk = Desk();
             _ = AskForToday(desk);
@@ -394,14 +571,14 @@ namespace CoveredLot.Core.Tests
 
             bool givenUp = desk.GiveUp();
             bool twice = desk.GiveUp();
-            GameSession practice = Begun(desk, Today).Session;
-            bool practiceGivenUp = desk.GiveUp();
+            GameSession later = Begun(desk, Today).Session;
+            bool laterGivenUp = desk.GiveUp();
 
             Assert.False(beforeAnyTry);
             Assert.True(givenUp);
             Assert.False(twice);
-            Assert.False(practiceGivenUp);
-            Assert.False(practice.Conceded);
+            Assert.False(laterGivenUp);
+            Assert.False(later.Conceded);
             DailyPage page = desk.PageOf(Today);
             Assert.Equal(DailyEnd.Conceded, Assert.IsType<DailyStanding.Played>(page.Standing).Result.End);
             Assert.Equal(DailyMark.NotSolved, page.Mark);
@@ -557,7 +734,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_practice_that_solves_the_seventh_day_pays_the_reward_alone()
+        public void A_later_try_that_solves_the_seventh_day_pays_the_reward_too_and_once()
         {
             _books.Kept = SixDaysSolvedUntil(Yesterday);
             DailyDesk desk = Desk();
@@ -567,7 +744,7 @@ namespace CoveredLot.Core.Tests
             LotPlays.WinAtPar(Begun(desk, Today).Session);
             LotPlays.WinAtPar(Begun(desk, Today).Session);
 
-            Assert.Equal(new[] { 100 }, _earned);
+            Assert.Equal(new[] { 130 }, _earned);
         }
 
         /// <summary>Two days, the first one's record sent on the second: every change the desk makes to its book comes after the switch.</summary>
@@ -661,6 +838,7 @@ namespace CoveredLot.Core.Tests
         {
             Earned = gold => _earned.Add(gold.Value),
             Changed = () => _changes++,
+            DaySolved = () => _daysSolved++,
         };
 
         /// <summary>The server's clock and the phone's go on by whole days.</summary>
@@ -671,6 +849,9 @@ namespace CoveredLot.Core.Tests
         }
 
         private string Kept() => _books.Kept.TryGet(out string? text) ? text : throw new XunitException("No book is kept.");
+
+        private static T Held<T>(Option<T> option)
+            where T : notnull => option.TryGet(out T? value) ? value : throw new XunitException("There is none.");
 
         private static DailyAsk AskForToday(DailyDesk desk)
         {

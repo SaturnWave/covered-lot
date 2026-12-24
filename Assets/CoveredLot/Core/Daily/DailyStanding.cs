@@ -1,4 +1,5 @@
 using CoveredLot.Core.Online;
+using PuzzleCore;
 using PuzzleCore.Jam;
 
 namespace CoveredLot.Core.Daily
@@ -29,11 +30,11 @@ namespace CoveredLot.Core.Daily
         /// <summary>The first try has ended.</summary>
         public sealed class Played : DailyStanding
         {
-            internal Played(DailyResult result, BayCount bays, bool isSolvedLater, DailyFigures figures)
+            internal Played(DailyResult result, BayCount bays, Option<DailyResult> bestLater, DailyFigures figures)
             {
                 Result = result;
                 Bays = bays;
-                IsSolvedLater = isSolvedLater;
+                BestLater = bestLater;
                 Figures = figures;
             }
 
@@ -43,8 +44,11 @@ namespace CoveredLot.Core.Daily
             /// <summary>The lot's bays, the most a win can have in use.</summary>
             public BayCount Bays { get; }
 
-            /// <summary>Whether a later try solved the lot, which the first had not.</summary>
-            public bool IsSolvedLater { get; }
+            /// <summary>The best later try, once one has solved the lot with more stars than the first try earned (Q227); None before.</summary>
+            public Option<DailyResult> BestLater { get; }
+
+            /// <summary>The best try so far, whose stars the day's gold goes by: the first, unless a later one earned more.</summary>
+            public DailyResult Best => BestLater.Or(Result);
 
             public DailyFigures Figures { get; }
         }

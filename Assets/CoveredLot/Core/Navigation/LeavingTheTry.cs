@@ -6,7 +6,7 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The first try at the Daily Lot stays open, to go on with until the day is over; it can also be given up.</summary>
         StaysOpen,
 
-        /// <summary>A practice is over, and its moves are lost.</summary>
+        /// <summary>A later try is over, and its moves are lost.</summary>
         IsLost,
 
         /// <summary>The one try in a duel stays open, to go on with until it must be sent; it can also be given up.</summary>
