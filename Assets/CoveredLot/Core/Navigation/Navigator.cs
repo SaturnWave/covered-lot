@@ -80,6 +80,12 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The level list of the catalogue open; None before a form's catalogue is open, and for one that did not load.</summary>
         private Option<AppScreen.LevelList> _list;
 
+        /// <summary>
+        /// Level 1 of the catalogue open, whose lot the home screen plays by itself: kept, so that coming home loads nothing.
+        /// None with no list, and for a list of no level.
+        /// </summary>
+        private Option<CatalogueEntry> _attract;
+
         /// <summary>Who plays; None for a navigator made over a catalogue, and on the code screen.</summary>
         private Option<TestPlayer> _player;
 
@@ -434,8 +440,7 @@ namespace CoveredLot.Core.Navigation
                 : Option.None<WonAttempt>();
 
         /// <summary>The open catalogue's entries: the Example, then Level 1 to N; none before one is open, and for one that did not load.</summary>
-        private ReadOnlyArray<CatalogueEntry> Entries =>
-            _list.TryGet(out AppScreen.LevelList? list) ? list.Entries : ReadOnlyArray.Empty<CatalogueEntry>();
+        private LevelEntries Entries => _list.TryGet(out AppScreen.LevelList? list) ? list.Entries : LoadedEntries.None;
 
         /// <summary>
         /// On the code screen, reads the typed code: a tester's code or the owner's code is kept as the install's new save,
@@ -712,11 +717,12 @@ namespace CoveredLot.Core.Navigation
             _coversShown.Clear();
             AppScreen screen = catalogue switch
             {
-                CatalogueResult.Ready ready => new AppScreen.LevelList(ready.Entries),
+                CatalogueResult.Ready ready => new AppScreen.LevelList(new LoadedEntries(ready.Entries)),
                 CatalogueResult.Broken broken => new AppScreen.Problems(broken.Problems),
                 _ => throw new ArgumentOutOfRangeException(nameof(catalogue), "The navigator has no first screen for this kind of catalogue result."),
             };
             _list = screen is AppScreen.LevelList list ? Option.Some(list) : Option.None<AppScreen.LevelList>();
+            _attract = IsEntry(1) ? Option.Some(Entries[1]) : Option.None<CatalogueEntry>();
             return screen;
         }
 
@@ -731,9 +737,8 @@ namespace CoveredLot.Core.Navigation
             Option<LevelNumber> next = IsOwner
                 ? _stars.FirstNotWon(levels)
                 : _next.Value <= levels ? Option.Some(_next) : Option.None<LevelNumber>();
-            Option<CatalogueEntry> attract = levels >= 1 ? Option.Some(Entries[1]) : Option.None<CatalogueEntry>();
             Option<DailyPage> daily = OpenDaily.TryGet(out DailyDesk? desk) ? Option.Some(desk.PageOf(desk.Today)) : Option.None<DailyPage>();
-            return new AppScreen.Home(next, levels, attract, _stars, daily, LeagueNow, DuelsNow, ShopNow);
+            return new AppScreen.Home(next, levels, _attract, _stars, daily, LeagueNow, DuelsNow, ShopNow);
         }
 
         /// <summary>

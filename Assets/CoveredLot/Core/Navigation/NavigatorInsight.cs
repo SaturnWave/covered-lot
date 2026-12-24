@@ -121,18 +121,18 @@ namespace CoveredLot.Core.Navigation
             int helped = 0;
             for (int index = 1; index < Entries.Count; index++)
             {
-                if (Entries[index].HasCovers && !NotWonAt(index).HasValue)
+                var level = new LevelNumber(index);
+                if (Entries.HasCovers(level) && _stars.Of(level).HasValue)
                 {
                     levels++;
-                    helped += HelpedToWin(desk, Entries[index]) ? 1 : 0;
+                    helped += HelpedToWin(desk, Entries.IdOf(level)) ? 1 : 0;
                 }
             }
 
             return levels > 0 ? Option.Some(new CoveredWins(levels, withoutInsight: levels - helped)) : Option.None<CoveredWins>();
         }
 
-        private static bool HelpedToWin(InsightDesk desk, CatalogueEntry entry) =>
-            entry.Reference.TryGet(out LevelRef? reference) && desk.CoverOn(reference.Level).TryGet(out LiftedCover? cover) && !cover.AfterAWin;
+        private static bool HelpedToWin(InsightDesk desk, LevelId level) => desk.CoverOn(level).TryGet(out LiftedCover? cover) && !cover.AfterAWin;
 
         private InsightStanding StandingOn(AppScreen.Playing playing)
         {

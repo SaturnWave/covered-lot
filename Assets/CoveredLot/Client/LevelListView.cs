@@ -132,13 +132,14 @@ namespace CoveredLot.Client
                 cell.AddToClassList(StyleNames.LevelCell);
                 cell.AddToClassList(StyleNames.Press4);
                 Label number = Classed.Label(StyleNames.CellNumber, PickingMode.Ignore);
-                if (list.Entries[entry].Title is EntryTitle.Numbered numbered)
+                EntryTitle title = LevelEntries.TitleAt(entry);
+                if (title is EntryTitle.Numbered numbered)
                 {
                     number.text = Copy.LevelNumberText(numbered.Number);
                 }
                 else
                 {
-                    number.text = Copy.Caps(Copy.TitleOf(list.Entries[entry].Title));
+                    number.text = Copy.Caps(Copy.TitleOf(title));
                     cell.AddToClassList(StyleNames.CellWide);
                 }
 

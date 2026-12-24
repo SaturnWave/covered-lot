@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
@@ -28,7 +29,7 @@ namespace CoveredLot.Core.Tests
 
             AppScreen.LevelList list = Assert.IsType<AppScreen.LevelList>(navigator.Screen);
             Assert.Equal(ShippedCatalogue.ListedLevelCount + 1, list.Entries.Count);
-            Assert.Equal(CatalogueDescriptions.EntriesOf(catalogue), list.Entries);
+            Assert.Equal(CatalogueDescriptions.EntriesOf(catalogue), Enumerable.Range(0, list.Entries.Count).Select(place => list.Entries[place]));
         }
 
         [Fact]
@@ -55,7 +56,7 @@ namespace CoveredLot.Core.Tests
         public void Open_plays_the_entry_at_its_index_with_a_new_session()
         {
             Navigator navigator = ShippedNavigator();
-            ReadOnlyArray<CatalogueEntry> entries = Assert.IsType<AppScreen.LevelList>(navigator.Screen).Entries;
+            LevelEntries entries = Assert.IsType<AppScreen.LevelList>(navigator.Screen).Entries;
 
             navigator.Open(25);
 

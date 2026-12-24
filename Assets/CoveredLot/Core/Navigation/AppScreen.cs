@@ -135,10 +135,10 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The level list: the Example first, then Level 1 to N.</summary>
         public sealed class LevelList : AppScreen
         {
-            internal LevelList(ReadOnlyArray<CatalogueEntry> entries) => Entries = entries;
+            internal LevelList(LevelEntries entries) => Entries = entries;
 
-            /// <summary>Every entry of the catalogue, in its order.</summary>
-            public ReadOnlyArray<CatalogueEntry> Entries { get; }
+            /// <summary>Every entry of the catalogue, by its place in the list.</summary>
+            public LevelEntries Entries { get; }
         }
 
         /// <summary>A level in play: its entry's index in the level list, and the session that plays it.</summary>
