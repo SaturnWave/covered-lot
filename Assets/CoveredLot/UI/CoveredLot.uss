@@ -965,6 +965,7 @@
 
 /* The badge's tag is drawn (PlayView's TagBadge): the hole, 3 units in, and a 4-unit gap before the number. */
 .cl-tag-badge {
+    flex-shrink: 0;
     height: 17px;
     margin-right: 8px;
     padding-left: 10px;
@@ -2551,6 +2552,20 @@ Label.cl-levels-head {
     color: #201e1d;
     -unity-text-outline-color: #201e1d;
     -unity-text-outline-width: 0;
+}
+
+/* The design sets the number for two figures. One of three keeps its size but on a square window, whose cells are 55 wide, and
+   one of four is smaller on every window. */
+.cl-layout-square .cl-level-cell .cl-cell-number-of-three {
+    font-size: 19px;
+}
+
+.cl-level-cell .cl-cell-number.cl-cell-number-of-four {
+    font-size: 20px;
+}
+
+.cl-layout-square .cl-level-cell .cl-cell-number.cl-cell-number-of-four {
+    font-size: 16px;
 }
 
 .cl-cell-stars {
@@ -6746,6 +6761,15 @@ Label.cl-code-cell {
     -unity-text-outline-color: #ffffff;
     -unity-text-align: middle-center;
     -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+/* The gold's stays in the window: over the column of a phone or a tall window its plate stands only 4 units from the head. */
+.cl-home-gold-badge {
+    top: -4px;
+}
+
+.cl-paper-large .cl-home-gold-badge {
+    top: -7px;
 }
 
 /* The gold's in the pillars' concrete while a ticket has the home's news. */

@@ -648,7 +648,7 @@ namespace CoveredLot.Client
         /// </summary>
         private sealed class LevelCellButton : PlateButton
         {
-            private readonly Label _number = Classed.Label(StyleNames.CellNumber, PickingMode.Ignore);
+            private readonly CellNumber _number = new();
             private readonly VisualElement _starsRow = Classed.Element(StyleNames.CellStars, PickingMode.Ignore);
             private readonly StarFigure[] _stars = { new(11f, 2.4f, LineJoin.Miter), new(11f, 2.4f, LineJoin.Miter), new(11f, 2.4f, LineJoin.Miter) };
             private readonly IconFigure _lock = new(Icon.Lock, 13f, 2.4f, IconStroke.Round);
@@ -674,7 +674,7 @@ namespace CoveredLot.Client
             {
                 HomeCell kind = home.CellOf(level);
                 _plays = home.Plays(level);
-                _number.text = Copy.LevelNumberText(level);
+                _number.Show(Copy.LevelNumberText(level));
                 SetTone(kind == HomeCell.Next ? PlateTone.On : PlateTone.Dark);
                 bool locked = kind == HomeCell.Locked;
                 _starsRow.style.display = locked ? DisplayStyle.None : DisplayStyle.Flex;

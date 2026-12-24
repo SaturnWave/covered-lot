@@ -254,12 +254,13 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>
         /// The shown labels whose box is narrower than their words need, each with both widths: a plate that shrinks to fit
         /// its row squeezes its words past its edges, while its box still lies inside the row. A label drawn smaller to fit
-        /// its place needs that much less.
+        /// its place needs that much less, and a box may lack what the display's pixels round off it. STILL COVERED hangs out of
+        /// its box by design, as its own test has it.
         /// </summary>
         public static List<string> SqueezedLabels(VisualElement within) =>
-            within.Query<Label>().ToList().Where(ShownElements.IsShown)
+            within.Query<Label>().ToList().Where(label => ShownElements.IsShown(label) && !HangsOutOfItsBox(label))
                 .Select(label => (Label: label, Needs: WidthAsDrawn(label)))
-                .Where(each => each.Label.contentRect.width < each.Needs - 0.5f)
+                .Where(each => each.Label.contentRect.width < each.Needs - Mathf.Max(0.5f, 1f / each.Label.scaledPixelsPerPoint))
                 .Select(each => each.Label.text + " has " + Units(each.Label.contentRect.width) + " units of the " + Units(each.Needs) + " it needs")
                 .ToList();
 
@@ -269,6 +270,9 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>How wide the label's words are drawn: on one line, at the label's own scale.</summary>
         public static float WidthAsDrawn(Label label) => WidthOfWords(label) * label.resolvedStyle.scale.value.x;
+
+        private static bool HangsOutOfItsBox(Label label) =>
+            label.GetFirstAncestorOfType<Paragraph>() is { } paragraph && paragraph.ClassListContains(StyleNames.LedgerCaption);
 
         private static string Units(float width) => width.ToString("0.0", CultureInfo.InvariantCulture);
     }

@@ -27,9 +27,6 @@ namespace CoveredLot.Tests.EditMode
     [HostileCulture]
     public sealed class RescueCardTests : PaperScreensFixture
     {
-        /// <summary>How far two things may lie into each other: layouts round to whole pixels.</summary>
-        private const float Rounding = 0.5f;
-
         [Test]
         public void The_card_lies_whole_in_every_window_clear_of_the_bays([Values] FailSample sample)
         {
@@ -65,8 +62,9 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(choices.Length, Is.EqualTo(4), "the choices");
             Assert.That(choices[0].ClassListContains(StyleNames.RescueAgain), Is.True, "whether the free retry comes first");
             Assert.That(ShownElements.WithClass(CardOver(host), StyleNames.ToneAccent), Is.EqualTo(new[] { choices[0] }), "the red plates");
-            Assert.That(choices.Select(choice => choice.layout.width), Is.All.EqualTo(choices[0].layout.width).Within(Rounding), "their widths");
-            Assert.That(choices.Select(choice => choice.layout.height), Is.All.EqualTo(choices[0].layout.height).Within(Rounding), "their heights");
+            float pixel = 1.01f / window.PixelsPerUnit;
+            Assert.That(choices.Select(choice => choice.layout.width), Is.All.EqualTo(choices[0].layout.width).Within(pixel), "their widths, but for the display's pixels");
+            Assert.That(choices.Select(choice => choice.layout.height), Is.All.EqualTo(choices[0].layout.height).Within(pixel), "their heights, but for the display's pixels");
         }
 
         [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]

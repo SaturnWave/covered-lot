@@ -179,7 +179,7 @@ namespace CoveredLot.Tests.EditMode
         [TestCase(150, "FASTER", "150%")]
         public void At_an_end_of_the_speeds_its_step_is_faded_and_a_press_on_it_or_on_a_picked_choice_keeps_nothing(int percent, string step, string shown)
         {
-            var saves = new MemorySaves(TestSave.Start(Owner).WithSettings(PlaySettings.Default.WithSpeed(Speed(percent))));
+            var saves = new MemorySaves(TestSave.Start(Owner).WithSettings(PlaySettings.Default.WithSpeed(Speed(percent)).WithMotion(Motion.Full)));
             ScreenHost host = Show(saves, BuildKind.Release);
             Click(simulate, host, host.Home, StyleNames.HomeLevels);
             ClickReading(simulate, host, ListOf(host), "SETTINGS");

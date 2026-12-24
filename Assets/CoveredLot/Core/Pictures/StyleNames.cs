@@ -277,6 +277,10 @@ namespace CoveredLot.Core.Pictures
         public const string LevelCells = "cl-level-cells";
         public const string LevelCell = "cl-level-cell";
         public const string CellNumber = "cl-cell-number";
+
+        /// <summary>A level's number of three figures, and of four or more, on its cell.</summary>
+        public const string CellNumberOfThree = "cl-cell-number-of-three";
+        public const string CellNumberOfFour = "cl-cell-number-of-four";
         public const string CellWide = "cl-cell-wide";
         public const string CellStars = "cl-cell-stars";
 

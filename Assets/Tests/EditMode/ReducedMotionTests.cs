@@ -72,7 +72,7 @@ namespace CoveredLot.Tests.EditMode
         public void The_card_of_a_lost_level_fades_in_and_drops_only_with_full_motion(Motion motion, bool drops)
         {
             ScreenHost host = AtTheLastOf(FailingLine, motion);
-            VisualElement card = host.Play.Q(className: StyleNames.FailCard);
+            VisualElement card = host.Play.Q(className: StyleNames.RescueCard);
 
             host.Play.Scene.ScriptSlide(PieceAt(FailingLine, FailingLine.Length - 1));
             var seen = Watch(4000f, () => (IsShown: ShownElements.IsShown(card), Opacity: card.style.opacity.value, Place: PlaceOf(card))).Where(moment => moment.IsShown).ToList();
@@ -144,7 +144,7 @@ namespace CoveredLot.Tests.EditMode
         public void As_a_level_is_lost_its_star_swings_and_the_lot_shakes_only_with_full_motion(Motion motion, bool moves)
         {
             ScreenHost host = AtTheLastOf(FailingLine, motion);
-            List<StarFigure> stars = host.Play.Q(className: StyleNames.HudStars).Query<StarFigure>().ToList();
+            List<StarFigure> stars = host.Play.Q(className: StyleNames.PlateStars).Query<StarFigure>().ToList();
             VisualElement lot = host.Play.Scene.Children().First();
 
             host.Play.Scene.ScriptSlide(PieceAt(FailingLine, FailingLine.Length - 1));
@@ -234,10 +234,13 @@ namespace CoveredLot.Tests.EditMode
             StyleRotate turned = element.style.rotate;
 
             return (
-                moved.keyword == StyleKeyword.Undefined ? moved.value.y.value : InItsPlace.Down,
-                scaled.keyword == StyleKeyword.Undefined ? scaled.value.value.x : InItsPlace.Scale,
-                turned.keyword == StyleKeyword.Undefined ? turned.value.angle.value : InItsPlace.Turn);
+                moved.keyword == StyleKeyword.Undefined ? InThousandths(moved.value.y.value) : InItsPlace.Down,
+                scaled.keyword == StyleKeyword.Undefined ? InThousandths(scaled.value.value.x) : InItsPlace.Scale,
+                turned.keyword == StyleKeyword.Undefined ? InThousandths(turned.value.angle.value) : InItsPlace.Turn);
         }
+
+        /// <summary>A curve ends a few millionths off its end.</summary>
+        private static float InThousandths(float value) => Mathf.Round(value * 1000f) / 1000f;
 
         private static PieceId PieceAt(int[] line, int place) => new((byte)line[place]);
 

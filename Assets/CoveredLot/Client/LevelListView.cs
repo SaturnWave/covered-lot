@@ -131,11 +131,11 @@ namespace CoveredLot.Client
                 cell.SetTone(PlateTone.Dark);
                 cell.AddToClassList(StyleNames.LevelCell);
                 cell.AddToClassList(StyleNames.Press4);
-                Label number = Classed.Label(StyleNames.CellNumber, PickingMode.Ignore);
+                var number = new CellNumber();
                 EntryTitle title = LevelEntries.TitleAt(entry);
                 if (title is EntryTitle.Numbered numbered)
                 {
-                    number.text = Copy.LevelNumberText(numbered.Number);
+                    number.Show(Copy.LevelNumberText(numbered.Number));
                 }
                 else
                 {

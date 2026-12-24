@@ -64,9 +64,10 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The menu's width on a wide window, for which design C's kit fits the attract lot beside it, and the gap between the
-        /// two. With the tickets the menu is wider and the lot as large (Q199).
+        /// two. With the tickets the menu takes all that the lot leaves and has at least the room those need, side by side (Q199).
         /// </summary>
         private const int WideMenu = 385;
+        private const int WideMenuWithTickets = 578;
         private const int WideMenuGap = 22;
 
         /// <summary>
@@ -488,9 +489,9 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Makes the attract lot's box as wide as the lot itself on a wide window with the tickets (Q199), so that the lot stands
-        /// at the page's right edge as large as beside the usual menu, and the menu takes all the rest, where the two tickets lie
-        /// side by side. It follows the page's size, which nothing on the page changes. Elsewhere the box takes the width the
-        /// layout gives it.
+        /// at the page's right edge, and the menu takes all the rest, where the two tickets lie side by side. In the drawn window
+        /// the lot is as large as beside the usual menu; in one less wide for its height the tickets' room comes first. The box
+        /// follows the page's size, which nothing on the page changes. Elsewhere it takes the width the layout gives it.
         /// </summary>
         private void FitAttract()
         {
@@ -761,10 +762,10 @@ namespace CoveredLot.Client
             return (lot, bays);
         }
 
-        /// <summary>The attract lot's slot on a wide window, fitted in the width the usual menu leaves of the page and the height the bays leave.</summary>
+        /// <summary>The attract lot's slot on a wide window, fitted in the width the menu leaves of the page and the height the bays leave.</summary>
         private PanelSize WideSlot(LotSize size)
         {
-            int width = Mathf.Max(0, Whole.Floor(_page.layout.width) - WideMenuGap - WideMenu);
+            int width = Mathf.Max(0, Whole.Floor(_page.layout.width) - WideMenuGap - (_hasTickets ? WideMenuWithTickets : WideMenu));
             int height = Mathf.Max(0, Whole.Floor(_page.layout.height) - AttractBays);
             return LotGeometry.BoxFor(new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(height)), size, LotStage.Home);
         }
