@@ -119,6 +119,8 @@ namespace CoveredLot.Client.Chrome
                 _lines[_lines.Count - 1].RemoveFromHierarchy();
                 _lines.RemoveAt(_lines.Count - 1);
             }
+
+            TranslatedLabel.SetAlike(_lines);
         }
 
         private Label LineAt(int index)

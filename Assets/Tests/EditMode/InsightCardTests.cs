@@ -29,6 +29,7 @@ namespace CoveredLot.Tests.EditMode
         private const float Rounding = 0.5f;
 
         [Test]
+        [LongerInSwedish]
         public void The_card_lies_whole_in_every_window()
         {
             var faults = new List<string>();

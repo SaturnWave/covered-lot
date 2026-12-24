@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using CoveredLot.Client.Chrome;
+using CoveredLot.Core;
+using CoveredLot.Core.Languages;
 using UnityEngine.UIElements;
 
 namespace CoveredLot.Client
@@ -43,11 +46,22 @@ namespace CoveredLot.Client
             return curtain;
         }
 
-        /// <summary>An empty label with the class; the screens set its text from Copy or a picture.</summary>
+        /// <summary>
+        /// An empty label with the class; the screens set its text from Copy or a picture. In any language but English, for whose
+        /// words the screens are drawn, it draws words smaller that are longer than its box (<see cref="TranslatedLabel"/>).
+        /// </summary>
         public static Label Label(string className, PickingMode picking = PickingMode.Position)
         {
-            var label = new Label { pickingMode = picking };
+            Label label = Label(picking);
             label.AddToClassList(className);
+            return label;
+        }
+
+        /// <summary>The same without a class, for words whose whole look comes from what they stand in.</summary>
+        public static Label Label(PickingMode picking)
+        {
+            Label label = Copy.Language == Language.English ? new Label() : new TranslatedLabel();
+            label.pickingMode = picking;
             return label;
         }
 

@@ -1,3 +1,4 @@
+using CoveredLot.Client.Chrome;
 using CoveredLot.Core.Pictures;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -7,10 +8,7 @@ namespace CoveredLot.Client.Paper
     /// <summary>The words that belong to a drawing, set by their baseline as the drawing gives it.</summary>
     internal static class DrawnWord
     {
-        /// <summary>From the middle of a label's box down to its baseline, against the size of its print.</summary>
-        private const float MiddleToBaseline = 0.334f;
-
-        /// <summary>How high the box is, and more than a letter's width, against that size.</summary>
+        /// <summary>How high the box is, and more than a letter's width, against the size of its print.</summary>
         private const float BoxHeight = 1.2f;
         private const float LetterRoom = 0.95f;
 
@@ -27,7 +25,7 @@ namespace CoveredLot.Client.Paper
             label.AddToClassList(className);
             label.style.fontSize = size;
             label.style.left = baseline.x;
-            label.style.top = baseline.y - (((BoxHeight / 2f) + MiddleToBaseline) * size);
+            label.style.top = baseline.y - (((BoxHeight / 2f) + LineOfPrint.MiddleToBaseline) * size);
             label.style.width = RoomFor(word, size);
             label.style.height = BoxHeight * size;
 

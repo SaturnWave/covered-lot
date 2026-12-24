@@ -1,4 +1,6 @@
 using System;
+using System.Linq;
+using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
@@ -240,11 +242,14 @@ namespace CoveredLot.Client.Paper
         private VisualElement RowOf(ReadOnlyArray<DailyDayPicture> days, bool showsPoints)
         {
             VisualElement row = Classed.Box(StyleNames.DailyWeek);
-            foreach (DailyDayPicture day in days)
+            Label[] names = days.Select(day => PaperText.Caption(day.Name)).ToArray();
+            TranslatedLabel.SetAlike(names);
+            for (int index = 0; index < names.Length; index++)
             {
+                DailyDayPicture day = days[index];
                 var hole = new HoleFigure(_ink);
                 hole.Show(day.Hole);
-                VisualElement column = Classed.Box(StyleNames.DailyDay, PaperText.Caption(day.Name), hole);
+                VisualElement column = Classed.Box(StyleNames.DailyDay, names[index], hole);
                 column.EnableInClassList(StyleNames.DailyToday, day.IsToday);
                 if (showsPoints)
                 {

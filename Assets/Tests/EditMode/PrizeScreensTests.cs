@@ -58,6 +58,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        [LongerInSwedish]
         public void The_card_lies_whole_in_every_window([Values] PrizeSample sample)
         {
             var faults = new List<string>();

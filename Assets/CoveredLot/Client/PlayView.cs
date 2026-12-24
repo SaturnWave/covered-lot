@@ -8,6 +8,7 @@ using CoveredLot.Client.Stage;
 using CoveredLot.Client.Tags;
 using CoveredLot.Core;
 using CoveredLot.Core.Drawing;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
@@ -2090,9 +2091,10 @@ namespace CoveredLot.Client
         /// </summary>
         private void HangLedgerCaption()
         {
-            if (_shape.Layout == ScreenLayout.Square)
+            if (_shape.Layout == ScreenLayout.Square || Copy.Language != Language.English)
             {
-                // Design B's square panel sets the caption on a line of its own, over the pills (Q174).
+                // Design B's square panel sets the caption on a line of its own, over the pills (Q174). In another language the
+                // sheet gives it a wider box, and a word that is longer still is drawn smaller.
                 _ledgerCaption.style.translate = StyleKeyword.Null;
                 return;
             }

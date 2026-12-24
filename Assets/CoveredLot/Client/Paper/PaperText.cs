@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Core.Pictures;
 using UnityEngine.UIElements;
@@ -36,16 +37,13 @@ namespace CoveredLot.Client.Paper
         /// <summary>The same, its lines about as long as each other.</summary>
         public static Paragraph Balanced(string className, string text) => Sentence(className, new Paragraph(text, TextWrap.Balance));
 
-        /// <summary>Parts of a sentence that each stay on one line, under or beside each other as this class lays them out.</summary>
+        /// <summary>Parts of a sentence that each stay on one line, all in one size, under or beside each other as this class lays them out.</summary>
         public static VisualElement Lines(string className, IEnumerable<string> parts)
         {
-            VisualElement lines = Classed.Element(className, PickingMode.Ignore);
-            foreach (string part in parts)
-            {
-                lines.Add(Print(StyleNames.Line, part));
-            }
+            Label[] printed = parts.Select(part => Print(StyleNames.Line, part)).ToArray();
+            TranslatedLabel.SetAlike(printed);
 
-            return lines;
+            return Classed.Box(className, printed);
         }
 
         private static Paragraph Sentence(string className, Paragraph sentence)

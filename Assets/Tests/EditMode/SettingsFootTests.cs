@@ -99,6 +99,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        [LongerInSwedish]
         public void The_foot_lies_whole_in_every_window_once_scrolled_to()
         {
             var faults = new List<string>();
@@ -134,6 +135,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        [LongerInSwedish]
         public void Each_slip_lies_whole_in_every_window_and_so_does_a_plate_that_waits()
         {
             var faults = new List<string>();
@@ -242,6 +244,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        [LongerInSwedish]
         public void The_credits_lie_whole_in_every_window_with_the_lot_clear_of_the_words()
         {
             var faults = new List<string>();
@@ -322,7 +325,7 @@ namespace CoveredLot.Tests.EditMode
         private void PressInTheFoot(ScreenHost host, string words)
         {
             ScrollToTheFoot(host);
-            ClickReading(simulate, host, FootOf(host), words);
+            ClickReading(simulate, host, FootOf(host), LongerInSwedishAttribute.Spoken(words));
         }
 
         private void ScrollToTheFoot(ScreenHost host) => ScrollTo(host, ScrollOf(host), ScrollOf(host).verticalScroller.highValue);
@@ -330,7 +333,7 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>Presses a plate of the slip, and lets less time go by than a wait for the servers needs to be named.</summary>
         private void PressOnTheSlip(ScreenHost host, string words)
         {
-            ClickInAMoment(PlateReading(CardOver(host), words));
+            ClickInAMoment(PlateReading(CardOver(host), LongerInSwedishAttribute.Spoken(words)));
             simulate.FrameUpdate(ShortWait);
         }
 

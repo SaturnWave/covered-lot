@@ -2709,6 +2709,7 @@ Label.cl-levels-head {
     color: #f3f2f2;
     -unity-text-outline-color: #f3f2f2;
     -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+    white-space: nowrap;
 }
 
 .cl-rules-scroll {
@@ -19116,4 +19117,170 @@ Label.cl-code-cell {
     height: 36.8px;
     padding: 0 22.4px 0 9.6px;
     font-size: 25.6px;
+}
+
+/* ---------------- Other languages ---------------- */
+
+/* The design's words are English. In another language, which this class on the screens' root tells of, a line that is wider
+   than its box is drawn smaller, and in a row it takes no more than the row has left (Client/Chrome/TranslatedLabel.cs). So
+   a box that is as wide as its words, and with longer ones would push its neighbours away or run off the paper, gets an end
+   here, about where its English ends. */
+.cl-translated .cl-button-label {
+    margin-left: 4px;
+    margin-right: 4px;
+}
+
+/* Columns of print, tags and plates in a row give way as a line of print in one does. */
+.cl-translated .cl-plate.cl-home-levels,
+.cl-translated .cl-daily-reward,
+.cl-translated .cl-duel-row-outcome,
+.cl-translated .cl-duel-row-unsolved,
+.cl-translated .cl-league-tabs > .cl-paper-tab,
+.cl-translated .cl-place-tag,
+.cl-translated .cl-prize-words,
+.cl-translated .cl-rescue-words,
+.cl-translated .cl-settings-account,
+.cl-translated .cl-tag-run {
+    flex-shrink: 1;
+}
+
+/* A colour in a tag keeps its room beside the words, its letter being the same in every language. */
+.cl-translated .cl-tag-colour {
+    flex-shrink: 0;
+}
+
+/* STILL COVERED on a phone: the first pill stays where it is, and the words get a little of the page's edge. */
+.cl-translated .cl-ledger-caption {
+    width: 60px;
+    margin-left: -10px;
+}
+
+.cl-translated.cl-layout-square .cl-ledger-caption {
+    width: 100%;
+    margin-left: 0;
+}
+
+/* The most bays used and the par stand between INSIGHT and MARK. */
+.cl-translated .cl-boosters .cl-peak-line {
+    max-width: 100%;
+}
+
+/* What a rewind costs stays on its own tile. */
+.cl-translated .cl-rescue-price {
+    max-width: 100%;
+}
+
+/* The title of the card that teaches Insight: two lines on a phone, as a third would push the card's top under the camera. */
+.cl-translated .cl-insight-card.cl-paper-phone .cl-slip-sentence {
+    font-size: 29px;
+}
+
+/* The league's name and its two tabs share the bar. */
+.cl-translated .cl-paper-phone.cl-league .cl-rules-title,
+.cl-translated .cl-paper-split.cl-league .cl-rules-title {
+    max-width: 122px;
+}
+
+.cl-translated .cl-paper-phone .cl-league-tabs {
+    max-width: 142px;
+}
+
+.cl-translated .cl-paper-split .cl-league-tabs {
+    max-width: 178px;
+}
+
+.cl-translated .cl-paper-phone .cl-league-you-caption,
+.cl-translated .cl-paper-split .cl-league-you-caption {
+    max-width: 62px;
+}
+
+/* YOUR RATING beside its number, while a try is open. */
+.cl-translated .cl-duels-open .cl-duel-heading {
+    margin-right: 10px;
+}
+
+/* The gold tag ends where the lot under it does. */
+.cl-translated .cl-gold-tag {
+    max-width: 104%;
+}
+
+/* The stamp over the day grows toward the ticket's left. */
+.cl-translated .cl-daily-mark {
+    left: 16px;
+    right: 18px;
+    align-items: flex-end;
+}
+
+.cl-translated .cl-paper-tall .cl-daily-mark {
+    left: 24px;
+    right: 26px;
+}
+
+.cl-translated .cl-paper-square .cl-daily-mark {
+    left: 38px;
+    right: auto;
+    max-width: 440px;
+    align-items: flex-start;
+}
+
+.cl-translated .cl-paper-wide .cl-daily-mark {
+    left: 40px;
+    right: auto;
+    max-width: 446px;
+    align-items: flex-start;
+}
+
+/* NOT SOLVED stands in the middle, as in English. */
+.cl-translated .cl-daily-unsolved .cl-daily-mark {
+    left: 0;
+    right: 0;
+    max-width: 100%;
+    align-items: center;
+}
+
+.cl-translated .cl-paper-square.cl-daily-unsolved .cl-daily-mark {
+    right: 50%;
+}
+
+.cl-translated .cl-paper-wide.cl-daily-unsolved .cl-daily-mark {
+    right: auto;
+}
+
+/* The stats: LEVELS PASSED beside the levels passed without Insight, and DAILY LOT beside the two smaller counts. */
+.cl-translated .cl-paper-tall .cl-stats-passed {
+    max-width: 240px;
+}
+
+.cl-translated .cl-paper-phone .cl-stats-daily > .cl-stats-head,
+.cl-translated .cl-paper-split .cl-stats-daily > .cl-stats-head {
+    max-width: 138px;
+}
+
+/* What a duel's two can say stays clear of the edges of its stamp, and of the frame it leaves. */
+.cl-translated .cl-rubber-block,
+.cl-translated .cl-ended-lined .cl-line-stamp {
+    padding-left: 7%;
+    padding-right: 7%;
+}
+
+/* A shelf's names and prices, four in a row. */
+.cl-translated .cl-paper-phone .cl-skin-print {
+    max-width: 79px;
+}
+
+.cl-translated .cl-paper-split .cl-skin-print {
+    max-width: 88px;
+}
+
+.cl-translated .cl-paper-tall .cl-skin-print {
+    max-width: 108px;
+}
+
+/* A new tag's card on a large window: its sentence ends at the lot, and what the tag means at the plate. */
+.cl-translated .cl-new-tag.cl-paper-large .cl-slip-sentence {
+    width: 296px;
+}
+
+.cl-translated .cl-new-tag.cl-paper-large .cl-new-tag-meaning {
+    max-width: 296px;
 }

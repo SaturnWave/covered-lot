@@ -30,6 +30,7 @@ namespace CoveredLot.Tests.EditMode
     public sealed class NewTagCardTests : PaperScreensFixture
     {
         [Test]
+        [LongerInSwedish]
         public void The_card_lies_whole_in_every_window([Values] NewTagSample sample)
         {
             var faults = new List<string>();

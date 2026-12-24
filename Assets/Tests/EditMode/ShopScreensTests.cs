@@ -44,6 +44,7 @@ namespace CoveredLot.Tests.EditMode
         };
 
         [Test]
+        [LongerInSwedish]
         public void A_page_of_the_shop_lies_whole_in_every_window([Values] ShopSample sample)
         {
             var faults = new List<string>();

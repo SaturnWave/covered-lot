@@ -211,6 +211,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        [LongerInSwedish]
         public void A_page_lies_whole_in_other_windows_too([ValueSource(nameof(Grounds))] ShopSample sample)
         {
             var faults = new List<string>();

@@ -28,6 +28,7 @@ namespace CoveredLot.Tests.EditMode
     public sealed class RescueCardTests : PaperScreensFixture
     {
         [Test]
+        [LongerInSwedish]
         public void The_card_lies_whole_in_every_window_clear_of_the_bays([Values] FailSample sample)
         {
             var faults = new List<string>();

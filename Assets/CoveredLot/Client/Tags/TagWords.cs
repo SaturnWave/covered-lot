@@ -9,7 +9,7 @@ namespace CoveredLot.Client.Tags
 {
     /// <summary>
     /// What tags say, as the prototype sets it: each part in a run of its own, its words, or a colour's token and letter, so that a
-    /// long line breaks only between runs.
+    /// long line breaks only between runs. All of a tag's words have one size, in another language as well.
     /// </summary>
     internal static class TagWords
     {
@@ -21,6 +21,8 @@ namespace CoveredLot.Client.Tags
             {
                 words.Add(RunOf(ink, part, token));
             }
+
+            TranslatedLabel.SetAlike(words.Query<Label>().ToList());
 
             return words;
         }
@@ -41,6 +43,7 @@ namespace CoveredLot.Client.Tags
                 case TagPart.Colour colour:
                     var swatch = new SwatchToken(ink, token, 0f);
                     swatch.Show(colour.Swatch);
+                    run.AddToClassList(StyleNames.TagColour);
                     run.Add(swatch);
                     text = colour.Letter;
                     break;
@@ -48,7 +51,9 @@ namespace CoveredLot.Client.Tags
                     throw new ArgumentOutOfRangeException(nameof(part), "The tags have no look for this kind of part.");
             }
 
-            run.Add(new Label(text.TrimEnd(' ')) { pickingMode = PickingMode.Ignore });
+            Label print = Classed.Label(PickingMode.Ignore);
+            print.text = text.TrimEnd(' ');
+            run.Add(print);
             run.EnableInClassList(StyleNames.TagSpace, text.EndsWith(' '));
 
             return run;

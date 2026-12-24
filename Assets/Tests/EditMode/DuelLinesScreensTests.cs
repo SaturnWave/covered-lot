@@ -137,6 +137,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        [LongerInSwedish]
         public void The_six_stamps_lie_whole_in_every_window_off_its_fold_and_hold_their_words()
         {
             var faults = new List<string>();

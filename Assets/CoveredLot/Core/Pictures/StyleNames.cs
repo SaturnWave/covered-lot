@@ -20,6 +20,9 @@ namespace CoveredLot.Core.Pictures
         /// <summary>The root of the screens, which carries the design's colours as custom properties.</summary>
         public const string Screen = "cl-screen";
 
+        /// <summary>On the screens' root while the game speaks another language than English, whose words the screens are drawn for.</summary>
+        public const string Translated = "cl-translated";
+
         /// <summary>A screen: its full-bleed background and its column.</summary>
         public const string View = "cl-view";
 
@@ -111,6 +114,7 @@ namespace CoveredLot.Core.Pictures
         public const string TagBadge = "cl-tag-badge";
         public const string TagWords = "cl-tag-words";
         public const string TagRun = "cl-tag-run";
+        public const string TagColour = "cl-tag-colour";
         public const string TagSpace = "cl-tag-space";
         public const string TagWrap = "cl-tag-wrap";
         public const string Boosters = "cl-boosters";

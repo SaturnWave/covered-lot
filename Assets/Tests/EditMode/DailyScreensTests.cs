@@ -50,6 +50,7 @@ namespace CoveredLot.Tests.EditMode
         public void StopTheSteadyClock() => _steadyMs = 0;
 
         [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
+        [LongerInSwedish]
         public void The_home_s_ticket_lies_whole_over_the_levels_and_off_the_fold(PaperWindow window)
         {
             ScreenHost host = Show(PlayerWith(DailySample.NotPlayed), window);
@@ -113,6 +114,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        [LongerInSwedish]
         public void The_day_s_ticket_lies_whole_over_its_plates_in_every_window_and_state(
             [ValueSource(nameof(PagesDrawn))] DailySample sample, [Values] StreakSwitch streak)
         {
@@ -197,6 +199,7 @@ namespace CoveredLot.Tests.EditMode
         /// the last one ends with the stub's room.
         /// </summary>
         [Test]
+        [LongerInSwedish]
         public void The_totals_of_a_year_lie_whole_on_their_stub_in_every_window([Values] StreakSwitch streak)
         {
             foreach (PaperWindow window in PaperWindow.Every)

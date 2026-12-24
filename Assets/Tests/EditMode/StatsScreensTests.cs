@@ -29,9 +29,11 @@ namespace CoveredLot.Tests.EditMode
         private const float Rounding = 0.5f;
 
         [Test]
+        [LongerInSwedish]
         public void The_ticket_lies_whole_in_every_window([Values] StatsSample sample) => CheckInEveryWindow(() => PlayerOf(sample));
 
         [Test]
+        [LongerInSwedish]
         public void The_ticket_holds_a_year_of_days_in_every_window() => CheckInEveryWindow(PlayerOfAYear);
 
         /// <summary>

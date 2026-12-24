@@ -29,7 +29,7 @@
 # It needs the Unity CLI (`unity`), the .NET SDK that dotnet/global.json pins and Google's billing library in Gradle's
 # cache (step 3), and the Unity editor closed: it refuses to start while Temp/UnityLockfile exists, and while a release
 # build's C# file of the user's details, Assets/CoveredLot/Core/PlayDataCopy.Filled.cs, or its .meta is left behind,
-# which every Unity run would compile. Once the project is imported, a full run takes two to four minutes, most of it
+# which every Unity run would compile. Once the project is imported, a full run takes a little over an hour, most of it
 # the four Unity runs; in a fresh clone the first run imports the whole project first, which can take half an hour on a
 # loaded machine, so the first run's timeout is an hour and each other run's half an hour. It checks the repository it
 # belongs to, from whatever folder it is started.

@@ -44,6 +44,7 @@ namespace CoveredLot.Tests.EditMode
         private const double LongWait = 1.0;
 
         [Test]
+        [LongerInSwedish]
         public void A_page_of_the_league_lies_whole_in_every_window([Values] LeagueSample sample)
         {
             foreach (PaperWindow window in PaperWindow.Every)

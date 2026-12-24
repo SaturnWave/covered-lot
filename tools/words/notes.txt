@@ -46,7 +46,7 @@ PlateKicker: Small, over the number of the level the player is in.
 Restart: On a plate: starts the level again from the beginning.
 RulesButton: On a small plate that opens the rules.
 StillCoveredHeading: Before the letters of the colours that are still under tarps, with how many of each.
-StillCoveredCaption: The same in capitals, without the colon.
+StillCoveredCaption: The same in capitals, without the colon. On a phone it stands on two lines beside the colours, in very little room: no word of it longer than eight letters.
 TagsHeading: Before the list of the tags that hang on the tarps.
 BaysFree: How many bays are still empty. {0} is the number.
 MostBaysUsed: {0} is the most bays the player has had full at once in this try, and {1} the par, the fewest that can do.
@@ -267,7 +267,7 @@ NoDuelsYet: In place of that list.
 DuelWon: In the list: how the duel ended for the player.
 DuelDrew: The same: it ended even.
 DuelLost: The same.
-DuelTo: Small, between the two results, as in "3 to 4".
+DuelTo: Small, between the two results, as in "3 to 4". Three letters at most; a colon or a dash will do if the language sets results with one.
 TryNotSolvedLines: In place of a result: the lot was not solved. Two lines.
 TryNotSentLines: In place of a result: the try never arrived. Two lines.
 RemovedPlayerLines: In place of a player's name who no longer plays or was shut out. Two lines.
@@ -380,7 +380,7 @@ LivesAfterACount: The word alone, after a number of lives that stands large befo
 WhatTakesALife: "One" is a life; "new" is a level the player has not won yet.
 
 [Insight]
-LookUnderOneCover: The title of the card that explains Insight: the player sees the colour under one tarp.
+LookUnderOneCover: The title of the card that explains Insight: the player sees the colour under one tarp. On a phone it has two lines of about fourteen letters each.
 HowInsightIsEarned: Under it. "Covered levels" are levels with tarps, "more" is more uses of Insight.
 TryIt: On the plate that uses it now.
 NotNow: On the other plate.

@@ -286,6 +286,7 @@ namespace CoveredLot.Client
 
             _views = views.ToArray();
             AddToClassList(StyleNames.Screen);
+            EnableInClassList(StyleNames.Translated, Copy.Language != Language.English);
             pickingMode = PickingMode.Ignore;
             foreach (VisualElement view in _views)
             {

@@ -27,6 +27,20 @@ namespace CoveredLot.Core.Tests
         public void Each_line_is_its_English_with_more_and_accented_vowels(string english, string longer) =>
             Assert.Equal(longer, LongerWords.Instance.TextOf("AnyKey", english));
 
+        [Theory]
+        [InlineData("PlaceEnd.other", "TH", "TH")]
+        [InlineData("MondayInShort", "MON", "M\u00D6N")]
+        [InlineData("DuelTo", "TO", "T\u00D6O")]
+        [InlineData("LeagueTitle", "LEAGUE", "L\u00C9\u00C4G\u00DC\u00C9")]
+        [InlineData("InsightCaption", "INSIGHT", "\u00CFINS\u00CFGHT")]
+        [InlineData("RewindWord", "REWIND", "R\u00C9EW\u00CFIND")]
+        [InlineData("StillCoveredCaption", "STILL COVERED", "ST\u00CFILL C\u00D6V\u00C9R\u00C9D")]
+        public void A_line_in_a_narrow_place_grows_no_longer_than_it_has_room_for(string key, string english, string longer)
+        {
+            Assert.Equal(english, SpokenWords.Entries()[key]);
+            Assert.Equal(longer, LongerWords.Instance.TextOf(key, english));
+        }
+
         [Fact]
         public void Its_words_make_a_table_as_a_translator_s_do()
         {

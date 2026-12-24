@@ -1,3 +1,5 @@
+using System.Linq;
+using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core.Pictures;
 using PuzzleCore;
@@ -17,9 +19,10 @@ namespace CoveredLot.Client.Paper
         private static VisualElement WeekOf(Ink ink, LeagueDaysPicture days)
         {
             VisualElement week = Classed.Element(StyleNames.LeagueWeek, PickingMode.Ignore);
-            for (int index = 0; index < days.Names.Count; index++)
+            Label[] names = NamesOf(days);
+            for (int index = 0; index < names.Length; index++)
             {
-                VisualElement column = Classed.Box(StyleNames.LeagueDay, PaperText.Caption(days.Names[index]));
+                VisualElement column = Classed.Box(StyleNames.LeagueDay, names[index]);
                 AddDay(ink, column, days.Weeks[0][index]);
                 week.Add(column);
             }
@@ -29,12 +32,7 @@ namespace CoveredLot.Client.Paper
 
         private static VisualElement CalendarOf(Ink ink, LeagueDaysPicture days)
         {
-            VisualElement names = Classed.Element(StyleNames.LeagueCalendarNames, PickingMode.Ignore);
-            foreach (string name in days.Names)
-            {
-                names.Add(PaperText.Caption(name));
-            }
-
+            VisualElement names = Classed.Box(StyleNames.LeagueCalendarNames, NamesOf(days));
             VisualElement calendar = Classed.Box(StyleNames.LeagueCalendar, names);
             foreach (ReadOnlyArray<Option<LeagueDayPicture>> week in days.Weeks)
             {
@@ -50,6 +48,15 @@ namespace CoveredLot.Client.Paper
             }
 
             return calendar;
+        }
+
+        /// <summary>The days' names, all in one size.</summary>
+        private static Label[] NamesOf(LeagueDaysPicture days)
+        {
+            Label[] names = days.Names.Select(PaperText.Caption).ToArray();
+            TranslatedLabel.SetAlike(names);
+
+            return names;
         }
 
         /// <summary>Adds the day's hole and its points to its place, which stays empty before a month's first day and after its last.</summary>

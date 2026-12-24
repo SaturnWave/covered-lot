@@ -21,7 +21,9 @@ namespace CoveredLot.Client.Paper
             _lines = new Label[lines.Length];
             for (int index = 0; index < lines.Length; index++)
             {
-                Label line = PaperText.Print(lineClass, lines[index]);
+                // A plain label in every language: how large the lines are drawn is said here alone.
+                var line = new Label(lines[index]) { pickingMode = PickingMode.Ignore };
+                line.AddToClassList(lineClass);
                 line.style.transformOrigin = new TransformOrigin(Length.Percent(0f), Length.Percent(50f));
                 _lines[index] = line;
                 Add(line);

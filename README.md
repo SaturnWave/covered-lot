@@ -740,8 +740,15 @@ lies beside the save (`covered-lot-language.json`), and starting over keeps it. 
 printed, `GameRoot` makes the screens anew, with the page still open. While a build has English
 alone, neither the page nor its plate is there.
 
+The screens are drawn for English. In any other language a line longer than its box is drawn smaller
+(`TranslatedLabel`, which `Classed.Label` makes there), lines that are read together all in one
+size, and the boxes that are as wide as their words get an end under `.cl-translated` in the sheet.
+In English every line keeps the size the design gives it.
+
 `LongerWords` is a made-up language that shows what will not fit before a translation is paid for:
-English with accents and a third longer. No build speaks it yet.
+English with accents and a third longer, but for a few texts whose place is too narrow for that. No
+build speaks it. The editor's tests that look at each page in every window do, in their run under
+sv-SE (`[LongerInSwedish]`).
 
 The texts go to a translator as an Excel workbook. `tools/words.sh make` writes one for each
 language, from the captures in one folder into another: how the game speaks, a glossary, pictures of
@@ -1042,18 +1049,20 @@ Run these from the repository root in Git Bash:
   tests in EditMode and in PlayMode, each under tr-TR and under sv-SE, and then
   `dotnet/CoveredLot.UnityChecks` under both cultures. It needs the Unity CLI (`unity`) and the .NET
   SDK, and the Unity editor closed: it refuses to start while `Temp/UnityLockfile` exists, or while
-  a release build's C# file of the user's details or its `.meta` is left behind. Once the project is
-  imported, a run takes two to four minutes. In a fresh clone the first Unity run imports the whole
-  project first, which takes about seven minutes on a quiet machine and took more than half an hour
-  while another Unity build ran, so the CLI stops the first run after an hour and each other run
-  after half an hour; a run stopped so is reported as one that reached its timeout, which only the
-  CLI's own output (`artifacts/local/unity/<run>.cli.txt`) records, not the editor's log. Before the
-  Unity runs it deletes their old reports and logs in `artifacts/local/unity/`, Unity's build of the
-  CoveredLot assemblies and of the shared client package's two (in `Library/ScriptAssemblies/` and
-  Bee's copies in `Library/Bee/artifacts/`) and any `Assembly-CSharp` DLL, so the first run compiles
-  every one of those assemblies and everything UnityChecks reads comes from this run. After them it
-  fails if a `.meta` file is untracked, or if the runs changed git status, the diff against HEAD or
-  an untracked file; while it runs it keeps what it compares in `artifacts/local/check/`. It exits 1
+  a release build's C# file of the user's details or its `.meta` is left behind. A run took an hour
+  and eight minutes at last, on 24 December 2026 with the project imported and other work beside it:
+  the .NET tests about five minutes, the EditMode tests ten in each culture and the PlayMode tests
+  twenty. In a fresh clone the first Unity run imports the whole project first, which takes about
+  seven minutes on a quiet machine and took more than half an hour while another Unity build ran, so
+  the CLI stops the first run after an hour and each other run after half an hour; a run stopped so
+  is reported as one that reached its timeout, which only the CLI's own output
+  (`artifacts/local/unity/<run>.cli.txt`) records, not the editor's log. Before the Unity runs it
+  deletes their old reports and logs in `artifacts/local/unity/`, Unity's build of the CoveredLot
+  assemblies and of the shared client package's two (in `Library/ScriptAssemblies/` and Bee's copies
+  in `Library/Bee/artifacts/`) and any `Assembly-CSharp` DLL, so the first run compiles every one of
+  those assemblies and everything UnityChecks reads comes from this run. After them it fails if a
+  `.meta` file is untracked, or if the runs changed git status, the diff against HEAD or an
+  untracked file; while it runs it keeps what it compares in `artifacts/local/check/`. It exits 1
   when any step failed.
 - `tools/check-repo.sh` checks the ignore and line-ending rules against a fixed table, and
   that every script is executable and fixes its locale, that `.editorconfig` leaves the
@@ -1615,10 +1624,12 @@ as the culture guard fails and names the variable.
 
 `Assets/Tests` holds three assemblies that Unity builds only with the tests: `Support`, with
 `[HostileCulture]`, `TestCulture`, the culture guard that both test assemblies run and
-`ShownElements`, which reads what a screen shows, then `EditMode` and `PlayMode`. Every fixture runs under `[HostileCulture]`: before each test's
-set-up it applies the culture `PUZZLE_TEST_CULTURE` names, tr-TR or sv-SE, to the current, UI
-and default-thread cultures, and after the teardown it puts back each culture it found. When
-the variable is unset or names another culture, every test fails and names it. The EditMode
+`ShownElements`, which reads what a screen shows, then `EditMode` and `PlayMode`. Every fixture runs
+under `[HostileCulture]`: before each test's set-up it applies the culture `PUZZLE_TEST_CULTURE`
+names, tr-TR or sv-SE, to the current, UI and default-thread cultures, and after the teardown it
+puts back each culture it found. When the variable is unset or names another culture, every test
+fails and names it. Under sv-SE the EditMode tests that look at each page in every window have the
+game speak the made-up longer language ("The languages", above), under tr-TR English. The EditMode
 tests check:
 
 - the culture guard: the tests run under the culture the variable names, which the guard
