@@ -53,8 +53,11 @@ namespace CoveredLot.Client
         /// <summary>Has the game speak the language, as a press on its plate does, for a test of the whole game.</summary>
         internal void ScriptChoose(Language language) => _speak(language);
 
+        protected override void Repad(SafeInsets insets) => Fit();
+
         protected override void Reprint()
         {
+            Fit();
             _list.Clear();
             if (!_shown.TryGet(out LanguagesPicture? languages))
             {
@@ -67,6 +70,9 @@ namespace CoveredLot.Client
                 _list.Add(Classed.Box(StyleNames.LanguageCell, PlateOf(row)));
             }
         }
+
+        /// <summary>Gives the scroll its place, past which the list shows down to the window's edge.</summary>
+        private void Fit() => _scroll.Reach(Padding.Left.Value, Padding);
 
         private PlateButton PlateOf(LanguageRow row)
         {
