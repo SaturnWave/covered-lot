@@ -210,14 +210,15 @@ if [ -e "$LOCK_FILE" ]; then
 fi
 
 # Unity's own tools: its JDK (java, jarsigner), bundletool and its Android SDK's aapt2, in the editor
-# ProjectVersion.txt names.
+# ProjectVersion.txt names. Into a pipe the CLI prints the editors' folder alone, or, from its version 1.4.0 on, as a
+# table with a heading: in both the folder is the last field of the last line.
 editor_version="$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt)"
-editors="$(unity install-path 2> /dev/null | tr -d '\r' | head -n 1 || true)"
+editors="$(unity install-path 2> /dev/null | tr -d '\r' | awk -F '\t' 'NF { path = $NF } END { print path }' || true)"
 android_tools="$editors/$editor_version/Editor/Data/PlaybackEngines/AndroidPlayer"
 java="$android_tools/OpenJDK/bin/java.exe"
 jarsigner="$android_tools/OpenJDK/bin/jarsigner.exe"
-bundletool="$(find "$android_tools/Tools" -maxdepth 1 -name 'bundletool-all-*.jar' 2> /dev/null | sort | tail -n 1)"
-aapt2="$(find "$android_tools/SDK/build-tools" -maxdepth 2 -type f \( -name aapt2.exe -o -name aapt2 \) 2> /dev/null | sort | tail -n 1)"
+bundletool="$(find "$android_tools/Tools" -maxdepth 1 -name 'bundletool-all-*.jar' 2> /dev/null | sort | tail -n 1 || true)"
+aapt2="$(find "$android_tools/SDK/build-tools" -maxdepth 2 -type f \( -name aapt2.exe -o -name aapt2 \) 2> /dev/null | sort | tail -n 1 || true)"
 if [ -z "$editors" ] || [ ! -x "$java" ] || [ ! -x "$jarsigner" ] || [ -z "$bundletool" ] || [ -z "$aapt2" ]; then
   echo "build-release: Unity's JDK, bundletool or aapt2 was not found under the CLI's install path for $editor_version" >&2
   exit 2

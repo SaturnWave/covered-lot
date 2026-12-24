@@ -85,9 +85,10 @@ done
 echo "build-android: GRADLE_USER_HOME=${GRADLE_USER_HOME:-<unset: the default Gradle home>}"
 echo "build-android: BEE_CACHE_DIRECTORY=${BEE_CACHE_DIRECTORY:-<unset: the default Bee cache>}"
 
-# Unity's Android SDK, in the editor ProjectVersion.txt names, for aapt2.
+# Unity's Android SDK, in the editor ProjectVersion.txt names, for aapt2. Into a pipe the CLI prints the editors' folder
+# alone, or, from its version 1.4.0 on, as a table with a heading: in both the folder is the last field of the last line.
 editor_version="$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt | tr -d '\r')"
-editors="$(unity install-path 2> /dev/null | tr -d '\r' | head -n 1 || true)"
+editors="$(unity install-path 2> /dev/null | tr -d '\r' | awk -F '\t' 'NF { path = $NF } END { print path }' || true)"
 build_tools="$editors/$editor_version/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/build-tools"
 
 # The editor wants absolute paths. Git Bash's pwd -W gives the Windows form; elsewhere pwd is the absolute path.
@@ -131,7 +132,7 @@ fi
 # Q131: tools/check-backup-off.sh reads the APK with the SDK's aapt2. Its exit code 1 means the APK lets Android back
 # the game's data up, any other but 0 that the APK went unchecked; its line says why.
 if [ -f "$APK" ]; then
-  aapt2="$(find "$build_tools" -maxdepth 2 -type f \( -name aapt2.exe -o -name aapt2 \) 2> /dev/null | sort | tail -n 1)"
+  aapt2="$(find "$build_tools" -maxdepth 2 -type f \( -name aapt2.exe -o -name aapt2 \) 2> /dev/null | sort | tail -n 1 || true)"
   backup_status=0
   backup_problem="$(tools/check-backup-off.sh "$aapt2" "$APK")" || backup_status=$?
   if [ "$backup_status" -eq 1 ]; then
