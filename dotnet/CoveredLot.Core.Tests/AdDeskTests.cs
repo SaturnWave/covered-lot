@@ -196,6 +196,26 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((0, 2), (writtenBefore, LastIn(books).LevelsWonSince.Value));
         }
 
+        /// <summary>Each part of the book is written over the others' last state: none may lose what another keeps.</summary>
+        [Fact]
+        public void A_rewarded_ad_and_the_wins_after_it_leave_what_the_book_knows_of_the_last_ad()
+        {
+            MemoryAdBooks books = LongAgo();
+            AdDesk desk = DeskOver(books);
+            ShowOne(desk);
+            _now += Minute;
+            desk.RewardedAdWatched();
+            Win(desk, 3);
+
+            _now += 4 * Minute;
+            bool withinFiveMinutesOfTheRewardedOne = MayFollow(desk);
+            _now += Minute;
+
+            Assert.Equal((false, true), (withinFiveMinutesOfTheRewardedOne, MayFollow(desk)));
+            Assert.Equal((new UtcInstant(Noon), 3, 1), (LastIn(books).OpenedAt, LastIn(books).LevelsWonSince.Value, LastIn(books).ThatDay.Value));
+            Assert.Equal(Option.Some(new UtcInstant(Noon + Minute)), books.Written.Last().LastRewarded);
+        }
+
         [Fact]
         public void A_clock_put_back_only_holds_an_ad_back()
         {
