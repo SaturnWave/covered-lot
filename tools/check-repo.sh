@@ -100,6 +100,7 @@ must_be_tracked=(
   Assets/Generated/engine-sync.txt
   tools/check.sh
   tools/release-blanks.template.txt
+  tools/play-versions.txt
   .gitattributes
   .editorconfig
 )

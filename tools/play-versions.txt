@@ -1,0 +1,5 @@
+# The bundles Google Play has had, a line each: the version code, a space and the version name, the newest last. Play
+# takes a code once, and only one higher than every code before it, whatever came of that bundle, so
+# tools/build-release.sh refuses a bundle for Play whose code is not higher, or whose name one of these has. Add a
+# bundle's line as soon as Play has it.
+1 0.1.0

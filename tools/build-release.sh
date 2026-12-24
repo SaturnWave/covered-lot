@@ -48,11 +48,11 @@
 # Usage: tools/build-release.sh <version-name> <version-code>
 #          (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--allow-dirty-build]
 #   version-name: a letter or a digit, then at most 63 letters, digits and . _ + -, such as 0.12.1 (the play data's build);
-#   version-code: 1 to 2100000000, higher than every bundle uploaded before.
+#   version-code: 1 to 2100000000; for Play, higher than that of every bundle it has had (tools/play-versions.txt).
 # Exit codes: 0 when the bundle was built, checked and signed; 1 when the build, a check or the signing failed; 2 for a
-# wrong argument; a missing keystore or blanks file, or one where the script refuses it; a blanks file that
-# fill-blanks.sh refuses or that, for Play, leaves a blank unfilled; no terminal for jarsigner's questions; a missing
-# tool or Temp/UnityLockfile.
+# wrong argument; a version code or name that Play has had; a missing keystore or blanks file, or one where the script
+# refuses it; a blanks file that fill-blanks.sh refuses or that, for Play, leaves a blank unfilled; no terminal for
+# jarsigner's questions; a missing tool or Temp/UnityLockfile.
 export LC_ALL=C LANG=C
 set -euo pipefail
 
@@ -71,6 +71,8 @@ readonly ABI=arm64-v8a
 readonly PAGE_ALIGNMENT=16384
 # The C# file of the user's details, which fill-blanks.sh writes for this build alone.
 readonly GENERATED=Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
+# The bundles Play has had: a line of the version code and the version name for each.
+readonly PLAY_VERSIONS=tools/play-versions.txt
 readonly USAGE="usage: tools/build-release.sh <version-name> <version-code> (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--allow-dirty-build]"
 
 fail_usage() {
@@ -142,6 +144,28 @@ refuse_where_others_reach() {
   done < <(synced_folders)
 }
 
+# refuse_a_used_version <version-name> <version-code>: stops the script for a bundle whose code is not higher than those
+# of the bundles Play has had, which Play would refuse at the upload, after the hour a build can take; and for one whose
+# name another has, as the play data and Android vitals tell the builds apart by it.
+refuse_a_used_version() {
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    [ -n "$line" ] && [ "${line:0:1}" != "#" ] || continue
+    if ! [[ "$line" =~ ^([1-9][0-9]{0,9})\ ([A-Za-z0-9][A-Za-z0-9._+-]{0,63})$ ]]; then
+      echo "build-release: $PLAY_VERSIONS holds a line that is no version code and version name: $line" >&2
+      exit 2
+    fi
+    if [ "$2" -le "${BASH_REMATCH[1]}" ]; then
+      echo "build-release: Play has had version code ${BASH_REMATCH[1]} (${BASH_REMATCH[2]}), so this bundle needs a higher one than $2 ($PLAY_VERSIONS)" >&2
+      exit 2
+    fi
+    if [ "$1" = "${BASH_REMATCH[2]}" ]; then
+      echo "build-release: Play has had a bundle named $1, of version code ${BASH_REMATCH[1]}, so this one needs another name ($PLAY_VERSIONS)" >&2
+      exit 2
+    fi
+  done < "$PLAY_VERSIONS"
+}
+
 [ "$#" -ge 2 ] || fail_usage "a version name and a version code are needed"
 version_name="$1"
 version_code="$2"
@@ -177,6 +201,7 @@ if [ "$check" -eq 1 ]; then
 else
   [ -n "$keystore" ] && [ -n "$alias_name" ] || fail_usage "a bundle for Play needs --keystore and --alias, or --check"
   [ -n "$blanks" ] || fail_usage "a bundle for Play needs --blanks, the file of the user's details for the texts' blanks"
+  refuse_a_used_version "$version_name" "$version_code"
 fi
 
 # fill-blanks.sh's verdict on the blanks file, before anything else: 0 when it fills every blank, 1 when it leaves some.
@@ -448,4 +473,5 @@ if [ "$check" -eq 1 ]; then
   echo "build-release: built $bundle ($size bytes, sha256 $sha), signed with the debug key: a check, which Play refuses"
 else
   echo "build-release: built $bundle ($size bytes, sha256 $sha), signed with the upload key ($alias_name)"
+  echo "build-release: once Play has it, add the line \"$version_code $version_name\" to $PLAY_VERSIONS"
 fi

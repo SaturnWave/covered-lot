@@ -2,7 +2,7 @@
 # Runs every check of the repository, Unity's included (design section 10.5), and reports each step's result:
 #   1. tools/check-repo.sh: the ignore, attribute, script and .editorconfig rules;
 #   2. tools/fill-blanks-self-test.sh: the release build's blanks step, tools/fill-blanks.sh, and the checks
-#      tools/build-release.sh makes of the blanks file and the keystore before it starts Unity;
+#      tools/build-release.sh makes of the version, the blanks file and the keystore before it starts Unity;
 #   3. tools/check-dotnet.sh: the .NET tests of the Unity-free Core, under tr-TR and under sv-SE;
 #   4. the Unity tests, EditMode and PlayMode, each under tr-TR and under sv-SE, through `unity test`, which waits for
 #      the editor and never passes -quit; the PlayMode runs name their test assembly, so the sign-in test, which makes a

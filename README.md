@@ -477,8 +477,8 @@ or where git cannot tell, or inside a folder that the cloud drive's client syncs
 those in the environment (another sync client goes unseen). `--check` builds and checks a bundle
 that keeps the debug key's signature, which Play refuses, to try the pipeline without the key:
 
-    tools/build-release.sh 0.12.1 1 --check [--blanks <file>]
-    tools/build-release.sh 0.12.1 1 --keystore <path> --alias <alias> --blanks <file>
+    tools/build-release.sh 0.2.0 2 --check [--blanks <file>]
+    tools/build-release.sh 0.2.0 2 --keystore <path> --alias <alias> --blanks <file>
 
 The play data's screens hold blanks for the user's details (below): the privacy email (B3), the
 notice's address (B6), the deletion time (B9) and the developer's country. Their values live in a
@@ -499,8 +499,10 @@ and the editor's warning names them. `tools/check-repo.sh` fails, `tools/check.s
 push scan refuses a commit that holds either. The script shows the release build's own lines from
 the editor's log, which hold no token.
 
-The version name is the build the play data is sent under, and the version code must be higher
-than that of every bundle uploaded before. The bundle comes from a commit: Unity's CLI refuses
+The version name is the build the play data is sent under. `tools/play-versions.txt` lists the
+bundles Play has had: the script refuses a bundle for Play whose version code is not higher than all
+of theirs, or whose name one of them has, before the build (P15 item 9). In the closed test the
+names are `0.x`; the release is `1.0.0`. The bundle comes from a commit: Unity's CLI refuses
 uncommitted changes. The editor's log and the CLI's output stay in the ignored
 `artifacts/local/build/`, as they hold the CLI's access token, and the script never prints them.
 

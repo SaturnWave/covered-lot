@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Tries tools/fill-blanks.sh, and the blanks checks of tools/build-release.sh, on blanks files of its own with made-up
 # details (P12 item 8), and checks what each does: its exit code, the C# file it writes and the values that file decodes
-# back to, what it names, and that none of its messages holds a value. It needs no Unity and no terminal:
-# build-release.sh judges the blanks file, and then the keystore, before it looks for either, and no request here gets
-# past them. Its files go to a fresh folder in the system's temp folder, outside every repository, which it deletes at
-# the end; it writes nothing in the repository, and fails if the C# file of filled blanks shows up there.
+# back to, what it names, and that none of its messages holds a value. It also tries build-release.sh's check of the
+# version (P15 item 9). It needs no Unity and no terminal: build-release.sh judges the version, then the blanks file,
+# and then the keystore, before it looks for either, and no request here gets past them. Its files go to a fresh folder
+# in the system's temp folder, outside every repository, which it deletes at the end; it writes nothing in the
+# repository, and fails if the C# file of filled blanks shows up there.
 #
 # Usage: tools/fill-blanks-self-test.sh       Exit code 0 when every expectation holds.
 export LC_ALL=C LANG=C
@@ -207,7 +208,13 @@ expect "no argument" 2 "usage:"
 fill "$complete" "$work/a.cs" "$work/b.cs"
 expect "three arguments" 2 "usage:"
 
-# build-release.sh judges the blanks file before the keystore, and both before it asks for a terminal.
+# build-release.sh judges the version before the blanks file, that before the keystore, and both before it asks for a
+# terminal. The version that passes is one past the newest that Play has had, by the list's last line.
+last_line="$(tail -n 1 tools/play-versions.txt)"
+used_code="${last_line%% *}"
+used_name="${last_line#* }"
+new_code="$((used_code + 1))"
+new_name="$used_name.of-this-test"
 mkdir -p "$work/repository" "$work/synced"
 git -C "$work/repository" init -q
 key="$work/upload-key"
@@ -221,34 +228,38 @@ cp "$complete" "$in_synced"
 # A synced folder of the test's own, under the name of the variable Windows sets, put together as build-release.sh does.
 synced="One""Drive=$work/synced"
 
-build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload
+build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload
 expect "a bundle for Play without --blanks" 2 "a bundle for Play needs --blanks"
-build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$work/none.txt"
+build_release tools/build-release.sh "$new_name" "$used_code" --keystore "$key" --alias upload --blanks "$complete"
+expect "a bundle for Play whose version code it has had" 2 "Play has had version code $used_code ($used_name), so this bundle needs a higher one"
+build_release tools/build-release.sh "$used_name" "$new_code" --keystore "$key" --alias upload --blanks "$complete"
+expect "a bundle for Play whose version name it has had" 2 "Play has had a bundle named $used_name"
+build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$work/none.txt"
 expect "a bundle for Play with a missing blanks file" 2 "there is no blanks file at"
-build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$in_repository"
+build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$in_repository"
 expect "a blanks file inside a git repository" 2 "the blanks file lies inside a git repository, or git cannot tell"
-build_release GIT_TEST_ASSUME_DIFFERENT_OWNER=1 tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$in_repository"
+build_release GIT_TEST_ASSUME_DIFFERENT_OWNER=1 tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$in_repository"
 expect "a blanks file in a repository whose owner git doubts" 2 "the blanks file lies inside a git repository, or git cannot tell"
-build_release "$synced" tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$in_synced"
+build_release "$synced" tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$in_synced"
 expect "a blanks file inside a synced folder" 2 "the blanks file lies inside a synced folder"
-build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$partial"
+build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$partial"
 expect "a bundle for Play with a blank unfilled" 2 "a bundle for Play needs every blank filled"
 grep -q -F -e "still to be filled: B6 notice URL" <<< "$output" || fail "a bundle for Play with a blank unfilled: the blank is not named"
 build_release tools/build-release.sh 0.12.1 1 --check --blanks "$unusable"
 expect "a check with an unusable blanks file" 2 "names no key of the blanks"
-build_release tools/build-release.sh 0.12.1 1 --keystore "$work/no-key" --alias upload --blanks "$complete"
+build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$work/no-key" --alias upload --blanks "$complete"
 expect "a bundle for Play with a missing keystore" 2 "there is no keystore at"
 cp "$key" "$work/repository/upload-key"
-build_release tools/build-release.sh 0.12.1 1 --keystore "$work/repository/upload-key" --alias upload --blanks "$complete"
+build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$work/repository/upload-key" --alias upload --blanks "$complete"
 expect "a keystore inside a git repository" 2 "the keystore lies inside a git repository, or git cannot tell"
 cp "$key" "$work/synced/upload-key"
-build_release "$synced" tools/build-release.sh 0.12.1 1 --keystore "$work/synced/upload-key" --alias upload --blanks "$complete"
+build_release "$synced" tools/build-release.sh "$new_name" "$new_code" --keystore "$work/synced/upload-key" --alias upload --blanks "$complete"
 expect "a keystore inside a synced folder" 2 "the keystore lies inside a synced folder"
-build_release tools/build-release.sh 0.12.1 1 --keystore "$key" --alias upload --blanks "$complete"
+build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$complete"
 expect "a bundle for Play whose blanks and keystore pass, with no terminal" 2 "run this in a terminal"
 # The same, from the blanks file's folder by relative paths, which the script reads from the folder it was started in.
 status=0
-output="$(cd "$work" && "$repository/tools/build-release.sh" 0.12.1 1 --keystore upload-key --alias upload --blanks complete.txt < /dev/null 2>&1)" || status=$?
+output="$(cd "$work" && "$repository/tools/build-release.sh" "$new_name" "$new_code" --keystore upload-key --alias upload --blanks complete.txt < /dev/null 2>&1)" || status=$?
 expect "a blanks file and a keystore named relative to the caller's folder" 2 "run this in a terminal"
 
 [ ! -e "$GENERATED" ] && [ ! -e "$GENERATED.meta" ] || fail "the C# file of filled blanks is in the repository"
