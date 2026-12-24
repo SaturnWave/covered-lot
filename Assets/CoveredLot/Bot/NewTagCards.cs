@@ -35,7 +35,7 @@ namespace CoveredLot.Bot
 
             if (!bot.Stopped && read.Count > 0 && !IsKept(bot.Folder, read))
             {
-                bot.Fail("tags", "the book on the phone lacks a kind of tag whose card has been read: " + string.Join(", ", read));
+                bot.Fail("tags", "the book on the phone lacks a kind of tag whose card has been read: " + string.Join(", ", read.ConvertAll(kind => kind.ToString())));
             }
         }
 
