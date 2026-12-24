@@ -21,11 +21,14 @@ namespace CoveredLot.Core.Tests
     /// A player of the version the store gives everyone (P15 item 9), through the navigator: the campaign from Level 1 on, in
     /// order, with no code to type; only a win opens the next level (Q126). A game made without the desks has its levels
     /// alone; with them, what the onboarding keeps back opens once the player is past Level 20, whatever an update does to the
-    /// numbers. And the save of an earlier build goes on where it was, over an update of the pack too.
+    /// numbers. And the save of an earlier build goes on where it was, over an update of the pack too, as the closed test's does,
+    /// whose levels were others (Q235).
     /// </summary>
     public sealed class NavigatorStorePlayerTests
     {
         private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
+
+        private static readonly TesterCode FormBCode = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? code) ? code : throw new XunitException("no code");
 
         private readonly MemoryCampaignFile _phone = new();
 
@@ -146,6 +149,25 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((2, "campaign-jam-0003"), (kept.Progress.Version.Value, Assert.Single(kept.Progress.LeftTheMap).Level.Value));
             Assert.Equal((1085, Option.Some(new LevelNumber(14)), 28), (later.Levels, later.Next, later.Stars.Total));
             Assert.Equal(Option.Some(StarRating.Three), later.Stars.Of(new LevelNumber(4)));
+        }
+
+        /// <summary>Q235: the full version's boards are others than the closed test's, so the levels before theirs have no stars yet and can be played.</summary>
+        [Fact]
+        public void A_player_of_the_closed_test_plays_on_at_their_level_and_can_win_the_ones_before_it()
+        {
+            TestSave closedTests = TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(35)).WithFirstGameOver();
+            var texts = FakeLevelTexts.Shipped();
+            var navigator = new Navigator(
+                new CampaignSaves(_phone, texts, () => Option.Some(closedTests)), pack => LevelCatalogue.Load(texts, pack), TestOwner);
+            AppScreen.Home home = Home(navigator);
+
+            navigator.Play(new LevelNumber(3));
+            LotPlays.WinAtPar(InPlay(navigator));
+            navigator.BackToList();
+            AppScreen.Home later = Home(navigator);
+
+            Assert.Equal((1083, Option.Some(new LevelNumber(35)), 0), (home.Levels, home.Next, home.Stars.Total));
+            Assert.Equal((Option.Some(new LevelNumber(35)), 3), (later.Next, later.Stars.Total));
         }
 
         private static Navigator Started(ICampaignFile phone, ILevelTexts texts) =>

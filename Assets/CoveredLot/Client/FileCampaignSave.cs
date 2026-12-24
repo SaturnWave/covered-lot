@@ -32,7 +32,7 @@ namespace CoveredLot.Client
 
         public void PutAside(string why)
         {
-            Debug.LogWarning("The game cannot play on from the campaign's save at " + _file.Path + " (" + why + "), so it puts the file aside and starts at Level 1.");
+            Debug.LogWarning("The game cannot play on from the campaign's save at " + _file.Path + " (" + why + "), so it puts the file aside and starts without it.");
             _ = _file.PutAside();
         }
     }

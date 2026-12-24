@@ -141,9 +141,10 @@ cells that fit the column's width and the room the rest of the play screen leave
 on a phone the full width.
 
 A release build plays the campaign (`StoreStart`, P15 item 9). It opens on the home screen at once,
-at Level 1 for a new player, with no code to type and nothing asked, as it sends nothing. Its player
-goes through the levels in order as a tester does below, but only a win opens the next one (Q126),
-and after the last the home screen reads "You have played every level. An update may bring more."
+at Level 1 for a new player and at the level number a player of the closed test had reached (Q235),
+with no code to type and nothing asked, as it sends nothing. Its player goes through the levels in
+order as a tester does below, but only a win opens the next one (Q126), and after the last the home
+screen reads "You have played every level. An update may bring more."
 It has the levels, with the cards that explain their tags ("The cards for new tags", below); the
 lives, Insight, the stats, the shop, the Daily Lot, its league, the duels and the ads open in it
 together, once the store, the ad network and the consent are in the game.
@@ -266,7 +267,11 @@ without a slot, the gold, the onboarding's state and the settings. `CampaignSave
 navigator the levels by the numbers the player sees. As the game starts, it carries a save of an
 earlier version of the pack through the engine's maps (Q120) and keeps it so. A save the game cannot
 play on from is never written over: it is renamed, `.unread-1` to `.unread-5` after its name
-(`FileCampaignSave`), a warning says why, and the player starts at Level 1.
+(`FileCampaignSave`), a warning says why, and the player starts as on a phone without one: at Level
+1, or, where the phone has the closed test's `greybox-save.txt`, at the level number reached there,
+with its gold, its onboarding and its settings (Q235). The levels before it are open and have no
+stars yet, as the test's were others. The save is kept as the campaign's at once, so the test's is
+taken over once.
 
 A development build, and Play mode in the editor, replays the engine's golden records once at start
 (EngineSmokeTest) and logs one line, `EngineSmokeTest: 3 of 3 golden records replay as the engine pins them`, or an error
@@ -1270,7 +1275,8 @@ check:
   other, and a win opens the next; after the last the save says so; without its desks the game has
   no lives, Insight, stats, shop, Daily Lot or duels, and with them what Level 20 opens is open once
   the player is past it, whatever stars the level with that number has; and the save of version 1
-  opens under version 2, is won on there, and goes on under version 3;
+  opens under version 2, is won on there, and goes on under version 3; and a player of the closed
+  test at Level 35 plays Level 3, which is open, and has its stars;
 - the campaign's save (`CampaignSaveJson`, `CampaignSaves`, P15 item 9): a save of each kind reads
   back as it was written, and texts with a fault name its place; the levels go by their slots, so
   Level 146 is slot 146 where slot 145 is empty. Over the campaign with two updates it never had
@@ -1279,7 +1285,9 @@ check:
   whose slot is gone stays in the save, its stars still counted, and is back with a level there; and
   a player past the last level goes on with the first one added at the end. A save that does not
   read, of another pack or a later version, or that no map carries, is put aside and never written
-  over;
+  over. A phone with the closed test's save goes on at its level number, past the campaign's last
+  level at most, with its gold, onboarding and settings and no stars, and that save is read once:
+  not again after the campaign's is kept, but for one that does not read (Q235);
 - the save (`TestSave`, `TestSaveText`, P12): a tester's save with Level 12 next, 230 test gold, the
   first game over, one free spare, the stars 3, 2, none, 1 and 3 of Levels 1 to 5 and the default
   settings writes exactly the thirteen lines `covered-lot-greybox-save 5`, `tester K7Q2MU`, `pack
@@ -1823,9 +1831,10 @@ tests check:
   screens read every colour of their ink from the game's sheet;
 - a release build's start (`StoreStartTests`, P15 item 9), over a folder of the test's own: the
   campaign's home at Level 1, with no consent answered in the player's name and no save written yet;
-  a setting changed is there at the next start; past Level 20 there are still no lives, Insight,
-  stats, shop, Daily Lot or duels; and of six saves that do not read, each is put aside under a name
-  of its own, the sixth in the fifth's place;
+  over the file that release 0.1.0 wrote, at its level with its gold and settings, and so at the
+  next start, that file gone; a setting changed is there at the next start; past Level 20 there are
+  still no lives, Insight, stats, shop, Daily Lot or duels; and of six saves that do not read, each
+  is put aside under a name of its own, the sixth in the fifth's place;
 - the first launch (P12), in the same kind of panel, with the screens of a release build over a save
   kept in memory (`MemorySaves`, which the EditMode tests share), the forms' catalogues as
   `ResourcesLevelTexts` loads them and an owner code of the test's own: without a save the code

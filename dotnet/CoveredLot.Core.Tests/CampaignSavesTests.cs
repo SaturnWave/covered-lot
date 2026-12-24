@@ -20,14 +20,17 @@ namespace CoveredLot.Core.Tests
     /// The campaign's save between the navigator, which counts the levels by their numbers, and the phone, which keeps them by
     /// their slots (CampaignSaves, P15 item 9): a new install starts at once; a save reads back as it was written; an update
     /// of the pack moves the numbers and keeps the place, the stars and the gold, whether the player had the update before it
-    /// or not, and a win whose level it dropped stays in the save until a level is back; and a save the game cannot play on
-    /// from is put aside, never written over. <see cref="UpdatedCampaign"/> says what its versions change.
+    /// or not, and a win whose level it dropped stays in the save until a level is back; a save the game cannot play on from is
+    /// put aside, never written over; and a phone that played the closed test goes on from its save, which is taken over once
+    /// (Q235). <see cref="UpdatedCampaign"/> says what its versions change.
     /// </summary>
     public sealed class CampaignSavesTests
     {
         private const string OnVersionOne = EarlierSaves.OnVersionOne;
 
         private static readonly TestSave NewPlayers = TestSave.Start(new TestPlayer.StorePlayer());
+
+        private static readonly TesterCode FormBCode = TesterCode.Parse("K7Q2MU").TryGet(out TesterCode? code) ? code : throw new XunitException("no code");
 
         [Fact]
         public void Without_a_save_a_new_player_starts_at_Level_1_and_nothing_is_kept_yet()
@@ -178,6 +181,64 @@ namespace CoveredLot.Core.Tests
             Assert.Empty(file.OutOfTheWay);
         }
 
+        /// <summary>The closed test had 91 levels in either of its forms, and none of the campaign's.</summary>
+        [Theory]
+        [InlineData(1, 1)]
+        [InlineData(35, 35)]
+        [InlineData(92, 92)]
+        [InlineData(1085, 1084)]
+        public void A_player_of_the_closed_test_goes_on_at_their_level_with_their_gold_and_settings(int reached, int next)
+        {
+            var file = new MemoryCampaignFile();
+
+            TestSave save = Read(file, OfTheClosedTest(reached));
+
+            Assert.Equal((new TestPlayer.StorePlayer(), next), (save.Player, save.Next.Value));
+            Assert.Equal((640, FirstGame.Completed, 1), (save.Gold.Value, save.FirstGame, save.FreeSpares));
+            Assert.Equal((SlideBy.Tap, 80), (save.Settings.SlideBy, save.Settings.Speed.Percent));
+            Assert.Equal((0, true), (save.Stars.Total, save.CountsTheShippedPack));
+        }
+
+        [Fact]
+        public void The_closed_test_s_save_is_taken_over_once_and_the_campaign_s_counts_from_then_on()
+        {
+            var file = new MemoryCampaignFile();
+            TestSave first = Read(file, OfTheClosedTest(35));
+            Assert.Single(file.Written);
+
+            TestSave second = Read(file, OfTheClosedTest(60));
+            new CampaignSaves(file, FakeLevelTexts.Shipped()).Write(second.At(second.Player, new LevelNumber(36)).WithLevelWon(new LevelNumber(35), StarRating.Two));
+            TestSave third = Read(file, OfTheClosedTest(60));
+
+            Assert.Equal(first, second);
+            Assert.Equal((36, 2), (third.Next.Value, third.Stars.Total));
+        }
+
+        [Fact]
+        public void A_player_of_the_closed_test_whose_later_save_does_not_read_is_back_at_the_level_they_came_with()
+        {
+            var file = new MemoryCampaignFile("?");
+
+            TestSave save = Read(file, OfTheClosedTest(35));
+
+            Assert.Equal((35, 640), (save.Next.Value, save.Gold.Value));
+            Assert.Equal("?", Assert.Single(file.OutOfTheWay).Text);
+            Assert.Equal(35, Read(file, OfTheClosedTest(35)).Next.Value);
+        }
+
+        [Fact]
+        public void Without_the_campaign_s_index_the_closed_test_s_save_waits_for_a_build_that_has_it()
+        {
+            var file = new MemoryCampaignFile();
+            var saves = new CampaignSaves(file, FakeLevelTexts.Shipped().WithoutCampaignFile("campaign-jam/index.json"), OfTheClosedTest(35));
+
+            Option<TestSave> save = saves.Read();
+
+            Assert.Equal(Option.Some(NewPlayers), save);
+            Assert.Empty(file.Written);
+            Assert.Equal(35, Read(file, OfTheClosedTest(35)).Next.Value);
+        }
+
         /// <summary>Why the save with the text was put aside: the player starts anew, and nothing is written.</summary>
         private static string PutAside(string text, FakeLevelTexts texts)
         {
@@ -192,8 +253,20 @@ namespace CoveredLot.Core.Tests
             return why;
         }
 
-        private static TestSave Read(MemoryCampaignFile file, FakeLevelTexts texts) =>
-            new CampaignSaves(file, texts).Read().TryGet(out TestSave? save) ? save : throw new XunitException("The campaign's save is never None.");
+        private static TestSave Read(MemoryCampaignFile file, FakeLevelTexts texts) => SaveOf(new CampaignSaves(file, texts));
+
+        private static TestSave Read(MemoryCampaignFile file, Func<Option<TestSave>> closedTests) =>
+            SaveOf(new CampaignSaves(file, FakeLevelTexts.Shipped(), closedTests));
+
+        private static TestSave SaveOf(CampaignSaves saves) =>
+            saves.Read().TryGet(out TestSave? save) ? save : throw new XunitException("The campaign's save is never None.");
+
+        /// <summary>The save of a tester of form B who has reached this level, the first two of them won, with gold, a free spare had and settings of their own.</summary>
+        private static Func<Option<TestSave>> OfTheClosedTest(int next) => () => Option.Some(
+            TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(next))
+                .WithGold(new Gold(640)).WithFirstGameOver().WithFreeSpareHad()
+                .WithLevelWon(new LevelNumber(1), StarRating.Three).WithLevelWon(new LevelNumber(2), StarRating.One)
+                .WithSettings(PlaySettings.Default.WithSlideBy(SlideBy.Tap).WithSpeed(MotionSpeed.FromPercent(80).Or(MotionSpeed.Normal))));
 
         private static CampaignSave Kept(MemoryCampaignFile file) =>
             Assert.IsType<FileLoadResult<CampaignSave>.Loaded>(CampaignSaveJson.Read(file.Read().Or(string.Empty))).Value;

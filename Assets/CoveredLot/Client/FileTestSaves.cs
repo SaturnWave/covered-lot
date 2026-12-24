@@ -10,7 +10,7 @@ namespace CoveredLot.Client
     /// written beside the file and flushed to the disk before it takes the file's place. Read gives None for a missing
     /// file, and for one that does not read as a save, which it logs as a warning. A file that cannot be read or written is
     /// logged as an error and the game goes on without it: a lost save sends the player back to the code screen, which
-    /// brings the same form back.
+    /// brings the same form back. The store's version reads the one the closed test left (<see cref="StoreStart"/>).
     /// </summary>
     public sealed class FileTestSaves : ITestSaves
     {
@@ -30,7 +30,7 @@ namespace CoveredLot.Client
             Option<TestSave> save = TestSaveText.Read(text);
             if (!save.HasValue)
             {
-                Debug.LogWarning("The file at " + _file.Path + " does not read as a save, so the game starts from the code screen.");
+                Debug.LogWarning("The file at " + _file.Path + " does not read as a save, so the game goes on without it.");
             }
 
             return save;

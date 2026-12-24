@@ -16,6 +16,7 @@ using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
+using PuzzleMeta;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -23,9 +24,10 @@ namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
     /// The start of a release build, the version the store gives everyone (P15 item 9): a new install opens on the campaign's
-    /// home at Level 1, with nothing to type and nothing answered in the player's name; what the player changes is there at the
-    /// next start, their language too; the game has its levels alone, for now, with the cards that explain their tags; and a save
-    /// it cannot play on from is put aside, where the ones put aside before it stay.
+    /// home at Level 1, with nothing to type and nothing answered in the player's name; an update over the closed test's release
+    /// goes on from its save (Q235); what the player changes is there at the next start, their language too; the game has its
+    /// levels alone, for now, with the cards that explain their tags; and a save it cannot play on from is put aside, where the
+    /// ones put aside before it stay.
     /// </summary>
     [HostileCulture]
     public sealed class StoreStartTests
@@ -62,6 +64,29 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(home.Next, Is.EqualTo(Option.Some(new LevelNumber(1))), "the next level");
             Assert.That(playData.Consent.HasValue, Is.False, "whether the game has answered for the player");
             Assert.That(File.Exists(SavePath), Is.False, "whether there is a save before the player has done anything");
+        }
+
+        /// <summary>The file as release 0.1.0 wrote it, in its folder, which the update keeps.</summary>
+        [Test]
+        public void A_player_of_the_closed_test_s_release_goes_on_at_their_level_with_their_gold_and_settings()
+        {
+            File.WriteAllText(
+                Path.Combine(_folder, FileTestSaves.FileName),
+                "covered-lot-greybox-save 4\ntester K7Q2MU\npack greybox-jam-1-b\nnext 35\ngold 640\nfirst-game completed\nfree-spares 2\n"
+                + "stars 3213\nslide-by tap\nmotion-speed 80\nmotion full\n");
+
+            Navigator first = Started();
+            File.Delete(Path.Combine(_folder, FileTestSaves.FileName));
+            Navigator next = Started();
+
+            foreach ((Navigator navigator, string start) in new[] { (first, "the first start"), (next, "the next start, without the closed test's file") })
+            {
+                Assert.That(HomeOf(navigator).Next, Is.EqualTo(Option.Some(new LevelNumber(35))), "the next level at " + start);
+                Assert.That(HomeOf(navigator).Stars.Total, Is.Zero, "the stars at " + start);
+                Assert.That(navigator.Gold, Is.EqualTo(new Gold(640)), "the gold at " + start);
+                Assert.That(navigator.Settings.SlideBy, Is.EqualTo(SlideBy.Tap), "how a piece is sent out at " + start);
+                Assert.That(navigator.Settings.Speed.Percent, Is.EqualTo(80), "the motion speed at " + start);
+            }
         }
 
         [Test]

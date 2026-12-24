@@ -19,11 +19,14 @@ namespace CoveredLot.Core.Saves
     /// into the other by the index of the campaign the game ships.
     /// <list type="bullet">
     /// <item><description>A new install starts at Level 1 at once, with no code to type.</description></item>
+    /// <item><description>A phone that has played the closed test, whose levels were others, starts at the level number it had
+    /// reached there, with its gold, its onboarding and its settings (Q235). The levels before it are open and have no stars
+    /// yet. The save is kept as the campaign's at once, so that the closed test's is taken over once.</description></item>
     /// <item><description>A save played on an earlier version of the pack is carried to the shipped one as it is read
     /// (<see cref="PackMaps"/>), and kept so at once, so that each map is applied once. The wins an update left without a slot
     /// stay in the save, and are back with a version that has the slot again.</description></item>
     /// <item><description>A save that does not read, or that no map carries, is put aside and never written over, and the
-    /// player starts at Level 1.</description></item>
+    /// player starts as on a phone without one.</description></item>
     /// </list>
     /// </summary>
     public sealed class CampaignSaves : ITestSaves
@@ -31,28 +34,45 @@ namespace CoveredLot.Core.Saves
         private readonly ICampaignFile _file;
         private readonly ILevelTexts _texts;
 
+        /// <summary>Reads the save of the closed test this phone played.</summary>
+        private readonly Func<Option<TestSave>> _closedTests;
+
         /// <summary>The index of the campaign the game ships. None when it does not read: the game then shows its problem screen, and the save stays as it is.</summary>
         private readonly Option<PackIndex> _shipped;
 
         /// <summary>The wins the shipped version has no slot for, as the save read them: the navigator knows their stars alone.</summary>
         private ReadOnlyArray<WonLevel> _leftTheMap = ReadOnlyArray.Empty<WonLevel>();
 
+        /// <summary>The saves of a phone that never played the closed test.</summary>
         /// <param name="file">Where the save is kept.</param>
         /// <param name="texts">Where the campaign's index and its maps are read from.</param>
         public CampaignSaves(ICampaignFile file, ILevelTexts texts)
+            : this(file, texts, () => Option.None<TestSave>())
+        {
+        }
+
+        /// <param name="file">Where the save is kept.</param>
+        /// <param name="texts">Where the campaign's index and its maps are read from.</param>
+        /// <param name="closedTests">Reads the save of the closed test this phone played; asked only while there is none of the campaign to play on from.</param>
+        public CampaignSaves(ICampaignFile file, ILevelTexts texts, Func<Option<TestSave>> closedTests)
         {
             _file = file;
             _texts = texts;
+            _closedTests = closedTests;
             _shipped = LevelCatalogue.ReadIndex(texts, ShippedPacks.IdOf(ShippedPack.Campaign));
         }
 
         /// <summary>The player's save, or a new player's: never None, as nobody has to say who they are.</summary>
         public Option<TestSave> Read()
         {
-            var newPlayers = TestSave.Start(new TestPlayer.StorePlayer());
-            if (!_shipped.TryGet(out PackIndex? shipped) || !_file.Read().TryGet(out string? text))
+            if (!_shipped.TryGet(out PackIndex? shipped))
             {
-                return Option.Some(newPlayers);
+                return Option.Some(NewPlayers());
+            }
+
+            if (!_file.Read().TryGet(out string? text))
+            {
+                return Option.Some(FirstSave(shipped));
             }
 
             switch (SaveIn(text, shipped))
@@ -63,7 +83,7 @@ namespace CoveredLot.Core.Saves
                     return Option.Some(ByNumbers(loaded.Value, shipped));
                 case FileLoadResult<CampaignSave>.Invalid invalid:
                     _file.PutAside(string.Join("; ", invalid.Problems.Select(problem => problem.ToString())));
-                    return Option.Some(newPlayers);
+                    return Option.Some(FirstSave(shipped));
                 case var other:
                     throw new UnknownEngineCaseException(other);
             }
@@ -76,6 +96,25 @@ namespace CoveredLot.Core.Saves
                 var kept = new CampaignSave(ProgressOf(save, shipped), save.Gold, save.FirstGame, save.FreeSpares, save.Settings);
                 _file.Write(CampaignSaveJson.Write(kept));
             }
+        }
+
+        private static TestSave NewPlayers() => TestSave.Start(new TestPlayer.StorePlayer());
+
+        /// <summary>
+        /// What a phone without a save of the campaign starts from: the closed test's, if it played that, kept as the
+        /// campaign's from now on, or else a new player's.
+        /// </summary>
+        private TestSave FirstSave(PackIndex shipped)
+        {
+            if (!_closedTests().TryGet(out TestSave? played))
+            {
+                return NewPlayers();
+            }
+
+            int next = Math.Min(played.Next.Value, shipped.LevelCount + 1);
+            TestSave goesOn = played.At(new TestPlayer.StorePlayer(), new LevelNumber(next));
+            Write(goesOn);
+            return goesOn;
         }
 
         /// <summary>The save the text holds, its progress on the shipped version of the pack, or what stands in its way.</summary>
