@@ -1,6 +1,6 @@
 namespace CoveredLot.Core.Navigation
 {
-    /// <summary>What the shop's page waits for, or says over itself about the purchases the player asked it to restore. Closed set.</summary>
+    /// <summary>What the shop's page waits for, or says over itself about the player's purchases. Closed set.</summary>
     public enum ShopNotice
     {
         None,
@@ -16,5 +16,8 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>The store did not say what the player has bought.</summary>
         StoreSilent,
+
+        /// <summary>The player has chosen to pay later, so what they buy is not theirs yet.</summary>
+        PaidLater,
     }
 }

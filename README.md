@@ -351,6 +351,12 @@ design's prices, and where a phone's store would open its own window it shows a 
 BACK. A release build never has it, so that no player gets for nothing what costs money: until the
 store's own purchases are in, its shop says that the store did not answer, and only gold buys there.
 
+The shop's desk (`ShopDesk`) is ready for a phone's own store (`IAppStore`). It hands out what a
+player paid for once, notes that, and only then tells the store, so a payment that comes late, or
+that the phone stopped at, is never lost; it asks the store for the player's purchases whenever they
+come to the game; and it takes a product back that the store has not had for three days, as refunded.
+`ShopDeskWalkTests` plays that against a store in memory that behaves as Google Play does.
+
 ### On an Android phone
 
 `tools/build-android.sh` builds the development APK through the Unity CLI, with the editor

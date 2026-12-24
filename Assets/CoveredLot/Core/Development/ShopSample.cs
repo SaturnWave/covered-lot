@@ -42,6 +42,9 @@ namespace CoveredLot.Core.Development
         /// <summary>The slip when the store did not say what the player has bought.</summary>
         StoreSilent,
 
+        /// <summary>The slip after the player chose at the store to pay later.</summary>
+        PaidLater,
+
         /// <summary>A skin looked at whose price the player's gold does not reach.</summary>
         Skin,
 

@@ -15,12 +15,20 @@ namespace CoveredLot.Core.Shop
     /// <list type="bullet">
     /// <item><description>The store is asked for its prices when the shop is opened, and again only while it has not answered.</description></item>
     /// <item><description>One thing at a time is asked of the store's own window (<see cref="IsAtTheStore"/>).</description></item>
+    /// <item><description>What the store has of the player's, the phone goes by whenever they come to the game (<see cref="LookAtTheStore"/>).</description></item>
     /// <item><description>With money purchases off the store is asked nothing at all.</description></item>
     /// <item><description>The Daily Lot's grounds stand in the shop beside the skins, but are never sold: days solved bring them.</description></item>
     /// </list>
     /// </summary>
     public sealed class ShopDesk
     {
+        /// <summary>
+        /// How long, in seconds, a product of the player's must be missing from the store's answers before it is taken back as
+        /// refunded: three days. An answer can lack one that nobody refunded, while the phone's store has lost what it knew or
+        /// is in another account.
+        /// </summary>
+        private const long RefundedOnceMissingFor = 3 * 24 * 60 * 60;
+
         private static readonly ReadOnlyArray<LotSkin> ShopOrder = ReadOnlyArray.Of(
             LotSkin.Concrete, LotSkin.Slate, LotSkin.Asphalt, LotSkin.Sandstone, LotSkin.Brick);
 
@@ -63,6 +71,9 @@ namespace CoveredLot.Core.Shop
 
         /// <summary>Whether the player is in the store's own window, or the desk waits for it to say what they have bought.</summary>
         public bool IsAtTheStore { get; private set; }
+
+        /// <summary>What the player has bought for good and still has: the starter pack, Remove Ads, both or neither.</summary>
+        public ReadOnlyArray<StoreProduct> BoughtForGood => ReadOnlyArray.CopyOf(StoreProducts.Lasting.Where(IsTheirs).ToList());
 
         /// <summary>Whether the starter pack waits in the shop and the player has not seen it there.</summary>
         /// <param name="isOpen">Whether the player has won the level that opens it.</param>
@@ -155,22 +166,21 @@ namespace CoveredLot.Core.Shop
             }
         }
 
-        /// <summary>Lets the player buy the product in the store's window, and keeps what it brings.</summary>
+        /// <summary>Lets the player buy the product in the store's window, and hands them what it brings.</summary>
         /// <param name="product">One that is on sale.</param>
         /// <param name="ended">Told once the player is back, with the product or without it.</param>
-        public void Buy(StoreProduct product, Action ended)
+        public void Buy(StoreProduct product, Action<PurchaseEnd> ended)
         {
             IsAtTheStore = true;
             _store.Buy(product, end =>
             {
                 IsAtTheStore = false;
-                if (end == PurchaseEnd.Bought)
+                if (end is PurchaseEnd.Bought bought)
                 {
-                    Keep(BookWith(product).WithSpending(_book.Spending.WithBought(product, _now())));
-                    TakeTheGoldOf(product);
+                    HandOutOnce(bought.Purchase);
                 }
 
-                ended();
+                ended(end);
             });
         }
 
@@ -178,26 +188,42 @@ namespace CoveredLot.Core.Shop
         /// Asks the store what the player has bought before, and keeps what was not on this phone. The starter pack brings its
         /// skin back, and no gold: that was granted once.
         /// </summary>
-        /// <param name="answered">Told how many products came back; None when the store did not answer.</param>
+        /// <param name="answered">Told how many purchases came to this phone; None when the store did not answer.</param>
         public void Restore(Action<Option<int>> answered)
         {
             IsAtTheStore = true;
             _store.AskForPurchases(purchases =>
             {
                 IsAtTheStore = false;
-                if (!purchases.TryGet(out ReadOnlyArray<StoreProduct> bought))
+                answered(purchases.TryGet(out ReadOnlyArray<StorePurchase> all) ? Option.Some(GoBy(all)) : Option.None<int>());
+            });
+        }
+
+        /// <summary>
+        /// Goes by what the store has of the player's while nobody waits for it: when the game starts, when the player comes
+        /// back to it, and from then on whenever the store has news. So a payment that came through late, or that the phone
+        /// stopped at, still brings what it paid for, and what was refunded goes. A store that does not answer changes nothing.
+        /// </summary>
+        public void LookAtTheStore()
+        {
+            if (_purchases == MoneyPurchases.Off)
+            {
+                return;
+            }
+
+            _store.HasNews = LookAtTheStore;
+            _store.AskForPurchases(purchases =>
+            {
+                ShopBook before = _book;
+                if (purchases.TryGet(out ReadOnlyArray<StorePurchase> all))
                 {
-                    answered(Option.None<int>());
-                    return;
+                    GoBy(all);
                 }
 
-                StoreProduct[] missing = bought.Where(product => !IsKept(product)).ToArray();
-                foreach (StoreProduct product in missing)
+                if (!ReferenceEquals(before, _book))
                 {
-                    Keep(BookWith(product).WithSpending(_book.Spending.WithRestored(product)));
+                    Changed();
                 }
-
-                answered(Option.Some(missing.Length));
             });
         }
 
@@ -240,16 +266,117 @@ namespace CoveredLot.Core.Shop
             : DailyReward.Of(skin).HasValue ? SkinHold.ForDays
             : SkinHold.ForGold;
 
-        /// <summary>Whether the product that lasts is on this phone already.</summary>
-        private bool IsKept(StoreProduct product) => product switch
+        /// <summary>
+        /// Goes by all that the store has of the player's: what this phone lacks comes to it, and what lasts and has been missing
+        /// at the store for long enough goes. How many of the purchases the phone lacked.
+        /// </summary>
+        private int GoBy(ReadOnlyArray<StorePurchase> all)
+        {
+            int lacked = 0;
+            foreach (StorePurchase purchase in all)
+            {
+                if (TakeIn(purchase))
+                {
+                    lacked++;
+                }
+            }
+
+            foreach (StoreProduct product in StoreProducts.Lasting)
+            {
+                if (IsTheirs(product))
+                {
+                    NoteWhetherMissing(product, !all.Any(purchase => purchase.Product == product && purchase.State != PurchaseState.ToBePaid));
+                }
+            }
+
+            return lacked;
+        }
+
+        /// <summary>Lets the purchase come to this phone as far as it has come at the store, and tells whether the phone lacked it.</summary>
+        private bool TakeIn(StorePurchase purchase) => purchase.State switch
+        {
+            PurchaseState.ToBePaid => false,
+            PurchaseState.Paid => HandOutOnce(purchase),
+            PurchaseState.Settled => BringBack(purchase.Product),
+            _ => throw new ArgumentOutOfRangeException(nameof(purchase), purchase.State, "A purchase is to be paid, paid or settled."),
+        };
+
+        /// <summary>
+        /// Hands the player what they have paid for, unless this phone did so before, and says so to the store either way: it
+        /// has not heard of it yet. The gold goes first: a phone that stops between the two hands it out once more, and never
+        /// takes a payment for nothing. Tells whether the player had it not before.
+        /// </summary>
+        private bool HandOutOnce(StorePurchase purchase)
+        {
+            bool isNew = !_book.Notes.HasHandedOut(purchase.Id);
+            if (isNew)
+            {
+                TakeTheGoldOf(purchase.Product);
+                Keep(BookWith(purchase.Product).WithSpending(SpendingWithBought(purchase.Product)).WithNotes(_book.Notes.WithHandedOut(purchase)));
+            }
+
+            _store.Settle(purchase);
+            return isNew;
+        }
+
+        /// <summary>What the player has spent once they have paid for the product. One that lasts can be paid for again only after a refund, which this phone may not have seen.</summary>
+        private Spending SpendingWithBought(StoreProduct product) =>
+            (IsTheirs(product) ? _book.Spending.WithRefunded(product) : _book.Spending).WithBought(product, _now());
+
+        /// <summary>A product that lasts, bought before, is on this phone too from now on. Whether it was not yet.</summary>
+        private bool BringBack(StoreProduct product)
+        {
+            if (!StoreProducts.Lasting.Contains(product) || IsTheirs(product))
+            {
+                return false;
+            }
+
+            Keep(BookWith(product).WithSpending(_book.Spending.WithRestored(product)));
+            return true;
+        }
+
+        /// <summary>
+        /// The store's answer has the player's product that lasts, or lacks it: once it has been missing for long enough, it is
+        /// theirs no more. A clock that was set back since counts from the start.
+        /// </summary>
+        private void NoteWhetherMissing(StoreProduct product, bool isMissing)
+        {
+            UtcInstant now = _now();
+            bool isNoted = _book.Notes.MissingSince(product).TryGet(out UtcInstant since);
+            if (!isMissing)
+            {
+                KeepIfNew(isNoted ? _book.WithNotes(_book.Notes.WithoutMissing(product)) : _book);
+            }
+            else if (!isNoted || now.UnixSeconds < since.UnixSeconds)
+            {
+                Keep(_book.WithNotes(_book.Notes.WithMissing(product, now)));
+            }
+            else if (now.UnixSeconds - since.UnixSeconds >= RefundedOnceMissingFor)
+            {
+                Keep(BookWithout(product));
+            }
+        }
+
+        /// <summary>Whether the product is one that lasts and is the player's.</summary>
+        private bool IsTheirs(StoreProduct product) => product switch
         {
             StoreProduct.StarterPack => _book.StarterPack == StarterPackMark.Bought,
             StoreProduct.RemoveAds => _book.Spending.Ads == AdEntitlement.AdsRemoved,
-            _ => throw new ArgumentOutOfRangeException(nameof(product), product, "The store knows only of the products that last."),
+            _ => false,
         };
 
         /// <summary>The book with what the product brings besides gold and the ads' end: the starter pack, whose skin is the player's with it.</summary>
         private ShopBook BookWith(StoreProduct product) => product == StoreProduct.StarterPack ? _book.WithStarterPack(StarterPackMark.Bought) : _book;
+
+        /// <summary>
+        /// The book once the product that lasts was refunded. The gold the starter pack brought stays: the phone cannot tell a
+        /// refund from a store in another account, which would bring the pack back without it.
+        /// </summary>
+        private ShopBook BookWithout(StoreProduct product)
+        {
+            ShopBook book = _book.WithSpending(_book.Spending.WithRefunded(product)).WithNotes(_book.Notes.WithoutMissing(product));
+            return product == StoreProduct.StarterPack ? book.WithoutStarterPack() : book;
+        }
 
         /// <summary>Hands on the gold the product brings, if it brings any.</summary>
         private void TakeTheGoldOf(StoreProduct product)

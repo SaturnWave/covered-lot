@@ -101,7 +101,8 @@ namespace CoveredLot.Core.Tests
         [InlineData(ShopSample.Restored, "RESTORE PURCHASES/Your purchases+are back./", "Back Main BACK")]
         [InlineData(ShopSample.NothingMissing, "RESTORE PURCHASES/You have all+your purchases./", "Back Main BACK")]
         [InlineData(ShopSample.StoreSilent, "RESTORE PURCHASES/The store did+not answer./", "TryAgain Main TRY AGAIN, Back Plain BACK")]
-        public void The_slip_says_what_came_of_restoring_the_purchases(ShopSample sample, string says, string plates)
+        [InlineData(ShopSample.PaidLater, "NOT PAID YET/It is yours+once it is paid./", "Back Main BACK")]
+        public void The_slip_says_what_came_of_the_player_s_purchases(ShopSample sample, string says, string plates)
         {
             Assert.True(ShopOf(sample).Slip.TryGet(out SlipPicture? slip));
 

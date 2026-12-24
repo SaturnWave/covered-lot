@@ -280,7 +280,7 @@ namespace CoveredLot.Core.Tests
             var shop = new ShopDesk(new MemoryShopBooks(), new ScriptedStore(), MoneyPurchases.On, Now);
             foreach (StoreProduct product in products)
             {
-                shop.Buy(product, () => { });
+                shop.Buy(product, _ => { });
             }
 
             return shop.Spending;

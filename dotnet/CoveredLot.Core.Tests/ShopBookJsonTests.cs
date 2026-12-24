@@ -11,8 +11,9 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// What the phone keeps of the shop (ShopBookJson), format 1: a book of each kind is written and read back to the same
     /// text, the text's members are the ones the class names, and a text with anything else in it is no book, at the path of
-    /// its fault. A book never has a skin in use that is not the player's, nor a prize that is none of their grounds. A book
-    /// from before there were grounds reads as one without any.
+    /// its fault. A book never has a skin in use that is not the player's, nor a prize that is none of their grounds, nor
+    /// misses at the store what is not theirs. A book from before there were grounds or notes on the store reads as one without
+    /// any.
     /// </summary>
     public sealed class ShopBookJsonTests
     {
@@ -38,6 +39,10 @@ namespace CoveredLot.Core.Tests
         [InlineData("\"skins\":[],\"skinInUse\":\"slate\",\"starterPack\":\"bought\",\"adsRemoved\":false,\"adsRemovedBySpend\":true,\"spentCents\":698,\"lastPurchase\":1798022400}")]
         [InlineData("\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"spentCents\":499}")]
         [InlineData("\"skins\":[],\"skinInUse\":\"cobble\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"spentCents\":499,\"lastPurchase\":1798022400,\"grounds\":[\"cobble\",\"timber\"],\"prize\":\"timber\"}")]
+        [InlineData("\"skins\":[],\"skinInUse\":\"slate\",\"starterPack\":\"bought\",\"adsRemoved\":false,\"spentCents\":199,\"lastPurchase\":1798022400,\"handedOut\":[\"a1b2\"]}")]
+        [InlineData("\"skins\":[],\"skinInUse\":\"slate\",\"starterPack\":\"bought\",\"adsRemoved\":false,\"spentCents\":199,\"lastPurchase\":1798022400,\"handedOut\":[\"a1b2\",\"c3 d4\"],\"starterPackMissingSince\":1798022500}")]
+        [InlineData("\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"spentCents\":499,\"removeAdsMissingSince\":0}")]
+        [InlineData("\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"spentCents\":597,\"lastPurchase\":1798022400,\"handedOut\":[\"3\",\"2\",\"1\"]}")]
         public void A_kept_book_reads_back_to_the_same_text(string members)
         {
             ShopBook book = Assert.IsType<FileLoadResult<ShopBook>.Loaded>(ShopBookJson.Read(Head + members)).Value;
@@ -85,6 +90,17 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Option.Some(new UtcInstant(1_798_022_400)), spending.LastPurchase);
         }
 
+        [Fact]
+        public void A_read_book_holds_what_the_phone_noted_of_the_store()
+        {
+            const string Text = Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"bought\",\"adsRemoved\":true,\"handedOut\":[\"b\",\"a\"],\"removeAdsMissingSince\":1798022400}";
+
+            StoreNotes notes = Assert.IsType<FileLoadResult<ShopBook>.Loaded>(ShopBookJson.Read(Text)).Value.Notes;
+
+            Assert.Equal(new[] { "b", "a" }, notes.HandedOut.Select(purchase => purchase.Text));
+            Assert.Equal((Option.None<UtcInstant>(), Option.Some(new UtcInstant(1_798_022_400))), (notes.StarterPackMissingSince, notes.RemoveAdsMissingSince));
+        }
+
         [Theory]
         [InlineData("?", "$")]
         [InlineData("[]", "$")]
@@ -117,6 +133,16 @@ namespace CoveredLot.Core.Tests
         [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"prize\":\"cobble\"}", "$.prize")]
         [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"grounds\":[\"cobble\"],\"prize\":\"timber\"}", "$.prize")]
         [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"grounds\":[\"cobble\"],\"prize\":\"gravel\"}", "$.prize")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"handedOut\":[]}", "$.handedOut")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"handedOut\":\"a1b2\"}", "$.handedOut")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"handedOut\":[\"\"]}", "$.handedOut")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"handedOut\":[7]}", "$.handedOut")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"handedOut\":[\"a1b2\",\"a1b2\"]}", "$.handedOut")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"handedOut\":[\"p01\",\"p02\",\"p03\",\"p04\",\"p05\",\"p06\",\"p07\",\"p08\",\"p09\",\"p10\",\"p11\",\"p12\",\"p13\",\"p14\",\"p15\",\"p16\",\"p17\",\"p18\",\"p19\",\"p20\",\"p21\"]}", "$.handedOut")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"starterPackMissingSince\":1798022400}", "$.starterPackMissingSince")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"slate\",\"starterPack\":\"bought\",\"adsRemoved\":false,\"spentCents\":199,\"lastPurchase\":1798022400,\"starterPackMissingSince\":-1}", "$.starterPackMissingSince")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"slate\",\"starterPack\":\"bought\",\"adsRemoved\":false,\"spentCents\":199,\"lastPurchase\":1798022400,\"removeAdsMissingSince\":1798022400}", "$.removeAdsMissingSince")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"spentCents\":499,\"removeAdsMissingSince\":\"1798022400\"}", "$.removeAdsMissingSince")]
         public void A_text_with_a_fault_is_no_book_and_names_its_place(string text, string path)
         {
             FileLoadResult<ShopBook>.Invalid invalid = Assert.IsType<FileLoadResult<ShopBook>.Invalid>(ShopBookJson.Read(text));

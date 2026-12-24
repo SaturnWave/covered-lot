@@ -10,16 +10,17 @@ namespace CoveredLot.Client
     /// </summary>
     internal sealed class OfflineStore : IAppStore
     {
-        private OfflineStore()
-        {
-        }
-
-        public static OfflineStore Instance { get; } = new();
+        /// <summary>It never has any.</summary>
+        public Action HasNews { get; set; } = () => { };
 
         public void AskForPrices(Action<Option<StorePrices>> answered) => answered(Option.None<StorePrices>());
 
-        public void Buy(StoreProduct product, Action<PurchaseEnd> ended) => ended(PurchaseEnd.NotBought);
+        public void Buy(StoreProduct product, Action<PurchaseEnd> ended) => ended(new PurchaseEnd.NotBought());
 
-        public void AskForPurchases(Action<Option<ReadOnlyArray<StoreProduct>>> answered) => answered(Option.None<ReadOnlyArray<StoreProduct>>());
+        public void AskForPurchases(Action<Option<ReadOnlyArray<StorePurchase>>> answered) => answered(Option.None<ReadOnlyArray<StorePurchase>>());
+
+        public void Settle(StorePurchase purchase)
+        {
+        }
     }
 }

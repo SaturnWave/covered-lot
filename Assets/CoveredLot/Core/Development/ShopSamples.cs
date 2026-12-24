@@ -69,6 +69,9 @@ namespace CoveredLot.Core.Development
                 case ShopSample.AtTheStore:
                     navigator.Buy(StoreProduct.StarterPack);
                     break;
+                case ShopSample.PaidLater:
+                    navigator.Buy(StoreProduct.LargeGold);
+                    break;
                 case ShopSample.Restored or ShopSample.NothingMissing or ShopSample.StoreSilent:
                     navigator.RestorePurchases();
                     break;
@@ -130,12 +133,14 @@ namespace CoveredLot.Core.Development
             public void Write(ShopBook book) => _book = book;
         }
 
-        /// <summary>A store that gives the design's prices at once, and says of purchases what its sample is about; its own window never closes.</summary>
+        /// <summary>A store that gives the design's prices at once, and says of purchases what its sample is about; where the sample is not about one that is paid later, its own window never closes.</summary>
         private sealed class Store : IAppStore
         {
             private readonly ShopSample _sample;
 
             public Store(ShopSample sample) => _sample = sample;
+
+            public Action HasNews { get; set; } = () => { };
 
             public void AskForPrices(Action<Option<StorePrices>> answered)
             {
@@ -147,14 +152,22 @@ namespace CoveredLot.Core.Development
 
             public void Buy(StoreProduct product, Action<PurchaseEnd> ended)
             {
+                if (_sample == ShopSample.PaidLater)
+                {
+                    ended(new PurchaseEnd.PaidLater());
+                }
             }
 
-            public void AskForPurchases(Action<Option<ReadOnlyArray<StoreProduct>>> answered) => answered(_sample switch
+            public void AskForPurchases(Action<Option<ReadOnlyArray<StorePurchase>>> answered) => answered(_sample switch
             {
-                ShopSample.Restored => Option.Some(ReadOnlyArray.Of(StoreProduct.StarterPack)),
-                ShopSample.StoreSilent => Option.None<ReadOnlyArray<StoreProduct>>(),
-                _ => Option.Some(ReadOnlyArray.Empty<StoreProduct>()),
+                ShopSample.Restored => Option.Some(ReadOnlyArray.Of(new StorePurchase(StoreProduct.StarterPack, new PurchaseId("sample"), PurchaseState.Settled))),
+                ShopSample.StoreSilent => Option.None<ReadOnlyArray<StorePurchase>>(),
+                _ => Option.Some(ReadOnlyArray.Empty<StorePurchase>()),
             });
+
+            public void Settle(StorePurchase purchase)
+            {
+            }
         }
     }
 }

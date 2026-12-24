@@ -15,6 +15,12 @@ namespace CoveredLot.Core.Shop
         /// <summary>No currency splits its unit finer than this.</summary>
         private const int MostDecimals = 4;
 
+        /// <summary>A phone's store counts in millionths of a unit, whatever the currency.</summary>
+        private const int StoreDecimals = 6;
+
+        /// <summary>How many letters a currency's code has: "USD".</summary>
+        private const int CodeLength = 3;
+
         private static readonly char[] Digits = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9' };
 
         /// <param name="text">The price as the store writes it for this player: "$1.99", "1.299,00 TL".</param>
@@ -47,6 +53,23 @@ namespace CoveredLot.Core.Shop
         public Money Amount { get; }
 
         public int Decimals { get; }
+
+        /// <summary>
+        /// The price as a phone's store gives it. An amount finer than the currency's smallest part is rounded up. None for what
+        /// is no price: no words or nothing to pay, no currency's code, or more decimals than any currency has.
+        /// </summary>
+        /// <param name="text">The price as the store writes it for this player.</param>
+        /// <param name="millionths">The amount in millionths of the currency's unit: 1,990,000 for $1.99.</param>
+        /// <param name="currency">The currency's code, three capital letters.</param>
+        /// <param name="decimals">How many digits stand after the currency's decimal point.</param>
+        public static Option<StorePrice> FromTheStore(string text, long millionths, string currency, int decimals)
+        {
+            bool isAPrice = !string.IsNullOrWhiteSpace(text) && millionths > 0 && decimals >= 0 && decimals <= MostDecimals
+                && currency.Length == CodeLength && currency.All(letter => letter >= 'A' && letter <= 'Z');
+            return isAPrice
+                ? Option.Some(new StorePrice(text, new Money(new CurrencyCode(currency), Quotient(millionths, TenToThe(StoreDecimals - decimals))), decimals))
+                : Option.None<StorePrice>();
+        }
 
         /// <summary>
         /// Another amount of the same currency in this price's manner: "$6.97" beside "$1.99". A price that leaves the last

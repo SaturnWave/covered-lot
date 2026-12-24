@@ -68,6 +68,7 @@ namespace CoveredLot.Core.Tests
                     "Restored Back",
                     "NothingMissing Back",
                     "StoreSilent Back",
+                    "PaidLater Back",
                 },
                 slips);
         }

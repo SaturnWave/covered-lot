@@ -118,7 +118,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void Back_over_the_test_store_s_window_pays_nothing_and_Back_again_leaves_the_shop()
         {
-            var store = new TestStore();
+            var store = new TestStore(DailySamples.Noon);
             ScreenHost host = Show(InTheShopOf(store), PaperWindow.Phone, Option.Some(store));
             Press(host, ShownElements.WithClass(host.Shop, StyleNames.GoldPack)[0]);
             bool asked = store.Asks.HasValue;

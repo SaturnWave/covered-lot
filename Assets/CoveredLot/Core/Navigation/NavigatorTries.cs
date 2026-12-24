@@ -2,6 +2,7 @@ using System;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Leagues;
+using CoveredLot.Core.Shop;
 using PuzzleCore;
 using PuzzleCore.Rules;
 using SharedClient.Analytics;
@@ -100,8 +101,8 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The game is in front again, or has just started: what waits for the server is sent, home's ticket and the Daily Lot's
-        /// page turn over to today when a new day began meanwhile, and the league's page and the duels' ask for the server's
-        /// tables again, as the others have played on.
+        /// page turn over to today when a new day began meanwhile, the league's page and the duels' ask for the server's tables
+        /// again, as the others have played on, and the phone's store is asked for the player's purchases.
         /// </summary>
         public void ComesToTheFront()
         {
@@ -113,6 +114,11 @@ namespace CoveredLot.Core.Navigation
             if (OpenDuels.TryGet(out DuelDesk? duels))
             {
                 ComesToTheDuels(duels);
+            }
+
+            if (OpenShop.TryGet(out ShopDesk? shop))
+            {
+                shop.LookAtTheStore();
             }
         }
 

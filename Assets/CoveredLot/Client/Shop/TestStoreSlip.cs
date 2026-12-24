@@ -24,6 +24,16 @@ namespace CoveredLot.Client.Shop
         private void Show() => View.Show(
             _store.Asks.TryGet(out StoreProduct product) ? Option.Some(SlipPicture.OfTheTestStore(product)) : Option.None<SlipPicture>());
 
-        private void Answer(SlipAct act) => _store.Close(act == SlipAct.Buy ? PurchaseEnd.Bought : PurchaseEnd.NotBought);
+        private void Answer(SlipAct act)
+        {
+            if (act == SlipAct.Buy)
+            {
+                _store.Sell();
+            }
+            else
+            {
+                _store.Leave();
+            }
+        }
     }
 }

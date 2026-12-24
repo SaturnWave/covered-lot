@@ -269,13 +269,14 @@ namespace CoveredLot.Core.Pictures
             _ => throw new ArgumentOutOfRangeException(nameof(block), block, "There is no slip for this step."),
         };
 
-        /// <summary>What came of restoring the purchases; None while the shop's page says nothing over itself.</summary>
+        /// <summary>What came of the player's purchases; None while the shop's page says nothing over itself.</summary>
         internal static Option<SlipPicture> Of(ShopNotice notice) => notice switch
         {
             ShopNotice.None or ShopNotice.AtTheStore => Option.None<SlipPicture>(),
             ShopNotice.Restored => Option.Some(Restoring(Copy.RestoredTop, Copy.RestoredBottom, OnlyBack)),
             ShopNotice.NothingMissing => Option.Some(Restoring(Copy.NothingMissingTop, Copy.NothingMissingBottom, OnlyBack)),
             ShopNotice.StoreSilent => Option.Some(Restoring(Copy.StoreSilentTop, Copy.StoreSilentBottom, TryAgain, Back)),
+            ShopNotice.PaidLater => Option.Some(OfPurchases(Copy.NotPaidYet, Copy.PaidLaterTop, Copy.PaidLaterBottom, OnlyBack)),
             _ => throw new ArgumentOutOfRangeException(nameof(notice), notice, "There is no slip for this notice."),
         };
 
@@ -293,8 +294,10 @@ namespace CoveredLot.Core.Pictures
             throw new ArgumentException("A slip has a plate that changes nothing.", nameof(plates));
         }
 
-        private static SlipPicture Restoring(string start, string end, params SlipPlate[] plates) =>
-            new(Copy.RestorePurchases, ReadOnlyArray.Of(start, end), ReadOnlyArray.Empty<string>(), ReadOnlyArray.CopyOf(plates));
+        private static SlipPicture Restoring(string start, string end, params SlipPlate[] plates) => OfPurchases(Copy.RestorePurchases, start, end, plates);
+
+        private static SlipPicture OfPurchases(string heading, string start, string end, params SlipPlate[] plates) =>
+            new(heading, ReadOnlyArray.Of(start, end), ReadOnlyArray.Empty<string>(), ReadOnlyArray.CopyOf(plates));
 
         /// <summary>No answer came to what needs the internet: "Today's lot needs" "the internet."</summary>
         private static SlipPicture WithoutTheInternet(string needs) => new(

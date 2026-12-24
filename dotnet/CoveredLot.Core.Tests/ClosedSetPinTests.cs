@@ -37,7 +37,7 @@ namespace CoveredLot.Core.Tests
     /// engine's of which grow only at the end, and Core's own TileMark, Refusal, DailyRefusal, DailyEnd, DailyMark,
     /// DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook, LeagueKind, LeagueBand,
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay, DuelEndedAct,
-    /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseEnd, StarterPackMark, StarterPackOffer, SkinHold,
+    /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseState, StarterPackMark, StarterPackOffer, SkinHold,
     /// ShopNotice, Swatch, SlotKind, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
     /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, ParPathFailure, SlideBy, Motion, SoundSwitch,
     /// MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result
@@ -531,9 +531,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void ShopNotice_has_exactly_the_values_None_AtTheStore_Restored_NothingMissing_and_StoreSilent()
+        public void ShopNotice_has_exactly_the_values_None_AtTheStore_Restored_NothingMissing_StoreSilent_and_PaidLater()
         {
-            AssertValues<ShopNotice>("None", "AtTheStore", "Restored", "NothingMissing", "StoreSilent");
+            AssertValues<ShopNotice>("None", "AtTheStore", "Restored", "NothingMissing", "StoreSilent", "PaidLater");
         }
 
         /// <summary>The skins, in the shop's order.</summary>
@@ -556,9 +556,17 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void PurchaseEnd_has_exactly_the_values_Bought_and_NotBought()
+        public void PurchaseState_has_exactly_the_values_ToBePaid_Paid_and_Settled()
         {
-            AssertValues<PurchaseEnd>("Bought", "NotBought");
+            AssertValues<PurchaseState>("ToBePaid", "Paid", "Settled");
+        }
+
+        /// <summary>Whoever stands for a phone's store makes the cases, so only they are pinned, not who makes them.</summary>
+        [Fact]
+        public void PurchaseEnd_is_closed_with_exactly_the_cases_Bought_NotBought_PaidLater_and_TheirsAlready()
+        {
+            AssertEngineCases(typeof(PurchaseEnd), "Bought", "NotBought", "PaidLater", "TheirsAlready");
+            Assert.All(typeof(PurchaseEnd).GetConstructors(AnyInstanceConstructor), constructor => Assert.True(constructor.IsPrivate));
         }
 
         [Fact]
@@ -767,12 +775,12 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void ShopSample_has_exactly_these_twenty_four_values()
+        public void ShopSample_has_exactly_these_twenty_five_values()
         {
             AssertValues<ShopSample>(
                 "Page", "BeforeTheStarterPack", "PackBought", "AdsRemoved", "Owned", "MoneyOff", "MoneyOffWithFiveSkins", "Asking", "NoAnswer", "AtTheStore",
-                "Restored", "NothingMissing", "StoreSilent", "Skin", "SkinInReach", "SkinWithMoneyOff", "SkinGot", "Ground", "GroundOfAHundred", "GroundOfAYear",
-                "GroundEarned", "GroundOfAMonthEarned", "GroundOfAYearEarned", "GroundInUse");
+                "Restored", "NothingMissing", "StoreSilent", "PaidLater", "Skin", "SkinInReach", "SkinWithMoneyOff", "SkinGot", "Ground", "GroundOfAHundred",
+                "GroundOfAYear", "GroundEarned", "GroundOfAMonthEarned", "GroundOfAYearEarned", "GroundInUse");
         }
 
         [Fact]

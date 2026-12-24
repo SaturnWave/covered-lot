@@ -11,8 +11,9 @@ namespace CoveredLot.Core.Navigation
     /// A skin that gold buys is looked at on a page of its own first (<see cref="ChooseSkin"/>), where the player gets it
     /// (<see cref="GetSkin"/>); one of the player's own is put in use at once. A ground of the Daily Lot is looked at whether
     /// it is the player's or not (<see cref="LookAtGround"/>): its page counts the days. What costs money is bought in the
-    /// store's own window (<see cref="Buy"/>), while the page waits (<see cref="ShopNotice.AtTheStore"/>). The desk knows what
-    /// the player has (<see cref="ShopDesk"/>), and the gold is the save's.
+    /// store's own window (<see cref="Buy"/>), while the page waits (<see cref="ShopNotice.AtTheStore"/>). What the store has of
+    /// the player's comes to the phone by itself too, whenever they come to the game (<see cref="ComesToTheFront"/>). The desk
+    /// knows what the player has (<see cref="ShopDesk"/>), and the gold is the save's.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -123,7 +124,7 @@ namespace CoveredLot.Core.Navigation
             if (Screen is AppScreen.Shop { Notice: ShopNotice.None } shop && shop.Page.Sells(product) && _shop.TryGet(out ShopDesk? desk))
             {
                 Show(new AppScreen.Shop(shop.Page, ShopNotice.AtTheStore), EndedBy.Quit);
-                desk.Buy(product, () => ShowWhatChanged(desk, ShopNotice.None));
+                desk.Buy(product, end => ComesFromTheStore(desk, end));
             }
         }
 
@@ -194,6 +195,19 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
+        /// <summary>The store's window is closed. What the store does not sell because the player has it comes to this phone as RESTORE PURCHASES would bring it.</summary>
+        private void ComesFromTheStore(ShopDesk desk, PurchaseEnd end)
+        {
+            if (end is PurchaseEnd.TheirsAlready)
+            {
+                desk.Restore(restored => ShowWhatChanged(desk, NoticeOf(restored)));
+            }
+            else
+            {
+                ShowWhatChanged(desk, end is PurchaseEnd.PaidLater ? ShopNotice.PaidLater : ShopNotice.None);
+            }
+        }
+
         private static ShopNotice NoticeOf(Option<int> restored) =>
             !restored.TryGet(out int products) ? ShopNotice.StoreSilent
             : products > 0 ? ShopNotice.Restored
@@ -201,10 +215,13 @@ namespace CoveredLot.Core.Navigation
 
         private void Follow(ShopDesk desk)
         {
-            // The page says nothing over itself before the prices are there, so no notice is lost when they come.
-            desk.Changed = () => ShowWhatChanged(desk, ShopNotice.None);
+            desk.Changed = () => ShowWhatChanged(desk, NoticeThatStays);
             desk.GoldBought = GotGoldInTheShop;
         }
+
+        /// <summary>What the shop's page goes on saying over itself when the store tells something while nobody waits for it: all but that a purchase is not paid yet, as it may be now.</summary>
+        private ShopNotice NoticeThatStays =>
+            Screen is AppScreen.Shop { Notice: ShopNotice.Restored or ShopNotice.NothingMissing or ShopNotice.StoreSilent } shop ? shop.Notice : ShopNotice.None;
 
         /// <summary>The store's answer came, or the player is back from its window: what shows of the shop is made anew. On the shop's page this notice comes with it.</summary>
         private void ShowWhatChanged(ShopDesk desk, ShopNotice notice)

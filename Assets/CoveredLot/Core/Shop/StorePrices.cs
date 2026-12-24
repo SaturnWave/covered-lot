@@ -15,7 +15,7 @@ namespace CoveredLot.Core.Shop
         /// <param name="prices">A price for every product.</param>
         public StorePrices(IReadOnlyDictionary<StoreProduct, StorePrice> prices)
         {
-            foreach (StoreProduct product in ShopGold.Packs.Append(StoreProduct.StarterPack).Append(StoreProduct.RemoveAds))
+            foreach (StoreProduct product in StoreProducts.All)
             {
                 if (!prices.ContainsKey(product))
                 {
@@ -25,6 +25,14 @@ namespace CoveredLot.Core.Shop
 
             _prices = prices;
             _smallest = prices[ShopGold.Packs[0]];
+        }
+
+        /// <summary>The prices the store gave, if the shop can show them; None where a product has none, or they are not all in one currency.</summary>
+        public static Option<StorePrices> IfComplete(IReadOnlyDictionary<StoreProduct, StorePrice> prices)
+        {
+            bool isComplete = StoreProducts.All.All(prices.ContainsKey)
+                && StoreProducts.All.Select(product => prices[product].Amount.Currency).Distinct().Count() == 1;
+            return isComplete ? Option.Some(new StorePrices(prices)) : Option.None<StorePrices>();
         }
 
         public StorePrice Of(StoreProduct product) => _prices[product];

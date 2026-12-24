@@ -166,7 +166,7 @@ namespace CoveredLot.Client
         private Navigator TestNavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, Option<TestStore> testStore, Option<TestAds> testAds)
         {
             Desks desks = OnlineDesksIn(folder, playData)
-                .With(new ShopDesk(new FileShopBooks(folder), StoreOver(testStore), MoneyPurchases.On, PhoneClock.Now))
+                .With(ShopOver(testStore, folder))
                 .With(new LivesDesk(new FileLivesBooks(folder), PhoneClock.Now))
                 .With(new InsightDesk(new FileInsightBooks(folder)));
             if (testAds.TryGet(out TestAds? ads))
@@ -222,7 +222,7 @@ namespace CoveredLot.Client
         /// development build's alone, and none over a folder of the tests' or the bot's own.
         /// </summary>
         internal static Option<TestStore> TestStoreFor(BuildKind build) =>
-            build == BuildKind.Development && SaveFolderForTests is null ? Option.Some(new TestStore()) : Option.None<TestStore>();
+            build == BuildKind.Development && SaveFolderForTests is null ? Option.Some(new TestStore(PhoneClock.Now())) : Option.None<TestStore>();
 
         /// <summary>
         /// The ads between levels the owner tries until the game has an ad network's (P15 item 5): a development build's
@@ -231,7 +231,14 @@ namespace CoveredLot.Client
         internal static Option<TestAds> TestAdsFor(BuildKind build) =>
             build == BuildKind.Development && SaveFolderForTests is null ? Option.Some(new TestAds()) : Option.None<TestAds>();
 
-        private static IAppStore StoreOver(Option<TestStore> testStore) => testStore.TryGet(out TestStore? store) ? store : OfflineStore.Instance;
+        /// <summary>The shop over the book in the folder. A store that forgets what it sold once the game ends is told by that book.</summary>
+        private static ShopDesk ShopOver(Option<TestStore> testStore, string folder)
+        {
+            IAppStore store = testStore.TryGet(out TestStore? test) ? test : new OfflineStore();
+            var shop = new ShopDesk(new FileShopBooks(folder), store, MoneyPurchases.On, PhoneClock.Now);
+            test?.SoldBefore(shop.BoughtForGood);
+            return shop;
+        }
 
         /// <summary>
         /// EngineSmokeTest on the device (P11): a development build replays the engine's golden records once at start, on

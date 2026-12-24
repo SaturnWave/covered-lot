@@ -20,7 +20,8 @@ namespace CoveredLot.Core.Tests
     /// The shop's way through the game's screens (NavigatorShop) and what its desk keeps (ShopDesk), against a store in
     /// memory. Home's gold plate opens the shop, whose page follows the store's answers. A skin that gold buys is looked at on
     /// its own page, where the player gets it; one of their own is put in use at once. A purchase happens in the store's
-    /// window, and what it brings stays, wherever the player went meanwhile. Gold comes and goes in one step with its event.
+    /// window, and what it brings stays, wherever the player went meanwhile. What the store has of theirs besides comes when
+    /// they come to the game. Gold comes and goes in one step with its event.
     /// </summary>
     public sealed class NavigatorShopTests
     {
@@ -292,7 +293,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_purchase_that_the_player_breaks_off_changes_nothing()
         {
-            _store.End = PurchaseEnd.NotBought;
+            _store.Ends = _ => new PurchaseEnd.NotBought();
             _navigator.ShowShop();
 
             _navigator.Buy(StoreProduct.HugeGold);
@@ -373,7 +374,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void Restored_purchases_come_back_without_the_starter_pack_s_gold()
         {
-            _store.Purchases = ReadOnlyArray.Of(StoreProduct.StarterPack, StoreProduct.RemoveAds);
+            _store.Purchases = ScriptedStore.BoughtBefore(StoreProduct.StarterPack, StoreProduct.RemoveAds);
             _navigator.ShowShop();
 
             _navigator.RestorePurchases();
@@ -403,6 +404,87 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(ShopNotice.NothingMissing, Assert.IsType<AppScreen.Shop>(_navigator.Screen).Notice);
             Assert.Equal(new[] { "prices", "purchases", "purchases" }, _store.Asked);
+        }
+
+        [Fact]
+        public void What_the_player_pays_for_later_is_said_on_a_slip_and_comes_once_it_is_paid()
+        {
+            _navigator.ComesToTheFront();
+            _store.Ends = _ => new PurchaseEnd.PaidLater();
+            _navigator.ShowShop();
+            _navigator.Buy(StoreProduct.LargeGold);
+            Assert.Equal((ShopNotice.PaidLater, 2450), (Assert.IsType<AppScreen.Shop>(_navigator.Screen).Notice, _navigator.Gold.Value));
+            _changes = 0;
+
+            _store.Purchases = ReadOnlyArray.Of(ScriptedStore.Paid(StoreProduct.LargeGold, "a"));
+            _store.HasNews();
+
+            Assert.Equal((ShopNotice.None, 6050, 1), (Assert.IsType<AppScreen.Shop>(_navigator.Screen).Notice, PageOn(_navigator).Gold.Value, _changes));
+            Assert.Equal(new[] { "gold Purchase 3600 to 6050" }, _told.Told);
+            Assert.Equal(6050, SavedGold);
+        }
+
+        [Fact]
+        public void The_slip_of_a_purchase_to_be_paid_later_is_put_away_by_its_plate()
+        {
+            _store.Ends = _ => new PurchaseEnd.PaidLater();
+            _navigator.ShowShop();
+            _navigator.Buy(StoreProduct.LargeGold);
+
+            _navigator.CloseShopNotice();
+
+            Assert.Equal(ShopNotice.None, Assert.IsType<AppScreen.Shop>(_navigator.Screen).Notice);
+        }
+
+        [Fact]
+        public void What_the_store_does_not_sell_again_comes_back_as_a_restored_purchase()
+        {
+            _store.Ends = _ => new PurchaseEnd.TheirsAlready();
+            _store.Purchases = ScriptedStore.BoughtBefore(StoreProduct.StarterPack);
+            _navigator.ShowShop();
+
+            _navigator.Buy(StoreProduct.StarterPack);
+
+            Assert.Equal(ShopNotice.Restored, Assert.IsType<AppScreen.Shop>(_navigator.Screen).Notice);
+            Assert.Equal((StarterPackOffer.None, 2450), (PageOn(_navigator).StarterPack, PageOn(_navigator).Gold.Value));
+            Assert.Equal(new[] { "prices", "buy StarterPack", "purchases" }, _store.Asked);
+        }
+
+        [Fact]
+        public void The_store_is_looked_at_whenever_the_player_comes_to_the_game_and_what_it_has_shows_on_home_s_plate()
+        {
+            _navigator.ComesToTheFront();
+            _store.Purchases = ReadOnlyArray.Of(ScriptedStore.Paid(StoreProduct.SmallGold, "a"));
+            _changes = 0;
+
+            _navigator.ComesToTheFront();
+
+            Assert.Equal((3050, 1), (PlateOf(_navigator).Gold.Value, _changes));
+            Assert.Equal(new[] { "purchases", "purchases" }, _store.Asked);
+            Assert.Equal(new[] { "a" }, _store.Settled);
+        }
+
+        [Fact]
+        public void For_a_tester_the_store_is_never_looked_at()
+        {
+            Navigator tester = StartedAs(TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(21)));
+
+            tester.ComesToTheFront();
+
+            Assert.Empty(_store.Asked);
+        }
+
+        [Fact]
+        public void A_slip_that_the_player_has_not_put_away_stays_when_the_store_has_news()
+        {
+            _navigator.ComesToTheFront();
+            _navigator.ShowShop();
+            _navigator.RestorePurchases();
+            _store.Purchases = ReadOnlyArray.Of(ScriptedStore.Paid(StoreProduct.SmallGold, "a"));
+
+            _store.HasNews();
+
+            Assert.Equal((ShopNotice.NothingMissing, 3050), (Assert.IsType<AppScreen.Shop>(_navigator.Screen).Notice, PageOn(_navigator).Gold.Value));
         }
 
         [Fact]

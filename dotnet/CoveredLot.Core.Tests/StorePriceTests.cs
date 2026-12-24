@@ -12,7 +12,8 @@ namespace CoveredLot.Core.Tests
     /// What gold is worth in money (K24), written as the player's own store writes its prices (StorePrice, StorePrices): the
     /// sign, the point and the mark between the thousands are the price's, and so is the number of decimals it shows. Where a
     /// price is not its amount in plain digits, the currency's code stands before the amount. The worth of a gold price is at
-    /// the smallest pack's rate, rounded up.
+    /// the smallest pack's rate, rounded up. What a phone's store gives counts as prices only when every product has one, in one
+    /// currency.
     /// </summary>
     public sealed class StorePriceTests
     {
@@ -68,6 +69,49 @@ namespace CoveredLot.Core.Tests
             Assert.Throws<ArgumentOutOfRangeException>(() => new StorePrice("$1.99", dollars, -1));
             Assert.Throws<ArgumentOutOfRangeException>(() => new StorePrice("$1.99", dollars, 5));
             Assert.Throws<ArgumentException>(() => new StorePrice("$1.99", dollars, 2).Written(new Money(new CurrencyCode("EUR"), 199)));
+        }
+
+        [Theory]
+        [InlineData("$1.99", 1_990_000, "USD", 2, 199)]
+        [InlineData("JPY 300", 300_000_000, "JPY", 0, 300)]
+        [InlineData("KWD 0.610", 610_000, "KWD", 3, 610)]
+        [InlineData("$1.99", 1_985_001, "USD", 2, 199)]
+        [InlineData("$0.01", 1, "USD", 2, 1)]
+        [InlineData("CLF 0.0001", 100, "CLF", 4, 1)]
+        public void The_store_s_millionths_become_the_currency_s_smallest_parts_rounded_up(string text, long millionths, string currency, int decimals, long amount)
+        {
+            Assert.True(StorePrice.FromTheStore(text, millionths, currency, decimals).TryGet(out StorePrice? price));
+
+            Assert.Equal((text, new Money(new CurrencyCode(currency), amount), decimals), (price.Text, price.Amount, price.Decimals));
+        }
+
+        [Theory]
+        [InlineData("", 1_990_000, "USD", 2)]
+        [InlineData(" ", 1_990_000, "USD", 2)]
+        [InlineData("free", 0, "USD", 2)]
+        [InlineData("$1.99", -1_990_000, "USD", 2)]
+        [InlineData("$1.99", 1_990_000, "", 2)]
+        [InlineData("$1.99", 1_990_000, "usd", 2)]
+        [InlineData("$1.99", 1_990_000, "US$", 2)]
+        [InlineData("$1.99", 1_990_000, "USDT", 2)]
+        [InlineData("$1.99", 1_990_000, "USD", -1)]
+        [InlineData("$1.99", 1_990_000, "USD", 5)]
+        public void What_is_no_price_of_a_currency_is_none(string text, long millionths, string currency, int decimals)
+        {
+            Assert.False(StorePrice.FromTheStore(text, millionths, currency, decimals).HasValue);
+        }
+
+        [Fact]
+        public void The_store_s_prices_count_only_when_every_product_has_one_in_one_currency()
+        {
+            Dictionary<StoreProduct, StorePrice> prices = Enum.GetValues<StoreProduct>().ToDictionary(product => product, product => ShopSamples.Prices.Of(product));
+            var euros = new Dictionary<StoreProduct, StorePrice>(prices) { [StoreProduct.HugeGold] = new StorePrice("19,99 EUR", new Money(new CurrencyCode("EUR"), 1999), 2) };
+            var fewer = new Dictionary<StoreProduct, StorePrice>(prices);
+            fewer.Remove(StoreProduct.RemoveAds);
+
+            Assert.True(StorePrices.IfComplete(prices).TryGet(out StorePrices? complete));
+            Assert.Equal("$4.99", complete.Of(StoreProduct.RemoveAds).Text);
+            Assert.All(new[] { euros, fewer, new Dictionary<StoreProduct, StorePrice>() }, some => Assert.False(StorePrices.IfComplete(some).HasValue));
         }
 
         [Theory]

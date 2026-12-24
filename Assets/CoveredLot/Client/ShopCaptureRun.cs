@@ -36,6 +36,7 @@ namespace CoveredLot.Client
             (ShopSample.MoneyOff, "shop-off"), (ShopSample.MoneyOffWithFiveSkins, "shop-off-five"),
             (ShopSample.Asking, "shop-asking"), (ShopSample.NoAnswer, "shop-offline"), (ShopSample.AtTheStore, "shop-at-the-store"),
             (ShopSample.Restored, "shop-restored"), (ShopSample.NothingMissing, "shop-nothing-missing"), (ShopSample.StoreSilent, "shop-store-silent"),
+            (ShopSample.PaidLater, "shop-paid-later"),
             (ShopSample.Skin, "shop-skin"), (ShopSample.SkinInReach, "shop-skin-reach"), (ShopSample.SkinWithMoneyOff, "shop-skin-off"), (ShopSample.SkinGot, "shop-skin-got"),
             (ShopSample.Ground, "shop-ground"), (ShopSample.GroundOfAHundred, "shop-ground-marble"), (ShopSample.GroundOfAYear, "shop-ground-brass"),
             (ShopSample.GroundEarned, "shop-earned"), (ShopSample.GroundOfAMonthEarned, "shop-earned-timber"), (ShopSample.GroundOfAYearEarned, "shop-earned-brass"),
@@ -92,7 +93,7 @@ namespace CoveredLot.Client
         /// <summary>A development build's store asking about the starter pack, on its slip over the shop.</summary>
         private static IEnumerator AtTheTestStore(UIDocument document, Shooter shot, string folder, Window window)
         {
-            var store = new TestStore();
+            var store = new TestStore(DailySamples.Noon);
             Navigator navigator = PlayerWith(DailySample.Solved, DuelSample.Page, ShopSamples.SaveOf(ShopSample.Page), ShopSamples.DeskOver(store), folder);
             ScreenHost host = Host(document, ScreenHost.ForCaptures(navigator, new GameOnlySharing(), Option.Some(store)), window);
             navigator.ShowShop();

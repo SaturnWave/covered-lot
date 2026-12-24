@@ -1,3 +1,4 @@
+using System;
 using PuzzleClient;
 using PuzzleCore;
 using PuzzleMeta;
@@ -37,6 +38,17 @@ namespace CoveredLot.Core.Shop
         /// <summary>A product the player bought before, nobody knows when, is back on this phone.</summary>
         internal Spending WithRestored(StoreProduct product) => With(product, LastPurchase);
 
+        /// <summary>
+        /// The player has their money for the product back. The ads come again unless Remove Ads is theirs still, or what they
+        /// have spent otherwise reaches its price (Q110, Q125).
+        /// </summary>
+        internal Spending WithRefunded(StoreProduct product)
+        {
+            var sum = new Money(Sum.Currency, Math.Max(0, Sum.MinorUnits - BasePrice.Of(product).MinorUnits));
+            bool hasRemoveAds = Ads == AdEntitlement.AdsRemoved && product != StoreProduct.RemoveAds;
+            return new Spending(sum, LastPurchase, AdsAt(sum, hasRemoveAds ? RemoveAdsPurchase.Owned : RemoveAdsPurchase.NotOwned));
+        }
+
         private Spending With(StoreProduct product, Option<UtcInstant> lastPurchase)
         {
             var sum = new Money(Sum.Currency, Sum.MinorUnits + BasePrice.Of(product).MinorUnits);
@@ -54,8 +66,11 @@ namespace CoveredLot.Core.Shop
                 return Ads;
             }
 
-            RemoveAdsPurchase purchase = product == StoreProduct.RemoveAds ? RemoveAdsPurchase.Owned : RemoveAdsPurchase.NotOwned;
-            return RemoveAds.EntitlementOf(new RemoveAdsState(purchase, netSpend: sum, price: BasePrice.Of(StoreProduct.RemoveAds)));
+            return AdsAt(sum, product == StoreProduct.RemoveAds ? RemoveAdsPurchase.Owned : RemoveAdsPurchase.NotOwned);
         }
+
+        /// <summary>Whether ads come to a player who has spent so much, by today's price of Remove Ads.</summary>
+        private static AdEntitlement AdsAt(Money sum, RemoveAdsPurchase purchase) =>
+            RemoveAds.EntitlementOf(new RemoveAdsState(purchase, netSpend: sum, price: BasePrice.Of(StoreProduct.RemoveAds)));
     }
 }

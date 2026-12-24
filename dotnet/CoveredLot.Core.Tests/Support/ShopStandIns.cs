@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Shop;
 using PuzzleCore;
@@ -12,9 +13,17 @@ namespace CoveredLot.Core.Tests.Support
     internal sealed class ScriptedStore : IAppStore
     {
         private readonly Queue<Action> _held = new();
+        private int _sales;
+
+        public ScriptedStore() => Ends = product => new PurchaseEnd.Bought(Paid(product, "sale " + ++_sales));
 
         /// <summary>What the game asked of it, in order: "prices", "buy SmallGold", "purchases".</summary>
         public List<string> Asked { get; } = new();
+
+        /// <summary>The names of the purchases it was told that the player has, in order.</summary>
+        public List<string> Settled { get; } = new();
+
+        public Action HasNews { get; set; } = () => { };
 
         /// <summary>Whether its answers wait for the test (<see cref="LetOneAnswerCome"/>).</summary>
         public bool HoldsAnswers { get; set; }
@@ -22,19 +31,27 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>Whether it answers nothing: no prices, and no word on what the player has bought.</summary>
         public bool IsSilent { get; set; }
 
-        /// <summary>How a purchase ends.</summary>
-        public PurchaseEnd End { get; set; } = PurchaseEnd.Bought;
+        /// <summary>How its window closes: the player pays, each time for a purchase of its own.</summary>
+        public Func<StoreProduct, PurchaseEnd> Ends { get; set; }
 
-        /// <summary>What the player has bought before, on another phone.</summary>
-        public ReadOnlyArray<StoreProduct> Purchases { get; set; } = ReadOnlyArray.Empty<StoreProduct>();
+        /// <summary>What it has of the player's.</summary>
+        public ReadOnlyArray<StorePurchase> Purchases { get; set; } = ReadOnlyArray.Empty<StorePurchase>();
+
+        /// <summary>What a player has bought for good before, on another phone.</summary>
+        public static ReadOnlyArray<StorePurchase> BoughtBefore(params StoreProduct[] products) =>
+            ReadOnlyArray.CopyOf(products.Select(product => new StorePurchase(product, new PurchaseId("before " + product), PurchaseState.Settled)).ToList());
+
+        public static StorePurchase Paid(StoreProduct product, string name) => new(product, new PurchaseId(name), PurchaseState.Paid);
 
         public void AskForPrices(Action<Option<StorePrices>> answered) =>
             Answer("prices", () => answered(IsSilent ? Option.None<StorePrices>() : Option.Some(ShopSamples.Prices)));
 
-        public void Buy(StoreProduct product, Action<PurchaseEnd> ended) => Answer("buy " + product, () => ended(End));
+        public void Buy(StoreProduct product, Action<PurchaseEnd> ended) => Answer("buy " + product, () => ended(Ends(product)));
 
-        public void AskForPurchases(Action<Option<ReadOnlyArray<StoreProduct>>> answered) =>
-            Answer("purchases", () => answered(IsSilent ? Option.None<ReadOnlyArray<StoreProduct>>() : Option.Some(Purchases)));
+        public void AskForPurchases(Action<Option<ReadOnlyArray<StorePurchase>>> answered) =>
+            Answer("purchases", () => answered(IsSilent ? Option.None<ReadOnlyArray<StorePurchase>>() : Option.Some(Purchases)));
+
+        public void Settle(StorePurchase purchase) => Settled.Add(purchase.Id.Text);
 
         public void LetOneAnswerCome() => _held.Dequeue()();
 

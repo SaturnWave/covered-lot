@@ -7,7 +7,7 @@ using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
-using PuzzleMeta;
+using SharedClient;
 using Xunit;
 using Xunit.Sdk;
 
@@ -15,12 +15,13 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The development build's app store (TestStore): it answers with the design's prices at once, asks about one purchase at a
-    /// time in place of a phone's own window, tells the game how it ended once the player closes that, and knows until the
-    /// game ends what it sold for good. Its slip names the product and its price, and says that no money is taken.
+    /// time in place of a phone's own window, and tells the game how it ended once the player closes that. It has what it sold
+    /// until it hears that the player has it, and what lasts until the game ends; what it sold before that the phone's book
+    /// tells it. Its slip names the product and its price, and says that no money is taken.
     /// </summary>
     public sealed class TestStoreTests
     {
-        private readonly TestStore _store = new();
+        private readonly TestStore _store = new(DailySamples.Noon);
         private readonly List<PurchaseEnd> _ends = new();
         private int _changes;
 
@@ -37,35 +38,65 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(0, _changes);
         }
 
-        [Theory]
-        [InlineData(PurchaseEnd.Bought)]
-        [InlineData(PurchaseEnd.NotBought)]
-        public void A_purchase_ends_as_the_player_closes_its_window(PurchaseEnd end)
+        [Fact]
+        public void A_purchase_ends_as_the_player_closes_its_window()
         {
             Assert.False(_store.Asks.HasValue);
             _store.Buy(StoreProduct.LargeGold, _ends.Add);
             Assert.Equal((Option.Some(StoreProduct.LargeGold), 1), (_store.Asks, _changes));
             Assert.Empty(_ends);
 
-            _store.Close(end);
+            _store.Leave();
             Assert.Equal((Option.None<StoreProduct>(), 2), (_store.Asks, _changes));
-            Assert.Equal(new[] { end }, _ends);
+            Assert.IsType<PurchaseEnd.NotBought>(Assert.Single(_ends));
 
-            _store.Close(PurchaseEnd.Bought);
-            Assert.Equal(2, _changes);
-            Assert.Single(_ends);
+            _store.Buy(StoreProduct.LargeGold, _ends.Add);
+            _store.Sell();
+            StorePurchase sale = Assert.IsType<PurchaseEnd.Bought>(_ends[^1]).Purchase;
+            Assert.Equal((StoreProduct.LargeGold, PurchaseState.Paid), (sale.Product, sale.State));
         }
 
         [Fact]
-        public void It_knows_what_it_sold_for_good()
+        public void While_its_window_is_closed_there_is_nothing_to_buy_or_to_leave()
+        {
+            _store.Sell();
+            _store.Leave();
+
+            Assert.Equal(0, _changes);
+            Assert.Empty(Sold());
+        }
+
+        [Fact]
+        public void It_has_what_it_sold_until_the_player_has_it_and_what_lasts_for_good()
         {
             Assert.Empty(Sold());
-            Sell(StoreProduct.SmallGold, PurchaseEnd.Bought);
-            Sell(StoreProduct.StarterPack, PurchaseEnd.NotBought);
-            Assert.Empty(Sold());
-            Sell(StoreProduct.RemoveAds, PurchaseEnd.Bought);
-            Sell(StoreProduct.StarterPack, PurchaseEnd.Bought);
-            Assert.Equal(new[] { StoreProduct.RemoveAds, StoreProduct.StarterPack }, Sold());
+            StorePurchase gold = Sell(StoreProduct.SmallGold);
+            StorePurchase removeAds = Sell(StoreProduct.RemoveAds);
+            Assert.Equal(new[] { "SmallGold Paid", "RemoveAds Paid" }, Sold());
+
+            _store.Settle(gold);
+            _store.Settle(removeAds);
+            _store.Settle(gold);
+
+            Assert.Equal(new[] { "RemoveAds Settled" }, Sold());
+        }
+
+        [Fact]
+        public void What_it_sold_for_good_before_the_game_was_closed_the_phone_tells_it()
+        {
+            _store.SoldBefore(ReadOnlyArray.Of(StoreProduct.StarterPack));
+
+            Assert.Equal(new[] { "StarterPack Settled" }, Sold());
+        }
+
+        [Fact]
+        public void No_two_of_its_purchases_have_one_name_in_this_game_or_a_later_one()
+        {
+            var later = new TestStore(new UtcInstant(DailySamples.Noon.UnixSeconds + 1));
+
+            var names = new[] { _store, later }.SelectMany(store => Enumerable.Range(0, 3).Select(_ => Sell(StoreProduct.SmallGold, store).Id)).ToList();
+
+            Assert.Equal(names.Count, names.Distinct().Count());
         }
 
         [Fact]
@@ -76,8 +107,10 @@ namespace CoveredLot.Core.Tests
             player.Buy(StoreProduct.StarterPack);
             Assert.Equal((ShopNotice.AtTheStore, 1250), (ShopOf(player).Notice, ShopOf(player).Page.Gold.Value));
 
-            _store.Close(PurchaseEnd.Bought);
+            _store.Sell();
+
             Assert.Equal((ShopNotice.None, 2450, StarterPackOffer.None), (ShopOf(player).Notice, ShopOf(player).Page.Gold.Value, ShopOf(player).Page.StarterPack));
+            Assert.Equal(new[] { "StarterPack Settled" }, Sold());
         }
 
         [Theory]
@@ -95,17 +128,24 @@ namespace CoveredLot.Core.Tests
             Assert.Empty(PictureStrings.Of(slip).SelectMany(text => CopyRules.BrokenBy(text)));
         }
 
-        private void Sell(StoreProduct product, PurchaseEnd end)
+        private StorePurchase Sell(StoreProduct product) => Sell(product, _store);
+
+        private static StorePurchase Sell(StoreProduct product, TestStore store)
         {
-            _store.Buy(product, _ends.Add);
-            _store.Close(end);
+            var ends = new List<PurchaseEnd>();
+            store.Buy(product, ends.Add);
+            store.Sell();
+            return Assert.IsType<PurchaseEnd.Bought>(Assert.Single(ends)).Purchase;
         }
 
-        private StoreProduct[] Sold()
+        /// <summary>What the store says it has of the player's: "SmallGold Paid".</summary>
+        private string[] Sold()
         {
-            Option<ReadOnlyArray<StoreProduct>> told = Option.None<ReadOnlyArray<StoreProduct>>();
+            Option<ReadOnlyArray<StorePurchase>> told = Option.None<ReadOnlyArray<StorePurchase>>();
             _store.AskForPurchases(sold => told = sold);
-            return told.TryGet(out ReadOnlyArray<StoreProduct> products) ? products.ToArray() : throw new XunitException("The store did not say what it sold.");
+            return told.TryGet(out ReadOnlyArray<StorePurchase> purchases)
+                ? purchases.Select(purchase => purchase.Product + " " + purchase.State).ToArray()
+                : throw new XunitException("The store did not say what it sold.");
         }
 
         private static AppScreen.Shop ShopOf(Navigator navigator) => Assert.IsType<AppScreen.Shop>(navigator.Screen);

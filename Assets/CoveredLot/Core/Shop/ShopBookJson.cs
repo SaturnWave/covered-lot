@@ -18,15 +18,17 @@ namespace CoveredLot.Core.Shop
     ///   "format": "covered-lot-shop", "formatVersion": 1,
     ///   "skins": ["brick", "asphalt"], "skinInUse": "brick", "starterPack": "bought", "adsRemoved": false,
     ///   "adsRemovedBySpend": true, "spentCents": 698, "lastPurchase": 1798022400,
-    ///   "grounds": ["cobble", "timber"], "prize": "timber"
+    ///   "grounds": ["cobble", "timber"], "prize": "timber",
+    ///   "handedOut": ["a1b2", "c3d4"], "starterPackMissingSince": 1798022400, "removeAdsMissingSince": 1798022400
     /// }
     /// </code>
     /// The skins are those got for gold; every player's own and the starter pack's follow from the rest. "adsRemoved" says
     /// whether Remove Ads is the player's, and "adsRemovedBySpend" is there where they have spent its price instead.
     /// "spentCents", at base prices in US dollars, is there once they have spent something, and "lastPurchase", in seconds since
     /// 1970-01-01 UTC, once they have bought something on this phone. The grounds are the Daily Lot's, and the prize the one the
-    /// player has not been shown yet; each is left out while there is none. Reading is strict: a text that holds anything else
-    /// is no book.
+    /// player has not been shown yet. "handedOut" has the store's names for the purchases handed to the player last, the latest
+    /// last, and the other two say since when the store's answers have lacked a product that is the player's. Each of these is
+    /// left out while there is nothing to say. Reading is strict: a text that holds anything else is no book.
     /// </summary>
     public static class ShopBookJson
     {
@@ -42,6 +44,9 @@ namespace CoveredLot.Core.Shop
         private const string LastPurchaseMember = "lastPurchase";
         private const string GroundsMember = "grounds";
         private const string PrizeMember = "prize";
+        private const string HandedOutMember = "handedOut";
+        private const string StarterPackMissingMember = "starterPackMissingSince";
+        private const string RemoveAdsMissingMember = "removeAdsMissingSince";
 
         private static readonly ReadOnlyArray<LotSkin> Skins = ReadOnlyArray.Of(
             LotSkin.Concrete, LotSkin.Slate, LotSkin.Asphalt, LotSkin.Sandstone, LotSkin.Brick,
@@ -66,6 +71,7 @@ namespace CoveredLot.Core.Shop
                 members.Add(new JsonMember(PrizeMember, new JsonString(NameOf(prize))));
             }
 
+            AddNotes(members, book.Notes);
             return JsonWriter.Canonical(new JsonObject(members));
         }
 
@@ -87,9 +93,25 @@ namespace CoveredLot.Core.Shop
                 members.Add(new JsonMember(SpentCentsMember, new JsonInteger(spending.Sum.MinorUnits)));
             }
 
-            if (spending.LastPurchase.TryGet(out UtcInstant last))
+            AddMoment(members, LastPurchaseMember, spending.LastPurchase);
+        }
+
+        private static void AddNotes(List<JsonMember> members, StoreNotes notes)
+        {
+            if (notes.HandedOut.Count > 0)
             {
-                members.Add(new JsonMember(LastPurchaseMember, new JsonInteger(last.UnixSeconds)));
+                members.Add(new JsonMember(HandedOutMember, BookJson.ArrayOf(notes.HandedOut, purchase => new JsonString(purchase.Text))));
+            }
+
+            AddMoment(members, StarterPackMissingMember, notes.StarterPackMissingSince);
+            AddMoment(members, RemoveAdsMissingMember, notes.RemoveAdsMissingSince);
+        }
+
+        private static void AddMoment(List<JsonMember> members, string member, Option<UtcInstant> moment)
+        {
+            if (moment.TryGet(out UtcInstant at))
+            {
+                members.Add(new JsonMember(member, new JsonInteger(at.UnixSeconds)));
             }
         }
 
@@ -125,8 +147,10 @@ namespace CoveredLot.Core.Shop
             Option<LotSkin> inUse = AnswerFields.NamedIn(root, SkinInUseMember, SkinNamed, "is no skin");
             Option<StarterPackMark> starterPack = AnswerFields.NamedIn(root, StarterPackMember, MarkNamed, "is no mark of the starter pack");
             Option<Spending> spending = SpendingIn(root);
+            Option<StoreNotes> notes = NotesIn(root);
             if (!bought.TryGet(out ReadOnlyArray<LotSkin> skins) || !earned.TryGet(out ReadOnlyArray<LotSkin> grounds) || !prizeRead
-                || !inUse.TryGet(out LotSkin skin) || !starterPack.TryGet(out StarterPackMark mark) || !spending.TryGet(out Spending? spent))
+                || !inUse.TryGet(out LotSkin skin) || !starterPack.TryGet(out StarterPackMark mark) || !spending.TryGet(out Spending? spent)
+                || !notes.TryGet(out StoreNotes? noted) || !MissingIsTheirs(root, noted, mark, spent))
             {
                 return null;
             }
@@ -137,7 +161,7 @@ namespace CoveredLot.Core.Shop
                 return null;
             }
 
-            ShopBook book = new(skins, grounds, prize, LotSkin.Concrete, mark, spent);
+            ShopBook book = new(skins, grounds, prize, LotSkin.Concrete, mark, spent, noted);
             if (!book.Has(skin))
             {
                 root.Report(SkinInUseMember, "is no skin of the player's");
@@ -172,6 +196,59 @@ namespace CoveredLot.Core.Shop
 
             AdEntitlement ads = owned.Value ? AdEntitlement.AdsRemoved : bySpend.Value ? AdEntitlement.AdsRemovedBySpend : AdEntitlement.Standard;
             return Option.Some(new Spending(new Money(BasePrice.Nothing.Currency, cents.Value), last, ads));
+        }
+
+        /// <summary>What the phone noted of the store; None after reporting why it does not read.</summary>
+        private static Option<StoreNotes> NotesIn(JsonFields root)
+        {
+            Option<ReadOnlyArray<PurchaseId>> handedOut = HandedOutIn(root);
+            bool packReads = BookJson.OptionalMomentIn(root, StarterPackMissingMember, out Option<UtcInstant> packMissing);
+            bool adsRead = BookJson.OptionalMomentIn(root, RemoveAdsMissingMember, out Option<UtcInstant> adsMissing);
+            return handedOut.TryGet(out ReadOnlyArray<PurchaseId> purchases) && packReads && adsRead
+                ? Option.Some(new StoreNotes(purchases, packMissing, adsMissing))
+                : Option.None<StoreNotes>();
+        }
+
+        /// <summary>The purchases handed out last; None after reporting why they do not read.</summary>
+        private static Option<ReadOnlyArray<PurchaseId>> HandedOutIn(JsonFields root)
+        {
+            if (root.Optional(HandedOutMember) == null)
+            {
+                return Option.Some(ReadOnlyArray.Empty<PurchaseId>());
+            }
+
+            JsonArray? names = root.RequiredArray(HandedOutMember);
+            if (names == null)
+            {
+                return Option.None<ReadOnlyArray<PurchaseId>>();
+            }
+
+            List<PurchaseId> purchases = names.Items.OfType<JsonString>().Where(name => name.Value.Length > 0).Select(name => new PurchaseId(name.Value)).Distinct().ToList();
+            if (purchases.Count == 0 || purchases.Count != names.Items.Count || purchases.Count > StoreNotes.MostHandedOut)
+            {
+                root.Report(HandedOutMember, "are not the names of the purchases handed out last, each once");
+                return Option.None<ReadOnlyArray<PurchaseId>>();
+            }
+
+            return Option.Some(ReadOnlyArray.CopyOf(purchases));
+        }
+
+        /// <summary>Whether what the store is noted to lack is the player's; false after reporting what is not.</summary>
+        private static bool MissingIsTheirs(JsonFields root, StoreNotes notes, StarterPackMark starterPack, Spending spending)
+        {
+            bool packIsTheirs = starterPack == StarterPackMark.Bought || !notes.StarterPackMissingSince.HasValue;
+            bool adsAreTheirs = spending.Ads == AdEntitlement.AdsRemoved || !notes.RemoveAdsMissingSince.HasValue;
+            if (!packIsTheirs)
+            {
+                root.Report(StarterPackMissingMember, "is there without the pack being the player's");
+            }
+
+            if (!adsAreTheirs)
+            {
+                root.Report(RemoveAdsMissingMember, "is there without Remove Ads being the player's");
+            }
+
+            return packIsTheirs && adsAreTheirs;
         }
 
         /// <summary>The member's skins, each one of a kind and there once; None after reporting why they do not read.</summary>

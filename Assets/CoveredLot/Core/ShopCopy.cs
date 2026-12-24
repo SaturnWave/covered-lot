@@ -9,7 +9,8 @@ namespace CoveredLot.Core
 {
     /// <summary>
     /// The shop's words (Q107 to Q110), as the design the user picked has them (Q199, docs/design-q198/STATES.md). Where the
-    /// design has no words, for a skin the player's gold pays for and for purchases that are restored, they are in its manner.
+    /// design has no words, for a skin the player's gold pays for and for purchases that are restored or paid later, they are in
+    /// its manner.
     /// </summary>
     public static partial class Copy
     {
@@ -98,6 +99,13 @@ namespace CoveredLot.Core
         public const string NothingMissingTop = "You have all";
 
         public const string NothingMissingBottom = "your purchases.";
+
+        /// <summary>After the player has chosen at the store to pay later: what the slip is headed, and its two lines.</summary>
+        public const string NotPaidYet = "NOT PAID YET";
+
+        public const string PaidLaterTop = "It is yours";
+
+        public const string PaidLaterBottom = "once it is paid.";
 
         /// <summary>The slip a development build shows where a phone's store opens its own window, and its plate.</summary>
         public const string TestStoreHeading = "TEST STORE";

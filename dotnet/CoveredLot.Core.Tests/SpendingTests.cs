@@ -14,7 +14,7 @@ namespace CoveredLot.Core.Tests
     /// What the player has paid for in the store (Spending; K24, Q122, Q125), through the shop's desk: base prices in US
     /// dollars added up, whatever the store asked in the player's own currency, and the ads between levels gone once Remove Ads
     /// is theirs or the sum has reached its price. A price raised later takes that from nobody. What comes back from another
-    /// phone counts too, but not as a purchase of today.
+    /// phone counts too, but not as a purchase of today. What was refunded counts no more, and may bring the ads back.
     /// </summary>
     public sealed class SpendingTests
     {
@@ -48,7 +48,7 @@ namespace CoveredLot.Core.Tests
 
             foreach (StoreProduct product in products)
             {
-                desk.Buy(product, () => { });
+                desk.Buy(product, _ => { });
             }
 
             Assert.Equal((cents, ads), (desk.Spending.Sum.MinorUnits, desk.Spending.Ads));
@@ -61,10 +61,10 @@ namespace CoveredLot.Core.Tests
             var books = new MemoryShopBooks();
             ShopDesk desk = DeskOver(books);
 
-            desk.Buy(StoreProduct.SmallGold, () => { });
+            desk.Buy(StoreProduct.SmallGold, _ => { });
             _now += 90;
-            _store.End = PurchaseEnd.NotBought;
-            desk.Buy(StoreProduct.MediumGold, () => { });
+            _store.Ends = _ => new PurchaseEnd.NotBought();
+            desk.Buy(StoreProduct.MediumGold, _ => { });
 
             Assert.Equal((199L, Option.Some(new UtcInstant(Noon))), (desk.Spending.Sum.MinorUnits, desk.Spending.LastPurchase));
             Assert.Single(books.Written);
@@ -75,7 +75,7 @@ namespace CoveredLot.Core.Tests
         {
             var books = new MemoryShopBooks();
             ShopDesk desk = DeskOver(books);
-            _store.Purchases = ReadOnlyArray.Of(StoreProduct.StarterPack, StoreProduct.RemoveAds);
+            _store.Purchases = ScriptedStore.BoughtBefore(StoreProduct.StarterPack, StoreProduct.RemoveAds);
 
             desk.Restore(_ => { });
             desk.Restore(_ => { });
@@ -90,8 +90,8 @@ namespace CoveredLot.Core.Tests
         public void Remove_Ads_itself_still_comes_back_to_a_player_whose_spending_had_ended_the_ads()
         {
             ShopDesk desk = DeskOver(new MemoryShopBooks());
-            desk.Buy(StoreProduct.MediumGold, () => { });
-            _store.Purchases = ReadOnlyArray.Of(StoreProduct.RemoveAds);
+            desk.Buy(StoreProduct.MediumGold, _ => { });
+            _store.Purchases = ScriptedStore.BoughtBefore(StoreProduct.RemoveAds);
             Option<int> cameBack = Option.None<int>();
 
             desk.Restore(count => cameBack = count);
@@ -107,9 +107,33 @@ namespace CoveredLot.Core.Tests
                 "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"adsRemovedBySpend\":true,\"spentCents\":299");
             ShopDesk desk = DeskOver(books);
 
-            desk.Buy(StoreProduct.StarterPack, () => { });
+            desk.Buy(StoreProduct.StarterPack, _ => { });
 
             Assert.Equal((498L, AdEntitlement.AdsRemovedBySpend), (desk.Spending.Sum.MinorUnits, desk.Spending.Ads));
+        }
+
+        [Theory]
+        [InlineData(StoreProduct.StarterPack, 199, AdEntitlement.Standard, StoreProduct.StarterPack, StoreProduct.SmallGold)]
+        [InlineData(StoreProduct.StarterPack, 398, AdEntitlement.Standard, StoreProduct.StarterPack, StoreProduct.SmallGold, StoreProduct.SmallGold)]
+        [InlineData(StoreProduct.StarterPack, 499, AdEntitlement.AdsRemovedBySpend, StoreProduct.StarterPack, StoreProduct.MediumGold)]
+        [InlineData(StoreProduct.StarterPack, 499, AdEntitlement.AdsRemoved, StoreProduct.StarterPack, StoreProduct.RemoveAds)]
+        [InlineData(StoreProduct.RemoveAds, 398, AdEntitlement.Standard, StoreProduct.RemoveAds, StoreProduct.SmallGold, StoreProduct.SmallGold)]
+        [InlineData(StoreProduct.RemoveAds, 499, AdEntitlement.AdsRemovedBySpend, StoreProduct.RemoveAds, StoreProduct.MediumGold)]
+        public void What_was_refunded_is_not_spent_and_the_ads_come_back_unless_the_rest_removes_them(
+            StoreProduct refunded, int cents, AdEntitlement ads, params StoreProduct[] products)
+        {
+            ShopDesk desk = DeskOver(new MemoryShopBooks());
+            foreach (StoreProduct product in products)
+            {
+                desk.Buy(product, _ => { });
+            }
+
+            _store.Purchases = ScriptedStore.BoughtBefore(products.Where(product => product != refunded).ToArray());
+            desk.LookAtTheStore();
+            _now += 3 * 24 * 60 * 60;
+            desk.LookAtTheStore();
+
+            Assert.Equal((cents, ads), (desk.Spending.Sum.MinorUnits, desk.Spending.Ads));
         }
 
         private ShopDesk DeskOver(MemoryShopBooks books) => new(books, _store, MoneyPurchases.On, () => new UtcInstant(_now));

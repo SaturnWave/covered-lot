@@ -209,7 +209,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void A_pack_of_gold_is_bought_in_the_test_store_s_slip_or_left_there()
         {
-            var store = new TestStore();
+            var store = new TestStore(DailySamples.Noon);
             ScreenHost host = Show(InTheShopOf(store), PaperWindow.Phone, Option.Some(store));
             VisualElement pack = ShownElements.WithClass(host.Shop, StyleNames.GoldPack)[0];
 
@@ -231,7 +231,7 @@ namespace CoveredLot.Tests.EditMode
         [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.Every))]
         public void The_test_store_s_slip_lies_whole_over_the_shop(PaperWindow window)
         {
-            var store = new TestStore();
+            var store = new TestStore(DailySamples.Noon);
             ScreenHost host = Show(InTheShopOf(store), window, Option.Some(store));
 
             Press(host, TheOne(host.Shop, StyleNames.PackPrice));
@@ -347,15 +347,21 @@ namespace CoveredLot.Tests.EditMode
         {
             private bool _wasAsked;
 
+            public Action HasNews { get; set; } = () => { };
+
             public void AskForPrices(Action<Option<StorePrices>> answered)
             {
                 answered(_wasAsked ? Option.Some(ShopSamples.Prices) : Option.None<StorePrices>());
                 _wasAsked = true;
             }
 
-            public void Buy(StoreProduct product, Action<PurchaseEnd> ended) => ended(PurchaseEnd.NotBought);
+            public void Buy(StoreProduct product, Action<PurchaseEnd> ended) => ended(new PurchaseEnd.NotBought());
 
-            public void AskForPurchases(Action<Option<ReadOnlyArray<StoreProduct>>> answered) => answered(Option.None<ReadOnlyArray<StoreProduct>>());
+            public void AskForPurchases(Action<Option<ReadOnlyArray<StorePurchase>>> answered) => answered(Option.None<ReadOnlyArray<StorePurchase>>());
+
+            public void Settle(StorePurchase purchase)
+            {
+            }
         }
     }
 }
