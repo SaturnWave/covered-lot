@@ -4,7 +4,8 @@
 # text, the guide and the glossary, and the names of the pictures, which the game's captures give (README, "The languages").
 #
 # make writes covered-lot-<tag>.xlsx for each language, or for the tags given. The captures folder holds the folders of the
-# capture runs (captures, meta-captures, ticket-captures, league-captures, duel-captures and shop-captures).
+# capture runs (captures, meta-captures, ticket-captures, league-captures, duel-captures and shop-captures). With --store the
+# workbooks also have the texts of the game's page in the store, from the folder's name.txt, short.txt, full.txt and news.txt.
 # take reads a workbook, holds its texts to the game's, and writes Assets/CoveredLot/Resources/Words/<tag>.json. It takes
 # nothing while a text is missing, has other places or lines than its English, was made from English the game no longer says,
 # or has a word the game keeps out; and it names the lines that are longer than their room, which the screens then have to
@@ -12,7 +13,7 @@
 #
 # It needs Python 3 with openpyxl, and Pillow to make a workbook.
 #
-# Usage: tools/words.sh make <captures-folder> <workbooks-folder> [<language-tag>...]
+# Usage: tools/words.sh make [--store <folder>] <captures-folder> <workbooks-folder> [<language-tag>...]
 #        tools/words.sh take <workbook.xlsx>
 # Exit codes: 0 done; 1 when a step failed or the translation is refused; 2 on wrong arguments.
 export LC_ALL=C LANG=C
@@ -24,7 +25,7 @@ readonly TOOL=dotnet/CoveredLot.Words/bin/Release/net10.0/CoveredLot.Words.dll
 readonly TABLES=Assets/CoveredLot/Resources/Words
 
 usage() {
-  echo "usage: tools/words.sh make <captures-folder> <workbooks-folder> [<language-tag>...] | take <workbook.xlsx>" >&2
+  echo "usage: tools/words.sh make [--store <folder>] <captures-folder> <workbooks-folder> [<language-tag>...] | take <workbook.xlsx>" >&2
   exit 2
 }
 refuse() {
@@ -39,6 +40,12 @@ python_3() {
 [ "$#" -ge 1 ] || usage
 mode="$1"
 shift
+store=()
+if [ "$mode" = make ] && [ "${1:-}" = --store ]; then
+  [ "$#" -ge 2 ] || usage
+  store=(--store "$(realpath "$2")") || refuse "there is no $2"
+  shift 2
+fi
 case "$mode" in
   make) [ "$#" -ge 2 ] || usage ;;
   take) [ "$#" -eq 1 ] || usage ;;
@@ -61,7 +68,7 @@ fi
 
 if [ "$mode" = make ]; then
   dotnet "$TOOL" list tools/words/notes.txt > "$WORK/texts.json" || refuse "the notes do not fit the texts"
-  python_3 tools/words/workbook.py "$WORK/texts.json" "$source_path" "$workbooks" ${tags[@]+"${tags[@]}"}
+  python_3 tools/words/workbook.py ${store[@]+"${store[@]}"} "$WORK/texts.json" "$source_path" "$workbooks" ${tags[@]+"${tags[@]}"}
 else
   python_3 tools/words/read_workbook.py "$source_path" > "$WORK/translation.json" || refuse "the workbook does not read"
   dotnet "$TOOL" take "$WORK/translation.json" "$TABLES" || refuse "the translation is not taken"

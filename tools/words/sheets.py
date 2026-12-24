@@ -5,6 +5,7 @@ READ_ME = "Read me"
 GLOSSARY = "Glossary"
 TEXTS = "Texts"
 PICTURES = "Pictures"
+STORE = "Store"
 
 PAGE = "Page"
 KEY = "Key"

@@ -2,11 +2,13 @@
 Writes a workbook for the translator into each of the game's languages. tools/words.sh runs it, after it has asked
 dotnet/CoveredLot.Words for the texts:
 
-    workbook.py <texts.json> <captures-folder> <workbooks-folder> [<language-tag>...]
+    workbook.py [--store <folder>] <texts.json> <captures-folder> <workbooks-folder> [<language-tag>...]
 
 A workbook has four pages: "Read me" and "Glossary" from guide.txt, "Texts" with a row for each text and a yellow column to
-fill in, and "Pictures" from the game's captures, which pictures.txt names. The last column of "Texts" looks at each text
-as it is written. read_workbook.py reads a filled one back. It needs the packages openpyxl and Pillow.
+fill in, and "Pictures" from the game's captures, which pictures.txt names. With --store it has a fifth, "Store", with what
+the game's page in the store says, from the folder's name.txt, short.txt, full.txt and news.txt. The last column of "Texts"
+and of "Store" looks at each text as it is written. read_workbook.py reads the page "Texts" of a filled one back. It needs
+the packages openpyxl and Pillow.
 """
 import io
 import json
@@ -62,6 +64,11 @@ ROW_PIXELS, ROW_POINTS = 20, 15
 # About how many letters of the body's print a line across the first page has.
 LETTERS_ACROSS = 150
 
+# How many characters the store takes: of a game's name, the line under it, its description and what an update brings. The
+# description is translated by its paragraphs, each of which may grow by this much, so that the whole keeps within the store's.
+MOST_IN_NAME, MOST_IN_SHORT, MOST_IN_FULL, MOST_IN_NEWS = 30, 80, 4000, 500
+PARAGRAPH_GROWTH = 1.6
+
 # A text that shows how a row is filled in, in a language that is not the translator's: its English, its longest line, and
 # what French and Spanish say.
 EXAMPLE = ("Level {0} of {1}", 19)
@@ -73,6 +80,15 @@ class Guide:
     """What guide.txt says to one language: headings and paragraphs, and the glossary's rows."""
     parts: list
     glossary: list
+
+
+@dataclass(frozen=True)
+class StoreText:
+    """A text of the game's page in the store: what the workbook calls it, its English, what it is for, and how long it may be."""
+    title: str
+    english: str
+    note: str
+    longest: int
 
 
 @dataclass(frozen=True)
@@ -103,6 +119,28 @@ def guide_for(tag):
         else:
             parts.append(("paragraph", line))
     return Guide([part for part in parts if part != ("heading", "Glossary")], glossary)
+
+
+def store_texts(folder):
+    """What the store's page says, from its four files; the description in its paragraphs."""
+    def said(name):
+        return (folder / name).read_text(encoding="utf-8").strip()
+
+    paragraphs = said("full.txt").split("\n\n")
+    texts = [
+        StoreText("Name", said("name.txt"), "The name in the store. Covered Lot stays as it is; what follows the colon says what "
+                  "kind of game it is, in words that players look for.", MOST_IN_NAME),
+        StoreText("Short description", said("short.txt"), "The line under the name, which most people read before anything else.", MOST_IN_SHORT)]
+    texts += [
+        StoreText(f"Description, {number} of {len(paragraphs)}", paragraph,
+                  "A paragraph of the page about the game." + (" Its first line is a heading." if paragraph.split("\n")[0].isupper() else ""),
+                  round(len(paragraph) * PARAGRAPH_GROWTH))
+        for number, paragraph in enumerate(paragraphs, start=1)]
+    texts.append(StoreText("What is new", said("news.txt"), "What players read beside the update.", MOST_IN_NEWS))
+    long = [text.title for text in texts if len(text.english) > text.longest]
+    if long or len(said("full.txt")) * PARAGRAPH_GROWTH > MOST_IN_FULL:
+        sys.exit(f"workbook.py: longer than the store takes: {', '.join(long) or 'the description, once translated'}")
+    return texts
 
 
 def named_pictures():
@@ -160,13 +198,13 @@ def longest_line_in(cell, lines):
     return f'SUMPRODUCT(MAX(LEN(TRIM(MID(SUBSTITUTE({cell},CHAR(10),REPT(" ",500)),{{{starts}}},500)))))'
 
 
-def look_at(cell, key, english, longest):
-    """A formula that says what is not right with what the cell holds, and nothing while it is empty or right."""
+def look_at(cell, key, english, length, longest):
+    """A formula that says what is not right with what the cell holds, and nothing while it is empty or right. The length is a formula too."""
     lines = english.count("\n") + 1
     # As WordTableJson has it: the form for one may leave its count out.
     places = [place for place in sorted(set(re.findall(r"\{\d\}", english))) if not (key.endswith(".one") and place == "{0}")]
     faults = [f'IF(ISERROR(FIND("{place}",{cell})),"{place} is missing. ","")' for place in places]
-    faults.append(f'IF({longest_line_in(cell, lines)}>{longest},"Longer than {longest}. ","")')
+    faults.append(f'IF({length}>{longest},"Longer than {longest}. ","")')
     wanted = "one line" if lines == 1 else f"{lines} lines"
     faults.append(f'IF(LEN({cell})-LEN(SUBSTITUTE({cell},CHAR(10),""))<>{lines - 1},"It needs {wanted}. ","")')
     return f'=IF({cell}="","",TRIM({"&".join(faults)}))'
@@ -186,13 +224,30 @@ def write_texts(sheet, language, rows_of_pictures):
         put(sheet.cell(row, 5), text["longestLine"], BODY, CENTRED)
         to_fill_in(sheet.cell(row, 6))
         written = f"F{row}"
-        put(sheet.cell(row, 7), f'=IF({written}="","",{longest_line_in(written, text["english"].count(chr(10)) + 1)})', SMALL, CENTRED)
-        put(sheet.cell(row, 8), look_at(written, text["key"], text["english"], text["longestLine"]), Font(name="Arial", size=10, color=RED))
+        length = longest_line_in(written, text["english"].count("\n") + 1)
+        put(sheet.cell(row, 7), f'=IF({written}="","",{length})', SMALL, CENTRED)
+        put(sheet.cell(row, 8), look_at(written, text["key"], text["english"], length, text["longestLine"]), Font(name="Arial", size=10, color=RED))
     last = len(language["texts"]) + 1
     sheet.conditional_formatting.add(f"F2:F{last}", FormulaRule(formula=['$H2<>""'], font=Font(color=RED)))
     sheet.freeze_panes = "D2"
     sheet.auto_filter.ref = f"A1:H{last}"
     return last
+
+
+def write_store(sheet, language, texts):
+    column = sheets.heading_of(language["name"], language["tag"])
+    head(sheet, 1, ["Text", sheets.ENGLISH, "What it is for", "Longest", column, "Its length", "To look at"], [22, 70, 36, 9, 70, 9, 28])
+    for row, text in enumerate(texts, start=2):
+        put(sheet.cell(row, 1), text.title, BOLD)
+        put(sheet.cell(row, 2), text.english)
+        put(sheet.cell(row, 3), text.note)
+        put(sheet.cell(row, 4), text.longest, BODY, CENTRED)
+        to_fill_in(sheet.cell(row, 5))
+        written = f"E{row}"
+        length = f"LEN({written})"
+        put(sheet.cell(row, 6), f'=IF({written}="","",{length})', SMALL, CENTRED)
+        put(sheet.cell(row, 7), look_at(written, "", text.english, length, text.longest), Font(name="Arial", size=10, color=RED))
+    sheet.freeze_panes = "B2"
 
 
 def write_glossary(sheet, language, glossary):
@@ -263,11 +318,12 @@ def write_example(sheet, row, language):
     put(sheet.cell(example, 1), english, BOLD, fill=UNDER_AN_EXAMPLE)
     put(sheet.cell(example, 2), longest, BODY, CENTRED, UNDER_AN_EXAMPLE)
     put(sheet.cell(example, 3), EXAMPLES[language], fill=UNDER_AN_EXAMPLE)
-    put(sheet.cell(example, 4), f"={longest_line_in(f'C{example}', 1)}", SMALL, CENTRED, UNDER_AN_EXAMPLE)
-    put(sheet.cell(example, 5), look_at(f"C{example}", "", english, longest), fill=UNDER_AN_EXAMPLE)
+    length = longest_line_in(f"C{example}", 1)
+    put(sheet.cell(example, 4), f"={length}", SMALL, CENTRED, UNDER_AN_EXAMPLE)
+    put(sheet.cell(example, 5), look_at(f"C{example}", "", english, length, longest), fill=UNDER_AN_EXAMPLE)
 
 
-def write_workbook(language, pages, folder):
+def write_workbook(language, pages, store, folder):
     book = Workbook()
     read_me = book.active
     read_me.title = sheets.READ_ME
@@ -275,6 +331,8 @@ def write_workbook(language, pages, folder):
     guide = guide_for(language["tag"])
     write_glossary(glossary, language, guide.glossary)
     last_text = write_texts(texts, language, write_pictures(pictures, pages))
+    if store:
+        write_store(book.create_sheet(sheets.STORE), language, store)
     write_read_me(read_me, language, guide, last_text)
     for sheet in book.worksheets:
         fit_to_paper(sheet)
@@ -284,8 +342,11 @@ def write_workbook(language, pages, folder):
 
 
 def main(arguments):
+    store = []
+    if len(arguments) > 1 and arguments[0] == "--store":
+        store, arguments = store_texts(Path(arguments[1])), arguments[2:]
     if len(arguments) < 3:
-        sys.exit("usage: workbook.py <texts.json> <captures-folder> <workbooks-folder> [<language-tag>...]")
+        sys.exit("usage: workbook.py [--store <folder>] <texts.json> <captures-folder> <workbooks-folder> [<language-tag>...]")
     languages = json.loads(Path(arguments[0]).read_text(encoding="utf-8"))
     captures, folder, wanted = Path(arguments[1]), Path(arguments[2]), arguments[3:]
     unknown = set(wanted) - {language["tag"] for language in languages}
@@ -300,7 +361,7 @@ def main(arguments):
     folder.mkdir(parents=True, exist_ok=True)
     for language in languages:
         if not wanted or language["tag"] in wanted:
-            write_workbook(language, pages, folder)
+            write_workbook(language, pages, store, folder)
 
 
 if __name__ == "__main__":

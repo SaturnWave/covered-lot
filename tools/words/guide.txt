@@ -46,6 +46,8 @@ Longest line says how many characters a line may have, with its spaces and its p
 
 Rows that end in a colour are the same sentence for each of the six colours, so that the words around the colour can change with it.
 
+A page Store, if there is one, holds what the game's page in Google Play says: its name, the line under it, its description in paragraphs, and what is new. Its texts are longer, so please write them as freely as they need to read well.
+
 The last column looks at each text as you write it, and says so when a place is missing, a line is too long, or there are too few lines. It stays empty when all is well.
 
 = Glossary

@@ -755,6 +755,7 @@ language, from the captures in one folder into another: how the game speaks, a g
 its pages, and a row for each text with its page, a note on what it is for, how long a line of it
 may be, and a cell to fill in, beside which the workbook itself says when a place is missing or a
 line is too long. The notes are in `tools/words/notes.txt`; a .NET test fails while a text has none.
+With `--store <folder>` a workbook also has a page with what the game's page in the store says.
 `tools/words.sh take` holds a filled workbook to the game's texts (`TranslationCheck` in
 `dotnet/CoveredLot.Words`) and writes the table of its language. Both need Python 3 with openpyxl,
 and `make` Pillow too.
