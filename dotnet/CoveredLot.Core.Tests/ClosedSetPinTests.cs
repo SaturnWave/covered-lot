@@ -37,7 +37,7 @@ namespace CoveredLot.Core.Tests
     /// debug overlay's DeductionRung and FailCause), and Core's own. The enums are pinned with their values, the
     /// engine's of which grow only at the end, and Core's own TileMark, Refusal, DailyRefusal, DailyEnd, DailyMark,
     /// DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook, ServersStub, LeagueKind, LeagueBand,
-    /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay, DuelEndedAct,
+    /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelLine, LinesSwitch, DuelSide, DuelWay, DuelEndedAct,
     /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseState, StarterPackMark, StarterPackOffer, SkinHold,
     /// ShopNotice, Swatch, SlotKind, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
     /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, NewTagSample, TagKind, ParPathFailure,
@@ -309,6 +309,12 @@ namespace CoveredLot.Core.Tests
         public void RatingBoardState_is_closed_with_exactly_the_cases_Asked_Given_and_NoAnswer()
         {
             AssertCoreCases(typeof(RatingBoardState), "Asked", "Given", "NoAnswer");
+        }
+
+        [Fact]
+        public void LineStep_is_closed_with_exactly_the_cases_Choosing_NoConnection_and_Sending()
+        {
+            AssertCoreCases(typeof(LineStep), "Choosing", "NoConnection", "Sending");
         }
 
         [Fact]
@@ -607,9 +613,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void OpponentBlock_has_exactly_the_values_None_Asks_Sending_NoConnection_and_Blocked()
+        public void OpponentBlock_has_exactly_the_values_None_Asks_Sending_and_NoConnection()
         {
-            AssertValues<OpponentBlock>("None", "Asks", "Sending", "NoConnection", "Blocked");
+            AssertValues<OpponentBlock>("None", "Asks", "Sending", "NoConnection");
         }
 
         [Fact]
@@ -674,11 +680,11 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void SlipAct_has_exactly_these_fourteen_values_in_this_order()
+        public void SlipAct_has_exactly_these_sixteen_values_in_this_order()
         {
             AssertValues<SlipAct>(
-                "TryAgain", "Back", "KeepPlaying", "Leave", "GiveUp", "EnterCode", "BlockOpponent", "KeepOpponent", "Buy", "WatchForALife", "GoToTheDailyLot",
-                "PlayTheLevel", "LiftACover", "DeleteOnlineData");
+                "TryAgain", "Back", "KeepPlaying", "Leave", "GiveUp", "EnterCode", "BlockOpponent", "KeepOpponent", "SayTheLine", "SayNothing", "Buy",
+                "WatchForALife", "GoToTheDailyLot", "PlayTheLevel", "LiftACover", "DeleteOnlineData");
         }
 
         [Fact]
@@ -706,9 +712,21 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void DuelLine_has_exactly_the_six_ready_made_lines_in_the_order_the_game_offers_them()
+        {
+            AssertValues<DuelLine>("WellPlayed", "GoodDuel", "ToughLot", "ThatWasTight", "Thanks", "AgainSoon");
+        }
+
+        [Fact]
         public void LeagueMembership_has_exactly_the_values_NotAsked_In_Leaving_and_Out()
         {
             AssertValues<LeagueMembership>("NotAsked", "In", "Leaving", "Out");
+        }
+
+        [Fact]
+        public void LinesSwitch_has_exactly_the_values_Off_and_On()
+        {
+            AssertValues<LinesSwitch>("Off", "On");
         }
 
         [Fact]
@@ -796,13 +814,13 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DuelSample_has_exactly_these_thirty_seven_values()
+        public void DuelSample_has_exactly_these_forty_values()
         {
             AssertValues<DuelSample>(
                 "Page", "FirstVisit", "TryOpen", "TryNotSent", "Full", "NoLot", "Offline", "FriendStart", "CodeToSend", "Typing", "CodeRefused", "Sending",
                 "NotSent", "Waiting", "WaitingNotSolved", "FriendPlays", "Won", "FirstWin", "Lost", "Drawn", "NeitherSolved", "FriendWon", "RivalNotSent",
-                "NoRival", "CalledOff", "OpponentLeft", "Blocking", "Watching", "ReplayOffline", "ReplayGone", "Board", "BoardTop", "BoardFarDown",
-                "BoardSettling", "BoardInactive", "BoardEmpty", "BoardOffline");
+                "NoRival", "CalledOff", "OpponentLeft", "Blocking", "ChoosingALine", "LinesSaid", "LinesOff", "Watching", "ReplayOffline", "ReplayGone",
+                "Board", "BoardTop", "BoardFarDown", "BoardSettling", "BoardInactive", "BoardEmpty", "BoardOffline");
         }
 
         [Fact]

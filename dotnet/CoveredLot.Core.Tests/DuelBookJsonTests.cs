@@ -39,6 +39,10 @@ namespace CoveredLot.Core.Tests
         private const string DrawnWithNoName = "{" + At + "," + Two + ",\"kind\":\"rated\",\"mine\":" + Win + ",\"outcome\":\"drawn\","
             + "\"rating\":{\"after\":1500,\"before\":1500},\"theirs\":" + Win + "}";
         private const string FriendLost = "{" + At + "," + Two + ",\"kind\":\"friend\",\"mine\":" + Fail + ",\"opponent\":[1,2],\"outcome\":\"lost\",\"theirs\":" + Win + "}";
+        private const string Heard = "{" + At + "," + One + ",\"heard\":\"again-soon\",\"kind\":\"friend\",\"mine\":" + Fail + ",\"opponent\":[1,2],"
+            + "\"outcome\":\"lost\",\"said\":\"well-played\",\"theirs\":" + Win + "}";
+        private const string Blocked = "{" + At + "," + Two + ",\"blocked\":true,\"kind\":\"friend\",\"mine\":" + Fail + ",\"opponent\":[1,2],"
+            + "\"outcome\":\"lost\",\"said\":\"thanks\",\"theirs\":" + Win + "}";
         private const string Voided = "{" + At + "," + One + ",\"kind\":\"rated\",\"mine\":" + Win + ",\"outcome\":\"void\"}";
         private const string Withdrawn = "{" + At + "," + Two + ",\"kind\":\"rated\",\"mine\":" + Unsent + ",\"new\":true,\"outcome\":\"withdrawn\"}";
 
@@ -62,6 +66,9 @@ namespace CoveredLot.Core.Tests
         [InlineData("\"results\":[" + Won + "," + DrawnWithNoName + "],\"waiting\":[]}")]
         [InlineData("\"results\":[" + FriendLost + "," + Voided + "],\"waiting\":[]}")]
         [InlineData("\"results\":[" + Withdrawn + "],\"waiting\":[" + RatedWaits + "]}")]
+        [InlineData("\"results\":[" + Heard + "," + Blocked + "],\"waiting\":[]}")]
+        [InlineData("\"newLines\":[\"00000000000000000000000000000001\"],\"results\":[" + Heard + "],\"waiting\":[]}")]
+        [InlineData("\"linesOff\":true," + Nothing + "}")]
         public void A_kept_book_reads_back_to_the_same_text(string members) => AssertSame(Head + members, DuelBookJson.Write(Loaded(Head + members)));
 
         [Fact]
@@ -78,6 +85,21 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((DuelOutcome.Won, true, Option.Some(Badges.Of(12, 345, PlayerSign.Cup))), (won.Outcome, won.IsNew, won.Opponent));
             Assert.IsType<DuelPlay.Unsent>(Assert.IsType<DuelResult.Withdrawn>(book.Results[1]).Mine);
             Assert.False(book.Try.HasValue);
+        }
+
+        [Fact]
+        public void A_read_book_holds_what_the_two_have_said_whose_line_is_new_and_the_switch_for_them()
+        {
+            DuelBook on = Loaded(Head + "\"newLines\":[\"00000000000000000000000000000001\"],\"results\":[" + Heard + "," + Blocked + "],\"waiting\":[]}");
+            DuelBook off = Loaded(Head + "\"linesOff\":true," + Nothing + "}");
+
+            DuelTalk heard = Assert.IsType<DuelResult.Played>(on.Results[0]).Talk;
+            DuelTalk blocked = Assert.IsType<DuelResult.Played>(on.Results[1]).Talk;
+            Assert.Equal((Option.Some(DuelLine.WellPlayed), Option.Some(DuelLine.AgainSoon), false), (heard.Said, heard.Heard, heard.IsBlocked));
+            Assert.Equal((Option.Some(DuelLine.Thanks), Option.None<DuelLine>(), true), (blocked.Said, blocked.Heard, blocked.IsBlocked));
+            Assert.Equal(on.Results[0].Duel, Assert.Single(on.NewLines));
+            Assert.Equal((LinesSwitch.On, LinesSwitch.Off), (on.Lines, off.Lines));
+            Assert.Empty(off.NewLines);
         }
 
         [Fact]
@@ -131,6 +153,11 @@ namespace CoveredLot.Core.Tests
         [InlineData(Head + Nothing + ",\"rating\":-1,\"provisional\":true}", "$.rating")]
         [InlineData(Head + "\"results\":[],\"waiting\":[{\"kind\":\"rated\",\"mine\":" + Win + ",\"since\":\"2026-12-20T12:00:00Z\"}]}", "$.waiting[0].duel")]
         [InlineData(Head + "\"results\":[{" + At + "," + One + ",\"kind\":\"rated\",\"mine\":" + Win + ",\"outcome\":\"lost\"}],\"waiting\":[]}", "$.results[0].theirs")]
+        [InlineData(Head + Nothing + ",\"linesOff\":false}", "$.linesOff")]
+        [InlineData(Head + Nothing + ",\"newLines\":1}", "$.newLines")]
+        [InlineData(Head + Nothing + ",\"newLines\":[1]}", "$.newLines")]
+        [InlineData(Head + "\"newLines\":[\"00000000000000000000000000000002\"],\"results\":[" + Heard + "," + Blocked + "],\"waiting\":[]}", "$.newLines")]
+        [InlineData(Head + "\"newLines\":[\"00000000000000000000000000000001\",\"00000000000000000000000000000001\"],\"results\":[" + Heard + "],\"waiting\":[]}", "$.newLines")]
         [InlineData(Head + Nothing + ",\"try\":1}", "$.try")]
         [InlineData(Head + Nothing + ",\"try\":{\"state\":\"open\"}}", "$.try.attempt")]
         public void A_text_that_is_no_book_is_refused_at_the_path_of_its_fault(string text, string path) => AssertRefusedAt(path, text);

@@ -264,13 +264,19 @@ namespace CoveredLot.Core.Navigation
         /// <summary>What came of a duel once the player's own try in it has ended.</summary>
         public sealed class DuelEnded : AppScreen
         {
-            internal DuelEnded(DuelId duel, DuelStanding standing, Option<PlayerSign> sign, DuelNotice notice, OpponentBlock block)
+            internal DuelEnded(DuelId duel, DuelStanding standing, Option<PlayerSign> sign, DuelNotice notice)
+                : this(duel, standing, sign, notice, OpponentBlock.None, Option.None<LineStep>())
+            {
+            }
+
+            private DuelEnded(DuelId duel, DuelStanding standing, Option<PlayerSign> sign, DuelNotice notice, OpponentBlock block, Option<LineStep> line)
             {
                 Duel = duel;
                 Standing = standing;
                 Sign = sign;
                 Notice = notice;
                 Block = block;
+                Line = line;
             }
 
             public DuelId Duel { get; }
@@ -285,8 +291,20 @@ namespace CoveredLot.Core.Navigation
 
             public OpponentBlock Block { get; }
 
-            /// <summary>The same page at this step of blocking the opponent, which puts away what it said about the next duel.</summary>
-            internal DuelEnded With(OpponentBlock block) => new(Duel, Standing, Sign, DuelNotice.None, block);
+            /// <summary>How far the player is with saying a line to the opponent; None while they are not at it.</summary>
+            public Option<LineStep> Line { get; }
+
+            /// <summary>Whether the page shows what came of the duel and no more: it asks nothing, says nothing about the next duel, and is not waiting for the server.</summary>
+            public bool HasNothingOver => Notice == DuelNotice.None && Block == OpponentBlock.None && !Line.HasValue;
+
+            /// <summary>Whether a slip about the lines is over the page that waits for the player: it offers them, or says that no answer came to the one they chose.</summary>
+            internal bool IsOfferingLines => Line.TryGet(out LineStep? step) && step is not LineStep.Sending;
+
+            /// <summary>The same page at this step of blocking the opponent, with nothing else over it.</summary>
+            internal DuelEnded At(OpponentBlock block) => new(Duel, Standing, Sign, DuelNotice.None, block, Option.None<LineStep>());
+
+            /// <summary>The same page at this step of saying a line to the opponent, with nothing else over it.</summary>
+            internal DuelEnded At(LineStep line) => new(Duel, Standing, Sign, DuelNotice.None, OpponentBlock.None, Option.Some(line));
         }
 
         /// <summary>A try of a duel that is over, to watch: the player's own or the opponent's.</summary>

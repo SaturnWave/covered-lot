@@ -35,6 +35,12 @@ namespace CoveredLot.Core.Pictures
         /// <summary>Leaves the opponent as they are.</summary>
         KeepOpponent,
 
+        /// <summary>Tells the server once more the line to the opponent that had no answer.</summary>
+        SayTheLine,
+
+        /// <summary>Says no line to the opponent.</summary>
+        SayNothing,
+
         /// <summary>Pays a development build's store for what it asks about, which takes no money.</summary>
         Buy,
 
@@ -253,7 +259,7 @@ namespace CoveredLot.Core.Pictures
         /// <summary>How far the player is with never meeting the opponent again; None while nothing is asked or said over the page.</summary>
         internal static Option<SlipPicture> Of(OpponentBlock block, string opponent) => block switch
         {
-            OpponentBlock.None or OpponentBlock.Blocked => Option.None<SlipPicture>(),
+            OpponentBlock.None => Option.None<SlipPicture>(),
             OpponentBlock.Asks or OpponentBlock.Sending => Option.Some(new SlipPicture(
                 Copy.BlockWord,
                 ReadOnlyArray.Of(opponent + Copy.QuestionMark),
@@ -272,6 +278,18 @@ namespace CoveredLot.Core.Pictures
             _ => throw new ArgumentOutOfRangeException(nameof(block), block, "There is no slip for this step."),
         };
 
+        /// <summary>That no answer came to the player's line to the opponent; None at the other steps, of which the lines' own slip shows one (<see cref="LinesSlipPicture"/>).</summary>
+        internal static Option<SlipPicture> Of(LineStep step) => step is LineStep.NoConnection
+            ? Option.Some(new SlipPicture(
+                Copy.NoConnection,
+                ReadOnlyArray.Of(Copy.SayingNeeds, Copy.NoConnectionEnd),
+                ReadOnlyArray.Empty<string>(),
+                ReadOnlyArray.Of(
+                    new SlipPlate(SlipAct.SayTheLine, SlipPlateLook.Main, Copy.TryAgain),
+                    new SlipPlate(SlipAct.SayNothing, SlipPlateLook.Plain, Copy.Caps(Copy.Back))),
+                keepsItsLines: true))
+            : Option.None<SlipPicture>();
+
         /// <summary>What came of the player's purchases; None while the shop's page says nothing over itself.</summary>
         internal static Option<SlipPicture> Of(ShopNotice notice) => notice switch
         {
@@ -288,7 +306,7 @@ namespace CoveredLot.Core.Pictures
         {
             foreach (SlipPlate plate in plates)
             {
-                if (plate.Act is SlipAct.Back or SlipAct.KeepPlaying or SlipAct.KeepOpponent)
+                if (plate.Act is SlipAct.Back or SlipAct.KeepPlaying or SlipAct.KeepOpponent or SlipAct.SayNothing)
                 {
                     return plate.Act;
                 }

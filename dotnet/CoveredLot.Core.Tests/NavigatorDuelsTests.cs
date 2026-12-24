@@ -339,7 +339,7 @@ namespace CoveredLot.Core.Tests
 
             _navigator.StartDuel();
 
-            Assert.Equal((DuelNotice.NoConnection, OpponentBlock.Blocked), (Ended().Notice, Ended().Block));
+            Assert.Equal((DuelNotice.NoConnection, true), (Ended().Notice, Played().Talk.IsBlocked));
         }
 
         [Fact]
@@ -619,11 +619,12 @@ namespace CoveredLot.Core.Tests
             _navigator.AskToBlock();
             _navigator.BlockOpponent();
 
-            Assert.Equal((OpponentBlock.Asks, OpponentBlock.None, OpponentBlock.Blocked), (asks, kept, Ended().Block));
+            Assert.Equal((OpponentBlock.Asks, OpponentBlock.None, OpponentBlock.None), (asks, kept, Ended().Block));
+            Assert.True(Played().Talk.IsBlocked);
             Assert.Equal(new[] { "BlockOpponent" }, Calls);
             Assert.False(_navigator.CanBlock);
             _navigator.AskToBlock();
-            Assert.Equal(OpponentBlock.Blocked, Ended().Block);
+            Assert.Equal(OpponentBlock.None, Ended().Block);
         }
 
         [Fact]
@@ -643,7 +644,8 @@ namespace CoveredLot.Core.Tests
             _navigator.KeepOpponent();
             _server.Line.LetOneAnswerCome();
 
-            Assert.Equal((OpponentBlock.NoConnection, OpponentBlock.Sending, OpponentBlock.Blocked), (offline, sending, Ended().Block));
+            Assert.Equal((OpponentBlock.NoConnection, OpponentBlock.Sending, OpponentBlock.None), (offline, sending, Ended().Block));
+            Assert.True(Played().Talk.IsBlocked);
         }
 
         [Fact]

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Online;
@@ -73,6 +74,9 @@ namespace CoveredLot.Core.Tests.Support
         public void BlockOpponent(DuelId duel, Action<Option<DuelBlockAnswer>> answered) =>
             Ask(ModuleCall.BlockOpponentFunction, duels => duels.BlockAsync(duel.Hex), DuelAnswerJson.ReadBlock, answered);
 
+        public void SayLine(DuelId duel, DuelLine line, Action<Option<DuelSayAnswer>> answered) =>
+            Ask(ModuleCall.SayLineFunction, duels => duels.SayAsync(duel.Hex, DuelAnswerJson.NameOf(line)), DuelAnswerJson.ReadSay, answered);
+
         public void GetRatingBoard(Action<Option<RatingBoardAnswer>> answered) => Line.Ask(
             ModuleCall.GetRatingBoardFunction,
             () => PhoneLine.Read(RatingBoardJson.ReadBoard(PhoneLine.Reply(new RatingBoard(Cloud, Player, new FixedTimeProvider(Now)).GetAsync().GetAwaiter().GetResult()))),
@@ -121,6 +125,23 @@ namespace CoveredLot.Core.Tests.Support
             var clock = new FixedTimeProvider(Now);
             return new ModuleDuels(
                 Cloud, new DuelPool(Pool, _spread, clock), player, clock, _names, () => Id(++_idsGiven), () => Code(++_codesGiven));
+        }
+
+        /// <summary>Another player says the line to their opponent in the duel.</summary>
+        public void Says(string rival, DuelId duel, DuelLine line)
+        {
+            DuelSayAnswer answer = Read(DuelsOf(rival).SayAsync(duel.Hex, DuelAnswerJson.NameOf(line)), DuelAnswerJson.ReadSay);
+            if (!(answer is DuelSayAnswer.Said said && said.Line == line))
+            {
+                throw new XunitException(rival + " has not said the line.");
+            }
+        }
+
+        /// <summary>The line the opponent of the duel has from the player, as the server would tell them; None when they have none.</summary>
+        public Option<DuelLine> HeardBy(string rival, DuelId duel)
+        {
+            DuelsAnswer theirs = Read(DuelsOf(rival).GetAsync(), DuelAnswerJson.ReadDuels);
+            return theirs.Results.OfType<DuelResult.Played>().Single(result => result.Duel.Equals(duel)).Talk.Heard;
         }
 
         /// <summary>Another player deletes their online data.</summary>

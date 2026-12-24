@@ -157,6 +157,9 @@ namespace CoveredLot.Core.Tests.Support
         private protected async Task<string> BlockAsync(string player, DateTimeOffset now, string duel) =>
             Read(AnswerText(await DuelsOf(player, now).BlockAsync(duel)), DuelAnswerJson.ReadBlock);
 
+        private protected async Task<string> SayAsync(string player, DateTimeOffset now, string duel, string line) =>
+            Read(AnswerText(await DuelsOf(player, now).SayAsync(duel, line)), DuelAnswerJson.ReadSay);
+
         private protected async Task<string> BoardAsync(string player, DateTimeOffset now) =>
             Read(AnswerText(await new RatingBoard(Cloud, player, new FixedTimeProvider(now)).GetAsync()), RatingBoardJson.ReadBoard);
 

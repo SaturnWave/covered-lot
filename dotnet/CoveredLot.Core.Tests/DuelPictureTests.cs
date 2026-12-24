@@ -179,6 +179,50 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_line_goes_from_the_slip_that_offers_it_over_a_missing_connection_to_its_stamp()
+        {
+            _ = _server.PlaysRated(Rival, solves: false);
+            _navigator.StartDuel();
+            LotPlays.WinAtPar(InPlay());
+            _navigator.LeaveTheTry();
+            _navigator.ChooseALine();
+            _server.Line.IsOffline = true;
+            _navigator.SayLine(DuelLine.ToughLot);
+            DuelEndedPicture offline = Ended();
+            _server.Line.IsOffline = false;
+            _server.Line.HoldsAnswers = true;
+            _navigator.SayTheLineAgain();
+            DuelEndedPicture sending = Ended();
+            _server.Line.LetOneAnswerCome();
+
+            SlipPicture slip = Held(offline.Slip);
+            Assert.Equal("NO CONNECTION/Saying it needs+the internet./", DuelWords.Of(slip));
+            Assert.Equal("SayTheLine Main TRY AGAIN, SayNothing Plain BACK", DuelWords.PlatesOf(slip));
+            Assert.Equal((SlipAct.SayNothing, true), (slip.WayBack, slip.KeepsItsLines));
+            Assert.False(offline.LinesSlip.HasValue || sending.Slip.HasValue || Ended().Slip.HasValue || Ended().LinesSlip.HasValue);
+            LinesSlipPicture asking = Held(sending.LinesSlip);
+            Assert.Equal((Option.Some(DuelLine.ToughLot), "ONE MOMENT"), (asking.Sending, string.Join(' ', asking.AskingWords)));
+            Assert.Equal(("free: SAY IT | -", "TOUGH/LOT | -"), (DuelWords.Of(sending.Lines), DuelWords.Of(Ended().Lines)));
+        }
+
+        [Fact]
+        public void A_row_of_the_list_is_new_again_once_the_opponent_has_said_something()
+        {
+            DuelId duel = _server.PlaysRated(Rival, solves: false);
+            _navigator.StartDuel();
+            LotPlays.WinAtPar(InPlay());
+            _navigator.LeaveTheTry();
+            _navigator.LeaveDuels();
+            Option<string> before = Duels().Results[0].Badge;
+            _navigator.LeaveDuels();
+            _server.Says(Rival, duel, DuelLine.Thanks);
+
+            _navigator.ShowDuels();
+
+            Assert.Equal((Option.None<string>(), Option.Some("NEW")), (before, Duels().Results[0].Badge));
+        }
+
+        [Fact]
         public void The_opponent_who_has_left_the_game_has_no_name_and_cannot_be_blocked()
         {
             _ = _server.PlaysRated(Rival, solves: false);

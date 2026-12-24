@@ -21,7 +21,18 @@ namespace CoveredLotCloud
     /// </summary>
     public sealed record KeptDuel(
         DuelId Duel, DuelKind Kind, DuelStage Stage, DateTimeOffset At, DuelPlay Mine, Option<DuelPlay> Theirs, Option<DuelOpponent> Opponent,
-        Option<DuelRatingChange> Rating, bool Seen);
+        Option<DuelRatingChange> Rating, bool Seen)
+    {
+        /// <summary>The player's line to the opponent (Q232); None while they have said none, and once the opponent deleted their online data.</summary>
+        public Option<DuelLine> Said { get; init; } = Option.None<DuelLine>();
+
+        /// <summary>The opponent's line to the player; None as the player's own is.</summary>
+        public Option<DuelLine> Heard { get; init; } = Option.None<DuelLine>();
+
+        /// <summary>The opponent as one a line can pass to and from: None unless both players sent a try, and once the opponent deleted their online data.</summary>
+        public Option<DuelOpponent> Partner =>
+            Theirs.TryGet(out DuelPlay? theirs) && DuelRules.BothPlayed(Mine, theirs) ? Opponent : Option.None<DuelOpponent>();
+    }
 
     /// <summary>
     /// A player's duel record, in the player's own Private custom item (<see cref="DuelItems.OfPlayer"/>), which only a server
@@ -32,8 +43,9 @@ namespace CoveredLotCloud
     /// <c>{"v":1,"rating":{…},"changed":1797782400,"name":[12,345],"open":{"duel":"…","seat":"first"},"waiting":["…"],"results":[{"duel":"…","at":1797782400,"mine":{…},"theirs":{…},"opponent":{"player":"…","name":[12,345]},"rating":{"before":1500,"after":1662},"seen":true}],"blocked":["…"]}</c>,
     /// "changed" absent before the first change, "name" while the record holds no badge (<see cref="Badge"/>), "open" while no
     /// attempt is open, and "sign" beside a "name" there only for a player who stands one; a friend duel's result also has
-    /// <c>"kind":"friend"</c>, which no rated duel's names, and a withdrawn one's <c>"withdrawn":true</c>. "opponent" is absent
-    /// when the opponent deleted their online data (<see cref="Forgetting"/>). A duel's end changes the record once:
+    /// <c>"kind":"friend"</c>, which no rated duel's names, a withdrawn one's <c>"withdrawn":true</c>, and one after which a line
+    /// was said its name, <c>"said":"good-duel"</c> or <c>"heard":"thanks"</c> (Q232). "opponent" is absent when the opponent
+    /// deleted their online data, and the lines with it (<see cref="Forgetting"/>). A duel's end changes the record once:
     /// <see cref="Settling"/> moves the duel from the open attempt or the waiting results into the results. The record gives
     /// the player's row of the rating board (<see cref="BoardRow"/>), which is written with it. Only the module writes it, so
     /// a stored value reads only when writing it back gives the same value (<see cref="DuelJson.SameAsWritten"/>).
@@ -60,6 +72,8 @@ namespace CoveredLotCloud
         private const string PlayerField = "player";
         private const string BeforeField = "before";
         private const string AfterField = "after";
+        private const string SaidField = "said";
+        private const string HeardField = "heard";
         private const string WithdrawnField = "withdrawn";
         private const string SeenField = "seen";
 
@@ -214,9 +228,32 @@ namespace CoveredLotCloud
 
         public bool HasBlocked(string player) => Blocked.Contains(player, StringComparer.Ordinal);
 
+        /// <summary>The player's result of the duel; None when the record keeps none.</summary>
+        public Option<KeptDuel> ResultIn(DuelId duel) =>
+            Results.FirstOrDefault(result => result.Duel.Equals(duel)) is { } kept ? Option.Some(kept) : Option.None<KeptDuel>();
+
+        /// <summary>This record with the player's line to the opponent of the duel's result (Q232).</summary>
+        public DuelRecord Saying(DuelId duel, DuelLine line) => WithResult(duel, result => result with { Said = Option.Some(line) });
+
         /// <summary>
-        /// This record without the player, who deleted their online data (Q115): no result keeps them as its opponent, and they
-        /// are no longer blocked. The same record when it does not name them.
+        /// This record with the line the opponent of the duel's result said to the player (Q232). The same record when it holds
+        /// their line already, as the first one stands; when it keeps no result of the duel with them; and when the player has
+        /// blocked them.
+        /// </summary>
+        public DuelRecord Hearing(DuelId duel, DuelLine line, string from)
+        {
+            bool hears = !HasBlocked(from)
+                && ResultIn(duel).TryGet(out KeptDuel? result) && !result.Heard.HasValue
+                && result.Partner.TryGet(out DuelOpponent? partner) && string.Equals(partner.Player, from, StringComparison.Ordinal);
+            return hears ? WithResult(duel, kept => kept with { Heard = Option.Some(line) }) : this;
+        }
+
+        private DuelRecord WithResult(DuelId duel, Func<KeptDuel, KeptDuel> change) =>
+            new(Rating, Changed, Badge, Open, Waiting, Results.Select(result => result.Duel.Equals(duel) ? change(result) : result).ToList(), Blocked);
+
+        /// <summary>
+        /// This record without the player, who deleted their online data (Q115): no result keeps them as its opponent, nor a line
+        /// said by or to them, and they are no longer blocked. The same record when it does not name them.
         /// </summary>
         public DuelRecord Forgetting(string player)
         {
@@ -226,10 +263,13 @@ namespace CoveredLotCloud
             return HasBlocked(player) || Results.Any(IsAgainst)
                 ? new DuelRecord(
                     Rating, Changed, Badge, Open, Waiting,
-                    Results.Select(result => IsAgainst(result) ? result with { Opponent = Option.None<DuelOpponent>() } : result).ToList(),
+                    Results.Select(result => IsAgainst(result) ? WithoutOpponent(result) : result).ToList(),
                     Blocked.Where(blocked => !string.Equals(blocked, player, StringComparison.Ordinal)).ToList())
                 : this;
         }
+
+        private static KeptDuel WithoutOpponent(KeptDuel result) =>
+            result with { Opponent = Option.None<DuelOpponent>(), Said = Option.None<DuelLine>(), Heard = Option.None<DuelLine>() };
 
         /// <summary>The opponents of the results that ended or went void at the moment given or later.</summary>
         public IEnumerable<string> OpponentsSince(DateTimeOffset from) =>
@@ -334,6 +374,16 @@ namespace CoveredLotCloud
                 json[RatingField] = new JObject { [BeforeField] = change.Before, [AfterField] = change.After };
             }
 
+            if (result.Said.TryGet(out DuelLine said))
+            {
+                json[SaidField] = DuelAnswerJson.NameOf(said);
+            }
+
+            if (result.Heard.TryGet(out DuelLine heard))
+            {
+                json[HeardField] = DuelAnswerJson.NameOf(heard);
+            }
+
             if (result.Stage == DuelStage.Withdrawn)
             {
                 json[WithdrawnField] = true;
@@ -360,7 +410,7 @@ namespace CoveredLotCloud
                     StoredJson.CountIn(rating, BeforeField, int.MaxValue, what), StoredJson.CountIn(rating, AfterField, int.MaxValue, what)))
                 : Option.None<DuelRatingChange>();
             DuelStage voidAt = result[WithdrawnField] is null ? DuelStage.Unanswered : DuelStage.Withdrawn;
-            return new KeptDuel(
+            var kept = new KeptDuel(
                 DuelJson.DuelIn(result, DuelField, what),
                 result[KindField] is null ? DuelKind.Rated : StoredJson.NamedIn(result, KindField, DuelAnswerJson.KindNamed, what),
                 theirs.HasValue ? DuelStage.Ended : voidAt,
@@ -369,8 +419,19 @@ namespace CoveredLotCloud
                 theirs,
                 opponent,
                 change,
-                StoredJson.FlagIn(result, SeenField, what));
+                StoredJson.FlagIn(result, SeenField, what))
+            {
+                Said = LineIn(result, SaidField, what),
+                Heard = LineIn(result, HeardField, what),
+            };
+            return kept.Partner.HasValue || !(kept.Said.HasValue || kept.Heard.HasValue)
+                ? kept
+                : throw new FormatException(what + " holds a line that no two players can have said.");
         }
+
+        /// <summary>The ready-made line the field names; None when the result has no such field.</summary>
+        private static Option<DuelLine> LineIn(JObject result, string field, string what) =>
+            result[field] is null ? Option.None<DuelLine>() : Option.Some(StoredJson.NamedIn(result, field, DuelAnswerJson.LineNamed, what));
 
         private static OpenAttempt OpenOf(JObject record)
         {

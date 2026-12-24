@@ -36,6 +36,9 @@ namespace CoveredLot.Core.Duels
         /// <summary>Asks that the player is never paired again with the opponent of the duel.</summary>
         void BlockOpponent(DuelId duel, Action<Option<DuelBlockAnswer>> answered);
 
+        /// <summary>Says a ready-made line to the opponent of the duel (Q232), the one line the player has there.</summary>
+        void SayLine(DuelId duel, DuelLine line, Action<Option<DuelSayAnswer>> answered);
+
         /// <summary>Asks for the rating board's top, and the players around this one.</summary>
         void GetRatingBoard(Action<Option<RatingBoardAnswer>> answered);
     }

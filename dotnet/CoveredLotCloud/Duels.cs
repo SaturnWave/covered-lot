@@ -16,7 +16,7 @@ namespace CoveredLotCloud
     /// the record of the open attempt and counts it: the first result then waits, hidden, and the second ends the duel (Q192),
     /// which changes both ratings when it is rated (Q194). GetDuels answers the player's rating, open attempt, waiting results
     /// and last results; GetDuel a closed duel's replays; BlockOpponent keeps a result's opponent from ever playing the player
-    /// again. Every moment is the server's, to the whole second.
+    /// again; SayLine says one ready-made line to a result's opponent (Q232). Every moment is the server's, to the whole second.
     /// A duel's item is the truth; each player's record follows it. The calls that open an attempt and GetDuels read the duels
     /// the record lists first, store each deadline passed (Q193), and bring the record in line, the opponent's first in a duel
     /// that is over, so that a duel's end changes a record once, whoever's call stores it; the cleanup does the same
@@ -234,7 +234,7 @@ namespace CoveredLotCloud
                 shown.IsProvisionalAt(now),
                 open,
                 shown.Waiting.Select(duel => DuelWaitingAnswer.Of(duel, settled.Duels[duel].State.Value)).ToList(),
-                shown.Results.Select(DuelResultAnswer.Of).ToList());
+                shown.Results.Select(result => DuelResultAnswer.Of(result, shown)).ToList());
         }
 
         /// <summary>
@@ -275,8 +275,7 @@ namespace CoveredLotCloud
             for (int pass = 1; pass <= RecordWriteAttempts; pass++)
             {
                 Stored<DuelRecord> read = await _store.RecordAsync(_player);
-                KeptDuel? kept = read.Value.Results.FirstOrDefault(result => result.Duel.Equals(id));
-                if (kept is null || !kept.Opponent.TryGet(out DuelOpponent? opponent))
+                if (!read.Value.ResultIn(id).TryGet(out KeptDuel? kept) || !kept.Opponent.TryGet(out DuelOpponent? opponent))
                 {
                     return BlockOpponentAnswer.Unknown();
                 }
@@ -288,6 +287,59 @@ namespace CoveredLotCloud
             }
 
             throw new InvalidOperationException("Other calls changed the player's duel record before every write of the block.");
+        }
+
+        /// <summary>
+        /// SayLine: the player's line to the opponent of their result of the duel, as the texts give the duel's id and the line's
+        /// name (Q232). A player says one line in a duel: the first they said stands, whatever a later call asks, and the answer
+        /// names it. The opponent's record has it before the player's own, so that after a call that failed on the way the next
+        /// one says the line that has reached them. Unknown for any other text, when no result of the player's is of that duel
+        /// with an opponent and a try from both, and when the player has blocked the opponent. An opponent who has blocked the
+        /// player does not hear them, which the answer does not tell.
+        /// </summary>
+        public async Task<SayLineAnswer> SayAsync(string duel, string line)
+        {
+            if (!DuelId.Parse(duel).TryGet(out DuelId? id) || !DuelAnswerJson.LineNamed(line).TryGet(out DuelLine wished))
+            {
+                return SayLineAnswer.Unknown();
+            }
+
+            for (int pass = 1; pass <= RecordWriteAttempts; pass++)
+            {
+                Stored<DuelRecord> read = await _store.RecordAsync(_player);
+                if (!read.Value.ResultIn(id).TryGet(out KeptDuel? kept)
+                    || !kept.Partner.TryGet(out DuelOpponent? opponent)
+                    || read.Value.HasBlocked(opponent.Player))
+                {
+                    return SayLineAnswer.Unknown();
+                }
+
+                if (kept.Said.TryGet(out DuelLine said))
+                {
+                    return SayLineAnswer.Said(said);
+                }
+
+                DuelLine standing = await TellAsync(opponent.Player, id, wished);
+                if ((await _store.TryWriteRecordAsync(_player, read, read.Value.Saying(id, standing))).HasValue)
+                {
+                    return SayLineAnswer.Said(standing);
+                }
+            }
+
+            throw new InvalidOperationException("Other calls changed the player's duel record before every write of the line.");
+        }
+
+        /// <summary>The opponent told the player's line after the duel; the line that stands: this one, or the one an earlier call of the player's has told them.</summary>
+        private async Task<DuelLine> TellAsync(string opponent, DuelId duel, DuelLine line)
+        {
+            DuelAt[] ended = (await _store.DuelAsync(duel)).TryGet(out StoredDuel? stored) ? new[] { new DuelAt(duel, stored.State.Value) } : Array.Empty<DuelAt>();
+            RecordChange told = await _records.TellAsync(opponent, ended, duel, line, _player);
+            if (!told.IsStored)
+            {
+                throw new InvalidOperationException("Other calls changed the opponent's duel record before every write of the line.");
+            }
+
+            return told.Record.Value.ResultIn(duel).TryGet(out KeptDuel? theirs) ? theirs.Heard.Or(line) : line;
         }
 
         /// <summary>
@@ -618,9 +670,11 @@ namespace CoveredLotCloud
             }
 
             await FollowOpponentsAsync(new[] { duel });
-            KeptDuel result = followed.Record.Value.Results.FirstOrDefault(kept => kept.Duel.Equals(duel.Duel))
-                ?? throw new InvalidOperationException("The player's record did not list the duel whose attempt they sent.");
-            return SubmitDuelAnswer.Ended(DuelResultAnswer.Of(result), duel.FirstRecord);
+            DuelRecord record = followed.Record.Value;
+            KeptDuel result = record.ResultIn(duel.Duel).TryGet(out KeptDuel? kept)
+                ? kept
+                : throw new InvalidOperationException("The player's record did not list the duel whose attempt they sent.");
+            return SubmitDuelAnswer.Ended(DuelResultAnswer.Of(result, record), duel.FirstRecord);
         }
 
         /// <summary>The player's rating at the moment, its deviation grown with the time since its last change, as a new attempt keeps it.</summary>

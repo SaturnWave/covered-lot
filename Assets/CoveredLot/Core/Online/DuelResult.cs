@@ -36,16 +36,18 @@ namespace CoveredLot.Core.Online
         /// <summary>The same result, new or not.</summary>
         internal abstract DuelResult Marked(bool isNew);
 
-        /// <summary>Both players' attempts are in: the outcome, the opponent's play and badge, and the change to the rating.</summary>
+        /// <summary>Both players' attempts are in: the outcome, the opponent's play and badge, the change to the rating, and what the two have said since.</summary>
         public sealed class Played : DuelResult
         {
             internal Played(
-                DuelId duel, DuelKind kind, DuelPlay mine, string at, bool isNew, DuelPlay theirs, Option<PlayerBadge> opponent, Option<DuelRatingChange> rating)
+                DuelId duel, DuelKind kind, DuelPlay mine, string at, bool isNew, DuelPlay theirs, Option<PlayerBadge> opponent, Option<DuelRatingChange> rating,
+                DuelTalk talk)
                 : base(duel, kind, mine, at, isNew)
             {
                 Theirs = theirs;
                 Opponent = opponent;
                 Rating = rating;
+                Talk = talk;
             }
 
             /// <summary>The outcome for the player: the comparison of their play with the opponent's (Q192).</summary>
@@ -59,7 +61,15 @@ namespace CoveredLot.Core.Online
             /// <summary>How the duel changed the player's rating; None for a friend duel, which changes none (Q196).</summary>
             public Option<DuelRatingChange> Rating { get; }
 
-            internal override DuelResult Marked(bool isNew) => new Played(Duel, Kind, Mine, At, isNew, Theirs, Opponent, Rating);
+            /// <summary>What the player and the opponent have said to each other since (Q232).</summary>
+            public DuelTalk Talk { get; }
+
+            /// <summary>Whether the two are there to say a line to each other: both have sent a try, and the opponent has not left the game.</summary>
+            internal bool HasTwoToTalk => Opponent.HasValue && DuelRules.BothPlayed(Mine, Theirs);
+
+            internal override DuelResult Marked(bool isNew) => new Played(Duel, Kind, Mine, At, isNew, Theirs, Opponent, Rating, Talk);
+
+            internal Played With(DuelTalk talk) => new(Duel, Kind, Mine, At, IsNew, Theirs, Opponent, Rating, talk);
         }
 
         /// <summary>No second player took the duel within 7 days: it is void, and no rating changes (Q193).</summary>

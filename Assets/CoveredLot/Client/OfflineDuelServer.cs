@@ -33,6 +33,8 @@ namespace CoveredLot.Client
 
         public void BlockOpponent(DuelId duel, Action<Option<DuelBlockAnswer>> answered) => answered(Option.None<DuelBlockAnswer>());
 
+        public void SayLine(DuelId duel, DuelLine line, Action<Option<DuelSayAnswer>> answered) => answered(Option.None<DuelSayAnswer>());
+
         public void GetRatingBoard(Action<Option<RatingBoardAnswer>> answered) => answered(Option.None<RatingBoardAnswer>());
     }
 }

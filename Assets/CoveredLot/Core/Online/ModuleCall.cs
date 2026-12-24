@@ -80,13 +80,19 @@ namespace CoveredLot.Core.Online
         /// <summary>The function that blocks the opponent of a duel of the caller's, so that the two are never paired again.</summary>
         public const string BlockOpponentFunction = "BlockOpponent";
 
+        /// <summary>The function that says the caller's one ready-made line to the opponent of a duel that both have played (Q232).</summary>
+        public const string SayLineFunction = "SayLine";
+
+        /// <summary>SayLine's parameter beside the duel's: the line's name (<see cref="DuelAnswerJson.NameOf(DuelLine)"/>).</summary>
+        public const string LineParameter = DuelAnswerJson.LineMember;
+
         /// <summary>
         /// The function that answers the rating board (Q194): its top, and the players just above and below the caller when they
         /// stand below it.
         /// </summary>
         public const string GetRatingBoardFunction = "GetRatingBoard";
 
-        /// <summary>GetDuel's and BlockOpponent's parameter: the duel's id, its 32 digits (<see cref="DuelId"/>).</summary>
+        /// <summary>GetDuel's, BlockOpponent's and SayLine's parameter: the duel's id, its 32 digits (<see cref="DuelId"/>).</summary>
         public const string DuelParameter = "duel";
 
         private const string ParametersMember = "params";
@@ -145,6 +151,10 @@ namespace CoveredLot.Core.Online
 
         /// <summary>BlockOpponent with the duel's id.</summary>
         public static ModuleCall BlockOpponent(DuelId duel) => new(BlockOpponentFunction, BodyOf(DuelMember(duel)));
+
+        /// <summary>SayLine with the duel's id and the line's name.</summary>
+        public static ModuleCall SayLine(DuelId duel, DuelLine line) =>
+            new(SayLineFunction, BodyOf(DuelMember(duel), new JsonMember(LineParameter, new JsonString(DuelAnswerJson.NameOf(line)))));
 
         /// <summary>GetRatingBoard, which takes no parameter.</summary>
         public static ModuleCall GetRatingBoard() => new(GetRatingBoardFunction, BodyOf());

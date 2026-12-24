@@ -81,6 +81,15 @@ namespace CoveredLot.Core.Development
         /// <summary>The question whether to block the opponent.</summary>
         Blocking,
 
+        /// <summary>The ready-made lines, one of which the player can say to the opponent (Q232).</summary>
+        ChoosingALine,
+
+        /// <summary>A duel the player won, once each has said a line to the other.</summary>
+        LinesSaid,
+
+        /// <summary>The same for a player who has the lines switched off.</summary>
+        LinesOff,
+
         /// <summary>The rival's try, watched and stopped once its ninth piece has left.</summary>
         Watching,
 

@@ -201,6 +201,34 @@ namespace CoveredLot.Core.Tests
                 ((page.Main.TryGet(out DuelEndedPlatePicture? main) ? main.Text : string.Empty) + " " + DuelWords.Or(page.Duels)).Trim()));
         }
 
+        [Theory]
+        [InlineData(DuelSample.Won, "free: SAY IT | -")]
+        [InlineData(DuelSample.Lost, "free: SAY IT | -")]
+        [InlineData(DuelSample.FriendWon, "free: SAY IT | -")]
+        [InlineData(DuelSample.ChoosingALine, "free: SAY IT | -")]
+        [InlineData(DuelSample.LinesSaid, "GOOD/DUEL | WELL/PLAYED")]
+        [InlineData(DuelSample.LinesOff, "none")]
+        [InlineData(DuelSample.OpponentLeft, "none")]
+        [InlineData(DuelSample.RivalNotSent, "none")]
+        [InlineData(DuelSample.NoRival, "none")]
+        [InlineData(DuelSample.CalledOff, "none")]
+        [InlineData(DuelSample.Waiting, "none")]
+        public void The_lines_stand_on_the_ticket_of_a_duel_that_both_have_played(DuelSample sample, string lines) =>
+            Assert.Equal(lines, DuelWords.Of(EndedOf(sample).Lines));
+
+        [Fact]
+        public void The_slip_that_offers_the_lines_is_the_design_s()
+        {
+            DuelEndedPicture page = EndedOf(DuelSample.ChoosingALine);
+            LinesSlipPicture slip = Held(page.LinesSlip);
+
+            Assert.Equal(("FOR COPPER FINCH", "One line."), (slip.Heading, slip.Sentence));
+            Assert.Equal(
+                "WELL/PLAYED, GOOD/DUEL, TOUGH/LOT, THAT WAS/TIGHT, THANKS, AGAIN/SOON", string.Join(", ", slip.Lines.Select(line => DuelWords.Of(line))));
+            Assert.Equal("SayNothing Plain BACK", DuelWords.PlatesOf(ReadOnlyArray.Of(slip.WayBack)));
+            Assert.False(slip.Sending.HasValue || page.Slip.HasValue || EndedOf(DuelSample.Won).LinesSlip.HasValue);
+        }
+
         /// <summary>The foot's line is one on a square window; on a wide one, whose foot stands upright, each of its words but the last two has a line of its own.</summary>
         [Theory]
         [InlineData(DuelSample.Waiting, TicketForm.Phone, "YOUR TRY/IS IN")]

@@ -163,23 +163,23 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>Whether the page of a duel's result offers never to meet its opponent again: there is one, who has not left the game, and it has not been done.</summary>
         public bool CanBlock =>
-            Screen is AppScreen.DuelEnded { Block: not OpponentBlock.Blocked, Standing: DuelStanding.Over { Result: DuelResult.Played played } } && played.Opponent.HasValue;
+            Screen is AppScreen.DuelEnded { Standing: DuelStanding.Over { Result: DuelResult.Played played } } && played.Opponent.HasValue && !played.Talk.IsBlocked;
 
-        /// <summary>On such a page, asks the player whether they are sure. Elsewhere it changes nothing.</summary>
+        /// <summary>On such a page, asks the player whether they are sure. Elsewhere, and while something else is over the page, it changes nothing.</summary>
         public void AskToBlock()
         {
-            if (CanBlock && Screen is AppScreen.DuelEnded { Block: OpponentBlock.None } ended)
+            if (CanBlock && Screen is AppScreen.DuelEnded { HasNothingOver: true } ended)
             {
-                Show(ended.With(OpponentBlock.Asks), EndedBy.Quit);
+                Show(ended.At(OpponentBlock.Asks), EndedBy.Quit);
             }
         }
 
         /// <summary>The player keeps the opponent: the page is as it was before it asked. While it does not ask it changes nothing.</summary>
         public void KeepOpponent()
         {
-            if (Screen is AppScreen.DuelEnded { Block: OpponentBlock.Asks or OpponentBlock.NoConnection } ended)
+            if (Screen is AppScreen.DuelEnded { Block: OpponentBlock.Asks or OpponentBlock.NoConnection } ended && _duels.TryGet(out DuelDesk? desk))
             {
-                Show(ended.With(OpponentBlock.None), EndedBy.Quit);
+                ShowWhatCame(desk, ended.Duel);
             }
         }
 
@@ -191,9 +191,9 @@ namespace CoveredLot.Core.Navigation
                 return;
             }
 
-            AppScreen.DuelEnded sending = ended.With(OpponentBlock.Sending);
+            AppScreen.DuelEnded sending = ended.At(OpponentBlock.Sending);
             Show(sending, EndedBy.Quit);
-            desk.Block(ended.Duel, isKept => BlockAnswered(sending, isKept));
+            desk.Block(ended.Duel, isKept => BlockAnswered(desk, sending, isKept));
         }
 
         /// <summary>
@@ -203,8 +203,7 @@ namespace CoveredLot.Core.Navigation
         /// </summary>
         public void Watch(DuelSide side)
         {
-            if (Screen is AppScreen.DuelEnded { Notice: DuelNotice.None, Block: OpponentBlock.None or OpponentBlock.Blocked, Standing: DuelStanding.Over over } ended
-                && over.CanWatch(side))
+            if (Screen is AppScreen.DuelEnded { HasNothingOver: true, Standing: DuelStanding.Over over } ended && over.CanWatch(side))
             {
                 AskForTheReplay(ended, side);
             }
@@ -221,8 +220,8 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// The way back from a page of the duels: from their own page to the home screen, from a replay to its duel's page, from
-        /// any other to theirs. The question whether to block an opponent is put away first. On any other screen it changes
-        /// nothing.
+        /// any other to theirs. The question whether to block an opponent and the lines to say to them are put away first. On any
+        /// other screen it changes nothing.
         /// </summary>
         public void LeaveDuels()
         {
@@ -235,6 +234,9 @@ namespace CoveredLot.Core.Navigation
             {
                 case AppScreen.DuelEnded { Block: OpponentBlock.Asks or OpponentBlock.NoConnection }:
                     KeepOpponent();
+                    break;
+                case AppScreen.DuelEnded { IsOfferingLines: true }:
+                    SayNothing();
                     break;
                 case AppScreen.Duels:
                     // The page's results are seen before home's ticket counts the new ones.
@@ -273,7 +275,7 @@ namespace CoveredLot.Core.Navigation
             switch (Screen)
             {
                 case AppScreen.DuelEnded ended:
-                    ShowWhatCame(desk, ended.Duel, notice, ended.Block);
+                    ShowWhatCame(desk, ended.Duel, notice);
                     break;
                 case AppScreen.Duels:
                     Show(new AppScreen.Duels(desk.Page, notice), EndedBy.Quit);
@@ -302,7 +304,7 @@ namespace CoveredLot.Core.Navigation
         /// Shows what has come of a duel once the player's own try in it has ended: the code to send while a friend has not taken
         /// the duel, or the duel's page. One the server knows nothing of has none: the duels' page says so.
         /// </summary>
-        private void ShowWhatCame(DuelDesk desk, DuelId duel, DuelNotice notice = DuelNotice.None, OpponentBlock block = OpponentBlock.None)
+        private void ShowWhatCame(DuelDesk desk, DuelId duel, DuelNotice notice = DuelNotice.None)
         {
             DuelStanding standing = desk.StandingOf(duel);
             switch (standing)
@@ -314,7 +316,7 @@ namespace CoveredLot.Core.Navigation
                     Show(new AppScreen.CodeToSend(waiting.Result, code), EndedBy.Quit);
                     break;
                 default:
-                    Show(new AppScreen.DuelEnded(duel, standing, OwnSign, notice, block), EndedBy.Quit);
+                    Show(new AppScreen.DuelEnded(duel, standing, OwnSign, notice), EndedBy.Quit);
                     if (standing is DuelStanding.Over)
                     {
                         desk.ResultShown(duel);
@@ -427,13 +429,24 @@ namespace CoveredLot.Core.Navigation
             ScreenUpdated();
         }
 
-        private void BlockAnswered(AppScreen.DuelEnded sending, bool isKept)
+        /// <summary>The server's answer to the block, or none, while the player is still on the page that sent it.</summary>
+        private void BlockAnswered(DuelDesk desk, AppScreen.DuelEnded sending, bool isKept)
         {
-            if (ReferenceEquals(Screen, sending))
+            if (!ReferenceEquals(Screen, sending))
             {
-                Show(sending.With(isKept ? OpponentBlock.Blocked : OpponentBlock.NoConnection), EndedBy.Quit);
-                ScreenUpdated();
+                return;
             }
+
+            if (isKept)
+            {
+                ShowWhatCame(desk, sending.Duel);
+            }
+            else
+            {
+                Show(sending.At(OpponentBlock.NoConnection), EndedBy.Quit);
+            }
+
+            ScreenUpdated();
         }
 
         /// <summary>Changes the code that is typed, unless the server is being asked for its duel; a refusal of the code before goes.</summary>
@@ -456,8 +469,10 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// An answer changed the player's duels: home's ticket, the duels' page or the page of a duel that was not over is made
-        /// anew, and the page of a code that no friend can use any more turns to what has come of the duel. A page that is asking
-        /// for a duel stays, as its own answer makes it anew (<see cref="Answered(DuelDesk, AppScreen, DuelAsk)"/>).
+        /// anew, and so is the page of one that was when its opponent has said something or has left the game; the page of a code
+        /// that no friend can use any more turns to what has come of the duel. A page that is asking for a duel stays, as its own
+        /// answer makes it anew (<see cref="Answered(DuelDesk, AppScreen, DuelAsk)"/>), and so does a result's with something over
+        /// it, which is made anew when that goes.
         /// </summary>
         private void ShowWhatChanged(DuelDesk desk)
         {
@@ -473,6 +488,11 @@ namespace CoveredLot.Core.Navigation
                     break;
                 case AppScreen.DuelEnded { Notice: not DuelNotice.Asking, Standing: not DuelStanding.Over } ended:
                     ShowWhatCame(desk, ended.Duel, ended.Notice);
+                    ScreenUpdated();
+                    break;
+                case AppScreen.DuelEnded { HasNothingOver: true, Standing: DuelStanding.Over shown } ended
+                    when desk.StandingOf(ended.Duel) is DuelStanding.Over now && !now.ShowsTheSameAs(shown):
+                    ShowWhatCame(desk, ended.Duel);
                     ScreenUpdated();
                     break;
                 case AppScreen.CodeToSend toSend when !CanBeSent(desk, toSend.Result.Duel):

@@ -1,9 +1,12 @@
 namespace CoveredLot.Core.Navigation
 {
-    /// <summary>How far the player is, on the page of a duel's result, with never meeting its opponent again. Closed set.</summary>
+    /// <summary>
+    /// How far the player is, on the page of a duel's result, with never meeting its opponent again. Whether it is done, the
+    /// result itself tells (<see cref="Online.DuelTalk.IsBlocked"/>). Closed set.
+    /// </summary>
     public enum OpponentBlock
     {
-        /// <summary>They have not asked for it.</summary>
+        /// <summary>They are not asking for it.</summary>
         None,
 
         /// <summary>A slip tells them what it means and asks whether they are sure.</summary>
@@ -14,8 +17,5 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>No answer came: the server does not know of it.</summary>
         NoConnection,
-
-        /// <summary>The server keeps it.</summary>
-        Blocked,
     }
 }

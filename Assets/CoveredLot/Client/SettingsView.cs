@@ -5,6 +5,7 @@ using CoveredLot.Client.Drawing;
 using CoveredLot.Core;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Drawing;
+using CoveredLot.Core.Duels;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
@@ -24,8 +25,9 @@ namespace CoveredLot.Client
     /// them in a hurry. Then each of the three settings the design gives (U18) under its heading: Slide by, Drag or Tap;
     /// Motion speed, Slower and Faster with the speed between them in percent, a step faded where the speed can go no
     /// further; and Reduce motion, Off or On. The Daily Lot's switches follow them: the streak's once the player knows that
-    /// page (Q103), and the league's once they have been told how it works (Q190). With the play data, the Test data plate
-    /// comes after, as the owner's list showed it, and Test data's Back returns here. Apart from all that lies what opens
+    /// page (Q103), and the league's once they have been told how it works (Q190); and then the one for the ready-made lines
+    /// after a duel, once the player knows the duels (Q232). With the play data, the Test data plate comes after, as the
+    /// owner's list showed it, and Test data's Back returns here. Apart from all that lies what opens
     /// something else, and under it the version and the player's code (<see cref="SettingsFoot"/>); the slips about the
     /// player's online data lie over the settings (<see cref="OnlineDataSlipView"/>). A picked choice is cream with a tick,
     /// as a marked colour of the mark sheet is, the other dark. A press changes the setting at once: the navigator keeps it
@@ -72,6 +74,11 @@ namespace CoveredLot.Client
 
         /// <summary>The league's switch, heading and row, shown once the player has been told of the league.</summary>
         private readonly Setting _league;
+        private readonly Choice _linesOff;
+        private readonly Choice _linesOn;
+
+        /// <summary>The switch for the ready-made lines, heading and row, shown once the player knows the duels.</summary>
+        private readonly Setting _lines;
         private readonly string _version;
         private readonly SettingsFoot _foot;
         private readonly OnlineDataSlipView _onlineData;
@@ -149,6 +156,10 @@ namespace CoveredLot.Client
             _outOfLeague = new Choice(Copy.LeagueOff, () => Switch(LeagueSwitch.Off));
             _inLeague = new Choice(Copy.LeagueOn, () => Switch(LeagueSwitch.On));
             _league = AddSetting(Copy.LeagueHeading, _outOfLeague, _inLeague);
+
+            _linesOff = new Choice(Copy.LinesOff, () => Switch(LinesSwitch.Off));
+            _linesOn = new Choice(Copy.LinesOn, () => Switch(LinesSwitch.On));
+            _lines = AddSetting(Copy.LinesHeading, _linesOff, _linesOn);
             if (ways.TestData.TryGet(out Action? openTestData))
             {
                 _scroll.Add(TestDataRow(openTestData));
@@ -220,6 +231,11 @@ namespace CoveredLot.Client
             _league.Show(hasLeague);
             _outOfLeague.Paint(league == LeagueSwitch.Off);
             _inLeague.Paint(league == LeagueSwitch.On);
+
+            bool knowsTheDuels = _navigator.LinesSetting.TryGet(out LinesSwitch lines);
+            _lines.Show(knowsTheDuels);
+            _linesOff.Paint(lines == LinesSwitch.Off);
+            _linesOn.Paint(lines == LinesSwitch.On);
             _foot.Show(FootNow);
         }
 
@@ -287,6 +303,13 @@ namespace CoveredLot.Client
         private void Switch(LeagueSwitch to)
         {
             _navigator.SwitchLeague(to);
+            Show();
+        }
+
+        /// <summary>Shows and offers the player the ready-made lines after a duel, or neither (Q232).</summary>
+        private void Switch(LinesSwitch to)
+        {
+            _navigator.SwitchLines(to);
             Show();
         }
 

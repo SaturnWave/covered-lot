@@ -12,15 +12,16 @@ namespace CoveredLotCloud
     /// board and the caller's counted attempt, and that attempt's record. GetLeague, LeaveLeague and ChooseSign are the
     /// league's (docs/league-server.md): the caller's tables and results, leaving, and the sign beside their name;
     /// CloseLeagues is its hourly cleanup, which only Unity's Scheduler calls. StartDuel, CreateFriendDuel, JoinFriendDuel,
-    /// SubmitDuel, GetDuels, GetDuel, BlockOpponent and GetRatingBoard are the duels' (docs/duel-server.md): the caller's
-    /// attempt in a rated duel, in a friend duel of their own and in the one a friend's code leads to, an attempt's record,
-    /// their rating and results, a closed duel's replays, blocking an opponent, and the rating board; CleanDuels is their
+    /// SubmitDuel, GetDuels, GetDuel, BlockOpponent, SayLine and GetRatingBoard are the duels' (docs/duel-server.md): the
+    /// caller's attempt in a rated duel, in a friend duel of their own and in the one a friend's code leads to, an attempt's
+    /// record, their rating and results, a closed duel's replays, blocking an opponent, saying one of the ready-made lines to
+    /// one, and the rating board; CleanDuels is their
     /// cleanup, the Scheduler's too. DeletePlayers, the Scheduler's as well, deletes the data of the players who asked for it on
     /// the website (docs/online-data.md). A player's call reaches their own data, their own entries in the league's groups, and,
     /// when it closes their group, the results of its members; and the duels they play, the duels that wait for an
     /// opponent, the duel of a code they were given, whether its first player blocked them, their opponent's duel record
-    /// when the call ends a duel or deletes their data, and the rating board's rows: the caller's id comes from their
-    /// token.
+    /// when the call ends a duel, says a line or deletes their data, and the rating board's rows: the caller's id comes from
+    /// their token.
     /// </summary>
     public sealed class CoveredLotCloudModule
     {
@@ -162,6 +163,10 @@ namespace CoveredLotCloud
         /// <summary>Blocks the opponent of the caller's result of the duel, so that the two never play one another again.</summary>
         [CloudCodeFunction(ModuleCall.BlockOpponentFunction)]
         public Task<BlockOpponentAnswer> BlockOpponent(IExecutionContext context, string duel) => DuelsOf(PlayerCall.Of(context)).BlockAsync(duel);
+
+        /// <summary>Says the caller's one ready-made line to the opponent of their result of the duel, once both have played it (Q232).</summary>
+        [CloudCodeFunction(ModuleCall.SayLineFunction)]
+        public Task<SayLineAnswer> SayLine(IExecutionContext context, string duel, string line) => DuelsOf(PlayerCall.Of(context)).SayAsync(duel, line);
 
         /// <summary>Answers the rating board's top and where the caller stands on the board (Q194).</summary>
         [CloudCodeFunction(ModuleCall.GetRatingBoardFunction)]

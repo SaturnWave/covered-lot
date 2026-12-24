@@ -228,6 +228,8 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((Noon, false), (played.At, played.Seen));
             Assert.Equal(new DuelOpponent("opponent-of-the-test", Badges.Of(7, 9)), Some(played.Opponent));
             Assert.Equal((1500, 1662), (Some(played.Rating).Before, Some(played.Rating).After));
+            Assert.Equal((Option.Some(DuelLine.GoodDuel), Option.Some(DuelLine.Thanks)), (played.Said, played.Heard));
+            Assert.All(read.Results.Skip(1), result => Assert.Equal((false, false), (result.Said.HasValue, result.Heard.HasValue)));
             Assert.IsType<DuelPlay.Unsent>(read.Results[1].Mine);
             Assert.False(read.Results[1].Theirs.HasValue);
             Assert.Equal(new[] { "blocked-player-of-the-test" }, read.Blocked);
@@ -264,6 +266,11 @@ namespace CoveredLot.Core.Tests
                 With(full, "results", new JArray(With(result, "withdrawn", true))),
                 With(full, "results", new JArray(With(voided, "withdrawn", false))),
                 With(full, "results", new JArray(With(voided, "withdrawn", 1))),
+                With(full, "results", new JArray(With(result, "said", "so close"))),
+                With(full, "results", new JArray(With(result, "heard", 4))),
+                With(full, "results", new JArray(Without(result, "opponent"))),
+                With(full, "results", new JArray(With(voided, "heard", "thanks"))),
+                With(full, "results", new JArray(With((JObject)full["results"]![2]!, "said", "thanks"))),
                 With(full, "open", new JObject { ["duel"] = Hex('a'), ["seat"] = "third" }),
                 With(full, "rating", new JObject { ["value"] = 1500.0, ["deviation"] = 0.0, ["volatility"] = 0.09 }),
                 With(full, "rating", new JObject { ["value"] = 1500.0, ["deviation"] = 500.0 }),
@@ -393,7 +400,12 @@ namespace CoveredLot.Core.Tests
 
             DuelRecord forgetting = record.Forgetting(gone);
 
-            Assert.Equal(record.Results.Select(result => result with { Opponent = Option.None<DuelOpponent>() }), forgetting.Results);
+            Assert.Equal(
+                record.Results.Select(result => result with
+                {
+                    Opponent = Option.None<DuelOpponent>(), Said = Option.None<DuelLine>(), Heard = Option.None<DuelLine>(),
+                }),
+                forgetting.Results);
             Assert.Equal(new[] { "blocked-player-of-the-test" }, forgetting.Blocked);
             Assert.Equal((record.Rating, record.Open, record.Changed, record.Badge), (forgetting.Rating, forgetting.Open, forgetting.Changed, forgetting.Badge));
             Assert.Equal(record.Waiting, forgetting.Waiting);
@@ -402,6 +414,28 @@ namespace CoveredLot.Core.Tests
             Assert.True(JToken.DeepEquals(written, DuelRecord.FromJson(MemoryDuelCloud.GivenBack(written)).ToJson()));
             Assert.Same(forgetting, forgetting.Forgetting(gone));
             Assert.Equal(new[] { gone }, record.Forgetting("blocked-player-of-the-test").Blocked);
+        }
+
+        [Fact]
+        public void A_record_hears_the_first_line_of_a_duel_s_opponent_alone_and_none_once_the_player_has_blocked_them()
+        {
+            const string opponent = "opponent-of-the-test";
+            JObject full = FullRecord();
+            JObject silent = With(full, "results", new JArray(Without(Without((JObject)full["results"]![0]!, "said"), "heard"), full["results"]![1]!, full["results"]![2]!));
+            DuelRecord record = DuelRecord.FromJson(silent);
+
+            DuelRecord hearing = record.Hearing(Id('e'), DuelLine.WellPlayed, opponent);
+
+            Assert.Equal(Option.Some(DuelLine.WellPlayed), hearing.Results[0].Heard);
+            Assert.Equal(record.Results.Skip(1), hearing.Results.Skip(1));
+            Assert.Same(hearing, hearing.Hearing(Id('e'), DuelLine.Thanks, opponent));
+            Assert.Same(record, record.Hearing(Id('e'), DuelLine.Thanks, "another-player-of-the-test"));
+            Assert.Same(record, record.Hearing(Id('f'), DuelLine.Thanks, opponent));
+            Assert.Same(record, record.Hearing(Id('8'), DuelLine.Thanks, opponent));
+            Assert.Same(record, record.Hearing(Id('9'), DuelLine.Thanks, opponent));
+            DuelRecord blocking = record.Blocking(opponent);
+            Assert.Same(blocking, blocking.Hearing(Id('e'), DuelLine.Thanks, opponent));
+            Assert.Equal(Option.Some(DuelLine.Thanks), record.Saying(Id('e'), DuelLine.Thanks).Results[0].Said);
         }
 
         /// <summary>
@@ -433,7 +467,10 @@ namespace CoveredLot.Core.Tests
             };
         }
 
-        /// <summary>A record with a changed rating, an open attempt, 3 waiting results, a played result, a void one, a friend duel's and a withdrawn one, and a block.</summary>
+        /// <summary>
+        /// A record with a changed rating, an open attempt, 3 waiting results, a played result after which both players said a
+        /// line, a void one, a friend duel's with a try never sent and a withdrawn one, and a block.
+        /// </summary>
         private static JObject FullRecord()
         {
             string noon = Noon.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
@@ -443,7 +480,7 @@ namespace CoveredLot.Core.Tests
                 + ",\"name\":[3,21],\"open\":{\"duel\":\"" + Hex('a') + "\",\"seat\":\"second\"},\"waiting\":[\"" + Hex('b') + "\",\"" + Hex('c') + "\",\"" + Hex('d') + "\"],"
                 + "\"results\":[{\"duel\":\"" + Hex('e') + "\",\"at\":" + noon + ",\"mine\":{\"end\":\"won\",\"peak\":4,\"par\":4},"
                 + "\"theirs\":{\"end\":\"failed\",\"peak\":3,\"par\":4},\"opponent\":{\"player\":\"opponent-of-the-test\",\"name\":[7,9]},"
-                + "\"rating\":{\"before\":1500,\"after\":1662},\"seen\":false},"
+                + "\"rating\":{\"before\":1500,\"after\":1662},\"said\":\"good-duel\",\"heard\":\"thanks\",\"seen\":false},"
                 + "{\"duel\":\"" + Hex('f') + "\",\"at\":" + dayBefore + ",\"mine\":{\"end\":\"unsent\"},\"seen\":true},"
                 + "{\"duel\":\"" + Hex('8') + "\",\"at\":" + dayBefore + ",\"mine\":{\"end\":\"won\",\"peak\":4,\"par\":4},\"kind\":\"friend\","
                 + "\"theirs\":{\"end\":\"unsent\"},\"opponent\":{\"player\":\"opponent-of-the-test\",\"name\":[7,9]},\"seen\":true},"

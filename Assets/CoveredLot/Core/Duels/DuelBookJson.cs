@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
 using PuzzleCore;
@@ -15,15 +16,17 @@ namespace CoveredLot.Core.Duels
     /// {
     ///   "format": "covered-lot-duels", "formatVersion": 1, "pageSeen": true, "rating": 1586, "provisional": false,
     ///   "waiting": [ { "duel": "…", "kind": "rated", "mine": { … }, "since": "2026-12-22T14:20:07Z" } ],
-    ///   "results": [ { "duel": "…", "kind": "rated", "outcome": "won", "mine": { … }, "theirs": { … }, … } ],
+    ///   "results": [ { "duel": "…", "kind": "rated", "outcome": "won", "mine": { … }, "theirs": { … }, "heard": "thanks", … } ],
+    ///   "newLines": ["…"], "linesOff": true,
     ///   "try": { "state": "open", "attempt": { … }, "record": "…", "pencil": [0, 6, 0] }
     /// }
     /// </code>
     /// The rating, the waiting results, the past ones and the try's attempt are spelt as the server's answers spell them
-    /// (<see cref="DuelAnswerJson"/>); a past result is "new" until the player has been shown it. A try is open, with its record
-    /// so far and the pencil marks of each vehicle, or ended, with its record and its result. A player the server has given no
-    /// rating yet has neither "rating" nor "provisional", and one with no try no "try". Reading is strict: a text that holds
-    /// anything else is no book.
+    /// (<see cref="DuelAnswerJson"/>); a past result is "new" until the player has been shown it, and "newLines" names the duels
+    /// in which they have not been shown the opponent's line. A try is open, with its record so far and the pencil marks of each
+    /// vehicle, or ended, with its record and its result. A player the server has given no rating yet has neither "rating" nor
+    /// "provisional", one with no try no "try", one with no such line no "newLines", and only one who has switched the lines off
+    /// "linesOff". Reading is strict: a text that holds anything else is no book.
     /// </summary>
     public static class DuelBookJson
     {
@@ -31,6 +34,8 @@ namespace CoveredLot.Core.Duels
         public const int FormatVersion = 1;
 
         private const string PageSeenMember = "pageSeen";
+        private const string NewLinesMember = "newLines";
+        private const string LinesOffMember = "linesOff";
         private const string TryMember = "try";
 
         private const string OpenState = "open";
@@ -46,6 +51,16 @@ namespace CoveredLot.Core.Duels
             {
                 members.Add(new JsonMember(DuelAnswerJson.RatingMember, new JsonInteger(rating.Points)));
                 members.Add(new JsonMember(DuelAnswerJson.ProvisionalMember, BooleanOf(rating.IsProvisional)));
+            }
+
+            if (!book.NewLines.IsEmpty)
+            {
+                members.Add(new JsonMember(NewLinesMember, BookJson.ArrayOf(book.NewLines, duel => new JsonString(duel.Hex))));
+            }
+
+            if (book.Lines == LinesSwitch.Off)
+            {
+                members.Add(new JsonMember(LinesOffMember, JsonBoolean.True));
             }
 
             if (book.Try.TryGet(out DuelTry? own))
@@ -131,6 +146,21 @@ namespace CoveredLot.Core.Duels
                     new JsonMember(DuelAnswerJson.AfterMember, new JsonInteger(change.After)),
                 })));
             }
+
+            if (played.Talk.Said.TryGet(out DuelLine said))
+            {
+                members.Add(new JsonMember(DuelAnswerJson.SaidMember, new JsonString(DuelAnswerJson.NameOf(said))));
+            }
+
+            if (played.Talk.Heard.TryGet(out DuelLine heard))
+            {
+                members.Add(new JsonMember(DuelAnswerJson.HeardMember, new JsonString(DuelAnswerJson.NameOf(heard))));
+            }
+
+            if (played.Talk.IsBlocked)
+            {
+                members.Add(new JsonMember(DuelAnswerJson.BlockedMember, JsonBoolean.True));
+            }
         }
 
         private static JsonObject JsonOf(DuelPlay play)
@@ -187,16 +217,50 @@ namespace CoveredLot.Core.Duels
             Option<ShownRating> rating = RatingIn(root);
             List<DuelWaiting>? waiting = AnswerFields.ObjectsOf(root, DuelAnswerJson.WaitingMember, problems, DuelAnswerJson.WaitingOf);
             List<DuelResult>? results = AnswerFields.ObjectsOf(root, DuelAnswerJson.ResultsMember, problems, DuelAnswerJson.ResultOf);
+            List<DuelId>? newLines = results == null ? null : NewLinesIn(root, results);
+            bool? linesOff = AnswerFields.MarkIn(root, LinesOffMember, "is there without being true");
             DuelTry? own = TryIn(root, problems);
 
-            return pageSeen != null && waiting != null && results != null
+            return pageSeen != null && waiting != null && results != null && newLines != null && linesOff != null
                 ? new DuelBook(
                     pageSeen.Value,
+                    linesOff.Value ? LinesSwitch.Off : LinesSwitch.On,
                     rating,
                     ReadOnlyArray.CopyOf(waiting),
                     ReadOnlyArray.CopyOf(results),
+                    ReadOnlyArray.CopyOf(newLines),
                     own == null ? Option.None<DuelTry>() : Option.Some(own))
                 : null;
+        }
+
+        /// <summary>The duels whose opponent's line is new, none when the book has no member for them; null after reporting the first that is no result with such a line.</summary>
+        private static List<DuelId>? NewLinesIn(JsonFields root, List<DuelResult> results)
+        {
+            var newLines = new List<DuelId>();
+            if (root.Optional(NewLinesMember) == null)
+            {
+                return newLines;
+            }
+
+            if (!(root.RequiredArray(NewLinesMember) is JsonArray named))
+            {
+                return null;
+            }
+
+            foreach (JsonValue name in named.Items)
+            {
+                DuelResult? heard = results.FirstOrDefault(result =>
+                    name is JsonString hex && result.Duel.Hex == hex.Value && result is DuelResult.Played { Talk: { Heard: { HasValue: true } } });
+                if (heard == null || newLines.Contains(heard.Duel))
+                {
+                    root.Report(NewLinesMember, "names a duel twice, or one with no line of the opponent's");
+                    return null;
+                }
+
+                newLines.Add(heard.Duel);
+            }
+
+            return newLines;
         }
 
         /// <summary>The rating the book holds; None when it holds neither of its two members, and after reporting why they do not read.</summary>

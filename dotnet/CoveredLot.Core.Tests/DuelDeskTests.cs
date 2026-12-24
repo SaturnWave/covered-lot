@@ -562,6 +562,71 @@ namespace CoveredLot.Core.Tests
             desk.Block(duel, answers.Add);
 
             Assert.Equal(new[] { true, false }, answers);
+            Assert.All(new[] { desk, Desk() }, now => Assert.True(TalkIn(now, duel).IsBlocked));
+        }
+
+        [Fact]
+        public void A_list_the_server_wrote_before_a_line_was_said_or_an_opponent_blocked_takes_neither_back()
+        {
+            DuelDesk desk = Desk();
+            DuelId duel = EndedWith(desk, rivalSolves: true);
+            _server.Line.HoldsAnswers = true;
+            desk.PageShown();
+            _server.Line.HoldsAnswers = false;
+            desk.Say(duel, DuelLine.GoodDuel, _ => { });
+            desk.Block(duel, _ => { });
+
+            _server.Line.LetOneAnswerCome();
+
+            Assert.Equal((Option.Some(DuelLine.GoodDuel), true), (TalkIn(desk, duel).Said, TalkIn(desk, duel).IsBlocked));
+        }
+
+        [Fact]
+        public void A_line_that_comes_with_a_result_the_player_has_not_seen_is_shown_with_it_and_is_no_news_of_its_own()
+        {
+            DuelDesk desk = Desk();
+            DuelGame game = Begun(desk);
+            LotPlays.WinAtPar(game.Session);
+            DuelId duel = _server.PlaysRated(Rival, solves: false);
+            _server.Says(Rival, duel, DuelLine.ToughLot);
+
+            desk.PageShown();
+
+            Assert.Equal((1, false), (desk.Page.NewResults, desk.Page.HasNewLine(duel)));
+            Assert.Equal(Option.Some(DuelLine.ToughLot), TalkIn(desk, duel).Heard);
+        }
+
+        [Fact]
+        public void Seeing_the_list_of_the_results_leaves_an_opponent_s_line_new_which_the_list_does_not_tell()
+        {
+            DuelDesk desk = Desk();
+            DuelId duel = EndedWith(desk, rivalSolves: true);
+            _server.Says(Rival + "0", duel, DuelLine.ThatWasTight);
+            desk.PageShown();
+
+            desk.PageLeft();
+            (int Results, bool Line) left = (desk.Page.NewResults, Desk().Page.HasNewLine(duel));
+            desk.ResultShown(duel);
+
+            Assert.Equal((0, true), left);
+            Assert.All(new[] { desk, Desk() }, now => Assert.False(now.Page.HasNewLine(duel)));
+        }
+
+        [Fact]
+        public void A_page_that_does_not_show_the_opponent_s_line_leaves_it_new_for_when_the_lines_are_switched_on()
+        {
+            DuelDesk desk = Desk();
+            DuelId duel = EndedWith(desk, rivalSolves: true);
+            desk.SwitchLines(LinesSwitch.Off);
+            _server.Says(Rival + "0", duel, DuelLine.WellPlayed);
+            desk.PageShown();
+
+            desk.ResultShown(duel);
+            bool whenOff = desk.Page.HasNewLine(duel);
+            desk.SwitchLines(LinesSwitch.On);
+
+            Assert.False(whenOff);
+            Assert.True(desk.Page.HasNewLine(duel));
         }
 
         [Fact]
@@ -597,6 +662,7 @@ namespace CoveredLot.Core.Tests
         {
             DuelDesk desk = Desk();
             desk.PageShown();
+            desk.SwitchLines(LinesSwitch.Off);
             DuelId ended = EndedWith(desk, rivalSolves: false);
             DuelGame open = Begun(desk);
             bool hadReplays = false;
@@ -614,6 +680,7 @@ namespace CoveredLot.Core.Tests
             Assert.All(new[] { desk, Desk() }, now =>
             {
                 Assert.True(now.IsKnown && !now.Page.IsNew);
+                Assert.Equal(LinesSwitch.Off, now.Lines);
                 Assert.False(now.Page.Rating.HasValue || now.Page.Open.HasValue || now.Page.Unsent.HasValue);
                 Assert.True(now.Page.Waiting.IsEmpty && now.Page.Results.IsEmpty);
                 Assert.IsType<DuelStanding.Unknown>(now.StandingOf(ended));
@@ -683,6 +750,10 @@ namespace CoveredLot.Core.Tests
             LotPlays.WinAtPar(game.Session);
             return duel;
         }
+
+        /// <summary>What the two have said in the duel, one that both have played.</summary>
+        private static DuelTalk TalkIn(DuelDesk desk, DuelId duel) =>
+            Assert.IsType<DuelResult.Played>(Assert.IsType<DuelStanding.Over>(desk.StandingOf(duel)).Result).Talk;
 
         private void ForgetTheCalls() => _server.Line.Calls.Clear();
 

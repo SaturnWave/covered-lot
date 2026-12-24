@@ -60,6 +60,16 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((9, 1, 5, 0), CountsOf(start.Concat(send).Concat(see)));
         }
 
+        [Fact]
+        public async Task A_line_takes_three_reads_and_two_writes()
+        {
+            await PlayToAnEndAsync(One, Two, Noon);
+
+            IReadOnlyList<string> say = await CallsOfAsync(() => SayAsync(One, Noon + Wait, Id(1).Hex, "good-duel"));
+
+            Assert.Equal(new[] { "read record", "read duel", "read record", "write record", "write record" }, say);
+        }
+
         /// <summary>What the module's call did in Cloud Save, then in the pool, in order, without whose item or which slot: "read record".</summary>
         private async Task<IReadOnlyList<string>> CallsOfAsync(Func<Task<string>> call)
         {

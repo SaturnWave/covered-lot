@@ -58,6 +58,14 @@ namespace CoveredLot.Core.Tests.Support
             _ => throw new XunitException("Not the foot of a duel's ticket."),
         };
 
+        /// <summary>The player's line and the opponent's, each as its stamp breaks it: "free: SAY IT | WELL/PLAYED"; "none" for a ticket with no place for them.</summary>
+        public static string Of(Option<DuelLinesPicture> lines) => lines.TryGet(out DuelLinesPicture? shown)
+            ? (shown.Mine.TryGet(out LinePicture? mine) ? Of(mine) : "free: " + shown.SayIt) + " | " + (shown.Theirs.TryGet(out LinePicture? theirs) ? Of(theirs) : "-")
+            : "none";
+
+        /// <summary>"THAT WAS/TIGHT"</summary>
+        public static string Of(LinePicture line) => string.Join("/", line.Words);
+
         /// <summary>"COPPER FINCH Thumb 4 BAYS PAR 3"</summary>
         public static string Of(ReplayTitlePicture title) => Join(title.Name, Of(title.Sign), title.Try, Or(title.Par));
 

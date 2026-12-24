@@ -18,9 +18,10 @@ namespace CoveredLotCloud
 
     /// <summary>
     /// The players' duel records as a duel changes them (docs/duel-server.md section 3): both players' records follow its end,
-    /// whoever's call stores it, and an opponent's forgets a player who deleted their online data. Each is one write of one
-    /// record under its lock, with the record read again after a write another call beat, so that several duels of one player
-    /// go into one write. A change a record has already writes nothing, and no player without a record gets one.
+    /// whoever's call stores it, an opponent's hears the line a player says to them (Q232), and it forgets a player who deleted
+    /// their online data. Each is one write of one record under its lock, with the record read again after a write another call
+    /// beat, so that several duels of one player go into one write. A change a record has already writes nothing, and no player
+    /// without a record gets one.
     /// </summary>
     public sealed class DuelRecords
     {
@@ -38,6 +39,13 @@ namespace CoveredLotCloud
         /// </summary>
         public Task<RecordChange> ForgetAsync(string opponent, IReadOnlyCollection<DuelAt> duels, string player) =>
             ChangeAsync(opponent, record => InLine(record, opponent, duels, seen: false).Forgetting(player));
+
+        /// <summary>
+        /// The opponent's record brought in line with the duels, as the line may come before the duel's end has reached it, and then
+        /// with the player's line to them after the duel (<see cref="DuelRecord.Hearing"/>).
+        /// </summary>
+        public Task<RecordChange> TellAsync(string opponent, IReadOnlyCollection<DuelAt> duels, DuelId duel, DuelLine line, string player) =>
+            ChangeAsync(opponent, record => InLine(record, opponent, duels, seen: false).Hearing(duel, line, player));
 
         private static DuelRecord InLine(DuelRecord record, string player, IEnumerable<DuelAt> duels, bool seen) =>
             duels.OrderBy(duel => duel.State.Progress.ClosedAt.Or(DateTimeOffset.MaxValue)).Aggregate(

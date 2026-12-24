@@ -43,10 +43,10 @@ namespace CoveredLot.Core.Tests
         /// for its switch; and the duels' 116 (Q168, DuelCopy); and the shop's thirty-six (Q107 to Q110, ShopCopy) with the
         /// names of the Daily Lot's four grounds and the three words said of them (Q103); and the
         /// privacy notice's plate under the settings in a release build (Q200); and the lives' ten (Q102, LivesCopy); and
-        /// Insight's five (Q105, InsightCopy); and the stats' thirteen (Q101, StatsCopy). The four blanks are properties, as a
-        /// release build fills them (P12-8).
+        /// Insight's five (Q105, InsightCopy); and the stats' thirteen (Q101, StatsCopy); and the settings' three for the switch of
+        /// the duels' ready-made lines (Q232). The four blanks are properties, as a release build fills them (P12-8).
         /// </summary>
-        private const int PublicStringConstants = 363;
+        private const int PublicStringConstants = 366;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {

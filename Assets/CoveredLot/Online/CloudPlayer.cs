@@ -276,6 +276,10 @@ namespace CoveredLot.Online
         public IEnumerator BlockOpponent(DuelId duel, Action<CloudOutcome<DuelBlockAnswer>> report) =>
             Ask(ModuleCall.BlockOpponent(duel), DuelAnswerJson.ReadBlock, report);
 
+        /// <summary>Says a ready-made line to the duel's opponent through the module's SayLine (Q232), and reports the one that stands.</summary>
+        public IEnumerator SayLine(DuelId duel, DuelLine line, Action<CloudOutcome<DuelSayAnswer>> report) =>
+            Ask(ModuleCall.SayLine(duel, line), DuelAnswerJson.ReadSay, report);
+
         /// <summary>Asks the module's GetRatingBoard for the board's top and where the player stands (Q194).</summary>
         public IEnumerator GetRatingBoard(Action<CloudOutcome<RatingBoardAnswer>> report) =>
             Ask(ModuleCall.GetRatingBoard(), RatingBoardJson.ReadBoard, report);

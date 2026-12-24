@@ -5,10 +5,11 @@ namespace CoveredLot.Core
     /// <summary>
     /// The settings screen's words (P12 item 11): its heading, and for each of the three settings the user's design
     /// gives (U18: how a piece is sent out, the motion speed and reduce motion) the name the design's settings panel
-    /// gives it and the words of its choices, with the sounds', the music's, the streak's and the league's switches
-    /// after them. The user's design shows no such screen, so these are plain words for the greybox; the user decides
-    /// the final ones in P15, item 0 (Q128). Every word keeps the text rules, which allow printable ASCII only, so the
-    /// speed reads in percent rather than as the design's 1.00×, and its steps are words rather than signs.
+    /// gives it and the words of its choices, with the switches for the sounds, the music, the streak, the league and
+    /// the duels' lines after them. The user's design shows no such screen, so these are plain words for the greybox;
+    /// the user decides the final ones in P15, item 0 (Q128). Every word keeps the text rules, which allow printable
+    /// ASCII only, so the speed reads in percent rather than as the design's 1.00×, and its steps are words rather than
+    /// signs.
     /// </summary>
     public static partial class Copy
     {
@@ -77,6 +78,15 @@ namespace CoveredLot.Core
 
         /// <summary>The player is in the league.</summary>
         public const string LeagueOn = "On";
+
+        /// <summary>The heading of whether the player is shown and offered the ready-made lines after a duel (Q232), shown once they know the duels.</summary>
+        public const string LinesHeading = "Duel lines";
+
+        /// <summary>None are shown or offered.</summary>
+        public const string LinesOff = "Off";
+
+        /// <summary>They are, the default.</summary>
+        public const string LinesOn = "On";
 
         /// <summary>The motion speed in percent of the design's speed: "100%", "25%", "150%".</summary>
         public static string SpeedText(MotionSpeed speed) => Number(speed.Percent) + "%";

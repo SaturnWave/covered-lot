@@ -126,6 +126,10 @@ namespace CoveredLot.Core.Development
                     navigator.ShowDuel(IdOf(0));
                     navigator.AskToBlock();
                     break;
+                case DuelSample.ChoosingALine:
+                    navigator.ShowDuel(IdOf(0));
+                    navigator.ChooseALine();
+                    break;
                 case DuelSample.Watching or DuelSample.ReplayOffline or DuelSample.ReplayGone:
                     navigator.ShowDuel(IdOf(0));
                     navigator.Watch(DuelSide.Theirs);
@@ -156,7 +160,8 @@ namespace CoveredLot.Core.Development
         /// <summary>The duel whose own page the sample shows; None for a sample of another page.</summary>
         private static Option<DuelId> PageOf(DuelSample sample) => sample switch
         {
-            DuelSample.Won or DuelSample.FirstWin or DuelSample.NeitherSolved or DuelSample.FriendWon or DuelSample.CalledOff => Option.Some(IdOf(0)),
+            DuelSample.Won or DuelSample.FirstWin or DuelSample.NeitherSolved or DuelSample.FriendWon or DuelSample.CalledOff or DuelSample.LinesSaid
+                or DuelSample.LinesOff => Option.Some(IdOf(0)),
             DuelSample.Drawn => Option.Some(IdOf(1)),
             DuelSample.Lost => Option.Some(IdOf(2)),
             DuelSample.NoRival => Option.Some(IdOf(4)),
@@ -180,6 +185,8 @@ namespace CoveredLot.Core.Development
             DuelSample.NeitherSolved => WithNewest(Rated(0, "Copper Finch", PlayerSign.Thumb, Failed(3), Failed(3), before: 1585, after: 1586)),
             DuelSample.FriendWon => WithNewest(FriendDuel(0, "Hidden Wren", Solved(4, 3), Solved(5, 3), isNew: false)),
             DuelSample.CalledOff => WithNewest(new DuelResult.Withdrawn(IdOf(0), DuelKind.Rated, Solved(3, 3), Today, isNew: false)),
+            DuelSample.LinesSaid => WithBothLines(),
+            DuelSample.LinesOff => WithBothLines().WithLines(LinesSwitch.Off),
             _ => Settled(Rated(2, Yesterday, peak: 4, par: 3), Rated(1, Today, peak: 3, par: 3)),
         };
 
@@ -190,6 +197,13 @@ namespace CoveredLot.Core.Development
         /// <summary>The same with another duel in place of the newest.</summary>
         private static DuelBook WithNewest(DuelResult newest) => DuelBook.Empty.WithPageSeen().With(
             Answer(new ShownRating(Rating, isProvisional: false), Array.Empty<DuelWaiting>(), PastDuels().Skip(1).Prepend(newest).ToArray()));
+
+        /// <summary>The same with the design's two lines after the newest: "GOOD DUEL" is the player's and "WELL PLAYED" the rival's.</summary>
+        private static DuelBook WithBothLines()
+        {
+            DuelResult.Played newest = Rated(0, "Copper Finch", PlayerSign.Thumb, Solved(3, 3), Solved(4, 3), before: 1574, after: 1586);
+            return WithNewest(newest.With(new DuelTalk(Option.Some(DuelLine.GoodDuel), Option.Some(DuelLine.WellPlayed), isBlocked: false)));
+        }
 
         private static DuelsAnswer Answer(ShownRating rating, DuelWaiting[] waiting, DuelResult[] results) =>
             new(rating.Points, rating.IsProvisional, Option.None<DuelAttempt>(), ReadOnlyArray.CopyOf(waiting), ReadOnlyArray.CopyOf(results));
@@ -211,7 +225,8 @@ namespace CoveredLot.Core.Development
             yield return Rated(5, "Lucky Newt", PlayerSign.Wave, Solved(3, 3), Solved(5, 3), before: 1570, after: 1582);
             yield return Rated(6, "Jolly Plover", PlayerSign.Cup, Failed(3), Solved(4, 3), before: 1581, after: 1570);
             yield return new DuelResult.Played(
-                IdOf(7), DuelKind.Rated, Solved(4, 4), LongAgo, isNew: false, Solved(4, 4), Option.None<PlayerBadge>(), Option.Some(new DuelRatingChange(1580, 1581)));
+                IdOf(7), DuelKind.Rated, Solved(4, 4), LongAgo, isNew: false, Solved(4, 4), Option.None<PlayerBadge>(), Option.Some(new DuelRatingChange(1580, 1581)),
+                DuelTalk.Silence);
             yield return Rated(8, "Gentle Moose", PlayerSign.Heart, Solved(4, 3), new DuelPlay.Unsent(), before: 1569, after: 1580);
             yield return Rated(9, "Prime Raven", PlayerSign.Hat, Solved(3, 3), Solved(4, 3), before: 1557, after: 1569);
             int rating = 1557;
@@ -229,11 +244,13 @@ namespace CoveredLot.Core.Development
         }
 
         private static DuelResult.Played Rated(int number, string opponent, PlayerSign sign, DuelPlay mine, DuelPlay theirs, int before, int after, bool isNew = false) =>
-            new(IdOf(number), DuelKind.Rated, mine, LongAgo, isNew, theirs, Option.Some(new PlayerBadge(SampleNames.Of(opponent), Option.Some(sign))), Option.Some(new DuelRatingChange(before, after)));
+            new(
+                IdOf(number), DuelKind.Rated, mine, LongAgo, isNew, theirs, Option.Some(new PlayerBadge(SampleNames.Of(opponent), Option.Some(sign))),
+                Option.Some(new DuelRatingChange(before, after)), DuelTalk.Silence);
 
         private static DuelResult.Played FriendDuel(int number, string opponent, DuelPlay mine, DuelPlay theirs, bool isNew) => new(
             IdOf(number), DuelKind.Friend, mine, LongAgo, isNew, theirs,
-            Option.Some(new PlayerBadge(SampleNames.Of(opponent), Option.None<PlayerSign>())), Option.None<DuelRatingChange>());
+            Option.Some(new PlayerBadge(SampleNames.Of(opponent), Option.None<PlayerSign>())), Option.None<DuelRatingChange>(), DuelTalk.Silence);
 
         private static DuelPlay Solved(int peak, int par) => new DuelPlay.Counted(Result(DailyEnd.Won, peak, par));
 
@@ -426,6 +443,8 @@ namespace CoveredLot.Core.Development
             });
 
             public void BlockOpponent(DuelId duel, Action<Option<DuelBlockAnswer>> answered) => answered(Option.None<DuelBlockAnswer>());
+
+            public void SayLine(DuelId duel, DuelLine line, Action<Option<DuelSayAnswer>> answered) => answered(Option.None<DuelSayAnswer>());
 
             public void GetRatingBoard(Action<Option<RatingBoardAnswer>> answered) => answered(BoardOf(_sample));
         }

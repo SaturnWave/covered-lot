@@ -90,6 +90,9 @@ namespace CoveredLot.Core.Duels
         /// <summary>The player's duels as their page shows them now.</summary>
         public DuelsPage Page => DuelsPage.Of(_book, _now(), Near);
 
+        /// <summary>Whether the player is shown and offered the ready-made lines after a duel (Q232).</summary>
+        public LinesSwitch Lines => _book.Lines;
+
         /// <summary>What has come of the duel, once the player's try in it has ended.</summary>
         public DuelStanding StandingOf(DuelId duel)
         {
@@ -100,7 +103,7 @@ namespace CoveredLot.Core.Duels
                     : new DuelStanding.Unsent(ended.Lot, ended.Result, ended.Lot.DueAsOf(_now(), Near));
             }
 
-            return _book.ResultIn(duel).TryGet(out DuelResult? result) ? new DuelStanding.Over(result, IsKept(result))
+            return _book.ResultIn(duel).TryGet(out DuelResult? result) ? new DuelStanding.Over(result, IsKept(result), _book.Lines)
                 : _book.WaitingIn(duel).TryGet(out DuelWaiting? waiting) ? new DuelStanding.Waiting(waiting)
                 : new DuelStanding.Unknown();
         }
@@ -122,16 +125,25 @@ namespace CoveredLot.Core.Duels
         {
             if (Page.NewResults > 0)
             {
-                Keep(_book.WithShown(_ => true));
+                Keep(_book.WithEveryResultSeen());
             }
         }
 
-        /// <summary>The player has been shown the duel's result on a page of its own.</summary>
+        /// <summary>The player has been shown the duel's result on a page of its own, and with it the opponent's line.</summary>
         public void ResultShown(DuelId duel)
         {
-            if (_book.ResultIn(duel).TryGet(out DuelResult? result) && result.IsNew)
+            if (_book.ResultIn(duel).TryGet(out DuelResult? result) && (result.IsNew || Page.HasNewLine(duel)))
             {
-                Keep(_book.WithShown(shown => shown.Duel.Equals(duel)));
+                Keep(_book.WithShown(duel));
+            }
+        }
+
+        /// <summary>Switches the ready-made lines after a duel on or off. What has been said stays kept either way.</summary>
+        public void SwitchLines(LinesSwitch to)
+        {
+            if (to != _book.Lines)
+            {
+                Keep(_book.WithLines(to));
             }
         }
 
@@ -210,7 +222,30 @@ namespace CoveredLot.Core.Duels
         /// Asks that the player is never paired again with the opponent of the duel, and says whether the server answered. An
         /// opponent it does not know any more has left the game, so they are not paired again either.
         /// </summary>
-        public void Block(DuelId duel, Action<bool> answered) => _server.BlockOpponent(duel, answer => answered(answer.HasValue));
+        public void Block(DuelId duel, Action<bool> answered) => _server.BlockOpponent(duel, answer =>
+        {
+            if (answer.HasValue)
+            {
+                Keep(_book.WithBlocked(duel));
+            }
+
+            answered(answer.HasValue);
+        });
+
+        /// <summary>
+        /// Says the line to the opponent of the duel, and says whether the server answered. The line that stands then is the first
+        /// the player said there, which is another one when an answer before got lost. When there is nobody to say it to any
+        /// more, the list of the duels tells why.
+        /// </summary>
+        public void Say(DuelId duel, DuelLine line, Action<bool> answered) => _server.SayLine(duel, line, answer =>
+        {
+            if (answer.TryGet(out DuelSayAnswer? given))
+            {
+                Heed(duel, given);
+            }
+
+            answered(answer.HasValue);
+        });
 
         /// <summary>Asks for the rating board; None is no answer. The phone does not keep it.</summary>
         public void AskForTheBoard(Action<Option<RatingBoardAnswer>> answered) => _server.GetRatingBoard(answered);
@@ -245,6 +280,22 @@ namespace CoveredLot.Core.Duels
             _listedAt = Option.None<UtcInstant>();
             _replays = Option.None<DuelReplays>();
             Keep(_book.WithNothingOnline());
+        }
+
+        private void Heed(DuelId duel, DuelSayAnswer answer)
+        {
+            switch (answer)
+            {
+                case DuelSayAnswer.Said said:
+                    Keep(_book.WithSaid(duel, said.Line));
+                    break;
+                case DuelSayAnswer.Unknown:
+                    _isListWanted = true;
+                    SendAgain();
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(answer), "The desk has no step for this kind of answer.");
+            }
         }
 
         /// <summary>The tries the server gave, which stay in place of those of the duel before; None when it gave no answer.</summary>

@@ -272,17 +272,18 @@ namespace CoveredLot.Core.Pictures
         public bool IsDone { get; }
 
         /// <summary>There is an opponent to block after a duel that both have played, unless they have left the game.</summary>
-        internal static Option<DuelBlockPicture> Of(DuelStanding standing, OpponentBlock block) =>
-            standing is DuelStanding.Over { Result: DuelResult.Played { Opponent: { HasValue: true } } }
-                ? Option.Some(new DuelBlockPicture(block == OpponentBlock.Blocked))
+        internal static Option<DuelBlockPicture> Of(DuelStanding standing) =>
+            standing is DuelStanding.Over { Result: DuelResult.Played { Opponent: { HasValue: true } } played }
+                ? Option.Some(new DuelBlockPicture(played.Talk.IsBlocked))
                 : Option.None<DuelBlockPicture>();
     }
 
     /// <summary>
     /// What a duel's own page shows once the player's try in it has ended (Q168), as the design the user picked draws it
     /// (Q199, docs/design-q198/pick/result.html): one ticket with the player's half and what stands beside it, its foot, the
-    /// stamp across them, and the plates. Where the design has no state, for a try without a connection or a friend who is
-    /// playing, the page is that of the result that waits, with its own words. It holds every string the page shows.
+    /// stamp across them, what the two have said to each other since, and the plates. Where the design has no state, for a try
+    /// without a connection or a friend who is playing, the page is that of the result that waits, with its own words. It holds
+    /// every string the page shows.
     /// </summary>
     public sealed class DuelEndedPicture
     {
@@ -301,7 +302,9 @@ namespace CoveredLot.Core.Pictures
             IsAsking = screen.Notice == DuelNotice.Asking;
             Replays = WatchPlatePicture.AllOf(screen.Standing);
             ReplaysStay = Replays.IsEmpty ? Option.None<string>() : Option.Some(Copy.ReplaysStay);
-            Block = DuelBlockPicture.Of(screen.Standing, screen.Block);
+            Block = DuelBlockPicture.Of(screen.Standing);
+            Lines = DuelLinesPicture.Of(screen.Standing);
+            LinesSlip = LinesSlipPicture.Of(screen);
             Slip = SlipOver(screen);
         }
 
@@ -341,7 +344,13 @@ namespace CoveredLot.Core.Pictures
         /// <summary>None when the duel has no opponent, or one who has left the game.</summary>
         public Option<DuelBlockPicture> Block { get; }
 
-        /// <summary>The slip over the page; None when nothing is to be asked or said.</summary>
+        /// <summary>What the two have said to each other; None where the ticket has no place for it.</summary>
+        public Option<DuelLinesPicture> Lines { get; }
+
+        /// <summary>The slip over the page that offers the lines to say; None while the player is not choosing one.</summary>
+        public Option<LinesSlipPicture> LinesSlip { get; }
+
+        /// <summary>Any other slip over the page; None when nothing is to be asked or said.</summary>
         public Option<SlipPicture> Slip { get; }
 
         public static DuelEndedPicture Of(AppScreen.DuelEnded screen) => screen.Standing switch
@@ -393,9 +402,17 @@ namespace CoveredLot.Core.Pictures
         private static DuelFootPicture FootOf(DuelResult.Played played) =>
             played.Rating.TryGet(out DuelRatingChange change) ? new DuelFootPicture.RatingChanged(change) : new DuelFootPicture.RatingKept();
 
-        /// <summary>The question whether to block the opponent, or what the page says about the next duel: never both, as asking the one puts the other away.</summary>
+        /// <summary>
+        /// The question whether to block the opponent, that a line to them had no answer, or what the page says about the next
+        /// duel: never two of them, as each puts the others away.
+        /// </summary>
         private static Option<SlipPicture> SlipOver(AppScreen.DuelEnded screen)
         {
+            if (screen.Line.TryGet(out LineStep? step))
+            {
+                return SlipPicture.Of(step);
+            }
+
             Option<SlipPicture> notice = SlipPicture.Of(screen.Notice, DuelKind.Rated);
             return !notice.HasValue && screen.Standing is DuelStanding.Over { Result: DuelResult.Played played }
                 ? SlipPicture.Of(screen.Block, OpponentPicture.Of(played).Whole)

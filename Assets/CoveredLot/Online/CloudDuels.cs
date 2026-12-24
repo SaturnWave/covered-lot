@@ -38,6 +38,9 @@ namespace CoveredLot.Online
         public void BlockOpponent(DuelId duel, Action<Option<DuelBlockAnswer>> answered) =>
             _player.Ask<DuelBlockAnswer>((player, report) => player.BlockOpponent(duel, report), answered);
 
+        public void SayLine(DuelId duel, DuelLine line, Action<Option<DuelSayAnswer>> answered) =>
+            _player.Ask<DuelSayAnswer>((player, report) => player.SayLine(duel, line, report), answered);
+
         public void GetRatingBoard(Action<Option<RatingBoardAnswer>> answered) =>
             _player.Ask<RatingBoardAnswer>((player, report) => player.GetRatingBoard(report), answered);
     }

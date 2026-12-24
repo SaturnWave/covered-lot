@@ -49,6 +49,9 @@ namespace CoveredLot.Core.Online
             };
         }
 
+        /// <summary>Whether both players sent a try, after which each can say a line to the other (Q232); an attempt not sent in its time leaves nothing to say.</summary>
+        public static bool BothPlayed(DuelPlay mine, DuelPlay theirs) => mine is DuelPlay.Counted && theirs is DuelPlay.Counted;
+
         /// <summary>The same duel's outcome for the other player: a win is their loss, and a draw is theirs too.</summary>
         public static DuelOutcome ForOpponent(DuelOutcome outcome) => outcome switch
         {

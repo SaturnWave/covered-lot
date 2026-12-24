@@ -280,7 +280,7 @@ namespace CoveredLot.Core.Tests
             Assert.IsType<ReplayState.Given>(ReplayNow().State);
             _navigator.LeaveDuels();
 
-            Assert.Equal(OpponentBlock.Blocked, Ended().Block);
+            Assert.True(Assert.IsType<DuelResult.Played>(Assert.IsType<DuelStanding.Over>(Ended().Standing).Result).Talk.IsBlocked);
         }
 
         [Fact]

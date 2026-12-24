@@ -1,3 +1,4 @@
+using System;
 using System.Globalization;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
@@ -254,6 +255,13 @@ namespace CoveredLot.Core
 
         public const string BlockingNeeds = "Blocking needs";
 
+        /// <summary>The ready-made lines (Q232): what stands in the free place for the player's, over the lines, and what one needs that had no answer.</summary>
+        internal const string SayIt = "SAY IT";
+
+        internal const string OneLine = "One line.";
+
+        internal const string SayingNeeds = "Saying it needs";
+
         /// <summary>The rating board: over its list, over the player's part of it, and what a place needs.</summary>
         public const string TopHundred = "TOP 100";
 
@@ -300,6 +308,9 @@ namespace CoveredLot.Core
 
         public static ReadOnlyArray<string> SendingNeedsLines { get; } = ReadOnlyArray.Of("It needs", "the internet.");
 
+        /// <summary>The words of a rubber stamp once the server's answer takes a while, one under the other as a line's are: "ONE" "MOMENT".</summary>
+        internal static ReadOnlyArray<string> OneMomentLines { get; } = ReadOnlyArray.Of("ONE", "MOMENT");
+
         /// <summary>A rating before the server has given one.</summary>
         internal const string NoRatingYet = RatingUnsettledMark;
 
@@ -307,6 +318,21 @@ namespace CoveredLot.Core
 
         /// <summary>After an opponent's name, when the player is asked whether to block them: "Copper Finch?"</summary>
         internal const string QuestionMark = "?";
+
+        /// <summary>Whom the player's line is for, over the lines: "FOR COPPER FINCH".</summary>
+        internal static string LineFor(string opponent) => "FOR " + Caps(opponent);
+
+        /// <summary>The words of a ready-made line, one under the other as a stamp prints them: "THAT WAS" "TIGHT".</summary>
+        internal static ReadOnlyArray<string> WordsOf(DuelLine line) => line switch
+        {
+            DuelLine.WellPlayed => ReadOnlyArray.Of("WELL", "PLAYED"),
+            DuelLine.GoodDuel => ReadOnlyArray.Of("GOOD", "DUEL"),
+            DuelLine.ToughLot => ReadOnlyArray.Of("TOUGH", "LOT"),
+            DuelLine.ThatWasTight => ReadOnlyArray.Of("THAT WAS", "TIGHT"),
+            DuelLine.Thanks => ReadOnlyArray.Of("THANKS"),
+            DuelLine.AgainSoon => ReadOnlyArray.Of("AGAIN", "SOON"),
+            _ => throw new ArgumentOutOfRangeException(nameof(line), line, "There are no words for this line."),
+        };
 
         /// <summary>A rating as the game prints it, its thousands apart, with the mark of one that has not settled: "1,586", "1,662?".</summary>
         internal static string RatingOf(ShownRating rating) => RatingNumber(rating.Points) + (rating.IsProvisional ? RatingUnsettledMark : string.Empty);

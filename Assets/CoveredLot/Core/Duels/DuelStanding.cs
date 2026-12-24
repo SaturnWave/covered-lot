@@ -58,13 +58,34 @@ namespace CoveredLot.Core.Duels
 
             /// <param name="result">What came of the duel.</param>
             /// <param name="isKept">Whether the server still keeps the duel's tries (<see cref="DuelRules.ReplayDays"/>).</param>
-            internal Over(DuelResult result, bool isKept)
+            /// <param name="lines">Whether the player has the ready-made lines switched on.</param>
+            internal Over(DuelResult result, bool isKept, LinesSwitch lines)
             {
                 Result = result;
                 _isKept = isKept;
+                Talk = lines == LinesSwitch.On && result is DuelResult.Played { HasTwoToTalk: true } played && (played.Talk.Said.HasValue || !played.Talk.IsBlocked)
+                    ? Option.Some(played.Talk)
+                    : Option.None<DuelTalk>();
             }
 
             public DuelResult Result { get; }
+
+            /// <summary>
+            /// What the two have said to each other, for the duel's page to show (Q232). None with the lines switched off, in a duel
+            /// with a try that was never sent, once the opponent has left the game, and when the player has blocked them without
+            /// having said anything.
+            /// </summary>
+            public Option<DuelTalk> Talk { get; }
+
+            /// <summary>Whether the player can say a line to the opponent: they have said none yet, and have not blocked them.</summary>
+            public bool CanSayALine => Talk.TryGet(out DuelTalk talk) && !talk.Said.HasValue;
+
+            /// <summary>
+            /// Whether the duel's page shows the same with the other standing of the duel. What came of a duel that is over does not
+            /// change; its opponent can leave the game, and the two can say something.
+            /// </summary>
+            internal bool ShowsTheSameAs(Over other) =>
+                !(Result is DuelResult.Played mine && other.Result is DuelResult.Played theirs) || (mine.Opponent == theirs.Opponent && mine.Talk == theirs.Talk);
 
             /// <summary>Whether this side's try can be watched: it was sent, its player has not left the game, and the server still keeps it.</summary>
             public bool CanWatch(DuelSide side) => _isKept && side switch

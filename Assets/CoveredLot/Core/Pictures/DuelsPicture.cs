@@ -174,23 +174,23 @@ namespace CoveredLot.Core.Pictures
     /// <summary>A duel that is over, in the page's list. Closed set.</summary>
     public abstract class DuelRowPicture
     {
-        private DuelRowPicture(DuelResult result)
+        private DuelRowPicture(DuelResult result, bool hasNewLine = false)
         {
             Duel = result.Duel;
-            Badge = result.IsNew ? Option.Some(Copy.NewBadge) : Option.None<string>();
+            Badge = result.IsNew || hasNewLine ? Option.Some(Copy.NewBadge) : Option.None<string>();
         }
 
         /// <summary>The duel whose own page a press opens.</summary>
         public DuelId Duel { get; }
 
-        /// <summary>"NEW" on a result the player has not been shown; None after.</summary>
+        /// <summary>"NEW" on a result the player has not been shown, or whose opponent has said a line they have not been shown (Q232); None after.</summary>
         public Option<string> Badge { get; }
 
         /// <summary>Both tries are in: the two halves of one ticket, the player's and their opponent's, with "TO" between them.</summary>
         public sealed class Played : DuelRowPicture
         {
-            internal Played(DuelResult.Played result)
-                : base(result)
+            internal Played(DuelResult.Played result, bool hasNewLine)
+                : base(result, hasNewLine)
             {
                 Outcome = result.Outcome;
                 Word = result.Outcome switch
@@ -246,9 +246,9 @@ namespace CoveredLot.Core.Pictures
             public string Sentence { get; }
         }
 
-        internal static DuelRowPicture Of(DuelResult result) => result switch
+        internal static DuelRowPicture Of(DuelResult result, bool hasNewLine) => result switch
         {
-            DuelResult.Played played => new Played(played),
+            DuelResult.Played played => new Played(played, hasNewLine),
             DuelResult.Voided => new WithoutResult(result, Copy.NoRival, Copy.InOneLine(Copy.NobodyTookItLines)),
             DuelResult.Withdrawn => new WithoutResult(result, Copy.DuelCalledOff, Copy.InOneLine(Copy.YourRivalLeftLines)),
             _ => throw new ArgumentOutOfRangeException(nameof(result), "The list has no row for this kind of result."),
@@ -381,7 +381,7 @@ namespace CoveredLot.Core.Pictures
             var rows = new List<DuelRowPicture>(page.Results.Count);
             foreach (DuelResult result in page.Results)
             {
-                rows.Add(DuelRowPicture.Of(result));
+                rows.Add(DuelRowPicture.Of(result, page.HasNewLine(result.Duel)));
             }
 
             return ReadOnlyArray.CopyOf(rows);

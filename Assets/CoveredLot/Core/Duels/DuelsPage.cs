@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Online;
 using PuzzleCore;
 using SharedClient;
@@ -93,6 +94,8 @@ namespace CoveredLot.Core.Duels
     /// <summary>The player's duels as their page shows them, and home's ticket in short.</summary>
     public sealed class DuelsPage
     {
+        private readonly ReadOnlyArray<DuelId> _newLines;
+
         private DuelsPage(DuelBook book, Option<OpenDuel> open, Option<UnsentDuel> unsent, ReadOnlyArray<WaitingDuel> waiting)
         {
             Rating = book.Rating;
@@ -102,6 +105,7 @@ namespace CoveredLot.Core.Duels
             Waiting = waiting;
             Results = book.Results;
             IsNew = !book.PageSeen;
+            _newLines = book.Lines == LinesSwitch.On ? book.NewLines : ReadOnlyArray.Empty<DuelId>();
         }
 
         /// <summary>The player's rating; None until the server first gives it.</summary>
@@ -138,6 +142,9 @@ namespace CoveredLot.Core.Duels
                 return count;
             }
         }
+
+        /// <summary>Whether the opponent of one of the results has said a line that the player has not been shown yet (Q232); never with the lines switched off.</summary>
+        public bool HasNewLine(DuelId duel) => _newLines.Contains(duel);
 
         /// <param name="book">The player's duels as the phone keeps them.</param>
         /// <param name="now">The UTC time, which tells whether the player's own try can still be sent.</param>
