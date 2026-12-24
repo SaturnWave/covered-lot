@@ -9,8 +9,8 @@ namespace CoveredLot.Client.Paper
 {
     /// <summary>
     /// The rubber stamp over a day's date or across a duel's halves (docs/design-q198/pick/a.css, ".stamp"): a word in a frame
-    /// with cut corners, turned a little, and under the word the win's stars or a second line. The frame's colour, line and corner come from the
-    /// sheet, which has them for each size of the paper.
+    /// with cut corners, turned a little, under the word the win's stars, and under them a second line. The frame's colour, line
+    /// and corner come from the sheet, which has them for each size of the paper.
     /// </summary>
     public sealed class StampFigure : VisualElement
     {
@@ -63,10 +63,10 @@ namespace CoveredLot.Client.Paper
             return stamp;
         }
 
-        /// <summary>The red stamp with a second line under its word.</summary>
-        public static StampFigure WithLine(string word, string under)
+        /// <summary>The same with a second line under the stars.</summary>
+        public static StampFigure WithStars(string word, StarRating earned, string under)
         {
-            var stamp = new StampFigure(word);
+            StampFigure stamp = WithStars(word, earned);
             Label line = Classed.Label(StyleNames.StampUnder, PickingMode.Ignore);
             line.text = under;
             stamp.Add(line);

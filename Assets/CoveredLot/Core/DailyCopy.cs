@@ -19,7 +19,7 @@ namespace CoveredLot.Core
 
         public const string DailyFirstTryCounts = "Your first try counts.";
 
-        public const string DailyLaterTries = "Later tries are practice.";
+        public const string DailyLaterTries = "Later tries still earn gold.";
 
         /// <summary>While the first try is open: the two parts of one line, each kept whole.</summary>
         public const string DailyTryOpenStart = "YOUR FIRST";
@@ -37,10 +37,12 @@ namespace CoveredLot.Core
         /// <summary>The stamp of a day whose first try did not solve it.</summary>
         public const string DailyNotSolved = "NOT SOLVED";
 
-        /// <summary>Under that stamp: the two parts of one sentence, the second kept whole.</summary>
-        public const string DailyLaterCountsStart = "A later try still";
+        /// <summary>Under that stamp: the three parts of one sentence, each kept whole.</summary>
+        public const string DailyLaterEarnsStart = "A later try still";
 
-        public const string DailyLaterCountsEnd = "counts for your days.";
+        public const string DailyLaterEarnsDay = "earns the day";
+
+        public const string DailyLaterEarnsGold = "and its gold.";
 
         /// <summary>The word beside the most bays the win had in use.</summary>
         public const string DailyBays = "BAYS";
@@ -112,12 +114,12 @@ namespace CoveredLot.Core
 
         public const string LevelsAreOpen = "Levels are open as always.";
 
-        /// <summary>The slip over a try the player leaves: its question, and what becomes of the first try or of a practice.</summary>
+        /// <summary>The slip over a try the player leaves: its question, and what becomes of the first try or of a later one.</summary>
         public const string LeaveTheTry = "Leave this try?";
 
         public const string TryStaysOpen = "Your try stays open.";
 
-        public const string PracticeIsLost = "A practice try is not kept.";
+        public const string LaterTryIsLost = "A later try is not kept.";
 
         public const string KeepPlaying = "KEEP PLAYING";
 
@@ -144,8 +146,8 @@ namespace CoveredLot.Core
         /// <summary>The flag after par's bay: "PAR 3".</summary>
         internal static string DailyParFlag(int bays) => DailyPar + " " + Number(bays);
 
-        /// <summary>The gold tag on the covered lot: "30 GOLD".</summary>
-        internal static string GoldTag(Gold gold) => Number(gold.Value) + " " + DailyGold;
+        /// <summary>The gold tag on the covered lot: "10 GOLD A STAR".</summary>
+        internal static string GoldTag(Gold aStar) => Number(aStar.Value) + " " + DailyGold + " A STAR";
 
         /// <summary>The gold a win paid, before its word: "+30".</summary>
         internal static string GoldWon(Gold gold) => "+" + Number(gold.Value);

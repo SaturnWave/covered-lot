@@ -28,7 +28,7 @@ namespace CoveredLot.Core.Online
         /// <summary>The player never opened the day's counted attempt, which their first GetDaily of the day opens.</summary>
         NotOpened,
 
-        /// <summary>The player's counted attempt of the day is counted already; later tries are practice.</summary>
+        /// <summary>The player's counted attempt of the day is counted already; no later try is.</summary>
         AlreadyCounted,
 
         /// <summary>The attempt refuses one of the record's actions, such as a spare, a rewind or Insight, and the replay stops there.</summary>

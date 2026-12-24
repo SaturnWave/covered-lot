@@ -42,8 +42,11 @@ namespace CoveredLot.Tests.EditMode
 
         private static readonly DailySample[] PagesDrawn =
         {
-            DailySample.FirstDay, DailySample.NotPlayed, DailySample.TryOpen, DailySample.Solved, DailySample.NotSolved, DailySample.SolvedLater,
+            DailySample.FirstDay, DailySample.NotPlayed, DailySample.TryOpen, DailySample.Solved, DailySample.SolvedOverPar, DailySample.NotSolved,
+            DailySample.SolvedLater,
         };
+
+        private static readonly DailySample[] TriesEnded = { DailySample.Solved, DailySample.SolvedOverPar, DailySample.NotSolved, DailySample.SolvedLater };
 
         [SetUp]
         public void StopTheSteadyClock() => _steadyMs = 0;
@@ -69,6 +72,7 @@ namespace CoveredLot.Tests.EditMode
         [TestCase(DailySample.NotPlayed, "NOT PLAYED YET", true, false, 0)]
         [TestCase(DailySample.TryOpen, "TRY IS OPEN", true, false, 0)]
         [TestCase(DailySample.Solved, "SOLVED", false, false, 3)]
+        [TestCase(DailySample.SolvedOverPar, "SOLVED", false, false, 2)]
         [TestCase(DailySample.NotSolved, "NOT SOLVED", false, false, 0)]
         [TestCase(DailySample.SolvedLater, "SOLVED LATER", false, false, 0)]
         public void The_home_s_ticket_says_how_the_day_stands(DailySample sample, string says, bool isCovered, bool isNew, int stars)
@@ -136,6 +140,48 @@ namespace CoveredLot.Tests.EditMode
                 Assert.That(StretchedPrint(host.Daily), Is.Empty, "the page's print drawn too large for its glyphs" + where);
                 host.RemoveFromHierarchy();
             }
+        }
+
+        /// <summary>
+        /// Par's flag, the counts and the player's YOU share little room, and least when par's bar and the next one are both the
+        /// day's fullest: no two of the stub's words may lie on each other, and the ticket still lies over its plates.
+        /// </summary>
+        [Test]
+        public void The_words_among_everyone_s_tries_lie_clear_of_each_other_in_every_window(
+            [ValueSource(nameof(TriesEnded))] DailySample sample, [Values] bool isAnEasyDay)
+        {
+            foreach (PaperWindow window in PaperWindow.All)
+            {
+                ScreenHost host = Show(isAnEasyDay ? OnThePageOfAnEasyDay(sample) : OnThePageOf(sample), window);
+                VisualElement stub = TheOne(host.Daily, StyleNames.DailyMiddle);
+                List<Label> print = ShownElements.OfType<Label>(stub).Where(label => label.text.Length > 0).ToList();
+                float paperEnds = BoundOf(host.Daily, StyleNames.DailyPaper).yMax;
+
+                Assert.That(print.Select(label => label.text), Does.Contain("PAR").And.Contain("YOU"), "the stub's words at " + window);
+                Assert.That(LyingOnEachOther(print, stub), Is.Empty, "the stub's words that lie on each other at " + window);
+                Assert.That(
+                    ShownElements.OfType<WordPlate>(host.Daily).Where(plate => plate.worldBound.yMin < paperEnds - 0.5f).Select(plate => plate.Word),
+                    Is.Empty,
+                    "the plates under the ticket's foot at " + window);
+                host.RemoveFromHierarchy();
+            }
+        }
+
+        /// <summary>The stamp and its stub go by the day's best try (Q227), a later one's stamp with a line more, and a coin lies there for each star.</summary>
+        [TestCase(DailySample.Solved, new[] { "SOLVED" }, 3, new[] { "3", "BAYS", "PAR", "3", "+30", "GOLD" })]
+        [TestCase(DailySample.SolvedOverPar, new[] { "SOLVED" }, 2, new[] { "4", "BAYS", "PAR", "3", "+20", "GOLD" })]
+        [TestCase(DailySample.SolvedLater, new[] { "SOLVED", "ON A LATER TRY" }, 2, new[] { "4", "BAYS", "PAR", "3", "+20", "GOLD" })]
+        [TestCase(DailySample.NotSolved, new[] { "NOT SOLVED" }, 0, new[] { "A later try still earns the day and its gold.", "PAR", "3" })]
+        public void The_day_s_ticket_says_what_its_best_try_came_to(DailySample sample, string[] stamp, int stars, string[] stub)
+        {
+            ScreenHost host = ShowOnAPhone(OnThePageOf(sample));
+            VisualElement mark = TheOne(host.Daily, StyleNames.DailyMark);
+            VisualElement words = TheOne(host.Daily, StyleNames.DailyWords);
+
+            Assert.That(ShownElements.LabelTexts(mark), Is.EqualTo(stamp), "the stamp's words");
+            Assert.That(ShownElements.WithClass(mark, StyleNames.Won).Count, Is.EqualTo(stars), "the stars won on the stamp");
+            Assert.That(ShownElements.LabelTexts(words), Is.EqualTo(stub), "the words of the stub under the date");
+            Assert.That(ShownElements.OfType<CoinsFigure>(words).Select(pile => pile.Coins), Is.EqualTo(stars == 0 ? System.Array.Empty<int>() : new[] { stars }), "the coins beside the gold");
         }
 
         [Test]
@@ -460,6 +506,22 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>Where the label's words end, in the measure of the element they stand in, which may be turned.</summary>
         private static float PrintedRight(Label label, VisualElement within) => label.ChangeCoordinatesTo(within, new Vector2(WidthOfWords(label), 0f)).x;
+
+        /// <summary>The words whose boxes lie on each other, two by two, in the measure of the element they stand in, which may be turned.</summary>
+        private static List<string> LyingOnEachOther(List<Label> print, VisualElement within)
+        {
+            const float Touching = 0.5f;
+            List<(string Words, Rect Box)> boxes = print
+                .Select(label => (label.text, label.ChangeCoordinatesTo(within, new Rect(Vector2.zero, label.layout.size))))
+                .ToList();
+
+            return boxes
+                .SelectMany((one, index) => boxes.Skip(index + 1).Where(other => LieOnEachOther(one.Box, other.Box)).Select(other => one + " and " + other))
+                .ToList();
+
+            static bool LieOnEachOther(Rect one, Rect other) =>
+                one.xMin + Touching < other.xMax && other.xMin + Touching < one.xMax && one.yMin + Touching < other.yMax && other.yMin + Touching < one.yMax;
+        }
 
         private static SharedDayCard CardSentTo(GameOnlySharing phone) =>
             phone.SharedCard.TryGet(out SharedDayCard? card) ? card : throw new AssertionException("Nothing was shared.");

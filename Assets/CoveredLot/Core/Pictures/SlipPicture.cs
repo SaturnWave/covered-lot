@@ -182,7 +182,7 @@ namespace CoveredLot.Core.Pictures
             ReadOnlyArray.Of(OnlyBack));
 
         /// <summary>
-        /// The player wants to leave the try at the day's lot, the first, which stays open and can be given up, or a practice,
+        /// The player wants to leave the try at the day's lot, the first, which stays open and can be given up, or a later one,
         /// which is lost; or the one try in a duel, which stays open and can be given up too.
         /// </summary>
         public static SlipPicture Of(LeavingTheTry leaving)
@@ -193,7 +193,7 @@ namespace CoveredLot.Core.Pictures
             return leaving switch
             {
                 LeavingTheTry.StaysOpen => Leaving(Copy.DailyTitle, Copy.TryStaysOpen, keep, leave, giveUp),
-                LeavingTheTry.IsLost => Leaving(Copy.DailyTitle, Copy.PracticeIsLost, keep, leave),
+                LeavingTheTry.IsLost => Leaving(Copy.DailyTitle, Copy.LaterTryIsLost, keep, leave),
                 LeavingTheTry.DuelStaysOpen => Leaving(Copy.DuelTitle, Copy.TryStaysOpen, keep, leave, giveUp),
                 _ => throw new ArgumentOutOfRangeException(nameof(leaving), leaving, "There is no slip for this."),
             };

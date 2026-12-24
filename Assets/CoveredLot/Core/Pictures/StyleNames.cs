@@ -372,7 +372,7 @@ namespace CoveredLot.Core.Pictures
         public const string InkPlate = "cl-ink-plate";
         public const string InkPlateWord = "cl-ink-plate-word";
 
-        /// <summary>The rubber stamp: its word, and under it a second line or the win's stars; in the dull ink for a day not solved.</summary>
+        /// <summary>The rubber stamp: its word, under it the win's stars, and under them a second line; in the dull ink for a day not solved.</summary>
         public const string Stamp = "cl-stamp";
         public const string StampQuiet = "cl-stamp-quiet";
         public const string StampLong = "cl-stamp-long";
@@ -380,8 +380,9 @@ namespace CoveredLot.Core.Pictures
         public const string StampUnder = "cl-stamp-under";
         public const string StampStars = "cl-stamp-stars";
 
-        /// <summary>Par's flag on the paper: its pole, and the word on its pennant.</summary>
+        /// <summary>Par's flag on the paper: its pole, one that flies back from it, and the word on its pennant.</summary>
         public const string PaperFlag = "cl-paper-flag";
+        public const string PaperFlagBack = "cl-paper-flag-back";
         public const string PaperFlagWord = "cl-paper-flag-word";
 
         /// <summary>The tag that marks the player's own tarp among everyone's tries.</summary>
@@ -427,7 +428,6 @@ namespace CoveredLot.Core.Pictures
         public const string DailyAside = "cl-daily-aside";
         public const string DailyCounts = "cl-daily-counts";
         public const string DailyPar = "cl-daily-par";
-        public const string DailyBays = "cl-daily-bays";
 
         /// <summary>The stub of everyone's first tries: how many of them solved it, and the chart, or the line in its place.</summary>
         public const string DailyMiddle = "cl-daily-middle";

@@ -10,16 +10,16 @@ namespace CoveredLot.Core.Pictures
     /// </summary>
     public sealed class SharedDayPicture
     {
-        internal SharedDayPicture(CalendarDate date, DailyFacePicture.Solved solved)
+        internal SharedDayPicture(CalendarDate date, DailyWinPicture firstTry)
         {
             DayOfMonth = Copy.DailyNumber(date.DayOfMonth);
             Month = Copy.NameOf(date.Month);
-            Stamp = solved.Stamp;
-            Stars = solved.Stars;
-            Bays = solved.Bays;
-            BaysWord = solved.BaysWord;
-            ParWord = solved.ParWord;
-            Par = solved.Par;
+            Stamp = firstTry.Stamp;
+            Stars = firstTry.Stars;
+            Bays = firstTry.Bays;
+            BaysWord = firstTry.BaysWord;
+            ParWord = firstTry.ParWord;
+            Par = firstTry.Par;
         }
 
         /// <summary>"DAILY LOT", over the day.</summary>

@@ -175,11 +175,15 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { "TryAgain Main TRY AGAIN", "Back Plain BACK" }, slip.Plates.Select(plate => plate.Act + " " + plate.Look + " " + plate.Text));
         }
 
-        /// <summary>The Daily Lot's page and home's ticket beside the design's: 4th with 11 points once today's lot is solved, 10th with 8 before.</summary>
+        /// <summary>
+        /// The Daily Lot's page and home's ticket beside the design's: 4th with 11 points once today's lot is solved at par, 5th
+        /// with 10 once with a bay more, and 10th with 8 before.
+        /// </summary>
         [Theory]
         [InlineData(DailySample.FirstDay, "LEAGUE NEW", "17")]
         [InlineData(DailySample.NotPlayed, "LEAGUE 10TH OF 30 8 POINTS", "10TH LEAGUE OF 30")]
         [InlineData(DailySample.Solved, "LEAGUE 4TH OF 30 +3 11 POINTS", "4TH LEAGUE OF 30")]
+        [InlineData(DailySample.SolvedOverPar, "LEAGUE 5TH OF 30 +2 10 POINTS", "5TH LEAGUE OF 30")]
         [InlineData(DailySample.NotSolved, "LEAGUE 10TH OF 30 +0 8 POINTS", "10TH LEAGUE OF 30")]
         public void The_Daily_Lot_s_page_and_home_show_the_design_s_place(DailySample sample, string onThePlate, string onTheTicket)
         {

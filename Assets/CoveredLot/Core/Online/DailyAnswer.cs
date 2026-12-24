@@ -23,7 +23,7 @@ namespace CoveredLot.Core.Online
             public ServedBoard Board { get; }
         }
 
-        /// <summary>Today's board, and the counted attempt is counted: its result and the day's figures. Further tries are practice.</summary>
+        /// <summary>Today's board, and the counted attempt is counted: its result and the day's figures. It counts no further try.</summary>
         public sealed class Counted : DailyAnswer
         {
             internal Counted(ServedBoard board, DailyResult result, DailyTally figures)

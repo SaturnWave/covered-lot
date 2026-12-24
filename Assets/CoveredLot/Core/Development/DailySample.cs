@@ -15,10 +15,13 @@ namespace CoveredLot.Core.Development
         /// <summary>The first try solved the lot at par.</summary>
         Solved,
 
+        /// <summary>The first try solved the lot with one bay more than par, for two stars.</summary>
+        SolvedOverPar,
+
         /// <summary>The first try did not solve the lot.</summary>
         NotSolved,
 
-        /// <summary>A later try solved it.</summary>
+        /// <summary>A later try solved it, with one bay more than par.</summary>
         SolvedLater,
 
         /// <summary>The day's lot is not played yet, and the phone has no connection.</summary>

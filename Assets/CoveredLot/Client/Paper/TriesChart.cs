@@ -15,7 +15,8 @@ namespace CoveredLot.Client.Paper
     /// Everyone's first tries at the day's lot (docs/design-q198/pick/daily.html): a bar printed in ink for each number of
     /// bays a win had in use, and, apart from them, one for the tries that did not solve the lot. The player's own bar is a
     /// piece of the game standing on the paper: red when their try solved the lot, with YOU over its count, and still under
-    /// its tarp when it did not, with YOU on the tarp's tag. Par's flag stands after par's bar, as it does in the bays.
+    /// its tarp when it did not, with YOU on the tarp's tag. Par's flag stands after par's bar, as it does in the bays, and
+    /// flies back over it when the next bar is the player's.
     /// </summary>
     public sealed class TriesChart : VisualElement
     {
@@ -38,33 +39,46 @@ namespace CoveredLot.Client.Paper
             pickingMode = PickingMode.Ignore;
             foreach (DailyBar bar in figures.Wins)
             {
-                Add(WinsBar(bar, figures));
+                VisualElement column = WinsBar(bar, figures.You);
+                if (bar.IsPar)
+                {
+                    column.Add(FlagOf(figures));
+                }
+
+                Add(column);
             }
 
             Add(UnsolvedBar(figures.Unsolved, figures.You));
         }
 
-        /// <summary>A bar of wins: YOU when it holds the player's, its count, its body and its number of bays; and the flag after par's.</summary>
-        private VisualElement WinsBar(DailyBar bar, EveryonePicture.Figures figures)
+        /// <summary>A bar of wins: YOU when it holds the player's, its count, its body and its number of bays.</summary>
+        private VisualElement WinsBar(DailyBar bar, string you)
         {
             VisualElement column = Classed.Element(StyleNames.TriesBar, PickingMode.Ignore);
             if (bar.IsYours)
             {
                 column.AddToClassList(StyleNames.TriesYours);
-                column.Add(Print(StyleNames.TriesYou, figures.You));
+                column.Add(Print(StyleNames.TriesYou, you));
             }
 
             column.Add(Print(StyleNames.TriesCount, bar.Players));
             column.Add(BodyOf(bar, Option.Some(Swatch.Red)));
             column.Add(Print(StyleNames.TriesLabel, bar.Label));
-            if (bar.IsPar)
+            return column;
+        }
+
+        /// <summary>Par's flag: as high as the design has it over the fullest bar, or higher where the bar it flies over would have its count behind it.</summary>
+        private PaperFlag FlagOf(EveryonePicture.Figures figures)
+        {
+            float height = _measures.Fullest + (figures.FlagFliesBack ? _measures.FlagOverPar : _measures.FlagOver);
+            if (figures.UnderTheFlag.TryGet(out DailyBar? under))
             {
-                var flag = new PaperFlag(_ink, figures.Par);
-                flag.style.height = _measures.Fullest + _measures.FlagOver;
-                column.Add(flag);
+                height = Mathf.Max(height, HeightOf(under) + _measures.CountAndPennant);
             }
 
-            return column;
+            var flag = new PaperFlag(_ink, figures.Par, figures.FlagFliesBack);
+            flag.style.height = height;
+            return flag;
         }
 
         /// <summary>The tries that did not solve the lot: their count, their body, with the tag when the player's is one, and their two words.</summary>
@@ -91,7 +105,7 @@ namespace CoveredLot.Client.Paper
         private VisualElement BodyOf(DailyBar bar, Option<Swatch> yourColour)
         {
             float width = _measures.BarWidth;
-            float height = bar.HeightIn(new VerticalPanelUnits(_measures.Fullest)).Value;
+            float height = HeightOf(bar);
             VisualElement body = bar.IsYours ? Classed.Element(StyleNames.TriesBody, PickingMode.Ignore) : new InkBar(_ink);
             body.style.width = width;
             body.style.height = height;
@@ -102,6 +116,8 @@ namespace CoveredLot.Client.Paper
 
             return body;
         }
+
+        private float HeightOf(DailyBar bar) => bar.HeightIn(new VerticalPanelUnits(_measures.Fullest)).Value;
 
         /// <summary>A piece whose top fills a box of this size, nose up: made as the stage makes one, then scaled to the width.</summary>
         private PieceFigure PieceOf(float width, float height, Option<Swatch> colour)
@@ -162,28 +178,37 @@ namespace CoveredLot.Client.Paper
             }
         }
 
-        /// <summary>The chart's measures for a size of the paper, in units: a bar's width, the fullest bar's height, and how far the flag stands over it.</summary>
+        /// <summary>The chart's measures for a size of the paper, in units.</summary>
         private readonly struct Measures
         {
-            private Measures(int barWidth, int fullest, int flagOver)
+            private Measures(int barWidth, int fullest, int flagOver, int flagOverPar, int countAndPennant)
             {
                 BarWidth = barWidth;
                 Fullest = fullest;
                 FlagOver = flagOver;
+                FlagOverPar = flagOverPar;
+                CountAndPennant = countAndPennant;
             }
 
             public int BarWidth { get; }
 
+            /// <summary>The fullest bar's height.</summary>
             public int Fullest { get; }
 
+            /// <summary>How far the flag stands over it, and how far one that flies back over par's bar.</summary>
             public int FlagOver { get; }
+
+            public int FlagOverPar { get; }
+
+            /// <summary>What stands over a bar the flag flies over: its count, with the gap under it, and the pennant.</summary>
+            public int CountAndPennant { get; }
 
             public static Measures Of(TicketForm form) => form switch
             {
-                TicketForm.Phone or TicketForm.Split => new Measures(barWidth: 27, fullest: 64, flagOver: 26),
-                TicketForm.Tall => new Measures(barWidth: 30, fullest: 64, flagOver: 26),
-                TicketForm.Square => new Measures(barWidth: 46, fullest: 150, flagOver: 34),
-                TicketForm.Wide => new Measures(barWidth: 52, fullest: 290, flagOver: 34),
+                TicketForm.Phone or TicketForm.Split => new Measures(barWidth: 27, fullest: 64, flagOver: 26, flagOverPar: 7, countAndPennant: 30),
+                TicketForm.Tall => new Measures(barWidth: 30, fullest: 64, flagOver: 26, flagOverPar: 7, countAndPennant: 30),
+                TicketForm.Square => new Measures(barWidth: 46, fullest: 150, flagOver: 34, flagOverPar: 34, countAndPennant: 33),
+                TicketForm.Wide => new Measures(barWidth: 52, fullest: 290, flagOver: 34, flagOverPar: 34, countAndPennant: 36),
                 _ => throw new ArgumentOutOfRangeException(nameof(form), form, "The chart has no measures for this form of the tickets."),
             };
         }

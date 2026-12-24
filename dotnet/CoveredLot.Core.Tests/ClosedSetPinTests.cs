@@ -698,9 +698,9 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DailySample_has_exactly_these_seven_values()
+        public void DailySample_has_exactly_these_eight_values()
         {
-            AssertValues<DailySample>("FirstDay", "NotPlayed", "TryOpen", "Solved", "NotSolved", "SolvedLater", "Offline");
+            AssertValues<DailySample>("FirstDay", "NotPlayed", "TryOpen", "Solved", "SolvedOverPar", "NotSolved", "SolvedLater", "Offline");
         }
 
         [Fact]

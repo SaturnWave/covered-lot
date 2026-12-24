@@ -2,6 +2,7 @@ using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
@@ -26,6 +27,7 @@ namespace CoveredLot.Core.Tests
         [InlineData(DailySample.NotPlayed, "17 NOT PLAYED YET")]
         [InlineData(DailySample.TryOpen, "17 TRY IS OPEN")]
         [InlineData(DailySample.Solved, "17 SOLVED")]
+        [InlineData(DailySample.SolvedOverPar, "17 SOLVED")]
         [InlineData(DailySample.NotSolved, "17 NOT SOLVED")]
         [InlineData(DailySample.SolvedLater, "17 SOLVED LATER")]
         [InlineData(DailySample.Offline, "17 NOT PLAYED YET")]
@@ -51,6 +53,7 @@ namespace CoveredLot.Core.Tests
         [InlineData(DailySample.TryOpen, 23, 6, 11)]
         [InlineData(DailySample.NotSolved, 23, 6, 11)]
         [InlineData(DailySample.Solved, 24, 7, 11)]
+        [InlineData(DailySample.SolvedOverPar, 24, 7, 11)]
         [InlineData(DailySample.SolvedLater, 24, 7, 11)]
         public void The_player_s_totals_are_the_design_s(DailySample sample, int solved, int running, int best)
         {
@@ -93,6 +96,31 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("64%", everyone.Percent);
             Assert.Equal(new[] { "3 214", "4 391", "5 158", "6 49" }, everyone.Wins.Select(bar => bar.Label + " " + bar.Players));
             Assert.Equal("465", everyone.Unsolved.Players);
+        }
+
+        /// <summary>The design's page with the day won, with a bay more than par, and won on a later try (pick/daily.html, "won", "won2" and "later").</summary>
+        [Fact]
+        public void What_a_win_came_to_is_the_design_s()
+        {
+            DailyWinPicture atPar = Assert.IsType<DailyFacePicture.Solved>(PageOf(DailySample.Solved).Face).Win;
+            DailyWinPicture overPar = Assert.IsType<DailyFacePicture.Solved>(PageOf(DailySample.SolvedOverPar).Face).Win;
+            DailyWinPicture later = Assert.IsType<DailyFacePicture.SolvedLater>(PageOf(DailySample.SolvedLater).Face).Win;
+
+            Assert.Equal(new[] { "Three 3 of 3 +30", "Two 4 of 3 +20", "Two 4 of 3 +20" }, new[] { atPar, overPar, later }.Select(win => win.Stars + " " + win.Bays + " of " + win.Par + " " + win.Gold));
+        }
+
+        /// <summary>The highest the chart gets: par's bar and the next one are both the fullest, with the longest counts there are.</summary>
+        [Fact]
+        public void An_easy_day_has_its_two_fullest_bars_side_by_side_with_the_longest_counts()
+        {
+            Navigator navigator = PlayerOver(DailySamples.DeskOnAnEasyDay(DailySample.SolvedOverPar, new DiskLevelTexts()));
+            navigator.ShowDaily();
+            DailyPicture page = DailyPicture.Of(Assert.IsType<AppScreen.Daily>(navigator.Screen));
+
+            EveryonePicture.Figures everyone = Assert.IsType<EveryonePicture.Figures>(Held(page.Everyone));
+
+            Assert.Equal(new[] { "3 9999 100", "4 9999 100 yours", "5 0 6", "6 0 6" }, everyone.Wins.Select(bar =>
+                bar.Label + " " + bar.Players + " " + bar.HeightIn(new VerticalPanelUnits(100)).Value + (bar.IsYours ? " yours" : string.Empty)));
         }
 
         /// <summary>docs/design-q198/pick/share.html.</summary>
@@ -144,7 +172,9 @@ namespace CoveredLot.Core.Tests
             return navigator;
         }
 
-        private static Navigator PlayerWith(DailySample sample) => new(
+        private static Navigator PlayerWith(DailySample sample) => PlayerOver(DailySamples.DeskOf(sample, new DiskLevelTexts()));
+
+        private static Navigator PlayerOver(DailyDesk desk) => new(
             new MemorySaves(DailySamples.Save),
             new RecordingCatalogues().Load,
             OwnerCode.Shipped,
@@ -152,7 +182,7 @@ namespace CoveredLot.Core.Tests
             NoAttemptLog.Instance,
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
-            Desks.None.With(DailySamples.DeskOf(sample, new DiskLevelTexts())));
+            Desks.None.With(desk));
 
         private static T Held<T>(Option<T> option)
             where T : class => option.TryGet(out T? value) ? value : throw new XunitException("Nothing is held.");

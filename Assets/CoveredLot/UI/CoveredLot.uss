@@ -2719,25 +2719,25 @@ Label.cl-code-cell {
 
 .cl-gold-tag {
     position: absolute;
-    left: -7px;
-    bottom: 6px;
+    left: -2px;
+    bottom: 8px;
     rotate: -7deg;
-    --cl-tag: 25;
+    --cl-tag: 21.5;
 }
 
 .cl-paper-tall .cl-gold-tag {
-    --cl-tag: 30;
+    --cl-tag: 27;
 }
 
 .cl-paper-square .cl-gold-tag {
     left: -8px;
-    bottom: 16px;
+    bottom: 22px;
     --cl-tag: 40;
 }
 
 .cl-paper-wide .cl-gold-tag {
     left: -8px;
-    bottom: 16px;
+    bottom: 22px;
     --cl-tag: 46;
 }
 
@@ -2842,6 +2842,13 @@ Label.cl-code-cell {
     -unity-font-definition: url("Fonts/Archivo-900.asset");
 }
 
+/* One that flies back from its pole, over what stands before it. */
+.cl-paper-flag-back > .cl-paper-flag-word {
+    left: auto;
+    right: 100%;
+    padding: 0 4px 0 8px;
+}
+
 /* The tag that hangs on the player's own tarp among everyone's tries: 17 high at its own size, 1.6 of it on a square
    window and 1.8 on a wide one. */
 .cl-you-tag {
@@ -2917,10 +2924,6 @@ Label.cl-code-cell {
     margin-top: 6px;
 }
 
-.cl-daily-later .cl-daily-ticket {
-    margin-top: 16px;
-}
-
 .cl-daily-first .cl-daily-ticket {
     margin-top: 20px;
 }
@@ -2934,10 +2937,6 @@ Label.cl-code-cell {
     margin-top: 2px;
 }
 
-.cl-paper-split.cl-daily-later .cl-daily-ticket {
-    margin-top: 14px;
-}
-
 .cl-paper-split.cl-daily-first .cl-daily-ticket {
     margin-top: 12px;
 }
@@ -2949,10 +2948,6 @@ Label.cl-code-cell {
 
 .cl-paper-tall.cl-daily-after .cl-daily-ticket {
     margin-top: 4px;
-}
-
-.cl-paper-tall.cl-daily-later .cl-daily-ticket {
-    margin-top: 18px;
 }
 
 .cl-paper-tall.cl-daily-first .cl-daily-ticket {
@@ -3191,6 +3186,15 @@ Label.cl-code-cell {
 
 .cl-daily-lines {
     margin-top: 5px;
+}
+
+/* At the sentence's own size the last line would run into the lot on a phone. */
+.cl-paper-phone .cl-daily-lines {
+    font-size: 13.2px;
+}
+
+.cl-paper-phone .cl-daily-lines > .cl-line {
+    height: 19.03px;
 }
 
 .cl-paper-split .cl-daily-text {
@@ -3464,6 +3468,128 @@ Label.cl-code-cell {
     height: 44px;
 }
 
+/* The stamp of a later try has a line more, and is no higher for it. */
+.cl-daily-later .cl-daily-mark {
+    left: 70px;
+    top: 56px;
+}
+
+.cl-daily-later .cl-stamp {
+    padding: 14px 17px;
+}
+
+.cl-daily-later .cl-stamp-word {
+    height: 26.64px;
+    font-size: 36px;
+}
+
+.cl-daily-later .cl-stamp-stars {
+    margin-top: 8px;
+}
+
+.cl-daily-later .cl-stamp-stars > .cl-star {
+    width: 22px;
+    height: 22px;
+}
+
+.cl-daily-later .cl-stamp-under {
+    height: 11.47px;
+    margin-top: 8px;
+    font-size: 15.5px;
+}
+
+.cl-paper-split.cl-daily-later .cl-daily-mark {
+    left: 92px;
+    top: 39px;
+}
+
+.cl-paper-tall.cl-daily-later .cl-daily-mark {
+    left: 122px;
+    top: 37px;
+}
+
+.cl-paper-tall.cl-daily-later .cl-stamp {
+    padding: 16px 20px;
+}
+
+.cl-paper-tall.cl-daily-later .cl-stamp-word {
+    height: 32.56px;
+    font-size: 44px;
+}
+
+.cl-paper-tall.cl-daily-later .cl-stamp-stars {
+    margin-top: 10px;
+}
+
+.cl-paper-tall.cl-daily-later .cl-stamp-stars > .cl-star {
+    width: 28px;
+    height: 28px;
+}
+
+.cl-paper-tall.cl-daily-later .cl-stamp-under {
+    height: 14.06px;
+    margin-top: 10px;
+    font-size: 19px;
+}
+
+.cl-paper-square.cl-daily-later .cl-daily-mark {
+    left: 38px;
+    top: 89px;
+}
+
+.cl-paper-square.cl-daily-later .cl-stamp {
+    padding: 19px 24px;
+}
+
+.cl-paper-square.cl-daily-later .cl-stamp-word {
+    height: 36.26px;
+    font-size: 49px;
+}
+
+.cl-paper-square.cl-daily-later .cl-stamp-stars {
+    margin-top: 12px;
+}
+
+.cl-paper-square.cl-daily-later .cl-stamp-stars > .cl-star {
+    width: 30px;
+    height: 30px;
+}
+
+.cl-paper-square.cl-daily-later .cl-stamp-under {
+    height: 15.54px;
+    margin-top: 12px;
+    font-size: 21px;
+}
+
+.cl-paper-wide.cl-daily-later .cl-daily-mark {
+    left: 48px;
+    top: 141px;
+}
+
+.cl-paper-wide.cl-daily-later .cl-stamp {
+    padding: 28px 34px;
+}
+
+.cl-paper-wide.cl-daily-later .cl-stamp-word {
+    height: 51.8px;
+    font-size: 70px;
+}
+
+.cl-paper-wide.cl-daily-later .cl-stamp-stars {
+    margin-top: 16px;
+}
+
+.cl-paper-wide.cl-daily-later .cl-stamp-stars > .cl-star {
+    width: 42px;
+    height: 42px;
+}
+
+.cl-paper-wide.cl-daily-later .cl-stamp-under {
+    height: 22.2px;
+    margin-top: 16px;
+    font-size: 30px;
+}
+
 /* NOT SOLVED stands across the whole date, in the middle. */
 .cl-daily-unsolved .cl-daily-mark {
     left: 0;
@@ -3645,9 +3771,9 @@ Label.cl-code-cell {
     margin: 0 6.24px -3.12px 8px;
 }
 
-/* A first try that was not solved, or solved later: par alone, a pair as the win's are. On the one tilted ticket it stands on
-   the month's line at the right, over this stub; on a square window it has the stub to itself, or stands on its flag in the
-   bays, and on a wide one it stands beside the sentence. */
+/* A day not solved: par alone, a pair as the win's are, and what a later try still earns. On the one tilted ticket par stands
+   on the month's line at the right, over the sentence's stub; on a square window it stands over the sentence, and on a wide
+   one beside it. */
 .cl-daily-par {
     position: absolute;
     right: 18px;
@@ -3656,19 +3782,16 @@ Label.cl-code-cell {
 }
 
 .cl-daily-counts {
-    flex-direction: row;
-    margin-left: -3.14px;
-    font-size: 16px;
+    font-size: 14.5px;
     -unity-font-definition: url("Fonts/Archivo-700.asset");
 }
 
 .cl-daily-counts > .cl-line {
     height: 20.8px;
-    margin-left: 3.14px;
 }
 
 .cl-paper-split .cl-daily-counts {
-    font-size: 17px;
+    font-size: 15.8px;
 }
 
 .cl-paper-split .cl-daily-counts > .cl-line {
@@ -3681,13 +3804,11 @@ Label.cl-code-cell {
 }
 
 .cl-paper-tall .cl-daily-counts {
-    margin-left: -3.92px;
-    font-size: 20px;
+    font-size: 19.6px;
 }
 
 .cl-paper-tall .cl-daily-counts > .cl-line {
     height: 26px;
-    margin-left: 3.92px;
 }
 
 .cl-paper-large .cl-daily-par {
@@ -3698,9 +3819,7 @@ Label.cl-code-cell {
 }
 
 .cl-paper-large .cl-daily-counts {
-    flex-direction: column;
     margin-top: 28px;
-    margin-left: 0;
     font-size: 28px;
     letter-spacing: -1px;
     -unity-font-definition: url("Fonts/Archivo-900.asset");
@@ -3708,7 +3827,6 @@ Label.cl-code-cell {
 
 .cl-paper-large .cl-daily-counts > .cl-line {
     height: 32.48px;
-    margin-left: 0;
 }
 
 .cl-paper-wide .cl-daily-aside {
@@ -3719,34 +3837,15 @@ Label.cl-code-cell {
 
 .cl-paper-wide .cl-daily-aside > .cl-daily-counts {
     margin-top: 0;
-    margin-bottom: -5px;
-    font-size: 24px;
+    margin-bottom: -4px;
+    font-size: 21.5px;
 }
 
 .cl-paper-wide .cl-daily-aside > .cl-daily-counts > .cl-line {
-    height: 27.84px;
+    height: 26.66px;
 }
 
 .cl-daily-aside {
-}
-
-/* The bays with par's flag, on a square window: wells of 44, the flag 22 over the tray. */
-.cl-daily-bays {
-    height: 66px;
-    margin-top: 18px;
-    flex-shrink: 0;
-}
-
-.cl-daily-bays > .cl-paper-flag {
-    top: -22px;
-    bottom: 0;
-    width: 4px;
-}
-
-.cl-daily-bays .cl-paper-flag-word {
-    height: 28px;
-    padding: 0 17px 0 8px;
-    font-size: 20px;
 }
 
 /* ---------------- Everyone's first tries ---------------- */
@@ -3900,6 +3999,7 @@ Label.cl-code-cell {
 
 .cl-tries-you {
     height: 11px;
+    margin-top: -14px;
     margin-bottom: 3px;
     flex-shrink: 0;
     font-size: 11px;
@@ -3981,6 +4081,10 @@ Label.cl-code-cell {
 .cl-paper-large .cl-tries-you {
     height: 14px;
     font-size: 14px;
+}
+
+.cl-paper-large .cl-tries-you {
+    margin-top: 0;
 }
 
 .cl-paper-large .cl-tries-body {

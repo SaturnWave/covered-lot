@@ -44,7 +44,7 @@ namespace CoveredLot.Client
             foreach ((DailySample sample, string name) in new[]
             {
                 (DailySample.FirstDay, "daily-first"), (DailySample.NotPlayed, "daily"), (DailySample.TryOpen, "daily-open"), (DailySample.Solved, "daily-won"),
-                (DailySample.NotSolved, "daily-failed"), (DailySample.SolvedLater, "daily-later"),
+                (DailySample.SolvedOverPar, "daily-won2"), (DailySample.NotSolved, "daily-failed"), (DailySample.SolvedLater, "daily-later"),
             })
             {
                 yield return DaysPage(document, PlayerWith(sample, folder), window);

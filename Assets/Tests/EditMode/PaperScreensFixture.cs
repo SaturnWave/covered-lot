@@ -97,6 +97,16 @@ namespace CoveredLot.Tests.EditMode
             return navigator;
         }
 
+        /// <summary>The same on a day whose lot was easy, with the highest chart there is.</summary>
+        protected static Navigator OnThePageOfAnEasyDay(DailySample sample)
+        {
+            DailyDesk daily = DailySamples.DeskOnAnEasyDay(sample, new ResourcesLevelTexts());
+            Navigator navigator = PlayerOver(daily, LeagueSamples.DeskBeside(sample, daily));
+            navigator.ShowDaily();
+
+            return navigator;
+        }
+
         /// <summary>The same for a player with a year of days behind them, all but today's.</summary>
         protected static Navigator OnThePageAfterAYear(StreakSwitch streak)
         {

@@ -36,7 +36,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(("DAILY LOT", "THURSDAY", "17", "DECEMBER"), (page.Title, page.Weekday, page.DayOfMonth, page.Month));
             DailyFacePicture.Covered face = Assert.IsType<DailyFacePicture.Covered>(page.Face);
             Assert.Equal(
-                new[] { "One lot a day, the same for everyone.", "Your first try counts.", "Later tries are practice.", "30 GOLD" },
+                new[] { "One lot a day, the same for everyone.", "Your first try counts.", "Later tries still earn gold.", "10 GOLD A STAR" },
                 new[] { face.SameForAll, face.FirstTryCounts, face.LaterTries, face.GoldTag });
             Assert.False(page.Everyone.HasValue);
             Assert.Equal("PLAY", page.Plate);
@@ -57,7 +57,7 @@ namespace CoveredLot.Core.Tests
             DailyPicture page = DailyPicture.Of(Assert.IsType<AppScreen.Daily>(navigator.Screen));
 
             DailyFacePicture.TryOpen face = Assert.IsType<DailyFacePicture.TryOpen>(page.Face);
-            Assert.Equal(("YOUR FIRST", "TRY IS OPEN", "Finish it today.", "30 GOLD"), (face.OpenStart, face.OpenEnd, face.FinishToday, face.GoldTag));
+            Assert.Equal(("YOUR FIRST", "TRY IS OPEN", "Finish it today.", "10 GOLD A STAR"), (face.OpenStart, face.OpenEnd, face.FinishToday, face.GoldTag));
             Assert.Equal("CONTINUE", page.Plate);
             Assert.False(page.Everyone.HasValue);
         }
@@ -68,8 +68,7 @@ namespace CoveredLot.Core.Tests
             DailyPicture page = Picture(Counted("2026-12-16", "55", AtPar, Figures(failed: 2, conceded: 1, 5, 2)));
 
             DailyFacePicture.Solved face = Assert.IsType<DailyFacePicture.Solved>(page.Face);
-            Assert.Equal(("SOLVED", StarRating.Three), (face.Stamp, face.Stars));
-            Assert.Equal(Number(Par) + " BAYS PAR " + Number(Par) + " +30 GOLD", string.Join(" ", face.Bays, face.BaysWord, face.ParWord, face.Par, face.Gold, face.GoldWord));
+            Assert.Equal("SOLVED Three, " + Number(Par) + " BAYS PAR " + Number(Par) + ", +30 GOLD", Words(face.Win));
             Assert.Equal("PLAY AGAIN", page.Plate);
             EveryonePicture.Figures everyone = FiguresOf(page);
             Assert.Equal("70% SOLVED IT", everyone.Percent + " " + everyone.SolvedIt);
@@ -87,7 +86,7 @@ namespace CoveredLot.Core.Tests
             DailyPicture page = Picture(Counted("2026-12-17", "4", Result(DailyEnd.Won, Par + 1), Figures(failed: 0, conceded: 0, 0, 1)));
 
             DailyFacePicture.Solved face = Assert.IsType<DailyFacePicture.Solved>(page.Face);
-            Assert.Equal((StarRating.Two, "+20"), (face.Stars, face.Gold));
+            Assert.Equal("SOLVED Two, " + Number(Par + 1) + " BAYS PAR " + Number(Par) + ", +20 GOLD", Words(face.Win));
             Assert.Equal(new[] { 1 }, IndicesOf(FiguresOf(page).Wins, bar => bar.IsYours));
             Assert.Equal(new[] { 0 }, IndicesOf(FiguresOf(page).Wins, bar => bar.IsPar));
         }
@@ -104,7 +103,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Number(Par + 1) + " BAYS PAR " + Number(Par), string.Join(" ", shared.Bays, shared.BaysWord, shared.ParWord, shared.Par));
         }
 
-        /// <summary>The first try alone is the day's result: a later win stands on it, and is not shown around as one.</summary>
+        /// <summary>The first try alone is the day's result: a later win earns its stars, and is not shown around as one.</summary>
         [Fact]
         public void No_day_but_one_the_first_try_solved_can_be_shared()
         {
@@ -116,6 +115,9 @@ namespace CoveredLot.Core.Tests
             Assert.False(DailyPicture.Of(Assert.IsType<AppScreen.Daily>(open.Screen)).Shared.HasValue, "a day whose first try is open");
             Assert.False(Picture(Counted(Today, "1", Failed, figures)).Shared.HasValue, "a day not solved");
             Assert.False(Picture(SolvedLater(Counted(Today, "2", Failed, figures), Par)).Shared.HasValue, "a day solved later");
+            Assert.False(
+                Picture(SolvedLater(Counted(Today, "4", Result(DailyEnd.Won, Par + 1), figures), Par)).Shared.HasValue,
+                "a day the first try solved, and a later one with more stars");
         }
 
         [Fact]
@@ -131,14 +133,14 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_day_not_solved_says_a_later_try_still_counts_and_marks_the_player_s_bar_there()
+        public void A_day_not_solved_says_a_later_try_still_earns_it_and_marks_the_player_s_bar_there()
         {
             DailyPicture page = Picture(Counted("2026-12-17", "1", Failed, Figures(failed: 1, conceded: 0, 3)));
 
             DailyFacePicture.NotSolved face = Assert.IsType<DailyFacePicture.NotSolved>(page.Face);
             Assert.Equal(
-                new[] { "NOT SOLVED", "PAR", Number(Par), "A later try still", "counts for your days." },
-                new[] { face.Stamp, face.ParWord, face.Par, face.LaterCountsStart, face.LaterCountsEnd });
+                new[] { "NOT SOLVED", "PAR", Number(Par), "A later try still", "earns the day", "and its gold." },
+                new[] { face.Stamp, face.ParWord, face.Par, face.LaterEarnsStart, face.LaterEarnsDay, face.LaterEarnsGold });
             Assert.True(FiguresOf(page).Unsolved.IsYours);
             Assert.Empty(IndicesOf(FiguresOf(page).Wins, bar => bar.IsYours));
             Assert.Equal("PLAY AGAIN", page.Plate);
@@ -150,9 +152,55 @@ namespace CoveredLot.Core.Tests
             DailyPicture page = Picture(SolvedLater(Counted("2026-12-17", "2", Failed, Figures(failed: 1, conceded: 0, 3)), Par + 1));
 
             DailyFacePicture.SolvedLater face = Assert.IsType<DailyFacePicture.SolvedLater>(page.Face);
-            Assert.Equal(("SOLVED", "ON A LATER TRY", "PAR", Number(Par)), (face.Stamp, face.Under, face.ParWord, face.Par));
-            Assert.Equal((Bays, Par, "PAR " + Number(Par)), (face.LotBays, face.ParBays, face.ParFlag));
+            Assert.Equal("SOLVED Two, " + Number(Par + 1) + " BAYS PAR " + Number(Par) + ", +20 GOLD", Words(face.Win));
+            Assert.Equal("ON A LATER TRY", face.Under);
             Assert.True(FiguresOf(page).Unsolved.IsYours);
+        }
+
+        /// <summary>The gold goes by the day's best try (Q227), and everyone's figures by the first tries: the player's bar stays at theirs.</summary>
+        [Fact]
+        public void A_later_try_with_more_stars_takes_the_ticket_and_leaves_the_player_s_bar_at_the_first_one()
+        {
+            DailyPicture page = Picture(SolvedLater(Counted(Today, "4", Result(DailyEnd.Won, Par + 1), Figures(failed: 0, conceded: 0, 0, 1)), Par));
+
+            DailyFacePicture.SolvedLater face = Assert.IsType<DailyFacePicture.SolvedLater>(page.Face);
+            Assert.Equal("SOLVED Three, " + Number(Par) + " BAYS PAR " + Number(Par) + ", +30 GOLD", Words(face.Win));
+            Assert.Equal(new[] { 1 }, IndicesOf(FiguresOf(page).Wins, bar => bar.IsYours));
+            Assert.Equal("PLAY AGAIN", page.Plate);
+        }
+
+        /// <summary>The bar after par's is the one place where the flag and the player's YOU would meet.</summary>
+        [Theory]
+        [InlineData(0, false, 1)]
+        [InlineData(1, true, 0)]
+        [InlineData(2, false, 1)]
+        public void Par_s_flag_flies_back_over_par_s_bar_only_when_the_next_one_is_the_player_s(int overPar, bool fliesBack, int under)
+        {
+            DailyResult result = Result(DailyEnd.Won, Par + overPar);
+            var wins = new int[overPar + 1];
+            wins[overPar] = 1;
+
+            EveryonePicture.Figures won = FiguresOf(Picture(Counted(Today, "5", result, Figures(failed: 0, conceded: 0, wins))));
+            EveryonePicture.Figures failed = FiguresOf(Picture(Counted(Today, "1", Failed, Figures(failed: 1, conceded: 0))));
+
+            Assert.Equal(fliesBack, won.FlagFliesBack);
+            Assert.Same(won.Wins[under], Held(won.UnderTheFlag));
+            Assert.False(failed.FlagFliesBack);
+            Assert.Same(failed.Wins[1], Held(failed.UnderTheFlag));
+        }
+
+        [Fact]
+        public void When_par_is_all_the_lot_s_bays_the_flag_flies_over_no_bar()
+        {
+            JObject book = Counted(Today, "5", Result(DailyEnd.Won, Bays), Figures(failed: 0, conceded: 0));
+            JToken attempt = book["newest"] ?? throw new XunitException("The book has no try.");
+            attempt["par"] = Bays;
+            attempt["figures"] = new JObject { ["opened"] = 1, ["won"] = 1, ["failed"] = 0, ["conceded"] = 0, ["peaks"] = new JObject { [Number(Bays)] = 1 } };
+
+            EveryonePicture.Figures everyone = FiguresOf(Picture(book));
+
+            Assert.Single(everyone.Wins);
+            Assert.False(everyone.FlagFliesBack || everyone.UnderTheFlag.HasValue);
         }
 
         [Fact]
@@ -336,11 +384,11 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_slip_over_a_practice_says_it_is_not_kept()
+        public void The_slip_over_a_later_try_says_it_is_not_kept()
         {
             SlipPicture slip = SlipPicture.Of(LeavingTheTry.IsLost);
 
-            Assert.Equal("DAILY LOT/Leave this try?/A practice try is not kept.", Words(slip));
+            Assert.Equal("DAILY LOT/Leave this try?/A later try is not kept.", Words(slip));
             Assert.Equal(new[] { "KeepPlaying Main KEEP PLAYING", "Leave Plain LEAVE" }, slip.Plates.Select(Plate));
         }
 
@@ -442,6 +490,10 @@ namespace CoveredLot.Core.Tests
         }));
 
         private static string Line(Option<RewardLine> reward) => reward.TryGet(out RewardLine? line) ? line.Days + " " + line.Gold : string.Empty;
+
+        /// <summary>What a win came to: "SOLVED Three, 3 BAYS PAR 3, +30 GOLD".</summary>
+        private static string Words(DailyWinPicture win) =>
+            win.Stamp + " " + win.Stars + ", " + string.Join(" ", win.Bays, win.BaysWord, win.ParWord, win.Par) + ", " + win.Gold + " " + win.GoldWord;
 
         private static string Words(SlipPicture slip) => slip.Heading + "/" + string.Join("+", slip.Sentence) + "/" + string.Join("+", slip.Lines);
 

@@ -47,6 +47,8 @@ namespace CoveredLot.Core.Pictures
                 }
 
                 Wins = ReadOnlyArray.CopyOf(bars);
+                FlagFliesBack = bars.Count > 1 && bars[1].IsYours;
+                UnderTheFlag = FlagFliesBack ? Option.Some(bars[0]) : bars.Count > 1 ? Option.Some(bars[1]) : Option.None<DailyBar>();
                 Unsolved = new DailyBar(unsolved, most, Copy.DailyNotSolved, isYours: !isSolved, isPar: false);
             }
 
@@ -64,8 +66,17 @@ namespace CoveredLot.Core.Pictures
             /// <summary>The word at the player's own bar.</summary>
             public string You { get; } = Copy.DailyYou;
 
-            /// <summary>The word on the flag after the bar at par.</summary>
+            /// <summary>The word on the flag, whose pole stands after the bar at par, the first of them.</summary>
             public string Par { get; } = Copy.DailyPar;
+
+            /// <summary>
+            /// Whether the flag flies back over the bar at par: so it does when the player's own bar is the next one, over which
+            /// <see cref="You"/> has its place.
+            /// </summary>
+            public bool FlagFliesBack { get; }
+
+            /// <summary>The bar the flag flies over, whose count it has to clear; None when par is all the lot's bays, with no bar after it.</summary>
+            public Option<DailyBar> UnderTheFlag { get; }
         }
 
         /// <summary>The server has not counted the player's try yet, and gives the figures only with it.</summary>

@@ -28,7 +28,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// What becomes of the try at the Daily Lot, or in a duel, when the player leaves it now, which the play screen asks
-        /// about first; None when it leaves at once: the try has ended, or it is a practice with no move made. None in a level
+        /// about first; None when it leaves at once: the try has ended, or it is a later one with no move made. None in a level
         /// and off the play screen.
         /// </summary>
         public Option<LeavingTheTry> AsksBeforeLeaving => Screen switch
@@ -41,7 +41,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Leaves the try. One at the Daily Lot leads to its day's page: a first try in play stays open, to go on with, a
-        /// practice is over, and one that has ended shows what came of it. One in a duel leads to the duels' page while it is in
+        /// later one is over, and one that has ended shows what came of it. One in a duel leads to the duels' page while it is in
         /// play, where it stays open, and else to what came of the duel. On any other screen it changes nothing.
         /// </summary>
         public void LeaveTheTry()
@@ -67,7 +67,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Gives up the first try at the Daily Lot, or the one in a duel: it has ended, not solved, and its page says so. A
-        /// practice, a try that has ended or any other screen has none to give up. Returns whether it was given up.
+        /// later try, one that has ended or any other screen has none to give up. Returns whether it was given up.
         /// </summary>
         public bool GiveUpTheTry()
         {

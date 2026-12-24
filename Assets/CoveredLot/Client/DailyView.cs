@@ -15,8 +15,8 @@ namespace CoveredLot.Client
     /// The Daily Lot's page in the design the user picked (Q199, docs/design-q198/pick/daily.html): Back and the page's name,
     /// the day's ticket, the plate that plays the lot and the league's. While the server is asked for the lot the plate stays
     /// down, and says so once the answer takes a while; when none comes, or there is no lot, a slip over the page says it.
-    /// Once the first try has solved the lot, SHARE stands before that plate and sends a picture of the day. A player who is
-    /// not in the league has no plate of it: its place on square and wide windows stays empty.
+    /// Once the first try has solved the lot, SHARE stands before that plate and sends a picture of the day, until a later try
+    /// earns more stars. A player who is not in the league has no plate of it: its place on square and wide windows stays empty.
     /// </summary>
     public sealed class DailyView : PaperPage
     {

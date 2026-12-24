@@ -12,7 +12,7 @@ namespace CoveredLotCloud
         /// <summary>Opened by the player's first GetDaily of the day and not counted yet: SubmitDaily takes its record.</summary>
         public sealed record Opened : DailyAttempt;
 
-        /// <summary>Counted, with its result. Later tries are practice.</summary>
+        /// <summary>Counted, with its result. No later try is.</summary>
         public sealed record Counted(DailyResult Result) : DailyAttempt;
     }
 }

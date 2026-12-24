@@ -7,8 +7,9 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client.Paper
 {
     /// <summary>
-    /// A pile of gold: the one stack beside a win's "+30", or the stacks a pack in the shop has, the highest at the left. Its
-    /// size follows from its stacks and from the width of a coin, which the sheet gives as --cl-coin where the page does not.
+    /// A pile of gold: the one stack beside a win's "+30", a coin for each star, or the stacks a pack in the shop has, the
+    /// highest at the left. Its size follows from its stacks and from the width of a coin, which the sheet gives as --cl-coin
+    /// where the page does not.
     /// </summary>
     public sealed class CoinsFigure : VisualElement
     {
@@ -35,6 +36,21 @@ namespace CoveredLot.Client.Paper
                     SetCoin(coin);
                 }
             });
+        }
+
+        /// <summary>How many coins lie in the pile, in all its stacks.</summary>
+        internal int Coins
+        {
+            get
+            {
+                int coins = 0;
+                foreach (int stack in _stacks)
+                {
+                    coins += stack;
+                }
+
+                return coins;
+            }
         }
 
         /// <summary>The stack of three that stands for an amount of gold.</summary>

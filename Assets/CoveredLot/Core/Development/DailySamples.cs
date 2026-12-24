@@ -29,6 +29,9 @@ namespace CoveredLot.Core.Development
         /// <summary>The days solved in a row behind the longest totals the page has room for, and the longest line of a reward to come.</summary>
         private const int DaysOfAYearButOne = 364;
 
+        /// <summary>The most players a bar of the chart counts in full, in four figures; more are whole thousands.</summary>
+        private const int LongestCount = 9_999;
+
         private const int Par = 3;
         private const int Bays = 6;
         private const int LastLevelWon = 33;
@@ -41,12 +44,13 @@ namespace CoveredLot.Core.Development
 
         /// <summary>The desk of the design's player with the day standing so.</summary>
         /// <param name="texts">Where the shipped levels' texts are read from, one of which is the day's lot.</param>
-        public static DailyDesk DeskOf(DailySample sample, ILevelTexts texts)
-        {
-            ServedBoard board = BoardFrom(texts);
-            Option<DailyAnswer> answer = sample == DailySample.Offline ? Option.None<DailyAnswer>() : Option.Some<DailyAnswer>(new DailyAnswer.Open(board));
-            return new DailyDesk(new Books(BookOf(sample, board)), new Server(answer), () => Noon, StoppedClock.Instance);
-        }
+        public static DailyDesk DeskOf(DailySample sample, ILevelTexts texts) => DeskOf(sample, EveryonesFirstTries(), texts);
+
+        /// <summary>
+        /// The same on a day whose lot was easy: as many first tries solved it at par as with one bay more, and those are the
+        /// chart's two fullest bars, side by side, with the longest counts there are.
+        /// </summary>
+        public static DailyDesk DeskOnAnEasyDay(DailySample sample, ILevelTexts texts) => DeskOf(sample, FirstTriesOfAnEasyDay(), texts);
 
         /// <summary>The desk of a player who has solved the lot of every day of a year but today's, still to be played.</summary>
         public static DailyDesk DeskAfterAYear(ILevelTexts texts)
@@ -62,7 +66,7 @@ namespace CoveredLot.Core.Development
         internal static DailyDesk DeskOver(DailyDays days, UtcInstant now, ILevelTexts texts)
         {
             DailyBook book = days.Of(now.Day) == DailyMark.SolvedForThreePoints
-                ? Counted(days, BoardFrom(texts), DailyEnd.Won, Par, Option.None<DailyResult>())
+                ? Book(days, FirstTry(BoardFrom(texts), DailyEnd.Won, Par, EveryonesFirstTries()), Option.None<DailyResult>())
                 : Book(days, Option.None<DailyTry>(), Option.None<DailyResult>());
             return new DailyDesk(new Books(book), new Server(Option.None<DailyAnswer>()), () => now, StoppedClock.Instance);
         }
@@ -98,6 +102,13 @@ namespace CoveredLot.Core.Development
             throw new InvalidOperationException("The game ships no level for the samples' lot.");
         }
 
+        private static DailyDesk DeskOf(DailySample sample, DailyTally firstTries, ILevelTexts texts)
+        {
+            ServedBoard board = BoardFrom(texts);
+            Option<DailyAnswer> answer = sample == DailySample.Offline ? Option.None<DailyAnswer>() : Option.Some<DailyAnswer>(new DailyAnswer.Open(board));
+            return new DailyDesk(new Books(BookOf(sample, board, firstTries)), new Server(answer), () => Noon, StoppedClock.Instance);
+        }
+
         private static bool IsLikeTheDesigns(CatalogueEntry entry)
         {
             if (entry.PeakPar.Bays.Value != Par || entry.Level.Bays.Value != Bays)
@@ -116,22 +127,23 @@ namespace CoveredLot.Core.Development
             return false;
         }
 
-        private static DailyBook BookOf(DailySample sample, ServedBoard board) => sample switch
+        private static DailyBook BookOf(DailySample sample, ServedBoard board, DailyTally firstTries) => sample switch
         {
             DailySample.FirstDay => DailyBook.Empty,
             DailySample.NotPlayed or DailySample.Offline => Book(DaysToYesterday(), Option.None<DailyTry>(), Option.None<DailyResult>()),
             DailySample.TryOpen => Book(
                 DaysToYesterday(), Option.Some<DailyTry>(new DailyTry.Open(LotOf(board), new GameSession(LotOf(board).Entry).Kept)), Option.None<DailyResult>()),
-            DailySample.Solved => Counted(DaysWithToday(DailyMark.SolvedForThreePoints), board, DailyEnd.Won, Par, Option.None<DailyResult>()),
-            DailySample.NotSolved => Counted(DaysWithToday(DailyMark.NotSolved), board, DailyEnd.Failed, Bays, Option.None<DailyResult>()),
-            DailySample.SolvedLater => Counted(
-                DaysWithToday(DailyMark.SolvedLater), board, DailyEnd.Failed, Bays, Option.Some(ResultOn(board, DailyEnd.Won, Par + 1))),
+            DailySample.Solved => Book(DaysWithToday(DailyMark.SolvedForThreePoints), FirstTry(board, DailyEnd.Won, Par, firstTries), Option.None<DailyResult>()),
+            DailySample.SolvedOverPar => Book(DaysWithToday(DailyMark.SolvedForTwoPoints), FirstTry(board, DailyEnd.Won, Par + 1, firstTries), Option.None<DailyResult>()),
+            DailySample.NotSolved => Book(DaysWithToday(DailyMark.NotSolved), FirstTry(board, DailyEnd.Failed, Bays, firstTries), Option.None<DailyResult>()),
+            DailySample.SolvedLater => Book(
+                DaysWithToday(DailyMark.SolvedLater), FirstTry(board, DailyEnd.Failed, Bays, firstTries), Option.Some(ResultOn(board, DailyEnd.Won, Par + 1))),
             _ => throw new ArgumentOutOfRangeException(nameof(sample), sample, "Not a sample of the Daily Lot."),
         };
 
-        /// <summary>The book of a player whose first try at today's lot the server has counted; the days hold today's mark.</summary>
-        private static DailyBook Counted(DailyDays days, ServedBoard board, DailyEnd end, int peak, Option<DailyResult> bestLater) =>
-            Book(days, Option.Some<DailyTry>(new DailyTry.Counted(LotOf(board), ResultOn(board, end, peak), EveryonesFirstTries())), bestLater);
+        /// <summary>The player's first try at today's lot, as the server counted it among everyone's.</summary>
+        private static Option<DailyTry> FirstTry(ServedBoard board, DailyEnd end, int peak, DailyTally everyones) =>
+            Option.Some<DailyTry>(new DailyTry.Counted(LotOf(board), ResultOn(board, end, peak), everyones));
 
         private static DailyResult ResultOn(ServedBoard board, DailyEnd end, int peak) => new(end, new Peak(new CapacityCount(peak)), board.Par);
 
@@ -144,6 +156,12 @@ namespace CoveredLot.Core.Development
             [new CapacityCount(4)] = 391,
             [new CapacityCount(5)] = 158,
             [new CapacityCount(6)] = 49,
+        });
+
+        private static DailyTally FirstTriesOfAnEasyDay() => new(opened: (2 * LongestCount) + 1, won: 2 * LongestCount, failed: 1, conceded: 0, new SortedDictionary<CapacityCount, int>
+        {
+            [new CapacityCount(Par)] = LongestCount,
+            [new CapacityCount(Par + 1)] = LongestCount,
         });
 
         private static DailyDays DaysToYesterday() => DaysOf(DayOf(FirstDayPlayed), MarksToYesterday);

@@ -2,6 +2,7 @@ using System;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Session;
 using PuzzleCore;
 using UnityEngine.UIElements;
 
@@ -107,9 +108,9 @@ namespace CoveredLot.Client.Paper
         {
             DailyFacePicture.Covered covered => LotWith(covered.GoldTag),
             DailyFacePicture.TryOpen open => LotWith(open.GoldTag),
-            DailyFacePicture.Solved solved => Classed.Box(StyleNames.DailyMark, StampFigure.WithStars(solved.Stamp, solved.Stars)),
+            DailyFacePicture.Solved solved => Classed.Box(StyleNames.DailyMark, StampFigure.WithStars(solved.Win.Stamp, solved.Win.Stars)),
             DailyFacePicture.NotSolved unsolved => Classed.Box(StyleNames.DailyMark, StampFigure.Quiet(unsolved.Stamp)),
-            DailyFacePicture.SolvedLater later => Classed.Box(StyleNames.DailyMark, StampFigure.WithLine(later.Stamp, later.Under)),
+            DailyFacePicture.SolvedLater later => Classed.Box(StyleNames.DailyMark, StampFigure.WithStars(later.Win.Stamp, later.Win.Stars, later.Under)),
             _ => throw new ArgumentOutOfRangeException(nameof(face), "Nothing lies over the paper for this face of the day."),
         };
 
@@ -138,56 +139,56 @@ namespace CoveredLot.Client.Paper
                     stub.Add(cry);
                     break;
                 case DailyFacePicture.Solved solved:
-                    stub.Add(ResultOf(solved));
+                    stub.Add(ResultOf(solved.Win));
                     break;
                 case DailyFacePicture.NotSolved unsolved:
-                    AddParAndWhatCounts(stub, unsolved);
-                    break;
-                case DailyFacePicture.SolvedLater later when _form == TicketForm.Square:
-                    stub.Add(new EmptyBays(_ink, later.LotBays, later.ParBays, later.ParFlag));
+                    AddParAndWhatIsLeft(stub, unsolved);
                     break;
                 case DailyFacePicture.SolvedLater later:
-                    stub.Add(ParOf(later.ParWord, later.Par));
+                    stub.Add(ResultOf(later.Win));
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(face), "The ticket has no words for this face of the day.");
             }
         }
 
-        /// <summary>What the win came to: its bays, the par, and its gold.</summary>
-        private VisualElement ResultOf(DailyFacePicture.Solved solved) => Classed.Box(
+        /// <summary>What the win came to: its bays, the par, and its gold, a coin for each star.</summary>
+        private VisualElement ResultOf(DailyWinPicture win) => Classed.Box(
             StyleNames.DailyResult,
             Classed.Box(
                 StyleNames.DailyPairs,
-                Classed.Box(StyleNames.DailyPair, PaperText.Figure(solved.Bays), PaperText.Caption(solved.BaysWord)),
-                Classed.Box(StyleNames.DailyPair, PaperText.Caption(solved.ParWord), PaperText.Figure(solved.Par))),
-            Classed.Box(StyleNames.DailyPair, CoinsFigure.OfAnAmount(_ink), PaperText.Figure(solved.Gold), PaperText.Caption(solved.GoldWord)));
+                Classed.Box(StyleNames.DailyPair, PaperText.Figure(win.Bays), PaperText.Caption(win.BaysWord)),
+                Classed.Box(StyleNames.DailyPair, PaperText.Caption(win.ParWord), PaperText.Figure(win.Par))),
+            Classed.Box(StyleNames.DailyPair, CoinsFor(win.Stars), PaperText.Figure(win.Gold), PaperText.Caption(win.GoldWord)));
+
+        private CoinsFigure CoinsFor(StarRating stars) => new(_ink, ReadOnlyArray.Of((int)stars));
 
         /// <summary>
-        /// Par, and that a later try still counts. On the one hanging ticket par stands on the month's line, over this stub,
-        /// so it is placed from the stub itself; on the open ones it stands before the sentence.
+        /// Par, a pair as the win's are, and what a later try still earns. On the one hanging ticket par stands on the month's
+        /// line, over this stub, so it is placed from the stub itself; on the open ones it stands before the sentence.
         /// </summary>
-        private void AddParAndWhatCounts(VisualElement stub, DailyFacePicture.NotSolved unsolved)
+        private void AddParAndWhatIsLeft(VisualElement stub, DailyFacePicture.NotSolved unsolved)
         {
-            VisualElement par = ParOf(unsolved.ParWord, unsolved.Par);
-            VisualElement counts = PaperText.Lines(StyleNames.DailyCounts, new[] { unsolved.LaterCountsStart, unsolved.LaterCountsEnd });
+            VisualElement par = Classed.Box(StyleNames.DailyPair, PaperText.Caption(unsolved.ParWord), PaperText.Figure(unsolved.Par));
+            par.AddToClassList(StyleNames.DailyPar);
+            VisualElement left = PaperText.Lines(StyleNames.DailyCounts, WhatIsLeftInLines(unsolved));
             if (HangsInOneColumn)
             {
-                stub.Add(counts);
+                stub.Add(left);
                 stub.Add(par);
                 return;
             }
 
-            stub.Add(Classed.Box(StyleNames.DailyAside, par, counts));
+            stub.Add(Classed.Box(StyleNames.DailyAside, par, left));
         }
 
-        /// <summary>Par alone: a pair as the win's are, in the place this size of the ticket has for it.</summary>
-        private static VisualElement ParOf(string word, string par)
+        /// <summary>The sentence's three parts, each on a line on a square window; the last two on one on a wide one; and all on one on the hanging ticket.</summary>
+        private string[] WhatIsLeftInLines(DailyFacePicture.NotSolved unsolved) => _form switch
         {
-            VisualElement pair = Classed.Box(StyleNames.DailyPair, PaperText.Caption(word), PaperText.Figure(par));
-            pair.AddToClassList(StyleNames.DailyPar);
-            return pair;
-        }
+            TicketForm.Square => new[] { unsolved.LaterEarnsStart, unsolved.LaterEarnsDay, unsolved.LaterEarnsGold },
+            TicketForm.Wide => new[] { unsolved.LaterEarnsStart, unsolved.LaterEarnsDay + " " + unsolved.LaterEarnsGold },
+            _ => new[] { unsolved.LaterEarnsStart + " " + unsolved.LaterEarnsDay + " " + unsolved.LaterEarnsGold },
+        };
 
         private void AddEveryone(VisualElement middle, EveryonePicture everyone)
         {

@@ -37,6 +37,9 @@ namespace CoveredLot.Core.Development
         private const int WeekPoints = 11;
         private const int MonthPoints = 38;
 
+        /// <summary>The player's week with today's lot solved with one bay more than par: 5th with 10 points.</summary>
+        private const int WeekPointsOverPar = 10;
+
         /// <summary>The player's week before today's lot, or when it earned nothing: 10th with 8 points.</summary>
         private const int WeekPointsWithoutToday = 8;
 
@@ -111,10 +114,11 @@ namespace CoveredLot.Core.Development
 
         /// <summary>
         /// The player's league beside a sample of their Daily Lot, whose page and home's ticket show it: 10th with 8 points,
-        /// 4th with 11 once today's lot is solved at par, and nothing yet on a new player's first day.
+        /// 4th with 11 once today's lot is solved at par, 5th with 10 once with one bay more, and nothing yet on a new player's
+        /// first day.
         /// </summary>
         public static LeagueDesk DeskBeside(DailySample sample, DailyDesk daily) =>
-            new(new Books(sample == DailySample.FirstDay ? LeagueBook.Empty : BookWith(WeekOf(sample == DailySample.Solved ? WeekPoints : WeekPointsWithoutToday))), new Server(answers: false), daily);
+            new(new Books(sample == DailySample.FirstDay ? LeagueBook.Empty : BookWith(WeekOf(WeekPointsBeside(sample)))), new Server(answers: false), daily);
 
         /// <summary>Presses the way from the owner's home to the sample's page.</summary>
         public static void Open(LeagueSample sample, Navigator navigator)
@@ -131,6 +135,13 @@ namespace CoveredLot.Core.Development
                     break;
             }
         }
+
+        private static int WeekPointsBeside(DailySample sample) => sample switch
+        {
+            DailySample.Solved => WeekPoints,
+            DailySample.SolvedOverPar => WeekPointsOverPar,
+            _ => WeekPointsWithoutToday,
+        };
 
         private static LeagueBook BookOf(LeagueSample sample) => sample switch
         {
