@@ -28,6 +28,11 @@ from one engine commit:
   holds the form's `presentation.json` and one canonical level text per level that file lists,
   `<levelId>.txt`, 91 in each form, as the engine's `greybox` command writes them; and
   `six-by-six.txt`, the rules Example, beside the two folders;
+- `Resources/Levels/campaign-jam/`: the campaign (P15 item 9), 1,083 levels, which the engine commits
+  as one pack file and one presentation file in `packs/jam`. The game loads it a part at a time, so
+  `dotnet/CoveredLot.PackParts` writes it in parts of 25 levels, `levels-NN.json` with their texts
+  and `grades-NN.json` with their grades, each in the engine's own format, and `index.json`, which
+  says what each of the pack's slots holds: a level, a covered level or none;
 - `Resources/Golden/`: the engine's golden records (`packs/jam/golden/*.pc-record.json`), which
   EngineSmokeTest replays (see Play and Unity tests below);
 - `SharedClient/`: the shared client package's `Runtime/` and `Tests/Editor/` folders, as the engine
@@ -35,8 +40,8 @@ from one engine commit:
   `SharedClient`: today the game-session and UTC-day counters the fail offer reads) and its tests,
   `Shared.Client.Tests`. The package carries no `csc.rsp`; the engine builds and tests the same files
   under its own rules, and the log rule below keeps warnings in them out of Unity's build too;
-- `engine-sync.txt`, which records the engine commit, the SDK, the greybox build and its plan, each
-  form's level count and the folders of the golden records and the package, and
+- `engine-sync.txt`, which records the engine commit, the SDK, the greybox build and its plan, the
+  campaign's pack, each pack's level count and the folders of the golden records and the package, and
   `engine-sync.sha256`, the checksums of every staged file.
 
 To take a newer engine commit, close the Unity editor and run, with your own engine
@@ -53,7 +58,9 @@ a file outside `Runtime/`, `Tests/Editor/`, `package.json` and `README.md`, whic
 A sync builds the two forms with the engine's own `greybox` command, from the engine's plan
 `packs/jam/greybox/greybox-jam.plan.json`, and stops unless each form's pack file and
 presentation file are byte for byte the ones the engine commits in `packs/jam/greybox`, so the
-game ships exactly the forms the engine pins.
+game ships exactly the forms the engine pins. It builds `dotnet/CoveredLot.PackParts` against the
+engine DLLs it has just staged, so the tool compiles only the few files of Core that say what the
+parts are, and needs no Core that already fits the new engine.
 
 ## Unity project
 

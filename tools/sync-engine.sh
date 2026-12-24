@@ -12,6 +12,9 @@
 #   - the greybox test's two forms (P12): the canonical level texts and the presentation file
 #     of each, as the engine's own greybox command writes them from the engine's greybox plan,
 #     checked byte for byte against the forms the engine commits and pins;
+#   - the campaign (P15 item 9): the engine's committed pack and presentation file, written in the
+#     parts the game loads them in, 25 levels each, by dotnet/CoveredLot.PackParts, and the index
+#     that says what each slot holds;
 #   - the brief's covered 6x6 board, the Example;
 #   - the engine's golden records, which EngineSmokeTest replays (P11);
 #   - the shared client package's Runtime and Tests/Editor folders, which Unity compiles (P11).
@@ -34,6 +37,8 @@ readonly GREYBOX=greybox-jam-1
 readonly GREYBOX_FOLDER=packs/jam/greybox
 readonly GREYBOX_PLAN=packs/jam/greybox/greybox-jam.plan.json
 readonly FORMS=("$GREYBOX-a" "$GREYBOX-b")
+readonly CAMPAIGN=campaign-jam
+readonly CAMPAIGN_FOLDER=packs/jam
 readonly EXAMPLE=packs/jam/golden/six-by-six.pc-lot
 readonly GOLDEN=packs/jam/golden
 readonly SHARED_CLIENT=unity/shared-client
@@ -142,6 +147,15 @@ for form in "${FORMS[@]}"; do
   done < <(level_ids_of "$form")
   cp "$stage/gen/$form.presentation.json" "$out/Resources/Levels/$form/presentation.json"
 done
+# The campaign, by the game's own tool, built against the engine DLLs just staged: the game's Core may not compile against
+# them yet, which the tool does not need. It prints how many levels the pack has.
+if ! (cd dotnet && dotnet build CoveredLot.PackParts -c Release -nologo -o "$repo_root/$stage/pack-parts" \
+  "-p:EngineDlls=$repo_root/$out/PuzzleCore/") > "$stage/pack-parts.log" 2>&1; then
+  tail -n 40 "$stage/pack-parts.log" >&2
+  fail "dotnet/CoveredLot.PackParts did not build"
+fi
+campaign_levels="$(dotnet "$stage/pack-parts/CoveredLot.PackParts.dll" "$archive/$CAMPAIGN_FOLDER/$CAMPAIGN.pack.json" \
+  "$archive/$CAMPAIGN_FOLDER/$CAMPAIGN.presentation.json" "$out/Resources/Levels")" || fail "the campaign's parts were not written"
 cp "$archive/$EXAMPLE" "$out/Resources/Levels/six-by-six.txt"
 golden_records=0
 for record in "$archive/$GOLDEN"/*.pc-record.json; do
@@ -167,9 +181,11 @@ printf '%s\n' \
   "dotnet-sdk $sdk_version" \
   "configuration Release" \
   "greybox $GREYBOX $GREYBOX_PLAN" \
+  "campaign $CAMPAIGN $CAMPAIGN_FOLDER" \
   "example $EXAMPLE" \
   "levels ${FORMS[0]} ${level_counts[0]}" \
   "levels ${FORMS[1]} ${level_counts[1]}" \
+  "levels $CAMPAIGN $campaign_levels" \
   "golden $GOLDEN $golden_records" \
   "shared-client $SHARED_CLIENT" > "$out/engine-sync.txt"
 
@@ -196,7 +212,7 @@ if [ "$mode" = check ]; then
     different=1
   fi
   [ "$different" -eq 0 ] || exit 1
-  echo "sync-engine: $GENERATED matches a rebuild at $commit ($written levels)"
+  echo "sync-engine: $GENERATED matches a rebuild at $commit ($written levels in the forms, $campaign_levels in the campaign)"
   exit 0
 fi
 
@@ -238,4 +254,4 @@ while IFS= read -r -d '' staged; do
 done < <(find "$out" -type f -print0)
 
 (cd "$GENERATED" && sha256sum -c --quiet engine-sync.sha256) || fail "the copied files do not match their checksums"
-echo "sync-engine: $GENERATED holds engine $commit with $written levels ($copied file(s) changed)"
+echo "sync-engine: $GENERATED holds engine $commit with $written levels in the forms and $campaign_levels in the campaign ($copied file(s) changed)"

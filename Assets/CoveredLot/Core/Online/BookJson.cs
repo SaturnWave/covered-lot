@@ -3,15 +3,16 @@ using System.Collections.Generic;
 using PuzzleCore;
 using PuzzleCore.Json;
 using PuzzleCore.Records;
-using SharedClient;
 
 namespace CoveredLot.Core.Online
 {
     /// <summary>
-    /// What the books the phone keeps beside the save share, the Daily Lot's, the league's, the duels' and the others: each is
-    /// an object in canonical JSON that names its format and its version first, and is read strictly.
+    /// What the books the phone keeps beside the save share, the Daily Lot's, the league's, the duels' and the others, and a
+    /// pack's index with them: each is an object in canonical JSON that names its format and its version, and is read strictly.
+    /// This file needs nothing but the engine, as dotnet/CoveredLot.PackParts compiles it too; what some of the books hold
+    /// alike is in BookJsonValues.cs.
     /// </summary>
-    internal static class BookJson
+    internal static partial class BookJson
     {
         private const string FormatMember = "format";
         private const string FormatVersionMember = "formatVersion";
@@ -32,30 +33,6 @@ namespace CoveredLot.Core.Online
             }
 
             return new JsonArray(values);
-        }
-
-        /// <summary>A player's generated name as the server's answers write it: its two numbers.</summary>
-        internal static JsonArray NameOf(LeagueName name) => new(new JsonValue[] { new JsonInteger(name.First), new JsonInteger(name.Second) });
-
-        /// <summary>
-        /// Whether the optional member reads: absent, as None, or a moment in seconds since 1970-01-01 UTC; false after reporting
-        /// why not.
-        /// </summary>
-        internal static bool OptionalMomentIn(JsonFields fields, string member, out Option<UtcInstant> moment)
-        {
-            moment = Option.None<UtcInstant>();
-            if (fields.Optional(member) == null)
-            {
-                return true;
-            }
-
-            if (!(fields.RequiredInteger(member, 0, long.MaxValue) is long seconds))
-            {
-                return false;
-            }
-
-            moment = Option.Some(new UtcInstant(seconds));
-            return true;
         }
 
         /// <summary>

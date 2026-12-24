@@ -41,6 +41,8 @@ must_be_ignored=(
   dotnet/CoveredLotCloud.Pool/obj/x
   dotnet/CoveredLotCloud.Players/bin/Release/x.dll
   dotnet/CoveredLotCloud.Players/obj/x
+  dotnet/CoveredLot.PackParts/bin/Release/x.dll
+  dotnet/CoveredLot.PackParts/obj/x
   CoveredLot.Core.csproj
   Assembly-CSharp.csproj
   covered-lot.sln
@@ -69,6 +71,7 @@ must_be_tracked=(
   dotnet/CoveredLotCloud.Pool/CoveredLotCloud.Pool.csproj
   dotnet/CoveredLotCloud.Pool/daily-jam.plan.json
   dotnet/CoveredLotCloud.Players/CoveredLotCloud.Players.csproj
+  dotnet/CoveredLot.PackParts/CoveredLot.PackParts.csproj
   cloud/test-bracket.lb
   cloud/players-cannot-write-scores.ac
   cloud/players-cannot-reach-game-data.ac

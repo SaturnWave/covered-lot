@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Writes a pack of the engine in the parts the game loads it in, for tools/sync-engine.sh, which builds it against the
+       engine DLLs it has just staged and runs it on the engine's committed campaign (P15 item 9). It compiles the few files
+       of Core that say what the parts are and does not reference Core, so that a sync that changes the engine's API can run
+       before Core follows the change. The .NET tests build it against the DLLs the game ships, and compare what it writes
+       with the committed files. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CoveredLot.PackParts</RootNamespace>
+    <!-- The folder of the engine DLLs, ending in a slash. -->
+    <EngineDlls Condition="'$(EngineDlls)' == ''">..\..\Assets\Generated\PuzzleCore\</EngineDlls>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Assets\CoveredLot\Core\Catalogue\LevelNumber.cs" Link="Core\LevelNumber.cs" />
+    <Compile Include="..\..\Assets\CoveredLot\Core\Catalogue\LevelTextName.cs" Link="Core\LevelTextName.cs" />
+    <Compile Include="..\..\Assets\CoveredLot\Core\Catalogue\PackIndex.cs" Link="Core\PackIndex.cs" />
+    <Compile Include="..\..\Assets\CoveredLot\Core\Catalogue\PackIndexJson.cs" Link="Core\PackIndexJson.cs" />
+    <Compile Include="..\..\Assets\CoveredLot\Core\Catalogue\PackPart.cs" Link="Core\PackPart.cs" />
+    <Compile Include="..\..\Assets\CoveredLot\Core\Online\BookJson.cs" Link="Core\BookJson.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="PuzzleCore">
+      <HintPath>$(EngineDlls)PuzzleCore.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleCore.Jam">
+      <HintPath>$(EngineDlls)PuzzleCore.Jam.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

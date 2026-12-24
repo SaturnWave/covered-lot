@@ -16,9 +16,10 @@ namespace CoveredLot.Core.Tests
     /// Assets/Generated holds exactly what tools/sync-engine.sh staged from one engine commit (design section 4):
     /// every file matches its line in engine-sync.sha256; nothing Unity imports is there besides those files, Unity's
     /// .meta files and the two records; the level texts are exactly each greybox form's listed levels, in the form's
-    /// folder, and the Example; and the provenance record is the ten lines the script writes, with the full commit, the
-    /// greybox build and plan, each form's level count and the folders of the golden records and the shared client
-    /// package, and holds nothing that depends on the machine or the clock.
+    /// folder, and the Example (the campaign's files are CampaignFilesTests'); and the provenance record is the twelve lines
+    /// the script writes, with the full commit, the greybox build and plan, the campaign's pack, each pack's level count and
+    /// the folders of the golden records and the shared client package, and holds nothing that depends on the machine or the
+    /// clock.
     /// </summary>
     public sealed class GeneratedFilesTests
     {
@@ -42,10 +43,13 @@ namespace CoveredLot.Core.Tests
             new("^configuration Release$", RegexOptions.CultureInvariant),
             // The greybox build the forms come from and the engine's greybox plan (P12).
             new(@"^greybox greybox-jam-1 packs/jam/greybox/greybox-jam\.plan\.json$", RegexOptions.CultureInvariant),
+            // The campaign's pack and the engine's folder of it (P15 item 9).
+            new("^campaign campaign-jam packs/jam$", RegexOptions.CultureInvariant),
             // A path inside the engine repository: no drive, no leading '/' or '~', no backslash.
             new(@"^example [A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)*$", RegexOptions.CultureInvariant),
             new("^levels greybox-jam-1-a [0-9]+$", RegexOptions.CultureInvariant),
             new("^levels greybox-jam-1-b [0-9]+$", RegexOptions.CultureInvariant),
+            new("^levels campaign-jam [0-9]+$", RegexOptions.CultureInvariant),
             // The engine's folder of golden records and how many the script staged from it (P11).
             new(@"^golden [A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9._-]+)* [0-9]+$", RegexOptions.CultureInvariant),
             // The engine's folder of the shared client package (P11).
@@ -109,10 +113,11 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_record_counts_each_form_s_listed_levels()
+        public void The_record_counts_each_form_s_listed_levels_and_the_campaign_s()
         {
-            IEnumerable<string> expected = TestForms.All.Select(form =>
-                LevelsKey + TestForms.PackOf(form).Value + " " + ShippedLevels.Listed(form).Count.ToString(CultureInfo.InvariantCulture));
+            IEnumerable<string> expected = TestForms.All
+                .Select(form => LevelsKey + TestForms.PackOf(form).Value + " " + ShippedLevels.Listed(form).Count.ToString(CultureInfo.InvariantCulture))
+                .Append(LevelsKey + ShippedCampaign.PackName + " " + ShippedCampaign.Index.LevelCount.ToString(CultureInfo.InvariantCulture));
 
             Assert.Equal(expected, RecordLines().Where(line => line.StartsWith(LevelsKey, StringComparison.Ordinal)));
         }

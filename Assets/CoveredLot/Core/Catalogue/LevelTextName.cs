@@ -5,7 +5,8 @@ namespace CoveredLot.Core.Catalogue
 {
     /// <summary>
     /// A level text the catalogue asks the host for (design section 5): a form's presentation file or a level it lists,
-    /// both in the form's folder, named by its pack id (P12); or the Example. Each carries both names a host may need: its
+    /// both in the form's folder, named by its pack id (P12); the index of a pack in parts, or the levels or the grades of one
+    /// part, in that pack's folder (P15 item 9); or the Example. Each carries both names a host may need: its
     /// path for Resources.Load, which takes no extension ("Levels/greybox-jam-1-a/greybox-jam-1-a-0000"), and its path in
     /// Assets/Generated/Resources/Levels, where tools/sync-engine.sh writes it ("greybox-jam-1-a/greybox-jam-1-a-0000.txt").
     /// Closed: only the catalogue names texts.
@@ -17,7 +18,7 @@ namespace CoveredLot.Core.Catalogue
         private const string JsonExtension = ".json";
 
         /// <summary>
-        /// The text's path in the Levels folder, without its extension: a form's folder and a level id or "presentation", or
+        /// The text's path in the Levels folder, without its extension: a pack's folder and the text's name in it, or
         /// "six-by-six".
         /// </summary>
         private readonly string _assetName;
@@ -54,6 +55,39 @@ namespace CoveredLot.Core.Catalogue
                 : base(pack.Value + "/presentation") => Pack = pack;
 
             public PackId Pack { get; }
+
+            public override string FileName => _assetName + JsonExtension;
+        }
+
+        /// <summary>The index of a pack in parts (<see cref="PackIndexJson"/>).</summary>
+        public sealed class Index : LevelTextName
+        {
+            internal Index(PackId pack)
+                : base(pack.Value + "/index")
+            {
+            }
+
+            public override string FileName => _assetName + JsonExtension;
+        }
+
+        /// <summary>The levels of one part of a pack, with their texts, as the engine's pack file of these levels alone.</summary>
+        public sealed class PartLevels : LevelTextName
+        {
+            internal PartLevels(PackId pack, PackPart part)
+                : base(pack.Value + "/levels-" + part.ToString())
+            {
+            }
+
+            public override string FileName => _assetName + JsonExtension;
+        }
+
+        /// <summary>The grades of the levels of one part of a pack, as the engine's presentation file of these levels alone.</summary>
+        public sealed class PartGrades : LevelTextName
+        {
+            internal PartGrades(PackId pack, PackPart part)
+                : base(pack.Value + "/grades-" + part.ToString())
+            {
+            }
 
             public override string FileName => _assetName + JsonExtension;
         }

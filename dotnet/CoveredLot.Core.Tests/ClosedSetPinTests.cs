@@ -38,7 +38,7 @@ namespace CoveredLot.Core.Tests
     /// DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook, LeagueKind, LeagueBand,
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay, DuelEndedAct,
     /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseEnd, StarterPackMark, StarterPackOffer, SkinHold,
-    /// ShopNotice, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
+    /// ShopNotice, Swatch, SlotKind, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
     /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, ParPathFailure, SlideBy, Motion, SoundSwitch,
     /// MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result
     /// hierarchies by every type of its assembly that derives from them, a generic one through its generic definition; Core's
@@ -206,9 +206,15 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void LevelTextName_is_closed_with_exactly_the_cases_Level_Presentation_and_Example()
+        public void LevelTextName_is_closed_with_exactly_its_six_cases()
         {
-            AssertCoreCases(typeof(LevelTextName), "Example", "Level", "Presentation");
+            AssertCoreCases(typeof(LevelTextName), "Example", "Index", "Level", "PartGrades", "PartLevels", "Presentation");
+        }
+
+        [Fact]
+        public void SlotKind_has_exactly_these_three_values_in_this_order()
+        {
+            AssertValues<SlotKind>("Empty", "Plain", "Covered");
         }
 
         [Fact]
