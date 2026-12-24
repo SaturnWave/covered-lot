@@ -215,7 +215,10 @@ namespace CoveredLot.Tests.EditMode
         private void Switch(ScreenHost host, string choice)
         {
             Click(simulate, host, host.Home, StyleNames.HomeSettings);
-            ClickReading(simulate, host, SettingRow(host, "DUEL LINES"), choice);
+            VisualElement row = SettingRow(host, "DUEL LINES");
+            host.SettingsView.Q<ScrollView>(className: StyleNames.SettingsScroll).ScrollTo(row);
+            Settle(simulate, host);
+            ClickReading(simulate, host, row, choice);
             GoBack(host);
         }
 
