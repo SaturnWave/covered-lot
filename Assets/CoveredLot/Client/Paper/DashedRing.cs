@@ -1,4 +1,3 @@
-using CoveredLot.Client.Drawing;
 using UnityEngine;
 using UnityEngine.UIElements;
 

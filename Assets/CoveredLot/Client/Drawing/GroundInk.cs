@@ -61,17 +61,21 @@ namespace CoveredLot.Client.Drawing
         /// <param name="skin">The skin whose ground it is.</param>
         /// <param name="tones">How many tones its pattern has: none for a ground of one flat colour.</param>
         /// <param name="colourOf">Gives the colour of a name.</param>
-        internal static GroundInk Read(LotSkin skin, int tones, Func<string, Color> colourOf) => new()
+        internal static GroundInk Read(LotSkin skin, int tones, Func<string, Color> colourOf)
         {
-            Skin = skin,
-            _tones = ToneNames.Take(tones).Select(colourOf).ToArray(),
-            Flat = colourOf(tones > 0 ? "flat" : "top"),
-            Top = colourOf("top"),
-            Face = colourOf("face"),
-            Rim = colourOf("rim"),
-            Lip = colourOf("lip"),
-            Line = colourOf("line"),
-            Dash = colourOf("dash"),
-        };
+            Color top = colourOf("top");
+            return new GroundInk
+            {
+                Skin = skin,
+                _tones = ToneNames.Take(tones).Select(colourOf).ToArray(),
+                Flat = tones > 0 ? colourOf("flat") : top,
+                Top = top,
+                Face = colourOf("face"),
+                Rim = colourOf("rim"),
+                Lip = colourOf("lip"),
+                Line = colourOf("line"),
+                Dash = colourOf("dash"),
+            };
+        }
     }
 }

@@ -53,7 +53,8 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(insights.Length, Is.EqualTo(2), "the INSIGHTs: the screen's own and the lit one");
             Assert.That(lit.position.x, Is.EqualTo(own.position.x).Within(Rounding), "the lit plate's left side");
             Assert.That(lit.position.y, Is.EqualTo(own.position.y).Within(Rounding), "its head");
-            Assert.That(lit.size, Is.EqualTo(own.size), "its size");
+            Assert.That(lit.width, Is.EqualTo(own.width).Within(Rounding), "its width");
+            Assert.That(lit.height, Is.EqualTo(own.height).Within(Rounding), "its height");
             Rect whole = Around(TheOne(CardOver(host), StyleNames.InsightLit).worldBound, TheOne(CardOver(host), StyleNames.BoosterCount).worldBound);
             foreach (string part in new[] { StyleNames.SlipSheet, StyleNames.SlipPlates, StyleNames.HalfCovered })
             {

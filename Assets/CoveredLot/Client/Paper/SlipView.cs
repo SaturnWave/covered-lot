@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Drawing;
 using CoveredLot.Core.Layout;

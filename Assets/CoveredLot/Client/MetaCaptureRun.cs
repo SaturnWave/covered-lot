@@ -74,7 +74,7 @@ namespace CoveredLot.Client
                 Navigator navigator = PlayerOver(InsightSamples.Save, DesksOfThePlayer().With(InsightSamples.DeskOf(sample)), folder);
                 InsightSamples.Open(sample, navigator);
                 ScreenHost host = Host(document, navigator, window);
-                yield return Still(host);
+                yield return Settled(host);
                 yield return BringAbout(sample, host);
                 yield return shot.Take(window.Name + "-" + name);
             }
@@ -120,7 +120,7 @@ namespace CoveredLot.Client
                 case InsightSample.Due:
                     // A run's screens are not the game's, whose frames bring the card.
                     host.EachFrame();
-                    yield return Wait(0.3f);
+                    yield return Settled(host);
                     break;
                 case InsightSample.UsedHere:
                 case InsightSample.NoCharge:
@@ -154,7 +154,7 @@ namespace CoveredLot.Client
                 }
             }
 
-            yield return Still(host);
+            yield return Settled(host);
         }
 
         /// <summary>What the design's player has beside their lives and their Insight: the day's lot still to play, and a duel's result new.</summary>

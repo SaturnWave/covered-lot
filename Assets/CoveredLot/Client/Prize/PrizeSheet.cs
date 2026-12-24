@@ -15,6 +15,9 @@ namespace CoveredLot.Client.Prize
     /// </summary>
     internal sealed class PrizeSheet : VisualElement
     {
+        /// <summary>The least room between the board and the sentence under it.</summary>
+        private const float OverTheSentence = 3f;
+
         private readonly PrizeTicket _ticket;
         private readonly VisualElement _ends;
         private readonly bool _liesOpen;
@@ -53,6 +56,6 @@ namespace CoveredLot.Client.Prize
         }
 
         /// <summary>The board ends over the sentence, or over the foot of the paper it hangs before.</summary>
-        private void FitTheBoard() => _ticket.KeepTheBoardOver(_liesOpen ? _ticket.layout.height : _ends.layout.yMin - _ticket.layout.yMin);
+        private void FitTheBoard() => _ticket.KeepTheBoardOver(_liesOpen ? _ticket.layout.height : _ends.layout.yMin - OverTheSentence - _ticket.layout.yMin);
     }
 }

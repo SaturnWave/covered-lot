@@ -293,7 +293,9 @@ command line; leave out `-nographics`, so the panel renders:
 picked design was drawn in, the home with its ticket to the Daily Lot alone, the day's page in
 each of its states, with the streak off and with a year of days too, the picture SHARE sends and a
 first try with the slip that asks before it is left, for the design's own player (`DailySamples`),
-as PNGs under `ticket-captures`, to be laid beside the design's pictures.
+as PNGs under `ticket-captures`, to be laid beside the design's pictures. This run and the ones below
+also show two narrower windows the design has no picture of: an older foldable's inner screen held
+upright (`narrow-inner`) and a 4:3 tablet held sideways (`tablet-4-3`).
 `league-captures` makes the league's in the same windows (`LeagueSamples`), under `league-captures`: the
 week's and the month's table, scrolled to their end too, how the league works, a closed week, the page
 before the first Daily Lot of a week and without a connection, the choice of a sign and the settings.

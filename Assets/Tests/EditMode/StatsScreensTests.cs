@@ -134,7 +134,8 @@ namespace CoveredLot.Tests.EditMode
             simulate.FrameUpdate();
             simulate.FrameUpdate();
 
-            Assert.That(WidthOfWords(figure), Is.EqualTo(WidthOfWords(line)).Within(9f), "the figure's width, beside the line's");
+            Assert.That(figure.layout.width, Is.GreaterThanOrEqualTo(WidthOfWords(figure) - Rounding), "the figure's box, which holds the blank beside its digits too");
+            Assert.That(WidthOfWords(figure) + (2f * figure.resolvedStyle.marginLeft), Is.EqualTo(WidthOfWords(line)).Within(5f), "the digits' width, beside the line's");
             Assert.That(figure.layout.height, Is.EqualTo(0.69f * figure.resolvedStyle.fontSize).Within(Rounding), "its box's height, as high as its digits");
         }
 

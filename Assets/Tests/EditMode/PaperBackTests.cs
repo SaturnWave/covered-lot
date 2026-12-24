@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
-using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Paper;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;

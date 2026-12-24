@@ -107,6 +107,27 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(outlines[0].Any(point => Vector2.Distance(point, new Vector2(-1f, -1f)) < 1e-4f), Is.True, "whether the joined first dash has its mitred corner out past the square's first corner");
         }
 
+        /// <summary>
+        /// The heart of a life still to come is a dashed line thicker than the places along its curves are apart, so that at its cleft
+        /// the line's inner side would run back over itself: each dash is a shape that can be filled whole (Q178), and is as large
+        /// as its length by the line's width.
+        /// </summary>
+        [TestCase(3.4f)]
+        [TestCase(2.5f)]
+        public void Every_dash_of_a_life_s_heart_can_be_filled(float width)
+        {
+            Vector2[] heart = Shapes.Contours(LifeHeart.Path, Vector2.zero, 2f, 0.02f)[0];
+            float length = heart.Select((point, index) => Vector2.Distance(point, heart[(index + 1) % heart.Length])).Sum();
+            float dash = length / 12f * 0.6f;
+            var mesh = new FillMesh();
+
+            List<Vector2[]> dashes = Shapes.DashedOutlines(heart, heart.Length, Vector2.zero, width, dash, (length / 12f) - dash);
+
+            Assert.That(dashes.Count, Is.EqualTo(12), "the dashes");
+            Assert.That(dashes.Where(outline => !mesh.Build(outline, outline.Length, Vector2.zero, Color.white)), Is.Empty, "the dashes that no mesh fills");
+            Assert.That(dashes.Select(outline => Shapes.SignedArea(outline, outline.Length)), Is.All.EqualTo(dash * width).Within(4f).Percent, "each dash's area");
+        }
+
         /// <summary>The tick's ends are drawn square (SVG's square caps): each open end moves out along its line by half the stroke's width, and a closed subpath keeps its points.</summary>
         [Test]
         public void Lines_with_square_ends_reach_out_along_each_open_end_and_leave_a_closed_subpath_as_it_is()

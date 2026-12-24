@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Layout;
@@ -47,6 +48,16 @@ namespace CoveredLot.Client
             new("letterboxed", 2076, 2076, top: 0, bottom: 136),
             new("tablet-up", 1600, 2560, top: 0, bottom: 128),
             new("tablet-side", 2560, 1600, top: 0, bottom: 80),
+        };
+
+        /// <summary>
+        /// Two real windows that no design was drawn in, of a drawn one's form but narrower, for the pages printed on paper: an
+        /// older foldable's inner screen held upright, and a 4:3 tablet held sideways.
+        /// </summary>
+        private static readonly Window[] NarrowerWindows =
+        {
+            new("narrow-inner", 1812, 2176, top: 65, bottom: 131),
+            new("tablet-4-3", 2048, 1536, top: 46, bottom: 92),
         };
 
         /// <summary>
@@ -283,12 +294,15 @@ namespace CoveredLot.Client
         /// <summary>Whether the captures run has saved its last capture: the editor's launcher then ends Play mode and the editor.</summary>
         public static bool Finished { get; internal set; }
 
-        /// <summary>Takes a run's captures in each window of the forms' captures, the panel rendering to a texture of the window's own size.</summary>
+        /// <summary>
+        /// Takes a run's captures in each window of the forms' captures and in the two narrower ones, the panel rendering to a
+        /// texture of the window's own size.
+        /// </summary>
         internal static IEnumerator InEachWindow(UIDocument document, string folder, System.Func<Shooter, Window, IEnumerator> captures)
         {
             Directory.CreateDirectory(folder);
             PanelSettings panel = PanelOf(document);
-            foreach (Window window in FormWindows)
+            foreach (Window window in FormWindows.Concat(NarrowerWindows))
             {
                 RenderTexture before = panel.targetTexture;
                 RenderTexture shown = window.NewTexture();

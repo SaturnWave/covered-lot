@@ -62,7 +62,7 @@ namespace CoveredLot.Client.Paper
             }
 
             column.Add(Print(StyleNames.TriesCount, bar.Players));
-            column.Add(BodyOf(bar, Option.Some(Swatch.Red)));
+            column.Add(BodyOf(bar, HeightOf(bar), Option.Some(Swatch.Red)));
             column.Add(Print(StyleNames.TriesLabel, bar.Label));
             return column;
         }
@@ -87,7 +87,8 @@ namespace CoveredLot.Client.Paper
             VisualElement column = Classed.Element(StyleNames.TriesBar, PickingMode.Ignore);
             column.AddToClassList(StyleNames.TriesUnsolved);
             column.Add(Print(StyleNames.TriesCount, bar.Players));
-            VisualElement body = BodyOf(bar, Option.None<Swatch>());
+            float height = bar.IsYours ? Mathf.Max(HeightOf(bar), _measures.LeastUnderTheTag) : HeightOf(bar);
+            VisualElement body = BodyOf(bar, height, Option.None<Swatch>());
             column.Add(body);
             if (bar.IsYours)
             {
@@ -102,10 +103,9 @@ namespace CoveredLot.Client.Paper
         }
 
         /// <summary>The bar's body: in ink, or, for the player's own, a piece in this colour, or under its tarp for none.</summary>
-        private VisualElement BodyOf(DailyBar bar, Option<Swatch> yourColour)
+        private VisualElement BodyOf(DailyBar bar, float height, Option<Swatch> yourColour)
         {
             float width = _measures.BarWidth;
-            float height = HeightOf(bar);
             VisualElement body = bar.IsYours ? Classed.Element(StyleNames.TriesBody, PickingMode.Ignore) : new InkBar(_ink);
             body.style.width = width;
             body.style.height = height;
@@ -181,10 +181,11 @@ namespace CoveredLot.Client.Paper
         /// <summary>The chart's measures for a size of the paper, in units.</summary>
         private readonly struct Measures
         {
-            private Measures(int barWidth, int fullest, int flagOver, int flagOverPar, int countAndPennant)
+            private Measures(int barWidth, int fullest, int leastUnderTheTag, int flagOver, int flagOverPar, int countAndPennant)
             {
                 BarWidth = barWidth;
                 Fullest = fullest;
+                LeastUnderTheTag = leastUnderTheTag;
                 FlagOver = flagOver;
                 FlagOverPar = flagOverPar;
                 CountAndPennant = countAndPennant;
@@ -194,6 +195,9 @@ namespace CoveredLot.Client.Paper
 
             /// <summary>The fullest bar's height.</summary>
             public int Fullest { get; }
+
+            /// <summary>The least height of the player's own tarp, on which their tag ends over the words under the bar.</summary>
+            public int LeastUnderTheTag { get; }
 
             /// <summary>How far the flag stands over it, and how far one that flies back over par's bar.</summary>
             public int FlagOver { get; }
@@ -205,10 +209,10 @@ namespace CoveredLot.Client.Paper
 
             public static Measures Of(TicketForm form) => form switch
             {
-                TicketForm.Phone or TicketForm.Split => new Measures(barWidth: 27, fullest: 64, flagOver: 26, flagOverPar: 7, countAndPennant: 30),
-                TicketForm.Tall => new Measures(barWidth: 30, fullest: 64, flagOver: 26, flagOverPar: 7, countAndPennant: 30),
-                TicketForm.Square => new Measures(barWidth: 46, fullest: 150, flagOver: 34, flagOverPar: 34, countAndPennant: 33),
-                TicketForm.Wide => new Measures(barWidth: 52, fullest: 290, flagOver: 34, flagOverPar: 34, countAndPennant: 36),
+                TicketForm.Phone or TicketForm.Split => new Measures(barWidth: 27, fullest: 64, leastUnderTheTag: 11, flagOver: 26, flagOverPar: 7, countAndPennant: 30),
+                TicketForm.Tall => new Measures(barWidth: 30, fullest: 64, leastUnderTheTag: 11, flagOver: 26, flagOverPar: 7, countAndPennant: 30),
+                TicketForm.Square => new Measures(barWidth: 46, fullest: 150, leastUnderTheTag: 17, flagOver: 34, flagOverPar: 34, countAndPennant: 33),
+                TicketForm.Wide => new Measures(barWidth: 52, fullest: 290, leastUnderTheTag: 21, flagOver: 34, flagOverPar: 34, countAndPennant: 37),
                 _ => throw new ArgumentOutOfRangeException(nameof(form), form, "The chart has no measures for this form of the tickets."),
             };
         }

@@ -14,9 +14,10 @@ namespace CoveredLot.Client.Paper
         private const float OfThreeDigits = 0.65f;
         private const float OfFourDigits = 0.489f;
 
-        /// <summary>How high the digits are, and how far in from its box's left edge the first one starts, for each unit of the size.</summary>
+        /// <summary>How high the digits are, how far in from its box's left edge the first one starts, and the most its box has past the last one, for each unit of the size.</summary>
         private const float DigitHeight = 0.69f;
         private const float DigitInset = 0.0361f;
+        private const float PastTheDigits = 0.051f;
 
         /// <param name="className">The class that gives the size.</param>
         /// <param name="figure">The figure in digits, up to four of them.</param>
@@ -39,6 +40,7 @@ namespace CoveredLot.Client.Paper
             style.fontSize = size;
             style.height = DigitHeight * size;
             style.marginLeft = -DigitInset * size;
+            style.marginRight = -PastTheDigits * size;
         }
 
         private static float ShareOf(int digits) => digits switch

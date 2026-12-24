@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using CoveredLot.Client.Drawing;
 using UnityEngine;
 
@@ -109,22 +108,21 @@ namespace CoveredLot.Client.Grounds
             }
         }
 
-        /// <summary>A place in pixels from the band's upper left corner.</summary>
-        private Vector2 InPixels(Vector2 point) => new(
-            (_corner.x + point.x) / _band.UnitsPerPixel.x,
-            ((_corner.y + point.y) / _band.UnitsPerPixel.y) - _band.Start);
+        /// <summary>A place in pixels from the whole picture's upper left corner.</summary>
+        private Vector2 InPixels(Vector2 point) => (_corner + point) / _band.UnitsPerPixel;
 
         /// <summary>
         /// Notes a side in every row of the band that it runs through. Where the shape turns clockwise on the screen (a turn of
-        /// 1), it lies to the right of its sides that run up, and to the left of those that run down.
+        /// 1), it lies to the right of its sides that run up, and to the left of those that run down. The rows are told from the
+        /// whole picture's head, so that a row's shares are the same to the last bit whichever band it is painted in.
         /// </summary>
         private void NoteSide(Vector2 from, Vector2 to, float turn)
         {
             bool runsUp = from.y > to.y;
             Vector2 top = runsUp ? to : from;
             Vector2 foot = runsUp ? from : to;
-            int first = Mathf.Max(0, Mathf.FloorToInt(top.y));
-            int last = Mathf.Min(_band.End - _band.Start, Mathf.CeilToInt(foot.y)) - 1;
+            int first = Mathf.Max(_band.Start, Mathf.FloorToInt(top.y));
+            int last = Mathf.Min(_band.End, Mathf.CeilToInt(foot.y)) - 1;
             if (last < first || !(foot.y > top.y))
             {
                 return;
@@ -148,7 +146,7 @@ namespace CoveredLot.Client.Grounds
             float from = Mathf.Clamp(left, 0f, _band.Pixels.x);
             float to = Mathf.Clamp(right, 0f, _band.Pixels.x);
             int last = Mathf.CeilToInt(to);
-            int at = row * Stride;
+            int at = (row - _band.Start) * Stride;
             float before = 0f;
             for (int column = Mathf.FloorToInt(from); column <= last; column++)
             {

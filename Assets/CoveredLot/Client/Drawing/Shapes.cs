@@ -22,6 +22,9 @@ namespace CoveredLot.Client.Drawing
         /// <summary>SVG's default stroke-miterlimit: a mitre at most four half-widths from its corner.</summary>
         private const float MitreLimit = 4f;
 
+        /// <summary>The cosine of the turn past which a corner is a sharp one: 60 degrees.</summary>
+        private const float SharpCorner = 0.5f;
+
         /// <summary>The straight pieces of a round join's arc.</summary>
         private const int JoinArcSteps = 6;
 
@@ -717,7 +720,7 @@ namespace CoveredLot.Client.Drawing
             var outlines = new List<Vector2[]>(dashes.Count);
             foreach (Vector2[] run in dashes)
             {
-                Vector2[] outline = StrokeOutline(run, half);
+                Vector2[] outline = StrokeOutline(ClearOfSharpCorners(run, half), half);
                 if (SignedArea(outline, outline.Length) < 0f)
                 {
                     Array.Reverse(outline);
@@ -727,6 +730,40 @@ namespace CoveredLot.Client.Drawing
             }
 
             return outlines;
+        }
+
+        /// <summary>
+        /// An open polyline without the places nearer to one of its sharp corners than a line of this half-width reaches into the
+        /// corner: beside them the line's inner side would lie past the corner's mitre, and run back over itself. Its ends stay.
+        /// </summary>
+        private static Vector2[] ClearOfSharpCorners(Vector2[] run, float half)
+        {
+            var corners = new List<(Vector2 Place, float Reach)>();
+            for (int index = 1; index < run.Length - 1; index++)
+            {
+                float cosine = Vector2.Dot(Normal(run[index - 1], run[index]), Normal(run[index], run[index + 1]));
+                if (cosine < SharpCorner)
+                {
+                    corners.Add((run[index], half * Mathf.Sqrt((1f - cosine) / (1f + cosine))));
+                }
+            }
+
+            if (corners.Count == 0)
+            {
+                return run;
+            }
+
+            var clear = new List<Vector2>(run.Length);
+            for (int index = 0; index < run.Length; index++)
+            {
+                bool isAnEnd = index == 0 || index == run.Length - 1;
+                if (isAnEnd || corners.TrueForAll(corner => run[index] == corner.Place || Vector2.Distance(run[index], corner.Place) > corner.Reach))
+                {
+                    clear.Add(run[index]);
+                }
+            }
+
+            return clear.ToArray();
         }
 
         /// <summary>The outline of an open polyline stroked this half-width: its ends cut square across it, its corners mitred.</summary>

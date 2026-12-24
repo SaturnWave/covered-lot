@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using CoveredLot.Core.Pictures;
 using UnityEngine.UIElements;
 
 namespace CoveredLot.Client

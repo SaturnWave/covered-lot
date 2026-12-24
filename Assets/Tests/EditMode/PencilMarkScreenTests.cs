@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
+using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Stage;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
@@ -113,6 +114,24 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Tiles(host), Is.EqualTo(Enumerable.Range(0, ExampleVehicles)), "the pieces in the lot");
             Assert.That(Session(host).LastTap, Is.InstanceOf<TapFeedback.None>(), "the session's last tap: none");
             Assert.That(new Vector2(three.X, three.Y), Is.EqualTo(rest), "piece 3's place, against its rest");
+        }
+
+        /// <summary>On a large screen and in a split one the display's own bar lies over the window's foot, where the sheet stands.</summary>
+        [TestCaseSource(typeof(PaperWindow), nameof(PaperWindow.All))]
+        public void The_sheet_s_plates_lie_clear_of_the_display_s_bar(PaperWindow window)
+        {
+            pixelsPerPoint = window.PixelsPerUnit;
+            panelSize = window.Size;
+            ScreenHost host = ShowExample();
+            host.Pad(window.Insets);
+            Settle(simulate, host);
+
+            Hold(simulate, host, 3);
+
+            PlateButton sheet = Plates(host.Play, StyleNames.Sheet).Single();
+            List<Rect> plates = ShownElements.OfType<PlateButton>(sheet).Where(plate => plate != sheet).Select(plate => plate.worldBound).ToList();
+            Assert.That(plates.Count, Is.EqualTo(4), "the sheet's plates: three colours and DONE");
+            Assert.That(plates.Where(plate => !window.HoldsClear(plate)), Is.Empty, "the plates that reach into the bar");
         }
 
         [Test]

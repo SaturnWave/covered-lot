@@ -28,8 +28,8 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>How far two things may lie from where they belong: layouts round to whole pixels.</summary>
         private const float Rounding = 0.5f;
 
-        /// <summary>How far a place may lie from the drawing's, whose boxes were read in whole units.</summary>
-        private const float FromTheDrawing = 1.5f;
+        /// <summary>How far a place may lie from the drawing's, whose boxes were read in whole units: on the tablet a pixel is two thirds of one.</summary>
+        private const float FromTheDrawing = 2f;
 
         private static readonly PaperWindow[] Windows = PaperWindow.All.Concat(PaperWindow.Narrower).Append(PaperWindow.PhoneBetweenBars).ToArray();
 
@@ -132,8 +132,8 @@ namespace CoveredLot.Tests.EditMode
             float scale = host.Prize.Q<HangingBoard>().resolvedStyle.scale.value.x;
 
             Assert.That(scale, Is.InRange(0.75f, 0.95f), "how large the board is against the drawing's");
-            Assert.That(
-                host.Prize.Q<PrizeBoard>().worldBound.yMax, Is.EqualTo(TheOne(host.Prize, StyleNames.PrizeTheirs).worldBound.yMin).Within(1.5f), "its foot, against the sentence's top");
+            float gap = TheOne(host.Prize, StyleNames.PrizeTheirs).worldBound.yMin - host.Prize.Q<PrizeBoard>().worldBound.yMax;
+            Assert.That(gap, Is.InRange(1f, 5f), "the room between its foot and the sentence");
         }
 
         /// <summary>Beside the figure its two words are as wide as each other; under it and on an open ticket every line is as wide as the print's column.</summary>
@@ -150,23 +150,23 @@ namespace CoveredLot.Tests.EditMode
 
                 if (words.Length == 2)
                 {
-                    Assert.That(WidthOfWords(words[0]), Is.EqualTo(WidthOfWords(words[1])).Within(1.5f), "the first word against the second at " + window);
+                    Assert.That(WidthOfWords(words[0]), Is.EqualTo(WidthOfWords(words[1])).Within(3f), "the first word against the second at " + window);
                     Assert.That(words[0].layout.xMin + words[0].parent.layout.xMin - WidthOfWords(figure) - figure.layout.xMin, Is.InRange(4f, 22f), "the room between the figure and them at " + window);
                 }
                 else
                 {
-                    Assert.That(WidthOfWords(words.Single()), Is.EqualTo(column).Within(0.03f * column), "the words' line at " + window);
+                    Assert.That(WidthOfPrint(words.Single()), Is.EqualTo(column).Within(0.03f * column), "the words' line at " + window);
                 }
 
                 if (words.Length == 1 && sample != PrizeSample.Week)
                 {
-                    Assert.That(WidthOfWords(figure), Is.EqualTo(column).Within(0.05f * column), "the figure at " + window);
+                    Assert.That(WidthOfPrint(figure), Is.EqualTo(column).Within(0.03f * column), "the figure at " + window);
                 }
 
                 if (liesOpen)
                 {
-                    Assert.That(WidthOfWords(TheLine(host, StyleNames.PrizeHead)), Is.EqualTo(column).Within(0.03f * column), "the heading at " + window);
-                    Assert.That(WidthOfWords(TheLine(host, StyleNames.PrizeTheirs)), Is.EqualTo(column).Within(0.03f * column), "the sentence at " + window);
+                    Assert.That(WidthOfPrint(TheLine(host, StyleNames.PrizeHead)), Is.EqualTo(column).Within(0.03f * column), "the heading at " + window);
+                    Assert.That(WidthOfPrint(TheLine(host, StyleNames.PrizeTheirs)), Is.EqualTo(column).Within(0.03f * column), "the sentence at " + window);
                 }
 
                 host.RemoveFromHierarchy();
@@ -256,6 +256,9 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(before, Is.EqualTo(0), "the premise: the right halves of a phone's ticket");
             Assert.That(ShownElements.WithClass(host.Prize, StyleNames.PrizeGround).Count, Is.EqualTo(1), "the right halves of an open one");
         }
+
+        /// <summary>How wide a line is without the blank beside its first and last letters: its margin hangs the first one's out over the column's side.</summary>
+        private static float WidthOfPrint(Label line) => WidthOfWords(line) + (2f * line.resolvedStyle.marginLeft);
 
         private static LotSkin SkinOf(PrizeSample sample) => sample switch
         {

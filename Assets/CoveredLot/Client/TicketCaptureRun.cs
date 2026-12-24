@@ -9,7 +9,6 @@ using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
-using UnityEngine;
 using UnityEngine.UIElements;
 using static CoveredLot.Client.CaptureRun;
 

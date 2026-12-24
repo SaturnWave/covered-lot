@@ -51,9 +51,9 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = AtTheLastPiece(navigator, ads, out int last);
 
             host.Play.Scene.ScriptSlide(new PieceId((byte)last));
-            PlayUntil(host, () => host.Play.Scene.StandsStill);
+            PlayUntil(() => host.Play.Scene.StandsStill);
             bool isEarly = ads.IsShowing || Shows(host.Play, StyleNames.WinCard);
-            float stood = PlayUntil(host, () => ads.IsShowing);
+            float stood = PlayUntil(() => ads.IsShowing);
 
             Assert.That(isEarly, Is.False, "whether the ad or the card came with the win");
             Assert.That(stood, Is.EqualTo(1000f).Within(Frame), "how long the lot stood still before the ad");
@@ -98,7 +98,7 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = AtTheLastPiece(PlayerWith(ads, DaysAgo(4)), ads, out int last);
             GameSession won = SessionOf(host);
             host.Play.Scene.ScriptSlide(new PieceId((byte)last));
-            PlayUntil(host, () => host.Play.Scene.StandsStill);
+            PlayUntil(() => host.Play.Scene.StandsStill);
 
             List<PlateButton> plates = ShownElements.OfType<PlateButton>(host.Play);
             foreach (PlateButton plate in plates)
@@ -110,7 +110,7 @@ namespace CoveredLot.Tests.EditMode
             simulate.FrameUpdate();
             bool isStill = host.Play.Scene.StandsStill && ReferenceEquals(SessionOf(host), won);
             bool isCovered = Shows(host, StyleNames.Rules) || Shows(host.Play, StyleNames.LeaveCard);
-            PlayUntil(host, () => ads.IsShowing);
+            PlayUntil(() => ads.IsShowing);
 
             Assert.That(plates, Is.Not.Empty, "the premise: the plates in view");
             Assert.That(taken, Is.True, "whether the screens took Back");
@@ -221,14 +221,16 @@ namespace CoveredLot.Tests.EditMode
             return host;
         }
 
-        /// <summary>Lets the screens play on until this is so, a frame at a time, and returns the milliseconds that took.</summary>
-        private float PlayUntil(ScreenHost host, Func<bool> isSo)
+        /// <summary>
+        /// Lets the screens play on until this is so and returns the milliseconds that took: each frame of the panel steps the
+        /// screens' clocks by its own time, as a device's frame does.
+        /// </summary>
+        private float PlayUntil(Func<bool> isSo)
         {
             float played = 0f;
             while (!isSo() && played < Longest)
             {
-                host.Advance(Frame);
-                simulate.FrameUpdate();
+                simulate.FrameUpdate(Frame / 1000.0);
                 played += Frame;
             }
 

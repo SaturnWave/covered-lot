@@ -5,7 +5,6 @@ using CoveredLot.Client.Drawing;
 using CoveredLot.Client.Paper;
 using CoveredLot.Client.Stage;
 using CoveredLot.Core;
-using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
@@ -14,7 +13,6 @@ using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Sounds;
 using PuzzleCore;
-using PuzzleCore.Jam;
 using PuzzleCore.Play;
 using SharedClient.Analytics;
 using UnityEngine;
@@ -153,6 +151,9 @@ namespace CoveredLot.Client
         private readonly PlateButton _playAgain;
         private readonly PlateButton _sheet = new(chamfer: 16, depth: 0, null, squareBottom: true);
         private readonly SheetShade _sheetShade = new();
+
+        /// <summary>What the display takes at the window's foot, under the mark sheet's last plate.</summary>
+        private readonly VisualElement _sheetFoot = new() { pickingMode = PickingMode.Ignore };
         private readonly Label _sheetFirst = Classed.Label(StyleNames.SheetChip, PickingMode.Ignore);
         private readonly Label _sheetLast = Classed.Label(StyleNames.SheetChip, PickingMode.Ignore);
         private readonly VisualElement _sheetColours = Classed.Element(StyleNames.SheetColours, PickingMode.Ignore);
@@ -418,6 +419,7 @@ namespace CoveredLot.Client
             _sheet.Face.Add(sheetHead);
             _sheet.Face.Add(_sheetColours);
             _sheet.Face.Add(Wide(PlateTone.Accent, Copy.Caps(Copy.Done), Done, out _));
+            _sheet.Face.Add(_sheetFoot);
             _cardLane.Add(_sheetShade);
             _cardLane.Add(_sheet);
 
@@ -483,6 +485,8 @@ namespace CoveredLot.Client
         public void Pad(SafeInsets insets)
         {
             _insets = insets;
+            _winCard.style.marginBottom = insets.Bottom.Value;
+            _sheetFoot.style.height = insets.Bottom.Value;
             PadForLayout();
         }
 

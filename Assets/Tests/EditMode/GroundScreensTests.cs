@@ -31,8 +31,8 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>How far two things may lie from where they belong: layouts round to whole pixels.</summary>
         private const float Rounding = 0.5f;
 
-        /// <summary>How far a place may lie from the drawing's, whose boxes were read in whole units.</summary>
-        private const float FromTheDrawing = 1.5f;
+        /// <summary>How far a place may lie from the drawing's, whose boxes were read in whole units: on the tablet a pixel is two thirds of one.</summary>
+        private const float FromTheDrawing = 2f;
 
         private static readonly ShopSample[] Grounds =
         {
@@ -87,7 +87,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(lots.Select(lot => lot.yMin), Is.All.EqualTo(lots[0].yMin).Within(Rounding), "their tops, in one line");
         }
 
-        /// <summary>The page is longer by the shelf, and nothing over it moves or shrinks for it.</summary>
+        /// <summary>The page is longer by the shelf, and nothing over it moves or shrinks for it by more than the two pixels that rounding a longer page can take.</summary>
         [Test]
         public void The_wares_stand_where_they_stood_without_the_shelf([Values(ShopSample.Page, ShopSample.Owned, ShopSample.MoneyOff, ShopSample.NoAnswer)] ShopSample sample)
         {
@@ -106,9 +106,11 @@ namespace CoveredLot.Tests.EditMode
 
                 Assert.That(hadAShelf, Is.False, "the premise: whether a player without a Daily Lot has the shelf, at " + window);
                 Assert.That(places.Count, Is.EqualTo(before.Count).And.GreaterThan(2), "the wares at " + window);
+                float twoPixels = (2f / window.PixelsPerUnit) + 0.01f;
                 foreach ((Rect now, Rect then) in places.Zip(before, (now, then) => (now, then)))
                 {
-                    Assert.That(Vector2.Distance(now.min, then.min) + Vector2.Distance(now.max, then.max), Is.LessThanOrEqualTo(2f * Rounding), "a ware at " + now + " that stood at " + then + ", at " + window);
+                    float moved = Mathf.Max(Vector2.Distance(now.min, then.min), Vector2.Distance(now.max, then.max));
+                    Assert.That(moved, Is.LessThanOrEqualTo(twoPixels), "how far a ware at " + now + " lies from where it stood, " + then + ", at " + window);
                 }
 
                 Assert.That(places.Max(place => place.yMax), Is.LessThanOrEqualTo(shelf.yMin + Rounding), "the wares' foot, against the shelf's top, at " + window);

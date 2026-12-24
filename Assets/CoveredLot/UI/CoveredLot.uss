@@ -2762,7 +2762,7 @@ Label.cl-code-cell {
 }
 
 .cl-fold-across .cl-settings-scroll .unity-scroll-view__content-container {
-    padding-top: 26px;
+    padding-top: 6px;
 }
 
 .cl-level-scroll .cl-level-cells {
@@ -4048,6 +4048,7 @@ Label.cl-code-cell {
 }
 
 .cl-daily-counts {
+    margin-right: -2px;
     font-size: 14.5px;
     -unity-font-definition: url("Fonts/Archivo-700.asset");
 }
@@ -4086,6 +4087,7 @@ Label.cl-code-cell {
 
 .cl-paper-large .cl-daily-counts {
     margin-top: 28px;
+    margin-right: 0;
     font-size: 28px;
     letter-spacing: -1px;
     -unity-font-definition: url("Fonts/Archivo-900.asset");
@@ -16088,6 +16090,13 @@ Label.cl-code-cell {
     margin-top: 12px;
 }
 
+/* The lines that are as wide as the print's column: their boxes go on past it, for the blank beside the last letter. */
+.cl-prize-tally-under > .cl-prize-figure,
+.cl-prize-tally-under > .cl-prize-word,
+.cl-paper-large .cl-prize-head {
+    margin-right: -12px;
+}
+
 .cl-paper-large .cl-prize-tally-under > .cl-prize-word {
     margin-top: 24px;
 }
@@ -16229,7 +16238,7 @@ Label.cl-code-cell {
     left: 0;
     right: 50%;
     bottom: 0;
-    margin: 0 12px 0 0;
+    margin: 0 14px 0 0;
 }
 
 .cl-paper-wide .cl-prize-ends {
@@ -16501,6 +16510,7 @@ Label.cl-code-cell {
 .cl-stats-passed {
     height: 17.39px;
     margin-top: 14px;
+    margin-right: -3px;
     flex-shrink: 0;
     font-size: 25.2px;
     letter-spacing: 2px;

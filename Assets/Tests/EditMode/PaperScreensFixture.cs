@@ -16,7 +16,6 @@ using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
 using PuzzleCore.Jam;
-using PuzzleCore.Rules;
 using UnityEngine;
 using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;

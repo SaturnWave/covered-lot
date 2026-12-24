@@ -6,7 +6,6 @@ using CoveredLot.Client.Shop;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Shop;
-using PuzzleCore;
 using UnityEngine.UIElements;
 
 namespace CoveredLot.Client
