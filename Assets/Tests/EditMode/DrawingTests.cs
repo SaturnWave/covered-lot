@@ -128,6 +128,22 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(dashes.Select(outline => Shapes.SignedArea(outline, outline.Length)), Is.All.EqualTo(dash * width).Within(4f).Percent, "each dash's area");
         }
 
+        /// <summary>
+        /// The sides of this square are a hair longer than a dash and a gap. What rounding so leaves over at its corners is no dash
+        /// of its own, nor the end of one: every dash is as wide at its ends as the line.
+        /// </summary>
+        [Test]
+        public void What_rounding_leaves_over_at_a_corner_is_part_of_no_dash()
+        {
+            const float side = 10.000002f;
+            Vector2[] square = { new(0f, 0f), new(side, 0f), new(side, side), new(0f, side) };
+
+            List<Vector2[]> dashes = Shapes.DashedOutlines(square, 4, Vector2.zero, 2f, 6f, 4f);
+
+            Assert.That(dashes.Count, Is.EqualTo(4), "the dashes");
+            Assert.That(dashes.Select(outline => Shapes.SignedArea(outline, outline.Length)), Is.All.EqualTo(12f).Within(0.01f), "each dash's area: 6 long and 2 wide");
+        }
+
         /// <summary>The tick's ends are drawn square (SVG's square caps): each open end moves out along its line by half the stroke's width, and a closed subpath keeps its points.</summary>
         [Test]
         public void Lines_with_square_ends_reach_out_along_each_open_end_and_leave_a_closed_subpath_as_it_is()

@@ -16093,7 +16093,8 @@ Label.cl-code-cell {
 /* The lines that are as wide as the print's column: their boxes go on past it, for the blank beside the last letter. */
 .cl-prize-tally-under > .cl-prize-figure,
 .cl-prize-tally-under > .cl-prize-word,
-.cl-paper-large .cl-prize-head {
+.cl-paper-large .cl-prize-head,
+.cl-paper-large .cl-prize-theirs {
     margin-right: -12px;
 }
 

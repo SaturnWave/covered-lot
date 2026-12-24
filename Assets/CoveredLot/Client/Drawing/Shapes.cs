@@ -25,6 +25,9 @@ namespace CoveredLot.Client.Drawing
         /// <summary>The cosine of the turn past which a corner is a sharp one: 60 degrees.</summary>
         private const float SharpCorner = 0.5f;
 
+        /// <summary>Two places of a dash nearer to each other than this are one: what rounding leaves between them is too short to have a direction.</summary>
+        private const float SamePlace = 1e-3f;
+
         /// <summary>The straight pieces of a round join's arc.</summary>
         private const int JoinArcSteps = 6;
 
@@ -647,13 +650,8 @@ namespace CoveredLot.Client.Drawing
                     float upTo = Mathf.Min(length, at + ((drawing ? dash : gap) - into));
                     if (drawing)
                     {
-                        Vector2 from = a + (along * at);
-                        if (run.Count == 0 || (run[run.Count - 1] - from).sqrMagnitude > 1e-8f)
-                        {
-                            run.Add(from);
-                        }
-
-                        run.Add(a + (along * upTo));
+                        AddApart(run, a + (along * at));
+                        AddApart(run, a + (along * upTo));
                     }
 
                     into += upTo - at;
@@ -678,6 +676,15 @@ namespace CoveredLot.Client.Drawing
             }
 
             return dashes;
+        }
+
+        /// <summary>Adds a place to a dash, unless it is the one the dash has come to.</summary>
+        private static void AddApart(List<Vector2> run, Vector2 place)
+        {
+            if (run.Count == 0 || Vector2.Distance(run[run.Count - 1], place) > SamePlace)
+            {
+                run.Add(place);
+            }
         }
 
         /// <summary>
@@ -706,7 +713,7 @@ namespace CoveredLot.Client.Drawing
             {
                 Vector2[] last = dashes[dashes.Count - 1];
                 Vector2[] first = dashes[0];
-                if ((last[last.Length - 1] - first[0]).sqrMagnitude < 1e-8f)
+                if (Vector2.Distance(last[last.Length - 1], first[0]) < 2f * SamePlace)
                 {
                     var joined = new Vector2[last.Length + first.Length - 1];
                     Array.Copy(last, joined, last.Length);

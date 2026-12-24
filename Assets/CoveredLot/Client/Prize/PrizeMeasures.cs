@@ -17,8 +17,8 @@ namespace CoveredLot.Client.Prize
         private const float DigitHeight = 0.7f;
         private const float CapitalHeight = 0.72f;
 
-        /// <summary>How much larger DAYS is set over SOLVED, so that it is as wide.</summary>
-        private const float FirstWordShare = 1.535f;
+        /// <summary>How much larger DAYS is set over SOLVED, so that it is as wide. The drawing has 1.535, as DAYS comes out narrower in its browser.</summary>
+        private const float FirstWordShare = 1.505f;
 
         /// <summary>How far in the ink of DAYS begins, which counts where the words stand under the figure, at the ticket's left.</summary>
         private const float WordInset = 0.05f;
