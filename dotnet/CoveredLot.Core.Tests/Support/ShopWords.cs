@@ -15,7 +15,6 @@ namespace CoveredLot.Core.Tests.Support
                 .Prepend(sale.StarterPack.TryGet(out StarterPackPicture? pack) ? Of(pack) : "no starter pack")
                 .Append(Of(sale.RemoveAds))
                 .Append(sale.Restore)),
-            ShopGoodsPicture.Covered covered => "covered: " + covered.Why,
             ShopGoodsPicture.Awaited awaited => "awaited: " + awaited.Words,
             ShopGoodsPicture.Missing missing => "missing: " + missing.TryAgain,
             _ => throw new XunitException("Not the goods of the shop."),

@@ -16,8 +16,8 @@ namespace CoveredLot.Client
     /// <summary>
     /// The shop in the design the user picked (docs/design-q198/pick/shop.html, version B: The lot): the wares stand on the
     /// ground the player's own lots have. First the starter pack, half out from under its tarp, then the gold and the skins;
-    /// once the pack is the player's, or before it is offered, the gold has its place. While nothing is sold for money, a
-    /// closed tarp or an empty place says why, and the skins, which gold buys, have the rest. On a narrow window all of it
+    /// once the pack is the player's, or before it is offered, the gold has its place. While the store has not said its
+    /// prices, an empty place says so, and the skins, which gold buys, have the rest. On a narrow window all of it
     /// stands in one column, on a large one in two halves. The grounds that days at the Daily Lot give stand on a shelf under
     /// that, for which the page is longer than the window.
     /// </summary>
@@ -85,10 +85,6 @@ namespace CoveredLot.Client
                 case ShopGoodsPicture.OnSale sale:
                     AddWares(wares, shop, sale);
                     _scroll.Page.Add(ShopFoot.Of(Ink, sale, Buy, () => Do(Navigator.RestorePurchases)));
-                    break;
-                case ShopGoodsPicture.Covered covered:
-                    wares.Add(new ClosedCloth(Ink, covered, Window.Ticket));
-                    wares.Add(SkinsOf(shop, SkinSize.Largest));
                     break;
                 case ShopGoodsPicture.Awaited awaited:
                     var asked = new EmptyGoodsPlace(Ink, Window.Ticket);

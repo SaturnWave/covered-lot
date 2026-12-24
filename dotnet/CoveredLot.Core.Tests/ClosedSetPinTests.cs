@@ -39,7 +39,7 @@ namespace CoveredLot.Core.Tests
     /// engine's of which grow only at the end, and Core's own TileMark, Refusal, DailyRefusal, DailyEnd, DailyMark,
     /// DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook, ServersStub, LeagueKind, LeagueBand,
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelLine, LinesSwitch, DuelSide, DuelWay, DuelEndedAct,
-    /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseState, StarterPackMark, StarterPackOffer, SkinHold,
+    /// ReplayMoveState, LotSkin, StoreProduct, PurchaseState, StarterPackMark, StarterPackOffer, SkinHold,
     /// ShopNotice, Swatch, SlotKind, Language, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
     /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, NewTagSample, TagKind, ParPathFailure,
     /// SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm, FailCardForm and
@@ -259,15 +259,15 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void MoneyGoods_is_closed_with_exactly_the_cases_Asked_NoAnswer_Off_and_OnSale()
+        public void MoneyGoods_is_closed_with_exactly_the_cases_Asked_NoAnswer_and_OnSale()
         {
-            AssertCoreCases(typeof(MoneyGoods), "Asked", "NoAnswer", "Off", "OnSale");
+            AssertCoreCases(typeof(MoneyGoods), "Asked", "NoAnswer", "OnSale");
         }
 
         [Fact]
-        public void ShopGoodsPicture_is_closed_with_exactly_the_cases_Awaited_Covered_Missing_and_OnSale()
+        public void ShopGoodsPicture_is_closed_with_exactly_the_cases_Awaited_Missing_and_OnSale()
         {
-            AssertCoreCases(typeof(ShopGoodsPicture), "Awaited", "Covered", "Missing", "OnSale");
+            AssertCoreCases(typeof(ShopGoodsPicture), "Awaited", "Missing", "OnSale");
         }
 
         [Fact]
@@ -558,12 +558,6 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void MoneyPurchases_has_exactly_the_values_Off_and_On()
-        {
-            AssertValues<MoneyPurchases>("Off", "On");
-        }
-
-        [Fact]
         public void PurchaseState_has_exactly_the_values_ToBePaid_Paid_and_Settled()
         {
             AssertValues<PurchaseState>("ToBePaid", "Paid", "Settled");
@@ -825,11 +819,11 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void ShopSample_has_exactly_these_twenty_five_values()
+        public void ShopSample_has_exactly_these_twenty_two_values()
         {
             AssertValues<ShopSample>(
-                "Page", "BeforeTheStarterPack", "PackBought", "AdsRemoved", "Owned", "MoneyOff", "MoneyOffWithFiveSkins", "Asking", "NoAnswer", "AtTheStore",
-                "Restored", "NothingMissing", "StoreSilent", "PaidLater", "Skin", "SkinInReach", "SkinWithMoneyOff", "SkinGot", "Ground", "GroundOfAHundred",
+                "Page", "BeforeTheStarterPack", "PackBought", "AdsRemoved", "Owned", "Asking", "NoAnswer", "AtTheStore",
+                "Restored", "NothingMissing", "StoreSilent", "PaidLater", "Skin", "SkinInReach", "SkinGot", "Ground", "GroundOfAHundred",
                 "GroundOfAYear", "GroundEarned", "GroundOfAMonthEarned", "GroundOfAYearEarned", "GroundInUse");
         }
 

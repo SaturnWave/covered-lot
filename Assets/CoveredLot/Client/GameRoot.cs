@@ -245,7 +245,7 @@ namespace CoveredLot.Client
         private static ShopDesk ShopOver(Option<TestStore> testStore, string folder)
         {
             IAppStore store = testStore.TryGet(out TestStore? test) ? test : new OfflineStore();
-            var shop = new ShopDesk(new FileShopBooks(folder), store, MoneyPurchases.On, PhoneClock.Now);
+            var shop = new ShopDesk(new FileShopBooks(folder), store, PhoneClock.Now);
             test?.SoldBefore(shop.BoughtForGood);
             return shop;
         }

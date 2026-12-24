@@ -18,12 +18,6 @@ namespace CoveredLot.Core.Development
         /// <summary>Both bought: the gold stands first, over five skins.</summary>
         Owned,
 
-        /// <summary>While the player cannot buy for money.</summary>
-        MoneyOff,
-
-        /// <summary>The same with the starter pack's skin, bought before.</summary>
-        MoneyOffWithFiveSkins,
-
         /// <summary>The store is asked for its prices.</summary>
         Asking,
 
@@ -50,9 +44,6 @@ namespace CoveredLot.Core.Development
 
         /// <summary>The same with more gold than it costs.</summary>
         SkinInReach,
-
-        /// <summary>The same while the player cannot buy for money: no worth in money stands beside the price.</summary>
-        SkinWithMoneyOff,
 
         /// <summary>The skin just got: the player's lots have it.</summary>
         SkinGot,

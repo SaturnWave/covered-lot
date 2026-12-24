@@ -43,7 +43,7 @@ namespace CoveredLot.Core.Development
             (sample == ShopSample.BeforeTheStarterPack ? DailySamples.SaveUpTo(LevelBeforeTheStarterPack) : DailySamples.Save).WithGold(GoldIn(sample));
 
         /// <summary>The player's shop in the sample.</summary>
-        public static ShopDesk DeskOf(ShopSample sample) => new(new Books(BookOf(sample)), new Store(sample), PurchasesIn(sample), () => DailySamples.Noon);
+        public static ShopDesk DeskOf(ShopSample sample) => new(new Books(BookOf(sample)), new Store(sample), () => DailySamples.Noon);
 
         /// <summary>The player's Daily Lot in the sample, today's still to be played: the days solved give the grounds.</summary>
         /// <param name="texts">Where the shipped levels' texts are read from, one of which is the day's lot.</param>
@@ -75,7 +75,7 @@ namespace CoveredLot.Core.Development
                 case ShopSample.Restored or ShopSample.NothingMissing or ShopSample.StoreSilent:
                     navigator.RestorePurchases();
                     break;
-                case ShopSample.Skin or ShopSample.SkinInReach or ShopSample.SkinWithMoneyOff:
+                case ShopSample.Skin or ShopSample.SkinInReach:
                     navigator.ChooseSkin(Looked);
                     break;
                 case ShopSample.SkinGot:
@@ -101,23 +101,20 @@ namespace CoveredLot.Core.Development
             }
         }
 
-        private static ShopDesk DeskOver(IAppStore store, ShopBook book) => new(new Books(book), store, MoneyPurchases.On, () => DailySamples.Noon);
+        private static ShopDesk DeskOver(IAppStore store, ShopBook book) => new(new Books(book), store, () => DailySamples.Noon);
 
         private static Gold GoldIn(ShopSample sample) => sample switch
         {
-            ShopSample.Owned or ShopSample.PackBought or ShopSample.MoneyOffWithFiveSkins or ShopSample.SkinInReach or ShopSample.SkinGot => new Gold(2450),
+            ShopSample.Owned or ShopSample.PackBought or ShopSample.SkinInReach or ShopSample.SkinGot => new Gold(2450),
             _ => new Gold(1250),
         };
 
         private static StorePrice Dollars(string text, long cents) => new(text, new Money(new CurrencyCode("USD"), cents), decimals: 2);
 
-        private static MoneyPurchases PurchasesIn(ShopSample sample) =>
-            sample is ShopSample.MoneyOff or ShopSample.MoneyOffWithFiveSkins or ShopSample.SkinWithMoneyOff ? MoneyPurchases.Off : MoneyPurchases.On;
-
         private static ShopBook BookOf(ShopSample sample) => sample switch
         {
             ShopSample.Owned => ShopBook.Empty.WithStarterPack(StarterPackMark.Bought).WithSpending(OnRemoveAds),
-            ShopSample.PackBought or ShopSample.MoneyOffWithFiveSkins => ShopBook.Empty.WithStarterPack(StarterPackMark.Bought),
+            ShopSample.PackBought => ShopBook.Empty.WithStarterPack(StarterPackMark.Bought),
             ShopSample.AdsRemoved => ShopBook.Empty.WithStarterPack(StarterPackMark.Seen).WithSpending(OnRemoveAds),
             _ => ShopBook.Empty,
         };

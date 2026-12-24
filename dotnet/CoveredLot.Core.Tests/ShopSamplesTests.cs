@@ -35,8 +35,6 @@ namespace CoveredLot.Core.Tests
         [InlineData(ShopSample.PackBought, "no starter pack | " + Gold + " | " + RemoveAds + " | RESTORE PURCHASES")]
         [InlineData(ShopSample.AdsRemoved, StarterPack + "seen, $1.99 (9 7 4) | " + Gold + " | ADS REMOVED | RESTORE PURCHASES")]
         [InlineData(ShopSample.Owned, "no starter pack | " + Gold + " | ADS REMOVED | RESTORE PURCHASES")]
-        [InlineData(ShopSample.MoneyOff, "covered: A parent can turn them on in SETTINGS.")]
-        [InlineData(ShopSample.MoneyOffWithFiveSkins, "covered: A parent can turn them on in SETTINGS.")]
         [InlineData(ShopSample.Asking, "awaited: ONE MOMENT")]
         [InlineData(ShopSample.NoAnswer, "missing: TRY AGAIN")]
         public void The_goods_for_money_are_the_design_s(ShopSample sample, string says)
@@ -47,8 +45,6 @@ namespace CoveredLot.Core.Tests
         [Theory]
         [InlineData(ShopSample.Page, "1,250", "CONCRETE IN USE | ASPHALT 2,100 GOLD WORTH $6.97 | SANDSTONE 2,100 GOLD WORTH $6.97 | BRICK 2,100 GOLD WORTH $6.97")]
         [InlineData(ShopSample.Owned, "2,450", "CONCRETE IN USE | SLATE [USE] | ASPHALT 2,100 GOLD WORTH $6.97 | SANDSTONE 2,100 GOLD WORTH $6.97 | BRICK 2,100 GOLD WORTH $6.97")]
-        [InlineData(ShopSample.MoneyOff, "1,250", "CONCRETE IN USE | ASPHALT 2,100 GOLD | SANDSTONE 2,100 GOLD | BRICK 2,100 GOLD")]
-        [InlineData(ShopSample.MoneyOffWithFiveSkins, "2,450", "CONCRETE IN USE | SLATE [USE] | ASPHALT 2,100 GOLD | SANDSTONE 2,100 GOLD | BRICK 2,100 GOLD")]
         [InlineData(ShopSample.Asking, "1,250", "CONCRETE IN USE | ASPHALT 2,100 GOLD | SANDSTONE 2,100 GOLD | BRICK 2,100 GOLD")]
         [InlineData(ShopSample.NoAnswer, "1,250", "CONCRETE IN USE | ASPHALT 2,100 GOLD | SANDSTONE 2,100 GOLD | BRICK 2,100 GOLD")]
         public void The_skins_and_the_player_s_gold_are_the_design_s(ShopSample sample, string gold, string skins)
@@ -86,15 +82,14 @@ namespace CoveredLot.Core.Tests
         }
 
         [Theory]
-        [InlineData(TicketForm.Phone, "MONEY/PURCHASES/ARE OFF", "The store did/not answer.")]
-        [InlineData(TicketForm.Split, "MONEY/PURCHASES/ARE OFF", "The store did/not answer.")]
-        [InlineData(TicketForm.Tall, "MONEY PURCHASES/ARE OFF", "The store did/not answer.")]
-        [InlineData(TicketForm.Square, "MONEY/PURCHASES/ARE OFF", "The store/did not/answer.")]
-        [InlineData(TicketForm.Wide, "MONEY/PURCHASES/ARE OFF", "The store/did not/answer.")]
-        public void The_words_in_place_of_the_goods_break_as_the_design_s_do(TicketForm form, string off, string silent)
+        [InlineData(TicketForm.Phone, "The store did/not answer.")]
+        [InlineData(TicketForm.Split, "The store did/not answer.")]
+        [InlineData(TicketForm.Tall, "The store did/not answer.")]
+        [InlineData(TicketForm.Square, "The store/did not/answer.")]
+        [InlineData(TicketForm.Wide, "The store/did not/answer.")]
+        public void The_words_in_place_of_the_goods_break_as_the_design_s_do(TicketForm form, string says)
         {
-            Assert.Equal(off, string.Join("/", ShopGoodsPicture.Covered.LinesOn(form)));
-            Assert.Equal(silent, string.Join("/", ShopGoodsPicture.Missing.LinesOn(form)));
+            Assert.Equal(says, string.Join("/", ShopGoodsPicture.Missing.LinesOn(form)));
         }
 
         [Theory]
@@ -121,7 +116,6 @@ namespace CoveredLot.Core.Tests
         [Theory]
         [InlineData(ShopSample.Skin, "1,250", "2,100 GOLD WORTH $6.97", "You have 1,250. 850 more to go.", false)]
         [InlineData(ShopSample.SkinInReach, "2,450", "2,100 GOLD WORTH $6.97", "You have 2,450. You keep 350.", true)]
-        [InlineData(ShopSample.SkinWithMoneyOff, "1,250", "2,100 GOLD", "You have 1,250. 850 more to go.", false)]
         [InlineData(ShopSample.SkinGot, "350", "got", "You have 350.", false)]
         public void A_skin_that_is_looked_at_says_what_the_design_s_says(ShopSample sample, string gold, string terms, string have, bool canGet)
         {

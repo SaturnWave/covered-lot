@@ -70,13 +70,6 @@ namespace CoveredLot.Core
         /// <summary>On that card: the ground stays the player's whatever becomes of their days.</summary>
         public static string GroundIsTheirs => Say("It is yours for good.");
 
-        /// <summary>On the tarp over the goods while the player cannot buy for money: three lines, or two where the first two stand side by side.</summary>
-        internal static ReadOnlyArray<string> MoneyOffInThree => SayLines("MONEY\nPURCHASES\nARE OFF");
-
-        internal static ReadOnlyArray<string> MoneyOffInTwo => SayLines("MONEY PURCHASES\nARE OFF");
-
-        public static string MoneyOffWhy => Say("A parent can turn them on in SETTINGS.");
-
         /// <summary>In the goods' empty place when the store did not answer: two lines, or three on a large window.</summary>
         internal static ReadOnlyArray<string> StoreSilentInTwo => SayLines("The store did\nnot answer.");
 

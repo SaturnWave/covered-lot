@@ -215,7 +215,7 @@ namespace CoveredLot.Core.Tests
 
             private int Draw(int below) => _random.NextIndex(below);
 
-            private ShopDesk Started() => new(_books, Store, MoneyPurchases.On, () => new UtcInstant(_now)) { GoldBought = gold => _gold += gold.Value };
+            private ShopDesk Started() => new(_books, Store, () => new UtcInstant(_now)) { GoldBought = gold => _gold += gold.Value };
 
             private sealed class PhoneStoppedException : Exception
             {

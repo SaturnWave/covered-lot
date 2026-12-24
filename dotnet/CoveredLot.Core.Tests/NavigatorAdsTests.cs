@@ -280,7 +280,7 @@ namespace CoveredLot.Core.Tests
             others.With(new AdDesk(_books, _ads, Now)));
 
         private Navigator StartedWithTheShop() =>
-            Started(OwnerPast(20), Desks.None.With(new ShopDesk(new MemoryShopBooks(), new ScriptedStore(), MoneyPurchases.On, Now)));
+            Started(OwnerPast(20), Desks.None.With(new ShopDesk(new MemoryShopBooks(), new ScriptedStore(), Now)));
 
         /// <summary>The owner's save on form A with the levels up to this one won, 200 gold and the first game over.</summary>
         private static TestSave OwnerPast(int level)

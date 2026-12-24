@@ -424,9 +424,6 @@ SkinBrass: The same: the metal.
 GroundEarned: A stamp on a skin the player has got for playing on many days.
 UseGround: On the plate that puts it on the board. An order.
 GroundIsTheirs: Under it: it cannot be lost again.
-MoneyOffInThree: Over the offers for real money while a parent has not allowed them. One line of words on three lines; the same as the next one.
-MoneyOffInTwo: The same on two lines.
-MoneyOffWhy: Under it. SETTINGS is the heading of the settings, in capitals.
 StoreSilentInTwo: In place of the offers: Google Play did not answer. One sentence on two lines.
 StoreSilentInThree: The same sentence on three lines.
 RestoredLines: After RESTORE PURCHASES. One sentence on two lines.

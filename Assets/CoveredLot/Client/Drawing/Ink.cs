@@ -214,13 +214,6 @@ namespace CoveredLot.Client.Drawing
         /// <summary>The dashes of a coin's place that is still empty.</summary>
         public Color CoinPlace { get; private set; }
 
-        /// <summary>What shows through a closed tarp of the things under it: a thing's top, the front of a pile of coins, and a lot's slab.</summary>
-        public Color RaisedTop { get; private set; }
-
-        public Color RaisedFront { get; private set; }
-
-        public Color RaisedSlab { get; private set; }
-
         /// <summary>The bay that the fail card holds over the full strip, nearer to the eye: its top, and the light on its edge.</summary>
         public Color NewBayTop { get; private set; }
 
@@ -373,9 +366,6 @@ namespace CoveredLot.Client.Drawing
             CoinEdge = Get(style, "coin-edge", missing);
             CoinBand = Get(style, "coin-band", missing);
             CoinPlace = Get(style, "coin-place", missing);
-            RaisedTop = Get(style, "raised-top", missing);
-            RaisedFront = Get(style, "raised-front", missing);
-            RaisedSlab = Get(style, "raised-slab", missing);
             NewBayTop = Get(style, "new-bay-top", missing);
             NewBayRim = Get(style, "new-bay-rim", missing);
             BoardTop = Get(style, "board-top", missing);

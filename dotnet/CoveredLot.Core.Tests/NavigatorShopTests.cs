@@ -123,24 +123,6 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void With_money_purchases_off_the_store_is_asked_nothing_and_skins_still_cost_gold()
-        {
-            Navigator navigator = Started(MoneyPurchases.Off);
-            Assert.False(PlateOf(navigator).IsNew);
-
-            navigator.ShowShop();
-            navigator.Buy(StoreProduct.SmallGold);
-            navigator.RestorePurchases();
-            navigator.AskTheStoreAgain();
-            navigator.ChooseSkin(LotSkin.Brick);
-            navigator.GetSkin();
-
-            Assert.Empty(_store.Asked);
-            Assert.Equal(LotSkin.Brick, navigator.SkinInUse);
-            Assert.IsType<MoneyGoods.Off>(Assert.IsType<AppScreen.SkinInShop>(navigator.Screen).Page.MoneyGoods);
-        }
-
-        [Fact]
         public void A_skin_for_gold_is_looked_at_on_its_own_page_whose_way_back_leads_to_the_shop()
         {
             _navigator.ShowShop();
@@ -530,7 +512,7 @@ namespace CoveredLot.Core.Tests
             return Started();
         }
 
-        private Navigator Started(MoneyPurchases purchases = MoneyPurchases.On, bool withShop = true) => new(
+        private Navigator Started(bool withShop = true) => new(
             _saves,
             new RecordingCatalogues().Load,
             OwnerCode.Shipped,
@@ -538,7 +520,7 @@ namespace CoveredLot.Core.Tests
             new RecordingAttemptLog(),
             _told,
             new LaterAnalyst(),
-            withShop ? Desks.None.With(new ShopDesk(_books, _store, purchases, () => DailySamples.Noon)) : Desks.None)
+            withShop ? Desks.None.With(new ShopDesk(_books, _store, () => DailySamples.Noon)) : Desks.None)
         {
             ScreenUpdated = () => _changes++,
         };

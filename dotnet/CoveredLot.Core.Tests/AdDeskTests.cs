@@ -277,7 +277,7 @@ namespace CoveredLot.Core.Tests
         /// <summary>The spending of a player who has bought these at the phone's time now.</summary>
         private Spending HavingBought(params StoreProduct[] products)
         {
-            var shop = new ShopDesk(new MemoryShopBooks(), new ScriptedStore(), MoneyPurchases.On, Now);
+            var shop = new ShopDesk(new MemoryShopBooks(), new ScriptedStore(), Now);
             foreach (StoreProduct product in products)
             {
                 shop.Buy(product, _ => { });

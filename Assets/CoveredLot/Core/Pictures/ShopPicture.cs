@@ -111,28 +111,11 @@ namespace CoveredLot.Core.Pictures
 
         internal static ShopGoodsPicture Of(ShopPage page) => page.MoneyGoods switch
         {
-            MoneyGoods.Off => new Covered(),
             MoneyGoods.Asked => new Awaited(),
             MoneyGoods.NoAnswer => new Missing(),
             MoneyGoods.OnSale sale => new OnSale(page, sale.Prices),
             _ => throw new ArgumentOutOfRangeException(nameof(page), "The shop has no picture for these goods."),
         };
-
-        /// <summary>One closed tarp over all of them, with the reason painted on it: the player cannot buy for money.</summary>
-        public sealed class Covered : ShopGoodsPicture
-        {
-            internal Covered()
-            {
-            }
-
-            public string Why { get; } = Copy.MoneyOffWhy;
-
-            /// <summary>The coins of each pack of gold under it, from the smallest, which show through.</summary>
-            public ReadOnlyArray<ReadOnlyArray<int>> Piles { get; } = ReadOnlyArray.CopyOf(ShopGold.Packs.Select(GoldPackPicture.StacksOf));
-
-            /// <summary>The lines painted on it: a tablet held upright has the width for two.</summary>
-            public static ReadOnlyArray<string> LinesOn(TicketForm form) => form == TicketForm.Tall ? Copy.MoneyOffInTwo : Copy.MoneyOffInThree;
-        }
 
         /// <summary>Their place, empty while the store is asked; the words come only when it takes a while.</summary>
         public sealed class Awaited : ShopGoodsPicture
@@ -211,7 +194,7 @@ namespace CoveredLot.Core.Pictures
             /// <summary>"2,100 GOLD"</summary>
             public string Price { get; }
 
-            /// <summary>"WORTH $6.97" (K24); None while no gold is sold to the player, or the store has not said for how much.</summary>
+            /// <summary>"WORTH $6.97" (K24); None until the store has said what gold costs.</summary>
             public Option<string> Worth { get; }
         }
 

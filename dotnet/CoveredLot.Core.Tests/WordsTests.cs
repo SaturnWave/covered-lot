@@ -20,7 +20,7 @@ namespace CoveredLot.Core.Tests
     public sealed class WordsTests
     {
         /// <summary>How many texts the game has: a counted text has one for each of its forms, and a sentence about a colour one for each colour.</summary>
-        private const int Texts = 516;
+        private const int Texts = 513;
 
         /// <summary>
         /// The copy's constants, which stay as they are in every language: the game's name and logo, glyphs, marks and the

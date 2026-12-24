@@ -1424,12 +1424,6 @@ namespace CoveredLot.Core.Pictures
         public const string GoldPackAmount = "cl-gold-pack-amount";
         public const string PriceTag = "cl-price-tag";
 
-        /// <summary>The closed tarp over what costs money, with why painted on it.</summary>
-        public const string ClosedCloth = "cl-closed-cloth";
-        public const string ClothWords = "cl-cloth-words";
-        public const string ClothLines = "cl-cloth-lines";
-        public const string ClothWhy = "cl-cloth-why";
-
         /// <summary>The empty place of what costs money: its lowest rows, one of them, a line said there, and the plate that asks the store again.</summary>
         public const string EmptyGoods = "cl-empty-goods";
         public const string EmptyGoodsRows = "cl-empty-goods-rows";

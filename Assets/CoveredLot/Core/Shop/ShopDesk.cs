@@ -16,7 +16,6 @@ namespace CoveredLot.Core.Shop
     /// <item><description>The store is asked for its prices when the shop is opened, and again only while it has not answered.</description></item>
     /// <item><description>One thing at a time is asked of the store's own window (<see cref="IsAtTheStore"/>).</description></item>
     /// <item><description>What the store has of the player's, the phone goes by whenever they come to the game (<see cref="LookAtTheStore"/>).</description></item>
-    /// <item><description>With money purchases off the store is asked nothing at all.</description></item>
     /// <item><description>The Daily Lot's grounds stand in the shop beside the skins, but are never sold: days solved bring them.</description></item>
     /// </list>
     /// </summary>
@@ -34,7 +33,6 @@ namespace CoveredLot.Core.Shop
 
         private readonly IShopBooks _books;
         private readonly IAppStore _store;
-        private readonly MoneyPurchases _purchases;
         private readonly Func<UtcInstant> _now;
 
         private ShopBook _book;
@@ -43,13 +41,11 @@ namespace CoveredLot.Core.Shop
 
         /// <param name="books">Where the book is kept.</param>
         /// <param name="store">The phone's app store.</param>
-        /// <param name="purchases">Whether the player can buy for money.</param>
         /// <param name="now">The phone's clock.</param>
-        public ShopDesk(IShopBooks books, IAppStore store, MoneyPurchases purchases, Func<UtcInstant> now)
+        public ShopDesk(IShopBooks books, IAppStore store, Func<UtcInstant> now)
         {
             _books = books;
             _store = store;
-            _purchases = purchases;
             _now = now;
             _book = books.Read().TryGet(out ShopBook? kept) ? kept : ShopBook.Empty;
         }
@@ -91,7 +87,7 @@ namespace CoveredLot.Core.Shop
         /// <summary>The player opens the shop, or asks again: the store is asked for its prices unless it has given them.</summary>
         public void AskForPrices()
         {
-            if (_purchases == MoneyPurchases.Off || _prices.HasValue || _isAskingForPrices)
+            if (_prices.HasValue || _isAskingForPrices)
             {
                 return;
             }
@@ -106,8 +102,8 @@ namespace CoveredLot.Core.Shop
         }
 
         /// <summary>
-        /// What a price in gold is in money, as the store writes it: "$0.50" for 150 gold (K24). None while no gold is sold to
-        /// the player, or the store has not said for how much.
+        /// What a price in gold is in money, as the store writes it: "$0.50" for 150 gold (K24). None until the store has said
+        /// what gold costs.
         /// </summary>
         public Option<string> WorthOf(Gold price) =>
             MoneyGoodsNow() is MoneyGoods.OnSale sale ? Option.Some(sale.Prices.WorthOf(price)) : Option.None<string>();
@@ -215,11 +211,6 @@ namespace CoveredLot.Core.Shop
         /// </summary>
         public void LookAtTheStore()
         {
-            if (_purchases == MoneyPurchases.Off)
-            {
-                return;
-            }
-
             AskForPrices();
             _store.HasNews = LookAtTheStore;
             _store.AskForPurchases(purchases =>
@@ -238,13 +229,12 @@ namespace CoveredLot.Core.Shop
         }
 
         private MoneyGoods MoneyGoodsNow() =>
-            _purchases == MoneyPurchases.Off ? new MoneyGoods.Off()
-            : _prices.TryGet(out StorePrices? prices) ? new MoneyGoods.OnSale(prices)
+            _prices.TryGet(out StorePrices? prices) ? new MoneyGoods.OnSale(prices)
             : _isAskingForPrices ? new MoneyGoods.Asked()
             : new MoneyGoods.NoAnswer();
 
         private StarterPackOffer OfferTo(bool isOpen) =>
-            !isOpen || _purchases == MoneyPurchases.Off || _book.StarterPack == StarterPackMark.Bought ? StarterPackOffer.None
+            !isOpen || _book.StarterPack == StarterPackMark.Bought ? StarterPackOffer.None
             : _book.StarterPack == StarterPackMark.Seen ? StarterPackOffer.Open
             : StarterPackOffer.New;
 

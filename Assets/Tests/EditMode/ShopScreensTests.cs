@@ -58,7 +58,7 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void What_a_player_presses_keeps_clear_of_the_fold_and_of_the_rest([Values(ShopSample.Page, ShopSample.Owned, ShopSample.MoneyOff, ShopSample.NoAnswer)] ShopSample sample)
+        public void What_a_player_presses_keeps_clear_of_the_fold_and_of_the_rest([Values(ShopSample.Page, ShopSample.Owned, ShopSample.NoAnswer)] ShopSample sample)
         {
             var faults = new List<string>();
             foreach (PaperWindow window in PaperWindow.Every)
@@ -85,7 +85,7 @@ namespace CoveredLot.Tests.EditMode
             {
                 foreach (ShopSample sample in new[]
                 {
-                    ShopSample.Page, ShopSample.Owned, ShopSample.MoneyOff, ShopSample.NoAnswer, ShopSample.Skin,
+                    ShopSample.Page, ShopSample.Owned, ShopSample.NoAnswer, ShopSample.Skin,
                     ShopSample.Ground, ShopSample.GroundEarned, ShopSample.GroundOfAYearEarned,
                 })
                 {
@@ -260,11 +260,8 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(Shows(host, StyleNames.Home), Is.True, "whether the way back leads home");
         }
 
-        [TestCase(ShopSample.MoneyOff)]
-        [TestCase(ShopSample.MoneyOffWithFiveSkins)]
         [TestCase(ShopSample.Asking)]
         [TestCase(ShopSample.NoAnswer)]
-        [TestCase(ShopSample.SkinWithMoneyOff)]
         public void While_nothing_is_sold_for_money_no_price_in_money_shows(ShopSample sample)
         {
             ScreenHost host = ShowOnAPhone(At(sample));

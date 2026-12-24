@@ -276,19 +276,6 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Enumerable.Range(6, 20).Select(sale => "sale " + sale), _books.Written[^1].Notes.HandedOut.Select(purchase => purchase.Text));
         }
 
-        [Fact]
-        public void With_money_purchases_off_the_store_is_not_looked_at()
-        {
-            var store = new ScriptedStore { Purchases = ReadOnlyArray.Of(ScriptedStore.Paid(StoreProduct.SmallGold, "a")) };
-            var desk = new ShopDesk(_books, store, MoneyPurchases.Off, () => new UtcInstant(_now)) { GoldBought = gold => _gold += gold.Value };
-
-            desk.LookAtTheStore();
-            store.HasNews();
-
-            Assert.Empty(store.Asked);
-            Assert.Equal(0, _gold);
-        }
-
         private void LookAfter(int days, params StorePurchase[] there)
         {
             _now += days * Day;
@@ -299,7 +286,7 @@ namespace CoveredLot.Core.Tests
         /// <summary>The desk as the game starts with it, the store's prices in, which are no change to count here.</summary>
         private ShopDesk Started()
         {
-            var desk = new ShopDesk(_books, _store, MoneyPurchases.On, () => new UtcInstant(_now)) { GoldBought = gold => _gold += gold.Value };
+            var desk = new ShopDesk(_books, _store, () => new UtcInstant(_now)) { GoldBought = gold => _gold += gold.Value };
             desk.AskForPrices();
             desk.Changed = () => _changes++;
 

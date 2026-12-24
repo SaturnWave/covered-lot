@@ -229,9 +229,6 @@
     --cl-coin-edge: #786e02;
     --cl-coin-band: #beae03;
     --cl-coin-place: rgba(243, 242, 242, 0.5);
-    --cl-raised-top: #e4dfd6;
-    --cl-raised-front: #cdc5b9;
-    --cl-raised-slab: #dbd4ca;
     --cl-new-bay-top: #38322f;
     --cl-new-bay-rim: #7a726b;
     --cl-board-top: #958d85;
@@ -16547,9 +16544,8 @@ Label.cl-code-cell {
     width: 48%;
 }
 
-/* ---------------- Nothing sold for money: the closed tarp, and the empty place ---------------- */
+/* ---------------- Nothing sold for money: the empty place ---------------- */
 
-.cl-closed-cloth,
 .cl-empty-goods {
     min-height: 240px;
     margin-bottom: 20px;
@@ -16558,84 +16554,13 @@ Label.cl-code-cell {
     flex-basis: 0;
 }
 
-.cl-paper-split .cl-closed-cloth,
 .cl-paper-split .cl-empty-goods {
     min-height: 228px;
 }
 
-.cl-paper-large .cl-closed-cloth,
 .cl-paper-large .cl-empty-goods {
     margin: 0 32px 0 0;
     flex-shrink: 1;
-}
-
-.cl-cloth-words {
-    position: absolute;
-    left: 22px;
-    right: 24px;
-    top: 20px;
-    color: #1a1817;
-    -unity-text-outline-color: #1a1817;
-    -unity-text-outline-width: 0;
-}
-
-.cl-paper-square .cl-cloth-words {
-    top: 24px;
-}
-
-.cl-paper-wide .cl-cloth-words {
-    left: 26px;
-    right: 28px;
-    top: 26px;
-}
-
-.cl-cloth-lines {
-    max-width: 282px;
-}
-
-.cl-paper-split .cl-cloth-lines {
-    max-width: 250px;
-}
-
-.cl-paper-tall .cl-cloth-lines,
-.cl-paper-large .cl-cloth-lines {
-    max-width: none;
-}
-
-.cl-paper-square .cl-cloth-lines > .cl-painted-next {
-    margin-top: 11px;
-}
-
-.cl-paper-wide .cl-cloth-lines > .cl-painted-next {
-    margin-top: 17px;
-}
-
-.cl-paper-say.cl-cloth-why {
-    margin-top: 14px;
-    font-size: 14px;
-    -unity-font-definition: url("Fonts/Archivo-800.asset");
-}
-
-.cl-cloth-why > .cl-line {
-    height: 16.8px;
-}
-
-.cl-paper-square .cl-cloth-why {
-    margin-top: 17px;
-    font-size: 15px;
-}
-
-.cl-paper-square .cl-cloth-why > .cl-line {
-    height: 18px;
-}
-
-.cl-paper-wide .cl-cloth-why {
-    margin-top: 24px;
-    font-size: 20px;
-}
-
-.cl-paper-wide .cl-cloth-why > .cl-line {
-    height: 24px;
 }
 
 /* The lowest rows of the empty place, whose height the code gives (Client/Shop/EmptyGoodsPlace.cs). */

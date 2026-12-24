@@ -136,6 +136,6 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((cents, ads), (desk.Spending.Sum.MinorUnits, desk.Spending.Ads));
         }
 
-        private ShopDesk DeskOver(MemoryShopBooks books) => new(books, _store, MoneyPurchases.On, () => new UtcInstant(_now));
+        private ShopDesk DeskOver(MemoryShopBooks books) => new(books, _store, () => new UtcInstant(_now));
     }
 }

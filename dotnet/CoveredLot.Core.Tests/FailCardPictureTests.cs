@@ -83,14 +83,13 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_price_shows_no_worth_before_the_store_has_said_what_gold_costs_and_for_a_player_who_cannot_buy()
+        public void A_price_shows_no_worth_before_the_store_has_said_what_gold_costs_and_without_a_shop()
         {
             var silent = new ScriptedStore { IsSilent = true };
-            Navigator unanswered = Lost(BothCanWin, gold: 230, DeskOver(silent, MoneyPurchases.On));
-            Navigator without = Lost(BothCanWin, gold: 230, DeskOver(new ScriptedStore(), MoneyPurchases.Off));
+            Navigator unanswered = Lost(BothCanWin, gold: 230, DeskOver(silent));
             Navigator withoutAShop = Lost(BothCanWin, gold: 230, Desks.None);
 
-            Assert.All(new[] { unanswered, without, withoutAShop }, navigator =>
+            Assert.All(new[] { unanswered, withoutAShop }, navigator =>
             {
                 var bay = Assert.IsType<RescuePicture.OneMoreBay>(CardOf(navigator).Rescues[0]);
                 Assert.Equal(("150 GOLD", Option.None<string>()), PriceOf(bay.Terms));
@@ -177,7 +176,7 @@ namespace CoveredLot.Core.Tests
             Assert.Empty(strings.Distinct().SelectMany(text => CopyRules.BrokenBy(text).Select(rule => "'" + text + "' " + rule)));
         }
 
-        private static Navigator Lost(byte[] moves, int gold) => Lost(moves, gold, DeskOver(new ScriptedStore(), MoneyPurchases.On));
+        private static Navigator Lost(byte[] moves, int gold) => Lost(moves, gold, DeskOver(new ScriptedStore()));
 
         /// <summary>The owner with this gold on Level 76, lost by these moves, its card shown.</summary>
         private static Navigator Lost(byte[] moves, int gold, Desks desks)
@@ -195,8 +194,8 @@ namespace CoveredLot.Core.Tests
             return navigator;
         }
 
-        private static Desks DeskOver(ScriptedStore store, MoneyPurchases purchases) =>
-            Desks.None.With(new ShopDesk(new MemoryShopBooks(), store, purchases, () => new UtcInstant(1_798_000_000)));
+        private static Desks DeskOver(ScriptedStore store) =>
+            Desks.None.With(new ShopDesk(new MemoryShopBooks(), store, () => new UtcInstant(1_798_000_000)));
 
         private static FailCardPicture CardOf(Navigator navigator) =>
             FailCardPicture.Of(navigator).TryGet(out FailCardPicture? card) ? card : throw new XunitException("no fail shows its card");

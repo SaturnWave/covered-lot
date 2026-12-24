@@ -87,7 +87,7 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>The page is longer by the shelf, and nothing over it moves or shrinks for it by more than the two pixels that rounding a longer page can take.</summary>
         [Test]
-        public void The_wares_stand_where_they_stood_without_the_shelf([Values(ShopSample.Page, ShopSample.Owned, ShopSample.MoneyOff, ShopSample.NoAnswer)] ShopSample sample)
+        public void The_wares_stand_where_they_stood_without_the_shelf([Values(ShopSample.Page, ShopSample.Owned, ShopSample.NoAnswer)] ShopSample sample)
         {
             foreach (PaperWindow window in PaperWindow.Every)
             {
