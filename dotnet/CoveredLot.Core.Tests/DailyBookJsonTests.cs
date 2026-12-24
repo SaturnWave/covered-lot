@@ -258,6 +258,23 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { "$.laterPeak" }, FaultsIn(root.ToString()));
         }
 
+        [Fact]
+        public void Beside_a_first_try_that_failed_a_later_win_has_from_par_s_to_all_of_the_lot_s_bays_in_use()
+        {
+            JObject root = JObject.Parse(Books["refused"]());
+            Assert.True(Loaded(root.ToString()).Newest.TryGet(out DailyTry? first));
+            int bays = first.Lot.Entry.Level.Bays.Value;
+
+            IEnumerable<int> read = Enumerable.Range(0, bays + 3).Where(peak =>
+            {
+                root["laterPeak"] = peak;
+                return DailyBookJson.Read(root.ToString()) is FileLoadResult<DailyBook>.Loaded;
+            });
+
+            int par = first.Lot.Board.Par.Bays.Value;
+            Assert.Equal(Enumerable.Range(par, bays - par + 1), read);
+        }
+
         [Theory]
         [InlineData("empty")]
         [InlineData("open")]
