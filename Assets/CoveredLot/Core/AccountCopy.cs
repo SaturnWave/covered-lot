@@ -3,11 +3,15 @@ using PuzzleCore;
 namespace CoveredLot.Core
 {
     /// <summary>
-    /// The words of what the settings lead to at their foot (Q234; docs/design-q198/pick/settings.html): the privacy policy, the
-    /// player's online data (Q115) with the slips of its deletion, help and the credits, and the last line's version and code.
+    /// The words of what the settings lead to at their foot (Q234; docs/design-q198/pick/settings.html): the languages, the
+    /// privacy policy, the player's online data (Q115) with the slips of its deletion, help and the credits, and the last line's
+    /// version and code.
     /// </summary>
     public static partial class Copy
     {
+        /// <summary>Over the languages the game speaks, and over the settings' way to them.</summary>
+        internal static string LanguageHead => Say("LANGUAGE");
+
         internal static string PrivacyHead => Say("PRIVACY");
 
         internal static string OnlineDataHead => Say("YOUR ONLINE DATA");

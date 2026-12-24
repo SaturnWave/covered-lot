@@ -371,7 +371,7 @@ namespace CoveredLot.Core.Pictures
         /// <summary>
         /// The settings' foot (Q234): what opens something, the settings of one plate each, one of them, the plates that open the
         /// privacy policy, have the online data deleted and open the credits; and the last line, its words, and the player's code
-        /// with what it is.
+        /// with what it is. Then a foot with the languages, and the plate that opens them.
         /// </summary>
         public const string SettingsFoot = "cl-settings-foot";
         public const string SettingsSingles = "cl-settings-singles";
@@ -383,6 +383,15 @@ namespace CoveredLot.Core.Pictures
         public const string SettingsLastWords = "cl-settings-last-words";
         public const string SettingsAccount = "cl-settings-account";
         public const string SettingsCode = "cl-settings-code";
+        public const string SettingsWithLanguages = "cl-settings-with-languages";
+        public const string SettingsOpening = "cl-settings-opening";
+
+        /// <summary>The page of the languages (Q234): their list, the place of one in it, its plate, and its name.</summary>
+        public const string Languages = "cl-languages";
+        public const string LanguageList = "cl-language-list";
+        public const string LanguageCell = "cl-language-cell";
+        public const string LanguagePlate = "cl-language-plate";
+        public const string LanguageName = "cl-language-name";
         public const string Message = "cl-message";
         public const string ProblemLine = "cl-problem-line";
         public const string DevLine = "cl-dev-line";

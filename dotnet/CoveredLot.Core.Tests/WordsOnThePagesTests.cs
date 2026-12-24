@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using CoveredLot.Core.Languages;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Online;
+using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Tests.Support;
 using Xunit;
 
@@ -18,8 +19,11 @@ namespace CoveredLot.Core.Tests
     [Collection(SpokenWords.Name)]
     public sealed class WordsOnThePagesTests
     {
-        /// <summary>What reads alike in every language: the game's name, and the names and licences of the credits.</summary>
-        private static readonly string[] Alike = { "COVERED", "SATURNWAVE", "Archivo Project Authors", "SIL Open Font License 1.1", "Lucide", "ISC License" };
+        /// <summary>What reads alike in every language: the game's name, the names and licences of the credits, and each language's own name.</summary>
+        private static readonly string[] Alike =
+            new[] { "COVERED", "SATURNWAVE", "Archivo Project Authors", "SIL Open Font License 1.1", "Lucide", "ISC License", LanguagesPicture.Of(LanguageRules.All, Language.English).Spoken }
+                .Concat(LanguageRules.All.Select(LanguageRules.OwnNameOf))
+                .ToArray();
 
         /// <summary>The words of the players' names, which every phone looks up by their numbers.</summary>
         private static readonly HashSet<string> OfNames = new(NameWords.First.Concat(NameWords.Second), StringComparer.OrdinalIgnoreCase);

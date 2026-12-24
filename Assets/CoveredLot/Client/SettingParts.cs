@@ -1,4 +1,5 @@
 using CoveredLot.Client.Chrome;
+using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Pictures;
 using UnityEngine.UIElements;
 
@@ -32,6 +33,20 @@ namespace CoveredLot.Client
             plate.AddToClassList(StyleNames.SettingChoice);
             plate.AddToClassList(StyleNames.Press4);
             plate.Face.Add(Words(words));
+
+            return plate;
+        }
+
+        /// <summary>A plate as wide as the column that opens a list: what is chosen there, and the sign that it opens.</summary>
+        public static PlateButton Opening(string chosen, System.Action pressed)
+        {
+            var plate = new PlateButton(chamfer: 8, depth: 5, pressed);
+            plate.SetTone(PlateTone.Dark);
+            plate.AddToClassList(StyleNames.SettingChoice);
+            plate.AddToClassList(StyleNames.SettingsOpening);
+            plate.AddToClassList(StyleNames.Press4);
+            plate.Face.Add(Words(chosen));
+            plate.Face.Add(new IconFigure(Icon.Chevron, 20f, 2.3f, IconStroke.Round));
 
             return plate;
         }

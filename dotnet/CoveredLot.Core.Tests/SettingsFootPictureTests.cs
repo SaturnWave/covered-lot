@@ -1,4 +1,5 @@
 using CoveredLot.Core.Accounts;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
@@ -14,9 +15,9 @@ namespace CoveredLot.Core.Tests
     {
         private static readonly PlayerCode Code = PlayerCode.Of("player-of-the-test");
 
-        private static SettingsFootPicture WithAnAccount { get; } = SettingsFootPicture.Of("1.0.0", Option.Some(Code));
+        private static SettingsFootPicture WithAnAccount { get; } = SettingsFootPicture.Of("1.0.0", Option.Some(Code), Option.None<LanguagesPicture>());
 
-        private static SettingsFootPicture WithoutOne { get; } = SettingsFootPicture.Of("0.2.0", Option.None<PlayerCode>());
+        private static SettingsFootPicture WithoutOne { get; } = SettingsFootPicture.Of("0.2.0", Option.None<PlayerCode>(), Option.None<LanguagesPicture>());
 
         [Fact]
         public void Its_headings_and_plates_say_what_they_open()
@@ -35,6 +36,17 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Option.Some(Code.Shown), WithAnAccount.Code);
             Assert.True(WithAnAccount.Code.TryGet(out string? shown));
             Assert.Equal(Option.Some(Code), PlayerCode.Typed(shown));
+        }
+
+        [Fact]
+        public void Once_the_game_speaks_more_than_one_language_it_has_their_page_s_heading_and_the_one_spoken()
+        {
+            LanguagesPicture languages = LanguagesPicture.Of(LanguageRules.All, Language.Spanish);
+            SettingsFootPicture foot = SettingsFootPicture.Of("1.0.0", Option.None<PlayerCode>(), Option.Some(languages));
+
+            Assert.Equal(Option.Some(languages), foot.Languages);
+            Assert.Equal(("LANGUAGE", "ESPA\u00D1OL"), (languages.Heading, languages.Spoken));
+            Assert.False(WithAnAccount.Languages.HasValue);
         }
 
         [Fact]

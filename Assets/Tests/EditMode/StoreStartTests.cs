@@ -2,7 +2,10 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using CoveredLot.Client;
+using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Development;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Saves;
@@ -21,8 +24,8 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// The start of a release build, the version the store gives everyone (P15 item 9): a new install opens on the campaign's
     /// home at Level 1, with nothing to type and nothing answered in the player's name; what the player changes is there at the
-    /// next start; the game has its levels alone, for now, with the cards that explain their tags; and a save it cannot play on
-    /// from is put aside, where the ones put aside before it stay.
+    /// next start, their language too; the game has its levels alone, for now, with the cards that explain their tags; and a save
+    /// it cannot play on from is put aside, where the ones put aside before it stay.
     /// </summary>
     [HostileCulture]
     public sealed class StoreStartTests
@@ -39,8 +42,9 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [TearDown]
-        public void DeleteTheFolder()
+        public void DeleteTheFolderAndSpeakEnglish()
         {
+            Copy.Speak(EnglishWords.Instance);
             if (Directory.Exists(_folder))
             {
                 Directory.Delete(_folder, recursive: true);
@@ -52,7 +56,7 @@ namespace CoveredLot.Tests.EditMode
         {
             PlayDataKeeper playData = PlayDataKeeper.Open(_folder, Version);
 
-            AppScreen.Home home = HomeOf(StoreStart.NavigatorIn(_folder, playData, new FailAnalystOnAWorker()));
+            AppScreen.Home home = HomeOf(StoreStart.NavigatorIn(_folder, playData, new FailAnalystOnAWorker(), LanguagesOfTheBuild()));
 
             Assert.That(home.Levels, Is.EqualTo(1083), "the campaign's levels");
             Assert.That(home.Next, Is.EqualTo(Option.Some(new LevelNumber(1))), "the next level");
@@ -67,6 +71,19 @@ namespace CoveredLot.Tests.EditMode
             first.ChangeSettings(first.Settings.WithSlideBy(SlideBy.Tap));
 
             Assert.That(Started().Settings.SlideBy, Is.EqualTo(SlideBy.Tap));
+        }
+
+        /// <summary>In a build that has the words of every language, on a phone set to French.</summary>
+        [Test]
+        public void The_game_speaks_the_phone_s_language_until_the_player_chooses_one_and_that_one_at_the_next_start()
+        {
+            LanguageDesk first = LanguagesOnAFrenchPhone();
+            Language atFirst = first.Words.Language;
+            StoreStart.NavigatorIn(_folder, PlayDataKeeper.Open(_folder, Version), new FailAnalystOnAWorker(), first).Speak(Language.Spanish);
+
+            Assert.That(atFirst, Is.EqualTo(Language.French), "the language before the choice");
+            Assert.That(Copy.Language, Is.EqualTo(Language.Spanish), "the language after it");
+            Assert.That(LanguagesOnAFrenchPhone().Words.Language, Is.EqualTo(Language.Spanish), "the language at the next start");
         }
 
         /// <summary>The commit that opens the store, the ads and the online pages to every player opens these with them.</summary>
@@ -128,7 +145,12 @@ namespace CoveredLot.Tests.EditMode
 
         private string SavePath => Path.Combine(_folder, FileCampaignSave.FileName);
 
-        private Navigator Started() => StoreStart.NavigatorIn(_folder, PlayDataKeeper.Open(_folder, Version), new FailAnalystOnAWorker());
+        private Navigator Started() =>
+            StoreStart.NavigatorIn(_folder, PlayDataKeeper.Open(_folder, Version), new FailAnalystOnAWorker(), LanguagesOfTheBuild());
+
+        private LanguageDesk LanguagesOfTheBuild() => new(new FileLanguageBooks(_folder), new ResourcesWordTables(), Option.Some(Language.English));
+
+        private LanguageDesk LanguagesOnAFrenchPhone() => new(new FileLanguageBooks(_folder), LanguageSamples.Words, Option.Some(Language.French));
 
         private static AppScreen.Home HomeOf(Navigator navigator) =>
             navigator.Screen is AppScreen.Home home ? home : throw new AssertionException("The game does not show its home but " + navigator.Screen.GetType().Name + ".");

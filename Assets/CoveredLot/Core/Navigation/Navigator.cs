@@ -7,6 +7,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Insights;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Session;
@@ -177,8 +178,8 @@ namespace CoveredLot.Core.Navigation
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player what
         /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels, the shop, the lives, Insight, the ads
-        /// between levels and the cards for new kinds of tags, once each is open to them. Its fail screens offer the rewarded ads
-        /// <paramref name="ads"/> says (Q200).
+        /// between levels, the cards for new kinds of tags and the languages, once each is open to them. Its fail screens offer
+        /// the rewarded ads <paramref name="ads"/> says (Q200).
         /// </summary>
         public Navigator(
             ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
@@ -217,6 +218,7 @@ namespace CoveredLot.Core.Navigation
             _insight = desks.Insight;
             _adDesk = desks.Ads;
             _tags = desks.Tags;
+            _languages = desks.Languages;
             _account = desks.Account;
             if (_account.TryGet(out AccountDesk? accountDesk))
             {
@@ -252,6 +254,7 @@ namespace CoveredLot.Core.Navigation
             _insight = Option.None<InsightDesk>();
             _adDesk = Option.None<AdDesk>();
             _tags = Option.None<TagDesk>();
+            _languages = Option.None<LanguageDesk>();
             _account = Option.None<AccountDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);

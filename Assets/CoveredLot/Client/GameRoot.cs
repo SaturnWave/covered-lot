@@ -7,6 +7,7 @@ using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Insights;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
@@ -81,6 +82,9 @@ namespace CoveredLot.Client
         /// </summary>
         internal static string? SaveFolderForTests { get; set; }
 
+        /// <summary>The words of the languages in place of those the build holds, which a PlayMode test sets; null in the game.</summary>
+        internal static IWordTables? WordsForTests { get; set; }
+
         /// <summary>
         /// UIDocument runs at execution order -100, so its root element exists by the time this Awake runs. The play data
         /// opens once a development captures run, which drives the screens over saves of its own and plays nothing, has
@@ -141,9 +145,11 @@ namespace CoveredLot.Client
             _analyst = analyst;
             Option<TestStore> testStore = TestStoreFor(build);
             Option<TestAds> testAds = TestAdsFor(build);
+            var languages = new LanguageDesk(new FileLanguageBooks(folder), WordsForTests ?? new ResourcesWordTables(), PhoneLanguage.Now());
+            Copy.Speak(languages.Words);
             Navigator navigator = build == BuildKind.Release
-                ? StoreStart.NavigatorIn(folder, playData, analyst)
-                : TestNavigatorIn(folder, playData, analyst, testStore, testAds);
+                ? StoreStart.NavigatorIn(folder, playData, analyst, languages)
+                : TestNavigatorIn(folder, playData, analyst, testStore, testAds, languages);
             _navigator = navigator;
             _screens = new DocumentScreens(document, navigator, build, playData, testStore, testAds);
             if (SaveFolderForTests is null)
@@ -164,13 +170,15 @@ namespace CoveredLot.Client
         }
 
         /// <summary>A development build's navigator, the greybox test's, over the save in the folder, with all the game has for its owner.</summary>
-        private Navigator TestNavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, Option<TestStore> testStore, Option<TestAds> testAds)
+        private Navigator TestNavigatorIn(
+            string folder, PlayDataKeeper playData, IFailAnalyst analyst, Option<TestStore> testStore, Option<TestAds> testAds, LanguageDesk languages)
         {
             Desks desks = OnlineDesksIn(folder, playData)
                 .With(ShopOver(testStore, folder))
                 .With(new LivesDesk(new FileLivesBooks(folder), PhoneClock.Now))
                 .With(new InsightDesk(new FileInsightBooks(folder)))
-                .With(new TagDesk(new FileTagBooks(folder)));
+                .With(new TagDesk(new FileTagBooks(folder)))
+                .With(languages);
             if (testAds.TryGet(out TestAds? ads))
             {
                 desks = desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now));
@@ -321,6 +329,7 @@ namespace CoveredLot.Client
         {
             if (_screens is not null)
             {
+                _screens.FollowTheLanguage();
                 _screens.KeepInDocument();
                 _screens.KeepUpWithTheDisplay();
                 _screens.KeepAwakeWhileALevelIsOpen();
@@ -394,7 +403,7 @@ namespace CoveredLot.Client
         /// <summary>
         /// The screens, which this object keeps in its UIDocument, and the state of the device that follows them.
         /// <list type="bullet">
-        /// <item><description>The screens live in a ScreenHost made once, not in the document: UIDocument makes a new root
+        /// <item><description>The screens live in a ScreenHost of their own, not in the document: UIDocument makes a new root
         /// element each time it is enabled, so the host is put back into the document's current root whenever it is not
         /// there, and the same screens, with the same navigator and session, come back after the document is disabled and
         /// enabled again.</description></item>
@@ -414,6 +423,8 @@ namespace CoveredLot.Client
         /// the background.</description></item>
         /// <item><description>The phone's motion: the screens reduce theirs where Android's animations are removed, until the
         /// player chooses otherwise in the game (<see cref="PhoneMotion"/>).</description></item>
+        /// <item><description>The language: once the player has chosen another, the screens are made anew in it, as they print
+        /// most of their words once (<see cref="ScreenHost.LanguageChanged"/>).</description></item>
         /// </list>
         /// </summary>
         private sealed class DocumentScreens
@@ -423,9 +434,18 @@ namespace CoveredLot.Client
             /// <summary>The document's panel: a copy of the project's own, which in the editor would keep the units it is given.</summary>
             private readonly PanelSettings _panel;
             private readonly Navigator _navigator;
-            private readonly ScreenHost _host;
 
-            /// <summary>The display as it was last seen; None until it is first seen.</summary>
+            /// <summary>Makes the screens, in the language the copy speaks at that moment.</summary>
+            private readonly Func<ScreenHost> _newHost;
+            private ScreenHost _host;
+
+            /// <summary>What the screens sound through; None where they are silent.</summary>
+            private Option<ISpeaker> _speaker;
+
+            /// <summary>Whether the player has chosen another language than the screens are printed in.</summary>
+            private bool _isInAnotherLanguage;
+
+            /// <summary>The display as these screens last saw it; None until they first see it.</summary>
             private Option<DisplayFacts> _display;
 
             /// <summary>The sleep timeout set last; None when it has not been set since this was made or since LetSleep.</summary>
@@ -440,19 +460,30 @@ namespace CoveredLot.Client
                 document.panelSettings = _panel;
                 _navigator = navigator;
                 var phone = new PhoneSharing(new CardPrinter(document));
-                _host = build == BuildKind.Release
-                    ? new ScreenHost(navigator, build, TesterIdentity.Hidden, phone)
-                    : new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData), phone, testStore);
-                if (testAds.TryGet(out TestAds? ads))
+                _newHost = () =>
                 {
-                    _host.ShowAdsOf(ads);
-                }
+                    ScreenHost host = build == BuildKind.Release
+                        ? new ScreenHost(navigator, build, TesterIdentity.Hidden, phone)
+                        : new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData), phone, testStore);
+                    if (testAds.TryGet(out TestAds? ads))
+                    {
+                        host.ShowAdsOf(ads);
+                    }
 
-                StallHooks.Connect(_host, playData.Clock);
+                    StallHooks.Connect(host, playData.Clock);
+                    host.LanguageChanged += () => _isInAnotherLanguage = true;
+
+                    return host;
+                };
+                _host = _newHost();
                 FollowThePhone();
             }
 
-            public void SoundThrough(ISpeaker speaker) => _host.SoundThrough(speaker);
+            public void SoundThrough(ISpeaker speaker)
+            {
+                _speaker = Option.Some(speaker);
+                _host.SoundThrough(speaker);
+            }
 
             /// <summary>Has the screens take the motion the phone is set to now.</summary>
             public void FollowThePhone() => _host.FollowThePhone(PhoneMotion.Now());
@@ -462,6 +493,31 @@ namespace CoveredLot.Client
             {
                 _host.RestoreCultures();
                 UnityEngine.Object.Destroy(_panel);
+            }
+
+            /// <summary>
+            /// Once the player has chosen another language, makes the screens anew, with the page open on which they chose it. It
+            /// is done as a frame begins and not at the press, after which the old screens' plate still has its own work to do.
+            /// </summary>
+            public void FollowTheLanguage()
+            {
+                if (!_isInAnotherLanguage)
+                {
+                    return;
+                }
+
+                _isInAnotherLanguage = false;
+                _host.RestoreCultures();
+                _host.RemoveFromHierarchy();
+                _host = _newHost();
+                _display = Option.None<DisplayFacts>();
+                FollowThePhone();
+                if (_speaker.TryGet(out ISpeaker? speaker))
+                {
+                    _host.SoundThrough(speaker);
+                }
+
+                _host.ShowLanguages();
             }
 
             /// <summary>Puts the screens into the document's current root, unless they are there already; a disabled document has no root.</summary>

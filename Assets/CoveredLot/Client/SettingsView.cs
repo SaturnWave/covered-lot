@@ -176,7 +176,7 @@ namespace CoveredLot.Client
 
         private PlaySettings Current => _navigator.Settings;
 
-        private SettingsFootPicture FootNow => SettingsFootPicture.Of(_version, _navigator.OnlineCode);
+        private SettingsFootPicture FootNow => SettingsFootPicture.Of(_version, _navigator.OnlineCode, _navigator.Languages);
 
         public void Pad(SafeInsets insets)
         {
@@ -189,6 +189,7 @@ namespace CoveredLot.Client
         {
             EnableInClassList(StyleNames.FoldDown, shape.FoldsDownTheMiddle);
             EnableInClassList(StyleNames.FoldAcross, shape.FoldsAcrossTheMiddle);
+            _foot.Shape(shape);
             _onlineData.Shape(shape);
         }
 

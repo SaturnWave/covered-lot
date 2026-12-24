@@ -5,6 +5,7 @@ using CoveredLot.Core.Accounts;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Insights;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
@@ -137,7 +138,7 @@ namespace CoveredLot.Core.Tests.Support
 
         private static IEnumerable<(string Sample, object Picture)> OfTheSettings() => new (string, object)[]
         {
-            ("with an account", SettingsFootPicture.Of("1.0.0", Option.Some(PlayerCode.Of("player-of-the-test")))),
+            ("with an account", SettingsFootPicture.Of("1.0.0", Option.Some(PlayerCode.Of("player-of-the-test")), Option.Some(LanguagesPicture.Of(LanguageRules.All, Copy.Language)))),
             ("asks", OnlineDataSlipPicture.Asks),
             ("deleted", OnlineDataSlipPicture.Deleted),
             ("not deleted", OnlineDataSlipPicture.NotDeleted),

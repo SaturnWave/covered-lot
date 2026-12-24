@@ -5,6 +5,7 @@ using CoveredLot.Client.Paper;
 using CoveredLot.Client.Shop;
 using CoveredLot.Core;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Languages;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
@@ -77,6 +78,7 @@ namespace CoveredLot.Client
         private readonly SettingsView _settings;
         private readonly StatsView _stats;
         private readonly CreditsView _credits;
+        private readonly LanguagesView _languages;
 
         /// <summary>The play data's consent, which the consent screen and Test data ask and show; None without play data.</summary>
         private readonly Option<IPlayDataChoice> _choice;
@@ -126,6 +128,9 @@ namespace CoveredLot.Client
 
         /// <summary>Whether the credits are open over the settings, from their plate there until Back.</summary>
         private bool _creditsShown;
+
+        /// <summary>Whether the languages are open over the settings, from their plate there until Back.</summary>
+        private bool _languagesShown;
         private bool _inkMissingLogged;
         private VisualElement? _shown;
         private long _lastTick = -1;
@@ -252,14 +257,16 @@ namespace CoveredLot.Client
             _prize = new PrizeView(navigator, _ink, Repaint);
             _stats = new StatsView(_ink, HideStats);
             _credits = new CreditsView(_ink, HideCredits);
+            _languages = new LanguagesView(_ink, Speak, HideLanguages);
             _papers = new PaperPage[]
             {
                 _daily, _league, _leagueIntro, _leagueClosed, _duels, _friendDuel, _codeToSend, _typingCode, _duelEnded, _ratingBoard,
-                _replay, _shop, _skin, _ground, _prize, _stats, _credits,
+                _replay, _shop, _skin, _ground, _prize, _stats, _credits, _languages,
             };
             _rules = new RulesView(_ink, HideRules);
             var ways = new SettingsWays(
                 stats: ShowStats,
+                languages: ShowLanguages,
                 help: ShowRules,
                 credits: ShowCredits,
                 testData: showTestData,
@@ -373,6 +380,9 @@ namespace CoveredLot.Client
         /// <summary>The credits (Q234), which a plate at the settings' foot opens.</summary>
         public CreditsView Credits => _credits;
 
+        /// <summary>The languages the game speaks (Q117), over the settings.</summary>
+        public LanguagesView Languages => _languages;
+
         /// <summary>The level's motion clock, whose speed and reduce motion the player's settings set.</summary>
         internal MotionClock SceneClock => _sceneClock;
 
@@ -393,6 +403,12 @@ namespace CoveredLot.Client
         /// (GameSession.Touched; <see cref="StallHooks"/>).
         /// </summary>
         public event Action<bool>? PlayCovered;
+
+        /// <summary>
+        /// Is raised once the player has chosen another language, which the copy speaks by then. These screens have printed most
+        /// of their words in the one before: whoever keeps them makes new ones, and opens the page there again (<see cref="ShowLanguages"/>).
+        /// </summary>
+        public event Action? LanguageChanged;
 
         private bool IsDevelopmentBuild => _build == BuildKind.Development;
 
@@ -418,8 +434,8 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Shows the rules while they are open, then the play data's view while it covers the screen (<see cref="DataOver"/>),
-        /// then the player's stats or the credits while they are open over the settings, then the settings while they are open,
-        /// and otherwise the view for the navigator's screen now, repainted.
+        /// then the player's stats, the credits or the languages while they are open over the settings, then the settings while
+        /// they are open, and otherwise the view for the navigator's screen now, repainted.
         /// </summary>
         public void Repaint()
         {
@@ -429,6 +445,7 @@ namespace CoveredLot.Client
                 : data.TryGet(out PlayDataView? over) ? over
                 : _statsShown ? _stats
                 : _creditsShown ? _credits
+                : _languagesShown ? _languages
                 : _settingsShown ? _settings
                 : ViewOf(_navigator.Screen);
             bool screenShown = !_rulesShown && !data.HasValue && !_settingsShown;
@@ -716,12 +733,11 @@ namespace CoveredLot.Client
         /// Android's Back, the system's back gesture or key (<see cref="GameRoot"/>): the screen steps back as its own plates
         /// would, and the result tells whether it did. What a development build's store asks is answered with no, and its ad
         /// is closed; the rules close, then Test data; the consent screen, which waits for the player's answer, takes nothing;
-        /// the stats and the credits close, then what the settings have over them, then the settings; over a level or a try the
-        /// play view steps back (<see cref="PlayView.Back"/>),
-        /// and a page printed on paper itself (<see cref="PaperPage.Back"/>); the card of the lives over the home goes
-        /// (<see cref="HomeView.Back"/>); and the owner's level list goes home. The home screen itself, the code screen and
-        /// the problem screen have nothing behind them, so they take nothing, and the game goes to the background as
-        /// Android's own Back does at an app's first screen.
+        /// the stats, the credits and the languages close, then what the settings have over them, then the settings; over a level
+        /// or a try the play view steps back (<see cref="PlayView.Back"/>), and a page printed on paper itself
+        /// (<see cref="PaperPage.Back"/>); the card of the lives over the home goes (<see cref="HomeView.Back"/>); and the
+        /// owner's level list goes home. The home screen itself, the code screen and the problem screen have nothing behind them,
+        /// so they take nothing, and the game goes to the background as Android's own Back does at an app's first screen.
         /// </summary>
         internal bool Back()
         {
@@ -759,6 +775,12 @@ namespace CoveredLot.Client
             if (_creditsShown)
             {
                 HideCredits();
+                return true;
+            }
+
+            if (_languagesShown)
+            {
+                HideLanguages();
                 return true;
             }
 
@@ -925,6 +947,31 @@ namespace CoveredLot.Client
             Repaint();
         }
 
+        /// <summary>Opens the languages over the settings; while the game speaks one alone the settings have no plate for them, and this does nothing.</summary>
+        internal void ShowLanguages()
+        {
+            if (_navigator.Languages.TryGet(out LanguagesPicture? languages))
+            {
+                _languages.Show(languages);
+                _settingsShown = true;
+                _languagesShown = true;
+                Repaint();
+            }
+        }
+
+        private void HideLanguages()
+        {
+            _languagesShown = false;
+            Repaint();
+        }
+
+        private void Speak(Language language)
+        {
+            _navigator.Speak(language);
+            ShowLanguages();
+            LanguageChanged?.Invoke();
+        }
+
         /// <summary>
         /// Applies the settings the navigator keeps (P12 item 11), as the prototype's settings reach its play and home stages:
         /// the play screen sends a piece out as they say, and the rules tell it so (Q211); the level's clock and the home
@@ -979,7 +1026,7 @@ namespace CoveredLot.Client
             : view == _daily || view == _duels || view == _shop ? 2
             : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed || view == _skin || view == _ground || view == _prize ? 3
             : view == _friendDuel || view == _codeToSend || view == _typingCode || view == _duelEnded || view == _ratingBoard ? 3
-            : view == _stats || view == _credits || view == _rules ? 5
+            : view == _stats || view == _credits || view == _languages || view == _rules ? 5
             : 4;
 
         private void Change(VisualElement next)

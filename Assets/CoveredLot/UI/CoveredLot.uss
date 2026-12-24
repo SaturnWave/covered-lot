@@ -3182,6 +3182,7 @@ Label.cl-code-cell {
 /* On an inner screen held upright a plate as wide as the column would lie on the fold, so there each has a half. */
 .cl-fold-down .cl-settings-singles {
     flex-direction: row;
+    flex-wrap: wrap;
     margin-left: 4px;
     margin-right: 4px;
 }
@@ -3212,6 +3213,35 @@ Label.cl-code-cell {
 .cl-settings-delete .cl-button-label {
     color: rgba(243, 242, 242, 0.75);
     -unity-text-outline-color: rgba(243, 242, 242, 0.75);
+}
+
+/* The way to the languages: the one spoken, and at the plate's end the sign that it opens. Where two plates share a row, both
+   are as high. */
+.cl-settings-with-languages {
+}
+
+.cl-plate.cl-settings-opening {
+    height: 63px;
+}
+
+.cl-fold-down .cl-plate.cl-settings-opening, .cl-fold-down .cl-settings-with-languages .cl-plate.cl-settings-delete {
+    height: 58px;
+}
+
+.cl-settings-opening > .cl-plate-face {
+    justify-content: space-between;
+    padding-left: 18px;
+    padding-right: 14px;
+}
+
+.cl-fold-down .cl-settings-opening > .cl-plate-face {
+    padding-left: 14px;
+    padding-right: 9px;
+}
+
+.cl-settings-opening .cl-button-label {
+    font-size: 17px;
+    letter-spacing: 6px;
 }
 
 /* The way to the credits, by which the runs and the tests find it: it looks like HELP beside it. */
@@ -7387,6 +7417,84 @@ Label.cl-code-cell {
 /* ONE MOMENT, in the place of TRY AGAIN, which is shorter. */
 .cl-paper-tall .cl-data-still-there .cl-data-plates > .cl-tone-accent.cl-data-moment .cl-button-label {
     font-size: 19px;
+}
+
+/* ================ The languages (Q234; docs/design-q198/pick/settings.css, "LANGUAGE") ================ */
+
+.cl-languages {
+}
+
+.cl-language-list {
+    margin-top: 14px;
+    flex-shrink: 0;
+}
+
+.cl-language-cell {
+    padding-bottom: 8px;
+    flex-shrink: 0;
+}
+
+.cl-plate.cl-language-plate {
+    height: 74px;
+}
+
+/* Lower on the split screen, so that all of them end over the window's foot. */
+.cl-paper-split .cl-plate.cl-language-plate {
+    height: 68px;
+}
+
+.cl-language-plate > .cl-plate-face {
+    justify-content: space-between;
+    padding-left: 20px;
+    padding-right: 16px;
+}
+
+.cl-language-name {
+    flex-shrink: 0;
+    font-size: 22px;
+    white-space: nowrap;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-font-definition: url("Fonts/Archivo-900-W108.asset");
+}
+
+.cl-tone-on .cl-language-name {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+/* Two columns, 24 apart both ways: an inner screen's fold runs between two plates, however it is held. */
+.cl-paper-large .cl-language-list {
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-left: -12px;
+    margin-right: -12px;
+}
+
+.cl-paper-wide .cl-language-list {
+    width: 764px;
+    margin-left: 0;
+    margin-right: 0;
+    align-self: center;
+}
+
+.cl-paper-large .cl-language-cell {
+    width: 50%;
+    padding: 0 12px 24px 12px;
+}
+
+.cl-paper-large .cl-plate.cl-language-plate {
+    height: 144px;
+}
+
+.cl-paper-large .cl-language-plate > .cl-plate-face {
+    padding-left: 30px;
+    padding-right: 26px;
+}
+
+.cl-paper-large .cl-language-name {
+    font-size: 29px;
 }
 
 /* ================ The credits (Q234; docs/design-q198/pick/settings.css, "CREDITS") ================ */

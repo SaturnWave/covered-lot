@@ -49,7 +49,7 @@ namespace CoveredLot.Core.Tests.Support
         public static Navigator BeforeANewTag(NewTagSample sample) =>
             Over(NewTagSamples.SaveOf(sample), Desks.None.With(NewTagSamples.DeskOf(sample)));
 
-        private static Navigator Over(TestSave save, Desks desks) => new(
+        internal static Navigator Over(TestSave save, Desks desks) => new(
             new MemorySaves(save),
             new RecordingCatalogues().Load,
             OwnerCode.Shipped,

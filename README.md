@@ -618,13 +618,14 @@ picked one. The play screen offers no way to the settings. The words are plain o
 (`SettingsCopy`), the speed in percent and its steps in words, as every English string the game
 shows is printable ASCII; P15 settles them.
 
-Under all that, and apart from it, lies what opens something else (`SettingsFoot`, Q234): PRIVACY
-POLICY, once the policy has an address (Q200); DELETE IT, under YOUR ONLINE DATA, while the player
-has an account online; HELP, which opens the rules, and CREDITS (`CreditsView`): who made the game,
-and whose type and icons it has, whose licences lie in `Assets/StreamingAssets/Licences`. The last
-line has the version and the player's code, by which an account is found whose player asks for its
-deletion outside the game (Q115). On an inner screen held upright the first two stand beside each
-other, one in each half, so that neither lies on the fold.
+Under all that, and apart from it, lies what opens something else (`SettingsFoot`, Q234): LANGUAGE,
+once the game speaks more than one (below), on a plate with the one it speaks; PRIVACY POLICY, once
+the policy has an address (Q200); DELETE IT, under YOUR ONLINE DATA, while the player has an account
+online; HELP, which opens the rules, and CREDITS (`CreditsView`): who made the game, and whose type
+and icons it has, whose licences lie in `Assets/StreamingAssets/Licences`. The last line has the
+version and the player's code, by which an account is found whose player asks for its deletion
+outside the game (Q115). On an inner screen held upright those with one plate stand two by two, one
+in each half, so that none lies on the fold.
 
 DELETE IT opens a slip (`OnlineDataSlipView`), a ticket whose one stub has what the servers hold of
 the player, the league, the duels and the days, and the other what stays on the phone. It asks
@@ -662,12 +663,12 @@ tests, the captures and the bot's runs are silent.
 
 So far the game speaks English alone, but its words are ready for the seven other languages it will
 have (P15 item 8, Q117): French, German, Italian, Spanish, Brazilian Portuguese, Japanese and
-Korean. Still to come are the translations, the settings' row that changes the language, and signs
-for Japanese and Korean, which the game's type does not have.
+Korean. Still to come are the translations, and signs for Japanese and Korean, which the game's type
+does not have.
 
 Every text a player can meet is a property of `Copy` without parameters that says its English
 itself, and its own name is the key by which a translation has it, as in `Levels => Say("Levels")`.
-There are 515: a line; lines that a design breaks by hand; a pattern, with places for what the game
+There are 516: a line; lines that a design breaks by hand; a pattern, with places for what the game
 puts in; a text that goes by a count, with one form for 1 and another for the rest; the ending of a
 place's number; and a sentence about a colour, which has one entry for each colour, as other
 languages bend the words around it. No sentence is put together from parts, which stand in another
@@ -678,8 +679,16 @@ A language's words are a table (`WordTable`), whose file `WordTableJson` reads: 
 key and the English it was made from. A text the table lacks reads English, and so does one whose
 English has changed since, until it is translated anew. What else the game has to know of a language
 is in `LanguageRules`: its tag and own name, how it counts, and what it sets between the thousands
-of a number. `Copy.Speak` has the copy speak a language's words from then on; what a screen has
-printed stays until it is printed anew.
+of a number. A build holds the tables under `Resources/Words`, each file named by its language's
+tag, and offers English and the languages whose table it holds.
+
+The game starts in the language the phone is set to, where it has that one, and in English
+otherwise, until the player chooses on the page of the languages (`LanguagesView`, Q234), which the
+settings open: each stands there by its own name, the one spoken on cream with a tick. The choice
+lies beside the save (`covered-lot-language.json`), and starting over keeps it. It counts at once:
+`Copy.Speak` has the copy speak the language from then on, and as a screen keeps what it has
+printed, `GameRoot` makes the screens anew, with the page still open. While a build has English
+alone, neither the page nor its plate is there.
 
 `LongerWords` is a made-up language that shows what will not fit before a translation is paid for:
 English with accents and a third longer. No build speaks it yet.
@@ -1157,7 +1166,7 @@ check:
   level's, a locked level's never (`AppScreen.Home.Plays`); and the
   owner's pack button `Form: A`, `Form: B` or `Campaign`; the fail survey offers
   every `self_blame` answer once, each with words of its own (`Copy.SurveyAnswers`, P12 item 8);
-- the words in every language (P15 item 8): each of the 515 texts keeps the text rules on each of
+- the words in every language (P15 item 8): each of the 516 texts keeps the text rules on each of
   its lines, and what is not translated is exactly the list the test holds, so that no new text
   stays English unnoticed; a language orders a sentence and counts in its own way, a text its
   table lacks or whose English has changed since reads English, and a German sharp s stands as two
