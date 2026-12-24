@@ -352,9 +352,18 @@ namespace CoveredLot.Client
             _speaker?.Paused(paused);
         }
 
-        /// <summary>The game lost or gained the focus, as under the notification shade: the play data's clock and the music stop or go on.</summary>
+        /// <summary>
+        /// The game lost or gained the focus, as under the notification shade: the play data's clock and the music stop or go
+        /// on. It gains it after the phone's settings too, whether they covered the game or stood beside it, so that is when
+        /// the screens take the phone's motion again.
+        /// </summary>
         private void OnApplicationFocus(bool focused)
         {
+            if (focused)
+            {
+                _screens?.FollowThePhone();
+            }
+
             _playData?.Focused(focused);
             _speaker?.Focused(focused);
         }
@@ -392,6 +401,8 @@ namespace CoveredLot.Client
         /// reading of the fail on screen once it is done (<see cref="DevFailReader"/>).</description></item>
         /// <item><description>Android's Back: the screens step back (<see cref="ScreenHost.Back"/>), or the game goes to
         /// the background.</description></item>
+        /// <item><description>The phone's motion: the screens reduce theirs where Android's animations are removed, until the
+        /// player chooses otherwise in the game (<see cref="PhoneMotion"/>).</description></item>
         /// </list>
         /// </summary>
         private sealed class DocumentScreens
@@ -427,9 +438,13 @@ namespace CoveredLot.Client
                 }
 
                 StallHooks.Connect(_host, playData.Clock);
+                FollowThePhone();
             }
 
             public void SoundThrough(ISpeaker speaker) => _host.SoundThrough(speaker);
+
+            /// <summary>Has the screens take the motion the phone is set to now.</summary>
+            public void FollowThePhone() => _host.FollowThePhone(PhoneMotion.Now());
 
             /// <summary>Puts back the device's cultures, which a development build's culture button may have changed, and lets go of the panel.</summary>
             public void End()

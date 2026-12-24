@@ -66,8 +66,10 @@ namespace CoveredLot.Client.Stage
     /// squash and dust of the landing, three of a kind jumping, flashing and bursting, the others springing over, a bump
     /// against a blocker, Insight's peek, to the win's replay and the fail's flash. The session is tapped at once, as the
     /// game always has; the stage then plays what the tap did, from the engine's events, and its sequences keep the
-    /// prototype's order and timing on the motion clock, and sounds each moment as it is seen (P15 item 3). It drives no
-    /// rules: what blocks a slide, which covers the ledger outlines and which bay a piece takes all come from Core.
+    /// prototype's order and timing on the motion clock, and sounds each moment as it is seen (P15 item 3). With reduced
+    /// motion a piece fades out and in at its bay instead of flying there, as the prototype has it, and nothing shakes,
+    /// nudges or goes past its place and back. It drives no rules: what blocks a slide, which covers the ledger outlines and
+    /// which bay a piece takes all come from Core.
     /// </summary>
     public sealed class LotScene : VisualElement
     {
@@ -1162,7 +1164,10 @@ namespace CoveredLot.Client.Stage
             ring.AddToClassList(StyleNames.Blocker);
             _marks.Add(ring);
             _blockRing = ring;
-            _clock.Run(220, (_, raw) => ring.style.scale = new Scale(Vector2.one * (1.18f - (0.18f * Curve.Back.At(raw)))), Curve.Linear);
+            if (!_clock.Reduced)
+            {
+                _clock.Run(220, (_, raw) => ring.style.scale = new Scale(Vector2.one * (1.18f - (0.18f * Curve.Back.At(raw)))), Curve.Linear);
+            }
         }
 
         private void Contact(Piece piece, SlideBlocker blocker)
@@ -1177,6 +1182,11 @@ namespace CoveredLot.Client.Stage
             _effects.Add(sparks);
             sparks.Sparks(at, d, 1f, 1f);
             _clock.Start(DropAfter(sparks, _clock.Run(240, (t, _) => sparks.Sparks(at, d, 1f + (0.4f * t), 1f - t), Curve.Linear)));
+            if (_clock.Reduced)
+            {
+                return;
+            }
+
             _clock.Run(
                 200,
                 (t, _) =>
@@ -1269,20 +1279,34 @@ namespace CoveredLot.Client.Stage
                 (t, raw) =>
                 {
                     figure.Opacity = Mathf.Min(1f, raw * 3f);
-                    figure.Lift = 22f * (1f - Curve.Back.At(raw));
+                    figure.Lift = _clock.Reduced ? 0f : 22f * (1f - Curve.Back.At(raw));
                     figure.Shape();
                 },
                 Curve.Linear);
         }
 
+        /// <summary>
+        /// Shows how a tapped piece is sent out, by the lane before it and a nudge of 5 units along it; with reduced motion the
+        /// piece stands still, and the lane shows as long.
+        /// </summary>
         private IEnumerator<Cue> Teach(Piece piece)
         {
+            const float nudgeOut = 110f;
+            const float nudgeBack = 170f;
             ShowLane(piece, armed: false);
             _events.Hinted();
-            yield return _clock.Run(110, (t, _) => SetOff(piece, 5f * t), Curve.Decelerate);
-            yield return _clock.Run(170, (t, _) => SetOff(piece, 5f * (1f - t)), Curve.Standard);
+            if (_clock.Reduced)
+            {
+                yield return _clock.Pause(nudgeOut + nudgeBack);
+            }
+            else
+            {
+                yield return _clock.Run(nudgeOut, (t, _) => SetOff(piece, 5f * t), Curve.Decelerate);
+                yield return _clock.Run(nudgeBack, (t, _) => SetOff(piece, 5f * (1f - t)), Curve.Standard);
+            }
+
             Press(piece, false);
-            yield return _clock.Wait(240);
+            yield return _clock.Pause(240);
             if (_drag is null)
             {
                 _lane.Hide();
@@ -1611,10 +1635,10 @@ namespace CoveredLot.Client.Stage
                 300,
                 (t, raw) =>
                 {
-                    float e = Curve.Back.At(raw);
+                    float e = _clock.Reduced ? raw : Curve.Back.At(raw);
                     token.X = fx + ((to.x - fx) * e);
                     token.Y = fy + ((to.y - fy) * e);
-                    token.Lift = 6f * Mathf.Sin(Mathf.PI * raw);
+                    token.Lift = _clock.Reduced ? 0f : 6f * Mathf.Sin(Mathf.PI * raw);
                     token.Shape();
                 },
                 Curve.Linear);
@@ -1713,7 +1737,7 @@ namespace CoveredLot.Client.Stage
                     (_, raw) =>
                     {
                         figure.Opacity = Mathf.Min(1f, raw * 3f);
-                        figure.Lift = 18f * (1f - Curve.Back.At(raw));
+                        figure.Lift = _clock.Reduced ? 0f : 18f * (1f - Curve.Back.At(raw));
                         figure.Shape();
                     },
                     Curve.Linear);
@@ -1750,7 +1774,7 @@ namespace CoveredLot.Client.Stage
             _auto = true;
             foreach (PieceId id in order)
             {
-                yield return _clock.Wait(gap);
+                yield return _clock.Pause(gap);
                 if (Find(id) is not { } piece || piece.Gone)
                 {
                     continue;
@@ -1905,9 +1929,13 @@ namespace CoveredLot.Client.Stage
             _clock.Start(DropAfter(ring, _clock.Run(440, (t, raw) => ring.Ring(at, 24f - (12f * Curve.Decelerate.At(raw)), 1f - raw), Curve.Linear)));
         }
 
+        /// <summary>Shakes the whole lot, less and less; with reduced motion it stands still.</summary>
         private void Shake(float amplitude, float milliseconds)
         {
-            _clock.Start(ShakeRoutine(amplitude, milliseconds));
+            if (!_clock.Reduced)
+            {
+                _clock.Start(ShakeRoutine(amplitude, milliseconds));
+            }
         }
 
         private IEnumerator<Cue> ShakeRoutine(float amplitude, float milliseconds)

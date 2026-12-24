@@ -10,6 +10,7 @@ using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Settings;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
@@ -21,6 +22,7 @@ using UnityEngine.TextCore.Text;
 using UnityEngine.UIElements;
 using UnityEngine.UIElements.TestFramework;
 using static CoveredLot.Tests.EditMode.DesignDriver;
+using Motion = CoveredLot.Core.Settings.Motion;
 
 namespace CoveredLot.Tests.EditMode
 {
@@ -200,6 +202,19 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>The place of a slip over this screen or page.</summary>
         protected static VisualElement SlipOver(VisualElement screen) => screen.Q(className: StyleNames.Slip) ?? throw new AssertionException("The screen has no slip.");
+
+        /// <summary>The home of an owner who has won nothing yet and has chosen this motion.</summary>
+        protected static Navigator OwnersHome(Motion motion) => new(
+            new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)).WithSettings(PlaySettings.Default.WithMotion(motion))), Catalogue, TestOwner);
+
+        /// <summary>The Example in play on a phone, for the same owner.</summary>
+        protected ScreenHost ShowTheExample(Motion motion)
+        {
+            Navigator navigator = OwnersHome(motion);
+            navigator.Open(0);
+
+            return ShowOnAPhone(navigator);
+        }
 
         protected ScreenHost ShowOnAPhone(Navigator navigator) => Show(navigator, PaperWindow.Phone);
 

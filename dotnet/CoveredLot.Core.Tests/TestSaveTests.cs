@@ -37,7 +37,7 @@ namespace CoveredLot.Core.Tests
 
             string text = TestSaveText.Write(save);
 
-            Assert.Equal("covered-lot-greybox-save 5\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\ngold 230\nfirst-game completed\nfree-spares 1\nstars 32013\nslide-by drag\nmotion-speed 100\nmotion full\nsound on\nmusic on\n", text);
+            Assert.Equal("covered-lot-greybox-save 5\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\ngold 230\nfirst-game completed\nfree-spares 1\nstars 32013\nslide-by drag\nmotion-speed 100\nmotion phone\nsound on\nmusic on\n", text);
             Assert.Equal(Option.Some(save), TestSaveText.Read(text));
         }
 
@@ -48,7 +48,7 @@ namespace CoveredLot.Core.Tests
         {
             TestSave save = TestSave.Start(new TestPlayer.Owner(form));
 
-            Assert.Equal("covered-lot-greybox-save 5\n" + lines + "\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\nstars 0\nslide-by drag\nmotion-speed 100\nmotion full\nsound on\nmusic on\n", TestSaveText.Write(save));
+            Assert.Equal("covered-lot-greybox-save 5\n" + lines + "\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\nstars 0\nslide-by drag\nmotion-speed 100\nmotion phone\nsound on\nmusic on\n", TestSaveText.Write(save));
             Assert.Equal(Option.Some(save), TestSaveText.Read(TestSaveText.Write(save)));
         }
 
@@ -74,6 +74,25 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new TestSave(new TestPlayer.Tester(Code), TestForms.PackOf(TestForm.B), new LevelNumber(12), new Gold(230), FirstGame.Completed, freeSpares: 1,
                 LevelStars.None.Won(new LevelNumber(1), StarRating.Three).Won(new LevelNumber(2), StarRating.Two),
                 new PlaySettings(SlideBy.Tap, Speed(70), Motion.Reduced, SoundSwitch.On, MusicSwitch.On)), kept);
+        }
+
+        [Fact]
+        public void A_save_of_format_4_with_full_motion_reads_with_no_choice_of_motion_as_it_was_written_for_everybody()
+        {
+            Assert.True(TestSaveText.Read("covered-lot-greybox-save 4\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\ngold 230\nfirst-game completed\nfree-spares 1\nstars 32\nslide-by tap\nmotion-speed 70\nmotion full\n").TryGet(out TestSave? kept));
+
+            Assert.Equal(PlaySettings.Default.WithSlideBy(SlideBy.Tap).WithSpeed(Speed(70)), kept!.Settings);
+        }
+
+        [Fact]
+        public void A_save_keeps_nothing_of_what_the_phone_is_set_to()
+        {
+            TestSave save = TestSave.Start(new TestPlayer.Tester(Code));
+
+            TestSave onAStillPhone = save.WithSettings(PlaySettings.Default.OnAPhoneSetTo(Motion.Reduced));
+
+            Assert.Equal(save, onAStillPhone);
+            Assert.Equal(Motion.Full, onAStillPhone.Settings.Motion);
         }
 
         [Fact]
@@ -104,7 +123,7 @@ namespace CoveredLot.Core.Tests
 
             string text = TestSaveText.Write(save);
 
-            Assert.Equal("covered-lot-greybox-save 5\ntester K7Q2MU\npack greybox-jam-1-b\nnext 2\ngold 30\nfirst-game completed\nfree-spares 0\nstars 2\nslide-by drag\nmotion-speed 100\nmotion full\nsound on\nmusic on\n", text);
+            Assert.Equal("covered-lot-greybox-save 5\ntester K7Q2MU\npack greybox-jam-1-b\nnext 2\ngold 30\nfirst-game completed\nfree-spares 0\nstars 2\nslide-by drag\nmotion-speed 100\nmotion phone\nsound on\nmusic on\n", text);
             Assert.Equal(Option.Some(save), TestSaveText.Read(text));
         }
 
@@ -230,6 +249,8 @@ namespace CoveredLot.Core.Tests
         [InlineData("covered-lot-greybox-save 4\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\ngold 230\nfirst-game completed\nfree-spares 1\nstars 3\nslide-by drag\nmotion-speed -50\nmotion full\n")]
         [InlineData("covered-lot-greybox-save 4\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\ngold 230\nfirst-game completed\nfree-spares 1\nstars 3\nslide-by drag\nmotion-speed 1.5\nmotion full\n")]
         [InlineData("covered-lot-greybox-save 4\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\ngold 230\nfirst-game completed\nfree-spares 1\nstars 3\nslide-by drag\nmotion-speed 100\nmotion slow\n")]
+        [InlineData("covered-lot-greybox-save 4\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\ngold 230\nfirst-game completed\nfree-spares 1\nstars 3\nslide-by drag\nmotion-speed 100\nmotion phone\n")]
+        [InlineData("covered-lot-greybox-save 5\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\ngold 230\nfirst-game completed\nfree-spares 1\nstars 3\nslide-by drag\nmotion-speed 100\nmotion Phone\nsound on\nmusic on\n")]
         [InlineData("covered-lot-greybox-save 4\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\ngold 230\nfirst-game completed\nfree-spares 1\nstars 3\nmotion-speed 100\nslide-by drag\nmotion full\n")]
         [InlineData("covered-lot-greybox-save 4\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\ngold 230\nfirst-game completed\nfree-spares 1\nstars 3\nslide-by drag\nmotion-speed 100\nmotion full\r\n")]
         [InlineData("covered-lot-greybox-save 4\ntester K7Q2MU\npack greybox-jam-1-b\nnext 12\ngold 230\nfirst-game completed\nfree-spares 1\nstars 3\nslide-by drag\nmotion-speed 100\nmotion full\nmotion full\n")]

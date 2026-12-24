@@ -13,7 +13,8 @@ namespace CoveredLot.Core.Tests
     /// The player's settings through the navigator (P12 item 11, Q169): a new player has the defaults, and their first
     /// save keeps them; a save's settings are the navigator's at launch; settings changed are kept in the save at once, the
     /// screen staying as it was, and go into every save after; a player who starts again from Level 1 of a new pack, and
-    /// the owner switching forms, keep theirs; a navigator made over a catalogue keeps them in memory.
+    /// the owner switching forms, keep theirs; a navigator made over a catalogue keeps them in memory. The motion the phone
+    /// is set to counts until the player chooses one, and goes into no save.
     /// </summary>
     public sealed class NavigatorSettingsTests
     {
@@ -115,6 +116,40 @@ namespace CoveredLot.Core.Tests
 
             Assert.False(keptBeforeTheCode);
             Assert.Equal(Changed, Assert.Single(saves.Written).Settings);
+        }
+
+        [Fact]
+        public void The_phone_s_motion_counts_until_the_player_chooses_one_and_goes_into_no_save()
+        {
+            var saves = new MemorySaves(TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(5)));
+            var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
+
+            navigator.PhoneIsSetTo(Motion.Reduced);
+            Motion asThePhone = navigator.Settings.Motion;
+            bool wrote = saves.Written.Count > 0;
+            navigator.ChangeSettings(navigator.Settings.WithSlideBy(SlideBy.Tap));
+            Motion stillAsThePhone = navigator.Settings.Motion;
+            navigator.ChangeSettings(navigator.Settings.WithMotion(Motion.Full));
+
+            Assert.Equal(Motion.Reduced, asThePhone);
+            Assert.False(wrote);
+            Assert.Equal(Motion.Reduced, stillAsThePhone);
+            Assert.Equal(Motion.Full, navigator.Settings.Motion);
+            Assert.Equal(PlaySettings.Default.WithSlideBy(SlideBy.Tap), saves.Written[0].Settings);
+            Assert.Equal(PlaySettings.Default.WithSlideBy(SlideBy.Tap).WithMotion(Motion.Full), saves.Written[1].Settings);
+        }
+
+        [Fact]
+        public void The_phone_s_motion_said_before_the_code_counts_for_the_new_player()
+        {
+            var saves = new MemorySaves();
+            var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
+
+            navigator.PhoneIsSetTo(Motion.Reduced);
+            navigator.EnterCode(FormBCode.Text);
+
+            Assert.Equal(Motion.Reduced, navigator.Settings.Motion);
+            Assert.Equal(PlaySettings.Default, Assert.Single(saves.Written).Settings);
         }
 
         [Fact]

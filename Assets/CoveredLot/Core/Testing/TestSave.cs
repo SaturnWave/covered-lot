@@ -55,7 +55,7 @@ namespace CoveredLot.Core.Testing
             FirstGame = firstGame;
             FreeSpares = freeSpares;
             Stars = stars;
-            Settings = settings;
+            Settings = settings.WithoutThePhone();
         }
 
         public TestPlayer Player { get; }
@@ -78,7 +78,7 @@ namespace CoveredLot.Core.Testing
         /// <summary>The stars of each level of <see cref="Pack"/> the player has won, the most of its wins: none at first.</summary>
         public LevelStars Stars { get; }
 
-        /// <summary>The player's settings (item 11): the defaults at first.</summary>
+        /// <summary>The player's settings (item 11): the defaults at first, and nothing of what their phone is set to.</summary>
         public PlaySettings Settings { get; }
 
         /// <summary>Whether <see cref="Next"/> counts the levels of the pack the game ships for the player's form.</summary>
@@ -133,9 +133,11 @@ namespace CoveredLot.Core.Testing
     /// K7Q2MU", or "owner A"), the pack ("pack greybox-jam-1-b"), "next 12", "gold 230", "first-game completed" (or
     /// "first-game in-progress"), "free-spares 1", the stars ("stars 32013": a digit for each level from Level 1 to the
     /// highest won, its stars, or 0 for a level not won, or "stars 0" when none is), and the settings: "slide-by drag"
-    /// (or "slide-by tap"), "motion-speed 100" (the percent), "motion full" (or "motion reduced"), "sound on" (or "sound
-    /// off") and "music on" (or "music off"). A save of format 4, kept before the game had sounds, has the first eleven
-    /// lines and reads with both on, as the closed test's first release wrote it; one of format 3, kept before item 11's
+    /// (or "slide-by tap"), "motion-speed 100" (the percent), "motion phone" (as the phone is set, or "motion full" or
+    /// "motion reduced" once the player has chosen), "sound on" (or "sound off") and "music on" (or "music off"). A save of
+    /// format 4, kept before the game had sounds, has the first eleven lines and reads with both on, as the closed test's
+    /// first release wrote it; its "motion full", which it wrote for a player who had never chosen too, reads as no choice,
+    /// and it knows no "motion phone"; one of format 3, kept before item 11's
     /// settings, has the first eight and reads with the default settings; one of format 2, kept before item 5's win
     /// screen, has the first seven and reads with no stars as well; one of format 1, kept before item 5, has only the
     /// first four and reads with no gold and no free spare had too, its first game over once its next level is past the
@@ -168,6 +170,7 @@ namespace CoveredLot.Core.Testing
         private const string InProgress = "in-progress";
         private const string Drag = "drag";
         private const string Tap = "tap";
+        private const string AsThePhone = "phone";
         private const string Full = "full";
         private const string Reduced = "reduced";
         private const string Off = "off";
@@ -203,7 +206,7 @@ namespace CoveredLot.Core.Testing
                 StarsKey, StarsWord(save.Stars), "\n",
                 SlideByKey, SlideByWord(save.Settings.SlideBy), "\n",
                 MotionSpeedKey, Number(save.Settings.Speed.Percent), "\n",
-                MotionKey, MotionWord(save.Settings.Motion), "\n",
+                MotionKey, MotionWord(save.Settings.ChosenMotion), "\n",
                 SoundKey, save.Settings.Sound == SoundSwitch.On ? On : Off, "\n",
                 MusicKey, save.Settings.Music == MusicSwitch.On ? On : Off, "\n");
 
@@ -333,12 +336,11 @@ namespace CoveredLot.Core.Testing
             if (!SlideByOf(parts[SettingsLine]).TryGet(out SlideBy slideBy)
                 || !CountOf(parts[SettingsLine + 1], MotionSpeedKey, MostPercentDigits).TryGet(out int percent)
                 || !MotionSpeed.FromPercent(percent).TryGet(out MotionSpeed speed)
-                || !MotionOf(parts[SettingsLine + 2]).TryGet(out Motion motion))
+                || !WithMotionOf(parts[SettingsLine + 2], format, PlaySettings.Default.WithSlideBy(slideBy).WithSpeed(speed)).TryGet(out PlaySettings? beforeSounds))
             {
                 return Option.None<PlaySettings>();
             }
 
-            PlaySettings beforeSounds = PlaySettings.Default.WithSlideBy(slideBy).WithSpeed(speed).WithMotion(motion);
             if (format == SaveFormat.Four)
             {
                 return Option.Some(beforeSounds);
@@ -367,18 +369,34 @@ namespace CoveredLot.Core.Testing
             _ => Option.None<SlideBy>(),
         };
 
-        private static string MotionWord(Motion motion) => motion switch
+        /// <summary>The motion the player chose, or that it is as their phone is set while they have chosen none.</summary>
+        private static string MotionWord(Option<Motion> chosen)
         {
-            Motion.Full => Full,
-            Motion.Reduced => Reduced,
-            _ => throw new ArgumentOutOfRangeException(nameof(motion), motion, "A save has no word for this motion."),
-        };
+            if (!chosen.TryGet(out Motion motion))
+            {
+                return AsThePhone;
+            }
 
-        private static Option<Motion> MotionOf(string line) => line switch
+            return motion switch
+            {
+                Motion.Full => Full,
+                Motion.Reduced => Reduced,
+                _ => throw new ArgumentOutOfRangeException(nameof(chosen), motion, "A save has no word for this motion."),
+            };
+        }
+
+        /// <summary>
+        /// The settings with the motion that the line of a save of this format says the player chose, if any; None for a line
+        /// no save of the format writes. Format 4 wrote full motion for a player who had never chosen too, so there it is no
+        /// choice.
+        /// </summary>
+        private static Option<PlaySettings> WithMotionOf(string line, SaveFormat format, PlaySettings settings) => (line, format) switch
         {
-            MotionKey + Full => Option.Some(Motion.Full),
-            MotionKey + Reduced => Option.Some(Motion.Reduced),
-            _ => Option.None<Motion>(),
+            (MotionKey + Reduced, _) => Option.Some(settings.WithMotion(Motion.Reduced)),
+            (MotionKey + Full, SaveFormat.Four) => Option.Some(settings),
+            (MotionKey + Full, _) => Option.Some(settings.WithMotion(Motion.Full)),
+            (MotionKey + AsThePhone, SaveFormat.Five) => Option.Some(settings),
+            _ => Option.None<PlaySettings>(),
         };
 
         /// <summary>The stars' digits: one for each level from Level 1 to the highest won, its stars or 0; "0" when none is.</summary>

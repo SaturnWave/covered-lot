@@ -163,7 +163,7 @@ namespace CoveredLot.Client.Drawing
         /// <summary>The motion speed (U18's setting): 1 as designed, 0.25 to 1.5.</summary>
         public float Speed { get; set; } = 1f;
 
-        /// <summary>Reduce motion (U18's setting): tweens last at most 120 ms, and the stage fades in place of flights.</summary>
+        /// <summary>Reduce motion (U18's setting): tweens last at most 120 ms, and what travels, grows or shakes otherwise fades or stands still.</summary>
         public bool Reduced { get; set; }
 
         /// <summary>Whether all it runs stands still where it is: until it may go on, stepping the clock changes nothing.</summary>
@@ -175,14 +175,14 @@ namespace CoveredLot.Client.Drawing
         /// <summary>Whether nothing plays out: no tween and no routine. A motion that repeats has no end to wait for, so it does not count.</summary>
         public bool IsIdle => _tweens.Count == 0 && _routines.Count == 0;
 
-        /// <summary>Takes the speed and the motion that the player has set.</summary>
+        /// <summary>Takes the speed and the motion of the player's settings.</summary>
         public void Follow(PlaySettings settings)
         {
             Speed = settings.Speed.Percent / 100f;
             FollowTheMotion(settings);
         }
 
-        /// <summary>Takes the motion that the player has set, and keeps its own speed.</summary>
+        /// <summary>Takes the motion of the player's settings, and keeps its own speed.</summary>
         public void FollowTheMotion(PlaySettings settings) => Reduced = settings.Motion == Motion.Reduced;
 
         /// <summary>Starts a tween of this many milliseconds (as designed, before the speed), stepped from the next frame.</summary>
@@ -192,8 +192,14 @@ namespace CoveredLot.Client.Drawing
             return RunFor(Mathf.Max(1f, length / Speed), step, curve);
         }
 
-        /// <summary>A wait of this many milliseconds: a tween that steps nothing.</summary>
+        /// <summary>A wait of this many milliseconds that belongs to a motion: a tween that steps nothing, and as short as one with reduced motion.</summary>
         public Tween Wait(float milliseconds) => Run(milliseconds, null, Curve.Linear);
+
+        /// <summary>
+        /// A pause of this many milliseconds (as designed, before the speed) in which the player looks at what stands still. It
+        /// is no motion, so reduced motion does not cut it short.
+        /// </summary>
+        public Tween Pause(float milliseconds) => RunFor(Mathf.Max(1f, milliseconds / Speed), null, Curve.Linear);
 
         /// <summary>A wait of this many milliseconds of the device's time, at any motion speed and with reduced motion too.</summary>
         public Tween WaitOnTheDevice(float milliseconds) => RunFor(milliseconds, null, Curve.Linear);

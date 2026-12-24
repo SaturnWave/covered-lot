@@ -14,6 +14,7 @@ using CoveredLot.Core.Stats;
 using PuzzleCore;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Motion = CoveredLot.Core.Settings.Motion;
 
 namespace CoveredLot.Client
 {
@@ -22,18 +23,18 @@ namespace CoveredLot.Client
     /// the navigator's screen names, changing screens as the prototype does: the new screen fades in over 260 ms and
     /// grows or shrinks into place over 420 ms while the old one fades out the other way (the code screen, then home or
     /// the list, then the Daily Lot's page, the duels' and the shop, then play and the pages behind those, then the
-    /// rules), taking no more touches from the moment it starts to leave. Rules shows the rules over the screens, and
-    /// Back brings the navigator's screen back as it was; while a level is in play the host tells both, as it tells the
-    /// coming and going of the cards over the lot (<see cref="PlayCovered"/>). With the play data (P12 item 8), the
-    /// consent screen covers the home screen and the level list until the player answers. The settings (P12 item 11),
-    /// which the home bar's and the level list's plates open, cover them until Back, and the host applies the player's
-    /// settings when it is made and after each change (<see cref="ApplySettings"/>); with the play data, Test data, which
-    /// the settings' plate opens (Q170), covers the settings until its Back (<see cref="PlayDataView"/>). It reads the
-    /// design's colours from the sheet once (the ink) and hands them to every drawn element, runs the motion clocks from
-    /// the panel's scheduler each frame, keeps every screen's column inside the display's safe area while their
-    /// backgrounds stay full-bleed, and in a development build shows the development line at the foot, with the debug
-    /// overlay above it while a level is in play (P12 item 10), but for the captures run's screens
-    /// (<see cref="ForCaptures"/>).
+    /// rules), taking no more touches from the moment it starts to leave; with reduced motion the two only fade. Rules
+    /// shows the rules over the screens, and Back brings the navigator's screen back as it was; while a level is in play
+    /// the host tells both, as it tells the coming and going of the cards over the lot (<see cref="PlayCovered"/>). With
+    /// the play data (P12 item 8), the consent screen covers the home screen and the level list until the player answers.
+    /// The settings (P12 item 11), which the home bar's and the level list's plates open, cover them until Back, and the
+    /// host applies the player's settings when it is made and after each change (<see cref="ApplySettings"/>); with the
+    /// play data, Test data, which the settings' plate opens (Q170), covers the settings until its Back
+    /// (<see cref="PlayDataView"/>). It reads the design's colours from the sheet once (the ink) and hands them to
+    /// every drawn element, runs the motion clocks from the panel's scheduler each frame, keeps every screen's column
+    /// inside the display's safe area while their backgrounds stay full-bleed, and in a development build shows the
+    /// development line at the foot, with the debug overlay above it while a level is in play (P12 item 10), but for
+    /// the captures run's screens (<see cref="ForCaptures"/>).
     /// </summary>
     public sealed class ScreenHost : VisualElement, IHearsPresses
     {
@@ -783,6 +784,22 @@ namespace CoveredLot.Client
             ApplySettings();
         }
 
+        /// <summary>
+        /// Takes the motion the phone is set to, which counts until the player chooses one (<see cref="PlaySettings.Motion"/>):
+        /// the motions follow it at once, and so does the settings' switch, should it show.
+        /// </summary>
+        internal void FollowThePhone(Motion motion)
+        {
+            if (motion == _navigator.Settings.PhoneMotion)
+            {
+                return;
+            }
+
+            _navigator.PhoneIsSetTo(motion);
+            ApplySettings();
+            Repaint();
+        }
+
         /// <summary>Steps every motion on by this many milliseconds at once, as frames would: the tests' way to let the screens settle.</summary>
         internal void Advance(float milliseconds)
         {
@@ -875,8 +892,8 @@ namespace CoveredLot.Client
         /// the play screen sends a piece out as they say, and the rules tell it so (Q211); the level's clock and the home
         /// screen's demo's run at their speed and reduce motion as they say, a clock taking the speed as a share of the
         /// design's (Core holds no floating point, so the settings keep it in percent); and the effects and the music go on
-        /// or off as they say. The screens' changes, the play screen's cards and the home screen's own two motions keep the
-        /// design's timing, but for the home's two standing still while the player reduces motion.
+        /// or off as they say. The screens' changes, the play screen's cards and toasts and the home screen's own two motions
+        /// keep the design's timing at any speed; with reduced motion the first only fade, and the home's two stand still.
         /// </summary>
         private void ApplySettings()
         {
@@ -885,7 +902,9 @@ namespace CoveredLot.Client
             _rules.Follow(settings);
             _sceneClock.Follow(settings);
             _attractClock.Follow(settings);
+            _uiClock.FollowTheMotion(settings);
             _homeClock.FollowTheMotion(settings);
+            _screenClock.FollowTheMotion(settings);
             _sounds.Follow(_navigator.Screen, settings);
         }
 
@@ -984,17 +1003,20 @@ namespace CoveredLot.Client
             }
         }
 
+        /// <summary>The new screen fades in as it grows or shrinks into place and the old one goes out the other way; with reduced motion they only fade.</summary>
         private IEnumerator<Cue> Fade(VisualElement next, VisualElement old, float into, float outOf)
         {
-            _screenClock.Run(FadeMs, (t, _) => { next.style.opacity = t; old.style.opacity = 1f - t; }, Curve.Linear);
-            yield return _screenClock.Run(
-                GrowMs,
-                (t, _) =>
-                {
-                    next.style.scale = new Scale(Vector2.one * (into + ((1f - into) * t)));
-                    old.style.scale = new Scale(Vector2.one * (1f + ((outOf - 1f) * t)));
-                },
-                Curve.Standard);
+            Cue fade = _screenClock.Run(FadeMs, (t, _) => { next.style.opacity = t; old.style.opacity = 1f - t; }, Curve.Linear);
+            yield return _screenClock.Reduced
+                ? fade
+                : _screenClock.Run(
+                    GrowMs,
+                    (t, _) =>
+                    {
+                        next.style.scale = new Scale(Vector2.one * (into + ((1f - into) * t)));
+                        old.style.scale = new Scale(Vector2.one * (1f + ((outOf - 1f) * t)));
+                    },
+                    Curve.Standard);
             old.style.display = DisplayStyle.None;
             _curtain.style.display = DisplayStyle.None;
             Settle(old);

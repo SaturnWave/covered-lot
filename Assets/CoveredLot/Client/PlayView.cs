@@ -27,23 +27,28 @@ namespace CoveredLot.Client
     /// colour, which outlines the tarps that could be it); the lot on its slab and, under it, the tags; the bays free, with
     /// Insight (the owner's) and Mark beside it on a covered level; and the exit dock. Toasts say what a move did; a fail
     /// dims the screen above the bays and drops the fail card; a win slides up the win card; a long press or Mark opens the
-    /// mark sheet. The lot itself, with every motion, is the <see cref="LotScene"/>. The session is tapped at once through
-    /// the navigator's session, as the game always has; the screen follows what the scene plays. Restart, Play again,
-    /// Retry, Next level and Home go through the navigator, after which the screen host repaints. Over a level the player
-    /// can still give up, in play or on its fail, Home, on the top bar or the fail card, first shows the leave card (P12
-    /// item 6): Give up, Back to the level, or Home (Levels when leaving goes to the level list), which leaves it as it
-    /// stands. Once the player chooses on a fail's card, Retry, an option or the leave card's Home, a player whose play
-    /// data is logged is asked whose fault the fail was, and the choice is made at the answer or at SKIP (P12 item 8,
-    /// Q98); Give up and the top bar's Restart ask nothing. Once it is time to teach a player Insight, the card that does
-    /// so comes over the lot (Q105), and a win's card has a ticket with the gold and the charge of Insight that the win
-    /// gave (Q229). A try at the Daily Lot (Q182) or in a duel (Q199) is played here too: its plate has the day, or says
-    /// that it is a duel's one try, and it has neither Insight nor a restart, as nothing helps the player in it. Home
-    /// asks on a paper slip before it leaves a try in play, and a try that has ended shows no card: the day's page, or
-    /// the duel's, says what came of it.
+    /// mark sheet; with reduced motion these only fade in and out in their places. The lot itself, with every motion, is the
+    /// <see cref="LotScene"/>. The session is tapped at once through the navigator's session, as the game always has;
+    /// the screen follows what the scene plays. Restart, Play again, Retry, Next level and Home go through the
+    /// navigator, after which the screen host repaints. Over a level the player can still give up, in play or on its
+    /// fail, Home, on the top bar or the fail card, first shows the leave card (P12 item 6): Give up, Back to the
+    /// level, or Home (Levels when leaving goes to the level list), which leaves it as it stands. Once the player
+    /// chooses on a fail's card, Retry, an option or the leave card's Home, a player whose play data is logged is asked
+    /// whose fault the fail was, and the choice is made at the answer or at SKIP (P12 item 8, Q98); Give up and the top
+    /// bar's Restart ask nothing. Once it is time to teach a player Insight, the card that does so comes over the lot
+    /// (Q105), and a win's card has a ticket with the gold and the charge of Insight that the win gave (Q229). A try at
+    /// the Daily Lot (Q182) or in a duel (Q199) is played here too: its plate has the day, or says that it is a duel's
+    /// one try, and it has neither Insight nor a restart, as nothing helps the player in it. Home asks on a paper slip
+    /// before it leaves a try in play, and a try that has ended shows no card: the day's page, or the duel's, says what
+    /// came of it.
     /// </summary>
     public sealed class PlayView : VisualElement, IStageEvents
     {
+        /// <summary>How long a toast shows, in milliseconds of the device's time.</summary>
         private const float ToastShows = 1500f;
+
+        /// <summary>How long the win's card and the mark sheet, which otherwise slide, fade in or out with reduced motion.</summary>
+        private const float FadeInPlaceMs = 120f;
 
         private const float LiftAndClearTogether = 1600f;
 
@@ -871,9 +876,9 @@ namespace CoveredLot.Client
                 float toY = isWon ? 0f : 5f;
                 float fromTurn = wasWon ? 0f : -18f;
                 float toTurn = isWon ? 0f : -18f;
-                _ui.Run(
+                MoveIntoPlace(
                     520,
-                    (t, _) =>
+                    t =>
                     {
                         star.style.translate = new Translate(0, fromY + ((toY - fromY) * t));
                         star.style.rotate = new Rotate(Angle.Degrees(fromTurn + ((toTurn - fromTurn) * t)));
@@ -1421,7 +1426,7 @@ namespace CoveredLot.Client
         {
             GameSession? ended = _session;
             ShowToast(why, ToastKind.Bad, Option.None<Swatch>());
-            yield return _ui.Wait(ToastShows);
+            yield return _ui.WaitOnTheDevice(ToastShows);
             if (_navigator.PlaysATry && _navigator.Screen.SessionInPlay.TryGet(out GameSession? inPlay) && inPlay == ended)
             {
                 LeaveTheTry();
@@ -1925,15 +1930,47 @@ namespace CoveredLot.Client
             DropIn(_failCard);
         }
 
+        /// <summary>
+        /// Moves something into its place, from elsewhere, smaller or turned: the step is given the share of its way it has
+        /// gone. With reduced motion it is there at once, and only what fades beside it plays.
+        /// </summary>
+        private void MoveIntoPlace(float milliseconds, Action<float> step, Curve curve)
+        {
+            if (_ui.Reduced)
+            {
+                step(1f);
+                return;
+            }
+
+            _ui.Run(milliseconds, (t, _) => step(t), curve);
+        }
+
+        /// <summary>
+        /// Slides a card up from under the screen's foot to its place, or back down there; with reduced motion it fades in, or
+        /// out, in its place.
+        /// </summary>
+        /// <param name="away">How far under its place it lies when it is away, in percent of its height.</param>
+        private Cue SlideOrFade(VisualElement card, bool comes, float away, float milliseconds, Curve curve)
+        {
+            card.style.opacity = _ui.Reduced && comes ? 0f : 1f;
+            if (_ui.Reduced)
+            {
+                card.style.translate = new Translate(0, 0);
+                return _ui.Run(FadeInPlaceMs, (t, _) => card.style.opacity = comes ? t : 1f - t, Curve.Linear);
+            }
+
+            return _ui.Run(milliseconds, (t, _) => card.style.translate = new Translate(0, Length.Percent(away * (comes ? 1f - t : t))), curve);
+        }
+
         /// <summary>A card drops in over the level: it fades in as it falls into place and grows to its size.</summary>
         private void DropIn(PlateButton card)
         {
             ShowIf(card, true);
             card.style.opacity = 0f;
             _ui.Run(200, (t, _) => card.style.opacity = t, Curve.Linear);
-            _ui.Run(
+            MoveIntoPlace(
                 480,
-                (t, _) =>
+                t =>
                 {
                     card.style.translate = new Translate(0, -28f * (1f - t));
                     card.style.scale = new Scale(Vector2.one * (0.9f + (0.1f * t)));
@@ -2006,26 +2043,27 @@ namespace CoveredLot.Client
             }
 
             ShowIf(_winCard, true);
-            _ui.Run(640, (t, _) => _winCard.style.translate = new Translate(0, Length.Percent(130f * (1f - t))), Curve.Bezier(0.2f, 1.2f, 0.35f, 1f));
+            SlideOrFade(_winCard, comes: true, away: 130f, 640, Curve.Bezier(0.2f, 1.2f, 0.35f, 1f));
             for (int index = 0; index < _winStars.Length; index++)
             {
                 _ui.Start(StarIn(_winStars[index], 380f + (index * 190f), index < won ? Option.Some((StarRating)(index + 1)) : Option.None<StarRating>()));
             }
         }
 
+        /// <summary>A star of the win's card comes at its turn, which keeps its time with reduced motion too: it fades in as it grows and turns into place.</summary>
         /// <param name="earned">Which star it is, if the player has won it: only those sound.</param>
         private IEnumerator<Cue> StarIn(StarFigure star, float delay, Option<StarRating> earned)
         {
-            yield return _ui.Wait(delay);
+            yield return _ui.WaitOnTheDevice(delay);
             if (earned.TryGet(out StarRating rating))
             {
                 _sounds.StarCame(rating);
             }
 
             _ui.Run(120, (t, _) => star.style.opacity = t, Curve.Linear);
-            yield return _ui.Run(
+            MoveIntoPlace(
                 560,
-                (t, _) =>
+                t =>
                 {
                     star.style.scale = new Scale(Vector2.one * (0.2f + (0.8f * t)));
                     star.style.rotate = new Rotate(Angle.Degrees(-60f * (1f - t)));
@@ -2041,14 +2079,12 @@ namespace CoveredLot.Client
         {
             ShowIf(sheet, true);
             ShowIf(_sheetShade, false);
-            float from = open ? 110f : 0f;
-            float to = open ? 0f : 110f;
-            _ui.Start(SlideRoutine(sheet, from, to, open));
+            _ui.Start(SlideRoutine(sheet, open));
         }
 
-        private IEnumerator<Cue> SlideRoutine(VisualElement sheet, float from, float to, bool open)
+        private IEnumerator<Cue> SlideRoutine(VisualElement sheet, bool open)
         {
-            yield return _ui.Run(420, (t, _) => sheet.style.translate = new Translate(0, Length.Percent(from + ((to - from) * t))), Curve.Bezier(0.2f, 1.15f, 0.35f, 1f));
+            yield return SlideOrFade(sheet, comes: open, away: 110f, 420, Curve.Bezier(0.2f, 1.15f, 0.35f, 1f));
             if (!open && !_sheetPiece.HasValue)
             {
                 if (sheet.layout.height > 0f)
@@ -2111,7 +2147,7 @@ namespace CoveredLot.Client
 
         private IEnumerator<Cue> HideToastAfter(int show)
         {
-            yield return _ui.Wait(ToastShows);
+            yield return _ui.WaitOnTheDevice(ToastShows);
             if (show == _toastShow)
             {
                 _toast.Hide(at: true);

@@ -9,7 +9,8 @@ namespace CoveredLot.Tests.EditMode
     /// The clock's motions that repeat (<see cref="MotionClock.Repeat"/>), as the outline round the covers that Insight can
     /// lift: each plays over and over, at the clock's speed, until it is stopped, and the clock counts as idle all the while,
     /// as such a motion has no end to wait for. With reduced motion it rests at its start, where a tween would be cut to 120
-    /// ms, and goes on from there once motion is full again.
+    /// ms, and goes on from there once motion is full again. And its pauses (<see cref="MotionClock.Pause"/>), which reduced
+    /// motion leaves as long as they are.
     /// </summary>
     [HostileCulture]
     public sealed class MotionClockTests
@@ -54,6 +55,21 @@ namespace CoveredLot.Tests.EditMode
             Step(clock, Period / 4f, times: 3);
 
             Assert.That(shares, Is.EqualTo(new[] { 0.125f, 0.25f, 0.375f }).Within(0.001f), "the shares of its time at half the speed");
+        }
+
+        [TestCase(1f, 640f)]
+        [TestCase(0.5f, 1280f)]
+        public void A_pause_goes_by_the_speed_and_reduced_motion_does_not_cut_it_short(float speed, float lasts)
+        {
+            var clock = new MotionClock { Speed = speed, Reduced = true };
+            clock.Pause(640f);
+
+            Step(clock, lasts - 10f, times: 1);
+            bool isOverBefore = clock.IsIdle;
+            Step(clock, 10f, times: 1);
+
+            Assert.That(isOverBefore, Is.False, "whether it is over 10 ms before its time");
+            Assert.That(clock.IsIdle, Is.True, "whether it is over at its time");
         }
 
         [Test]

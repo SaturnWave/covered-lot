@@ -646,6 +646,13 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
+        /// Takes the motion the phone is set to (Android's Remove animations), which the game says when it starts and each time
+        /// it comes back to the front: the player's motion until they choose one (<see cref="PlaySettings.Motion"/>). Nothing
+        /// is written, as it is the phone's.
+        /// </summary>
+        public void PhoneIsSetTo(Motion motion) => _settings = _settings.OnAPhoneSetTo(motion);
+
+        /// <summary>
         /// The owner's switch between the forms: the other form's level list shows, and the save keeps that form. When the
         /// other form's catalogue does not load, the problem screen shows and the save keeps the form before, so the next
         /// launch opens the form that loaded. For a tester, or a navigator made over a catalogue, it changes nothing.
@@ -944,7 +951,7 @@ namespace CoveredLot.Core.Navigation
             _firstGame = save.FirstGame;
             _freeSpares = save.FreeSpares;
             _stars = save.Stars;
-            _settings = save.Settings;
+            _settings = save.Settings.OnAPhoneSetTo(_settings.PhoneMotion);
         }
 
         /// <summary>

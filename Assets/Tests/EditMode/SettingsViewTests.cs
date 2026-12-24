@@ -295,6 +295,31 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        public void On_a_phone_without_animations_REDUCE_MOTION_is_on_until_the_player_turns_it_off()
+        {
+            var saves = new MemorySaves(TestSave.Start(Owner));
+            ScreenHost host = Show(saves, BuildKind.Release);
+            Click(simulate, host, host.Home, StyleNames.HomeLevels);
+            ClickReading(simulate, host, ListOf(host), "SETTINGS");
+            int writtenBefore = saves.Written.Count;
+
+            host.FollowThePhone(Motion.Reduced);
+            List<string> pickedForThePhone = Picked(host);
+            (bool Scene, bool Attract) reducedForThePhone = (host.SceneClock.Reduced, host.AttractClock.Reduced);
+            int writtenForThePhone = saves.Written.Count - writtenBefore;
+            ClickReading(simulate, host, SettingRow(host, "REDUCE MOTION"), "OFF");
+            host.FollowThePhone(Motion.Full);
+            host.FollowThePhone(Motion.Reduced);
+
+            Assert.That(pickedForThePhone, Is.EqualTo(new[] { "ON", "ON", "DRAG", "ON" }), "the choices shown picked before the player has chosen");
+            Assert.That(reducedForThePhone, Is.EqualTo((true, true)), "whether the level's clock and the demo's reduced motion then");
+            Assert.That(writtenForThePhone, Is.EqualTo(0), "the saves written for the phone's setting");
+            Assert.That(Picked(host), Is.EqualTo(new[] { "ON", "ON", "DRAG", "OFF" }), "the choices shown picked once the player has chosen OFF, whatever the phone is set to");
+            Assert.That((host.SceneClock.Reduced, host.AttractClock.Reduced), Is.EqualTo((false, false)), "whether the clocks reduce motion then");
+            Assert.That(saves.Written.Last().Settings, Is.EqualTo(PlaySettings.Default.WithMotion(Motion.Full)), "the settings the save keeps");
+        }
+
+        [Test]
         public void With_reduced_motion_the_home_s_LOT_plate_and_PLAY_stand_still_until_motion_is_full_again()
         {
             ScreenHost host = Show(new MemorySaves(TesterAtLevel5), BuildKind.Release);

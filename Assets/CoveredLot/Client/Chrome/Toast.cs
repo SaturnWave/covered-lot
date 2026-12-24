@@ -21,7 +21,7 @@ namespace CoveredLot.Client.Chrome
     /// A toast over the lot (Covered Lot v2: the prototype's showToast and hideToast): a chamfered plate with a soft shadow,
     /// the colour's swatch when the toast is about a colour, or Insight's eye when it is about that (Q229), and one line. It
     /// pops in over 360 ms, rising 10 units, grown from 70% past 107% and back, and goes in 220 ms, rising 8 units and
-    /// shrinking to 94%.
+    /// shrinking to 94%; with reduced motion it only fades in and out in its place.
     /// </summary>
     public sealed class Toast : VisualElement
     {
@@ -120,6 +120,7 @@ namespace CoveredLot.Client.Chrome
 
         private IEnumerator<Cue> Pop(int show)
         {
+            bool moves = !_clock.Reduced;
             yield return _clock.Run(
                 360,
                 (t, _) =>
@@ -131,15 +132,17 @@ namespace CoveredLot.Client.Chrome
 
                     float first = Mathf.Clamp01(t / 0.6f);
                     float second = Mathf.Clamp01((t - 0.6f) / 0.4f);
+                    float grown = t < 0.6f ? 0.7f + (0.37f * first) : 1.07f - (0.07f * second);
                     style.opacity = first;
-                    style.translate = new Translate(0, 10f * (1f - first));
-                    style.scale = new Scale(Vector2.one * (t < 0.6f ? 0.7f + (0.37f * first) : 1.07f - (0.07f * second)));
+                    style.translate = new Translate(0, moves ? 10f * (1f - first) : 0f);
+                    style.scale = new Scale(Vector2.one * (moves ? grown : 1f));
                 },
                 ShowCurve);
         }
 
         private IEnumerator<Cue> Go(int show)
         {
+            bool moves = !_clock.Reduced;
             yield return _clock.Run(
                 220,
                 (t, _) =>
@@ -150,8 +153,11 @@ namespace CoveredLot.Client.Chrome
                     }
 
                     style.opacity = 1f - t;
-                    style.translate = new Translate(0, -8f * t);
-                    style.scale = new Scale(Vector2.one * (1f - (0.06f * t)));
+                    if (moves)
+                    {
+                        style.translate = new Translate(0, -8f * t);
+                        style.scale = new Scale(Vector2.one * (1f - (0.06f * t)));
+                    }
                 },
                 HideCurve);
         }

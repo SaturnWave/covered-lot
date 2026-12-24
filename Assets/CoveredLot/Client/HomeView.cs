@@ -697,7 +697,8 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The prototype's attract: load, wait 1.3 s, play the par order a piece every 640 ms, wait for the end (24 s at most),
-        /// wait 2.6 s, again. A run that a later one has replaced stops after its wait, as the prototype's checks its run.
+        /// wait 2.6 s, again. A run that a later one has replaced stops after its wait, as the prototype's checks its run. With
+        /// reduced motion it keeps this pace: only the pieces' own motions are shorter.
         /// </summary>
         private IEnumerator<Cue> Attract(int run)
         {
@@ -711,7 +712,7 @@ namespace CoveredLot.Client
             {
                 _attractSession = new GameSession(entry);
                 _scene.Load(_attractSession, lot, bays, LotStage.Home, intro: true);
-                yield return _clock.Wait(1300);
+                yield return _clock.Pause(1300);
                 if (run != _attractRun)
                 {
                     yield break;
@@ -721,11 +722,11 @@ namespace CoveredLot.Client
                 float waited = 0f;
                 while (!_scene.Finished && waited < 24000f && run == _attractRun)
                 {
-                    yield return _clock.Wait(100);
+                    yield return _clock.Pause(100);
                     waited += 100f;
                 }
 
-                yield return _clock.Wait(2600);
+                yield return _clock.Pause(2600);
             }
         }
 

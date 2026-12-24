@@ -22,7 +22,8 @@ namespace CoveredLot.Bot
     /// steps and reduces it, and each press must show at once: the settings tick the choice or show the speed, the save
     /// keeps it (Q169), and the play screen and both clocks take it. Back returns to the list, and the owner wins Level 1
     /// sending pieces out the other way. After the app starts again, the launch must have applied the saved settings, which
-    /// the settings then show; the owner puts back the ones the leg began with, press by press, and the save keeps them.
+    /// the settings then show; the owner puts back the ones the leg began with, press by press, and the save keeps them. On a
+    /// phone whose animations are removed the leg begins with reduced motion instead, as the owner has chosen none yet.
     /// </summary>
     internal static class SettingsLeg
     {
@@ -52,9 +53,9 @@ namespace CoveredLot.Bot
             }
 
             PlaySettings began = bot.Game.Navigator.Settings;
-            if (!began.Equals(PlaySettings.Default.WithSlideBy(began.SlideBy)))
+            if (!began.WithoutThePhone().Equals(PlaySettings.Default.WithSlideBy(began.SlideBy)))
             {
-                bot.Fail("settings", "the owner's new save holds " + Described(began) + ", not the sound and the music on, 100% and full motion");
+                bot.Fail("settings", "the owner's new save holds " + Described(began) + ", not the sound and the music on, 100% and no choice of motion");
                 yield break;
             }
 
@@ -96,6 +97,7 @@ namespace CoveredLot.Bot
             PlaySettings sameWay = music.WithSlideBy(began.SlideBy);
             PlaySettings oneFaster = sameWay.WithSpeed(sameWay.Speed.Faster());
             PlaySettings twoFaster = oneFaster.WithSpeed(oneFaster.Speed.Faster());
+            PlaySettings asBefore = twoFaster.WithMotion(began.Motion);
             yield return Presses(
                 bot,
                 (SoundRow, WordsOf(began.Sound), sound),
@@ -103,7 +105,7 @@ namespace CoveredLot.Bot
                 (SlideByRow, WordsOf(began.SlideBy), sameWay),
                 (SpeedRow, Faster, oneFaster),
                 (SpeedRow, Faster, twoFaster),
-                (MotionRow, WordsOf(began.Motion), began));
+                (MotionRow, WordsOf(asBefore.Motion), asBefore));
             yield return Close(bot);
         }
 
@@ -177,7 +179,7 @@ namespace CoveredLot.Bot
                 return;
             }
 
-            if (!save.Settings.Equals(expected))
+            if (!save.Settings.Equals(expected.WithoutThePhone()))
             {
                 bot.Fail("save", when + " the save keeps " + Described(save.Settings) + ", not " + Described(expected));
                 return;

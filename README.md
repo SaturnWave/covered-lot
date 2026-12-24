@@ -224,17 +224,19 @@ the next level (`next 12`), the player's gold (`gold 230`), the first game's sta
 (`stars 32013`: a digit for each level up to the highest won, 0 for one not won; `stars 0` when none
 is), and the player's settings (P12 item 11, Q169): how a piece is sent out (`slide-by drag` or
 `slide-by tap`), the motion speed in percent of the design's (`motion-speed 100`, 25 to 150 in steps
-of 5), reduce motion (`motion full` or `motion reduced`), the effects (`sound on` or `sound off`)
-and the music (`music on` or `music off`, P15 item 3), in UTF-8 without a byte-order mark, written
-beside the file and put in its place once it has reached the disk. A save of an earlier format still
-reads: format 4's, the first eleven lines, as the closed test's first release wrote it, with both
-on, format 3's with the default settings (Drag, 100 and full motion) too, format 2's with no stars
-either, and format 1's with no gold either, its first game over once a level was won.
-At each later launch the game opens the save's form at once: its home screen, at a tester's next
-level or the first level the owner has not won (Q179). A save of a pack the game no longer ships
-starts its player again from Level 1 of the shipped one, kept at once. A file that does not read as
-a save is logged as a warning and one that cannot be read as an error, and the game starts on the
-code screen; a save that cannot be written is logged as an error, and the game goes on without it.
+of 5), reduce motion (`motion phone`, as the phone is set, until the player chooses `motion full` or
+`motion reduced`), the effects (`sound on` or `sound off`) and the music (`music on` or `music off`,
+P15 item 3), in UTF-8 without a byte-order mark, written beside the file and put in its place once
+it has reached the disk. A save of an earlier format still reads: format 4's, the first eleven
+lines, as the closed test's first release wrote it, with both on and its `motion full`, which it
+wrote for everybody, as no choice, format 3's with the default settings (Drag, 100 and no choice of
+motion) too, format 2's with no stars either, and format 1's with no gold either, its first game
+over once a level was won. At each later launch the game opens the save's form at once: its home
+screen, at a tester's next level or the first level the owner has not won (Q179). A save of a pack
+the game no longer ships starts its player again from Level 1 of the shipped one, kept at once. A
+file that does not read as a save is logged as a warning and one that cannot be read as an error,
+and the game starts on the code screen; a save that cannot be written is logged as an error, and the
+game goes on without it.
 
 A development build, and Play mode in the editor, replays the engine's golden records once at start
 (EngineSmokeTest) and logs one line, `EngineSmokeTest: 3 of 3 golden records replay as the engine pins them`, or an error
@@ -554,22 +556,26 @@ scrolls, so that a display as short as a folding phone's inner screen reaches al
 stays in view; for a tester, the tag comes first, the code and the form; then SOUND and MUSIC, each
 OFF or ON (P15 item 3, below); SLIDE BY, DRAG or TAP, how a piece is sent out; MOTION SPEED, SLOWER
 and FASTER with the speed between them in percent of the design's, from 25 to 150 in steps of 5, a
-step faded where the speed can go no further; and REDUCE MOTION, OFF or ON, which keeps each motion
-to 120 ms and fades the stage in place of flights. A player who knows the Daily Lot has two more
-under them: DAILY STREAK (Q103), whose OFF leaves the Daily Lot's page the days solved and the best
-streak alone, and LEAGUE (Q190), once they have been told how it works. The Daily Lot's data and the
-league's keep these two, not the save. With the play data, TEST DATA follows them and opens Test
-data (above), whose Back returns to the settings. A picked choice is cream with a tick, the other
-dark. A press changes its setting at once, and the save keeps it (Q169); a new player starts with
-both sounds ON, DRAG, 100% and OFF, and starting over and switching forms keep the settings. As the
-prototype's settings reach its play and home stages, they set how the play screen sends a piece out
-and the speed and reduce motion of the level's clock and the home screen's demo's, from the launch
-on. The screens' changes, the play screen's cards and the home screen's own two motions, the LOT
-plate's nudge and PLAY's pulse, keep the design's timing; with REDUCE MOTION on, those two stand
-still, and so does the outline round the covers that Insight can lift, which otherwise pulses until
-the player has picked one. The play screen offers no way to the settings. The words are plain ones
-for the greybox (`SettingsCopy`), the speed in percent and its steps in words, as every string the
-game shows is printable ASCII; P15 settles them.
+step faded where the speed can go no further; and REDUCE MOTION, OFF or ON. With it on, each motion
+lasts at most 120 ms, pages, cards, toasts and the mark sheet fade where they stand, a piece fades
+out and in at its bay instead of flying there, and nothing shakes, nudges or goes past its place and
+back, while what the player looks at or reads stays as long as ever. Until the player picks one of
+the two it is as their phone is set, ON where Android's Remove animations is on (`PhoneMotion`),
+which the game asks as it starts and each time it gains the focus. A player who knows the Daily Lot
+has two more under them: DAILY STREAK (Q103), whose OFF leaves the Daily Lot's page the days solved
+and the best streak alone, and LEAGUE (Q190), once they have been told how it works. The Daily Lot's
+data and the league's keep these two, not the save. With the play data, TEST DATA follows them and
+opens Test data (above), whose Back returns to the settings. A picked choice is cream with a tick,
+the other dark. A press changes its setting at once, and the save keeps it (Q169); a new player
+starts with both sounds ON, DRAG, 100% and their phone's motion, and starting over and switching
+forms keep the settings. As the prototype's settings reach its play and home stages, they set how
+the play screen sends a piece out and the speed of the level's clock and the home screen's demo's,
+from the launch on. The screens' changes, the play screen's cards and toasts and the home screen's
+own two motions, the LOT plate's nudge and PLAY's pulse, keep the design's timing at any speed; with
+REDUCE MOTION on, those two stand still, and so does the outline round the covers that Insight can
+lift, which otherwise pulses until the player has picked one. The play screen offers no way to the
+settings. The words are plain ones for the greybox (`SettingsCopy`), the speed in percent and its
+steps in words, as every string the game shows is printable ASCII; P15 settles them.
 
 ### The sounds
 
@@ -1095,24 +1101,25 @@ check:
   first game over, one free spare, the stars 3, 2, none, 1 and 3 of Levels 1 to 5 and the default
   settings writes exactly the thirteen lines `covered-lot-greybox-save 5`, `tester K7Q2MU`, `pack
   greybox-jam-1-b`, `next 12`, `gold 230`, `first-game completed`, `free-spares 1`, `stars 32013`,
-  `slide-by drag`, `motion-speed 100`, `motion full`, `sound on` and `music on`, each ending with
+  `slide-by drag`, `motion-speed 100`, `motion phone`, `sound on` and `music on`, each ending with
   LF, and reads back the same, as other settings do in its last five lines (`slide-by tap`,
   `motion-speed 25`, `motion reduced`, `sound off` and `music on`, among them), as an owner's save
   does with `owner A` and `pack greybox-jam-1-a` or `owner B` and `pack greybox-jam-1-b`; a new save
   has Level 1 of the shipped pack of the player's form next; a save of another pack (`pack
   greybox-jam-0-b`, `next 40`) reads back with that pack and does not count the shipped pack's
-  levels, nor does one of form A's pack for a tester of form B; a save of format 4 keeps its
-  settings and reads with both sounds on, and the older formats as Play above says; 72 other texts
-  read as no save, among them the lines without the last LF, with more after it or with CRLF line
-  ends, a format's header over another format's lines, a code with a wrong check character or in
-  lower case, `owner C`, no pack line, a pack id in capitals, the pack line after the next one,
-  `next 0`, `next 012`, `next 12345`, `next -1` and an empty `next`, gold with a leading zero, eight
-  digits or a sign, three free spares, and a stars line with a 4, a last 0, `00`, no digits, a
-  letter, a space, a sign or a CR, and two stars lines; in formats 4 and 5 a slide of `swipe`, `Tap`
-  or none, a motion speed of `20`, `155`, `102`, `0100`, `1000`, `-50` or `1.5`, `motion slow`, the
-  settings' lines out of order, a CR, and a line more; and in format 5 `sound On`, `sound yes`,
-  `sound` with nothing after it, `music low`, and one of the two alone; and saves and players, their
-  settings among what they hold, are equal by what they hold;
+  levels, nor does one of form A's pack for a tester of form B; a save keeps nothing of what the
+  phone is set to; a save of format 4 keeps its settings and reads with both sounds on, its full
+  motion as no choice, and the older formats as Play above says; 74 other texts read as no save,
+  among them the lines without the last LF, with more after it or with CRLF line ends, a format's
+  header over another format's lines, a code with a wrong check character or in lower case, `owner
+  C`, no pack line, a pack id in capitals, the pack line after the next one, `next 0`, `next 012`,
+  `next 12345`, `next -1` and an empty `next`, gold with a leading zero, eight digits or a sign,
+  three free spares, and a stars line with a 4, a last 0, `00`, no digits, a letter, a space, a sign
+  or a CR, and two stars lines; in formats 4 and 5 a slide of `swipe`, `Tap` or none, a motion speed
+  of `20`, `155`, `102`, `0100`, `1000`, `-50` or `1.5`, `motion slow`, the settings' lines out of
+  order, a CR, and a line more; in format 4 `motion phone`; and in format 5 `motion Phone`, `sound
+  On`, `sound yes`, `sound` with nothing after it, `music low`, and one of the two alone; and saves
+  and players, their settings among what they hold, are equal by what they hold;
 - the sounds (`SoundFileTests`, `GameSoundsTests`, P15 item 3): the Sounds folder holds the 33
   effects Core names and the music, and nothing else; each effect is a mono recording that begins at
   once, stays clear of full scale and is over when its event is; the lighter a colour is on the
@@ -1245,28 +1252,30 @@ check:
   fail nothing can let go on waiting for that choice, facts that come in after the level was left
   changing nothing, a win paying its gold and ending the first game, and the Example paying nothing;
   the fail screen's facts as the whole analysis finds them, and the cause after the screen beside
-  the facts given (`FailFactsTests`); the save's format 4, eleven lines with the stars of each level
-  up to the highest won (`stars 32013`, `stars 2` for Level 1 won alone, or `stars 0` for none) and
-  the player's settings, read back the same, as many digits as a level number reaches and no more,
-  format 3 read with the default settings, format 2 with no stars and format 1's first game over
-  once a level was won, and `TestSave.At`, which only the tests call, keeping the stars while the
-  pack stays (`TestSaveTests`); the stars of the levels won, a win earning one to three, equal stars
-  hashing alike however many levels are won, and the first level not won, which the owner's home
-  plays (`LevelStarsTests`); through the navigator (`NavigatorStarsTests`): a win keeping its
+  the facts given (`FailFactsTests`); the save's format 5, thirteen lines with the stars of each
+  level up to the highest won (`stars 32013`, `stars 2` for Level 1 won alone, or `stars 0` for
+  none) and the player's settings, read back the same, as many digits as a level number reaches and
+  no more, format 3 read with the default settings, format 2 with no stars and format 1's first game
+  over once a level was won, and `TestSave.At`, which only the tests call, keeping the stars while
+  the pack stays (`TestSaveTests`); the stars of the levels won, a win earning one to three, equal
+  stars hashing alike however many levels are won, and the first level not won, which the owner's
+  home plays (`LevelStarsTests`); through the navigator (`NavigatorStarsTests`): a win keeping its
   level's stars in the save at once with its gold, the home screen's cells showing them after a
   relaunch too, a later win with fewer stars keeping the most, a win after a rewind earning the
   stars of the attempt's peak and their gold (Q123), the Example keeping none and the owner's other
   form starting with none; the player's settings (`PlaySettingsTests`, P12 item 11): Drag, 100
-  percent and full motion by default, a motion speed of 25 to 150 percent in steps of 5 and no
-  other, with its factor, Faster and Slower stepping by 5 and stopping at the ends, and settings
-  equal by what they hold; through the navigator (`NavigatorSettingsTests`): a new player's first
-  save keeping the defaults, a launch taking the save's settings and writing nothing, a change kept
-  in the save at once with the screen unchanged, later saves, starting over and switching forms
-  keeping it, a change on the code screen going into the first save, and a navigator over a
-  catalogue keeping it in memory; and the log (`PlayLogOfferTests`): `offer_shown` and
-  `offer_result` for each paid option with their prices in test gold, the screen counted in the game
-  session, `ad_rewarded` with its caps, `gold_change`, `session_end`'s gold added up from its batch,
-  `level_end`'s gold and spare, and `self_blame` with the survey's rate;
+  percent and no choice of motion by default, the motion as the phone is set until the player
+  chooses one, a motion speed of 25 to 150 percent in steps of 5 and no other, with its factor,
+  Faster and Slower stepping by 5 and stopping at the ends, and settings equal by what they hold;
+  through the navigator (`NavigatorSettingsTests`): a new player's first save keeping the defaults,
+  a launch taking the save's settings and writing nothing, a change kept in the save at once with
+  the screen unchanged, later saves, starting over and switching forms keeping it, a change on the
+  code screen going into the first save, the phone's motion counting until the player chooses and
+  going into no save, and a navigator over a catalogue keeping it in memory; and the log
+  (`PlayLogOfferTests`): `offer_shown` and `offer_result` for each paid option with their prices in
+  test gold, the screen counted in the game session, `ad_rewarded` with its caps, `gold_change`,
+  `session_end`'s gold added up from its batch, `level_end`'s gold and spare, and `self_blame` with
+  the survey's rate;
 - whose fault a fail was (P12 item 8), through the navigator (`NavigatorSurveyTests`): asked once
   the card of a level's fail has shown, of a player whose play is logged, never at the Example or
   before the card; the first answer kept, and told at the survey's rate, every fail in the greybox,
@@ -1487,7 +1496,17 @@ tests check:
   TEST DATA under them; on a display 360 x 373 units the settings scroll to their end, where TEST
   DATA takes a press, with Back in view; the play screen offers no way to the settings; and settings
   a script changes before a fresh install's code, as the bot does as a leg begins, reach the play
-  screen and the clocks at once, and the first save keeps them;
+  screen and the clocks at once, and the first save keeps them; on a phone without animations REDUCE
+  MOTION shows ON and the clocks follow, with nothing kept, until the player turns it off, whatever
+  the phone is set to then;
+- reduced motion (`ReducedMotionTests`), each time beside full motion, where the same thing travels:
+  a page only fades in and the one before it out, a toast shows as long as ever and fades where it
+  stands, the fail card, the win card and the mark sheet fade in their places, the stars of a win
+  come one after another at the design's pace, the star a level costs and its lot do not swing or
+  shake, the pieces of a level fade in where they stand, a tapped piece and a struck one stay in
+  their places, and the home's demo keeps its pace; and the clock (`MotionClockTests`): a motion
+  that repeats plays until it is stopped, without keeping the clock from being idle, and rests with
+  reduced motion, which cuts no pause short;
 - the sounds (`SoundScreensTests`), in the same kind of panel with a speaker that writes down what
   it is given: a covered piece sounds its slide armed, its tarp, its colour, its way out and its
   landing, and with reduced motion, when nothing slides or flaps, neither slide nor tarp; a won
@@ -1609,8 +1628,8 @@ tests check:
   tester code. Check it and try again.` and write no save, and an edit takes that line away;
   `K7Q2MUU`, a key pressed twice, shows `7Q2MUU` in the cells and START finds no code, and the first
   Backspace brings `K7Q2MU` back; and `k7q2-mu` and START write one save, `covered-lot-greybox-save
-  4`, `tester K7Q2MU`, `pack greybox-jam-1-b`, `next 1`, `gold 0`, `first-game in-progress`,
-  `free-spares 0`, `stars 0`, `slide-by drag`, `motion-speed 100`, `motion full`, `sound on` and
+  5`, `tester K7Q2MU`, `pack greybox-jam-1-b`, `next 1`, `gold 0`, `first-game in-progress`,
+  `free-spares 0`, `stars 0`, `slide-by drag`, `motion-speed 100`, `motion phone`, `sound on` and
   `music on`, and show the home screen, with `LEVELS` and `LEVEL 1 OF 91`, form B's 91 levels; the
   owner's code, typed in lower case, writes the same save for `owner A` and `pack greybox-jam-1-a`
   and shows their home screen at form A's Level 1, whose LEVELS plate shows the level list (Q179);

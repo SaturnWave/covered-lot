@@ -3,13 +3,11 @@ using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Client.Paper;
-using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Sounds;
-using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
@@ -283,17 +281,5 @@ namespace CoveredLot.Tests.EditMode
             host.Navigator.Screen is AppScreen.Playing playing
                 ? SoundFile.NoteOf(Palette.SwatchOf(playing.Session.Entry.Level.VehicleOf(new PieceId((byte)piece)).Colour)).Name
                 : throw new AssertionException("No level is in play.");
-
-        /// <summary>The home of an owner who has won nothing yet.</summary>
-        private static Navigator OwnersHome(Motion motion) => new(
-            new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)).WithSettings(PlaySettings.Default.WithMotion(motion))), Catalogue, TestOwner);
-
-        private ScreenHost ShowTheExample(Motion motion)
-        {
-            Navigator navigator = OwnersHome(motion);
-            navigator.Open(0);
-
-            return ShowOnAPhone(navigator);
-        }
     }
 }
