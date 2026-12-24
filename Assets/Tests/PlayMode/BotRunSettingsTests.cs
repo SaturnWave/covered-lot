@@ -26,7 +26,7 @@ namespace CoveredLot.Tests.PlayMode
             Assert.That(settings.Slide, Is.EqualTo(SlideBy.Drag));
             Assert.That(settings.From.Value, Is.EqualTo(1));
             Assert.That(settings.Form, Is.EqualTo(TestForm.B));
-            Assert.That(settings.Line(), Is.EqualTo("seed=1,bot=planner3,legs=first-launch+level-one+fails+survey+concede+offers+stars+settings+long-run,slide=drag,from=1,form=b"));
+            Assert.That(settings.Line(), Is.EqualTo("seed=1,bot=planner3,legs=first-launch+level-one+fails+survey+concede+offers+stars+settings+lives+long-run,slide=drag,from=1,form=b"));
         }
 
         [Test]

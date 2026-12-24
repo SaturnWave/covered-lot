@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
+using CoveredLot.Core;
+using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using PuzzleCore;
@@ -23,12 +25,13 @@ namespace CoveredLot.Bot
         /// <summary>The play screen's top bar holds four plates: Home, the level's plate, the rules' and Restart.</summary>
         private const int TopBarPlateCount = 4;
 
-        /// <summary>The play screen's cards, the one on top first: the ad over the fail card; the survey and the leave card over the lot.</summary>
+        /// <summary>The play screen's cards, the one on top first: the ad over the fail card; the survey, the leave card and Insight's over the lot.</summary>
         private static readonly (string ClassName, ShownScreen Screen)[] Cards =
         {
             (StyleNames.AdCard, ShownScreen.AdCard),
             (StyleNames.SurveyCard, ShownScreen.SurveyCard),
             (StyleNames.LeaveCard, ShownScreen.LeaveCard),
+            (StyleNames.InsightCard, ShownScreen.InsightCard),
             (StyleNames.FailCard, ShownScreen.FailCard),
             (StyleNames.WinCard, ShownScreen.WinCard),
         };
@@ -46,8 +49,11 @@ namespace CoveredLot.Bot
 
         public Navigator Navigator => Host.Navigator;
 
-        /// <summary>Whether every motion of the screens has played out.</summary>
-        public bool IsIdle => Host.IsIdle;
+        /// <summary>
+        /// Whether every motion of the screens has played out. The home's own motions never end and so do not count, but for
+        /// an ad for a life, which leaves nothing to press while it plays.
+        /// </summary>
+        public bool IsIdle => Host.IsIdle && !(Navigator.Screen is AppScreen.Home && AnAdPlaysOverTheHome);
 
         public IPanel Panel => Host.panel ?? throw new InvalidOperationException("The game's screens are in no panel.");
 
@@ -83,7 +89,7 @@ namespace CoveredLot.Bot
             return Navigator.Screen switch
             {
                 AppScreen.FirstLaunch => ShownScreen.FirstLaunch,
-                AppScreen.Home => ShownScreen.Home,
+                AppScreen.Home => CardOverTheHome(),
                 AppScreen.LevelList => ShownScreen.LevelList,
                 AppScreen.Problems => ShownScreen.Problems,
                 AppScreen.Playing => CardOverTheLot(),
@@ -192,6 +198,25 @@ namespace CoveredLot.Bot
         /// <summary>The home's PLAY, which opens the next level; None while the home does not show it, as once every level is played.</summary>
         public Option<PlateButton> HomesPlay() => OnePlate(Host.Home, StyleNames.PlayButton);
 
+        /// <summary>The home's cell of the level; None while its strip of cells does not lay it out.</summary>
+        public Option<PlateButton> HomesCell(LevelNumber level)
+        {
+            string number = Copy.LevelNumberText(level);
+            foreach (PlateButton cell in Elements.ShownWithClass(Host.Home, StyleNames.LevelCell).OfType<PlateButton>())
+            {
+                if (cell.Q<Label>(className: StyleNames.CellNumber)?.text == number)
+                {
+                    return Option.Some(cell);
+                }
+            }
+
+            return Option.None<PlateButton>();
+        }
+
+        /// <summary>The PLAY of the card of the lives, over the level it plays; None while the card does not show or no life is back.</summary>
+        public Option<PlateButton> LivesCardsPlay() =>
+            Host.Home.Q(className: StyleNames.LivesCard) is { } card ? OnePlate(card, StyleNames.PlayButton) : Option.None<PlateButton>();
+
         /// <summary>The level list's way back to the owner's home, left of its title (Q179); None while the list does not show it.</summary>
         public Option<PlateButton> ListsWayHome() => OnePlate(StyleNames.ListHome);
 
@@ -271,6 +296,18 @@ namespace CoveredLot.Bot
         {
             List<PlateButton> plates = Elements.ShownWithClass(within, className).OfType<PlateButton>().ToList();
             return plates.Count == 1 ? Option.Some(plates[0]) : Option.None<PlateButton>();
+        }
+
+        private bool AnAdPlaysOverTheHome => Elements.ShownWithClass(Host.Home, StyleNames.AdCard).Count > 0;
+
+        private ShownScreen CardOverTheHome()
+        {
+            if (AnAdPlaysOverTheHome)
+            {
+                return ShownScreen.AdCard;
+            }
+
+            return Elements.ShownWithClass(Host.Home, StyleNames.LivesCard).Count > 0 ? ShownScreen.LivesCard : ShownScreen.Home;
         }
 
         private ShownScreen CardOverTheLot()

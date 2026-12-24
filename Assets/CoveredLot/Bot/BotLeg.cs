@@ -38,6 +38,12 @@ namespace CoveredLot.Bot
         Settings,
 
         /// <summary>
+        /// The owner at Level 21 plays until no life is left, and goes on by the ad that gives one and by the time that
+        /// brings one back; on the way the game teaches them Insight, which lifts a cover (Q102, Q104, Q105).
+        /// </summary>
+        Lives,
+
+        /// <summary>
         /// A tester who sends play data plays their form's levels in turn, from Level 1 or the run's from= level to the
         /// form's last, each until the bot wins it; home and the save then keep every level played.
         /// </summary>
@@ -48,7 +54,7 @@ namespace CoveredLot.Bot
     internal static class BotLegs
     {
         /// <summary>Every leg, in the order a run that names none plays them.</summary>
-        public static IReadOnlyList<BotLeg> All { get; } = Array.AsReadOnly(new[] { BotLeg.FirstLaunch, BotLeg.LevelOne, BotLeg.Fails, BotLeg.Survey, BotLeg.Concede, BotLeg.Offers, BotLeg.Stars, BotLeg.Settings, BotLeg.LongRun });
+        public static IReadOnlyList<BotLeg> All { get; } = Array.AsReadOnly(new[] { BotLeg.FirstLaunch, BotLeg.LevelOne, BotLeg.Fails, BotLeg.Survey, BotLeg.Concede, BotLeg.Offers, BotLeg.Stars, BotLeg.Settings, BotLeg.Lives, BotLeg.LongRun });
 
         public static string NameOf(BotLeg leg) => leg switch
         {
@@ -60,6 +66,7 @@ namespace CoveredLot.Bot
             BotLeg.Offers => "offers",
             BotLeg.Stars => "stars",
             BotLeg.Settings => "settings",
+            BotLeg.Lives => "lives",
             BotLeg.LongRun => "long-run",
             _ => throw new ArgumentOutOfRangeException(nameof(leg), leg, "The bot has no leg of this kind."),
         };
@@ -75,6 +82,7 @@ namespace CoveredLot.Bot
             "offers" => Option.Some(BotLeg.Offers),
             "stars" => Option.Some(BotLeg.Stars),
             "settings" => Option.Some(BotLeg.Settings),
+            "lives" => Option.Some(BotLeg.Lives),
             "long-run" => Option.Some(BotLeg.LongRun),
             _ => Option.None<BotLeg>(),
         };

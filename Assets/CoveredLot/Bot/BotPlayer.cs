@@ -191,7 +191,12 @@ namespace CoveredLot.Bot
         }
 
         /// <summary>Waits until the screen shows, as the fail card waits for the fail's analysis; then the screens must be still.</summary>
-        public IEnumerator UntilShown(ShownScreen screen)
+        public IEnumerator UntilShown(ShownScreen screen) => UntilShown("the " + screen.ToString() + " screen", () => Game.Shown() == screen);
+
+        /// <summary>Waits until what is awaited shows, as a life that the time brings back; then the screens must be still.</summary>
+        /// <param name="awaited">What must come, for the report: "the card with a life".</param>
+        /// <param name="isShown">Whether it shows now, asked in each frame.</param>
+        public IEnumerator UntilShown(string awaited, Func<bool> isShown)
         {
             if (Stopped)
             {
@@ -199,13 +204,13 @@ namespace CoveredLot.Bot
             }
 
             float waited = 0f;
-            while (Game.Shown() != screen)
+            while (!isShown())
             {
                 yield return null;
                 waited += Time.unscaledDeltaTime;
                 if (waited > LongestWait)
                 {
-                    Fail("screen", "the " + screen.ToString() + " screen did not show within " + Number(LongestWait) + " seconds");
+                    Fail("screen", awaited + " did not show within " + Number(LongestWait) + " seconds");
                     yield break;
                 }
             }
@@ -438,6 +443,25 @@ namespace CoveredLot.Bot
 
             _finger.Up();
             yield return Frames(FramesPerTouch);
+            yield return UntilStill();
+        }
+
+        /// <summary>Taps the piece at its centre, as a player picks the cover that Insight lifts, and waits until the screens are still.</summary>
+        public IEnumerator TapThePiece(PieceId piece)
+        {
+            if (Stopped)
+            {
+                yield break;
+            }
+
+            LotScene scene = Game.Host.Play.Scene;
+            if (!(BoardCheck.FigureInTheLot(scene, piece) is { } figure))
+            {
+                Fail("press", "piece " + Number(piece.Value) + " is not in the lot to press");
+                yield break;
+            }
+
+            yield return Tap(figure, new PanelPoint(scene.LocalToWorld(new Vector2(figure.X, figure.Y))));
             yield return UntilStill();
         }
 

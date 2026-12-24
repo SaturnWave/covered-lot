@@ -783,6 +783,11 @@ its legs one after another, each from a save of its own in a folder of its own:
   among them, which shows each change at once while the save keeps it and the play screen and its
   clocks take it, wins Level 1 so, finds the settings applied after the app starts again, then puts
   them back;
+- `lives`: the owner at Level 21 with two lives fails until none is left and wins all the same; Level
+  22 then waits on the home's card, while the passed Level 21 plays from its cell. The ad gives a
+  life, Level 22's fail takes it, and the owner goes back to the level without one, is taught Insight
+  there and lifts a cover. Level 23 waits until the time has brought a life back, a few seconds after
+  the app starts again (Q102, Q104, Q105);
 - `long-run`: a tester who sends play data wins every level of the tester's form in turn, from the
   settings' `from=` level to the last, and home and the save then keep every level played.
 
@@ -790,8 +795,8 @@ Only `survey` and `long-run` send play data (Q4): every other leg plays a tester
 play data stay in the leg's folder, and the bot presses nothing that hands them to another app or
 opens a web page. The tester is K7Q2MU, of form B, unless the settings' `form=a` names form A's
 tester, 23456B. Levels 1 to 11 are the same in both forms, and from Level 12 the forms' boards
-differ (Q88's twins), so `offers` and `long-run` play boards of the form's own; `stars` and
-`settings` play the owner, on form A either way.
+differ (Q88's twins), so `offers` and `long-run` play boards of the form's own; `stars`, `settings`
+and `lives` play the owner, on form A either way.
 
 The run writes its report, `bot-report.txt`, in its folder: for each leg its player, the levels
 played and how each ended, the frames timed as levels open and at fails, each failed check with

@@ -8,7 +8,6 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using PuzzleCore;
-using PuzzleCore.Jam;
 using PuzzleCore.Play;
 using PuzzleMeta;
 using SharedClient.Analytics;
@@ -25,9 +24,6 @@ namespace CoveredLot.Bot
     {
         /// <summary>The bot's answer when the survey asks as it takes an offer: My mistake.</summary>
         public const SelfBlameAnswer AnswerAtAnOffer = SelfBlameAnswer.MyMistake;
-
-        /// <summary>The seconds the simulated ad counts down, as its card shows them, one a second.</summary>
-        private static readonly string[] AdCountdown = { "5", "4", "3", "2", "1" };
 
         /// <summary>RETRY: the level again from its start, in a new session.</summary>
         public static IEnumerator Retry(BotPlayer bot, SelfBlameAnswer answer)
@@ -192,39 +188,12 @@ namespace CoveredLot.Bot
             }
         }
 
-        /// <summary>Presses an offer's plate; an ad's countdown is read while it plays, and must count the ad's seconds down.</summary>
-        private static IEnumerator PressTheOffer(BotPlayer bot, OfferRowPicture row, PaidOption option)
-        {
-            if (!bot.Game.PlateReading(PlateWordsOf(row)).TryGet(out PlateButton? plate))
-            {
-                bot.Fail("press", "no one plate reads \"" + PlateWordsOf(row) + "\"; the plates shown read: " + string.Join(" | ", bot.Game.PlateWords()));
-                yield break;
-            }
+        /// <summary>Presses an offer's plate, and watches the ad where it is one.</summary>
+        private static IEnumerator PressTheOffer(BotPlayer bot, OfferRowPicture row, PaidOption option) =>
+            IsAd(option) ? AdWatch.Watch(bot, PlateWordsOf(row)) : bot.Press(PlateWordsOf(row));
 
-            yield return PressTheOffer(bot, plate, option);
-        }
-
-        private static IEnumerator PressTheOffer(BotPlayer bot, PlateButton plate, PaidOption option)
-        {
-            if (!IsAd(option))
-            {
-                yield return bot.PressAtItsCentre(plate);
-                yield break;
-            }
-
-            var counted = new List<string>();
-            yield return bot.PressWatching(plate, () =>
-            {
-                if (bot.Game.TextShown(StyleNames.AdCountdown).TryGet(out string? shown) && (counted.Count == 0 || counted[counted.Count - 1] != shown))
-                {
-                    counted.Add(shown);
-                }
-            });
-            if (!bot.Stopped && !counted.SequenceEqual(AdCountdown))
-            {
-                bot.Fail("ad", "the ad's card counted " + string.Join(" ", counted) + ", not " + string.Join(" ", AdCountdown));
-            }
-        }
+        private static IEnumerator PressTheOffer(BotPlayer bot, PlateButton plate, PaidOption option) =>
+            IsAd(option) ? AdWatch.Watch(bot, plate) : bot.PressAtItsCentre(plate);
 
         /// <summary>The gold after an option was taken: its price less for gold, the same for an ad; the save keeps it either way.</summary>
         private static void PaidFor(BotPlayer bot, PaidOption option, Gold before)

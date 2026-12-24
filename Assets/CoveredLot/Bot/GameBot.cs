@@ -84,6 +84,7 @@ namespace CoveredLot.Bot
             BotLeg.Offers => OffersLeg.Play(_bot, folder),
             BotLeg.Stars => StarsLeg.Play(_bot, folder),
             BotLeg.Settings => SettingsLeg.Play(_bot, folder),
+            BotLeg.Lives => LivesLeg.Play(_bot, folder),
             BotLeg.LongRun => LongRunLeg.Play(_bot, folder, Report.Settings.From),
             _ => throw new ArgumentOutOfRangeException(nameof(leg), leg, "The bot has no leg of this kind."),
         };

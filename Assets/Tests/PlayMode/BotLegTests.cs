@@ -95,6 +95,10 @@ namespace CoveredLot.Tests.PlayMode
 
         [UnityTest]
         [Timeout(LongestRunMs)]
+        public IEnumerator The_owner_plays_down_to_no_lives_and_goes_on_by_the_ad_and_by_the_time_with_insight_taught_on_the_way() => Passes("seed=1,legs=lives");
+
+        [UnityTest]
+        [Timeout(LongestRunMs)]
         public IEnumerator In_tap_mode_planner3_wins_level_one_with_taps() => Passes("seed=1,legs=level-one,slide=tap");
 
         [UnityTest]

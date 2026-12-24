@@ -12,7 +12,7 @@ using PuzzleCore;
 namespace CoveredLot.Bot
 {
     /// <summary>
-    /// What a tester's home screen shows, checked as a player reads it: the level it offers, with its line, "LEVEL 6 OF 91",
+    /// What the home screen shows, checked as a player reads it: the level it offers, with its line, "LEVEL 6 OF 91",
     /// and the navigator's next level behind it; or, once the form is played to its end, no level and the line "ALL 91
     /// PLAYED". Either is kept when the save holds it too and both hold after the app starts again.
     /// </summary>

@@ -3,6 +3,7 @@ using System.IO;
 using CoveredLot.Client;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Data;
+using CoveredLot.Core.Lives;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
@@ -45,26 +46,44 @@ namespace CoveredLot.Bot
         /// and a rewarded ad joins them.
         /// </summary>
         TesterAtLevelTwelve,
+
+        /// <summary>
+        /// The owner on form A at Level 21, Levels 1 to 20 won with three stars, so that their lives count (Q102), the first
+        /// game over and no gold; they hold <see cref="BotSaves.LivesAtLevelTwentyOne"/> lives, with the next a while away.
+        /// </summary>
+        OwnerAtLevelTwentyOne,
     }
 
-    /// <summary>The files a leg starts from, but for a fresh install's, which has none: the save and the play data's answer.</summary>
+    /// <summary>
+    /// The files a leg starts from, but for a fresh install's, which has none: the save, the play data's answer, and the
+    /// book of the player's lives, which a player who holds them all needs none of.
+    /// </summary>
     internal sealed class LegFiles
     {
         public LegFiles(TestSave save, PlayDataConsent answer)
+            : this(save, answer, LifeCounter.Most)
+        {
+        }
+
+        public LegFiles(TestSave save, PlayDataConsent answer, int lives)
         {
             Save = save;
             Answer = answer;
+            Lives = lives;
         }
 
         public TestSave Save { get; }
 
         public PlayDataConsent Answer { get; }
+
+        /// <summary>The lives the player holds.</summary>
+        public int Lives { get; }
     }
 
     /// <summary>
-    /// The files a leg starts from, written into the leg's own folder as the game writes them: the save (TestSaveText) and
-    /// the play data's answer (PlayDataConsentText). The folder must be new: the bot deletes no file, so it never touches
-    /// what another leg, the install or the editor's own play left.
+    /// The files a leg starts from, written into the leg's own folder as the game writes them: the save (TestSaveText), the
+    /// play data's answer (PlayDataConsentText) and the lives' book (<see cref="BotLives"/>). The folder must be new: the
+    /// bot deletes no file, so it never touches what another leg, the install or the editor's own play left.
     /// </summary>
     internal static class BotSaves
     {
@@ -76,6 +95,9 @@ namespace CoveredLot.Bot
 
         /// <summary>The gold of the tester at Level 12: enough for every spare and rewind the offers leg buys.</summary>
         public const int GoldAtLevelTwelve = 1000;
+
+        /// <summary>The lives of the owner at Level 21: two fails take them all.</summary>
+        public const int LivesAtLevelTwentyOne = 2;
 
         /// <summary>The moment the bot's answers carry: fixed, so a leg starts from the same files each run.</summary>
         private const long AnsweredAt = 1796000000;
@@ -107,6 +129,7 @@ namespace CoveredLot.Bot
             BotStart.TesterAtLevelFive => Files(TesterPast(tester, new LevelNumber(5), new Gold(0), freeSpares: 0), WithoutSending),
             BotStart.SendingTesterAtLevelFive => Files(TesterPast(tester, new LevelNumber(5), new Gold(0), freeSpares: 0), Sending),
             BotStart.TesterAtLevelTwelve => Files(TesterPast(tester, new LevelNumber(12), new Gold(GoldAtLevelTwelve), Onboarding.FreeSpares), WithoutSending),
+            BotStart.OwnerAtLevelTwentyOne => Option.Some(new LegFiles(OwnerPast(new LevelNumber(21)), WithoutSending, LivesAtLevelTwentyOne)),
             _ => throw new ArgumentOutOfRangeException(nameof(start), start, "The bot starts a leg in no other way."),
         };
 
@@ -139,6 +162,7 @@ namespace CoveredLot.Bot
             {
                 File.WriteAllText(Path.Combine(folder, FileTestSaves.FileName), TestSaveText.Write(written.Save));
                 File.WriteAllText(Path.Combine(folder, PlayDataKeeper.ConsentFileName), PlayDataConsentText.Write(written.Answer));
+                BotLives.Lose(folder, LifeCounter.Most - written.Lives);
             }
         }
 
@@ -172,6 +196,18 @@ namespace CoveredLot.Bot
             }
 
             return new TestSave(tester, TestForms.PackOf(tester.Form), next, gold, FirstGame.Completed, freeSpares, stars);
+        }
+
+        /// <summary>The owner's save on form A, every level before this one won with three stars, so their first game is over.</summary>
+        private static TestSave OwnerPast(LevelNumber next)
+        {
+            TestSave save = TestSave.Start(new TestPlayer.Owner(TestForm.A)).WithFirstGameOver();
+            for (int level = 1; level < next.Value; level++)
+            {
+                save = save.WithLevelWon(new LevelNumber(level), StarRating.Three);
+            }
+
+            return save;
         }
     }
 }
