@@ -7,6 +7,7 @@ using CoveredLot.Client.Paper;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Shop;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
@@ -19,9 +20,9 @@ namespace CoveredLot.Tests.EditMode
     /// Android's Back (Q200) on the screens printed on paper, as the screens take it (ScreenHost.Back). On every page of the
     /// Daily Lot, the league, the duels and the shop it does what the page's own way back does, over a slip what the slip's
     /// plate that changes nothing does, and over the choice of the player's sign what its DONE does with nothing picked. How
-    /// the league works, which has no way back of its own, is left without an answer and told another time. Over a try it
-    /// asks before it leaves, and Back again goes on with the try. Over the window of a development build's store it pays
-    /// nothing.
+    /// the league works, which has no way back of its own, is left without an answer and told another time, and the card of a
+    /// ground the Daily Lot has given leaves the player's lots as they are. Over a try it asks before it leaves, and Back
+    /// again goes on with the try. Over the window of a development build's store it pays nothing.
     /// </summary>
     [HostileCulture]
     public sealed class PaperBackTests : PaperScreensFixture
@@ -66,6 +67,20 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(onTheDaysPage, Is.True, "whether Back led to the day's page");
             Assert.That(badge, Is.EqualTo(new[] { "NEW" }), "the badge on the league's plate, which a player who has answered does not see");
             Assert.That(Shows(host, StyleNames.LeagueIntro), Is.True, "whether the plate tells it again");
+        }
+
+        [Test]
+        public void Back_on_the_card_of_a_new_ground_keeps_the_skin_in_use_and_leads_to_the_day_s_page()
+        {
+            ScreenHost host = ShowOnAPhone(At(PrizeSample.Month));
+            bool shown = Shows(host, StyleNames.PrizePage);
+
+            bool taken = StepBack(host);
+
+            Assert.That(shown, Is.True, "the premise: whether the card showed");
+            Assert.That(taken, Is.True, "whether the screens took Back");
+            Assert.That(host.Ink.Laid, Is.EqualTo(LotSkin.Concrete), "the skin the lots have");
+            Assert.That(Shows(host, StyleNames.Daily), Is.True, "whether the day's page shows");
         }
 
         [Test]

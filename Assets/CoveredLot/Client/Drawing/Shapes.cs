@@ -254,6 +254,24 @@ namespace CoveredLot.Client.Drawing
             painter.Fill();
         }
 
+        /// <summary>Fills circles as large as each other in one colour, all in one path; of no centres it draws nothing.</summary>
+        public static void FillCircles(Painter2D painter, IReadOnlyList<Vector2> centres, float radius, Color colour)
+        {
+            if (centres.Count == 0)
+            {
+                return;
+            }
+
+            painter.fillColor = colour;
+            painter.BeginPath();
+            foreach (Vector2 centre in centres)
+            {
+                Circle(painter, centre, radius);
+            }
+
+            painter.Fill();
+        }
+
         /// <summary>
         /// Fills a colour's mark at a size u around the centre (the prototype's markPath): red a disc, blue a bar, yellow a
         /// ring, green a diamond, pink a square, orange a plus.

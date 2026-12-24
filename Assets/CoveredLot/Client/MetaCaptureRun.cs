@@ -17,8 +17,9 @@ namespace CoveredLot.Client
     /// tickets' (<see cref="TicketCaptureRun"/>): the home of a player whose lives count, and the card over it while a level
     /// waits for one, as each of <see cref="LivesSamples"/> has them; and a covered level with the card that teaches Insight,
     /// with what INSIGHT answers while it can lift no cover, and with what its win gave, as each of
-    /// <see cref="InsightSamples"/> has it; and the player's stats, as each of <see cref="StatsSamples"/> has them, with the
-    /// settings that lead to them. A release build never runs it.
+    /// <see cref="InsightSamples"/> has it; the player's stats, as each of <see cref="StatsSamples"/> has them, with the
+    /// settings that lead to them; and the card of each ground the Daily Lot gives, as <see cref="PrizeSamples"/> has it. A
+    /// release build never runs it.
     /// </summary>
     public static class MetaCaptureRun
     {
@@ -38,6 +39,11 @@ namespace CoveredLot.Client
             (StatsSample.Player, "stats"), (StatsSample.NewPlayer, "stats-new"), (StatsSample.NoDaySolved, "stats-noday"),
         };
 
+        private static readonly (PrizeSample Sample, string Name)[] Prizes =
+        {
+            (PrizeSample.Week, "prize-week"), (PrizeSample.Month, "prize"), (PrizeSample.Hundred, "prize-hundred"), (PrizeSample.Year, "prize-year"),
+        };
+
         public static IEnumerator Run(UIDocument document, string folder) => InEachWindow(document, folder, (shot, window) => All(document, shot, folder, window));
 
         private static IEnumerator All(UIDocument document, Shooter shot, string folder, Window window)
@@ -45,6 +51,7 @@ namespace CoveredLot.Client
             yield return HomesWithLives(document, shot, folder, window);
             yield return LevelsWithInsight(document, shot, folder, window);
             yield return PagesOfStats(document, shot, folder, window);
+            yield return CardsOfPrizes(document, shot, folder, window);
         }
 
         private static IEnumerator HomesWithLives(UIDocument document, Shooter shot, string folder, Window window)
@@ -90,6 +97,17 @@ namespace CoveredLot.Client
 
                 PressAll(host.SettingsView, StyleNames.SettingsStats, 0);
                 yield return Settled(host);
+                yield return shot.Take(window.Name + "-" + name);
+            }
+        }
+
+        private static IEnumerator CardsOfPrizes(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            foreach ((PrizeSample sample, string name) in Prizes)
+            {
+                Navigator navigator = PlayerOver(DailySamples.Save, PrizeSamples.DesksOf(sample, new ResourcesLevelTexts()), folder);
+                navigator.ShowDaily();
+                yield return Settled(Host(document, navigator, window));
                 yield return shot.Take(window.Name + "-" + name);
             }
         }

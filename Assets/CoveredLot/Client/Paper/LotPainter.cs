@@ -151,7 +151,7 @@ namespace CoveredLot.Client.Paper
             Vector2 size = Outline(_piece, piece, cell);
             if (piece.Colour.TryGet(out Swatch swatch))
             {
-                const float toTheBack = (PicturedPiece.Length - 1) / 2f;
+                float toTheBack = (piece.Length - 1) / 2f;
                 DrawBody(context, middle, cell, _ink.SideOf(swatch), _ink.TopOf(swatch));
                 DrawMark(context.painter2D, middle - (piece.Forward * toTheBack * cell), cell, swatch);
             }

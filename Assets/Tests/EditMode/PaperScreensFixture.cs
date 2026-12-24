@@ -156,6 +156,15 @@ namespace CoveredLot.Tests.EditMode
             return navigator;
         }
 
+        /// <summary>The card of the sample's prize, which comes before the day's page.</summary>
+        protected static Navigator At(PrizeSample sample)
+        {
+            Navigator navigator = PlayerOver(DailySamples.Save, PrizeSamples.DesksOf(sample, new ResourcesLevelTexts()));
+            navigator.ShowDaily();
+
+            return navigator;
+        }
+
         /// <summary>The design's player in a shop that sells through this store, with nothing bought yet.</summary>
         protected static Navigator InTheShopOf(IAppStore store)
         {

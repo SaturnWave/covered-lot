@@ -28,6 +28,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(says, string.Join(", ", card.Head, card.Total + " " + string.Join(" ", card.TotalWords), card.Name, card.Gold, card.Theirs, card.Use, card.Keep));
             Assert.Equal((ground, card.Total), (card.Skin, DuelWords.Number(card.Days)));
+            Assert.Equal("DAYS SOLVED", card.TotalWordsInOneLine);
         }
 
         [Theory]

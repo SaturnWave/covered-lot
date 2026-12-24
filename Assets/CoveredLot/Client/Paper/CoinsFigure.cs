@@ -22,6 +22,18 @@ namespace CoveredLot.Client.Paper
 
         /// <param name="stacks">How many coins each stack has, the left one first.</param>
         public CoinsFigure(Ink ink, ReadOnlyArray<int> stacks)
+            : this(ink, stacks, Option.None<float>())
+        {
+        }
+
+        /// <param name="stacks">How many coins each stack has, the left one first.</param>
+        /// <param name="coin">How wide a coin is, whatever the sheet says.</param>
+        public CoinsFigure(Ink ink, ReadOnlyArray<int> stacks, float coin)
+            : this(ink, stacks, Option.Some(coin))
+        {
+        }
+
+        private CoinsFigure(Ink ink, ReadOnlyArray<int> stacks, Option<float> given)
         {
             _ink = ink;
             _painter = new CoinPainter(ink);
@@ -29,6 +41,12 @@ namespace CoveredLot.Client.Paper
             AddToClassList(StyleNames.Coins);
             pickingMode = PickingMode.Ignore;
             generateVisualContent += Draw;
+            if (given.TryGet(out float width))
+            {
+                SetCoin(width);
+                return;
+            }
+
             RegisterCallback<CustomStyleResolvedEvent>(resolved =>
             {
                 if (resolved.customStyle.TryGetValue(CoinProperty, out float coin))

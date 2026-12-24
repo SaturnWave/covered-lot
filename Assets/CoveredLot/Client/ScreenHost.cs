@@ -70,6 +70,7 @@ namespace CoveredLot.Client
         private readonly ShopView _shop;
         private readonly SkinView _skin;
         private readonly GroundView _ground;
+        private readonly PrizeView _prize;
 
         /// <summary>The pages printed on paper, which are all shaped and padded alike.</summary>
         private readonly PaperPage[] _papers;
@@ -245,11 +246,12 @@ namespace CoveredLot.Client
             _shop = new ShopView(navigator, _ink, Repaint);
             _skin = new SkinView(navigator, _ink, Repaint);
             _ground = new GroundView(navigator, _ink, Repaint);
+            _prize = new PrizeView(navigator, _ink, Repaint);
             _stats = new StatsView(_ink, HideStats);
             _papers = new PaperPage[]
             {
                 _daily, _league, _leagueIntro, _leagueClosed, _duels, _friendDuel, _codeToSend, _typingCode, _duelEnded, _ratingBoard,
-                _replay, _shop, _skin, _ground, _stats,
+                _replay, _shop, _skin, _ground, _prize, _stats,
             };
             _rules = new RulesView(_ink, HideRules);
             _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, ShowStats, showTestData, identity, privacyNotice, open);
@@ -352,6 +354,9 @@ namespace CoveredLot.Client
 
         /// <summary>The page of one of the Daily Lot's grounds in the shop (Q222).</summary>
         public GroundView Ground => _ground;
+
+        /// <summary>The card of a ground that the Daily Lot has just given the player (Q222).</summary>
+        public PrizeView Prize => _prize;
 
         /// <summary>The play data's screens, the consent screen and Test data; None without play data.</summary>
         public Option<PlayDataView> DataView => _dataView;
@@ -480,6 +485,9 @@ namespace CoveredLot.Client
                     break;
                 case AppScreen.GroundInShop ground when screenShown:
                     _ground.Show(ground);
+                    break;
+                case AppScreen.DailyPrize prize when screenShown:
+                    _prize.Show(prize);
                     break;
                 case AppScreen.PlayingDaily playing when screenShown:
                     _play.Show(playing.Play.Session);
@@ -904,6 +912,7 @@ namespace CoveredLot.Client
             AppScreen.Shop => _shop,
             AppScreen.SkinInShop => _skin,
             AppScreen.GroundInShop => _ground,
+            AppScreen.DailyPrize => _prize,
             AppScreen.PlayingDaily or AppScreen.PlayingDuel => _play,
             _ => throw new InvalidOperationException("The screen host has no view for this kind of app screen."),
         };
@@ -913,7 +922,7 @@ namespace CoveredLot.Client
             view == _firstLaunch ? 0
             : view == _home || view == _list || view == _problems ? 1
             : view == _daily || view == _duels || view == _shop ? 2
-            : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed || view == _skin || view == _ground ? 3
+            : view == _play || view == _league || view == _leagueIntro || view == _leagueClosed || view == _skin || view == _ground || view == _prize ? 3
             : view == _friendDuel || view == _codeToSend || view == _typingCode || view == _duelEnded || view == _ratingBoard ? 3
             : view == _stats ? 5
             : 4;

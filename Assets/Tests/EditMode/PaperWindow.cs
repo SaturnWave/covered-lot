@@ -52,6 +52,9 @@ namespace CoveredLot.Tests.EditMode
             new("tablet-4-3", 1067, 800, top: 24, bottom: 48, pixelsPerUnit: 1.92f, Fold.None),
         };
 
+        /// <summary>A usual phone held upright, 1080 x 2400 pixels, between a deep cut-out and the bar with three buttons: the least height a page has.</summary>
+        public static readonly PaperWindow PhoneBetweenBars = new("phone-between-bars", 360, 800, top: 51, bottom: 48, pixelsPerUnit: 3f, Fold.None);
+
         private readonly string _name;
         private readonly int _width;
         private readonly int _height;
@@ -73,6 +76,9 @@ namespace CoveredLot.Tests.EditMode
         public Vector2 Size => new(_width, _height);
 
         public float PixelsPerUnit { get; }
+
+        /// <summary>The form the game gives this window.</summary>
+        public WindowShape Shape => WindowShape.Of(new PanelSize(new HorizontalPanelUnits(_width), new VerticalPanelUnits(_height)));
 
         /// <summary>The same window on a display with so many pixels to a unit.</summary>
         public PaperWindow At(float pixelsPerUnit) => new(_name, _width, _height, _top, _bottom, pixelsPerUnit, _fold);

@@ -5406,7 +5406,8 @@ Label.cl-code-cell {
 }
 
 .cl-slip-plates > .cl-word-plate.cl-slip-other,
-.cl-lives-ways > .cl-word-plate.cl-slip-other {
+.cl-lives-ways > .cl-word-plate.cl-slip-other,
+.cl-prize-ends > .cl-word-plate.cl-slip-other {
     height: 61px;
     --cl-drop: rgba(0, 0, 0, 0.4);
     --cl-drop-y: 10;
@@ -15895,6 +15896,350 @@ Label.cl-code-cell {
     height: 22.2px;
     margin-top: 17px;
     font-size: 30px;
+}
+
+/* ---------------- A ground the Daily Lot has given (reward.css, Q229) ---------------- */
+
+/* The card is as large as the window and has no bar. What changes from one total of days to the next (the figure with its
+   words, the holes, the board) has its measures in Client/Prize; what is here follows from the window. */
+.cl-prize-page {
+}
+
+.cl-prize-place {
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-square .cl-prize-place {
+    --cl-least: 740;
+}
+
+.cl-paper-square.cl-fold-across .cl-prize-place {
+    --cl-least: 796;
+}
+
+.cl-paper-wide .cl-prize-place {
+    --cl-least: 1248;
+}
+
+.cl-prize-sheet {
+}
+
+/* Thirty holes in a row ask for more paper than a figure does. */
+.cl-prize-ticket {
+    width: 320px;
+    margin-top: 3px;
+    align-self: center;
+    flex-shrink: 0;
+    rotate: -1.4deg;
+}
+
+.cl-paper-split .cl-prize-timber > .cl-prize-ticket {
+    width: 344px;
+    margin-top: 1px;
+}
+
+.cl-paper-tall .cl-prize-ticket {
+    width: 368px;
+    rotate: -1.2deg;
+}
+
+.cl-paper-tall .cl-prize-timber > .cl-prize-ticket {
+    width: 436px;
+    margin-top: 6px;
+}
+
+.cl-paper-large .cl-prize-ticket {
+    width: auto;
+    margin: 8px 0 7px 0;
+    align-self: stretch;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+    rotate: 0deg;
+}
+
+.cl-prize-paper {
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-paper-large .cl-prize-paper {
+    flex-grow: 1;
+    flex-direction: row;
+}
+
+/* The half with the print ends over the plates, which lie on the ground under it. */
+.cl-prize-half {
+}
+
+.cl-paper-large .cl-prize-half {
+    margin-bottom: 153px;
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.cl-paper-wide .cl-prize-half {
+    width: 408px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-basis: auto;
+}
+
+.cl-prize-ground {
+}
+
+.cl-paper-large .cl-prize-ground {
+    flex-grow: 1;
+    flex-basis: 0;
+}
+
+.cl-prize-done {
+    padding: 16px 22px 13px 22px;
+    flex-shrink: 0;
+}
+
+.cl-paper-split .cl-prize-timber .cl-prize-done {
+    padding-top: 14px;
+}
+
+.cl-paper-tall .cl-prize-done {
+    padding-left: 26px;
+    padding-right: 26px;
+}
+
+.cl-paper-large .cl-prize-done {
+    padding: 30px 24px 28px 24px;
+}
+
+.cl-prize-head {
+    height: 13.87px;
+    flex-shrink: 0;
+    font-size: 19px;
+    letter-spacing: 2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    color: #ec3013;
+    -unity-text-outline-color: #ec3013;
+    -unity-font-definition: url("Fonts/Archivo-900-W125.asset");
+}
+
+.cl-paper-tall .cl-prize-head {
+    height: 16.06px;
+    font-size: 22px;
+}
+
+.cl-paper-square .cl-prize-head {
+    height: 35.4px;
+    margin-left: -3.15px;
+    font-size: 48.49px;
+}
+
+.cl-paper-square.cl-fold-across .cl-prize-head {
+    height: 38.48px;
+    margin-left: -3.43px;
+    font-size: 52.71px;
+}
+
+.cl-paper-wide .cl-prize-head {
+    height: 39.58px;
+    margin-left: -3.52px;
+    font-size: 54.22px;
+}
+
+.cl-prize-tally {
+    margin-top: 12px;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+.cl-prize-tally.cl-prize-tally-under {
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+.cl-paper-large .cl-prize-tally {
+    margin-top: 26px;
+}
+
+.cl-prize-figure {
+    flex-shrink: 0;
+    letter-spacing: -2px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W125-Tabular-Large.asset");
+}
+
+.cl-prize-words {
+    flex-shrink: 0;
+    justify-content: space-between;
+}
+
+.cl-prize-word {
+    flex-shrink: 0;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-prize-tally-under > .cl-prize-word {
+    margin-top: 12px;
+}
+
+.cl-paper-large .cl-prize-tally-under > .cl-prize-word {
+    margin-top: 24px;
+}
+
+/* The days' holes, and under them the paper that carries the ropes; without holes that is all of the stub. */
+.cl-prize-days {
+    padding: 12px 22px 34px 22px;
+    flex-shrink: 0;
+}
+
+.cl-paper-tall .cl-prize-days {
+    padding-left: 26px;
+    padding-right: 26px;
+}
+
+.cl-prize-marble .cl-prize-days,
+.cl-prize-brass .cl-prize-days {
+    padding-top: 0;
+}
+
+.cl-paper-tall .cl-prize-marble .cl-prize-days,
+.cl-paper-tall .cl-prize-brass .cl-prize-days {
+    padding-bottom: 38px;
+}
+
+.cl-paper-large .cl-prize-days {
+    padding: 27px 24px 27px 24px;
+    flex-grow: 1;
+}
+
+.cl-prize-holes {
+    flex-shrink: 0;
+}
+
+/* That the ground is the player's for good: over the plates, or on an open ticket at the foot of its print. */
+.cl-prize-theirs {
+    height: 18px;
+    margin-bottom: 13px;
+    flex-shrink: 0;
+    font-size: 18px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-700.asset");
+}
+
+.cl-paper-tall .cl-prize-theirs {
+    height: 20px;
+    font-size: 20px;
+}
+
+.cl-paper-large .cl-prize-theirs {
+    height: 32.86px;
+    margin-top: auto;
+    margin-bottom: 0;
+    font-size: 32.86px;
+    letter-spacing: -1px;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
+}
+
+.cl-paper-square.cl-fold-across .cl-prize-theirs {
+    height: 35.71px;
+    font-size: 35.71px;
+}
+
+.cl-paper-wide .cl-prize-theirs {
+    height: 36.73px;
+    font-size: 36.73px;
+}
+
+/* The middle between the eyelets from which the board hangs: in the foot of a phone's ticket, which turns the board with it,
+   and in the head of an open one's right half. */
+.cl-prize-hook {
+    position: absolute;
+    left: 50%;
+    bottom: 18px;
+    width: 0;
+    height: 0;
+}
+
+.cl-paper-tall .cl-prize-hook {
+    bottom: 20px;
+}
+
+.cl-paper-large .cl-prize-hook {
+    left: 75%;
+    top: 36px;
+    bottom: auto;
+    margin-left: 3px;
+}
+
+.cl-paper-wide .cl-prize-hook {
+    left: 50%;
+    top: 32px;
+    margin-left: 206px;
+}
+
+.cl-prize-hanging {
+    position: absolute;
+    top: 0;
+}
+
+.cl-prize-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* The name's letters are as deep as the board's own light: the lip of each ground, as over it at the head of this sheet. */
+.cl-prize-cobble .cl-hanging-raised {
+    color: #393633;
+    -unity-text-outline-color: #393633;
+}
+
+.cl-prize-timber .cl-hanging-raised {
+    color: #4a3829;
+    -unity-text-outline-color: #4a3829;
+}
+
+.cl-prize-marble .cl-hanging-raised {
+    color: #31443b;
+    -unity-text-outline-color: #31443b;
+}
+
+.cl-prize-brass .cl-hanging-raised {
+    color: #665329;
+    -unity-text-outline-color: #665329;
+}
+
+.cl-prize-ends {
+    margin-top: auto;
+    flex-shrink: 0;
+}
+
+.cl-paper-large .cl-prize-ends {
+    position: absolute;
+    left: 0;
+    right: 50%;
+    bottom: 0;
+    margin: 0 12px 0 0;
+}
+
+.cl-paper-wide .cl-prize-ends {
+    width: 392px;
+    right: auto;
+    margin-right: 0;
+}
+
+.cl-prize-ends > .cl-word-plate.cl-slip-other {
+    margin-top: 10px;
 }
 
 /* ---------------- The player's stats (stats.css, Q229) ---------------- */

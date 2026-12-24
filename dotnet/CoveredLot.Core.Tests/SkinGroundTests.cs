@@ -78,6 +78,22 @@ namespace CoveredLot.Core.Tests
                     standing + " stands out less on " + tone + " than on concrete.")));
         }
 
+        /// <summary>The letters of its name on the prize's board are cut out of the ground: their sides have the colour of the slab's under its edge.</summary>
+        [Theory]
+        [InlineData(LotSkin.Cobble)]
+        [InlineData(LotSkin.Timber)]
+        [InlineData(LotSkin.Marble)]
+        [InlineData(LotSkin.Brass)]
+        public void The_raised_name_of_a_ground_has_the_ground_s_own_side(LotSkin skin)
+        {
+            string lip = "#" + Colours[GroundOf(skin) + "-lip"];
+
+            Assert.Contains(
+                ".cl-prize-" + GroundOf(skin) + " .cl-hanging-raised {\n    color: " + lip + ";\n    -unity-text-outline-color: " + lip + ";\n}",
+                SheetText(),
+                StringComparison.Ordinal);
+        }
+
         [Fact]
         public void No_two_skins_have_the_same_ground()
         {
@@ -109,8 +125,10 @@ namespace CoveredLot.Core.Tests
 
         private static Dictionary<string, string> ColoursOfTheSheet()
         {
-            string root = Root.Match(File.ReadAllText(RepositoryLayout.FullPath(StyleSheet), Encoding.UTF8)).Groups[1].Value;
+            string root = Root.Match(SheetText()).Groups[1].Value;
             return Colour.Matches(root).ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value, StringComparer.Ordinal);
         }
+
+        private static string SheetText() => File.ReadAllText(RepositoryLayout.FullPath(StyleSheet), Encoding.UTF8);
     }
 }

@@ -441,7 +441,8 @@ namespace CoveredLot.Client.Paper
 
         /// <summary>
         /// The tear lines along each stub's top and down its left side, wherever another stub lies there or is to come, on this
-        /// stub's side of the edge. Where one was torn out its teeth stand in the line's place.
+        /// stub's side of the edge. Where one was torn out its teeth stand in the line's place, and under the last one beside it
+        /// a stub's left side is the paper's own.
         /// </summary>
         private void DrawTears(Painter2D painter, Rect paper)
         {
@@ -467,9 +468,23 @@ namespace CoveredLot.Client.Paper
                 if (!IsNear(stub.xMin, paper.xMin) && !TearAlongTheLeft(stub).IsTorn)
                 {
                     float x = stub.xMin + middle;
-                    DrawTear(painter, new Vector2(x, stub.yMin + _cut.TearInset), new Vector2(x, stub.yMax - _cut.TearInset));
+                    DrawTear(painter, new Vector2(x, stub.yMin + _cut.TearInset), new Vector2(x, EndOfTheTearDown(stub) - _cut.TearInset));
                 }
             }
+        }
+
+        /// <summary>How far down a stub's left side others lie beside it or are to come; all the way where none does.</summary>
+        private float EndOfTheTearDown(Rect stub)
+        {
+            float end = IsTornOut ? stub.yMin : EndBeside(_gap);
+            foreach (Rect other in _places)
+            {
+                end = Mathf.Max(end, EndBeside(other));
+            }
+
+            return end > stub.yMin ? Mathf.Min(end, stub.yMax) : stub.yMax;
+
+            float EndBeside(Rect other) => IsShown(other) && IsNear(other.xMax, stub.xMin) ? other.yMax : stub.yMin;
         }
 
         private static void DrawTear(Painter2D painter, Vector2 from, Vector2 to)

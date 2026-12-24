@@ -34,6 +34,9 @@ namespace CoveredLot.Core.Pictures
         /// <summary>"DAYS" over "SOLVED".</summary>
         public ReadOnlyArray<string> TotalWords { get; } = ReadOnlyArray.Of(Copy.DailyDaysSolvedTop, Copy.DailyDaysSolvedBottom);
 
+        /// <summary>"DAYS SOLVED"</summary>
+        public string TotalWordsInOneLine => Copy.InOneLine(TotalWords);
+
         public LotSkin Skin { get; }
 
         /// <summary>"TIMBER"</summary>

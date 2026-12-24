@@ -57,9 +57,8 @@ namespace CoveredLot.Client.Paper
         private const float SoftShadowDrop = 14f;
         private const float SoftShadowDeviation = 14f;
 
-        /// <summary>The print, in the letters' size: how high its capitals are, and where a line's print stands in its label.</summary>
+        /// <summary>How high the print's capitals are, in the letters' size.</summary>
         private const float CapitalHeight = 0.69f;
-        private const float Ascent = 0.878f;
 
         /// <summary>The room at each side of a place's print, the gap before its ending and the ending's size as a share of the figure's.</summary>
         private const float PrintInset = 18f;
@@ -192,28 +191,13 @@ namespace CoveredLot.Client.Paper
 
         private void AddLine(string text, float x, float baseline, float size, bool isUnder)
         {
-            Label line = LineOf(text, baseline, size);
+            Label line = HangingPrint.Line(text, At(0f, baseline).y, size * _unit);
             line.style.left = At(x, 0f).x;
             line.EnableInClassList(StyleNames.HangingRaised, isUnder);
             Add(line);
         }
 
-        private void AddMiddleLine(string text, float baseline, float size)
-        {
-            Label line = LineOf(text, baseline, size);
-            line.style.left = 0f;
-            line.style.right = 0f;
-            line.AddToClassList(StyleNames.HangingMiddle);
-            Add(line);
-        }
-
-        private Label LineOf(string text, float baseline, float size)
-        {
-            Label line = PaperText.Print(StyleNames.HangingPrint, text);
-            line.style.fontSize = size * _unit;
-            line.style.top = At(0f, baseline - (Ascent * size)).y;
-            return line;
-        }
+        private void AddMiddleLine(string text, float baseline, float size) => Add(HangingPrint.MiddleLine(text, At(0f, baseline).y, size * _unit));
 
         /// <summary>How wide the print's ink is and how far from its place it begins, in the letters' size, as the font file has them.</summary>
         private static (Glyphs Figure, Glyphs Ending) PrintOf(LeagueBand band) => band switch
@@ -232,7 +216,7 @@ namespace CoveredLot.Client.Paper
             }
 
             Painter2D painter = context.painter2D;
-            DrawPapersHole(painter);
+            PaperEyelet.Draw(painter, _ink, At(0f, -_cord), _unit);
             _rope.Draw(painter, BackStrand(), _ink.RopeLine, _ink.RopeBack, _ink.TarpSide);
             DrawShadow(context);
             DrawSide(context);
@@ -247,15 +231,6 @@ namespace CoveredLot.Client.Paper
             DrawHole(context);
             _rope.DrawShadow(painter, FrontStrand(new Vector2(5f, 5f)), _ink.Shadow22);
             _rope.Draw(painter, FrontStrand(Vector2.zero), _ink.RopeLine, _ink.Tarp, _ink.RopeBack);
-        }
-
-        /// <summary>The hole in the paper that the rope comes out of, with the ring round it.</summary>
-        private void DrawPapersHole(Painter2D painter)
-        {
-            Shapes.FillCircle(painter, At(0f, 1.6f - _cord), 19f * _unit, _ink.TarpSide);
-            Shapes.FillCircle(painter, At(0f, -_cord), 19f * _unit, _ink.HoleRing);
-            Shapes.FillCircle(painter, At(0f, -_cord), 12f * _unit, _ink.TarpSide);
-            Shapes.FillCircle(painter, At(0f, 2f - _cord), 11.4f * _unit, _ink.HoleDark);
         }
 
         /// <summary>The strand that runs behind the tag, over its upper edge.</summary>

@@ -150,7 +150,7 @@ namespace CoveredLot.Client.Shop
             }
 
             GroundInk ground = _yard.Ground;
-            FillCircles(context.painter2D, middles, radius, ground.Top);
+            Shapes.FillCircles(context.painter2D, middles, radius, ground.Top);
             if (_yard.Laid.TryGet(out LaidGround laid))
             {
                 GroundPattern pattern = GroundPatterns.Of(ground.Skin, laid.Place);
@@ -172,27 +172,10 @@ namespace CoveredLot.Client.Shop
         {
             const float half = SmallEdgeDepth / 2f;
             Vector2[] lower = Array.ConvertAll(solved, middle => middle + new Vector2(0f, half));
-            FillCircles(painter, solved, radius, _ink.PaperSide);
-            FillCircles(painter, lower, radius - half, _yard.Ground.Flat);
-            FillCircles(painter, lower, radius - half, _shadow);
-            FillCircles(painter, toCome, radius, _ink.DayToCome);
-        }
-
-        private static void FillCircles(Painter2D painter, Vector2[] middles, float radius, Color colour)
-        {
-            if (middles.Length == 0)
-            {
-                return;
-            }
-
-            painter.fillColor = colour;
-            painter.BeginPath();
-            foreach (Vector2 middle in middles)
-            {
-                Shapes.Circle(painter, middle, radius);
-            }
-
-            painter.Fill();
+            Shapes.FillCircles(painter, solved, radius, _ink.PaperSide);
+            Shapes.FillCircles(painter, lower, radius - half, _yard.Ground.Flat);
+            Shapes.FillCircles(painter, lower, radius - half, _shadow);
+            Shapes.FillCircles(painter, toCome, radius, _ink.DayToCome);
         }
 
         private PaperOnGround LiesOn(LaidGround laid)

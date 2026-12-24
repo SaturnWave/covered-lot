@@ -1332,6 +1332,43 @@ namespace CoveredLot.Core.Pictures
         public const string GroundStampPlace = "cl-ground-stamp-place";
         public const string GroundStamp = "cl-ground-stamp";
 
+        /// <summary>
+        /// The card of a ground that the Daily Lot has given: its page, the ticket's place there, and all that is printed for it,
+        /// which has the class of the ground too.
+        /// </summary>
+        public const string PrizePage = "cl-prize-page";
+        public const string PrizePlace = "cl-prize-place";
+        public const string PrizeSheet = "cl-prize-sheet";
+        public const string PrizeCobble = "cl-prize-cobble";
+        public const string PrizeTimber = "cl-prize-timber";
+        public const string PrizeMarble = "cl-prize-marble";
+        public const string PrizeBrass = "cl-prize-brass";
+
+        /// <summary>
+        /// Its ticket and the ticket's paper: the half with the print and the one the board hangs before; on the first, what was
+        /// done, the figure with its words beside it or under it, and the holes of the days.
+        /// </summary>
+        public const string PrizeTicket = "cl-prize-ticket";
+        public const string PrizePaper = "cl-prize-paper";
+        public const string PrizeHalf = "cl-prize-half";
+        public const string PrizeGround = "cl-prize-ground";
+        public const string PrizeDone = "cl-prize-done";
+        public const string PrizeHead = "cl-prize-head";
+        public const string PrizeTally = "cl-prize-tally";
+        public const string PrizeTallyUnder = "cl-prize-tally-under";
+        public const string PrizeFigure = "cl-prize-figure";
+        public const string PrizeWords = "cl-prize-words";
+        public const string PrizeWord = "cl-prize-word";
+        public const string PrizeDays = "cl-prize-days";
+        public const string PrizeHoles = "cl-prize-holes";
+
+        /// <summary>The point the board hangs from, the board with its ropes, a layer over all of it, and what stands at the card's foot.</summary>
+        public const string PrizeHook = "cl-prize-hook";
+        public const string PrizeHanging = "cl-prize-hanging";
+        public const string PrizeLayer = "cl-prize-layer";
+        public const string PrizeEnds = "cl-prize-ends";
+        public const string PrizeTheirs = "cl-prize-theirs";
+
         /// <summary>A screen on an inner screen held sideways, whose fold runs across the middle.</summary>
         public const string FoldAcross = "cl-fold-across";
 

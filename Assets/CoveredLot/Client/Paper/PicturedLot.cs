@@ -23,18 +23,19 @@ namespace CoveredLot.Client.Paper
         public int Down { get; }
     }
 
-    /// <summary>A piece of a pictured lot, two cells long: its first cell, which way it faces, and its colour, or a tarp over it.</summary>
+    /// <summary>A piece of a pictured lot: its first cell, which way it faces, its colour, or a tarp over it, and how many cells long it is.</summary>
     internal sealed class PicturedPiece
     {
-        /// <summary>The cells of a piece: each of a pictured lot's is a pair.</summary>
-        public const int Length = 2;
+        /// <summary>Most are a pair of cells; on a prize's board some are longer.</summary>
+        public const int UsualLength = 2;
 
-        internal PicturedPiece(int row, int column, Facing facing, Option<Swatch> colour)
+        internal PicturedPiece(int row, int column, Facing facing, Option<Swatch> colour, int length = UsualLength)
         {
             Row = row;
             Column = column;
             Facing = facing;
             Colour = colour;
+            Length = length;
         }
 
         public int Row { get; }
@@ -45,6 +46,8 @@ namespace CoveredLot.Client.Paper
 
         /// <summary>None for a piece still under a tarp of its own.</summary>
         public Option<Swatch> Colour { get; }
+
+        public int Length { get; }
 
         /// <summary>The cells it stands on.</summary>
         public LotCells Cells => Facing is Facing.North or Facing.South ? new LotCells(across: 1, down: Length) : new LotCells(across: Length, down: 1);
@@ -155,7 +158,7 @@ namespace CoveredLot.Client.Paper
         public static PicturedLot HalfEmptied(LotCells cells) => With(cells.Down > 3 ? HalfLeft : HalfLeftOnThreeRows, cells);
 
         /// <summary>A lot of this size with those of the pieces that stand on it.</summary>
-        private static PicturedLot With(IEnumerable<PicturedPiece> pieces, LotCells cells) =>
+        public static PicturedLot With(IEnumerable<PicturedPiece> pieces, LotCells cells) =>
             new(cells, pieces.Where(piece => piece.FitsIn(cells)).ToArray());
 
         private static PicturedPiece Piece(int row, int column, Facing facing, Swatch swatch) => new(row, column, facing, Option.Some(swatch));

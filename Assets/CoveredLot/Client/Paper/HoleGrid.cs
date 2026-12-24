@@ -76,6 +76,12 @@ namespace CoveredLot.Client.Paper
             }
         }
 
+        /// <summary>Rows that each reach from side to side, with holes of this width.</summary>
+        /// <param name="width">How wide a row is.</param>
+        /// <param name="step">From one row's holes to the next one's.</param>
+        public static HoleGrid Filling(float width, int count, int inARow, float hole, float step) =>
+            new(count, inARow, hole, between: ((width - hole) / (inARow - 1)) - hole, betweenRows: step - hole);
+
         /// <summary>The same rows, all of it larger or smaller by this much.</summary>
         public HoleGrid Scaled(float by) => new(Count, InARow, Hole * by, Between * by, BetweenRows * by);
 

@@ -307,7 +307,8 @@ asks.
 with no ad left and with a life back; and a covered level with the card that teaches Insight, with
 what INSIGHT answers while it can lift no cover, and with the ticket on its win's card. It makes the
 stats' too (`StatsSamples`): the design's player's, a new one's and one's who has solved no day yet,
-with the settings that lead to them.
+with the settings that lead to them; and the card of each ground that days at the Daily Lot give
+(`PrizeSamples`).
 
 That store, `TestStore`, takes no money. In a development build the shop sells through it: it has the
 design's prices, and where a phone's store would open its own window it shows a slip with BUY and
@@ -687,6 +688,27 @@ row stand 24 units apart where it runs between them, and held sideways a heading
 ticket's long tear line lies on it in the first case. On a square or a wide window the ticket lies
 open across the page, and where such a window is narrower than the one it was drawn for, the whole
 ticket is drawn smaller (`TicketPlace`).
+
+### The Daily Lot's grounds
+
+Days solved at the Daily Lot give four grounds for the lots, which are never sold: COBBLE at 7 days,
+TIMBER at 30, MARBLE at 100 and BRASS at 365, each with gold (Q103, Q222; `DailyReward`). The shop's
+skins are one flat tone; these have a pattern each, worked out for the lot's own cells, so that
+joints, boards and slabs keep in line with them (`Client/Grounds`). What stands on a pattern stands
+out as much as on concrete (`SkinGroundTests`), and under words a ground lies in its one flat tone.
+Working a pattern out takes a while, so the last few are kept (`GroundPatterns`).
+
+They stand on a shelf at the shop's foot once the Daily Lot is open to the player (`GroundShelf`). A
+press on one opens its page (`GroundView`), where a stub of the Daily Lot's ticket counts the days: a
+hole for each one solved, through which the ground shows, and a ring for each still to come
+(`GroundStub`, `DayHoles`). Once the ground is the player's, USE IT puts it in use.
+
+After the day that gives one comes its card, once, and then the day's page (`PrizeView`,
+`Client/Prize`): the Daily Lot's ticket with a hole for each of the days, and the ground hanging from
+it as a board, with its name, a small lot and its gold. USE IT lays the ground under the player's
+lots; the other plate, and Android's Back, leaves them as they are, and the ground waits in the
+shop. The card is kept until it is answered (`ShopBook.Prize`). Where a window leaves the board less
+room than it was drawn with, the board is smaller.
 
 ### Giving a level up
 
