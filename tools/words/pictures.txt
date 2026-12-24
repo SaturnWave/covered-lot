@@ -1,0 +1,122 @@
+# The pictures of the translators' workbooks (tools/words.sh): the page of the game as in notes.txt, and under it a line for
+# each picture, its file in the folder of the captures, a colon and what it shows.
+
+[Everywhere]
+meta-captures/cover-settings.png: The settings
+shop-captures/cover-shop.png: The shop
+duel-captures/cover-duel.png: The duels
+
+[Home]
+ticket-captures/cover-home-new.png: The home page when today's Daily Lot has not been played
+ticket-captures/cover-home-played.png: The home page after today's try
+meta-captures/cover-home-lives.png: The home page with lives, the league and the duels
+
+[In a level]
+captures/cover-example.png: The example lot
+captures/cover-level-76.png: A level with tarps, and what their tags say below the lot
+captures/10-hint-toast.png: A hint
+captures/11-bump.png: A piece that cannot leave
+captures/15-tarp-yank.png: A cover is lifted
+captures/31-mark-sheet-marked.png: Marking what a tarp could hide
+captures/34-insight-pick.png: Choosing a tarp for Insight
+ticket-captures/cover-play-daily.png: The Daily Lot in play
+ticket-captures/cover-play-leave.png: Leaving the day's try
+
+[The rules]
+captures/07-rules.png: The rules
+
+[New tags]
+meta-captures/cover-tag.png: A tag that names a colour
+meta-captures/cover-tag-ahead.png: A tag about the piece ahead
+meta-captures/cover-tag-differs.png: Its opposite
+meta-captures/cover-tag-touch.png: A tag about the pieces it touches
+meta-captures/cover-tag-touch-none.png: The same for none
+
+[A level won]
+captures/41-win-card.png: The card of a won level
+meta-captures/cover-insight-won.png: With gold and a charge of Insight
+
+[A level lost]
+meta-captures/cover-fail.png: The card of a lost level with its ways on
+meta-captures/cover-fail-free.png: The first time, when a way on is free
+meta-captures/cover-fail-poor.png: With too little gold
+meta-captures/cover-fail-rewind.png: Only the rewind can still win
+meta-captures/cover-fail-earned.png: After an ad
+captures/cover-example-fail-card.png: The card without a way on
+
+[Daily Lot]
+ticket-captures/cover-daily.png: The Daily Lot's page
+ticket-captures/cover-daily-first.png: On the first day
+ticket-captures/cover-daily-won.png: After a solved try
+ticket-captures/cover-daily-failed.png: After a failed try
+ticket-captures/cover-daily-totals.png: With the streak switched off
+ticket-captures/cover-daily-year.png: After a year
+ticket-captures/cover-daily-none.png: Without a connection
+ticket-captures/cover-daily-share.png: The picture that is shared
+meta-captures/cover-prize.png: A prize
+meta-captures/cover-prize-week.png: The prize of the first week
+
+[League]
+league-captures/cover-league.png: The week's group
+league-captures/cover-league-month.png: The month's group
+league-captures/cover-league-intro.png: Before the player has joined
+league-captures/cover-league-asking.png: While the table is on its way
+league-captures/cover-league-sign.png: Choosing a sign
+league-captures/cover-league-closed.png: A week that is over
+league-captures/cover-league-offline.png: Without a connection
+
+[Duels]
+duel-captures/cover-duel.png: The list of duels
+duel-captures/cover-duel-first.png: Before the first duel
+duel-captures/cover-duel-open.png: A duel that waits for the player's try
+duel-captures/cover-duel-full.png: With as many duels as there may be
+duel-captures/cover-friend-start.png: A duel with a friend
+duel-captures/cover-friend.png: The code for a friend
+duel-captures/cover-friend-enter.png: Typing a friend's code
+duel-captures/cover-friend-refused.png: A code that is not taken
+duel-captures/cover-play-duel.png: A duel in play
+duel-captures/cover-play-duel-leave.png: Leaving a duel's try
+duel-captures/cover-result.png: A duel that is won
+duel-captures/cover-result-lost.png: A duel that is lost
+duel-captures/cover-result-waiting.png: Waiting for the rival
+duel-captures/cover-result-lines.png: The six lines
+duel-captures/cover-result-said.png: Two lines that were said
+duel-captures/cover-result-block.png: Blocking a player
+duel-captures/cover-replay.png: A replay
+duel-captures/cover-board.png: The rating board
+
+[Lives]
+meta-captures/cover-home-nolives.png: No lives left
+meta-captures/cover-home-noad.png: No lives left, and no ad
+meta-captures/cover-home-lifeback.png: A life is back
+
+[Insight]
+meta-captures/cover-insight.png: The card that explains Insight
+meta-captures/cover-insight-used.png: Insight was used in this level already
+meta-captures/cover-insight-empty.png: No charge left
+
+[Stats]
+meta-captures/cover-stats.png: The stats
+meta-captures/cover-stats-new.png: Before the Daily Lot opens
+
+[Shop]
+shop-captures/cover-shop.png: The shop
+shop-captures/cover-shop-end.png: Its lower part
+shop-captures/cover-shop-asking.png: While the store is asked for its prices
+shop-captures/cover-shop-skin.png: A skin that costs more gold than there is
+shop-captures/cover-shop-skin-got.png: A skin that is owned
+shop-captures/cover-shop-ground.png: A ground from the Daily Lot
+shop-captures/cover-shop-pack-bought.png: After buying the starter pack
+shop-captures/cover-shop-paid-later.png: A purchase that is not paid yet
+shop-captures/cover-shop-offline.png: When the store does not answer
+
+[Settings]
+meta-captures/cover-settings.png: The settings
+meta-captures/cover-settings-foot.png: Their lower part
+league-captures/cover-settings-league.png: Further down, with the league's switch
+meta-captures/cover-settings-delete.png: The slip that asks about deleting
+meta-captures/cover-settings-deleted.png: After it
+meta-captures/cover-settings-offline.png: Without a connection
+
+[Credits]
+meta-captures/cover-credits.png: The credits

@@ -24,6 +24,8 @@
     <ProjectReference Include="..\CoveredLotCloud.Pool\CoveredLotCloud.Pool.csproj" />
     <!-- The search for a player by their code, for a deletion asked for on the website. -->
     <ProjectReference Include="..\CoveredLotCloud.Players\CoveredLotCloud.Players.csproj" />
+    <!-- The list of the game's texts for their translators, whose notes the tests hold to the texts. -->
+    <ProjectReference Include="..\CoveredLot.Words\CoveredLot.Words.csproj" />
     <!-- The tool that writes the campaign in parts for the engine sync. It compiles a few files of Core itself, so its types
          have an alias of their own here. -->
     <ProjectReference Include="..\CoveredLot.PackParts\CoveredLot.PackParts.csproj" Aliases="packparts" />

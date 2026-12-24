@@ -1,0 +1,485 @@
+# What each of the game's texts is for, for the people who translate it (README.md, "The languages").
+#
+# A heading in brackets names the page the texts below it stand on. Each line after it is a text's key in the code, a colon,
+# and its note. A text with forms for a count, a colour or a place has one note for all of them.
+
+[Everywhere]
+Back: On the plate that leads back to the page before.
+Cancel: On a plate: stops what the player has begun, and changes nothing.
+CancelCaption: The same under a round button, in capitals.
+Done: On a plate that closes a small tool once the player has finished with it.
+Home: On a plate that leads to the game's first page. A place, as in "home page", not the player's house.
+Levels: On a plate that leads to the list of the levels.
+LevelsNotLoaded: The one sentence on the page that shows when the game's own files are broken.
+DailyAsking: On a plate, or a stamp's line, while the game waits for an answer from the internet: please wait. Replaces the plate's word after a second.
+OneMomentLines: The same on a round rubber stamp, on two lines.
+NoConnection: The heading of a slip that shows when the phone has no internet connection.
+TryAgain: On the plate under it that asks the server once more.
+OkWord: On a plate that closes a message.
+NewBadge: A small red badge on something the player has not looked at yet. An adjective: a new day, a new result.
+SwitchOff: One of the two choices of a switch in the settings: sound, music, motion and others.
+SwitchOn: The other choice of the same switches.
+InPercent: {0} is a number. Only the percent sign and the space before it, if the language sets one.
+ThousandsInShort: {0} is a number of thousands of players, as in 12K for 12,000. The shortest way the language has; keep it to one or two letters.
+MillionsInShort: The same for millions, as in 3M.
+WeekdayAndDay: {0} is a weekday in its short form, such as THU, and {1} the day of the month, such as 17. In the order the language has them.
+
+[Home]
+Play: On the large plate that plays the next level. An order: play!
+LevelToPlay: Small, under the word on that plate. {0} is the number of the level it plays.
+CampaignHeading: The heading of the ticket with the player's way through the levels, beside the tickets of the Daily Lot and the duels.
+NextLevelKicker: Small, over the number of the next level.
+StarsKicker: Small, over the number of stars the player has won in all levels.
+LevelsHeading: Over the row of the levels' numbers.
+LevelOfAll: {0} is the number of the next level and {1} how many levels there are.
+AllLevelsPlayed: In place of the next level once all are won. {0} is how many there are.
+CampaignDone: The same as a sentence, where there is room. "An update" is a new version of the game.
+NextLevel: On a plate after a level is won.
+PlayAgain: On a plate: plays the level just won once more.
+ExampleEntry: The name of a small level on which the game shows how it is played.
+LevelEntry: A level's name. {0} is its number.
+DailyEntry: The name of the day's lot in small letters, as in a list. See DAILY LOT.
+DuelEntry: The name of a duel in small letters, as in a list.
+
+[In a level]
+PlateKicker: Small, over the number of the level the player is in.
+Restart: On a plate: starts the level again from the beginning.
+RulesButton: On a small plate that opens the rules.
+StillCoveredHeading: Before the letters of the colours that are still under tarps, with how many of each.
+StillCoveredCaption: The same in capitals, without the colon.
+TagsHeading: Before the list of the tags that hang on the tarps.
+BaysFree: How many bays are still empty. {0} is the number.
+MostBaysUsed: {0} is the most bays the player has had full at once in this try, and {1} the par, the fewest that can do.
+MostBaysUsedCaption: The first half of the same, in capitals and small, under the lot. {0} is the number.
+ParWithItsNumber: The word PAR of golf, with the number of bays. It stands on a small flag and in small lines, so it has to be very short. Use the golf word if players know it.
+ParFlag: The word alone on the flag.
+InsightCaption: Under the round button for Insight, the help that shows what is under one tarp. A name; see the glossary.
+MarkCaption: Under the round button with which the player notes on a tarp which colours it could hide. The button's name; a verb or a noun.
+MarkButton: The same word for people who have the screen read out to them.
+PickACover: While the player chooses a tarp for Insight to look under.
+PickACoverToMark: While the player chooses a tarp to note colours on.
+PencilWheelHeading: Over the six colours, on the sheet where the player notes which ones a tarp could hide.
+ColourNames: A colour's name by itself, read out to people who cannot see the screen.
+DragHint: Shows when the player taps a piece that wants to be dragged. "Nose" is the piece's pointed end, which shows where it drives.
+SomethingInTheWay: Shows when a piece cannot leave because another one, or a pillar, stands in its way.
+CoverLifted: Shows when a piece leaves whose colour was hidden under a tarp: now the player sees it.
+ThreeCleared: Shows when three pieces of one colour leave the bays together. "Cleared" as in cleared away.
+ColourLetters: Six letters, one for each colour, in this order: red, blue, yellow, green, pink, orange. They stand on the pieces, so each must be another letter. Take the first letters of the colours' names, and another letter of the name where two are the same.
+NotTag: On a tag that hangs on a tarp. {0} is one of the six colour letters: the piece under the tarp does not have that colour. Very short; small letters.
+TouchesTag: On such a tag. {1} is a number and {0} a colour letter: so many pieces of that colour stand right beside this one when the level starts. Very short.
+SameAsAhead: On such a tag: the piece under the tarp has the same colour as the first piece in front of its nose. Very short.
+DiffersFromAhead: On such a tag: it has another colour than the first piece in front of it. Very short.
+
+[The rules]
+RulesHeading: The heading of the page with the rules.
+RuleOfTheGoal: The first rule: what the player has to do.
+RuleOfDragging: For players who slide the pieces with a finger.
+RuleOfTapping: The same for players who tap them.
+RuleOfTheBays: "Bays" are the places below the lot where the pieces wait.
+RuleOfThree: Three pieces of the same colour that wait in the bays drive off together, and their three places are free again.
+RuleOfLosing: How a level is lost.
+RuleOfTarps: The words in quotation marks are the texts STILL COVERED and "not {0}" of the page "In a level": use the same words. The letter is the one for red.
+RuleOfOtherTags: The words in quotation marks are the tags "same as ahead", "differs from ahead" and "touches {1} {0}": use the same words, with 2 and the letter for yellow.
+RuleOfMarking: The words in quotation marks are STILL COVERED: use the same.
+RuleOfTheStars: The words in quotation marks are the first words of "Most bays used: {0} (par {1})": use the same.
+
+[New tags]
+UnderATarp: Small, over the title of the card that explains the first tarps of the game.
+ANewTag: The same over the cards that explain a kind of tag the player has not met before.
+GotIt: On the plate that closes such a card: understood!
+ReadItsTag: The large title of the first card, on two lines. "Its" is the tarp's.
+SameAsAheadTitle: The large title of the card about the tag "same as ahead", on two lines. Use the tag's words.
+DiffersFromAheadTitle: The same about the tag "differs from ahead".
+TouchesNoneTitle: The same about a tag that says that no piece of a colour stands beside this one.
+TouchesTitle: The same about a tag with a number. {0} is the number.
+NotMeans: Under the picture of a tarp with the tag "not" and a colour's letter: what it says. Two sentences, one on each line.
+SameAsAheadMeans: What the tag "same as ahead" says. "Its" is the way of the covered piece. One sentence on two lines.
+DiffersFromAheadMeans: The same for "differs from ahead".
+TouchesNoneMeans: What the tag "touches 0" and a colour's letter says. One sentence on two lines. "Touches" means that it stands right beside it.
+TouchesMeans: What the tag "touches" with a number and a colour's letter says. {0} is the number.
+
+[A level won]
+ClearedHeading: The heading once every piece has left the lot. Praise as much as a fact.
+StarsWon: How many stars, one to three, the player got for the level. {0} is the number.
+
+[A level lost]
+AllBaysFull: Why the level is lost, as a heading.
+NoMovePossible: The other reason a level can be lost.
+ThreeOfOneColourLeave: Under the reason: the rule that would have freed the bays.
+Retry: On the plate that starts the level again.
+RetryWord: The same in capitals, on the largest of the choices.
+FreeWord: On the choices that cost no gold: at no cost.
+BayWord: Under "+1", on the choice that buys one more place to wait.
+OneMoreBay: What the player gets for watching an ad: one more place to wait. Very short.
+RewindWord: On the choice that takes back the last moves, like a tape run backwards. A noun or an order.
+MovesBack: Under the numbers 1, 2 and 3: so many moves are taken back.
+WatchAnAdLines: On the choice that shows an ad for a reward, on two lines. An order.
+BayOrRewindWins: Under the choices: why they are offered. It is a fact the game has worked out, not a promise.
+BayWins: The same when only the extra bay helps.
+ARewindWins: The same when only taking back moves helps. {0} is the most moves the player can take back.
+SoMuchGold: A price, or what a prize pays. {0} is an amount of gold, the game's money.
+WorthInMoney: Beside a price in gold: what so much gold costs in real money. {0} is that amount, such as $0.50.
+LeaveHeading: Over a small card when the player leaves a level they have begun.
+GiveUp: On the plate there that ends the level as lost.
+WhoseFault: A question after a lost level, asked now and then: did the player err, or was the level unfair?
+MyMistake: An answer to it.
+Unfair: An answer to it: the level was unfair.
+DidntKnow: An answer to it: the player could not know what would happen.
+Skip: On the plate that leaves the question without an answer.
+
+[Daily Lot]
+DailyTitle: The name of one level a day that is the same for all players. A name; the words "lot of the day" say what it is.
+DailySameForAll: Under the name, before the player's first try.
+DailyFirstTryCounts: Only the first try of the day goes into the figures and the league.
+DailyLaterTries: The player may play the day's lot again after it; a try is one play of the lot.
+DailyTryOpenLines: The player has begun the first try and left it. Two parts of one line, which are never broken inside.
+DailyFinishToday: Under it: the day ends at midnight.
+DailySolved: A stamp on the ticket of a day whose lot the player has solved.
+DailyOnALaterTry: Small, under that stamp: not on the first try.
+DailyNotSolved: The stamp when the first try failed.
+DailyLaterEarnsInThree: Under that stamp. One sentence on three lines; it is the same as the next one.
+DailyLaterEarnsInTwo: The same sentence on two lines, for a wide window.
+DailyPar: Before a number of bays: the fewest that can solve the lot. The golf word, as in PAR 3.
+DailyGold: After a number: the game's money.
+DailySolvedIt: Beside a share of all players, such as 64%: so many solved it on their first try.
+DailyYou: At the player's own bar in a chart of everyone's tries. Very short.
+DailyFiguresLater: In place of that chart while the phone has no connection.
+DailyNotCounted: In place of it when something was wrong with the player's try.
+DailyOnlineDataDeleted: In place of it after the player has had their data on the internet deleted.
+DailyInARowLines: After a number of days: solved one after the other without a gap. Two short lines.
+DailyBest: Before a number: the player's longest row of days so far. Very short.
+DailyBestStreak: The same where it stands by itself.
+DailyPlay: On the plate that begins the first try.
+DailyContinue: On the same plate while a try is open.
+DailyPlayAgain: On the same plate after the first try.
+DailyShare: On the plate that sends a picture of the player's day to friends.
+DailyNeedsTheInternet: Under NO CONNECTION: why the day's lot cannot be played now. One sentence on two lines.
+LevelsNeedNoConnection: Under it: the ordinary levels can be played. "Play" is what the levels do here: they work.
+NoLotTodayLines: On a day for which the game has no lot. One sentence on two lines.
+LevelsAreOpen: Under it: the ordinary levels can be played.
+LeaveTheTry: The question when the player goes back in the middle of a try.
+TryStaysOpen: Under it, in a first try: they can go on later today.
+LaterTryIsLost: Under it, in a later try: they would have to begin again.
+KeepPlaying: On the plate that goes on with the try.
+LeaveTry: On the plate that leaves it. An order: leave.
+GiveUpTheTry: On the plate that ends the try for good.
+GivenUpIsNotSolved: Under that plate: what happens to the day.
+TicketNotPlayed: On the home's ticket for the Daily Lot: the state of the day.
+TicketTryOpen: On the same ticket: a try has been begun and not finished.
+TicketSolvedLater: On the same ticket: solved, but not on the first try.
+DaysSolved: After a number of days, on two lines: so many days whose lot was solved.
+GoldForAStar: A price tag on the lot: every star pays so much gold. {0} is the amount.
+AtSoManyDays: Before a reward: the player gets it after so many days solved. {0} is 7, 30, 100 or 365.
+GoldAndASkin: The reward. {0} is an amount of gold. A skin is another look for the game's board.
+SoManyDays: Before a reward the player has just got. {0} is the number of days solved.
+Monday: A weekday inside a sentence, as in "Send it by Monday, 14:20." It is printed in capitals elsewhere.
+Tuesday: As Monday.
+Wednesday: As Monday.
+Thursday: As Monday.
+Friday: As Monday.
+Saturday: As Monday.
+Sunday: As Monday.
+MondayInShort: A weekday as short as calendars have it, in capitals; three letters at most if the language allows.
+TuesdayInShort: As MondayInShort.
+WednesdayInShort: As MondayInShort.
+ThursdayInShort: As MondayInShort.
+FridayInShort: As MondayInShort.
+SaturdayInShort: As MondayInShort.
+SundayInShort: As MondayInShort.
+January: A month inside a sentence, as in "It shows beside your name until January." It is printed in capitals elsewhere.
+February: As January.
+March: As January.
+April: As January.
+May: As January.
+June: As January.
+July: As January.
+August: As January.
+September: As January.
+October: As January.
+November: As January.
+December: As January.
+
+[League]
+LeagueTitle: A table of about 30 players each week, and one of the month. The page's name, and a heading in the settings.
+LeagueWeekTab: One of the page's two tabs: this week's table.
+LeagueMonthTab: The other: this month's.
+LeagueAtPar: Beside 3 points: for a lot solved with the fewest bays possible.
+LeagueOneOver: Beside 2 points: for a lot solved with one bay more than that. As in golf.
+LeagueOtherWins: Beside 1 point: for a lot solved with more bays than that.
+LeagueTagNextWeek: Under the prizes. A tag is a small label beside the player's name in the table, such as "1ST"; not the tag on a tarp.
+LeagueTagNextMonth: The same for the month.
+LeagueIntroLines: The large heading of the page that explains the league once. Two lines, the second larger.
+LeagueInShort: Its first sentence. {0} is the size of a group, 30.
+LeagueRewards: What the best players get.
+LeagueIn: On the plate with which the player joins. What the player says.
+LeagueOut: On the plate with which they do not. An order to the game, or what the player says.
+LeagueInSettings: Under the two plates. SETTINGS is the heading of the settings, in capitals.
+LeagueWeekStartsInThree: Before the player's first Daily Lot of a week. One sentence without a full stop, on three lines; it is the same as the next two.
+LeagueWeekStartsInTwo: The same sentence on two lines.
+LeagueWeekStartsWide: The same on two lines, the first one longer.
+LeagueMonthStartsInThree: The same for the month, on three lines.
+LeagueMonthStartsInTwo: The same on two lines.
+LeagueMonthStartsWide: The same on two lines, the first one longer.
+YouJoinAGroup: Under it. {0} is the size of a group, 30 or 100.
+LeagueLastWeek: The heading of the result of the week that is over.
+LeagueLastMonth: The same for the month.
+LeagueTagUntilMonday: Under the tag the player has won.
+TagUntilAMonth: The same for the month. {0} is a month's name.
+LeagueThisWeek: On the plate that leads on to this week's table.
+LeagueThisMonth: The same for the month.
+LeagueTableNeedsTheInternet: Under NO CONNECTION. "Table" is the league's list of players. One sentence on two lines.
+YourSign: The heading over a choice of small pictures, one of which stands beside the player's name.
+SignIsSeen: Under it. "Group" is the 30 or 100 players of the table.
+NoSign: On the choice for no picture at all.
+TopTag: On a tag beside a name, over a number such as 10 or 20: one of the first ten or twenty. Very short.
+WeekOf: The page's heading: the week that begins on this day. {0} is the day of the month and {1} the month in capitals.
+DayOfAll: Which day of the week or month today is. {0} is that number and {1} how many days there are.
+BestDaysCount: How the points are added up. {0} is 5 for a week and 20 for a month.
+PlaceEnd: What stands after the number of a place, small and high, as "ST" in 1ST. Take what the language writes, such as "ER" and "E" in French; a full stop or a sign will do.
+OutOfAll: After a player's place, as in "14TH OF 30". {0} is how many players there are.
+PointsAfterACount: The word alone, after a number of points that stands large before it.
+SoManyPoints: The same with the number. {0} is the number.
+
+[Duels]
+DuelTitle: Two players solve the same lot, one try each; who needs fewer bays wins. A game for two; take a word without weapons if the language has one that is as short.
+DuelOneTry: Beside it in the level: the player has only one.
+DuelsHeading: The page's name.
+FriendDuelHeading: The name of the page for a duel with a friend.
+RatingBoardHeading: The name of the page with the best players.
+RatingBoardLines: The same on a plate, on two lines.
+DuelYourRating: Over a number such as 1,586 that says how strong the player is, as in chess.
+DuelRatingSettles: Under a number with a question mark after it: after some more duels the number is sure.
+DuelsWon: After a number of duels: so many won.
+DuelsDrawn: After a number of duels: so many ended even.
+DuelsLost: After a number of duels: so many lost.
+DuelStart: On the red plate that begins a duel.
+DuelInShort: Under it: the rules in one line.
+DuelTryOpenLines: The player has begun a duel and left it. Two parts of one line.
+DuelTryNotSentLines: The player's try is over but has not reached the server yet. Two parts of one line.
+DuelTryDayOver: Under it: the player had one day for it.
+PlayAFriendLines: On a plate, on two lines: a duel against a friend.
+EnterACodeLines: On a plate, on two lines: the player types a code a friend has sent.
+EnterACode: The same on one line, and the name of the page where the code is typed.
+DuelsWaiting: Over the duels for which nobody else has played yet. A rival is any other player.
+DuelFriend: On such a duel: it is with a friend.
+DuelResults: Over the list of the duels that are over.
+NoDuelsYet: In place of that list.
+DuelWon: In the list: how the duel ended for the player.
+DuelDrew: The same: it ended even.
+DuelLost: The same.
+DuelTo: Small, between the two results, as in "3 to 4".
+TryNotSolvedLines: In place of a result: the lot was not solved. Two lines.
+TryNotSentLines: In place of a result: the try never arrived. Two lines.
+RemovedPlayerLines: In place of a player's name who no longer plays or was shut out. Two lines.
+NoRival: How a duel ended for which nobody came.
+DuelCalledOff: How a duel ended whose other player has left the game.
+ThreeWait: The heading of a slip: all three places for waiting duels are taken.
+NoRivalLines: Under it. One sentence on two lines.
+ThreeStillWait: Under it. "One" is a rival.
+TryAgainLater: Under it.
+ThreeWaitLines: The same for a duel with a friend. One sentence on two lines.
+FriendCodeStillWorks: Under it: a code that a friend has sent can still be used.
+NoDuelLotLines: When the game has no lot for a new duel. One sentence on two lines.
+DuelNeedsTheInternet: Under NO CONNECTION. One sentence on two lines.
+RatingBoardNeedsTheInternet: The same for the page with the best players.
+DuelNotCountedLines: When something was wrong with a try. One sentence on two lines.
+YouPlayFirstLines: Large, on three lines, before a duel with a friend: first the player, then the friend.
+ThenACode: Under it: what comes after the player's own try.
+TheyPlayTheSame: Under it. "They" is the friend.
+OneTryEach: A rule of the duels.
+FewestBaysWins: A rule of the duels: who has needed the fewest places to wait.
+FriendDuelsKeepRating: Only duels against strangers change the number that says how strong the player is.
+YourTryIsInLines: The player's try is done and has arrived. Two parts of one line.
+SendThisCode: Over the code. "Them" is the friend.
+CodeForOneFriend: Under the code: how long and for how many it is good.
+TheyTapEnterACode: What the friend does with it. DUELS and ENTER A CODE are plates: use the same words.
+FriendSeesItAfter: Under the player's result: the friend cannot see it before having played.
+ShareCode: On the plate that sends the code with another app.
+CopyCode: On the plate that puts the code on the phone's clipboard.
+CodeCopied: On the same plate for a moment after it.
+TypeTheCode: Over the eight places for the code.
+PasteCode: On the plate that takes the code from the phone's clipboard.
+CodeUsed: A stamp over the code: somebody has already used it.
+CodeUsedWhy: Under it.
+CodeUnknown: A stamp over the code: there is none like it.
+CodeUnknownWhy: Under it.
+CodeYourOwn: A stamp over the code: the player made it.
+CodeYourOwnWhy: Under it.
+CodeEnded: A stamp over the code: its seven days are over.
+CodeEndedWhy: Under it.
+DuelRating: Over how much the player's strength has changed, such as +12.
+YouWon: A large stamp on the ticket of a duel.
+YouLost: The same.
+ADraw: The same: it ended even.
+WatchYours: On a plate: shows the player's own try again as a film.
+WatchTheirs: The same for the other player's try.
+ReplaysStay: Under the two plates: how long they can be watched.
+TwiceAsFast: On a plate over such a film: plays it at double speed.
+NoPieceLeft: Under a film of a try that was given up before a piece had left.
+ReplayNeedsTheInternet: Under NO CONNECTION. One sentence on two lines.
+ReplayTitle: The heading of a slip about such a film.
+ReplayGoneLines: Under it, once the 30 days are over. One sentence on two lines.
+NextDuel: On the red plate after a duel: starts another one.
+StartAnother: The same while this duel still waits for a rival.
+DuelsPlate: On the plate that leads back to the duels' page.
+ARival: In the place of the other player while nobody has come yet.
+YourFriend: The same in a duel with a friend.
+NotSentYetLines: On the player's half while the try has not arrived. Two parts of one line.
+BlockWord: On the plate with which the player never wants to meet this opponent again.
+BlockThem: Under it, as a question. {0} is the opponent's name, such as Copper Finch; only the question mark is added.
+NeverPairedAgain: What it does. "Paired": chosen to play against each other.
+TheyAreNotTold: The other player does not hear of it.
+KeepWord: On the other plate: do not block.
+BlockedWord: On the plate once it is done.
+BlockingNeedsTheInternet: Under NO CONNECTION. One sentence on two lines.
+SayIt: In the free place on the ticket: the player can say one ready-made line to the other. An order.
+ForThem: Over those lines. {0} is the other player's name in capitals.
+OneLine: Under it: only one, once.
+SayingNeedsTheInternet: Under NO CONNECTION. "Saying it": one of those lines. One sentence on two lines.
+LineWellPlayed: What a player says to the other after a duel. Friendly, short, on a round stamp; one or two lines as in English.
+LineGoodDuel: The same: it was a good match.
+LineToughLot: The same: the lot was hard.
+LineThatWasTight: The same: it was close.
+LineThanks: The same.
+LineAgainSoon: The same: let's play again soon.
+TopHundred: The heading of the list of the best players.
+AroundYou: Over the players just before and after the player in that list.
+OnlyTheTopHaveAPlace: Under it, for a player who is not among them.
+NoOneOnTheBoardInThree: On an empty list. One sentence on three lines; it is the same as the next one.
+NoOneOnTheBoardInTwo: The same sentence on two lines.
+StillSettling: In place of the player's place: too few duels so far to be sure of the number.
+PlayMoreRated: Under it: duels against strangers, which change the number.
+BoardShowsTheLastWeek: Under it, for a player who has not played for a while.
+SameLotLines: On the home's ticket for the duels, before the first one. Two lines.
+NobodyTookItLines: On a ticket: no rival came in seven days. One sentence on two lines.
+YourRivalLeftLines: On a ticket: the other player does not play the game any more. One sentence on two lines.
+RatingStaysLines: Under it. One sentence on two lines.
+WaitsForARivalLines: On a ticket: "it" is the player's result. One sentence on three lines.
+FriendHasTheCodeLines: The same in a duel with a friend. One sentence on three lines.
+ResultInDuelsLines: Under it. DUELS is the page's name. One sentence on two lines.
+SendingNeedsLines: Under "not sent yet": "it" is the try. One sentence on two lines.
+BaysAfterACount: The word alone, after a number of bays that stands large before it. Very short.
+PlacesTaken: {0} of the {1} places for waiting duels are taken, as in "2 OF 3".
+ResultsWaiting: On the home's ticket: so many of the player's duels wait for a rival. {0} is the number.
+ResultsNotSeen: On the home's ticket: so many duels are over that the player has not looked at. {0} is the number.
+SendBy: Until when an open try can be finished. {0} is today, tomorrow or a weekday, and {1} the time, such as 14:20. Two lines.
+Today: Since when a duel waits.
+Yesterday: The same.
+TodayInASentence: The same word inside "Send it by today, 14:20."
+TomorrowInASentence: The same word inside "Send it by tomorrow, 14:20."
+DuelMe: The message a player sends a friend with another app. DUELS and ENTER A CODE are plates: use the same words. {0} is the code. "Covered Lot" stays.
+
+[Lives]
+NextLifeIn: Over a number of minutes: when the player gets the next life. A life is a chance to play a level that is not won yet.
+MinutesUnit: After that number: minutes, as short as it can be said.
+OneComesBack: "One" is a life. {0} is 30. Two lines.
+NeedNoLifeLines: What can be played without a life. "Passed" levels are levels already won. One sentence on two lines.
+WatchForALife: On a plate: the player watches an ad and gets one life.
+LivesYouHave: Over a number of lives, such as 6.
+LivesAfterACount: The word alone, after a number of lives that stands large before it.
+WhatTakesALife: "One" is a life; "new" is a level the player has not won yet.
+
+[Insight]
+LookUnderOneCover: The title of the card that explains Insight: the player sees the colour under one tarp.
+HowInsightIsEarned: Under it. "Covered levels" are levels with tarps, "more" is more uses of Insight.
+TryIt: On the plate that uses it now.
+NotNow: On the other plate.
+OneCoverALevel: Shows when the player wants to use it a second time in the same level.
+OnceALevel: How often it can be used, and how many uses the player has. {0} is that number.
+
+[Stats]
+StatsHeading: The page with the player's own figures, and the plate that opens it. Short for "statistics".
+StatsWithoutInsightLines: Under two numbers, as in "9 OF 12": so many levels with tarps were won without that help. Two lines.
+StatsMostBaysUsed: Over three numbers: how many levels were won with how many full bays.
+StatsMore: Under the third of them: with more bays than par and one over.
+StatsFirstTryLines: After a number of days: so many were solved on the first try. Two lines.
+StatsBestStreakLines: After a number of days: the longest row of days without a gap. Two lines.
+StatsNoDayLines: Before the player has solved a day's lot. Two parts of one line.
+PassedAfterACount: Under a number: so many levels won.
+SoManyOfAll: {0} of {1} levels, as in "9 OF 12".
+DailyOpensAtALevel: In place of the day's figures for a player who has not come that far. {0} is a level's number. Two lines.
+
+[Shop]
+ShopHeading: The page's name.
+StarterPackLines: The name of an offer for new players, on two lines.
+StarterPackOnce: Under it: every player can buy it a single time.
+GoldAndTheSlateSkin: What is in it. {0} is an amount of gold, and SLATE the skin's name: use the word you have for it below.
+RemoveAds: The name of an offer: the game shows no more ads between the levels.
+RemoveAdsBrings: Under it, as a sentence.
+AdsRemoved: In its place once the player has bought it.
+RestorePurchases: On a plate: gives back what the player has bought before, on a new phone for instance.
+SkinsRule: Under the skins, which are other looks for the game's board.
+SkinInUse: Under the skin the player's board has now.
+UseSkin: On the plate that puts a skin on the board. An order.
+GetSkin: On the plate that buys a skin for gold.
+SkinConcrete: The name of a skin: the material the board looks like.
+SkinSlate: The same: slate, the stone.
+SkinAsphalt: The same.
+SkinSandstone: The same.
+SkinBrick: The same.
+SkinCobble: The same: cobblestones.
+SkinTimber: The same: wooden boards.
+SkinMarble: The same.
+SkinBrass: The same: the metal.
+GroundEarned: A stamp on a skin the player has got for playing on many days.
+UseGround: On the plate that puts it on the board. An order.
+GroundIsTheirs: Under it: it cannot be lost again.
+MoneyOffInThree: Over the offers for real money while a parent has not allowed them. One line of words on three lines; the same as the next one.
+MoneyOffInTwo: The same on two lines.
+MoneyOffWhy: Under it. SETTINGS is the heading of the settings, in capitals.
+StoreSilentInTwo: In place of the offers: Google Play did not answer. One sentence on two lines.
+StoreSilentInThree: The same sentence on three lines.
+RestoredLines: After RESTORE PURCHASES. One sentence on two lines.
+NothingMissingLines: The same when nothing had to be given back. One sentence on two lines.
+NotPaidYet: The heading of a slip after the player has chosen to pay later, at a shop for instance.
+PaidLaterLines: Under it: "it" is what they have bought. One sentence on two lines.
+GoldToGo: So much gold is missing for a skin. {0} is the amount.
+GoldKept: So much gold is left after a skin is bought. {0} is the amount.
+JustEnoughGold: The player has exactly the gold a skin costs.
+GoldYouHave: {0} is the player's gold.
+GroundAtDays: Under a skin that is not bought but earned: after so many days solved. {0} is the number.
+GroundAtDaysSolved: The same where there is more room.
+DaysSolvedSoFar: {0} is a number of days solved.
+DaysMissing: So many days are missing for such a skin. {0} is the number.
+KeepTheSkin: On a plate: leaves the board as it is. {0} is the name of the skin it has now.
+
+[Settings]
+SettingsHeading: The page's name, and the plate that opens it.
+SlideByHeading: Over the choice of how a piece is sent off the board: by a drag or by a tap.
+SlideByDrag: One of the two: slide the finger. A noun or an order.
+SlideByTap: The other: touch it once.
+MotionSpeedHeading: Over a speed in percent: how fast the pieces move.
+Slower: On the plate that lowers it.
+Faster: On the plate that raises it.
+ReduceMotionHeading: Over a switch: fewer moving things on the screen, for people who feel ill from them. Use the words the phone's own settings have.
+SoundHeading: Over the switch for the sounds, without the music.
+MusicHeading: Over the switch for the music.
+StreakHeading: Over the switch that shows how many days in a row the player has solved the Daily Lot.
+LeagueHeading: Over the switch for taking part in the league.
+LinesHeading: Over the switch for the ready-made lines that players can say to each other after a duel.
+LanguageHead: Over the plate that opens the list of the languages, and that page's name.
+PrivacyHead: Over the plate that opens the privacy policy.
+PrivacyPolicy: On that plate. The usual legal term.
+OnlineDataHead: Over the plate that deletes what the game's server holds of the player.
+DeleteIt: On that plate. "It" is the data.
+DeleteForGoodLines: The question that follows. "For good" is for ever. Two lines.
+KeepIt: On the plate that leaves the data as it is.
+OnlineDataGoes: Under it: what is deleted.
+PhoneKeeps: What is not deleted.
+ItIsDeleted: Once it is done.
+StartsNewLines: Under it: they begin again from nothing. One sentence on two lines.
+NotDeletedYet: The heading when the server could not be reached.
+ServerDidNotAnswer: Under it.
+TryAgainOnline: Under it: with a connection.
+AboutHead: Over the two plates HELP and CREDITS.
+HelpPlate: On the plate that opens the rules.
+CreditsHead: On the plate that opens the page with those who made the game, and that page's name.
+VersionOfTheGame: {0} is the game's version, such as 1.0.0.
+PlayerCodeHead: Before a code by which the player can ask for the deletion of their data on the game's website.
+
+[Credits]
+GameByHead: Before the name of the maker, SATURNWAVE.
+TypeHead: Over the name of the typeface: the letters the game is printed in.
+TypeName: Archivo is that typeface's name and stays. On the next line stands "Archivo Project Authors", which stays too.
+IconsHead: Over the name of the small pictures' maker.
+MadeWithUnity: Unity is the name of the software and stays.

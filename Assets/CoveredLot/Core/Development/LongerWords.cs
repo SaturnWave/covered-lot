@@ -8,8 +8,8 @@ namespace CoveredLot.Core.Development
     /// <summary>
     /// A made-up language, which shows what of the screens' print does not fit before anybody is paid for a translation
     /// (docs/localisation.md): each line of a text is its English with accents on the vowels and more of them, longer by a
-    /// third, and a short line by three letters, as a German or a French one mostly is. It counts and sets its numbers as
-    /// German does.
+    /// third, and a short line by three letters, as a German or a French one mostly is; an abbreviation without a vowel gets
+    /// one letter more. It counts and sets its numbers as German does.
     /// </summary>
     public sealed class LongerWords : IWords
     {
@@ -19,6 +19,7 @@ namespace CoveredLot.Core.Development
 
         private const string Vowels = "AEIOUaeiou";
         private const string Accented = "\u00C4\u00C9\u00CF\u00D6\u00DC\u00E4\u00E9\u00EF\u00F6\u00FC";
+        private const string AfterAnAbbreviation = "\u00C9";
 
         private LongerWords()
         {
@@ -30,14 +31,14 @@ namespace CoveredLot.Core.Development
 
         public string TextOf(string key, string english) => string.Join("\n", english.Split('\n').Select(Longer));
 
-        /// <summary>The line with every vowel accented and repeated as often as its growth needs: "LEVEL" becomes "L\u00C9EEV\u00C9EL".</summary>
+        /// <summary>The line with every vowel accented and repeated as often as its growth needs: "LEVEL" becomes "L\u00C9EEV\u00C9EL", and "12K" "12K\u00C9".</summary>
         private static string Longer(string line)
         {
             int letters = line.Count(IsLetter);
             int vowels = line.Count(IsVowel);
             if (vowels == 0)
             {
-                return line;
+                return letters == 0 ? line : line + AfterAnAbbreviation;
             }
 
             int growth = Math.Min(letters, Math.Max(LeastGrowth, (letters + LettersToALetterMore - 1) / LettersToALetterMore));

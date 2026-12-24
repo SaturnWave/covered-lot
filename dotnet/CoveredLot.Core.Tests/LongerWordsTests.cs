@@ -20,7 +20,8 @@ namespace CoveredLot.Core.Tests
         [Theory]
         [InlineData("LEVEL", "L\u00C9EEV\u00C9EL")]
         [InlineData("ON", "\u00D6OON")]
-        [InlineData("3RD", "3RD")]
+        [InlineData("3RD", "3RD\u00C9")]
+        [InlineData("{0}%", "{0}%")]
         [InlineData("Level {0} of {1}", "L\u00E9ev\u00E9el {0} \u00F6of {1}")]
         [InlineData("Delete it\nfor good?", "D\u00E9el\u00E9et\u00E9e \u00EFt\nf\u00F6or g\u00F6o\u00F6od?")]
         public void Each_line_is_its_English_with_more_and_accented_vowels(string english, string longer) =>

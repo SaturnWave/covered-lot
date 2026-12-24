@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The part of tools/words.sh that knows the game's texts (P15 item 8, Q117). It lists them for the people who translate
+       them, each with its page, its key, its English, its note from tools/words/notes.txt and how long a line of it may be;
+       and it holds a finished translation to them before it becomes the game's table for its language. The .NET tests hold
+       the notes to the texts, so no text comes into the game without one. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CoveredLot.Words</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CoveredLot.Core\CoveredLot.Core.csproj" />
+  </ItemGroup>
+  <!-- The engine DLL the game ships, for the types Core answers with. -->
+  <ItemGroup>
+    <Reference Include="PuzzleCore">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

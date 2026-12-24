@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using CoveredLot.Core.Languages;
+using CoveredLot.Words;
 using Xunit;
 
 namespace CoveredLot.Core.Tests.Support
@@ -17,18 +17,8 @@ namespace CoveredLot.Core.Tests.Support
         public const string Name = "the words the copy speaks";
 
         /// <summary>Every text a player can meet, by the key a language's table has it by, with its English, in the keys' order: each property of the copy says its own.</summary>
-        internal static IReadOnlyDictionary<string, string> Entries()
-        {
-            var asked = new RecordingWords();
-            Speaking(asked, () =>
-            {
-                foreach (PropertyInfo property in typeof(Copy).GetProperties(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
-                {
-                    _ = property.GetValue(null);
-                }
-            });
-            return asked.Texts;
-        }
+        internal static IReadOnlyDictionary<string, string> Entries() =>
+            new SortedDictionary<string, string>(SaidTexts.All().ToDictionary(text => text.Key, text => text.English, StringComparer.Ordinal), StringComparer.Ordinal);
 
         /// <summary>A table of the language with these texts, each with the key and the English the game has for it.</summary>
         internal static WordTable TableOf(Language language, params (string Key, string Text)[] texts)
@@ -48,27 +38,6 @@ namespace CoveredLot.Core.Tests.Support
             finally
             {
                 Copy.Speak(EnglishWords.Instance);
-            }
-        }
-
-        /// <summary>Speaks English and keeps every text asked for.</summary>
-        private sealed class RecordingWords : IWords
-        {
-            private readonly SortedDictionary<string, string> _texts = new(StringComparer.Ordinal);
-
-            public Language Language => Language.English;
-
-            public IReadOnlyDictionary<string, string> Texts => _texts;
-
-            public string TextOf(string key, string english)
-            {
-                if (_texts.TryGetValue(key, out string? known) && !string.Equals(known, english, StringComparison.Ordinal))
-                {
-                    throw new InvalidOperationException("The key " + key + " has two texts: '" + known + "' and '" + english + "'.");
-                }
-
-                _texts[key] = english;
-                return english;
             }
         }
     }

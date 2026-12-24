@@ -5,9 +5,10 @@ namespace CoveredLot.Core.Languages
     /// <summary>What ends the number of a place, in the forms its language has for one (<see cref="PlaceForm"/>).</summary>
     internal sealed class OrdinalText
     {
-        private const string FirstSuffix = ".first";
-        private const string SecondSuffix = ".second";
-        private const string ThirdSuffix = ".third";
+        /// <summary>What is put after the key for each of its forms.</summary>
+        internal const string FirstSuffix = ".first";
+        internal const string SecondSuffix = ".second";
+        internal const string ThirdSuffix = ".third";
         private const string OtherSuffix = ".other";
 
         private readonly Language _language;

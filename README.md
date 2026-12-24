@@ -693,6 +693,15 @@ alone, neither the page nor its plate is there.
 `LongerWords` is a made-up language that shows what will not fit before a translation is paid for:
 English with accents and a third longer. No build speaks it yet.
 
+The texts go to a translator as an Excel workbook. `tools/words.sh make` writes one for each
+language, from the captures in one folder into another: how the game speaks, a glossary, pictures of
+its pages, and a row for each text with its page, a note on what it is for, how long a line of it
+may be, and a cell to fill in, beside which the workbook itself says when a place is missing or a
+line is too long. The notes are in `tools/words/notes.txt`; a .NET test fails while a text has none.
+`tools/words.sh take` holds a filled workbook to the game's texts (`TranslationCheck` in
+`dotnet/CoveredLot.Words`) and writes the table of its language. Both need Python 3 with openpyxl,
+and `make` Pillow too.
+
 ### The ads between levels
 
 After a won level of the campaign an ad may come, before the win's card (K24, Q32): the lot stands

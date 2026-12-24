@@ -1,0 +1,76 @@
+# The first pages of each translator's workbook (tools/words.sh). A line that begins with = is a heading, one with a bar in
+# it a row of the glossary, and every other a paragraph. A paragraph that begins with tags in brackets is for the
+# translators into these languages alone.
+
+= The game
+
+Covered Lot is a puzzle game for phones and tablets. The lot is a board full of small vehicles seen from above; the game calls them pieces. A piece drives off the way its nose points, if nothing is in its way, and waits in one of a few bays below the lot. Three pieces of the same colour in the bays leave together and free their places. When every bay is full, the level is lost; when the lot is empty, it is won. The fewer bays were ever full at once, the more stars it brings.
+
+Some pieces are under a tarp, which hides their colour. A tag that hangs on the tarp gives a clue, such as "not red".
+
+= How it speaks
+
+Short, plain and friendly, to one person, in the informal form of address, as games do.
+
+[fr it] Please say tu.
+[de] Please say du.
+[es] Please say tú, in a Spanish that reads well both in Spain and in Latin America.
+[pt-BR] Please say você.
+[ja] Please write sentences in the light polite form (です, ます), and plates and headings as short nouns.
+[ko] Please write sentences in 해요체, and plates and headings as short nouns.
+
+A lost level is a fact and never the player's fault. The game does not hurry anybody, and it does not promise what may not come.
+
+Exclamation marks stand where the English has them, and nowhere else.
+
+Please avoid every word for a traffic jam, for parking, for a bus and for a tray, inside longer words too: they are in the names of other games. A lot is a yard where vehicles stand, and a bay a place to wait.
+
+The name Covered Lot is not translated, nor are the players' names, which look like Copper Finch.
+
+= What to fill in
+
+Please fill in the yellow column of the page Glossary first, and then the yellow column of the page Texts. Everything else is for you to read. The note says where a text stands and what it is for. The name of its page, in the first column, takes you to pictures of that page.
+
+{0} and {1} are places where the game puts a number or a name. Keep each of them, in the order your language needs.
+
+A text on two or three lines needs as many lines in your language (Alt and Enter begin a new line in a cell). Break them where they read best; it need not be the same place as in English.
+
+Longest line says how many characters a line may have, with its spaces and its places. Shorter always looks better. If a text will not fit, please write it as it should be and tell us; we can often change the page.
+
+[ja ko] Longest line is halved for you already, because your signs are about twice as wide as Latin letters.
+[fr it es pt-BR] Where the English is in capitals, please write capitals, with their accents.
+[de] Where the English is in capitals, please write capitals, with SS for the sharp s.
+[fr pt-BR] Rows that end in .one are for the numbers 0 and 1, and rows that end in .other for every other number. A row that ends in .one may leave its {0} out.
+[de it es] Rows that end in .one are for the number 1, and rows that end in .other for every other number. A row that ends in .one may leave its {0} out.
+[ja ko] Rows that end in .other are for every number, 1 among them.
+
+Rows that end in a colour are the same sentence for each of the six colours, so that the words around the colour can change with it.
+
+The last column looks at each text as you write it, and says so when a place is missing, a line is too long, or there are too few lines. It stays empty when all is well.
+
+= Glossary
+
+lot | The board of a level: a yard full of vehicles. The day's lot is the Daily Lot, a name of its own.
+piece | A vehicle on the lot. The game never says car or truck.
+nose | The pointed end of a piece, which shows the way it drives off.
+bay | A place below the lot where a piece that has left waits. There are only a few.
+par | The fewest bays with which a level can be won, as in golf. Use the golf word if players know it.
+star | One to three for a level that is won.
+tarp, cover | The cloth over a piece whose colour is hidden. A covered level has tarps.
+to lift a cover | To take the tarp off a piece and see its colour.
+tag (on a tarp) | The small card on a tarp with a clue on it.
+tag (in the league) | A small label beside a player's name, such as TOP 10.
+Insight | The name of a help that shows what is under one tarp. A name that sounds clever and short.
+to mark | To note on a tarp which colours it could hide.
+gold | The game's money.
+skin | Another look for the lot, such as brick or marble.
+life | What a failed new level costs. The player has a few at most, and they come back by themselves.
+Daily Lot | One lot a day, the same for everyone. A name.
+try | One play of a lot, from its start to its end.
+league | A table of players for a week or a month, with points from the Daily Lot.
+group | The players in the same table.
+duel | Two players solve the same lot, one try each, not at the same time.
+rival | The other player of a duel, whom the game has found. A friend is one who was sent a code.
+rating | A number that says how strong a player is, as in chess.
+replay | A finished try shown again, like a film.
+stamp | A mark such as SOLVED or YOU WON, printed on a ticket as if by a rubber stamp.
