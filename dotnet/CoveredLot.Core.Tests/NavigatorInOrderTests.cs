@@ -1,3 +1,4 @@
+using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
@@ -144,34 +145,37 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_owner_switches_forms_back_and_forth_and_the_save_keeps_each_form_but_a_tester_cannot()
+        public void The_owner_switches_through_the_packs_and_the_save_keeps_each_but_a_tester_cannot()
         {
             var ownerSaves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
             var catalogues = new RecordingCatalogues();
             var owner = new Navigator(ownerSaves, catalogues.Load, TestOwner);
             Navigator tester = TesterAt(5, out MemorySaves testerSaves);
 
-            owner.SwitchForm();
-            owner.SwitchForm();
-            tester.SwitchForm();
+            owner.SwitchPack();
+            owner.SwitchPack();
+            owner.SwitchPack();
+            tester.SwitchPack();
 
-            Assert.Equal(new[] { TestSave.Start(new TestPlayer.Owner(TestForm.B)), TestSave.Start(new TestPlayer.Owner(TestForm.A)) }, ownerSaves.Written);
-            Assert.Equal(new[] { TestForm.A, TestForm.B, TestForm.A }, catalogues.Loaded);
+            Assert.Equal(
+                new[] { ShippedPack.FormB, ShippedPack.Campaign, ShippedPack.FormA }.Select(pack => TestSave.Start(new TestPlayer.Owner(pack))),
+                ownerSaves.Written);
+            Assert.Equal(new[] { ShippedPack.FormA, ShippedPack.FormB, ShippedPack.Campaign, ShippedPack.FormA }, catalogues.Loaded);
             Assert.IsType<AppScreen.LevelList>(owner.Screen);
             Assert.Empty(testerSaves.Written);
             Assert.IsType<AppScreen.Home>(tester.Screen);
         }
 
         [Fact]
-        public void The_owner_s_switch_to_a_form_that_did_not_load_shows_the_problems_and_the_save_keeps_the_form_before()
+        public void The_owner_s_switch_to_a_pack_that_did_not_load_shows_the_problems_and_the_save_keeps_the_pack_before()
         {
             var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
             var catalogues = new RecordingCatalogues();
-            CatalogueResult FormBBroken(TestForm form) =>
-                form == TestForm.A ? catalogues.Load(form) : LevelCatalogue.Load(FakeLevelTexts.Nothing, TestForm.B);
+            CatalogueResult FormBBroken(ShippedPack pack) =>
+                pack == ShippedPack.FormA ? catalogues.Load(pack) : LevelCatalogue.Load(FakeLevelTexts.Nothing, pack);
             var navigator = new Navigator(saves, FormBBroken, TestOwner);
 
-            navigator.SwitchForm();
+            navigator.SwitchPack();
 
             Assert.IsType<AppScreen.Problems>(navigator.Screen);
             Assert.Empty(saves.Written);

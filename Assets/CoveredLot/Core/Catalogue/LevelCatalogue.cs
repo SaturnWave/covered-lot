@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using PuzzleCore;
 using PuzzleCore.Jam;
+using PuzzleCore.Json;
 using PuzzleCore.Packs;
 using PuzzleCore.Randomness;
 using PuzzleCore.Records;
@@ -14,7 +15,8 @@ namespace CoveredLot.Core.Catalogue
     /// Example and each level that file lists, read and loaded by the engine. All or nothing: Ready when every source loads,
     /// and Broken otherwise, which the game shows as its problem screen. Each problem is a value, never an exception: the
     /// only throws here are the discard arms below, which no text reaches, and the tests feed it a varied set of broken
-    /// texts, each of which comes back as its problem.
+    /// texts, each of which comes back as its problem. The campaign has too many levels to load before the first screen: its
+    /// index and the Example load here, and its levels as they are asked for (<see cref="EntriesInParts"/>).
     /// </summary>
     /// <remarks>
     /// <list type="number">
@@ -38,6 +40,15 @@ namespace CoveredLot.Core.Catalogue
         /// <summary>The node budget of the Example's par search, which is the playtest's (PlaytestLevels in the engine).</summary>
         private const int ExampleParNodes = 1_000_000;
 
+        /// <summary>The levels of a pack the game ships: a form's, all of them loaded, or the campaign's, in parts.</summary>
+        public static CatalogueResult Load(ILevelTexts texts, ShippedPack pack) => pack switch
+        {
+            ShippedPack.FormA => Load(texts, TestForm.A),
+            ShippedPack.FormB => Load(texts, TestForm.B),
+            ShippedPack.Campaign => LoadInParts(texts, ShippedPacks.IdOf(pack)),
+            _ => throw new ArgumentOutOfRangeException(nameof(pack), pack, "Unknown shipped pack."),
+        };
+
         public static CatalogueResult Load(ILevelTexts texts, TestForm form)
         {
             PackId pack = TestForms.PackOf(form);
@@ -59,6 +70,37 @@ namespace CoveredLot.Core.Catalogue
                 ? new CatalogueResult.Ready(ReadOnlyArray.CopyOf(sources.OfType<SourceResult.Loaded>().Select(loaded => loaded.Entry)))
                 : new CatalogueResult.Broken(ReadOnlyArray.CopyOf(problems));
         }
+
+        private static CatalogueResult LoadInParts(ILevelTexts texts, PackId pack)
+        {
+            Option<PackIndex> read = ReadIndex(texts, pack);
+            SourceResult example = LoadExample(texts);
+            if (read.TryGet(out PackIndex? index) && example is SourceResult.Loaded loaded)
+            {
+                return new CatalogueResult.InParts(new EntriesInParts(texts, index, loaded.Entry));
+            }
+
+            var problems = new List<CatalogueProblem>();
+            if (!read.HasValue)
+            {
+                problems.Add(new CatalogueProblem.IndexUnreadable());
+            }
+
+            if (example is SourceResult.Failed failed)
+            {
+                problems.Add(failed.Problem);
+            }
+
+            return new CatalogueResult.Broken(ReadOnlyArray.CopyOf(problems));
+        }
+
+        /// <summary>The pack's index; None when it is missing, does not read or is another pack's.</summary>
+        private static Option<PackIndex> ReadIndex(ILevelTexts texts, PackId pack) =>
+            texts.Read(new LevelTextName.Index(pack)).TryGet(out string? text)
+            && PackIndexJson.Read(text) is FileLoadResult<PackIndex>.Loaded loaded
+            && loaded.Value.Pack == pack
+                ? Option.Some(loaded.Value)
+                : Option.None<PackIndex>();
 
         private static PresentationRead ReadPresentation(ILevelTexts texts, PackId pack)
         {

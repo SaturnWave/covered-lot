@@ -4,7 +4,7 @@ using CoveredLot.Core.Catalogue;
 namespace CoveredLot.Core.Testing
 {
     /// <summary>
-    /// Who plays this install (P12): a tester, with the code they typed and the form it picks, or the owner, with the form
+    /// Who plays this install (P12): a tester, with the code they typed and the form it picks, or the owner, with the pack
     /// the owner plays now. Closed.
     /// </summary>
     public abstract class TestPlayer : IEquatable<TestPlayer>
@@ -13,14 +13,14 @@ namespace CoveredLot.Core.Testing
         {
         }
 
-        /// <summary>The form this player plays.</summary>
-        public abstract TestForm Form { get; }
+        /// <summary>The pack whose levels this player plays.</summary>
+        public abstract ShippedPack Pack { get; }
 
         public abstract bool Equals(TestPlayer? other);
 
         public override bool Equals(object? obj) => Equals(obj as TestPlayer);
 
-        public override int GetHashCode() => (int)Form;
+        public override int GetHashCode() => (int)Pack;
 
         /// <summary>A tester, whose code picks the form.</summary>
         public sealed class Tester : TestPlayer
@@ -29,19 +29,27 @@ namespace CoveredLot.Core.Testing
 
             public TesterCode Code { get; }
 
-            public override TestForm Form => Code.Form;
+            public TestForm Form => Code.Form;
+
+            public override ShippedPack Pack => ShippedPacks.Of(Form);
 
             public override bool Equals(TestPlayer? other) => other is Tester tester && tester.Code.Equals(Code);
         }
 
-        /// <summary>The owner, who plays either form.</summary>
+        /// <summary>The owner, who plays any pack the game ships.</summary>
         public sealed class Owner : TestPlayer
         {
-            public Owner(TestForm form) => Form = form;
+            public Owner(ShippedPack pack) => Pack = pack;
 
-            public override TestForm Form { get; }
+            /// <summary>The owner on a form of the greybox test.</summary>
+            public Owner(TestForm form)
+                : this(ShippedPacks.Of(form))
+            {
+            }
 
-            public override bool Equals(TestPlayer? other) => other is Owner owner && owner.Form == Form;
+            public override ShippedPack Pack { get; }
+
+            public override bool Equals(TestPlayer? other) => other is Owner owner && owner.Pack == Pack;
         }
     }
 }

@@ -73,6 +73,8 @@ namespace CoveredLot.Core.Tests
                     .WithLevel(FakeLevelTexts.Id("campaign-sort-0000"), ShippedLevels.Text(ShippedLevels.ExampleName)),
                 "presentation: a pack of another game", "slot 0000: no par in the presentation"),
             ["an Example that no order wins"] = () => Case(FakeLevelTexts.Shipped().WithExample(FakeLevels.Unwinnable), "example: no par found"),
+            ["no index of the campaign"] = () => OfTheCampaign(
+                FakeLevelTexts.Shipped().WithoutCampaignFile("campaign-jam/index.json"), "index: missing, unreadable or another pack's"),
         };
 
         public static TheoryData<string> LineCaseNames => new(LineCases.Keys.OrderBy(name => name, StringComparer.Ordinal));
@@ -185,7 +187,7 @@ namespace CoveredLot.Core.Tests
         {
             LineCase expected = LineCases[lineCase]();
 
-            IEnumerable<string> lines = ProblemsOf(LevelCatalogue.Load(expected.Texts, ShippedLevels.Form)).Select(Copy.ProblemLine);
+            IEnumerable<string> lines = ProblemsOf(LevelCatalogue.Load(expected.Texts, expected.Pack)).Select(Copy.ProblemLine);
 
             Assert.Equal(expected.Lines, lines);
         }
@@ -196,7 +198,8 @@ namespace CoveredLot.Core.Tests
             var kinds = new SortedSet<string>(StringComparer.Ordinal);
             foreach (Func<LineCase> lineCase in LineCases.Values)
             {
-                foreach (CatalogueProblem problem in ProblemsOf(LevelCatalogue.Load(lineCase().Texts, ShippedLevels.Form)))
+                LineCase broken = lineCase();
+                foreach (CatalogueProblem problem in ProblemsOf(LevelCatalogue.Load(broken.Texts, broken.Pack)))
                 {
                     kinds.Add(problem.GetType().Name);
                 }
@@ -325,6 +328,11 @@ namespace CoveredLot.Core.Tests
                 lines.Add(Copy.Of(value));
             }
 
+            foreach (Func<LineCase> lineCase in LineCases.Values)
+            {
+                lines.AddRange(lineCase().Lines);
+            }
+
             foreach (FakeLevelTexts fake in BrokenFakes())
             {
                 foreach (CatalogueProblem problem in ProblemsOf(LevelCatalogue.Load(fake, ShippedLevels.Form)))
@@ -336,15 +344,10 @@ namespace CoveredLot.Core.Tests
             return lines;
         }
 
-        /// <summary>The texts of every development-line case, and the shipped texts with each broken level text as slot 3 and as the Example, and with each broken presentation file.</summary>
+        /// <summary>The shipped texts with each broken level text as slot 3 and as the Example, and with each broken presentation file.</summary>
         private static IReadOnlyList<FakeLevelTexts> BrokenFakes()
         {
             var fakes = new List<FakeLevelTexts>();
-            foreach (Func<LineCase> lineCase in LineCases.Values)
-            {
-                fakes.Add(lineCase().Texts);
-            }
-
             FakeLevelTexts shipped = FakeLevelTexts.Shipped();
             foreach (BrokenLevelText broken in BrokenLevelTexts.ByCase.Values)
             {
@@ -378,12 +381,17 @@ namespace CoveredLot.Core.Tests
         private static FakeLevelTexts WithExample(Func<string, string> change) =>
             FakeLevelTexts.Shipped().WithExample(change(ShippedLevels.Text(ShippedLevels.ExampleName)));
 
-        private static LineCase Case(FakeLevelTexts texts, params string[] lines) => new() { Texts = texts, Lines = lines };
+        private static LineCase Case(FakeLevelTexts texts, params string[] lines) => new() { Texts = texts, Pack = ShippedPacks.Of(ShippedLevels.Form), Lines = lines };
+
+        private static LineCase OfTheCampaign(FakeLevelTexts texts, params string[] lines) => new() { Texts = texts, Pack = ShippedPack.Campaign, Lines = lines };
 
         /// <summary>Texts the catalogue loads, and the development lines of the problems it gives, in order.</summary>
         private sealed record LineCase
         {
             public required FakeLevelTexts Texts { get; init; }
+
+            /// <summary>The pack loaded from them.</summary>
+            public required ShippedPack Pack { get; init; }
 
             public required IReadOnlyList<string> Lines { get; init; }
         }

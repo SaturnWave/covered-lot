@@ -145,7 +145,7 @@ namespace CoveredLot.Client
             var texts = new ResourcesLevelTexts();
             return new Navigator(
                 saves,
-                form => LevelCatalogue.Load(texts, form),
+                pack => LevelCatalogue.Load(texts, pack),
                 OwnerCode.Shipped,
                 StoppedClock.Instance,
                 NoAttemptLog.Instance,

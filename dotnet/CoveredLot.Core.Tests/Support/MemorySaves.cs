@@ -27,15 +27,15 @@ namespace CoveredLot.Core.Tests.Support
         }
     }
 
-    /// <summary>The shipped catalogues of the forms, read from disk, with each form the navigator asked for, in order.</summary>
+    /// <summary>The shipped catalogues, read from disk, with each pack the navigator asked for, in order.</summary>
     internal sealed class RecordingCatalogues
     {
-        public List<TestForm> Loaded { get; } = new();
+        public List<ShippedPack> Loaded { get; } = new();
 
-        public CatalogueResult Load(TestForm form)
+        public CatalogueResult Load(ShippedPack pack)
         {
-            Loaded.Add(form);
-            return LevelCatalogue.Load(new DiskLevelTexts(), form);
+            Loaded.Add(pack);
+            return LevelCatalogue.Load(new DiskLevelTexts(), pack);
         }
     }
 }

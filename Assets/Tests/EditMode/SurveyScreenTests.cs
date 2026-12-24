@@ -13,7 +13,6 @@ using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
 using PuzzleCore.Play;
-using PuzzleCore.Records;
 using PuzzleCore.Rules;
 using PuzzleMeta;
 using SharedClient.Analytics;
@@ -408,7 +407,7 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>Form A's first plain level from this one, and its index in the catalogue, where Level n is at n, the Example first.</summary>
         private static (CatalogueEntry Entry, int Index) FirstPlainFrom(LevelNumber level)
         {
-            ReadOnlyArray<CatalogueEntry> entries = Catalogue(TestForm.A) is CatalogueResult.Ready ready ? ready.Entries : throw new AssertionException("Form A did not load.");
+            ReadOnlyArray<CatalogueEntry> entries = Catalogue(ShippedPack.FormA) is CatalogueResult.Ready ready ? ready.Entries : throw new AssertionException("Form A did not load.");
             int index = Enumerable.Range(level.Value, entries.Count - level.Value).First(at => !entries[at].Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
             return (entries[index], index);
         }
@@ -429,7 +428,7 @@ namespace CoveredLot.Tests.EditMode
             return new MemorySaves(TestSaveText.Read(text).TryGet(out TestSave? save) ? save : throw new AssertionException("The save's text does not read."));
         }
 
-        private static CatalogueResult Catalogue(TestForm form) => LevelCatalogue.Load(new ResourcesLevelTexts(), form);
+        private static CatalogueResult Catalogue(ShippedPack pack) => LevelCatalogue.Load(new ResourcesLevelTexts(), pack);
 
         private static AppScreen.Playing Playing(Navigator navigator) =>
             navigator.Screen as AppScreen.Playing ?? throw new AssertionException("No level is in play.");

@@ -177,10 +177,10 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void CatalogueProblem_is_closed_with_exactly_its_eight_cases()
+        public void CatalogueProblem_is_closed_with_exactly_its_nine_cases()
         {
             AssertCoreCases(typeof(CatalogueProblem),
-                "AnotherPack", "ExamplePeakParNotFound", "LevelRejected", "LevelTextMalformed", "LevelTextMissing", "NotAJamPack",
+                "AnotherPack", "ExamplePeakParNotFound", "IndexUnreadable", "LevelRejected", "LevelTextMalformed", "LevelTextMissing", "NotAJamPack",
                 "PeakParMissing", "PresentationUnreadable");
         }
 
@@ -194,9 +194,21 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void CatalogueResult_is_closed_with_exactly_the_cases_Ready_and_Broken()
+        public void ShippedPack_has_exactly_the_two_forms_and_the_campaign_with_their_ids_and_the_last_leads_to_the_first()
         {
-            AssertCoreCases(typeof(CatalogueResult), "Broken", "Ready");
+            AssertValues<ShippedPack>("FormA", "FormB", "Campaign");
+            Assert.Equal(Enum.GetValues<ShippedPack>(), ShippedPacks.All);
+            Assert.Equal(new[] { "greybox-jam-1-a", "greybox-jam-1-b", "campaign-jam" }, ShippedPacks.All.Select(pack => ShippedPacks.IdOf(pack).Value));
+            Assert.Equal(new[] { ShippedPack.FormA, ShippedPack.FormB }, TestForms.All.Select(ShippedPacks.Of));
+            Assert.Equal(new[] { ShippedPack.FormB, ShippedPack.Campaign, ShippedPack.FormA }, ShippedPacks.All.Select(ShippedPacks.After));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ShippedPacks.IdOf((ShippedPack)3));
+            Assert.Throws<ArgumentOutOfRangeException>(() => ShippedPacks.Of((TestForm)2));
+        }
+
+        [Fact]
+        public void CatalogueResult_is_closed_with_exactly_the_cases_Ready_InParts_and_Broken()
+        {
+            AssertCoreCases(typeof(CatalogueResult), "Broken", "InParts", "Ready");
         }
 
         [Fact]

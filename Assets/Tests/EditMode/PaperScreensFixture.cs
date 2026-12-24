@@ -41,7 +41,7 @@ namespace CoveredLot.Tests.EditMode
         [OneTimeSetUp]
         public void UseTheGamesTheme() => themeStyleSheet = GameTheme.Load();
 
-        protected static CatalogueResult Catalogue(TestForm form) => LevelCatalogue.Load(new ResourcesLevelTexts(), form);
+        protected static CatalogueResult Catalogue(ShippedPack pack) => LevelCatalogue.Load(new ResourcesLevelTexts(), pack);
 
         /// <summary>The navigator of the design's player over these, on the owner's home, for a player who has no duels.</summary>
         protected static Navigator PlayerOver(DailyDesk daily, LeagueDesk league) => PlayerOver(DailySamples.Save, Desks.None.With(daily).With(league));

@@ -1,7 +1,6 @@
 using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
-using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
@@ -246,7 +245,7 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>Form A's first plain level from Level 12, and its index in the catalogue.</summary>
         private static (CatalogueEntry Entry, int Index) FirstPlainFromLevel12()
         {
-            ReadOnlyArray<CatalogueEntry> entries = Catalogue(TestForm.A) is CatalogueResult.Ready ready ? ready.Entries : throw new AssertionException("Form A did not load.");
+            ReadOnlyArray<CatalogueEntry> entries = Catalogue(ShippedPack.FormA) is CatalogueResult.Ready ready ? ready.Entries : throw new AssertionException("Form A did not load.");
             int index = Enumerable.Range(12, entries.Count - 12).First(at => !entries[at].Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
             return (entries[index], index);
         }
@@ -274,7 +273,7 @@ namespace CoveredLot.Tests.EditMode
             return TestSaveText.Write(saves.Written[saves.Written.Count - 1]).Split('\n')[4];
         }
 
-        private static CatalogueResult Catalogue(TestForm form) => LevelCatalogue.Load(new ResourcesLevelTexts(), form);
+        private static CatalogueResult Catalogue(ShippedPack pack) => LevelCatalogue.Load(new ResourcesLevelTexts(), pack);
 
         private static AppScreen.Playing Playing(Navigator navigator) =>
             navigator.Screen as AppScreen.Playing ?? throw new AssertionException("No level is in play.");

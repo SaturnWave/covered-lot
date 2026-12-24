@@ -276,7 +276,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_other_form_s_levels_keep_their_own_covers()
+        public void Another_pack_s_levels_keep_their_own_covers()
         {
             _books = MemoryInsightBooks.WithCharges(3);
             int inBoth = LevelsOf(TestForm.B).First(level => level.Entry.HasCovers && Covered.Contains(level.Index)).Index;
@@ -284,10 +284,11 @@ namespace CoveredLot.Core.Tests
             PieceId covered = CoveredVehicleOf(navigator);
             _ = navigator.UseInsight(covered);
 
-            navigator.SwitchForm();
+            navigator.SwitchPack();
             navigator.Open(inBoth);
             bool usableInB = navigator.CanUseInsight;
-            navigator.SwitchForm();
+            navigator.SwitchPack();
+            navigator.SwitchPack();
             navigator.Open(inBoth);
 
             Assert.True(usableInB);

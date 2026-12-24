@@ -11,7 +11,6 @@ using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 using PuzzleCore;
-using PuzzleCore.Jam;
 using PuzzleCore.Play;
 using PuzzleCore.Records;
 using PuzzleCore.Rules;
@@ -327,7 +326,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void Over_a_level_won_Home_leaves_at_once()
         {
-            var navigator = new Navigator(Catalogue(TestForm.A));
+            var navigator = new Navigator(Catalogue(ShippedPack.FormA));
             navigator.Open(0);
             ScreenHost host = Shown(navigator);
             SlideAll(simulate, host, ExampleWinningLine);
@@ -399,7 +398,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void Home_closes_an_open_mark_sheet_as_the_card_comes()
         {
-            var navigator = new Navigator(Catalogue(TestForm.A));
+            var navigator = new Navigator(Catalogue(ShippedPack.FormA));
             navigator.Open(0);
             ScreenHost host = Shown(navigator);
             Hold(simulate, host, 3);
@@ -415,7 +414,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void A_press_a_finger_holds_as_the_card_comes_is_let_go_and_opens_no_mark_sheet()
         {
-            var navigator = new Navigator(Catalogue(TestForm.A));
+            var navigator = new Navigator(Catalogue(ShippedPack.FormA));
             navigator.Open(0);
             ScreenHost host = Shown(navigator);
             host.Play.Scene.ScriptDown(new PieceId(3));
@@ -436,7 +435,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void A_slide_a_finger_holds_as_the_card_comes_makes_no_move()
         {
-            var navigator = new Navigator(Catalogue(TestForm.A));
+            var navigator = new Navigator(Catalogue(ShippedPack.FormA));
             navigator.Open(0);
             ScreenHost host = Shown(navigator);
             GameSession session = Playing(navigator).Session;
@@ -524,7 +523,7 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>Form A's first plain level from Level 12, lost by the owner with no gold and the first game over, its fail analysed by this analyst.</summary>
         private (ScreenHost Host, Navigator Navigator) OwnerLostWithNoGold(IFailAnalyst analyst)
         {
-            ReadOnlyArray<CatalogueEntry> entries = Catalogue(TestForm.A) is CatalogueResult.Ready ready ? ready.Entries : throw new AssertionException("Form A did not load.");
+            ReadOnlyArray<CatalogueEntry> entries = Catalogue(ShippedPack.FormA) is CatalogueResult.Ready ready ? ready.Entries : throw new AssertionException("Form A did not load.");
             int index = Enumerable.Range(12, entries.Count - 12).First(at => !entries[at].Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
             string text = "covered-lot-greybox-save 2\nowner A\npack greybox-jam-1-a\nnext 1\ngold 0\nfirst-game completed\nfree-spares 0\n";
             var saves = new MemorySaves(TestSaveText.Read(text).TryGet(out TestSave? save) ? save : throw new AssertionException("The save's text does not read."));
@@ -544,7 +543,7 @@ namespace CoveredLot.Tests.EditMode
             return host;
         }
 
-        private static CatalogueResult Catalogue(TestForm form) => LevelCatalogue.Load(new ResourcesLevelTexts(), form);
+        private static CatalogueResult Catalogue(ShippedPack pack) => LevelCatalogue.Load(new ResourcesLevelTexts(), pack);
 
         private static AppScreen.Playing Playing(Navigator navigator) =>
             navigator.Screen as AppScreen.Playing ?? throw new AssertionException("No level is in play.");

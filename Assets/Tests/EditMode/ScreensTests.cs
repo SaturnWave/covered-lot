@@ -569,18 +569,26 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void The_owner_s_list_shows_the_form_plate_which_switches_forms()
+        public void The_owner_s_list_shows_the_pack_plate_which_goes_through_the_packs_with_a_cell_for_each_level()
         {
             var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
             ScreenHost host = Show(new Navigator(saves, form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), TestOwner), BuildKind.Release);
             Click(simulate, host, host.Home, StyleNames.HomeLevels);
 
-            List<string> before = Texts(List(host), StyleNames.ButtonLabel);
+            List<string> formA = Texts(List(host), StyleNames.ButtonLabel);
             ClickReading(simulate, host, List(host), "FORM: A");
+            List<string> formB = Texts(List(host), StyleNames.ButtonLabel);
+            ClickReading(simulate, host, List(host), "FORM: B");
+            List<string> campaign = Texts(List(host), StyleNames.ButtonLabel);
+            int cells = List(host).Query(className: StyleNames.LevelCell).ToList().Count;
+            ClickReading(simulate, host, List(host), "CAMPAIGN");
 
-            Assert.That(before, Is.EqualTo(new[] { "FORM: A", "SETTINGS" }), "the list's plates with a label");
-            Assert.That(Texts(List(host), StyleNames.ButtonLabel), Is.EqualTo(new[] { "FORM: B", "SETTINGS" }), "the list's plates after the switch");
-            Assert.That(saves.Written.Count, Is.EqualTo(1), "the saves written");
+            Assert.That(formA, Is.EqualTo(new[] { "FORM: A", "SETTINGS" }), "the list's plates with a label");
+            Assert.That(formB, Is.EqualTo(new[] { "FORM: B", "SETTINGS" }), "the list's plates after the switch");
+            Assert.That(campaign, Is.EqualTo(new[] { "CAMPAIGN", "SETTINGS" }), "the list's plates after the second switch");
+            Assert.That(cells, Is.EqualTo(1084), "the cells of the campaign's list, the Example's and one for each level");
+            Assert.That(Texts(List(host), StyleNames.ButtonLabel), Is.EqualTo(formA), "the list's plates after the third switch");
+            Assert.That(saves.Written.Count, Is.EqualTo(3), "the saves written");
         }
 
         [Test]

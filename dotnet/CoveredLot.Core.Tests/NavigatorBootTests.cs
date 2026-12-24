@@ -68,7 +68,7 @@ namespace CoveredLot.Core.Tests
             TestSave save = Assert.Single(saves.Written);
             Assert.Equal(FormBCode, Assert.IsType<TestPlayer.Tester>(save.Player).Code.Text);
             Assert.Equal(1, save.Next.Value);
-            Assert.Equal(new[] { TestForm.B }, catalogues.Loaded);
+            Assert.Equal(new[] { ShippedPack.FormB }, catalogues.Loaded);
             var home = Assert.IsType<AppScreen.Home>(navigator.Screen);
             Assert.Equal((Option.Some(new LevelNumber(1)), ShippedCatalogue.ListedLevelCount), (home.Next, home.Levels));
             Assert.True(navigator.PlaysInOrder);
@@ -84,7 +84,7 @@ namespace CoveredLot.Core.Tests
             navigator.EnterCode("testowner2345678");
 
             Assert.Equal(TestSave.Start(new TestPlayer.Owner(TestForm.A)), Assert.Single(saves.Written));
-            Assert.Equal(new[] { TestForm.A }, catalogues.Loaded);
+            Assert.Equal(new[] { ShippedPack.FormA }, catalogues.Loaded);
             var home = Assert.IsType<AppScreen.Home>(navigator.Screen);
             Assert.Equal((Option.Some(new LevelNumber(1)), ShippedCatalogue.ListedLevelCount), (home.Next, home.Levels));
             Assert.False(navigator.PlaysInOrder);
@@ -101,7 +101,7 @@ namespace CoveredLot.Core.Tests
             navigator.EnterCode("testowner2345678");
 
             Assert.Equal(Option.Some(new LevelNumber(5)), Assert.IsType<AppScreen.Home>(navigator.Screen).Next);
-            Assert.Equal(new[] { TestForm.B }, catalogues.Loaded);
+            Assert.Equal(new[] { ShippedPack.FormB }, catalogues.Loaded);
             Assert.Empty(saves.Written);
         }
 
@@ -124,7 +124,7 @@ namespace CoveredLot.Core.Tests
             var navigator = new Navigator(saves, catalogues.Load, TestOwner);
 
             Assert.IsType<AppScreen.Home>(navigator.Screen);
-            Assert.Equal(new[] { TestForm.B }, catalogues.Loaded);
+            Assert.Equal(new[] { ShippedPack.FormB }, catalogues.Loaded);
         }
 
         [Fact]

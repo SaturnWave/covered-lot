@@ -254,7 +254,7 @@ namespace CoveredLot.Bot
                 return Option.None<LevelInPlayNow>();
             }
 
-            return Option.Some(new LevelInPlayNow(playing.Index, playing.Session, TestForms.PackOf(player.Form)));
+            return Option.Some(new LevelInPlayNow(playing.Index, playing.Session, ShippedPacks.IdOf(player.Pack)));
         }
 
         /// <summary>The card the play screen shows at the end of the bot's run; None for a run the bot stopped with the level in play, at a cycle or its move cap.</summary>
@@ -268,7 +268,7 @@ namespace CoveredLot.Bot
 
         private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 
-        /// <summary>The listed level in play: its index, its session, and the pack of the player's form, which keys the bot's streams.</summary>
+        /// <summary>The listed level in play: its index, its session, and the player's pack, which keys the bot's streams.</summary>
         private sealed class LevelInPlayNow
         {
             public LevelInPlayNow(int index, GameSession session, PackId pack)

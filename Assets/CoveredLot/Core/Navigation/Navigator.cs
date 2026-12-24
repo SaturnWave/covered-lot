@@ -28,7 +28,7 @@ namespace CoveredLot.Core.Navigation
     /// The game's screen flow (design section 7; P12).
     /// <list type="bullet">
     /// <item><description>Launch: the game's navigator starts from the install's save: with one, on the home screen of the
-    /// form its player plays, the owner's too (Q179); without one, on the first launch's code screen, where
+    /// pack its player plays, the owner's too (Q179); without one, on the first launch's code screen, where
     /// <see cref="EnterCode"/> takes the typed code, keeps the new save and opens the code's form (a tester's code picks it;
     /// the owner's code opens form A). A save
     /// of a pack the game no longer ships starts its player again from Level 1 of the shipped one, and is kept so at once.
@@ -39,7 +39,7 @@ namespace CoveredLot.Core.Navigation
     /// (Q212). A tester has no level list, and leaving a level goes home.</description></item>
     /// <item><description>The owner, and a navigator made over a catalogue, play freely: the level list, Open, Next, Again
     /// (the win card's Play again, the fail card's Retry and the top bar's Restart) and BackToList; the owner also switches
-    /// between the forms, and the save keeps a form only once its catalogue has loaded. The owner starts on the home screen
+    /// between the packs, and the save keeps a pack only once its catalogue has loaded. The owner starts on the home screen
     /// as a tester does (Q179), where Play opens the first level they have not won and a passed level's cell that level
     /// (Q181), and goes from it to the level list and back (<see cref="ShowLevelList"/>, <see cref="ShowHome"/>); leaving a
     /// level takes them back where they came from: the home screen for a level the home opened, and the list for one Open
@@ -61,7 +61,7 @@ namespace CoveredLot.Core.Navigation
     /// <see cref="Concede"/>): the attempt ends as a concede, with no offer shown; a tester's next level opens as on a win
     /// (Q88), but with no gold and the first game going on (Q97). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
-    /// starts again from Level 1 of a new pack, or the owner switching forms, keeps theirs. The screens of the Daily Lot, the
+    /// starts again from Level 1 of a new pack, or the owner switching packs, keeps theirs. The screens of the Daily Lot, the
     /// league, the duels and the shop, the player's lives and Insight, the ads between levels and the player's account online are
     /// the class's other parts. An action that does not apply to the screen shown, or to the player, changes nothing.
     /// </summary>
@@ -74,10 +74,10 @@ namespace CoveredLot.Core.Navigation
         /// </summary>
         public static PerMille SurveyRate { get; } = new(1000);
 
-        /// <summary>How the game's navigator keeps the save and loads a form's catalogue; None for one made over a catalogue.</summary>
+        /// <summary>How the game's navigator keeps the save and loads a pack's catalogue; None for one made over a catalogue.</summary>
         private readonly Option<Install> _install;
 
-        /// <summary>The level list of the catalogue open; None before a form's catalogue is open, and for one that did not load.</summary>
+        /// <summary>The level list of the catalogue open; None before a pack's catalogue is open, and for one that did not load.</summary>
         private Option<AppScreen.LevelList> _list;
 
         /// <summary>
@@ -95,7 +95,7 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// Whether the owner came to the screen they are on from the home screen (Q179): they start there, ShowHome takes
         /// them back and Play opens a level from it, its level cells too; the level list (ShowLevelList), a level opened by
-        /// its index (Open) and a form switch take them to the list. Leaving a level goes back to the one they came from
+        /// its index (Open) and a pack switch take them to the list. Leaving a level goes back to the one they came from
         /// (<see cref="LeavesHome"/>).
         /// </summary>
         private bool _ownerFromHome;
@@ -140,26 +140,26 @@ namespace CoveredLot.Core.Navigation
         private int _adsThisAttempt;
 
         /// <summary>The game's navigator on a stopped play clock, telling no log: its sessions' records keep no time.</summary>
-        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner)
+        public Navigator(ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner)
             : this(saves, catalogueOf, owner, StoppedClock.Instance, NoAttemptLog.Instance)
         {
         }
 
         /// <summary>The game's navigator with no offer book, its fails' facts worked out on the spot.</summary>
-        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts)
+        public Navigator(ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts)
             : this(saves, catalogueOf, owner, clock, attempts, NoOfferBook.Instance, AnalystOnTheSpot.Instance)
         {
         }
 
         /// <summary>The game's navigator with its levels alone.</summary>
-        public Navigator(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst)
+        public Navigator(ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst)
             : this(saves, catalogueOf, owner, clock, attempts, book, analyst, Desks.None)
         {
         }
 
         /// <summary>The game's navigator, whose fail screens offer the simulated rewarded ads.</summary>
         public Navigator(
-            ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Desks desks)
+            ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Desks desks)
             : this(saves, catalogueOf, owner, clock, attempts, book, analyst, desks, RewardedAds.Simulated)
         {
         }
@@ -174,7 +174,7 @@ namespace CoveredLot.Core.Navigation
         /// says (Q200).
         /// </summary>
         public Navigator(
-            ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
+            ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
             Desks desks, RewardedAds ads)
         {
             _clock = clock;
@@ -220,7 +220,7 @@ namespace CoveredLot.Core.Navigation
             {
                 TestSave save = kept.CountsTheShippedPack ? kept : StartedOver(kept, saves);
                 Keep(save);
-                Screen = Begin(save.Player, save.Next, catalogueOf(save.Player.Form));
+                Screen = Begin(save.Player, save.Next, catalogueOf(save.Player.Pack));
             }
             else
             {
@@ -444,7 +444,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// On the code screen, reads the typed code: a tester's code or the owner's code is kept as the install's new save,
-        /// with Level 1 next, and opens the form's catalogue on its home screen; anything else shows the code screen again,
+        /// with Level 1 next, and opens the player's catalogue on its home screen; anything else shows the code screen again,
         /// saying the code was not one. On any other screen it changes nothing.
         /// </summary>
         public void EnterCode(string typed)
@@ -470,7 +470,7 @@ namespace CoveredLot.Core.Navigation
             TestSave save = TestSave.Start(who).WithSettings(_settings);
             install.Saves.Write(save);
             Keep(save);
-            Screen = Begin(save.Player, save.Next, install.CatalogueOf(save.Player.Form));
+            Screen = Begin(save.Player, save.Next, install.CatalogueOf(save.Player.Pack));
         }
 
         /// <summary>
@@ -514,7 +514,7 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// On the owner's home screen, shows the form's level list (Q179), from which leaving a level comes back to it. For
+        /// On the owner's home screen, shows the pack's level list (Q179), from which leaving a level comes back to it. For
         /// a tester, or on any other screen, it changes nothing.
         /// </summary>
         public void ShowLevelList()
@@ -658,33 +658,34 @@ namespace CoveredLot.Core.Navigation
         public void PhoneIsSetTo(Motion motion) => _settings = _settings.OnAPhoneSetTo(motion);
 
         /// <summary>
-        /// The owner's switch between the forms: the other form's level list shows, and the save keeps that form. When the
-        /// other form's catalogue does not load, the problem screen shows and the save keeps the form before, so the next
-        /// launch opens the form that loaded. For a tester, or a navigator made over a catalogue, it changes nothing.
+        /// The owner's switch to the next pack the game ships (<see cref="ShippedPacks.After"/>): its level list shows, and
+        /// the save keeps that pack. When its catalogue does not load, the problem screen shows and the save keeps the pack
+        /// before, so the next launch opens the pack that loaded. For a tester, or a navigator made over a catalogue, it
+        /// changes nothing.
         /// </summary>
-        public void SwitchForm()
+        public void SwitchPack()
         {
             if (!_player.TryGet(out TestPlayer? player) || !(player is TestPlayer.Owner owner) || !_install.TryGet(out Install? install))
             {
                 return;
             }
 
-            var other = new TestPlayer.Owner(owner.Form == TestForm.A ? TestForm.B : TestForm.A);
-            CatalogueResult catalogue = install.CatalogueOf(other.Form);
-            if (catalogue is CatalogueResult.Ready)
+            var switched = new TestPlayer.Owner(ShippedPacks.After(owner.Pack));
+            CatalogueResult catalogue = install.CatalogueOf(switched.Pack);
+            if (!(catalogue is CatalogueResult.Broken))
             {
-                // The stars count the levels of the form's pack: the other form's pack starts with none.
+                // The stars count the levels of a pack: the next one starts with none.
                 _stars = LevelStars.None;
-                install.Saves.Write(SaveOf(other, _next));
+                install.Saves.Write(SaveOf(switched, _next));
             }
 
-            _player = Option.Some<TestPlayer>(other);
+            _player = Option.Some<TestPlayer>(switched);
             _ownerFromHome = false;
             Show(Opened(catalogue), EndedBy.Quit);
         }
 
         /// <summary>
-        /// The first screen of the player's form: the home screen, the owner's too (Q179); the problem screen when the
+        /// The first screen of the player's pack: the home screen, the owner's too (Q179); the problem screen when the
         /// catalogue did not load.
         /// </summary>
         private AppScreen Begin(TestPlayer player, LevelNumber next, CatalogueResult catalogue)
@@ -710,7 +711,7 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// The catalogue's first screen: its level list, or the problem screen when it did not load, which has no list. The
         /// covers shown with no desk to keep them go: they are kept by index, and a new catalogue's indices name other levels
-        /// (the owner's form switch), so its levels start with their Insight unused.
+        /// (the owner's pack switch), so its levels start with their Insight unused.
         /// </summary>
         private AppScreen Opened(CatalogueResult catalogue)
         {
@@ -718,6 +719,7 @@ namespace CoveredLot.Core.Navigation
             AppScreen screen = catalogue switch
             {
                 CatalogueResult.Ready ready => new AppScreen.LevelList(new LoadedEntries(ready.Entries)),
+                CatalogueResult.InParts inParts => new AppScreen.LevelList(inParts.Entries),
                 CatalogueResult.Broken broken => new AppScreen.Problems(broken.Problems),
                 _ => throw new ArgumentOutOfRangeException(nameof(catalogue), "The navigator has no first screen for this kind of catalogue result."),
             };
@@ -973,7 +975,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>The save of <paramref name="player"/> at <paramref name="next"/>, with the navigator's gold, first game, free spares, stars and settings.</summary>
         private TestSave SaveOf(TestPlayer player, LevelNumber next) =>
-            new(player, TestForms.PackOf(player.Form), next, _gold, _firstGame, _freeSpares, _stars, _settings);
+            new(player, ShippedPacks.IdOf(player.Pack), next, _gold, _firstGame, _freeSpares, _stars, _settings);
 
         /// <summary>A paid option's test-gold price: the spare's or a rewind's; none for an ad.</summary>
         private static Gold PriceOf(PaidOption option) => option switch
@@ -1094,10 +1096,10 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>What the game's navigator was made with: where the save is kept, how a form's catalogue loads, and the owner's code.</summary>
+        /// <summary>What the game's navigator was made with: where the save is kept, how a pack's catalogue loads, and the owner's code.</summary>
         private sealed class Install
         {
-            public Install(ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner)
+            public Install(ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner)
             {
                 Saves = saves;
                 CatalogueOf = catalogueOf;
@@ -1106,7 +1108,7 @@ namespace CoveredLot.Core.Navigation
 
             public ITestSaves Saves { get; }
 
-            public Func<TestForm, CatalogueResult> CatalogueOf { get; }
+            public Func<ShippedPack, CatalogueResult> CatalogueOf { get; }
 
             public OwnerCode Owner { get; }
         }

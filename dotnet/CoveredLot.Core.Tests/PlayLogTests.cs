@@ -212,7 +212,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void Opening_another_level_or_switching_forms_from_play_ends_the_attempt_as_quit()
+        public void Opening_another_level_or_switching_packs_from_play_ends_the_attempt_as_quit()
         {
             var attempts = new RecordingLog();
             var navigator = new Navigator(new MemorySaves(TestSave.Of(new TestPlayer.Owner(TestForm.A), new LevelNumber(1))), form => LevelCatalogue.Load(new DiskLevelTexts(), form), TestOwner, StoppedClock.Instance, attempts);
@@ -221,7 +221,7 @@ namespace CoveredLot.Core.Tests
             GameSession first = Playing(navigator);
             navigator.Open(2);
             GameSession second = Playing(navigator);
-            navigator.SwitchForm();
+            navigator.SwitchPack();
 
             Assert.Equal(new[] { "start " + Id(first), "end " + Id(first) + " quit", "start " + Id(second), "end " + Id(second) + " quit" }, attempts.Told);
             Assert.IsType<AppScreen.LevelList>(navigator.Screen);

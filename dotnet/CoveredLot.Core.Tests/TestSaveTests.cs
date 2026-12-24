@@ -42,11 +42,12 @@ namespace CoveredLot.Core.Tests
         }
 
         [Theory]
-        [InlineData(TestForm.A, "owner A\npack greybox-jam-1-a")]
-        [InlineData(TestForm.B, "owner B\npack greybox-jam-1-b")]
-        public void An_owner_s_save_names_the_form_and_its_pack_and_reads_back_the_same(TestForm form, string lines)
+        [InlineData(ShippedPack.FormA, "owner A\npack greybox-jam-1-a")]
+        [InlineData(ShippedPack.FormB, "owner B\npack greybox-jam-1-b")]
+        [InlineData(ShippedPack.Campaign, "owner campaign\npack campaign-jam")]
+        public void An_owner_s_save_names_the_pack_they_play_with_its_id_and_reads_back_the_same(ShippedPack pack, string lines)
         {
-            TestSave save = TestSave.Start(new TestPlayer.Owner(form));
+            TestSave save = TestSave.Start(new TestPlayer.Owner(pack));
 
             Assert.Equal("covered-lot-greybox-save 5\n" + lines + "\nnext 1\ngold 0\nfirst-game in-progress\nfree-spares 0\nstars 0\nslide-by drag\nmotion-speed 100\nmotion phone\nsound on\nmusic on\n", TestSaveText.Write(save));
             Assert.Equal(Option.Some(save), TestSaveText.Read(TestSaveText.Write(save)));

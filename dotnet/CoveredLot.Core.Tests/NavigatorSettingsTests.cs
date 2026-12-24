@@ -93,12 +93,12 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_owner_switching_forms_keeps_their_settings()
+        public void The_owner_switching_packs_keeps_their_settings()
         {
             var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)).WithSettings(Changed));
             var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
 
-            navigator.SwitchForm();
+            navigator.SwitchPack();
 
             Assert.Equal(Changed, navigator.Settings);
             Assert.Equal(TestSave.Start(new TestPlayer.Owner(TestForm.B)).WithSettings(Changed), Assert.Single(saves.Written));

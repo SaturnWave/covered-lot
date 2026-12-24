@@ -60,7 +60,7 @@ namespace CoveredLot.Core.Testing
 
         public TestPlayer Player { get; }
 
-        /// <summary>The pack whose levels <see cref="Next"/> counts: the pack of the player's form when the save was written.</summary>
+        /// <summary>The pack whose levels <see cref="Next"/> counts: the player's when the save was written.</summary>
         public PackId Pack { get; }
 
         /// <summary>The next level the player plays: Level 1 at first, one past the last once every level is done.</summary>
@@ -81,23 +81,23 @@ namespace CoveredLot.Core.Testing
         /// <summary>The player's settings (item 11): the defaults at first, and nothing of what their phone is set to.</summary>
         public PlaySettings Settings { get; }
 
-        /// <summary>Whether <see cref="Next"/> counts the levels of the pack the game ships for the player's form.</summary>
-        public bool CountsTheShippedPack => Pack == TestForms.PackOf(Player.Form);
+        /// <summary>Whether <see cref="Next"/> counts the levels of the pack the game ships for the player.</summary>
+        public bool CountsTheShippedPack => Pack == ShippedPacks.IdOf(Player.Pack);
 
-        /// <summary>A new player's save at the level, in the pack the game ships for the player's form: no gold, the first game under way.</summary>
-        public static TestSave Of(TestPlayer player, LevelNumber next) => new(player, TestForms.PackOf(player.Form), next);
+        /// <summary>A new player's save at the level, in the pack the game ships for the player: no gold, the first game under way.</summary>
+        public static TestSave Of(TestPlayer player, LevelNumber next) => new(player, ShippedPacks.IdOf(player.Pack), next);
 
         /// <summary>A new player's save: Level 1 of the shipped pack next.</summary>
         public static TestSave Start(TestPlayer player) => Of(player, new LevelNumber(1));
 
         /// <summary>
-        /// This save for <paramref name="player"/> at <paramref name="next"/>, in the pack the game ships for their form,
+        /// This save for <paramref name="player"/> at <paramref name="next"/>, in the pack the game ships for them,
         /// keeping the gold, the onboarding and the settings, and the stars while the pack stays the same: they count its
         /// levels.
         /// </summary>
         public TestSave At(TestPlayer player, LevelNumber next)
         {
-            PackId pack = TestForms.PackOf(player.Form);
+            PackId pack = ShippedPacks.IdOf(player.Pack);
             return new(player, pack, next, Gold, FirstGame, FreeSpares, pack == Pack ? Stars : LevelStars.None, Settings);
         }
 
@@ -130,7 +130,7 @@ namespace CoveredLot.Core.Testing
 
     /// <summary>
     /// A save as text, lines each ending with LF: the format line "covered-lot-greybox-save 5", the player ("tester
-    /// K7Q2MU", or "owner A"), the pack ("pack greybox-jam-1-b"), "next 12", "gold 230", "first-game completed" (or
+    /// K7Q2MU", or "owner A", "owner B" or "owner campaign"), the pack ("pack greybox-jam-1-b"), "next 12", "gold 230", "first-game completed" (or
     /// "first-game in-progress"), "free-spares 1", the stars ("stars 32013": a digit for each level from Level 1 to the
     /// highest won, its stars, or 0 for a level not won, or "stars 0" when none is), and the settings: "slide-by drag"
     /// (or "slide-by tap"), "motion-speed 100" (the percent), "motion phone" (as the phone is set, or "motion full" or
@@ -265,8 +265,16 @@ namespace CoveredLot.Core.Testing
         private static string PlayerLine(TestPlayer player) => player switch
         {
             TestPlayer.Tester tester => TesterKey + tester.Code.Text,
-            TestPlayer.Owner owner => OwnerKey + owner.Form.ToString(),
+            TestPlayer.Owner owner => OwnerKey + PackWord(owner.Pack),
             _ => throw new ArgumentOutOfRangeException(nameof(player), "A save has no line for this kind of player."),
+        };
+
+        private static string PackWord(ShippedPack pack) => pack switch
+        {
+            ShippedPack.FormA => "A",
+            ShippedPack.FormB => "B",
+            ShippedPack.Campaign => "campaign",
+            _ => throw new ArgumentOutOfRangeException(nameof(pack), pack, "A save has no word for this pack."),
         };
 
         private static Option<TestPlayer> PlayerOf(string line)
@@ -279,12 +287,15 @@ namespace CoveredLot.Core.Testing
                     : Option.None<TestPlayer>();
             }
 
-            return line switch
+            foreach (ShippedPack pack in ShippedPacks.All)
             {
-                OwnerKey + "A" => Option.Some<TestPlayer>(new TestPlayer.Owner(TestForm.A)),
-                OwnerKey + "B" => Option.Some<TestPlayer>(new TestPlayer.Owner(TestForm.B)),
-                _ => Option.None<TestPlayer>(),
-            };
+                if (line == OwnerKey + PackWord(pack))
+                {
+                    return Option.Some<TestPlayer>(new TestPlayer.Owner(pack));
+                }
+            }
+
+            return Option.None<TestPlayer>();
         }
 
         private static Option<PackId> PackOf(string line) =>

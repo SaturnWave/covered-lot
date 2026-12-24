@@ -1,10 +1,11 @@
 using System;
+using System.Linq;
 using CoveredLot.Core.Catalogue;
 using Xunit;
 
 namespace CoveredLot.Core.Tests
 {
-    /// <summary>The greybox's own words (P12): the home screen's line and the owner's form button, with culture-free numbers.</summary>
+    /// <summary>The greybox's own words (P12): the home screen's line and the owner's pack button, with culture-free numbers.</summary>
     public sealed class GreyboxCopyTests
     {
         [Fact]
@@ -16,11 +17,10 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_form_button_names_the_form_played_now()
+        public void The_pack_button_names_the_pack_played_now()
         {
-            Assert.Equal("Form: A", Copy.FormButton(TestForm.A));
-            Assert.Equal("Form: B", Copy.FormButton(TestForm.B));
-            Assert.Throws<ArgumentOutOfRangeException>(() => Copy.FormButton((TestForm)2));
+            Assert.Equal(new[] { "Form: A", "Form: B", "Campaign" }, ShippedPacks.All.Select(Copy.PackButton));
+            Assert.Throws<ArgumentOutOfRangeException>(() => Copy.PackButton((ShippedPack)3));
         }
     }
 }

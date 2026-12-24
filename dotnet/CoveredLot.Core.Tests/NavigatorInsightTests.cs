@@ -91,15 +91,15 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_owner_s_form_switch_starts_the_new_form_s_entries_with_their_Insight_unused()
+        public void The_owner_s_pack_switch_starts_the_new_pack_s_entries_with_their_Insight_unused()
         {
-            // The Example is entry 0 of both forms, so an Insight kept by index across the switch would show up on it.
+            // The Example is entry 0 of every pack, so an Insight kept by index across the switch would show up on it.
             var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)));
             var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
             navigator.Open(0);
             Assert.True(navigator.UseInsight(CoveredBlue));
 
-            navigator.SwitchForm();
+            navigator.SwitchPack();
             navigator.Open(0);
 
             GameSession formB = Playing(navigator).Session;

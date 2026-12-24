@@ -152,7 +152,7 @@ namespace CoveredLot.Client
 
             var navigator = new Navigator(
                 new FileTestSaves(folder),
-                form => LevelCatalogue.Load(new ResourcesLevelTexts(), form),
+                pack => LevelCatalogue.Load(new ResourcesLevelTexts(), pack),
                 OwnerCode.Shipped,
                 playData.Clock,
                 playData,

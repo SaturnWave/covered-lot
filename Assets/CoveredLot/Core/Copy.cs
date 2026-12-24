@@ -118,6 +118,7 @@ namespace CoveredLot.Core
         internal const string ThreeOfOneColourLeave = "Three of one colour leave the bays together.";
 
         private const string PresentationLabel = "presentation";
+        private const string IndexLabel = "index";
         private const string ExampleLabel = "example";
 
         /// <summary>What the development lines call a day's Daily Lot, which has no slot either.</summary>
@@ -175,12 +176,13 @@ namespace CoveredLot.Core
         /// <summary>A tester's home screen line (P12): "Level 12 of 91".</summary>
         public static string HomeLine(LevelNumber next, int levels) => "Level " + Number(next.Value) + " of " + Number(levels);
 
-        /// <summary>The owner's form button on the level list (P12): "Form: A", naming the form played now.</summary>
-        public static string FormButton(TestForm form) => form switch
+        /// <summary>The owner's pack button on the level list (P12), naming the pack played now: "Form: A", "Form: B" or "Campaign".</summary>
+        public static string PackButton(ShippedPack pack) => pack switch
         {
-            TestForm.A => "Form: A",
-            TestForm.B => "Form: B",
-            _ => throw new ArgumentOutOfRangeException(nameof(form), form, "Copy has no name for this form."),
+            ShippedPack.FormA => "Form: A",
+            ShippedPack.FormB => "Form: B",
+            ShippedPack.Campaign => "Campaign",
+            _ => throw new ArgumentOutOfRangeException(nameof(pack), pack, "Copy has no name for this pack."),
         };
 
         /// <summary>The HUD's line of the bays that are free now (BRIEF:408): "4 bays free", and "1 bay free" for one.</summary>
@@ -251,6 +253,7 @@ namespace CoveredLot.Core
             CatalogueProblem.PresentationUnreadable => PresentationLabel + ": missing or unreadable",
             CatalogueProblem.NotAJamPack => PresentationLabel + ": a pack of another game",
             CatalogueProblem.AnotherPack => PresentationLabel + ": another form's pack",
+            CatalogueProblem.IndexUnreadable => IndexLabel + ": missing, unreadable or another pack's",
             CatalogueProblem.LevelTextMissing missing => LabelOf(missing.Source) + ": text missing",
             CatalogueProblem.LevelTextMalformed malformed =>
                 LabelOf(malformed.Source) + ": line " + Number(malformed.Line) + ", " + Of(malformed.Problem),

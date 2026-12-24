@@ -18,7 +18,7 @@ namespace CoveredLot.Client
     /// <summary>
     /// The owner's level list, which the design does not draw (Covered Lot v2 has only a tester's home): built from the
     /// home screen's parts, it shows the way back to the owner's home (Q179), the back arrow that Rules and Settings have,
-    /// Rules, "COVERED LOT" as the code screen sets it, the form button, a development build's culture button, the Settings
+    /// Rules, "COVERED LOT" as the code screen sets it, the pack button, a development build's culture button, the Settings
     /// button (P12 item 11), which also leads to Test data (Q170), and a scrolling grid of the home screen's level cells,
     /// the Example first in a cell two wide that holds its name, each opening its entry, as the list always has.
     /// </summary>
@@ -32,8 +32,8 @@ namespace CoveredLot.Client
 
         /// <summary>The owner's way back to their home (Q179); a navigator made over a catalogue has no home, and shows none.</summary>
         private readonly PlateButton _home;
-        private readonly PlateButton _form;
-        private readonly Label _formLabel;
+        private readonly PlateButton _pack;
+        private readonly Label _packLabel;
         private readonly PlateButton _culture;
         private readonly Label _cultureLabel;
         private readonly ScrollView _entries = new(ScrollViewMode.Vertical);
@@ -82,11 +82,11 @@ namespace CoveredLot.Client
                 switches.AddToClassList(StyleNames.ListBarWraps);
             }
 
-            _form = Wide(SwitchForm, out _formLabel);
+            _pack = Wide(SwitchPack, out _packLabel);
             _culture = Wide(nextCulture, out _cultureLabel);
             _cultureLabel.text = Copy.Caps(Copy.CultureButton(DevCulture.Device));
             _culture.style.display = build == BuildKind.Development ? DisplayStyle.Flex : DisplayStyle.None;
-            switches.Add(_form);
+            switches.Add(_pack);
             switches.Add(_culture);
             PlateButton settings = Wide(showSettings, out Label settingsLabel);
             settingsLabel.text = Copy.Caps(Copy.SettingsHeading);
@@ -108,13 +108,13 @@ namespace CoveredLot.Client
         public void Show(AppScreen.LevelList list)
         {
             _home.style.display = _navigator.CanShowHome ? DisplayStyle.Flex : DisplayStyle.None;
-            Option<TestForm> ownersForm = _navigator.Player.TryGet(out TestPlayer? player) && player is TestPlayer.Owner owner
-                ? Option.Some(owner.Form)
-                : Option.None<TestForm>();
-            _form.style.display = ownersForm.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
-            if (ownersForm.TryGet(out TestForm form))
+            Option<ShippedPack> ownersPack = _navigator.Player.TryGet(out TestPlayer? player) && player is TestPlayer.Owner owner
+                ? Option.Some(owner.Pack)
+                : Option.None<ShippedPack>();
+            _pack.style.display = ownersPack.HasValue ? DisplayStyle.Flex : DisplayStyle.None;
+            if (ownersPack.TryGet(out ShippedPack pack))
             {
-                _formLabel.text = Copy.Caps(Copy.FormButton(form));
+                _packLabel.text = Copy.Caps(Copy.PackButton(pack));
             }
 
             if (_entryButtons.Count == list.Entries.Count)
@@ -167,9 +167,9 @@ namespace CoveredLot.Client
             _screenChanged();
         }
 
-        private void SwitchForm()
+        private void SwitchPack()
         {
-            _navigator.SwitchForm();
+            _navigator.SwitchPack();
             _screenChanged();
         }
 

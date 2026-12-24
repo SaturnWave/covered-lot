@@ -163,7 +163,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_navigator_without_an_account_has_nothing_to_delete()
         {
-            var navigator = new Navigator(new RecordingCatalogues().Load(TestForm.A));
+            var navigator = new Navigator(new RecordingCatalogues().Load(ShippedPack.FormA));
             var answers = new List<bool>();
 
             navigator.DeleteOnlineData(answers.Add);

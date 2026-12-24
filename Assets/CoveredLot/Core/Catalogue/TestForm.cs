@@ -32,8 +32,8 @@ namespace CoveredLot.Core.Catalogue
             _ => throw new ArgumentOutOfRangeException(nameof(form), form, "Unknown test form."),
         };
 
-        /// <summary>The pack id the text names; the forms' ids are constants a test pins, so one that does not parse is a bug.</summary>
-        private static PackId Parsed(string text) => PackId.Parse(text).TryGet(out PackId pack)
+        /// <summary>The pack id the text names; the shipped packs' ids are constants a test pins, so one that does not parse is a bug.</summary>
+        internal static PackId Parsed(string text) => PackId.Parse(text).TryGet(out PackId pack)
             ? pack
             : throw new InvalidOperationException(text + " is not a pack id.");
     }

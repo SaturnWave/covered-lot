@@ -456,7 +456,7 @@ namespace CoveredLot.Client
                 File.Delete(Path.Combine(folder, FileTestSaves.FileName));
             }
 
-            return new Navigator(saves, form => LevelCatalogue.Load(new ResourcesLevelTexts(), form), OwnerCode.Shipped);
+            return new Navigator(saves, pack => LevelCatalogue.Load(new ResourcesLevelTexts(), pack), OwnerCode.Shipped);
         }
 
         private static void OpenEntry(ScreenHost host, int entry)

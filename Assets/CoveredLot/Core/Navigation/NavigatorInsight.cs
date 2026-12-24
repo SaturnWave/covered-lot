@@ -159,13 +159,13 @@ namespace CoveredLot.Core.Navigation
                 return _coversShown.TryGetValue(index, out PieceId shown) ? Option.Some(shown) : Option.None<PieceId>();
             }
 
-            return Entries[index].Reference.TryGet(out LevelRef? reference) && desk.CoverOn(reference.Level).TryGet(out LiftedCover? cover)
+            return LevelNumberOf(index).TryGet(out LevelNumber level) && desk.CoverOn(Entries.IdOf(level)).TryGet(out LiftedCover? cover)
                 ? Option.Some(cover.Vehicle)
                 : Option.None<PieceId>();
         }
 
         /// <summary>The attempt at the entry at this index has failed: on a covered level of the campaign, that makes the teaching due.</summary>
-        private void FailedOn(int index) => _failedUnderCovers |= LevelNumberOf(index).HasValue && Entries[index].HasCovers;
+        private void FailedOn(int index) => _failedUnderCovers |= LevelNumberOf(index).TryGet(out LevelNumber level) && Entries.HasCovers(level);
 
         /// <summary>The player has won a level they had not won before: a covered one counts toward their next charge. Returns whether it earned one.</summary>
         private bool WonForTheFirstTime(CatalogueEntry entry) =>

@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using CoveredLot.Client;
-using CoveredLot.Client.Chrome;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
@@ -165,7 +164,7 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void A_slide_while_the_pieces_drop_in_makes_no_move_and_one_after_they_land_does()
         {
-            var navigator = new Navigator(Catalogue(TestForm.A));
+            var navigator = new Navigator(Catalogue(ShippedPack.FormA));
             navigator.Open(0);
             var host = new ScreenHost(navigator, BuildKind.Development);
             rootVisualElement.Add(host);
@@ -205,7 +204,7 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>The owner's Example on form A, its pieces landed.</summary>
         private ScreenHost ShowExample(out Navigator navigator)
         {
-            navigator = new Navigator(Catalogue(TestForm.A));
+            navigator = new Navigator(Catalogue(ShippedPack.FormA));
             navigator.Open(0);
             return Shown(navigator);
         }
@@ -218,7 +217,7 @@ namespace CoveredLot.Tests.EditMode
             return host;
         }
 
-        private static CatalogueResult Catalogue(TestForm form) => LevelCatalogue.Load(new ResourcesLevelTexts(), form);
+        private static CatalogueResult Catalogue(ShippedPack pack) => LevelCatalogue.Load(new ResourcesLevelTexts(), pack);
 
         private static GameSession Session(Navigator navigator) =>
             navigator.Screen is AppScreen.Playing playing ? playing.Session : throw new AssertionException("No level is in play.");

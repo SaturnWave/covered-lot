@@ -69,7 +69,7 @@ namespace CoveredLot.Core.Tests
             Assert.IsType<DailyStanding.NotPlayed>(ticket.Standing);
         }
 
-        /// <summary>The owner's switch between the forms takes the stars away, level 20's with them.</summary>
+        /// <summary>The owner's switch between the packs takes the stars away, level 20's with them.</summary>
         [Fact]
         public void The_ticket_stays_for_a_player_who_knows_the_Daily_Lot()
         {
@@ -78,7 +78,7 @@ namespace CoveredLot.Core.Tests
             navigator.LeaveDaily();
 
             navigator.ShowLevelList();
-            navigator.SwitchForm();
+            navigator.SwitchPack();
             navigator.ShowHome();
 
             Assert.False(Assert.IsType<AppScreen.Home>(navigator.Screen).Stars.Of(new LevelNumber(20)).HasValue);

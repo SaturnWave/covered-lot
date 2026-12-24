@@ -4,7 +4,7 @@ using PuzzleCore.Jam;
 namespace CoveredLot.Core.Catalogue
 {
     /// <summary>
-    /// Why the catalogue could not load: the first problem of one source, the presentation file or one level. A problem with
+    /// Why the catalogue could not load: the first problem of one source, the presentation file, the index or one level. A problem with
     /// a level names its source. Closed; only the catalogue makes problems.
     /// </summary>
     public abstract class CatalogueProblem
@@ -36,6 +36,14 @@ namespace CoveredLot.Core.Catalogue
         public sealed class AnotherPack : CatalogueProblem
         {
             internal AnotherPack()
+            {
+            }
+        }
+
+        /// <summary>The index of a pack in parts is missing, does not read (<see cref="PackIndexJson"/>), or is another pack's.</summary>
+        public sealed class IndexUnreadable : CatalogueProblem
+        {
+            internal IndexUnreadable()
             {
             }
         }

@@ -30,7 +30,10 @@ namespace CoveredLot.Core.Tests.Support
 
         private ImmutableDictionary<LevelId, string> Levels { get; init; } = ImmutableDictionary<LevelId, string>.Empty;
 
-        /// <summary>The texts the game ships: presentation.json, the Example and the text of every level presentation.json lists.</summary>
+        /// <summary>The campaign's files by their paths in the Levels folder: "campaign-jam/index.json", "campaign-jam/levels-00.json".</summary>
+        private ImmutableDictionary<string, string> Campaign { get; init; } = ImmutableDictionary<string, string>.Empty;
+
+        /// <summary>The texts the game ships: presentation.json, the Example, the text of every level presentation.json lists and the campaign's files.</summary>
         public static FakeLevelTexts Shipped()
         {
             ImmutableDictionary<LevelId, string>.Builder levels = ImmutableDictionary.CreateBuilder<LevelId, string>();
@@ -44,6 +47,7 @@ namespace CoveredLot.Core.Tests.Support
                 Presentation = Option.Some(ShippedLevels.PresentationText()),
                 Example = Option.Some(ShippedLevels.Text(ShippedLevels.ExampleName)),
                 Levels = levels.ToImmutable(),
+                Campaign = ShippedCampaign.Texts.ToImmutableDictionary(StringComparer.Ordinal),
             };
         }
 
@@ -63,6 +67,10 @@ namespace CoveredLot.Core.Tests.Support
 
         public FakeLevelTexts WithoutLevel(LevelId id) => this with { Levels = Levels.Remove(id) };
 
+        public FakeLevelTexts WithCampaignFile(string path, string text) => this with { Campaign = Campaign.SetItem(path, text) };
+
+        public FakeLevelTexts WithoutCampaignFile(string path) => this with { Campaign = Campaign.Remove(path) };
+
         /// <summary>The text this fake holds for the level; a test that changes a shipped text starts from it.</summary>
         public string LevelText(LevelId id) =>
             Levels.TryGetValue(id, out string? text) ? text : throw new XunitException("The fake holds no text for " + id.Value + ".");
@@ -72,6 +80,8 @@ namespace CoveredLot.Core.Tests.Support
             LevelTextName.Presentation => Presentation,
             LevelTextName.Example => Example,
             LevelTextName.Level level => Levels.TryGetValue(level.Id, out string? text) ? Option.Some(text) : Option.None<string>(),
+            LevelTextName.Index or LevelTextName.PartLevels or LevelTextName.PartGrades =>
+                Campaign.TryGetValue(name.FileName, out string? file) ? Option.Some(file) : Option.None<string>(),
             _ => throw new ArgumentOutOfRangeException(nameof(name), "The fake has no texts of the kind " + name.GetType().Name + "."),
         };
     }

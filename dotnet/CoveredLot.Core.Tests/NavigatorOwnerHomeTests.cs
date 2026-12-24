@@ -16,7 +16,7 @@ namespace CoveredLot.Core.Tests
     /// anything; its Play opens the first level they have not won, and a passed level's cell that level (Q181), while a
     /// locked level's cell plays nothing; and leaving a level goes back where they came from: the home for a level the home
     /// opened, Next level and Again keeping it so, and the list for one Open opened, even from the home, given up or left.
-    /// A form switch stays on the list. Neither move applies to a tester, to a navigator made over a catalogue, to the
+    /// A pack switch stays on the list. Neither move applies to a tester, to a navigator made over a catalogue, to the
     /// code or problem screen, or to a screen it does not start from.
     /// </summary>
     public sealed class NavigatorOwnerHomeTests
@@ -133,21 +133,21 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_form_switch_stays_on_the_list_and_its_way_back_shows_the_other_form_s_home_with_no_level_won()
+        public void A_pack_switch_stays_on_the_list_and_its_way_back_shows_the_other_pack_s_home_with_no_level_won()
         {
             var saves = new MemorySaves(TestSave.Start(new TestPlayer.Owner(TestForm.A)).WithLevelWon(new LevelNumber(1), StarRating.Three));
             var catalogues = new RecordingCatalogues();
             var navigator = new Navigator(saves, catalogues.Load, TestOwner);
 
             navigator.ShowLevelList();
-            navigator.SwitchForm();
+            navigator.SwitchPack();
             Assert.IsType<AppScreen.LevelList>(navigator.Screen);
             Assert.True(navigator.CanShowHome);
             navigator.ShowHome();
 
-            Assert.Equal(new[] { TestForm.A, TestForm.B }, catalogues.Loaded);
+            Assert.Equal(new[] { ShippedPack.FormA, ShippedPack.FormB }, catalogues.Loaded);
             Assert.Equal(Option.Some(new LevelNumber(1)), Assert.IsType<AppScreen.Home>(navigator.Screen).Next);
-            Assert.Equal(TestForm.B, Assert.IsType<TestPlayer.Owner>(Assert.Single(saves.Written).Player).Form);
+            Assert.Equal(ShippedPack.FormB, Assert.Single(saves.Written).Player.Pack);
         }
 
         [Fact]

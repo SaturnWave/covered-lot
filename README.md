@@ -8,7 +8,7 @@ into the Unity project as DLLs.
 
 Status: pre-production. The client has a simple, playable UI for P12's greybox test: a code screen
 at the first launch, a tester's home screen that plays the levels of the tester's form in order, the
-owner's home screen, whose LEVELS plate opens their level list of either form, the rules, the board,
+owner's home screen, whose LEVELS plate opens their level list of any pack, the rules, the board,
 the bays, the covers, the tags and the ledger, and a win or fail card. It has no money, offers or
 meta, and its look is a placeholder until the designs arrive.
 
@@ -28,11 +28,11 @@ from one engine commit:
   holds the form's `presentation.json` and one canonical level text per level that file lists,
   `<levelId>.txt`, 91 in each form, as the engine's `greybox` command writes them; and
   `six-by-six.txt`, the rules Example, beside the two folders;
-- `Resources/Levels/campaign-jam/`: the campaign (P15 item 9), 1,083 levels, which the engine commits
-  as one pack file and one presentation file in `packs/jam`. The game loads it a part at a time, so
-  `dotnet/CoveredLot.PackParts` writes it in parts of 25 levels, `levels-NN.json` with their texts
-  and `grades-NN.json` with their grades, each in the engine's own format, and `index.json`, which
-  says what each of the pack's slots holds: a level, a covered level or none;
+- `Resources/Levels/campaign-jam/`: the campaign (P15 item 9), 1,083 levels, which the engine
+  commits as one pack file and one presentation file in `packs/jam`. The game loads it a part at a
+  time, so `dotnet/CoveredLot.PackParts` writes it in parts of 25 levels, `levels-NN.json` with
+  their texts and `grades-NN.json` with their grades, each in the engine's own format, and
+  `index.json`, which says what each of the pack's slots holds: a level, a covered level or none;
 - `Resources/Golden/`: the engine's golden records (`packs/jam/golden/*.pc-record.json`), which
   EngineSmokeTest replays (see Play and Unity tests below);
 - `SharedClient/`: the shared client package's `Runtime/` and `Tests/Editor/` folders, as the engine
@@ -41,8 +41,8 @@ from one engine commit:
   `Shared.Client.Tests`. The package carries no `csc.rsp`; the engine builds and tests the same files
   under its own rules, and the log rule below keeps warnings in them out of Unity's build too;
 - `engine-sync.txt`, which records the engine commit, the SDK, the greybox build and its plan, the
-  campaign's pack, each pack's level count and the folders of the golden records and the package, and
-  `engine-sync.sha256`, the checksums of every staged file.
+  campaign's pack, each pack's level count and the folders of the golden records and the package,
+  and `engine-sync.sha256`, the checksums of every staged file.
 
 To take a newer engine commit, close the Unity editor and run, with your own engine
 checkout in place of `<engine-dir>`:
@@ -180,10 +180,11 @@ a passed level's cell opens that level (Q181), and LEVELS, at the left of its ba
 list; leaving a level goes back where it was opened from: the home for a level the home opened, the
 list for one the list opened. The owner plays
 freely: the level list, which the design does not draw, is built from its parts: the way back to the
-home, COVERED LOT, Rules, the form plate, which names the form played now ("FORM: A") and switches
-to the other form, then a grid of level cells, the Example's (a covered 6x6 lot) two wide, then
-Levels 1 to 91 in the order the form's `presentation.json` lists them. The save keeps the other form
-only once its levels have loaded.
+home, COVERED LOT, Rules, the pack plate, which names the pack played now ("FORM: A", "FORM: B" or
+"CAMPAIGN") and switches to the next one, then a grid of level cells, the Example's (a covered 6x6
+lot) two wide, then each level's, Levels 1 to 91 of a form in the order its `presentation.json`
+lists them, or 1 to 1083 of the campaign (P15 item 9). The save keeps the next pack only once it has
+loaded.
 
 Rules ("HOW TO PLAY": a drawing of a lot and nine numbered cards, the second of which tells a player
 to drag a piece out, or to tap it once the settings say so) opens from the list, the home screen and
@@ -225,20 +226,20 @@ while it can lift no cover, so the lot never moves. Testers have no Insight.
 
 The save (`TestSave`, which the Client's `FileTestSaves` keeps) is `greybox-save.txt` in Unity's
 `Application.persistentDataPath`: thirteen lines, the format (`covered-lot-greybox-save 5`), the
-player (`tester K7Q2MU`, or `owner A`), the pack whose levels it counts (`pack greybox-jam-1-b`),
-the next level (`next 12`), the player's gold (`gold 230`), the first game's state
-(`first-game completed`), the free spares had (`free-spares 1`), the stars of the levels won
-(`stars 32013`: a digit for each level up to the highest won, 0 for one not won; `stars 0` when none
-is), and the player's settings (P12 item 11, Q169): how a piece is sent out (`slide-by drag` or
-`slide-by tap`), the motion speed in percent of the design's (`motion-speed 100`, 25 to 150 in steps
-of 5), reduce motion (`motion phone`, as the phone is set, until the player chooses `motion full` or
-`motion reduced`), the effects (`sound on` or `sound off`) and the music (`music on` or `music off`,
-P15 item 3), in UTF-8 without a byte-order mark, written beside the file and put in its place once
-it has reached the disk. A save of an earlier format still reads: format 4's, the first eleven
-lines, as the closed test's first release wrote it, with both on and its `motion full`, which it
-wrote for everybody, as no choice, format 3's with the default settings (Drag, 100 and no choice of
-motion) too, format 2's with no stars either, and format 1's with no gold either, its first game
-over once a level was won. At each later launch the game opens the save's form at once: its home
+player (`tester K7Q2MU`, or `owner A`, `owner B` or `owner campaign`), the pack whose levels it
+counts (`pack greybox-jam-1-b`), the next level (`next 12`), the player's gold (`gold 230`), the
+first game's state (`first-game completed`), the free spares had (`free-spares 1`), the stars of the
+levels won (`stars 32013`: a digit for each level up to the highest won, 0 for one not won; `stars
+0` when none is), and the player's settings (P12 item 11, Q169): how a piece is sent out (`slide-by
+drag` or `slide-by tap`), the motion speed in percent of the design's (`motion-speed 100`, 25 to 150
+in steps of 5), reduce motion (`motion phone`, as the phone is set, until the player chooses `motion
+full` or `motion reduced`), the effects (`sound on` or `sound off`) and the music (`music on` or
+`music off`, P15 item 3), in UTF-8 without a byte-order mark, written beside the file and put in its
+place once it has reached the disk. A save of an earlier format still reads: format 4's, the first
+eleven lines, as the closed test's first release wrote it, with both on and its `motion full`, which
+it wrote for everybody, as no choice, format 3's with the default settings (Drag, 100 and no choice
+of motion) too, format 2's with no stars either, and format 1's with no gold either, its first game
+over once a level was won. At each later launch the game opens the save's pack at once: its home
 screen, at a tester's next level or the first level the owner has not won (Q179). A save of a pack
 the game no longer ships starts its player again from Level 1 of the shipped one, kept at once. A
 file that does not read as a save is logged as a warning and one that cannot be read as an error,
@@ -575,7 +576,7 @@ data and the league's keep these two, not the save. With the play data, TEST DAT
 opens Test data (above), whose Back returns to the settings. A picked choice is cream with a tick,
 the other dark. A press changes its setting at once, and the save keeps it (Q169); a new player
 starts with both sounds ON, DRAG, 100% and their phone's motion, and starting over and switching
-forms keep the settings. As the prototype's settings reach its play and home stages, they set how
+packs keep the settings. As the prototype's settings reach its play and home stages, they set how
 the play screen sends a piece out and the speed of the level's clock and the home screen's demo's,
 from the launch on. The screens' changes, the play screen's cards and toasts and the home screen's
 own two motions, the LOT plate's nudge and PLAY's pulse, keep the design's timing at any speed; with
@@ -637,7 +638,7 @@ free spares and the stars of each level of its pack won, the most of the level's
 format 5; a save of format 4 reads with both sounds on, one of format 3 with the default settings
 too, one of format 2 with no stars either, and one of format 1 with no gold, no free spare and no
 stars, its first game over once its next level is past the first; a save that moves to another pack,
-as the owner's other form, starts with no stars). The fail card waits for the engine's two solves,
+as the owner's switch does, starts with no stars). The fail card waits for the engine's two solves,
 the near miss and the rewind reach, which run on a worker thread while the fail plays out
 (`FailAnalystOnAWorker`), and then shows the fail's choices (`FailChoices`): before Level 5, on the
 Example, and when the solves broke, only RETRY and leaving; on Levels 5 to 11 (P10's onboarding) a
@@ -934,8 +935,20 @@ check:
   problem of each source that has one, in a fixed order (the presentation file, the Example,
   then the listed levels), and every broken text as a problem without throwing, a broken text
   for every `LoadProblem` and for every `LotTextProblem` the engine's reader returns among them;
+- the campaign (P15 item 9): the staged files are byte for byte what `dotnet/CoveredLot.PackParts`
+  writes from the pack they make together, each part's grades those of its own levels, and the index
+  says of each level the slot it is at and whether it is covered, as the engine loads it
+  (`CampaignFilesTests`, `PackIndexTests`, `PackPartTests`). In the game
+  (`LevelCatalogue.Load(texts, pack)`, `CampaignEntriesTests`) each of the 1,083 levels loads with
+  the engine's text, slot, fingerprint and grade and a par its bays reach; a level reads the two
+  files of its part, once until another part's level is asked for, and titles, ids, covers and the
+  Example read none; an index that is missing, broken or another pack's gives `IndexUnreadable`,
+  before the Example's problem; and the owner plays from Level 25 on into the next part, finds no
+  level after the last, and comes home to Level 1's lot with nothing read again
+  (`NavigatorCampaignTests`);
 - the catalogue's copy: the problem screen's sentence and the exact development line of each
-  kind of problem (`slot 0003: line 1, wrong header`, `presentation: another form's pack`), with
+  kind of problem (`slot 0003: line 1, wrong header`, `presentation: another form's pack`,
+  `index: missing, unreadable or another pack's`), with
   words for every `LotTextProblem` and `LoadProblem` value the engine declares, all printable
   ASCII without a banned word;
 - the debug overlay's copy (`DevOverlayTests`, P12 item 10): the Example's line, `no grade |
@@ -1011,7 +1024,7 @@ check:
   block, in any letter case); in the seeded runs, after every tap, the HUD's bays also hold
   what the state's bays hold, its ledger counts the vehicles the engine's rules call covered,
   and each tile lies over exactly its vehicle's footprint;
-- the greybox test's own words (`Copy.HomeLine`, `Copy.FormButton`, P12): the home screen's line
+- the greybox test's own words (`Copy.HomeLine`, `Copy.PackButton`, P12): the home screen's line
   reads `Level 1 of 91`, `Level 12 of 91` and `Level 1234 of 5678`; the line under PLAY reads
   `LEVEL 1`, `LEVEL 7` and `LEVEL 1234`, and the CAMPAIGN ticket counts `0` stars before any win
   and `5` after Level 1's two and Level 3's three (`Copy.PlayLine`, `Copy.StarsWonText`, Q180),
@@ -1023,7 +1036,7 @@ check:
   next level, a level passed, or a lock for one not reached, none once every level is played
   (`AppScreen.Home.CellOf`), and plays its level when it is the next level's or a passed
   level's, a locked level's never (`AppScreen.Home.Plays`); and the
-  owner's form button `Form: A` and `Form: B`, while any other form throws; the fail survey offers
+  owner's pack button `Form: A`, `Form: B` or `Campaign`; the fail survey offers
   every `self_blame` answer once, each with words of its own (`Copy.SurveyAnswers`, P12 item 8);
 - the screen flow, the lot's and the dock's geometry, the safe area and the development line
   (`Navigator`, `LotGeometry`, `BayRailGeometry`, `SafeInsets`, `DevFacts`). A navigator made over a catalogue
@@ -1049,7 +1062,7 @@ check:
   1080x2400 | safe 0 63 1080 2247 | cell 47`, and the culture plate cycles the device's
   culture, tr-TR and sv-SE;
 - the game's navigator over the install's save (`Navigator(saves, catalogueOf, owner)`, P12), with a
-  save kept in memory, the forms' shipped catalogues and an owner code of the tests' own. Without a
+  save kept in memory, the shipped catalogues and an owner code of the tests' own. Without a
   save it starts on the code screen, which `Open`, `Next`, `Again` and `BackToList` do not leave,
   with no catalogue loaded and no save written; a wrong code (`K7Q2MV`) asks again and keeps
   nothing; a tester's code typed as `k7q2-mu` keeps a save of `K7Q2MU` with Level 1 next, loads form
@@ -1067,10 +1080,10 @@ check:
   five bays), with no save written; winning it keeps Level 6 in the save at once, after which `Next`
   opens Level 6; and after the last level the save keeps Level 92 next and the home screen has no
   next level, so Play opens nothing, while Level 1's cell still plays it. The owner's wins keep
-  their gold and stars in the save but no next level, and a won level plays again; the owner's form
-  switch, back and forth, keeps each form in the save, while a tester's changes nothing; and a
-  switch to a form that does not load shows the problem screen and leaves the form before in the
-  save, which the next launch opens;
+  their gold and stars in the save but no next level, and a won level plays again; the owner's pack
+  switch, through form B and the campaign and back, keeps each pack in the save, while a tester's
+  changes nothing; and a switch to a pack that does not load shows the problem screen and leaves the
+  pack before in the save, which the next launch opens;
 - levels played again (`LevelsPlayedAgainTests`, Q212), a tester's Level 4 from its cell with Level
   5 next: a win that adds no star pays nothing, tells no gold and keeps the save as it was, and its
   Next opens Level 5; one that beats one or two stars with three keeps them and pays 10 or 5 gold
@@ -1082,8 +1095,8 @@ check:
   opens the first level the owner has not won (Level 3 after wins of 1, 2 and 4); a passed level's
   cell plays that level, which goes back home, and a locked level's plays nothing (Q181); a level
   Play opened goes back home, Next level and Again keeping it so, the save's next level staying 1; a
-  level the list opened goes back to the list, even when opened from the home, given up too; a form
-  switch stays on the list, whose way back shows the other form's home; and neither move applies to
+  level the list opened goes back to the list, even when opened from the home, given up too; a pack
+  switch stays on the list, whose way back shows the other pack's home; and neither move applies to
   a tester, a navigator over a catalogue, the code or problem screen, or a screen it does not start
   from;
 - the codes (`TesterCode`, `CodeEntry`, `OwnerCode`, P12): a tester's code is six characters of
@@ -1111,20 +1124,21 @@ check:
   `slide-by drag`, `motion-speed 100`, `motion phone`, `sound on` and `music on`, each ending with
   LF, and reads back the same, as other settings do in its last five lines (`slide-by tap`,
   `motion-speed 25`, `motion reduced`, `sound off` and `music on`, among them), as an owner's save
-  does with `owner A` and `pack greybox-jam-1-a` or `owner B` and `pack greybox-jam-1-b`; a new save
-  has Level 1 of the shipped pack of the player's form next; a save of another pack (`pack
-  greybox-jam-0-b`, `next 40`) reads back with that pack and does not count the shipped pack's
-  levels, nor does one of form A's pack for a tester of form B; a save keeps nothing of what the
-  phone is set to; a save of format 4 keeps its settings and reads with both sounds on, its full
-  motion as no choice, and the older formats as Play above says; 74 other texts read as no save,
-  among them the lines without the last LF, with more after it or with CRLF line ends, a format's
-  header over another format's lines, a code with a wrong check character or in lower case, `owner
-  C`, no pack line, a pack id in capitals, the pack line after the next one, `next 0`, `next 012`,
-  `next 12345`, `next -1` and an empty `next`, gold with a leading zero, eight digits or a sign,
-  three free spares, and a stars line with a 4, a last 0, `00`, no digits, a letter, a space, a sign
-  or a CR, and two stars lines; in formats 4 and 5 a slide of `swipe`, `Tap` or none, a motion speed
-  of `20`, `155`, `102`, `0100`, `1000`, `-50` or `1.5`, `motion slow`, the settings' lines out of
-  order, a CR, and a line more; in format 4 `motion phone`; and in format 5 `motion Phone`, `sound
+  does with `owner A` and `pack greybox-jam-1-a`, `owner B` and `pack greybox-jam-1-b` or `owner
+  campaign` and `pack campaign-jam`; a new save has Level 1 of the player's shipped pack next; a
+  save of another pack (`pack greybox-jam-0-b`, `next 40`) reads back with that pack and does not
+  count the shipped pack's levels, nor does one of form A's pack for a tester of form B; a save
+  keeps nothing of what the phone is set to; a save of format 4 keeps its settings and reads with
+  both sounds on, its full motion as no choice, and the older formats as Play above says; 74 other
+  texts read as no save, among them the lines without the last LF, with more after it or with CRLF
+  line ends, a format's header over another format's lines, a code with a wrong check character or
+  in lower case, `owner C`, no pack line, a pack id in capitals, the pack line after the next one,
+  `next 0`, `next 012`, `next 12345`, `next -1` and an empty `next`, gold with a leading zero, eight
+  digits or a sign, three free spares, and a stars line with a 4, a last 0, `00`, no digits, a
+  letter, a space, a sign or a CR, and two stars lines; in formats 4 and 5 a slide of `swipe`, `Tap`
+  or none, a motion speed of `20`, `155`, `102`, `0100`, `1000`, `-50` or `1.5`, `motion slow`, the
+  settings' lines out of order, a CR, and a line more; in format 4 `motion phone`; and in format 5
+  `motion Phone`, `sound
   On`, `sound yes`, `sound` with nothing after it, `music low`, and one of the two alone; and saves
   and players, their settings among what they hold, are equal by what they hold;
 - the sounds (`SoundFileTests`, `GameSoundsTests`, P15 item 3): the Sounds folder holds the 33
@@ -1152,7 +1166,7 @@ check:
   Insight on the blue 3 then shows it open in blue, after which no other cover can be shown; Again
   and the Example opened again keep the cover shown, while Level 12, also covered, still has its
   own; Level 1, which has no covers, and the Example once failed have none to use; after the
-  owner's switch to form B, the Example, entry 0 of both forms, opens with its Insight unused; and
+  owner's switch to form B, the Example, entry 0 of every pack, opens with its Insight unused; and
   a tester on form B's covered Level 13 has none at all;
 - the ledger highlight (`LedgerHighlight`, P12 item 4), on the Example: the pills carry the
   colours R, B and Y; blue outlines both covers and yellow none; once Insight has shown the blue

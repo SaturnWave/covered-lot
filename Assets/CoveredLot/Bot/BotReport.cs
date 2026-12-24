@@ -138,11 +138,12 @@ namespace CoveredLot.Bot
         /// <summary>The player as the report names them: "tester K7Q2MU on form B, sends play data (kept in the leg's folder)".</summary>
         public string Text() => PlayerText() + ", " + AnswerText();
 
-        private static string FormName(TestForm form) => form switch
+        private static string PackName(ShippedPack pack) => pack switch
         {
-            TestForm.A => "A",
-            TestForm.B => "B",
-            _ => throw new ArgumentOutOfRangeException(nameof(form), form, "The greybox test has no other form."),
+            ShippedPack.FormA => "form A",
+            ShippedPack.FormB => "form B",
+            ShippedPack.Campaign => "the campaign",
+            _ => throw new ArgumentOutOfRangeException(nameof(pack), pack, "The game ships no other pack."),
         };
 
         private string PlayerText()
@@ -154,8 +155,8 @@ namespace CoveredLot.Bot
 
             return player switch
             {
-                TestPlayer.Tester tester => "tester " + tester.Code.Text + " on form " + FormName(tester.Form),
-                TestPlayer.Owner owner => "the owner on form " + FormName(owner.Form),
+                TestPlayer.Tester tester => "tester " + tester.Code.Text + " on " + PackName(tester.Pack),
+                TestPlayer.Owner owner => "the owner on " + PackName(owner.Pack),
                 _ => throw new ArgumentOutOfRangeException(nameof(player), player, "A save's player is a tester or the owner."),
             };
         }

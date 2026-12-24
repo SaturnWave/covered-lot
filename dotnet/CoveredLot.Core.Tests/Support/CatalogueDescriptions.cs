@@ -23,15 +23,18 @@ namespace CoveredLot.Core.Tests.Support
             CatalogueResult.Broken broken => broken.Problems.Select(Problem).ToList(),
             CatalogueResult.Ready ready => throw new XunitException(
                 "The catalogue loaded all " + Number(ready.Entries.Count) + " entries; problems were expected."),
+            CatalogueResult.InParts inParts => throw new XunitException(
+                "The catalogue opened the index of " + Number(inParts.Entries.Count) + " entries; problems were expected."),
             _ => throw new ArgumentOutOfRangeException(nameof(result), "No description for " + result.GetType().Name + "."),
         };
 
-        /// <summary>The entries of a Ready result; a Broken one fails the test, naming its problems.</summary>
+        /// <summary>The entries of a Ready result; a Broken one fails the test, naming its problems, and so does a pack in parts, which holds no list of all its entries.</summary>
         public static ReadOnlyArray<CatalogueEntry> EntriesOf(CatalogueResult result) => result switch
         {
             CatalogueResult.Ready ready => ready.Entries,
             CatalogueResult.Broken broken => throw new XunitException(
                 "The catalogue is broken: " + string.Join("; ", broken.Problems.Select(Problem)) + "."),
+            CatalogueResult.InParts => throw new XunitException("The catalogue is a pack in parts; its levels were expected loaded."),
             _ => throw new ArgumentOutOfRangeException(nameof(result), "No description for " + result.GetType().Name + "."),
         };
 
@@ -40,6 +43,7 @@ namespace CoveredLot.Core.Tests.Support
             CatalogueProblem.PresentationUnreadable => "PresentationUnreadable",
             CatalogueProblem.NotAJamPack => "NotAJamPack",
             CatalogueProblem.AnotherPack => "AnotherPack",
+            CatalogueProblem.IndexUnreadable => "IndexUnreadable",
             CatalogueProblem.LevelTextMissing missing => "LevelTextMissing(" + Source(missing.Source) + ")",
             CatalogueProblem.LevelTextMalformed malformed =>
                 "LevelTextMalformed(" + Source(malformed.Source) + ", " + Number(malformed.Line) + ", " + malformed.Problem.ToString() + ")",

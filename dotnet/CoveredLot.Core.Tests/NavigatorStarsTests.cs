@@ -102,13 +102,13 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_owner_s_other_form_starts_with_no_stars()
+        public void The_owner_s_other_pack_starts_with_no_stars()
         {
             LevelStars won = LevelStars.None.Won(new LevelNumber(1), StarRating.Three);
             var saves = new MemorySaves(new TestSave(new TestPlayer.Owner(TestForm.A), TestForms.PackOf(TestForm.A), new LevelNumber(1), new Gold(0), FirstGame.Completed, 0, won));
             var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner);
 
-            navigator.SwitchForm();
+            navigator.SwitchPack();
 
             Assert.Equal(TestForms.PackOf(TestForm.B), saves.Written[^1].Pack);
             Assert.Equal(LevelStars.None, saves.Written[^1].Stars);
