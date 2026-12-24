@@ -183,6 +183,13 @@ namespace CoveredLot.Client.Stage
         /// <summary>Whether nothing moves on the stage.</summary>
         public bool IsIdle => _clock.IsIdle;
 
+        /// <summary>Whether every motion on the stage stands still where it is, as while an ad covers the game.</summary>
+        public bool StandsStill
+        {
+            get => _clock.StandsStill;
+            set => _clock.StandsStill = value;
+        }
+
         /// <summary>
         /// Shows the session's lot in the bands, as the prototype's load does: every figure made afresh from the session as
         /// it is now, and, when asked, the pieces dropping in. Any motion still running stops.

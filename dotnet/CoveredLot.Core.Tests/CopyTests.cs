@@ -46,7 +46,7 @@ namespace CoveredLot.Core.Tests
         /// Insight's five (Q105, InsightCopy); and the stats' thirteen (Q101, StatsCopy). The four blanks are properties, as a
         /// release build fills them (P12-8).
         /// </summary>
-        private const int PublicStringConstants = 353;
+        private const int PublicStringConstants = 358;
 
         private static readonly IReadOnlyDictionary<string, Func<LineCase>> LineCases = new Dictionary<string, Func<LineCase>>(StringComparer.Ordinal)
         {

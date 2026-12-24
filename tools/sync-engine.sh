@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Copies the rules engine into the Unity project, from one commit of the engine repository
 # (SaturnWave/puzzle-engine):
-#   - the Release builds of PuzzleCore.dll, PuzzleCore.Jam.dll, PuzzleCore.Bot.dll and
-#     PuzzleMeta.dll (no PDBs); the shared client package references PuzzleMeta.dll for the gold
-#     and money its analytics events carry (P12 item 8), and the development builds' game bot
-#     plays the engine's bots from PuzzleCore.Bot.dll, whose .meta keeps it out of release builds;
+#   - the Release builds of PuzzleCore.dll, PuzzleCore.Jam.dll, PuzzleCore.Bot.dll, PuzzleMeta.dll
+#     and PuzzleClient.dll (no PDBs); the shared client package references PuzzleMeta.dll for the
+#     gold and money its analytics events carry (P12 item 8), Core asks PuzzleClient.dll whether an
+#     ad may come between two levels (P15 item 5), and the development builds' game bot plays the
+#     engine's bots from PuzzleCore.Bot.dll, whose .meta keeps it out of release builds;
 #   - the Release build of PuzzleCore.Validation.dll, the engine's replay validator, with which the
 #     Cloud Code module (dotnet/CoveredLotCloud) judges records (Q171). It goes to CloudCode~, a
 #     folder Unity never imports because its name ends in a tilde, so the game does not change;
@@ -83,8 +84,8 @@ trap 'rm -rf "$archive" "$stage"' EXIT
 #    name for a remote host.
 git -C "$engine" archive "$commit" | (cd "$archive" && tar -x -f -)
 
-# 3. Build the CLI in Release. That builds PuzzleCore, PuzzleCore.Jam, PuzzleCore.Bot and
-#    PuzzleMeta under the engine's own build guards, with the engine's global.json and
+# 3. Build the CLI in Release. That builds PuzzleCore, PuzzleCore.Jam, PuzzleCore.Bot, PuzzleMeta
+#    and PuzzleClient under the engine's own build guards, with the engine's global.json and
 #    nuget.config from the archive.
 if ! (cd "$archive" && dotnet build src/PuzzleCore.Cli/PuzzleCore.Cli.csproj -c Release -nologo) > "$stage/build.log" 2>&1; then
   tail -n 40 "$stage/build.log" >&2
@@ -132,6 +133,7 @@ cp "$archive/src/PuzzleCore/bin/Release/netstandard2.1/PuzzleCore.dll" "$out/Puz
 cp "$archive/src/PuzzleCore.Jam/bin/Release/netstandard2.1/PuzzleCore.Jam.dll" "$out/PuzzleCore/"
 cp "$archive/src/PuzzleCore.Bot/bin/Release/netstandard2.1/PuzzleCore.Bot.dll" "$out/PuzzleCore/"
 cp "$archive/src/PuzzleMeta/bin/Release/netstandard2.1/PuzzleMeta.dll" "$out/PuzzleCore/"
+cp "$archive/src/PuzzleClient/bin/Release/netstandard2.1/PuzzleClient.dll" "$out/PuzzleCore/"
 cp "$archive/src/PuzzleCore.Validation/bin/Release/netstandard2.1/PuzzleCore.Validation.dll" "$out/CloudCode~/"
 for form in "${FORMS[@]}"; do
   mkdir -p "$out/Resources/Levels/$form"

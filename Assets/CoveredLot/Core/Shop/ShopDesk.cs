@@ -1,15 +1,17 @@
 using System;
 using System.Linq;
 using CoveredLot.Core.Daily;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleMeta;
+using SharedClient;
 
 namespace CoveredLot.Core.Shop
 {
     /// <summary>
     /// The shop on the phone (Q107 to Q110): it asks the store for its prices, lets the player buy there, and keeps the skins,
-    /// the starter pack and Remove Ads (<see cref="ShopBook"/>). The player's gold is the navigator's, which takes a skin's
-    /// price from it and adds what a purchase brings.
+    /// the starter pack, and what they have spent with what it did to the ads (<see cref="ShopBook"/>). The player's gold is the
+    /// navigator's, which takes a skin's price from it and adds what a purchase brings.
     /// <list type="bullet">
     /// <item><description>The store is asked for its prices when the shop is opened, and again only while it has not answered.</description></item>
     /// <item><description>One thing at a time is asked of the store's own window (<see cref="IsAtTheStore"/>).</description></item>
@@ -25,6 +27,7 @@ namespace CoveredLot.Core.Shop
         private readonly IShopBooks _books;
         private readonly IAppStore _store;
         private readonly MoneyPurchases _purchases;
+        private readonly Func<UtcInstant> _now;
 
         private ShopBook _book;
         private Option<StorePrices> _prices;
@@ -33,11 +36,13 @@ namespace CoveredLot.Core.Shop
         /// <param name="books">Where the book is kept.</param>
         /// <param name="store">The phone's app store.</param>
         /// <param name="purchases">Whether the player can buy for money.</param>
-        public ShopDesk(IShopBooks books, IAppStore store, MoneyPurchases purchases)
+        /// <param name="now">The phone's clock.</param>
+        public ShopDesk(IShopBooks books, IAppStore store, MoneyPurchases purchases, Func<UtcInstant> now)
         {
             _books = books;
             _store = store;
             _purchases = purchases;
+            _now = now;
             _book = books.Read().TryGet(out ShopBook? kept) ? kept : ShopBook.Empty;
         }
 
@@ -52,6 +57,9 @@ namespace CoveredLot.Core.Shop
 
         /// <summary>What the Daily Lot has just given the player and they have not been shown yet; None while there is nothing.</summary>
         public Option<DailyReward> Prize => _book.Prize.TryGet(out LotSkin ground) ? DailyReward.Of(ground) : Option.None<DailyReward>();
+
+        /// <summary>What the player has spent, which may have removed the ads between levels, or hold them back for some days.</summary>
+        public Spending Spending => _book.Spending;
 
         /// <summary>Whether the player is in the store's own window, or the desk waits for it to say what they have bought.</summary>
         public bool IsAtTheStore { get; private set; }
@@ -158,7 +166,7 @@ namespace CoveredLot.Core.Shop
                 IsAtTheStore = false;
                 if (end == PurchaseEnd.Bought)
                 {
-                    Receive(product);
+                    Keep(BookWith(product).WithSpending(_book.Spending.WithBought(product, _now())));
                     TakeTheGoldOf(product);
                 }
 
@@ -186,7 +194,7 @@ namespace CoveredLot.Core.Shop
                 StoreProduct[] missing = bought.Where(product => !IsKept(product)).ToArray();
                 foreach (StoreProduct product in missing)
                 {
-                    Receive(product);
+                    Keep(BookWith(product).WithSpending(_book.Spending.WithRestored(product)));
                 }
 
                 answered(Option.Some(missing.Length));
@@ -236,23 +244,12 @@ namespace CoveredLot.Core.Shop
         private bool IsKept(StoreProduct product) => product switch
         {
             StoreProduct.StarterPack => _book.StarterPack == StarterPackMark.Bought,
-            StoreProduct.RemoveAds => _book.AdsRemoved,
+            StoreProduct.RemoveAds => _book.Spending.Ads == AdEntitlement.AdsRemoved,
             _ => throw new ArgumentOutOfRangeException(nameof(product), product, "The store knows only of the products that last."),
         };
 
-        /// <summary>Keeps what the product brings besides gold.</summary>
-        private void Receive(StoreProduct product)
-        {
-            switch (product)
-            {
-                case StoreProduct.StarterPack:
-                    Keep(_book.WithStarterPack(StarterPackMark.Bought));
-                    break;
-                case StoreProduct.RemoveAds:
-                    Keep(_book.WithAdsRemoved());
-                    break;
-            }
-        }
+        /// <summary>The book with what the product brings besides gold and the ads' end: the starter pack, whose skin is the player's with it.</summary>
+        private ShopBook BookWith(StoreProduct product) => product == StoreProduct.StarterPack ? _book.WithStarterPack(StarterPackMark.Bought) : _book;
 
         /// <summary>Hands on the gold the product brings, if it brings any.</summary>
         private void TakeTheGoldOf(StoreProduct product)

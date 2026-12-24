@@ -71,7 +71,7 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void What_the_player_buys_there_is_in_the_shop_once_its_window_closes()
         {
-            Navigator player = SamplePlayers.InTheShop(ShopSamples.SaveOf(ShopSample.Page), new ShopDesk(new MemoryShopBooks(), _store, MoneyPurchases.On));
+            Navigator player = SamplePlayers.InTheShop(ShopSamples.SaveOf(ShopSample.Page), new ShopDesk(new MemoryShopBooks(), _store, MoneyPurchases.On, () => DailySamples.Noon));
             player.ShowShop();
             player.Buy(StoreProduct.StarterPack);
             Assert.Equal((ShopNotice.AtTheStore, 1250), (ShopOf(player).Notice, ShopOf(player).Page.Gold.Value));

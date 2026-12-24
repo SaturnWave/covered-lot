@@ -16,6 +16,17 @@ namespace CoveredLot.Core
         /// <summary>The simulated ad's line: the greybox plays no ad (no ads SDK), only this card for a few seconds.</summary>
         public const string AdLine = "A rewarded ad would play here.";
 
+        /// <summary>The slip a development build shows in place of an ad between two levels, and its plate.</summary>
+        public const string TestAdHeading = "TEST AD";
+
+        public const string TestAdStart = "An ad would";
+
+        public const string TestAdEnd = "play here.";
+
+        public const string TestAdWhy = "A test build has no real ads.";
+
+        public const string CloseWord = "CLOSE";
+
         /// <summary>The spare bay, the fail screen's first option.</summary>
         internal const string SpareOffer = "+1 bay";
 

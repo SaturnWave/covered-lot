@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
@@ -11,6 +12,7 @@ using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Play;
@@ -59,8 +61,8 @@ namespace CoveredLot.Core.Navigation
     /// (Q88), but with no gold and the first game going on (Q97). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
     /// starts again from Level 1 of a new pack, or the owner switching forms, keeps theirs. The screens of the Daily Lot, the
-    /// league, the duels and the shop, and the player's lives and Insight, are the class's other parts. An action that
-    /// does not apply to the screen shown, or to the player, changes nothing.
+    /// league, the duels and the shop, the player's lives and Insight, and the ads between levels are the class's other
+    /// parts. An action that does not apply to the screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -160,8 +162,9 @@ namespace CoveredLot.Core.Navigation
         /// records take their times from <paramref name="clock"/>; it tells <paramref name="attempts"/> each attempt it
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player what
-        /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels, the shop, the lives and Insight,
-        /// once each is open to them. Its fail screens offer the rewarded ads <paramref name="ads"/> says (Q200).
+        /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels, the shop, the lives, Insight and
+        /// the ads between levels, once each is open to them. Its fail screens offer the rewarded ads <paramref name="ads"/>
+        /// says (Q200).
         /// </summary>
         public Navigator(
             ITestSaves saves, Func<TestForm, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
@@ -198,6 +201,7 @@ namespace CoveredLot.Core.Navigation
 
             _lives = desks.Lives;
             _insight = desks.Insight;
+            _adDesk = desks.Ads;
 
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? kept))
@@ -226,6 +230,7 @@ namespace CoveredLot.Core.Navigation
             _shop = Option.None<ShopDesk>();
             _lives = Option.None<LivesDesk>();
             _insight = Option.None<InsightDesk>();
+            _adDesk = Option.None<AdDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }
@@ -305,7 +310,7 @@ namespace CoveredLot.Core.Navigation
             else
             {
                 _adsThisAttempt++;
-                _book.AdWatched(rewinds ? AdGrant.Rewind : AdGrant.Spare, _firstGame, new AdCount(_adsThisAttempt));
+                RewardedAdWatched(rewinds ? AdGrant.Rewind : AdGrant.Spare, new AdCount(_adsThisAttempt));
             }
 
             _book.ScreenAnswered(screen, balanceOnScreen, fail.ScreensShown, rewinds ? OfferAnswer.Rewind(option, rewind) : OfferAnswer.Spare(option));
@@ -720,8 +725,9 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// Keeps a win of the session's level at this index, Level 1 to N: the test gold it pays, the level's stars when they
         /// are the most of its wins, the player's first game over, and for a tester whose next level it is, the level after
-        /// it next; the save keeps them at once, with one write. The Example, the owner's, is no level of a form: its win
-        /// pays nothing and changes nothing kept. Returns the win with what it gave.
+        /// it next; the save keeps them at once, with one write. Then it counts toward Insight and the ads between levels.
+        /// The Example, the owner's, is no level of a form: its win pays nothing and changes nothing kept. Returns the win
+        /// with what it gave.
         /// </summary>
         private WonAttempt KeepWin(int index, GameSession session)
         {
@@ -732,6 +738,9 @@ namespace CoveredLot.Core.Navigation
 
             StarRating rating = Stars.For(session.Peak, session.Entry.PeakPar);
             Option<StarRating> before = _stars.Of(level);
+
+            // Level 20's own win still belongs to the onboarding (Q124): the stage is the one the level was played in.
+            OnboardingStage onboarding = HasWonLevel20 ? OnboardingStage.Completed : OnboardingStage.InProgress;
             Gold paid = TestGold.ForWin(session.Entry, rating, before);
             _gold = new Gold(_gold.Value + paid.Value);
             _stars = _stars.Won(level, rating);
@@ -747,7 +756,9 @@ namespace CoveredLot.Core.Navigation
                 _book.GoldChanged(GoldSource.Win, paid, _gold);
             }
 
-            return new WonAttempt(session, paid, earnsACharge: !before.HasValue && WonForTheFirstTime(session.Entry));
+            bool earnsACharge = !before.HasValue && WonForTheFirstTime(session.Entry);
+            CountTheWinForAds(onboarding);
+            return new WonAttempt(session, paid, earnsACharge);
         }
 
         /// <summary>
@@ -874,6 +885,7 @@ namespace CoveredLot.Core.Navigation
         {
             AppScreen before = Screen;
             Screen = next;
+            _adMayFollowTheWin = false;
             if (!(next is AppScreen.Home))
             {
                 PutTheLivesCardAway();

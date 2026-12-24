@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Paper;
 using CoveredLot.Client.Shop;
 using CoveredLot.Client.Stage;
 using CoveredLot.Core;
@@ -99,15 +100,15 @@ namespace CoveredLot.Client
         /// </summary>
         private readonly Option<DevFailReader> _failReader;
 
-        /// <summary>What a development build's store asks, over every screen; None where the game has another store.</summary>
-        private readonly Option<TestStoreSlip> _storeSlip;
+        /// <summary>The slips over every screen, which stand in a development build for the phone's store and for the ads; none in a release build.</summary>
+        private readonly List<SlipView> _slipsOver = new();
 
         /// <summary>
         /// Stands over the view that is leaving while it fades out, under the view coming in, and takes the touches that
         /// would reach the leaving one through an empty spot of the new screen: the prototype takes pointer events from
         /// every screen but the current one. Hidden once the change has played out.
         /// </summary>
-        private readonly VisualElement _curtain = new() { pickingMode = PickingMode.Position };
+        private readonly VisualElement _curtain = Classed.Curtain();
 
         private readonly Option<DevCultureSwitch> _cultures;
         private bool _rulesShown;
@@ -275,21 +276,14 @@ namespace CoveredLot.Client
                 Add(view);
             }
 
-            _curtain.style.position = Position.Absolute;
-            _curtain.style.left = 0;
-            _curtain.style.top = 0;
-            _curtain.style.right = 0;
-            _curtain.style.bottom = 0;
-            _curtain.style.display = DisplayStyle.None;
             Add(_curtain);
             _devBlock.style.display = IsDevelopmentBuild ? DisplayStyle.Flex : DisplayStyle.None;
             _devBlock.Add(_devOverlay);
             _devBlock.Add(_devLine);
             Add(_devBlock);
-            _storeSlip = testStore.TryGet(out TestStore? store) ? Option.Some(new TestStoreSlip(store, _ink)) : Option.None<TestStoreSlip>();
-            if (_storeSlip.TryGet(out TestStoreSlip? slip))
+            if (testStore.TryGet(out TestStore? store))
             {
-                Add(slip.View);
+                LayOver(new TestStoreSlip(store, _ink).View);
             }
 
             RegisterCallback<CustomStyleResolvedEvent>(ReadInk);
@@ -404,6 +398,9 @@ namespace CoveredLot.Client
 
         /// <summary>From now on the screens sound, and the music plays, through this speaker (P15 item 3); until then they are silent.</summary>
         internal void SoundThrough(ISpeaker speaker) => _sounds.GiveSpeaker(speaker);
+
+        /// <summary>From now on the screens show a development build's ads between levels (P15 item 5), as they show its store.</summary>
+        internal void ShowAdsOf(TestAds ads) => LayOver(new TestAdSlip(ads, _ink).View);
 
         void IHearsPresses.Pressed() => _sounds.Pressed();
 
@@ -616,9 +613,9 @@ namespace CoveredLot.Client
                 page.Shape(shape);
             }
 
-            if (_storeSlip.TryGet(out TestStoreSlip? slip))
+            foreach (SlipView slip in _slipsOver)
             {
-                slip.View.Shape(shape);
+                slip.Shape(shape);
             }
         }
 
@@ -704,19 +701,22 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Android's Back, the system's back gesture or key (<see cref="GameRoot"/>): the screen steps back as its own plates
-        /// would, and the result tells whether it did. What a development build's store asks is answered with no; the rules
-        /// close, then Test data; the consent screen, which waits for the player's answer, takes nothing; the stats close,
-        /// then the settings; over a level or a try the play view steps back (<see cref="PlayView.Back"/>), and a page
-        /// printed on paper itself (<see cref="PaperPage.Back"/>); the card of the lives over the home goes
+        /// would, and the result tells whether it did. What a development build's store asks is answered with no, and its ad
+        /// is closed; the rules close, then Test data; the consent screen, which waits for the player's answer, takes nothing;
+        /// the stats close, then the settings; over a level or a try the play view steps back (<see cref="PlayView.Back"/>),
+        /// and a page printed on paper itself (<see cref="PaperPage.Back"/>); the card of the lives over the home goes
         /// (<see cref="HomeView.Back"/>); and the owner's level list goes home. The home screen itself, the code screen and
         /// the problem screen have nothing behind them, so they take nothing, and the game goes to the background as
         /// Android's own Back does at an app's first screen.
         /// </summary>
         internal bool Back()
         {
-            if (_storeSlip.TryGet(out TestStoreSlip? slip) && slip.View.Back())
+            foreach (SlipView slip in _slipsOver)
             {
-                return true;
+                if (slip.Back())
+                {
+                    return true;
+                }
             }
 
             if (_rulesShown)
@@ -966,13 +966,23 @@ namespace CoveredLot.Client
             _screenClock.Start(Fade(next, old, into, outOf));
         }
 
-        /// <summary>The development line and the test store's slip lie over every screen.</summary>
+        /// <summary>The development line and a development build's slips lie over every screen.</summary>
         private void BringWhatLiesOverToFront()
         {
             _devBlock.BringToFront();
-            if (_storeSlip.TryGet(out TestStoreSlip? slip))
+            foreach (SlipView slip in _slipsOver)
             {
-                slip.View.BringToFront();
+                slip.BringToFront();
+            }
+        }
+
+        private void LayOver(SlipView slip)
+        {
+            _slipsOver.Add(slip);
+            Add(slip);
+            if (_shape.TryGet(out WindowShape shape))
+            {
+                slip.Shape(shape);
             }
         }
 
@@ -1059,16 +1069,14 @@ namespace CoveredLot.Client
             DrawAnew();
         }
 
-        private void ShowRules()
-        {
-            _rulesShown = true;
-            Repaint();
-            TellPlayCovered();
-        }
+        private void ShowRules() => LayTheRulesOver(true);
 
-        private void HideRules()
+        private void HideRules() => LayTheRulesOver(false);
+
+        private void LayTheRulesOver(bool shown)
         {
-            _rulesShown = false;
+            _rulesShown = shown;
+            _play.RulesLieOver = shown;
             Repaint();
             TellPlayCovered();
         }

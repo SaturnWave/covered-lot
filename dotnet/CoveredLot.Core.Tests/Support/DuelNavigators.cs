@@ -28,7 +28,8 @@ namespace CoveredLot.Core.Tests.Support
             ScreenUpdated = screenUpdated,
         };
 
-        private static DuelDesk DeskOver(ModuleDuelServer server, MemoryDuelBooks books) => new(
+        /// <summary>The duels' desk over the server and the phone's book.</summary>
+        public static DuelDesk DeskOver(ModuleDuelServer server, MemoryDuelBooks books) => new(
             books,
             server,
             () => new UtcInstant(server.Now.ToUnixTimeSeconds()),

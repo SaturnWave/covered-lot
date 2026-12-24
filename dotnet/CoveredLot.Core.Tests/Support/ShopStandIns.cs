@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Shop;
 using PuzzleCore;
+using PuzzleCore.Json;
+using Xunit;
 
 namespace CoveredLot.Core.Tests.Support
 {
@@ -59,6 +61,13 @@ namespace CoveredLot.Core.Tests.Support
 
         /// <summary>What the test does as a book is written: all else the phone keeps is still as it was before.</summary>
         public Action Writing { get; set; } = () => { };
+
+        /// <summary>A phone that keeps the book of these members (<see cref="ShopBookJson"/>), such as <c>"starterPack":"seen"</c> and the rest.</summary>
+        public static MemoryShopBooks Keeping(string members)
+        {
+            string text = "{\"format\":\"covered-lot-shop\",\"formatVersion\":1," + members + "}";
+            return new MemoryShopBooks { _kept = Option.Some(Assert.IsType<FileLoadResult<ShopBook>.Loaded>(ShopBookJson.Read(text)).Value) };
+        }
 
         public Option<ShopBook> Read() => _kept;
 

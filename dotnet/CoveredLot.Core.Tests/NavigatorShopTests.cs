@@ -353,6 +353,23 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { "prices", "buy RemoveAds" }, _store.Asked);
         }
 
+        /// <summary>K24 and Q125: what a player has paid for otherwise counts toward Remove Ads, which is theirs then without its own purchase.</summary>
+        [Fact]
+        public void Remove_Ads_is_not_sold_once_its_price_is_spent_on_other_things()
+        {
+            _navigator.ShowShop();
+
+            _navigator.Buy(StoreProduct.SmallGold);
+            _navigator.Buy(StoreProduct.SmallGold);
+            bool soldAt398Cents = PageOn(_navigator).Sells(StoreProduct.RemoveAds);
+            _navigator.Buy(StoreProduct.StarterPack);
+            _navigator.Buy(StoreProduct.RemoveAds);
+
+            Assert.True(soldAt398Cents);
+            Assert.Equal((true, false), (PageOn(_navigator).AdsRemoved, PageOn(_navigator).Sells(StoreProduct.RemoveAds)));
+            Assert.Equal(new[] { "prices", "buy SmallGold", "buy SmallGold", "buy StarterPack" }, _store.Asked);
+        }
+
         [Fact]
         public void Restored_purchases_come_back_without_the_starter_pack_s_gold()
         {
@@ -439,7 +456,7 @@ namespace CoveredLot.Core.Tests
             new RecordingAttemptLog(),
             _told,
             new LaterAnalyst(),
-            withShop ? Desks.None.With(new ShopDesk(_books, _store, purchases)) : Desks.None)
+            withShop ? Desks.None.With(new ShopDesk(_books, _store, purchases, () => DailySamples.Noon)) : Desks.None)
         {
             ScreenUpdated = () => _changes++,
         };

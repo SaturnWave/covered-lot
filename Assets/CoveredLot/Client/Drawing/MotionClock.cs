@@ -127,6 +127,9 @@ namespace CoveredLot.Client.Drawing
         /// <summary>Reduce motion (U18's setting): tweens last at most 120 ms, and the stage fades in place of flights.</summary>
         public bool Reduced { get; set; }
 
+        /// <summary>Whether all it runs stands still where it is: until it may go on, stepping the clock changes nothing.</summary>
+        public bool StandsStill { get; set; }
+
         /// <summary>The milliseconds of device time the clock has been stepped by, at its speed of 1.</summary>
         public float Now { get; private set; }
 
@@ -144,13 +147,14 @@ namespace CoveredLot.Client.Drawing
         public Tween Run(float milliseconds, Action<float, float>? step, Curve curve)
         {
             float length = Reduced ? Mathf.Min(milliseconds, ReducedLongest) : milliseconds;
-            var tween = new Tween(Mathf.Max(1f, length / Speed), step, curve);
-            _tweens.Add(tween);
-            return tween;
+            return RunFor(Mathf.Max(1f, length / Speed), step, curve);
         }
 
         /// <summary>A wait of this many milliseconds: a tween that steps nothing.</summary>
         public Tween Wait(float milliseconds) => Run(milliseconds, null, Curve.Linear);
+
+        /// <summary>A wait of this many milliseconds of the device's time, at any motion speed and with reduced motion too.</summary>
+        public Tween WaitOnTheDevice(float milliseconds) => RunFor(milliseconds, null, Curve.Linear);
 
         /// <summary>Starts a routine and runs it at once to its first wait.</summary>
         public Routine Start(IEnumerator<Cue> body)
@@ -172,6 +176,11 @@ namespace CoveredLot.Client.Drawing
         /// <summary>Steps every tween on by this many milliseconds of the device's time, then goes on with every routine whose wait is over.</summary>
         public void Advance(float milliseconds)
         {
+            if (StandsStill)
+            {
+                return;
+            }
+
             Now += milliseconds;
             int generation = _generation;
             _tweenStep.Clear();
@@ -217,6 +226,14 @@ namespace CoveredLot.Client.Drawing
             _generation++;
             _tweens.Clear();
             _routines.Clear();
+        }
+
+        /// <summary>Starts a tween that lasts this many milliseconds of the device's time.</summary>
+        private Tween RunFor(float milliseconds, Action<float, float>? step, Curve curve)
+        {
+            var tween = new Tween(milliseconds, step, curve);
+            _tweens.Add(tween);
+            return tween;
         }
     }
 }

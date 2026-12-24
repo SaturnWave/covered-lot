@@ -31,6 +31,19 @@ namespace CoveredLot.Client
             return box;
         }
 
+        /// <summary>An element over the whole of its parent that shows nothing and takes every press while it is there; it is hidden at first.</summary>
+        public static VisualElement Curtain()
+        {
+            var curtain = new VisualElement { pickingMode = PickingMode.Position };
+            curtain.style.position = Position.Absolute;
+            curtain.style.left = 0;
+            curtain.style.top = 0;
+            curtain.style.right = 0;
+            curtain.style.bottom = 0;
+            curtain.style.display = DisplayStyle.None;
+            return curtain;
+        }
+
         /// <summary>An empty label with the class; the screens set its text from Copy or a picture.</summary>
         public static Label Label(string className, PickingMode picking = PickingMode.Position)
         {

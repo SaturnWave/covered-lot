@@ -24,6 +24,9 @@ namespace CoveredLot.Core.Development
         /// <summary>The last level won by a player the starter pack is not open to yet.</summary>
         private const int LevelBeforeTheStarterPack = 19;
 
+        /// <summary>A player's who has Remove Ads.</summary>
+        private static readonly Spending OnRemoveAds = Spending.None.WithRestored(StoreProduct.RemoveAds);
+
         /// <summary>What the design's store asks, in dollars.</summary>
         public static StorePrices Prices { get; } = new(new Dictionary<StoreProduct, StorePrice>
         {
@@ -40,7 +43,7 @@ namespace CoveredLot.Core.Development
             (sample == ShopSample.BeforeTheStarterPack ? DailySamples.SaveUpTo(LevelBeforeTheStarterPack) : DailySamples.Save).WithGold(GoldIn(sample));
 
         /// <summary>The player's shop in the sample.</summary>
-        public static ShopDesk DeskOf(ShopSample sample) => new(new Books(BookOf(sample)), new Store(sample), PurchasesIn(sample));
+        public static ShopDesk DeskOf(ShopSample sample) => new(new Books(BookOf(sample)), new Store(sample), PurchasesIn(sample), () => DailySamples.Noon);
 
         /// <summary>The player's Daily Lot in the sample, today's still to be played: the days solved give the grounds.</summary>
         /// <param name="texts">Where the shipped levels' texts are read from, one of which is the day's lot.</param>
@@ -95,7 +98,7 @@ namespace CoveredLot.Core.Development
             }
         }
 
-        private static ShopDesk DeskOver(IAppStore store, ShopBook book) => new(new Books(book), store, MoneyPurchases.On);
+        private static ShopDesk DeskOver(IAppStore store, ShopBook book) => new(new Books(book), store, MoneyPurchases.On, () => DailySamples.Noon);
 
         private static Gold GoldIn(ShopSample sample) => sample switch
         {
@@ -110,9 +113,9 @@ namespace CoveredLot.Core.Development
 
         private static ShopBook BookOf(ShopSample sample) => sample switch
         {
-            ShopSample.Owned => ShopBook.Empty.WithStarterPack(StarterPackMark.Bought).WithAdsRemoved(),
+            ShopSample.Owned => ShopBook.Empty.WithStarterPack(StarterPackMark.Bought).WithSpending(OnRemoveAds),
             ShopSample.PackBought or ShopSample.MoneyOffWithFiveSkins => ShopBook.Empty.WithStarterPack(StarterPackMark.Bought),
-            ShopSample.AdsRemoved => ShopBook.Empty.WithStarterPack(StarterPackMark.Seen).WithAdsRemoved(),
+            ShopSample.AdsRemoved => ShopBook.Empty.WithStarterPack(StarterPackMark.Seen).WithSpending(OnRemoveAds),
             _ => ShopBook.Empty,
         };
 

@@ -1,3 +1,4 @@
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Insights;
@@ -9,14 +10,20 @@ using PuzzleCore;
 namespace CoveredLot.Core.Navigation
 {
     /// <summary>
-    /// The desks a game has beside its levels: the Daily Lot's, the league's, the duels', the shop's, the lives' and
-    /// Insight's. A game made without one, as most tests make theirs, shows its player nothing of it, and gives its owner
-    /// Insight for nothing. Immutable: each With gives the set with that desk too.
+    /// The desks a game has beside its levels: the Daily Lot's, the league's, the duels', the shop's, the lives', Insight's and
+    /// that of the ads between levels. A game made without one, as most tests make theirs, shows its player nothing of it, and
+    /// gives its owner Insight for nothing. Immutable: each With gives the set with that desk too.
     /// </summary>
     public sealed class Desks
     {
         private Desks(
-            Option<DailyDesk> daily, Option<LeagueDesk> league, Option<DuelDesk> duels, Option<ShopDesk> shop, Option<LivesDesk> lives, Option<InsightDesk> insight)
+            Option<DailyDesk> daily,
+            Option<LeagueDesk> league,
+            Option<DuelDesk> duels,
+            Option<ShopDesk> shop,
+            Option<LivesDesk> lives,
+            Option<InsightDesk> insight,
+            Option<AdDesk> ads)
         {
             Daily = daily;
             League = league;
@@ -24,12 +31,13 @@ namespace CoveredLot.Core.Navigation
             Shop = shop;
             Lives = lives;
             Insight = insight;
+            Ads = ads;
         }
 
         /// <summary>The set of a game with its levels alone.</summary>
         public static Desks None { get; } = new(
             Option.None<DailyDesk>(), Option.None<LeagueDesk>(), Option.None<DuelDesk>(), Option.None<ShopDesk>(), Option.None<LivesDesk>(),
-            Option.None<InsightDesk>());
+            Option.None<InsightDesk>(), Option.None<AdDesk>());
 
         public Option<DailyDesk> Daily { get; }
 
@@ -43,16 +51,20 @@ namespace CoveredLot.Core.Navigation
 
         public Option<InsightDesk> Insight { get; }
 
-        public Desks With(DailyDesk daily) => new(Option.Some(daily), League, Duels, Shop, Lives, Insight);
+        public Option<AdDesk> Ads { get; }
 
-        public Desks With(LeagueDesk league) => new(Daily, Option.Some(league), Duels, Shop, Lives, Insight);
+        public Desks With(DailyDesk daily) => new(Option.Some(daily), League, Duels, Shop, Lives, Insight, Ads);
 
-        public Desks With(DuelDesk duels) => new(Daily, League, Option.Some(duels), Shop, Lives, Insight);
+        public Desks With(LeagueDesk league) => new(Daily, Option.Some(league), Duels, Shop, Lives, Insight, Ads);
 
-        public Desks With(ShopDesk shop) => new(Daily, League, Duels, Option.Some(shop), Lives, Insight);
+        public Desks With(DuelDesk duels) => new(Daily, League, Option.Some(duels), Shop, Lives, Insight, Ads);
 
-        public Desks With(LivesDesk lives) => new(Daily, League, Duels, Shop, Option.Some(lives), Insight);
+        public Desks With(ShopDesk shop) => new(Daily, League, Duels, Option.Some(shop), Lives, Insight, Ads);
 
-        public Desks With(InsightDesk insight) => new(Daily, League, Duels, Shop, Lives, Option.Some(insight));
+        public Desks With(LivesDesk lives) => new(Daily, League, Duels, Shop, Option.Some(lives), Insight, Ads);
+
+        public Desks With(InsightDesk insight) => new(Daily, League, Duels, Shop, Lives, Option.Some(insight), Ads);
+
+        public Desks With(AdDesk ads) => new(Daily, League, Duels, Shop, Lives, Insight, Option.Some(ads));
     }
 }

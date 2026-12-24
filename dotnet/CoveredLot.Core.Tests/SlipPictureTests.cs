@@ -28,6 +28,16 @@ namespace CoveredLot.Core.Tests
             Assert.All(Enum.GetValues<StoreProduct>(), product => Assert.Equal(SlipAct.Back, SlipPicture.OfTheTestStore(product).WayBack));
 
         [Fact]
+        public void The_test_ad_says_that_one_would_play_and_closes_by_its_plate_or_by_Back()
+        {
+            SlipPicture slip = SlipPicture.OfTheTestAd;
+
+            Assert.Equal(("TEST AD/An ad would+play here./A test build has no real ads.", "Back Main CLOSE"), (DuelWords.Of(slip), DuelWords.PlatesOf(slip)));
+            Assert.Empty(PictureStrings.Of(slip).SelectMany(text => CopyRules.BrokenBy(text)));
+            Assert.Equal(SlipAct.Back, slip.WayBack);
+        }
+
+        [Fact]
         public void Back_over_a_page_s_slip_does_what_its_plate_that_changes_nothing_does()
         {
             var slips = new List<string>();

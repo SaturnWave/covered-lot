@@ -1,0 +1,107 @@
+using System;
+using CoveredLot.Core.Shop;
+using PuzzleClient;
+using PuzzleCore;
+using PuzzleCore.Play;
+using PuzzleCore.Records;
+using PuzzleCore.Rules;
+using SharedClient;
+
+namespace CoveredLot.Core.Ads
+{
+    /// <summary>
+    /// The ads between levels on the phone (K8, K24, Q32 to Q35). The engine's rules decide whether one may come
+    /// (<see cref="Interstitials"/>); the desk keeps the times and the counts they ask for in its book (<see cref="AdBook"/>)
+    /// and shows the ad. The navigator tells it of each level won and of each rewarded ad watched.
+    /// <list type="bullet">
+    /// <item><description>An ad counts from the moment it covers the game, so a game that the player closes over it has had
+    /// it all the same, and one that did not open has not.</description></item>
+    /// <item><description>The time is the phone's own. A clock put back counts as no time passed, which can only hold an ad
+    /// back.</description></item>
+    /// </list>
+    /// </summary>
+    public sealed class AdDesk
+    {
+        private readonly IAdBooks _books;
+        private readonly IAdsBetweenLevels _ads;
+        private readonly Func<UtcInstant> _now;
+
+        private AdBook _book;
+
+        /// <summary>The desk of a game that starts now. Its first start on this phone is in the book at once.</summary>
+        /// <param name="books">Where the book is kept.</param>
+        /// <param name="ads">Where the ads come from.</param>
+        /// <param name="now">The phone's clock.</param>
+        public AdDesk(IAdBooks books, IAdsBetweenLevels ads, Func<UtcInstant> now)
+        {
+            _books = books;
+            _ads = ads;
+            _now = now;
+            if (books.Read().TryGet(out AdBook? kept))
+            {
+                _book = kept;
+            }
+            else
+            {
+                _book = AdBook.StartedAt(now());
+                books.Write(_book);
+            }
+        }
+
+        /// <summary>Whether an ad is loaded, so that it can show at once.</summary>
+        public bool IsLoaded => _ads.IsLoaded;
+
+        /// <summary>The player has won a level of the campaign, a new one or one they had passed: it counts toward the next ad.</summary>
+        public void LevelWon()
+        {
+            AdBook after = _book.WithLevelWon();
+            if (!ReferenceEquals(after, _book))
+            {
+                Keep(after);
+            }
+        }
+
+        /// <summary>The player has watched a rewarded ad to its end: no ad comes between levels for a while.</summary>
+        public void RewardedAdWatched() => Keep(_book.WithRewardedAdAt(_now()));
+
+        /// <summary>Whether the rules let an ad follow the level the player has just won, which has been counted (<see cref="LevelWon"/>).</summary>
+        /// <param name="onboarding">Whether the level belonged to the onboarding, where no ad comes (Q124).</param>
+        /// <param name="spending">What the player has spent, which may have removed the ads, or hold them back for some days.</param>
+        /// <param name="rewardedAdsToday">The rewarded ads watched so far this UTC day.</param>
+        public bool MayFollowTheWin(OnboardingStage onboarding, Spending spending, AdCount rewardedAdsToday)
+        {
+            UtcInstant now = _now();
+
+            // No account is older than the game's first start on its phone, so the first days begin at that start (Q122). A
+            // player's own from another phone can be, once accounts are linked: then its age goes in, where it is the longer.
+            var caps = new InterstitialCapState(
+                SinceAccountCreated: Option.None<Duration>(),
+                SinceFirstLaunch: Between(_book.FirstLaunch, now),
+                LastInterstitial: _book.Last.TryGet(out LastAd? last)
+                    ? Option.Some(new SinceLastInterstitial(Between(last.OpenedAt, now), last.LevelsWonSince))
+                    : Option.None<SinceLastInterstitial>(),
+                SinceLastPurchase: Since(spending.LastPurchase, now),
+                SinceLastRewardedAd: Since(_book.LastRewarded, now),
+                InterstitialsThisUtcDay: _book.AdsOn(now.Day),
+                RewardedAdsThisUtcDay: rewardedAdsToday);
+
+            return Interstitials.After(new LevelEndContext(PlayMode.Campaign, new Outcome.Won(), onboarding, spending.Ads, caps)) is InterstitialSlot.Show;
+        }
+
+        /// <summary>Shows the ad that is loaded.</summary>
+        /// <param name="closed">Told once the game shows again, also when the ad did not open.</param>
+        public void Show(Action closed) => _ads.Show(opened: () => Keep(_book.WithAdAt(_now())), closed);
+
+        private static Option<Duration> Since(Option<UtcInstant> moment, UtcInstant now) =>
+            moment.TryGet(out UtcInstant then) ? Option.Some(Between(then, now)) : Option.None<Duration>();
+
+        /// <summary>The time from the one moment to the other, none when the clock was put back between them.</summary>
+        private static Duration Between(UtcInstant then, UtcInstant now) => new(Math.Max(0L, now.UnixSeconds - then.UnixSeconds));
+
+        private void Keep(AdBook book)
+        {
+            _book = book;
+            _books.Write(book);
+        }
+    }
+}

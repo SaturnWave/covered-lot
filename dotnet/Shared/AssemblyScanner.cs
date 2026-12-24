@@ -258,7 +258,7 @@ namespace CoveredLot.Shared
         /// </summary>
         private static readonly IReadOnlySet<string> SiblingAssemblyNames = new HashSet<string>(StringComparer.Ordinal)
         {
-            "CoveredLot.Core", "PuzzleCore", "PuzzleCore.Jam", "PuzzleMeta", "Shared.Client",
+            "CoveredLot.Core", "PuzzleCore", "PuzzleCore.Jam", "PuzzleMeta", "PuzzleClient", "Shared.Client",
         };
 
         /// <summary>The integer additions, subtractions and multiplications that throw on overflow, signed and unsigned.</summary>

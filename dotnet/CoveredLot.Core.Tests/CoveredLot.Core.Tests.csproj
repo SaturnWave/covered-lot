@@ -34,6 +34,9 @@
     <Reference Include="PuzzleMeta">
       <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleMeta.dll</HintPath>
     </Reference>
+    <Reference Include="PuzzleClient">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleClient.dll</HintPath>
+    </Reference>
     <!-- The engine's replay validator, which the module judges with, from the folder Unity does not import. -->
     <Reference Include="PuzzleCore.Validation">
       <HintPath>..\..\Assets\Generated\CloudCode~\PuzzleCore.Validation.dll</HintPath>

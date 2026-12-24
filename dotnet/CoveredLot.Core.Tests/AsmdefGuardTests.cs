@@ -66,9 +66,10 @@ namespace CoveredLot.Core.Tests
         private static readonly string[] PackagesFolderEntries = { PackagesFolder + "/manifest.json", PackagesFolder + "/packages-lock.json" };
 
         /// <summary>
-        /// The only DLLs under Assets: the engine's four, which tools/sync-engine.sh stages and Assets/Generated's checksums
+        /// The only DLLs under Assets: the engine's five, which tools/sync-engine.sh stages and Assets/Generated's checksums
         /// pin. The game's assemblies name PuzzleCore and PuzzleCore.Jam; Core, the EditMode tests and the shared client
-        /// package also name PuzzleMeta; the Bot alone names PuzzleCore.Bot, which its .meta keeps out of release builds.
+        /// package also name PuzzleMeta; Core alone names PuzzleClient, whose rules say when an ad may come between levels; the
+        /// Bot alone names PuzzleCore.Bot, which its .meta keeps out of release builds.
         /// </summary>
         private static readonly string[] EngineDlls =
         {
@@ -76,6 +77,7 @@ namespace CoveredLot.Core.Tests
             "Assets/Generated/PuzzleCore/PuzzleCore.Jam.dll",
             "Assets/Generated/PuzzleCore/PuzzleCore.Bot.dll",
             "Assets/Generated/PuzzleCore/PuzzleMeta.dll",
+            "Assets/Generated/PuzzleCore/PuzzleClient.dll",
         };
 
         /// <summary>
@@ -94,7 +96,7 @@ namespace CoveredLot.Core.Tests
             ["excludePlatforms"] = "[]",
             ["allowUnsafeCode"] = "false",
             ["overrideReferences"] = "true",
-            ["precompiledReferences"] = "[\"PuzzleCore.dll\",\"PuzzleCore.Jam.dll\",\"PuzzleMeta.dll\"]",
+            ["precompiledReferences"] = "[\"PuzzleCore.dll\",\"PuzzleCore.Jam.dll\",\"PuzzleMeta.dll\",\"PuzzleClient.dll\"]",
             ["autoReferenced"] = "false",
             ["defineConstraints"] = "[]",
             ["versionDefines"] = "[]",

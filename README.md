@@ -18,10 +18,11 @@ meta, and its look is a placeholder until the designs arrive.
 Unity adds (see the Unity project section); never edit its other files by hand. It holds,
 from one engine commit:
 
-- `PuzzleCore/PuzzleCore.dll`, `PuzzleCore/PuzzleCore.Jam.dll` and `PuzzleCore/PuzzleMeta.dll`,
-  the engine's Release builds (the game's assemblies name the first two; Core, the EditMode
-  tests and the shared client package also name PuzzleMeta, for the gold and money the offer
-  and its analytics events carry);
+- `PuzzleCore/PuzzleCore.dll`, `PuzzleCore/PuzzleCore.Jam.dll`, `PuzzleCore/PuzzleMeta.dll` and
+  `PuzzleCore/PuzzleClient.dll`, the engine's Release builds (the game's assemblies name the first
+  two; Core, the EditMode tests and the shared client package also name PuzzleMeta, for the gold
+  and money the offer and its analytics events carry; Core alone names PuzzleClient, whose rules
+  say when an ad may come between two levels);
 - `Resources/Levels/`: the greybox test's two forms (P12), each a pack of its own in a folder
   named by its pack id, `greybox-jam-1-a/` for form A and `greybox-jam-1-b/` for form B, which
   holds the form's `presentation.json` and one canonical level text per level that file lists,
@@ -300,8 +301,8 @@ before the first Daily Lot of a week and without a connection, the choice of a s
 every page of the duels in each of its states, and a duel's try with its slip.
 `shop-captures` makes the shop's (`ShopSamples`), under `shop-captures`: the home with its gold plate,
 the shop, a skin's page and the page of a ground that days at the Daily Lot give in each of their
-states, a page longer than its window scrolled to its end too, and what the development build's store
-asks.
+states, a page longer than its window scrolled to its end too, what the development build's store
+asks, and what that build shows in place of an ad.
 `meta-captures` makes the lives' (`LivesSamples`) and Insight's (`InsightSamples`), under
 `meta-captures`: the home with the count beside its gold, and the card over it with no life held,
 with no ad left and with a life back; and a covered level with the card that teaches Insight, with
@@ -589,6 +590,24 @@ Android for the audio focus each time the game comes to the front, and only if n
 then. The effects sound either way, and the game mutes no other app. Unity's audio buffer is its
 shortest, 256 samples, so that a sound follows the finger closely. The home screen's demo lot, the
 tests, the captures and the bot's runs are silent.
+
+### The ads between levels
+
+After a won level of the campaign an ad may come, before the win's card (K24, Q32): the lot stands
+still for a second in which no press does anything, the ad covers the game, and once it is closed the
+card comes and the lot plays on. The engine decides how often (`PuzzleClient.Interstitials`): none in
+the first 72 hours nor up to level 20's win, none for a week after a purchase nor for five minutes
+after a rewarded ad, none once three rewarded ads were watched that day, at most six a day, and four
+minutes and three won levels between two. None follows a fail, the Example, the Daily Lot or a duel,
+and none comes once the player has Remove Ads or has spent its price on other things (`Spending`).
+
+`AdDesk` keeps what those rules ask for in `covered-lot-ads.json` beside the save: the game's first
+start on the phone, the last ad, the wins since and the day's count. The clock is the phone's; one put
+back counts as no time passed, which can only hold an ad back.
+
+The game has no ad network yet (P15 item 5). In a development build the owner has `TestAds`: where an
+ad would cover the game, a slip says so until it is closed. A release build has no ads at all, nor has
+a game over a folder of the tests' or the bot's own.
 
 ### The fail offer and test gold
 

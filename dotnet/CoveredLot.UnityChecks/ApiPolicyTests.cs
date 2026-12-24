@@ -24,10 +24,10 @@ namespace CoveredLot.UnityChecks
         private const string Core = "CoveredLot.Core";
 
         /// <summary>
-        /// What Core's asmdef gives it in Unity: netstandard, which every assembly gets, its three precompiled references, and
+        /// What Core's asmdef gives it in Unity: netstandard, which every assembly gets, its four precompiled references, and
         /// the shared client package it names (P12 item 8).
         /// </summary>
-        private static readonly string[] CoreReferences = { "PuzzleCore", "PuzzleCore.Jam", "PuzzleMeta", "Shared.Client", "netstandard" };
+        private static readonly string[] CoreReferences = { "PuzzleCore", "PuzzleCore.Jam", "PuzzleMeta", "PuzzleClient", "Shared.Client", "netstandard" };
 
         public static TheoryData<string> ClientEditorBotAndOnline => new() { "CoveredLot.Client", "CoveredLot.Editor", "CoveredLot.Bot", "CoveredLot.Online" };
 

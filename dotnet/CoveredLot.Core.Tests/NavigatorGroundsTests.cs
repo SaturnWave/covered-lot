@@ -387,7 +387,7 @@ namespace CoveredLot.Core.Tests
 
             if (withShop)
             {
-                desks = desks.With(new ShopDesk(_shopBooks, _store, MoneyPurchases.On));
+                desks = desks.With(new ShopDesk(_shopBooks, _store, MoneyPurchases.On, () => new UtcInstant(Noon.ToUnixTimeSeconds())));
             }
 
             return new Navigator(

@@ -25,5 +25,8 @@
     <Reference Include="PuzzleMeta">
       <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleMeta.dll</HintPath>
     </Reference>
+    <Reference Include="PuzzleClient">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleClient.dll</HintPath>
+    </Reference>
   </ItemGroup>
 </Project>

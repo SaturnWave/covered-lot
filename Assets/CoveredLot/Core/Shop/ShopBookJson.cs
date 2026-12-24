@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Online;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Json;
+using PuzzleMeta;
+using SharedClient;
 
 namespace CoveredLot.Core.Shop
 {
@@ -13,13 +16,17 @@ namespace CoveredLot.Core.Shop
     /// <code>
     /// {
     ///   "format": "covered-lot-shop", "formatVersion": 1,
-    ///   "skins": ["brick", "asphalt"], "skinInUse": "brick", "starterPack": "seen", "adsRemoved": false,
+    ///   "skins": ["brick", "asphalt"], "skinInUse": "brick", "starterPack": "bought", "adsRemoved": false,
+    ///   "adsRemovedBySpend": true, "spentCents": 698, "lastPurchase": 1798022400,
     ///   "grounds": ["cobble", "timber"], "prize": "timber"
     /// }
     /// </code>
-    /// The skins are those got for gold; every player's own and the starter pack's follow from the rest. The grounds are the
-    /// Daily Lot's, and the prize the one the player has not been shown yet; each is left out while there is none. Reading is
-    /// strict: a text that holds anything else is no book.
+    /// The skins are those got for gold; every player's own and the starter pack's follow from the rest. "adsRemoved" says
+    /// whether Remove Ads is the player's, and "adsRemovedBySpend" is there where they have spent its price instead.
+    /// "spentCents", at base prices in US dollars, is there once they have spent something, and "lastPurchase", in seconds since
+    /// 1970-01-01 UTC, once they have bought something on this phone. The grounds are the Daily Lot's, and the prize the one the
+    /// player has not been shown yet; each is left out while there is none. Reading is strict: a text that holds anything else
+    /// is no book.
     /// </summary>
     public static class ShopBookJson
     {
@@ -30,6 +37,9 @@ namespace CoveredLot.Core.Shop
         private const string SkinInUseMember = "skinInUse";
         private const string StarterPackMember = "starterPack";
         private const string AdsRemovedMember = "adsRemoved";
+        private const string AdsRemovedBySpendMember = "adsRemovedBySpend";
+        private const string SpentCentsMember = "spentCents";
+        private const string LastPurchaseMember = "lastPurchase";
         private const string GroundsMember = "grounds";
         private const string PrizeMember = "prize";
 
@@ -45,7 +55,7 @@ namespace CoveredLot.Core.Shop
             members.Add(new JsonMember(SkinsMember, NamesOf(book.Bought)));
             members.Add(new JsonMember(SkinInUseMember, new JsonString(NameOf(book.InUse))));
             members.Add(new JsonMember(StarterPackMember, new JsonString(NameOf(book.StarterPack))));
-            members.Add(new JsonMember(AdsRemovedMember, book.AdsRemoved ? JsonBoolean.True : JsonBoolean.False));
+            AddSpending(members, book.Spending);
             if (book.Earned.Count > 0)
             {
                 members.Add(new JsonMember(GroundsMember, NamesOf(book.Earned)));
@@ -63,6 +73,25 @@ namespace CoveredLot.Core.Shop
         public static FileLoadResult<ShopBook> Read(string text) => BookJson.Read<ShopBook>(text, Format, FormatVersion, BookOf);
 
         private static JsonArray NamesOf(ReadOnlyArray<LotSkin> skins) => BookJson.ArrayOf(skins, skin => new JsonString(NameOf(skin)));
+
+        private static void AddSpending(List<JsonMember> members, Spending spending)
+        {
+            members.Add(new JsonMember(AdsRemovedMember, spending.Ads == AdEntitlement.AdsRemoved ? JsonBoolean.True : JsonBoolean.False));
+            if (spending.Ads == AdEntitlement.AdsRemovedBySpend)
+            {
+                members.Add(new JsonMember(AdsRemovedBySpendMember, JsonBoolean.True));
+            }
+
+            if (spending.Sum.MinorUnits > 0)
+            {
+                members.Add(new JsonMember(SpentCentsMember, new JsonInteger(spending.Sum.MinorUnits)));
+            }
+
+            if (spending.LastPurchase.TryGet(out UtcInstant last))
+            {
+                members.Add(new JsonMember(LastPurchaseMember, new JsonInteger(last.UnixSeconds)));
+            }
+        }
 
         private static string NameOf(LotSkin skin) => skin switch
         {
@@ -95,9 +124,9 @@ namespace CoveredLot.Core.Shop
             bool prizeRead = AnswerFields.OptionalNamedIn(root, PrizeMember, SkinNamed, "is no skin", out Option<LotSkin> prize);
             Option<LotSkin> inUse = AnswerFields.NamedIn(root, SkinInUseMember, SkinNamed, "is no skin");
             Option<StarterPackMark> starterPack = AnswerFields.NamedIn(root, StarterPackMember, MarkNamed, "is no mark of the starter pack");
-            bool? adsRemoved = AnswerFields.BooleanIn(root, AdsRemovedMember);
+            Option<Spending> spending = SpendingIn(root);
             if (!bought.TryGet(out ReadOnlyArray<LotSkin> skins) || !earned.TryGet(out ReadOnlyArray<LotSkin> grounds) || !prizeRead
-                || !inUse.TryGet(out LotSkin skin) || !starterPack.TryGet(out StarterPackMark mark) || !(adsRemoved is bool removed))
+                || !inUse.TryGet(out LotSkin skin) || !starterPack.TryGet(out StarterPackMark mark) || !spending.TryGet(out Spending? spent))
             {
                 return null;
             }
@@ -108,7 +137,7 @@ namespace CoveredLot.Core.Shop
                 return null;
             }
 
-            ShopBook book = new(skins, grounds, prize, LotSkin.Concrete, mark, removed);
+            ShopBook book = new(skins, grounds, prize, LotSkin.Concrete, mark, spent);
             if (!book.Has(skin))
             {
                 root.Report(SkinInUseMember, "is no skin of the player's");
@@ -121,6 +150,29 @@ namespace CoveredLot.Core.Shop
         private static Option<LotSkin> SkinNamed(string name) => WireNames.Named(Skins, NameOf, name);
 
         private static Option<StarterPackMark> MarkNamed(string name) => WireNames.Named(Marks, NameOf, name);
+
+        /// <summary>What the player has spent, and what it did to the ads; None after reporting why it does not read.</summary>
+        private static Option<Spending> SpendingIn(JsonFields root)
+        {
+            bool? owned = AnswerFields.BooleanIn(root, AdsRemovedMember);
+            bool? bySpend = AnswerFields.MarkIn(root, AdsRemovedBySpendMember, "is there without being true");
+            bool hasSpent = root.Optional(SpentCentsMember) != null;
+            long? cents = hasSpent ? root.RequiredInteger(SpentCentsMember, 1, long.MaxValue) : 0;
+            bool lastReads = BookJson.OptionalMomentIn(root, LastPurchaseMember, out Option<UtcInstant> last);
+            if (owned == null || bySpend == null || cents == null || !lastReads)
+            {
+                return Option.None<Spending>();
+            }
+
+            if (bySpend.Value && (owned.Value || !hasSpent))
+            {
+                root.Report(AdsRemovedBySpendMember, "is there with Remove Ads the player's own, or with nothing spent");
+                return Option.None<Spending>();
+            }
+
+            AdEntitlement ads = owned.Value ? AdEntitlement.AdsRemoved : bySpend.Value ? AdEntitlement.AdsRemovedBySpend : AdEntitlement.Standard;
+            return Option.Some(new Spending(new Money(BasePrice.Nothing.Currency, cents.Value), last, ads));
+        }
 
         /// <summary>The member's skins, each one of a kind and there once; None after reporting why they do not read.</summary>
         private static Option<ReadOnlyArray<LotSkin>> SkinsIn(JsonFields root, string member, Func<LotSkin, bool> isOfTheKind, string problem)

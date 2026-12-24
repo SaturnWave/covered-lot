@@ -223,6 +223,13 @@ namespace CoveredLot.Core.Pictures
             ReadOnlyArray.Of(Copy.TestStoreTakesNothing),
             ReadOnlyArray.Of(new SlipPlate(SlipAct.Buy, SlipPlateLook.Main, Copy.BuyWord), Back));
 
+        /// <summary>What a development build shows in place of an ad between two levels, until the player closes it.</summary>
+        public static SlipPicture OfTheTestAd { get; } = new(
+            Copy.TestAdHeading,
+            ReadOnlyArray.Of(Copy.TestAdStart, Copy.TestAdEnd),
+            ReadOnlyArray.Of(Copy.TestAdWhy),
+            ReadOnlyArray.Of(new SlipPlate(SlipAct.Back, SlipPlateLook.Main, Copy.CloseWord)));
+
         /// <summary>What a page of the duels says over itself about the duel the player asked for; None while it says nothing, or that it asks, which its plate tells.</summary>
         /// <param name="notice">What it says.</param>
         /// <param name="kind">The kind of duel the page offers: three results that wait leave no place for a new one with a friend either.</param>

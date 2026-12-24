@@ -1,5 +1,6 @@
 using System;
 using CoveredLot.Core;
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
@@ -50,9 +51,11 @@ namespace CoveredLot.Client
     /// (Q107) keeps what the owner has from it beside the save too (<see cref="FileShopBooks"/>), and sells through a
     /// store that takes no money until the game has the phone's own (<see cref="TestStoreFor"/>). Their lives (Q102),
     /// which come back by the phone's own clock, and their Insight (Q105) are kept beside the save too
-    /// (<see cref="FileLivesBooks"/>, <see cref="FileInsightBooks"/>). The screens sound through the phone's speaker (P15
-    /// item 3, <see cref="PhoneSpeaker"/>), but over a folder of the tests' or the bot's own they are silent. This object
-    /// tells the navigator, too, when the app goes to the background and back, and when it has just started.
+    /// (<see cref="FileLivesBooks"/>, <see cref="FileInsightBooks"/>). In a development build the owner has ads between
+    /// levels, which only say that one would play (P15 item 5, <see cref="TestAdsFor"/>), as often as the engine's rules let
+    /// them by what the phone keeps (<see cref="FileAdBooks"/>). The screens sound through the phone's speaker (P15 item 3,
+    /// <see cref="PhoneSpeaker"/>), but over a folder of the tests' or the bot's own they are silent. This object tells the
+    /// navigator, too, when the app goes to the background and back, and when it has just started.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
@@ -135,8 +138,17 @@ namespace CoveredLot.Client
             _playData = playData;
             var analyst = new FailAnalystOnAWorker();
             _analyst = analyst;
-            Desks desks = OnlineDesksIn(folder, playData);
             Option<TestStore> testStore = TestStoreFor(build);
+            Option<TestAds> testAds = TestAdsFor(build);
+            Desks desks = OnlineDesksIn(folder, playData)
+                .With(new ShopDesk(new FileShopBooks(folder), StoreOver(testStore), MoneyPurchases.On, PhoneClock.Now))
+                .With(new LivesDesk(new FileLivesBooks(folder), PhoneClock.Now))
+                .With(new InsightDesk(new FileInsightBooks(folder)));
+            if (testAds.TryGet(out TestAds? ads))
+            {
+                desks = desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now));
+            }
+
             var navigator = new Navigator(
                 new FileTestSaves(folder),
                 form => LevelCatalogue.Load(new ResourcesLevelTexts(), form),
@@ -145,9 +157,7 @@ namespace CoveredLot.Client
                 playData,
                 playData.Offers,
                 analyst,
-                desks.With(new ShopDesk(new FileShopBooks(folder), StoreOver(testStore), MoneyPurchases.On))
-                    .With(new LivesDesk(new FileLivesBooks(folder), PhoneClock.Now))
-                    .With(new InsightDesk(new FileInsightBooks(folder))),
+                desks,
                 build == BuildKind.Release ? RewardedAds.None : RewardedAds.Simulated);
             _navigator = navigator;
             if (build == BuildKind.Release)
@@ -155,7 +165,7 @@ namespace CoveredLot.Client
                 ClosedTestStart.Settle(navigator, playData);
             }
 
-            _screens = new DocumentScreens(document, navigator, build, playData, testStore);
+            _screens = new DocumentScreens(document, navigator, build, playData, testStore, testAds);
             if (SaveFolderForTests is null)
             {
                 _speaker = new PhoneSpeaker(gameObject, PhoneSpeaker.NoOtherAppPlays);
@@ -205,6 +215,13 @@ namespace CoveredLot.Client
         /// </summary>
         internal static Option<TestStore> TestStoreFor(BuildKind build) =>
             build == BuildKind.Development && SaveFolderForTests is null ? Option.Some(new TestStore()) : Option.None<TestStore>();
+
+        /// <summary>
+        /// The ads between levels the owner tries until the game has an ad network's (P15 item 5): a development build's
+        /// alone, and none over a folder of the tests' or the bot's own.
+        /// </summary>
+        internal static Option<TestAds> TestAdsFor(BuildKind build) =>
+            build == BuildKind.Development && SaveFolderForTests is null ? Option.Some(new TestAds()) : Option.None<TestAds>();
 
         private static IAppStore StoreOver(Option<TestStore> testStore) => testStore.TryGet(out TestStore? store) ? store : OfflineStore.Instance;
 
@@ -386,7 +403,8 @@ namespace CoveredLot.Client
             /// <summary>The sleep timeout set last; None when it has not been set since this was made or since LetSleep.</summary>
             private Option<int> _sleepTimeout;
 
-            public DocumentScreens(UIDocument document, Navigator navigator, BuildKind build, PlayDataKeeper playData, Option<TestStore> testStore)
+            public DocumentScreens(
+                UIDocument document, Navigator navigator, BuildKind build, PlayDataKeeper playData, Option<TestStore> testStore, Option<TestAds> testAds)
             {
                 _document = document;
                 _navigator = navigator;
@@ -394,6 +412,11 @@ namespace CoveredLot.Client
                 _host = build == BuildKind.Release
                     ? new ScreenHost(navigator, build, TesterIdentity.Hidden, phone)
                     : new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData), phone, testStore);
+                if (testAds.TryGet(out TestAds? ads))
+                {
+                    _host.ShowAdsOf(ads);
+                }
+
                 StallHooks.Connect(_host, playData.Clock);
             }
 

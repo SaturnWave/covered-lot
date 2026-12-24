@@ -58,7 +58,7 @@ namespace CoveredLot.Core.Shop
 
         public StarterPackOffer StarterPack { get; }
 
-        /// <summary>Whether no ads play between the levels any more, so that Remove Ads is not sold again.</summary>
+        /// <summary>Whether no ads play between the levels any more, so that Remove Ads is not sold: it is the player's, or they have spent its price (Q125).</summary>
         public bool AdsRemoved { get; }
 
         /// <summary>The skins in the shop's order: the player's own and those that gold buys. The starter pack's is not among them until the pack is the player's.</summary>

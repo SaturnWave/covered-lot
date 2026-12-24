@@ -18,13 +18,16 @@ namespace CoveredLot.Client
     /// <summary>
     /// The shop's captures, a development run (DevRun.ShopCaptures, Q199), in the windows of the paper tickets'
     /// (<see cref="TicketCaptureRun"/>): the home with its gold plate, new and played; each of <see cref="ShopSamples"/>, a page
-    /// longer than its window scrolled to its end too; and what the development build's store asks. A release build never
-    /// runs it.
+    /// longer than its window scrolled to its end too; what the development build's store asks; and what that build shows in
+    /// place of an ad between two levels. A release build never runs it.
     /// </summary>
     public static class ShopCaptureRun
     {
         /// <summary>How long a page that waits for the store takes to say so, and a little more, in seconds.</summary>
         private const float UntilThePageSaysItAsks = 1f;
+
+        /// <summary>The place in the owner's list of the level the ad lies over.</summary>
+        private const int TheLevelUnderTheAd = 1;
 
         private static readonly (ShopSample Sample, string Name)[] Pages =
         {
@@ -46,6 +49,7 @@ namespace CoveredLot.Client
         {
             yield return Homes(document, shot, folder, window);
             yield return AtTheTestStore(document, shot, folder, window);
+            yield return AtTheTestAd(document, shot, folder, window);
             foreach ((ShopSample sample, string name) in Pages)
             {
                 Navigator navigator = PlayerOn(sample, folder);
@@ -108,6 +112,20 @@ namespace CoveredLot.Client
             ShopSamples.Open(sample, navigator);
 
             return navigator;
+        }
+
+        /// <summary>A development build's ad between two levels, on its slip over a level.</summary>
+        private static IEnumerator AtTheTestAd(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            var ads = new TestAds();
+            Navigator navigator = PlayerWith(DailySample.Solved, DuelSample.Page, ShopSample.Page, folder);
+            navigator.Open(TheLevelUnderTheAd);
+            ScreenHost host = Host(document, navigator, window);
+            host.ShowAdsOf(ads);
+            yield return Settled(host);
+            ads.Show(opened: () => { }, closed: () => { });
+            yield return Settled(host);
+            yield return shot.Take(window.Name + "-test-ad");
         }
 
         /// <summary>The navigator of the design's player with the day, their duels and their shop standing so, at their home.</summary>

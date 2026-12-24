@@ -55,6 +55,9 @@ namespace CoveredLot.Client
         /// <summary>How far a tag row's words may reach past its end, by the layout's rounding, and still lie on one line.</summary>
         private const float RowSlack = 0.5f;
 
+        /// <summary>How long the lot stands still before an ad covers the game (K24), in milliseconds of the device's time.</summary>
+        private const float BeforeAnAdMs = 1000f;
+
         private readonly Navigator _navigator;
         private readonly Ink _ink;
         private readonly MotionClock _ui;
@@ -135,6 +138,9 @@ namespace CoveredLot.Client
 
         /// <summary>Teaches Insight (Q105), over the whole screen.</summary>
         private readonly InsightCardView _insightCard;
+
+        /// <summary>Takes every press on the screen while an ad comes between a win and its card.</summary>
+        private readonly VisualElement _adCurtain = Classed.Curtain();
         private readonly PlateButton _winCard = new(chamfer: 14, depth: 0, null);
         private readonly Label _winKicker = Classed.Label(StyleNames.WinKicker, PickingMode.Ignore);
         private readonly StarFigure[] _winStars = { new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round) };
@@ -195,6 +201,12 @@ namespace CoveredLot.Client
         /// never shows while the simulated ad plays (<see cref="FailCardStage.AdPlaying"/>).
         /// </summary>
         private bool _leaving;
+
+        /// <summary>
+        /// Whether an ad comes between the win on screen and its card, from the second before it until the game shows again:
+        /// the lot stands still, and no press does anything.
+        /// </summary>
+        private bool _adComes;
 
         /// <summary>The fail card's sentence and line, kept from the fail's motion until the card shows.</summary>
         private string _failText = string.Empty;
@@ -415,6 +427,7 @@ namespace CoveredLot.Client
             Add(_column);
             Add(_leaveSlip);
             Add(_insightCard);
+            Add(_adCurtain);
             HideOverlays();
             foreach (VisualElement reporter in new VisualElement[] { _lotBand, _baysBand, _column, _body, _main, _under, _tags, _boosters })
             {
@@ -450,14 +463,18 @@ namespace CoveredLot.Client
             set => _scene.SlideBy = value;
         }
 
+        /// <summary>Whether the rules lie over the level, where no ad comes. The screen host says so.</summary>
+        internal bool RulesLieOver { get; set; }
+
         /// <summary>Whether the fail card has come for this fail: it shows, or the leave card, the survey or the ad's card hides it a while.</summary>
         private bool FailCardCame => _failStage is FailCardStage.Shown or FailCardStage.Surveying or FailCardStage.AdPlaying;
 
         /// <summary>
-        /// Whether the survey asks or the simulated ad plays in the fail card's place: the top bar's Home, Restart and Rules
-        /// and the fail card's choices wait for them, as they would for a real ad, which takes the whole screen.
+        /// Whether the survey asks or an ad plays, the simulated one in the fail card's place or one between a win and its
+        /// card: the top bar's Home, Restart and Rules, Android's Back and the fail card's choices wait for them, as an ad
+        /// takes the whole screen.
         /// </summary>
-        private bool SurveyAsksOrAdPlays => _failStage is FailCardStage.Surveying or FailCardStage.AdPlaying;
+        private bool SurveyAsksOrAdPlays => _adComes || _failStage is FailCardStage.Surveying or FailCardStage.AdPlaying;
 
         /// <summary>Whether the player has something open over the lot in play, or a tool of play at hand.</summary>
         private bool IsBusyWithTheLot => _leaving || _insightCard.IsShown || _sheetPiece.HasValue || _picking || _scene.MarkMode;
@@ -610,6 +627,7 @@ namespace CoveredLot.Client
                 CloseLeaveCard();
                 CloseInsightCard();
                 CloseSurvey();
+                HoldForTheAd(false);
                 _ui.StopAll();
                 foreach (StarFigure star in _levelStars)
                 {
@@ -738,7 +756,7 @@ namespace CoveredLot.Client
             switch (end)
             {
                 case EndPicture.Cleared cleared:
-                    ShowWinCard(cleared);
+                    WinPlayed(_session, cleared);
                     break;
                 case EndPicture.BaysFull full:
                     FailPlayed(full.Text, Option.Some(full.Hint));
@@ -1202,7 +1220,7 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The level afresh: the top bar's Restart, the fail card's Retry and the win card's Play again. While the survey
-        /// asks or the simulated ad plays, it does nothing, as Home does.
+        /// asks or an ad plays, it does nothing, as Home does.
         /// </summary>
         private void Again()
         {
@@ -1217,8 +1235,8 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Rules, on the top bar: the rules come over the screens. A press another finger still holds on the lot is let go
-        /// first, so that no move is made and no mark sheet opens under them. While the survey asks or the simulated ad
-        /// plays, Rules does nothing, as Home does.
+        /// first, so that no move is made and no mark sheet opens under them. While the survey asks or an ad plays, Rules
+        /// does nothing, as Home does.
         /// </summary>
         private void Rules()
         {
@@ -1279,12 +1297,17 @@ namespace CoveredLot.Client
         /// fail, the leave card comes over it in the fail card's place, and the dim takes every press above the bays until
         /// it goes; on a tester's next level its line tells what Give up does: open the level after it, or on the last end
         /// the test (Q88). A press another finger still holds on the lot is let go, so that no move is made and no mark
-        /// sheet opens under the card. Over a level won, Home leaves at once; while the survey asks or the simulated ad
-        /// plays, or the card shows already, Home does nothing. From a try at the Daily Lot it leaves for the day's page, and
-        /// from one in a duel for the duels', asking first on the slip while there is something to lose.
+        /// sheet opens under the card. Over a level won, Home leaves at once; while the survey asks or an ad plays, or the
+        /// card shows already, Home does nothing. From a try at the Daily Lot it leaves for the day's page, and from one in
+        /// a duel for the duels', asking first on the slip while there is something to lose.
         /// </summary>
         private void Leave()
         {
+            if (SurveyAsksOrAdPlays)
+            {
+                return;
+            }
+
             if (_navigator.PlaysATry)
             {
                 AskOrLeaveTheTry();
@@ -1297,7 +1320,7 @@ namespace CoveredLot.Client
                 return;
             }
 
-            if (_leaving || SurveyAsksOrAdPlays)
+            if (_leaving)
             {
                 return;
             }
@@ -1912,6 +1935,48 @@ namespace CoveredLot.Client
                     card.style.scale = new Scale(Vector2.one * (0.9f + (0.1f * t)));
                 },
                 Curve.Bezier(0.2f, 1.35f, 0.4f, 1f));
+        }
+
+        /// <summary>
+        /// The lot is cleared: the win's card comes, or first an ad, where the navigator has one. None comes while the rules
+        /// lie over the level.
+        /// </summary>
+        private void WinPlayed(GameSession won, EndPicture.Cleared cleared)
+        {
+            if (_navigator.AdComesNext && !RulesLieOver)
+            {
+                _ui.Start(AdBeforeTheCard(won, cleared));
+            }
+            else
+            {
+                ShowWinCard(cleared);
+            }
+        }
+
+        /// <summary>
+        /// The ad between a win and its card (K24, Q32): for a second of the device's time the lot stands still and no press
+        /// does anything, so that none meant for the game reaches the ad. Then the ad covers the game, and once the game shows
+        /// again, the card comes and the lot plays on.
+        /// </summary>
+        private IEnumerator<Cue> AdBeforeTheCard(GameSession won, EndPicture.Cleared cleared)
+        {
+            HoldForTheAd(true);
+            yield return _ui.WaitOnTheDevice(BeforeAnAdMs);
+            _navigator.ShowTheAd(closed: () =>
+            {
+                if (_session == won)
+                {
+                    HoldForTheAd(false);
+                    ShowWinCard(cleared);
+                }
+            });
+        }
+
+        private void HoldForTheAd(bool holds)
+        {
+            _adComes = holds;
+            _scene.StandsStill = holds;
+            ShowIf(_adCurtain, holds);
         }
 
         private void ShowWinCard(EndPicture.Cleared cleared)

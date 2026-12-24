@@ -93,7 +93,7 @@ namespace CoveredLot.Core.Navigation
             if (OpenLives.TryGet(out LivesDesk? desk))
             {
                 desk.GiveOneForAnAd();
-                _book.AdWatched(AdGrant.Life, _firstGame, AdsOfNoAttempt);
+                RewardedAdWatched(AdGrant.Life, AdsOfNoAttempt);
             }
         }
 

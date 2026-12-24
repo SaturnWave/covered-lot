@@ -95,6 +95,7 @@ namespace CoveredLot.Core.Tests
             "Assets/Generated/PuzzleCore/PuzzleCore.Jam.dll.meta",
             "Assets/Generated/PuzzleCore/PuzzleCore.Bot.dll.meta",
             "Assets/Generated/PuzzleCore/PuzzleMeta.dll.meta",
+            "Assets/Generated/PuzzleCore/PuzzleClient.dll.meta",
         };
 
         /// <summary>The engine's bot DLL, which only the development builds' game bot names (Q160).</summary>
