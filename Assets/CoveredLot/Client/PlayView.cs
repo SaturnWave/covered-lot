@@ -36,10 +36,12 @@ namespace CoveredLot.Client
     /// item 6): Give up, Back to the level, or Home (Levels when leaving goes to the level list), which leaves it as it
     /// stands. Once the player chooses on a fail's card, Retry, an option or the leave card's Home, a player whose play
     /// data is logged is asked whose fault the fail was, and the choice is made at the answer or at SKIP (P12 item 8,
-    /// Q98); Give up and the top bar's Restart ask nothing. A try at the Daily Lot (Q182) or in a duel (Q199) is played here
-    /// too: its plate has the day, or says that it is a duel's one try, and it has neither Insight nor a restart, as nothing
-    /// helps the player in it. Home asks on a paper slip before it leaves a try in play, and a try that has ended shows no
-    /// card: the day's page, or the duel's, says what came of it.
+    /// Q98); Give up and the top bar's Restart ask nothing. Once it is time to teach a player Insight, the card that does
+    /// so comes over the lot (Q105), and a win's card has a ticket with the gold and the charge of Insight that the win
+    /// gave (Q229). A try at the Daily Lot (Q182) or in a duel (Q199) is played here too: its plate has the day, or says
+    /// that it is a duel's one try, and it has neither Insight nor a restart, as nothing helps the player in it. Home
+    /// asks on a paper slip before it leaves a try in play, and a try that has ended shows no card: the day's page, or
+    /// the duel's, says what came of it.
     /// </summary>
     public sealed class PlayView : VisualElement, IStageEvents
     {
@@ -99,13 +101,9 @@ namespace CoveredLot.Client
         private readonly VisualElement _lotBand = Classed.Element(StyleNames.LotBand, PickingMode.Ignore);
         private readonly VisualElement _tags = Classed.Element(StyleNames.Tags, PickingMode.Ignore);
         private readonly VisualElement _boosters = Classed.Element(StyleNames.Boosters, PickingMode.Ignore);
-        private readonly VisualElement _insightColumn = Classed.Element(StyleNames.Booster, PickingMode.Ignore);
-        private readonly VisualElement _markColumn = Classed.Element(StyleNames.Booster, PickingMode.Ignore);
-        private readonly PlateButton _insight;
-        private readonly Label _insightCount = Classed.Label(StyleNames.BoosterCount, PickingMode.Ignore);
-        private readonly Label _insightCaption = Classed.Label(StyleNames.BoosterCaption, PickingMode.Ignore);
+        private readonly InsightColumn _insight;
         private readonly Veil _insightVeil;
-        private readonly PlateButton _mark;
+        private readonly BoosterColumn _mark;
         private readonly Label _freeLine = Classed.Label(StyleNames.FreeLine, PickingMode.Ignore);
         private readonly VisualElement _baysBand = Classed.Element(StyleNames.BaysBand, PickingMode.Ignore);
         private readonly LotScene _scene;
@@ -134,11 +132,15 @@ namespace CoveredLot.Client
 
         /// <summary>Asks before a try at the Daily Lot or in a duel is left, over the whole screen.</summary>
         private readonly SlipView _leaveSlip;
+
+        /// <summary>Teaches Insight (Q105), over the whole screen.</summary>
+        private readonly InsightCardView _insightCard;
         private readonly PlateButton _winCard = new(chamfer: 14, depth: 0, null);
         private readonly Label _winKicker = Classed.Label(StyleNames.WinKicker, PickingMode.Ignore);
         private readonly StarFigure[] _winStars = { new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round), new(36f, 1.8f, LineJoin.Round) };
         private readonly Label _winStarsLine = Classed.Label(StyleNames.CardLine, PickingMode.Ignore);
         private readonly Label _winPeakLine = Classed.Label(StyleNames.CardLine, PickingMode.Ignore);
+        private readonly EarnedTicket _earned;
         private readonly PlateButton _next;
         private readonly Label _nextLabel;
         private readonly IconFigure _nextArrow = new(Icon.Next, 19f, 2.6f, IconStroke.Round);
@@ -279,16 +281,9 @@ namespace CoveredLot.Client
             _panel.pickingMode = PickingMode.Ignore;
             _panel.Face.pickingMode = PickingMode.Ignore;
 
-            _insight = Booster(Icon.Eye, 24f, TogglePicking);
-            _insight.Add(_insightCount);
-            _insightColumn.Add(_insight);
-            _insightColumn.Add(_insightCaption);
-            _insightVeil = new Veil(_backdrop, _insightColumn);
-            _mark = Booster(Icon.Pencil, 23f, ToggleMarkMode);
-            _markColumn.Add(_mark);
-            Label markCaption = Classed.Label(StyleNames.BoosterCaption, PickingMode.Ignore);
-            markCaption.text = Copy.MarkCaption;
-            _markColumn.Add(markCaption);
+            _insight = new InsightColumn(TogglePicking);
+            _insightVeil = new Veil(_backdrop, _insight);
+            _mark = new BoosterColumn(Icon.Pencil, 23f, Copy.MarkCaption, ToggleMarkMode);
             _column.Add(_body);
             Arrange();
 
@@ -393,6 +388,8 @@ namespace CoveredLot.Client
             winButtons.Add(_next);
             winButtons.Add(_playAgain);
             _winCard.Face.Add(winButtons);
+            _earned = new EarnedTicket(ink);
+            _winCard.Add(_earned);
             _cardLane.Add(_winCard);
 
             VisualElement sheetHead = Classed.Element(StyleNames.TopBar, PickingMode.Ignore);
@@ -413,9 +410,11 @@ namespace CoveredLot.Client
             _cardLane.Add(_sheet);
 
             _leaveSlip = new SlipView(ink, PressLeaveSlip);
+            _insightCard = new InsightCardView(ink, PressInsightCard);
             Add(_backdrop);
             Add(_column);
             Add(_leaveSlip);
+            Add(_insightCard);
             HideOverlays();
             foreach (VisualElement reporter in new VisualElement[] { _lotBand, _baysBand, _column, _body, _main, _under, _tags, _boosters })
             {
@@ -431,18 +430,18 @@ namespace CoveredLot.Client
         /// piece (the stage's <see cref="IStageEvents.Touched"/>, whatever the press then does), Insight's picking or Mark
         /// switched on or off, a ledger pill, the mark sheet opened or closed with DONE. A move, a mark and an Insight touch
         /// the session themselves. The stall clock's hooks point it at the session's Touched (<see cref="StallHooks"/>), so
-        /// the stall clock counts every touch; the Rules view's and the leave card's coming and going are the screen host's
-        /// (<see cref="ScreenHost.PlayCovered"/>).
+        /// the stall clock counts every touch; the coming and going of the Rules view and of the cards over the lot are the
+        /// screen host's (<see cref="ScreenHost.PlayCovered"/>).
         /// </summary>
         public event Action? PlayTouched;
 
         /// <summary>
-        /// The leave card (P12 item 6), or the slip over a try at the Daily Lot or in a duel, came over the lot (true), or
-        /// went (false): while it shows it hides the board, so the screen host counts it among the views that cover a level
-        /// in play (<see cref="ScreenHost.PlayCovered"/>), whose cover holds the play clock. It goes before the navigator
-        /// leaves the lot, so its going is told while the lot is still in play.
+        /// A card came over a lot in play (true), or went (false): the leave card (P12 item 6), the slip over a try at the
+        /// Daily Lot or in a duel, or the card that teaches Insight (Q105). While it shows it hides the board, so the screen
+        /// host counts it among the views that cover a level in play (<see cref="ScreenHost.PlayCovered"/>), whose cover holds
+        /// the play clock. It goes before the navigator leaves the lot, so its going is told while the lot is still in play.
         /// </summary>
-        public event Action<bool>? LeaveCardShown;
+        public event Action<bool>? LotCovered;
 
         /// <summary>The settings the scene plays by (U18): how pieces are sent out.</summary>
         public SlideBy SlideBy
@@ -459,6 +458,9 @@ namespace CoveredLot.Client
         /// and the fail card's choices wait for them, as they would for a real ad, which takes the whole screen.
         /// </summary>
         private bool SurveyAsksOrAdPlays => _failStage is FailCardStage.Surveying or FailCardStage.AdPlaying;
+
+        /// <summary>Whether the player has something open over the lot in play, or a tool of play at hand.</summary>
+        private bool IsBusyWithTheLot => _leaving || _insightCard.IsShown || _sheetPiece.HasValue || _picking || _scene.MarkMode;
 
         /// <summary>Pads the column so that nothing reaches into the display's cutouts, the backdrop staying full-bleed.</summary>
         public void Pad(SafeInsets insets)
@@ -482,6 +484,7 @@ namespace CoveredLot.Client
             bool relaid = shape.Layout != _shape.Layout;
             _shape = shape;
             _leaveSlip.Shape(shape);
+            _insightCard.Shape(shape);
             if (relaid)
             {
                 Arrange();
@@ -522,11 +525,11 @@ namespace CoveredLot.Client
             switch (_shape.Layout)
             {
                 case ScreenLayout.Column:
-                    Place(_boosters, _insightColumn, _bayLine, _markColumn);
+                    Place(_boosters, _insight, _bayLine, _mark);
                     Place(_body, _topBar, _ledger, _spacer, _lotBand, _tags, _tagsSpacer, _boosters, _baysBand);
                     break;
                 case ScreenLayout.Square:
-                    Place(_boosters, _insightColumn, _markColumn);
+                    Place(_boosters, _insight, _mark);
                     Place(_covers, _ledger, _tags);
                     Place(_panel.Face, _covers, _boosters);
                     Place(_side, _panel);
@@ -536,7 +539,7 @@ namespace CoveredLot.Client
                     Place(_body, _topBar, _main);
                     break;
                 case ScreenLayout.Wide:
-                    Place(_boosters, _insightColumn, _bayLine, _markColumn);
+                    Place(_boosters, _insight, _bayLine, _mark);
                     Place(_covers, _ledger, _tags);
                     Place(_panel.Face, _covers, _boosters, _baysBand);
                     Place(_side, _topBar, _panel);
@@ -605,6 +608,7 @@ namespace CoveredLot.Client
             if (fresh)
             {
                 CloseLeaveCard();
+                CloseInsightCard();
                 CloseSurvey();
                 _ui.StopAll();
                 foreach (StarFigure star in _levelStars)
@@ -629,6 +633,18 @@ namespace CoveredLot.Client
             }
 
             Paint(session);
+        }
+
+        /// <summary>
+        /// Looks, in each of the game's frames while this screen shows, whether it is time to teach the player Insight (Q105),
+        /// which the passing time alone can make it: its card comes once the lot lies still with nothing open over it.
+        /// </summary>
+        internal void EachFrame()
+        {
+            if (_session is not null && _loaded && _scene.IsIdle && !IsBusyWithTheLot && _navigator.IsInsightDue)
+            {
+                TeachInsight(_session);
+            }
         }
 
         // ----- IStageEvents -----
@@ -784,17 +800,24 @@ namespace CoveredLot.Client
             ShowIf(_restart, _navigator.CanPlayAgain);
             bool covered = session.Entry.Level.IsCoveredLevel;
             ShowIf(_covers, covered);
-            ShowIf(_insightColumn, covered);
-            ShowIf(_markColumn, covered);
+            ShowIf(_insight, covered);
+            ShowIf(_mark, covered);
             ShowSide();
-            _insightColumn.style.visibility = _navigator.HasInsight ? Visibility.Visible : Visibility.Hidden;
-            _picking = _picking && _navigator.CanUseInsight;
-            _insight.SetTone(_picking ? PlateTone.On : PlateTone.Dark);
-            _insightColumn.EnableInClassList(StyleNames.Faded, !_picking && !_navigator.CanUseInsight);
-            _insightCount.text = Copy.InsightCount(_navigator.CanUseInsight);
-            _insightCaption.text = _picking ? Copy.CancelCaption : Copy.InsightCaption;
-            _mark.SetTone(_scene.MarkMode ? PlateTone.On : PlateTone.Dark);
+            PaintInsight();
+            _mark.ShowAtWork(_scene.MarkMode);
             PaintSheet(session);
+        }
+
+        /// <summary>INSIGHT as the player has it on this level. A player without it sees its place empty, so that nothing moves once they have it.</summary>
+        private void PaintInsight()
+        {
+            _picking = _picking && _navigator.CanUseInsight;
+            Option<InsightPlatePicture> insight = InsightPlatePicture.Of(_navigator);
+            _insight.style.visibility = insight.HasValue ? Visibility.Visible : Visibility.Hidden;
+            if (insight.TryGet(out InsightPlatePicture? picture))
+            {
+                _insight.Paint(picture, _picking);
+            }
         }
 
         private void PaintStars(StarRating rating)
@@ -1119,6 +1142,7 @@ namespace CoveredLot.Client
                 _leaveCard.style.top = overlays.FailCardTop.Value;
                 _surveyCard.style.top = overlays.FailCardTop.Value;
                 _dim.Light(overlays.Lit);
+                _insightCard.StandBeside(_column, _insight, lot);
                 PlaceLanes(lot);
                 if (_loaded && _session is not null && !(StageBand.IsWhereItWas(_laidLot, lot) && StageBand.IsWhereItWas(_laidBays, bays)))
                 {
@@ -1215,14 +1239,14 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Android's Back over a level or a try (<see cref="ScreenHost.Back"/>): it closes what is open there, the slip that
-        /// asks before a try is left as its KEEP PLAYING does, the leave card as its Back does, the mark sheet as its DONE
-        /// does, Insight's picking or the mark mode as their buttons do; otherwise it is the top bar's Home
-        /// (<see cref="Leave"/>), which brings the leave card over a level the player can still give up, asks before a try
-        /// that has something to lose, and leaves a won level.
+        /// asks before a try is left as its KEEP PLAYING does, the card that teaches Insight as its NOT NOW does, the
+        /// leave card as its Back does, the mark sheet as its DONE does, Insight's picking or the mark mode as their
+        /// buttons do; otherwise it is the top bar's Home (<see cref="Leave"/>), which brings the leave card over a level
+        /// the player can still give up, asks before a try that has something to lose, and leaves a won level.
         /// </summary>
         internal void Back()
         {
-            if (_leaveSlip.Back())
+            if (_leaveSlip.Back() || _insightCard.Back())
             {
                 return;
             }
@@ -1296,7 +1320,7 @@ namespace CoveredLot.Client
             }
 
             DropIn(_leaveCard);
-            LeaveCardShown?.Invoke(true);
+            LotCovered?.Invoke(true);
         }
 
         /// <summary>Home, in a try: the slip asks when the navigator says so, and otherwise the try is left at once.</summary>
@@ -1311,13 +1335,13 @@ namespace CoveredLot.Client
             _scene.CancelPress();
             CloseSheet();
             _leaveSlip.Show(Option.Some(SlipPicture.Of(leaving)));
-            LeaveCardShown?.Invoke(true);
+            LotCovered?.Invoke(true);
         }
 
         private void PressLeaveSlip(SlipAct act)
         {
             _leaveSlip.Show(Option.None<SlipPicture>());
-            LeaveCardShown?.Invoke(false);
+            LotCovered?.Invoke(false);
             switch (act)
             {
                 case SlipAct.KeepPlaying:
@@ -1497,7 +1521,7 @@ namespace CoveredLot.Client
             _leaving = false;
             ShowIf(_leaveCard, false);
             _dim.pickingMode = PickingMode.Ignore;
-            LeaveCardShown?.Invoke(false);
+            LotCovered?.Invoke(false);
         }
 
         private void NextOrLeave()
@@ -1514,6 +1538,51 @@ namespace CoveredLot.Client
             _screenChanged();
         }
 
+        /// <summary>
+        /// Teaches the player Insight (Q105, Q124): its first charges are theirs as the card comes, so that INSIGHT, lit under it,
+        /// counts them. A press another finger still holds on the lot is let go, so that no move is made under the card.
+        /// </summary>
+        private void TeachInsight(GameSession session)
+        {
+            _navigator.InsightTaught();
+            _scene.CancelPress();
+            _toast.Hide(at: true);
+            Paint(session);
+            if (InsightPlatePicture.Of(_navigator).TryGet(out InsightPlatePicture? insight))
+            {
+                _insightCard.Show(insight);
+                LotCovered?.Invoke(true);
+            }
+        }
+
+        /// <summary>The card's TRY IT, and INSIGHT lit under it, go on to picking the cover to lift; its NOT NOW leaves the level as it was.</summary>
+        private void PressInsightCard(SlipAct act)
+        {
+            CloseInsightCard();
+            switch (act)
+            {
+                case SlipAct.LiftACover:
+                    TogglePicking();
+                    break;
+                case SlipAct.Back:
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(act), act, "The card that teaches Insight has no such plate.");
+            }
+        }
+
+        private void CloseInsightCard()
+        {
+            if (!_insightCard.IsShown)
+            {
+                return;
+            }
+
+            _insightCard.Hide();
+            LotCovered?.Invoke(false);
+        }
+
+        /// <summary>INSIGHT's press: it starts picking the cover to lift, ends it, or says why Insight can lift none on this level now (Q229).</summary>
         private void TogglePicking()
         {
             if (_session is null || !(_session.Outcome is PuzzleCore.Rules.Outcome.InPlay))
@@ -1535,6 +1604,12 @@ namespace CoveredLot.Client
                 _picking = true;
                 _scene.SetPick(true);
                 ShowToast(Copy.PickACover, ToastKind.Hint, Option.None<Swatch>(), stays: true);
+            }
+            else if (InsightPlatePicture.Of(_navigator).TryGet(out InsightPlatePicture? insight) && insight.Reason.TryGet(out string? reason))
+            {
+                int show = ++_toastShow;
+                _toast.ShowOfInsight(reason);
+                _ui.Start(HideToastAfter(show));
             }
 
             Paint(_session);
@@ -1844,6 +1919,9 @@ namespace CoveredLot.Client
             _winKicker.text = Copy.Caps(HudPicture.Of(_session!).Title);
             _winStarsLine.text = cleared.StarsLine;
             _winPeakLine.text = cleared.PeakLine;
+            Option<EarnedPicture> earned = EarnedPicture.Of(_navigator);
+            _earned.Show(earned);
+            _winCard.EnableInClassList(StyleNames.WinEarned, earned.HasValue);
             bool hasNext = _navigator.HasNext;
             _nextLabel.text = Copy.Caps(hasNext ? Copy.NextLevel : _navigator.LeavesHome ? Copy.Home : Copy.Levels);
             ShowIf(_nextArrow, hasNext);
@@ -1979,17 +2057,6 @@ namespace CoveredLot.Client
             button.SetTone(PlateTone.Dark);
             button.AddToClassList(StyleNames.Press4);
             button.Face.Add(new IconFigure(icon, size, stroke, IconStroke.Round));
-            return button;
-        }
-
-        /// <summary>A booster's plate with its icon at the design's size: the eye 24 units, the pencil 23.</summary>
-        private static PlateButton Booster(Icon icon, float size, Action clicked)
-        {
-            var button = new PlateButton(chamfer: 7, depth: 5, clicked);
-            button.SetTone(PlateTone.Dark);
-            button.AddToClassList(StyleNames.Press4);
-            button.AddToClassList(StyleNames.Booster);
-            button.Face.Add(new IconFigure(icon, size, 2.2f, IconStroke.Round));
             return button;
         }
 

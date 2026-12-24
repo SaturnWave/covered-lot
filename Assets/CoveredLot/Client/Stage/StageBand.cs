@@ -15,11 +15,25 @@ namespace CoveredLot.Client.Stage
         /// </summary>
         public static Option<PanelRect> RectIn(VisualElement column, VisualElement band)
         {
+            if (!PlaceIn(column, band).TryGet(out Rect place))
+            {
+                return Option.None<PanelRect>();
+            }
+
+            return Option.Some(new PanelRect(
+                new HorizontalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(place.x))),
+                new VerticalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(place.y))),
+                new PanelSize(new HorizontalPanelUnits(Mathf.RoundToInt(place.width)), new VerticalPanelUnits(Mathf.RoundToInt(place.height)))));
+        }
+
+        /// <summary>The same, not rounded to whole units: for what is drawn over the band.</summary>
+        public static Option<Rect> PlaceIn(VisualElement column, VisualElement band)
+        {
             Rect rect = band.layout;
             if (!(rect.width > 0f && rect.height > 0f) || float.IsNaN(rect.x) || float.IsNaN(rect.y))
             {
                 // Not laid out yet, or hidden: an element's layout is NaN before its first layout.
-                return Option.None<PanelRect>();
+                return Option.None<Rect>();
             }
 
             Vector2 at = rect.position;
@@ -28,15 +42,7 @@ namespace CoveredLot.Client.Stage
                 at += holder.layout.position;
             }
 
-            if (float.IsNaN(at.x) || float.IsNaN(at.y))
-            {
-                return Option.None<PanelRect>();
-            }
-
-            return Option.Some(new PanelRect(
-                new HorizontalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(at.x))),
-                new VerticalPanelUnits(Mathf.Max(0, Mathf.RoundToInt(at.y))),
-                new PanelSize(new HorizontalPanelUnits(Mathf.RoundToInt(rect.width)), new VerticalPanelUnits(Mathf.RoundToInt(rect.height)))));
+            return float.IsNaN(at.x) || float.IsNaN(at.y) ? Option.None<Rect>() : Option.Some(new Rect(at, rect.size));
         }
 
         /// <summary>Whether the stage was laid out in a band at exactly this place and size.</summary>

@@ -208,11 +208,11 @@ its marks held that colour. Marks are free, and a retry clears them. A tap on a 
 raises it and outlines with white corners the tarps that could still be its colour, dimming the
 others, until a second tap: while some unseen piece has that colour, every tarp with no marks or
 marked with that colour. This rule by marks is the user's choice, over the tarp's own tags and no narrowing: it
-shows nothing the player has not worked out. The owner alone also has Insight, with its count:
-Insight ("Pick a cover to lift.", and CANCEL) and then a tap on a tarp show that piece's colour
-through it, once per level; the piece stays shown whenever the level is played again (a form
-switch starts the other form's levels afresh), and Insight stays in view, greyed, once it is
-spent, so the lot never moves. Testers have no Insight.
+shows nothing the player has not worked out. The owner alone also has Insight, with the charges they
+hold ("Insight", below): INSIGHT ("Pick a cover to lift.", and CANCEL) and then a tap on a tarp show
+that piece's colour through it, once per level; the piece stays shown whenever the level is played
+again (a form switch starts the other form's levels afresh), and INSIGHT stays in view, greyed,
+while it can lift no cover, so the lot never moves. Testers have no Insight.
 
 The save (`TestSave`, which the Client's `FileTestSaves` keeps) is `greybox-save.txt` in Unity's
 `Application.persistentDataPath`: thirteen lines, the format (`covered-lot-greybox-save 5`), the
@@ -301,8 +301,10 @@ every page of the duels in each of its states, and a duel's try with its slip.
 `shop-captures` makes the shop's (`ShopSamples`), under `shop-captures`: the home with its gold plate,
 the shop and a skin's page in each of their states, a page longer than its window scrolled to its end
 too, and what the development build's store asks.
-`meta-captures` makes the lives' (`LivesSamples`), under `meta-captures`: the home with the count
-beside its gold, and the card over it with no life held, with no ad left and with a life back.
+`meta-captures` makes the lives' (`LivesSamples`) and Insight's (`InsightSamples`), under
+`meta-captures`: the home with the count beside its gold, and the card over it with no life held,
+with no ad left and with a life back; and a covered level with the card that teaches Insight, with
+what INSIGHT answers while it can lift no cover, and with the ticket on its win's card.
 
 That store, `TestStore`, takes no money. In a development build the shop sells through it: it has the
 design's prices, and where a phone's store would open its own window it shows a slip with BUY and
@@ -640,6 +642,27 @@ sold, and nothing outside the game tells of them. The ad is the fail card's simu
 (`LivesBookJson`, format `covered-lot-lives` 1), by its own clock: one put forward brings them
 early, which harms no other player, and one put back makes nobody wait longer than 30 minutes for
 the next.
+
+### Insight
+
+The player learns what Insight does when it can first help them (Q105, Q124;
+`Navigator.IsInsightDue`), in the test build the owner alone: over a covered level in play once they
+have stalled on it for 20 seconds or failed on a covered level before, and otherwise on the first
+covered level from Level 27 on. The game looks each frame (`PlayView.EachFrame`), and once the lot
+lies still with nothing open over it the card comes (`InsightCardPicture`, `InsightCardView`), never
+over the fail screen. It shows a piece half out from under its tarp (`HalfCoveredFigure`) and
+offers TRY IT and NOT NOW, which Android's Back does too. INSIGHT itself, lit over the dim, already
+counts the player's first three charges and does what TRY IT does. The card comes once, and the play
+clock stands still under it, as under the rules.
+
+A charge lifts one cover, once a level, and every new try at the level keeps that cover open. Every
+third covered level won for the first time earns a charge more, and so does the first solve of a
+day's Daily Lot; a player holds 3 at most, and none is ever for sale or for an ad. While INSIGHT can
+lift nothing on a level it is greyed, and a press on it says why (`InsightPlatePicture`): "One cover
+a level.", or "Win covered levels to earn more." A win's card has a ticket with the gold the win
+gave (`EarnedPicture`, `EarnedTicket`), a tester's too, and beside it the charge if it earned one; a
+win that gives nothing has none. The phone keeps the charges and the covers lifted beside the save,
+in `covered-lot-insight.json` (`InsightBookJson`, format `covered-lot-insight` 1).
 
 ### Giving a level up
 
@@ -1469,6 +1492,13 @@ tests check:
   Restart, the tarp still in its colour and the booster spent; and a tarp seen through the carried
   Insight still comes off its piece with its toast, and the ledger highlight dims it as after the
   peek;
+- the player's Insight (`InsightCardTests`), over `InsightSamples`: the card that teaches it lies
+  whole in every window, clear of the fold and of INSIGHT, which is lit exactly over the screen's
+  own; it comes to rest at other pixel densities; TRY IT and the lit INSIGHT go on to picking a
+  cover, NOT NOW and Android's Back put the card away for good; it waits until the lot lies still
+  and nothing is open over it, and the board counts as covered while it shows; a greyed INSIGHT says
+  why and lifts nothing; and a win's card has its ticket, with the charge, with the gold alone, or
+  none;
 - the play screen's touches (`PlayTouchTests`): taps, a long press and a slide through the panel's
   own pointer events; a cancelled press sends its piece back unsent, even once armed, while another
   pointer's cancel leaves the press going; every press on a piece in play is told once as a touch

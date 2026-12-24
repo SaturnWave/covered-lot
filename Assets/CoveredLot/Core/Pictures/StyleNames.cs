@@ -1139,6 +1139,33 @@ namespace CoveredLot.Core.Pictures
         public const string LivesWays = "cl-lives-ways";
         public const string LivesWatch = "cl-lives-watch";
 
+        /// <summary>
+        /// The card that teaches Insight (Q105, Q229), a slip of its own; its plates side by side, on every window but a phone's;
+        /// INSIGHT, lit over the dim; the card's print; its red line, with an eye; and the piece half out from under its tarp.
+        /// </summary>
+        public const string InsightCard = "cl-insight-card";
+        public const string InsightAbreast = "cl-insight-abreast";
+        public const string InsightLit = "cl-insight-lit";
+        public const string InsightPart = "cl-insight-part";
+        public const string InsightHeading = "cl-insight-heading";
+        public const string HalfCovered = "cl-half-covered";
+
+        /// <summary>
+        /// The ticket with what a win gave (Q229), and the win card that has one; the ticket of a win that gave gold alone; its
+        /// paper; a stub, the gold's, the place its coins stand on, the eye that stands for a charge, and how much of it over its name.
+        /// </summary>
+        public const string Earned = "cl-earned";
+        public const string WinEarned = "cl-win-earned";
+        public const string EarnedAlone = "cl-earned-alone";
+        public const string EarnedPaper = "cl-earned-paper";
+        public const string EarnedStub = "cl-earned-stub";
+        public const string EarnedGold = "cl-earned-gold";
+        public const string EarnedCoins = "cl-earned-coins";
+        public const string InsightMark = "cl-insight-mark";
+        public const string EarnedWhat = "cl-earned-what";
+        public const string EarnedCount = "cl-earned-count";
+        public const string EarnedWord = "cl-earned-word";
+
         /// <summary>The player's gold at the end of the bar.</summary>
         public const string Purse = "cl-purse";
         public const string PurseGold = "cl-purse-gold";

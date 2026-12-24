@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CoveredLot.Client.Drawing;
+using CoveredLot.Core.Drawing;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using PuzzleCore;
@@ -18,8 +19,9 @@ namespace CoveredLot.Client.Chrome
 
     /// <summary>
     /// A toast over the lot (Covered Lot v2: the prototype's showToast and hideToast): a chamfered plate with a soft shadow,
-    /// the colour's swatch when the toast is about a colour, and one line. It pops in over 360 ms, rising 10 units, grown
-    /// from 70% past 107% and back, and goes in 220 ms, rising 8 units and shrinking to 94%.
+    /// the colour's swatch when the toast is about a colour, or Insight's eye when it is about that (Q229), and one line. It
+    /// pops in over 360 ms, rising 10 units, grown from 70% past 107% and back, and goes in 220 ms, rising 8 units and
+    /// shrinking to 94%.
     /// </summary>
     public sealed class Toast : VisualElement
     {
@@ -29,6 +31,7 @@ namespace CoveredLot.Client.Chrome
         private readonly MotionClock _clock;
         private readonly PlateButton _plate;
         private readonly SwatchToken _token;
+        private readonly IconFigure _eye = new(Icon.Eye, 20f, 2.3f, IconStroke.Round);
         private readonly Label _text = new();
         private int _shows;
         private bool _shown;
@@ -44,6 +47,7 @@ namespace CoveredLot.Client.Chrome
             _text.AddToClassList(StyleNames.ToastText);
             _text.pickingMode = PickingMode.Ignore;
             _plate.Face.Add(_token);
+            _plate.Face.Add(_eye);
             _plate.Face.Add(_text);
             Add(_plate);
             style.opacity = 0f;
@@ -58,21 +62,31 @@ namespace CoveredLot.Client.Chrome
         /// <summary>Pops the toast in with this line, in this kind, with the colour's swatch when it has one.</summary>
         public void Show(string text, ToastKind kind, Option<Swatch> swatch)
         {
+            if (swatch.TryGet(out Swatch shown))
+            {
+                _token.Show(shown);
+            }
+
+            Display(_token, swatch.HasValue);
+            Display(_eye, false);
+            Show(text, kind);
+        }
+
+        /// <summary>Pops the cream toast in with this line after Insight's eye.</summary>
+        public void ShowOfInsight(string text)
+        {
+            Display(_token, false);
+            Display(_eye, true);
+            Show(text, ToastKind.Light);
+        }
+
+        private void Show(string text, ToastKind kind)
+        {
             _text.text = text;
             _plate.EnableInClassList(StyleNames.ToastBad, kind == ToastKind.Bad);
             _plate.EnableInClassList(StyleNames.ToastHint, kind == ToastKind.Hint);
             _text.EnableInClassList(StyleNames.ToastBad, kind == ToastKind.Bad);
             _text.EnableInClassList(StyleNames.ToastHint, kind == ToastKind.Hint);
-            if (swatch.TryGet(out Swatch shown))
-            {
-                _token.Show(shown);
-                _token.style.display = DisplayStyle.Flex;
-            }
-            else
-            {
-                _token.style.display = DisplayStyle.None;
-            }
-
             _shown = true;
             int show = ++_shows;
             _clock.Start(Pop(show));
@@ -101,6 +115,8 @@ namespace CoveredLot.Client.Chrome
             int show = ++_shows;
             _clock.Start(Go(show));
         }
+
+        private static void Display(VisualElement element, bool shown) => element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
 
         private IEnumerator<Cue> Pop(int show)
         {

@@ -56,9 +56,10 @@ namespace CoveredLot.Core.Tests
             _books = MemoryInsightBooks.WithCharges(0);
             var desk = new InsightDesk(_books);
 
-            int[] charges = Enumerable.Range(1, 7).Select(_ => After(desk, desk.CoveredLevelWon)).ToArray();
+            (bool Earned, int Charges)[] wins = Enumerable.Range(1, 7).Select(_ => Won(desk)).ToArray();
 
-            Assert.Equal(new[] { 0, 0, 1, 1, 1, 2, 2 }, charges);
+            Assert.Equal(new[] { 0, 0, 1, 1, 1, 2, 2 }, wins.Select(win => win.Charges));
+            Assert.Equal(new[] { false, false, true, false, false, true, false }, wins.Select(win => win.Earned));
         }
 
         [Fact]
@@ -67,14 +68,14 @@ namespace CoveredLot.Core.Tests
             _books = MemoryInsightBooks.WithCharges(3);
             var desk = new InsightDesk(_books);
 
-            desk.CoveredLevelWon();
-            desk.CoveredLevelWon();
-            int third = After(desk, desk.CoveredLevelWon);
+            _ = desk.CoveredLevelWon();
+            _ = desk.CoveredLevelWon();
+            (bool Earned, int Charges) third = Won(desk);
             desk.Lifted(Eleven, new PieceId(3), afterAWin: false);
-            int[] later = Enumerable.Range(1, 3).Select(_ => After(desk, desk.CoveredLevelWon)).ToArray();
+            (bool Earned, int Charges)[] later = Enumerable.Range(1, 3).Select(_ => Won(desk)).ToArray();
 
-            Assert.Equal(3, third);
-            Assert.Equal(new[] { 2, 2, 3 }, later);
+            Assert.Equal((false, 3), third);
+            Assert.Equal(new[] { (false, 2), (false, 2), (true, 3) }, later);
         }
 
         [Fact]
@@ -82,15 +83,14 @@ namespace CoveredLot.Core.Tests
         {
             _books = MemoryInsightBooks.WithCharges(1);
             var desk = new InsightDesk(_books);
-            desk.CoveredLevelWon();
-            desk.CoveredLevelWon();
+            _ = desk.CoveredLevelWon();
+            _ = desk.CoveredLevelWon();
 
             int[] solved = Enumerable.Range(1, 3).Select(_ => After(desk, desk.DailySolved)).ToArray();
             desk.Lifted(Eleven, new PieceId(3), afterAWin: false);
-            int won = After(desk, desk.CoveredLevelWon);
 
             Assert.Equal(new[] { 2, 3, 3 }, solved);
-            Assert.Equal(3, won);
+            Assert.Equal((true, 3), Won(desk));
         }
 
         [Fact]
@@ -132,15 +132,22 @@ namespace CoveredLot.Core.Tests
             var before = new InsightDesk(_books);
             before.Taught();
             before.Lifted(Eleven, new PieceId(3), afterAWin: false);
-            before.CoveredLevelWon();
-            before.CoveredLevelWon();
+            _ = before.CoveredLevelWon();
+            _ = before.CoveredLevelWon();
 
             var after = new InsightDesk(_books);
             int charges = after.Charges.Or(-1);
             bool keepsTheCover = after.CoverOn(Eleven).TryGet(out LiftedCover? cover) && cover.Vehicle == new PieceId(3);
-            int won = After(after, after.CoveredLevelWon);
 
-            Assert.Equal((2, true, 3), (charges, keepsTheCover, won));
+            Assert.Equal((2, true), (charges, keepsTheCover));
+            Assert.Equal((true, 3), Won(after));
+        }
+
+        /// <summary>The desk is told of a covered level won: whether that earned a charge, and the charges held then.</summary>
+        private static (bool Earned, int Charges) Won(InsightDesk desk)
+        {
+            bool earned = desk.CoveredLevelWon();
+            return (earned, desk.Charges.Or(-1));
         }
 
         private static int After(InsightDesk desk, Action happens)

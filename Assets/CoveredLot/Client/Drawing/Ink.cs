@@ -28,8 +28,15 @@ namespace CoveredLot.Client.Drawing
         /// <summary>What the sheet calls each skin's colours, in the order of <see cref="IndexOf(LotSkin)"/>.</summary>
         private static readonly string[] SkinNames = { "concrete", "slate", "asphalt", "sandstone", "brick" };
 
+        /// <summary>The facets that a tarp folded back over itself falls in, from its head to its foot.</summary>
+        private static readonly CustomStyleProperty<Color>[] TarpFacets =
+        {
+            Property("tarp-facet-1"), Property("tarp-facet-2"), Property("tarp-facet-3"), Property("tarp-facet-4"),
+        };
+
         private readonly Color[] _tops = new Color[6];
         private readonly Color[] _sides = new Color[6];
+        private readonly Color[] _tarpFacets = new Color[4];
         private readonly GroundInk[] _grounds = { GroundInk.Unread, GroundInk.Unread, GroundInk.Unread, GroundInk.Unread, GroundInk.Unread };
 
         /// <summary>Whether the colours are read from the sheet; until then every colour is clear.</summary>
@@ -206,6 +213,15 @@ namespace CoveredLot.Client.Drawing
         /// <summary>A crease of a tarp folded together, its underside up.</summary>
         public Color TarpCrease { get; private set; }
 
+        /// <summary>The same crease down the cloth's side.</summary>
+        public Color TarpCreaseSide { get; private set; }
+
+        /// <summary>The light along the hem of a tarp folded back over itself.</summary>
+        public Color TarpEdge { get; private set; }
+
+        /// <summary>The light of a big cloth's bevel, weaker than a piece's.</summary>
+        public Color ClothBevelTop { get; private set; }
+
         /// <summary>The base under a cream plate or tag.</summary>
         public Color CreamBase { get; private set; }
 
@@ -229,6 +245,9 @@ namespace CoveredLot.Client.Drawing
         /// <summary>The colour of a piece's side face: its top's colour 42% darker, as the prototype's shade(hex, -0.42).</summary>
         public Color SideOf(Swatch swatch) => _sides[IndexOf(swatch)];
 
+        /// <summary>The colour of a facet of a tarp folded back over itself, counted from the fold's head: there are four.</summary>
+        public Color TarpFacet(int facet) => _tarpFacets[facet];
+
         /// <summary>The ground of a lot with this skin.</summary>
         public GroundInk GroundOf(LotSkin skin) => _grounds[IndexOf(skin)];
 
@@ -247,6 +266,11 @@ namespace CoveredLot.Client.Drawing
             {
                 _tops[index] = Get(style, SwatchTops[index], missing);
                 _sides[index] = Get(style, SwatchSides[index], missing);
+            }
+
+            for (int facet = 0; facet < TarpFacets.Length; facet++)
+            {
+                _tarpFacets[facet] = Get(style, TarpFacets[facet], missing);
             }
 
             Cream = Get(style, "cream", missing);
@@ -327,6 +351,9 @@ namespace CoveredLot.Client.Drawing
             RaisedFront = Get(style, "raised-front", missing);
             RaisedSlab = Get(style, "raised-slab", missing);
             TarpCrease = Get(style, "tarp-crease", missing);
+            TarpCreaseSide = Get(style, "tarp-crease-side", missing);
+            TarpEdge = Get(style, "tarp-edge", missing);
+            ClothBevelTop = Get(style, "cloth-bevel-top", missing);
             CreamBase = Get(style, "plate-on-base", missing);
             CodeCell = Get(style, "code-cell", missing);
             BackdropGlow = Get(style, "backdrop-glow", missing);

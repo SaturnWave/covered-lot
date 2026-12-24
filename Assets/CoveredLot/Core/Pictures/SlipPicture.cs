@@ -46,6 +46,9 @@ namespace CoveredLot.Core.Pictures
 
         /// <summary>Plays the level that waited for a life.</summary>
         PlayTheLevel,
+
+        /// <summary>Starts to pick the cover that Insight lifts.</summary>
+        LiftACover,
     }
 
     /// <summary>How a slip's plate looks. Closed set.</summary>

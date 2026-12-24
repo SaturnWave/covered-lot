@@ -25,15 +25,16 @@ namespace CoveredLot.Client
     /// the list, then the Daily Lot's page, the duels' and the shop, then play and the pages behind those, then the
     /// rules), taking no more touches from the moment it starts to leave. Rules shows the rules over the screens, and
     /// Back brings the navigator's screen back as it was; while a level is in play the host tells both, as it tells the
-    /// leave card's coming and going (<see cref="PlayCovered"/>). With the play data (P12 item 8), the consent screen
-    /// covers the home screen and the level list until the player answers. The settings (P12 item 11), which the home
-    /// bar's and the level list's plates open, cover them until Back, and the host applies the player's settings when it
-    /// is made and after each change (<see cref="ApplySettings"/>); with the play data, Test data, which the settings'
-    /// plate opens (Q170), covers the settings until its Back (<see cref="PlayDataView"/>). It reads the design's
-    /// colours from the sheet once (the ink) and hands them to every drawn element, runs the motion clocks from the
-    /// panel's scheduler each frame, keeps every screen's column inside the display's safe area while their backgrounds
-    /// stay full-bleed, and in a development build shows the development line at the foot, with the debug overlay above
-    /// it while a level is in play (P12 item 10), but for the captures run's screens (<see cref="ForCaptures"/>).
+    /// coming and going of the cards over the lot (<see cref="PlayCovered"/>). With the play data (P12 item 8), the
+    /// consent screen covers the home screen and the level list until the player answers. The settings (P12 item 11),
+    /// which the home bar's and the level list's plates open, cover them until Back, and the host applies the player's
+    /// settings when it is made and after each change (<see cref="ApplySettings"/>); with the play data, Test data, which
+    /// the settings' plate opens (Q170), covers the settings until its Back (<see cref="PlayDataView"/>). It reads the
+    /// design's colours from the sheet once (the ink) and hands them to every drawn element, runs the motion clocks from
+    /// the panel's scheduler each frame, keeps every screen's column inside the display's safe area while their
+    /// backgrounds stay full-bleed, and in a development build shows the development line at the foot, with the debug
+    /// overlay above it while a level is in play (P12 item 10), but for the captures run's screens
+    /// (<see cref="ForCaptures"/>).
     /// </summary>
     public sealed class ScreenHost : VisualElement, IHearsPresses
     {
@@ -107,8 +108,8 @@ namespace CoveredLot.Client
         private readonly Option<DevCultureSwitch> _cultures;
         private bool _rulesShown;
 
-        /// <summary>Whether the play screen's leave card shows (P12 item 6), which covers the level in play as the rules do.</summary>
-        private bool _leaveCardShown;
+        /// <summary>Whether a card of the play screen covers the level in play, as the rules do (<see cref="PlayView.LotCovered"/>).</summary>
+        private bool _cardOverTheLot;
 
         /// <summary>Whether Test data is open, from its plate until Back.</summary>
         private bool _testDataShown;
@@ -219,7 +220,7 @@ namespace CoveredLot.Client
                 : Option.None<DevFailReader>();
             Option<Action> showTestData = playData.HasValue ? Option.Some<Action>(ShowTestData) : Option.None<Action>();
             _play = new PlayView(navigator, _ink, _sceneClock, _uiClock, Repaint, ShowRules, RefreshDevLine, _sounds);
-            _play.LeaveCardShown += FollowLeaveCard;
+            _play.LotCovered += FollowTheCards;
             _list = new LevelListView(navigator, _ink, Repaint, ShowRules, NextCulture, build, ShowSettings);
             _problems = new ProblemView(_ink, build);
             _firstLaunch = new FirstLaunchView(navigator, _ink, Repaint);
@@ -360,10 +361,10 @@ namespace CoveredLot.Client
         public bool IsIdle => _sceneClock.IsIdle && _uiClock.IsIdle && _screenClock.IsIdle;
 
         /// <summary>
-        /// The Rules view, the play screen's leave card (P12 item 6) or its slip over a try at the Daily Lot or in a duel
-        /// covered a level in play (true), or the last of them went (false): told only while a level or a try is in play, so
-        /// the rules opened from the list or home tell nothing. The stall clock's hooks hold the play clock while the board is
-        /// covered (FrontPlayClock.BoardCovered) and take the cover's coming and going as touches of the screen
+        /// The Rules view or a card of the play screen's own (<see cref="PlayView.LotCovered"/>) covered a level in play
+        /// (true), or the last of them went (false): told only while a level or a try is in play, so the rules opened
+        /// from the list or home tell nothing. The stall clock's hooks hold the play clock while the board is covered
+        /// (FrontPlayClock.BoardCovered) and take the cover's coming and going as touches of the screen
         /// (GameSession.Touched; <see cref="StallHooks"/>).
         /// </summary>
         public event Action<bool>? PlayCovered;
@@ -636,12 +637,17 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// Takes in, in a development build, the debug overlay's reading of the fail on screen once it is done (P12 item 10,
-        /// <see cref="DevFailReader"/>): the game calls it each frame, as it calls the fail analyst; a release build reads
-        /// nothing.
+        /// What the game calls each frame, as it calls the fail analyst: the play screen, while it is the one that shows, looks
+        /// whether it is time to teach Insight (<see cref="PlayView.EachFrame"/>); and a development build takes in the debug
+        /// overlay's reading of the fail on screen once it is done (P12 item 10, <see cref="DevFailReader"/>).
         /// </summary>
         public void EachFrame()
         {
+            if (_shown == _play)
+            {
+                _play.EachFrame();
+            }
+
             if (_failReader.TryGet(out DevFailReader? reader))
             {
                 reader.EachFrame();
@@ -1002,18 +1008,18 @@ namespace CoveredLot.Client
             TellPlayCovered();
         }
 
-        private void FollowLeaveCard(bool shown)
+        private void FollowTheCards(bool cover)
         {
-            _leaveCardShown = shown;
+            _cardOverTheLot = cover;
             TellPlayCovered();
         }
 
-        /// <summary>Tells whether the rules, the leave card or the slip over a try cover the lot in play, while one is in play.</summary>
+        /// <summary>Tells whether the rules or a card of the play screen's own cover the lot in play, while one is in play.</summary>
         private void TellPlayCovered()
         {
             if (_navigator.Screen.SessionInPlay.HasValue)
             {
-                PlayCovered?.Invoke(_rulesShown || _leaveCardShown);
+                PlayCovered?.Invoke(_rulesShown || _cardOverTheLot);
             }
         }
 

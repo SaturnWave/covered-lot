@@ -60,7 +60,7 @@ namespace CoveredLot.Client.Paper
             ClothDetails.DrawEyelet(context.painter2D, _ink, new Vector2(place.xMax - eyeletAcross, place.yMin + eyeletDown), unit);
             ClothDetails.DrawEyelet(context.painter2D, _ink, new Vector2(place.xMin + eyeletAcross, place.yMax - eyeletDown), unit);
 
-            var fold = new Fold(foldRight, foldFoot);
+            var fold = new ClothFold(foldRight, foldFoot);
             _corner[0] = foldFoot;
             _corner[1] = fold.Mirror(new Vector2(place.xMax - cut, place.yMax));
             _corner[2] = fold.Mirror(new Vector2(place.xMax, place.yMax - cut));
@@ -103,22 +103,6 @@ namespace CoveredLot.Client.Paper
             _hem[5] = new Vector2(place.xMax - cut, place.yMin + inset);
             _hem[6] = new Vector2(place.xMax - inset, place.yMin + cut);
             _hem[7] = hemRight;
-        }
-
-        /// <summary>The line the corner is turned over.</summary>
-        private readonly struct Fold
-        {
-            private readonly Vector2 _from;
-            private readonly Vector2 _along;
-
-            public Fold(Vector2 from, Vector2 to)
-            {
-                _from = from;
-                _along = (to - from).normalized;
-            }
-
-            /// <summary>Where a point of the corner lies once it is turned.</summary>
-            public Vector2 Mirror(Vector2 point) => (2f * (_from + (Vector2.Dot(point - _from, _along) * _along))) - point;
         }
     }
 }

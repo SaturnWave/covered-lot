@@ -124,6 +124,9 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The fail the level in play shows, from the tap that failed it until the attempt goes on or ends; None otherwise.</summary>
         private Option<FailInPlay> _fail;
 
+        /// <summary>The last win of a level since the game started; None before the first.</summary>
+        private Option<WonAttempt> _lastWin;
+
         /// <summary>The rewarded ads watched in the attempt on screen: a new session's attempt has watched none.</summary>
         private int _adsThisAttempt;
 
@@ -411,6 +414,12 @@ namespace CoveredLot.Core.Navigation
         /// or in a duel is played once. The win card's Play again and the top bar's Restart show only then.
         /// </summary>
         public bool CanPlayAgain => Screen is AppScreen.Playing;
+
+        /// <summary>The win of the level on screen, with what it gave; None while the level is not won.</summary>
+        public Option<WonAttempt> WinOnScreen =>
+            Screen is AppScreen.Playing playing && _lastWin.TryGet(out WonAttempt? won) && ReferenceEquals(won.Session, playing.Session)
+                ? _lastWin
+                : Option.None<WonAttempt>();
 
         /// <summary>The open catalogue's entries: the Example, then Level 1 to N; none before one is open, and for one that did not load.</summary>
         private ReadOnlyArray<CatalogueEntry> Entries =>
@@ -712,13 +721,13 @@ namespace CoveredLot.Core.Navigation
         /// Keeps a win of the session's level at this index, Level 1 to N: the test gold it pays, the level's stars when they
         /// are the most of its wins, the player's first game over, and for a tester whose next level it is, the level after
         /// it next; the save keeps them at once, with one write. The Example, the owner's, is no level of a form: its win
-        /// pays nothing and changes nothing kept. Returns the gold paid.
+        /// pays nothing and changes nothing kept. Returns the win with what it gave.
         /// </summary>
-        private Gold KeepWin(int index, GameSession session)
+        private WonAttempt KeepWin(int index, GameSession session)
         {
             if (!LevelNumberOf(index).TryGet(out LevelNumber level))
             {
-                return new Gold(0);
+                return new WonAttempt(session, new Gold(0));
             }
 
             StarRating rating = Stars.For(session.Peak, session.Entry.PeakPar);
@@ -738,12 +747,7 @@ namespace CoveredLot.Core.Navigation
                 _book.GoldChanged(GoldSource.Win, paid, _gold);
             }
 
-            if (!before.HasValue)
-            {
-                WonForTheFirstTime(session.Entry);
-            }
-
-            return paid;
+            return new WonAttempt(session, paid, earnsACharge: !before.HasValue && WonForTheFirstTime(session.Entry));
         }
 
         /// <summary>
@@ -761,8 +765,9 @@ namespace CoveredLot.Core.Navigation
 
             if (outcome is Outcome.Won)
             {
-                Gold paid = KeepWin(index, playing.Session);
-                _attempts.Won(new WonAttempt(playing.Session, paid));
+                WonAttempt won = KeepWin(index, playing.Session);
+                _lastWin = Option.Some(won);
+                _attempts.Won(won);
                 return;
             }
 

@@ -59,13 +59,18 @@ namespace CoveredLot.Core.Insights
             Keep(_book.WithStock(stock.WithOneSpent()).WithCover(new LiftedCover(level, vehicle, afterAWin)));
         }
 
-        /// <summary>The player has won a covered level they had not won before: every third one earns a charge.</summary>
-        public void CoveredLevelWon()
+        /// <summary>The player has won a covered level they had not won before: every third one earns a charge. Returns whether this one has.</summary>
+        public bool CoveredLevelWon()
         {
-            if (_book.Stock.TryGet(out InsightStock? stock))
+            if (!_book.Stock.TryGet(out InsightStock? stock))
             {
-                Keep(_book.WithStock(stock.WithACoveredWin()));
+                return false;
             }
+
+            InsightStock after = stock.WithACoveredWin();
+            Keep(_book.WithStock(after));
+
+            return after.Charges > stock.Charges;
         }
 
         /// <summary>The player has solved a day's Daily Lot: a charge more, unless they hold every one.</summary>

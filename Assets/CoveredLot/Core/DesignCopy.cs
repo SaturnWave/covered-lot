@@ -111,9 +111,6 @@ namespace CoveredLot.Core
             _ => throw new ArgumentOutOfRangeException(nameof(form), form, "Copy has no name for this form."),
         };
 
-        /// <summary>The count on the Insight button's badge: "1" while the level can still use its Insight, "0" once it cannot.</summary>
-        public static string InsightCount(bool available) => available ? "1" : "0";
-
         /// <summary>A count of covered pieces on a ledger pill: "2".</summary>
         internal static string CoveredCount(int covered) => Number(covered);
 

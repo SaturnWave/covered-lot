@@ -50,7 +50,7 @@ namespace CoveredLot.Core.Development
 
         /// <summary>
         /// The captures of what goes on around the levels (Q229): the home with the player's lives and their card in each of its
-        /// states, in the tickets' windows, to be laid beside the design in the same way.
+        /// states, and the player's Insight on a level, in the tickets' windows, to be laid beside the design in the same way.
         /// </summary>
         MetaCaptures,
 

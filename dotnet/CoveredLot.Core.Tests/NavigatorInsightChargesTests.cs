@@ -126,12 +126,7 @@ namespace CoveredLot.Core.Tests
         {
             Navigator navigator = StartedOn(Covered[0]);
             GameSession session = InPlay(navigator);
-            ReadOnlyArray<PuzzleCore.Jam.Exit> path = LotPlays.ParPathOf(session.Entry.Level);
-            int moves = 0;
-            while (HasACoverDown(session))
-            {
-                _ = session.Tap(path[moves++].Piece);
-            }
+            PlayUntilNoCoverIsDown(session);
 
             _clock.Ms = TwentySeconds * 2;
 
@@ -218,6 +213,56 @@ namespace CoveredLot.Core.Tests
             Assert.True(InPlay(navigator).IsShownCovered(covered));
         }
 
+        /// <summary>
+        /// The plate's answer, once the level's Insight is used, is the same with another cover down and with none; and it has
+        /// none to give where there was no cover to lift, or the level is over.
+        /// </summary>
+        [Fact]
+        public void The_level_on_screen_says_why_its_Insight_can_lift_no_cover()
+        {
+            _books = MemoryInsightBooks.WithCharges(1);
+            Navigator navigator = StartedOn(Covered[1]);
+            Option<InsightStanding> ready = navigator.InsightNow;
+            navigator.Open(Plain);
+            Option<InsightStanding> onAPlainLevel = navigator.InsightNow;
+            navigator.Open(Covered[0]);
+            _ = navigator.UseInsight(CoveredVehicleOf(navigator));
+            Option<InsightStanding> used = navigator.InsightNow;
+            PlayUntilNoCoverIsDown(InPlay(navigator));
+            Option<InsightStanding> usedWithNoneDown = navigator.InsightNow;
+            navigator.Open(Covered[1]);
+            Option<InsightStanding> withNoCharge = navigator.InsightNow;
+            PlayUntilNoCoverIsDown(InPlay(navigator));
+            Option<InsightStanding> withNoneDown = navigator.InsightNow;
+            navigator.Open(Covered[0]);
+            LotPlays.Lose(InPlay(navigator));
+
+            Assert.Equal(
+                new[] { InsightStanding.Ready, InsightStanding.NothingToLift, InsightStanding.UsedHere, InsightStanding.UsedHere, InsightStanding.NoCharge, InsightStanding.NothingToLift, InsightStanding.NothingToLift }
+                    .Select(Option.Some),
+                new[] { ready, onAPlainLevel, used, usedWithNoneDown, withNoCharge, withNoneDown, navigator.InsightNow });
+        }
+
+        [Fact]
+        public void The_win_on_screen_says_what_it_gave_until_another_attempt_begins()
+        {
+            _books = MemoryInsightBooks.Keeping("\"stock\":{\"charges\":1,\"winsTowardNext\":2},\"covers\":[]");
+            Navigator navigator = StartedOn(Covered[0]);
+            bool inPlay = navigator.WinOnScreen.HasValue;
+
+            LotPlays.WinWith(StarRating.Two, InPlay(navigator));
+            (int Gold, bool Charge) first = WonWith(navigator);
+            navigator.Again();
+            bool onTheRetry = navigator.WinOnScreen.HasValue;
+            LotPlays.WinAtPar(InPlay(navigator));
+            (int Gold, bool Charge) better = WonWith(navigator);
+            navigator.Open(Covered[1]);
+            LotPlays.Lose(InPlay(navigator));
+
+            Assert.Equal((false, false, false), (inPlay, onTheRetry, navigator.WinOnScreen.HasValue));
+            Assert.Equal(((30, true), (5, false)), (first, better));
+        }
+
         [Fact]
         public void The_third_covered_level_won_for_the_first_time_earns_a_charge()
         {
@@ -256,9 +301,11 @@ namespace CoveredLot.Core.Tests
             _clock.Ms = TwentySeconds * 2;
             bool due = untaught.IsInsightDue;
             _books = MemoryInsightBooks.WithCharges(3);
+            Navigator taught = StartedOn(0);
 
             Assert.False(due);
-            Assert.False(StartedOn(0).CanUseInsight);
+            Assert.False(taught.CanUseInsight);
+            Assert.False(taught.InsightNow.HasValue);
         }
 
         [Fact]
@@ -272,6 +319,7 @@ namespace CoveredLot.Core.Tests
             Assert.False(navigator.HasInsight);
             Assert.False(navigator.InsightCharges.HasValue);
             Assert.False(navigator.IsInsightDue);
+            Assert.False(navigator.InsightNow.HasValue);
             Assert.False(navigator.UseInsight(CoveredVehicleOf(navigator)));
             Assert.False(navigator.CoveredLevelsWonWithoutInsight().HasValue);
         }
@@ -329,6 +377,19 @@ namespace CoveredLot.Core.Tests
             navigator.Open(index);
             LotPlays.WinAtPar(InPlay(navigator));
             return navigator.InsightCharges.Or(-1);
+        }
+
+        private static (int Gold, bool Charge) WonWith(Navigator navigator) =>
+            navigator.WinOnScreen.TryGet(out WonAttempt? won) ? (won.Paid.Value, won.EarnsACharge) : throw new Xunit.Sdk.XunitException("No win is on screen.");
+
+        /// <summary>Plays a session that has made no move along its level's par path until every cover is up.</summary>
+        private static void PlayUntilNoCoverIsDown(GameSession session)
+        {
+            ReadOnlyArray<PuzzleCore.Jam.Exit> path = LotPlays.ParPathOf(session.Entry.Level);
+            for (int move = 0; HasACoverDown(session); move++)
+            {
+                _ = session.Tap(path[move].Piece);
+            }
         }
 
         private static GameSession InPlay(Navigator navigator) => Assert.IsType<AppScreen.Playing>(navigator.Screen).Session;

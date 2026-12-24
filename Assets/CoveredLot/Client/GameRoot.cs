@@ -4,6 +4,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Duels;
+using CoveredLot.Core.Insights;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
@@ -47,11 +48,11 @@ namespace CoveredLot.Client
     /// answers correct it, or, over the tests' and the bot's folders, servers that never answer
     /// (<see cref="OfflineDailyServer"/>, <see cref="OfflineLeagueServer"/>, <see cref="OfflineDuelServer"/>). The shop
     /// (Q107) keeps what the owner has from it beside the save too (<see cref="FileShopBooks"/>), and sells through a
-    /// store that takes no money until the game has the phone's own (<see cref="TestStoreFor"/>). Their lives (Q102) are kept
-    /// beside the save too (<see cref="FileLivesBooks"/>), and come back by the phone's own clock. The screens sound
-    /// through the phone's speaker (P15 item 3, <see cref="PhoneSpeaker"/>), but over a folder of the tests' or the
-    /// bot's own they are silent. This object tells the navigator, too, when the app goes to the background and back,
-    /// and when it has just started.
+    /// store that takes no money until the game has the phone's own (<see cref="TestStoreFor"/>). Their lives (Q102),
+    /// which come back by the phone's own clock, and their Insight (Q105) are kept beside the save too
+    /// (<see cref="FileLivesBooks"/>, <see cref="FileInsightBooks"/>). The screens sound through the phone's speaker (P15
+    /// item 3, <see cref="PhoneSpeaker"/>), but over a folder of the tests' or the bot's own they are silent. This object
+    /// tells the navigator, too, when the app goes to the background and back, and when it has just started.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
@@ -145,7 +146,8 @@ namespace CoveredLot.Client
                 playData.Offers,
                 analyst,
                 desks.With(new ShopDesk(new FileShopBooks(folder), StoreOver(testStore), MoneyPurchases.On))
-                    .With(new LivesDesk(new FileLivesBooks(folder), PhoneClock.Now)),
+                    .With(new LivesDesk(new FileLivesBooks(folder), PhoneClock.Now))
+                    .With(new InsightDesk(new FileInsightBooks(folder))),
                 build == BuildKind.Release ? RewardedAds.None : RewardedAds.Simulated);
             _navigator = navigator;
             if (build == BuildKind.Release)

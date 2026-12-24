@@ -45,15 +45,19 @@ namespace CoveredLot.Core.Navigation
         public Option<int> InsightCharges => OpenInsight.TryGet(out InsightDesk? desk) ? desk.Charges : Option.None<int>();
 
         /// <summary>
-        /// Whether the level in play can still use its Insight: the player has Insight (<see cref="HasInsight"/>) and a charge
-        /// for it; once per level (Q28); and only while the level is in play with a vehicle shown covered.
+        /// How Insight stands on the campaign level on screen. None for a player who has none (<see cref="HasInsight"/>), and
+        /// on the Example where charges are counted, as it is in no pack and so has no Insight there.
         /// </summary>
-        public bool CanUseInsight =>
-            Screen is AppScreen.Playing playing
-            && HasInsight
-            && MayLiftACoverOn(playing)
-            && playing.Session.Outcome is Outcome.InPlay
-            && AnyShownCovered(playing.Session);
+        public Option<InsightStanding> InsightNow =>
+            Screen is AppScreen.Playing playing && HasInsight && (!OpenInsight.HasValue || playing.Session.Entry.Reference.HasValue)
+                ? Option.Some(StandingOn(playing))
+                : Option.None<InsightStanding>();
+
+        /// <summary>
+        /// Whether the level in play can still use its Insight: the player has Insight and a charge for it; once per level
+        /// (Q28); and only while the level is in play with a vehicle shown covered.
+        /// </summary>
+        public bool CanUseInsight => InsightNow.TryGet(out InsightStanding now) && now == InsightStanding.Ready;
 
         /// <summary>
         /// Whether it is time to teach the player Insight (Q105, Q124) on the campaign level on screen, which is in play with a
@@ -129,14 +133,22 @@ namespace CoveredLot.Core.Navigation
         private static bool HelpedToWin(InsightDesk desk, CatalogueEntry entry) =>
             entry.Reference.TryGet(out LevelRef? reference) && desk.CoverOn(reference.Level).TryGet(out LiftedCover? cover) && !cover.AfterAWin;
 
-        /// <summary>
-        /// Whether the level's Insight is unused and, where charges are counted, the player holds one. The Example, which is in
-        /// no pack, has no Insight there.
-        /// </summary>
-        private bool MayLiftACoverOn(AppScreen.Playing playing) =>
-            OpenInsight.TryGet(out InsightDesk? desk)
-                ? playing.Session.Entry.Reference.TryGet(out LevelRef? reference) && desk.MayLiftOn(reference.Level)
-                : !_coversShown.ContainsKey(playing.Index);
+        private InsightStanding StandingOn(AppScreen.Playing playing)
+        {
+            bool isInPlay = playing.Session.Outcome is Outcome.InPlay;
+            if (isInPlay && CoverLiftedOn(playing.Index).HasValue)
+            {
+                return InsightStanding.UsedHere;
+            }
+
+            if (!isInPlay || !AnyShownCovered(playing.Session))
+            {
+                return InsightStanding.NothingToLift;
+            }
+
+            // With no desk to count charges, each level's one Insight costs nothing.
+            return OpenInsight.TryGet(out InsightDesk? desk) && desk.Charges.Or(0) == 0 ? InsightStanding.NoCharge : InsightStanding.Ready;
+        }
 
         /// <summary>The vehicle whose cover the Insight of the entry at the index has lifted; None while it is unused.</summary>
         private Option<PieceId> CoverLiftedOn(int index)
@@ -154,14 +166,9 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The attempt at the entry at this index has failed: on a covered level of the campaign, that makes the teaching due.</summary>
         private void FailedOn(int index) => _failedUnderCovers |= LevelNumberOf(index).HasValue && Entries[index].HasCovers;
 
-        /// <summary>The player has won a level they had not won before: a covered one counts toward their next charge.</summary>
-        private void WonForTheFirstTime(CatalogueEntry entry)
-        {
-            if (entry.HasCovers && OpenInsight.TryGet(out InsightDesk? desk))
-            {
-                desk.CoveredLevelWon();
-            }
-        }
+        /// <summary>The player has won a level they had not won before: a covered one counts toward their next charge. Returns whether it earned one.</summary>
+        private bool WonForTheFirstTime(CatalogueEntry entry) =>
+            entry.HasCovers && OpenInsight.TryGet(out InsightDesk? desk) && desk.CoveredLevelWon();
 
         /// <summary>The day's lot is solved by the try that pays: a charge comes with the gold.</summary>
         private void SolvedADaily()

@@ -172,6 +172,13 @@
     --cl-raised-front: #cdc5b9;
     --cl-raised-slab: #dbd4ca;
     --cl-tarp-crease: #aba295;
+    --cl-tarp-crease-side: #6f675c;
+    --cl-tarp-edge: #e6dfd4;
+    --cl-tarp-facet-1: #cfc7bb;
+    --cl-tarp-facet-2: #bab1a4;
+    --cl-tarp-facet-3: #c9c1b5;
+    --cl-tarp-facet-4: #b3aa9c;
+    --cl-cloth-bevel-top: rgba(255, 255, 255, 0.36);
 }
 
 .cl-view {
@@ -1098,6 +1105,11 @@
     -unity-text-outline-width: 0.15px;
 }
 
+/* What INSIGHT answers while it can lift no cover has its eye before the line. */
+.cl-toast .cl-icon {
+    --cl-icon: #201e1d;
+}
+
 /* The dim behind the cards over the whole play screen; it draws its colour around the opening it leaves lit (Dim). */
 .cl-dim {
     position: absolute;
@@ -1381,6 +1393,93 @@
 
 .cl-win-card .cl-tone-raised .cl-button-label {
     font-size: 14px;
+}
+
+/* What the win gave (Q229; docs/design-q198/pick/insight.css, ".earned"): a ticket across the card where its head ends, for which
+   the head and the lines under it make room. It reaches past the card's right side. */
+.cl-win-earned .cl-win-head > .cl-plate-face {
+    padding-bottom: 40px;
+}
+
+.cl-win-earned .cl-win-lines {
+    padding-top: 48px;
+}
+
+.cl-earned {
+    position: absolute;
+    left: 18px;
+    right: -7px;
+    top: 127px;
+    height: 60px;
+    rotate: -1.6deg;
+    color: #201e1d;
+    -unity-text-outline-color: #201e1d;
+    -unity-text-outline-width: 0;
+}
+
+.cl-earned.cl-earned-alone {
+    right: auto;
+}
+
+.cl-earned-paper {
+    flex-direction: row;
+    height: 60px;
+}
+
+.cl-earned-stub {
+    flex-direction: row;
+    align-items: center;
+    flex-grow: 1;
+    padding-left: 16px;
+}
+
+.cl-earned-stub.cl-earned-gold {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 169px;
+}
+
+/* The coins' place in the paper; they stand on it, and pass its head. */
+.cl-earned-coins {
+    width: 64px;
+    flex-shrink: 0;
+}
+
+.cl-earned > .cl-coins {
+    position: absolute;
+    left: 16px;
+    bottom: 11px;
+    --cl-coin: 34;
+}
+
+.cl-insight-mark {
+    width: 48px;
+    height: 40px;
+    flex-shrink: 0;
+}
+
+.cl-earned-what {
+    flex-shrink: 0;
+    margin-left: 11px;
+}
+
+.cl-earned-count {
+    height: 21.6px;
+    font-size: 30px;
+    letter-spacing: -1px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900-W115.asset");
+}
+
+.cl-earned-word {
+    height: 7.67px;
+    margin-top: 7px;
+    font-size: 10.5px;
+    letter-spacing: 13px;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    -unity-font-definition: url("Fonts/Archivo-900.asset");
 }
 
 .cl-plate.cl-sheet {
@@ -5660,6 +5759,141 @@ Label.cl-code-cell {
     justify-content: flex-start;
     padding-top: 145px;
     padding-bottom: 0;
+}
+
+/* ================ The card that teaches Insight, over the play screen (Q229; docs/design-q198/pick/insight.css) ================ */
+
+/* The play screen gives the card its left side, its width and its foot (Core/Layout/InsightCardPlace.cs), so that it never lies
+   on INSIGHT's own plate. Its paper runs on under its plates to the middle of the last row, as the lives' does. */
+.cl-insight-card > .cl-slip-card {
+    position: absolute;
+}
+
+/* INSIGHT over the dim, where the screen has its own; on a square or a wide window that stands on the panel. */
+.cl-insight-lit {
+    position: absolute;
+    width: 54px;
+    align-items: center;
+}
+
+.cl-paper-large .cl-insight-lit > .cl-booster.cl-tone-dark > .cl-plate-face {
+    --cl-face: #2c2826;
+    --cl-gleam: rgba(255, 255, 255, 0.1);
+}
+
+.cl-insight-part {
+    padding: 19px 20px 124px 20px;
+}
+
+.cl-insight-heading {
+    flex-direction: row;
+    align-items: center;
+    height: 9px;
+    flex-shrink: 0;
+}
+
+.cl-insight-heading > .cl-icon {
+    flex-shrink: 0;
+    margin-right: 7px;
+    --cl-icon: #ec3013;
+}
+
+/* The piece half out from under its tarp, between the sentence and the lines, past the paper's right side
+   (Client/Paper/HalfCoveredFigure.cs draws it: 0.6457 times as high as it is wide). */
+.cl-half-covered {
+    width: 304px;
+    height: 196.3px;
+    flex-shrink: 0;
+    margin-top: -7.5px;
+    margin-bottom: 8.2px;
+}
+
+.cl-insight-card .cl-slip-plates {
+    margin-top: -110px;
+}
+
+/* On every window but a phone's the two plates stand side by side. */
+.cl-insight-abreast .cl-insight-part {
+    padding-bottom: 80px;
+}
+
+.cl-insight-abreast .cl-slip-plates {
+    flex-direction: row-reverse;
+    margin-top: -62px;
+}
+
+.cl-insight-abreast .cl-slip-plates > .cl-word-plate {
+    height: 73px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-basis: 0;
+}
+
+.cl-insight-abreast .cl-slip-plates > .cl-word-plate.cl-slip-next {
+    margin-top: 0;
+    margin-right: 10px;
+}
+
+.cl-insight-card.cl-paper-tall .cl-slip-sentence {
+    font-size: 36px;
+}
+
+.cl-insight-card.cl-paper-tall .cl-slip-sentence > .cl-line {
+    height: 35.28px;
+}
+
+.cl-paper-tall .cl-half-covered {
+    width: 372px;
+    height: 240.2px;
+    margin-top: -18.4px;
+}
+
+/* On a square or a wide window the picture stands at the right of the words, whose room it leaves empty. */
+.cl-insight-card.cl-paper-large .cl-slip-sheet {
+    width: auto;
+    align-self: stretch;
+    margin-left: 10px;
+    margin-right: 10px;
+}
+
+.cl-paper-large .cl-insight-part {
+    padding: 30px 32px 88px 32px;
+}
+
+.cl-paper-large .cl-insight-heading {
+    height: 14px;
+}
+
+.cl-insight-card.cl-paper-large .cl-slip-sentence {
+    width: 270px;
+    font-size: 38px;
+}
+
+.cl-insight-card.cl-paper-large .cl-slip-sentence > .cl-line {
+    height: 37.24px;
+}
+
+.cl-paper-large .cl-insight-part > .cl-slip-line {
+    width: 240px;
+    margin-top: 51px;
+}
+
+.cl-paper-large .cl-insight-part > .cl-slip-line.cl-slip-line-next {
+    margin-top: 8px;
+}
+
+.cl-paper-large .cl-half-covered {
+    position: absolute;
+    right: -24px;
+    bottom: 86px;
+    width: 381px;
+    height: 246px;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.cl-insight-card.cl-paper-large .cl-slip-plates > .cl-word-plate.cl-slip-next {
+    margin-right: 24px;
 }
 
 /* ---------------- The home's tickets to the Daily Lot and the duels ---------------- */

@@ -1,8 +1,11 @@
+using System;
 using System.Collections;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Session;
+using PuzzleCore;
 using UnityEngine.UIElements;
 using static CoveredLot.Client.CaptureRun;
 using static CoveredLot.Client.TicketCaptureRun;
@@ -12,7 +15,9 @@ namespace CoveredLot.Client
     /// <summary>
     /// The captures of what stands around the levels, a development run (DevRun.MetaCaptures, Q229), in the windows of the paper
     /// tickets' (<see cref="TicketCaptureRun"/>): the home of a player whose lives count, and the card over it while a level
-    /// waits for one, as each of <see cref="LivesSamples"/> has them. A release build never runs it.
+    /// waits for one, as each of <see cref="LivesSamples"/> has them; and a covered level with the card that teaches Insight,
+    /// with what INSIGHT answers while it can lift no cover, and with what its win gave, as each of
+    /// <see cref="InsightSamples"/> has it. A release build never runs it.
     /// </summary>
     public static class MetaCaptureRun
     {
@@ -21,14 +26,25 @@ namespace CoveredLot.Client
             (LivesSample.FourHeld, "home-lives"), (LivesSample.NoneHeld, "home-nolives"), (LivesSample.NoAdLeft, "home-noad"), (LivesSample.OneBack, "home-lifeback"),
         };
 
-        public static IEnumerator Run(UIDocument document, string folder) =>
-            InEachWindow(document, folder, (shot, window) => HomesWithLives(document, shot, folder, window));
+        private static readonly (InsightSample Sample, string Name)[] Levels =
+        {
+            (InsightSample.Due, "insight"), (InsightSample.UsedHere, "insight-used"), (InsightSample.NoCharge, "insight-empty"),
+            (InsightSample.OneToEarn, "insight-won"), (InsightSample.EveryChargeHeld, "insight-won-gold"),
+        };
+
+        public static IEnumerator Run(UIDocument document, string folder) => InEachWindow(document, folder, (shot, window) => All(document, shot, folder, window));
+
+        private static IEnumerator All(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            yield return HomesWithLives(document, shot, folder, window);
+            yield return LevelsWithInsight(document, shot, folder, window);
+        }
 
         private static IEnumerator HomesWithLives(UIDocument document, Shooter shot, string folder, Window window)
         {
             foreach ((LivesSample sample, string name) in Homes)
             {
-                Navigator navigator = PlayerWith(sample, folder);
+                Navigator navigator = PlayerOver(LivesSamples.Save, DesksOfThePlayer().With(LivesSamples.DeskOf(sample)), folder);
                 LivesSamples.Open(sample, navigator);
                 ScreenHost host = Host(document, navigator, window);
                 yield return Wait(0.9f);
@@ -37,17 +53,74 @@ namespace CoveredLot.Client
             }
         }
 
-        /// <summary>The navigator of the design's player with their lives standing so, at their home, the day's lot still to play and a duel's result new.</summary>
-        private static Navigator PlayerWith(LivesSample lives, string folder)
+        private static IEnumerator LevelsWithInsight(UIDocument document, Shooter shot, string folder, Window window)
+        {
+            foreach ((InsightSample sample, string name) in Levels)
+            {
+                Navigator navigator = PlayerOver(InsightSamples.Save, DesksOfThePlayer().With(InsightSamples.DeskOf(sample)), folder);
+                InsightSamples.Open(sample, navigator);
+                ScreenHost host = Host(document, navigator, window);
+                yield return Still(host);
+                yield return BringAbout(sample, host);
+                yield return shot.Take(window.Name + "-" + name);
+            }
+        }
+
+        /// <summary>Brings about what the sample shows on its level.</summary>
+        private static IEnumerator BringAbout(InsightSample sample, ScreenHost host)
+        {
+            switch (sample)
+            {
+                case InsightSample.Due:
+                    // A run's screens are not the game's, whose frames bring the card.
+                    host.EachFrame();
+                    yield return Wait(0.3f);
+                    break;
+                case InsightSample.UsedHere:
+                case InsightSample.NoCharge:
+                    PressAll(host.Play, StyleNames.Booster, 0);
+                    yield return Wait(0.6f);
+                    break;
+                case InsightSample.OneToEarn:
+                case InsightSample.EveryChargeHeld:
+                    yield return Win(host);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(sample), sample, "The run has no picture of this sample.");
+            }
+        }
+
+        /// <summary>Plays the level on screen to its win, faster than the game shows it, and its win card to the end.</summary>
+        private static IEnumerator Win(ScreenHost host)
+        {
+            if (!host.Navigator.Screen.SessionInPlay.TryGet(out GameSession? session))
+            {
+                yield break;
+            }
+
+            foreach (PieceId piece in InsightSamples.WinningOrder(session))
+            {
+                host.Play.Scene.ScriptSlide(piece);
+                while (!host.IsIdle)
+                {
+                    host.Advance(100f);
+                    yield return null;
+                }
+            }
+
+            yield return Still(host);
+        }
+
+        /// <summary>What the design's player has beside their lives and their Insight: the day's lot still to play, and a duel's result new.</summary>
+        private static Desks DesksOfThePlayer()
         {
             var texts = new ResourcesLevelTexts();
             DailyDesk daily = DailySamples.DeskOf(DailySample.NotPlayed, texts);
-            Desks desks = Desks.None.With(daily)
+
+            return Desks.None.With(daily)
                 .With(LeagueSamples.DeskBeside(DailySample.NotPlayed, daily))
                 .With(DuelSamples.DeskOf(DuelSample.Page, texts))
-                .With(ShopSamples.DeskOf(ShopSample.Page))
-                .With(LivesSamples.DeskOf(lives));
-            return PlayerOver(LivesSamples.Save, desks, folder);
+                .With(ShopSamples.DeskOf(ShopSample.Page));
         }
     }
 }

@@ -7,6 +7,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Duels;
+using CoveredLot.Core.Insights;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
@@ -37,11 +38,11 @@ namespace CoveredLot.Core.Tests
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelSide, DuelWay, DuelEndedAct,
     /// ReplayMoveState, LotSkin, StoreProduct, MoneyPurchases, PurchaseEnd, StarterPackMark, StarterPackOffer, SkinHold,
     /// ShopNotice, Swatch, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
-    /// LivesSample, ParPathFailure, SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation,
-    /// TicketForm and ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from
-    /// them, a generic one through its generic definition; Core's own hierarchies also by their private constructors, which
-    /// keep any other assembly from adding a case, and by the cases' constructors, none of them public, since only Core
-    /// makes them.
+    /// LivesSample, InsightStanding, InsightSample, ParPathFailure, SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel,
+    /// WindowForm, WindowOrientation, TicketForm and ScreenLayout too; the engine's result hierarchies by every type of its
+    /// assembly that derives from them, a generic one through its generic definition; Core's own hierarchies also by their
+    /// private constructors, which keep any other assembly from adding a case, and by the cases' constructors, none of them
+    /// public, since only Core makes them.
     /// </summary>
     public sealed class ClosedSetPinTests
     {
@@ -609,11 +610,11 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void SlipAct_has_exactly_these_twelve_values_in_this_order()
+        public void SlipAct_has_exactly_these_thirteen_values_in_this_order()
         {
             AssertValues<SlipAct>(
                 "TryAgain", "Back", "KeepPlaying", "Leave", "GiveUp", "EnterCode", "BlockOpponent", "KeepOpponent", "Buy", "WatchForALife", "GoToTheDailyLot",
-                "PlayTheLevel");
+                "PlayTheLevel", "LiftACover");
         }
 
         [Fact]
@@ -740,6 +741,18 @@ namespace CoveredLot.Core.Tests
         public void LivesSample_has_exactly_these_four_values()
         {
             AssertValues<LivesSample>("FourHeld", "NoneHeld", "NoAdLeft", "OneBack");
+        }
+
+        [Fact]
+        public void InsightStanding_has_exactly_these_four_values()
+        {
+            AssertValues<InsightStanding>("Ready", "UsedHere", "NoCharge", "NothingToLift");
+        }
+
+        [Fact]
+        public void InsightSample_has_exactly_these_five_values()
+        {
+            AssertValues<InsightSample>("Due", "UsedHere", "NoCharge", "OneToEarn", "EveryChargeHeld");
         }
 
         [Fact]
