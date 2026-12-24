@@ -22,13 +22,13 @@ namespace CoveredLot.Core.Pictures
     /// <summary>A day in the page's row of seven: its name, its hole, and the league points its first try earned.</summary>
     public sealed class DailyDayPicture
     {
-        internal DailyDayPicture(DailyRowDay day, bool hasTried)
+        internal DailyDayPicture(DailyRowDay day)
         {
             Name = Copy.ShortNameOf(CalendarDate.Of(day.Day).Weekday);
             IsToday = day.Place == RowDayPlace.Today;
             bool isSolved = DailyMarks.IsSolved(day.Mark);
             Hole = isSolved ? DayHole.Punched : day.Place == RowDayPlace.Past ? DayHole.None : DayHole.Ring;
-            Points = (isSolved || (IsToday && hasTried)) && DailyMarks.PointsOf(day.Mark).TryGet(out LeaguePoints points)
+            Points = (isSolved || IsToday) && DailyMarks.PointsOf(day.Mark).TryGet(out LeaguePoints points)
                 ? Option.Some(Copy.DailyNumber(points.Value))
                 : Option.None<string>();
         }
@@ -151,11 +151,10 @@ namespace CoveredLot.Core.Pictures
 
         private static ReadOnlyArray<DailyDayPicture> RowOf(DailyPage page)
         {
-            bool hasTried = page.Standing is DailyStanding.Played;
             var row = new List<DailyDayPicture>(page.Row.Count);
             foreach (DailyRowDay day in page.Row)
             {
-                row.Add(new DailyDayPicture(day, hasTried));
+                row.Add(new DailyDayPicture(day));
             }
 
             return ReadOnlyArray.CopyOf(row);

@@ -57,6 +57,16 @@ namespace CoveredLot.Core.Tests
         public void The_plate_counts_the_charges_and_says_why_it_lifts_no_cover(InsightSample sample, string says) => Assert.Equal(says, PlateOf(Opened(sample)));
 
         [Fact]
+        public void Where_no_cover_is_left_to_lift_the_plate_is_dull_and_a_press_on_it_says_nothing()
+        {
+            Navigator navigator = Opened(InsightSample.EveryChargeHeld);
+
+            LotPlays.WinAtPar(InPlay(navigator));
+
+            Assert.Equal("3, dull: nothing", PlateOf(navigator));
+        }
+
+        [Fact]
         public void Where_no_desk_counts_charges_the_plate_counts_the_level_s_one_Insight()
         {
             var navigator = new Navigator(LevelCatalogue.Load(new DiskLevelTexts(), TestForm.A));

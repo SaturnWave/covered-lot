@@ -4,6 +4,7 @@ using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using CoveredLot.Core.Tests.Support;
@@ -372,6 +373,22 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(offered, navigator.CanWatchForALife());
             Assert.Equal(offered ? "none, 30 minutes, an ad" : "none, 30 minutes", CardOver(navigator));
+        }
+
+        /// <summary>The minutes stand beside their unit, which is printed large where they leave it the room of a digit.</summary>
+        [Theory]
+        [InlineData(10, false)]
+        [InlineData(9, true)]
+        public void The_card_prints_its_unit_large_beside_nine_minutes_and_not_beside_ten(int minutes, bool isLarge)
+        {
+            _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
+            _now += HalfAnHour - (minutes * 60);
+            Navigator navigator = Started(OwnerPast(21));
+
+            navigator.Play();
+
+            LivesCardPicture card = navigator.LivesCardNow().TryGet(out LivesCard? shown) ? LivesCardPicture.Of(shown) : throw new Xunit.Sdk.XunitException("No card is open.");
+            Assert.Equal((DuelWords.Number(minutes), isLarge), (card.Figure, card.HasOneDigit));
         }
 
         [Fact]

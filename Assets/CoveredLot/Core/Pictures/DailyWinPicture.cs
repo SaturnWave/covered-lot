@@ -15,7 +15,7 @@ namespace CoveredLot.Core.Pictures
             Stars = Session.Stars.For(win.Peak, win.Par);
             int bays = win.Peak.Bays.Value;
             Bays = Copy.DailyNumber(bays);
-            BaysWord = bays == 1 ? Copy.DailyBay : Copy.DailyBays;
+            BaysWord = Copy.BaysWord(bays);
             Par = Copy.DailyNumber(win.Par.Bays.Value);
             Gold = Copy.GoldWon(DailyGold.Of(win));
         }
