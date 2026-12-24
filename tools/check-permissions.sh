@@ -6,8 +6,8 @@
 # bundletool builds from the bundle, so that it reads what a phone gets. aapt2, from the Android SDK Unity ships, dumps
 # the merged manifest's permissions. The one allowed is the package's own DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION,
 # which AndroidX declares at the signature level and asks for itself, so that no other app can reach the receivers it
-# registers. The development APK keeps INTERNET, for the owner's pages and Unity's profiler, so tools/build-android.sh
-# does not run this check.
+# registers. The development and the trial APK keep INTERNET, for the pages that ask Unity Cloud and Unity's profiler, so
+# tools/build-android.sh does not run this check.
 #
 # Usage: tools/check-permissions.sh <aapt2> <apk>
 # Exit codes: 0 when the APK asks for no other permission; 1 when it does; 2 for a wrong argument, a missing aapt2 or

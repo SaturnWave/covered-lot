@@ -4,9 +4,9 @@ using CoveredLot.Core.Ads;
 namespace CoveredLot.Core.Development
 {
     /// <summary>
-    /// The ads between levels of a development build until the game has an ad network's (P15 item 5). One is always loaded, and
-    /// in its place the game's screens say that an ad would play (<see cref="IsShowing"/>) until the player closes it. A
-    /// release build never makes one.
+    /// The ads between levels of a development build and of the trial's (U32) until the game has an ad network's (P15 item 5).
+    /// One is always loaded, and in its place the game's screens say that an ad would play (<see cref="IsShowing"/>) until the
+    /// player closes it. A release build never makes one.
     /// </summary>
     public sealed class TestAds : IAdsBetweenLevels
     {

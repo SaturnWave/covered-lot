@@ -175,11 +175,12 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(SqueezedLabels(slip), Is.Empty, "its words with less room than they need");
         }
 
-        /// <summary>A build that a player gets never says that an ad would play: only a development build has the ads that are none.</summary>
+        /// <summary>The version the store gives everyone never says that an ad would play: only the owner's build and the trial's have the ads that are none.</summary>
         [Test]
-        public void Only_a_development_build_has_the_test_ads()
+        public void A_release_build_has_no_test_ads()
         {
             Assert.That(GameRoot.TestAdsFor(BuildKind.Release).HasValue, Is.False, "whether a release build has them");
+            Assert.That(GameRoot.TestAdsFor(BuildKind.Trial).HasValue, Is.True, "whether a trial build has them");
             Assert.That(GameRoot.TestAdsFor(BuildKind.Development).HasValue, Is.True, "whether a development build has them");
         }
 

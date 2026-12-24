@@ -15,7 +15,7 @@ namespace CoveredLot.Core
         /// <summary>The simulated ad's line: the greybox plays no ad (no ads SDK), only this card for a few seconds.</summary>
         public const string AdLine = "A rewarded ad would play here.";
 
-        /// <summary>The slip a development build shows in place of an ad between two levels, and its plate.</summary>
+        /// <summary>The slip that stands for an ad between two levels until the game has an ad network's (TestAds), and its plate.</summary>
         public const string TestAdHeading = "TEST AD";
 
         public const string TestAdStart = "An ad would";

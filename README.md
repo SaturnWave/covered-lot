@@ -7,11 +7,12 @@ This repository holds the game's Unity client. The rules engine it uses lives in
 into the Unity project as DLLs.
 
 Status: in development. A release build plays the campaign's 1,083 levels in order. The rest of the
-game is in the development build so far: the Daily Lot with its league and the duels, which play on
-the game's server, the lives, Insight, the stats, the shop and the ads. That build is also the
-greybox test it began as (P12): a code screen at the first launch, a tester's home screen that plays
-the levels of the tester's form in order, and the owner's, whose LEVELS plate opens their level list
-of any pack.
+game is in the trial and the development build so far: the Daily Lot with its league and the duels,
+which play on the game's server, the lives, Insight, the stats, the shop and the ads. The trial
+build is the game as the store's players are to have it. The development build is also the greybox
+test it began as (P12): a code screen at the first launch, a tester's home screen that plays the
+levels of the tester's form in order, and the owner's, whose LEVELS plate opens their level list of
+any pack.
 
 ## The engine and the levels
 
@@ -147,7 +148,8 @@ order as a tester does below, but only a win opens the next one (Q126), and afte
 screen reads "You have played every level. An update may bring more."
 It has the levels, with the cards that explain their tags ("The cards for new tags", below); the
 lives, Insight, the stats, the shop, the Daily Lot, its league, the duels and the ads open in it
-together, once the store, the ad network and the consent are in the game.
+together, once the store, the ad network and the consent are in the game. A trial build ("The trial
+build", below) has them all now.
 
 A development build is the greybox test's (P12), whose two forms the game ships too. At its first
 launch, with no save, it opens on the code screen: COVERED LOT, a ticket ("Type the tester code from
@@ -353,10 +355,10 @@ the credits (`AccountSamples`); the card of each ground that days at the Daily L
 (`PrizeSamples`); the card of each fail that something can still save (`FailSamples`); and the card
 for each kind of tag (`NewTagSamples`).
 
-That store, `TestStore`, takes no money. In a development build the shop sells through it: it has the
-design's prices, and where a phone's store would open its own window it shows a slip with BUY and
-BACK. A release build never has it, so that no player gets for nothing what costs money: until the
-store's own purchases are in, its shop says that the store did not answer, and only gold buys there.
+That store, `TestStore`, takes no money. In a development and a trial build the shop sells through
+it: it has the design's prices, and where a phone's store would open its own window it shows a slip
+with BUY and BACK. A release build never has it, so that no player of the store's version gets for
+nothing what costs money.
 
 The shop's desk (`ShopDesk`) is ready for a phone's own store (`IAppStore`). It hands out what a
 player paid for once, notes that, and only then tells the store, so a payment that comes late, or
@@ -472,6 +474,24 @@ P13's timing run goes the same way, and its rows come off the phone with adb:
     adb shell am start -S -W -n com.saturnwave.deduce.dev/com.saturnwave.deduce.CoveredLotActivity -e covered-lot-run fail-timings
     adb logcat -d -s Unity | grep -i timing
     adb pull /storage/emulated/0/Android/data/com.saturnwave.deduce.dev/files/fail-timing.csv
+
+### The trial build
+
+`tools/build-android.sh --trial` builds the trial (U32), `Builds/Android/CoveredLot-trial.apk`: the
+whole game as the store's players are to have it, for a few people who try it before the store has
+all of it. It opens on the campaign's home at Level 1, with no code to type and nothing asked, as a
+release build does (`StoreStart`), and it has what that one still leaves out: the lives, Insight,
+the stats, the shop, the Daily Lot, its league and the duels, which play on the game's servers, and
+the ads. The shop sells through the test store, which takes no money, and an ad only says that one
+would play.
+
+It is built without the development player and shows nothing of the owner's. Its package is
+`com.saturnwave.deduce.trial` and its name under the icon "Test: Covered Lot", so it stands beside
+the store's version and the owner's, with a save of its own; by its package the game knows what to
+open (`BuildKinds`), and one it does not know it takes for a release. Its version is the number of
+commits it was built from, `trial-1650` at the foot of SETTINGS, so a later trial installs over an
+earlier one. It is signed with the debug key of the machine that built it, so one from another
+machine does not install over it. The script checks it as it does the development build's APK.
 
 ### The release build
 
@@ -637,7 +657,8 @@ the player, the league, the duels and the days, and the other what stays on the 
 first, with that stub torn off, and its red plate keeps the data. Once DELETE IT there is pressed,
 nothing takes a press until the servers have answered, Android's Back neither, as a deletion on its
 way can't be called back; then the stub is gone, or, without an answer, whole again, with TRY AGAIN,
-which goes on where the deletion stopped. So far the owner's development build alone has an account.
+which goes on where the deletion stopped. So far the owner's development build and the trial build
+alone have accounts.
 
 ### The sounds
 

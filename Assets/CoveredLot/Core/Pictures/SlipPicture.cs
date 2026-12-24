@@ -41,7 +41,7 @@ namespace CoveredLot.Core.Pictures
         /// <summary>Says no line to the opponent.</summary>
         SayNothing,
 
-        /// <summary>Pays a development build's store for what it asks about, which takes no money.</summary>
+        /// <summary>Pays the test store for what it asks about, which takes no money.</summary>
         Buy,
 
         /// <summary>Plays the ad that brings a life.</summary>
@@ -217,14 +217,14 @@ namespace CoveredLot.Core.Pictures
             };
         }
 
-        /// <summary>What a development build's store asks in place of a phone's own window: whether the player pays for this.</summary>
+        /// <summary>What the test store asks in place of a phone's own window: whether the player pays for this.</summary>
         public static SlipPicture OfTheTestStore(StoreProduct product) => new(
             Copy.TestStoreHeading,
             Copy.TestStoreAsks(product, ShopSamples.Prices.Of(product)),
             ReadOnlyArray.Of(Copy.TestStoreTakesNothing),
             ReadOnlyArray.Of(new SlipPlate(SlipAct.Buy, SlipPlateLook.Main, Copy.BuyWord), Back));
 
-        /// <summary>What a development build shows in place of an ad between two levels, until the player closes it.</summary>
+        /// <summary>What stands for an ad between two levels until the game has an ad network's, until the player closes it.</summary>
         public static SlipPicture OfTheTestAd => new(
             Copy.TestAdHeading,
             ReadOnlyArray.Of(Copy.TestAdStart, Copy.TestAdEnd),

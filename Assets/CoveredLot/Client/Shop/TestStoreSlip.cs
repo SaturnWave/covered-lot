@@ -7,7 +7,7 @@ using PuzzleCore;
 
 namespace CoveredLot.Client.Shop
 {
-    /// <summary>What a development build's store asks, on a slip over every screen, where a phone's store would open its own window (<see cref="TestStore"/>).</summary>
+    /// <summary>What the test store asks, on a slip over every screen, where a phone's store would open its own window (<see cref="TestStore"/>).</summary>
     internal sealed class TestStoreSlip
     {
         private readonly TestStore _store;

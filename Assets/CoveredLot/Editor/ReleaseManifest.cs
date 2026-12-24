@@ -13,11 +13,11 @@ namespace CoveredLot.EditorTools
 {
     /// <summary>
     /// Takes Android's INTERNET permission out of the release build's manifest (the closed test, Q200). The pages that ask
-    /// the game's module on Unity Cloud, the Daily Lot's, the league's and the duels', are the owner's alone, and a release
-    /// build knows no owner (<see cref="CoveredLot.Client.GameRoot"/>), so it opens no connection; without the permission
-    /// Android lets it open none, so the build sends nothing anywhere, as its store listing and privacy policy say. The
-    /// change that opens those pages to every player takes this away, once the policy and Play's Data safety form say what
-    /// the game sends. The development build keeps the permission, for the owner's pages and the profiler's connection.
+    /// the game's module on Unity Cloud, the Daily Lot's, the league's and the duels', are the owner's and the trial's
+    /// (U32), and a release build has none of them (<see cref="CoveredLot.Client.StoreStart"/>), so it opens no connection;
+    /// without the permission Android lets it open none, so the build sends nothing anywhere, as its store listing and
+    /// privacy policy say. The change that opens those pages to every player takes this away, once the policy and Play's
+    /// Data safety form say what the game sends. The development and the trial build keep the permission, for those pages.
     /// ReleaseBuild turns this on for its own build alone; tools/build-release.sh reads the bundle's permissions
     /// (tools/check-permissions.sh).
     /// </summary>

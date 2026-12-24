@@ -9,10 +9,10 @@ using SharedClient;
 namespace CoveredLot.Core.Development
 {
     /// <summary>
-    /// The app store of a development build until the game has the phone's own (P15 item 6). It asks the picked design's prices,
-    /// and in place of a store's own window the game's screens show what it asks (<see cref="Asks"/>), saying that no money is
-    /// taken. What it sold it knows until the game ends, and what it sold for good it is told again then
-    /// (<see cref="SoldBefore"/>). A release build never makes one.
+    /// The app store of a development build and of the trial's (U32) until the game has the phone's own (P15 item 6). It asks the
+    /// picked design's prices, and in place of a store's own window the game's screens show what it asks (<see cref="Asks"/>),
+    /// saying that no money is taken. What it sold it knows until the game ends, and what it sold for good it is told again
+    /// then (<see cref="SoldBefore"/>). A release build never makes one.
     /// </summary>
     public sealed class TestStore : IAppStore
     {

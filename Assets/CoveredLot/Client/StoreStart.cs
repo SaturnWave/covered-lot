@@ -9,21 +9,27 @@ using CoveredLot.Core.Testing;
 namespace CoveredLot.Client
 {
     /// <summary>
-    /// The start of a release build, the version the store gives everyone (P15 item 9): the campaign from the phone's own save
+    /// The start of the game as the store's players have it (P15 item 9): the campaign from the phone's own save
     /// of it (<see cref="FileCampaignSave"/>), with no code to type and nothing asked, as this build sends nothing anywhere. An
     /// update over the closed test's release goes on from the save that one kept (<see cref="FileTestSaves"/>, Q235).
     /// <para>
-    /// It has the levels, the cards that explain their tags (Q234) and the languages (Q117), which need nothing but the phone.
-    /// The lives, Insight, the stats, the shop, the Daily Lot, its league, the duels and the ads are the development build's
-    /// until the store, the ad network and the consent are in the game (P15 items 5 to 7). They open here together, as one
-    /// speaks of another: the lives' card and the stats of the Daily Lot, which plays on the server.
+    /// A release build has the levels, the cards that explain their tags (Q234) and the languages (Q117), which need nothing but
+    /// the phone. The lives, Insight, the stats, the shop, the Daily Lot, its league, the duels and the ads are the trial build's
+    /// (U32) and the development build's until the store, the ad network and the consent are in the game (P15 items 5 to 7).
+    /// They open there together, as one speaks of another: the lives' card and the stats of the Daily Lot, which plays on the
+    /// server.
     /// </para>
     /// </summary>
     internal static class StoreStart
     {
-        /// <summary>The game's navigator over the save in the folder, on the player's home screen: at Level 1 for a new player, and where the closed test's player was for theirs.</summary>
+        /// <summary>A release build's navigator over the save in the folder, on the player's home screen: at Level 1 for a new player, and where the closed test's player was for theirs.</summary>
         /// <param name="languages">The languages the game speaks, which every build has.</param>
-        public static Navigator NavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, LanguageDesk languages)
+        public static Navigator NavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, LanguageDesk languages) =>
+            NavigatorIn(folder, playData, analyst, Desks.None.With(new TagDesk(new FileTagBooks(folder))).With(languages), RewardedAds.None);
+
+        /// <summary>The same over the desks of a build that has more to open.</summary>
+        /// <param name="ads">Whether the build has rewarded ads, which only say so far that one would play.</param>
+        public static Navigator NavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, Desks desks, RewardedAds ads)
         {
             var texts = new ResourcesLevelTexts();
             return new Navigator(
@@ -34,8 +40,8 @@ namespace CoveredLot.Client
                 playData,
                 playData.Offers,
                 analyst,
-                Desks.None.With(new TagDesk(new FileTagBooks(folder))).With(languages),
-                RewardedAds.None);
+                desks,
+                ads);
         }
     }
 }

@@ -5,7 +5,14 @@
 #     --log-file artifacts/local/build/android.log
 # The CLI refuses uncommitted changes, so a build comes from a commit; --allow-dirty-build, passed on to the CLI, skips
 # that guard. With --execute-method the CLI returns the method's exit code, and it writes its provenance manifest next to
-# the APK (Builds/ is ignored). The CLI's own output goes to artifacts/local/build/android.cli.txt. The script fails when:
+# the APK (Builds/ is ignored). The CLI's own output goes to artifacts/local/build/android.cli.txt.
+#
+# With --trial it builds the trial instead (U32), the whole game as the store's players are to have it, in an APK the user
+# hands to a few people: Builds/Android/CoveredLot-trial.apk, through CoveredLot.EditorTools.TrialBuild.Android, without
+# the development player. Its version is the number of commits it is built from, trial-<commits> and that as its code, so
+# that a later one installs over an earlier one and says which it is at the foot of SETTINGS.
+#
+# The script fails when:
 #   - the CLI ends with an exit code other than 0;
 #   - the APK is missing;
 #   - the editor log holds a compiler error or warning (error CS or warning CS) for a file under Assets/CoveredLot. The
@@ -28,13 +35,12 @@
 # (piece 12 checked both by path), so the script prints both. It builds the repository it belongs to, from whatever
 # folder it is started.
 #
-# Usage: tools/build-android.sh [--allow-dirty-build]
+# Usage: tools/build-android.sh [--trial] [--allow-dirty-build]
 # Exit codes: 0 when the APK was built cleanly; 1 when the build or a check failed; 2 when Temp/UnityLockfile, the C#
 # file of the user's details or its .meta exists, or an argument is unknown.
 export LC_ALL=C LANG=C
 set -euo pipefail
 
-readonly APK=Builds/Android/CoveredLot-dev.apk
 readonly BUILD_DIR=artifacts/local/build
 readonly LOG=$BUILD_DIR/android.log
 readonly CLI_OUTPUT=$BUILD_DIR/android.cli.txt
@@ -43,7 +49,6 @@ readonly LOCK_FILE=Temp/UnityLockfile
 # cache): 29 minutes for the project's first build, and 59 for a second worktree's (Q177), whose editor the CLI's
 # timeout, then an hour, stopped as it shut down, after the APK was written. So the timeout is an hour and a half.
 readonly TIMEOUT_SECONDS=5400
-readonly METHOD=CoveredLot.EditorTools.DevelopmentBuild.Android
 readonly GENERATED=Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -58,12 +63,20 @@ repository_state() {
   git -c core.quotePath=false ls-files --others --exclude-standard | git hash-object --stdin-paths
 }
 
+apk=Builds/Android/CoveredLot-dev.apk
+method=CoveredLot.EditorTools.DevelopmentBuild.Android
 cli_options=()
 for argument in "$@"; do
   case "$argument" in
     --allow-dirty-build) cli_options+=(--allow-dirty-build) ;;
+    --trial)
+      apk=Builds/Android/CoveredLot-trial.apk
+      method=CoveredLot.EditorTools.TrialBuild.Android
+      commits="$(git rev-list --count HEAD)"
+      cli_options+=(--args "-versionName trial-$commits -versionCode $commits")
+      ;;
     *)
-      echo "build-android: unknown argument $argument; usage: tools/build-android.sh [--allow-dirty-build]" >&2
+      echo "build-android: unknown argument $argument; usage: tools/build-android.sh [--trial] [--allow-dirty-build]" >&2
       exit 2
       ;;
   esac
@@ -93,8 +106,8 @@ build_tools="$editors/$editor_version/Editor/Data/PlaybackEngines/AndroidPlayer/
 
 # The editor wants absolute paths. Git Bash's pwd -W gives the Windows form; elsewhere pwd is the absolute path.
 repo_root="$(pwd -W 2>/dev/null || pwd)"
-mkdir -p "$BUILD_DIR" "$(dirname "$APK")"
-rm -f "$APK" "$LOG" "$CLI_OUTPUT"
+mkdir -p "$BUILD_DIR" "$(dirname "$apk")"
+rm -f "$apk" "$LOG" "$CLI_OUTPUT"
 # The state files hold the whole diff against HEAD, so they stay in the ignored build folder.
 state_before="$BUILD_DIR/state-before.txt"
 state_after="$BUILD_DIR/state-after.txt"
@@ -102,7 +115,7 @@ repository_state > "$state_before"
 
 started=$SECONDS
 status=0
-unity build . --target Android --execute-method "$METHOD" --output-path "$repo_root/$APK" --android-export-type apk \
+unity build . --target Android --execute-method "$method" --output-path "$repo_root/$apk" --android-export-type apk \
   --timeout "$TIMEOUT_SECONDS" --log-file "$repo_root/$LOG" --no-tail --no-banner ${cli_options[@]+"${cli_options[@]}"} \
   > "$CLI_OUTPUT" 2>&1 || status=$?
 echo "build-android: the CLI ended with exit code $status after $((SECONDS - started)) s"
@@ -112,8 +125,8 @@ if [ "$status" -ne 0 ]; then
   echo "build-android: the build failed; see $LOG and $CLI_OUTPUT" >&2
   failures=1
 fi
-if [ ! -f "$APK" ]; then
-  echo "build-android: there is no APK at $APK" >&2
+if [ ! -f "$apk" ]; then
+  echo "build-android: there is no APK at $apk" >&2
   failures=1
 fi
 if [ ! -f "$LOG" ]; then
@@ -131,10 +144,10 @@ else
 fi
 # Q131: tools/check-backup-off.sh reads the APK with the SDK's aapt2. Its exit code 1 means the APK lets Android back
 # the game's data up, any other but 0 that the APK went unchecked; its line says why.
-if [ -f "$APK" ]; then
+if [ -f "$apk" ]; then
   aapt2="$(find "$build_tools" -maxdepth 2 -type f \( -name aapt2.exe -o -name aapt2 \) 2> /dev/null | sort | tail -n 1 || true)"
   backup_status=0
-  backup_problem="$(tools/check-backup-off.sh "$aapt2" "$APK")" || backup_status=$?
+  backup_problem="$(tools/check-backup-off.sh "$aapt2" "$apk")" || backup_status=$?
   if [ "$backup_status" -eq 1 ]; then
     echo "build-android: the APK lets Android back the game's data up (Q131): $backup_problem" >&2
     failures=1
@@ -144,7 +157,7 @@ if [ -f "$APK" ]; then
   fi
   # Q176: tools/check-orientation.sh, with the same aapt2 and the same meaning of its exit codes.
   orientation_status=0
-  orientation_problem="$(tools/check-orientation.sh "$aapt2" "$APK")" || orientation_status=$?
+  orientation_problem="$(tools/check-orientation.sh "$aapt2" "$apk")" || orientation_status=$?
   if [ "$orientation_status" -eq 1 ]; then
     echo "build-android: the APK does not launch the game's own activity with its orientation rule (Q176): $orientation_problem" >&2
     failures=1
@@ -154,7 +167,7 @@ if [ -f "$APK" ]; then
   fi
   # Q199: tools/check-sharing.sh, in the same way.
   sharing_status=0
-  sharing_problem="$(tools/check-sharing.sh "$aapt2" "$APK")" || sharing_status=$?
+  sharing_problem="$(tools/check-sharing.sh "$aapt2" "$apk")" || sharing_status=$?
   if [ "$sharing_status" -eq 1 ]; then
     echo "build-android: the APK does not lend the picture SHARE sends as it should (Q199): $sharing_problem" >&2
     failures=1
@@ -188,6 +201,6 @@ fi
 if [ "$failures" -ne 0 ]; then
   exit 1
 fi
-size="$(wc -c < "$APK" | tr -d ' ')"
-sha="$(sha256sum "$APK" | cut -d ' ' -f 1)"
-echo "build-android: built $APK ($size bytes, sha256 $sha)"
+size="$(wc -c < "$apk" | tr -d ' ')"
+sha="$(sha256sum "$apk" | cut -d ' ' -f 1)"
+echo "build-android: built $apk ($size bytes, sha256 $sha)"

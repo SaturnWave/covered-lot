@@ -85,7 +85,7 @@ namespace CoveredLot.Core
 
         internal static ReadOnlyArray<string> PaidLaterLines => SayLines("It is yours\nonce it is paid.");
 
-        /// <summary>The slip a development build shows where a phone's store opens its own window, and its plate.</summary>
+        /// <summary>The slip the test store shows where a phone's store opens its own window (TestStore), and its plate.</summary>
         public const string TestStoreHeading = "TEST STORE";
 
         public const string TestStoreTakesNothing = "No money is taken.";

@@ -141,39 +141,5 @@ namespace CoveredLot.EditorTools
             Debug.LogError("ReleaseBuild: " + reason + ".");
             EditorApplication.Exit(1);
         }
-
-        /// <summary>The development build's settings that the release build changes for its run, and puts back after it.</summary>
-        private sealed class DevelopmentSettings
-        {
-            private string _applicationId = string.Empty;
-            private string _versionName = string.Empty;
-            private int _versionCode;
-            private bool _appBundle;
-            private bool _androidProject;
-            private Unity.Android.Types.DebugSymbolLevel _symbolLevel;
-            private Unity.Android.Types.DebugSymbolFormat _symbolFormat;
-
-            public static DevelopmentSettings Take() => new DevelopmentSettings
-            {
-                _applicationId = PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android),
-                _versionName = PlayerSettings.bundleVersion,
-                _versionCode = PlayerSettings.Android.bundleVersionCode,
-                _appBundle = EditorUserBuildSettings.buildAppBundle,
-                _androidProject = EditorUserBuildSettings.exportAsGoogleAndroidProject,
-                _symbolLevel = UnityEditor.Android.UserBuildSettings.DebugSymbols.level,
-                _symbolFormat = UnityEditor.Android.UserBuildSettings.DebugSymbols.format,
-            };
-
-            public void PutBack()
-            {
-                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, _applicationId);
-                PlayerSettings.bundleVersion = _versionName;
-                PlayerSettings.Android.bundleVersionCode = _versionCode;
-                EditorUserBuildSettings.buildAppBundle = _appBundle;
-                EditorUserBuildSettings.exportAsGoogleAndroidProject = _androidProject;
-                UnityEditor.Android.UserBuildSettings.DebugSymbols.level = _symbolLevel;
-                UnityEditor.Android.UserBuildSettings.DebugSymbols.format = _symbolFormat;
-            }
-        }
     }
 }

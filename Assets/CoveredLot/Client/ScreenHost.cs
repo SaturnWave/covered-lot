@@ -101,7 +101,7 @@ namespace CoveredLot.Client
         /// </summary>
         private readonly Option<DevFailReader> _failReader;
 
-        /// <summary>The slips over every screen, which stand in a development build for the phone's store and for the ads; none in a release build.</summary>
+        /// <summary>The slips over every screen, which stand for the phone's store and for the ads until the game has them; none in a release build.</summary>
         private readonly List<SlipView> _slipsOver = new();
 
         /// <summary>
@@ -174,20 +174,21 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The screens of a release build (Q200): no consent screen and no Test data, as this build sends nothing; no
-        /// tester's tag; and at the settings' foot the privacy policy's plate, once the policy has an address.
+        /// The screens of a release build (Q200) and of the trial's (U32): no consent screen and no Test data, as these send no
+        /// play data; no tester's tag; and at the settings' foot the privacy policy's plate, once the policy has an address.
         /// </summary>
         /// <param name="navigator">The game's screen flow.</param>
         /// <param name="build">The kind of build: only a development build shows the development line, the culture button and the problems' lines.</param>
         /// <param name="identity">Whether the settings show the tester's tag.</param>
         /// <param name="phone">What the player copies, pastes and shares passes through it.</param>
-        public ScreenHost(Navigator navigator, BuildKind build, TesterIdentity identity, IPhoneSharing phone)
+        /// <param name="testStore">The store the trial's shop sells through, whose window the screens show; None in a release build.</param>
+        public ScreenHost(Navigator navigator, BuildKind build, TesterIdentity identity, IPhoneSharing phone, Option<TestStore> testStore)
             : this(
                 navigator,
                 build,
                 Option.None<IPlayDataChoice>(),
                 phone,
-                Option.None<TestStore>(),
+                testStore,
                 DevOverlay.Shown,
                 identity,
                 Copy.NoticeLink,
@@ -427,7 +428,7 @@ namespace CoveredLot.Client
         /// <summary>From now on the screens sound, and the music plays, through this speaker (P15 item 3); until then they are silent.</summary>
         internal void SoundThrough(ISpeaker speaker) => _sounds.GiveSpeaker(speaker);
 
-        /// <summary>From now on the screens show a development build's ads between levels (P15 item 5), as they show its store.</summary>
+        /// <summary>From now on the screens show the test ads between levels (P15 item 5), as they show the test store.</summary>
         internal void ShowAdsOf(TestAds ads) => LayOver(new TestAdSlip(ads, _ink).View);
 
         void IHearsPresses.Pressed() => _sounds.Pressed();
@@ -731,8 +732,8 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Android's Back, the system's back gesture or key (<see cref="GameRoot"/>): the screen steps back as its own plates
-        /// would, and the result tells whether it did. What a development build's store asks is answered with no, and its ad
-        /// is closed; the rules close, then Test data; the consent screen, which waits for the player's answer, takes nothing;
+        /// would, and the result tells whether it did. What the test store asks is answered with no, and the test ad is
+        /// closed; the rules close, then Test data; the consent screen, which waits for the player's answer, takes nothing;
         /// the stats, the credits and the languages close, then what the settings have over them, then the settings; over a level
         /// or a try the play view steps back (<see cref="PlayView.Back"/>), and a page printed on paper itself
         /// (<see cref="PaperPage.Back"/>); the card of the lives over the home goes (<see cref="HomeView.Back"/>); and the
@@ -1068,7 +1069,7 @@ namespace CoveredLot.Client
             _screenClock.Start(Fade(next, old, into, outOf));
         }
 
-        /// <summary>The development line and a development build's slips lie over every screen.</summary>
+        /// <summary>The development line, the test store's slip and the test ad's lie over every screen.</summary>
         private void BringWhatLiesOverToFront()
         {
             _devBlock.BringToFront();

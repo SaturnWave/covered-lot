@@ -28,36 +28,37 @@ namespace CoveredLot.Client
     /// <summary>
     /// The game's one MonoBehaviour and its composition root (design sections 6 and 8.5). It sits on the Main scene's
     /// Game object next to the UIDocument and finds that document itself, so it has no serialized reference fields. In
-    /// Awake it makes the navigator, which loads its packs' catalogues through ResourcesLevelTexts when it asks for them. A
-    /// release build's plays the campaign, its levels alone, from a save of its own (<see cref="StoreStart"/>). A
-    /// development build's is the greybox test's, with the install's save (<see cref="FileTestSaves"/>, in
-    /// Application.persistentDataPath) and the owner's code: it starts on the first launch's code screen without a save
-    /// (P12); with one, on the home screen of the save's form, a tester's or the owner's (Q179), or on the problem screen
-    /// when that catalogue did not load. This object builds the screens once, with the development line and the culture
-    /// button only in a development build (Debug.isDebugBuild), which also replays the engine's golden records once and
-    /// logs the result (<see cref="LogEngineSmoke"/>), then makes the development run its launch names, if any
-    /// (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the document's root, its safe-area padding
-    /// current, the development line told of each change of the display and the debug overlay of each fail's reading
-    /// once it is done (P12 item 10), the screen awake while a level or a try is in play, and Android's Back followed
-    /// (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go back. The play data (P12 item 8,
-    /// <see cref="PlayDataKeeper"/>) opens beside the save once a captures run, which plays nothing, has gone its own
-    /// way; the navigator takes its play clock and tells it each attempt, the play screen's touches and the Rules view's
-    /// cover reach the session in play and that clock (<see cref="StallHooks"/>), and this object tells it when the app
-    /// goes to the background and back, and calls it each frame, to log a fail once its analysis is done and to watch
-    /// for a stall. The navigator offers the owner the Daily Lot (Q182), its league (Q184) and the duels (Q191) through
-    /// three desks over the player's books beside the save (<see cref="FileDailyBooks"/>, <see cref="FileLeagueBooks"/>,
-    /// <see cref="FileDuelBooks"/>), which ask the game's module on Unity Cloud (<see cref="CloudDaily"/>,
-    /// <see cref="CloudLeague"/>, <see cref="CloudDuels"/>) and read the day from the phone's clock as the server's
-    /// answers correct it, or, over the tests' and the bot's folders, servers that never answer
-    /// (<see cref="OfflineDailyServer"/>, <see cref="OfflineLeagueServer"/>, <see cref="OfflineDuelServer"/>). The shop
-    /// (Q107) keeps what the owner has from it beside the save too (<see cref="FileShopBooks"/>), and sells through a
-    /// store that takes no money until the game has the phone's own (<see cref="TestStoreFor"/>). Their lives (Q102),
-    /// which come back by the phone's own clock, and their Insight (Q105) are kept beside the save too
-    /// (<see cref="FileLivesBooks"/>, <see cref="FileInsightBooks"/>). In a development build the owner has ads between
-    /// levels, which only say that one would play (P15 item 5, <see cref="TestAdsFor"/>), as often as the engine's rules let
-    /// them by what the phone keeps (<see cref="FileAdBooks"/>). The screens sound through the phone's speaker (P15 item 3,
-    /// <see cref="PhoneSpeaker"/>), but over a folder of the tests' or the bot's own they are silent. This object tells the
-    /// navigator, too, when the app goes to the background and back, and when it has just started.
+    /// Awake it makes the navigator, which loads its packs' catalogues through ResourcesLevelTexts when it asks for them.
+    /// A release build's plays the campaign, its levels alone, from a save of its own (<see cref="StoreStart"/>), and the
+    /// trial's (U32) plays it with all the game has. A development build's is the greybox test's, with the install's save
+    /// (<see cref="FileTestSaves"/>, in Application.persistentDataPath) and the owner's code: it starts on the first
+    /// launch's code screen without a save (P12); with one, on the home screen of the save's form, a tester's or the
+    /// owner's (Q179), or on the problem screen when that catalogue did not load. This object builds the screens once,
+    /// with the development line and the culture button only in a development build (Debug.isDebugBuild), which also
+    /// replays the engine's golden records once and logs the result (<see cref="LogEngineSmoke"/>), then makes the
+    /// development run its launch names, if any (<see cref="LaunchRequest"/>, <see cref="Run"/>). It keeps them in the
+    /// document's root, its safe-area padding current, the development line told of each change of the display and the
+    /// debug overlay of each fail's reading once it is done (P12 item 10), the screen awake while a level or a try is in
+    /// play, and Android's Back followed (<see cref="DocumentScreens"/>). When it is destroyed, the device's cultures go
+    /// back. The play data (P12 item 8, <see cref="PlayDataKeeper"/>) opens beside the save once a captures run, which
+    /// plays nothing, has gone its own way; the navigator takes its play clock and tells it each attempt, the play
+    /// screen's touches and the Rules view's cover reach the session in play and that clock (<see cref="StallHooks"/>),
+    /// and this object tells it when the app goes to the background and back, and calls it each frame, to log a fail once
+    /// its analysis is done and to watch for a stall. The navigator offers the owner, and the trial's player, the Daily
+    /// Lot (Q182), its league (Q184) and the duels (Q191) through three desks over the player's books beside the save
+    /// (<see cref="FileDailyBooks"/>, <see cref="FileLeagueBooks"/>, <see cref="FileDuelBooks"/>), which ask the game's
+    /// module on Unity Cloud (<see cref="CloudDaily"/>, <see cref="CloudLeague"/>, <see cref="CloudDuels"/>) and read the
+    /// day from the phone's clock as the server's answers correct it, or, over the tests' and the bot's folders, servers
+    /// that never answer (<see cref="OfflineDailyServer"/>, <see cref="OfflineLeagueServer"/>,
+    /// <see cref="OfflineDuelServer"/>). The shop (Q107) keeps what the player has from it beside the save too
+    /// (<see cref="FileShopBooks"/>), and sells through a store that takes no money until the game has the phone's own
+    /// (<see cref="TestStoreFor"/>). Their lives (Q102), which come back by the phone's own clock, and their Insight
+    /// (Q105) are kept beside the save too (<see cref="FileLivesBooks"/>, <see cref="FileInsightBooks"/>). They have ads
+    /// between levels, which only say that one would play (P15 item 5, <see cref="TestAdsFor"/>), as often as the
+    /// engine's rules let them by what the phone keeps (<see cref="FileAdBooks"/>). The screens sound through the phone's
+    /// speaker (P15 item 3, <see cref="PhoneSpeaker"/>), but over a folder of the tests' or the bot's own they are
+    /// silent. This object tells the navigator, too, when the app goes to the background and back, and when it has just
+    /// started.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
@@ -85,6 +86,9 @@ namespace CoveredLot.Client
         /// <summary>The words of the languages in place of those the build holds, which a PlayMode test sets; null in the game.</summary>
         internal static IWordTables? WordsForTests { get; set; }
 
+        /// <summary>The kind of build the game takes itself for, which a PlayMode test sets; null in the game.</summary>
+        internal static BuildKind? BuildForTests { get; set; }
+
         /// <summary>
         /// UIDocument runs at execution order -100, so its root element exists by the time this Awake runs. The play data
         /// opens once a development captures run, which drives the screens over saves of its own and plays nothing, has
@@ -106,7 +110,7 @@ namespace CoveredLot.Client
             // The design's motions run on the frames the device draws (design-v2 Unity plan, section 4): 60 a second, not
             // the 30 a mobile build gets by default.
             Application.targetFrameRate = 60;
-            BuildKind build = Debug.isDebugBuild ? BuildKind.Development : BuildKind.Release;
+            BuildKind build = BuildForTests ?? BuildKinds.Now();
             if (build == BuildKind.Development && LaunchRequest.RequestedRun().TryGet(out DevRun captures))
             {
                 switch (captures)
@@ -147,9 +151,13 @@ namespace CoveredLot.Client
             Option<TestAds> testAds = TestAdsFor(build);
             var languages = new LanguageDesk(new FileLanguageBooks(folder), WordsForTests ?? new ResourcesWordTables(), PhoneLanguage.Now());
             Copy.Speak(languages.Words);
-            Navigator navigator = build == BuildKind.Release
-                ? StoreStart.NavigatorIn(folder, playData, analyst, languages)
-                : TestNavigatorIn(folder, playData, analyst, testStore, testAds, languages);
+            Navigator navigator = build switch
+            {
+                BuildKind.Release => StoreStart.NavigatorIn(folder, playData, analyst, languages),
+                BuildKind.Trial => StoreStart.NavigatorIn(folder, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages), RewardedAds.Simulated),
+                BuildKind.Development => TestNavigatorIn(folder, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages)),
+                _ => throw new ArgumentOutOfRangeException(nameof(build), "The game does not start in a build of this kind."),
+            };
             _navigator = navigator;
             _screens = new DocumentScreens(document, navigator, build, playData, testStore, testAds);
             if (SaveFolderForTests is null)
@@ -169,9 +177,20 @@ namespace CoveredLot.Client
             }
         }
 
-        /// <summary>A development build's navigator, the greybox test's, over the save in the folder, with all the game has for its owner.</summary>
-        private Navigator TestNavigatorIn(
-            string folder, PlayDataKeeper playData, IFailAnalyst analyst, Option<TestStore> testStore, Option<TestAds> testAds, LanguageDesk languages)
+        /// <summary>A development build's navigator, the greybox test's, over the save in the folder.</summary>
+        private static Navigator TestNavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, Desks desks) => new(
+            new FileTestSaves(folder),
+            pack => LevelCatalogue.Load(new ResourcesLevelTexts(), pack),
+            OwnerCode.Shipped,
+            playData.Clock,
+            playData,
+            playData.Offers,
+            analyst,
+            desks,
+            RewardedAds.Simulated);
+
+        /// <summary>All the game has to open, over the books in the folder.</summary>
+        private Desks EveryDeskIn(string folder, PlayDataKeeper playData, Option<TestStore> testStore, Option<TestAds> testAds, LanguageDesk languages)
         {
             Desks desks = OnlineDesksIn(folder, playData)
                 .With(ShopOver(testStore, folder))
@@ -179,21 +198,7 @@ namespace CoveredLot.Client
                 .With(new InsightDesk(new FileInsightBooks(folder)))
                 .With(new TagDesk(new FileTagBooks(folder)))
                 .With(languages);
-            if (testAds.TryGet(out TestAds? ads))
-            {
-                desks = desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now));
-            }
-
-            return new Navigator(
-                new FileTestSaves(folder),
-                pack => LevelCatalogue.Load(new ResourcesLevelTexts(), pack),
-                OwnerCode.Shipped,
-                playData.Clock,
-                playData,
-                playData.Offers,
-                analyst,
-                desks,
-                RewardedAds.Simulated);
+            return testAds.TryGet(out TestAds? ads) ? desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now)) : desks;
         }
 
         /// <summary>
@@ -228,18 +233,18 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The store the owner tries the shop with until the game has the phone's own (P15 item 6), which takes no money: a
-        /// development build's alone, and none over a folder of the tests' or the bot's own.
+        /// The store the shop is tried with until the game has the phone's own (P15 item 6), which takes no money: every
+        /// build's but the release, and none over a folder of the tests' or the bot's own.
         /// </summary>
         internal static Option<TestStore> TestStoreFor(BuildKind build) =>
-            build == BuildKind.Development && SaveFolderForTests is null ? Option.Some(new TestStore(PhoneClock.Now())) : Option.None<TestStore>();
+            build != BuildKind.Release && SaveFolderForTests is null ? Option.Some(new TestStore(PhoneClock.Now())) : Option.None<TestStore>();
 
         /// <summary>
-        /// The ads between levels the owner tries until the game has an ad network's (P15 item 5): a development build's
-        /// alone, and none over a folder of the tests' or the bot's own.
+        /// The ads between levels that are tried until the game has an ad network's (P15 item 5): every build's but the
+        /// release, and none over a folder of the tests' or the bot's own.
         /// </summary>
         internal static Option<TestAds> TestAdsFor(BuildKind build) =>
-            build == BuildKind.Development && SaveFolderForTests is null ? Option.Some(new TestAds()) : Option.None<TestAds>();
+            build != BuildKind.Release && SaveFolderForTests is null ? Option.Some(new TestAds()) : Option.None<TestAds>();
 
         /// <summary>The shop over the book in the folder. A store that forgets what it sold once the game ends is told by that book.</summary>
         private static ShopDesk ShopOver(Option<TestStore> testStore, string folder)
@@ -462,9 +467,9 @@ namespace CoveredLot.Client
                 var phone = new PhoneSharing(new CardPrinter(document));
                 _newHost = () =>
                 {
-                    ScreenHost host = build == BuildKind.Release
-                        ? new ScreenHost(navigator, build, TesterIdentity.Hidden, phone)
-                        : new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData), phone, testStore);
+                    ScreenHost host = build == BuildKind.Development
+                        ? new ScreenHost(navigator, build, Option.Some<IPlayDataChoice>(playData), phone, testStore)
+                        : new ScreenHost(navigator, build, TesterIdentity.Hidden, phone, testStore);
                     if (testAds.TryGet(out TestAds? ads))
                     {
                         host.ShowAdsOf(ads);

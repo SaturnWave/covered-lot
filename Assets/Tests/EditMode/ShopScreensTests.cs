@@ -307,11 +307,12 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(() => ground.ToneOf(tones), Throws.InstanceOf<IndexOutOfRangeException>(), "a tone more than the pattern has");
         }
 
-        /// <summary>A build that a player gets never sells for nothing: only a development build has the store that takes no money.</summary>
+        /// <summary>The version the store gives everyone never sells for nothing: only the owner's build and the trial's have the store that takes no money.</summary>
         [Test]
-        public void Only_a_development_build_sells_through_the_test_store()
+        public void A_release_build_sells_nothing_through_the_test_store()
         {
             Assert.That(GameRoot.TestStoreFor(BuildKind.Release).HasValue, Is.False, "whether a release build has it");
+            Assert.That(GameRoot.TestStoreFor(BuildKind.Trial).HasValue, Is.True, "whether a trial build has it");
             Assert.That(GameRoot.TestStoreFor(BuildKind.Development).HasValue, Is.True, "whether a development build has it");
         }
 
