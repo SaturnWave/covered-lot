@@ -250,7 +250,7 @@ namespace CoveredLot.Client.Stage
         /// <summary>Fades the piece, its tag and tape too, when it is an unlit tarp (<see cref="Faded"/>).</summary>
         private void Refade()
         {
-            _fade = Faded ? new GroundFade(_ink.Ground.Top, UnlitStrength) : GroundFade.None;
+            _fade = Faded ? new GroundFade(_ink.Ground.Flat, UnlitStrength) : GroundFade.None;
             _tag.Fade(_fade);
             _tape.Fade(_fade);
             MarkDirtyRepaint();

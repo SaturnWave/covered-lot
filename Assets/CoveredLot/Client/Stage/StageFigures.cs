@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Grounds;
+using CoveredLot.Client.Paper;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Pictures;
 using PuzzleCore;
@@ -36,8 +38,8 @@ namespace CoveredLot.Client.Stage
     }
 
     /// <summary>
-    /// The concrete slab the lot sits on (the prototype's drawFloor): its two hard shadows, its front face 9 units deep with a
-    /// lip, its top with a rim of light, the painted lines between the cells and the dashed line round the lot.
+    /// The slab the lot sits on (the prototype's drawFloor): its two hard shadows, its front face 9 units deep with a lip, its
+    /// top with the ground's pattern and a rim of light, the painted lines between the cells and the dashed line round the lot.
     /// </summary>
     public sealed class SlabFigure : StageLayer
     {
@@ -55,6 +57,10 @@ namespace CoveredLot.Client.Stage
             _size = size;
             MarkDirtyRepaint();
         }
+
+        /// <summary>Where the ground's pattern lies under a lot of the stage: on the slab, in line with the lot's cells.</summary>
+        internal static PatternPlace PatternUnder(LotGeometry geometry, LotSize size) =>
+            PatternPlace.OnASlab(geometry.Cell, new LotCells(across: size.Width, down: size.Height), geometry.Pad);
 
         protected override void Draw(Painter2D painter, MeshGenerationContext context)
         {
@@ -80,6 +86,7 @@ namespace CoveredLot.Client.Stage
             Shapes.FillRect(painter, x, y + 4f, w, h + face - 4f, Ink.Ground.Face);
             Shapes.FillRect(painter, x, y + h, w, 1.5f, Ink.Ground.Lip);
             Shapes.FillRect(painter, x, y, w, h, Ink.Ground.Top);
+            PatternPainter.Draw(context, Ink.Ground, PatternUnder(geometry, _size), new Vector2(ox, oy));
             Shapes.FillRect(painter, x, y, w, 2f, Ink.Ground.Rim);
             for (int column = 1; column < _size.Width; column++)
             {

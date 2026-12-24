@@ -10,7 +10,7 @@ namespace CoveredLot.Core.Tests.Support
 {
     /// <summary>
     /// The player the picked design is drawn for, at home, with the captures' samples of the Daily Lot, the league beside it and
-    /// the duels, of the shop, of their lives, of their Insight, or of their stats.
+    /// the duels, of the shop, of the Daily Lot's prizes, of their lives, of their Insight, or of their stats.
     /// </summary>
     internal static class SamplePlayers
     {
@@ -31,10 +31,16 @@ namespace CoveredLot.Core.Tests.Support
         public static Navigator InTheShop(ShopSample sample) => InTheShop(ShopSamples.SaveOf(sample), sample);
 
         /// <summary>The same with another save.</summary>
-        public static Navigator InTheShop(TestSave save, ShopSample sample) => InTheShop(save, ShopSamples.DeskOf(sample));
+        public static Navigator InTheShop(TestSave save, ShopSample sample) =>
+            Over(save, Desks.None.With(ShopSamples.DeskOf(sample)).With(ShopSamples.DailyOf(sample, new DiskLevelTexts())));
 
-        /// <summary>The same over a shop of the test's own.</summary>
-        public static Navigator InTheShop(TestSave save, ShopDesk shop) => new(
+        /// <summary>The same over a shop of the test's own, without a Daily Lot.</summary>
+        public static Navigator InTheShop(TestSave save, ShopDesk shop) => Over(save, Desks.None.With(shop));
+
+        /// <summary>The player at home whose way to the Daily Lot's page leads past the card of a ground just earned.</summary>
+        public static Navigator WithAPrize(PrizeSample sample) => Over(DailySamples.Save, PrizeSamples.DesksOf(sample, new DiskLevelTexts()));
+
+        private static Navigator Over(TestSave save, Desks desks) => new(
             new MemorySaves(save),
             new RecordingCatalogues().Load,
             OwnerCode.Shipped,
@@ -42,7 +48,7 @@ namespace CoveredLot.Core.Tests.Support
             NoAttemptLog.Instance,
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
-            Desks.None.With(shop));
+            desks);
 
         public static Navigator WithLives(LivesSample sample) => new(
             new MemorySaves(LivesSamples.Save),

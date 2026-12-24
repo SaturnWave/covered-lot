@@ -291,8 +291,8 @@ namespace CoveredLot.Core.Tests
         [Theory]
         [InlineData(6, "5", "7 days: +100 gold.")]
         [InlineData(29, "5", "30 days: +300 gold.")]
-        [InlineData(99, "2", "100 days: +1000 gold.")]
-        [InlineData(364, "5", "365 days: +3650 gold.")]
+        [InlineData(99, "2", "100 days: +1,000 gold.")]
+        [InlineData(364, "5", "365 days: +3,650 gold.")]
         [InlineData(7, "5", "")]
         [InlineData(7, "1", "")]
         public void A_day_that_reached_a_total_says_what_it_paid(int solvedBefore, string today, string line)
@@ -307,7 +307,7 @@ namespace CoveredLot.Core.Tests
 
         [Theory]
         [InlineData(7, "At 30 days: 300 gold.")]
-        [InlineData(100, "At 365 days: 3650 gold.")]
+        [InlineData(100, "At 365 days: 3,650 gold.")]
         [InlineData(365, "")]
         public void Before_the_day_s_try_the_next_total_s_reward_shows_while_one_is_left(int solved, string line)
         {

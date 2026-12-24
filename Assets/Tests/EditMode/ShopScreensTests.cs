@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Grounds;
 using CoveredLot.Client.Paper;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
@@ -292,6 +294,18 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(string.Join(" ", says), Is.EqualTo("RESTORE PURCHASES You have all your purchases. BACK"), "the slip");
             Assert.That(ShownElements.LabelTexts(SlipOver(host.Shop)), Is.Empty, "the slip after BACK");
+        }
+
+        /// <summary>A tone the sheet left out would be drawn in the colour that stands for a missing one, or not at all.</summary>
+        [Test]
+        public void The_sheet_gives_a_patterned_ground_every_tone_it_is_drawn_in([Values(LotSkin.Cobble, LotSkin.Timber, LotSkin.Marble, LotSkin.Brass)] LotSkin skin)
+        {
+            GroundInk ground = ShowOnAPhone(AtHome(ShopSample.Page)).Ink.GroundOf(skin);
+            int tones = GroundPatterns.Of(skin, PatternPlace.OnASlab(41f, new LotCells(across: 8, down: 8), 8f)).Layers.Max(layer => layer.Tone) + 1;
+
+            Assert.That((ground.Skin, ground.HasPattern), Is.EqualTo((skin, true)));
+            Assert.That(Enumerable.Range(0, tones).Where(tone => ground.ToneOf(tone).a < 1f), Is.Empty, "the tones that are not a whole colour");
+            Assert.That(() => ground.ToneOf(tones), Throws.InstanceOf<IndexOutOfRangeException>(), "a tone more than the pattern has");
         }
 
         /// <summary>A build that a player gets never sells for nothing: only a development build has the store that takes no money.</summary>

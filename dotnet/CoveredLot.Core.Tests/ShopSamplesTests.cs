@@ -59,6 +59,32 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(skins, string.Join(" | ", shop.Skins.Select(ShopWords.Of)));
         }
 
+        [Fact]
+        public void The_shelf_has_the_grounds_of_the_Daily_Lot_as_the_design_s_player_has_them()
+        {
+            Assert.All(Enum.GetValues<ShopSample>().Where(sample => PlayerOn(sample).Screen is AppScreen.Shop), sample =>
+                Assert.Equal("COBBLE [USE] | TIMBER AT 30 DAYS | MARBLE AT 100 DAYS | BRASS AT 365 DAYS", string.Join(" | ", ShopOf(sample).Grounds.Select(ShopWords.Of))));
+        }
+
+        [Theory]
+        [InlineData(ShopSample.Ground, "TIMBER", LotSkin.Timber, "30: AT 30 DAYS SOLVED, 23, You have 23. 7 more to go.", SkinHold.ForDays)]
+        [InlineData(ShopSample.GroundOfAHundred, "MARBLE", LotSkin.Marble, "100: AT 100 DAYS SOLVED, 23, You have 23. 77 more to go.", SkinHold.ForDays)]
+        [InlineData(ShopSample.GroundOfAYear, "BRASS", LotSkin.Brass, "365: AT 365 DAYS SOLVED, 23, You have 23. 342 more to go.", SkinHold.ForDays)]
+        [InlineData(ShopSample.GroundEarned, "COBBLE", LotSkin.Cobble, "7: EARNED AT 7 DAYS SOLVED", SkinHold.Theirs)]
+        [InlineData(ShopSample.GroundOfAMonthEarned, "TIMBER", LotSkin.Timber, "30: EARNED AT 30 DAYS SOLVED", SkinHold.Theirs)]
+        [InlineData(ShopSample.GroundOfAYearEarned, "BRASS", LotSkin.Brass, "365: EARNED AT 365 DAYS SOLVED", SkinHold.Theirs)]
+        [InlineData(ShopSample.GroundInUse, "COBBLE", LotSkin.Cobble, "7: EARNED AT 7 DAYS SOLVED", SkinHold.InUse)]
+        public void A_ground_that_is_looked_at_says_what_the_design_s_says(ShopSample sample, string name, LotSkin skin, string stub, SkinHold hold)
+        {
+            GroundPicture ground = GroundPicture.Of(Assert.IsType<AppScreen.GroundInShop>(PlayerOn(sample).Screen));
+
+            Assert.Equal(("SHOP", "1,250", name, skin, hold), (ground.Title, ground.Gold, ground.Name, ground.Skin, ground.Hold));
+            Assert.Equal(stub, WordsOf(ground.Stub));
+            Assert.Equal(
+                ("DAILY LOT", "USE IT", "IN USE", "Skins change how the lot looks, never how it plays."),
+                (ground.DailyLot, ground.Use, ground.InUse, ground.SkinsRule));
+        }
+
         [Theory]
         [InlineData(TicketForm.Phone, "MONEY/PURCHASES/ARE OFF", "The store did/not answer.")]
         [InlineData(TicketForm.Split, "MONEY/PURCHASES/ARE OFF", "The store did/not answer.")]
@@ -174,7 +200,16 @@ namespace CoveredLot.Core.Tests
         {
             AppScreen.Shop shop => ShopPicture.Of(shop),
             AppScreen.SkinInShop skin => SkinPicture.Of(skin),
+            AppScreen.GroundInShop ground => GroundPicture.Of(ground),
             _ => throw new XunitException("A sample shows a screen that is none of the shop's: " + screen.GetType().Name),
+        };
+
+        /// <summary>"30: AT 30 DAYS SOLVED, 23, You have 23. 7 more to go.", "7: EARNED AT 7 DAYS SOLVED".</summary>
+        private static string WordsOf(GroundStubPicture stub) => DuelWords.Number(stub.Days) + ": " + stub switch
+        {
+            GroundStubPicture.StillToCome toCome => stub.Reach + ", " + DuelWords.Number(toCome.Solved) + ", " + toCome.Have + " " + toCome.ToGo,
+            GroundStubPicture.Earned earned => earned.Stamp + " " + stub.Reach,
+            _ => throw new XunitException("Not the stub of a ground."),
         };
 
         private static ShopPicture ShopOf(ShopSample sample) => ShopPicture.Of(Assert.IsType<AppScreen.Shop>(PlayerOn(sample).Screen));

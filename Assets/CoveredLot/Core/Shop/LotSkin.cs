@@ -18,5 +18,17 @@ namespace CoveredLot.Core.Shop
         Sandstone,
 
         Brick,
+
+        /// <summary>Stones laid by hand: the Daily Lot's ground for 7 days solved. Like the three after it, it is never sold (Q103, Q222).</summary>
+        Cobble,
+
+        /// <summary>A floor of boards, for 30 days solved.</summary>
+        Timber,
+
+        /// <summary>Polished dark green marble, for 100 days solved.</summary>
+        Marble,
+
+        /// <summary>Black stone inlaid with brass, for 365 days solved.</summary>
+        Brass,
     }
 }

@@ -171,14 +171,14 @@ namespace CoveredLot.Core
         /// <summary>The next reward of the days solved: "At 30 days:".</summary>
         internal static string RewardDays(DailyReward reward) => "At " + Number(reward.DaysSolved) + " days:";
 
-        /// <summary>What it pays, kept on one line: "300 gold."</summary>
-        internal static string RewardGold(DailyReward reward) => Number(reward.Gold.Value) + " gold.";
+        /// <summary>What it pays, kept on one line: "300 gold.", "1,000 gold."</summary>
+        internal static string RewardGold(DailyReward reward) => GoldFigure(reward.Gold) + " gold.";
 
         /// <summary>A reward on the day that earned it: "30 days:".</summary>
         internal static string RewardReached(DailyReward reward) => Number(reward.DaysSolved) + " days:";
 
         /// <summary>What it has just paid: "+300 gold."</summary>
-        internal static string RewardPaid(DailyReward reward) => "+" + Number(reward.Gold.Value) + " gold.";
+        internal static string RewardPaid(DailyReward reward) => "+" + RewardGold(reward);
 
         /// <summary>The day's weekday over its number: "THURSDAY".</summary>
         internal static string NameOf(Weekday weekday) => weekday switch

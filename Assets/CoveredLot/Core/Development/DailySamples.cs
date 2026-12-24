@@ -53,7 +53,14 @@ namespace CoveredLot.Core.Development
         public static DailyDesk DeskOnAnEasyDay(DailySample sample, ILevelTexts texts) => DeskOf(sample, FirstTriesOfAnEasyDay(), texts);
 
         /// <summary>The desk of a player who has solved the lot of every day of a year but today's, still to be played.</summary>
-        public static DailyDesk DeskAfterAYear(ILevelTexts texts) => DeskAfter(new string('5', DaysOfAYearButOne), texts);
+        public static DailyDesk DeskAfterAYear(ILevelTexts texts) => DeskAfterSolving(DaysOfAYearButOne, texts);
+
+        /// <summary>The desk of a player who has solved the lot of so many days in a row up to yesterday, today's still to be played.</summary>
+        internal static DailyDesk DeskAfterSolving(int days, ILevelTexts texts) => DeskAfter(new string('5', days), texts);
+
+        /// <summary>The desk of a player who has just solved today's lot, for so many days solved in a row.</summary>
+        internal static DailyDesk DeskOnSolving(int days, ILevelTexts texts) =>
+            DeskOver(DaysOf(new UtcDay(DayOf(Today).Number - days + 1), new string('5', days)), Noon, texts);
 
         /// <summary>
         /// The desk of a player with these days behind them at this time, for the league's samples: today's lot is solved at par

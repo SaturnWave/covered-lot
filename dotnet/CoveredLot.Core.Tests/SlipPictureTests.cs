@@ -74,7 +74,7 @@ namespace CoveredLot.Core.Tests
                 AppScreen.RatingBoard page => RatingBoardPicture.Of(page).Slip,
                 AppScreen.Replay page => ReplayPicture.Of(page).Slip,
                 AppScreen.Shop page => ShopPicture.Of(page).Slip,
-                AppScreen.CodeToSend or AppScreen.SkinInShop => Option.None<SlipPicture>(),
+                AppScreen.CodeToSend or AppScreen.SkinInShop or AppScreen.GroundInShop => Option.None<SlipPicture>(),
                 _ => throw new XunitException("No page of the duels or the shop shows, but " + screen.GetType().Name + "."),
             };
 

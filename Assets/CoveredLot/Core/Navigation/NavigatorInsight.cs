@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Insights;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using CoveredLot.Core.Stats;
 using PuzzleCore;
 using PuzzleCore.Records;
@@ -170,12 +171,17 @@ namespace CoveredLot.Core.Navigation
         private bool WonForTheFirstTime(CatalogueEntry entry) =>
             entry.HasCovers && OpenInsight.TryGet(out InsightDesk? desk) && desk.CoveredLevelWon();
 
-        /// <summary>The day's lot is solved by the try that pays: a charge comes with the gold.</summary>
+        /// <summary>The day's lot is solved by the try that pays: a charge comes with the gold, and a ground with some totals of days.</summary>
         private void SolvedADaily()
         {
             if (OpenInsight.TryGet(out InsightDesk? desk))
             {
                 desk.DailySolved();
+            }
+
+            if (OpenShop.TryGet(out ShopDesk? shop) && DaysSolved.TryGet(out int days))
+            {
+                shop.DaySolved(days);
             }
         }
     }

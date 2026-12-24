@@ -278,6 +278,61 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(mesh.Indices, Is.Empty, "the indices");
         }
 
+        /// <summary>
+        /// A ribbon is cut across from side to side, a triangle to each part of a side between two corners: they cover it
+        /// whole, each is smoothed along its part, over the part alone where an inner corner ends it, and has its fringe, and
+        /// the ribbon's two ends, which taper to nothing, have none.
+        /// </summary>
+        [Test]
+        public void A_ribbon_is_cut_across_and_smoothed_along_its_two_sides([Values] bool runsTheOtherWay)
+        {
+            const int Places = 12;
+            Vector2[] ribbon = AlongAWave(Places, halfWidth: 3f);
+            var mesh = new FillMesh();
+
+            bool built = mesh.BuildRibbon(runsTheOtherWay ? ribbon.Reverse().ToArray() : ribbon, new Vector2(5f, -7f), Ink);
+
+            Assert.That(built, Is.True, "whether the mesh was built, not left to Painter2D");
+            List<int[]> triangles = Triangles(mesh).ToList();
+            List<int[]> inside = triangles.Where(triangle => triangle.All(corner => MarkOf(mesh, corner) != Mark.Fringe)).ToList();
+            Vector2[] moved = ribbon.Select(corner => corner + new Vector2(5f, -7f)).ToArray();
+            List<(Vector2 From, Vector2 To)> outline = OutlineSides(mesh, inside);
+            List<int[]> smoothed = inside.Where(triangle => IsSmoothedAlongOneSide(mesh, triangle)).ToList();
+            Assert.That(smoothed.Count, Is.EqualTo(2 * (Places - 1)), "the triangles smoothed along a side, one for each part of the two");
+            Assert.That(inside.Except(smoothed).All(triangle => triangle.All(corner => MarkOf(mesh, corner) == Mark.Plain)), Is.True, "whether the others are plain");
+            Assert.That(triangles.All(triangle => TwiceArea(mesh, triangle) > 0f), Is.True, "whether every triangle turns clockwise on the screen");
+            Assert.That(inside.Sum(triangle => TwiceArea(mesh, triangle)) / 2f, Is.EqualTo(Mathf.Abs(Shapes.SignedArea(ribbon, ribbon.Length))).Within(0.01f).Percent, "the area the triangles cover");
+            Assert.That(outline.Where(side => !LiesOnOutline(moved, (side.From + side.To) / 2f)).Select(Describe), Is.Empty, "the sides no other triangle shares that do not lie on the outline");
+            Assert.That(triangles.Count - inside.Count, Is.EqualTo(2 * 2 * (Places - 1)), "the fringe's triangles, two for each part of the two sides");
+        }
+
+        /// <summary>Where a ribbon turns so sharply that its inner side runs back, the triangle that would lie upside down is left out.</summary>
+        [Test]
+        public void Where_a_ribbon_folds_no_triangle_lies_upside_down()
+        {
+            Vector2[] ribbon =
+            {
+                new(0f, 0f), new(10f, 0f), new(14f, 5f), new(10f, 10f), new(0f, 10f),
+                new(0f, 6f), new(7f, 6f), new(4f, 5f), new(7f, 4f), new(0f, 4f),
+            };
+            var mesh = new FillMesh();
+
+            bool built = mesh.BuildRibbon(ribbon, Vector2.zero, Ink);
+
+            Assert.That(built, Is.True, "whether the mesh was built, not left to Painter2D");
+            Assert.That(Triangles(mesh).Where(triangle => !(TwiceArea(mesh, triangle) > 0f)).Select(triangle => Describe(mesh, triangle)), Is.Empty, "the triangles that lie upside down");
+            Assert.That(mesh.Indices, Is.Not.Empty, "the triangles");
+        }
+
+        /// <summary>The outline of a ribbon that runs along a wave: along its upper side, and back along the lower one.</summary>
+        private static Vector2[] AlongAWave(int places, float halfWidth)
+        {
+            Vector2 Middle(int place) => new(place * 10f, 12f * Mathf.Sin(place * 0.8f));
+            Vector2[] upper = Enumerable.Range(0, places).Select(place => Middle(place) - new Vector2(0f, halfWidth)).ToArray();
+            IEnumerable<Vector2> lower = Enumerable.Range(0, places).Select(place => Middle(place) + new Vector2(0f, halfWidth));
+            return upper.Concat(lower.Reverse()).ToArray();
+        }
+
         private static FillMesh Build(Vector2[] polygon)
         {
             var mesh = new FillMesh();

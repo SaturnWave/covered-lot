@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Grounds;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Shop;
 using PuzzleCore;
@@ -15,8 +16,8 @@ namespace CoveredLot.Client.Stage
     /// fade as the prototype's board fades under the fail card: as one layer over the floor, whose lines and dashes show
     /// through them by the share the fade takes away. Unity fades each shape of a faded element on its own, which lets a
     /// piece's top show through its dot, and mixing their colours toward the floor's keeps them opaque over its lines. The
-    /// veil is a picture of the slab's top made pixel for pixel as <see cref="SlabFigure"/> draws it (the top, then the lines
-    /// between the cells, then the dashes round the lot, each laid over a pixel by the share of the pixel it covers), shown
+    /// veil is a picture of the slab's top made pixel for pixel as <see cref="SlabFigure"/> draws it (the top, then the ground's
+    /// pattern, the lines between the cells and the dashes round the lot, each laid over a pixel by the share of the pixel it covers), shown
     /// at the share the fade takes away: over a shape of the layers under it, it mixes in the floor as the layer's opacity
     /// would; over the bare floor, it lays the floor on itself and changes nothing. It covers the slab's top under its rim
     /// and a unit in from its sides and its foot, where only the top, its lines and its dashes lie under what it fades, and
@@ -36,6 +37,9 @@ namespace CoveredLot.Client.Stage
         /// </summary>
         internal const int PixelsAFrame = 32_768;
 
+        /// <summary>The same on a ground with a pattern, whose every tone goes over all the pixels.</summary>
+        internal const int PatternedPixelsAFrame = 8_192;
+
         /// <summary>Half the width of the slab's painted lines and of its dashes.</summary>
         private const float HalfLine = 0.75f;
 
@@ -46,6 +50,7 @@ namespace CoveredLot.Client.Stage
         private readonly IVisualElementScheduledItem _ahead;
 
         private readonly bool _paintsAhead;
+        private readonly PatternPicture _pattern = new();
         private Option<LotGeometry> _geometry;
         private LotSize _size;
         private float _cover;
@@ -133,8 +138,8 @@ namespace CoveredLot.Client.Stage
 
         /// <summary>
         /// The floor's top over these pixels, as RGBA bytes from the bottom row up, as a texture holds them: each pixel the
-        /// top's colour, then each line between the cells and each dash round the lot laid over it by the share of the pixel
-        /// it covers, in the order the slab draws them.
+        /// top's colour, then the ground's pattern, each line between the cells and each dash round the lot laid over it by the
+        /// share of the pixel it covers, in the order the slab draws them.
         /// </summary>
         /// <param name="topLeft">The top-left corner of the first pixel, in the stage's units.</param>
         /// <param name="unitsPerPixel">The stage's units across and down one pixel.</param>
@@ -142,7 +147,7 @@ namespace CoveredLot.Client.Stage
         internal byte[] Paint(Vector2 topLeft, Vector2 unitsPerPixel, Vector2Int pixels)
         {
             var picture = new byte[pixels.x * 4 * pixels.y];
-            PaintRows(picture, topLeft, unitsPerPixel, pixels, 0, pixels.y);
+            PaintRows(picture, new PictureBand(topLeft, unitsPerPixel, pixels, 0, pixels.y));
             return picture;
         }
 
@@ -263,7 +268,7 @@ namespace CoveredLot.Client.Stage
             _framedBefore = Option.Some(framing);
             if (heldStill)
             {
-                PaintTexture(framing, PixelsAFrame);
+                PaintTexture(framing, Ink.Ground.HasPattern ? PatternedPixelsAFrame : PixelsAFrame);
             }
         }
 
@@ -286,7 +291,7 @@ namespace CoveredLot.Client.Stage
                 return picture;
             }
 
-            PaintRows(picture.GetPixelData<byte>(0).AsSpan(), _painted.TopLeft, _painted.UnitsPerPixel, _painted.Size, _rowsPainted, _rowsPainted + rows);
+            PaintRows(picture.GetPixelData<byte>(0).AsSpan(), new PictureBand(_painted.TopLeft, _painted.UnitsPerPixel, _painted.Size, _rowsPainted, _rowsPainted + rows));
             _rowsPainted += rows;
             if (_rowsPainted == pixels.height)
             {
@@ -320,26 +325,51 @@ namespace CoveredLot.Client.Stage
         }
 
         /// <summary>
-        /// Paints a band of the picture's rows into its bytes (<see cref="Paint"/>), from the band's start up to its end: each
-        /// pixel of them the top's colour, then the lines and the dashes over it in the order the whole picture lays them, so
-        /// that a picture painted a band of rows at a time is the picture painted at once.
+        /// Paints a band of the picture's rows into its bytes (<see cref="Paint"/>): each pixel of them the top's colour, then the
+        /// pattern, the lines and the dashes over it in the order the whole picture lays them, so that a picture painted a band
+        /// of rows at a time is the picture painted at once.
         /// </summary>
-        private void PaintRows(Span<byte> picture, Vector2 topLeft, Vector2 unitsPerPixel, Vector2Int pixels, int bandStart, int bandEnd)
+        private void PaintRows(Span<byte> picture, PictureBand band)
         {
             LotGeometry geometry = _geometry.TryGet(out LotGeometry? shown) ? shown : throw new InvalidOperationException("The veil has no lot to paint.");
             Rect lot = LotOf(geometry);
-            float cell = geometry.Cell;
+            LayTheTop(picture, band);
+            GroundInk ground = Ink.Ground;
+            _pattern.Lay(picture, band, GroundPatterns.Of(ground.Skin, SlabFigure.PatternUnder(geometry, _size)), ground.ToneOf, lot.min);
+            LayLines(picture, lot, geometry.Cell, band);
+            LayDashes(picture, lot, band);
+        }
+
+        private void LayTheTop(Span<byte> picture, PictureBand band)
+        {
             Color32 top = Ink.Ground.Top;
+            for (int row = band.Start; row < band.End; row++)
+            {
+                for (int column = 0; column < band.Pixels.x; column++)
+                {
+                    int at = band.ByteOf(row, column);
+                    picture[at] = top.r;
+                    picture[at + 1] = top.g;
+                    picture[at + 2] = top.b;
+                    picture[at + 3] = byte.MaxValue;
+                }
+            }
+        }
+
+        /// <summary>Lays the lines between the cells over a band of the picture's rows, each line painted 1.5 units wide.</summary>
+        private void LayLines(Span<byte> picture, Rect lot, float cell, PictureBand band)
+        {
             Color32 line = Ink.Ground.Line;
-            int stride = pixels.x * 4;
+            Vector2 unitsPerPixel = band.UnitsPerPixel;
+            int across = band.Pixels.x;
 
             // A pixel's share of an upright line is its column's share of the line's width by its row's share of the lot's
             // height, and the other way round for a level line: each column's shares are worked out once.
-            var uprightAcross = new float[pixels.x];
-            var levelAcross = new float[pixels.x];
-            for (int column = 0; column < pixels.x; column++)
+            var uprightAcross = new float[across];
+            var levelAcross = new float[across];
+            for (int column = 0; column < across; column++)
             {
-                float x = topLeft.x + (column * unitsPerPixel.x);
+                float x = band.TopLeft.x + (column * unitsPerPixel.x);
                 levelAcross[column] = Share(x, unitsPerPixel.x, lot.xMin, lot.xMax);
                 for (int index = 1; index < _size.Width; index++)
                 {
@@ -348,9 +378,9 @@ namespace CoveredLot.Client.Stage
                 }
             }
 
-            for (int row = bandStart; row < bandEnd; row++)
+            for (int row = band.Start; row < band.End; row++)
             {
-                float y = topLeft.y + (row * unitsPerPixel.y);
+                float y = band.TopLeft.y + (row * unitsPerPixel.y);
                 float uprightDown = Share(y, unitsPerPixel.y, lot.yMin, lot.yMax);
                 float levelDown = 0f;
                 for (int index = 1; index < _size.Height; index++)
@@ -359,20 +389,13 @@ namespace CoveredLot.Client.Stage
                     levelDown += Share(y, unitsPerPixel.y, at - HalfLine, at + HalfLine);
                 }
 
-                int start = (pixels.y - 1 - row) * stride;
-                for (int column = 0; column < pixels.x; column++)
+                for (int column = 0; column < across; column++)
                 {
-                    int at = start + (column * 4);
-                    picture[at] = top.r;
-                    picture[at + 1] = top.g;
-                    picture[at + 2] = top.b;
-                    picture[at + 3] = byte.MaxValue;
-                    Lay(picture, at, line, uprightAcross[column] * uprightDown);
-                    Lay(picture, at, line, levelDown * levelAcross[column]);
+                    int at = band.ByteOf(row, column);
+                    PictureBand.Lay(picture, at, line, uprightAcross[column] * uprightDown);
+                    PictureBand.Lay(picture, at, line, levelDown * levelAcross[column]);
                 }
             }
-
-            LayDashes(picture, lot, topLeft, unitsPerPixel, pixels, bandStart, bandEnd);
         }
 
         /// <summary>Frees the picture's texture when the veil leaves its panel; it is painted ahead again when the veil is back.</summary>
@@ -396,14 +419,15 @@ namespace CoveredLot.Client.Stage
         }
 
         /// <summary>
-        /// Lays the dashes round the lot over a band of the picture's rows, from its start up to its end, as the slab strokes
-        /// them (<see cref="Shapes.StrokeDashedPolygon"/>): each side's part of a dash a line 1.5 units wide cut square at its
-        /// ends, the parts of a dash that turns a corner laid as one, so that where they overlap at the corner a pixel takes
-        /// them once.
+        /// Lays the dashes round the lot over a band of the picture's rows, as the slab strokes them
+        /// (<see cref="Shapes.StrokeDashedPolygon"/>): each side's part of a dash a line 1.5 units wide cut square at its ends, the
+        /// parts of a dash that turns a corner laid as one, so that where they overlap at the corner a pixel takes them once.
         /// </summary>
-        private void LayDashes(Span<byte> picture, Rect lot, Vector2 topLeft, Vector2 unitsPerPixel, Vector2Int pixels, int bandStart, int bandEnd)
+        private void LayDashes(Span<byte> picture, Rect lot, PictureBand band)
         {
             Color32 dash = Ink.Ground.Dash;
+            Vector2 topLeft = band.TopLeft;
+            Vector2 unitsPerPixel = band.UnitsPerPixel;
             var corners = new[] { new Vector2(lot.xMin, lot.yMin), new Vector2(lot.xMax, lot.yMin), new Vector2(lot.xMax, lot.yMax), new Vector2(lot.xMin, lot.yMax) };
             var parts = new List<Rect>();
             foreach (Vector2[] run in Shapes.DashedSides(corners, 4, Vector2.zero, 6f, 5f))
@@ -421,9 +445,9 @@ namespace CoveredLot.Client.Stage
                 }
 
                 int firstColumn = Mathf.Max(0, Mathf.FloorToInt((bounds.xMin - topLeft.x) / unitsPerPixel.x));
-                int lastColumn = Mathf.Min(pixels.x - 1, Mathf.CeilToInt((bounds.xMax - topLeft.x) / unitsPerPixel.x) - 1);
-                int firstRow = Mathf.Max(bandStart, Mathf.FloorToInt((bounds.yMin - topLeft.y) / unitsPerPixel.y));
-                int lastRow = Mathf.Min(bandEnd - 1, Mathf.CeilToInt((bounds.yMax - topLeft.y) / unitsPerPixel.y) - 1);
+                int lastColumn = Mathf.Min(band.Pixels.x - 1, Mathf.CeilToInt((bounds.xMax - topLeft.x) / unitsPerPixel.x) - 1);
+                int firstRow = Mathf.Max(band.Start, Mathf.FloorToInt((bounds.yMin - topLeft.y) / unitsPerPixel.y));
+                int lastRow = Mathf.Min(band.End - 1, Mathf.CeilToInt((bounds.yMax - topLeft.y) / unitsPerPixel.y) - 1);
                 for (int row = firstRow; row <= lastRow; row++)
                 {
                     var pixel = new Rect(0f, topLeft.y + (row * unitsPerPixel.y), unitsPerPixel.x, unitsPerPixel.y);
@@ -440,7 +464,7 @@ namespace CoveredLot.Client.Stage
                             }
                         }
 
-                        Lay(picture, (((pixels.y - 1 - row) * pixels.x) + column) * 4, dash, covered);
+                        PictureBand.Lay(picture, band.ByteOf(row, column), dash, covered);
                     }
                 }
             }
@@ -467,22 +491,6 @@ namespace CoveredLot.Client.Stage
         /// <summary>The share of a pixel's span, from start for size, that the span from low to high covers.</summary>
         private static float Share(float start, float size, float low, float high) =>
             Mathf.Clamp01((Mathf.Min(start + size, high) - Mathf.Max(start, low)) / size);
-
-        /// <summary>Lays a colour over the picture's pixel at this byte by the share of the pixel it covers, as the screen blends a shape's edge.</summary>
-        private static void Lay(Span<byte> picture, int at, Color32 colour, float share)
-        {
-            if (share <= 0f)
-            {
-                return;
-            }
-
-            float over = Mathf.Min(1f, share);
-            picture[at] = Mix(picture[at], colour.r, over);
-            picture[at + 1] = Mix(picture[at + 1], colour.g, over);
-            picture[at + 2] = Mix(picture[at + 2], colour.b, over);
-        }
-
-        private static byte Mix(byte under, byte over, float share) => (byte)Mathf.RoundToInt(under + ((over - under) * share));
 
         private static void Corner(MeshWriteData mesh, Vector2 at, Vector2 uv, Color tint) =>
             mesh.SetNextVertex(new Vertex { position = new Vector3(at.x, at.y, Vertex.nearZ), tint = tint, uv = uv });

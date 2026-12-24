@@ -2,6 +2,7 @@ using System;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Leagues;
+using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleMeta;
@@ -14,8 +15,9 @@ namespace CoveredLot.Core.Navigation
     /// The navigator's Daily Lot (Q182, drawn as Q199 picked): home's ticket opens the day's page (<see cref="ShowDaily"/>),
     /// whose plate plays the day's lot (<see cref="PlayDaily"/>), asking the server for it first when the phone does not have
     /// it; a try left or ended comes back to the page, and the page goes back home. The desk knows the tries and what came of
-    /// them (<see cref="DailyDesk"/>); the navigator pays the gold the desk says was earned. A try at the Daily Lot is no
-    /// attempt at a level: the attempts' log hears nothing of it.
+    /// them (<see cref="DailyDesk"/>); the navigator pays the gold the desk says was earned. A ground that the days solved have
+    /// just given is shown on a card before the page (<see cref="AppScreen.DailyPrize"/>). A try at the Daily Lot is no attempt
+    /// at a level: the attempts' log hears nothing of it.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -48,12 +50,51 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>On the home screen, shows the Daily Lot's page of today. Elsewhere, or before it is open to the player, it changes nothing.</summary>
+        /// <summary>
+        /// On the home screen, and on the shop's page of a ground that the days solved give, shows the Daily Lot's page of
+        /// today. Elsewhere, or before it is open to the player, it changes nothing.
+        /// </summary>
         public void ShowDaily()
         {
-            if (Screen is AppScreen.Home && OpenDaily.TryGet(out DailyDesk? desk))
+            if (!OpenDaily.TryGet(out DailyDesk? desk))
             {
-                ShowDailyPage(desk, desk.Today);
+                return;
+            }
+
+            switch (Screen)
+            {
+                case AppScreen.Home:
+                    ShowDailyPage(desk, desk.Today);
+                    break;
+                case AppScreen.GroundInShop look:
+                    if (_shop.TryGet(out ShopDesk? shop))
+                    {
+                        // The player leaves the shop from here, past its page.
+                        shop.Seen(look.Page);
+                    }
+
+                    ShowDailyPage(desk, desk.Today);
+                    break;
+            }
+        }
+
+        /// <summary>On the card of a ground the player has just earned, their lots have it from now on, and the day's page follows. Elsewhere it changes nothing.</summary>
+        public void UsePrize()
+        {
+            if (Screen is AppScreen.DailyPrize prize && _shop.TryGet(out ShopDesk? shop))
+            {
+                shop.Use(prize.Reward.Ground);
+                LeavePrize();
+            }
+        }
+
+        /// <summary>On that card, the player's lots stay as they are, and the day's page follows; the ground waits in the shop. Elsewhere it changes nothing.</summary>
+        public void LeavePrize()
+        {
+            if (Screen is AppScreen.DailyPrize prize && _shop.TryGet(out ShopDesk? shop) && _daily.TryGet(out DailyDesk? desk))
+            {
+                shop.PrizeShown();
+                ShowDailyPage(desk, prize.Day);
             }
         }
 
@@ -111,8 +152,15 @@ namespace CoveredLot.Core.Navigation
 
         private AppScreen.Daily DailyScreen(DailyDesk desk, UtcDay day, DailyNotice notice) => new(desk.PageOf(day), notice, LeagueNow);
 
+        /// <summary>Shows the day's page, past the card of a ground that the days solved have given and the player has not been shown.</summary>
         private void ShowDailyPage(DailyDesk desk, UtcDay day)
         {
+            if (OpenShop.TryGet(out ShopDesk? shop) && shop.Prize.TryGet(out DailyReward? prize))
+            {
+                Show(new AppScreen.DailyPrize(day, prize, shop.SkinInUse), EndedBy.Quit);
+                return;
+            }
+
             Show(DailyScreen(desk, day, DailyNotice.None), EndedBy.Quit);
             desk.PageShown(day);
         }

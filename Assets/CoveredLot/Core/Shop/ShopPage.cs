@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using PuzzleCore;
 using PuzzleMeta;
 
@@ -17,16 +19,37 @@ namespace CoveredLot.Core.Shop
         public SkinHold Hold { get; }
     }
 
-    /// <summary>The shop as the player finds it: their gold, what costs money, and the skins.</summary>
+    /// <summary>The Daily Lot's grounds as the shop shows them (Q103): the player's, and those that more days solved will give.</summary>
+    public sealed class ShopGrounds
+    {
+        internal ShopGrounds(int daysSolved, ReadOnlyArray<ShopSkin> all)
+        {
+            DaysSolved = daysSolved;
+            All = all;
+        }
+
+        /// <summary>How many days the player has solved.</summary>
+        public int DaysSolved { get; }
+
+        /// <summary>From the one for the fewest days to the one for the most.</summary>
+        public ReadOnlyArray<ShopSkin> All { get; }
+
+        /// <summary>How one of them stands with the player.</summary>
+        internal SkinHold HoldOf(LotSkin ground) => All.Single(one => one.Skin == ground).Hold;
+    }
+
+    /// <summary>The shop as the player finds it: their gold, what costs money, the skins, and the Daily Lot's grounds.</summary>
     public sealed class ShopPage
     {
-        internal ShopPage(Gold gold, MoneyGoods moneyGoods, StarterPackOffer starterPack, bool adsRemoved, ReadOnlyArray<ShopSkin> skins)
+        internal ShopPage(
+            Gold gold, MoneyGoods moneyGoods, StarterPackOffer starterPack, bool adsRemoved, ReadOnlyArray<ShopSkin> skins, Option<ShopGrounds> grounds)
         {
             Gold = gold;
             MoneyGoods = moneyGoods;
             StarterPack = starterPack;
             AdsRemoved = adsRemoved;
             Skins = skins;
+            Grounds = grounds;
         }
 
         public Gold Gold { get; }
@@ -41,10 +64,15 @@ namespace CoveredLot.Core.Shop
         /// <summary>The skins in the shop's order: the player's own and those that gold buys. The starter pack's is not among them until the pack is the player's.</summary>
         public ReadOnlyArray<ShopSkin> Skins { get; }
 
+        /// <summary>None while the Daily Lot is not open to the player.</summary>
+        public Option<ShopGrounds> Grounds { get; }
+
+        private IEnumerable<ShopSkin> Everything => Grounds.TryGet(out ShopGrounds? grounds) ? Skins.Concat(grounds.All) : Skins;
+
         /// <summary>How the skin stands with the player; None for one that is not in the shop.</summary>
         public Option<SkinHold> HoldOf(LotSkin skin)
         {
-            foreach (ShopSkin one in Skins)
+            foreach (ShopSkin one in Everything)
             {
                 if (one.Skin == skin)
                 {

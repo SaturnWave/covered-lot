@@ -44,7 +44,7 @@ namespace CoveredLot.Client.Shop
             Shapes.FillRect(painter, 2f, height, width - 4f, 15f, _ink.Shadow32);
             Shapes.FillRect(painter, 0f, height, width, Thickness, ground.Face);
             Shapes.FillRect(painter, 0f, height, width, LipWidth, ground.Lip);
-            Shapes.FillRect(painter, 0f, 0f, width, height, ground.Top);
+            Shapes.FillRect(painter, 0f, 0f, width, height, ground.Flat);
             Shapes.FillRect(painter, 0f, 0f, width, RimWidth, ground.Rim);
         }
     }

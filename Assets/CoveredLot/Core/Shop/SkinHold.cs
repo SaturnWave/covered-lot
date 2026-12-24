@@ -11,5 +11,8 @@ namespace CoveredLot.Core.Shop
 
         /// <summary>The player's lots have it.</summary>
         InUse,
+
+        /// <summary>The Daily Lot gives it for days solved, more than the player has yet (Q103).</summary>
+        ForDays,
     }
 }

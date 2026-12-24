@@ -76,7 +76,7 @@ namespace CoveredLot.Client.Paper
             }
             else
             {
-                _lot.DrawEmpty(context.painter2D, lot, cells);
+                _lot.DrawEmpty(context, lot, cells);
             }
 
             DrawTarp(context, lot, cells);

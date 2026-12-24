@@ -7,6 +7,7 @@ using CoveredLot.Core.Online;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
 using PuzzleCore;
+using SharedClient;
 
 namespace CoveredLot.Core.Navigation
 {
@@ -392,6 +393,50 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>Whether the player can still get it, which takes gold.</summary>
             public bool IsForSale => Page.HoldOf(Skin) == Option.Some(SkinHold.ForGold);
+        }
+
+        /// <summary>One of the Daily Lot's grounds, looked at in the shop (Q103): the days solved that give it, and how many of them the player has.</summary>
+        public sealed class GroundInShop : AppScreen
+        {
+            private readonly ShopGrounds _grounds;
+
+            internal GroundInShop(ShopPage page, ShopGrounds grounds, DailyReward reward)
+            {
+                Page = page;
+                Reward = reward;
+                _grounds = grounds;
+            }
+
+            /// <summary>The shop it is looked at in, which the way back leads to.</summary>
+            public ShopPage Page { get; }
+
+            /// <summary>What gives the ground.</summary>
+            public DailyReward Reward { get; }
+
+            /// <summary>How many days the player has solved.</summary>
+            public int DaysSolved => _grounds.DaysSolved;
+
+            /// <summary>Whether it is the player's.</summary>
+            public SkinHold Hold => _grounds.HoldOf(Reward.Ground);
+        }
+
+        /// <summary>The card of a ground the Daily Lot has just given the player (Q103), before the day's page.</summary>
+        public sealed class DailyPrize : AppScreen
+        {
+            internal DailyPrize(UtcDay day, DailyReward reward, LotSkin inUse)
+            {
+                Day = day;
+                Reward = reward;
+                InUse = inUse;
+            }
+
+            /// <summary>The day whose page follows.</summary>
+            public UtcDay Day { get; }
+
+            public DailyReward Reward { get; }
+
+            /// <summary>The skin the player's lots have, and keep unless the player says otherwise.</summary>
+            public LotSkin InUse { get; }
         }
     }
 }

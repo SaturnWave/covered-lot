@@ -27,7 +27,7 @@ namespace CoveredLot.Client.Drawing
         /// The most vertices a mesh may have: MeshGenerationContext.Allocate throws for more than
         /// UIRenderDevice.maxVerticesPerPage, 0xFFFF on Unity 6000.3.
         /// </summary>
-        private const int MostVertices = ushort.MaxValue;
+        internal const int MostVertices = ushort.MaxValue;
 
         /// <summary>Corners nearer each other than this are one: a nose cut by 0 repeats its corners.</summary>
         private const float SameCorner = 1e-4f;
@@ -155,6 +155,62 @@ namespace CoveredLot.Client.Drawing
         }
 
         /// <summary>
+        /// Builds the fill of a ribbon, moved by the offset, in the colour. Its outline runs along one of its sides and back
+        /// along the other with as many corners, so each corner lies across from the one as far from the outline's end as it
+        /// is from its start: the triangles are known, where a polygon of hundreds of corners takes long to cut into ears.
+        /// The sides are smoothed, the two ends are not. A place where the ribbon folds over itself is left to the triangles
+        /// before and after it. False as for a polygon (<see cref="Build"/>).
+        /// </summary>
+        public bool BuildRibbon(Vector2[] outline, Vector2 offset, Color colour)
+        {
+            _vertices.Clear();
+            _indices.Clear();
+            if (!ArcVertices.OnThisUnity.TryGet(out _arcs))
+            {
+                return false;
+            }
+
+            TakeTint(colour);
+            _corners.Clear();
+            foreach (Vector2 corner in outline)
+            {
+                _corners.Add(corner + offset);
+            }
+
+            if (TwiceAreaOfCorners() < 0f)
+            {
+                _corners.Reverse();
+            }
+
+            ClearCornerVertices();
+            FindInnerCorners();
+            int last = _corners.Count - 1;
+            for (int corner = 0; corner + 1 < last - corner - 1; corner++)
+            {
+                AddAlongTheSide(corner, corner + 1, last - corner - 1);
+                AddAlongTheSide(last - corner - 1, last - corner, corner);
+            }
+
+            if (_vertices.Count > MostVertices)
+            {
+                _vertices.Clear();
+                _indices.Clear();
+                return false;
+            }
+
+            return true;
+        }
+
+        /// <summary>Adds a ribbon's triangle from a part of its side to a corner across, unless the ribbon folds there.</summary>
+        private void AddAlongTheSide(int from, int to, int across)
+        {
+            if (TwiceArea(_corners[from], _corners[to], _corners[across]) > NoArea)
+            {
+                AddSmoothedTo(from, to, across);
+            }
+        }
+
+        /// <summary>
         /// Takes the caller's colour as Painter2D's fills set it, a byte a channel (<see cref="PainterByte"/>), byte by byte:
         /// the Client constructs no colour, and its rules refuse Color32's constructor.
         /// </summary>
@@ -197,12 +253,7 @@ namespace CoveredLot.Client.Drawing
                 }
             }
 
-            float twiceArea = 0f;
-            for (int index = 0; index < _corners.Count; index++)
-            {
-                twiceArea += Cross(_corners[index], _corners[(index + 1) % _corners.Count]);
-            }
-
+            float twiceArea = TwiceAreaOfCorners();
             if (_corners.Count < 3 || !(Mathf.Abs(twiceArea) > NoArea))
             {
                 return false;
@@ -214,6 +265,18 @@ namespace CoveredLot.Client.Drawing
             }
 
             return true;
+        }
+
+        /// <summary>Twice the area the corners enclose, positive when they run clockwise on the screen.</summary>
+        private float TwiceAreaOfCorners()
+        {
+            float twiceArea = 0f;
+            for (int index = 0; index < _corners.Count; index++)
+            {
+                twiceArea += Cross(_corners[index], _corners[(index + 1) % _corners.Count]);
+            }
+
+            return twiceArea;
         }
 
         /// <summary>Whether a corner adds nothing to the outline: it repeats the next corner, or lies on the line through its neighbours.</summary>

@@ -1,5 +1,6 @@
 using System.Linq;
 using CoveredLot.Core.Shop;
+using PuzzleCore;
 using PuzzleCore.Json;
 using Xunit;
 
@@ -8,7 +9,8 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// What the phone keeps of the shop (ShopBookJson), format 1: a book of each kind is written and read back to the same
     /// text, the text's members are the ones the class names, and a text with anything else in it is no book, at the path of
-    /// its fault. A book never has a skin in use that is not the player's.
+    /// its fault. A book never has a skin in use that is not the player's, nor a prize that is none of their grounds. A book
+    /// from before there were grounds reads as one without any.
     /// </summary>
     public sealed class ShopBookJsonTests
     {
@@ -27,6 +29,9 @@ namespace CoveredLot.Core.Tests
         [InlineData("\"skins\":[],\"skinInUse\":\"slate\",\"starterPack\":\"bought\",\"adsRemoved\":false}")]
         [InlineData("\"skins\":[\"brick\",\"asphalt\"],\"skinInUse\":\"asphalt\",\"starterPack\":\"not-seen\",\"adsRemoved\":false}")]
         [InlineData("\"skins\":[\"sandstone\",\"brick\",\"asphalt\"],\"skinInUse\":\"concrete\",\"starterPack\":\"bought\",\"adsRemoved\":true}")]
+        [InlineData("\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"grounds\":[\"cobble\"],\"prize\":\"cobble\"}")]
+        [InlineData("\"skins\":[\"brick\"],\"skinInUse\":\"timber\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"grounds\":[\"cobble\",\"timber\"]}")]
+        [InlineData("\"skins\":[],\"skinInUse\":\"marble\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"grounds\":[\"cobble\",\"timber\",\"marble\",\"brass\"],\"prize\":\"brass\"}")]
         public void A_kept_book_reads_back_to_the_same_text(string members)
         {
             ShopBook book = Assert.IsType<FileLoadResult<ShopBook>.Loaded>(ShopBookJson.Read(Head + members)).Value;
@@ -47,6 +52,20 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((LotSkin.Slate, StarterPackMark.Bought, true), (book.InUse, book.StarterPack, book.AdsRemoved));
             Assert.Equal(new[] { LotSkin.Brick }, book.Bought);
             Assert.Equal(new[] { true, true, false, false, true }, new[] { LotSkin.Concrete, LotSkin.Slate, LotSkin.Asphalt, LotSkin.Sandstone, LotSkin.Brick }.Select(book.Has));
+            Assert.Empty(book.Earned);
+            Assert.False(book.Prize.HasValue);
+        }
+
+        [Fact]
+        public void A_read_book_holds_the_Daily_Lot_s_grounds_and_the_prize_its_text_says()
+        {
+            const string Text = Head + "\"skins\":[],\"skinInUse\":\"cobble\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"grounds\":[\"cobble\",\"timber\"],\"prize\":\"timber\"}";
+
+            ShopBook book = Assert.IsType<FileLoadResult<ShopBook>.Loaded>(ShopBookJson.Read(Text)).Value;
+
+            Assert.Equal(new[] { LotSkin.Cobble, LotSkin.Timber }, book.Earned);
+            Assert.Equal((Option.Some(LotSkin.Timber), LotSkin.Cobble), (book.Prize, book.InUse));
+            Assert.Equal(new[] { true, true, false, false }, new[] { LotSkin.Cobble, LotSkin.Timber, LotSkin.Marble, LotSkin.Brass }.Select(book.Has));
         }
 
         [Theory]
@@ -67,6 +86,14 @@ namespace CoveredLot.Core.Tests
         [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":\"yes\"}", "$.adsRemoved")]
         [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\"}", "$.adsRemoved")]
         [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"gold\":2100}", "$.gold")]
+        [InlineData(Head + "\"skins\":[\"cobble\"],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true}", "$.skins")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"cobble\",\"starterPack\":\"seen\",\"adsRemoved\":true}", "$.skinInUse")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"grounds\":\"cobble\"}", "$.grounds")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"grounds\":[\"brick\"]}", "$.grounds")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"grounds\":[\"cobble\",\"cobble\"]}", "$.grounds")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"prize\":\"cobble\"}", "$.prize")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"grounds\":[\"cobble\"],\"prize\":\"timber\"}", "$.prize")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"grounds\":[\"cobble\"],\"prize\":\"gravel\"}", "$.prize")]
         public void A_text_with_a_fault_is_no_book_and_names_its_place(string text, string path)
         {
             FileLoadResult<ShopBook>.Invalid invalid = Assert.IsType<FileLoadResult<ShopBook>.Invalid>(ShopBookJson.Read(text));

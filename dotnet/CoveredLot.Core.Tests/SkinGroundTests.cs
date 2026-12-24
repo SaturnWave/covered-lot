@@ -14,7 +14,8 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// A skin changes how the lot looks and never how it reads (docs/grilling/p14/design.md, "Skins"): on every skin's ground,
     /// as the style sheet has it, the six piece colours, the tarps and the pillars stand out at least as much as on concrete,
-    /// the ground the game's colours were picked on. The contrast is WCAG's.
+    /// the ground the game's colours were picked on. That holds on every tone of a pattern a piece can stand on (Q222) as
+    /// well; its thin lines, veins and edges may be lighter. The contrast is WCAG's.
     /// </summary>
     public sealed class SkinGroundTests
     {
@@ -29,11 +30,23 @@ namespace CoveredLot.Core.Tests
         /// <summary>The rule of the screens' root, which holds the game's colours.</summary>
         private static readonly Regex Root = new(@"^\.cl-screen \{(.*?)^\}", RegexOptions.CultureInvariant | RegexOptions.Multiline | RegexOptions.Singleline);
 
-        private static readonly Regex Colour = new(@"--cl-([a-z-]+): #([0-9a-f]{6});", RegexOptions.CultureInvariant);
+        private static readonly Regex Colour = new(@"--cl-([a-z0-9-]+): #([0-9a-f]{6});", RegexOptions.CultureInvariant);
 
         private static readonly IReadOnlyDictionary<string, string> Colours = ColoursOfTheSheet();
 
         public static TheoryData<LotSkin> Skins { get; } = new(Enum.GetValues<LotSkin>());
+
+        /// <summary>
+        /// The patterned grounds, how many tones each is drawn with, and how many of them, the first ones, lie under whole
+        /// cells: the stones, the boards, the clouds, the slabs.
+        /// </summary>
+        public static TheoryData<LotSkin, int, int> Patterned { get; } = new()
+        {
+            { LotSkin.Cobble, 7, 5 },
+            { LotSkin.Timber, 11, 5 },
+            { LotSkin.Marble, 6, 4 },
+            { LotSkin.Brass, 7, 1 },
+        };
 
         [Theory]
         [MemberData(nameof(Skins))]
@@ -51,6 +64,20 @@ namespace CoveredLot.Core.Tests
                 standing + " stands out less on " + skin + " than on concrete."));
         }
 
+        [Theory]
+        [MemberData(nameof(Patterned))]
+        public void What_stands_on_a_pattern_stands_out_as_much_as_on_concrete(LotSkin skin, int tones, int underCells)
+        {
+            string ground = GroundOf(skin);
+            Assert.All(TonesOf(ground, tones), tone => Assert.Contains(tone, Colours));
+            Assert.DoesNotContain(TonesOf(ground, tones + 1)[tones], Colours);
+
+            Assert.All(TonesOf(ground, underCells).Append(ground + "-flat"), tone =>
+                Assert.All(OnTheGround, standing => Assert.True(
+                    Contrast(standing, tone) >= Contrast(standing, GroundOf(LotSkin.Concrete) + "-top"),
+                    standing + " stands out less on " + tone + " than on concrete.")));
+        }
+
         [Fact]
         public void No_two_skins_have_the_same_ground()
         {
@@ -58,6 +85,10 @@ namespace CoveredLot.Core.Tests
         }
 
         private static string GroundOf(LotSkin skin) => skin.ToString().ToLowerInvariant();
+
+        /// <summary>The names the sheet gives a pattern's first tones: "cobble-tone-1".</summary>
+        private static string[] TonesOf(string ground, int count) =>
+            Enumerable.Range(1, count).Select(tone => ground + "-tone-" + tone.ToString(CultureInfo.InvariantCulture)).ToArray();
 
         private static double Contrast(string one, string other)
         {

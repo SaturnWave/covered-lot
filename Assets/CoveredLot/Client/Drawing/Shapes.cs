@@ -712,7 +712,7 @@ namespace CoveredLot.Client.Drawing
         }
 
         /// <summary>The outline of an open polyline stroked this half-width: its ends cut square across it, its corners mitred.</summary>
-        private static Vector2[] StrokeOutline(Vector2[] run, float half)
+        internal static Vector2[] StrokeOutline(Vector2[] run, float half)
         {
             int last = run.Length - 1;
             var outline = new Vector2[run.Length * 2];

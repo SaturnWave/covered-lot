@@ -35,7 +35,7 @@ namespace CoveredLot.Core.Tests.Support
             _ => throw new XunitException("Not what stands for Remove Ads."),
         };
 
-        /// <summary>"SANDSTONE 2,100 GOLD WORTH $6.97", "CONCRETE IN USE", "SLATE [USE]".</summary>
+        /// <summary>"SANDSTONE 2,100 GOLD WORTH $6.97", "CONCRETE IN USE", "SLATE [USE]", "TIMBER AT 30 DAYS".</summary>
         public static string Of(ShopSkinPicture skin) => skin.Name + " " + Of(skin.Terms);
 
         public static string Of(SkinTermsPicture terms) => terms switch
@@ -43,6 +43,7 @@ namespace CoveredLot.Core.Tests.Support
             SkinTermsPicture.ForGold gold => gold.Price + (gold.Worth.TryGet(out string? worth) ? " " + worth : string.Empty),
             SkinTermsPicture.Theirs theirs => "[" + theirs.Use + "]",
             SkinTermsPicture.InUse inUse => inUse.Words,
+            SkinTermsPicture.ForDays days => days.Words,
             _ => throw new XunitException("Not a skin's terms."),
         };
 

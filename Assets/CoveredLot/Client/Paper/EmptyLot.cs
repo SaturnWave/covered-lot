@@ -51,7 +51,7 @@ namespace CoveredLot.Client.Paper
             }
 
             LotPlace place = LotPlace.OnPaper(Vector2.zero, cell);
-            _lot.DrawEmpty(context.painter2D, place, _cells);
+            _lot.DrawEmpty(context, place, _cells);
             foreach ((int row, int column) in _pillars)
             {
                 _lot.DrawPillar(context, place, row, column);

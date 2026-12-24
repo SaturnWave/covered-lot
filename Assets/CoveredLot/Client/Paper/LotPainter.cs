@@ -1,5 +1,6 @@
 using System;
 using CoveredLot.Client.Drawing;
+using CoveredLot.Client.Grounds;
 using CoveredLot.Core.Pictures;
 using PuzzleCore;
 using PuzzleCore.Jam;
@@ -87,16 +88,16 @@ namespace CoveredLot.Client.Paper
         /// <summary>A whole lot: its slab, its pillar and its pieces.</summary>
         public void Draw(MeshGenerationContext context, LotPlace place, PicturedLot lot, GroundInk ground, LotGround on)
         {
-            DrawSlab(context.painter2D, place, lot.Cells, ground, on);
+            DrawSlab(context, place, lot.Cells, ground, on);
             DrawLines(context.painter2D, place, lot.Cells, ground);
             DrawWhatStandsOn(context, place, lot);
         }
 
         /// <summary>The slab with its shadow, its thickness and its lines, on the ground every lot of the game has.</summary>
-        public void DrawEmpty(Painter2D painter, LotPlace place, LotCells cells)
+        public void DrawEmpty(MeshGenerationContext context, LotPlace place, LotCells cells)
         {
-            DrawSlab(painter, place, cells, _ink.Ground, LotGround.Paper);
-            DrawLines(painter, place, cells, _ink.Ground);
+            DrawSlab(context, place, cells, _ink.Ground, LotGround.Paper);
+            DrawLines(context.painter2D, place, cells, _ink.Ground);
         }
 
         /// <summary>The pillar and the pieces, without the ground they stand on.</summary>
@@ -214,8 +215,9 @@ namespace CoveredLot.Client.Paper
             Bevel.Draw(context, _piece, _piece.Length, middle, BevelInk.Of(_ink, GroundFade.None), Mathf.Max(0.9f, 0.032f * cell));
 
         /// <summary>The slab, its shadow and its thickness.</summary>
-        private void DrawSlab(Painter2D painter, LotPlace place, LotCells cells, GroundInk ground, LotGround on)
+        private void DrawSlab(MeshGenerationContext context, LotPlace place, LotCells cells, GroundInk ground, LotGround on)
         {
+            Painter2D painter = context.painter2D;
             Vector2 size = place.SizeFor(cells);
             float thickness = place.Thickness;
             float x = place.Corner.x;
@@ -237,6 +239,7 @@ namespace CoveredLot.Client.Paper
             Shapes.FillRect(painter, x, y + 4f, size.x, size.y + thickness - 4f, ground.Face);
             Shapes.FillRect(painter, x, y + size.y, size.x, 1.5f, ground.Lip);
             Shapes.FillRect(painter, x, y, size.x, size.y, ground.Top);
+            PatternPainter.Draw(context, ground, PatternPlace.OnASlab(place.Cell, cells, place.Rim), place.Grid);
             Shapes.FillRect(painter, x, y, size.x, 2f, ground.Rim);
         }
 

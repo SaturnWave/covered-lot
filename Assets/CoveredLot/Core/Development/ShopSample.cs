@@ -53,5 +53,26 @@ namespace CoveredLot.Core.Development
 
         /// <summary>The skin just got: the player's lots have it.</summary>
         SkinGot,
+
+        /// <summary>A ground of the Daily Lot looked at, TIMBER, of whose 30 days the player has 23.</summary>
+        Ground,
+
+        /// <summary>The same for MARBLE, which takes 100.</summary>
+        GroundOfAHundred,
+
+        /// <summary>The same for BRASS, which takes a year.</summary>
+        GroundOfAYear,
+
+        /// <summary>COBBLE looked at, which the player has earned.</summary>
+        GroundEarned,
+
+        /// <summary>The same for TIMBER, whose stub has the most holes beside its stamp.</summary>
+        GroundOfAMonthEarned,
+
+        /// <summary>The same for BRASS, whose stub has the stamp alone.</summary>
+        GroundOfAYearEarned,
+
+        /// <summary>COBBLE looked at and put in use.</summary>
+        GroundInUse,
     }
 }

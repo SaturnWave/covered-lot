@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using CoveredLot.Core.Daily;
 using PuzzleCore;
 using PuzzleMeta;
 
@@ -13,6 +14,7 @@ namespace CoveredLot.Core.Shop
     /// <item><description>The store is asked for its prices when the shop is opened, and again only while it has not answered.</description></item>
     /// <item><description>One thing at a time is asked of the store's own window (<see cref="IsAtTheStore"/>).</description></item>
     /// <item><description>With money purchases off the store is asked nothing at all.</description></item>
+    /// <item><description>The Daily Lot's grounds stand in the shop beside the skins, but are never sold: days solved bring them.</description></item>
     /// </list>
     /// </summary>
     public sealed class ShopDesk
@@ -48,6 +50,9 @@ namespace CoveredLot.Core.Shop
         /// <summary>The skin the player's lots have.</summary>
         public LotSkin SkinInUse => _book.InUse;
 
+        /// <summary>What the Daily Lot has just given the player and they have not been shown yet; None while there is nothing.</summary>
+        public Option<DailyReward> Prize => _book.Prize.TryGet(out LotSkin ground) ? DailyReward.Of(ground) : Option.None<DailyReward>();
+
         /// <summary>Whether the player is in the store's own window, or the desk waits for it to say what they have bought.</summary>
         public bool IsAtTheStore { get; private set; }
 
@@ -58,9 +63,11 @@ namespace CoveredLot.Core.Shop
         /// <summary>The shop as the player finds it.</summary>
         /// <param name="gold">The player's gold.</param>
         /// <param name="isStarterPackOpen">Whether the player has won the level that opens the starter pack.</param>
-        public ShopPage PageOf(Gold gold, bool isStarterPackOpen) => new(
+        /// <param name="daysSolved">How many days the player has solved; None while the Daily Lot is not open to them.</param>
+        public ShopPage PageOf(Gold gold, bool isStarterPackOpen, Option<int> daysSolved) => new(
             gold, MoneyGoodsNow(), OfferTo(isStarterPackOpen), _book.AdsRemoved,
-            ReadOnlyArray.CopyOf(ShopOrder.Where(IsInTheShop).Select(skin => new ShopSkin(skin, HoldOf(skin))).ToList()));
+            ReadOnlyArray.CopyOf(ShopOrder.Where(IsInTheShop).Select(InTheShop).ToList()),
+            daysSolved.TryGet(out int days) ? Option.Some(GroundsOf(days)) : Option.None<ShopGrounds>());
 
         /// <summary>The player opens the shop, or asks again: the store is asked for its prices unless it has given them.</summary>
         public void AskForPrices()
@@ -100,12 +107,43 @@ namespace CoveredLot.Core.Shop
             }
         }
 
-        /// <summary>The player's lots have the skin from now on, if it is theirs.</summary>
+        /// <summary>The player's lots have the skin from now on, if it is theirs. A prize they put in use needs no showing any more.</summary>
         public void Use(LotSkin skin)
         {
             if (_book.Has(skin) && _book.InUse != skin)
             {
-                Keep(_book.WithInUse(skin));
+                Option<LotSkin> prize = _book.Prize == Option.Some(skin) ? Option.None<LotSkin>() : _book.Prize;
+                Keep(_book.WithInUse(skin).WithPrize(prize));
+            }
+        }
+
+        /// <summary>
+        /// The player has just solved a day, and has solved this many in all. The ground that this very total gives is theirs
+        /// for good, and is shown to them the next time they come by the Daily Lot's page.
+        /// </summary>
+        public void DaySolved(int daysSolved)
+        {
+            ShopBook book = WithGroundsOf(daysSolved);
+            if (DailyReward.At(daysSolved).TryGet(out DailyReward? reward) && !_book.Has(reward.Ground))
+            {
+                book = book.WithPrize(Option.Some(reward.Ground));
+            }
+
+            KeepIfNew(book);
+        }
+
+        /// <summary>
+        /// The grounds of every total up to this one are the player's, and nothing is said of it: they may have solved those
+        /// days before there were any grounds.
+        /// </summary>
+        public void KeepGrounds(int daysSolved) => KeepIfNew(WithGroundsOf(daysSolved));
+
+        /// <summary>The player has been shown the prize.</summary>
+        public void PrizeShown()
+        {
+            if (_book.Prize.HasValue)
+            {
+                Keep(_book.WithPrize(Option.None<LotSkin>()));
             }
         }
 
@@ -168,9 +206,30 @@ namespace CoveredLot.Core.Shop
 
         private bool IsInTheShop(LotSkin skin) => _book.Has(skin) || ShopGold.IsForGold(skin);
 
+        private ShopGrounds GroundsOf(int daysSolved) =>
+            new(daysSolved, ReadOnlyArray.CopyOf(DailyReward.All.Select(reward => InTheShop(reward.Ground)).ToList()));
+
+        private ShopSkin InTheShop(LotSkin skin) => new(skin, HoldOf(skin));
+
+        /// <summary>The book with every ground that so many days solved give.</summary>
+        private ShopBook WithGroundsOf(int daysSolved)
+        {
+            ShopBook book = _book;
+            foreach (DailyReward reward in DailyReward.All)
+            {
+                if (reward.DaysSolved <= daysSolved && !book.Has(reward.Ground))
+                {
+                    book = book.WithGround(reward.Ground);
+                }
+            }
+
+            return book;
+        }
+
         private SkinHold HoldOf(LotSkin skin) =>
             _book.InUse == skin ? SkinHold.InUse
             : _book.Has(skin) ? SkinHold.Theirs
+            : DailyReward.Of(skin).HasValue ? SkinHold.ForDays
             : SkinHold.ForGold;
 
         /// <summary>Whether the product that lasts is on this phone already.</summary>
@@ -202,6 +261,14 @@ namespace CoveredLot.Core.Shop
             if (gold.Value > 0)
             {
                 GoldBought(gold);
+            }
+        }
+
+        private void KeepIfNew(ShopBook book)
+        {
+            if (!ReferenceEquals(book, _book))
+            {
+                Keep(book);
             }
         }
 

@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Shop;
 using PuzzleCore;
 using PuzzleMeta;
@@ -51,6 +52,23 @@ namespace CoveredLot.Core
         public const string SkinSandstone = "SANDSTONE";
 
         public const string SkinBrick = "BRICK";
+
+        public const string SkinCobble = "COBBLE";
+
+        public const string SkinTimber = "TIMBER";
+
+        public const string SkinMarble = "MARBLE";
+
+        public const string SkinBrass = "BRASS";
+
+        /// <summary>The stamp on the stub of a ground of the player's, over the days it took (Q103, docs/design-q198/STATES-Q228.md, 2.4).</summary>
+        public const string GroundEarned = "EARNED";
+
+        /// <summary>The plate that puts a ground in use, on its page and on the card that gives it.</summary>
+        public const string UseGround = "USE IT";
+
+        /// <summary>On that card: the ground stays the player's whatever becomes of their days.</summary>
+        public const string GroundIsTheirs = "It is yours for good.";
 
         /// <summary>On the tarp over the goods while the player cannot buy for money: three lines, or two where the first two stand side by side.</summary>
         public const string MoneyOffTop = "MONEY";
@@ -109,7 +127,7 @@ namespace CoveredLot.Core
         internal static string GoldBeside(Gold have, Gold price)
         {
             int left = have.Value - price.Value;
-            string rest = left < 0 ? InThousands(-left) + " more to go."
+            string rest = left < 0 ? MoreToGo(-left)
                 : left > 0 ? "You keep " + InThousands(left) + "."
                 : "Just enough.";
             return YouHave(have) + " " + rest;
@@ -118,6 +136,23 @@ namespace CoveredLot.Core
         /// <summary>"You have 350."</summary>
         internal static string YouHave(Gold gold) => "You have " + GoldFigure(gold) + ".";
 
+        /// <summary>When the Daily Lot gives a ground, under its name in the shop: "AT 30 DAYS".</summary>
+        internal static string GroundAt(DailyReward reward) => "AT " + Number(reward.DaysSolved) + " " + DailyDaysSolvedTop;
+
+        /// <summary>The same on the ground's own page: "AT 30 DAYS SOLVED".</summary>
+        internal static string GroundAtSolved(DailyReward reward) => GroundAt(reward) + " " + DailyDaysSolvedBottom;
+
+        /// <summary>The days the player has beside those a ground takes: "You have 23.", and how many are left: "7 more to go."</summary>
+        internal static string DaysYouHave(int days) => "You have " + InThousands(days) + ".";
+
+        internal static string MoreToGo(int left) => InThousands(left) + " more to go.";
+
+        /// <summary>The gold that comes with a ground: "+300 GOLD".</summary>
+        internal static string GoldGiven(Gold gold) => "+" + GoldPriceTag(gold);
+
+        /// <summary>The plate that leaves the lots as they are: "KEEP CONCRETE".</summary>
+        internal static string KeepSkin(LotSkin inUse) => "KEEP " + NameOf(inUse);
+
         internal static string NameOf(LotSkin skin) => skin switch
         {
             LotSkin.Concrete => SkinConcrete,
@@ -125,6 +160,10 @@ namespace CoveredLot.Core
             LotSkin.Asphalt => SkinAsphalt,
             LotSkin.Sandstone => SkinSandstone,
             LotSkin.Brick => SkinBrick,
+            LotSkin.Cobble => SkinCobble,
+            LotSkin.Timber => SkinTimber,
+            LotSkin.Marble => SkinMarble,
+            LotSkin.Brass => SkinBrass,
             _ => throw new ArgumentOutOfRangeException(nameof(skin), skin, "The skin has no name."),
         };
 

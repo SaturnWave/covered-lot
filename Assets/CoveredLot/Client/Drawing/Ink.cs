@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Shop;
 using UnityEngine;
@@ -25,8 +26,13 @@ namespace CoveredLot.Client.Drawing
             Property("red-side"), Property("blue-side"), Property("yellow-side"), Property("green-side"), Property("pink-side"), Property("orange-side"),
         };
 
-        /// <summary>What the sheet calls each skin's colours, in the order of <see cref="IndexOf(LotSkin)"/>.</summary>
-        private static readonly string[] SkinNames = { "concrete", "slate", "asphalt", "sandstone", "brick" };
+        /// <summary>What the sheet calls each skin's colours, and how many tones its ground's pattern has, in the order of <see cref="IndexOf(LotSkin)"/>.</summary>
+        private static readonly (LotSkin Skin, string Name, int Tones)[] Skins =
+        {
+            (LotSkin.Concrete, "concrete", 0), (LotSkin.Slate, "slate", 0), (LotSkin.Asphalt, "asphalt", 0),
+            (LotSkin.Sandstone, "sandstone", 0), (LotSkin.Brick, "brick", 0),
+            (LotSkin.Cobble, "cobble", 7), (LotSkin.Timber, "timber", 11), (LotSkin.Marble, "marble", 6), (LotSkin.Brass, "brass", 7),
+        };
 
         /// <summary>The facets that a tarp folded back over itself falls in, from its head to its foot.</summary>
         private static readonly CustomStyleProperty<Color>[] TarpFacets =
@@ -37,7 +43,7 @@ namespace CoveredLot.Client.Drawing
         private readonly Color[] _tops = new Color[6];
         private readonly Color[] _sides = new Color[6];
         private readonly Color[] _tarpFacets = new Color[4];
-        private readonly GroundInk[] _grounds = { GroundInk.Unread, GroundInk.Unread, GroundInk.Unread, GroundInk.Unread, GroundInk.Unread };
+        private readonly GroundInk[] _grounds = Skins.Select(_ => GroundInk.Unread).ToArray();
 
         /// <summary>Whether the colours are read from the sheet; until then every colour is clear.</summary>
         public bool IsResolved { get; private set; }
@@ -284,10 +290,10 @@ namespace CoveredLot.Client.Drawing
             TarpFold = Get(style, "tarp-fold", missing);
             TarpStitch = Get(style, "tarp-stitch", missing);
             Tape = Get(style, "tape", missing);
-            for (int index = 0; index < SkinNames.Length; index++)
+            for (int index = 0; index < Skins.Length; index++)
             {
-                string skin = SkinNames[index];
-                _grounds[index] = GroundInk.Read(name => Get(style, skin + "-" + name, missing));
+                (LotSkin skin, string its, int tones) = Skins[index];
+                _grounds[index] = GroundInk.Read(skin, tones, name => Get(style, its + "-" + name, missing));
             }
 
             PillarTop = Get(style, "pillar-top", missing);
@@ -399,6 +405,10 @@ namespace CoveredLot.Client.Drawing
             LotSkin.Asphalt => 2,
             LotSkin.Sandstone => 3,
             LotSkin.Brick => 4,
+            LotSkin.Cobble => 5,
+            LotSkin.Timber => 6,
+            LotSkin.Marble => 7,
+            LotSkin.Brass => 8,
             _ => throw new ArgumentOutOfRangeException(nameof(skin), "The ink has no ground for this skin."),
         };
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Shop;
@@ -196,12 +197,13 @@ namespace CoveredLot.Core.Pictures
         {
         }
 
-        internal static SkinTermsPicture Of(SkinHold hold, MoneyGoods goods) => hold switch
+        internal static SkinTermsPicture Of(ShopSkin skin, MoneyGoods goods) => skin.Hold switch
         {
             SkinHold.ForGold => new ForGold(goods),
             SkinHold.Theirs => new Theirs(),
             SkinHold.InUse => new InUse(),
-            _ => throw new ArgumentOutOfRangeException(nameof(hold), hold, "The shop has no words for this."),
+            SkinHold.ForDays when DailyReward.Of(skin.Skin).TryGet(out DailyReward? reward) => new ForDays(reward),
+            _ => throw new ArgumentOutOfRangeException(nameof(skin), skin.Hold, "The shop has no words for this."),
         };
 
         public sealed class ForGold : SkinTermsPicture
@@ -236,6 +238,15 @@ namespace CoveredLot.Core.Pictures
 
             public string Words { get; } = Copy.SkinInUse;
         }
+
+        /// <summary>A ground that the Daily Lot gives for more days solved than the player has.</summary>
+        public sealed class ForDays : SkinTermsPicture
+        {
+            internal ForDays(DailyReward reward) => Words = Copy.GroundAt(reward);
+
+            /// <summary>"AT 30 DAYS"</summary>
+            public string Words { get; }
+        }
     }
 
     /// <summary>A skin among the others: a small lot on its ground, its name and its terms.</summary>
@@ -245,7 +256,7 @@ namespace CoveredLot.Core.Pictures
         {
             Skin = skin.Skin;
             Name = Copy.NameOf(skin.Skin);
-            Terms = SkinTermsPicture.Of(skin.Hold, goods);
+            Terms = SkinTermsPicture.Of(skin, goods);
         }
 
         public LotSkin Skin { get; }
@@ -257,7 +268,7 @@ namespace CoveredLot.Core.Pictures
 
     /// <summary>
     /// The shop's page (Q107 to Q110), as the design the user picked draws it (docs/design-q198/pick/shop.html): the player's
-    /// gold in the bar, what costs money, and the skins.
+    /// gold in the bar, what costs money, the skins, and under them the grounds that the Daily Lot gives.
     /// </summary>
     public sealed class ShopPicture
     {
@@ -265,13 +276,8 @@ namespace CoveredLot.Core.Pictures
         {
             Gold = Copy.GoldFigure(screen.Page.Gold);
             Goods = ShopGoodsPicture.Of(screen.Page);
-            var skins = new List<ShopSkinPicture>();
-            foreach (ShopSkin skin in screen.Page.Skins)
-            {
-                skins.Add(new ShopSkinPicture(skin, screen.Page.MoneyGoods));
-            }
-
-            Skins = ReadOnlyArray.CopyOf(skins);
+            Skins = PicturesOf(screen.Page.Skins, screen.Page.MoneyGoods);
+            Grounds = PicturesOf(screen.Page.Grounds.TryGet(out ShopGrounds? grounds) ? grounds.All : ReadOnlyArray.Empty<ShopSkin>(), screen.Page.MoneyGoods);
             WaitsForTheStore = screen.Notice == ShopNotice.AtTheStore;
             Slip = SlipPicture.Of(screen.Notice);
         }
@@ -287,6 +293,9 @@ namespace CoveredLot.Core.Pictures
 
         public string SkinsRule { get; } = Copy.SkinsRule;
 
+        /// <summary>The Daily Lot's grounds, on a shelf under everything else. Empty, and no shelf there, while the Daily Lot is not open to the player.</summary>
+        public ReadOnlyArray<ShopSkinPicture> Grounds { get; }
+
         /// <summary>Whether the page takes no press but the way back: the player is in the store's window, or the store is asked what they have bought.</summary>
         public bool WaitsForTheStore { get; }
 
@@ -294,5 +303,8 @@ namespace CoveredLot.Core.Pictures
         public Option<SlipPicture> Slip { get; }
 
         public static ShopPicture Of(AppScreen.Shop screen) => new(screen);
+
+        private static ReadOnlyArray<ShopSkinPicture> PicturesOf(ReadOnlyArray<ShopSkin> skins, MoneyGoods goods) =>
+            ReadOnlyArray.CopyOf(skins.Select(skin => new ShopSkinPicture(skin, goods)).ToList());
     }
 }

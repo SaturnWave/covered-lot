@@ -1,3 +1,4 @@
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Shop;
 using PuzzleCore;
 using PuzzleMeta;
@@ -8,9 +9,10 @@ namespace CoveredLot.Core.Navigation
     /// <summary>
     /// The navigator's shop (Q107 to Q110, drawn as Q199 picked). Home's gold plate opens its page (<see cref="ShowShop"/>).
     /// A skin that gold buys is looked at on a page of its own first (<see cref="ChooseSkin"/>), where the player gets it
-    /// (<see cref="GetSkin"/>); one of the player's own is put in use at once. What costs money is bought in the store's own
-    /// window (<see cref="Buy"/>), while the page waits (<see cref="ShopNotice.AtTheStore"/>). The desk knows what the player
-    /// has (<see cref="ShopDesk"/>), and the gold is the save's.
+    /// (<see cref="GetSkin"/>); one of the player's own is put in use at once. A ground of the Daily Lot is looked at whether
+    /// it is the player's or not (<see cref="LookAtGround"/>): its page counts the days. What costs money is bought in the
+    /// store's own window (<see cref="Buy"/>), while the page waits (<see cref="ShopNotice.AtTheStore"/>). The desk knows what
+    /// the player has (<see cref="ShopDesk"/>), and the gold is the save's.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -33,7 +35,7 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>Leaves the shop for the home screen, and a skin that is looked at for the shop. Elsewhere it changes nothing.</summary>
+        /// <summary>Leaves the shop for the home screen, and a skin or a ground that is looked at for the shop. Elsewhere it changes nothing.</summary>
         public void LeaveShop()
         {
             if (!_shop.TryGet(out ShopDesk? desk))
@@ -47,7 +49,7 @@ namespace CoveredLot.Core.Navigation
                     desk.Seen(shop.Page);
                     Show(HomeScreen(), EndedBy.Quit);
                     break;
-                case AppScreen.SkinInShop:
+                case AppScreen.SkinInShop or AppScreen.GroundInShop:
                     ShowShopPage(desk, ShopNotice.None);
                     break;
             }
@@ -55,7 +57,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// On the shop's page, looks at a skin that gold buys, on a page of its own, and puts one of the player's in use. The
-        /// one in use, a skin that is not in the shop, and any elsewhere change nothing.
+        /// one in use, one that takes more days solved, a skin that is not in the shop, and any elsewhere change nothing.
         /// </summary>
         public void ChooseSkin(LotSkin skin)
         {
@@ -79,6 +81,25 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
+        /// <summary>On the shop's page, looks at one of the Daily Lot's grounds, the player's or not, on a page of its own. Any other skin, and any elsewhere, changes nothing.</summary>
+        public void LookAtGround(LotSkin ground)
+        {
+            if (Screen is AppScreen.Shop { Notice: ShopNotice.None } shop && DailyReward.Of(ground).TryGet(out DailyReward? reward))
+            {
+                ShowGround(shop.Page, reward);
+            }
+        }
+
+        /// <summary>On a ground's page, the player's lots have it from now on, if it is theirs, and the page says so. Elsewhere it changes nothing.</summary>
+        public void UseGround()
+        {
+            if (Screen is AppScreen.GroundInShop { Hold: SkinHold.Theirs } look && _shop.TryGet(out ShopDesk? desk))
+            {
+                desk.Use(look.Reward.Ground);
+                ShowGround(PageNow(desk), look.Reward);
+            }
+        }
+
         /// <summary>
         /// On a skin's page, the player gets it for gold: it is theirs, their lots have it at once, and the page says so. While
         /// the gold does not reach, once the skin is theirs, and elsewhere, it changes nothing.
@@ -92,7 +113,7 @@ namespace CoveredLot.Core.Navigation
                 _gold = new Gold(_gold.Value - ShopGold.SkinPrice.Value);
                 KeepSave();
                 _book.GoldChanged(GoldSource.Skin, ShopGold.SkinPrice, _gold);
-                Show(new AppScreen.SkinInShop(PageOf(desk), look.Skin), EndedBy.Quit);
+                Show(new AppScreen.SkinInShop(PageNow(desk), look.Skin), EndedBy.Quit);
             }
         }
 
@@ -142,11 +163,36 @@ namespace CoveredLot.Core.Navigation
         private Option<ShopInShort> ShopNow =>
             OpenShop.TryGet(out ShopDesk? desk) ? Option.Some(new ShopInShort(_gold, desk.HasNewStarterPack(HasWonLevel20))) : Option.None<ShopInShort>();
 
-        private ShopPage PageOf(ShopDesk desk) => desk.PageOf(_gold, isStarterPackOpen: HasWonLevel20);
+        /// <summary>How many days the player has solved; None while the Daily Lot is not open to them.</summary>
+        private Option<int> DaysSolved => OpenDaily.TryGet(out DailyDesk? daily) ? Option.Some(daily.Counts.Solved) : Option.None<int>();
+
+        /// <summary>
+        /// The shop as it stands. The grounds of every total of days the player has reached are theirs first, so that none of
+        /// them asks for days they have: they may have solved those before there were grounds, or on another phone.
+        /// </summary>
+        private ShopPage PageNow(ShopDesk desk)
+        {
+            Option<int> daysSolved = DaysSolved;
+            if (daysSolved.TryGet(out int days))
+            {
+                desk.KeepGrounds(days);
+            }
+
+            return desk.PageOf(_gold, isStarterPackOpen: HasWonLevel20, daysSolved);
+        }
 
         /// <summary>Shows the shop's page with this notice; while a purchase the player walked away from is still open at the store, it waits for that.</summary>
         private void ShowShopPage(ShopDesk desk, ShopNotice notice) =>
-            Show(new AppScreen.Shop(PageOf(desk), desk.IsAtTheStore ? ShopNotice.AtTheStore : notice), EndedBy.Quit);
+            Show(new AppScreen.Shop(PageNow(desk), desk.IsAtTheStore ? ShopNotice.AtTheStore : notice), EndedBy.Quit);
+
+        /// <summary>Shows a ground's page over this page of the shop, which has the grounds while the Daily Lot is open to the player.</summary>
+        private void ShowGround(ShopPage page, DailyReward reward)
+        {
+            if (page.Grounds.TryGet(out ShopGrounds? grounds))
+            {
+                Show(new AppScreen.GroundInShop(page, grounds, reward), EndedBy.Quit);
+            }
+        }
 
         private static ShopNotice NoticeOf(Option<int> restored) =>
             !restored.TryGet(out int products) ? ShopNotice.StoreSilent
@@ -174,7 +220,11 @@ namespace CoveredLot.Core.Navigation
                     ScreenUpdated();
                     break;
                 case AppScreen.SkinInShop look:
-                    Show(new AppScreen.SkinInShop(PageOf(desk), look.Skin), EndedBy.Quit);
+                    Show(new AppScreen.SkinInShop(PageNow(desk), look.Skin), EndedBy.Quit);
+                    ScreenUpdated();
+                    break;
+                case AppScreen.GroundInShop look:
+                    ShowGround(PageNow(desk), look.Reward);
                     ScreenUpdated();
                     break;
             }

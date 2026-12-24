@@ -340,6 +340,32 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(veil.HeldBytes(), Is.Not.EqualTo(onConcrete), "the picture on brick, against the one on concrete");
         }
 
+        /// <summary>
+        /// A ground's pattern (Q222) costs the veil more for each pixel than a flat ground does, so a frame ahead of the fade
+        /// paints fewer of them; and the pattern lies in the picture as it does when the picture is painted at once.
+        /// </summary>
+        [Test]
+        public void The_floor_s_veil_paints_a_patterned_ground_in_smaller_bands()
+        {
+            ScreenHost host = ShowExample();
+            FloorVeil veil = host.Play.Scene.FloorVeilShown;
+            LotGeometry lot = host.Play.Scene.Geometry.TryGet(out LotGeometry? fitted) ? fitted : throw new AssertionException("No lot is laid out.");
+
+            host.Ink.Lay(LotSkin.Timber);
+            veil.Show(lot, BoardPicture.Of(Session(host)).Size);
+            int frames = 0;
+            while (!veil.Whole.HasValue)
+            {
+                simulate.FrameUpdate();
+                frames++;
+                Assert.That(frames, Is.LessThan(10_000), "the frames without a whole picture");
+            }
+
+            FloorVeil.Framing framing = veil.Whole.TryGet(out FloorVeil.Framing whole) ? whole : throw new AssertionException("The veil's picture is not whole on the other ground.");
+            Assert.That(frames, Is.GreaterThanOrEqualTo(framing.Size.x * framing.Size.y / FloorVeil.PatternedPixelsAFrame), "the frames the picture took");
+            Assert.That(veil.HeldBytes(), Is.EqualTo(veil.Paint(framing.TopLeft, framing.UnitsPerPixel, framing.Size)), "the picture painted band by band, against the picture painted at once");
+        }
+
         /// <summary>The floor's veil, whose texture is freed when it leaves its panel, paints its picture ahead again when it is back.</summary>
         [Test]
         public void The_floor_s_veil_paints_its_picture_ahead_again_when_it_comes_back_to_its_panel()

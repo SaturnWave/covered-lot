@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Daily;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
@@ -10,8 +12,9 @@ namespace CoveredLot.Core.Development
 {
     /// <summary>
     /// The shop of the player the picked design is drawn for (docs/design-q198/kit/data.js and pick/states.js, Q199), for the
-    /// captures run and the screens' tests: 1,250 gold, or 2,450 once they have bought the starter pack and Remove Ads, and
-    /// prices in dollars. A sample's desk keeps its book in memory and asks a store that answers what the sample needs.
+    /// captures run and the screens' tests: 1,250 gold, or 2,450 once they have bought the starter pack and Remove Ads, prices
+    /// in dollars, and 23 days solved at the Daily Lot. A sample's desk keeps its book in memory and asks a store that answers
+    /// what the sample needs.
     /// </summary>
     public static class ShopSamples
     {
@@ -39,8 +42,20 @@ namespace CoveredLot.Core.Development
         /// <summary>The player's shop in the sample.</summary>
         public static ShopDesk DeskOf(ShopSample sample) => new(new Books(BookOf(sample)), new Store(sample), PurchasesIn(sample));
 
+        /// <summary>The player's Daily Lot in the sample, today's still to be played: the days solved give the grounds.</summary>
+        /// <param name="texts">Where the shipped levels' texts are read from, one of which is the day's lot.</param>
+        public static DailyDesk DailyOf(ShopSample sample, ILevelTexts texts) => sample switch
+        {
+            ShopSample.GroundOfAMonthEarned => DailySamples.DeskAfterSolving(days: 30, texts),
+            ShopSample.GroundOfAYearEarned => DailySamples.DeskAfterSolving(days: 365, texts),
+            _ => DailySamples.DeskOf(DailySample.NotPlayed, texts),
+        };
+
         /// <summary>The shop of a player who has bought nothing yet and buys through this store.</summary>
-        public static ShopDesk DeskOver(IAppStore store) => new(new Books(ShopBook.Empty), store, MoneyPurchases.On);
+        public static ShopDesk DeskOver(IAppStore store) => DeskOver(store, ShopBook.Empty);
+
+        /// <summary>The shop of the design's player with this book.</summary>
+        internal static ShopDesk DeskOver(ShopBook book) => DeskOver(new Store(ShopSample.Page), book);
 
         /// <summary>Presses the way from the owner's home to the sample's page.</summary>
         public static void Open(ShopSample sample, Navigator navigator)
@@ -61,8 +76,26 @@ namespace CoveredLot.Core.Development
                     navigator.ChooseSkin(Looked);
                     navigator.GetSkin();
                     break;
+                case ShopSample.Ground or ShopSample.GroundOfAMonthEarned:
+                    navigator.LookAtGround(LotSkin.Timber);
+                    break;
+                case ShopSample.GroundOfAHundred:
+                    navigator.LookAtGround(LotSkin.Marble);
+                    break;
+                case ShopSample.GroundOfAYear or ShopSample.GroundOfAYearEarned:
+                    navigator.LookAtGround(LotSkin.Brass);
+                    break;
+                case ShopSample.GroundEarned:
+                    navigator.LookAtGround(LotSkin.Cobble);
+                    break;
+                case ShopSample.GroundInUse:
+                    navigator.LookAtGround(LotSkin.Cobble);
+                    navigator.UseGround();
+                    break;
             }
         }
+
+        private static ShopDesk DeskOver(IAppStore store, ShopBook book) => new(new Books(book), store, MoneyPurchases.On);
 
         private static Gold GoldIn(ShopSample sample) => sample switch
         {
