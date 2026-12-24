@@ -153,8 +153,7 @@ namespace CoveredLot.Client.Account
             for (int index = 0; index < _plates.Count; index++)
             {
                 WordPlate plate = _plates[index];
-                plate.pickingMode = PickingMode.Ignore;
-                plate.Face.pickingMode = PickingMode.Ignore;
+                plate.TakeNoPress();
                 if (slip.Plates[index].Act == SlipAct.DeleteOnlineData)
                 {
                     plate.AddToClassList(StyleNames.PlateAsking);

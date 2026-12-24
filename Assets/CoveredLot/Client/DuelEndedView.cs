@@ -14,11 +14,12 @@ namespace CoveredLot.Client
     /// <summary>
     /// A duel's own page once the player's try in it has ended (Q191 to Q197; docs/design-q198/pick/result.html): its ticket as
     /// large as the window, the plates that watch the two tries or lead to the duels' page, the red one that goes on, and in
-    /// the bar's corner the way never to meet the opponent again.
+    /// the bar's corner the way never to meet the opponent again. Over it, the slip with the ready-made lines (Q232).
     /// </summary>
     public sealed class DuelEndedView : DuelView<AppScreen.DuelEnded>
     {
         private readonly BlockCorner _block;
+        private readonly LinesSlipView _lines;
 
         /// <summary>The page's red plate, made anew with it; None while the server is asked to count the try.</summary>
         private Option<WordPlate> _main;
@@ -30,13 +31,15 @@ namespace CoveredLot.Client
         {
             _block = new BlockCorner(() => Do(navigator.AskToBlock));
             AddToTheBar(_block);
+            _lines = new LinesSlipView(ink, line => Do(() => navigator.SayLine(line)), act => Do(() => Press(act)));
+            Add(_lines);
         }
 
         private bool IsLarge => Window.Ticket is TicketForm.Square or TicketForm.Wide;
 
         /// <summary>
-        /// The page asks and answers without its ticket changing: while the next duel is looked for, and while the opponent is
-        /// blocked. A new answer from the server brings a new result.
+        /// The page asks and answers without its ticket changing: while the next duel is looked for, while the opponent is
+        /// blocked, and while the player chooses a line. A new answer from the server brings a new result.
         /// </summary>
         protected override bool IsPrintedAlike(AppScreen.DuelEnded before, AppScreen.DuelEnded now) =>
             before.Sign == now.Sign && (before.Standing, now.Standing) switch
@@ -49,7 +52,7 @@ namespace CoveredLot.Client
         protected override void Print(AppScreen.DuelEnded screen)
         {
             DuelEndedPicture duel = DuelEndedPicture.Of(screen);
-            var ticket = new DuelEndedTicket(Ink, duel, Window.Ticket);
+            var ticket = new DuelEndedTicket(Ink, duel, Window.Ticket, () => Do(Navigator.ChooseALine));
             _ticket = Option.Some(ticket);
             Body.Clear();
             Body.Add(ticket);
@@ -72,7 +75,12 @@ namespace CoveredLot.Client
             }
 
             ShowSlip(duel.Slip);
+            _lines.Show(duel.LinesSlip);
         }
+
+        protected override void Fit() => _lines.Shape(Window);
+
+        protected override void Close() => _lines.Show(Option.None<LinesSlipPicture>());
 
         protected override void Press(SlipAct act)
         {
@@ -83,6 +91,12 @@ namespace CoveredLot.Client
                     break;
                 case SlipAct.KeepOpponent:
                     Navigator.KeepOpponent();
+                    break;
+                case SlipAct.SayTheLine:
+                    Navigator.SayTheLineAgain();
+                    break;
+                case SlipAct.SayNothing:
+                    Navigator.SayNothing();
                     break;
                 default:
                     base.Press(act);

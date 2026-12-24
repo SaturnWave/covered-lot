@@ -400,7 +400,7 @@ namespace CoveredLot.Core.Development
 
         /// <summary>
         /// A server that answers each call at once, with what the sample shows or with nothing, as without a connection; but in
-        /// <see cref="DuelSample.Sending"/> it never answers a record.
+        /// <see cref="DuelSample.Sending"/> it never answers a record, and in <see cref="DuelSample.ChoosingALine"/> no line.
         /// </summary>
         private sealed class Server : IDuelServer
         {
@@ -444,7 +444,13 @@ namespace CoveredLot.Core.Development
 
             public void BlockOpponent(DuelId duel, Action<Option<DuelBlockAnswer>> answered) => answered(Option.None<DuelBlockAnswer>());
 
-            public void SayLine(DuelId duel, DuelLine line, Action<Option<DuelSayAnswer>> answered) => answered(Option.None<DuelSayAnswer>());
+            public void SayLine(DuelId duel, DuelLine line, Action<Option<DuelSayAnswer>> answered)
+            {
+                if (_sample != DuelSample.ChoosingALine)
+                {
+                    answered(Option.None<DuelSayAnswer>());
+                }
+            }
 
             public void GetRatingBoard(Action<Option<RatingBoardAnswer>> answered) => answered(BoardOf(_sample));
         }

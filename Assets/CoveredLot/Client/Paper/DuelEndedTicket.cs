@@ -15,8 +15,9 @@ namespace CoveredLot.Client.Paper
     /// most bays they used at once, their opponent's beside it, the lot's par on a plate over the tear line between them, the
     /// foot with what the duel made of the rating, and the stamp across the halves. The half that lost is dull. While the
     /// opponent's half is still to come its place is dashed on the ground, and says what the duel waits for; when none came
-    /// it is torn out, and the stamp lies on the foot. On a wide window the foot stands beside the halves. The sheet has the
-    /// sizes; a ticket is made anew for each page and each size of the paper.
+    /// it is torn out, and the stamp lies on the foot. On a wide window the foot stands beside the halves. Once both have
+    /// played, the foot of each half has a place for the ready-made line that its player says to the other (Q232). The sheet
+    /// has the sizes; a ticket is made anew for each page and each size of the paper.
     /// </summary>
     public sealed class DuelEndedTicket : VisualElement
     {
@@ -32,7 +33,11 @@ namespace CoveredLot.Client.Paper
         /// <summary>Over the free place: who is to come. Nothing stands over one that was torn out.</summary>
         private readonly Label _awaited = PaperText.Print(StyleNames.EndedAwaited, string.Empty);
 
-        public DuelEndedTicket(Ink ink, DuelEndedPicture duel, TicketForm form)
+        /// <param name="ink">The design's colours.</param>
+        /// <param name="duel">What the page says of the duel.</param>
+        /// <param name="form">The size of the paper.</param>
+        /// <param name="sayALine">Offers the lines, on a press on the free place for the player's own.</param>
+        public DuelEndedTicket(Ink ink, DuelEndedPicture duel, TicketForm form, Action sayALine)
         {
             _ink = ink;
             _form = form;
@@ -57,12 +62,29 @@ namespace CoveredLot.Client.Paper
                 bool standsOnTheFootsSide = isAlone && form == TicketForm.Wide;
                 Add(Classed.Box(StyleNames.EndedMark, StampFigure.Of(stamp, inOneLine: !standsOnTheFootsSide)));
             }
+
+            if (duel.Lines.TryGet(out DuelLinesPicture? lines))
+            {
+                AddLines(lines, sayALine);
+            }
         }
 
         private bool IsLarge => _form is TicketForm.Square or TicketForm.Wide;
 
         /// <summary>Says this over the free place.</summary>
         public void SayOverTheFreePlace(string word) => _awaited.text = word;
+
+        /// <summary>What the two have said, each at the foot of their own half. The ticket has room for both from the start, so that nothing moves when a line comes in.</summary>
+        private void AddLines(DuelLinesPicture lines, Action sayALine)
+        {
+            VisualElement mine = lines.Mine.TryGet(out LinePicture? said) ? StampFigure.Of(said) : new LinePlace(lines.SayIt, sayALine);
+            AddToClassList(StyleNames.EndedLined);
+            Add(Classed.Box(StyleNames.EndedMyLine, mine));
+            if (lines.Theirs.TryGet(out LinePicture? heard))
+            {
+                Add(Classed.Box(StyleNames.EndedTheirLine, StampFigure.Of(heard)));
+            }
+        }
 
         private TicketPaper PaperOf(DuelEndedPicture duel, VisualElement mine, VisualElement foot) => duel.Other switch
         {

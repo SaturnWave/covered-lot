@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
-using CoveredLot.Core;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
@@ -34,6 +33,9 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>Longer than the slip waits before it says that the servers are being asked, in seconds; and shorter than that.</summary>
         private const double LongWait = 1.2;
         private const double ShortWait = 0.1;
+
+        /// <summary>What a click takes between its events here, in seconds; the simulator's own 0.2 would use up most of that wait.</summary>
+        private const double Moment = 0.01;
 
         private static readonly PaperWindow[] Windows = PaperWindow.Every.Append(PaperWindow.PhoneBetweenBars).ToArray();
 
@@ -182,7 +184,7 @@ namespace CoveredLot.Tests.EditMode
             PlateButton keep = PlateReading(CardOver(host), "KEEP IT");
             PressOnTheSlip(host, "DELETE IT");
 
-            simulate.Click(keep);
+            ClickInAMoment(keep);
             bool taken = host.Back();
             simulate.FrameUpdate(ShortWait);
             bool stillAsks = PlatesOf(host).SequenceEqual(new[] { "KEEP IT", "DELETE IT" });
@@ -328,8 +330,15 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>Presses a plate of the slip, and lets less time go by than a wait for the servers needs to be named.</summary>
         private void PressOnTheSlip(ScreenHost host, string words)
         {
-            simulate.Click(PlateReading(CardOver(host), words));
+            ClickInAMoment(PlateReading(CardOver(host), words));
             simulate.FrameUpdate(ShortWait);
+        }
+
+        private void ClickInAMoment(VisualElement plate)
+        {
+            simulate.timePerSimulatedFrame = Moment;
+            simulate.Click(plate);
+            simulate.ResetTimePerSimulatedFrameToDefault();
         }
 
         private void Answer(ScreenHost host, bool isGone)

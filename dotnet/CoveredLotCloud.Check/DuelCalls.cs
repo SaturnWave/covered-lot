@@ -55,6 +55,10 @@ namespace CoveredLotCloud.Check
         public Task<Reply> BlockAsync(TestPlayer player, DuelId duel) =>
             _ugs.CallAsync(player, ModuleCall.BlockOpponentFunction, new JObject { [ModuleCall.DuelParameter] = duel.Hex });
 
+        /// <summary>SayLine with this name of a line, which need not be the name of one.</summary>
+        public Task<Reply> SayLineAsync(TestPlayer player, DuelId duel, string line) =>
+            _ugs.CallAsync(player, ModuleCall.SayLineFunction, new JObject { [ModuleCall.DuelParameter] = duel.Hex, [ModuleCall.LineParameter] = line });
+
         public Task<Reply> GetRatingBoardAsync(TestPlayer player) => _ugs.CallAsync(player, ModuleCall.GetRatingBoardFunction, new JObject());
 
         /// <summary>ChooseSign: the sign to stand beside the player's name, or None to take theirs away.</summary>
@@ -88,6 +92,8 @@ namespace CoveredLotCloud.Check
         public static Option<DuelReplaysAnswer> ReplaysIn(Reply reply) => AnswerIn(reply, DuelAnswerJson.ReadReplays);
 
         public static Option<DuelBlockAnswer> BlockIn(Reply reply) => AnswerIn(reply, DuelAnswerJson.ReadBlock);
+
+        public static Option<DuelSayAnswer> SayIn(Reply reply) => AnswerIn(reply, DuelAnswerJson.ReadSay);
 
         public static Option<RatingBoardAnswer> RatingBoardIn(Reply reply) => AnswerIn(reply, RatingBoardJson.ReadBoard);
 

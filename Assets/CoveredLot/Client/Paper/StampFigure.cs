@@ -8,29 +8,17 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client.Paper
 {
     /// <summary>
-    /// The rubber stamp over a day's date or across a duel's halves (docs/design-q198/pick/a.css, ".stamp"): a word in a frame
-    /// with cut corners, turned a little, under the word the win's stars, and under them a second line. The frame's colour, line
-    /// and corner come from the sheet, which has them for each size of the paper.
+    /// What a rubber stamp has left over a day's date, across a duel's halves or at the foot of one
+    /// (docs/design-q198/pick/a.css, ".stamp"): a word in a frame with cut corners (<see cref="StampFrame"/>), turned a little,
+    /// under the word the win's stars, and under them a second line.
     /// </summary>
     public sealed class StampFigure : VisualElement
     {
-        /// <summary>
-        /// How much less than the frame's outer corner the line's middle is cut, as a fraction of the line's width: half of
-        /// what the inner corner loses against the outer one, two less the root of two.
-        /// </summary>
-        private const float CutLostAtMiddle = 0.293f;
-
         /// <summary>The stars' outline on their 24-unit square, as the design's SVG gives it.</summary>
         private const float StarStroke = 1.8f;
 
-        private static readonly CustomStyleProperty<Color> ColourProperty = new("--cl-stamp-colour");
-        private static readonly CustomStyleProperty<float> LineProperty = new("--cl-stamp-line");
-        private static readonly CustomStyleProperty<float> CornerProperty = new("--cl-stamp-corner");
-
-        private readonly Vector2[] _frame = new Vector2[8];
-        private Color _colour = Color.clear;
-        private float _line;
-        private float _corner;
+        private readonly Vector2[] _corners = new Vector2[8];
+        private StampFrame _frame;
 
         private StampFigure(params string[] words)
         {
@@ -96,6 +84,19 @@ namespace CoveredLot.Client.Paper
             return stamp;
         }
 
+        /// <summary>
+        /// A ready-made line that one of a duel's two has said to the other (Q232), small, in the dull ink and as large as its
+        /// place whatever it says; one of a single word is printed a little larger.
+        /// </summary>
+        public static StampFigure Of(LinePicture line)
+        {
+            var stamp = new StampFigure(line.Words.ToArray());
+            stamp.AddToClassList(StyleNames.StampQuiet);
+            stamp.AddToClassList(StyleNames.LineStamp);
+            stamp.EnableInClassList(StyleNames.LineSingle, line.Words.Count == 1);
+            return stamp;
+        }
+
         private static Label LineUnder(string words)
         {
             Label line = Classed.Label(StyleNames.StampUnder, PickingMode.Ignore);
@@ -105,10 +106,7 @@ namespace CoveredLot.Client.Paper
 
         private void ReadStyle(CustomStyleResolvedEvent resolved)
         {
-            ICustomStyle custom = resolved.customStyle;
-            _colour = custom.TryGetValue(ColourProperty, out Color colour) ? colour : Color.clear;
-            _line = custom.TryGetValue(LineProperty, out float line) ? line : 0f;
-            _corner = custom.TryGetValue(CornerProperty, out float corner) ? corner : 0f;
+            _frame = StampFrame.Of(resolved.customStyle);
             MarkDirtyRepaint();
         }
 
@@ -116,14 +114,13 @@ namespace CoveredLot.Client.Paper
         {
             float width = layout.width;
             float height = layout.height;
-            if (_colour.a <= 0f || !(width > _line) || !(height > _line))
+            if (!_frame.ShowsIn(width, height))
             {
                 return;
             }
 
-            float half = _line / 2f;
-            Shapes.Octagon(_frame, half, half, width - _line, height - _line, _corner - (CutLostAtMiddle * _line));
-            Shapes.FillStroke(context.painter2D, _frame, _frame.Length, _line, LineJoin.Miter, _colour);
+            _frame.Write(_corners, width, height);
+            Shapes.FillStroke(context.painter2D, _corners, _corners.Length, _frame.Line, LineJoin.Miter, _frame.Colour);
         }
     }
 }

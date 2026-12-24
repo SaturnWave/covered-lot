@@ -451,6 +451,18 @@ namespace CoveredLot.Core.Pictures
         public const string StampUnder = "cl-stamp-under";
         public const string StampStars = "cl-stamp-stars";
 
+        /// <summary>A small stamp with a ready-made line, and with one of a single word; and the free place for the player's own, with its words.</summary>
+        public const string LineStamp = "cl-line-stamp";
+        public const string LineSingle = "cl-line-single";
+        public const string LinePlace = "cl-line-place";
+        public const string LinePlaceWord = "cl-line-place-word";
+
+        /// <summary>A rubber stamp to press: the block that goes down, its words, and one with a single word.</summary>
+        public const string Rubber = "cl-rubber";
+        public const string RubberBlock = "cl-rubber-block";
+        public const string RubberWord = "cl-rubber-word";
+        public const string RubberSingle = "cl-rubber-single";
+
         /// <summary>Par's flag on the paper: its pole, one that flies back from it, and the word on its pennant.</summary>
         public const string PaperFlag = "cl-paper-flag";
         public const string PaperFlagBack = "cl-paper-flag-back";
@@ -605,6 +617,11 @@ namespace CoveredLot.Core.Pictures
         public const string SlipQuiet = "cl-slip-quiet";
         public const string SlipQuietWord = "cl-slip-quiet-word";
         public const string SlipQuietLine = "cl-slip-quiet-line";
+
+        /// <summary>The slip that offers the ready-made lines after a duel, the wider one with three in a row, and the rubber stamps on it.</summary>
+        public const string LinesSlip = "cl-lines-slip";
+        public const string LinesAbreast = "cl-lines-abreast";
+        public const string LinesStamps = "cl-lines-stamps";
 
         /// <summary>
         /// The home with tickets over its levels, to the Daily Lot's page and the duels', and the tickets' place; a ticket, the
@@ -1039,6 +1056,11 @@ namespace CoveredLot.Core.Pictures
         public const string EndedWordsLong = "cl-ended-words-long";
         public const string EndedPar = "cl-ended-par";
         public const string EndedMark = "cl-ended-mark";
+
+        /// <summary>The ticket with room for a line at the foot of each half, and the two places: the player's and their opponent's.</summary>
+        public const string EndedLined = "cl-ended-lined";
+        public const string EndedMyLine = "cl-ended-my-line";
+        public const string EndedTheirLine = "cl-ended-their-line";
 
         /// <summary>The place of a half that is not there: who is to come, what the duel waits for or why nobody came, and what follows.</summary>
         public const string EndedFree = "cl-ended-free";

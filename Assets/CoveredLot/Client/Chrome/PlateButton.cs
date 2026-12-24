@@ -104,6 +104,13 @@ namespace CoveredLot.Client.Chrome
         /// <summary>Whether the plate's press is silent: what it does has a sound of its own, or it does nothing now.</summary>
         public bool IsQuiet { get; set; }
 
+        /// <summary>Lets no press reach the plate any more, though it looks as before: it is held while an answer is awaited.</summary>
+        internal void TakeNoPress()
+        {
+            pickingMode = PickingMode.Ignore;
+            Face.pickingMode = PickingMode.Ignore;
+        }
+
         /// <summary>Does what a press does, as the development builds' captures run presses a plate.</summary>
         internal void ScriptPress() => Press();
 

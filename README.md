@@ -603,19 +603,20 @@ player looks at or reads stays as long as ever. Until the player picks one of th
 phone is set, ON where Android's Remove animations is on (`PhoneMotion`), which the game asks as it
 starts and each time it gains the focus. A player who knows the Daily Lot has two more under them:
 DAILY STREAK (Q103), whose OFF leaves the Daily Lot's page the days solved and the best streak
-alone, and LEAGUE (Q190), once they have been told how it works. The Daily Lot's data and the
-league's keep these two, not the save. With the play data, TEST DATA follows them and opens Test
-data (above), whose Back returns to the settings. A picked choice is cream with a tick, the other
-dark. A press changes its setting at once, and the save keeps it (Q169); a new player starts with
-both sounds ON, DRAG, 100% and their phone's motion, and starting over and switching packs keep the
-settings. As the prototype's settings reach its play and home stages, they set how the play screen
-sends a piece out and the speed of the level's clock and the home screen's demo's, from the launch
-on. The screens' changes, the play screen's cards and toasts and the home screen's own two motions,
-the LOT plate's nudge and PLAY's pulse, keep the design's timing at any speed; with REDUCE MOTION
-on, those two stand still, and so does the outline round the covers that Insight can lift, which
-otherwise pulses until the player has picked one. The play screen offers no way to the settings. The
-words are plain ones for the greybox (`SettingsCopy`), the speed in percent and its steps in words,
-as every string the game shows is printable ASCII; P15 settles them.
+alone, and LEAGUE (Q190), once they have been told how it works. One who knows the duels has DUEL
+LINES (Q232, below) too. The Daily Lot's data, the league's and the duels' keep these three, not the
+save. With the play data, TEST DATA follows them and opens Test data (above), whose Back returns to
+the settings. A picked choice is cream with a tick, the other dark. A press changes its setting at
+once, and the save keeps it (Q169); a new player starts with both sounds ON, DRAG, 100% and their
+phone's motion, and starting over and switching packs keep the settings. As the prototype's settings
+reach its play and home stages, they set how the play screen sends a piece out and the speed of the
+level's clock and the home screen's demo's, from the launch on. The screens' changes, the play
+screen's cards and toasts and the home screen's own two motions, the LOT plate's nudge and PLAY's
+pulse, keep the design's timing at any speed; with REDUCE MOTION on, those two stand still, and so
+does the outline round the covers that Insight can lift, which otherwise pulses until the player has
+picked one. The play screen offers no way to the settings. The words are plain ones for the greybox
+(`SettingsCopy`), the speed in percent and its steps in words, as every string the game shows is
+printable ASCII; P15 settles them.
 
 Under all that, and apart from it, lies what opens something else (`SettingsFoot`, Q234): PRIVACY
 POLICY, once the policy has an address (Q200); DELETE IT, under YOUR ONLINE DATA, while the player
@@ -822,6 +823,21 @@ it as a board, with its name, a small lot and its gold. USE IT lays the ground u
 lots; the other plate, and Android's Back, leaves them as they are, and the ground waits in the
 shop. The card is kept until it is answered (`ShopBook.Prize`). Where a window leaves the board less
 room than it was drawn with, the board is smaller.
+
+### The lines after a duel
+
+Once both have played a duel, each can say one of six ready-made lines to the other (Q232), in place
+of a chat: nothing that a player writes reaches another. The ticket on the duel's own page has a
+place for each at the foot of their half (`DuelEndedTicket`): a small stamp once a line is said, and
+until then, in the player's own half, SAY IT in the same frame, dashed (`LinePlace`). A press on it
+opens a slip with a rubber stamp for each line (`LinesSlipView`, `RubberStamp`).
+
+One press says the line, and the first one said stands. The stamp stays down until the server has
+answered, and nothing on the slip takes a press meanwhile; without an answer a slip offers to say it
+once more. A line that comes in later is marked NEW on the duel's row until the player has opened
+that duel's page. A player who has blocked the other neither hears nor says one there. DUEL LINES in
+the settings switches them off: the tickets then have neither the lines nor their places. The duels,
+and the lines with them, are in the owner's development build alone so far.
 
 ### Giving a level up
 

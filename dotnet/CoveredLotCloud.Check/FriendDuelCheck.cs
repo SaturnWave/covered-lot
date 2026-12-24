@@ -14,12 +14,12 @@ namespace CoveredLotCloud.Check
     /// JoinFriendDuel with the code gives it the same board to play second, and resumes that attempt when it is called again;
     /// the host's waiting result then shows no code. The friend's concession ends the duel: its answer shows the host's win,
     /// name and replay and no rating change, GetDuels shows each player the result, as seen to the friend and as new to the
-    /// host, both with their ratings as they started, and the friend is refused the code it used.
+    /// host, both with their ratings as they started, the friend is refused the code it used, and it hears the host's line.
     /// Last, the host deletes its online data (docs/duel-server.md section 9) with a duel in every stage: the ended one; a
     /// second, which the friend plays; a third, which waits for a friend; and a fourth, which it plays itself. GetDuels then
     /// shows the friend the second withdrawn, as new, with no attempt open, and the ended one without the host's name. The
     /// friend's attempt and the codes of the second and the third are refused, GetDuel shows the friend its own replay of the
-    /// ended duel alone, and there is nobody left in it to block. That no item of these duels is left once the friend's data is
+    /// ended duel alone, and there is nobody left in it to block or to say a line to. That no item of these duels is left once the friend's data is
     /// deleted too, tools/cloud-check.sh looks itself (<see cref="MadeItems"/>).
     /// </summary>
     public sealed class FriendDuelCheck
@@ -27,6 +27,7 @@ namespace CoveredLotCloud.Check
         private readonly UgsRest _ugs;
         private readonly DuelCalls _calls;
         private readonly DuelExpectations _expect;
+        private readonly DuelLinesCheck _lines;
         private readonly TestPlayers _players;
         private readonly CheckReport _report;
 
@@ -35,6 +36,7 @@ namespace CoveredLotCloud.Check
             _ugs = ugs;
             _calls = new DuelCalls(ugs, items);
             _expect = new DuelExpectations(_calls, report);
+            _lines = new DuelLinesCheck(_calls, report);
             _players = players;
             _report = report;
         }
@@ -68,6 +70,7 @@ namespace CoveredLotCloud.Check
             await ExpectResultAsync(friend, opened.Board.Duel, DuelOutcome.Lost, hostBadge, isNew: false);
             await ExpectResultAsync(host, opened.Board.Duel, DuelOutcome.Won, friendBadge, isNew: true);
             await ExpectRefusedAsync(friend, code, DuelJoinRefusal.Taken, "the code it used");
+            await _lines.OneIsHeardAsync(host, friend, opened.Board.Duel);
             await ExpectDeletionAsync(host, friend, opened.Board, records);
         }
 
@@ -90,6 +93,7 @@ namespace CoveredLotCloud.Check
             await _expect.ReplaysAsync(
                 friend, ended, mine: Option.Some(endedRecords.Conceded), theirs: Option.None<string>(), "its own replay of the ended duel alone, the host's deleted");
             await _expect.BlockAsync(friend, ended.Duel, DuelBlockKind.Unknown, "the ended duel, whose host deleted its data");
+            await _lines.AfterTheDeletionAsync(friend, ended.Duel);
         }
 
         /// <summary>

@@ -6017,6 +6017,177 @@ Label.cl-code-cell {
 .cl-slip-leaving {
 }
 
+/* ================ The slip with the ready-made lines (Q232; docs/design-q198/pick/result.css, "lines") ================ */
+
+/* A rubber stamp for each line, two in a row: 129 wide on a phone, 1.26 times as large on a tall window and 1.46 times on a
+   large one, where the fold of an inner screen held upright runs between the two. */
+.cl-lines-slip .cl-slip-part {
+    padding-bottom: 49px;
+}
+
+.cl-lines-stamps {
+    margin-top: 3px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+
+.cl-rubber {
+    width: 129px;
+    height: 92px;
+    margin-top: 13px;
+    flex-shrink: 0;
+    --cl-rubber-face: #3b3633;
+    --cl-rubber-light: rgba(255, 255, 255, 0.14);
+    --cl-rubber-top: #56504b;
+    --cl-rubber-left: #46413d;
+    --cl-rubber-right: #2c2826;
+    --cl-rubber-foot: #12100f;
+    --cl-rubber-shadow: rgba(0, 0, 0, 0.2);
+}
+
+.cl-rubber:hover {
+    --cl-rubber-face: #46413d;
+}
+
+/* The block with its words, which goes down on the rubber: under a finger, and until the server has answered. */
+.cl-rubber-block {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    padding: 43px 0 5px 0;
+    align-items: center;
+    justify-content: center;
+    color: #f3f2f2;
+    -unity-text-outline-color: #f3f2f2;
+    -unity-text-outline-width: 0.15px;
+}
+
+.cl-rubber:active > .cl-rubber-block,
+.cl-rubber.cl-plate-asking > .cl-rubber-block {
+    translate: 0 4px;
+}
+
+.cl-rubber-word {
+    height: 16.17px;
+    flex-shrink: 0;
+    font-size: 16.5px;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-rubber-single > .cl-rubber-block > .cl-rubber-word {
+    height: 18.13px;
+    font-size: 18.5px;
+}
+
+.cl-paper-tall .cl-lines-stamps {
+    margin-top: 1px;
+}
+
+.cl-paper-tall .cl-rubber {
+    width: 162.54px;
+    height: 115.92px;
+    margin-top: 15px;
+}
+
+.cl-paper-tall .cl-rubber-block {
+    padding: 54.18px 0 6.3px 0;
+}
+
+.cl-paper-tall .cl-rubber:active > .cl-rubber-block,
+.cl-paper-tall .cl-rubber.cl-plate-asking > .cl-rubber-block {
+    translate: 0 5px;
+}
+
+.cl-paper-tall .cl-rubber-word {
+    height: 20.37px;
+    font-size: 20.79px;
+}
+
+.cl-paper-tall .cl-rubber-single > .cl-rubber-block > .cl-rubber-word {
+    height: 22.84px;
+    font-size: 23.31px;
+}
+
+.cl-lines-slip.cl-paper-large .cl-slip-card {
+    width: 494px;
+}
+
+.cl-lines-slip.cl-paper-large .cl-slip-sheet {
+    width: 474px;
+}
+
+.cl-lines-slip.cl-paper-large .cl-slip-part {
+    padding-bottom: 64px;
+}
+
+.cl-paper-large .cl-lines-stamps {
+    margin-top: 0;
+}
+
+.cl-paper-large .cl-rubber {
+    width: 188.34px;
+    height: 134.32px;
+    margin-top: 16px;
+}
+
+.cl-paper-large .cl-rubber-block {
+    padding: 62.78px 0 7.3px 0;
+}
+
+.cl-paper-large .cl-rubber:active > .cl-rubber-block,
+.cl-paper-large .cl-rubber.cl-plate-asking > .cl-rubber-block {
+    translate: 0 6px;
+}
+
+.cl-paper-large .cl-rubber-word {
+    height: 23.61px;
+    font-size: 24.09px;
+}
+
+.cl-paper-large .cl-rubber-single > .cl-rubber-block > .cl-rubber-word {
+    height: 26.47px;
+    font-size: 27.01px;
+}
+
+/* BACK keeps to the right half. */
+.cl-lines-slip.cl-paper-large .cl-slip-plates > .cl-word-plate {
+    flex-grow: 0;
+    flex-basis: 235px;
+}
+
+/* Three in a row on a wider slip: on a wide window, and on an inner screen held sideways, where the fold runs between the rows
+   of a slip that stands a little over the middle. */
+.cl-lines-slip.cl-lines-abreast .cl-slip-card {
+    width: 704px;
+}
+
+.cl-lines-slip.cl-lines-abreast .cl-slip-sheet {
+    width: 684px;
+}
+
+.cl-lines-abreast .cl-lines-stamps {
+    margin-top: -14px;
+}
+
+.cl-lines-abreast .cl-rubber {
+    margin-top: 30px;
+}
+
+.cl-lines-slip.cl-lines-abreast .cl-slip-plates > .cl-word-plate {
+    flex-basis: 340px;
+}
+
+.cl-fold-across .cl-lines-slip {
+    padding-bottom: 30px;
+}
+
 /* ================ The card of the lives over the home (Q229; docs/design-q198/pick/home.css, "Lives") ================ */
 
 /* A slip with a giant figure. Each line of its print is set to the paper's width, and the strip of lives is as long as the
@@ -7394,9 +7565,11 @@ Label.cl-code-cell {
     font-size: 12px;
 }
 
+/* As wide as the paper's measure, or up to two units wider, into the padding right of it. */
 .cl-credits-maker {
     height: 21.6px;
     margin-top: 11px;
+    margin-right: -3px;
     flex-shrink: 0;
     font-size: 30px;
     letter-spacing: -1px;
@@ -14449,6 +14622,272 @@ Label.cl-code-cell {
     height: 52px;
     margin-top: 0;
     font-size: 16px;
+}
+
+/* ---------------- What the two say to each other, at the feet of their halves (Q232; result.css, "line, said") ---------------- */
+
+/* A small stamp each, or the free place for the player's: all of one size, whatever the line, and each at its own angle, as
+   set by two hands. On the narrower windows they stand in a row under the big stamp, for which the ticket makes room: longer
+   halves, the big stamp higher, and what the window is short of taken from the figures and the foot. On square and wide ones
+   they stand on either side of it, and nothing else moves. */
+.cl-ended-my-line,
+.cl-ended-their-line {
+    position: absolute;
+    width: 104px;
+    height: 45px;
+}
+
+.cl-ended-my-line {
+    left: 31px;
+    top: 332.5px;
+    rotate: -5deg;
+}
+
+.cl-ended-their-line {
+    left: 185px;
+    top: 324.5px;
+    rotate: 3deg;
+}
+
+.cl-ended-lined .cl-line-stamp,
+.cl-ended-lined .cl-line-place {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    align-items: center;
+    justify-content: center;
+    rotate: 0deg;
+    --cl-stamp-line: 2.6;
+    --cl-stamp-corner: 7;
+}
+
+.cl-ended-lined .cl-line-stamp > .cl-stamp-word {
+    height: 9.93px;
+    margin: 2.04px 0;
+    font-size: 13.6px;
+    letter-spacing: 1px;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-ended-lined .cl-line-single > .cl-stamp-word {
+    height: 11.12px;
+    font-size: 15.23px;
+}
+
+/* SAY IT in dashes, which are darker on a half that lost. */
+.cl-line-place {
+    --cl-stamp-colour: #8f8881;
+}
+
+.cl-ended-lost .cl-line-place {
+    --cl-stamp-colour: #6f675c;
+}
+
+.cl-line-place:active {
+    translate: 0 2px;
+}
+
+.cl-line-place-word {
+    height: 11.52px;
+    margin-right: -0.6px;
+    flex-shrink: 0;
+    font-size: 15.78px;
+    letter-spacing: 4px;
+    white-space: nowrap;
+    -unity-text-align: middle-center;
+    -unity-font-definition: url("Fonts/Archivo-900-W112.asset");
+}
+
+.cl-paper-phone .cl-ended-lined .cl-ended-half {
+    height: 392px;
+}
+
+.cl-paper-phone .cl-ended-lined > .cl-ended-mark {
+    top: 232px;
+}
+
+.cl-paper-split .cl-ended-lined .cl-ended-half {
+    height: 376px;
+    padding-top: 15px;
+}
+
+.cl-paper-split .cl-ended-lined .cl-ended-bays,
+.cl-paper-split .cl-ended-lined .cl-ended-words {
+    margin-top: 16px;
+}
+
+.cl-paper-split .cl-ended-lined .cl-ended-half > .cl-paper-caption {
+    margin-top: 12px;
+}
+
+.cl-paper-split .cl-ended-lined > .cl-ended-par {
+    top: 176px;
+}
+
+.cl-paper-split .cl-ended-lined > .cl-ended-mark {
+    top: 219px;
+}
+
+.cl-paper-split .cl-ended-lined .cl-ended-foot {
+    height: 74px;
+}
+
+.cl-paper-split .cl-ended-lined .cl-ended-foot > .cl-duel-heading {
+    margin-top: 14px;
+}
+
+.cl-paper-split .cl-ended-my-line {
+    top: 317.5px;
+}
+
+.cl-paper-split .cl-ended-their-line {
+    top: 310.5px;
+}
+
+.cl-paper-tall .cl-ended-lined .cl-ended-half {
+    height: 402px;
+    padding-top: 16px;
+}
+
+.cl-paper-tall .cl-ended-lined .cl-ended-bays {
+    height: 124.6px;
+    margin-top: 14px;
+    font-size: 178px;
+}
+
+.cl-paper-tall .cl-ended-lined .cl-ended-words {
+    height: 124.6px;
+    margin-top: 14px;
+}
+
+.cl-paper-tall .cl-ended-lined .cl-ended-half > .cl-paper-caption {
+    margin-top: 14px;
+}
+
+.cl-paper-tall .cl-ended-lined > .cl-ended-par {
+    top: 183px;
+}
+
+.cl-paper-tall .cl-ended-lined > .cl-ended-mark {
+    top: 226px;
+}
+
+.cl-paper-tall .cl-ended-lined .cl-ended-foot {
+    height: 84px;
+}
+
+.cl-paper-tall .cl-ended-lined .cl-ended-foot > .cl-duel-heading {
+    margin-top: 15px;
+}
+
+.cl-paper-tall .cl-ended-my-line,
+.cl-paper-tall .cl-ended-their-line {
+    width: 112px;
+    height: 47px;
+}
+
+.cl-paper-tall .cl-ended-my-line {
+    left: 54px;
+    top: 341.5px;
+}
+
+.cl-paper-tall .cl-ended-their-line {
+    left: 262px;
+    top: 331.5px;
+}
+
+.cl-paper-tall .cl-ended-lined .cl-line-stamp > .cl-stamp-word {
+    height: 10.66px;
+    margin: 2.19px 0;
+    font-size: 14.6px;
+}
+
+.cl-paper-tall .cl-ended-lined .cl-line-single > .cl-stamp-word {
+    height: 11.94px;
+    font-size: 16.35px;
+}
+
+.cl-paper-tall .cl-line-place-word {
+    height: 12.36px;
+    font-size: 16.94px;
+}
+
+.cl-paper-square .cl-ended-my-line,
+.cl-paper-square .cl-ended-their-line {
+    height: 49px;
+}
+
+.cl-paper-square .cl-ended-my-line {
+    left: 18px;
+    top: 406.5px;
+}
+
+.cl-paper-square .cl-ended-their-line {
+    left: auto;
+    right: 18px;
+    top: 407.5px;
+}
+
+.cl-paper-square .cl-ended-lined .cl-line-stamp,
+.cl-paper-square .cl-ended-lined .cl-line-place {
+    --cl-stamp-line: 3;
+    --cl-stamp-corner: 8;
+}
+
+/* An inner screen held sideways, and a wide window: larger ones. */
+.cl-fold-across .cl-ended-my-line,
+.cl-fold-across .cl-ended-their-line,
+.cl-paper-wide .cl-ended-my-line,
+.cl-paper-wide .cl-ended-their-line {
+    width: 120px;
+    height: 57px;
+}
+
+.cl-fold-across .cl-ended-my-line {
+    left: 24px;
+    top: 397.5px;
+}
+
+.cl-fold-across .cl-ended-their-line {
+    right: 24px;
+    top: 399.5px;
+}
+
+.cl-paper-wide .cl-ended-my-line {
+    left: 20px;
+    top: 493.5px;
+}
+
+.cl-paper-wide .cl-ended-their-line {
+    left: 685px;
+    top: 494.5px;
+}
+
+.cl-fold-across .cl-ended-lined .cl-line-stamp,
+.cl-fold-across .cl-ended-lined .cl-line-place,
+.cl-paper-wide .cl-ended-lined .cl-line-stamp,
+.cl-paper-wide .cl-ended-lined .cl-line-place {
+    --cl-stamp-line: 3.2;
+    --cl-stamp-corner: 9;
+}
+
+.cl-fold-across .cl-ended-lined .cl-line-stamp > .cl-stamp-word,
+.cl-paper-wide .cl-ended-lined .cl-line-stamp > .cl-stamp-word {
+    height: 11.53px;
+    margin: 2.37px 0;
+    font-size: 15.8px;
+}
+
+.cl-fold-across .cl-ended-lined .cl-line-single > .cl-stamp-word,
+.cl-paper-wide .cl-ended-lined .cl-line-single > .cl-stamp-word {
+    height: 12.92px;
+    font-size: 17.7px;
+}
+
+.cl-fold-across .cl-line-place-word,
+.cl-paper-wide .cl-line-place-word {
+    height: 13.38px;
+    font-size: 18.33px;
 }
 
 /* ================ The rating board (Q194; docs/design-q198/pick/board.html, board.css) ================ */

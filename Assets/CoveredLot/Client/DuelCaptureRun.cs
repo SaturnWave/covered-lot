@@ -3,7 +3,6 @@ using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
-using PuzzleCore;
 using UnityEngine.UIElements;
 using static CoveredLot.Client.CaptureRun;
 using static CoveredLot.Client.LeagueCaptureRun;
@@ -32,6 +31,7 @@ namespace CoveredLot.Client
             (DuelSample.Won, "result"), (DuelSample.FirstWin, "result-first"), (DuelSample.Lost, "result-lost"), (DuelSample.Drawn, "result-drawn"),
             (DuelSample.NeitherSolved, "result-unsolved"), (DuelSample.FriendWon, "result-friend"), (DuelSample.RivalNotSent, "result-noshow"),
             (DuelSample.NoRival, "result-void"), (DuelSample.CalledOff, "result-withdrawn"), (DuelSample.OpponentLeft, "result-left"), (DuelSample.Blocking, "result-block"),
+            (DuelSample.ChoosingALine, "result-lines"), (DuelSample.LinesSaid, "result-said"), (DuelSample.LinesOff, "result-off"),
             (DuelSample.Watching, "replay"), (DuelSample.ReplayOffline, "replay-none"), (DuelSample.ReplayGone, "replay-gone"),
             (DuelSample.Board, "board"), (DuelSample.BoardTop, "board-top"), (DuelSample.BoardFarDown, "board-far"), (DuelSample.BoardSettling, "board-settling"),
             (DuelSample.BoardInactive, "board-inactive"), (DuelSample.BoardEmpty, "board-empty"), (DuelSample.BoardOffline, "board-none"),

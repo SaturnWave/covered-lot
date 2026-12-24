@@ -20,7 +20,8 @@ namespace CoveredLotCloud.Check
     /// first's win, name with its sign, and replay. GetDuels then shows the second the result as seen, since that answer showed it,
     /// and the first once as new, then as seen, both with their ratings changed as Glicko-2 changes them, which one
     /// duel does not settle: the rating board gives the first its new rating and no place; each is shown the other's
-    /// replay; the second blocks the first, and nothing else. Last, the first cannot read the item of its own duel
+    /// replay, and says a ready-made line to the other (<see cref="DuelLinesCheck"/>); the second blocks the first, and nothing
+    /// else, and hears it no more. Last, the first cannot read the item of its own duel
     /// record, and its call to CleanDuels is denied by its access rule. A StartDuel that gives either player another
     /// player's result, which an earlier run that broke off left waiting, or that does not give the second the first's, is
     /// played out with a concession and breaks the steps off: run the check again.
@@ -32,6 +33,7 @@ namespace CoveredLotCloud.Check
         private readonly UgsRest _ugs;
         private readonly DuelCalls _calls;
         private readonly DuelExpectations _expect;
+        private readonly DuelLinesCheck _lines;
         private readonly TestPlayers _players;
         private readonly CheckReport _report;
 
@@ -40,6 +42,7 @@ namespace CoveredLotCloud.Check
             _ugs = ugs;
             _calls = new DuelCalls(ugs, items);
             _expect = new DuelExpectations(_calls, report);
+            _lines = new DuelLinesCheck(_calls, report);
             _players = players;
             _report = report;
         }
@@ -80,8 +83,10 @@ namespace CoveredLotCloud.Check
             await ExpectUnsettledAsync(first, ShownAfter(DuelOutcome.Won));
             await _expect.ReplaysAsync(first, opened.Board, mine: Option.Some(records.Won), theirs: Option.Some(records.Conceded), BothReplays);
             await _expect.ReplaysAsync(second, opened.Board, mine: Option.Some(records.Conceded), theirs: Option.Some(records.Won), BothReplays);
+            await _lines.EachSaysOneAsync(first, second, duel, Id(DuelRecords.NoDuelHex));
             await _expect.BlockAsync(second, duel, DuelBlockKind.Blocked, "the first player, its opponent in the duel");
             await _expect.BlockAsync(second, Id(DuelRecords.NoDuelHex), DuelBlockKind.Unknown, "the opponent of a duel it did not play");
+            await _lines.AfterTheBlockAsync(first, second, duel);
             await new GameDataProbes(_ugs, _report).RunAsync(first, GameDataProbes.OfOwnDuelRecord(first.Id));
             await ScheduledFunctions.ExpectDeniedAsync(_ugs, first, DuelCleanup.FunctionName, _report);
         }
