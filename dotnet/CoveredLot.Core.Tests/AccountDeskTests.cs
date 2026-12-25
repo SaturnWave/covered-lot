@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using CoveredLot.Core.Accounts;
 using CoveredLot.Core.Tests.Support;
@@ -10,7 +11,8 @@ namespace CoveredLot.Core.Tests
     /// The player's account online on the phone (Q114), and its deletion (Q115). The phone knows the account's code from the
     /// sign-in that made it on. A deletion waits for the calls on their way and lets none out until it is over; it takes the
     /// data first, has what the phone keeps of it begin anew, and takes the account last; one that had no answer on the way
-    /// says so, and goes through when the player asks again.
+    /// says so, and goes through when the player asks again. An account deleted outside the game, by its code, is found out by
+    /// a call that the game makes by itself, which makes no other: the phone then begins anew too.
     /// </summary>
     public sealed class AccountDeskTests
     {
@@ -175,6 +177,108 @@ namespace CoveredLot.Core.Tests
 
             Assert.True(isDeleting);
             Assert.Equal(new[] { ScriptedAccountServer.Data, BeginsAnew, ScriptedAccountServer.Account, IsGone }, _told);
+        }
+
+        [Fact]
+        public void An_account_deleted_outside_the_game_has_the_phone_begin_anew_once_every_call_is_back()
+        {
+            AccountDesk desk = SignedInDesk();
+            _ = _gate.LetsOut();
+            _ = _gate.LetsOut();
+
+            desk.FoundNone();
+            bool anotherGoesOut = _gate.LetsOut();
+            _gate.CameBack();
+            string[] withOneOut = _told.ToArray();
+            _gate.CameBack();
+
+            Assert.False(anotherGoesOut);
+            Assert.Empty(withOneOut);
+            Assert.Equal(new[] { BeginsAnew }, _told);
+            Assert.False(desk.Code.HasValue || Desk().Code.HasValue);
+            Assert.True(_gate.LetsOut());
+        }
+
+        [Fact]
+        public void An_account_that_the_player_s_own_step_made_meanwhile_stays_with_what_it_brought()
+        {
+            AccountDesk desk = SignedInDesk();
+            PlayerCode another = PlayerCode.Of("another-player-of-the-test");
+            _ = _gate.LetsOut();
+
+            desk.FoundNone();
+            desk.SignedIn(another);
+            _gate.CameBack();
+
+            Assert.Empty(_told);
+            Assert.Equal(Option.Some(another), desk.Code);
+            Assert.True(_gate.LetsOut());
+        }
+
+        [Fact]
+        public void While_the_phone_can_not_begin_anew_all_stays_until_a_later_call_finds_it_again()
+        {
+            AccountDesk desk = SignedInDesk();
+            desk.CanBeginAnew = () => false;
+
+            desk.FoundNone();
+            string[] whileItCanNot = _told.ToArray();
+            Option<PlayerCode> code = desk.Code;
+            bool letsOut = _gate.LetsOut();
+            _gate.CameBack();
+            desk.CanBeginAnew = () => true;
+            desk.FoundNone();
+
+            Assert.Empty(whileItCanNot);
+            Assert.Equal(Option.Some(Code), code);
+            Assert.True(letsOut);
+            Assert.Equal(new[] { BeginsAnew }, _told);
+            Assert.False(desk.Code.HasValue);
+        }
+
+        [Fact]
+        public void A_phone_that_knows_of_no_account_has_nothing_to_begin_anew()
+        {
+            AccountDesk desk = Desk();
+
+            desk.FoundNone();
+
+            Assert.Empty(_told);
+            Assert.Empty(_books.Written);
+            Assert.True(_gate.LetsOut());
+        }
+
+        [Fact]
+        public void A_deletion_in_the_game_goes_on_when_a_call_on_its_way_finds_no_account()
+        {
+            AccountDesk desk = SignedInDesk();
+            _ = _gate.LetsOut();
+            Delete(desk);
+
+            desk.FoundNone();
+            string[] withOneOut = _told.ToArray();
+            _gate.CameBack();
+
+            Assert.Empty(withOneOut);
+            Assert.Equal(new[] { ScriptedAccountServer.Data, BeginsAnew, ScriptedAccountServer.Account, IsGone }, _told);
+        }
+
+        [Fact]
+        public void The_gate_tells_the_calls_that_the_game_makes_by_itself_from_those_the_player_asked_for()
+        {
+            AccountDesk desk = Desk();
+            bool isUnasked = false;
+
+            desk.CallUnasked(() =>
+            {
+                desk.CallUnasked(() => { });
+                isUnasked = _gate.IsUnasked;
+            });
+            bool afterwards = _gate.IsUnasked;
+            _ = Assert.Throws<InvalidOperationException>(() => desk.CallUnasked(() => throw new InvalidOperationException("A call that fails.")));
+
+            Assert.True(isUnasked);
+            Assert.False(afterwards || _gate.IsUnasked);
         }
 
         /// <summary>The desk of the game just started on the phone.</summary>

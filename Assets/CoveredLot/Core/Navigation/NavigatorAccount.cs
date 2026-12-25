@@ -37,9 +37,29 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        private void Follow(AccountDesk desk) => desk.DataDeleted = OnlineDataDeleted;
+        private void Follow(AccountDesk desk)
+        {
+            desk.DataDeleted = OnlineDataDeleted;
+            desk.CanBeginAnew = () => Screen is AppScreen.Home;
+        }
 
-        /// <summary>The servers hold nothing of the player any more: the desks that play over them begin anew, and home's tickets with them.</summary>
+        /// <summary>Makes calls that no step of the player's asked for, which make no account for them (<see cref="AccountDesk.CallUnasked"/>).</summary>
+        private void Unasked(Action calls)
+        {
+            if (_account.TryGet(out AccountDesk? desk))
+            {
+                desk.CallUnasked(calls);
+            }
+            else
+            {
+                calls();
+            }
+        }
+
+        /// <summary>
+        /// The servers hold nothing of the player any more, at a wish they told the game or outside it: the desks that play over
+        /// them begin anew, and home's tickets with them.
+        /// </summary>
         private void OnlineDataDeleted()
         {
             if (_daily.TryGet(out DailyDesk? daily))

@@ -28,6 +28,9 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>The functions called, in order, whether or not an answer came.</summary>
         public List<string> Calls { get; } = new();
 
+        /// <summary>What the test does as a call goes out, told the function it calls. Nothing by default.</summary>
+        public Action<string> CallGoesOut { get; set; } = _ => { };
+
         /// <summary>The answer that has waited longest comes.</summary>
         public void LetOneAnswerCome() => _held.Dequeue()();
 
@@ -35,6 +38,7 @@ namespace CoveredLot.Core.Tests.Support
         public void Ask<T>(string function, Func<T> call, Action<Option<T>> answered)
         {
             Calls.Add(function);
+            CallGoesOut(function);
             Option<T> answer = IsOffline ? Option.None<T>() : Option.Some(call());
             if (LosesAnswers)
             {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using CoveredLot.Core.Accounts;
 using CoveredLot.Core.Catalogue;
@@ -24,12 +25,14 @@ namespace CoveredLot.Core.Tests
     /// The deletion of the player's online data as the game's screens meet it (Q115, NavigatorAccount), with the Daily Lot, the
     /// league and the duels over the module's own code in memory. The settings, which lie over the home screen, show the
     /// account's code and have it deleted; the league and the duels then begin anew, and the levels, the gold and the days the
-    /// phone counts itself stay. The game asks the servers nothing more until the player goes to a page that needs them.
+    /// phone counts itself stay. The game asks the servers nothing more until the player goes to a page that needs them. For an
+    /// account that was deleted outside the game, the same begins at home, once the game has something to send by itself, and
+    /// that makes no other account.
     /// </summary>
     public sealed class NavigatorAccountTests
     {
         private static readonly OwnerCode TestOwner = new(OwnerCode.Sha256Of("TESTOWNER2345678"));
-        private static readonly PlayerCode Code = PlayerCode.Of("player-of-the-test");
+        private static readonly PlayerCode Code = PlayerCode.Of("player-1");
         private static readonly DateTimeOffset Noon = new(2026, 12, 17, 12, 0, 0, TimeSpan.Zero);
 
         private readonly ModuleDailyServer _dailyServer = new(Noon);
@@ -37,6 +40,7 @@ namespace CoveredLot.Core.Tests
         private readonly ModuleDuelServer _duelServer = new(Noon, PoolBoards.Boards(6));
         private readonly ScriptedAccountServer _accountServer = new(new List<string>());
         private readonly CallGate _gate = new();
+        private readonly PhonesSession _session = new();
 
         private readonly MemorySaves _saves = new(TestSave.Start(new TestPlayer.Owner(TestForm.A)).WithLevelWon(new LevelNumber(20), StarRating.Three));
         private readonly MemoryDailyBooks _dailyBooks = new();
@@ -161,6 +165,74 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void Deleted_outside_the_game_the_account_is_found_gone_at_home_and_none_is_made_until_the_player_plays_online_again()
+        {
+            LeaveARecordUnsent();
+            _session.IsOfNoAccount();
+
+            _navigator = Started();
+            _navigator.ComesToTheFront();
+            AppScreen.Home home = Assert.IsType<AppScreen.Home>(_navigator.Screen);
+            Option<PlayerCode> atHome = _navigator.OnlineCode;
+            int accounts = _session.AccountsMade;
+            _dailyServer.Now = Noon.AddDays(1);
+            _dailyServer.Pool("2026-12-18", PoolBoards.Board(2));
+            _navigator.ShowDaily();
+            _navigator.PlayDaily();
+
+            Assert.False(atHome.HasValue);
+            Assert.Equal(1, accounts);
+            Assert.IsType<DailyFigures.Deleted>(Assert.IsType<DailyStanding.Played>(Value(home.DailyTicket).Standing).Figures);
+            Assert.Equal(2, _session.AccountsMade);
+            Assert.Equal(Option.Some(PlayerCode.Of("player-2")), _navigator.OnlineCode);
+        }
+
+        [Fact]
+        public void Away_from_home_an_account_deleted_outside_the_game_is_left_for_the_next_time_and_none_is_made()
+        {
+            LeaveARecordUnsent();
+            _session.IsOfNoAccount();
+            _navigator = Started();
+            _navigator.ShowLevelList();
+            AppScreen list = _navigator.Screen;
+
+            _navigator.ComesToTheFront();
+            Option<PlayerCode> away = _navigator.OnlineCode;
+            AppScreen afterwards = _navigator.Screen;
+            _navigator.ShowHome();
+            _navigator.ComesToTheFront();
+
+            Assert.IsType<AppScreen.LevelList>(list);
+            Assert.Same(list, afterwards);
+            Assert.Equal(Option.Some(Code), away);
+            Assert.False(_navigator.OnlineCode.HasValue);
+            Assert.Equal(1, _session.AccountsMade);
+        }
+
+        [Fact]
+        public void What_the_league_and_the_duels_send_as_the_game_starts_no_step_of_the_player_s_asked_for()
+        {
+            PlayOnline();
+            _dailyServer.IsOffline = true;
+            _navigator.SwitchLeague(LeagueSwitch.Off);
+            _dailyServer.IsOffline = false;
+            var unasked = new List<string>();
+            var asked = new List<string>();
+            Action<string> goesOut = function => (_gate.IsUnasked ? unasked : asked).Add(function);
+            _dailyServer.Line.CallGoesOut = goesOut;
+            _duelServer.Line.CallGoesOut = goesOut;
+
+            _navigator = Started();
+            _navigator.ComesToTheFront();
+            string[] askedAtTheStart = asked.ToArray();
+            _navigator.ShowDuels();
+
+            Assert.Empty(askedAtTheStart);
+            Assert.Equal(new[] { "LeaveLeague", "GetDuels" }, unasked);
+            Assert.Equal(new[] { "GetDuels" }, asked);
+        }
+
+        [Fact]
         public void A_navigator_without_an_account_has_nothing_to_delete()
         {
             var navigator = new Navigator(new RecordingCatalogues().Load(ShippedPack.FormA));
@@ -192,12 +264,29 @@ namespace CoveredLot.Core.Tests
             Assert.IsType<AppScreen.Home>(_navigator.Screen);
         }
 
+        /// <summary>From home and back to it: the player wins today's lot with no connection, so that its record waits. Then there is one again.</summary>
+        private void LeaveARecordUnsent()
+        {
+            _navigator.ShowDaily();
+            _navigator.PlayDaily();
+            _dailyServer.IsOffline = true;
+            LotPlays.WinAtPar(SessionInPlay());
+            _navigator.LeaveTheTry();
+            _navigator.ShowLeague();
+            _navigator.JoinLeague();
+            _navigator.LeaveLeague();
+            _navigator.LeaveDaily();
+            _dailyServer.IsOffline = false;
+            Assert.IsType<AppScreen.Home>(_navigator.Screen);
+            Assert.Equal(Option.Some(Code), _navigator.OnlineCode);
+        }
+
         /// <summary>The game as it starts on the phone. Its first call signs the player in, as on the phone.</summary>
         private Navigator Started()
         {
             var account = new AccountDesk(_accountBooks, _accountServer, _gate);
             Func<UtcInstant> now = () => new UtcInstant(_dailyServer.Now.ToUnixTimeSeconds());
-            var daily = new DailyDesk(_dailyBooks, new SigningIn(_dailyServer, account), now, new ManualClock(0));
+            var daily = new DailyDesk(_dailyBooks, new SigningIn(_dailyServer, account, _gate, _session), now, new ManualClock(0));
             return new Navigator(
                 _saves,
                 new RecordingCatalogues().Load,
@@ -218,28 +307,89 @@ namespace CoveredLot.Core.Tests
         private static T Value<T>(Option<T> option)
             where T : class => option.TryGet(out T? value) ? value : throw new XunitException("The home screen shows none.");
 
-        /// <summary>The Daily Lot's server, whose calls sign the player in to their account first.</summary>
+        /// <summary>The session that the phone keeps of the player's account, over the game's starts.</summary>
+        private sealed class PhonesSession
+        {
+            /// <summary>How many accounts were made for the phone's player, one after the other.</summary>
+            public int AccountsMade { get; private set; }
+
+            /// <summary>Whether the session leads to an account.</summary>
+            public bool HasAccount { get; private set; }
+
+            public PlayerCode Code => PlayerCode.Of("player-" + AccountsMade.ToString(CultureInfo.InvariantCulture));
+
+            public void MakesAnAccount()
+            {
+                AccountsMade++;
+                HasAccount = true;
+            }
+
+            /// <summary>The account was deleted outside the game.</summary>
+            public void IsOfNoAccount() => HasAccount = false;
+        }
+
+        /// <summary>
+        /// The Daily Lot's server, whose calls go out by the gate and sign the player in to their account first, as
+        /// InstallationPlayer has it: with no account, a step of the player's makes one, and a call that the game makes by itself
+        /// goes no further.
+        /// </summary>
         private sealed class SigningIn : IDailyServer
         {
             private readonly ModuleDailyServer _server;
             private readonly AccountDesk _account;
+            private readonly CallGate _gate;
+            private readonly PhonesSession _session;
 
-            public SigningIn(ModuleDailyServer server, AccountDesk account)
+            public SigningIn(ModuleDailyServer server, AccountDesk account, CallGate gate, PhonesSession session)
             {
                 _server = server;
                 _account = account;
+                _gate = gate;
+                _session = session;
             }
 
-            public void GetDaily(Action<Option<DailyAnswer>> answered)
+            public void GetDaily(Action<Option<DailyAnswer>> answered) => Call(_server.GetDaily, answered);
+
+            public void SubmitDaily(ActionRecord<Exit> record, Action<Option<DailyRecordAnswer>> answered) =>
+                Call(back => _server.SubmitDaily(record, back), answered);
+
+            private void Call<T>(Action<Action<Option<T>>> call, Action<Option<T>> answered)
             {
-                _account.SignedIn(Code);
-                _server.GetDaily(answered);
+                if (!_gate.LetsOut())
+                {
+                    answered(Option.None<T>());
+                }
+                else if (SignsIn())
+                {
+                    call(answer => ComesBack(answer, answered));
+                }
+                else
+                {
+                    ComesBack(Option.None<T>(), answered);
+                }
             }
 
-            public void SubmitDaily(ActionRecord<Exit> record, Action<Option<DailyRecordAnswer>> answered)
+            private bool SignsIn()
             {
-                _account.SignedIn(Code);
-                _server.SubmitDaily(record, answered);
+                if (!_session.HasAccount && _gate.IsUnasked)
+                {
+                    _account.FoundNone();
+                    return false;
+                }
+
+                if (!_session.HasAccount)
+                {
+                    _session.MakesAnAccount();
+                }
+
+                _account.SignedIn(_session.Code);
+                return true;
+            }
+
+            private void ComesBack<T>(Option<T> answer, Action<Option<T>> answered)
+            {
+                answered(answer);
+                _gate.CameBack();
             }
         }
     }

@@ -9,12 +9,14 @@ namespace CoveredLot.Online
 {
     /// <summary>
     /// The installation's anonymous player (Q114) as every part of the game that calls the module on Unity Cloud shares it.
-    /// The first call signs the player in, making the account the first time, and a later call signs them in again once that
-    /// sign-in has lapsed. Each call runs as a coroutine the game starts, and answers once, on the game's thread: with
-    /// nothing when Unity's services did not start, the sign-in failed, the module gave no answer or an error, or its answer
-    /// did not read. Each of those is logged as a warning, which names no token and holds no lot's text. The server's clock,
-    /// which each answer's Date header gives, goes to the phone's corrected clock. While the player's data is deleted no call
-    /// goes out but the deletion's own (<see cref="CallGate"/>), and the others answer with nothing at once.
+    /// The first call that a step of the player's asks for signs them in, making the account when there is none, and a later
+    /// call signs them in again once that sign-in has lapsed. One that the game makes by itself makes no account: with none it
+    /// answers with nothing, and <see cref="NoAccountFound"/> hears of it. Each call runs as a coroutine the game starts, and
+    /// answers once, on the game's thread: with nothing when Unity's services did not start, the sign-in failed, the module
+    /// gave no answer or an error, or its answer did not read. Each of those is logged as a warning, which names no token and
+    /// holds no lot's text. The server's clock, which each answer's Date header gives, goes to the phone's corrected clock.
+    /// While the player's data is deleted no call goes out but the deletion's own (<see cref="CallGate"/>), and the others
+    /// answer with nothing at once.
     /// </summary>
     public sealed class InstallationPlayer
     {
@@ -44,13 +46,17 @@ namespace CoveredLot.Online
         /// <summary>What to do with the code of the player's account, each time they are signed in to it. Nothing by default.</summary>
         public Action<PlayerCode> PlayerSignedIn { get; set; } = _ => { };
 
+        /// <summary>What to do when a call that the game made by itself found no account of the player's. Nothing by default.</summary>
+        public Action NoAccountFound { get; set; } = () => { };
+
         /// <summary>Makes a call that brings a value and answers with it, once; None when none came.</summary>
         internal void Ask<T>(Func<CloudPlayer, Action<CloudOutcome<T>>, IEnumerator> call, Action<Option<T>> answered)
             where T : class
         {
             if (_gate.LetsOut())
             {
-                _run(Asking(call, answer => IsBack(() => answered(answer))));
+                bool isUnasked = _gate.IsUnasked;
+                _run(Asking(call, isUnasked, answer => IsBack(isUnasked, () => answered(answer))));
             }
             else
             {
@@ -63,7 +69,8 @@ namespace CoveredLot.Online
         {
             if (_gate.LetsOut())
             {
-                _run(Telling(call, isDone => IsBack(() => answered(isDone))));
+                bool isUnasked = _gate.IsUnasked;
+                _run(Telling(call, isUnasked, isDone => IsBack(isUnasked, () => answered(isDone))));
             }
             else
             {
@@ -77,12 +84,22 @@ namespace CoveredLot.Online
         /// </summary>
         internal void Delete(Func<CloudPlayer, Action<CloudOutcome>, IEnumerator> call, Action<bool> answered) => _run(Deleting(call, answered));
 
-        /// <summary>A call is back: whoever made it hears of it first, and then the gate, whatever they make of the answer.</summary>
-        private void IsBack(Action hears)
+        /// <summary>
+        /// A call is back: whoever made it hears of it first, and then the gate, whatever they make of the answer. What the answer
+        /// to one of the game's own calls leads to is the game's own too.
+        /// </summary>
+        private void IsBack(bool isUnasked, Action hears)
         {
             try
             {
-                hears();
+                if (isUnasked)
+                {
+                    _gate.Unasked(hears);
+                }
+                else
+                {
+                    hears();
+                }
             }
             finally
             {
@@ -90,7 +107,7 @@ namespace CoveredLot.Online
             }
         }
 
-        private IEnumerator Asking<T>(Func<CloudPlayer, Action<CloudOutcome<T>>, IEnumerator> call, Action<Option<T>> answered)
+        private IEnumerator Asking<T>(Func<CloudPlayer, Action<CloudOutcome<T>>, IEnumerator> call, bool isUnasked, Action<Option<T>> answered)
             where T : class
         {
             Option<T> answer = Option.None<T>();
@@ -104,15 +121,16 @@ namespace CoveredLot.Online
 
                     report(outcome is CloudOutcome<T>.Failed failed ? new CloudOutcome.Failed(failed.Reason) : new CloudOutcome.Done());
                 }),
+                isUnasked,
                 _ => { });
             answered(answer);
         }
 
         /// <summary>Signs the player in if need be, makes the call and answers with its outcome.</summary>
-        private IEnumerator Telling(Func<CloudPlayer, Action<CloudOutcome>, IEnumerator> call, Action<bool> answered)
+        private IEnumerator Telling(Func<CloudPlayer, Action<CloudOutcome>, IEnumerator> call, bool isUnasked, Action<bool> answered)
         {
             Option<CloudPlayer> signedIn = Option.None<CloudPlayer>();
-            yield return SignedIn(player => signedIn = player);
+            yield return SignedIn(isUnasked, player => signedIn = player);
             if (!signedIn.TryGet(out CloudPlayer? player))
             {
                 answered(false);
@@ -156,9 +174,10 @@ namespace CoveredLot.Online
 
         /// <summary>
         /// The installation's player, signed in: the one signed in already while its sign-in holds, after waiting for a
-        /// sign-in under way, at most 35 seconds; None when the sign-in failed, which is logged as a warning.
+        /// sign-in under way, at most 35 seconds. None when the sign-in failed, which is logged as a warning, and for a call
+        /// that the game makes by itself when there is no account to sign in to.
         /// </summary>
-        private IEnumerator SignedIn(Action<Option<CloudPlayer>> report)
+        private IEnumerator SignedIn(bool isUnasked, Action<Option<CloudPlayer>> report)
         {
             float until = Time.realtimeSinceStartup + SignInWaitSeconds;
             yield return new WaitUntil(() => !_signingIn || Time.realtimeSinceStartup > until);
@@ -169,19 +188,25 @@ namespace CoveredLot.Online
             }
 
             _signingIn = true;
-            CloudOutcome<CloudPlayer>? outcome = null;
-            yield return CloudPlayer.SignIn(ended => outcome = ended);
+            CloudOutcome<Option<CloudPlayer>> outcome = new CloudOutcome<Option<CloudPlayer>>.Failed("The installation's player's sign-in ended without an outcome.");
+            yield return isUnasked ? CloudPlayer.SignInIfKnown(ended => outcome = ended) : CloudPlayer.SignIn(ended => outcome = ended);
             _signingIn = false;
-            if (outcome is CloudOutcome<CloudPlayer>.Done done)
+            switch (outcome)
             {
-                done.Value.ServerClockRead = _serverClockRead;
-                _player = Option.Some(done.Value);
-                PlayerSignedIn(PlayerCode.Of(done.Value.Id));
-                report(_player);
-                yield break;
+                case CloudOutcome<Option<CloudPlayer>>.Done done when done.Value.TryGet(out CloudPlayer? player):
+                    player.ServerClockRead = _serverClockRead;
+                    _player = Option.Some(player);
+                    PlayerSignedIn(PlayerCode.Of(player.Id));
+                    report(_player);
+                    yield break;
+                case CloudOutcome<Option<CloudPlayer>>.Failed failed:
+                    Debug.LogWarning(failed.Reason);
+                    break;
+                default:
+                    NoAccountFound();
+                    break;
             }
 
-            Debug.LogWarning(outcome is CloudOutcome<CloudPlayer>.Failed failed ? failed.Reason : "The installation's player's sign-in ended without an outcome.");
             report(Option.None<CloudPlayer>());
         }
     }

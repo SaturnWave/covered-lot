@@ -68,32 +68,29 @@ namespace CoveredLot.Online
         /// <summary>
         /// Signs in the installation's player, keeping its session (Q114): every sign-in signs the same account in again
         /// (<see cref="SignInIfKnown"/>), and one that finds no account, the first or the one after the account was deleted,
-        /// makes the anonymous account. It fails once it has taken 30 seconds; Unity's task goes on, and a later sign-in finds
-        /// what it did.
+        /// makes the anonymous account, so that a sign-in that is done always has its player. It fails once it has taken 30
+        /// seconds; Unity's task goes on, and a later sign-in finds what it did.
         /// </summary>
-        public static IEnumerator SignIn(Action<CloudOutcome<CloudPlayer>> report)
+        public static IEnumerator SignIn(Action<CloudOutcome<Option<CloudPlayer>>> report)
         {
             CloudOutcome<Option<CloudPlayer>> known = new CloudOutcome<Option<CloudPlayer>>.Failed("The installation's player's sign-in ended without an outcome.");
             yield return SignInIfKnown(ended => known = ended);
-            switch (known)
+            bool hasNoAccount = known is CloudOutcome<Option<CloudPlayer>>.Done done && !done.Value.HasValue;
+            if (!hasNoAccount)
             {
-                case CloudOutcome<Option<CloudPlayer>>.Failed failed:
-                    report(new CloudOutcome<CloudPlayer>.Failed(failed.Reason));
-                    yield break;
-                case CloudOutcome<Option<CloudPlayer>>.Done done when done.Value.TryGet(out CloudPlayer? player):
-                    report(new CloudOutcome<CloudPlayer>.Done(player));
-                    yield break;
+                report(known);
+                yield break;
             }
 
             Task signIn = AuthenticationService.Instance.SignInAnonymouslyAsync();
             yield return WaitAtMost(signIn, ServiceSeconds);
             if (EndOf(signIn, "The installation's player was not signed in") is CloudOutcome.Failed notSignedIn)
             {
-                report(new CloudOutcome<CloudPlayer>.Failed(notSignedIn.Reason));
+                report(new CloudOutcome<Option<CloudPlayer>>.Failed(notSignedIn.Reason));
             }
             else
             {
-                report(new CloudOutcome<CloudPlayer>.Done(new CloudPlayer(AuthenticationService.Instance.PlayerId)));
+                report(new CloudOutcome<Option<CloudPlayer>>.Done(Option.Some(new CloudPlayer(AuthenticationService.Instance.PlayerId))));
             }
         }
 
@@ -241,7 +238,7 @@ namespace CoveredLot.Online
         public IEnumerator GetLeague(bool withMonth, Action<CloudOutcome<LeagueAnswer>> report) =>
             Ask(ModuleCall.GetLeague(withMonth), LeagueAnswerJson.ReadLeague, report);
 
-        /// <summary>Takes the player out of their league groups and forgets their results, through the module's LeaveLeague (Q190).</summary>
+        /// <summary>Takes the player's entries out of this week's and this month's league groups, through the module's LeaveLeague (Q190).</summary>
         public IEnumerator LeaveLeague(Action<CloudOutcome> report) => Do(ModuleCall.LeaveLeague(), report);
 
         /// <summary>Stands this sign beside the player's name, or none, through the module's ChooseSign (Q101).</summary>

@@ -102,7 +102,8 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// The game is in front again, or has just started: what waits for the server is sent, home's ticket and the Daily Lot's
         /// page turn over to today when a new day began meanwhile, the league's page and the duels' ask for the server's tables
-        /// again, as the others have played on, and the phone's store is asked for the player's purchases.
+        /// again, as the others have played on, and the phone's store is asked for the player's purchases. What is sent beside a
+        /// page the player has open, no step of theirs asked for (<see cref="Unasked"/>).
         /// </summary>
         public void ComesToTheFront()
         {
@@ -124,11 +125,14 @@ namespace CoveredLot.Core.Navigation
 
         private void ComesToTheDaily(DailyDesk desk)
         {
-            desk.SendWaiting();
-            if (_league.TryGet(out LeagueDesk? league))
+            Unasked(() =>
             {
-                league.SendWaiting();
-            }
+                desk.SendWaiting();
+                if (_league.TryGet(out LeagueDesk? waiting))
+                {
+                    waiting.SendWaiting();
+                }
+            });
 
             switch (Screen)
             {
@@ -140,7 +144,7 @@ namespace CoveredLot.Core.Navigation
                     ShowDailyPage(desk, desk.Today);
                     ScreenUpdated();
                     break;
-                case AppScreen.League { IsChoosingSign: false } page when league is not null:
+                case AppScreen.League { IsChoosingSign: false } page when _league.TryGet(out LeagueDesk? league):
                     ShowLeaguePage(league, page.Page.Span.Kind, page.Back);
                     ScreenUpdated();
                     break;
@@ -156,7 +160,7 @@ namespace CoveredLot.Core.Navigation
             }
             else
             {
-                desk.ComesBy();
+                Unasked(desk.ComesBy);
             }
         }
     }

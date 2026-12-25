@@ -225,6 +225,7 @@ namespace CoveredLot.Client
                 duelServer = new CloudDuels(player);
                 account = new AccountDesk(accountBooks, new CloudAccount(player), gate);
                 player.PlayerSignedIn = account.SignedIn;
+                player.NoAccountFound = account.FoundNone;
             }
 
             var daily = new DailyDesk(new FileDailyBooks(folder), dailyServer, () => clock.Now, playData.Clock);
