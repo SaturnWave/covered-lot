@@ -24,6 +24,9 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>The player whose phone it is.</summary>
         public const string Player = "player-of-the-test";
 
+        /// <summary>A call of GetDaily that only looks, as <see cref="Calls"/> tells it.</summary>
+        public const string Look = "GetDaily to look";
+
         private readonly ScriptedPartSpread _spread = new(PartNumber.Of(3));
 
         /// <param name="now">What the server's clock reads.</param>
@@ -82,6 +85,9 @@ namespace CoveredLot.Core.Tests.Support
 
         public void GetDaily(Action<Option<DailyAnswer>> answered) =>
             Line.Ask(ModuleCall.GetDailyFunction, () => PhoneLine.Read(DailyAnswerJson.ReadDaily(PhoneLine.Reply(Module().OpenAsync().GetAwaiter().GetResult()))), answered);
+
+        public void LookAtDaily(Action<Option<DailyAnswer>> answered) =>
+            Line.Ask(Look, () => PhoneLine.Read(DailyAnswerJson.ReadDaily(PhoneLine.Reply(Module().LookAsync().GetAwaiter().GetResult()))), answered);
 
         public void SubmitDaily(ActionRecord<Exit> record, Action<Option<DailyRecordAnswer>> answered)
         {

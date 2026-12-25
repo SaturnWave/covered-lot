@@ -15,6 +15,12 @@ namespace CoveredLot.Core.Daily
         /// <summary>Asks for the lot of the server's day, which opens the player's first try at it unless it is open or counted.</summary>
         void GetDaily(Action<Option<DailyAnswer>> answered);
 
+        /// <summary>
+        /// Asks how the server's day stands for a player whose first try at it has been counted: with their result and everyone's
+        /// figures. It opens nothing. Without such a try, as when the day has just turned over, the answer holds no lot.
+        /// </summary>
+        void LookAtDaily(Action<Option<DailyAnswer>> answered);
+
         /// <summary>Sends the record of a first try that has ended, for the server to count.</summary>
         void SubmitDaily(ActionRecord<Exit> record, Action<Option<DailyRecordAnswer>> answered);
     }

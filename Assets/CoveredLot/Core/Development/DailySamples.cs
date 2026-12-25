@@ -207,6 +207,8 @@ namespace CoveredLot.Core.Development
 
             public void GetDaily(Action<Option<DailyAnswer>> answered) => answered(_lot);
 
+            public void LookAtDaily(Action<Option<DailyAnswer>> answered) => answered(_lot);
+
             public void SubmitDaily(ActionRecord<Exit> record, Action<Option<DailyRecordAnswer>> answered) => answered(Option.None<DailyRecordAnswer>());
         }
     }

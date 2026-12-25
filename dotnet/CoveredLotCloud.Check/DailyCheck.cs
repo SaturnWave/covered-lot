@@ -11,9 +11,10 @@ namespace CoveredLotCloud.Check
     /// The live check's Daily Lot steps (docs/daily-lot-server.md section 4, items 1 and 2) on today's test board, which the
     /// pool must hold. The first test player opens the board and sends the par path's win twice at once: one is counted as
     /// won at the par, in figures that count it, and the other is refused as already counted, as is the win sent once more.
-    /// The player's record and a second GetDaily then hold the result, and four copies are refused at the module's first
-    /// checks, changing nothing. A second test player sends the win before opening the day, then the path cut short and the
-    /// path with a spare, each refused, and its record holds only the opened attempt. Other players change the day's figures
+    /// The player's record, a second GetDaily and one that only looks then hold the result, and four copies are refused at the
+    /// module's first checks, changing nothing. A second test player looks at the day, which opens nothing, as the win sent
+    /// before opening the day shows, then sends the path cut short and the path with a spare, each refused, and its record
+    /// holds only the opened attempt. Other players change the day's figures
     /// too, so the check sees only that they count the win. A step whose answer the next steps need breaks the steps off
     /// when it fails.
     /// </summary>
@@ -42,11 +43,14 @@ namespace CoveredLotCloud.Check
 
             await SendTheWinTwiceAtOnceAsync(first, records);
             await ExpectRecordAsync(first, counted, "the counted win", "after the win");
-            await ExpectCountedAsync(first, board, records.Win);
+            await ExpectCountedAsync(first, "GetDaily", new JObject(), board, records.Win);
+            await ExpectCountedAsync(first, "a GetDaily that only looks", Looking(), board, records.Win);
             await SendTheRefusedCopiesAsync(first, records);
             await ExpectRecordAsync(first, counted, "the counted win", "after the refused copies");
 
             TestPlayer second = await _players.SignUpAsync();
+            Reply look = await _ugs.CallAsync(second, ModuleCall.GetDailyFunction, Looking());
+            _report.Expect(DailyReplies.IsNoBoard(look), "a GetDaily that only looks holds no board for " + second + ", who has not opened the day", look);
             await ExpectRefusedAsync(second, records.Won, DailyRefusal.NotOpened, "the win of a player who has not opened the day");
             await OpenAsync(second, Option.Some(board));
             await ExpectRefusedAsync(second, records.CutShort, DailyRefusal.NotFinished, "the par path cut short of its last exit");
@@ -96,15 +100,18 @@ namespace CoveredLotCloud.Check
                 "the win sent once more is refused as " + DailyAnswerJson.NameOf(DailyRefusal.AlreadyCounted), again);
         }
 
-        /// <summary>A second GetDaily serves the player the same board, with its counted result and figures that count it.</summary>
-        private async Task ExpectCountedAsync(TestPlayer player, ServedBoard board, DailyResult win)
+        /// <summary>A GetDaily after the win serves the player the same board, with its counted result and figures that count it.</summary>
+        private async Task ExpectCountedAsync(TestPlayer player, string call, JObject parameters, ServedBoard board, DailyResult win)
         {
-            Reply reply = await _ugs.CallAsync(player, ModuleCall.GetDailyFunction, new JObject());
+            Reply reply = await _ugs.CallAsync(player, ModuleCall.GetDailyFunction, parameters);
             ThrowIfTheDayTurned(reply, Option.Some(board));
             bool held = DailyReplies.CountedDayIn(reply).TryGet(out DailyAnswer.Counted? counted)
                 && DailyReplies.SameBoard(counted.Board, board) && DailyResults.Same(counted.Result, win) && DailyReplies.CountsTheWin(counted.Figures, win);
-            _report.Expect(held, "GetDaily then serves " + player + " the board with its counted result, in figures that count it", reply);
+            _report.Expect(held, call + " then serves " + player + " the board with its counted result, in figures that count it", reply);
         }
+
+        /// <summary>The parameters of a GetDaily that only looks.</summary>
+        private static JObject Looking() => new() { [ModuleCall.LookParameter] = true };
 
         private async Task SendTheRefusedCopiesAsync(TestPlayer player, DailyRecords records)
         {

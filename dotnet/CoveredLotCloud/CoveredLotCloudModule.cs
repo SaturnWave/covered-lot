@@ -86,10 +86,12 @@ namespace CoveredLotCloud
 
         /// <summary>
         /// Serves today's Daily Lot board from the hidden pool, with the caller's counted attempt of the day, which their
-        /// first call of the day opens; or says the pool has no board today.
+        /// first call of the day opens; or says the pool has no board today. With <paramref name="look"/> it opens none, and
+        /// serves the board only once the caller's attempt has been counted. A game from before that parameter sends none.
         /// </summary>
         [CloudCodeFunction(ModuleCall.GetDailyFunction)]
-        public Task<GetDailyAnswer> GetDaily(IExecutionContext context) => DailyOf(context).OpenAsync();
+        public Task<GetDailyAnswer> GetDaily(IExecutionContext context, bool look = false) =>
+            look ? DailyOf(context).LookAsync() : DailyOf(context).OpenAsync();
 
         /// <summary>
         /// Judges the record of the caller's counted attempt, a pc-record in DailyProof mode, and counts it. A refused record

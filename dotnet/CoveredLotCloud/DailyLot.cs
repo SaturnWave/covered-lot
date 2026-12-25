@@ -57,6 +57,23 @@ namespace CoveredLotCloud
         }
 
         /// <summary>
+        /// GetDaily for a phone that knows its player's attempt to be counted and asks how the day stands now. It opens nothing:
+        /// when the day has turned over since, so that the player has no counted attempt today, the answer holds no board.
+        /// </summary>
+        public async Task<GetDailyAnswer> LookAsync()
+        {
+            DailyDay today = DailyDay.Today(_clock);
+            Stored<PlayerDaily> player = await _store.PlayerAsync();
+            if (!player.Value.On(today).TryGet(out DailyAttempt? attempt) || !(attempt is DailyAttempt.Counted counted)
+                || !(await _store.BoardAsync(today)).TryGet(out PoolBoard? board))
+            {
+                return GetDailyAnswer.NoBoard();
+            }
+
+            return GetDailyAnswer.Counted(today, board, counted.Result, (await _store.FiguresAsync(today)).Figures);
+        }
+
+        /// <summary>
         /// SubmitDaily: judges the record by the checks in <see cref="DailyRefusal"/>'s order, the first that fails being the
         /// answer, and counts a record that passes them all, first in the player's record, then in the day's figures.
         /// </summary>

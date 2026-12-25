@@ -288,7 +288,7 @@ namespace CoveredLot.Core.Tests
 
             _navigator.ShowDaily();
 
-            Assert.Equal(new[] { "GetDaily" }, unasked);
+            Assert.Equal(new[] { ModuleDailyServer.Look }, unasked);
             Assert.Empty(asked);
         }
 
@@ -494,6 +494,8 @@ namespace CoveredLot.Core.Tests
             }
 
             public void GetDaily(Action<Option<DailyAnswer>> answered) => Call(_server.GetDaily, answered);
+
+            public void LookAtDaily(Action<Option<DailyAnswer>> answered) => Call(_server.LookAtDaily, answered);
 
             public void SubmitDaily(ActionRecord<Exit> record, Action<Option<DailyRecordAnswer>> answered) =>
                 Call(back => _server.SubmitDaily(record, back), answered);

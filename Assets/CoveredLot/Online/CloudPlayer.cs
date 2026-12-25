@@ -246,6 +246,9 @@ namespace CoveredLot.Online
         /// </summary>
         public IEnumerator GetDaily(Action<CloudOutcome<DailyAnswer>> report) => _module.Ask(ModuleCall.GetDaily(), DailyAnswerJson.ReadDaily, report);
 
+        /// <summary>Asks the module's GetDaily how the server's day stands for a player whose first try has been counted, and opens none.</summary>
+        public IEnumerator LookAtDaily(Action<CloudOutcome<DailyAnswer>> report) => _module.Ask(ModuleCall.LookAtDaily(), DailyAnswerJson.ReadDaily, report);
+
         /// <summary>Sends the record of a first try at the Daily Lot that has ended to the module's SubmitDaily, and reports its answer.</summary>
         public IEnumerator SubmitDaily(ActionRecord<Exit> record, Action<CloudOutcome<DailyRecordAnswer>> report) =>
             _module.Ask(ModuleCall.SubmitDaily(record), DailyAnswerJson.ReadRecordAnswer, report);

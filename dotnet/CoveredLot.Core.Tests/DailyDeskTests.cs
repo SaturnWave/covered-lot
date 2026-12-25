@@ -560,7 +560,7 @@ namespace CoveredLot.Core.Tests
 
             desk.SendWaiting();
 
-            Assert.Equal(new[] { "GetDaily", "SubmitDaily", "SubmitDaily", "GetDaily" }, _server.Calls);
+            Assert.Equal(new[] { "GetDaily", "SubmitDaily", "SubmitDaily", ModuleDailyServer.Look }, _server.Calls);
             DailyTally tally = Tally(desk, Today);
             Assert.Equal((1, 1), (tally.Opened, tally.Won));
             Assert.Equal(1, _changes);
@@ -815,11 +815,32 @@ namespace CoveredLot.Core.Tests
 
             desk.PageShown(Today);
 
-            Assert.Equal(new[] { "GetDaily", "SubmitDaily", "GetDaily" }, _server.Calls);
+            Assert.Equal(new[] { "GetDaily", "SubmitDaily", ModuleDailyServer.Look }, _server.Calls);
             DailyTally tally = Tally(desk, Today);
             Assert.Equal((3, 2, 1), (tally.Opened, tally.Won, tally.Failed));
             Assert.Equal(1, _changes);
             Assert.Equal(new[] { 30 }, _earned);
+        }
+
+        [Fact]
+        public void Asking_for_the_figures_as_the_server_s_day_turns_over_opens_no_try_of_the_next_day()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.WinAtPar(Begun(desk, Today).Session);
+            desk.PageShown(Today);
+            string kept = Kept();
+            _changes = 0;
+            _server.Now = _server.Now.AddDays(1);
+
+            desk.PageShown(Today);
+
+            Assert.Equal(ModuleDailyServer.Look, _server.Calls[^1]);
+            Assert.True(DailyDay.Parse(TomorrowKey).TryGet(out DailyDay tomorrow));
+            Assert.False(_server.Cloud.RecordOf(ModuleDailyServer.Player).On(tomorrow).HasValue);
+            Assert.Equal(0, _server.Cloud.FiguresOn(tomorrow).Opened);
+            Assert.Equal(kept, Kept());
+            Assert.Equal(0, _changes);
         }
 
         [Fact]

@@ -26,12 +26,12 @@ namespace CoveredLot.Core.Tests
     /// sign's name, or "none"; GetDuel's and BlockOpponent's hold the duel's id, SayLine's the duel's id and the line's name,
     /// and JoinFriendDuel's the friend's code; KeepProgress's holds the copy as ProgressCopyJson writes it (docs/play-games.md);
     /// DeleteMyData's, GetDaily's, LeaveLeague's, StartDuel's, CreateFriendDuel's, GetDuels', GetRatingBoard's and
-    /// GetProgress's hold no parameter; each call goes to its function in the project's module. The module offers exactly these
-    /// eighteen functions, the league's CloseLeagues, the duels' CleanDuels, and DeletePlayers for the deletions asked for on the
-    /// website, under these names and with these parameters, and its assembly and the deploy script's archive carry the
-    /// module's name, which Cloud Code takes from the archive. The schedules' triggers call each of those three every hour,
-    /// at minutes of its own, twelve minutes apart at the most in all, players are denied them, and the deploy script deploys
-    /// the files that say so.
+    /// GetProgress's hold no parameter, and only a GetDaily that looks says so; each call goes to its function in the project's
+    /// module. The module offers exactly these eighteen functions, the league's CloseLeagues, the duels' CleanDuels, and
+    /// DeletePlayers for the deletions asked for on the website, under these names and with these parameters, and its assembly
+    /// and the deploy script's archive carry the module's name, which Cloud Code takes from the archive. The schedules'
+    /// triggers call each of those three every hour, at minutes of its own, twelve minutes apart at the most in all, players
+    /// are denied them, and the deploy script deploys the files that say so.
     /// </summary>
     public sealed class ModuleCallTests
     {
@@ -100,6 +100,17 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("{\"params\":{}}", ModuleCall.DeleteMyData().Body);
             Assert.Equal("{\"params\":{}}", ModuleCall.GetDaily().Body);
             Assert.Equal("{\"params\":{}}", ModuleCall.LeaveLeague().Body);
+        }
+
+        /// <summary>The games of before the parameter send none, and Cloud Code then takes its default.</summary>
+        [Fact]
+        public void A_GetDaily_that_only_looks_says_so_and_without_the_parameter_the_module_opens_the_day()
+        {
+            ParameterInfo look = typeof(CoveredLotCloudModule).GetMethod(ModuleCall.GetDailyFunction)!.GetParameters()[1];
+
+            Assert.Equal("{\"params\":{\"look\":true}}", ModuleCall.LookAtDaily().Body);
+            Assert.Equal(ModuleAddress + "GetDaily", ModuleCall.LookAtDaily().AddressIn(ProjectId));
+            Assert.Equal((ModuleCall.LookParameter, false), (look.Name, look.DefaultValue));
         }
 
         [Fact]
@@ -176,7 +187,7 @@ namespace CoveredLot.Core.Tests
                     ModuleCall.CreateFriendDuelFunction + "(IExecutionContext)",
                     ModuleCall.DeleteMyDataFunction + "(IExecutionContext)",
                     RequestedDeletions.FunctionName + "(IExecutionContext)",
-                    ModuleCall.GetDailyFunction + "(IExecutionContext)",
+                    ModuleCall.GetDailyFunction + "(IExecutionContext, Boolean " + ModuleCall.LookParameter + ")",
                     ModuleCall.GetDuelFunction + "(IExecutionContext, String " + ModuleCall.DuelParameter + ")",
                     ModuleCall.GetDuelsFunction + "(IExecutionContext)",
                     ModuleCall.GetLeagueFunction + "(IExecutionContext, Boolean " + ModuleCall.MonthParameter + ")",

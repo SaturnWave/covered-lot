@@ -17,7 +17,8 @@ namespace CoveredLot.Core.Daily
     /// counts it.
     /// <list type="bullet">
     /// <item><description>The server is asked for a lot only when the player wants to play it, since its answer opens the
-    /// first try there. A try that was left goes on from the phone, with no server.</description></item>
+    /// first try there. A try that was left goes on from the phone, with no server. For the figures of a day that has been
+    /// counted, the desk only looks (<see cref="IDailyServer.LookAtDaily"/>).</description></item>
     /// <item><description>The first try counts, for the league and everyone's figures. Once it has ended, the lot can be
     /// tried as often as the player likes: a later try can still solve the day, and pays for the stars it adds
     /// (<see cref="DailyGold"/>).</description></item>
@@ -117,7 +118,7 @@ namespace CoveredLot.Core.Daily
             SendWaiting();
             if (hasFigures)
             {
-                AskAgainFor(day);
+                LookAt(day);
             }
         }
 
@@ -393,10 +394,10 @@ namespace CoveredLot.Core.Daily
         }
 
         /// <summary>
-        /// Asks for the day's lot again for what the server has counted: the figures, and the result it took. An answer for
-        /// another day, when the day has just turned over, says nothing about this one.
+        /// Asks how the day stands for what the server has counted: the figures, and the result it took. An answer without the
+        /// day's lot, when the day has just turned over, says nothing about it.
         /// </summary>
-        private void AskAgainFor(UtcDay day) => _server.GetDaily(answer =>
+        private void LookAt(UtcDay day) => _server.LookAtDaily(answer =>
         {
             if (answer.TryGet(out DailyAnswer? given) && given is DailyAnswer.Counted counted && DailyLevel.DayOf(counted.Board.Day) == Option.Some(day))
             {
@@ -412,8 +413,8 @@ namespace CoveredLot.Core.Daily
 
         /// <summary>
         /// The server's answer to a record. With none, the record waits. Counted or refused, it is not sent again, and the
-        /// next one goes; a record the server had counted before, when its answer was lost, brings today's figures by asking
-        /// for the lot again. Once none is left to send, or no answer came, the sending is over.
+        /// next one goes; for a record the server had counted before, when its answer was lost, the desk looks at today's
+        /// figures. Once none is left to send, or no answer came, the sending is over.
         /// </summary>
         private void Sent(DailyTry.Ended sent, Option<DailyRecordAnswer> answer)
         {
@@ -427,7 +428,7 @@ namespace CoveredLot.Core.Daily
                     Settle(sent, new DailyTry.Counted(sent.Lot, counted.Result, counted.Figures));
                     break;
                 case DailyRecordAnswer.Refused { Reason: DailyRefusal.AlreadyCounted } when sent.Day == Today:
-                    AskAgainFor(sent.Day);
+                    LookAt(sent.Day);
                     RecordsSent();
                     return;
                 case DailyRecordAnswer.Refused:

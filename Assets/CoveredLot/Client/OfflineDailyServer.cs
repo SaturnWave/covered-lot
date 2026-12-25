@@ -22,6 +22,8 @@ namespace CoveredLot.Client
 
         public void GetDaily(Action<Option<DailyAnswer>> answered) => answered(Option.None<DailyAnswer>());
 
+        public void LookAtDaily(Action<Option<DailyAnswer>> answered) => answered(Option.None<DailyAnswer>());
+
         public void SubmitDaily(ActionRecord<Exit> record, Action<Option<DailyRecordAnswer>> answered) => answered(Option.None<DailyRecordAnswer>());
     }
 }

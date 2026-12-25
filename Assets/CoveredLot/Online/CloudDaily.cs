@@ -20,6 +20,9 @@ namespace CoveredLot.Online
         public void GetDaily(Action<Option<DailyAnswer>> answered) =>
             _player.Ask<DailyAnswer>((player, report) => player.GetDaily(report), answered);
 
+        public void LookAtDaily(Action<Option<DailyAnswer>> answered) =>
+            _player.Ask<DailyAnswer>((player, report) => player.LookAtDaily(report), answered);
+
         public void SubmitDaily(ActionRecord<Exit> record, Action<Option<DailyRecordAnswer>> answered) =>
             _player.Ask<DailyRecordAnswer>((player, report) => player.SubmitDaily(record, report), answered);
     }

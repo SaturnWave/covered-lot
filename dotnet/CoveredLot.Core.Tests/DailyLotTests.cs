@@ -22,10 +22,10 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The Daily Lot's server side (Q182), on a Cloud Save kept in memory. GetDaily serves the pool's board of the server's
     /// UTC day, or says the pool has none, and a player's first call of the day opens their counted attempt, which the day's
-    /// figures count once. SubmitDaily counts that attempt's record, won, failed or conceded, at the peak its replay
-    /// reaches, with the board's par, in the player's record and then in the day's figures, and GetDaily then answers with
-    /// the result and the figures. A record is refused at the first check it fails, in DailyRefusal's order, and a refused
-    /// record changes nothing; a day after today is refused before the pool is read. A day's attempt is taken until the
+    /// figures count once; a call that only looks opens none. SubmitDaily counts that attempt's record, won, failed or
+    /// conceded, at the peak its replay reaches, with the board's par, in the player's record and then in the day's figures,
+    /// and GetDaily then answers with the result and the figures. A record is refused at the first check it fails, in
+    /// DailyRefusal's order, and a refused record changes nothing; a day after today is refused before the pool is read. A day's attempt is taken until the
     /// next UTC day ends. A call adds to one part of the day's figures and answers with every part added up (Q185); when
     /// another call writes that part first, it waits and tries another part, up to a set number of tries. A record another
     /// call writes first is read again and redone, and a wrong par in the pool fails the call.
@@ -90,6 +90,41 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(OpenText(Today), AnswerText(second));
             Assert.Equal(1, _cloud.FiguresOn(Today).Opened);
             Assert.Equal("{\"v\":1,\"days\":{\"2026-12-17\":{\"state\":\"opened\"}}}", StoredText(_cloud.RecordOf(Player)));
+        }
+
+        [Fact]
+        public async Task A_look_at_a_counted_day_answers_as_GetDaily_does_and_writes_nothing()
+        {
+            _cloud.Pool(Today, BoardOne);
+            _ = await OpenAsync(Noon);
+            _ = await SubmitAsync(Noon.AddMinutes(3), DailyRecord(WonAlongTheParPath(), Today));
+            string before = _cloud.Contents();
+
+            GetDailyAnswer look = await LotOf(Noon.AddMinutes(4), Player).LookAsync();
+
+            Assert.Equal(AnswerText(await OpenAsync(Noon.AddMinutes(4))), AnswerText(look));
+            Assert.StartsWith("{\"state\":\"counted\"", AnswerText(look), StringComparison.Ordinal);
+            Assert.Equal(before, _cloud.Contents());
+        }
+
+        [Fact]
+        public async Task A_look_at_a_day_without_a_counted_attempt_holds_no_board_and_opens_nothing()
+        {
+            _cloud.Pool(Today, BoardOne);
+            _cloud.Pool(Tomorrow, BoardOne);
+
+            string before = _cloud.Contents();
+            GetDailyAnswer unopened = await LotOf(Noon, Player).LookAsync();
+            string afterTheLook = _cloud.Contents();
+            _ = await OpenAsync(Noon);
+            GetDailyAnswer opened = await LotOf(Noon, Player).LookAsync();
+            _ = await SubmitAsync(Noon, DailyRecord(WonAlongTheParPath(), Today));
+            GetDailyAnswer theDayAfter = await LotOf(Midnight, Player).LookAsync();
+
+            Assert.All(new[] { unopened, opened, theDayAfter }, answer => Assert.Equal("{\"state\":\"no-board\"}", AnswerText(answer)));
+            Assert.Equal(before, afterTheLook);
+            Assert.Equal(0, _cloud.FiguresOn(Tomorrow).Opened);
+            Assert.Equal(1, _cloud.FiguresOn(Today).Opened);
         }
 
         [Fact]

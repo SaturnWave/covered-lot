@@ -30,6 +30,12 @@ namespace CoveredLot.Core.Online
         /// <summary>The function that serves today's Daily Lot board and opens the caller's counted attempt of the day (Q182).</summary>
         public const string GetDailyFunction = "GetDaily";
 
+        /// <summary>
+        /// GetDaily's parameter: whether the call only looks at a day whose attempt has been counted, and so opens none. A game
+        /// from before it was there does not send it.
+        /// </summary>
+        public const string LookParameter = "look";
+
         /// <summary>The function that judges the record of a Daily Lot counted attempt and counts it.</summary>
         public const string SubmitDailyFunction = "SubmitDaily";
 
@@ -123,8 +129,11 @@ namespace CoveredLot.Core.Online
 
         public static ModuleCall DeleteMyData() => new(DeleteMyDataFunction, BodyOf());
 
-        /// <summary>GetDaily, which takes no parameter: the day is the server's.</summary>
+        /// <summary>GetDaily to play the day's lot, with no parameter: the day is the server's.</summary>
         public static ModuleCall GetDaily() => new(GetDailyFunction, BodyOf());
+
+        /// <summary>GetDaily to look at a day whose attempt has been counted: its result and everyone's figures as they are now.</summary>
+        public static ModuleCall LookAtDaily() => new(GetDailyFunction, BodyOf(new JsonMember(LookParameter, JsonBoolean.True)));
 
         /// <summary>SubmitDaily with the record of a Daily Lot counted attempt, in DailyProof mode.</summary>
         public static ModuleCall SubmitDaily(ActionRecord<Exit> record) => new(SubmitDailyFunction, BodyOf(RecordMember(record)));
