@@ -56,6 +56,9 @@ namespace CoveredLot.Core.Shop
         /// <summary>What to do with the gold a purchase brings. Nothing by default.</summary>
         public Action<Gold> GoldBought { get; set; } = _ => { };
 
+        /// <summary>What to do once the player has what they paid for, once for each purchase and never for one that comes back. Nothing by default.</summary>
+        public Action<StoreProduct> Paid { get; set; } = _ => { };
+
         /// <summary>The skin the player's lots have.</summary>
         public LotSkin SkinInUse => _book.InUse;
 
@@ -307,7 +310,8 @@ namespace CoveredLot.Core.Shop
         /// <summary>
         /// Hands the player what they have paid for, unless this phone did so before, and says so to the store either way: it
         /// has not heard of it yet. The gold goes first: a phone that stops between the two hands it out once more, and never
-        /// takes a payment for nothing. Tells whether the player had it not before.
+        /// takes a payment for nothing. Whoever else hears of a purchase (<see cref="Paid"/>) does so last, so that nothing keeps
+        /// it from the store, which gives the money back when it hears nothing. Tells whether the player had it not before.
         /// </summary>
         private bool HandOutOnce(StorePurchase purchase)
         {
@@ -319,6 +323,11 @@ namespace CoveredLot.Core.Shop
             }
 
             _store.Settle(purchase);
+            if (isNew)
+            {
+                Paid(purchase.Product);
+            }
+
             return isNew;
         }
 

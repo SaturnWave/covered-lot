@@ -8,6 +8,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
@@ -487,6 +488,8 @@ namespace CoveredLot.Tests.EditMode
                 _told.Add("answered " + (answer.Taken.TryGet(out PaidOption option) ? option.ToString() : "none"));
 
             public void GoldChanged(GoldSource source, Gold amount, Gold balance) => _told.Add("gold " + source);
+
+            public void Purchased(StoreProduct product) => _told.Add("bought " + product);
 
             public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt) => _told.Add("ad " + grant);
 

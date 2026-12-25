@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using CoveredLot.Core.Data;
 using CoveredLot.Core.Tests.Support;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Json;
 using PuzzleCore.Play;
@@ -67,6 +68,12 @@ namespace CoveredLot.Core.Tests
                 .Entry.Listing.TryGet(out var level));
             Option<GoldPrice> price = Option.Some(new GoldPrice(new Gold(50), new RealMoneyLabel.GoldNotSold()));
             var once = new AdCount(1);
+            var cost = new Money(new CurrencyCode("USD"), 499);
+            var caps = new InterstitialCapState(
+                SinceAccountCreated: Option.None<Duration>(), SinceFirstLaunch: Duration.FromDays(9),
+                LastInterstitial: Option.Some(new SinceLastInterstitial(Duration.FromMinutes(6), new WonLevelCount(4))),
+                SinceLastPurchase: Option.None<Duration>(), SinceLastRewardedAd: Option.None<Duration>(),
+                InterstitialsThisUtcDay: new InterstitialCount(1), RewardedAdsThisUtcDay: once);
             return new[]
             {
                 AnalyticsEvents.SessionStart(At(0)),
@@ -81,7 +88,11 @@ namespace CoveredLot.Core.Tests
                 AnalyticsEvents.InsightUsed(At(9), InsightUse.Used),
                 AnalyticsEvents.GoldChange(At(10), GoldSource.Win, amount: new Gold(25), balance: new Gold(95)),
                 AnalyticsEvents.AdRewarded(At(11), AdGrant.Rewind, new RewardedAdCapState(FirstGame.Completed, once, once, once)),
-                AnalyticsEvents.SessionEnd(At(12), new Gold(25), new Gold(50)),
+                AnalyticsEvents.IapPurchase(At(12), new ProductId("gold_medium"), cost),
+                AnalyticsEvents.InterstitialShown(At(13), PlayMode.Campaign, level.Reference.Level, caps),
+                AnalyticsEvents.RemoveAdsPurchased(At(14), cost),
+                AnalyticsEvents.GameError(At(15), Parsed(ErrorType.Parse("NullReferenceException")), "Lot.Draw ()", Build),
+                AnalyticsEvents.SessionEnd(At(16), new Gold(25), new Gold(50)),
             };
         }
 

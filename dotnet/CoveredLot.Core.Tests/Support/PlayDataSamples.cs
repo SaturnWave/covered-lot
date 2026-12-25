@@ -26,6 +26,14 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>The moment <paramref name="seconds"/> after <see cref="Start"/>.</summary>
         public static UtcInstant At(long seconds) => new UtcInstant(checked(Start + seconds));
 
+        /// <summary>The play data of a tester who sends it, at the start of their first game session.</summary>
+        public static PlayData Begun() =>
+            PlayData.Launched(Option.None<PlayCounters>(), Option.Some<PlayDataConsent>(Sending), At(0)).Begun(Build, Tester, Outbox.Empty, AttemptCounts.None, At(0));
+
+        /// <summary>The batch of the game session under way.</summary>
+        public static OutboxBatch NewestBatch(PlayData data) =>
+            data.Log.TryGet(out PlayLog? log) ? log.Outbox.Batches[^1] : throw new XunitException("No log.");
+
         /// <summary>The names of the batch's events, in order.</summary>
         public static IReadOnlyList<string> Names(OutboxBatch batch) =>
             batch.Events.Select(item => item.Find(AnalyticsEvent.NameMember) is JsonString name ? name.Value : "?").ToList();

@@ -9,10 +9,12 @@ namespace CoveredLot.Core.Tests
     /// <summary>
     /// The schema test of the play data's events (dotnet/CoveredLot.PlayDataCheck, P12's gate): an event written as shared
     /// §5 says passes, and each kind of departure from §5 is refused at its field. The events are Covered Lot's, in a batch
-    /// whose envelope names the game jam; they are written with single quotes for double ones.
+    /// whose envelope names the game jam and the build 1.0.0; they are written with single quotes for double ones.
     /// </summary>
     public sealed class EventSchemaTests
     {
+        private const string Hash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+
         [Theory]
         [InlineData("{'event':'session_start','client_time_s':1796000000}")]
         [InlineData("{'event':'session_end','client_time_s':1796000000,'gold_earned':40,'gold_spent':0}")]
@@ -46,6 +48,13 @@ namespace CoveredLot.Core.Tests
         [InlineData("{'event':'gold_change','client_time_s':1,'source':'skin','amount':-1500,'balance':90}")]
         [InlineData("{'event':'ad_rewarded','client_time_s':1,'grant':'rewind','first_game':'completed','ads_this_attempt':1,'ads_this_session':1,'ads_this_utc_day':3}")]
         [InlineData("{'event':'ad_rewarded','client_time_s':1,'grant':'life','first_game':'completed','ads_this_attempt':0,'ads_this_session':1,'ads_this_utc_day':3}")]
+        [InlineData("{'event':'iap_purchase','client_time_s':1,'product':'gold_medium','real_money_price':'USD 499'}")]
+        [InlineData("{'event':'remove_ads_purchased','client_time_s':1,'real_money_price':'USD 499'}")]
+        [InlineData("{'event':'interstitial_shown','client_time_s':1,'mode':'campaign','level_id':'campaign-jam-0023','interstitials_this_utc_day':1,"
+            + "'rewarded_ads_this_utc_day':0}")]
+        [InlineData("{'event':'interstitial_shown','client_time_s':1,'mode':'campaign','level_id':'campaign-jam-0031','interstitials_this_utc_day':2,"
+            + "'rewarded_ads_this_utc_day':1,'seconds_since_last':301,'won_levels_since_last':4}")]
+        [InlineData("{'event':'game_error','client_time_s':1,'error_type':'NullReferenceException','stack_hash':'" + Hash + "','build':'1.0.0'}")]
         public void An_event_as_shared_section_5_writes_it_passes(string json) => Assert.Empty(Problems(json));
 
         [Theory]
@@ -103,12 +112,22 @@ namespace CoveredLot.Core.Tests
             + "'ads_this_utc_day':1}", "ad_rewarded.ads_this_attempt")]
         [InlineData("{'event':'ad_rewarded','client_time_s':1,'grant':'gold','first_game':'completed','ads_this_attempt':1,'ads_this_session':1,"
             + "'ads_this_utc_day':1}", "ad_rewarded.grant")]
+        [InlineData("{'event':'iap_purchase','client_time_s':1,'product':'gold_medium','real_money_price':'gold_not_sold'}", "iap_purchase.real_money_price")]
+        [InlineData("{'event':'remove_ads_purchased','client_time_s':1,'product':'remove_ads','real_money_price':'USD 499'}", "remove_ads_purchased.product")]
+        [InlineData("{'event':'interstitial_shown','client_time_s':1,'mode':'campaign','level_id':'campaign-jam-0023','interstitials_this_utc_day':0,"
+            + "'rewarded_ads_this_utc_day':0}", "interstitial_shown.interstitials_this_utc_day")]
+        [InlineData("{'event':'interstitial_shown','client_time_s':1,'mode':'campaign','level_id':'campaign-jam-0031','interstitials_this_utc_day':2,"
+            + "'rewarded_ads_this_utc_day':1,'seconds_since_last':301}", "interstitial_shown.won_levels_since_last")]
+        [InlineData("{'event':'game_error','client_time_s':1,'error_type':'The object is not set','stack_hash':'" + Hash + "','build':'1.0.0'}",
+            "game_error.error_type")]
+        [InlineData("{'event':'game_error','client_time_s':1,'error_type':'IOException','stack_hash':'Lot.Draw ()','build':'1.0.0'}", "game_error.stack_hash")]
+        [InlineData("{'event':'game_error','client_time_s':1,'error_type':'IOException','stack_hash':'" + Hash + "','build':'0.9.0'}", "game_error.build")]
         public void An_event_that_departs_from_section_5_is_refused_at_its_field(string json, string field) =>
             Assert.Contains(Problems(json), problem => problem.StartsWith(field + ":", StringComparison.Ordinal));
 
         private static IReadOnlyList<string> Problems(string json) =>
             JsonReader.Parse(json.Replace('\'', '"')) is JsonParseResult.Parsed { Value: JsonObject analyticsEvent }
-                ? EventSchema.ProblemsOf(analyticsEvent, "jam")
+                ? EventSchema.ProblemsOf(analyticsEvent, new EnvelopeFacts(Game: "jam", Build: "1.0.0"))
                 : throw new ArgumentException("Not a JSON object: " + json, nameof(json));
     }
 }

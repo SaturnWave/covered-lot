@@ -13,6 +13,9 @@
     <Compile Include="..\..\Assets\Generated\SharedClient\Runtime\**\*.cs" />
   </ItemGroup>
   <ItemGroup>
+    <Reference Include="PuzzleClient">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleClient.dll</HintPath>
+    </Reference>
     <Reference Include="PuzzleCore">
       <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
     </Reference>

@@ -259,7 +259,7 @@ namespace CoveredLot.PlayDataCheck
         /// <summary>Each event's problems against shared §5, as "batch &lt;key&gt;, event &lt;n&gt;: &lt;problem&gt;".</summary>
         private static IEnumerable<string> EventProblems(IReadOnlyList<OutboxBatch> batches) =>
             batches.SelectMany(batch => batch.Events.SelectMany((analyticsEvent, index) =>
-                EventSchema.ProblemsOf(analyticsEvent, EventWords.Of(batch.Header.Game))
+                EventSchema.ProblemsOf(analyticsEvent, new EnvelopeFacts(Game: EventWords.Of(batch.Header.Game), Build: batch.Header.Build.Text))
                     .Select(problem => "batch " + batch.Key + ", event " + Number(index + 1) + ": " + problem)));
 
         private static IEnumerable<string> DroppedRecords(IReadOnlyList<OutboxBatch> batches) =>

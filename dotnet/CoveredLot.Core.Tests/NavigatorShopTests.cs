@@ -268,6 +268,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal((ShopNotice.None, 4150, 1), (Assert.IsType<AppScreen.Shop>(_navigator.Screen).Notice, PageOn(_navigator).Gold.Value, _changes));
             Assert.Equal(new[] { "gold Purchase 1700 to 4150" }, _told.Told);
+            Assert.Equal(new[] { StoreProduct.MediumGold }, _told.Bought);
             Assert.Equal(4150, _saves.Written[^1].Gold.Value);
             Assert.Equal(new[] { "prices", "buy MediumGold" }, _store.Asked);
         }
@@ -285,6 +286,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { "prices", "buy HugeGold", "buy RemoveAds", "buy StarterPack" }, _store.Asked);
             Assert.Equal((ShopNotice.None, 2450), (Assert.IsType<AppScreen.Shop>(_navigator.Screen).Notice, _navigator.Gold.Value));
             Assert.Empty(_told.Told);
+            Assert.Empty(_told.Bought);
             Assert.Empty(_books.Written);
         }
 
@@ -365,6 +367,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((StarterPackOffer.None, true, 2450), (PageOn(_navigator).StarterPack, PageOn(_navigator).AdsRemoved, _navigator.Gold.Value));
             Assert.Equal("InUse Theirs", HoldsOf(LotSkin.Concrete, LotSkin.Slate));
             Assert.Empty(_told.Told);
+            Assert.Empty(_told.Bought);
 
             _navigator.CloseShopNotice();
             _navigator.RestorePurchases();
@@ -403,6 +406,7 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal((ShopNotice.None, 6050, 1), (Assert.IsType<AppScreen.Shop>(_navigator.Screen).Notice, PageOn(_navigator).Gold.Value, _changes));
             Assert.Equal(new[] { "gold Purchase 3600 to 6050" }, _told.Told);
+            Assert.Equal(new[] { StoreProduct.LargeGold }, _told.Bought);
             Assert.Equal(6050, SavedGold);
         }
 

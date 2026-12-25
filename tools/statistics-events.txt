@@ -26,16 +26,33 @@ fail_detail
   play_mode string
   rewind_reach string
 
+game_error
+  build string
+  error_type string
+  stack_hash string
+
 gold_change
   amount int
   balance int
   gold_source string
+
+iap_purchase
+  product string
+  real_money_price string
 
 insight_used
   attempt_index int
   count int
   level_id string
   play_mode string
+
+interstitial_shown
+  interstitials_this_utc_day int
+  level_id string
+  play_mode string
+  rewarded_ads_this_utc_day int
+  seconds_since_last int
+  won_levels_since_last int
 
 level_end
   attempt_index int
@@ -91,6 +108,9 @@ pencil_marks
   count int
   level_id string
   play_mode string
+
+remove_ads_purchased
+  real_money_price string
 
 self_blame
   answer string

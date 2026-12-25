@@ -1,6 +1,7 @@
 using System;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using PuzzleCore;
 using PuzzleCore.Play;
 using PuzzleCore.Records;
@@ -48,6 +49,8 @@ namespace CoveredLot.Core.Data
             Happened(data => data.FailScreenAnswered(screen, prices, balance, screensThisSession, answer, _now()));
 
         public void GoldChanged(GoldSource source, Gold amount, Gold balance) => Happened(data => data.GoldChanged(source, amount, balance, _now()));
+
+        public void Purchased(StoreProduct product) => Happened(data => data.Purchased(product, _now()));
 
         public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt) =>
             Happened(data => data.AdWatched(grant, firstGame, thisAttempt, _now()));

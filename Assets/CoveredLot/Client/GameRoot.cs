@@ -60,7 +60,7 @@ namespace CoveredLot.Client
     /// engine's rules let them by what the phone keeps (<see cref="FileAdBooks"/>). The screens sound through the phone's
     /// speaker (P15 item 3, <see cref="PhoneSpeaker"/>), but over a folder of the tests' or the bot's own they are
     /// silent. This object tells the navigator, too, when the app goes to the background and back, and when it has just
-    /// started.
+    /// started, and the play data of each exception that nothing caught.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
@@ -147,6 +147,7 @@ namespace CoveredLot.Client
             string folder = SaveFolderForTests ?? Application.persistentDataPath;
             PlayDataKeeper playData = PlayDataKeeper.Open(folder, Application.version, PlayDataRouteOf(build, folder));
             _playData = playData;
+            Application.logMessageReceived += HearAThrow;
             var analyst = new FailAnalystOnAWorker();
             _analyst = analyst;
             Option<TestStore> testStore = TestStoreFor(build);
@@ -420,12 +421,22 @@ namespace CoveredLot.Client
             _speaker?.Focused(focused);
         }
 
+        /// <summary>Unity has written this to its log. An exception stands there when nothing caught it, and the play data hears of that.</summary>
+        private void HearAThrow(string logged, string stackTrace, LogType type)
+        {
+            if (type == LogType.Exception)
+            {
+                _playData?.Erred(logged, stackTrace);
+            }
+        }
+
         /// <summary>
         /// The game ends with this object: the device's cultures go back, so a culture picked with the culture button does
         /// not outlive the game, as it would in the editor after Play mode.
         /// </summary>
         private void OnDestroy()
         {
+            Application.logMessageReceived -= HearAThrow;
             if (_screens is not null)
             {
                 _screens.End();

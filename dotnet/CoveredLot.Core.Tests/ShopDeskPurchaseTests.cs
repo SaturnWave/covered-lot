@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Tests.Support;
@@ -83,6 +84,21 @@ namespace CoveredLot.Core.Tests
         }
 
         /// <summary>The desk asked before the player bought, and the answer from then comes after.</summary>
+        /// <summary>What hears of a purchase may fail; the store has heard by then, which would give the money back otherwise.</summary>
+        [Fact]
+        public void A_payment_is_told_of_once_and_not_before_the_store_has_heard_that_the_player_has_it()
+        {
+            var told = new List<string>();
+            _desk.Paid = product => told.Add(product + " after " + string.Join(" ", _store.Settled));
+            _store.Ends = _ => new PurchaseEnd.Bought(ScriptedStore.Paid(StoreProduct.RemoveAds, "a"));
+
+            _desk.Buy(StoreProduct.RemoveAds, _ => { });
+            _store.Purchases = ReadOnlyArray.Of(ScriptedStore.Paid(StoreProduct.RemoveAds, "a"));
+            _desk.LookAtTheStore();
+
+            Assert.Equal(new[] { "RemoveAds after a" }, told);
+        }
+
         [Fact]
         public void An_answer_that_was_overtaken_by_the_purchase_hands_out_nothing_more()
         {

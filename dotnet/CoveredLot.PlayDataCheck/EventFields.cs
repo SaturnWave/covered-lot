@@ -62,17 +62,16 @@ namespace CoveredLot.PlayDataCheck
         }
 
         /// <summary>A field that must hold a whole number in decimal digits, as a string.</summary>
-        public Option<string> Digits(string name)
-        {
-            if (!Required(name).TryGet(out JsonValue? value))
-            {
-                return Option.None<string>();
-            }
+        public Option<string> Digits(string name) => Matching(name, DecimalDigits(), "not a string of decimal digits");
 
-            return value is JsonString text && DecimalDigits().IsMatch(text.Value)
-                ? Option.Some(text.Value)
-                : Wrong<string>(name, value, "not a string of decimal digits");
-        }
+        /// <summary>A field that must hold an amount of money: a currency's code and minor units, as "USD 499".</summary>
+        public Option<string> Money(string name) => Matching(name, CurrencyAndMinorUnits(), "not a currency's code and minor units (as USD 499)");
+
+        /// <summary>A field that must hold the name of a type, as "NullReferenceException", of 64 characters at most, so no sentence.</summary>
+        public Option<string> TypeName(string name) => Matching(name, NameOfAType(), "not the name of a type");
+
+        /// <summary>A field that must hold a SHA-256 hash in lower-case hex digits.</summary>
+        public Option<string> Hash(string name) => Matching(name, Sha256(), "not a hash of 64 lower-case hex digits");
 
         /// <summary>A field that must hold a real-money label: a currency's code and minor units, as "USD 50", or gold_not_sold.</summary>
         public Option<string> MoneyLabel(string name)
@@ -141,6 +140,16 @@ namespace CoveredLot.PlayDataCheck
             }
         }
 
+        private Option<string> Matching(string name, Regex form, string expected)
+        {
+            if (!Required(name).TryGet(out JsonValue? value))
+            {
+                return Option.None<string>();
+            }
+
+            return value is JsonString text && form.IsMatch(text.Value) ? Option.Some(text.Value) : Wrong<string>(name, value, expected);
+        }
+
         private Option<long> Whole(string name, long least, long most, string range)
         {
             if (!Required(name).TryGet(out JsonValue? value))
@@ -185,5 +194,11 @@ namespace CoveredLot.PlayDataCheck
 
         [GeneratedRegex("^[A-Z]{3} [0-9]+$", RegexOptions.CultureInvariant)]
         private static partial Regex CurrencyAndMinorUnits();
+
+        [GeneratedRegex("^[A-Za-z0-9._+`]{1,64}$", RegexOptions.CultureInvariant)]
+        private static partial Regex NameOfAType();
+
+        [GeneratedRegex("^[0-9a-f]{64}$", RegexOptions.CultureInvariant)]
+        private static partial Regex Sha256();
     }
 }

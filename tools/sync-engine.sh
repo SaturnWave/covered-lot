@@ -3,9 +3,10 @@
 # (SaturnWave/puzzle-engine):
 #   - the Release builds of PuzzleCore.dll, PuzzleCore.Jam.dll, PuzzleCore.Bot.dll, PuzzleMeta.dll
 #     and PuzzleClient.dll (no PDBs); the shared client package references PuzzleMeta.dll for the
-#     gold and money its analytics events carry (P12 item 8), Core asks PuzzleClient.dll whether an
-#     ad may come between two levels (P15 item 5), and the development builds' game bot plays the
-#     engine's bots from PuzzleCore.Bot.dll, whose .meta keeps it out of release builds;
+#     gold and money its analytics events carry (P12 item 8) and PuzzleClient.dll for what they say
+#     of the ads (P15 item 7), which Core asks whether one may come between two levels (P15 item 5);
+#     and the development builds' game bot plays the engine's bots from PuzzleCore.Bot.dll, whose
+#     .meta keeps it out of release builds;
 #   - the Release build of PuzzleCore.Validation.dll, the engine's replay validator, with which the
 #     Cloud Code module (dotnet/CoveredLotCloud) judges records (Q171). It goes to CloudCode~, a
 #     folder Unity never imports because its name ends in a tilde, so the game does not change;

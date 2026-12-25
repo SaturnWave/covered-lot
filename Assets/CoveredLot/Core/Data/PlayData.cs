@@ -2,6 +2,7 @@ using System;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleCore.Play;
@@ -174,6 +175,13 @@ namespace CoveredLot.Core.Data
         /// <summary>The player's test gold changed, in the log.</summary>
         public PlayData GoldChanged(GoldSource source, Gold amount, Gold balance, UtcInstant at) =>
             Played(at, log => log.GoldChanged(source, amount, balance, at));
+
+        /// <summary>The player paid for a product of the store's (P15 item 7), in the log.</summary>
+        public PlayData Purchased(StoreProduct product, UtcInstant at) => Played(at, log => log.Purchased(product, at));
+
+        /// <summary>The game met an exception that nothing caught (Q113), in the log. That is no happening of play, so the counts stay as they are.</summary>
+        public PlayData Erred(UncaughtError error, UtcInstant at) =>
+            Log.TryGet(out PlayLog? log) ? new PlayData(Counters, Consent, Option.Some(log.Erred(error, at)), LastEnd) : this;
 
         /// <summary>The player said whose fault the fail was (P12 item 8), in the log.</summary>
         public PlayData FaultTold(SelfBlameAnswer answer, PerMille surveyRate, UtcInstant at) =>

@@ -22,9 +22,9 @@ from one engine commit:
 
 - `PuzzleCore/PuzzleCore.dll`, `PuzzleCore/PuzzleCore.Jam.dll`, `PuzzleCore/PuzzleMeta.dll` and
   `PuzzleCore/PuzzleClient.dll`, the engine's Release builds (the game's assemblies name the first
-  two; Core, the EditMode tests and the shared client package also name PuzzleMeta, for the gold
-  and money the offer and its analytics events carry; Core alone names PuzzleClient, whose rules
-  say when an ad may come between two levels);
+  two; Core, the EditMode tests and the shared client package also name PuzzleMeta, for the gold and
+  money the offer and its analytics events carry; Core and that package name PuzzleClient, for the
+  rules and the counts of the ads between two levels);
 - `Resources/Levels/`: the greybox test's two forms (P12), each a pack of its own in a folder
   named by its pack id, `greybox-jam-1-a/` for form A and `greybox-jam-1-b/` for form B, which
   holds the form's `presentation.json` and one canonical level text per level that file lists,
@@ -362,18 +362,17 @@ nothing what costs money.
 
 The shop's desk (`ShopDesk`) hands out what a player paid for once, notes that, and only then tells
 the store (`IAppStore`), so a payment that comes late, or that the phone stopped at, is never lost;
-it asks the store for the player's purchases whenever they come to the game; and it takes a product
-back that the store has not had for three days, as refunded. `ShopDeskWalkTests` plays that against
-a store in memory that behaves as Google Play does.
+the play data hears of it last of all; the desk asks the store for the player's purchases whenever
+they come to the game; and it takes a product back that the store has not had for three days, as
+refunded. `ShopDeskWalkTests` plays that against a store in memory that behaves as Google Play does.
 
 The phone's own store is Google Play (`GooglePlayStore`; Q236). A piece of Java speaks with it
-through Google's billing library (`GooglePlayBilling.androidlib`, in `Assets/Plugins/Android`), so
-nothing about a purchase goes to anybody but Google; the game calls it through `PhoneGooglePlay`. It
-passes on what Google says, as lines of JSON (`GooglePlayAnswerJson`), but for a purchase that
-Google has not signed with the app's licence key. `tools/check-google-play.sh` plays it without a
-phone. Only a release build that is asked to hold it has it (below), and the shop itself opens in
-the store's version once the ads, the consent and the online pages are ready with it (P15 items 5 to
-7).
+through Google's billing library (`GooglePlayBilling.androidlib`, in `Assets/Plugins/Android`), and
+so with nobody but Google; the game calls it through `PhoneGooglePlay`. It passes on what Google
+says, as lines of JSON (`GooglePlayAnswerJson`), but for a purchase that Google has not signed with
+the app's licence key. `tools/check-google-play.sh` plays it without a phone. Only a release build
+that is asked to hold it has it (below), and the shop itself opens in the store's version once the
+ads, the consent and the online pages are ready with it (P15 items 5 to 7).
 
 ### On an Android phone
 
@@ -612,6 +611,14 @@ writes a UTC day. `covered-lot-statistics.json`, beside the save, holds the id a
 each game session have arrived, so that each goes once. When the player stops sharing, the play data
 on the phone is deleted, and Unity is asked to delete what it holds under that id, again and again
 until it has taken that in. A later yes gets a new id, and nothing goes under it before that.
+
+Two things are logged that the greybox test did not have (P15 item 7). A purchase logs
+`iap_purchase`, with the product's name at the store and its price in US dollars, from which a store
+makes the one of each country, and Remove Ads logs `remove_ads_purchased` as well; a restored
+purchase logs nothing. An exception that nothing caught logs `game_error` (Q113), with its type, the
+build and a hash of its stack trace. GameRoot hears of it from Unity's log, and the keeper logs it
+on the next frame. What an exception says is neither kept nor sent, as that may hold anything. Each
+one is logged once a game session, and five at most.
 
 The navigator's sessions read the keeper's play clock
 (`FrontPlayClock`), which runs only while the game is in front and focused with the board in view.
@@ -1485,6 +1492,11 @@ check:
   `level_end` (its moves, play time and stars), `pencil_marks` (marks placed, one taken off
   still counted), `insight_used` (the player's, not one carried over) and its record; a stall;
   and nothing for the Example;
+- what the play log has taken in since the greybox test (P15 item 7): a purchase, with its product
+  and its price in dollars, and Remove Ads by an event of its own as well (`PlayLogPurchaseTests`);
+  and an exception that nothing caught, by its type and a hash of its trace, with no exception's
+  words, once a game session and five at most, and not at all while the outbox is full
+  (`PlayLogErrorTests`);
 - the play data of a player who shares how they play (P15 item 7): the choice written and read back,
   a stop that a later yes may follow, and a log of events alone under the id of the choice
   (`PlayDataSharingTests`); what the phone notes of it, written and read back strictly
@@ -1725,10 +1737,12 @@ tests check:
   destination keeps each batch under its key, a later write in place of the earlier;
 - the play data of a player who shares it (`SharedPlayDataTests`, P15 item 7), over statistics that
   write down what they are sent: nothing goes before the yes; from then on it goes at once, as an
-  attempt starts and, after a time without a connection, at the next launch, each event once; a no
-  deletes it on the phone and asks the statistics to delete theirs, and nothing goes after; a later
-  yes goes under another id, once the first one's play data is deleted; and what nobody shares any
-  more is deleted there even when the phone has lost the answer;
+  attempt starts and, after a time without a connection, at the next launch, each event once; an
+  exception that comes back every frame goes once too, and one from right before the background goes
+  with it, each with the time it came up; a no deletes it on the phone and asks the statistics to
+  delete theirs, and nothing goes after; a later yes goes under another id, once the first one's
+  play data is deleted; and what nobody shares any more is deleted there even when the phone has
+  lost the answer;
 - the fail offer on the play screen (`FailOfferScreenTests`, P12 item 5): a plate for the spare and
   for the ad, the rewind's caption and a plate for each length, and the player's gold; a plate the
   gold does not pay for dimmed and taking no press; the spare closing the card with one more bay, a
@@ -2039,12 +2053,12 @@ from `PUZZLE_TEST_CULTURE` (failing every test of the package when it names neit
 sv-SE), with a culture guard of its own, `SharedClient.Tests.CultureGuardTests`, that has the two
 tests of the game's guard and writes the same line.
 
-The PlayMode runs also check the play data in the Main scene (`PlayDataInMainTests`): GameRoot
-opens it beside the save, in the folder each test points it at. With the owner's save and the
-choice to send kept there, the launch begins the log, whose outbox holds the session's start under
-the owner's id, and going to the background sends the batch to the sink tied to no destination,
-which keeps it in `play-data/` under the batch's key; without the choice, only the game-session
-counts are kept.
+The PlayMode runs also check the play data in the Main scene (`PlayDataInMainTests`): GameRoot opens
+it beside the save, in the folder each test points it at. With the owner's save and the choice to
+send kept there, the launch begins the log, whose outbox holds the session's start under the owner's
+id, and going to the background sends the batch to the sink tied to no destination, which keeps it
+in `play-data/` under the batch's key; an exception in Unity's log goes into the outbox by its type,
+without its words; without the choice, only the game-session counts are kept.
 
 To run one mode by hand, with the editor closed:
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using CoveredLot.Core;
 using CoveredLot.Core.Data;
@@ -49,6 +50,8 @@ namespace CoveredLot.Client
     /// own, until the sink reports it done, and each launch asks for an erase still owed, so one stopped half-way or
     /// refused is finished. A player who stops sharing has all of theirs deleted in the same way, and may share again: under a
     /// new id, and only once the old one's play data is gone from the destination.</description></item>
+    /// <item><description>An exception that nothing caught (<see cref="Erred"/>) is logged on the next frame, with the time it
+    /// came up: it may have done so while the play data itself was changing.</description></item>
     /// <item><description>A file that cannot be kept is logged as an error and the game goes on, so no tap or button
     /// fails with it.</description></item>
     /// </list>
@@ -65,6 +68,9 @@ namespace CoveredLot.Client
 
         /// <summary>The folder beside the save where the sink tied to no destination keeps the envelopes.</summary>
         public const string SinkFolderName = "play-data";
+
+        /// <summary>The most errors that wait for the next frame: a trouble that throws in many places at once is told by the first few.</summary>
+        private const int MostErrorsWaiting = 5;
 
         private readonly KeptFile _counters;
         private readonly KeptFile _consent;
@@ -88,6 +94,9 @@ namespace CoveredLot.Client
         private readonly Func<FailedAttempt, OfferFacts, Task<FailFacts>> _analyseWith;
 
         private readonly StallWatch _stalls = new StallWatch();
+
+        /// <summary>The exceptions that nothing caught since the last frame, each with the time it came up.</summary>
+        private readonly Queue<(UncaughtError Error, UtcInstant At)> _errors = new Queue<(UncaughtError Error, UtcInstant At)>();
 
         /// <summary>The session whose attempt is under way; null while none is.</summary>
         private GameSession? _inPlay;
@@ -259,12 +268,25 @@ namespace CoveredLot.Client
             }
         }
 
+        /// <summary>Nothing caught this exception of the game's (Q113). It goes into the log on the next frame, or before the app is in the background.</summary>
+        /// <param name="logged">Its line in Unity's log, which has its type and its words.</param>
+        /// <param name="stackTrace">The stack trace that the log has with it.</param>
+        public void Erred(string logged, string stackTrace)
+        {
+            if (_errors.Count < MostErrorsWaiting)
+            {
+                _errors.Enqueue((UncaughtError.Of(logged, stackTrace), _now()));
+            }
+        }
+
         /// <summary>
-        /// Each frame: a fail whose analysis is done is logged, an analysis that threw rethrows its own exception here once,
-        /// its detail unlogged, and a stall is logged when the attempt in play has one not yet told (<see cref="StallWatch"/>).
+        /// Each frame: the exceptions that nothing caught are logged, a fail whose analysis is done is logged, an analysis that
+        /// threw rethrows its own exception here once, its detail unlogged, and a stall is logged when the attempt in play has one
+        /// not yet told (<see cref="StallWatch"/>).
         /// </summary>
         public void EachFrame()
         {
+            LogTheErrors();
             SettleTheFail();
             RethrowABrokenAnalysis();
             if (_inPlay is GameSession session && _stalls.IsUntold(session))
@@ -281,6 +303,7 @@ namespace CoveredLot.Client
         /// </summary>
         public void Paused(bool paused)
         {
+            LogTheErrors();
             WaitForTheFailInAnalysis();
             Clock.Paused(paused);
             UtcInstant at = _now();
@@ -538,6 +561,15 @@ namespace CoveredLot.Client
             if (fail.End.TryGet(out AttemptEnd? end))
             {
                 Change(Data.AttemptEnded(fail.Fail.Session, end.EndedBy, end.At));
+            }
+        }
+
+        private void LogTheErrors()
+        {
+            while (_errors.Count > 0)
+            {
+                (UncaughtError error, UtcInstant at) = _errors.Dequeue();
+                Change(Data.Erred(error, at));
             }
         }
 

@@ -1,5 +1,6 @@
 using System;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using PuzzleCore;
 using PuzzleCore.Play;
 using PuzzleCore.Records;
@@ -35,6 +36,9 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>The player's gold changed by <paramref name="amount"/>, from <paramref name="source"/>, to <paramref name="balance"/>.</summary>
         void GoldChanged(GoldSource source, Gold amount, Gold balance);
+
+        /// <summary>The player has paid for a product of the store's (P15 item 7), told once for each purchase and never for a restored one; the gold it brings is told apart.</summary>
+        void Purchased(StoreProduct product);
 
         /// <summary>A rewarded ad has paid out its grant: one more ad for the session and the UTC day, and ad_rewarded with the caps, this ad counted.</summary>
         void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt);
@@ -112,6 +116,10 @@ namespace CoveredLot.Core.Navigation
         }
 
         public void GoldChanged(GoldSource source, Gold amount, Gold balance)
+        {
+        }
+
+        public void Purchased(StoreProduct product)
         {
         }
 

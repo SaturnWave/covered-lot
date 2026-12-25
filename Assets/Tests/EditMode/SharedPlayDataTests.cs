@@ -22,8 +22,9 @@ namespace CoveredLot.Tests.EditMode
     /// <summary>
     /// The play data of a player who shares how they play (Q112), in a folder of each test's own, on a clock the tests set by
     /// hand and with statistics that write down what they are sent. Nothing goes before the yes. From then on what happened
-    /// goes while the game is in front: at once, at a launch, on coming back and as an attempt starts. A no deletes it on the
-    /// phone and asks the statistics to delete theirs, again until they did, and a later yes sends nothing before that.
+    /// goes while the game is in front: at once, at a launch, on coming back and as an attempt starts. An exception that nothing
+    /// caught goes along once, however often it comes back. A no deletes it all on the phone and asks the statistics to delete
+    /// theirs, again until they did, and a later yes sends nothing before that.
     /// </summary>
     [HostileCulture]
     public sealed class SharedPlayDataTests
@@ -84,6 +85,50 @@ namespace CoveredLot.Tests.EditMode
 
             Assert.That(afterTheEnd, Is.EqualTo(2), "the requests once the first attempt ended: none for its end");
             Assert.That(_statistics.Sent.Skip(1), Is.EqualTo(new[] { "player-1: level_start", "player-1: level_end pencil_marks insight_used level_start" }), "the requests after the yes");
+        }
+
+        [Test]
+        public void An_exception_that_comes_back_every_frame_goes_once()
+        {
+            PlayDataKeeper keeper = Open();
+            keeper.Share();
+            for (int frame = 0; frame < 3; frame++)
+            {
+                keeper.Erred("NullReferenceException: Object reference not set to an instance of an object", "Lot.Draw ()");
+                keeper.EachFrame();
+            }
+
+            keeper.Paused(true);
+
+            Assert.That(_statistics.Sent.Skip(1), Is.EqualTo(new[] { "player-1: game_error" }), "the requests after the yes");
+        }
+
+        [Test]
+        public void An_exception_from_right_before_the_background_goes_with_it()
+        {
+            PlayDataKeeper keeper = Open();
+            keeper.Share();
+
+            keeper.Erred("NullReferenceException: Object reference not set to an instance of an object", "Lot.Draw ()");
+            keeper.Paused(true);
+
+            Assert.That(_statistics.Sent.Skip(1), Is.EqualTo(new[] { "player-1: game_error" }), "the requests after the yes");
+        }
+
+        [Test]
+        public void An_exception_that_came_up_on_the_way_to_the_background_keeps_its_time()
+        {
+            PlayDataKeeper keeper = Open();
+            keeper.Share();
+            _statistics.Answer = StatisticsAnswer.NoAnswer;
+            keeper.Paused(true);
+            keeper.Erred("NullReferenceException: Object reference not set to an instance of an object", "Lot.Draw ()");
+
+            _seconds += 3_600;
+            keeper.Paused(false);
+
+            string outbox = File.ReadAllText(Path.Combine(_folder, PlayDataKeeper.OutboxFileName));
+            Assert.That(outbox, Does.Contain("\"client_time_s\":1796000000,\"error_type\":\"NullReferenceException\""), "the outbox's file an hour later");
         }
 
         [Test]

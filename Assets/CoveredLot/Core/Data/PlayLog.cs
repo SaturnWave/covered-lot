@@ -3,6 +3,7 @@ using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Json;
@@ -25,6 +26,9 @@ namespace CoveredLot.Core.Data
     /// </summary>
     public sealed class PlayLog
     {
+        /// <summary>The most errors that a game session logs: many come of one trouble, and the first few tell of it.</summary>
+        private const int MostErrorsPerSession = 5;
+
         private readonly AttemptRecords _records;
 
         private PlayLog(EnvelopeHeader header, AttemptRecords records, Outbox outbox, AttemptCounts attempts)
@@ -98,7 +102,7 @@ namespace CoveredLot.Core.Data
             }
 
             Outbox ended = lastEnd.TryGet(out SessionEnd? end) && IsOpen(end.Session)
-                ? Outbox.WithEvent(SessionEndOf(Outbox.Batches[Outbox.Batches.Count - 1], end.At))
+                ? Outbox.WithEvent(SessionEndOf(NewestOf(Outbox), end.At))
                 : Outbox;
             return WithOutbox(ended.Opened(session, Header, at).WithEvent(AnalyticsEvents.SessionStart(at)));
         }
@@ -217,6 +221,36 @@ namespace CoveredLot.Core.Data
         public PlayLog AdRewarded(AdGrant grant, RewardedAdCapState caps, UtcInstant at) =>
             WithOutbox(Outbox.WithEvent(AnalyticsEvents.AdRewarded(at, grant, caps)));
 
+        /// <summary>
+        /// The player paid for a product (P15 item 7; §5): iap_purchase, with the product's name at the store and what it costs in
+        /// US dollars before a store makes the price of each country (<see cref="BasePrice"/>). Remove Ads has an event of its
+        /// own beside it, remove_ads_purchased.
+        /// </summary>
+        public PlayLog Purchased(StoreProduct product, UtcInstant at)
+        {
+            Money price = BasePrice.Of(product);
+            Outbox outbox = Outbox.WithEvent(AnalyticsEvents.IapPurchase(at, new ProductId(StoreProducts.NameOf(product)), price));
+            return WithOutbox(product == StoreProduct.RemoveAds ? outbox.WithEvent(AnalyticsEvents.RemoveAdsPurchased(at, price)) : outbox);
+        }
+
+        /// <summary>
+        /// The game met an exception that nothing caught (Q113): game_error, once a game session for each, and for no more than
+        /// five. As one can come back every frame, neither one that is logged already nor one that the full outbox has no room
+        /// for changes anything.
+        /// </summary>
+        public PlayLog Erred(UncaughtError error, UtcInstant at)
+        {
+            AnalyticsEvent erred = AnalyticsEvents.GameError(at, error.Type, error.StackTrace, Header.Build);
+            JsonObject[] logged = NewestOf(Outbox).Events.Where(before => IsNamed(before, EventName.GameError)).ToArray();
+            if (logged.Length >= MostErrorsPerSession || logged.Any(before => IsTheSameError(before, erred.Json)))
+            {
+                return this;
+            }
+
+            Outbox outbox = Outbox.WithEvent(erred);
+            return NewestOf(outbox).Events.Count > NewestOf(Outbox).Events.Count ? WithOutbox(outbox) : this;
+        }
+
         /// <summary>The player said whose fault the fail was (P12 item 8; §5): self_blame with the answer and the rate of fails asked.</summary>
         public PlayLog FaultTold(SelfBlameAnswer answer, PerMille surveyRate, UtcInstant at) =>
             WithOutbox(Outbox.WithEvent(AnalyticsEvents.SelfBlame(at, answer, surveyRate)));
@@ -234,8 +268,7 @@ namespace CoveredLot.Core.Data
             long spent = 0;
             foreach (JsonObject logged in batch.Events)
             {
-                bool isGoldChange = logged.Find(AnalyticsEvent.NameMember) is JsonString name && name.Value == EventWords.Of(EventName.GoldChange);
-                if (isGoldChange && logged.Find("amount") is JsonInteger amount)
+                if (IsNamed(logged, EventName.GoldChange) && logged.Find("amount") is JsonInteger amount)
                 {
                     earned += Math.Max(0, amount.Value);
                     spent += Math.Max(0, -amount.Value);
@@ -244,6 +277,14 @@ namespace CoveredLot.Core.Data
 
             return AnalyticsEvents.SessionEnd(at, goldEarned: new Gold((int)Math.Min(earned, int.MaxValue)), goldSpent: new Gold((int)Math.Min(spent, int.MaxValue)));
         }
+
+        private static bool IsNamed(JsonObject logged, EventName name) =>
+            logged.Find(AnalyticsEvent.NameMember) is JsonString named && named.Value == EventWords.Of(name);
+
+        /// <summary>Whether both events tell of one error: of the same type, from the same place.</summary>
+        private static bool IsTheSameError(JsonObject one, JsonObject other) =>
+            new[] { "error_type", "stack_hash" }.All(
+                member => one.Find(member) is JsonString mine && other.Find(member) is JsonString theirs && mine.Value == theirs.Value);
 
         /// <summary>The fail_detail event of the fail the facts tell of: the game always works its cause out.</summary>
         private static AnalyticsEvent FailDetail(FailFacts fail, UtcInstant at) =>
@@ -264,7 +305,9 @@ namespace CoveredLot.Core.Data
 
         /// <summary>Whether the outbox's open batch, which only the newest can be, is the session's.</summary>
         private bool IsOpen(GameSessionNumber session) =>
-            Outbox.Batches.Count > 0 && Outbox.Batches[Outbox.Batches.Count - 1] is OutboxBatch newest
-            && newest.State == BatchState.Open && newest.Session == session;
+            Outbox.Batches.Count > 0 && NewestOf(Outbox) is OutboxBatch newest && newest.State == BatchState.Open && newest.Session == session;
+
+        /// <summary>The batch of the outbox's latest game session, which in a log is the one under way.</summary>
+        private static OutboxBatch NewestOf(Outbox outbox) => outbox.Batches[outbox.Batches.Count - 1];
     }
 }

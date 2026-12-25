@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
 using PuzzleCore.Play;
@@ -86,6 +87,9 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>What the spare's price was in money at each screen shown and answered: "USD 50", or "gold_not_sold".</summary>
         public List<string> InMoney { get; } = new();
 
+        /// <summary>What the player paid for, in order.</summary>
+        public List<StoreProduct> Bought { get; } = new();
+
         /// <summary>Whether the book logs play, as for a player who sends play data; it does unless the test says not.</summary>
         public bool LogsPlay { get; set; } = true;
 
@@ -117,6 +121,8 @@ namespace CoveredLot.Core.Tests.Support
         }
 
         public void GoldChanged(GoldSource source, Gold amount, Gold balance) => Told.Add("gold " + source + " " + amount.Value + " to " + balance.Value);
+
+        public void Purchased(StoreProduct product) => Bought.Add(product);
 
         public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt) => Told.Add("ad " + grant + " " + firstGame + " " + thisAttempt.Value);
 

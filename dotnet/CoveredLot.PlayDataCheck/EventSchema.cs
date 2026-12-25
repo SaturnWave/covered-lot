@@ -5,15 +5,18 @@ using PuzzleCore.Json;
 
 namespace CoveredLot.PlayDataCheck
 {
+    /// <summary>What an envelope says that its events have to agree with: the game and the build.</summary>
+    internal sealed record EnvelopeFacts(string Game, string Build);
+
     /// <summary>
     /// The schema test of the play data's events (P12's gate, Q160): each event against shared-design.md §5 as the engine
     /// commit the game synced has it (its events table and "the events as the shared client package writes them"), with
     /// §2's play modes in §5's words. It is written from that text, not from the package's code, so that a mistake of the
     /// package shows. An event is one flat object: its name under event, the phone's clock under client_time_s (whole
     /// seconds), then the fields §5 gives it, each of the kind and the values §5 gives, there when §5's rules say and absent
-    /// otherwise, never null. The events §5 lists without saying how the package writes them (proof_result,
-    /// share_card_tap, iap_purchase, interstitial_shown, remove_ads_purchased), for which the greybox has no part, are
-    /// refused. Where in a game session an event comes, and how many come, are not checked here.
+    /// otherwise, never null. The events §5 lists without saying how the package writes them (proof_result and
+    /// share_card_tap), for which the game has no part, are refused. Where in a game session an event comes, and how many come,
+    /// are not checked here.
     /// </summary>
     internal static class EventSchema
     {
@@ -32,6 +35,10 @@ namespace CoveredLot.PlayDataCheck
             ["insight_used"] = Written.InsightUsed,
             ["gold_change"] = Written.GoldChange,
             ["ad_rewarded"] = Written.AdRewarded,
+            ["iap_purchase"] = Written.IapPurchase,
+            ["interstitial_shown"] = Written.InterstitialShown,
+            ["remove_ads_purchased"] = Written.RemoveAdsPurchased,
+            ["game_error"] = Written.GameError,
         };
 
         private static readonly string[] Games = { "sort", "jam" };
@@ -67,10 +74,14 @@ namespace CoveredLot.PlayDataCheck
             InsightUsed,
             GoldChange,
             AdRewarded,
+            IapPurchase,
+            InterstitialShown,
+            RemoveAdsPurchased,
+            GameError,
         }
 
-        /// <summary>What is wrong with an event of a batch whose envelope names <paramref name="game"/>: nothing when it is as §5 writes it.</summary>
-        public static IReadOnlyList<string> ProblemsOf(JsonObject analyticsEvent, string game)
+        /// <summary>What is wrong with an event that came in this envelope: nothing when it is as §5 writes it.</summary>
+        public static IReadOnlyList<string> ProblemsOf(JsonObject analyticsEvent, EnvelopeFacts envelope)
         {
             var problems = new List<string>();
             var fields = new EventFields(analyticsEvent, analyticsEvent.Find("event") is JsonString named ? named.Value : "event", problems);
@@ -80,12 +91,12 @@ namespace CoveredLot.PlayDataCheck
             }
 
             fields.Whole("client_time_s", 0);
-            FieldsOf(WrittenEvents[name], fields, game);
+            FieldsOf(WrittenEvents[name], fields, envelope);
             fields.NoOthers();
             return problems;
         }
 
-        private static void FieldsOf(Written written, EventFields fields, string game)
+        private static void FieldsOf(Written written, EventFields fields, EnvelopeFacts envelope)
         {
             switch (written)
             {
@@ -97,7 +108,7 @@ namespace CoveredLot.PlayDataCheck
                     fields.Whole("gold_spent", 0);
                     return;
                 case Written.LevelStart:
-                    LevelStart(fields, game);
+                    LevelStart(fields, envelope.Game);
                     return;
                 case Written.LevelEnd:
                     LevelEnd(fields);
@@ -106,12 +117,12 @@ namespace CoveredLot.PlayDataCheck
                     FailDetail(fields);
                     return;
                 case Written.OfferShown:
-                    Offer(fields, game);
+                    Offer(fields, envelope.Game);
                     fields.Absent("accepted", "only offer_result says whether the option was taken");
                     fields.Absent("rewind_moves", "only a rewind taken, on offer_result, has a length");
                     return;
                 case Written.OfferResult:
-                    OfferResult(fields, Offer(fields, game));
+                    OfferResult(fields, Offer(fields, envelope.Game));
                     return;
                 case Written.SelfBlame:
                     fields.Word("answer", Answers);
@@ -128,6 +139,19 @@ namespace CoveredLot.PlayDataCheck
                     return;
                 case Written.AdRewarded:
                     AdRewarded(fields);
+                    return;
+                case Written.IapPurchase:
+                    fields.Text("product");
+                    fields.Money("real_money_price");
+                    return;
+                case Written.InterstitialShown:
+                    InterstitialShown(fields);
+                    return;
+                case Written.RemoveAdsPurchased:
+                    fields.Money("real_money_price");
+                    return;
+                case Written.GameError:
+                    GameError(fields, envelope.Build);
                     return;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(written), written, "Unknown written event.");
@@ -394,6 +418,34 @@ namespace CoveredLot.PlayDataCheck
 
             fields.Whole("ads_this_session", 1);
             fields.Whole("ads_this_utc_day", 1);
+        }
+
+        /// <summary>
+        /// interstitial_shown: the mode and the level, the interstitials of the UTC day with this one counted, the rewarded ads of
+        /// that day and, unless it is the player's first, both the seconds and the won levels since the one before.
+        /// </summary>
+        private static void InterstitialShown(EventFields fields)
+        {
+            fields.Word("mode", Modes);
+            fields.Text("level_id");
+            fields.Whole("interstitials_this_utc_day", 1);
+            fields.Whole("rewarded_ads_this_utc_day", 0);
+            if (fields.Has("seconds_since_last") || fields.Has("won_levels_since_last"))
+            {
+                fields.Whole("seconds_since_last", 0);
+                fields.Whole("won_levels_since_last", 0);
+            }
+        }
+
+        /// <summary>game_error: the exception's type by its name, the hash of its stack trace, and the envelope's build.</summary>
+        private static void GameError(EventFields fields, string build)
+        {
+            fields.TypeName("error_type");
+            fields.Hash("stack_hash");
+            if (fields.Text("build").TryGet(out string? named) && named != build)
+            {
+                fields.Report("build", named + ", but the batch's envelope is of " + build);
+            }
         }
 
         private static bool SpendsGold(string source) => source == "spare" || source == "rewind" || source == "skin";
