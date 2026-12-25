@@ -72,8 +72,8 @@ namespace CoveredLot.Core.Ads
         {
             UtcInstant now = _now();
 
-            // No account is older than the game's first start on its phone, so the first days begin at that start (Q122). A
-            // player's own from another phone can be, once accounts are linked: then its age goes in, where it is the longer.
+            // The first days begin at the game's first start on this phone (Q122). An account that Google Play Games brings from
+            // an earlier phone is older, but its age takes a call of its own, so its player has the first days here once more.
             var caps = new InterstitialCapState(
                 SinceAccountCreated: Option.None<Duration>(),
                 SinceFirstLaunch: Between(_book.FirstLaunch, now),
