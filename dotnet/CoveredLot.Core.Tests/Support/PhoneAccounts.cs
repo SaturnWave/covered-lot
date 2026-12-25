@@ -72,6 +72,16 @@ namespace CoveredLot.Core.Tests.Support
             () => ClosesGooglesWindow ? Option.None<PlayGamesCode>() : PlayGamesCode.Parse(Google),
             answer => answered(answer.TryGet(out Option<PlayGamesCode> code) ? code : Option.None<PlayGamesCode>()));
 
+        /// <summary>The phone's own sign-in to its account, which goes by the gate like every call of the game's other parts, and over no line.</summary>
+        public void SignIn()
+        {
+            if (Game.Gate.LetsOut())
+            {
+                _ = ForACall();
+                Game.Gate.CameBack();
+            }
+        }
+
         public void Link(PlayGamesCode code, Action<LinkAnswer> answered) =>
             Alone(LinkCall, () => LinkedWith(code.Text), answer => answered(answer.TryGet(out LinkAnswer said) ? said : LinkAnswer.NoAnswer));
 

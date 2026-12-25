@@ -167,6 +167,24 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(File.Exists(PathOf(PlayDataKeeper.EraseFileName)), Is.False, "whether an erase is still owed");
         }
 
+        /// <summary>With the player's online data goes what they shared (Q115), and they share no more; of one who did not, nothing is asked.</summary>
+        [Test]
+        public void The_deletion_of_the_online_data_takes_what_was_shared_with_it()
+        {
+            PlayDataKeeper keeper = Open();
+            keeper.EndSharing();
+            bool saidNothingYet = !keeper.Data.Consent.HasValue;
+            keeper.Share();
+            _statistics.Sent.Clear();
+
+            keeper.EndSharing();
+            keeper.EndSharing();
+
+            Assert.That(saidNothingYet, Is.True, "whether a player who has not chosen is still to be asked");
+            Assert.That(_statistics.Sent, Is.EqualTo(new[] { "player-1: ddnaForgetMe" }), "the requests of the deletion");
+            Assert.That(keeper.Data.SharedAs.HasValue, Is.False, "whether the player still shares");
+        }
+
         [Test]
         public void A_later_yes_goes_under_another_id_and_only_once_the_first_ones_play_data_is_deleted()
         {

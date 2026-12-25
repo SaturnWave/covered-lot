@@ -157,7 +157,10 @@ namespace CoveredLot.Core.Navigation
 
         private AppScreen.Daily DailyScreen(DailyDesk desk, UtcDay day, DailyNotice notice) => new(desk.PageOf(day), notice, LeagueNow);
 
-        /// <summary>Shows the day's page, past the card of a ground that the days solved have given and the player has not been shown.</summary>
+        /// <summary>
+        /// Shows the day's page, past the card of a ground that the days solved have given and the player has not been shown. It may
+        /// ask the server for what is new, but makes no account for the player: that is for <see cref="PlayDaily"/> (Q114).
+        /// </summary>
         private void ShowDailyPage(DailyDesk desk, UtcDay day)
         {
             if (OpenShop.TryGet(out ShopDesk? shop) && shop.Prize.TryGet(out DailyReward? prize))
@@ -167,7 +170,7 @@ namespace CoveredLot.Core.Navigation
             }
 
             Show(DailyScreen(desk, day, DailyNotice.None), EndedBy.Quit);
-            desk.PageShown(day);
+            Unasked(() => desk.PageShown(day));
         }
 
         /// <summary>Plays the day's lot when the phone has it, the first try or a later one; returns whether it has.</summary>

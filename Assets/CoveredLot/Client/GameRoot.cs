@@ -281,9 +281,11 @@ namespace CoveredLot.Client
                 account = new AccountDesk(accountBooks, new CloudAccount(player), gate);
                 player.PlayerSignedIn = account.SignedIn;
                 player.NoAccountFound = account.FoundNone;
+                player.HasAccount = () => account.Code.HasValue;
                 player.GameIsTooOld = update.GameIsTooOld;
             }
 
+            account.SharingEnds = playData.EndSharing;
             var daily = new DailyDesk(new FileDailyBooks(folder), dailyServer, () => clock.Now, playData.Clock);
             var duels = new DuelDesk(new FileDuelBooks(folder), duelServer, () => clock.Now, PhoneClock.LocalOf, playData.Clock);
 

@@ -378,6 +378,18 @@ namespace CoveredLot.Client
         /// <summary>The player does not share how they play, or no longer does.</summary>
         public void DoNotShare() => Answered(new PlayDataConsent.NotSending(PlayDataConsent.SharingNotice, _now()));
 
+        /// <summary>
+        /// The player has all that is kept of them online deleted (Q115): one who shares how they play no longer does, and what
+        /// they shared is deleted with the rest. For anybody else this changes nothing.
+        /// </summary>
+        public void EndSharing()
+        {
+            if (Data.SharedAs.HasValue)
+            {
+                DoNotShare();
+            }
+        }
+
         /// <summary>The engine's fail analysis of the attempt, on a worker thread of the thread pool.</summary>
         private static Task<FailFacts> AnalyseOnAWorker(FailedAttempt failed) => Task.Run(() => failed.Analyse());
 

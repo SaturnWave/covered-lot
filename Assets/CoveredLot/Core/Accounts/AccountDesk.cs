@@ -6,14 +6,18 @@ namespace CoveredLot.Core.Accounts
     /// <summary>
     /// The player's account online as the phone knows it (Q114): the first step of the player's that needs the game's servers
     /// makes it, with no sign-in of theirs, and the phone keeps its code. The player can have it deleted with all that the
-    /// servers hold of them (Q115): in the game (<see cref="Delete"/>), or outside it by its code, which a call that the game
-    /// makes by itself finds out (<see cref="FoundNone"/>).
+    /// servers hold of them (Q115): in the game (<see cref="Delete"/>), or outside it by its code, which the phone finds out as
+    /// they come to the game (<see cref="ComesToTheFront"/>, <see cref="FoundNone"/>). No other is made in its place before what
+    /// the phone keeps of it has begun anew.
     /// </summary>
     public sealed class AccountDesk
     {
         private readonly IAccountBooks _books;
         private readonly IAccountServer _server;
         private readonly CallGate _gate;
+
+        /// <summary>Whether the account was found to be no more, while what the phone keeps of it has yet to begin anew.</summary>
+        private bool _isGone;
 
         /// <param name="books">Where the book is kept.</param>
         /// <param name="server">The game's servers.</param>
@@ -33,6 +37,12 @@ namespace CoveredLot.Core.Accounts
         public bool IsDeleting { get; private set; }
 
         /// <summary>
+        /// What else goes with the player's online data, before anything of it does: how they play, if they share that. The
+        /// statistics hold it under another id, and delete it by a call of their own (Q112, Q115). Nothing by default.
+        /// </summary>
+        public Action SharingEnds { get; set; } = () => { };
+
+        /// <summary>
         /// What to do once the servers hold nothing of the player any more: what the phone keeps of it begins anew. Nothing by
         /// default.
         /// </summary>
@@ -47,6 +57,7 @@ namespace CoveredLot.Core.Accounts
         /// <summary>The player is signed in to the account of this code, which the phone keeps from now on.</summary>
         public void SignedIn(PlayerCode code)
         {
+            _isGone = false;
             if (Code != Option.Some(code))
             {
                 Keep(Option.Some(code));
@@ -66,6 +77,7 @@ namespace CoveredLot.Core.Accounts
             }
 
             IsDeleting = true;
+            SharingEnds();
             _gate.Alone(isOver => DeleteAll(isAllGone =>
             {
                 IsDeleting = false;
@@ -81,24 +93,48 @@ namespace CoveredLot.Core.Accounts
         public void CallUnasked(Action calls) => _gate.Unasked(calls);
 
         /// <summary>
-        /// A call that the game made by itself found no account of the player's on the servers. When the phone has the code of
-        /// one, it was deleted outside the game: once every call on its way has come back, what the phone keeps of it begins
-        /// anew and the code goes, as after a deletion in the game. While that can't be (<see cref="CanBeginAnew"/>) all stays,
-        /// and the next such call finds it again. An account that a step of the player's made meanwhile stays, with what it
-        /// brought.
+        /// The player comes to the game. With an account on the phone they are signed in to it, though nothing else may have to go
+        /// out: so the phone finds out when it was deleted outside the game. With none nothing goes out.
+        /// </summary>
+        public void ComesToTheFront()
+        {
+            if (Code.HasValue)
+            {
+                CallUnasked(_server.SignIn);
+            }
+        }
+
+        /// <summary>
+        /// A call found no account of the player's on the servers. When the phone has the code of one, it was deleted outside the
+        /// game, and what the phone keeps of it begins anew as soon as that can be (<see cref="BeginAnewIfItIsGone"/>).
         /// </summary>
         public void FoundNone()
         {
-            if (IsDeleting)
+            if (!IsDeleting && Code.HasValue)
+            {
+                _isGone = true;
+                BeginAnewIfItIsGone();
+            }
+        }
+
+        /// <summary>
+        /// When the account was found to be no more: once every call on its way has come back, what the phone keeps of it begins
+        /// anew and the code goes, as after a deletion in the game. While that can't be (<see cref="CanBeginAnew"/>) all stays
+        /// until this is asked again. An account that the phone was signed in to meanwhile stays, with what it brought.
+        /// </summary>
+        public void BeginAnewIfItIsGone()
+        {
+            if (!_isGone)
             {
                 return;
             }
 
-            Option<PlayerCode> gone = Code;
             _gate.Alone(isOver =>
             {
-                if (gone.HasValue && Code == gone && CanBeginAnew())
+                if (_isGone && CanBeginAnew())
                 {
+                    _isGone = false;
+                    SharingEnds();
                     DataDeleted();
                     Keep(Option.None<PlayerCode>());
                 }
@@ -120,6 +156,7 @@ namespace CoveredLot.Core.Accounts
             {
                 if (accountIsGone)
                 {
+                    _isGone = false;
                     Keep(Option.None<PlayerCode>());
                 }
 

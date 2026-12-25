@@ -21,11 +21,12 @@ namespace CoveredLot.Core.Tests.Support
     }
 
     /// <summary>
-    /// The game's servers for the deletion of a player's data, as the test wants them: it writes down what it is asked to delete,
-    /// answers that it is gone, or that it had no answer, and can hold its answers back to let them come later.
+    /// The game's servers for the player's account, as the test wants them: it writes down what it is asked, answers that what it
+    /// is to delete is gone, or that it had no answer, and can hold its answers back to let them come later.
     /// </summary>
     internal sealed class ScriptedAccountServer : IAccountServer
     {
+        public const string SignedIn = "sign in";
         public const string Data = "delete the data";
         public const string Account = "delete the account";
 
@@ -42,8 +43,17 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>Whether the answers wait for <see cref="LetOneAnswerCome"/>.</summary>
         public bool HoldsAnswers { get; set; }
 
+        /// <summary>What becomes of a sign-in to the account that the phone has. Nothing by default.</summary>
+        public Action SigningIn { get; set; } = () => { };
+
         /// <summary>The answer that has waited longest comes.</summary>
         public void LetOneAnswerCome() => _held.Dequeue()();
+
+        public void SignIn()
+        {
+            Told.Add(SignedIn);
+            SigningIn();
+        }
 
         public void DeleteData(Action<bool> answered) => Answer(Data, answered);
 

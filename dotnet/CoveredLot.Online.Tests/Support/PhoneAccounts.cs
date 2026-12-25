@@ -18,6 +18,7 @@ namespace CoveredLot.Core.Tests.Support
     {
         public const string SignInCall = "Google's sign-in";
         public const string SignInAgainCall = "sign in again";
+        public const string MakeCall = "make an account";
         public const string LinkCall = "link";
         public const string LookHereCall = "look here";
         public const string LookThereCall = "look there";
@@ -79,6 +80,7 @@ namespace CoveredLot.Core.Tests.Support
                 _installation = new InstallationPlayer(Unity.Run, value.Gate, _ => { })
                 {
                     PlayerSignedIn = value.Desk.SignedIn,
+                    HasAccount = () => value.Desk.Code.HasValue,
                     NoAccountFound = value.Desk.FoundNone,
                     GameIsTooOld = () => IsTooOld = true,
                 };
@@ -106,6 +108,8 @@ namespace CoveredLot.Core.Tests.Support
             SignInCall,
             () => ClosesGooglesWindow ? Option.None<PlayGamesCode>() : PlayGamesCode.Parse(_servers.NewCodeOf(Google)),
             answer => answered(answer.TryGet(out Option<PlayGamesCode> code) ? code : Option.None<PlayGamesCode>()));
+
+        public void SignIn() => _account?.SignIn();
 
         public void Link(PlayGamesCode code, Action<LinkAnswer> answered) => Alone(() => Servers.Link(code, answered));
 

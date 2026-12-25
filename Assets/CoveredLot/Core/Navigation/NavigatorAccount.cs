@@ -55,6 +55,24 @@ namespace CoveredLot.Core.Navigation
             desk.CanBeginAnew = () => Screen is AppScreen.Home;
         }
 
+        /// <summary>The player comes to the game, which looks whether their account is still there.</summary>
+        private void ComesToTheAccount()
+        {
+            if (_account.TryGet(out AccountDesk? desk))
+            {
+                desk.ComesToTheFront();
+            }
+        }
+
+        /// <summary>The player is home, where what the phone keeps of an account can begin anew when it was found to be no more.</summary>
+        private void ComesHomeToTheAccount()
+        {
+            if (_account.TryGet(out AccountDesk? desk))
+            {
+                desk.BeginAnewIfItIsGone();
+            }
+        }
+
         /// <summary>Makes calls that no step of the player's asked for, which make no account for them (<see cref="AccountDesk.CallUnasked"/>).</summary>
         private void Unasked(Action calls)
         {

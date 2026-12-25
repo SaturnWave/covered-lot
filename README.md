@@ -726,8 +726,16 @@ the player, the league, the duels and the days, and the other what stays on the 
 first, with that stub torn off, and its red plate keeps the data. Once DELETE IT there is pressed,
 nothing takes a press until the servers have answered, Android's Back neither, as a deletion on its
 way can't be called back; then the stub is gone, or, without an answer, whole again, with TRY AGAIN,
-which goes on where the deletion stopped. So far the owner's development build and the trial build
-alone have accounts.
+which goes on where the deletion stopped. A player who shares how they play shares no more from then
+on, and the statistics delete what they had (`PlayDataKeeper.EndSharing`). So far the owner's
+development build and the trial build alone have accounts.
+
+A step of the player's makes the account (Q114): playing the Daily Lot, going to the duels' page or
+saying yes to the league. A call that the game makes by itself, at the start, on the return to it or
+as a page opens, makes none (`CallGate.Unasked`, `InstallationPlayer`). At each start the phone
+signs in to the account it knows (`AccountDesk.ComesToTheFront`), and so finds out when that was
+deleted outside the game: the league, the duels and what else the phone keeps of it begin anew the
+next time the player is home, and until then no call makes another account in its place.
 
 ### The sounds
 

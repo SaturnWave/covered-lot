@@ -67,6 +67,9 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>A new code of Google's for its player.</summary>
         public string NewCodeOf(string google) => CodeStart + google + "." + SampleCopies.Number(++_codesGiven);
 
+        /// <summary>A new account, of nobody yet.</summary>
+        public string Make() => _players.Make();
+
         /// <summary>The account of the session, which is no more when it has been deleted.</summary>
         public string SignIn(string session) => _players.Has(session)
             ? session

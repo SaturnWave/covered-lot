@@ -85,10 +85,15 @@ namespace CoveredLot.Core.Tests.Support
 
         public Task SignInAnonymouslyAsync(SignInOptions? options = null)
         {
-            string session = !_signedIn.HasValue && options is { CreateAccount: false } && Session.TryGet(out string? kept)
-                ? kept
-                : throw new XunitException("The link signs the phone in to nothing but its own account.");
-            return Ask(PhoneAccounts.SignInAgainCall, () => _servers.SignIn(session), SignedInTo, refused: () => Session = Option.None<string>());
+            bool makesOne = options?.CreateAccount ?? true;
+            if (_signedIn.HasValue || makesOne == Session.TryGet(out string? session))
+            {
+                throw new XunitException("The game signs in to the account whose session the phone keeps, and makes one only without any.");
+            }
+
+            return makesOne
+                ? Ask(PhoneAccounts.MakeCall, _servers.Make, SignedInTo)
+                : Ask(PhoneAccounts.SignInAgainCall, () => _servers.SignIn(session!), SignedInTo, refused: () => Session = Option.None<string>());
         }
 
         public Task SignInWithGooglePlayGamesAsync(string authCode, SignInOptions options) => !_signedIn.HasValue && options.CreateAccount

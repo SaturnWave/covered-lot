@@ -1043,6 +1043,7 @@ namespace CoveredLot.Core.Navigation
 
             if (next is AppScreen.Home && !(before is AppScreen.Home))
             {
+                ComesHomeToTheAccount();
                 _ = TakesInTheOthers();
             }
         }

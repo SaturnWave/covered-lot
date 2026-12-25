@@ -102,14 +102,15 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// The game is in front again, or has just started: what waits for the server is sent, home's ticket and the Daily Lot's
-        /// page turn over to today when a new day began meanwhile, the league's page and the duels' ask for the server's tables
-        /// again, as the others have played on, the phone's store is asked for the player's purchases, and the copy of their
-        /// progress is brought up to date. What is sent beside a page the player has open, no step of theirs asked for
+        /// The game is in front again, or has just started: it looks whether the player's account is still there, what waits for the
+        /// server is sent, home's ticket and the Daily Lot's page turn over to today when a new day began meanwhile, the league's
+        /// page and the duels' ask for the server's tables again, as the others have played on, the phone's store is asked for the
+        /// player's purchases, and the copy of their progress is brought up to date. No step of theirs asked for any of it
         /// (<see cref="Unasked"/>).
         /// </summary>
         public void ComesToTheFront()
         {
+            ComesToTheAccount();
             if (OpenDaily.TryGet(out DailyDesk? daily))
             {
                 ComesToTheDaily(daily);
@@ -150,7 +151,7 @@ namespace CoveredLot.Core.Navigation
                     ScreenUpdated();
                     break;
                 case AppScreen.League { IsChoosingSign: false } page when _league.TryGet(out LeagueDesk? league):
-                    ShowLeaguePage(league, page.Page.Span.Kind, page.Back);
+                    Unasked(() => ShowLeaguePage(league, page.Page.Span.Kind, page.Back));
                     ScreenUpdated();
                     break;
             }
@@ -160,7 +161,7 @@ namespace CoveredLot.Core.Navigation
         {
             if (Screen is AppScreen.Duels { Notice: DuelNotice.None })
             {
-                ShowDuelsPage(desk);
+                Unasked(() => ShowDuelsPage(desk));
                 ScreenUpdated();
             }
             else

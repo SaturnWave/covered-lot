@@ -11,11 +11,13 @@ namespace CoveredLot.Core.Tests
     /// The player's account online on the phone (Q114), and its deletion (Q115). The phone knows the account's code from the
     /// sign-in that made it on. A deletion waits for the calls on their way and lets none out until it is over; it takes the
     /// data first, has what the phone keeps of it begin anew, and takes the account last; one that had no answer on the way
-    /// says so, and goes through when the player asks again. An account deleted outside the game, by its code, is found out by
-    /// a call that the game makes by itself, which makes no other: the phone then begins anew too.
+    /// says so, and goes through when the player asks again. An account deleted outside the game, by its code, is found out as
+    /// the player comes to the game, or by any other call, and none is made in its place: the phone then begins anew too, as
+    /// soon as it can.
     /// </summary>
     public sealed class AccountDeskTests
     {
+        private const string SharingEnds = "the sharing of how they play ends";
         private const string BeginsAnew = "the phone's books begin anew";
         private const string IsGone = "it is gone";
         private const string NoAnswer = "no answer";
@@ -77,6 +79,33 @@ namespace CoveredLot.Core.Tests
             Assert.False(desk.Code.HasValue);
             Assert.False(desk.IsDeleting);
             Assert.False(Desk().Code.HasValue);
+        }
+
+        /// <summary>The statistics know the player by another id, so nobody could delete what they hold once the phone has forgotten it (Q115).</summary>
+        [Fact]
+        public void A_deletion_ends_the_sharing_of_how_they_play_before_anything_else()
+        {
+            AccountDesk desk = SignedInDesk();
+            desk.SharingEnds = () => _told.Add(SharingEnds);
+            _ = _gate.LetsOut();
+
+            Delete(desk);
+            string[] withACallOut = _told.ToArray();
+            _gate.CameBack();
+
+            Assert.Equal(new[] { SharingEnds }, withACallOut);
+            Assert.Equal(new[] { SharingEnds, ScriptedAccountServer.Data, BeginsAnew, ScriptedAccountServer.Account, IsGone }, _told);
+        }
+
+        [Fact]
+        public void With_an_account_deleted_outside_the_game_the_sharing_ends_too()
+        {
+            AccountDesk desk = SignedInDesk();
+            desk.SharingEnds = () => _told.Add(SharingEnds);
+
+            desk.FoundNone();
+
+            Assert.Equal(new[] { SharingEnds, BeginsAnew }, _told);
         }
 
         [Fact]
@@ -233,24 +262,82 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void While_the_phone_can_not_begin_anew_all_stays_until_a_later_call_finds_it_again()
+        public void While_the_phone_can_not_begin_anew_all_stays_and_as_soon_as_it_can_it_does_so_once()
         {
             AccountDesk desk = SignedInDesk();
             desk.CanBeginAnew = () => false;
 
             desk.FoundNone();
+            desk.BeginAnewIfItIsGone();
             string[] whileItCanNot = _told.ToArray();
             Option<PlayerCode> code = desk.Code;
             bool letsOut = _gate.LetsOut();
             _gate.CameBack();
             desk.CanBeginAnew = () => true;
-            desk.FoundNone();
+            desk.BeginAnewIfItIsGone();
+            desk.BeginAnewIfItIsGone();
 
             Assert.Empty(whileItCanNot);
             Assert.Equal(Option.Some(Code), code);
             Assert.True(letsOut);
             Assert.Equal(new[] { BeginsAnew }, _told);
             Assert.False(desk.Code.HasValue);
+        }
+
+        [Fact]
+        public void An_account_that_is_there_has_nothing_begin_anew()
+        {
+            AccountDesk desk = SignedInDesk();
+
+            desk.BeginAnewIfItIsGone();
+
+            Assert.Empty(_told);
+            Assert.Equal(Option.Some(Code), desk.Code);
+        }
+
+        [Fact]
+        public void One_found_gone_that_the_player_deletes_in_the_game_too_begins_anew_once()
+        {
+            AccountDesk desk = SignedInDesk();
+            desk.CanBeginAnew = () => false;
+            desk.FoundNone();
+
+            Delete(desk);
+            desk.CanBeginAnew = () => true;
+            desk.BeginAnewIfItIsGone();
+
+            Assert.Equal(new[] { ScriptedAccountServer.Data, BeginsAnew, ScriptedAccountServer.Account, IsGone }, _told);
+        }
+
+        [Fact]
+        public void The_player_who_comes_to_the_game_is_signed_in_to_the_account_there_is_by_a_call_of_the_game_s_own()
+        {
+            AccountDesk desk = Desk();
+            var areUnasked = new List<bool>();
+            _server.SigningIn = () => areUnasked.Add(_gate.IsUnasked);
+
+            desk.ComesToTheFront();
+            string[] withNoAccount = _told.ToArray();
+            desk.SignedIn(Code);
+            desk.ComesToTheFront();
+
+            Assert.Empty(withNoAccount);
+            Assert.Equal(new[] { ScriptedAccountServer.SignedIn }, _told);
+            Assert.Equal(new[] { true }, areUnasked);
+            Assert.False(_gate.IsUnasked);
+        }
+
+        [Fact]
+        public void Coming_to_the_game_finds_out_that_the_account_was_deleted_outside_it()
+        {
+            AccountDesk desk = SignedInDesk();
+            _server.SigningIn = desk.FoundNone;
+
+            desk.ComesToTheFront();
+            desk.ComesToTheFront();
+
+            Assert.Equal(new[] { ScriptedAccountServer.SignedIn, BeginsAnew }, _told);
+            Assert.False(Desk().Code.HasValue);
         }
 
         [Fact]
@@ -278,6 +365,21 @@ namespace CoveredLot.Core.Tests
 
             Assert.Empty(withOneOut);
             Assert.Equal(new[] { ScriptedAccountServer.Data, BeginsAnew, ScriptedAccountServer.Account, IsGone }, _told);
+        }
+
+        [Fact]
+        public void A_deletion_without_an_answer_leaves_all_as_it_is_though_a_call_on_its_way_found_no_account()
+        {
+            AccountDesk desk = SignedInDesk();
+            _server.Unanswered.Add(ScriptedAccountServer.Data);
+            _ = _gate.LetsOut();
+            Delete(desk);
+
+            desk.FoundNone();
+            _gate.CameBack();
+
+            Assert.Equal(new[] { ScriptedAccountServer.Data, NoAnswer }, _told);
+            Assert.Equal(Option.Some(Code), desk.Code);
         }
 
         [Fact]

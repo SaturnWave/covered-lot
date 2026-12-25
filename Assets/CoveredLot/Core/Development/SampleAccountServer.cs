@@ -5,8 +5,8 @@ using PuzzleCore;
 namespace CoveredLot.Core.Development
 {
     /// <summary>
-    /// The game's servers for a sample's account (<see cref="AccountSamples"/>): a deletion waits until the run or the test
-    /// gives its answer, and the account itself is then gone at once.
+    /// The game's servers for a sample's account (<see cref="AccountSamples"/>), which is always there: a deletion waits until
+    /// the run or the test gives its answer, and the account itself is then gone at once.
     /// </summary>
     public sealed class SampleAccountServer : IAccountServer
     {
@@ -14,6 +14,10 @@ namespace CoveredLot.Core.Development
 
         /// <summary>How many deletions have been asked for.</summary>
         public int TimesAsked { get; private set; }
+
+        public void SignIn()
+        {
+        }
 
         public void DeleteData(Action<bool> answered)
         {
