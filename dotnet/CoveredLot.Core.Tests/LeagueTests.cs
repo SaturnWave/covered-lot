@@ -23,6 +23,8 @@ namespace CoveredLot.Core.Tests
     /// writes a player's entry only when its copy differs, and reads the month's group only when asked; results are shown
     /// once; a write that meets another call's tries again, counting the arrival once; leaving takes the entries out of
     /// this period's groups and coming back puts them in the same ones; and deleting takes them out of every group listed.
+    /// Until last week's or last month's places are final, one who has been in the league before joins it with a result that
+    /// came late.
     /// </summary>
     public sealed class LeagueTests
     {
@@ -35,6 +37,7 @@ namespace CoveredLot.Core.Tests
         private static readonly DateTimeOffset MondayNoon = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
 
         private static readonly DailyDay LastMonday = Day("2026-12-07");
+        private static readonly DailyDay LastSunday = Day("2026-12-13");
         private static readonly DailyDay Monday = Day("2026-12-14");
         private static readonly DailyDay Tuesday = Day("2026-12-15");
         private static readonly DailyDay Wednesday = Day("2026-12-16");
@@ -240,6 +243,93 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public async Task A_first_result_of_last_week_that_comes_on_its_last_call_day_joins_its_player_to_that_week_too()
+        {
+            InTheLeagueBefore(Player);
+            Count(Player, LastSunday, DailyEnd.Won, 4);
+
+            GetLeagueAnswer onMonday = await LeagueOf(Player, MondayNoon).GetAsync(withMonth: false);
+            LeagueMember lastWeek = Single(_cloud.MembersOf(new LeagueGroup(LastWeek, 0)));
+            GetLeagueAnswer onTuesday = await LeagueOf(Player, MondayNoon.AddHours(12)).GetAsync(withMonth: false);
+
+            Assert.Equal("{\"week\":{\"state\":\"not-started\"},\"results\":[]}", Text(onMonday));
+            Assert.Equal(new LeagueMember(Player, new LeagueEntry(Badges.Of(7, 7), Option.Some(LeagueBand.Second), new LeaguePoints(3))), lastWeek);
+            Assert.Equal(1, _cloud.JoinedIn(LastWeek));
+            Assert.EndsWith(
+                "\"results\":[{\"kind\":\"weekly\",\"period\":\"2026-12-07\",\"place\":1,\"size\":1,\"points\":3,\"band\":\"first\"}]}",
+                Text(onTuesday),
+                StringComparison.Ordinal);
+        }
+
+        [Fact]
+        public async Task A_first_result_of_last_month_that_comes_on_the_first_joins_its_player_to_that_month_too()
+        {
+            InTheLeagueBefore(Player);
+            Count(Player, Day("2026-12-31"), DailyEnd.Won, 4);
+            DateTimeOffset newYear = new(2027, 1, 1, 0, 5, 0, TimeSpan.Zero);
+
+            await LeagueOf(Player, newYear).GetAsync(withMonth: false);
+
+            LeaguePeriod itsWeek = LeaguePeriod.Of(LeagueKind.Weekly, Day("2026-12-31"));
+            Assert.Equal(new[] { itsWeek, Month }, _cloud.RecordOf(Player).Groups.Select(group => group.Period));
+            Assert.All(new[] { itsWeek, Month }, period => Assert.Equal(new LeaguePoints(3), Single(_cloud.MembersOf(new LeagueGroup(period, 0))).Entry.Points));
+        }
+
+        [Fact]
+        public async Task A_late_result_s_entry_is_written_before_the_record_and_its_arrival_counted_once()
+        {
+            InTheLeagueBefore(Player);
+            Count(Player, LastSunday, DailyEnd.Won, 4);
+            _cloud.BeforeNextRecordWrite(() => _cloud.ChangeRecord(Player, record => record.WithSign(Option.Some(PlayerSign.Snail))));
+
+            await LeagueOf(Player, MondayNoon).GetAsync(withMonth: false);
+
+            string entry = "write entry " + LeagueItems.OfGroup(new LeagueGroup(LastWeek, 0)) + " " + Player;
+            string record = "write record " + Player;
+            Assert.Equal(new[] { entry, record, entry, record }, _cloud.Calls.Where(call => call == entry || call == record));
+            Assert.Equal(1, _cloud.JoinedIn(LastWeek));
+            Assert.Equal(Badges.Of(7, 7, PlayerSign.Snail), Single(_cloud.MembersOf(new LeagueGroup(LastWeek, 0))).Entry.Badge);
+        }
+
+        [Fact]
+        public async Task Once_last_week_s_places_are_final_nobody_joins_it_any_more()
+        {
+            InTheLeagueBefore(Player);
+            Count(Player, LastSunday, DailyEnd.Won, 4);
+
+            await LeagueOf(Player, MondayNoon.AddHours(12)).GetAsync(withMonth: false);
+
+            Assert.Equal(0, _cloud.JoinedIn(LastWeek));
+            Assert.False(_cloud.RecordOf(Player).GroupIn(LastWeek).HasValue);
+        }
+
+        [Fact]
+        public async Task One_who_has_only_just_come_to_the_league_starts_with_this_week()
+        {
+            Count(Player, LastSunday, DailyEnd.Won, 4);
+            Count(Player, Monday, DailyEnd.Won, 4);
+
+            await LeagueOf(Player, MondayNoon).GetAsync(withMonth: false);
+            await LeagueOf(Player, MondayNoon).GetAsync(withMonth: false);
+
+            Assert.Equal(0, _cloud.JoinedIn(LastWeek));
+            Assert.Equal(new[] { Week, Month }, _cloud.RecordOf(Player).Groups.Select(group => group.Period));
+        }
+
+        [Fact]
+        public async Task One_who_left_last_week_s_group_is_not_put_back_into_it()
+        {
+            Count(Player, LastSunday, DailyEnd.Won, 4);
+            await LeagueOf(Player, MondayNoon.AddHours(-20)).GetAsync(withMonth: false);
+            await LeagueOf(Player, MondayNoon.AddHours(-20)).LeaveAsync();
+
+            await LeagueOf(Player, MondayNoon).GetAsync(withMonth: false);
+
+            Assert.Empty(_cloud.MembersOf(new LeagueGroup(LastWeek, 0)));
+            Assert.Equal(1, _cloud.JoinedIn(LastWeek));
+        }
+
+        [Fact]
         public async Task Leaving_takes_the_player_s_entries_out_of_this_period_s_groups_and_coming_back_puts_them_in_the_same_ones()
         {
             Count(Player, Wednesday, DailyEnd.Won, 4);
@@ -312,6 +402,11 @@ namespace CoveredLot.Core.Tests
 
         private League LeagueOf(string player, DateTimeOffset? now = null, IPartSpread? spread = null, int name = 7) =>
             new(_cloud, player, new FixedTimeProvider(now ?? WednesdayNoon), spread ?? new ScriptedPartSpread(PartNumber.Of(0)), new LeagueNames(bound => name));
+
+        /// <summary>The player has been in the league before: they were second in their group two weeks before, and have seen that.</summary>
+        private void InTheLeagueBefore(string player) => _cloud.ChangeRecord(player, record => LeagueRecord.FromJson(JObject.Parse(
+            "{\"v\":1,\"name\":[7,7],\"groups\":[],\"results\":["
+            + "{\"kind\":\"weekly\",\"period\":\"2026-11-30\",\"place\":2,\"size\":30,\"points\":14,\"band\":\"second\",\"seen\":true}]}")));
 
         /// <summary>The player's counted attempt of the day, ended so, at the peak given against a par of 4.</summary>
         private void Count(string player, DailyDay day, DailyEnd end, int peak) =>

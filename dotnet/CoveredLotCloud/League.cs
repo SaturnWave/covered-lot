@@ -14,9 +14,14 @@ namespace CoveredLotCloud
     /// results not shown before. Once a period is final, the first member back closes their group (<see cref="LeagueClose"/>)
     /// and is answered their result. LeaveLeague takes the player's entries out of this period's groups (Q190); DeleteMyData
     /// takes them out of every group their record lists. Today is the server's UTC day.
+    /// A day's first try can end before midnight UTC and reach the server after it. So a player who has been in the league
+    /// before is also joined to the period before today's until its places are final, when a counted daily of theirs in it came
+    /// too late for any other call.
     /// A join writes the period's join count first, then the player's record, then their entry. A call that fails between
     /// them leaves an arrival counted for no one, which only makes a group a player short, or a record with a group and no
-    /// entry, which the player's next call writes. A failed call is no answer; the phone asks again.
+    /// entry, which the player's next call writes. In the period before today's the entry goes before the record, as no later
+    /// call writes it: left without its record, it counts for nothing and goes with its group. A failed call is no answer; the
+    /// phone asks again.
     /// </summary>
     public sealed class League
     {
@@ -53,9 +58,9 @@ namespace CoveredLotCloud
 
         /// <summary>
         /// GetLeague: the player's groups of final periods closed first, as the first member back closes each; then the
-        /// player joined to each period of today they have a counted daily in, their entries' points kept, the week's table,
-        /// the month's when asked for (Q189), and the results not shown before. Without the month's table, the call still
-        /// keeps the player's month entry, reading that entry alone.
+        /// player joined to each open period they have a counted daily in, their entries' points kept, the week's table, the
+        /// month's when asked for (Q189), and the results not shown before. Without the month's table, the call still keeps the
+        /// player's month entry, reading that entry alone.
         /// </summary>
         public async Task<GetLeagueAnswer> GetAsync(bool withMonth)
         {
@@ -68,7 +73,7 @@ namespace CoveredLotCloud
                 await _close.CloseAsync(group);
             }
 
-            Settled settled = await SettleAsync(today, closed.Count == 0 ? Option.Some(read) : Option.None<LeaguePlayer>(), closed);
+            Settled settled = await SettleAsync(now, closed.Count == 0 ? Option.Some(read) : Option.None<LeaguePlayer>(), closed);
             LeagueTableAnswer week = await TableAsync(settled, LeaguePeriod.Of(LeagueKind.Weekly, today), today);
             LeaguePeriod month = LeaguePeriod.Of(LeagueKind.Monthly, today);
             if (withMonth)
@@ -109,31 +114,33 @@ namespace CoveredLotCloud
 
         /// <summary>
         /// The player's record as written with the groups this call closed taken off when they closed without the player in
-        /// them, the player joined to each period of today they have a counted daily in, and every result not shown before
+        /// them, the player joined to each period they join now (<see cref="PeriodsToJoin"/>), and every result not shown before
         /// marked shown; with their daily record, and the results to show. The call's first read serves the first pass when
         /// no close followed it. A call counts its arrival in a period once, however many times its write of the record
         /// meets another call's. The name drawn for the call is kept only by a record that has none.
         /// </summary>
-        private async Task<Settled> SettleAsync(DailyDay today, Option<LeaguePlayer> firstRead, IReadOnlyCollection<LeagueGroup> closed)
+        private async Task<Settled> SettleAsync(DateTimeOffset now, Option<LeaguePlayer> firstRead, IReadOnlyCollection<LeagueGroup> closed)
         {
+            DailyDay today = DailyDay.Of(now);
             LeagueName drawn = _names.Draw();
             var joined = new List<LeagueGroup>();
             for (int pass = 1; pass <= PlayerWriteAttempts; pass++)
             {
                 LeaguePlayer player = pass == 1 && firstRead.TryGet(out LeaguePlayer? first) ? first : await _store.PlayerAsync(_player);
                 LeagueRecord changed = player.Record.Value.Without(closed);
-                foreach (LeaguePeriod period in Kinds.Select(kind => LeaguePeriod.Of(kind, today)))
+                foreach (LeaguePeriod period in PeriodsToJoin(player, now))
                 {
-                    if (player.Daily.HasCountedDayIn(period) && !changed.GroupIn(period).HasValue)
+                    LeagueGroup? group = joined.FirstOrDefault(earlier => earlier.Period == period);
+                    if (group is null)
                     {
-                        LeagueGroup? group = joined.FirstOrDefault(earlier => earlier.Period == period);
-                        if (group is null)
-                        {
-                            group = await JoinAsync(period);
-                            joined.Add(group);
-                        }
+                        group = await JoinAsync(period);
+                        joined.Add(group);
+                    }
 
-                        changed = changed.Joining(group, drawn);
+                    changed = changed.Joining(group, drawn);
+                    if (!period.Contains(today))
+                    {
+                        await _store.WriteEntryAsync(group, _player, changed.EntryIn(period, player.Daily.PointsIn(period)));
                     }
                 }
 
@@ -151,6 +158,21 @@ namespace CoveredLotCloud
             }
 
             throw new InvalidOperationException("Another call changed the player's league record before every write.");
+        }
+
+        /// <summary>
+        /// The periods the player joins now: those of today that they have a counted daily in and no group yet; and the ones
+        /// before them that are not final, for a player who has been in the league for longer. One who has only just come to
+        /// it starts with today's, whatever they played before.
+        /// </summary>
+        private static IEnumerable<LeaguePeriod> PeriodsToJoin(LeaguePlayer player, DateTimeOffset now)
+        {
+            LeagueRecord record = player.Record.Value;
+            IEnumerable<LeaguePeriod> current = Kinds.Select(kind => LeaguePeriod.Of(kind, DailyDay.Of(now)));
+            IEnumerable<LeaguePeriod> open = record.HasSeenAPeriodClose
+                ? current.SelectMany(period => new[] { period.Previous(), period }).Where(period => now < period.FinalAt)
+                : current;
+            return open.Where(period => player.Daily.HasCountedDayIn(period) && !record.GroupIn(period).HasValue);
         }
 
         /// <summary>

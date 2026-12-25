@@ -62,6 +62,9 @@ namespace CoveredLotCloud
         /// <summary>The results GetLeague has not answered yet, in their order.</summary>
         public IReadOnlyList<LeagueResult> Unseen => Results.Where(kept => !kept.Seen).Select(kept => kept.Result).ToList();
 
+        /// <summary>Whether the player has been in the league for longer than the periods that are open: a period they were in has closed.</summary>
+        public bool HasSeenAPeriodClose => Results.Count > 0;
+
         /// <summary>The group the player joined in the period; None before they join it.</summary>
         public Option<LeagueGroup> GroupIn(LeaguePeriod period)
         {
