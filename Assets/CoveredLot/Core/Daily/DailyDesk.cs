@@ -23,8 +23,9 @@ namespace CoveredLot.Core.Daily
     /// (<see cref="DailyGold"/>).</description></item>
     /// <item><description>A record the server has not answered for is sent again whenever the player comes by
     /// (<see cref="SendWaiting"/>).</description></item>
-    /// <item><description>Gold is earned when the phone sees the end itself. The book is kept before the gold is paid, so
-    /// a game stopped between the two may lose the gold, and never pays it twice.</description></item>
+    /// <item><description>Gold is earned when the phone sees the end itself, or hears from the server that the player solved
+    /// the lot on another phone of theirs. The book is kept before the gold is paid, so a game stopped between the two may lose
+    /// the gold, and never pays it twice.</description></item>
     /// </list>
     /// </summary>
     public sealed class DailyDesk
@@ -196,6 +197,16 @@ namespace CoveredLot.Core.Daily
             }
         }
 
+        /// <summary>The days the player has played on all their phones together. What those have paid came with their gold (docs/play-games.md).</summary>
+        internal void TakeIn(DailyDays days)
+        {
+            DailyDays joined = _book.Days.JoinedWith(days);
+            if (!joined.Equals(_book.Days))
+            {
+                Keep(_book.WithDays(joined));
+            }
+        }
+
         /// <summary>
         /// The servers hold nothing of the player any more, at their own wish (Q115): no record is sent, and a first try still
         /// open is over. Their days, their streak and the results stay, which the phone counts itself.
@@ -260,19 +271,8 @@ namespace CoveredLot.Core.Daily
         private void Ended(DailyPlay play, DailyEnd end)
         {
             _inPlay = Option.None<DailyPlay>();
-            int paidBefore = PaidFor(play.Lot.Day);
-            int solvedBefore = Counts.Solved;
-            KeepTheResult(play, new DailyResult(end, play.Session.Peak, play.Lot.Board.Par));
-
-            bool solvesTheDay = Counts.Solved > solvedBefore;
-            int gold = PaidFor(play.Lot.Day) - paidBefore;
-            gold += solvesTheDay && DailyReward.At(Counts.Solved).TryGet(out DailyReward? reward) ? reward.Gold.Value : 0;
-            if (gold > 0)
-            {
-                Earned(new Gold(gold));
-            }
-
-            if (solvesTheDay)
+            var result = new DailyResult(end, play.Session.Peak, play.Lot.Board.Par);
+            if (KeepAndPay(BookWith(play, result), play.Lot.Day, result))
             {
                 DaySolved();
             }
@@ -280,23 +280,58 @@ namespace CoveredLot.Core.Daily
             SendWaiting();
         }
 
-        /// <summary>Keeps what came of a try: of the first its record too, which the server counts, and of a later one only a win.</summary>
-        private void KeepTheResult(DailyPlay play, DailyResult result)
+        /// <summary>The book with what came of a try: of the first its record too, which the server counts, and of a later one only a win.</summary>
+        private DailyBook BookWith(DailyPlay play, DailyResult result)
         {
             UtcDay day = play.Lot.Day;
             if (play.Counts)
             {
                 ActionRecord<Exit> record = play.Lot.RecordOf(play.Session.Kept.Actions);
-                Keep(_book.WithTry(new DailyTry.Ended(play.Lot, record, result)).WithDays(_book.Days.With(day, DailyMarks.Of(result))));
+                return _book.WithTry(new DailyTry.Ended(play.Lot, record, result)).WithDays(_book.Days.With(day, DailyMarks.Of(result)));
             }
-            else if (result.End == DailyEnd.Won)
-            {
-                Keep(_book.WithLater(day, result).WithDays(_book.Days.With(day, DailyMark.SolvedLater)));
-            }
+
+            return result.End == DailyEnd.Won
+                ? _book.WithLater(day, result).WithDays(_book.Days.With(day, DailyMark.SolvedLater))
+                : _book;
         }
 
-        /// <summary>What the day's lot has paid by the stars of its best try so far; nothing once the phone has a newer lot, and nothing more after that.</summary>
-        private int PaidFor(UtcDay day) => StandingOn(day) is DailyStanding.Played played ? DailyGold.Of(played.Best).Value : 0;
+        /// <summary>
+        /// Keeps the book, which the result has moved on, and pays what that adds: each star of a result that solves the day, each
+        /// star more of a later one, and the reward of the total of days solved that it brings the player to. Returns whether the
+        /// result has solved the day.
+        /// </summary>
+        private bool KeepAndPay(DailyBook book, UtcDay day, DailyResult result)
+        {
+            if (ReferenceEquals(book, _book))
+            {
+                return false;
+            }
+
+            int paidBefore = PaidFor(day);
+            int solvedBefore = Counts.Solved;
+            Keep(book);
+
+            // A day that was not solved has paid nothing, so that no star can pay twice, whichever lot the phone has by now.
+            bool solvesTheDay = Counts.Solved > solvedBefore;
+            int gold = solvesTheDay ? DailyGold.Of(result).Value : PaidFor(day) - paidBefore;
+            gold += solvesTheDay && DailyReward.At(Counts.Solved).TryGet(out DailyReward? reward) ? reward.Gold.Value : 0;
+            if (gold > 0)
+            {
+                Earned(new Gold(gold));
+            }
+
+            return solvesTheDay;
+        }
+
+        /// <summary>
+        /// What the day's lot has paid, as far as the phone knows: for the stars of its best try here, or for its mark where that
+        /// says more. Once the phone has a newer lot, the mark alone tells, and no star more pays.
+        /// </summary>
+        private int PaidFor(UtcDay day)
+        {
+            int byTheTry = StandingOn(day) is DailyStanding.Played played ? DailyGold.Of(played.Best).Value : 0;
+            return Math.Max(byTheTry, DailyGold.AtLeast(_book.Days.Of(day)).Value);
+        }
 
         /// <summary>Whether the session can be gone on with: its level is neither over nor given up.</summary>
         private static bool IsUnfinished(GameSession session) => session.Outcome is Outcome.InPlay && !session.Conceded;
@@ -334,11 +369,16 @@ namespace CoveredLot.Core.Daily
             return new DailyAsk.Open(lot.Day);
         }
 
+        /// <summary>
+        /// The server has counted the player's first try at the lot, which may have been on another phone of theirs: the gold of a
+        /// day that this one did not know to be solved is theirs here too. Insight's charge stays that phone's.
+        /// </summary>
         private DailyAsk CountedAs(DailyLot lot, DailyAnswer.Counted counted)
         {
-            Keep(_book
+            DailyBook book = _book
                 .WithTry(new DailyTry.Counted(lot, counted.Result, counted.Figures))
-                .WithDays(_book.Days.With(lot.Day, DailyMarks.Of(counted.Result))));
+                .WithDays(_book.Days.With(lot.Day, DailyMarks.Of(counted.Result)));
+            _ = KeepAndPay(book, lot.Day, counted.Result);
             return new DailyAsk.Played(lot.Day);
         }
 

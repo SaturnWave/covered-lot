@@ -54,6 +54,7 @@ namespace CoveredLot.Core.Tests
             "covered-lot-ads.json",
             "covered-lot-duels.json",
             "covered-lot-league.json",
+            "covered-lot-link.json",
             "covered-lot-statistics.json",
             "greybox-attempts.txt",
             "greybox-consent.txt",

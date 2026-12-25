@@ -13,6 +13,8 @@ using CoveredLot.Core.Layout;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Progress;
+using CoveredLot.Core.Saves;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Sounds;
@@ -157,8 +159,9 @@ namespace CoveredLot.Client
             Navigator navigator = build switch
             {
                 BuildKind.Release => StoreStart.NavigatorIn(folder, playData, analyst, languages),
-                BuildKind.Trial => StoreStart.NavigatorIn(folder, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages), RewardedAds.Simulated),
-                BuildKind.Development => TestNavigatorIn(folder, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages)),
+                BuildKind.Trial => TrialNavigatorIn(folder, playData, analyst, testStore, testAds, languages),
+                BuildKind.Development => TestNavigatorIn(
+                    folder, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages, Option.None<CampaignSaves>())),
                 _ => throw new ArgumentOutOfRangeException(nameof(build), "The game does not start in a build of this kind."),
             };
             _navigator = navigator;
@@ -197,6 +200,15 @@ namespace CoveredLot.Client
             return PlayDataRoute.ToTheStatistics(new StatisticsSink(server, new FileStatisticsBooks(folder), Application.version, PhoneClock.Now), CloudStatistics.NewPlayer);
         }
 
+        /// <summary>A trial build's navigator: the store's players' game, with all that it has to open.</summary>
+        private Navigator TrialNavigatorIn(
+            string folder, PlayDataKeeper playData, IFailAnalyst analyst, Option<TestStore> testStore, Option<TestAds> testAds, LanguageDesk languages)
+        {
+            CampaignSaves saves = StoreStart.SavesIn(folder);
+            return StoreStart.NavigatorOver(
+                saves, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages, Option.Some(saves)), RewardedAds.Simulated);
+        }
+
         /// <summary>A development build's navigator, the greybox test's, over the save in the folder.</summary>
         private static Navigator TestNavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, Desks desks) => new(
             new FileTestSaves(folder),
@@ -210,29 +222,48 @@ namespace CoveredLot.Client
             RewardedAds.Simulated);
 
         /// <summary>All the game has to open, over the books in the folder.</summary>
-        private Desks EveryDeskIn(string folder, PlayDataKeeper playData, Option<TestStore> testStore, Option<TestAds> testAds, LanguageDesk languages)
+        /// <param name="campaign">The saves of a player of the campaign, whose progress a copy may be kept of; None for the greybox test's.</param>
+        private Desks EveryDeskIn(
+            string folder,
+            PlayDataKeeper playData,
+            Option<TestStore> testStore,
+            Option<TestAds> testAds,
+            LanguageDesk languages,
+            Option<CampaignSaves> campaign)
         {
-            Desks desks = OnlineDesksIn(folder, playData)
-                .With(ShopOver(testStore, folder))
+            ShopDesk shop = ShopOver(testStore, folder);
+            var insight = new InsightDesk(new FileInsightBooks(folder));
+            var tags = new TagDesk(new FileTagBooks(folder));
+            Desks desks = OnlineDesksIn(
+                    folder,
+                    playData,
+                    (daily, server) => campaign.TryGet(out CampaignSaves? saves)
+                        ? Option.Some(new ProgressDesk(
+                            new FileLinkBooks(folder), server, new ProgressHere(saves, daily, shop, insight, tags), PhoneClock.Now, CloudProgress.NewPhone))
+                        : Option.None<ProgressDesk>())
+                .With(shop)
                 .With(new LivesDesk(new FileLivesBooks(folder), PhoneClock.Now))
-                .With(new InsightDesk(new FileInsightBooks(folder)))
-                .With(new TagDesk(new FileTagBooks(folder)))
+                .With(insight)
+                .With(tags)
                 .With(languages);
             return testAds.TryGet(out TestAds? ads) ? desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now)) : desks;
         }
 
         /// <summary>
-        /// The Daily Lot's desk (Q182), the league's (Q184), the duels' (Q191) and that of the player's account (Q114) over the
-        /// player's books in the save's folder. They ask the game's module on Unity Cloud as one player, whose account the last
-        /// one can delete, and its answers' clock corrects the phone's for the day they read; over a folder of the tests' or the
-        /// bot's own they ask servers that never answer, so that they never reach Unity Cloud.
+        /// The Daily Lot's desk (Q182), the league's (Q184), the duels' (Q191), that of the player's account (Q114) and that of the
+        /// copy of their progress, if they have one, over the player's books in the save's folder. They ask the game's module on
+        /// Unity Cloud as one player, whose account the player can have deleted, and its answers' clock corrects the phone's for the
+        /// day they read; over a folder of the tests' or the bot's own they ask servers that never answer, so that they never reach
+        /// Unity Cloud.
         /// </summary>
-        private Desks OnlineDesksIn(string folder, PlayDataKeeper playData)
+        /// <param name="progressOver">The desk of the copy over the Daily Lot's and the server.</param>
+        private Desks OnlineDesksIn(string folder, PlayDataKeeper playData, Func<DailyDesk, IProgressServer, Option<ProgressDesk>> progressOver)
         {
             var clock = new CorrectedClock(PhoneClock.Now);
             IDailyServer dailyServer = OfflineDailyServer.Instance;
             ILeagueServer leagueServer = OfflineLeagueServer.Instance;
             IDuelServer duelServer = OfflineDuelServer.Instance;
+            IProgressServer progressServer = OfflineProgressServer.Instance;
             var gate = new CallGate();
             var accountBooks = new FileAccountBooks(folder);
             var account = new AccountDesk(accountBooks, OfflineAccountServer.Instance, gate);
@@ -242,6 +273,7 @@ namespace CoveredLot.Client
                 dailyServer = new CloudDaily(player);
                 leagueServer = new CloudLeague(player);
                 duelServer = new CloudDuels(player);
+                progressServer = new CloudProgress(player);
                 account = new AccountDesk(accountBooks, new CloudAccount(player), gate);
                 player.PlayerSignedIn = account.SignedIn;
                 player.NoAccountFound = account.FoundNone;
@@ -250,7 +282,8 @@ namespace CoveredLot.Client
             var daily = new DailyDesk(new FileDailyBooks(folder), dailyServer, () => clock.Now, playData.Clock);
             var duels = new DuelDesk(new FileDuelBooks(folder), duelServer, () => clock.Now, PhoneClock.LocalOf, playData.Clock);
 
-            return Desks.None.With(daily).With(new LeagueDesk(new FileLeagueBooks(folder), leagueServer, daily)).With(duels).With(account);
+            Desks desks = Desks.None.With(daily).With(new LeagueDesk(new FileLeagueBooks(folder), leagueServer, daily)).With(duels).With(account);
+            return progressOver(daily, progressServer).TryGet(out ProgressDesk? progress) ? desks.With(progress) : desks;
         }
 
         /// <summary>

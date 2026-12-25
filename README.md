@@ -977,6 +977,32 @@ that duel's page. A player who has blocked the other neither hears nor says one 
 the settings switches them off: the tickets then have neither the lines nor their places. The duels,
 and the lines with them, are in the owner's development build alone so far.
 
+### The progress on a player's phones
+
+A player who connects Google Play Games will have a copy of their progress kept online, which their
+phones share (Q114). The copy, how two are joined, the server's part and the phone's are here. The
+link itself is not: no page offers it yet, so no phone sends anything, and `ProgressDesk.Linked` is
+called by the tests alone.
+
+`ProgressCopy` (`Core/Progress/`) holds what lasts: the place in the campaign, each level's best
+stars and whether it was won without Insight, the first steps, the days of the Daily Lot, the skins
+and grounds, and a share for each phone (`PhoneShare`). Two copies are joined by keeping what either
+has, which comes to the same whichever comes first and however often. The gold is reckoned, not
+kept: what the levels, the days and the grounds have paid, each once, and what each phone has added
+to that, the gold bought on it less the gold spent. Nothing in the game counts a phone's share: it
+is what the player's gold there is beyond all the rest (`PhoneProgress`). Progress that came without
+its gold would therefore lower the gold on every linked phone, so whatever gives a player progress
+pays them at once what the copy reckons for it (`ProgressCopy.GoldBy`).
+
+`ProgressHere` puts the copy together from the save and from the books of the Daily Lot, the shop,
+Insight and the tags, and puts a joined one back in their place, the save with the gold first.
+`ProgressDesk` calls the server: at every start, when the player comes back or leaves and something
+has changed, after a purchase, and every half hour as they come home. What it answers is taken in at
+home alone. `covered-lot-link.json`, beside the save, holds the name the phone goes by and how far
+its link has come; no backup takes it along, as another phone goes by a name of its own. The module
+keeps the copy as an item of the player's own that only the server writes, `test-progress`, and
+joins each one that comes with the same code (`ProgressCopies`).
+
 ### Giving a level up
 
 Home over a level the player can still give up, in play or on its fail, shows the leave card in the
@@ -1508,6 +1534,17 @@ check:
   deletion until that is taken in; the form of the events (`StatisticsEventsTests`), with the names
   and types of all of the game's own held against `tools/statistics-events.txt`; and the address,
   and what each status of an answer means (`StatisticsCallTests`);
+- the progress on a player's phones (P15 item 7, Q114): the copy's text, written in one form and read
+  back strictly (`ProgressCopyJsonTests`); how two copies are joined, over 400 drawn ones the same in
+  either order and however often, with nothing lost (`ProgressCopyJoinTests`); their gold
+  (`ProgressCopyGoldTests`); a phone's share, which comes to the gold its player sees and at a first
+  meeting leaves them no less than either phone showed (`PhoneProgressTests`); the server's two
+  functions, its store and its answers (`ProgressCopiesTests`, `CloudProgressCopyStoreTests`,
+  `ProgressAnswerJsonTests`); the book of the link (`LinkBookJsonTests`); and two phones of one
+  player, with the whole game on each and the module's own code between them
+  (`NavigatorProgressTests`): what is won, bought and spent on one is there on the other, also when a
+  call or an answer is lost, an older save has come back, or the phone stops at any write of taking a
+  copy in;
 - the rest of P12's play data in Core: the game-session counts written in their lines and read
   back strictly, anything else read as none (`PlayCountersText`); `PlayData` at a launch, as the
   app goes to the background and back, and over the outbox the files kept, a new game session

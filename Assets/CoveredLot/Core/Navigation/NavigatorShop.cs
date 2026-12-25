@@ -217,7 +217,11 @@ namespace CoveredLot.Core.Navigation
         {
             desk.Changed = () => ShowWhatChanged(desk, NoticeThatStays);
             desk.GoldBought = GotGoldInTheShop;
-            desk.Paid = product => _book.Purchased(product);
+            desk.Paid = product =>
+            {
+                _book.Purchased(product);
+                PaidForTheProgress();
+            };
         }
 
         /// <summary>What the shop's page goes on saying over itself when the store tells something while nobody waits for it: all but that a purchase is not paid yet, as it may be now.</summary>

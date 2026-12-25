@@ -18,6 +18,7 @@ namespace CoveredLot.Core.Shop
     ///   "format": "covered-lot-shop", "formatVersion": 1,
     ///   "skins": ["brick", "asphalt"], "skinInUse": "brick", "starterPack": "bought", "adsRemoved": false,
     ///   "adsRemovedBySpend": true, "spentCents": 698, "lastPurchase": 1798022400,
+    ///   "adsRemovedElsewhere": true, "spentElsewhereCents": 499,
     ///   "grounds": ["cobble", "timber"], "prize": "timber",
     ///   "handedOut": ["a1b2", "c3d4"], "starterPackMissingSince": 1798022400, "removeAdsMissingSince": 1798022400
     /// }
@@ -25,10 +26,11 @@ namespace CoveredLot.Core.Shop
     /// The skins are those got for gold; every player's own and the starter pack's follow from the rest. "adsRemoved" says
     /// whether Remove Ads is the player's, and "adsRemovedBySpend" is there where they have spent its price instead.
     /// "spentCents", at base prices in US dollars, is there once they have spent something, and "lastPurchase", in seconds since
-    /// 1970-01-01 UTC, once they have bought something on this phone. The grounds are the Daily Lot's, and the prize the one the
-    /// player has not been shown yet. "handedOut" has the store's names for the purchases handed to the player last, the latest
-    /// last, and the other two say since when the store's answers have lacked a product that is the player's. Each of these is
-    /// left out while there is nothing to say. Reading is strict: a text that holds anything else is no book.
+    /// 1970-01-01 UTC, once they have bought something on this phone. The two "elsewhere" say what they paid for gold on their
+    /// other phones, and whether that has removed the ads on one of them. The grounds are the Daily Lot's, and the prize the one
+    /// the player has not been shown yet. "handedOut" has the store's names for the purchases handed to the player last, the
+    /// latest last, and the other two say since when the store's answers have lacked a product that is the player's. Each of
+    /// these is left out while there is nothing to say. Reading is strict: a text that holds anything else is no book.
     /// </summary>
     public static class ShopBookJson
     {
@@ -42,6 +44,8 @@ namespace CoveredLot.Core.Shop
         private const string AdsRemovedBySpendMember = "adsRemovedBySpend";
         private const string SpentCentsMember = "spentCents";
         private const string LastPurchaseMember = "lastPurchase";
+        private const string AdsRemovedElsewhereMember = "adsRemovedElsewhere";
+        private const string SpentElsewhereCentsMember = "spentElsewhereCents";
         private const string GroundsMember = "grounds";
         private const string PrizeMember = "prize";
         private const string HandedOutMember = "handedOut";
@@ -76,14 +80,20 @@ namespace CoveredLot.Core.Shop
 
         private static void AddSpending(List<JsonMember> members, Spending spending)
         {
-            members.Add(new JsonMember(AdsRemovedMember, spending.Ads == AdEntitlement.AdsRemoved ? JsonBoolean.True : JsonBoolean.False));
-            BookJson.AddMark(members, AdsRemovedBySpendMember, spending.Ads == AdEntitlement.AdsRemovedBySpend);
-            if (spending.Sum.MinorUnits > 0)
-            {
-                members.Add(new JsonMember(SpentCentsMember, new JsonInteger(spending.Sum.MinorUnits)));
-            }
-
+            members.Add(new JsonMember(AdsRemovedMember, spending.AdsHere == AdEntitlement.AdsRemoved ? JsonBoolean.True : JsonBoolean.False));
+            BookJson.AddMark(members, AdsRemovedBySpendMember, spending.AdsHere == AdEntitlement.AdsRemovedBySpend);
+            AddCents(members, SpentCentsMember, spending.Sum);
             AddMoment(members, LastPurchaseMember, spending.LastPurchase);
+            BookJson.AddMark(members, AdsRemovedElsewhereMember, spending.Elsewhere.Ads == AdEntitlement.AdsRemovedBySpend);
+            AddCents(members, SpentElsewhereCentsMember, spending.Elsewhere.Sum);
+        }
+
+        private static void AddCents(List<JsonMember> members, string member, Money sum)
+        {
+            if (sum.MinorUnits > 0)
+            {
+                members.Add(new JsonMember(member, new JsonInteger(sum.MinorUnits)));
+            }
         }
 
         private static void AddNotes(List<JsonMember> members, StoreNotes notes)
@@ -154,23 +164,30 @@ namespace CoveredLot.Core.Shop
         {
             bool? owned = AnswerFields.BooleanIn(root, AdsRemovedMember);
             bool? bySpend = AnswerFields.MarkIn(root, AdsRemovedBySpendMember, "is there without being true");
-            bool hasSpent = root.Optional(SpentCentsMember) != null;
-            long? cents = hasSpent ? root.RequiredInteger(SpentCentsMember, 1, long.MaxValue) : 0;
+            long? cents = CentsIn(root, SpentCentsMember);
             bool lastReads = BookJson.OptionalMomentIn(root, LastPurchaseMember, out Option<UtcInstant> last);
-            if (owned == null || bySpend == null || cents == null || !lastReads)
+            bool? elsewhereRemoved = AnswerFields.MarkIn(root, AdsRemovedElsewhereMember, "is there without being true");
+            long? centsElsewhere = CentsIn(root, SpentElsewhereCentsMember);
+            if (owned == null || bySpend == null || cents == null || !lastReads || elsewhereRemoved == null || centsElsewhere == null)
             {
                 return Option.None<Spending>();
             }
 
-            if (bySpend.Value && (owned.Value || !hasSpent))
+            if (bySpend.Value && (owned.Value || (cents == 0 && centsElsewhere == 0)))
             {
                 root.Report(AdsRemovedBySpendMember, "is there with Remove Ads the player's own, or with nothing spent");
                 return Option.None<Spending>();
             }
 
             AdEntitlement ads = owned.Value ? AdEntitlement.AdsRemoved : bySpend.Value ? AdEntitlement.AdsRemovedBySpend : AdEntitlement.Standard;
-            return Option.Some(new Spending(new Money(BasePrice.Nothing.Currency, cents.Value), last, ads));
+            var elsewhere = new PaidElsewhere(Dollars(centsElsewhere.Value), elsewhereRemoved.Value ? AdEntitlement.AdsRemovedBySpend : AdEntitlement.Standard);
+            return Option.Some(new Spending(Dollars(cents.Value), last, ads, elsewhere));
         }
+
+        /// <summary>The cents the member holds, 0 where it is left out; null after reporting why they do not read.</summary>
+        private static long? CentsIn(JsonFields root, string member) => root.Optional(member) == null ? 0 : root.RequiredInteger(member, 1, long.MaxValue / 2);
+
+        private static Money Dollars(long cents) => new(BasePrice.Nothing.Currency, cents);
 
         /// <summary>What the phone noted of the store; None after reporting why it does not read.</summary>
         private static Option<StoreNotes> NotesIn(JsonFields root)

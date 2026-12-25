@@ -175,12 +175,17 @@ namespace CoveredLot.Online
         /// <summary>
         /// The installation's player, signed in: the one signed in already while its sign-in holds, after waiting for a
         /// sign-in under way, at most 35 seconds. None when the sign-in failed, which is logged as a warning, and for a call
-        /// that the game makes by itself when there is no account to sign in to.
+        /// that the game makes by itself when there is no account to sign in to. A call that has nothing to wait for goes out at
+        /// once: one made as the game leaves the front has no later frame to do it in.
         /// </summary>
         private IEnumerator SignedIn(bool isUnasked, Action<Option<CloudPlayer>> report)
         {
-            float until = Time.realtimeSinceStartup + SignInWaitSeconds;
-            yield return new WaitUntil(() => !_signingIn || Time.realtimeSinceStartup > until);
+            if (_signingIn)
+            {
+                float until = Time.realtimeSinceStartup + SignInWaitSeconds;
+                yield return new WaitUntil(() => !_signingIn || Time.realtimeSinceStartup > until);
+            }
+
             if (_player.TryGet(out CloudPlayer? known) && known.IsAuthorized)
             {
                 report(Option.Some(known));

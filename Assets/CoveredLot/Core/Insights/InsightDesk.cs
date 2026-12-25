@@ -1,4 +1,5 @@
 using System;
+using CoveredLot.Core.Progress;
 using PuzzleCore;
 using PuzzleCore.Records;
 
@@ -47,8 +48,8 @@ namespace CoveredLot.Core.Insights
                 ? Option.Some(cover)
                 : Option.None<LiftedCover>();
 
-        /// <summary>Whether Insight lifted a cover on the level, on any board it has had, before the player had won it without.</summary>
-        public bool HelpedOn(LevelId level) => _book.CoverOn(level).TryGet(out LiftedCover? cover) && !cover.AfterAWin;
+        /// <summary>Whether Insight lifted a cover on the level, on any board it has had, before the player had won it without, here or on another phone of theirs.</summary>
+        public bool HelpedOn(LevelId level) => _book.HelpedOn(level);
 
         /// <summary>Whether Insight may lift a cover on the level: it has lifted none on this board, and the player holds a charge.</summary>
         public bool MayLiftOn(LevelRef level) => Charges.Or(0) > 0 && !CoverOn(level).HasValue;
@@ -89,6 +90,24 @@ namespace CoveredLot.Core.Insights
             if (_book.Stock.TryGet(out InsightStock? stock) && stock.Charges < InsightStock.Most)
             {
                 Keep(_book.WithStock(stock.WithOneMore()));
+            }
+        }
+
+        /// <summary>
+        /// What the player's phones have come to together: how each of the levels was won, and whether they have been taught
+        /// Insight on one of them. Then they are not taught it again, and its first charges are theirs here too.
+        /// </summary>
+        internal void TakeIn(LevelsReached levels, bool isTaught)
+        {
+            InsightBook book = _book.WithTold(levels);
+            if (isTaught && !book.Stock.HasValue)
+            {
+                book = book.WithStock(InsightStock.WhenTaught);
+            }
+
+            if (!ReferenceEquals(book, _book))
+            {
+                Keep(book);
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Daily;
 using PuzzleClient;
@@ -73,6 +74,16 @@ namespace CoveredLot.Core.Shop
 
         /// <summary>What the player has bought for good and still has: the starter pack, Remove Ads, both or neither.</summary>
         public ReadOnlyArray<StoreProduct> BoughtForGood => ReadOnlyArray.CopyOf(StoreProducts.Lasting.Where(IsTheirs).ToList());
+
+        /// <summary>The skins the player got for gold and the grounds the Daily Lot gave them, which are theirs on every phone (docs/play-games.md).</summary>
+        internal IEnumerable<LotSkin> SkinsOfEveryPhone => _book.Bought.Concat(_book.Earned);
+
+        /// <summary>
+        /// The base prices of the gold bought on this phone: all the player has paid but what lasts, which the store brings to
+        /// each of their phones by itself.
+        /// </summary>
+        internal Money PaidForGold => new(
+            _book.Spending.Sum.Currency, Math.Max(0, _book.Spending.Sum.MinorUnits - BoughtForGood.Sum(product => BasePrice.Of(product).MinorUnits)));
 
         /// <summary>Whether the starter pack waits in the shop and the player has not seen it there.</summary>
         /// <param name="isOpen">Whether the player has won the level that opens it.</param>
@@ -165,6 +176,25 @@ namespace CoveredLot.Core.Shop
         /// days before there were any grounds.
         /// </summary>
         public void KeepGrounds(int daysSolved) => KeepIfNew(WithGroundsOf(daysSolved));
+
+        /// <summary>
+        /// What the player's phones have come to together: the skins of all of them are theirs here too, and nothing is said of
+        /// it, and what they paid for gold on the others counts toward the ads' end.
+        /// </summary>
+        internal void TakeIn(IEnumerable<LotSkin> skins, PaidElsewhere elsewhere)
+        {
+            Spending spending = _book.Spending.WithElsewhere(elsewhere);
+            ShopBook book = ReferenceEquals(spending, _book.Spending) ? _book : _book.WithSpending(spending);
+            foreach (LotSkin skin in skins)
+            {
+                if (!book.Has(skin))
+                {
+                    book = ShopGold.IsForGold(skin) ? book.WithSkin(skin) : book.WithGround(skin);
+                }
+            }
+
+            KeepIfNew(book);
+        }
 
         /// <summary>The player has been shown the prize.</summary>
         public void PrizeShown()

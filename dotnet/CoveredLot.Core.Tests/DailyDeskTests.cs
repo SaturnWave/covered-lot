@@ -348,11 +348,11 @@ namespace CoveredLot.Core.Tests
         }
 
         /// <summary>
-        /// The next day's lot came while the player was in a later try at the day before's: the phone keeps no more what that
-        /// day has paid, so the solve counts the day and pays nothing, rather than a star twice.
+        /// The next day's lot came while the player was in a later try at the day before's. That day had not been solved, so it
+        /// had paid nothing yet.
         /// </summary>
         [Fact]
-        public void A_later_try_that_solves_its_day_once_the_next_day_s_lot_has_come_pays_nothing_and_leaves_that_lot_alone()
+        public void A_later_try_that_solves_its_day_once_the_next_day_s_lot_has_come_pays_its_stars_and_leaves_that_lot_alone()
         {
             DailyDesk desk = Desk();
             _ = AskForToday(desk);
@@ -363,11 +363,28 @@ namespace CoveredLot.Core.Tests
 
             LotPlays.WinAtPar(later);
 
-            Assert.Empty(_earned);
+            Assert.Equal(new[] { 30 }, _earned);
             Assert.Equal(1, _daysSolved);
             Assert.Equal(DailyMark.SolvedLater, desk.PageOf(Today).Mark);
             Assert.IsType<DailyStanding.Open>(desk.PageOf(Tomorrow).Standing);
             Assert.DoesNotContain("laterPeak", Kept(), StringComparison.Ordinal);
+        }
+
+        /// <summary>The same on a day solved before: the phone keeps no more what that day has paid, so it pays nothing, rather than a star twice.</summary>
+        [Fact]
+        public void A_better_later_try_once_the_next_day_s_lot_has_come_pays_no_star_more()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            LotPlays.WinWith(StarRating.One, Begun(desk, Today).Session);
+            GameSession later = Begun(desk, Today).Session;
+            TurnTheDay(1);
+            _ = AskForToday(desk);
+
+            LotPlays.WinAtPar(later);
+
+            Assert.Equal((10, 1), (Assert.Single(_earned), _daysSolved));
+            Assert.Equal(DailyMark.SolvedForOnePoint, desk.PageOf(Today).Mark);
         }
 
         /// <summary>The next day's first try has failed on the player's other phone, so a win would do better than it, but this one is at the lot before.</summary>
@@ -390,7 +407,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(DailyEnd.Failed, newest.Result.End);
             Assert.False(newest.BestLater.HasValue);
             Assert.Equal(DailyMark.SolvedLater, here.PageOf(Today).Mark);
-            Assert.Empty(_earned);
+            Assert.Equal(new[] { 30 }, _earned);
         }
 
         [Fact]
@@ -669,8 +686,12 @@ namespace CoveredLot.Core.Tests
             Assert.Empty(_earned);
         }
 
+        /// <summary>
+        /// The player solved the lot on another phone of theirs, or this one has lost its book: it cannot tell the two apart. The
+        /// day's gold is theirs here too, and Insight's charge was the first phone's to give.
+        /// </summary>
         [Fact]
-        public void A_phone_without_its_book_learns_what_was_counted_and_pays_nothing_for_it()
+        public void A_phone_that_hears_from_the_server_of_a_day_solved_pays_its_stars_once()
         {
             DailyDesk desk = Desk();
             _ = AskForToday(desk);
@@ -680,13 +701,14 @@ namespace CoveredLot.Core.Tests
             DailyDesk newPhone = Desk();
 
             DailyAsk asked = AskForToday(newPhone);
+            _ = AskForToday(newPhone);
 
             Assert.Equal(Today, Assert.IsType<DailyAsk.Played>(asked).Day);
             DailyPage page = newPhone.PageOf(Today);
             Assert.Equal(DailyMark.SolvedForThreePoints, page.Mark);
             Assert.Equal(1, Tally(newPhone, Today).Won);
             Assert.False(Begun(newPhone, Today).Counts);
-            Assert.Empty(_earned);
+            Assert.Equal((30, 1), (Assert.Single(_earned), _daysSolved));
         }
 
         [Fact]

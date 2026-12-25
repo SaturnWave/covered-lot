@@ -8,20 +8,21 @@ namespace CoveredLot.Core.Shop
 {
     /// <summary>
     /// What the player has paid for in the phone's store (Q122): the products' base prices added up, when they last paid, and
-    /// whether that removes the ads between levels: it does once Remove Ads is theirs, and by itself once the sum reaches its
-    /// price (K24). Immutable.
+    /// whether that removes the ads between levels: it does once Remove Ads is theirs, and by itself once the sum, with what they
+    /// paid for gold on their other phones, reaches its price (K24). Immutable.
     /// </summary>
     public sealed class Spending
     {
-        internal Spending(Money sum, Option<UtcInstant> lastPurchase, AdEntitlement ads)
+        internal Spending(Money sum, Option<UtcInstant> lastPurchase, AdEntitlement adsHere, PaidElsewhere elsewhere)
         {
             Sum = sum;
             LastPurchase = lastPurchase;
-            Ads = ads;
+            AdsHere = adsHere;
+            Elsewhere = elsewhere;
         }
 
         /// <summary>A player's who has bought nothing.</summary>
-        public static Spending None { get; } = new(BasePrice.Nothing, Option.None<UtcInstant>(), AdEntitlement.Standard);
+        public static Spending None { get; } = new(BasePrice.Nothing, Option.None<UtcInstant>(), AdEntitlement.Standard, PaidElsewhere.Nothing);
 
         /// <summary>The base prices of all they bought, on this phone or restored to it.</summary>
         public Money Sum { get; }
@@ -29,8 +30,14 @@ namespace CoveredLot.Core.Shop
         /// <summary>When they last bought something on this phone; None before the first time.</summary>
         public Option<UtcInstant> LastPurchase { get; }
 
-        /// <summary>Whether ads come between the player's levels, and if not, why.</summary>
-        public AdEntitlement Ads { get; }
+        /// <summary>What they paid for gold on their other phones.</summary>
+        public PaidElsewhere Elsewhere { get; }
+
+        /// <summary>Whether ads come between the player's levels, and if not, why. They come on none of their phones once one has them removed.</summary>
+        public AdEntitlement Ads => AdsHere == AdEntitlement.Standard ? Elsewhere.Ads : AdsHere;
+
+        /// <summary>The same by what this phone has added up itself, which is what it tells the others.</summary>
+        public AdEntitlement AdsHere { get; }
 
         /// <summary>The player has bought the product.</summary>
         internal Spending WithBought(StoreProduct product, UtcInstant now) => With(product, Option.Some(now));
@@ -45,14 +52,26 @@ namespace CoveredLot.Core.Shop
         internal Spending WithRefunded(StoreProduct product)
         {
             var sum = new Money(Sum.Currency, Math.Max(0, Sum.MinorUnits - BasePrice.Of(product).MinorUnits));
-            bool hasRemoveAds = Ads == AdEntitlement.AdsRemoved && product != StoreProduct.RemoveAds;
-            return new Spending(sum, LastPurchase, AdsAt(sum, hasRemoveAds ? RemoveAdsPurchase.Owned : RemoveAdsPurchase.NotOwned));
+            bool hasRemoveAds = AdsHere == AdEntitlement.AdsRemoved && product != StoreProduct.RemoveAds;
+            return new Spending(sum, LastPurchase, AdsAt(sum, Elsewhere, hasRemoveAds ? RemoveAdsPurchase.Owned : RemoveAdsPurchase.NotOwned), Elsewhere);
+        }
+
+        /// <summary>This is what the player has paid for gold on their other phones. It counts toward the ads' end, and brings none back that have ended.</summary>
+        internal Spending WithElsewhere(PaidElsewhere elsewhere)
+        {
+            if (elsewhere.Equals(Elsewhere))
+            {
+                return this;
+            }
+
+            AdEntitlement ads = AdsHere == AdEntitlement.Standard ? AdsAt(Sum, elsewhere, RemoveAdsPurchase.NotOwned) : AdsHere;
+            return new Spending(Sum, LastPurchase, ads, elsewhere);
         }
 
         private Spending With(StoreProduct product, Option<UtcInstant> lastPurchase)
         {
             var sum = new Money(Sum.Currency, Sum.MinorUnits + BasePrice.Of(product).MinorUnits);
-            return new Spending(sum, lastPurchase, AdsWith(product, sum));
+            return new Spending(sum, lastPurchase, AdsWith(product, sum), Elsewhere);
         }
 
         /// <summary>
@@ -61,16 +80,19 @@ namespace CoveredLot.Core.Shop
         /// </summary>
         private AdEntitlement AdsWith(StoreProduct product, Money sum)
         {
-            if (product != StoreProduct.RemoveAds && Ads != AdEntitlement.Standard)
+            if (product != StoreProduct.RemoveAds && AdsHere != AdEntitlement.Standard)
             {
-                return Ads;
+                return AdsHere;
             }
 
-            return AdsAt(sum, product == StoreProduct.RemoveAds ? RemoveAdsPurchase.Owned : RemoveAdsPurchase.NotOwned);
+            return AdsAt(sum, Elsewhere, product == StoreProduct.RemoveAds ? RemoveAdsPurchase.Owned : RemoveAdsPurchase.NotOwned);
         }
 
-        /// <summary>Whether ads come to a player who has spent so much, by today's price of Remove Ads.</summary>
-        private static AdEntitlement AdsAt(Money sum, RemoveAdsPurchase purchase) =>
-            RemoveAds.EntitlementOf(new RemoveAdsState(purchase, netSpend: sum, price: BasePrice.Of(StoreProduct.RemoveAds)));
+        /// <summary>Whether ads come to a player who has spent so much here and elsewhere, by today's price of Remove Ads.</summary>
+        private static AdEntitlement AdsAt(Money sum, PaidElsewhere elsewhere, RemoveAdsPurchase purchase)
+        {
+            var inAll = new Money(sum.Currency, sum.MinorUnits + elsewhere.Sum.MinorUnits);
+            return RemoveAds.EntitlementOf(new RemoveAdsState(purchase, netSpend: inAll, price: BasePrice.Of(StoreProduct.RemoveAds)));
+        }
     }
 }

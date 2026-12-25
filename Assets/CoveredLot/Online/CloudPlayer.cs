@@ -5,6 +5,7 @@ using System.Text;
 using System.Threading.Tasks;
 using CoveredLot.Core;
 using CoveredLot.Core.Online;
+using CoveredLot.Core.Progress;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Json;
@@ -243,6 +244,13 @@ namespace CoveredLot.Online
 
         /// <summary>Stands this sign beside the player's name, or none, through the module's ChooseSign (Q101).</summary>
         public IEnumerator ChooseSign(Option<PlayerSign> sign, Action<CloudOutcome> report) => Do(ModuleCall.ChooseSign(sign), report);
+
+        /// <summary>Asks the module's GetProgress what is kept of the player's progress, and for their name (docs/play-games.md).</summary>
+        public IEnumerator GetProgress(Action<CloudOutcome<ProgressAnswer>> report) => Ask(ModuleCall.GetProgress(), ProgressAnswerJson.Read, report);
+
+        /// <summary>Sends the phone's copy of the player's progress to the module's KeepProgress, and reports what it comes to with the one kept.</summary>
+        public IEnumerator KeepProgress(ProgressCopy copy, Action<CloudOutcome<ProgressAnswer>> report) =>
+            Ask(ModuleCall.KeepProgress(copy), ProgressAnswerJson.Read, report);
 
         /// <summary>
         /// Asks the module's StartDuel for a rated duel's lot, which opens the player's try at it unless one is open (Q191),

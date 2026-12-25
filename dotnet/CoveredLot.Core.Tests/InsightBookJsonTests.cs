@@ -30,6 +30,8 @@ namespace CoveredLot.Core.Tests
         [InlineData(Taught + "\"covers\":[]}")]
         [InlineData("\"stock\":{\"charges\":0,\"winsTowardNext\":2},\"covers\":[{\"level\":\"campaign-jam-0011\"," + Board + "\"vehicle\":0}]}")]
         [InlineData(Taught + "\"covers\":[{\"level\":\"campaign-jam-0011\"," + Board + "\"vehicle\":23,\"afterAWin\":true},{\"level\":\"greybox-jam-1-b-0011\"," + Board + "\"vehicle\":3}]}")]
+        [InlineData(Taught + "\"covers\":[],\"told\":\"0021\"}")]
+        [InlineData("\"covers\":[],\"told\":\"2\"}")]
         public void A_kept_book_reads_back_to_the_same_text(string members)
         {
             InsightBook book = Assert.IsType<FileLoadResult<InsightBook>.Loaded>(InsightBookJson.Read(Head + members)).Value;
@@ -81,6 +83,10 @@ namespace CoveredLot.Core.Tests
         [InlineData(Head + Taught + "\"covers\":[{\"level\":\"b-0011\"," + Board + "\"vehicle\":3},{\"level\":\"b-0011\"," + Board + "\"vehicle\":4}]}", "$.covers")]
         [InlineData(Head + "\"covers\":[{\"level\":\"b-0011\"," + Board + "\"vehicle\":3}]}", "$.covers")]
         [InlineData(Head + "\"covers\":[],\"gold\":2100}", "$.gold")]
+        [InlineData(Head + "\"covers\":[],\"told\":\"\"}", "$.told")]
+        [InlineData(Head + "\"covers\":[],\"told\":\"0020\"}", "$.told")]
+        [InlineData(Head + "\"covers\":[],\"told\":\"3\"}", "$.told")]
+        [InlineData(Head + "\"covers\":[],\"told\":21}", "$.told")]
         public void A_text_with_a_fault_is_no_book_and_names_its_place(string text, string path)
         {
             FileLoadResult<InsightBook>.Invalid invalid = Assert.IsType<FileLoadResult<InsightBook>.Invalid>(InsightBookJson.Read(text));

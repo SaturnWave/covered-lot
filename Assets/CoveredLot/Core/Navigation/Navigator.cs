@@ -10,6 +10,7 @@ using CoveredLot.Core.Insights;
 using CoveredLot.Core.Languages;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
+using CoveredLot.Core.Progress;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Shop;
@@ -66,9 +67,9 @@ namespace CoveredLot.Core.Navigation
     /// (Q88), but with no gold and the first game going on (Q97), and nobody else's does (Q126). The player's settings (P12 item 11) come from the save and
     /// go back into it once changed (<see cref="ChangeSettings"/>, Q169): a new player has the defaults, and a player who
     /// starts again from Level 1 of a new pack, or the owner switching packs, keeps theirs. The screens of the Daily Lot, the
-    /// league, the duels and the shop, the player's lives and Insight, the ads between levels, the player's account online and the
-    /// cards for new kinds of tags are the class's other parts. An action that does not apply to the screen shown, or to the
-    /// player, changes nothing.
+    /// league, the duels and the shop, the player's lives and Insight, the ads between levels, the player's account online, the copy
+    /// of their progress and the cards for new kinds of tags are the class's other parts. An action that does not apply to the
+    /// screen shown, or to the player, changes nothing.
     /// </summary>
     public sealed partial class Navigator
     {
@@ -178,8 +179,8 @@ namespace CoveredLot.Core.Navigation
         /// starts and how each ends, reads and moves on the game session's counts in <paramref name="book"/>, which logs the
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player what
         /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels, the shop, the lives, Insight, the ads
-        /// between levels, the cards for new kinds of tags and the languages, once each is open to them. Its fail screens offer
-        /// the rewarded ads <paramref name="ads"/> says (Q200).
+        /// between levels, the cards for new kinds of tags and the languages, once each is open to them. The copy of the player's
+        /// progress is kept up by theirs too. Its fail screens offer the rewarded ads <paramref name="ads"/> says (Q200).
         /// </summary>
         public Navigator(
             ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
@@ -225,6 +226,12 @@ namespace CoveredLot.Core.Navigation
                 Follow(accountDesk);
             }
 
+            _progress = desks.Progress;
+            if (_progress.TryGet(out ProgressDesk? progressDesk))
+            {
+                Follow(progressDesk);
+            }
+
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? kept))
             {
@@ -256,6 +263,7 @@ namespace CoveredLot.Core.Navigation
             _tags = Option.None<TagDesk>();
             _languages = Option.None<LanguageDesk>();
             _account = Option.None<AccountDesk>();
+            _progress = Option.None<ProgressDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }
@@ -1013,7 +1021,8 @@ namespace CoveredLot.Core.Navigation
         /// when it is still in play, or on its fail, when the fail's end is not told yet, as a concede when it was given up
         /// (P12 item 6) and as its fail otherwise; and the attempt of a level shown starts, with no rewarded ad watched. A try
         /// at the Daily Lot left in play is the desk's to keep. The card of the lives lies on the home screen alone, so any
-        /// other screen puts it away. The screen changes first, so the navigator is never caught between two screens.
+        /// other screen puts it away. The screen changes first, so the navigator is never caught between two screens. Once a
+        /// player is home, what came from their other phones is taken in (<see cref="TakesInTheOthers"/>).
         /// </summary>
         private void Show(AppScreen next, EndedBy leftAs)
         {
@@ -1061,6 +1070,11 @@ namespace CoveredLot.Core.Navigation
                 _adsThisAttempt = 0;
                 AttemptBegins(playing.Index);
                 _attempts.Started(playing.Session);
+            }
+
+            if (next is AppScreen.Home && !(before is AppScreen.Home))
+            {
+                _ = TakesInTheOthers();
             }
         }
 

@@ -25,15 +25,19 @@ namespace CoveredLot.Client
         /// <summary>A release build's navigator over the save in the folder, on the player's home screen: at Level 1 for a new player, and where the closed test's player was for theirs.</summary>
         /// <param name="languages">The languages the game speaks, which every build has.</param>
         public static Navigator NavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, LanguageDesk languages) =>
-            NavigatorIn(folder, playData, analyst, Desks.None.With(new TagDesk(new FileTagBooks(folder))).With(languages), RewardedAds.None);
+            NavigatorOver(SavesIn(folder), playData, analyst, Desks.None.With(new TagDesk(new FileTagBooks(folder))).With(languages), RewardedAds.None);
 
-        /// <summary>The same over the desks of a build that has more to open.</summary>
+        /// <summary>The campaign's saves in the folder. The desk that keeps up the copy of the player's progress works over the same ones as the navigator.</summary>
+        public static CampaignSaves SavesIn(string folder) =>
+            new(new FileCampaignSave(folder), new ResourcesLevelTexts(), new FileTestSaves(folder).Read);
+
+        /// <summary>The navigator over these saves, with the desks of a build that has more to open.</summary>
         /// <param name="ads">Whether the build has rewarded ads, which only say so far that one would play.</param>
-        public static Navigator NavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, Desks desks, RewardedAds ads)
+        public static Navigator NavigatorOver(CampaignSaves saves, PlayDataKeeper playData, IFailAnalyst analyst, Desks desks, RewardedAds ads)
         {
             var texts = new ResourcesLevelTexts();
             return new Navigator(
-                new CampaignSaves(new FileCampaignSave(folder), texts, new FileTestSaves(folder).Read),
+                saves,
                 pack => LevelCatalogue.Load(texts, pack),
                 OwnerCode.Shipped,
                 playData.Clock,

@@ -85,7 +85,7 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>The game goes to the background, where it may be stopped: a try in play that counts is kept as it stands.</summary>
+        /// <summary>The game goes to the background, where it may be stopped: a try in play that counts is kept as it stands, and the copy of the player's progress is sent.</summary>
         public void GoesToTheBackground()
         {
             if (_daily.TryGet(out DailyDesk? daily))
@@ -97,13 +97,16 @@ namespace CoveredLot.Core.Navigation
             {
                 duels.KeepTheTry();
             }
+
+            LeavesTheProgress();
         }
 
         /// <summary>
         /// The game is in front again, or has just started: what waits for the server is sent, home's ticket and the Daily Lot's
         /// page turn over to today when a new day began meanwhile, the league's page and the duels' ask for the server's tables
-        /// again, as the others have played on, and the phone's store is asked for the player's purchases. What is sent beside a
-        /// page the player has open, no step of theirs asked for (<see cref="Unasked"/>).
+        /// again, as the others have played on, the phone's store is asked for the player's purchases, and the copy of their
+        /// progress is brought up to date. What is sent beside a page the player has open, no step of theirs asked for
+        /// (<see cref="Unasked"/>).
         /// </summary>
         public void ComesToTheFront()
         {
@@ -121,6 +124,8 @@ namespace CoveredLot.Core.Navigation
             {
                 shop.LookAtTheStore();
             }
+
+            ComesToTheProgress();
         }
 
         private void ComesToTheDaily(DailyDesk desk)

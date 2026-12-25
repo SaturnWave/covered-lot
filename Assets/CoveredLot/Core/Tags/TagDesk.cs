@@ -22,6 +22,9 @@ namespace CoveredLot.Core.Tags
             _book = books.Read().TryGet(out TagBook? kept) ? kept : TagBook.Empty;
         }
 
+        /// <summary>The kinds the player knows.</summary>
+        internal TagBook Known => _book;
+
         /// <summary>
         /// The tag of the level that its next card explains: the first one of a kind the player does not know. Of the tags that
         /// count touching pieces it is one with a piece to count, where the level has such a one. None once the player knows
@@ -37,11 +40,15 @@ namespace CoveredLot.Core.Tags
         }
 
         /// <summary>The player has read the kind's card. Told again, it changes nothing.</summary>
-        public void Explained(TagKind kind)
+        public void Explained(TagKind kind) => TakeIn(_book.With(kind));
+
+        /// <summary>The player has read these kinds' cards, here or on another phone of theirs.</summary>
+        internal void TakeIn(TagBook read)
         {
-            if (!_book.Has(kind))
+            TagBook known = TagBook.Of(_book.Explained.Concat(read.Explained));
+            if (known.Explained.Count > _book.Explained.Count)
             {
-                _book = _book.With(kind);
+                _book = known;
                 _books.Write(_book);
             }
         }

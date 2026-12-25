@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using CoveredLot.Core.Online;
+using CoveredLot.Core.Progress;
 using PuzzleCore;
 using PuzzleCore.Json;
 using PuzzleCore.Records;
@@ -12,12 +13,15 @@ namespace CoveredLot.Core.Insights
     /// {
     ///   "format": "covered-lot-insight", "formatVersion": 1,
     ///   "stock": { "charges": 2, "winsTowardNext": 1 },
-    ///   "covers": [{ "level": "campaign-jam-0011", "board": "&lt;64 hex&gt;", "vehicle": 3, "afterAWin": true }]
+    ///   "covers": [{ "level": "campaign-jam-0011", "board": "&lt;64 hex&gt;", "vehicle": 3, "afterAWin": true }],
+    ///   "told": "0021"
     /// }
     /// </code>
     /// "stock" is there once the player has been taught Insight, and no cover is before that. The covers are in the ordinal
     /// order of their levels' ids, each with the fingerprint of the board it was lifted on; "afterAWin" is there, as true,
-    /// where the player had won the level before. Reading is strict: a text that holds anything else is no book.
+    /// where the player had won the level before. "told" is there once the player's phones have told each other of their wins, a
+    /// digit for each of the campaign's slots: 1 for a level won with Insight's help, 2 for one won without, and 0 for the
+    /// others. Reading is strict: a text that holds anything else is no book.
     /// </summary>
     public static class InsightBookJson
     {
@@ -32,6 +36,7 @@ namespace CoveredLot.Core.Insights
         private const string BoardMember = "board";
         private const string VehicleMember = "vehicle";
         private const string AfterAWinMember = "afterAWin";
+        private const string ToldMember = "told";
 
         public static string Write(InsightBook book)
         {
@@ -46,6 +51,11 @@ namespace CoveredLot.Core.Insights
             }
 
             members.Add(new JsonMember(CoversMember, BookJson.ArrayOf(book.Covers, JsonOf)));
+            if (book.Told.Count > 0)
+            {
+                members.Add(new JsonMember(ToldMember, new JsonString(book.Told.Text)));
+            }
+
             return JsonWriter.Canonical(new JsonObject(members));
         }
 
@@ -60,11 +70,7 @@ namespace CoveredLot.Core.Insights
                 new(BoardMember, new JsonString(cover.Board.Hex)),
                 new(VehicleMember, new JsonInteger(cover.Vehicle.Value)),
             };
-            if (cover.AfterAWin)
-            {
-                members.Add(new JsonMember(AfterAWinMember, JsonBoolean.True));
-            }
-
+            BookJson.AddMark(members, AfterAWinMember, cover.AfterAWin);
             return new JsonObject(members);
         }
 
@@ -72,7 +78,8 @@ namespace CoveredLot.Core.Insights
         {
             bool stockReads = StockIn(root, problems, out Option<InsightStock> stock);
             List<LiftedCover>? covers = AnswerFields.ObjectsOf(root, CoversMember, problems, CoverIn);
-            if (!stockReads || covers == null)
+            Option<SlotDigits> told = ToldIn(root);
+            if (!stockReads || covers == null || !told.TryGet(out SlotDigits? wins))
             {
                 return null;
             }
@@ -83,7 +90,31 @@ namespace CoveredLot.Core.Insights
                 return null;
             }
 
-            return new InsightBook(stock, ReadOnlyArray.CopyOf(covers));
+            return new InsightBook(stock, ReadOnlyArray.CopyOf(covers), wins);
+        }
+
+        /// <summary>What the phones told of the wins, nothing where it is left out; None after reporting why it does not read.</summary>
+        private static Option<SlotDigits> ToldIn(JsonFields root)
+        {
+            if (root.Optional(ToldMember) == null)
+            {
+                return Option.Some(SlotDigits.None);
+            }
+
+            string? text = root.RequiredString(ToldMember);
+            if (text == null)
+            {
+                return Option.None<SlotDigits>();
+            }
+
+            Option<SlotDigits> digits = SlotDigits.Kept(text, InsightBook.WonUnaided);
+            if (!digits.TryGet(out SlotDigits? told) || told.Count == 0)
+            {
+                root.Report(ToldMember, "is not a digit 0 to 2 for each slot, the last one a won level's");
+                return Option.None<SlotDigits>();
+            }
+
+            return digits;
         }
 
         /// <summary>Whether the charges read: none before the teaching, or how many; false after reporting why not.</summary>

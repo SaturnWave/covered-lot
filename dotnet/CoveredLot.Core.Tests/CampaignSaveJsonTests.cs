@@ -18,12 +18,16 @@ namespace CoveredLot.Core.Tests
         private const string Head = "{\"format\":\"covered-lot-save\",\"formatVersion\":1,\"pack\":\"campaign-jam\",";
         private const string Settings = "\"settings\":{\"slideBy\":\"drag\",\"speed\":100,\"sound\":true,\"music\":true}}";
         private const string NewPlayers = "\"gold\":0,\"freeSpares\":0," + Settings;
+        private const string OnePhone = "{\"gold\":-350,\"id\":\"0123456789abcdef0123456789abcdef\",\"turn\":4}";
+        private const string AnotherPhone = "{\"adsRemovedBySpend\":true,\"gold\":600,\"id\":\"abcdef0123456789abcdef0123456789\",\"spentCents\":499,\"turn\":1}";
 
         [Theory]
         [InlineData("\"packVersion\":1,\"next\":0,\"stars\":\"\"," + NewPlayers)]
         [InlineData("\"packVersion\":3,\"next\":146,\"stars\":\"3203\",\"offTheMap\":\"0010000002\",\"gold\":2147483647,\"firstGameOver\":true,\"freeSpares\":2," + Settings)]
         [InlineData("\"packVersion\":1,\"stars\":\"1\",\"gold\":10,\"firstGameOver\":true,\"freeSpares\":1,\"settings\":{\"slideBy\":\"tap\",\"speed\":25,\"motion\":\"reduced\",\"sound\":false,\"music\":true}}")]
         [InlineData("\"packVersion\":1,\"stars\":\"1\",\"gold\":10,\"firstGameOver\":true,\"freeSpares\":1,\"settings\":{\"slideBy\":\"tap\",\"speed\":150,\"motion\":\"full\",\"sound\":true,\"music\":false}}")]
+        [InlineData("\"packVersion\":1,\"next\":2,\"stars\":\"33\",\"phones\":[" + OnePhone + "]," + NewPlayers)]
+        [InlineData("\"packVersion\":1,\"next\":2,\"stars\":\"33\",\"phones\":[" + OnePhone + "," + AnotherPhone + "]," + NewPlayers)]
         public void A_kept_save_reads_back_to_the_same_text(string members)
         {
             CampaignSave save = Assert.IsType<FileLoadResult<CampaignSave>.Loaded>(CampaignSaveJson.Read(Head + members)).Value;
@@ -90,6 +94,12 @@ namespace CoveredLot.Core.Tests
         [InlineData(Head + "\"packVersion\":1,\"next\":0,\"stars\":\"\",\"gold\":0,\"freeSpares\":3," + Settings, "$.freeSpares")]
         [InlineData(Head + "\"packVersion\":1,\"next\":0,\"stars\":\"\",\"gold\":0,\"freeSpares\":0}", "$.settings")]
         [InlineData(Head + "\"packVersion\":1,\"next\":0,\"stars\":\"\",\"player\":\"K7Q2MU\"," + NewPlayers, "$.player")]
+        [InlineData(Head + "\"packVersion\":1,\"next\":0,\"stars\":\"\",\"phones\":3," + NewPlayers, "$.phones")]
+        [InlineData(Head + "\"packVersion\":1,\"next\":0,\"stars\":\"\",\"phones\":[3]," + NewPlayers, "$.phones[0]")]
+        [InlineData(Head + "\"packVersion\":1,\"next\":0,\"stars\":\"\",\"phones\":[" + AnotherPhone + "," + OnePhone + "]," + NewPlayers, "$.phones")]
+        [InlineData(Head + "\"packVersion\":1,\"next\":0,\"stars\":\"\",\"phones\":[" + OnePhone + "," + OnePhone + "]," + NewPlayers, "$.phones")]
+        [InlineData(Head + "\"packVersion\":1,\"next\":0,\"stars\":\"\",\"phones\":[{\"gold\":0,\"id\":\"0123456789abcdef0123456789abcdef\"}]," + NewPlayers, "$.phones[0].turn")]
+        [InlineData(Head + "\"packVersion\":1,\"next\":0,\"stars\":\"\",\"phones\":[{\"gold\":0,\"id\":\"my phone\",\"turn\":1}]," + NewPlayers, "$.phones[0].id")]
         public void A_text_with_a_fault_is_no_save_and_names_its_place(string text, string path)
         {
             FileLoadResult<CampaignSave>.Invalid invalid = Assert.IsType<FileLoadResult<CampaignSave>.Invalid>(CampaignSaveJson.Read(text));

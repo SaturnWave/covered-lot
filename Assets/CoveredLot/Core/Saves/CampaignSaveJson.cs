@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Online;
+using CoveredLot.Core.Progress;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using PuzzleCore;
@@ -22,14 +23,16 @@ namespace CoveredLot.Core.Saves
     ///   "format": "covered-lot-save", "formatVersion": 1,
     ///   "pack": "campaign-jam", "packVersion": 1, "next": 5, "stars": "33021", "offTheMap": "0002",
     ///   "gold": 230, "firstGameOver": true, "freeSpares": 1,
-    ///   "settings": { "slideBy": "drag", "speed": 100, "motion": "reduced", "sound": true, "music": true }
+    ///   "settings": { "slideBy": "drag", "speed": 100, "motion": "reduced", "sound": true, "music": true },
+    ///   "phones": [{ "id": "0123456789abcdef0123456789abcdef", "turn": 4, "gold": -350 }]
     /// }
     /// </code>
     /// The levels go by their slots in that version of the pack. "next" is the slot of the level the player plays next, and is
     /// gone once they have passed the last. "stars" has a digit for each slot from slot 0 to the last won: the most stars its
     /// wins earned, or 0. "offTheMap" has the same digits for the wins of levels that an update left without a slot, and is
-    /// there while there are any. "firstGameOver" is there, as true, once a level was won, and "motion" once the player has
-    /// chosen one. Reading is strict: a text that holds anything else is no save.
+    /// there while there are any. "firstGameOver" is there, as true, once a level was won, "motion" once the player has chosen
+    /// one, and "phones" once theirs were linked (<see cref="PhoneSharesJson"/>). Reading is strict: a text that holds anything
+    /// else is no save.
     /// </summary>
     public static class CampaignSaveJson
     {
@@ -45,6 +48,7 @@ namespace CoveredLot.Core.Saves
         private const string FirstGameOverMember = "firstGameOver";
         private const string FreeSparesMember = "freeSpares";
         private const string SettingsMember = "settings";
+        private const string PhonesMember = "phones";
         private const string SlideByMember = "slideBy";
         private const string SpeedMember = "speed";
         private const string MotionMember = "motion";
@@ -73,13 +77,14 @@ namespace CoveredLot.Core.Saves
             }
 
             members.Add(new JsonMember(GoldMember, new JsonInteger(save.Gold.Value)));
-            if (save.FirstGame == FirstGame.Completed)
-            {
-                members.Add(new JsonMember(FirstGameOverMember, JsonBoolean.True));
-            }
-
+            BookJson.AddMark(members, FirstGameOverMember, save.FirstGame == FirstGame.Completed);
             members.Add(new JsonMember(FreeSparesMember, new JsonInteger(save.FreeSpares)));
             members.Add(new JsonMember(SettingsMember, JsonOf(save.Settings)));
+            if (save.Phones.All.Count > 0)
+            {
+                members.Add(new JsonMember(PhonesMember, PhoneSharesJson.JsonOf(save.Phones)));
+            }
+
             return JsonWriter.Canonical(new JsonObject(members));
         }
 
@@ -110,13 +115,14 @@ namespace CoveredLot.Core.Saves
             bool? firstGameOver = AnswerFields.MarkIn(root, FirstGameOverMember, "is there without being true");
             long? freeSpares = root.RequiredInteger(FreeSparesMember, 0, Onboarding.FreeSpares);
             PlaySettings? settings = root.RequiredObject(SettingsMember) is JsonFields fields ? SettingsIn(fields) : null;
-            if (progress == null || gold == null || firstGameOver == null || freeSpares == null || settings == null)
+            PhoneShares? phones = root.Optional(PhonesMember) == null ? PhoneShares.None : PhoneSharesJson.In(root, PhonesMember, problems);
+            if (progress == null || gold == null || firstGameOver == null || freeSpares == null || settings == null || phones == null)
             {
                 return null;
             }
 
             return new CampaignSave(
-                progress, new Gold((int)gold.Value), firstGameOver.Value ? FirstGame.Completed : FirstGame.InProgress, (int)freeSpares.Value, settings);
+                progress, new Gold((int)gold.Value), firstGameOver.Value ? FirstGame.Completed : FirstGame.InProgress, (int)freeSpares.Value, settings, phones);
         }
 
         /// <summary>The player's progress, each level of it a slot of the pack and listed once; null after reporting why it does not read.</summary>

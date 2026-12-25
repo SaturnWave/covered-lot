@@ -3,6 +3,7 @@ using CoveredLot.Core.Accounts;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Leagues;
+using CoveredLot.Core.Progress;
 using PuzzleCore;
 using SharedClient.Analytics;
 
@@ -75,6 +76,11 @@ namespace CoveredLot.Core.Navigation
             if (_duels.TryGet(out DuelDesk? duels))
             {
                 duels.OnlineDataDeleted();
+            }
+
+            if (_progress.TryGet(out ProgressDesk? progress))
+            {
+                progress.OnlineDataDeleted();
             }
 
             // The settings lie over the home screen, or over the owner's level list, which shows nothing of it.

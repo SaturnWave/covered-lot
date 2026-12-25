@@ -43,6 +43,9 @@ namespace CoveredLot.Core.Tests
         [InlineData("\"skins\":[],\"skinInUse\":\"slate\",\"starterPack\":\"bought\",\"adsRemoved\":false,\"spentCents\":199,\"lastPurchase\":1798022400,\"handedOut\":[\"a1b2\",\"c3 d4\"],\"starterPackMissingSince\":1798022500}")]
         [InlineData("\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"spentCents\":499,\"removeAdsMissingSince\":0}")]
         [InlineData("\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"spentCents\":597,\"lastPurchase\":1798022400,\"handedOut\":[\"3\",\"2\",\"1\"]}")]
+        [InlineData("\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"spentElsewhereCents\":199}")]
+        [InlineData("\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"adsRemovedElsewhere\":true,\"spentElsewhereCents\":499}")]
+        [InlineData("\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"adsRemovedBySpend\":true,\"spentElsewhereCents\":597}")]
         public void A_kept_book_reads_back_to_the_same_text(string members)
         {
             ShopBook book = Assert.IsType<FileLoadResult<ShopBook>.Loaded>(ShopBookJson.Read(Head + members)).Value;
@@ -124,6 +127,8 @@ namespace CoveredLot.Core.Tests
         [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"spentCents\":0}", "$.spentCents")]
         [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"spentCents\":\"199\"}", "$.spentCents")]
         [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"lastPurchase\":-1}", "$.lastPurchase")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"spentElsewhereCents\":0}", "$.spentElsewhereCents")]
+        [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"adsRemovedElsewhere\":false}", "$.adsRemovedElsewhere")]
         [InlineData(Head + "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true,\"gold\":2100}", "$.gold")]
         [InlineData(Head + "\"skins\":[\"cobble\"],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":true}", "$.skins")]
         [InlineData(Head + "\"skins\":[],\"skinInUse\":\"cobble\",\"starterPack\":\"seen\",\"adsRemoved\":true}", "$.skinInUse")]

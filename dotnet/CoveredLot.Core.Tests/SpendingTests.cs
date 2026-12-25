@@ -112,6 +112,30 @@ namespace CoveredLot.Core.Tests
             Assert.Equal((498L, AdEntitlement.AdsRemovedBySpend), (desk.Spending.Sum.MinorUnits, desk.Spending.Ads));
         }
 
+        /// <summary>The player's phones share their progress (docs/play-games.md): on the others gold for $3.00 was bought.</summary>
+        [Fact]
+        public void Gold_bought_on_the_player_s_other_phones_counts_toward_the_price_of_Remove_Ads()
+        {
+            ShopDesk desk = DeskOver(MemoryShopBooks.Keeping(
+                "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"spentElsewhereCents\":300"));
+            AdEntitlement before = desk.Spending.Ads;
+
+            desk.Buy(StoreProduct.SmallGold, _ => { });
+
+            Assert.Equal((AdEntitlement.Standard, AdEntitlement.AdsRemovedBySpend), (before, desk.Spending.Ads));
+            Assert.Equal((199L, 300L), (desk.Spending.Sum.MinorUnits, desk.Spending.Elsewhere.Sum.MinorUnits));
+        }
+
+        /// <summary>One of the others had come to the price Remove Ads had then, $2.99. This phone has not, and does not say so of itself.</summary>
+        [Fact]
+        public void Ads_that_have_ended_on_one_phone_come_on_none_of_the_player_s_others()
+        {
+            ShopDesk desk = DeskOver(MemoryShopBooks.Keeping(
+                "\"skins\":[],\"skinInUse\":\"concrete\",\"starterPack\":\"seen\",\"adsRemoved\":false,\"adsRemovedElsewhere\":true,\"spentElsewhereCents\":299"));
+
+            Assert.Equal((AdEntitlement.AdsRemovedBySpend, AdEntitlement.Standard), (desk.Spending.Ads, desk.Spending.AdsHere));
+        }
+
         [Theory]
         [InlineData(StoreProduct.StarterPack, 199, AdEntitlement.Standard, StoreProduct.StarterPack, StoreProduct.SmallGold)]
         [InlineData(StoreProduct.StarterPack, 398, AdEntitlement.Standard, StoreProduct.StarterPack, StoreProduct.SmallGold, StoreProduct.SmallGold)]
