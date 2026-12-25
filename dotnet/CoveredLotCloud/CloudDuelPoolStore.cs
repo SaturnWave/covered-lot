@@ -9,6 +9,7 @@ using Unity.Services.CloudCode.Apis;
 using Unity.Services.CloudCode.Core;
 using Unity.Services.CloudCode.Shared;
 using Unity.Services.CloudSave.Model;
+using static CoveredLotCloud.StoredItems;
 
 namespace CoveredLotCloud
 {
@@ -76,14 +77,8 @@ namespace CoveredLotCloud
         {
             ApiResponse<GetItemsResponse> response = await _client.CloudSaveData.GetPrivateCustomItemsAsync(
                 _context, _context.ServiceToken, _context.ProjectId, customId, keys);
-            return response.Data.Results ?? new List<Item>();
+            return ItemsOf(response);
         }
-
-        /// <summary>The item under the key; null when there is none.</summary>
-        private static Item? ItemIn(List<Item> items, string key) =>
-            items.SingleOrDefault(item => string.Equals(item.Key, key, StringComparison.Ordinal));
-
-        private static JToken ValueOf(Item item) => JToken.FromObject(item.Value);
 
         /// <summary>
         /// Runs the write or the delete; false when Cloud Save refused it for its lock, because another call changed the

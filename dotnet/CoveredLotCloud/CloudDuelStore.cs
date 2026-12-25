@@ -10,6 +10,7 @@ using Unity.Services.CloudCode.Apis;
 using Unity.Services.CloudCode.Core;
 using Unity.Services.CloudCode.Shared;
 using Unity.Services.CloudSave.Model;
+using static CoveredLotCloud.StoredItems;
 
 namespace CoveredLotCloud
 {
@@ -58,18 +59,16 @@ namespace CoveredLotCloud
         {
             ApiResponse<GetItemsResponse> response = await _client.CloudSaveData.GetProtectedItemsAsync(
                 _context, _context.ServiceToken, _context.ProjectId, player, new List<string> { LeagueRecord.Key });
-            Item? record = ItemIn(response.Data.Results ?? new List<Item>(), LeagueRecord.Key);
+            Item? record = ItemIn(ItemsOf(response), LeagueRecord.Key);
             return record is null
                 ? new Stored<LeagueRecord>(LeagueRecord.None, null)
                 : new Stored<LeagueRecord>(LeagueRecord.FromJson(ValueOf(record)), record.WriteLock);
         }
 
-        public async Task<bool> TryWriteLeagueRecordAsync(string player, Stored<LeagueRecord> read, LeagueRecord changed)
+        public Task<bool> TryWriteLeagueRecordAsync(string player, Stored<LeagueRecord> read, LeagueRecord changed)
         {
             SetItemBody body = BodyOf(LeagueRecord.Key, changed.ToJson(), read.WriteLock);
-            Option<string> written = await TryWriteAsync(async () =>
-                (await _client.CloudSaveData.SetProtectedItemAsync(_context, _context.ServiceToken, _context.ProjectId, player, body)).Data.WriteLock);
-            return written.HasValue;
+            return TryWriteAsync(() => _client.CloudSaveData.SetProtectedItemAsync(_context, _context.ServiceToken, _context.ProjectId, player, body));
         }
 
         public async Task<Option<StoredDuel>> DuelAsync(DuelId duel)
@@ -210,11 +209,19 @@ namespace CoveredLotCloud
         /// Writes the values of the custom item in one batch, the locked key's under the lock its value carries, if any; that
         /// key's new lock, or None when another call wrote it first.
         /// </summary>
-        private Task<Option<string>> TryWriteBatchAsync(string customId, List<SetItemBody> items, string lockedKey) =>
-            TryWriteAsync(async () => LockOf(
-                (await _client.CloudSaveData.SetPrivateCustomItemBatchAsync(
-                    _context, _context.ServiceToken, _context.ProjectId, customId, new SetItemBatchBody(items))).Data,
-                lockedKey));
+        private async Task<Option<string>> TryWriteBatchAsync(string customId, List<SetItemBody> items, string lockedKey)
+        {
+            try
+            {
+                ApiResponse<SetItemBatchResponse> written = await _client.CloudSaveData.SetPrivateCustomItemBatchAsync(
+                    _context, _context.ServiceToken, _context.ProjectId, customId, new SetItemBatchBody(items));
+                return Option.Some(LockOf(written.Data, lockedKey));
+            }
+            catch (ApiException conflict) when (conflict.Response?.StatusCode == HttpStatusCode.Conflict)
+            {
+                return Option.None<string>();
+            }
+        }
 
         /// <summary>Deletes the custom item, every key of it.</summary>
         private Task DeleteItemAsync(string customId) =>
@@ -225,10 +232,6 @@ namespace CoveredLotCloud
             CustomItems.ReadAsync(() => _client.CloudSaveData.GetPrivateCustomItemsAsync(
                 _context, _context.ServiceToken, _context.ProjectId, customId, keys));
 
-        /// <summary>The item under the key; null when there is none.</summary>
-        private static Item? ItemIn(IEnumerable<Item> items, string key) =>
-            items.SingleOrDefault(item => string.Equals(item.Key, key, StringComparison.Ordinal));
-
         /// <summary>The text stored under the key; None when there is none.</summary>
         private static Option<string> TextIn(IEnumerable<Item> items, string key) =>
             ItemIn(items, key) is Item item
@@ -237,28 +240,9 @@ namespace CoveredLotCloud
                     : throw new FormatException("A duel's item holds a sent record that is no text."))
                 : Option.None<string>();
 
-        private static JToken ValueOf(Item item) => JToken.FromObject(item.Value);
-
-        /// <summary>The write of the value under the key, carrying the lock it was read with; unconditional when there was none.</summary>
-        private static SetItemBody BodyOf(string key, JObject value, string? writeLock) =>
-            writeLock is null ? new SetItemBody(key, value) : new SetItemBody(key, value, writeLock);
-
         /// <summary>The lock a batch gave the key's new value.</summary>
         private static string LockOf(SetItemBatchResponse written, string key) =>
             (written.Results ?? new List<SetItemBatchResponseResultsInner>()).SingleOrDefault(result => string.Equals(result.Key, key, StringComparison.Ordinal))?.WriteLock
             ?? throw new InvalidOperationException("Cloud Save's answer to a batch gave no lock for the key " + key + ".");
-
-        /// <summary>Runs the write; the new lock, or None when Cloud Save refused it for its lock, because another call wrote the value first.</summary>
-        private static async Task<Option<string>> TryWriteAsync(Func<Task<string>> write)
-        {
-            try
-            {
-                return Option.Some(await write());
-            }
-            catch (ApiException conflict) when (conflict.Response?.StatusCode == HttpStatusCode.Conflict)
-            {
-                return Option.None<string>();
-            }
-        }
     }
 }

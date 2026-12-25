@@ -9,6 +9,7 @@ using Unity.Services.CloudCode.Apis;
 using Unity.Services.CloudCode.Core;
 using Unity.Services.CloudCode.Shared;
 using Unity.Services.CloudSave.Model;
+using static CoveredLotCloud.StoredItems;
 
 namespace CoveredLotCloud
 {
@@ -33,7 +34,7 @@ namespace CoveredLotCloud
         public async Task<Option<PoolBoard>> BoardAsync(DailyDay day)
         {
             ApiResponse<GetItemsResponse> response = await PrivateItemsAsync(DailyPoolItem.CustomId, new List<string> { day.Key });
-            Item? item = ItemIn(response, day.Key);
+            Item? item = ItemIn(ItemsOf(response), day.Key);
             return item is null ? Option.None<PoolBoard>() : Option.Some(PoolBoard.FromJson(ValueOf(item)));
         }
 
@@ -44,7 +45,7 @@ namespace CoveredLotCloud
             var parts = new List<Stored<FiguresPart>>(keys.Count);
             foreach (string key in keys)
             {
-                Item item = ItemIn(response, key)
+                Item item = ItemIn(ItemsOf(response), key)
                     ?? throw new InvalidOperationException("The pool holds not every part of the figures of " + day.Key + ", which its tool writes with the day's board.");
                 parts.Add(new Stored<FiguresPart>(FiguresPart.FromJson(ValueOf(item)), item.WriteLock));
             }
@@ -65,7 +66,7 @@ namespace CoveredLotCloud
             IExecutionContext context = _call.Context;
             ApiResponse<GetItemsResponse> response = await _client.CloudSaveData.GetProtectedItemsAsync(
                 context, context.ServiceToken, context.ProjectId, _call.PlayerId, new List<string> { PlayerDaily.Key });
-            Item? item = ItemIn(response, PlayerDaily.Key);
+            Item? item = ItemIn(ItemsOf(response), PlayerDaily.Key);
             return item is null
                 ? new Stored<PlayerDaily>(PlayerDaily.None, null)
                 : new Stored<PlayerDaily>(PlayerDaily.FromJson(ValueOf(item)), item.WriteLock);
@@ -84,30 +85,6 @@ namespace CoveredLotCloud
         {
             IExecutionContext context = _call.Context;
             return _client.CloudSaveData.GetPrivateCustomItemsAsync(context, context.ServiceToken, context.ProjectId, customId, keys);
-        }
-
-        /// <summary>The response's item under the key; null when there is none.</summary>
-        private static Item? ItemIn(ApiResponse<GetItemsResponse> response, string key) =>
-            (response.Data.Results ?? new List<Item>()).SingleOrDefault(item => string.Equals(item.Key, key, StringComparison.Ordinal));
-
-        private static JToken ValueOf(Item item) => JToken.FromObject(item.Value);
-
-        /// <summary>The write of the value under the key, carrying the lock it was read with; unconditional when there was none.</summary>
-        private static SetItemBody BodyOf(string key, JObject value, string? writeLock) =>
-            writeLock is null ? new SetItemBody(key, value) : new SetItemBody(key, value, writeLock);
-
-        /// <summary>Runs the write; false when Cloud Save refused it for its lock, because another call wrote the item first.</summary>
-        private static async Task<bool> TryWriteAsync(Func<Task> write)
-        {
-            try
-            {
-                await write();
-                return true;
-            }
-            catch (ApiException conflict) when (conflict.Response?.StatusCode == HttpStatusCode.Conflict)
-            {
-                return false;
-            }
         }
     }
 }

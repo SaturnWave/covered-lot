@@ -15,8 +15,7 @@ namespace CoveredLotCloud
         {
             try
             {
-                ApiResponse<GetItemsResponse> response = await read();
-                return response.Data.Results ?? new List<Item>();
+                return StoredItems.ItemsOf(await read());
             }
             catch (ApiException missing) when (missing.Response?.StatusCode == HttpStatusCode.NotFound)
             {

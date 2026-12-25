@@ -9,6 +9,7 @@ using Unity.Services.CloudCode.Apis;
 using Unity.Services.CloudCode.Core;
 using Unity.Services.CloudCode.Shared;
 using Unity.Services.CloudSave.Model;
+using static CoveredLotCloud.StoredItems;
 
 namespace CoveredLotCloud
 {
@@ -38,7 +39,7 @@ namespace CoveredLotCloud
         {
             ApiResponse<GetItemsResponse> response = await _client.CloudSaveData.GetProtectedItemsAsync(
                 _context, _context.ServiceToken, _context.ProjectId, player, new List<string> { LeagueRecord.Key, PlayerDaily.Key });
-            List<Item> items = response.Data.Results ?? new List<Item>();
+            List<Item> items = ItemsOf(response);
             Item? record = ItemIn(items, LeagueRecord.Key);
             Item? daily = ItemIn(items, PlayerDaily.Key);
             return new LeaguePlayer(
@@ -132,7 +133,7 @@ namespace CoveredLotCloud
             try
             {
                 ApiResponse<GetItemsResponse> response = await read(_context);
-                return new Page(response.Data.Results ?? new List<Item>(), !string.IsNullOrEmpty(response.Data.Links?.Next));
+                return new Page(ItemsOf(response), !string.IsNullOrEmpty(response.Data.Links?.Next));
             }
             catch (ApiException missing) when (missing.Response?.StatusCode == HttpStatusCode.NotFound)
             {
@@ -148,32 +149,8 @@ namespace CoveredLotCloud
 
         private static LeagueMember MemberOf(Item item) => new(item.Key, LeagueEntry.FromJson(ValueOf(item)));
 
-        /// <summary>The item under the key; null when there is none.</summary>
-        private static Item? ItemIn(IEnumerable<Item> items, string key) =>
-            items.SingleOrDefault(item => string.Equals(item.Key, key, StringComparison.Ordinal));
-
-        private static JToken ValueOf(Item item) => JToken.FromObject(item.Value);
-
-        /// <summary>The write of the value under the key, carrying the lock it was read with; unconditional when there was none.</summary>
-        private static SetItemBody BodyOf(string key, JObject value, string? writeLock) =>
-            writeLock is null ? new SetItemBody(key, value) : new SetItemBody(key, value, writeLock);
-
         /// <summary>Runs the delete of a key or of a whole item in the call's context; one that Cloud Save answers with 404 is done.</summary>
         private Task DeleteAsync(Func<IExecutionContext, Task> delete) => CustomItems.DeleteAsync(() => delete(_context));
-
-        /// <summary>Runs the write; false when Cloud Save refused it for its lock, because another call wrote the value first.</summary>
-        private static async Task<bool> TryWriteAsync(Func<Task> write)
-        {
-            try
-            {
-                await write();
-                return true;
-            }
-            catch (ApiException conflict) when (conflict.Response?.StatusCode == HttpStatusCode.Conflict)
-            {
-                return false;
-            }
-        }
 
         /// <summary>
         /// A page of a custom item's values, and whether Cloud Save linked a next one. The reads go on while a page links
