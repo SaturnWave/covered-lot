@@ -981,9 +981,9 @@ and the lines with them, are in the owner's development build alone so far.
 
 A player who connects Google Play Games will have a copy of their progress kept online, which their
 phones share (Q114). The copy, how two are joined, the server's part and the phone's are here, and
-so is the way to the link, whichever accounts the player has. Google's own part is not, and no page
-offers the link yet: no build has the desk that makes it (`Desks.With(ConnectDesk)`), so no phone
-sends anything.
+so is the way to the link, whichever accounts the player has, with its calls to Unity's services.
+The piece that asks Google who plays on the phone is not, and no page offers the link yet: no build
+has the desk that makes it (`Desks.With(ConnectDesk)`), so no phone sends anything.
 
 `ProgressCopy` (`Core/Progress/`) holds what lasts: the place in the campaign, each level's best
 stars and whether it was won without Insight, the first steps, the days of the Daily Lot, the skins
@@ -1016,6 +1016,14 @@ other of them in, and no call of the game's other parts goes out meanwhile. A ca
 a game that is stopped, leaves nothing half done that the next press would not go on from;
 `NavigatorConnectTests` has each call go wrong once, on phones with the whole game each and accounts
 of their own (`Support/PhoneAccounts.cs`).
+
+`CloudLink` (`Online/`) makes the desk's calls. Unity's sign-in package holds one account at a time,
+and an answer that comes late puts its account there, whichever is wanted by then, so the package
+keeps to the phone's own. The account that is linked already is reached by plain web requests, with
+a key that only the game's memory holds (`OtherCloudPlayer`, Core's `OtherAccountCall`). A link that
+the account has already counts as made, by a call whose answer got lost. After any other link that
+fails, the phone signs in anew before its next call, as the account may have been deleted elsewhere
+while its key still opened it.
 
 ### Giving a level up
 
@@ -1196,8 +1204,13 @@ editor. It builds `dotnet/CoveredLot.Core`, the .NET build of the files Unity co
 `Assets/CoveredLot/Core`, against the engine DLLs in `Assets/Generated` and against
 `dotnet/Shared.Client`, the shared client package's staged sources built as their own assembly
 as Unity builds them (so Core sees the package's public types only), and runs
-`dotnet/CoveredLot.Core.Tests` in Release twice: under tr-TR, then under sv-SE. The tests
-check:
+`dotnet/CoveredLot.Core.Tests` in Release twice: under tr-TR, then under sv-SE. After it runs
+`dotnet/CoveredLot.Online.Tests` in the same way: the game's Online part as Unity compiles it
+(`Assets/CoveredLot/Online`), over stand-ins for the few calls it makes to Unity (`Unity/`) and for
+the services at the other end (`Support/`). It plays the tests of the link with Google Play Games
+(`NavigatorConnectTests`) once more with each single web request, loses each of them once, or its
+answer, or stops the game there, and holds the log to telling no key and no code
+(`LinkRequestsTests`). `CoveredLot.Core.Tests` checks:
 
 - the culture guard;
 - the build guard (`dotnet/Directory.Build.targets`) with its analyzer settings, and that no
@@ -1718,9 +1731,9 @@ check:
 
 The script fails if either run fails, runs no test or skips one, and writes TRX results to
 `artifacts/local/dotnet/<culture>/`. To run the tests by hand, run
-`dotnet test CoveredLot.Core.Tests -c Release` from `dotnet/`, so that its `global.json`
-picks the SDK, with `PUZZLE_TEST_CULTURE` set to `tr-TR` or `sv-SE`; without it the run fails,
-as the culture guard fails and names the variable.
+`dotnet test CoveredLot.Core.Tests -c Release` from `dotnet/`, or the same with
+`CoveredLot.Online.Tests`, so that its `global.json` picks the SDK, with `PUZZLE_TEST_CULTURE` set
+to `tr-TR` or `sv-SE`; without it the run fails, as the culture guard fails and names the variable.
 
 ## Unity tests
 

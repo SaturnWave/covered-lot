@@ -85,6 +85,20 @@ namespace CoveredLot.Online
         internal void Delete(Func<CloudPlayer, Action<CloudOutcome>, IEnumerator> call, Action<bool> answered) => _run(Deleting(call, answered));
 
         /// <summary>
+        /// Starts calls of somebody who is alone with the servers (<see cref="CallGate"/>), as the link with Google Play Games is:
+        /// they go out by no gate.
+        /// </summary>
+        internal void Run(IEnumerator calls) => _run(calls);
+
+        /// <summary>The installation's player is signed in as this one: every call from now on is theirs, and the phone hears their code.</summary>
+        internal void IsSignedInAs(CloudPlayer player)
+        {
+            player.ServerClockRead = _serverClockRead;
+            _player = Option.Some(player);
+            PlayerSignedIn(PlayerCode.Of(player.Id));
+        }
+
+        /// <summary>
         /// A call is back: whoever made it hears of it first, and then the gate, whatever they make of the answer. What the answer
         /// to one of the game's own calls leads to is the game's own too.
         /// </summary>
@@ -199,9 +213,7 @@ namespace CoveredLot.Online
             switch (outcome)
             {
                 case CloudOutcome<Option<CloudPlayer>>.Done done when done.Value.TryGet(out CloudPlayer? player):
-                    player.ServerClockRead = _serverClockRead;
-                    _player = Option.Some(player);
-                    PlayerSignedIn(PlayerCode.Of(player.Id));
+                    IsSignedInAs(player);
                     report(_player);
                     yield break;
                 case CloudOutcome<Option<CloudPlayer>>.Failed failed:

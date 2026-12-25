@@ -29,6 +29,8 @@ must_be_ignored=(
   dotnet/CoveredLot.Core/bin/x
   dotnet/CoveredLot.Core/obj/x
   dotnet/CoveredLot.Core.Tests/bin/Release/x.dll
+  dotnet/CoveredLot.Online.Tests/bin/Release/x.dll
+  dotnet/CoveredLot.Online.Tests/obj/x
   dotnet/CoveredLot.UnityChecks/bin/Release/x.dll
   dotnet/CoveredLot.UnityChecks/obj/x
   dotnet/CoveredLot.PlayDataCheck/bin/Release/x.dll
@@ -66,6 +68,7 @@ done
 must_be_tracked=(
   dotnet/CoveredLot.Core/CoveredLot.Core.csproj
   dotnet/CoveredLot.Core.Tests/CoveredLot.Core.Tests.csproj
+  dotnet/CoveredLot.Online.Tests/CoveredLot.Online.Tests.csproj
   dotnet/CoveredLot.UnityChecks/CoveredLot.UnityChecks.csproj
   dotnet/CoveredLot.PlayDataCheck/CoveredLot.PlayDataCheck.csproj
   dotnet/CoveredLotCloud/CoveredLotCloud.csproj

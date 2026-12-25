@@ -294,7 +294,7 @@ namespace CoveredLot.Core.Tests
         /// Returns how many calls the phone made until then, and what it all came to. The phone is signed out of the account it
         /// looked at beside its own, unless the game was stopped meanwhile: then it may be until it looks there again.
         /// </summary>
-        private static (int Calls, string End) PlayedThrough(Mishap mishap, int wrongCall, bool isNamedThere, bool isNamedHere)
+        internal static (int Calls, string End) PlayedThrough(Mishap mishap, int wrongCall, bool isNamedThere, bool isNamedHere)
         {
             var tests = new NavigatorConnectTests();
             (CampaignPhone _, CampaignPhone young, PhoneAccounts accounts) = tests.TwoAccounts(isNamedThere, isNamedHere);

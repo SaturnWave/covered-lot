@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Tests of the game's Online part (Assets/CoveredLot/Online) without Unity and without its services: the files Unity compiles,
+       over stand-ins for the few calls they make to Unity's engine, its web requests and its sign-in package (Unity/), and for the
+       services at the other end (Support/). The phones are those of CoveredLot.Core.Tests, whose support files and whose tests of
+       the link with Google Play Games are compiled in: here each single request of theirs goes out over the phone's line.
+       tools/check-dotnet.sh runs them in tr-TR and in sv-SE. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CoveredLot.Online.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CoveredLot.Core\CoveredLot.Core.csproj" />
+    <ProjectReference Include="..\CoveredLotCloud\CoveredLotCloud.csproj" />
+    <ProjectReference Include="..\CoveredLotCloud.Check\CoveredLotCloud.Check.csproj" />
+    <ProjectReference Include="..\CoveredLot.Words\CoveredLot.Words.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="PuzzleCore">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleCore.Jam">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.Jam.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleMeta">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleMeta.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleClient">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleClient.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleCore.Validation">
+      <HintPath>..\..\Assets\Generated\CloudCode~\PuzzleCore.Validation.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Assets\CoveredLot\Online\*.cs" Link="Online\%(Filename)%(Extension)" />
+    <!-- PhoneAccounts is this project's own, over the Online part, and UpdatedCampaign needs a tool these tests don't. -->
+    <Compile Include="..\CoveredLot.Core.Tests\Support\*.cs"
+             Exclude="..\CoveredLot.Core.Tests\Support\PhoneAccounts.cs;..\CoveredLot.Core.Tests\Support\UpdatedCampaign.cs"
+             Link="Phones\%(Filename)%(Extension)" />
+    <Compile Include="..\CoveredLot.Core.Tests\NavigatorConnectTests.cs" Link="Phones\NavigatorConnectTests.cs" />
+    <Compile Include="..\CoveredLot.Core.Tests\CultureGuardTests.cs" Link="Phones\CultureGuardTests.cs" />
+  </ItemGroup>
+</Project>
