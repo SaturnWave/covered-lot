@@ -15,9 +15,9 @@ namespace CoveredLot.Core.Navigation
 {
     /// <summary>
     /// The desks a game has beside its levels: the Daily Lot's, the league's, the duels', the shop's, the lives', Insight's, that
-    /// of the ads between levels, that of the player's account online, that of the copy of their progress, that of the kinds of
-    /// tags they know and that of the languages. A game made without one, as most tests make theirs, shows its player nothing of
-    /// it, and gives its owner Insight for nothing.
+    /// of the ads between levels, that of the player's account online, that of the copy of their progress, that which connects
+    /// Google Play Games, that of the kinds of tags they know and that of the languages. A game made without one, as most tests
+    /// make theirs, shows its player nothing of it, and gives its owner Insight for nothing.
     /// Immutable: each With gives the set with that desk too.
     /// </summary>
     public sealed class Desks
@@ -32,6 +32,7 @@ namespace CoveredLot.Core.Navigation
             Option<AdDesk> ads,
             Option<AccountDesk> account,
             Option<ProgressDesk> progress,
+            Option<ConnectDesk> connect,
             Option<TagDesk> tags,
             Option<LanguageDesk> languages)
         {
@@ -44,6 +45,7 @@ namespace CoveredLot.Core.Navigation
             Ads = ads;
             Account = account;
             Progress = progress;
+            Connect = connect;
             Tags = tags;
             Languages = languages;
         }
@@ -51,8 +53,8 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The set of a game with its levels alone.</summary>
         public static Desks None { get; } = new(
             Option.None<DailyDesk>(), Option.None<LeagueDesk>(), Option.None<DuelDesk>(), Option.None<ShopDesk>(), Option.None<LivesDesk>(),
-            Option.None<InsightDesk>(), Option.None<AdDesk>(), Option.None<AccountDesk>(), Option.None<ProgressDesk>(), Option.None<TagDesk>(),
-            Option.None<LanguageDesk>());
+            Option.None<InsightDesk>(), Option.None<AdDesk>(), Option.None<AccountDesk>(), Option.None<ProgressDesk>(), Option.None<ConnectDesk>(),
+            Option.None<TagDesk>(), Option.None<LanguageDesk>());
 
         public Option<DailyDesk> Daily { get; }
 
@@ -72,30 +74,46 @@ namespace CoveredLot.Core.Navigation
 
         public Option<ProgressDesk> Progress { get; }
 
+        public Option<ConnectDesk> Connect { get; }
+
         public Option<TagDesk> Tags { get; }
 
         public Option<LanguageDesk> Languages { get; }
 
-        public Desks With(DailyDesk daily) => new(Option.Some(daily), League, Duels, Shop, Lives, Insight, Ads, Account, Progress, Tags, Languages);
+        public Desks With(DailyDesk daily) =>
+            new(Option.Some(daily), League, Duels, Shop, Lives, Insight, Ads, Account, Progress, Connect, Tags, Languages);
 
-        public Desks With(LeagueDesk league) => new(Daily, Option.Some(league), Duels, Shop, Lives, Insight, Ads, Account, Progress, Tags, Languages);
+        public Desks With(LeagueDesk league) =>
+            new(Daily, Option.Some(league), Duels, Shop, Lives, Insight, Ads, Account, Progress, Connect, Tags, Languages);
 
-        public Desks With(DuelDesk duels) => new(Daily, League, Option.Some(duels), Shop, Lives, Insight, Ads, Account, Progress, Tags, Languages);
+        public Desks With(DuelDesk duels) =>
+            new(Daily, League, Option.Some(duels), Shop, Lives, Insight, Ads, Account, Progress, Connect, Tags, Languages);
 
-        public Desks With(ShopDesk shop) => new(Daily, League, Duels, Option.Some(shop), Lives, Insight, Ads, Account, Progress, Tags, Languages);
+        public Desks With(ShopDesk shop) =>
+            new(Daily, League, Duels, Option.Some(shop), Lives, Insight, Ads, Account, Progress, Connect, Tags, Languages);
 
-        public Desks With(LivesDesk lives) => new(Daily, League, Duels, Shop, Option.Some(lives), Insight, Ads, Account, Progress, Tags, Languages);
+        public Desks With(LivesDesk lives) =>
+            new(Daily, League, Duels, Shop, Option.Some(lives), Insight, Ads, Account, Progress, Connect, Tags, Languages);
 
-        public Desks With(InsightDesk insight) => new(Daily, League, Duels, Shop, Lives, Option.Some(insight), Ads, Account, Progress, Tags, Languages);
+        public Desks With(InsightDesk insight) =>
+            new(Daily, League, Duels, Shop, Lives, Option.Some(insight), Ads, Account, Progress, Connect, Tags, Languages);
 
-        public Desks With(AdDesk ads) => new(Daily, League, Duels, Shop, Lives, Insight, Option.Some(ads), Account, Progress, Tags, Languages);
+        public Desks With(AdDesk ads) =>
+            new(Daily, League, Duels, Shop, Lives, Insight, Option.Some(ads), Account, Progress, Connect, Tags, Languages);
 
-        public Desks With(AccountDesk account) => new(Daily, League, Duels, Shop, Lives, Insight, Ads, Option.Some(account), Progress, Tags, Languages);
+        public Desks With(AccountDesk account) =>
+            new(Daily, League, Duels, Shop, Lives, Insight, Ads, Option.Some(account), Progress, Connect, Tags, Languages);
 
-        public Desks With(ProgressDesk progress) => new(Daily, League, Duels, Shop, Lives, Insight, Ads, Account, Option.Some(progress), Tags, Languages);
+        public Desks With(ProgressDesk progress) =>
+            new(Daily, League, Duels, Shop, Lives, Insight, Ads, Account, Option.Some(progress), Connect, Tags, Languages);
 
-        public Desks With(TagDesk tags) => new(Daily, League, Duels, Shop, Lives, Insight, Ads, Account, Progress, Option.Some(tags), Languages);
+        public Desks With(ConnectDesk connect) =>
+            new(Daily, League, Duels, Shop, Lives, Insight, Ads, Account, Progress, Option.Some(connect), Tags, Languages);
 
-        public Desks With(LanguageDesk languages) => new(Daily, League, Duels, Shop, Lives, Insight, Ads, Account, Progress, Tags, Option.Some(languages));
+        public Desks With(TagDesk tags) =>
+            new(Daily, League, Duels, Shop, Lives, Insight, Ads, Account, Progress, Connect, Option.Some(tags), Languages);
+
+        public Desks With(LanguageDesk languages) =>
+            new(Daily, League, Duels, Shop, Lives, Insight, Ads, Account, Progress, Connect, Tags, Option.Some(languages));
     }
 }

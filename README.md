@@ -980,9 +980,10 @@ and the lines with them, are in the owner's development build alone so far.
 ### The progress on a player's phones
 
 A player who connects Google Play Games will have a copy of their progress kept online, which their
-phones share (Q114). The copy, how two are joined, the server's part and the phone's are here. The
-link itself is not: no page offers it yet, so no phone sends anything, and `ProgressDesk.Linked` is
-called by the tests alone.
+phones share (Q114). The copy, how two are joined, the server's part and the phone's are here, and
+so is the way to the link, whichever accounts the player has. Google's own part is not, and no page
+offers the link yet: no build has the desk that makes it (`Desks.With(ConnectDesk)`), so no phone
+sends anything.
 
 `ProgressCopy` (`Core/Progress/`) holds what lasts: the place in the campaign, each level's best
 stars and whether it was won without Insight, the first steps, the days of the Daily Lot, the skins
@@ -1002,6 +1003,19 @@ home alone. `covered-lot-link.json`, beside the save, holds the name the phone g
 its link has come; no backup takes it along, as another phone goes by a name of its own. The module
 keeps the copy as an item of the player's own that only the server writes, `test-progress`, and
 joins each one that comes with the same code (`ProgressCopies`).
+
+`ConnectDesk` (`Core/Accounts/`) links the player's account online with their Google Play Games when
+they ask for it (`Navigator.ConnectPlayGames`). A phone without an account is signed in to the one
+that is linked already, or to a new one. A phone that has another account than the linked one, which
+comes from an earlier phone, goes on with one of the two: the one that has a name, or the earlier
+one when neither has; with two names the player says which (`ConnectEnd.TwoNames`,
+`Navigator.GoOnAsBefore`). The other is deleted, once its copy of the progress has been brought into
+the one that stays. The desk makes these calls alone with the servers, like the deletion of the
+player's data, as they settle which account the phone goes on with: `CallGate` lets one after the
+other of them in, and no call of the game's other parts goes out meanwhile. A call that gets lost, or
+a game that is stopped, leaves nothing half done that the next press would not go on from;
+`NavigatorConnectTests` has each call go wrong once, on phones with the whole game each and accounts
+of their own (`Support/PhoneAccounts.cs`).
 
 ### Giving a level up
 

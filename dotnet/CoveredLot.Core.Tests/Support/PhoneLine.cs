@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using CoveredLot.Core.Accounts;
 using Newtonsoft.Json;
 using PuzzleCore;
 using PuzzleCore.Json;
@@ -31,11 +32,34 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>What the test does as a call goes out, told the function it calls. Nothing by default.</summary>
         public Action<string> CallGoesOut { get; set; } = _ => { };
 
+        /// <summary>The gate the calls go out by, as the phone's do; None when nobody shuts one.</summary>
+        public Option<CallGate> Gate { get; set; } = Option.None<CallGate>();
+
         /// <summary>The answer that has waited longest comes.</summary>
         public void LetOneAnswerCome() => _held.Dequeue()();
 
-        /// <summary>Calls the function, whose answer comes, or not, as the line stands now.</summary>
+        /// <summary>Calls the function, whose answer comes, or not, as the line stands now. While the gate is shut nothing is called.</summary>
         public void Ask<T>(string function, Func<T> call, Action<Option<T>> answered)
+        {
+            if (!Gate.TryGet(out CallGate? gate))
+            {
+                CallOut(function, call, answered);
+            }
+            else if (gate.LetsOut())
+            {
+                CallOut(function, call, answer =>
+                {
+                    answered(answer);
+                    gate.CameBack();
+                });
+            }
+            else
+            {
+                answered(Option.None<T>());
+            }
+        }
+
+        private void CallOut<T>(string function, Func<T> call, Action<Option<T>> answered)
         {
             Calls.Add(function);
             CallGoesOut(function);

@@ -66,7 +66,12 @@ namespace CoveredLot.Core.Accounts
             }
 
             IsDeleting = true;
-            _gate.Shut(() => _server.DeleteData(isGone => DataAnswered(isGone, answered)));
+            _gate.Alone(isOver => DeleteAll(isAllGone =>
+            {
+                IsDeleting = false;
+                isOver();
+                answered(isAllGone);
+            }));
         }
 
         /// <summary>
@@ -90,7 +95,7 @@ namespace CoveredLot.Core.Accounts
             }
 
             Option<PlayerCode> gone = Code;
-            _gate.Shut(() =>
+            _gate.Alone(isOver =>
             {
                 if (gone.HasValue && Code == gone && CanBeginAnew())
                 {
@@ -98,15 +103,15 @@ namespace CoveredLot.Core.Accounts
                     Keep(Option.None<PlayerCode>());
                 }
 
-                _gate.Open();
+                isOver();
             });
         }
 
-        private void DataAnswered(bool isGone, Action<bool> answered)
+        private void DeleteAll(Action<bool> answered) => _server.DeleteData(dataIsGone =>
         {
-            if (!isGone)
+            if (!dataIsGone)
             {
-                IsOver(false, answered);
+                answered(false);
                 return;
             }
 
@@ -118,16 +123,9 @@ namespace CoveredLot.Core.Accounts
                     Keep(Option.None<PlayerCode>());
                 }
 
-                IsOver(accountIsGone, answered);
+                answered(accountIsGone);
             });
-        }
-
-        private void IsOver(bool isAllGone, Action<bool> answered)
-        {
-            IsDeleting = false;
-            _gate.Open();
-            answered(isAllGone);
-        }
+        });
 
         private void Keep(Option<PlayerCode> code)
         {

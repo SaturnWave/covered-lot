@@ -29,14 +29,33 @@ namespace CoveredLot.Core.Tests.Support
 
         private readonly Func<UtcInstant> _now;
         private readonly Queue<PhoneId> _names;
+        private readonly MemoryAccountBooks _accountBooks = new();
 
+        /// <summary>The phone's accounts online; None for a phone whose link the test makes itself (<see cref="Link"/>).</summary>
+        private readonly Option<PhoneAccounts> _accounts;
+
+        /// <summary>A phone of the one player that the server knows.</summary>
         /// <param name="cloud">What the server keeps, which the player's phones share.</param>
         /// <param name="now">The phone's clock.</param>
         /// <param name="names">The names the phone draws, one after another, a digit for each (<see cref="SampleCopies.Phone"/>).</param>
         /// <param name="files">What the phone has kept before its first start.</param>
         public CampaignPhone(MemoryProgressCloud cloud, Func<UtcInstant> now, string names, params (string File, string Text)[] files)
+            : this(new ModuleProgressServer(cloud), Option.None<PhoneAccounts>(), now, names, files)
         {
-            Server = new ModuleProgressServer(cloud);
+        }
+
+        /// <summary>A phone with accounts of its own, whose player can connect Google Play Games.</summary>
+        public CampaignPhone(
+            MemoryProgressCloud cloud, PhoneAccounts accounts, Func<UtcInstant> now, string names, params (string File, string Text)[] files)
+            : this(new ModuleProgressServer(cloud, accounts.ForACall), Option.Some(accounts), now, names, files)
+        {
+        }
+
+        private CampaignPhone(
+            ModuleProgressServer server, Option<PhoneAccounts> accounts, Func<UtcInstant> now, string names, (string File, string Text)[] files)
+        {
+            Server = server;
+            _accounts = accounts;
             _now = now;
             _names = new Queue<PhoneId>(names.Select(IdOf));
             foreach ((string file, string text) in files)
@@ -119,6 +138,7 @@ namespace CoveredLot.Core.Tests.Support
             var insight = new InsightDesk(Folder.Insight);
             var tags = new TagDesk(Folder.Tags);
             var progress = new ProgressDesk(Folder.Link, Server, new ProgressHere(saves, daily, shop, insight, tags), _now, _names.Dequeue);
+            Desks desks = WithTheAccount(Desks.None.With(daily).With(shop).With(insight).With(tags).With(progress));
             var game = new Navigator(
                 saves,
                 pack => LevelCatalogue.Load(texts, pack),
@@ -127,13 +147,26 @@ namespace CoveredLot.Core.Tests.Support
                 new RecordingAttemptLog(),
                 new RecordingOfferBook(),
                 new LaterAnalyst(),
-                Desks.None.With(daily).With(shop).With(insight).With(tags).With(progress)
-                    .With(new AccountDesk(new MemoryAccountBooks(), new ScriptedAccountServer(new List<string>()), new CallGate())))
+                desks)
             {
                 ScreenUpdated = () => Changes++,
             };
 
             return (game, progress);
+        }
+
+        private Desks WithTheAccount(Desks desks)
+        {
+            var gate = new CallGate();
+            if (!_accounts.TryGet(out PhoneAccounts? accounts))
+            {
+                return desks.With(new AccountDesk(_accountBooks, new ScriptedAccountServer(new List<string>()), gate));
+            }
+
+            var account = new AccountDesk(_accountBooks, accounts, gate);
+            accounts.Game = (gate, account);
+            Server.Line.Gate = Option.Some(gate);
+            return desks.With(account).With(new ConnectDesk(accounts, accounts, account, gate));
         }
     }
 }

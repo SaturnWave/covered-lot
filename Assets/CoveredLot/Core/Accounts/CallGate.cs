@@ -1,23 +1,26 @@
 using System;
-using PuzzleCore;
+using System.Collections.Generic;
 
 namespace CoveredLot.Core.Accounts
 {
     /// <summary>
-    /// The gate by which every call to the game's servers goes out, so that the player's data is deleted there while no other
-    /// call is on its way (<see cref="AccountDesk.Delete"/>): one that came after it would write of the player again. While
-    /// the gate is shut no call goes out, and whoever made it hears what they hear without a connection. The gate also tells
-    /// a call that the game makes by itself from one that a step of the player's asked for (<see cref="IsUnasked"/>).
+    /// The gate by which every call to the game's servers goes out, so that whoever has to be alone with them can be
+    /// (<see cref="Alone"/>): the deletion of the player's data, as a call that came after it would write of the player again
+    /// (<see cref="AccountDesk.Delete"/>), and the link of their account, as it settles which account the phone goes on with
+    /// (<see cref="ConnectDesk"/>). While the gate is shut no call goes out, and whoever made it hears what they hear without a
+    /// connection. The gate also tells a call that the game makes by itself from one that a step of the player's asked for
+    /// (<see cref="IsUnasked"/>).
     /// </summary>
     public sealed class CallGate
     {
+        /// <summary>Those who wait to be alone with the servers, in the order they came. As long as there are any, the gate is shut.</summary>
+        private readonly Queue<Action<Action>> _waiting = new();
+
         /// <summary>The calls that went out and have not come back.</summary>
         private int _outside;
 
-        private bool _isShut;
-
-        /// <summary>What waits, the gate shut, for the last call to come back; None when nothing does.</summary>
-        private Option<Action> _onceAllAreBack = Option.None<Action>();
+        /// <summary>Whether somebody is alone with the servers now.</summary>
+        private bool _isTaken;
 
         /// <summary>
         /// Whether the calls that go out now are the game's own, which no step of the player's asked for. Such a call makes no
@@ -28,7 +31,7 @@ namespace CoveredLot.Core.Accounts
         /// <summary>Whether a call may go out. One that may is out from now on, and has to say when it is back (<see cref="CameBack"/>).</summary>
         public bool LetsOut()
         {
-            if (_isShut)
+            if (_isTaken || _waiting.Count > 0)
             {
                 return false;
             }
@@ -41,28 +44,19 @@ namespace CoveredLot.Core.Accounts
         public void CameBack()
         {
             _outside--;
-            if (_outside == 0 && _onceAllAreBack.TryGet(out Action? next))
-            {
-                _onceAllAreBack = Option.None<Action>();
-                next();
-            }
+            LetTheNextIn();
         }
 
-        /// <summary>Shuts the gate, and does this once every call that is out has come back: at once when none is.</summary>
-        internal void Shut(Action onceAllAreBack)
+        /// <summary>
+        /// Shuts the gate, and does this once every call that is out has come back and those who asked for it before are done: at
+        /// once when there is nothing to wait for.
+        /// </summary>
+        /// <param name="work">What to do. It is given what to call once it is over, whatever became of it: the gate opens then, or lets the next in.</param>
+        internal void Alone(Action<Action> work)
         {
-            _isShut = true;
-            if (_outside == 0)
-            {
-                onceAllAreBack();
-            }
-            else
-            {
-                _onceAllAreBack = Option.Some(onceAllAreBack);
-            }
+            _waiting.Enqueue(work);
+            LetTheNextIn();
         }
-
-        internal void Open() => _isShut = false;
 
         /// <summary>
         /// Makes these calls as the game's own (<see cref="IsUnasked"/>). The answer to such a call is heard by it too, so that a
@@ -80,6 +74,21 @@ namespace CoveredLot.Core.Accounts
             {
                 IsUnasked = isWithinAnother;
             }
+        }
+
+        private void LetTheNextIn()
+        {
+            if (_isTaken || _outside > 0 || _waiting.Count == 0)
+            {
+                return;
+            }
+
+            _isTaken = true;
+            _waiting.Dequeue()(() =>
+            {
+                _isTaken = false;
+                LetTheNextIn();
+            });
         }
     }
 }

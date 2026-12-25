@@ -199,6 +199,23 @@ namespace CoveredLot.Core.Tests
             Assert.True(_gate.LetsOut());
         }
 
+        /// <summary>Each of two calls has found the account gone before the other is back.</summary>
+        [Fact]
+        public void Two_calls_that_find_it_gone_at_once_leave_the_gate_open()
+        {
+            AccountDesk desk = SignedInDesk();
+            _ = _gate.LetsOut();
+            _ = _gate.LetsOut();
+
+            desk.FoundNone();
+            desk.FoundNone();
+            _gate.CameBack();
+            _gate.CameBack();
+
+            Assert.Equal(new[] { BeginsAnew }, _told);
+            Assert.True(_gate.LetsOut());
+        }
+
         [Fact]
         public void An_account_that_the_player_s_own_step_made_meanwhile_stays_with_what_it_brought()
         {

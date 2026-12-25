@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using CoveredLot.Core.Accounts;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Data;
@@ -16,6 +17,7 @@ using CoveredLot.Core.Lives;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Progress;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Shop;
@@ -44,10 +46,10 @@ namespace CoveredLot.Core.Tests
     /// ShopNotice, Swatch, SlotKind, Language, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
     /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, NewTagSample, TagKind, ParPathFailure,
     /// SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm, FailCardForm,
-    /// ScreenLayout, StatisticsAnswer and AttemptRecords too; the engine's result hierarchies by every type of its assembly
-    /// that derives from them, a generic one through its generic definition; Core's own hierarchies also by their private
-    /// constructors, which keep any other assembly from adding a case, and by the cases' constructors, none of them public,
-    /// since only Core makes them.
+    /// ScreenLayout, StatisticsAnswer, AttemptRecords, LinkState, LinkAnswer and PlayGamesLink too; the engine's result
+    /// hierarchies by every type of its assembly that derives from them, a generic one through its generic definition; Core's
+    /// own hierarchies also by their private constructors, which keep any other assembly from adding a case, and by the cases'
+    /// constructors, none of them public, since only Core makes them.
     /// </summary>
     public sealed class ClosedSetPinTests
     {
@@ -563,6 +565,30 @@ namespace CoveredLot.Core.Tests
         public void PurchaseState_has_exactly_the_values_ToBePaid_Paid_and_Settled()
         {
             AssertValues<PurchaseState>("ToBePaid", "Paid", "Settled");
+        }
+
+        [Fact]
+        public void LinkState_has_exactly_the_values_NotLinked_NotMet_and_Met()
+        {
+            AssertValues<LinkState>("NotLinked", "NotMet", "Met");
+        }
+
+        [Fact]
+        public void LinkAnswer_has_exactly_the_values_Linked_LinkedAlready_and_NoAnswer()
+        {
+            AssertValues<LinkAnswer>("Linked", "LinkedAlready", "NoAnswer");
+        }
+
+        [Fact]
+        public void PlayGamesLink_has_exactly_the_values_NotConnected_OnItsWay_and_Connected()
+        {
+            AssertValues<PlayGamesLink>("NotConnected", "OnItsWay", "Connected");
+        }
+
+        [Fact]
+        public void ConnectEnd_is_closed_with_exactly_the_cases_Connected_NoAnswer_NotSignedIn_and_TwoNames()
+        {
+            AssertCoreCases(typeof(ConnectEnd), "Connected", "NoAnswer", "NotSignedIn", "TwoNames");
         }
 
         [Fact]

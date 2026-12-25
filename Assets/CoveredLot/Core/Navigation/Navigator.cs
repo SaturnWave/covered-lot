@@ -232,6 +232,12 @@ namespace CoveredLot.Core.Navigation
                 Follow(progressDesk);
             }
 
+            _connect = desks.Connect;
+            if (_connect.TryGet(out ConnectDesk? connectDesk))
+            {
+                Follow(connectDesk);
+            }
+
             _install = Option.Some(new Install(saves, catalogueOf, owner));
             if (saves.Read().TryGet(out TestSave? kept))
             {
@@ -264,6 +270,7 @@ namespace CoveredLot.Core.Navigation
             _languages = Option.None<LanguageDesk>();
             _account = Option.None<AccountDesk>();
             _progress = Option.None<ProgressDesk>();
+            _connect = Option.None<ConnectDesk>();
             _install = Option.None<Install>();
             Screen = Opened(catalogue);
         }

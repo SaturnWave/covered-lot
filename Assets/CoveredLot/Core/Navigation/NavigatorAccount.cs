@@ -28,11 +28,12 @@ namespace CoveredLot.Core.Navigation
         /// <summary>
         /// Deletes all that the servers hold of the player, and says whether it is gone. A deletion that had no answer on the way
         /// may have deleted a part, and goes on from there when the player asks again; it is never asked for without them. While
-        /// one is on its way, or for a navigator with no account, it changes nothing.
+        /// one is on its way, while their Google Play Games is being connected, or for a navigator with no account, it changes
+        /// nothing.
         /// </summary>
         public void DeleteOnlineData(Action<bool> answered)
         {
-            if (_account.TryGet(out AccountDesk? desk))
+            if (_account.TryGet(out AccountDesk? desk) && !IsConnecting)
             {
                 desk.Delete(answered);
             }
