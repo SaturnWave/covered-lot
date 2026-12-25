@@ -7,11 +7,12 @@
 # the line to keep of the request, its date and its code (Q116). Players' ids are shown cut short, and nothing is
 # written on this computer but the program it builds.
 #
-# With --delete it writes the player's request into the Private custom item test-deletions, and then deletes the account,
-# so that the phone, when its player next opens an online page, starts with a new one. The data goes later: a token the
-# phone was given before still reaches the module for up to an hour, so the request falls due after WAIT_SECONDS, and the
-# module's function DeletePlayers, which its schedule calls at 35 minutes past each hour, then deletes the data and closes
-# the request. When the script stops between the two, run it again: it finds the account again and goes on.
+# With --delete it writes the player's request into two Private custom items, test-deletions and live-deletions, one for
+# each of the game's modules (docs/live-server.md), and then deletes the account, so that the phone, when its player next
+# opens an online page, starts with a new one. The data goes later: a token the phone was given before still reaches the
+# modules for up to an hour, so the requests fall due after WAIT_SECONDS, and each module's function DeletePlayers, which
+# the schedule calls at 35 minutes past each hour, then deletes what that module keeps of the player and closes its
+# request. When the script stops on the way, run it again: it finds the account again and goes on.
 #
 # The UGS tool must already be signed in; this script never reads its login. Set UGS to the tool's path when it is not on
 # PATH.
@@ -25,8 +26,9 @@ set -euo pipefail
 readonly SCRIPT_NAME=cloud-delete-player
 readonly WORK=artifacts/local/cloud
 readonly TOOL=dotnet/CoveredLotCloud.Players/bin/Release/net10.0/CoveredLotCloud.Players.dll
-# The Private custom item of the open requests (DeletionRequest.Item of dotnet/CoveredLotCloud).
-readonly REQUESTS_ITEM=test-deletions
+# The Private custom items of the open requests, one for each module (DeletionRequest.Item of dotnet/CoveredLotCloud and
+# its OtherItem).
+readonly REQUESTS_ITEMS=(test-deletions live-deletions)
 # Twice the hour that a token of Unity's sign-in lives.
 readonly WAIT_SECONDS=7200
 # How many accounts one call of the UGS tool lists, and after how many of them the script says how far it is.
@@ -105,11 +107,23 @@ account_with_the_code() {
   done
 }
 
-# open_request: prints the id of the player with the code whose request is open, and nothing when none is.
+# open_request: prints the id of the player with the code whose request is open with any module, and nothing when none is.
 open_request() {
+  local item id
+  for item in "${REQUESTS_ITEMS[@]}"; do
+    id="$(open_request_in "$item")" || exit 1
+    if [ -n "$id" ]; then
+      printf '%s' "$id"
+      return
+    fi
+  done
+}
+
+# open_request_in <item>: the same for the requests in the item.
+open_request_in() {
   local page id next="" before=""
   while :; do
-    page="$(listed "the open requests" "$ugs" cloud-save data custom get --custom-id "$REQUESTS_ITEM" --visibility private \
+    page="$(listed "the open requests" "$ugs" cloud-save data custom get --custom-id "$1" --visibility private \
       -e "$ENVIRONMENT" ${next:+--after "$next"})" || exit 1
     id="$(player_in "$(texts_of key "$page")")" || exit 1
     before="$next"
@@ -126,12 +140,15 @@ open_request() {
   done
 }
 
-# request_deletion <id>: writes the player's request, which falls due after WAIT_SECONDS, over an earlier one of theirs.
+# request_deletion <id>: writes the player's request, which falls due after WAIT_SECONDS, for each module, over an earlier
+# one of theirs.
 request_deletion() {
-  local due
+  local due item
   due="$(($(date +%s) + WAIT_SECONDS))"
-  quietly "$1" "$ugs" cloud-save data custom set --custom-id "$REQUESTS_ITEM" --key "$1" --value "{\"v\":1,\"due\":$due}" \
-    --visibility private -p "$project_id" -e "$ENVIRONMENT"
+  for item in "${REQUESTS_ITEMS[@]}"; do
+    quietly "$1" "$ugs" cloud-save data custom set --custom-id "$item" --key "$1" --value "{\"v\":1,\"due\":$due}" \
+      --visibility private -p "$project_id" -e "$ENVIRONMENT" || return 1
+  done
 }
 
 id="$(account_with_the_code)" || exit 1
@@ -140,7 +157,7 @@ if [ -n "$id" ] && [ "${2:-}" != --delete ]; then
   exit 0
 fi
 if [ -n "$id" ]; then
-  request_deletion "$id" || refuse "the request was not written, and nothing is deleted yet; run it again"
+  request_deletion "$id" || refuse "the requests were not all written, and the account is not deleted; run it again"
   delete_account "$id" || refuse "the account is not deleted yet; run it again"
   echo "$SCRIPT_NAME: the account $(mask "$id") with the code $code is deleted, and its data goes within about three hours; then run it again without --delete"
   exit 0

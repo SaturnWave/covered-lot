@@ -1,4 +1,5 @@
 using System;
+using CoveredLot.Core.Online;
 using UnityEngine;
 
 namespace CoveredLot.Client
@@ -11,6 +12,15 @@ namespace CoveredLot.Client
 
         /// <summary>The kind of the build that runs.</summary>
         public static BuildKind Now() => Of(Debug.isDebugBuild, Application.identifier);
+
+        /// <summary>The module on Unity Cloud that a build of the kind calls: the players' is for the store's version alone (docs/live-server.md).</summary>
+        internal static GameModule ModuleOf(BuildKind build) => build switch
+        {
+            BuildKind.Release => GameModule.Players,
+            BuildKind.Trial => GameModule.Tests,
+            BuildKind.Development => GameModule.Tests,
+            _ => throw new ArgumentOutOfRangeException(nameof(build), build, "Not a kind of build."),
+        };
 
         /// <summary>The kind of a build of this package. One that is neither the owner's nor the trial's is a release, which has the least open.</summary>
         internal static BuildKind Of(bool isDebugBuild, string package)

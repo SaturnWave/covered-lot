@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using CoveredLot.Core.Accounts;
+using CoveredLot.Core.Online;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
 using SharedClient;
@@ -27,16 +28,34 @@ namespace CoveredLot.Online.Tests
         private readonly MemoryPlayers _players = new();
         private readonly MemoryProgressCloud _cloud = new();
 
-        public static TheoryData<string> Calls => new()
+        private static readonly string[] EveryCall =
         {
             TheDaysLot, TheLeague, TheDuels, TheProgress, TheDeletion, TheLookHere, TheLookThere, TheCopyBrought,
         };
 
-        [Theory]
-        [MemberData(nameof(Calls))]
-        public void Whichever_call_finds_the_module_gone_the_phone_hears_that_the_game_is_too_old(string call)
+        public static TheoryData<string> Calls => new(EveryCall);
+
+        /// <summary>Each call of the trial's and of the store's version, whose modules are not the same (docs/live-server.md).</summary>
+        public static TheoryData<string, GameModule> CallsToEachModule
         {
-            (bool isTooOld, bool isDone) = Asked(call, 404, "{\"status\":404,\"title\":\"Not Found\",\"code\":9020}");
+            get
+            {
+                var calls = new TheoryData<string, GameModule>();
+                foreach (string call in EveryCall)
+                {
+                    calls.Add(call, GameModule.Tests);
+                    calls.Add(call, GameModule.Players);
+                }
+
+                return calls;
+            }
+        }
+
+        [Theory]
+        [MemberData(nameof(CallsToEachModule))]
+        public void Whichever_call_finds_its_module_gone_the_phone_hears_that_the_game_is_too_old(string call, GameModule module)
+        {
+            (bool isTooOld, bool isDone) = Asked(call, module, 404, "{\"status\":404,\"title\":\"Not Found\",\"code\":9020}");
 
             Assert.Equal((true, false), (isTooOld, isDone));
         }
@@ -45,7 +64,7 @@ namespace CoveredLot.Online.Tests
         [MemberData(nameof(Calls))]
         public void A_call_that_is_refused_for_another_reason_tells_nothing_of_it(string call)
         {
-            (bool isTooOld, bool isDone) = Asked(call, 403, "{\"status\":403,\"title\":\"Forbidden\",\"code\":56}");
+            (bool isTooOld, bool isDone) = Asked(call, GameModule.Tests, 403, "{\"status\":403,\"title\":\"Forbidden\",\"code\":56}");
 
             Assert.Equal((false, false), (isTooOld, isDone));
         }
@@ -54,10 +73,10 @@ namespace CoveredLot.Online.Tests
         /// A phone with an account of its own, whose player has another from an earlier phone, makes the call, and the module's
         /// address answers it so: whether the game takes itself for too old then, and whether the call was done.
         /// </summary>
-        private (bool IsTooOld, bool IsDone) Asked(string call, long status, string body)
+        private (bool IsTooOld, bool IsDone) Asked(string call, GameModule module, long status, string body)
         {
             _players.Link("google-1", _players.Make());
-            var accounts = new PhoneAccounts(_players, _cloud, "google-1");
+            var accounts = new PhoneAccounts(_players, _cloud, "google-1", module);
             var phone = new CampaignPhone(_cloud, accounts, () => new UtcInstant(1_798_027_200), "1", CampaignPhone.SaveOf("323", 700));
             _ = accounts.PlayOnline();
             accounts.ModuleRefuses(status, body);

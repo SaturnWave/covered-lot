@@ -20,8 +20,8 @@ namespace CoveredLotCloud
     /// </summary>
     public sealed class LeagueRecord
     {
-        /// <summary>The Protected Cloud Save key. "test-" because only test players and bots play before the release (U30).</summary>
-        public const string Key = "test-league";
+        /// <summary>The Protected Cloud Save key.</summary>
+        public const string Key = StoredNames.Start + "league";
 
         private const string GroupsField = "groups";
         private const string ResultsField = "results";

@@ -7,7 +7,10 @@ using Unity.Services.CloudSave.Model;
 
 namespace CoveredLotCloud
 {
-    /// <summary>What Cloud Save's 404 to a call on a custom item means to the module's stores: there is nothing there. Every other refusal still throws.</summary>
+    /// <summary>
+    /// What Cloud Save's 404 to a call on a custom item, or to the delete of a player's item, means to the module: there is
+    /// nothing there. Every other refusal still throws.
+    /// </summary>
     internal static class CustomItems
     {
         /// <summary>Runs the read of a page of an item's keys; an item no call has written yet holds none, whether Cloud Save answers 404 or an empty page.</summary>

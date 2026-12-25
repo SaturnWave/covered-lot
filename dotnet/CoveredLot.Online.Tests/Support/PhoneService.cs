@@ -157,7 +157,7 @@ namespace CoveredLot.Core.Tests.Support
         private string NameOf(UnityWebRequest request)
         {
             bool isOwn = UnityServers.AccountIn(request) == Session;
-            return UnityServers.FunctionIn(request).Or(request.method) switch
+            return _servers.FunctionIn(request).Or(request.method) switch
             {
                 ModuleCall.GetProgressFunction => isOwn ? PhoneAccounts.LookHereCall : PhoneAccounts.LookThereCall,
                 ModuleCall.KeepProgressFunction when isOwn => PhoneAccounts.BringHereCall,

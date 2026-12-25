@@ -23,7 +23,7 @@ namespace CoveredLotCloud
     public sealed class ProgressStore
     {
         /// <summary>The test board's id (cloud/test-bracket.lb).</summary>
-        public const string TestBoard = "test-bracket";
+        public const string TestBoard = StoredNames.Start + "bracket";
 
         /// <summary>How many times a win is written when another call of the same player keeps changing the item between read and write.</summary>
         private const int WriteAttempts = 3;

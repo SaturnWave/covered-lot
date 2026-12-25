@@ -46,7 +46,7 @@ namespace CoveredLot.Core.Tests
     /// ShopNotice, Swatch, SlotKind, Language, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
     /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, NewTagSample, TagKind, ParPathFailure,
     /// SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm, FailCardForm,
-    /// ScreenLayout, StatisticsAnswer, AttemptRecords, LinkState, LinkAnswer and PlayGamesLink too; the engine's result
+    /// ScreenLayout, StatisticsAnswer, AttemptRecords, LinkState, LinkAnswer, PlayGamesLink and GameModule too; the engine's result
     /// hierarchies by every type of its assembly that derives from them, a generic one through its generic definition; Core's
     /// own hierarchies also by their private constructors, which keep any other assembly from adding a case, and by the cases'
     /// constructors, none of them public, since only Core makes them.
@@ -750,6 +750,12 @@ namespace CoveredLot.Core.Tests
         public void LeagueBand_has_exactly_its_six_bands_in_the_order_of_their_places()
         {
             AssertValues<LeagueBand>("First", "Second", "Third", "FourthToTenth", "EleventhToTwentieth", "TwentyFirstOn");
+        }
+
+        [Fact]
+        public void GameModule_has_exactly_the_tests_module_and_the_players()
+        {
+            AssertValues<GameModule>("Tests", "Players");
         }
 
         [Fact]

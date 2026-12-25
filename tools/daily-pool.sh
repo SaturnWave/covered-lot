@@ -20,8 +20,12 @@
 # from the slots made on, reads them back, and only then raises the slots made, so that no duel gets a slot before its
 # board is there. Run one fill of the duels' pool at a time: two would write the same new slots.
 #
-# Usage: tools/daily-pool.sh <engine-dir> <pool-dir> <days> [--dry-run]
-#        tools/daily-pool.sh --duels <engine-dir> <pool-dir> <boards> [--dry-run]
+# With --live before all else it fills a pool of the players' module instead, whose items have "live-" in the place of
+# "test-" (docs/live-server.md): dotnet/CoveredLotLive.Pool is the same tool, built with that module's names. Give it a
+# <pool-dir> of its own. Players see these boards, so fill them only with the settings that are decided for them.
+#
+# Usage: tools/daily-pool.sh [--live] <engine-dir> <pool-dir> <days> [--dry-run]
+#        tools/daily-pool.sh [--live] --duels <engine-dir> <pool-dir> <boards> [--dry-run]
 # Exit codes: 0 the pool holds a board for every day asked for, or the boards asked for are left (with --dry-run: a
 # checked board was made for each one it lacks); 1 a step failed, or the pool still lacks some; 2 bad arguments, or a
 # pool folder inside a repository.
@@ -30,13 +34,12 @@ set -euo pipefail
 
 readonly ENVIRONMENT=production
 readonly PLAN=dotnet/CoveredLotCloud.Pool/daily-jam.plan.json
-readonly TOOL=dotnet/CoveredLotCloud.Pool/bin/Release/net10.0/CoveredLotCloud.Pool.dll
 readonly WORK=artifacts/local/daily-pool
 ugs="${UGS:-ugs}"
 
 usage() {
-  echo "usage: tools/daily-pool.sh <engine-dir> <pool-dir> <days> [--dry-run]" >&2
-  echo "       tools/daily-pool.sh --duels <engine-dir> <pool-dir> <boards> [--dry-run]" >&2
+  echo "usage: tools/daily-pool.sh [--live] <engine-dir> <pool-dir> <days> [--dry-run]" >&2
+  echo "       tools/daily-pool.sh [--live] --duels <engine-dir> <pool-dir> <boards> [--dry-run]" >&2
   exit 2
 }
 refuse() {
@@ -44,6 +47,11 @@ refuse() {
   exit 1
 }
 
+tool_project=CoveredLotCloud.Pool
+if [ "$#" -ge 1 ] && [ "$1" = --live ]; then
+  tool_project=CoveredLotLive.Pool
+  shift
+fi
 count_option=--days
 if [ "$#" -ge 1 ] && [ "$1" = --duels ]; then
   count_option=--duel-boards
@@ -80,11 +88,11 @@ source tools/engine-cli.sh
 build_engine_cli "$engine"
 
 mkdir -p "$WORK"
-if ! (cd dotnet && dotnet build CoveredLotCloud.Pool -c Release -nologo) > "$WORK/build.log" 2>&1; then
+if ! (cd dotnet && dotnet build "$tool_project" -c Release -nologo) > "$WORK/build.log" 2>&1; then
   tail -n 40 "$WORK/build.log" >&2
-  refuse "dotnet/CoveredLotCloud.Pool did not build"
+  refuse "dotnet/$tool_project did not build"
 fi
 
-dotnet "$TOOL" --engine-cli "$(native_path "$(pwd)/$engine_cli")" --plan "$(native_path "$(pwd)/$PLAN")" \
+dotnet "dotnet/$tool_project/bin/Release/net10.0/$tool_project.dll" --engine-cli "$(native_path "$(pwd)/$engine_cli")" --plan "$(native_path "$(pwd)/$PLAN")" \
   --pool-dir "$(native_path "$pool_dir")" "$count_option" "$count" --ugs "$ugs" --project-id "$project_id" \
   --environment "$ENVIRONMENT" "${dry_run[@]+"${dry_run[@]}"}"

@@ -88,25 +88,22 @@ namespace CoveredLotCloud.Check
             await _expect.BlockAsync(second, Id(DuelRecords.NoDuelHex), DuelBlockKind.Unknown, "the opponent of a duel it did not play");
             await _lines.AfterTheBlockAsync(first, second, duel);
             await new GameDataProbes(_ugs, _report).RunAsync(first, GameDataProbes.OfOwnDuelRecord(first.Id));
-            await ScheduledFunctions.ExpectDeniedAsync(_ugs, first, DuelCleanup.FunctionName, _report);
+            await ScheduledFunctions.ExpectDeniedAsync(_ugs, first, GameModule.Tests, DuelCleanup.FunctionName, _report);
         }
 
         /// <summary>GetDuels as a player with no duel yet: the starting rating, shown as provisional, and nothing else.</summary>
         private async Task ExpectNoDuelAsync(TestPlayer player)
         {
             Reply reply = await _calls.GetDuelsAsync(player);
-            bool held = DuelCalls.DuelsIn(reply).TryGet(out DuelsAnswer? answer)
-                && answer.Rating == DuelCalls.StartShown && answer.IsProvisional && !answer.Open.HasValue && answer.Waiting.Count == 0 && answer.Results.Count == 0;
-            _report.Expect(held, "GetDuels answers " + player + " the starting rating " + DuelCalls.StartShown + "?, with no attempt and no result", reply);
+            _report.Expect(
+                DuelCalls.ShowsNoDuel(reply), "GetDuels answers " + player + " the starting rating " + DuelCalls.StartShown + "?, with no attempt and no result", reply);
         }
 
         /// <summary>GetRatingBoard as a player whose rating has not settled: the rating, shown as provisional, and no row of the player's own.</summary>
         private async Task ExpectUnsettledAsync(TestPlayer player, int rating)
         {
             Reply reply = await _calls.GetRatingBoardAsync(player);
-            bool held = DuelCalls.RatingBoardIn(reply).TryGet(out RatingBoardAnswer? board)
-                && board.Standing is RatingBoardStanding.Unsettled && board.Rating == rating && board.IsProvisional;
-            _report.Expect(held, "GetRatingBoard answers " + player + " the board's top, not on the board itself, its rating "
+            _report.Expect(DuelCalls.ShowsUnsettled(reply, rating), "GetRatingBoard answers " + player + " the board's top, not on the board itself, its rating "
                 + rating.ToString(CultureInfo.InvariantCulture) + "? not settled", reply);
         }
 

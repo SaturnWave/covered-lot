@@ -15,11 +15,8 @@ namespace CoveredLotCloud
     /// </summary>
     public sealed class FiguresParts
     {
-        /// <summary>
-        /// The start of the parts' custom ids, which the month's key ends. "test-" because only test players and bots play
-        /// before the release (U30).
-        /// </summary>
-        public const string CustomIdStart = "test-daily-figures-";
+        /// <summary>The start of the parts' custom ids, which the month's key ends.</summary>
+        public const string CustomIdStart = StoredNames.Start + "daily-figures-";
 
         private const char PartMark = '_';
 

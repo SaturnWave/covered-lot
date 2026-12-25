@@ -1,5 +1,6 @@
 using System;
 using CoveredLot.Core.Accounts;
+using CoveredLot.Core.Online;
 using CoveredLot.Core.Progress;
 using CoveredLot.Online;
 using PuzzleCore;
@@ -28,6 +29,7 @@ namespace CoveredLot.Core.Tests.Support
         public const string DeleteAccountCall = "delete the account here";
 
         private readonly MemoryPlayers _players;
+        private readonly GameModule _module;
         private readonly UnityServers _servers;
         private (CallGate Gate, AccountDesk Desk) _game;
         private InstallationPlayer? _installation;
@@ -37,10 +39,12 @@ namespace CoveredLot.Core.Tests.Support
         /// <param name="players">The accounts there are.</param>
         /// <param name="cloud">What the servers keep of each.</param>
         /// <param name="google">The player of Google Play Games on this phone.</param>
-        public PhoneAccounts(MemoryPlayers players, MemoryProgressCloud cloud, string google)
+        /// <param name="module">The module that this phone's build of the game calls, the only one its servers have.</param>
+        public PhoneAccounts(MemoryPlayers players, MemoryProgressCloud cloud, string google, GameModule module = GameModule.Tests)
         {
             _players = players;
-            _servers = new UnityServers(players, cloud);
+            _module = module;
+            _servers = new UnityServers(players, cloud, module);
             Unity = new PhoneService(_servers, Line);
             Google = google;
         }
@@ -77,7 +81,7 @@ namespace CoveredLot.Core.Tests.Support
                 _game = value;
                 Unity.GameStarts();
                 IsTooOld = false;
-                _installation = new InstallationPlayer(Unity.Run, value.Gate, _ => { })
+                _installation = new InstallationPlayer(Unity.Run, _module, value.Gate, _ => { })
                 {
                     PlayerSignedIn = value.Desk.SignedIn,
                     HasAccount = () => value.Desk.Code.HasValue,

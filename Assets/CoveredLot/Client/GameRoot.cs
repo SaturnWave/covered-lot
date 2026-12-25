@@ -273,7 +273,7 @@ namespace CoveredLot.Client
             var update = new UpdateDesk();
             if (SaveFolderForTests is null)
             {
-                var player = new InstallationPlayer(routine => StartCoroutine(routine), gate, clock.ServerSaid);
+                var player = new InstallationPlayer(routine => StartCoroutine(routine), BuildKinds.ModuleOf(BuildKinds.Now()), gate, clock.ServerSaid);
                 dailyServer = new CloudDaily(player);
                 leagueServer = new CloudLeague(player);
                 duelServer = new CloudDuels(player);

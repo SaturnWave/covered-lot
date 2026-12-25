@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The pool tool of the players' module (docs/live-server.md): the files of ..\CoveredLotCloud.Pool, built with
+       CoveredLotLive in place of CoveredLotCloud, so that the names it writes to are the players' module's own.
+       tools/daily-pool.sh builds and runs it on demand, with the option for the players' pools, never tools/check.sh, because it
+       writes to production. The .NET tests build it, and check the files with the tests' module. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CoveredLotCloud.Pool</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\CoveredLotCloud.Pool\*.cs" Link="CoveredLotCloud.Pool\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CoveredLot.Core\CoveredLot.Core.csproj" />
+    <ProjectReference Include="..\CoveredLotLive\CoveredLotLive.csproj" />
+  </ItemGroup>
+  <!-- The engine DLLs the game ships: the boards are read with the engine the module judges them with. -->
+  <ItemGroup>
+    <Reference Include="PuzzleCore">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleCore.Jam">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.Jam.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

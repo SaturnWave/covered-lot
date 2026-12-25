@@ -36,9 +36,13 @@ namespace CoveredLot.Online
         /// <summary>How long Unity's own services may take, to start, to sign a player in or to delete an account, before the game stops waiting for them.</summary>
         private const float ServiceSeconds = 30f;
 
-        private readonly CloudModule _module = new(TokenNow);
+        private readonly CloudModule _module;
 
-        private CloudPlayer(string id) => Id = id;
+        private CloudPlayer(GameModule module, string id)
+        {
+            _module = new CloudModule(module, TokenNow);
+            Id = id;
+        }
 
         /// <summary>The account's id, which names the player's data in every service.</summary>
         public string Id { get; }
@@ -80,10 +84,12 @@ namespace CoveredLot.Online
         /// makes the anonymous account, so that a sign-in that is done always has its player. It fails once it has taken 30
         /// seconds; Unity's task goes on, and a later sign-in finds what it did.
         /// </summary>
-        public static IEnumerator SignIn(Action<CloudOutcome<Option<CloudPlayer>>> report)
+        /// <param name="module">The module that the player's calls go to, here as in the other sign-ins.</param>
+        /// <param name="report">Hears the outcome, once.</param>
+        public static IEnumerator SignIn(GameModule module, Action<CloudOutcome<Option<CloudPlayer>>> report)
         {
             CloudOutcome<Option<CloudPlayer>> known = new CloudOutcome<Option<CloudPlayer>>.Failed("The installation's player's sign-in ended without an outcome.");
-            yield return SignInIfKnown(ended => known = ended);
+            yield return SignInIfKnown(module, ended => known = ended);
             bool hasNoAccount = known is CloudOutcome<Option<CloudPlayer>>.Done done && !done.Value.HasValue;
             if (!hasNoAccount)
             {
@@ -99,7 +105,7 @@ namespace CoveredLot.Online
             }
             else
             {
-                report(new CloudOutcome<Option<CloudPlayer>>.Done(Option.Some(new CloudPlayer(AuthenticationService.Instance.PlayerId))));
+                report(new CloudOutcome<Option<CloudPlayer>>.Done(Option.Some(new CloudPlayer(module, AuthenticationService.Instance.PlayerId))));
             }
         }
 
@@ -110,7 +116,7 @@ namespace CoveredLot.Online
         /// profile, is signed out first, keeping its session. Starting the services and signing in each fail once they have
         /// taken 30 seconds.
         /// </summary>
-        public static IEnumerator SignInIfKnown(Action<CloudOutcome<Option<CloudPlayer>>> report)
+        public static IEnumerator SignInIfKnown(GameModule module, Action<CloudOutcome<Option<CloudPlayer>>> report)
         {
             if (UnityServices.State != ServicesInitializationState.Initialized)
             {
@@ -128,7 +134,7 @@ namespace CoveredLot.Online
             bool inItsProfile = string.Equals(authentication.Profile, InstallationProfile, StringComparison.Ordinal);
             if (inItsProfile && authentication.IsAuthorized)
             {
-                report(new CloudOutcome<Option<CloudPlayer>>.Done(Option.Some(new CloudPlayer(authentication.PlayerId))));
+                report(new CloudOutcome<Option<CloudPlayer>>.Done(Option.Some(new CloudPlayer(module, authentication.PlayerId))));
                 yield break;
             }
 
@@ -161,7 +167,7 @@ namespace CoveredLot.Online
             }
             else
             {
-                report(new CloudOutcome<Option<CloudPlayer>>.Done(Option.Some(new CloudPlayer(authentication.PlayerId))));
+                report(new CloudOutcome<Option<CloudPlayer>>.Done(Option.Some(new CloudPlayer(module, authentication.PlayerId))));
             }
         }
 
@@ -170,7 +176,7 @@ namespace CoveredLot.Online
         /// Games: to the account that is linked with it, or to a new one that is. Its session is kept like that of any other
         /// account. It fails once it has taken 30 seconds; Unity's task goes on, and a later sign-in finds what it did.
         /// </summary>
-        internal static IEnumerator SignInWithPlayGames(PlayGamesCode code, Action<CloudOutcome<CloudPlayer>> report)
+        internal static IEnumerator SignInWithPlayGames(GameModule module, PlayGamesCode code, Action<CloudOutcome<CloudPlayer>> report)
         {
             IAuthenticationService authentication = AuthenticationService.Instance;
             Task signIn = authentication.SignInWithGooglePlayGamesAsync(code.Text, new SignInOptions { CreateAccount = true });
@@ -181,7 +187,7 @@ namespace CoveredLot.Online
             }
             else
             {
-                report(new CloudOutcome<CloudPlayer>.Done(new CloudPlayer(authentication.PlayerId)));
+                report(new CloudOutcome<CloudPlayer>.Done(new CloudPlayer(module, authentication.PlayerId)));
             }
         }
 
@@ -191,7 +197,7 @@ namespace CoveredLot.Online
         /// already is signed out first, keeping its session, and the profile's saved session is forgotten, so the account is
         /// a new one.
         /// </summary>
-        public static IEnumerator SignInAsNewPlayer(string profile, Action<CloudOutcome<CloudPlayer>> report)
+        public static IEnumerator SignInAsNewPlayer(GameModule module, string profile, Action<CloudOutcome<CloudPlayer>> report)
         {
             if (UnityServices.State != ServicesInitializationState.Initialized)
             {
@@ -229,7 +235,7 @@ namespace CoveredLot.Online
             }
             else
             {
-                report(new CloudOutcome<CloudPlayer>.Done(new CloudPlayer(authentication.PlayerId)));
+                report(new CloudOutcome<CloudPlayer>.Done(new CloudPlayer(module, authentication.PlayerId)));
             }
         }
 

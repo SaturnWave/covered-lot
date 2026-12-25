@@ -78,7 +78,7 @@ namespace CoveredLot.Tests.Online
             ActionRecord<Exit> record = WonAlongItsParPath(LevelOne());
 
             CloudOutcome<CloudPlayer>? signIn = null;
-            yield return CloudPlayer.SignInAsNewPlayer(Profile, outcome => signIn = outcome);
+            yield return CloudPlayer.SignInAsNewPlayer(GameModule.Tests, Profile, outcome => signIn = outcome);
             CloudPlayer player = ValueOf(signIn, "The sign-in");
             _player = player;
             WriteWhole(PlayerFile, player.Id + "\n");

@@ -11,12 +11,12 @@ namespace CoveredLotCloud
     /// reaches. The boards sit in numbered slots, 2,000 to an item: <c>test-duel-pool-0000</c> holds slots 0 to 1999 and
     /// <c>test-duel-pool-0001</c> the next 2,000, each slot under the key <c>slot-</c> and its number. The pool's count is
     /// the item <c>test-duel-pool-count</c>: its parts under <c>part-0</c> to <c>part-7</c>, and under <c>made</c> how many
-    /// slots the pool tool has made. "test-" because only test players and bots play before the release (U30).
+    /// slots the pool tool has made. The players' module's begin with "live-" (<see cref="StoredNames"/>).
     /// </summary>
     public static class DuelPoolItems
     {
         /// <summary>The item of the pool's count.</summary>
-        public const string Count = "test-duel-pool-count";
+        public const string Count = SlotItemStart + "count";
 
         /// <summary>The key of how many slots the pool tool has made, in the count's item.</summary>
         public const string MadeKey = "made";
@@ -24,7 +24,7 @@ namespace CoveredLotCloud
         /// <summary>The most slots an item holds: the most keys Cloud Save keeps in one custom item's access class.</summary>
         public const int SlotsPerItem = 2000;
 
-        private const string SlotItemStart = "test-duel-pool-";
+        private const string SlotItemStart = StoredNames.Start + "duel-pool-";
         private const string SlotKeyStart = "slot-";
         private const string PartKeyStart = "part-";
 

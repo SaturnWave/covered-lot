@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using CoveredLot.Core.Accounts;
+using CoveredLot.Core.Online;
 using PuzzleCore;
 using SharedClient;
 using UnityEngine;
@@ -36,11 +37,13 @@ namespace CoveredLot.Online
         private bool _signingIn;
 
         /// <param name="run">Starts a coroutine on the game's object.</param>
+        /// <param name="module">The module that this build of the game calls.</param>
         /// <param name="gate">The gate each call but the deletion's goes out by.</param>
         /// <param name="serverClockRead">What to do with the server's clock, as each answer gives it.</param>
-        public InstallationPlayer(Action<IEnumerator> run, CallGate gate, Action<UtcInstant> serverClockRead)
+        public InstallationPlayer(Action<IEnumerator> run, GameModule module, CallGate gate, Action<UtcInstant> serverClockRead)
         {
             _run = run;
+            Module = module;
             _gate = gate;
             _serverClockRead = serverClockRead;
         }
@@ -71,6 +74,9 @@ namespace CoveredLot.Online
         /// game asks for (docs/server-versions.md). Nothing by default.
         /// </summary>
         public Action GameIsTooOld { get; set; } = () => { };
+
+        /// <summary>The module that this build of the game calls.</summary>
+        internal GameModule Module { get; }
 
         /// <summary>Makes a call that brings a value and answers with it, once; None when none came.</summary>
         internal void Ask<T>(Func<CloudPlayer, Action<CloudOutcome<T>>, IEnumerator> call, Action<Option<T>> answered)
@@ -208,7 +214,7 @@ namespace CoveredLot.Online
         private IEnumerator Deleting(Func<CloudPlayer, Action<CloudOutcome>, IEnumerator> call, Action<bool> answered)
         {
             CloudOutcome<Option<CloudPlayer>> known = new CloudOutcome<Option<CloudPlayer>>.Failed("The sign-in for a deletion ended without an outcome.");
-            yield return CloudPlayer.SignInIfKnown(ended => known = ended);
+            yield return CloudPlayer.SignInIfKnown(Module, ended => known = ended);
             switch (known)
             {
                 case CloudOutcome<Option<CloudPlayer>>.Done done when done.Value.TryGet(out CloudPlayer? player):
@@ -260,7 +266,9 @@ namespace CoveredLot.Online
 
             _signingIn = true;
             CloudOutcome<Option<CloudPlayer>> outcome = new CloudOutcome<Option<CloudPlayer>>.Failed("The installation's player's sign-in ended without an outcome.");
-            yield return makesTheAccount ? CloudPlayer.SignIn(ended => outcome = ended) : CloudPlayer.SignInIfKnown(ended => outcome = ended);
+            yield return makesTheAccount
+                ? CloudPlayer.SignIn(Module, ended => outcome = ended)
+                : CloudPlayer.SignInIfKnown(Module, ended => outcome = ended);
             _signingIn = false;
             switch (outcome)
             {

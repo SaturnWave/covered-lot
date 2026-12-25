@@ -1,4 +1,7 @@
+extern alias live;
+
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -16,6 +19,7 @@ using PuzzleCore.Rules;
 using Unity.Services.CloudCode.Core;
 using Xunit;
 using Xunit.Sdk;
+using PlayersModule = live::CoveredLotCloud.CoveredLotCloudModule;
 
 namespace CoveredLot.Core.Tests
 {
@@ -27,11 +31,12 @@ namespace CoveredLot.Core.Tests
     /// and JoinFriendDuel's the friend's code; KeepProgress's holds the copy as ProgressCopyJson writes it (docs/play-games.md);
     /// DeleteMyData's, GetDaily's, LeaveLeague's, StartDuel's, CreateFriendDuel's, GetDuels', GetRatingBoard's and
     /// GetProgress's hold no parameter, and only a GetDaily that looks says so; each call goes to its function in the project's
-    /// module. The module offers exactly these eighteen functions, the league's CloseLeagues, the duels' CleanDuels, and
-    /// DeletePlayers for the deletions asked for on the website, under these names and with these parameters, and its assembly
-    /// and the deploy script's archive carry the module's name, which Cloud Code takes from the archive. The schedules'
-    /// triggers call each of those three every hour, at minutes of its own, twelve minutes apart at the most in all, players
-    /// are denied them, and the deploy script deploys the files that say so.
+    /// module that the game calls. The tests' module offers exactly these eighteen functions, the league's CloseLeagues, the
+    /// duels' CleanDuels, and DeletePlayers for the deletions asked for on the website, under these names and with these
+    /// parameters; the players' module offers the same but SubmitWin (docs/live-server.md). Each module's assembly and the
+    /// deploy script's archive carry its name, which Cloud Code takes from the archive. The schedules' triggers call each of
+    /// those three in both modules every hour, at minutes of its own, twelve minutes apart at the most in all, players are
+    /// denied them, and the deploy script deploys the files that say so.
     /// </summary>
     public sealed class ModuleCallTests
     {
@@ -109,7 +114,7 @@ namespace CoveredLot.Core.Tests
             ParameterInfo look = typeof(CoveredLotCloudModule).GetMethod(ModuleCall.GetDailyFunction)!.GetParameters()[1];
 
             Assert.Equal("{\"params\":{\"look\":true}}", ModuleCall.LookAtDaily().Body);
-            Assert.Equal(ModuleAddress + "GetDaily", ModuleCall.LookAtDaily().AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "GetDaily", ModuleCall.LookAtDaily().AddressIn(ProjectId, GameModule.Tests));
             Assert.Equal((ModuleCall.LookParameter, false), (look.Name, look.DefaultValue));
         }
 
@@ -148,34 +153,39 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void Each_call_goes_to_its_function_in_the_project_s_module()
         {
-            Assert.Equal(ModuleAddress + "SubmitWin", ModuleCall.SubmitWin(WonLevelOneRecord()).AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "DeleteMyData", ModuleCall.DeleteMyData().AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "GetDaily", ModuleCall.GetDaily().AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "SubmitDaily", ModuleCall.SubmitDaily(WonLevelOneRecord() with { Mode = PlayMode.DailyProof }).AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "GetLeague", ModuleCall.GetLeague(true).AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "LeaveLeague", ModuleCall.LeaveLeague().AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "ChooseSign", ModuleCall.ChooseSign(Option.Some(PlayerSign.Cup)).AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "SubmitWin", ModuleCall.SubmitWin(WonLevelOneRecord()).AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "DeleteMyData", ModuleCall.DeleteMyData().AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "GetDaily", ModuleCall.GetDaily().AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "SubmitDaily", ModuleCall.SubmitDaily(WonLevelOneRecord() with { Mode = PlayMode.DailyProof }).AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "GetLeague", ModuleCall.GetLeague(true).AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "LeaveLeague", ModuleCall.LeaveLeague().AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "ChooseSign", ModuleCall.ChooseSign(Option.Some(PlayerSign.Cup)).AddressIn(ProjectId, GameModule.Tests));
             DuelId duel = DuelId.Parse(DuelHex).TryGet(out DuelId? parsed) ? parsed : throw new XunitException(DuelHex + " is no duel's id.");
-            Assert.Equal(ModuleAddress + "StartDuel", ModuleCall.StartDuel().AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "CreateFriendDuel", ModuleCall.CreateFriendDuel().AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "JoinFriendDuel", ModuleCall.JoinFriendDuel(Code()).AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "SubmitDuel", ModuleCall.SubmitDuel(WonLevelOneRecord() with { Mode = PlayMode.Competitive }).AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "GetDuels", ModuleCall.GetDuels().AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "GetDuel", ModuleCall.GetDuel(duel).AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "BlockOpponent", ModuleCall.BlockOpponent(duel).AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "SayLine", ModuleCall.SayLine(duel, DuelLine.Thanks).AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "GetRatingBoard", ModuleCall.GetRatingBoard().AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "GetProgress", ModuleCall.GetProgress().AddressIn(ProjectId));
-            Assert.Equal(ModuleAddress + "KeepProgress", ModuleCall.KeepProgress(SampleCopies.Read(SampleCopies.Text())).AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "StartDuel", ModuleCall.StartDuel().AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "CreateFriendDuel", ModuleCall.CreateFriendDuel().AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "JoinFriendDuel", ModuleCall.JoinFriendDuel(Code()).AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "SubmitDuel", ModuleCall.SubmitDuel(WonLevelOneRecord() with { Mode = PlayMode.Competitive }).AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "GetDuels", ModuleCall.GetDuels().AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "GetDuel", ModuleCall.GetDuel(duel).AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "BlockOpponent", ModuleCall.BlockOpponent(duel).AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "SayLine", ModuleCall.SayLine(duel, DuelLine.Thanks).AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "GetRatingBoard", ModuleCall.GetRatingBoard().AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "GetProgress", ModuleCall.GetProgress().AddressIn(ProjectId, GameModule.Tests));
+            Assert.Equal(ModuleAddress + "KeepProgress", ModuleCall.KeepProgress(SampleCopies.Read(SampleCopies.Text())).AddressIn(ProjectId, GameModule.Tests));
+        }
+
+        [Fact]
+        public void The_same_call_goes_to_the_module_that_the_game_calls()
+        {
+            Assert.Equal(
+                "https://cloud-code.services.api.unity.com/v1/projects/project-of-the-test/modules/CoveredLotLive/GetDaily",
+                ModuleCall.GetDaily().AddressIn(ProjectId, GameModule.Players));
         }
 
         [Fact]
         public void The_module_offers_exactly_its_twenty_one_functions_with_the_parameters_the_calls_fill()
         {
-            MethodInfo[] functions = typeof(CoveredLotCloudModule).GetMethods()
-                .Where(method => method.GetCustomAttribute<CloudCodeFunctionAttribute>() != null)
-                .OrderBy(method => method.Name, StringComparer.Ordinal)
-                .ToArray();
+            MethodInfo[] functions = FunctionsOf(typeof(CoveredLotCloudModule));
 
             Assert.Equal(
                 new[]
@@ -207,46 +217,52 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_module_s_assembly_and_the_deploy_script_s_archive_carry_the_module_s_name()
+        public void The_players_module_offers_the_same_functions_but_SubmitWin_which_the_game_never_calls()
+        {
+            IEnumerable<string> expected = FunctionsOf(typeof(CoveredLotCloudModule))
+                .Where(function => function.Name != ModuleCall.SubmitWinFunction)
+                .Select(Signature);
+
+            Assert.Equal(expected, FunctionsOf(typeof(PlayersModule)).Select(Signature));
+        }
+
+        [Fact]
+        public void Each_module_s_assembly_and_the_deploy_script_s_archive_carry_the_module_s_name()
         {
             string deployScript = File.ReadAllText(RepositoryLayout.FullPath("tools/cloud-deploy.sh"));
 
-            Assert.Equal(ModuleCall.ModuleName, typeof(CoveredLotCloudModule).Assembly.GetName().Name);
-            Assert.Contains("/artifacts/local/cloud/" + ModuleCall.ModuleName + ".ccm\"", deployScript, StringComparison.Ordinal);
+            Assert.Equal(GameModules.NameOf(GameModule.Tests), typeof(CoveredLotCloudModule).Assembly.GetName().Name);
+            Assert.Equal(GameModules.NameOf(GameModule.Players), typeof(PlayersModule).Assembly.GetName().Name);
+            Assert.Contains("\nmodule=" + GameModules.TestsName + "\n", deployScript, StringComparison.Ordinal);
+            Assert.Contains("\n  module=" + GameModules.PlayersName + "\n", deployScript, StringComparison.Ordinal);
+            Assert.Contains("/artifacts/local/cloud/$module.ccm\"", deployScript, StringComparison.Ordinal);
         }
 
         [Theory]
         [InlineData("close-leagues", LeagueCleanup.FunctionName, "5")]
         [InlineData("clean-duels", DuelCleanup.FunctionName, "17 29 41 53")]
         [InlineData("delete-players", RequestedDeletions.FunctionName, "35")]
-        public void A_schedule_s_trigger_calls_its_function_at_its_minutes_and_players_are_denied_it(string name, string function, string minutes)
+        public void A_schedule_s_triggers_call_its_function_in_each_module_at_its_minutes_and_players_are_denied_it(string name, string function, string minutes)
         {
-            string[] files = { "cloud/" + name + ".sched", "cloud/" + name + ".tr", "cloud/players-cannot-" + name + ".ac" };
-            JObject schedule = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath(files[0])));
-            JObject trigger = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath(files[1])));
-            JObject rule = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath(files[2])));
-            string deployScript = File.ReadAllText(RepositoryLayout.FullPath("tools/cloud-deploy.sh"));
-            int filesStart = deployScript.IndexOf("files=(", StringComparison.Ordinal);
-            string deployed = deployScript[filesStart..deployScript.IndexOf(")\n", filesStart, StringComparison.Ordinal)];
+            string schedulePath = "cloud/" + name + ".sched";
+            string rulePath = "cloud/players-cannot-" + name + ".ac";
+            JObject schedule = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath(schedulePath)));
+            JObject rule = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath(rulePath)));
 
             Assert.Equal(
                 minutes.Split(' ').Select(minute =>
                     "{\"EventName\":\"" + name + "\",\"Type\":\"recurring\",\"Schedule\":\"" + minute + " * * * *\",\"PayloadVersion\":1,\"Payload\":\"{}\"}"),
                 ((JObject)schedule["Configs"]!).Properties().Select(fired => fired.Value.ToString(Newtonsoft.Json.Formatting.None)));
-            JObject called = (JObject)Assert.Single((JArray)trigger["Configs"]!);
-            Assert.Equal("com.unity.services.scheduler." + name + ".v1", (string?)called["EventType"]);
-            Assert.Equal("cloud-code", (string?)called["ActionType"]);
-            Assert.Equal("urn:ugs:cloud-code:" + ModuleCall.ModuleName + "/" + function, (string?)called["ActionUrn"]);
-            Assert.Null(called["ActionScopeType"]);
-            Assert.Null(called["Filter"]);
+            AssertTriggerCalls(name, GameModules.TestsName + "/" + function, name);
+            AssertTriggerCalls(name, GameModules.PlayersName + "/" + function, name + "-live");
             JObject denied = (JObject)Assert.Single((JArray)rule["Statements"]!);
             Assert.Equal("Deny", (string?)denied["Effect"]);
             Assert.Equal("Player", (string?)denied["Principal"]);
-            Assert.Equal(
-                "urn:ugs:cloud-code:/v1/projects/*/modules/" + ModuleCall.ModuleName + "/" + function,
-                (string?)denied["Resource"]);
+            Assert.Equal("urn:ugs:cloud-code:/v1/projects/*/modules/*/" + function, (string?)denied["Resource"]);
             Assert.Equal("deny_players_" + name.Replace('-', '_'), (string?)denied["Sid"]);
-            Assert.All(files, file => Assert.Contains(" " + file, deployed, StringComparison.Ordinal));
+            Assert.Equal(new[] { true, true }, new[] { rulePath, schedulePath }.Select(IsDeployedIn("shared_files")));
+            Assert.Equal((true, false), (IsDeployedIn("tests_files")("cloud/" + name + ".tr"), IsDeployedIn("live_files")("cloud/" + name + ".tr")));
+            Assert.Equal((false, true), (IsDeployedIn("tests_files")("cloud/" + name + "-live.tr"), IsDeployedIn("live_files")("cloud/" + name + "-live.tr")));
         }
 
         /// <summary>
@@ -275,6 +291,38 @@ namespace CoveredLot.Core.Tests
             Assert.Same(scheduled, ScheduledCall.Of(scheduled));
             Assert.Throws<InvalidOperationException>(() => ScheduledCall.Of(new CallContext(playerId: "player-of-the-test")));
         }
+
+        /// <summary>The trigger file has one trigger, of the file's name, which calls the function when the schedule's event is fired.</summary>
+        private static void AssertTriggerCalls(string schedule, string function, string trigger)
+        {
+            JObject file = JObject.Parse(File.ReadAllText(RepositoryLayout.FullPath("cloud/" + trigger + ".tr")));
+
+            JObject called = (JObject)Assert.Single((JArray)file["Configs"]!);
+            Assert.Equal(trigger, (string?)called["Name"]);
+            Assert.Equal("com.unity.services.scheduler." + schedule + ".v1", (string?)called["EventType"]);
+            Assert.Equal("cloud-code", (string?)called["ActionType"]);
+            Assert.Equal("urn:ugs:cloud-code:" + function, (string?)called["ActionUrn"]);
+            Assert.Null(called["ActionScopeType"]);
+            Assert.Null(called["Filter"]);
+        }
+
+        /// <summary>Tells of a file whether it stands in the deploy script's list of the name.</summary>
+        private static Func<string, bool> IsDeployedIn(string list)
+        {
+            string script = File.ReadAllText(RepositoryLayout.FullPath("tools/cloud-deploy.sh"));
+            int start = script.IndexOf("\n" + list + "=(", StringComparison.Ordinal);
+            Assert.True(start >= 0, "The deploy script has no list " + list + ".");
+            string[] files = script[(start + list.Length + 3)..script.IndexOf(")\n", start, StringComparison.Ordinal)]
+                .Split(new[] { ' ', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            return file => files.Contains(file, StringComparer.Ordinal);
+        }
+
+        /// <summary>The module's functions, in the order of their names.</summary>
+        private static MethodInfo[] FunctionsOf(Type module) =>
+            module.GetMethods()
+                .Where(method => method.GetCustomAttribute<CloudCodeFunctionAttribute>() != null)
+                .OrderBy(method => method.Name, StringComparer.Ordinal)
+                .ToArray();
 
         /// <summary>
         /// The function as Cloud Code calls it: its name, then its parameters' types, the first being the call's context, and

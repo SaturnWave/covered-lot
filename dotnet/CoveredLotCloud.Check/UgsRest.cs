@@ -15,7 +15,7 @@ namespace CoveredLotCloud.Check
 {
     /// <summary>
     /// Unity's public HTTPS APIs as a player of the production environment reaches them (U30): the anonymous sign-up, the
-    /// Cloud Code module's endpoints, the player's own Cloud Save items in each access class a player reads, the project's
+    /// Cloud Code modules' endpoints, the player's own Cloud Save items in each access class a player reads, the project's
     /// game data (Cloud Save's custom items), which only the access probes call, and the test board. Every call after the
     /// sign-up carries the player's token, the environment comes with it.
     /// </summary>
@@ -64,9 +64,13 @@ namespace CoveredLotCloud.Check
             return new TestPlayer(id, token, session);
         }
 
-        /// <summary>Calls one of the module's endpoints as the player.</summary>
+        /// <summary>Calls one of the tests' module's endpoints as the player.</summary>
         public Task<Reply> CallAsync(TestPlayer player, string endpoint, JObject parameters) =>
-            CallAsync(player, ModuleCall.ModuleName, endpoint, parameters);
+            CallAsync(player, GameModule.Tests, endpoint, parameters);
+
+        /// <summary>Calls an endpoint of one of the game's modules as the player.</summary>
+        public Task<Reply> CallAsync(TestPlayer player, GameModule module, string endpoint, JObject parameters) =>
+            CallAsync(player, GameModules.NameOf(module), endpoint, parameters);
 
         /// <summary>Calls an endpoint of a module, which need not be there, as the player.</summary>
         public Task<Reply> CallAsync(TestPlayer player, string module, string endpoint, JObject parameters) =>

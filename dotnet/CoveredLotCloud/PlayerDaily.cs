@@ -18,8 +18,8 @@ namespace CoveredLotCloud
     /// </summary>
     public sealed class PlayerDaily
     {
-        /// <summary>The Protected Cloud Save key. "test-" because only test players and bots play the daily before the release (U30).</summary>
-        public const string Key = "test-daily";
+        /// <summary>The Protected Cloud Save key.</summary>
+        public const string Key = StoredNames.Start + "daily";
 
         private const int Version = 1;
         private const string VersionField = "v";

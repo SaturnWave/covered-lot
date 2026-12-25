@@ -1025,8 +1025,8 @@ Insight and the tags, and puts a joined one back in their place, the save with t
 has changed, after a purchase, and every half hour as they come home. What it answers is taken in at
 home alone. `covered-lot-link.json`, beside the save, holds the name the phone goes by and how far
 its link has come; no backup takes it along, as another phone goes by a name of its own. The module
-keeps the copy as an item of the player's own that only the server writes, `test-progress`, and
-joins each one that comes with the same code (`ProgressCopies`).
+keeps the copy as an item of the player's own that only the server writes (`StoredCopy`), and joins
+each one that comes with the same code (`ProgressCopies`).
 
 `ConnectDesk` (`Core/Accounts/`) links the player's account online with their Google Play Games when
 they ask for it (`Navigator.ConnectPlayGames`). A phone without an account is signed in to the one
@@ -1048,6 +1048,26 @@ a key that only the game's memory holds (`OtherCloudPlayer`, Core's `OtherAccoun
 the account has already counts as made, by a call whose answer got lost. After any other link that
 fails, the phone signs in anew before its next call, as the account may have been deleted elsewhere
 while its key still opened it.
+
+### The game's servers
+
+The Daily Lot, its league, the duels and the copy of the progress play on two Cloud Code modules of
+the game's Unity Cloud project, which are built from the same files, `dotnet/CoveredLotCloud`. The
+store's version calls the players' module, `CoveredLotLive`; the trial, the development build, the
+game bot and the live checks call the tests' one, `CoveredLotCloud` (`GameModule`,
+`BuildKinds.ModuleOf`). All that the players' module stores has a name that begins with "live-", and
+all of the tests' one that begins with "test-" (`StoredNames`), so no test meets what a player did.
+
+A change to the server goes to the tests' module first, and to the players' once the live check of
+the first is green:
+
+    tools/cloud-indexes.sh
+    tools/cloud-deploy.sh           # a minute later: tools/cloud-check.sh
+    tools/cloud-deploy.sh --live    # a minute later: tools/cloud-check.sh --live
+
+`tools/daily-pool.sh` makes the days' boards and `tools/duel-pool.sh` those of the duels, with
+`--live` for the players' module. They all need Unity's UGS command line tool, signed in, and none
+of them runs in `tools/check.sh`.
 
 ### Giving a level up
 
@@ -1585,6 +1605,12 @@ answer, or stops the game there, and holds the log to telling no key and no code
   deletion until that is taken in; the form of the events (`StatisticsEventsTests`), with the names
   and types of all of the game's own held against `tools/statistics-events.txt`; and the address,
   and what each status of an answer means (`StatisticsCallTests`);
+- the game's two servers: the calls, and that both modules offer the functions they go to, with the
+  schedules' triggers and the rules that keep players away from these (`ModuleCallTests`); that the
+  players' module is built from the tests' files, under names of its own in all it stores, which its
+  indexes, its pool tool and the scripts know (`PlayersModuleTests`); and that each deletes what it
+  keeps of a player and leaves what the other does, which has a request for it (`DeleteMyDataTests`,
+  `CloudDeletionRequestsTests`);
 - the progress on a player's phones (P15 item 7, Q114): the copy's text, written in one form and read
   back strictly (`ProgressCopyJsonTests`); how two copies are joined, over 400 drawn ones the same in
   either order and however often, with nothing lost (`ProgressCopyJoinTests`); their gold

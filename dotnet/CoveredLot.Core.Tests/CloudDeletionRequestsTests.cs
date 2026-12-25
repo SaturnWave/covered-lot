@@ -14,9 +14,10 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The open deletion requests in Cloud Save (docs/online-data.md), as the store calls the SDK: a key each, the player's id,
-    /// in the Private custom item test-deletions, written over the player's earlier one and read a page at a time. An item no
-    /// request was ever written to holds none, and the close of a request that is gone is done; any other refusal fails the
-    /// call with the SDK's exception.
+    /// in the Private custom item test-deletions, written over the player's earlier one and read a page at a time. Each request
+    /// is left with the players' module too, in live-deletions, which only that one reads and closes. An item no request was
+    /// ever written to holds none, and the close of a request that is gone is done; any other refusal fails the call with the
+    /// SDK's exception.
     /// </summary>
     public sealed class CloudDeletionRequestsTests
     {
@@ -25,7 +26,7 @@ namespace CoveredLot.Core.Tests
         private static readonly DateTimeOffset Due = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
 
         [Fact]
-        public async Task A_request_is_written_under_the_player_s_id_whatever_is_there()
+        public async Task A_request_is_left_with_both_modules_under_the_player_s_id_whatever_is_there()
         {
             var written = new List<SetItemBody>();
             var calls = new List<string>();
@@ -38,10 +39,12 @@ namespace CoveredLot.Core.Tests
 
             await new CloudDeletionRequests(cloudSave.Client, cloudSave.Context).AskAsync(new DeletionRequest(Player, Due));
 
-            Assert.Equal(new[] { "SetPrivateCustomItemAsync test-deletions" }, calls);
-            SetItemBody body = Assert.Single(written);
-            Assert.Equal((Player, null), (body.Key, body.WriteLock));
-            Assert.Equal(new DeletionRequest(Player, Due), DeletionRequest.FromJson(body.Key, JToken.FromObject(body.Value)));
+            Assert.Equal(new[] { "SetPrivateCustomItemAsync test-deletions", "SetPrivateCustomItemAsync live-deletions" }, calls);
+            Assert.All(written, body =>
+            {
+                Assert.Equal((Player, null), (body.Key, body.WriteLock));
+                Assert.Equal(new DeletionRequest(Player, Due), DeletionRequest.FromJson(body.Key, JToken.FromObject(body.Value)));
+            });
         }
 
         [Fact]

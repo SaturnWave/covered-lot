@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The Cloud Code module CoveredLotCloud (Q171): it judges a won level's record with the engine's replay validator and
-       the game's own Core, keeps the player's best stars in Protected Cloud Save and writes their total to the test
-       board. .NET 9, which a .NET 9 or a .NET 10 module host loads. tools/cloud-deploy.sh publishes it for linux-x64 and
+  <!-- The Cloud Code module CoveredLotCloud (Q171), the tests' of the game's two (docs/live-server.md): the Daily Lot's, the
+       league's and the duels' server side, which judges their records with the engine's replay validator and the game's own
+       Core; and SubmitWin. ..\CoveredLotLive builds the players' module from the same files, and names the same packages and
+       references. .NET 9, which a .NET 9 or a .NET 10 module host loads. tools/cloud-deploy.sh publishes it for linux-x64 and
        zips the output into CoveredLotCloud.ccm; Cloud Code names the module after that file, so the project, the
        assembly and the archive keep one name. -->
   <PropertyGroup>

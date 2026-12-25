@@ -21,7 +21,7 @@ namespace CoveredLot.Core.Tests.Support
     /// </summary>
     internal sealed class UnityStandIn : HttpMessageHandler
     {
-        private const string Modules = "/modules/" + ModuleCall.ModuleName + "/";
+        private const string Modules = "/modules/" + GameModules.TestsName + "/";
 
         /// <summary>Has a time in an answer stay the text the module wrote.</summary>
         private static readonly JsonSerializerSettings Texts = new() { DateParseHandling = DateParseHandling.None };

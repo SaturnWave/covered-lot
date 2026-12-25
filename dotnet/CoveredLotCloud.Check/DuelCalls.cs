@@ -100,6 +100,16 @@ namespace CoveredLotCloud.Check
         /// <summary>The rating a player shows before their first rated duel.</summary>
         public static int StartShown => DuelRatings.Shown(DuelRatings.Start.Value);
 
+        /// <summary>Whether GetDuels answered as to a player with no duel yet: the starting rating, shown as provisional, and nothing else.</summary>
+        public static bool ShowsNoDuel(Reply reply) =>
+            DuelsIn(reply).TryGet(out DuelsAnswer? answer)
+            && answer.Rating == StartShown && answer.IsProvisional && !answer.Open.HasValue && answer.Waiting.Count == 0 && answer.Results.Count == 0;
+
+        /// <summary>Whether GetRatingBoard answered as to a player whose rating has not settled: that rating, shown as provisional, and no place.</summary>
+        public static bool ShowsUnsettled(Reply reply, int rating) =>
+            RatingBoardIn(reply).TryGet(out RatingBoardAnswer? board)
+            && board.Standing is RatingBoardStanding.Unsettled && board.Rating == rating && board.IsProvisional;
+
         /// <summary>Whether the attempt is due a day after it opened: after the call was made and before its answer came, give or take the clocks' skew.</summary>
         public static bool IsDueADayAfter(DuelAttempt attempt, DateTimeOffset asked, DateTimeOffset answered) =>
             DateTimeOffset.TryParseExact(

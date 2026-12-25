@@ -27,10 +27,10 @@ namespace CoveredLot.Online
         private readonly OtherAccount _account;
         private readonly CloudModule _module;
 
-        private OtherCloudPlayer(OtherAccount account)
+        private OtherCloudPlayer(GameModule module, OtherAccount account)
         {
             _account = account;
-            _module = new CloudModule(() => Option.Some(account.Key));
+            _module = new CloudModule(module, () => Option.Some(account.Key));
         }
 
         public PlayerCode Code => _account.Code;
@@ -43,7 +43,7 @@ namespace CoveredLot.Online
         }
 
         /// <summary>Signs in to the account that is linked with the Google Play Games of the code's player. It makes none: where none is linked it fails.</summary>
-        public static IEnumerator SignIn(PlayGamesCode code, Action<CloudOutcome<OtherCloudPlayer>> report)
+        public static IEnumerator SignIn(GameModule module, PlayGamesCode code, Action<CloudOutcome<OtherCloudPlayer>> report)
         {
             using var request = new UnityWebRequest(OtherAccountCall.SignInAddress, UnityWebRequest.kHttpVerbPOST)
             {
@@ -58,7 +58,7 @@ namespace CoveredLot.Online
             }
             else if (OtherAccountCall.Read(request.downloadHandler.text).TryGet(out OtherAccount? account))
             {
-                report(new CloudOutcome<OtherCloudPlayer>.Done(new OtherCloudPlayer(account)));
+                report(new CloudOutcome<OtherCloudPlayer>.Done(new OtherCloudPlayer(module, account)));
             }
             else
             {

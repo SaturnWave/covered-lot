@@ -7,8 +7,9 @@ using Unity.Services.CloudCode.Core;
 namespace CoveredLotCloud
 {
     /// <summary>
-    /// The Cloud Code module's endpoints (Q171). SubmitWin judges a won level's record and keeps what it earned;
-    /// DeleteMyData deletes the caller's Cloud Save data. GetDaily and SubmitDaily are the Daily Lot's (Q182): today's
+    /// The Cloud Code module's endpoints (Q171), which the tests' module and the players' both have (docs/live-server.md); the
+    /// tests' has SubmitWin as well. DeleteMyData deletes the caller's Cloud Save data. GetDaily and SubmitDaily are the Daily
+    /// Lot's (Q182): today's
     /// board and the caller's counted attempt, and that attempt's record. GetLeague, LeaveLeague and ChooseSign are the
     /// league's (docs/league-server.md): the caller's tables and results, leaving, and the sign beside their name;
     /// CloseLeagues is its hourly cleanup, which only Unity's Scheduler calls. StartDuel, CreateFriendDuel, JoinFriendDuel,
@@ -25,38 +26,11 @@ namespace CoveredLotCloud
     /// when the call ends a duel, says a line or deletes their data, and the rating board's rows: the caller's id comes from
     /// their token.
     /// </summary>
-    public sealed class CoveredLotCloudModule
+    public sealed partial class CoveredLotCloudModule
     {
-        /// <summary>The levels both forms list, loaded once per module host, at the first record.</summary>
-        private static readonly Lazy<WinCheck> Check = new(() => new WinCheck(ServerLevels.Load(new EmbeddedLevelTexts())));
-
         private readonly IGameApiClient _client;
-        private readonly ProgressStore _store;
 
-        public CoveredLotCloudModule(IGameApiClient client)
-        {
-            _client = client;
-            _store = new ProgressStore(client);
-        }
-
-        /// <summary>
-        /// Judges the record, a pc-record as the phone's GameSession writes it. A refused record changes nothing; an accepted
-        /// one raises the level's best and writes the total to the test board.
-        /// </summary>
-        [CloudCodeFunction(ModuleCall.SubmitWinFunction)]
-        public async Task<SubmitWinAnswer> SubmitWin(IExecutionContext context, string record)
-        {
-            switch (Check.Value.Judge(record))
-            {
-                case WinVerdict.Refused refused:
-                    return SubmitWinAnswer.Refused(refused.Reason);
-                case WinVerdict.Accepted accepted:
-                    BestStars best = await _store.RecordWinAsync(PlayerCall.Of(context), accepted.Level.Level, accepted.Stars);
-                    return SubmitWinAnswer.Accepted(accepted, best);
-                case var other:
-                    throw new ArgumentOutOfRangeException(nameof(record), other, "The module has no answer for this verdict.");
-            }
-        }
+        public CoveredLotCloudModule(IGameApiClient client) => _client = client;
 
         /// <summary>
         /// Deletes what the module keeps of the caller (<see cref="PlayerDeletion"/>), and asks for it once more, for what another

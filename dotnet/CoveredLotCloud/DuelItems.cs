@@ -12,13 +12,13 @@ namespace CoveredLotCloud
     /// friend duel's code, <c>test-duel-code-{code}</c>, whose one key names the duel
     /// (<see cref="FriendCodeDuel"/>). And one for each player, <c>test-duel-player-{player id}</c>, whose keys are their duel
     /// record (<see cref="DuelRecord"/>) and, once their rating has settled, their row of the rating board, which the board's
-    /// index searches (<see cref="BoardRow"/>). "test-" because only test players and bots play before the release (U30). The
-    /// codes' items, the players' and the pool's, <c>test-duel-pool-…</c>, share the start, but no duel's id is "code-…",
-    /// "player-…" or "pool-…".
+    /// index searches (<see cref="BoardRow"/>). In the players' module the ids and the searched keys begin with "live-"
+    /// (<see cref="StoredNames"/>). The codes' items, the players' and the pool's, <c>test-duel-pool-…</c>, share the start, but
+    /// no duel's id is "code-…", "player-…" or "pool-…".
     /// </summary>
     public static class DuelItems
     {
-        public const string Prefix = "test-duel-";
+        public const string Prefix = StoredNames.Start + "duel-";
 
         public const string CodePrefix = Prefix + "code-";
 
@@ -32,10 +32,10 @@ namespace CoveredLotCloud
         public const string BoardKey = "board";
 
         /// <summary>The key of a duel's item that the index of the waiting results searches (docs/duel-server.md section 1).</summary>
-        public const string WaitingKey = "waiting";
+        public const string WaitingKey = StoredNames.IndexedStart + "waiting";
 
         /// <summary>The key of a duel's item that the index of the cleanup searches (docs/duel-server.md section 4).</summary>
-        public const string DueKey = "due";
+        public const string DueKey = StoredNames.IndexedStart + "due";
 
         public const string FirstRecordKey = "record-first";
 
@@ -45,10 +45,10 @@ namespace CoveredLotCloud
         public const string PlayerRecordKey = "record";
 
         /// <summary>The first key of the rating board's index: the player's shown rating, or <see cref="BoardRow.OffTheBoard"/>.</summary>
-        public const string RatingKey = "rating";
+        public const string RatingKey = StoredNames.IndexedStart + "rating";
 
         /// <summary>The second key of the rating board's index: the second the player's last rated duel ended.</summary>
-        public const string LastDuelKey = "last-duel";
+        public const string LastDuelKey = StoredNames.IndexedStart + "last-duel";
 
         /// <summary>The key of the player's name in their row of the rating board.</summary>
         public const string NameKey = LeagueAnswerJson.NameMember;

@@ -7,12 +7,12 @@ namespace CoveredLotCloud
     /// <summary>
     /// The names of the league's Private custom items (docs/league-server.md), which only a server reaches: a period's join
     /// count, <c>test-league-week-2026-12-14</c> or <c>test-league-month-2026-12</c>, and its groups, the same name with
-    /// "-g" and the group's number, <c>test-league-week-2026-12-14-g0003</c>. "test-" because only test players and bots
-    /// play before the release (U30).
+    /// "-g" and the group's number, <c>test-league-week-2026-12-14-g0003</c>. The players' module's begin with "live-"
+    /// (<see cref="StoredNames"/>).
     /// </summary>
     public static class LeagueItems
     {
-        public const string Start = "test-league-";
+        public const string Start = StoredNames.Start + "league-";
 
         private const string GroupMark = "-g";
 

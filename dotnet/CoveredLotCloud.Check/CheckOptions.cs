@@ -7,8 +7,8 @@ using PuzzleCore;
 namespace CoveredLotCloud.Check
 {
     /// <summary>
-    /// What one run of the program does: the live check, its duel steps alone, the bots' run or the duel bots' with its number
-    /// of bots, the friend duels' run with its number of duels, or the week's close.
+    /// What one run of the program does: the live check, its duel steps alone, the check of the players' module, the bots' run or
+    /// the duel bots' with its number of bots, the friend duels' run with its number of duels, or the week's close.
     /// </summary>
     public abstract record CheckRun
     {
@@ -29,6 +29,9 @@ namespace CoveredLotCloud.Check
         /// join no league, so they run while bots are kept for their week's close.
         /// </summary>
         public sealed record Duels : CheckRun;
+
+        /// <summary>The check of the players' module (docs/live-server.md), with one test player, who joins no league.</summary>
+        public sealed record PlayersModule : CheckRun;
 
         /// <summary>
         /// The bots' run (docs/daily-lot-server.md section 3, docs/league-server.md section 8): this many test players play
@@ -57,14 +60,15 @@ namespace CoveredLotCloud.Check
     /// The run's settings, each named on the command line that tools/cloud-check.sh gives (<see cref="Usage"/>): the
     /// project, the player file and the item file, required once each; and at most one run's own: --bots for the bots' run,
     /// with --close-file beside it to keep the bots for their week's close, --duel-bots for the duel bots' run,
-    /// --friend-duels for the friend duels' run, --league-close for the close's run, or --only duels for the live check's duel
-    /// steps.
+    /// --friend-duels for the friend duels' run, --league-close for the close's run, --only duels for the live check's duel
+    /// steps, or --only players-module for the check of the players' module.
     /// </summary>
     public sealed class CheckOptions
     {
         public const string Usage =
             "usage: CoveredLotCloud.Check --project-id <id> --player-file <path> --item-file <path>"
-            + " [--bots <count> [--close-file <path>] | --duel-bots <count> | --friend-duels <count> | --league-close <path> | --only duels]";
+            + " [--bots <count> [--close-file <path>] | --duel-bots <count> | --friend-duels <count> | --league-close <path>"
+            + " | --only duels | --only players-module]";
 
         /// <summary>The fewest bots a run takes: a daily run's first plays alone before the others, and a duel takes two.</summary>
         public const int FewestBots = 2;
@@ -89,6 +93,7 @@ namespace CoveredLotCloud.Check
         private const string LeagueCloseName = "--league-close";
         private const string OnlyName = "--only";
         private const string OnlyDuels = "duels";
+        private const string OnlyPlayersModule = "players-module";
 
         /// <summary>The names that each choose a run, of which one at most is given.</summary>
         private static readonly string[] RunNames = { BotsName, DuelBotsName, FriendDuelsName, LeagueCloseName, OnlyName };
@@ -163,10 +168,17 @@ namespace CoveredLotCloud.Check
                 DuelBotsName => Counted(values[run], FewestBots, MostBots, count => new CheckRun.DuelBots(count)),
                 FriendDuelsName => Counted(values[run], 1, MostFriendDuels, count => new CheckRun.FriendDuels(count)),
                 LeagueCloseName => Option.Some<CheckRun>(new CheckRun.LeagueClose(values[run])),
-                OnlyName => values[run] == OnlyDuels ? Option.Some<CheckRun>(new CheckRun.Duels()) : Option.None<CheckRun>(),
+                OnlyName => OnlyRunOf(values[run]),
                 _ => Option.Some<CheckRun>(new CheckRun.Live()),
             };
         }
+
+        private static Option<CheckRun> OnlyRunOf(string value) => value switch
+        {
+            OnlyDuels => Option.Some<CheckRun>(new CheckRun.Duels()),
+            OnlyPlayersModule => Option.Some<CheckRun>(new CheckRun.PlayersModule()),
+            _ => Option.None<CheckRun>(),
+        };
 
         /// <summary>The run with the count the value gives; none when it is no whole number from the fewest to the most.</summary>
         private static Option<CheckRun> Counted(string value, int fewest, int most, System.Func<int, CheckRun> run) =>

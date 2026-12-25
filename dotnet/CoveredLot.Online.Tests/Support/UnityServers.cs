@@ -28,23 +28,28 @@ namespace CoveredLot.Core.Tests.Support
         private const string SessionStart = "session-of-";
         private const string CodeStart = "code-of-";
         private const string AccountsAddress = "https://player-auth.services.api.unity.com/v1/users/";
-        private const string ModuleAddress = "https://cloud-code.services.api.unity.com/v1/projects/" + ProjectId + "/modules/CoveredLotCloud/";
+        private const string ModulesAddress = "https://cloud-code.services.api.unity.com/v1/projects/" + ProjectId + "/modules/";
 
         [ThreadStatic]
         private static LinkedAgain _saysOfALinkThatIsThere;
 
         private readonly MemoryPlayers _players;
         private readonly MemoryProgressCloud _cloud;
+        private readonly string _moduleAddress;
 
         /// <summary>Google's codes that a call of this phone's has brought. Each is good for one.</summary>
         private readonly HashSet<string> _usedCodes = new(StringComparer.Ordinal);
 
         private int _codesGiven;
 
-        public UnityServers(MemoryPlayers players, MemoryProgressCloud cloud)
+        /// <param name="players">The accounts there are.</param>
+        /// <param name="cloud">What the module keeps of each.</param>
+        /// <param name="module">The one of the game's modules that is there.</param>
+        public UnityServers(MemoryPlayers players, MemoryProgressCloud cloud, GameModule module)
         {
             _players = players;
             _cloud = cloud;
+            _moduleAddress = ModulesAddress + (module == GameModule.Players ? "CoveredLotLive/" : "CoveredLotCloud/");
         }
 
         /// <summary>What the sign-in service answers to every phone of the running test when an account is linked anew with the same player.</summary>
@@ -131,8 +136,8 @@ namespace CoveredLot.Core.Tests.Support
         }
 
         /// <summary>The module's function the request calls; None when it goes to the sign-in service.</summary>
-        public static Option<string> FunctionIn(UnityWebRequest request) =>
-            request.url.StartsWith(ModuleAddress, StringComparison.Ordinal) ? Option.Some(request.url[ModuleAddress.Length..]) : Option.None<string>();
+        public Option<string> FunctionIn(UnityWebRequest request) =>
+            request.url.StartsWith(_moduleAddress, StringComparison.Ordinal) ? Option.Some(request.url[_moduleAddress.Length..]) : Option.None<string>();
 
         /// <summary>What the servers answer to a request.</summary>
         public (long Status, string Body) AnswerTo(UnityWebRequest request)
@@ -140,6 +145,11 @@ namespace CoveredLot.Core.Tests.Support
             if (FunctionIn(request).TryGet(out string? function))
             {
                 return AnswerOfTheModule(function, AccountIn(request).Or(string.Empty), request.Body);
+            }
+
+            if (request.url.StartsWith(ModulesAddress, StringComparison.Ordinal))
+            {
+                throw new XunitException("A call goes to a module that is not this phone's: " + request.url + ".");
             }
 
             if (request.Headers[OtherAccountCall.ProjectHeader] != ProjectId || request.Headers[OtherAccountCall.EnvironmentHeader] != Environment)

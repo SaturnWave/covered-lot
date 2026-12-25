@@ -7,7 +7,7 @@ namespace CoveredLotCloud
     /// </summary>
     public static class DailyPoolItem
     {
-        /// <summary>The item's custom id. "test-" because only test players and bots play it before the release (U30).</summary>
-        public const string CustomId = "test-daily-pool";
+        /// <summary>The item's custom id.</summary>
+        public const string CustomId = StoredNames.Start + "daily-pool";
     }
 }

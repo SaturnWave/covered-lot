@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The Cloud Code module CoveredLotLive, the players' of the game's two (docs/live-server.md), which the version in the
+       store calls. It is built from the files of the tests' module, ..\CoveredLotCloud, so that players get what the live
+       check has tried. COVEREDLOT_LIVE gives all that it stores names of its own (StoredNames). SubmitWin, which the game
+       never calls, stays out, with what only it needs, the greybox forms' levels among it. The packages and the references are
+       the tests' module's. tools/cloud-deploy.sh (with its option for the players' module) zips the output into
+       CoveredLotLive.ccm; Cloud Code names the module after that file, so the project, the assembly and the archive keep one
+       name. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <RootNamespace>CoveredLotCloud</RootNamespace>
+    <DefineConstants>$(DefineConstants);COVEREDLOT_LIVE</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <SubmitWinsOwn Include="..\CoveredLotCloud\CoveredLotCloudModule.Wins.cs;..\CoveredLotCloud\SubmitWinAnswer.cs;..\CoveredLotCloud\WinCheck.cs;..\CoveredLotCloud\WinVerdict.cs" />
+    <SubmitWinsOwn Include="..\CoveredLotCloud\ServerLevels.cs;..\CoveredLotCloud\EmbeddedLevelTexts.cs;..\CoveredLotCloud\ProgressStore.cs;..\CoveredLotCloud\BestStars.cs" />
+    <Compile Include="..\CoveredLotCloud\*.cs" Exclude="@(SubmitWinsOwn)" Link="CoveredLotCloud\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Com.Unity.Services.CloudCode.Apis" />
+    <PackageReference Include="Com.Unity.Services.CloudCode.Core" />
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CoveredLot.Core\CoveredLot.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="PuzzleCore">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleCore.Jam">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleCore.Jam.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleCore.Validation">
+      <HintPath>..\..\Assets\Generated\CloudCode~\PuzzleCore.Validation.dll</HintPath>
+    </Reference>
+    <Reference Include="PuzzleMeta">
+      <HintPath>..\..\Assets\Generated\PuzzleCore\PuzzleMeta.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <!-- tools/cloud-deploy.sh passes ModuleArchive: the publish output, zipped, is the .ccm that ugs deploy sends. -->
+  <Target Name="PackModuleArchive" AfterTargets="Publish" Condition="'$(ModuleArchive)' != ''">
+    <ZipDirectory SourceDirectory="$(PublishDir)" DestinationFile="$(ModuleArchive)" Overwrite="true" />
+  </Target>
+</Project>

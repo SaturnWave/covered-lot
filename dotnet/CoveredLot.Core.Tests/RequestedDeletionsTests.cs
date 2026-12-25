@@ -80,7 +80,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_script_writes_a_request_as_the_module_does_in_the_same_item_and_with_the_same_wait()
+        public void The_script_writes_a_request_as_the_module_does_in_the_same_items_and_with_the_same_wait()
         {
             string script = File.ReadAllText(RepositoryLayout.FullPath("tools/cloud-delete-player.sh"));
             const string ValueStart = "--value \"";
@@ -91,7 +91,7 @@ namespace CoveredLot.Core.Tests
             var request = new DeletionRequest("player-1", DateTimeOffset.FromUnixTimeSeconds(1_798_128_000));
             Assert.Equal(written, request.ToJson().ToString(Formatting.None));
             Assert.Equal(request, DeletionRequest.FromJson("player-1", JToken.Parse(written)));
-            Assert.Contains("\nreadonly REQUESTS_ITEM=" + DeletionRequest.Item + "\n", script, StringComparison.Ordinal);
+            Assert.Contains("\nreadonly REQUESTS_ITEMS=(" + DeletionRequest.Item + " " + DeletionRequest.OtherItem + ")\n", script, StringComparison.Ordinal);
             Assert.Contains("\nreadonly WAIT_SECONDS=" + SampleCopies.Number((int)DeletionRequest.Wait.TotalSeconds) + "\n", script, StringComparison.Ordinal);
         }
 

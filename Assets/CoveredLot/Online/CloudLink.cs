@@ -44,7 +44,7 @@ namespace CoveredLot.Online
         private IEnumerator Linking(PlayGamesCode code, Action<LinkAnswer> answered)
         {
             CloudOutcome<Option<CloudPlayer>> own = new CloudOutcome<Option<CloudPlayer>>.Failed(Unended);
-            yield return CloudPlayer.SignInIfKnown(ended => own = ended);
+            yield return CloudPlayer.SignInIfKnown(_installation.Module, ended => own = ended);
             CloudOutcome<LinkAnswer> link = new CloudOutcome<LinkAnswer>.Failed(Unended);
             switch (own)
             {
@@ -56,7 +56,7 @@ namespace CoveredLot.Online
                     link = new CloudOutcome<LinkAnswer>.Failed(failed.Reason);
                     break;
                 default:
-                    yield return CloudPlayer.SignInWithPlayGames(code, ended => link = LinkedAs(ended));
+                    yield return CloudPlayer.SignInWithPlayGames(_installation.Module, code, ended => link = LinkedAs(ended));
                     break;
             }
 
@@ -95,7 +95,7 @@ namespace CoveredLot.Online
         private IEnumerator LookingThere(PlayGamesCode code, Action<Option<SeenAccount>> answered)
         {
             CloudOutcome<OtherCloudPlayer> signIn = new CloudOutcome<OtherCloudPlayer>.Failed(Unended);
-            yield return OtherCloudPlayer.SignIn(code, ended => signIn = ended);
+            yield return OtherCloudPlayer.SignIn(_installation.Module, code, ended => signIn = ended);
             _there = ValueOf(signIn);
             Option<SeenAccount> seen = Option.None<SeenAccount>();
             if (_there.TryGet(out OtherCloudPlayer? player))
@@ -147,7 +147,7 @@ namespace CoveredLot.Online
         private IEnumerator OwnAccount(Action<Option<CloudPlayer>> report)
         {
             CloudOutcome<Option<CloudPlayer>> own = new CloudOutcome<Option<CloudPlayer>>.Failed(Unended);
-            yield return CloudPlayer.SignInIfKnown(ended => own = ended);
+            yield return CloudPlayer.SignInIfKnown(_installation.Module, ended => own = ended);
             Option<CloudPlayer> known = ValueOf(own).TryGet(out Option<CloudPlayer> found) ? found : Option.None<CloudPlayer>();
             if (known.TryGet(out CloudPlayer? player))
             {

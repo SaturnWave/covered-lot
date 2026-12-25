@@ -14,8 +14,8 @@ namespace CoveredLotCloud
     /// </summary>
     public static class StoredCopy
     {
-        /// <summary>The Protected Cloud Save key. "test-" because only test players link a phone before the release (U30).</summary>
-        public const string Key = "test-progress";
+        /// <summary>The Protected Cloud Save key.</summary>
+        public const string Key = StoredNames.Start + "progress";
 
         private const string CopyField = "copy";
         private const int FieldCount = 2;

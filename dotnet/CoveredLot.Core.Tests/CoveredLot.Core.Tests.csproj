@@ -22,6 +22,10 @@
     <ProjectReference Include="..\CoveredLotCloud.Check\CoveredLotCloud.Check.csproj" />
     <!-- The Daily Lot's pool tool, whose readers and checks are tested offline here; its fill runs only by hand. -->
     <ProjectReference Include="..\CoveredLotCloud.Pool\CoveredLotCloud.Pool.csproj" />
+    <!-- The players' module and its pool tool (docs/live-server.md). They are built from the files of the two above and have
+         types of the same names, so they have an alias each here. -->
+    <ProjectReference Include="..\CoveredLotLive\CoveredLotLive.csproj" Aliases="live" />
+    <ProjectReference Include="..\CoveredLotLive.Pool\CoveredLotLive.Pool.csproj" Aliases="livepool" />
     <!-- The search for a player by their code, for a deletion asked for on the website. -->
     <ProjectReference Include="..\CoveredLotCloud.Players\CoveredLotCloud.Players.csproj" />
     <!-- The list of the game's texts for their translators, whose notes the tests hold to the texts. -->

@@ -8,7 +8,7 @@
       ],
       "Effect": "Deny",
       "Principal": "Player",
-      "Resource": "urn:ugs:cloud-code:/v1/projects/*/modules/CoveredLotCloud/CloseLeagues",
+      "Resource": "urn:ugs:cloud-code:/v1/projects/*/modules/*/CloseLeagues",
       "Version": "1.0.0"
     }
   ]

@@ -228,6 +228,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new CheckRun.Bots(31, Option.Some("the-close")), ParsedWithItsFiles("--close-file", "the-close", "--bots", "31").Run);
             Assert.Equal(new CheckRun.LeagueClose("the-close"), ParsedWithItsFiles("--league-close", "the-close").Run);
             _ = Assert.IsType<CheckRun.Duels>(ParsedWithItsFiles("--only", "duels").Run);
+            _ = Assert.IsType<CheckRun.PlayersModule>(ParsedWithItsFiles("--only", "players-module").Run);
             Assert.Equal(new CheckRun.DuelBots(CheckOptions.FewestBots), ParsedWithItsFiles("--duel-bots", "2").Run);
             Assert.Equal(new CheckRun.DuelBots(CheckOptions.MostBots), ParsedWithItsFiles("--duel-bots", "100").Run);
             Assert.Equal(new CheckRun.FriendDuels(1), ParsedWithItsFiles("--friend-duels", "1").Run);

@@ -1,4 +1,5 @@
 using CoveredLot.Client;
+using CoveredLot.Core.Online;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
 
@@ -18,6 +19,15 @@ namespace CoveredLot.Tests.EditMode
         public void A_build_is_the_trial_by_its_package_alone(bool isDebugBuild, string package, BuildKind kind)
         {
             Assert.That(BuildKinds.Of(isDebugBuild, package), Is.EqualTo(kind));
+        }
+
+        /// <summary>No test meets the players' days, leagues and duels, and no player a bot's (docs/live-server.md).</summary>
+        [TestCase(BuildKind.Release, GameModule.Players)]
+        [TestCase(BuildKind.Trial, GameModule.Tests)]
+        [TestCase(BuildKind.Development, GameModule.Tests)]
+        public void The_store_s_version_alone_calls_the_players_module(BuildKind build, GameModule module)
+        {
+            Assert.That(BuildKinds.ModuleOf(build), Is.EqualTo(module));
         }
 
         [Test]

@@ -16,8 +16,8 @@ namespace CoveredLotCloud
     /// </summary>
     public sealed class BestStars
     {
-        /// <summary>The Protected Cloud Save key. "test-" because only test players and bots write it before the release (U30).</summary>
-        public const string Key = "test-best-stars";
+        /// <summary>The Protected Cloud Save key.</summary>
+        public const string Key = StoredNames.Start + "best-stars";
 
         private const string LevelsField = "levels";
 

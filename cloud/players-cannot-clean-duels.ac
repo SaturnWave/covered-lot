@@ -8,7 +8,7 @@
       ],
       "Effect": "Deny",
       "Principal": "Player",
-      "Resource": "urn:ugs:cloud-code:/v1/projects/*/modules/CoveredLotCloud/CleanDuels",
+      "Resource": "urn:ugs:cloud-code:/v1/projects/*/modules/*/CleanDuels",
       "Version": "1.0.0"
     }
   ]

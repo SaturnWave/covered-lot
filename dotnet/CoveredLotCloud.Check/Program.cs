@@ -3,12 +3,14 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Net.Http;
 using System.Threading.Tasks;
+using CoveredLot.Core.Online;
 using CoveredLotCloud;
 using CoveredLotCloud.Check;
 
-// The live check, the bots' runs and the week's close against production (tools/cloud-check.sh;
-// docs/unity-cloud-lead-part.md section 5, docs/daily-lot-server.md sections 3 and 4, docs/league-server.md section 8,
-// docs/duel-server.md section 12). Each test player's id goes to the player file before the player is used, and the id
+// The live check, the check of the players' module, the bots' runs and the week's close against production
+// (tools/cloud-check.sh; docs/unity-cloud-lead-part.md section 5, docs/daily-lot-server.md sections 3 and 4,
+// docs/league-server.md section 8, docs/duel-server.md section 12, docs/live-server.md). All but the second are the tests'
+// module's. Each test player's id goes to the player file before the player is used, and the id
 // of each item its duels make to the item file. The live check runs the win's steps, the access probes, a player's call
 // to the website's deletions, calls to what the module does not have, the Daily Lot's steps, the league's steps, those
 // for the copy of a player's progress, the duels' steps and the friend duel's steps, or the last two alone; the bots'
@@ -35,7 +37,9 @@ var items = new MadeItems(options.ItemFile);
 var report = new CheckReport(players);
 var brokeOff = new List<string>();
 var deletion = new CheckReport(players);
-var cloudSave = new CloudSaveDeletion(ugs, deletion);
+var cloudSave = options.Run is CheckRun.PlayersModule
+    ? new CloudSaveDeletion(ugs, deletion, new[] { GameModule.Players, GameModule.Tests })
+    : new CloudSaveDeletion(ugs, deletion);
 var deletionBrokeOff = new List<string>();
 bool keptForClose = false;
 KeptPlayers? closing = null;
@@ -48,6 +52,13 @@ try
             break;
         case CheckRun.Duels:
             await RunTheDuelStepsAsync();
+            break;
+        case CheckRun.PlayersModule:
+            await RunStepAsync("the check of the players' module", () =>
+            {
+                TestRecords records = TestRecords.OfLevelOne(new EmbeddedLevelTexts());
+                return new PlayersModuleCheck(ugs, players, report).RunAsync(records.Won);
+            }, brokeOff);
             break;
         case CheckRun.Bots bots:
             await RunStepAsync("the bots' run", () => RunTheBotsAsync(bots), brokeOff);
@@ -126,7 +137,7 @@ async Task RunTheLiveCheckAsync()
 
     await RunStepAsync("the win's steps", () => new LiveCheck(ugs, first, records, judge, report).RunAsync(), brokeOff);
     await RunStepAsync("the access probes", () => new GameDataProbes(ugs, report).RunAsync(first, DailyDay.Today(TimeProvider.System)), brokeOff);
-    await RunStepAsync("the website's deletions", () => ScheduledFunctions.ExpectDeniedAsync(ugs, first, RequestedDeletions.FunctionName, report), brokeOff);
+    await RunStepAsync("the website's deletions", () => ScheduledFunctions.ExpectDeniedAsync(ugs, first, GameModule.Tests, RequestedDeletions.FunctionName, report), brokeOff);
     await RunStepAsync("the steps for a game that is too old", () => OldGameCheck.RunAsync(ugs, first, report), brokeOff);
     await RunStepAsync("the Daily Lot's steps", () => new DailyCheck(ugs, players, report).RunAsync(first), brokeOff);
     await RunStepAsync("the league's steps", () => new LeagueCheck(ugs, players, report).RunAsync(first), brokeOff);

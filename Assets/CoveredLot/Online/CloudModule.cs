@@ -13,10 +13,11 @@ using UnityEngine.Networking;
 namespace CoveredLot.Online
 {
     /// <summary>
-    /// The game's module on Unity Cloud as one player reaches it (Q171): over HTTPS with the player's own token, which is Cloud
-    /// Code's public client API. The token is asked for when a request is made, and is neither kept here nor logged. Each call is
-    /// a coroutine that reports its outcome once, when it ends. Each answer's Date header, the server's clock, goes to
-    /// <see cref="ServerClockRead"/>, and <see cref="GameIsTooOld"/> hears when the module no longer has what a call asks for.
+    /// One of the game's modules on Unity Cloud as one player reaches it (Q171, <see cref="GameModule"/>): over HTTPS with the
+    /// player's own token, which is Cloud Code's public client API. The token is asked for when a request is made, and is neither
+    /// kept here nor logged. Each call is a coroutine that reports its outcome once, when it ends. Each answer's Date header, the
+    /// server's clock, goes to <see cref="ServerClockRead"/>, and <see cref="GameIsTooOld"/> hears when the module no longer has
+    /// what a call asks for.
     /// </summary>
     internal sealed class CloudModule
     {
@@ -28,10 +29,16 @@ namespace CoveredLot.Online
         /// <summary>The HTTP header that carries the server's clock, as RFC 1123 writes it.</summary>
         private const string DateHeader = "Date";
 
+        private readonly GameModule _module;
         private readonly Func<Option<string>> _token;
 
+        /// <param name="module">The module the game calls.</param>
         /// <param name="token">The player's token as it is now; None while they are not signed in.</param>
-        public CloudModule(Func<Option<string>> token) => _token = token;
+        public CloudModule(GameModule module, Func<Option<string>> token)
+        {
+            _module = module;
+            _token = token;
+        }
 
         /// <summary>What to do with the server's clock, as each answer's Date header gives it, to the second. Nothing by default.</summary>
         public Action<UtcInstant> ServerClockRead { get; set; } = _ => { };
@@ -88,7 +95,7 @@ namespace CoveredLot.Online
                 yield break;
             }
 
-            using var request = new UnityWebRequest(call.AddressIn(projectId), UnityWebRequest.kHttpVerbPOST)
+            using var request = new UnityWebRequest(call.AddressIn(projectId, _module), UnityWebRequest.kHttpVerbPOST)
             {
                 uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(call.Body)),
                 downloadHandler = new DownloadHandlerBuffer(),

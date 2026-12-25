@@ -8,7 +8,10 @@ using Unity.Services.CloudSave.Model;
 
 namespace CoveredLotCloud
 {
-    /// <summary>The open requests in Unity's Cloud Save, reached with the call's service token: a key each in one Private custom item.</summary>
+    /// <summary>
+    /// The open requests in Unity's Cloud Save, reached with the call's service token: a key each in a Private custom item, one
+    /// for each of the game's modules.
+    /// </summary>
     public sealed class CloudDeletionRequests : IDeletionRequests
     {
         private readonly IGameApiClient _client;
@@ -20,8 +23,14 @@ namespace CoveredLotCloud
             _context = context;
         }
 
-        public Task AskAsync(DeletionRequest request) => _client.CloudSaveData.SetPrivateCustomItemAsync(
-            _context, _context.ServiceToken, _context.ProjectId, DeletionRequest.Item, new SetItemBody(request.Player, request.ToJson()));
+        public async Task AskAsync(DeletionRequest request)
+        {
+            foreach (string item in new[] { DeletionRequest.Item, DeletionRequest.OtherItem })
+            {
+                await _client.CloudSaveData.SetPrivateCustomItemAsync(
+                    _context, _context.ServiceToken, _context.ProjectId, item, new SetItemBody(request.Player, request.ToJson()));
+            }
+        }
 
         public async Task<IReadOnlyList<DeletionRequest>> OpenAsync()
         {

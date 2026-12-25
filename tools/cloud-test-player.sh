@@ -10,12 +10,12 @@ export LC_ALL=C LANG=C
 
 readonly ENVIRONMENT=production
 readonly BOARD=test-bracket
-# The Cloud Save access classes the UGS tool lists: the module writes a Protected item, a player may write the other
-# two, and the module writes no Private item, which the tool cannot list.
+# The Cloud Save access classes the UGS tool lists: the modules write Protected items, a player may write the other two,
+# and the modules write no Private item, which the tool cannot list.
 readonly CLOUD_SAVE_VISIBILITIES=(default protected public)
-# The start of the name of the Private custom item that holds a player's duel record, before the player's id
-# (DuelItems.PlayerPrefix of dotnet/CoveredLotCloud).
-readonly DUEL_PLAYER_ITEM=test-duel-player-
+# The start of the names of the Private custom items that hold a player's duel records, one of each of the game's modules,
+# before the player's id (DuelItems.PlayerPrefix of dotnet/CoveredLotCloud and dotnet/CoveredLotLive).
+readonly DUEL_PLAYER_ITEMS=(test-duel-player- live-duel-player-)
 # The most times a command of the UGS tool is run while the service answers that it gets too many requests.
 readonly MOST_ASKS=5
 ugs="${UGS:-ugs}"
@@ -93,12 +93,15 @@ no_items() {
   fi
 }
 
-# no_duel_record <id>: succeeds when no duel record of the player is left. The program's own check of a deletion cannot
-# tell, since it reads as the player, and no player may read the item. The tool answers an empty list for a custom item
-# it does not know.
+# no_duel_record <id>: succeeds when no duel record of the player is left with either module. The program's own check of a
+# deletion cannot tell, since it reads as the player, and no player may read the items. The tool answers an empty list for a
+# custom item it does not know.
 no_duel_record() {
-  no_items "$1" "the duel record of test player $(mask "$1")" \
-    "$ugs" cloud-save data custom get --custom-id "$DUEL_PLAYER_ITEM$1" --visibility private
+  local item
+  for item in "${DUEL_PLAYER_ITEMS[@]}"; do
+    no_items "$1" "the item $item... of test player $(mask "$1")" \
+      "$ugs" cloud-save data custom get --custom-id "$item$1" --visibility private || return 1
+  done
 }
 
 # no_duel_item <custom id>: succeeds when the item of a duel or of a friend duel's code, which holds no player's id in its

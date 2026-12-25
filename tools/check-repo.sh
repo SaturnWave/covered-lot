@@ -43,6 +43,10 @@ must_be_ignored=(
   dotnet/CoveredLotCloud.Pool/obj/x
   dotnet/CoveredLotCloud.Players/bin/Release/x.dll
   dotnet/CoveredLotCloud.Players/obj/x
+  dotnet/CoveredLotLive/bin/Release/x.dll
+  dotnet/CoveredLotLive/obj/x
+  dotnet/CoveredLotLive.Pool/bin/Release/x.dll
+  dotnet/CoveredLotLive.Pool/obj/x
   dotnet/CoveredLot.PackParts/bin/Release/x.dll
   dotnet/CoveredLot.PackParts/obj/x
   dotnet/CoveredLot.Words/bin/Release/x.dll
@@ -76,6 +80,8 @@ must_be_tracked=(
   dotnet/CoveredLotCloud.Pool/CoveredLotCloud.Pool.csproj
   dotnet/CoveredLotCloud.Pool/daily-jam.plan.json
   dotnet/CoveredLotCloud.Players/CoveredLotCloud.Players.csproj
+  dotnet/CoveredLotLive/CoveredLotLive.csproj
+  dotnet/CoveredLotLive.Pool/CoveredLotLive.Pool.csproj
   dotnet/CoveredLot.PackParts/CoveredLot.PackParts.csproj
   dotnet/CoveredLot.Words/CoveredLot.Words.csproj
   cloud/test-bracket.lb
@@ -84,12 +90,15 @@ must_be_tracked=(
   cloud/players-cannot-close-leagues.ac
   cloud/close-leagues.sched
   cloud/close-leagues.tr
+  cloud/close-leagues-live.tr
   cloud/players-cannot-clean-duels.ac
   cloud/clean-duels.sched
   cloud/clean-duels.tr
+  cloud/clean-duels-live.tr
   cloud/players-cannot-delete-players.ac
   cloud/delete-players.sched
   cloud/delete-players.tr
+  cloud/delete-players-live.tr
   dotnet/Shared/Samples/UnityReports/passed.xml
   dotnet/Shared/Samples/UnityLogs/clean.txt
   Assets/Tests/EditMode/CoreInUnityTests.cs

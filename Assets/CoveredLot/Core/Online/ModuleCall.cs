@@ -7,18 +7,15 @@ using PuzzleCore.Records;
 namespace CoveredLot.Core.Online
 {
     /// <summary>
-    /// A call to the game's Cloud Code module (Q171, the Daily Lot's two, Q182, the league's three, docs/league-server.md, the
+    /// A call to a Cloud Code module of the game's (Q171, the Daily Lot's two, Q182, the league's three, docs/league-server.md, the
     /// duels', docs/duel-server.md, and the two of a player's linked phones, docs/play-games.md) as Cloud Code's public client
     /// API takes one: a POST to the function's address in the game's Unity Cloud project, made with the signed-in player's
-    /// token, whose body holds the function's parameters as <c>{"params":{…}}</c>. The module's functions take these names and
-    /// these parameters; the .NET tests hold the module to them.
+    /// token, whose body holds the function's parameters as <c>{"params":{…}}</c>. The functions of both modules
+    /// (<see cref="GameModule"/>) take these names and these parameters; the .NET tests hold them to it.
     /// </summary>
     public sealed class ModuleCall
     {
-        /// <summary>The module's name. Cloud Code names a module after its archive, CoveredLotCloud.ccm.</summary>
-        public const string ModuleName = "CoveredLotCloud";
-
-        /// <summary>The function that judges a won level's record and keeps what the win earned.</summary>
+        /// <summary>The function that judges a won level's record and keeps what the win earned. Only the tests' module has it.</summary>
         public const string SubmitWinFunction = "SubmitWin";
 
         /// <summary>SubmitWin's, SubmitDaily's and SubmitDuel's parameter: the record, as the text RecordJson writes.</summary>
@@ -185,9 +182,9 @@ namespace CoveredLot.Core.Online
         public static ModuleCall KeepProgress(ProgressCopy copy) =>
             new(KeepProgressFunction, BodyOf(new JsonMember(CopyParameter, new JsonString(ProgressCopyJson.Write(copy)))));
 
-        /// <summary>The function's address in the Unity Cloud project of the id: the game's own, Application.cloudProjectId.</summary>
-        public string AddressIn(string cloudProjectId) =>
-            "https://cloud-code.services.api.unity.com/v1/projects/" + cloudProjectId + "/modules/" + ModuleName + "/" + Function;
+        /// <summary>The address of the module's function in the Unity Cloud project of the id: the game's own, Application.cloudProjectId.</summary>
+        public string AddressIn(string cloudProjectId, GameModule module) =>
+            "https://cloud-code.services.api.unity.com/v1/projects/" + cloudProjectId + "/modules/" + GameModules.NameOf(module) + "/" + Function;
 
         private static JsonMember RecordMember(ActionRecord<Exit> record) =>
             new(RecordParameter, new JsonString(RecordJson.Write(record, ExitJson.Instance)));
