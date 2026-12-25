@@ -385,9 +385,9 @@ Android Build Support module, with the SDK, NDK and OpenJDK:
 
 It writes `Builds/Android/CoveredLot-dev.apk` with the CLI's provenance manifest next to it, and the
 editor's log to `artifacts/local/build/android.log`. It fails when the build fails, when the APK is
-missing, when the log shows a compiler error or warning in our code, when the APK lets Android back
-the game's data up or does not launch the game's own activity with its orientation rule (both
-below), or when the build changed what git sees. The first IL2CPP build compiles
+missing, when the log shows a compiler error or warning in our code, when Android would not back up
+the player's progress and that alone, or not launch the game's own activity with its orientation
+rule (both below), or when the build changed what git sees. The first IL2CPP build compiles
 the C# for ARM64 and fills Unity's Gradle cache, which took about half an hour; a second
 worktree's first build took an hour (Q177), so the script gives the editor an hour and a half;
 later builds take minutes. Unity's Gradle and Bee caches follow `GRADLE_USER_HOME` and
@@ -398,22 +398,35 @@ large screens (below), and targets API 36, Google Play's requirement since 2026-
 `com.saturnwave.deduce`, with `.dev`, so a development build installs beside the build Google
 Play delivers; the release build (below) takes the package name itself.
 
-Android backs up nothing of the game's (Q131): `Assets/Plugins/Android/BackupOff.androidlib`, an
-Android library of a manifest and one resource, sets `android:allowBackup="false"`, which stops the
-cloud backup, and on Android 11 and lower also adb backup and the transfer to a new device. From
-Android 12 a transfer ignores `allowBackup`, so the library names data extraction rules that exclude
-every domain from it and from the cloud backup too; adb backup there takes a debuggable app's data
-alone: the development build's, never the release build's. A transfer to or from an iPhone (Android
-16 QPR2) takes an app's files only when `allowBackup` is true and the rules name the app on the
-iPhone, so the rules have no section for it. Unity takes the folder as an Android library by its
-name, and the build merges its manifest into the game's; the folder's `.meta` holds its GUID alone,
-so no import setting of its own leaves Android out. `AndroidBackupTests` checks the `.meta`, that
-the library holds its Gradle file, the manifest and the rules alone, and what the manifest and the
-rules say. `tools/check-backup-off.sh` reads what a phone gets, with the SDK's aapt2: the merged
+Android backs the player's progress up (Q114), at night to their own Google account and straight to a
+new phone as they set it up, and brings it back when the game is installed again.
+`Assets/Plugins/Android/BackupOfProgress.androidlib`, an Android library of a manifest and two
+resources, turns the backup on and names the files it takes: the save with the levels, the stars,
+the gold and the settings, the lives, Insight, the tags whose card the player has read, the shop's
+book, the Daily Lot's days and the language. Rules that include a file take none that they do not
+include, so the rest stays on the phone: what belongs to the player's account online, whose session
+lies in the shared preferences, so that a new phone has an account of its own; the notes for the ads;
+and the closed test's save and play data. The list stands three times, for the cloud backup and for
+the transfer to a new phone from Android 12, and for both on Android 11 and lower.
+
+The release build has nothing backed up yet (Q131), as its privacy policy says. `BackupInBuild` gives
+it `Assets/Plugins/Android/BackupOff.androidlib` in the other's place, until the policy says what the
+backup holds. That one sets `android:allowBackup="false"`, which stops the cloud backup, and on
+Android 11 and lower also adb backup and the transfer to a new device. From Android 12 a transfer
+ignores `allowBackup`, so the library names data extraction rules that exclude every domain from it
+and from the cloud backup too; adb backup there takes a debuggable app's data alone, which the
+release build is not. Neither library has a section for the transfer to an iPhone (Android 16 QPR2),
+which takes an app's files only when such a section names the app on the iPhone.
+
+Unity takes each folder as an Android library by its name, and the build merges its manifest into the
+game's; the folder's `.meta` holds its GUID alone, so no import setting of its own leaves Android
+out. `AndroidProgressBackupTests` and `AndroidBackupTests` check the libraries' files, and the first
+also that every file the game keeps is on the list or named as one that stays, so a new book has to
+be put on one side. `tools/check-backup.sh` reads what a phone gets, with the SDK's aapt2: the merged
 manifest, which must also name no backup agent, whose code would choose what it backs up whatever
-the rules say, and the rules, element by element. `tools/build-android.sh` runs it on the
-development APK, and `tools/build-release.sh` on the universal APK that bundletool builds from the
-bundle.
+the rules say, and the rules, element by element. `tools/build-android.sh` asks it for the progress
+alone, of the development and the trial APK, and `tools/build-release.sh` for nothing at all, of the
+universal APK that bundletool builds from the bundle.
 
 The game turns only on large screens (Q176). `ProjectSetup` sets Auto Rotation with all four
 orientations allowed and the user's rotation lock followed, which Unity writes into the manifest as

@@ -13,9 +13,10 @@ namespace CoveredLot.EditorTools
     /// <summary>
     /// The Android release build (P12 item 9; Q85, Q89): an App Bundle for Google Play's internal testing track, of
     /// package com.saturnwave.deduce, in strict mode and without the development player, signed with the debug key. Its
-    /// manifest asks for no INTERNET permission (<see cref="ReleaseManifest"/>, Q200), and it holds the native libraries'
-    /// symbol table for Play alone, from which Android vitals names the functions of a native crash or ANR. When it is asked
-    /// to, it holds Google Play's billing too (<see cref="GooglePlayInBuild"/>), which brings INTERNET back.
+    /// manifest asks for no INTERNET permission (<see cref="ReleaseManifest"/>, Q200) and has Android back nothing up
+    /// (<see cref="BackupInBuild"/>, Q131), and it holds the native libraries' symbol table for Play alone, from which Android
+    /// vitals names the functions of a native crash or ANR. When it is asked to, it holds Google Play's billing too
+    /// (<see cref="GooglePlayInBuild"/>), which brings INTERNET back.
     /// tools/build-release.sh then takes that signature off and signs the bundle with the upload key through jarsigner,
     /// which asks the user for the passwords itself, so no key or password ever reaches the editor, its files or its log.
     /// The project keeps the development build's settings: this build puts the release's package and version in place for
@@ -90,6 +91,7 @@ namespace CoveredLot.EditorTools
                 UnityEditor.Android.UserBuildSettings.DebugSymbols.level = Unity.Android.Types.DebugSymbolLevel.SymbolTable;
                 UnityEditor.Android.UserBuildSettings.DebugSymbols.format = Unity.Android.Types.DebugSymbolFormat.IncludeInBundle;
                 ReleaseManifest.ForRelease = true;
+                BackupInBuild.KeepsAllOnThePhone = true;
                 GooglePlayInBuild.IsIn = request.HasBilling;
                 report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
@@ -103,6 +105,7 @@ namespace CoveredLot.EditorTools
             finally
             {
                 GooglePlayInBuild.IsIn = false;
+                BackupInBuild.KeepsAllOnThePhone = false;
                 ReleaseManifest.ForRelease = false;
                 kept.PutBack();
                 AssetDatabase.SaveAssets();

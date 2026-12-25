@@ -994,7 +994,54 @@ namespace CoveredLot.Core.Tests
             Assert.All(new[] { desk, Desk() }, now => Assert.Equal((true, StreakSwitch.Off, false), (now.IsKnown, now.Streak, now.PageOf(Today).IsNew)));
         }
 
-        private DailyDesk Desk() => new(_books, _server, () => new UtcInstant(_phone.ToUnixTimeSeconds()), new ManualClock(0))
+        /// <summary>
+        /// Android's backup brings the book to a new phone, and not the account's session (Q114): the server does not know who
+        /// comes with it. What the phone itself counts goes on, the server cannot count the old account's try, and the next
+        /// day's lot is the new account's like anyone's.
+        /// </summary>
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void On_a_new_phone_with_an_account_of_its_own_the_days_go_on_and_the_old_account_s_try_is_not_counted(bool endedOnTheOldPhone)
+        {
+            DailyDesk old = Desk();
+            _ = AskForToday(old);
+            GameSession begun = Begun(old, Today).Session;
+            LotPlays.PlayTheFirst(1, begun);
+            old.Leave();
+            if (endedOnTheOldPhone)
+            {
+                _server.IsOffline = true;
+                LotPlays.WinAtPar(Begun(old, Today).Session);
+            }
+
+            var withNoAccountYet = new ModuleDailyServer(Noon);
+            withNoAccountYet.Pool(TodayKey, TodaysBoard);
+            withNoAccountYet.Pool(TomorrowKey, PoolBoards.Board(1));
+            DailyDesk desk = DeskAt(withNoAccountYet);
+            if (!endedOnTheOldPhone)
+            {
+                DailyPlay goneOnWith = Begun(desk, Today);
+                Assert.Equal((1, true), (goneOnWith.Session.MovesMade.Value, goneOnWith.Counts));
+                LotPlays.WinAtPar(goneOnWith.Session);
+            }
+
+            desk.PageShown(Today);
+            DailyStanding.Played today = Assert.IsType<DailyStanding.Played>(desk.PageOf(Today).Standing);
+            Assert.IsType<DailyFigures.Refused>(today.Figures);
+            Assert.Equal((DailyEnd.Won, 1), (today.Result.End, desk.Counts.Solved));
+            Assert.Equal(new[] { 30 }, _earned);
+
+            withNoAccountYet.Now = Noon.AddDays(1);
+            _phone = Noon.AddDays(1);
+            Assert.IsType<DailyAsk.Open>(AskForToday(desk));
+            LotPlays.WinAtPar(Begun(desk, Tomorrow).Session);
+            Assert.Equal((1, 2), (Tally(desk, Tomorrow).Won, desk.Counts.Solved));
+        }
+
+        private DailyDesk Desk() => DeskAt(_server);
+
+        private DailyDesk DeskAt(ModuleDailyServer server) => new(_books, server, () => new UtcInstant(_phone.ToUnixTimeSeconds()), new ManualClock(0))
         {
             Earned = gold => _earned.Add(gold.Value),
             Changed = () => _changes++,

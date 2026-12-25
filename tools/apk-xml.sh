@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # What the scripts share that read an APK's manifest and XML resources with aapt2, from the Android SDK Unity ships:
-# tools/check-backup-off.sh, tools/check-orientation.sh and tools/check-sharing.sh. Each sources this file from the
+# tools/check-backup.sh, tools/check-orientation.sh and tools/check-sharing.sh. Each sources this file from the
 # repository root, then calls open_apk with its own arguments. It is meant to be sourced, not run.
 export LC_ALL=C LANG=C
 

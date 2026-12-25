@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Q114: what a backup takes of the app's data on Android 11 and lower, to the cloud and to a new phone alike: these files,
+  and no other, as rules that include one take none that they do not include. They lie in the app's external files folder,
+  Unity's Application.persistentDataPath. covered_lot_progress_extraction_rules.xml has the same list for Android 12 and
+  later, and says why these.
+-->
+<full-backup-content>
+    <include domain="external" path="covered-lot-daily.json" />
+    <include domain="external" path="covered-lot-insight.json" />
+    <include domain="external" path="covered-lot-language.json" />
+    <include domain="external" path="covered-lot-lives.json" />
+    <include domain="external" path="covered-lot-save.json" />
+    <include domain="external" path="covered-lot-shop.json" />
+    <include domain="external" path="covered-lot-tags.json" />
+</full-backup-content>

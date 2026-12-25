@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Q114: Android backs the player's progress up, at night to their own Google account and straight to a new phone as they
+  set it up, and brings it back when the game is installed again. The backup takes the files that the rules name and
+  nothing else: the data extraction rules say it from Android 12 (API 31) on, the backup rules before that. The manifest
+  merger puts these attributes on the app's own application element, which sets none of them. No backup agent may join
+  them: its code would choose what it backs up, whatever the rules say. BackupInBuild says which builds have this library;
+  the others have BackupOff.androidlib, by which nothing leaves the phone.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/covered_lot_progress_extraction_rules"
+        android:fullBackupContent="@xml/covered_lot_progress_backup_rules" />
+</manifest>

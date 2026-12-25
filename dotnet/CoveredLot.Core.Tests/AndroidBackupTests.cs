@@ -10,16 +10,17 @@ using Xunit.Sdk;
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// Q131: nothing of the game's leaves the phone through Android's backup. The Android library BackupOff.androidlib,
-    /// whose manifest the build merges into the app's, sets allowBackup to false, which stops the cloud backup, and on
-    /// Android 11 and lower also adb backup and the transfer to a new device. From Android 12 a transfer ignores
-    /// allowBackup, so the library names data extraction rules: the cloud backup and the transfer each exclude every domain
-    /// whole and include nothing. adb backup there takes a debuggable app's data alone: the development build's, never the
-    /// release build's. A transfer to or from an iPhone (Android 16 QPR2) takes an app's files only when allowBackup is
-    /// true and the rules name the app on the iPhone, so the rules have no section for it. The manifest sets nothing else,
-    /// a backup agent least of all, as its code would choose what it backs up whatever the rules say. These tests read the
-    /// library's files and its .meta; tools/check-backup-off.sh reads what a phone gets, in the development APK
-    /// (tools/build-android.sh) and in the universal APK of the release bundle (tools/build-release.sh).
+    /// Q131: nothing of the release build's leaves the phone through Android's backup, as its privacy policy says; the
+    /// other builds have the player's progress backed up (<see cref="AndroidProgressBackupTests"/>). The Android library
+    /// BackupOff.androidlib, whose manifest the build merges into the app's, sets allowBackup to false, which stops the
+    /// cloud backup, and on Android 11 and lower also adb backup and the transfer to a new device. From Android 12 a
+    /// transfer ignores allowBackup, so the library names data extraction rules: the cloud backup and the transfer each
+    /// exclude every domain whole and include nothing. adb backup there takes a debuggable app's data alone, which the
+    /// release build is not. A transfer to or from an iPhone (Android 16 QPR2) takes an app's files only when allowBackup
+    /// is true and the rules name the app on the iPhone, so the rules have no section for it. The manifest sets nothing
+    /// else, a backup agent least of all, as its code would choose what it backs up whatever the rules say. These tests
+    /// read the library's files and its .meta; tools/check-backup.sh reads what a phone gets, in the universal APK of the
+    /// release bundle (tools/build-release.sh).
     /// </summary>
     public sealed class AndroidBackupTests
     {

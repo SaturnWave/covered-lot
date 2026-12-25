@@ -18,8 +18,8 @@
 #   - the editor log holds a compiler error or warning (error CS or warning CS) for a file under Assets/CoveredLot. The
 #     log holds only what this build compiled: when Bee serves the player's scripts from its cache, the log shows no
 #     compile and this check has nothing to read; csc.rsp's -warnaserror+ stays the guard;
-#   - tools/check-backup-off.sh, reading the APK with aapt2 from the Android SDK Unity ships, finds that it lets Android
-#     back the game's data up or move it to a new phone (Q131), or cannot check it;
+#   - tools/check-backup.sh, reading the APK with aapt2 from the Android SDK Unity ships, finds that Android would back up
+#     or move to a new phone anything but the player's progress, or less of it (Q114), or cannot check it;
 #   - tools/check-orientation.sh, reading the APK the same way, finds that it does not launch the game's own activity
 #     with Q176's orientation rule in place, or cannot check it;
 #   - tools/check-sharing.sh, reading it the same way too, finds that it cannot lend the picture SHARE sends, which stops
@@ -142,17 +142,17 @@ else
     failures=1
   fi
 fi
-# Q131: tools/check-backup-off.sh reads the APK with the SDK's aapt2. Its exit code 1 means the APK lets Android back
-# the game's data up, any other but 0 that the APK went unchecked; its line says why.
+# Q114: tools/check-backup.sh reads the APK with the SDK's aapt2. Its exit code 1 means that Android would not back up the
+# player's progress and that alone, any other but 0 that the APK went unchecked; its line says why.
 if [ -f "$apk" ]; then
   aapt2="$(find "$build_tools" -maxdepth 2 -type f \( -name aapt2.exe -o -name aapt2 \) 2> /dev/null | sort | tail -n 1 || true)"
   backup_status=0
-  backup_problem="$(tools/check-backup-off.sh "$aapt2" "$apk")" || backup_status=$?
+  backup_problem="$(tools/check-backup.sh --progress "$aapt2" "$apk")" || backup_status=$?
   if [ "$backup_status" -eq 1 ]; then
-    echo "build-android: the APK lets Android back the game's data up (Q131): $backup_problem" >&2
+    echo "build-android: the APK does not have Android back up the player's progress and that alone (Q114): $backup_problem" >&2
     failures=1
   elif [ "$backup_status" -ne 0 ]; then
-    echo "build-android: the APK's backup went unchecked (Q131), with the aapt2 under $build_tools: $backup_problem" >&2
+    echo "build-android: the APK's backup went unchecked (Q114), with the aapt2 under $build_tools: $backup_problem" >&2
     failures=1
   fi
   # Q176: tools/check-orientation.sh, with the same aapt2 and the same meaning of its exit codes.

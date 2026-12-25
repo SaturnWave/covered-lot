@@ -9,7 +9,7 @@
 #   - bundletool, which Unity ships, reads the manifest: the package, the version's name and code, and no debuggable
 #     flag;
 #   - bundletool builds from the bundle the universal APK, which holds what a phone gets of the manifest and the
-#     resources, and tools/check-backup-off.sh reads it with the Android SDK's aapt2: Android may back up or move to a
+#     resources, and tools/check-backup.sh reads it with the Android SDK's aapt2: Android may back up or move to a
 #     new phone nothing of the game's data (Q131); tools/check-orientation.sh reads it too: the game's own activity is
 #     the launcher, with Q176's orientation rule in place; tools/check-sharing.sh: it can lend the picture SHARE sends,
 #     and nothing else (Q199); and tools/check-permissions.sh: the bundle asks Android for no permission but AndroidX's
@@ -371,13 +371,13 @@ else
   fail_check "the bundle's manifest went unchecked"
 fi
 # Q131: bundletool builds the universal APK, signed with the Android SDK's debug key where this machine has one, which
-# matters neither to aapt2 nor beyond the work folder, and tools/check-backup-off.sh reads it. The check's exit code 1
+# matters neither to aapt2 nor beyond the work folder, and tools/check-backup.sh reads it. The check's exit code 1
 # means the APK lets Android back the game's data up, any other but 0 that the APK went unchecked; its line says why.
 if MSYS_NO_PATHCONV=1 "$java" -jar "$bundletool" build-apks --mode=universal --bundle="$(windows_path "$unsigned")" \
     --output="$(windows_path "$WORK/universal.apks")" --aapt2="$(windows_path "$aapt2")" > "$WORK/build-apks.txt" 2>&1 \
   && unzip -q "$WORK/universal.apks" universal.apk -d "$WORK/universal"; then
   backup_status=0
-  backup_problem="$(tools/check-backup-off.sh "$aapt2" "$WORK/universal/universal.apk")" || backup_status=$?
+  backup_problem="$(tools/check-backup.sh --nothing "$aapt2" "$WORK/universal/universal.apk")" || backup_status=$?
   if [ "$backup_status" -eq 1 ]; then
     fail_check "the bundle lets Android back the game's data up (Q131): $backup_problem"
   elif [ "$backup_status" -ne 0 ]; then

@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Q114: from Android 12 (API 31), what the cloud backup and a transfer to a new phone take of the app's data: the files that
+  hold the player's progress and what they chose, and no other, as a section that includes a file takes none that it does
+  not include. They are the Daily Lot's days, Insight, the language, the lives, the save (the levels, the stars, the gold and
+  the settings), the shop's book and the tags whose card the player has read, in the app's external files folder, Unity's
+  Application.persistentDataPath.
+  What stays on the phone: the account's code, the league's and the duels' books, which belong to the player's account
+  online, whose session lies in the shared preferences and stays too, so that a new phone has an account of its own; the
+  ads' notes; and the closed test's save and play data. AndroidProgressBackupTests names each such file.
+  Both sections have to be there: Android takes everything in the way of a section that is missing. There is none for the
+  transfer to an iPhone (cross-platform-transfer, from Android 16 QPR2), which only takes files when such a section names the
+  app on the iPhone.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="external" path="covered-lot-daily.json" />
+        <include domain="external" path="covered-lot-insight.json" />
+        <include domain="external" path="covered-lot-language.json" />
+        <include domain="external" path="covered-lot-lives.json" />
+        <include domain="external" path="covered-lot-save.json" />
+        <include domain="external" path="covered-lot-shop.json" />
+        <include domain="external" path="covered-lot-tags.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="external" path="covered-lot-daily.json" />
+        <include domain="external" path="covered-lot-insight.json" />
+        <include domain="external" path="covered-lot-language.json" />
+        <include domain="external" path="covered-lot-lives.json" />
+        <include domain="external" path="covered-lot-save.json" />
+        <include domain="external" path="covered-lot-shop.json" />
+        <include domain="external" path="covered-lot-tags.json" />
+    </device-transfer>
+</data-extraction-rules>
