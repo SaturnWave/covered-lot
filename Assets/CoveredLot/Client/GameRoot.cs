@@ -19,6 +19,7 @@ using CoveredLot.Core.Saves;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Sounds;
+using CoveredLot.Core.Surveys;
 using CoveredLot.Core.Tags;
 using CoveredLot.Core.Testing;
 using CoveredLot.Online;
@@ -246,6 +247,7 @@ namespace CoveredLot.Client
                 .With(new LivesDesk(new FileLivesBooks(folder), PhoneClock.Now))
                 .With(insight)
                 .With(tags)
+                .With(new SurveyDesk(new FileSurveyBooks(folder), PhoneClock.Now))
                 .With(languages);
             return testAds.TryGet(out TestAds? ads) ? desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now)) : desks;
         }

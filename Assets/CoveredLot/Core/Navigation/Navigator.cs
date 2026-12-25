@@ -15,6 +15,7 @@ using CoveredLot.Core.Progress;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
 using CoveredLot.Core.Shop;
+using CoveredLot.Core.Surveys;
 using CoveredLot.Core.Tags;
 using CoveredLot.Core.Testing;
 using PuzzleClient;
@@ -59,8 +60,8 @@ namespace CoveredLot.Core.Navigation
     /// and leaving, and on Levels 5 to 11 the onboarding's free spare, or from Level 12 the fail screen's paid options, for
     /// test gold or a simulated rewarded ad. The screen counts, and the free spare is had, once the play screen shows the
     /// card (<see cref="FailCardShown"/>). Taking an option lets the attempt go on, and the attempt ends as the fail when
-    /// the player retries or leaves. Once a player who sends play data chooses on a fail's card, they are asked whose fault
-    /// the fail was (P12 item 8, Q98, <see cref="AsksWhoseFault"/>), once, and may skip the question; the book hears an
+    /// the player retries or leaves. A player whose play is logged may be asked whose fault the fail was as they choose on its
+    /// card (P12 item 8, Q98, Q121, <see cref="AsksWhoseFault"/>), once, and may skip the question; the book hears an
     /// answer after the choice's own events, and nothing of a skip, nor for a concede. A win pays its test gold, a win of a
     /// level won before only for the stars it adds (Q125), and ends the player's first game. The player may give the level
     /// up, in play or on its fail (P12 item 6,
@@ -74,13 +75,6 @@ namespace CoveredLot.Core.Navigation
     /// </summary>
     public sealed partial class Navigator
     {
-        /// <summary>
-        /// The survey's rate, which self_blame carries (P12 item 8, Q121): how many fails in a thousand are asked whose
-        /// fault they were. In the greybox every fail asks, as <see cref="AsksWhoseFault"/> samples none, so the rate
-        /// is a thousand; a lower rate for the release (P15's) needs the asking sampled at it as well.
-        /// </summary>
-        public static PerMille SurveyRate { get; } = new(1000);
-
         /// <summary>How the game's navigator keeps the save and loads a pack's catalogue; None for one made over a catalogue.</summary>
         private readonly Option<Install> _install;
 
@@ -181,7 +175,8 @@ namespace CoveredLot.Core.Navigation
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player what
         /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels, the shop, the lives, Insight, the ads
         /// between levels, the cards for new kinds of tags and the languages, once each is open to them. The copy of the player's
-        /// progress is kept up by theirs too. Its fail screens offer the rewarded ads <paramref name="ads"/> says (Q200).
+        /// progress is kept up by theirs too, and the survey's draws which fails they are asked about. Its fail screens offer the
+        /// rewarded ads <paramref name="ads"/> says (Q200).
         /// </summary>
         public Navigator(
             ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
@@ -220,6 +215,7 @@ namespace CoveredLot.Core.Navigation
             _insight = desks.Insight;
             _adDesk = desks.Ads;
             _tags = desks.Tags;
+            _survey = desks.Survey;
             _languages = desks.Languages;
             _account = desks.Account;
             if (_account.TryGet(out AccountDesk? accountDesk))
@@ -269,6 +265,7 @@ namespace CoveredLot.Core.Navigation
             _insight = Option.None<InsightDesk>();
             _adDesk = Option.None<AdDesk>();
             _tags = Option.None<TagDesk>();
+            _survey = Option.None<SurveyDesk>();
             _languages = Option.None<LanguageDesk>();
             _account = Option.None<AccountDesk>();
             _update = Option.None<UpdateDesk>();
@@ -393,33 +390,12 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// Whether the play screen asks whose fault the fail on screen was, as the player chooses on its card (P12 item 8,
-        /// Q98): a fail of a level whose card has shown, of a player whose play data is logged (Q121), as only the log keeps
-        /// the answer, until the player answers or skips the question; a fail is asked once. Never at the Example.
-        /// </summary>
-        public bool AsksWhoseFault =>
-            _fail.TryGet(out FailInPlay? fail) && fail.Shown && fail.Level.HasValue && !fail.Reply.HasValue && _book.LogsPlay;
-
-        /// <summary>
-        /// The player's answer to whose fault the fail on screen was: kept with the fail, which the book hears after the
-        /// choice the player made, so that self_blame follows the fail's own events. Unless <see cref="AsksWhoseFault"/>, it
-        /// changes nothing.
-        /// </summary>
-        public void FaultTold(SelfBlameAnswer answer) => Replied(new SurveyReply.Told(answer));
-
-        /// <summary>
-        /// The player skips the question of whose fault the fail on screen was (Q98): the fail is asked no more, and the
-        /// book hears nothing of it, so that P13 counts it among the fails with no answer. Unless
-        /// <see cref="AsksWhoseFault"/>, it changes nothing.
-        /// </summary>
-        public void SurveySkipped() => Replied(new SurveyReply.Skipped());
-
-        /// <summary>
         /// The play screen shows the card of the fail on screen, with its choices: a fail screen counts toward the game
         /// session's four and its offers are shown to the book, with the gold the player has; the onboarding's free spare is
-        /// had, which the save keeps at once; and the log may work out the rest of the fail's facts while the player
-        /// chooses, and log them at the fail (Q23). A fail the player left before its card showed
-        /// was never shown and counts for nothing. Told again, or with no fail's choices on screen, it changes nothing.
+        /// had, which the save keeps at once; whether the game asks whose fault the fail was is settled; and the log may work
+        /// out the rest of the fail's facts while the player chooses, and log them at the fail (Q23). A fail the player left
+        /// before its card showed was never shown and counts for nothing. Told again, or with no fail's choices on screen, it
+        /// changes nothing.
         /// </summary>
         public void FailCardShown()
         {
@@ -429,6 +405,7 @@ namespace CoveredLot.Core.Navigation
             }
 
             fail.Shown = true;
+            fail.IsAsked = IsToBeAsked(fail);
             switch (choices)
             {
                 case FailChoices.Screen screen:
@@ -492,6 +469,9 @@ namespace CoveredLot.Core.Navigation
         /// test is of the levels, and what its testers were told of their play data does not cover what these send.
         /// </summary>
         private bool HasMoreThanLevels => _player.TryGet(out TestPlayer? player) && player is TestPlayer.Owner or TestPlayer.StorePlayer;
+
+        /// <summary>Whether they play what the store gives everyone, the campaign from Level 1 on, rather than the greybox test.</summary>
+        private bool PlaysTheStoresVersion => _player.TryGet(out TestPlayer? player) && player is TestPlayer.StorePlayer;
 
         /// <summary>Whether giving the next level up opens the one after it: in the greybox test (Q88), while in the game only a win does (Q126).</summary>
         private bool GivingUpOpensTheNext => _player.TryGet(out TestPlayer? player) && player is TestPlayer.Tester;
@@ -1005,27 +985,6 @@ namespace CoveredLot.Core.Navigation
             RewardedAdWatched(grant, new AdCount(_adsThisAttempt));
         }
 
-        /// <summary>The survey's reply is kept with the fail on screen, while the survey asks.</summary>
-        private void Replied(SurveyReply reply)
-        {
-            if (AsksWhoseFault && _fail.TryGet(out FailInPlay? fail))
-            {
-                fail.Reply = Option.Some(reply);
-            }
-        }
-
-        /// <summary>
-        /// The book hears whose fault the player said the fail was, when they said (P12 item 8), at the survey's rate; a
-        /// skip tells it nothing (Q98).
-        /// </summary>
-        private void TellTheFault(FailInPlay fail)
-        {
-            if (fail.Reply.TryGet(out SurveyReply? reply) && reply is SurveyReply.Told told)
-            {
-                _book.FaultTold(told.Answer, SurveyRate);
-            }
-        }
-
         /// <summary>
         /// Shows <paramref name="next"/>, then tells the log: the attempt of the level left ends as <paramref name="leftAs"/>
         /// when it is still in play, or on its fail, when the fail's end is not told yet, as a concede when it was given up
@@ -1206,35 +1165,14 @@ namespace CoveredLot.Core.Navigation
 
             public bool EndTold { get; set; }
 
+            /// <summary>Whether the game asks whose fault the fail was, settled as its card shows.</summary>
+            public bool IsAsked { get; set; }
+
             /// <summary>
             /// The player's reply to whose fault the fail was (P12 item 8, Q98): their answer, or their skip; None until
             /// they reply, and when they were not asked.
             /// </summary>
             public Option<SurveyReply> Reply { get; set; }
-        }
-
-        /// <summary>
-        /// A player's reply to the fail survey (P12 item 8, Q98): whose fault they said the fail was, or a skip, which
-        /// tells nothing. Either ends the survey of its fail, which is asked once.
-        /// </summary>
-        private abstract class SurveyReply
-        {
-            private SurveyReply()
-            {
-            }
-
-            /// <summary>The player skipped the question: P13 counts the fail among those with no answer.</summary>
-            public sealed class Skipped : SurveyReply
-            {
-            }
-
-            /// <summary>The player said whose fault the fail was.</summary>
-            public sealed class Told : SurveyReply
-            {
-                public Told(SelfBlameAnswer answer) => Answer = answer;
-
-                public SelfBlameAnswer Answer { get; }
-            }
         }
 
         /// <summary>What the game's navigator was made with: where the save is kept, how a pack's catalogue loads, and the owner's code.</summary>

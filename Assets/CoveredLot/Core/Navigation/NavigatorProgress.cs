@@ -17,8 +17,7 @@ namespace CoveredLot.Core.Navigation
         private readonly Option<ProgressDesk> _progress;
 
         /// <summary>The same for a player of the campaign: the testers' and the owner's saves are of other packs, or of levels picked out of their order.</summary>
-        private Option<ProgressDesk> OpenProgress =>
-            _player.TryGet(out TestPlayer? player) && player is TestPlayer.StorePlayer ? _progress : Option.None<ProgressDesk>();
+        private Option<ProgressDesk> OpenProgress => PlaysTheStoresVersion ? _progress : Option.None<ProgressDesk>();
 
         private void Follow(ProgressDesk desk) => desk.Answered = () =>
         {

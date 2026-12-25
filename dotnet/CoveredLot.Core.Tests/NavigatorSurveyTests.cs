@@ -4,6 +4,7 @@ using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Surveys;
 using CoveredLot.Core.Testing;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
@@ -12,6 +13,7 @@ using PuzzleCore.Play;
 using PuzzleCore.Records;
 using PuzzleCore.Rules;
 using PuzzleMeta;
+using SharedClient;
 using SharedClient.Analytics;
 using Xunit;
 
@@ -26,7 +28,9 @@ namespace CoveredLot.Core.Tests
     /// never for a concede. A skip (Q98) tells nothing and ends the survey as an answer does: whichever choice the player
     /// made, the book and the attempt log hear only the choice's own events from the card on. A fail is asked once: an
     /// answer after a skip is not kept, nor a skip after an answer, and a skip while no survey asks keeps nothing. A
-    /// second fail of the attempt asks again, after a skip as after an answer.
+    /// second fail of the attempt asks again, after a skip as after an answer. All that is the greybox test's, which asks
+    /// after every fail; a player of the store's version is asked after the fails that the survey's desk draws alone
+    /// (<see cref="SurveyDeskTests"/>), and only while their play is logged.
     /// </summary>
     public sealed class NavigatorSurveyTests
     {
@@ -37,7 +41,76 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void The_survey_rate_asks_every_fail_in_the_greybox()
         {
-            Assert.Equal(1000, Navigator.SurveyRate.Value);
+            Assert.Equal(1000, OwnerAt(FirstPlainFrom(12), new Gold(0)).Navigator.SurveyRate.Value);
+        }
+
+        [Fact]
+        public void The_greybox_asks_after_every_fail_whatever_the_survey_s_desk_would_draw()
+        {
+            var books = new MemorySurveyBooks();
+            Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(0), desks: SurveyAt(Moment(drawn: false), books));
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+
+            Assert.True(fixture.Navigator.AsksWhoseFault);
+            Assert.Empty(books.Written);
+        }
+
+        [Fact]
+        public void A_player_of_the_store_s_version_is_asked_after_a_fail_that_is_drawn_and_the_answer_goes_with_that_rate()
+        {
+            var books = new MemorySurveyBooks();
+            Fixture fixture = PlayerAtLevel13(SurveyAt(Moment(drawn: true), books));
+            Lose(fixture.Playing);
+            int writtenBeforeTheCard = books.Written.Count;
+            fixture.Navigator.FailCardShown();
+            bool asked = fixture.Navigator.AsksWhoseFault;
+
+            fixture.Navigator.FaultTold(SelfBlameAnswer.Unfair);
+            bool askedOnceAnswered = fixture.Navigator.AsksWhoseFault;
+            fixture.Navigator.Again();
+
+            Assert.Equal((0, true, false), (writtenBeforeTheCard, asked, askedOnceAnswered));
+            Assert.Single(books.Written);
+            Assert.Equal(new[] { "fault unfair at 100" }, fixture.Told.Where(line => line.StartsWith("fault", StringComparison.Ordinal)));
+        }
+
+        [Fact]
+        public void A_player_of_the_store_s_version_is_not_asked_after_a_fail_that_is_not_drawn_and_keeps_no_answer()
+        {
+            Fixture fixture = PlayerAtLevel13(SurveyAt(Moment(drawn: false), new MemorySurveyBooks()));
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+
+            bool asked = fixture.Navigator.AsksWhoseFault;
+            fixture.Navigator.FaultTold(SelfBlameAnswer.MyMistake);
+            fixture.Navigator.Again();
+
+            Assert.False(asked);
+            Assert.DoesNotContain(fixture.Told, line => line.StartsWith("fault", StringComparison.Ordinal));
+        }
+
+        [Fact]
+        public void A_player_of_the_store_s_version_who_does_not_share_is_not_asked_and_the_day_s_question_is_not_spent()
+        {
+            var books = new MemorySurveyBooks();
+            Fixture fixture = PlayerAtLevel13(SurveyAt(Moment(drawn: true), books));
+            fixture.Book.LogsPlay = false;
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+
+            Assert.False(fixture.Navigator.AsksWhoseFault);
+            Assert.Empty(books.Written);
+        }
+
+        [Fact]
+        public void A_game_without_the_survey_s_desk_asks_a_player_of_the_store_s_version_nothing()
+        {
+            Fixture fixture = PlayerAtLevel13(Desks.None);
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+
+            Assert.False(fixture.Navigator.AsksWhoseFault);
         }
 
         [Fact]
@@ -381,13 +454,37 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new[] { "fault my_mistake at 1000" }, fixture.Told.Where(line => line.StartsWith("fault", StringComparison.Ordinal)));
         }
 
+        /// <summary>A moment whose fail the survey's desk draws, or one whose fail it passes over.</summary>
+        private static UtcInstant Moment(bool drawn) => SurveyDraws.From(new UtcInstant(1_798_027_200), drawn).First();
+
+        private static Desks SurveyAt(UtcInstant now, ISurveyBooks books) => Desks.None.With(new SurveyDesk(books, () => now));
+
+        /// <summary>A player of the store's version in the campaign's Level 13, their first game over; the attempt log and the book write into one list.</summary>
+        private static Fixture PlayerAtLevel13(Desks desks)
+        {
+            var told = new List<string>();
+            var book = new RecordingOfferBook(told);
+            var navigator = new Navigator(
+                new MemorySaves(TestSave.Of(new TestPlayer.StorePlayer(), new LevelNumber(13)).WithFirstGameOver()),
+                pack => LevelCatalogue.Load(new DiskLevelTexts(), pack),
+                TestOwner,
+                new ManualClock(0),
+                new RecordingAttemptLog(told),
+                book,
+                new FixedAnalyst(NearMissAndRewind),
+                desks);
+            navigator.Play();
+
+            return new Fixture(navigator, told, book, Assert.IsType<AppScreen.Playing>(navigator.Screen));
+        }
+
         /// <summary>The owner's navigator on form A with the save's gold, its first game over, the entry at this index open; the attempt log and the book write into one list.</summary>
-        private static Fixture OwnerAt(int index, Gold gold, IFailAnalyst? analyst = null)
+        private static Fixture OwnerAt(int index, Gold gold, IFailAnalyst? analyst = null, Desks? desks = null)
         {
             var saves = new MemorySaves(new TestSave(new TestPlayer.Owner(TestForm.A), TestForms.PackOf(TestForm.A), new LevelNumber(1), gold, FirstGame.Completed, 0));
             var told = new List<string>();
             var book = new RecordingOfferBook(told);
-            var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner, new ManualClock(0), new RecordingAttemptLog(told), book, analyst ?? new FixedAnalyst(NearMissAndRewind));
+            var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner, new ManualClock(0), new RecordingAttemptLog(told), book, analyst ?? new FixedAnalyst(NearMissAndRewind), desks ?? Desks.None);
             navigator.Open(index);
             return new Fixture(navigator, told, book, Assert.IsType<AppScreen.Playing>(navigator.Screen));
         }

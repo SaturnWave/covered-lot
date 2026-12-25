@@ -653,6 +653,11 @@ with no answer. A fail is asked once. Giving the level up and the top bar's Rest
 does the Example's fail, nor a player who does not send. The design draws no such card, so it is
 built from its parts and its words are plain ones for the greybox (`SurveyCopy`), which P15 settles.
 
+A player of the store's version is asked after one fail in ten (Q121): `SurveyDesk` draws for each
+as its card shows, from Level 12 on, and at most once a UTC day, and `self_blame` carries that rate.
+`covered-lot-survey.json`, beside the save, keeps when it last asked. Nobody is asked there yet, as
+no page asks whether they share how they play.
+
 ### The consent screen and Test data
 
 The design draws neither of the play data's screens, so `PlayDataView` builds them from the rules'
@@ -1655,12 +1660,15 @@ answer, or stops the game there, and holds the log to telling no key and no code
   after the choice's own events: after the offer's result for a paid option, which an ad's reward
   comes before, as the attempt goes on for the free spare, after the attempt's end and before the
   retry's start for a retry, and for leaving; never for a concede; a skip (Q98) ending the survey
-  with nothing told from the card on but the choice's own events, whatever the choice; a fail
-  asked once, an answer after a skip not kept nor a skip after an answer, and a skip while no
-  survey asks keeping nothing; a second fail of the attempt asking again, after a skip as after an
-  answer; the offer book over the keeper's play data (`KeptOfferBookTests`): play logged only for
-  a player who chose to send, and the answer settling what was logged before it, then logging
-  `self_blame`;
+  with nothing told from the card on but the choice's own events, whatever the choice; a fail asked
+  once, an answer after a skip not kept nor a skip after an answer, and a skip while no survey asks
+  keeping nothing; a second fail of the attempt asking again, after a skip as after an answer; a
+  player of the store's version asked only after the fails that the survey's desk draws, and with
+  the day's question left to them while they do not share (Q121); that desk (`SurveyDeskTests`):
+  about one fail in ten, none before Level 12, once a UTC day over a new start of the game too, and
+  its book read back and refused (`SurveyBookJsonTests`); the offer book over the keeper's play data
+  (`KeptOfferBookTests`): play logged only for a player who chose to send, and the answer settling
+  what was logged before it, then logging `self_blame`;
 - giving a level up (P12 item 6): a session given up in play or on its fail ends there, once,
   its play time stopping at the concede and leaving out its time on the fail, and takes no tap,
   mark, Insight, spare or rewind after it; a won level cannot be given up (`SessionConcedeTests`);
