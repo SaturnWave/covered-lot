@@ -16,7 +16,7 @@ namespace CoveredLot.Online
     /// The game's module on Unity Cloud as one player reaches it (Q171): over HTTPS with the player's own token, which is Cloud
     /// Code's public client API. The token is asked for when a request is made, and is neither kept here nor logged. Each call is
     /// a coroutine that reports its outcome once, when it ends. Each answer's Date header, the server's clock, goes to
-    /// <see cref="ServerClockRead"/>.
+    /// <see cref="ServerClockRead"/>, and <see cref="GameIsTooOld"/> hears when the module no longer has what a call asks for.
     /// </summary>
     internal sealed class CloudModule
     {
@@ -35,6 +35,9 @@ namespace CoveredLot.Online
 
         /// <summary>What to do with the server's clock, as each answer's Date header gives it, to the second. Nothing by default.</summary>
         public Action<UtcInstant> ServerClockRead { get; set; } = _ => { };
+
+        /// <summary>What to do when an answer says that the server no longer has what this version of the game asks for. Nothing by default.</summary>
+        public Action GameIsTooOld { get; set; } = () => { };
 
         /// <summary>What a call reports until its request ends: it has had no answer.</summary>
         private static CloudOutcome<string> Unanswered(ModuleCall call) =>
@@ -67,7 +70,8 @@ namespace CoveredLot.Online
         /// <summary>
         /// Posts the call to the module with the player's token and reports the body of a 200 answer. Any other answer fails with
         /// its status and Cloud Code's error text, and no answer with the request's error. The clock of any answer with a Date
-        /// header that reads goes to <see cref="ServerClockRead"/> first.
+        /// header that reads goes to <see cref="ServerClockRead"/> first, and one that says that the game is too old
+        /// (<see cref="ModuleRefusal"/>) is told of before the call fails.
         /// </summary>
         private IEnumerator Send(ModuleCall call, Action<CloudOutcome<string>> report)
         {
@@ -104,6 +108,11 @@ namespace CoveredLot.Online
             }
             else if (request.result == UnityWebRequest.Result.ProtocolError || request.result == UnityWebRequest.Result.Success)
             {
+                if (ModuleRefusal.SaysTooOld(request.responseCode, request.downloadHandler.text))
+                {
+                    GameIsTooOld();
+                }
+
                 report(new CloudOutcome<string>.Failed(
                     call.Function + " answered " + request.responseCode.ToString(CultureInfo.InvariantCulture) + ": " + request.downloadHandler.text));
             }

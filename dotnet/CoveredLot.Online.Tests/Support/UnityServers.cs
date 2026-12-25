@@ -54,6 +54,9 @@ namespace CoveredLot.Core.Tests.Support
             set => _saysOfALinkThatIsThere = value;
         }
 
+        /// <summary>What the module's address answers to every call; None while the module takes them.</summary>
+        public Option<(long Status, string Body)> ModuleRefusal { get; set; } = Option.None<(long Status, string Body)>();
+
         /// <summary>Whether the text holds a key, a session or a code.</summary>
         public static bool HoldsASecret(string text) =>
             new[] { KeyStart, SessionStart, CodeStart }.Any(start => text.Contains(start, StringComparison.Ordinal));
@@ -146,6 +149,11 @@ namespace CoveredLot.Core.Tests.Support
 
         private (long Status, string Body) AnswerOfTheModule(string function, string account, string body)
         {
+            if (ModuleRefusal.TryGet(out (long Status, string Body) refusal))
+            {
+                return refusal;
+            }
+
             var copies = new ProgressCopies(_cloud, account);
             switch (function)
             {

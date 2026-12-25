@@ -14,7 +14,8 @@ namespace CoveredLot.Online
     /// answers with nothing, and <see cref="NoAccountFound"/> hears of it. Each call runs as a coroutine the game starts, and
     /// answers once, on the game's thread: with nothing when Unity's services did not start, the sign-in failed, the module
     /// gave no answer or an error, or its answer did not read. Each of those is logged as a warning, which names no token and
-    /// holds no lot's text. The server's clock, which each answer's Date header gives, goes to the phone's corrected clock.
+    /// holds no lot's text. The server's clock, which each answer's Date header gives, goes to the phone's corrected clock, and
+    /// <see cref="GameIsTooOld"/> hears when the module no longer has what this version of the game asks for.
     /// While the player's data is deleted no call goes out but the deletion's own (<see cref="CallGate"/>), and the others
     /// answer with nothing at once.
     /// </summary>
@@ -48,6 +49,12 @@ namespace CoveredLot.Online
 
         /// <summary>What to do when a call that the game made by itself found no account of the player's. Nothing by default.</summary>
         public Action NoAccountFound { get; set; } = () => { };
+
+        /// <summary>
+        /// What to do when the answer to any of the player's calls says that the servers no longer have what this version of the
+        /// game asks for (docs/server-versions.md). Nothing by default.
+        /// </summary>
+        public Action GameIsTooOld { get; set; } = () => { };
 
         /// <summary>Makes a call that brings a value and answers with it, once; None when none came.</summary>
         internal void Ask<T>(Func<CloudPlayer, Action<CloudOutcome<T>>, IEnumerator> call, Action<Option<T>> answered)
@@ -93,9 +100,16 @@ namespace CoveredLot.Online
         /// <summary>The installation's player is signed in as this one: every call from now on is theirs, and the phone hears their code.</summary>
         internal void IsSignedInAs(CloudPlayer player)
         {
-            player.ServerClockRead = _serverClockRead;
+            Follow(player);
             _player = Option.Some(player);
             PlayerSignedIn(PlayerCode.Of(player.Id));
+        }
+
+        /// <summary>The phone hears what each answer to this player's calls tells beside what was asked for: the server's clock, and that the game is too old.</summary>
+        internal void Follow(CloudPlayer player)
+        {
+            player.ServerClockRead = _serverClockRead;
+            player.GameIsTooOld = () => GameIsTooOld();
         }
 
         /// <summary>
@@ -154,13 +168,14 @@ namespace CoveredLot.Online
             yield return Making(call, player, answered);
         }
 
-        private static IEnumerator Deleting(Func<CloudPlayer, Action<CloudOutcome>, IEnumerator> call, Action<bool> answered)
+        private IEnumerator Deleting(Func<CloudPlayer, Action<CloudOutcome>, IEnumerator> call, Action<bool> answered)
         {
             CloudOutcome<Option<CloudPlayer>> known = new CloudOutcome<Option<CloudPlayer>>.Failed("The sign-in for a deletion ended without an outcome.");
             yield return CloudPlayer.SignInIfKnown(ended => known = ended);
             switch (known)
             {
                 case CloudOutcome<Option<CloudPlayer>>.Done done when done.Value.TryGet(out CloudPlayer? player):
+                    Follow(player);
                     yield return Making(call, player, answered);
                     break;
                 case CloudOutcome<Option<CloudPlayer>>.Failed failed:

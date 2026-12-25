@@ -35,6 +35,13 @@ namespace CoveredLot.Online
 
         public PlayerCode Code => _account.Code;
 
+        /// <summary>What to do when an answer says that the server no longer has what this version of the game asks for. Nothing by default.</summary>
+        public Action GameIsTooOld
+        {
+            get => _module.GameIsTooOld;
+            set => _module.GameIsTooOld = value;
+        }
+
         /// <summary>Signs in to the account that is linked with the Google Play Games of the code's player. It makes none: where none is linked it fails.</summary>
         public static IEnumerator SignIn(PlayGamesCode code, Action<CloudOutcome<OtherCloudPlayer>> report)
         {

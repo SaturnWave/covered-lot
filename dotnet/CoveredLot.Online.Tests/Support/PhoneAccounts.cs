@@ -29,6 +29,7 @@ namespace CoveredLot.Core.Tests.Support
         private readonly MemoryPlayers _players;
         private readonly UnityServers _servers;
         private (CallGate Gate, AccountDesk Desk) _game;
+        private InstallationPlayer? _installation;
         private CloudLink? _link;
         private CloudAccount? _account;
 
@@ -55,6 +56,12 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>Whether the phone still has the way to another account beside its own.</summary>
         public bool IsThere => _link is { IsThere: true };
 
+        /// <summary>The player whom the game's calls are of, for tests that make one themselves.</summary>
+        public InstallationPlayer Installation => _installation ?? throw new XunitException("The phone's game has not started.");
+
+        /// <summary>Whether the game, as it runs now, has heard that it is too old for its servers.</summary>
+        public bool IsTooOld { get; private set; }
+
         /// <summary>The phone's line for these calls. Those of the game's other parts have lines of their own.</summary>
         public PhoneLine Line { get; } = new();
 
@@ -68,17 +75,22 @@ namespace CoveredLot.Core.Tests.Support
             {
                 _game = value;
                 Unity.GameStarts();
-                var installation = new InstallationPlayer(Unity.Run, value.Gate, _ => { })
+                IsTooOld = false;
+                _installation = new InstallationPlayer(Unity.Run, value.Gate, _ => { })
                 {
                     PlayerSignedIn = value.Desk.SignedIn,
                     NoAccountFound = value.Desk.FoundNone,
+                    GameIsTooOld = () => IsTooOld = true,
                 };
-                _link = new CloudLink(installation);
-                _account = new CloudAccount(installation);
+                _link = new CloudLink(_installation);
+                _account = new CloudAccount(_installation);
             }
         }
 
         private CloudLink Servers => _link ?? throw new XunitException("The phone's game has not started.");
+
+        /// <summary>From now on the address of the game's module answers every call with this, whatever it asks for.</summary>
+        public void ModuleRefuses(long status, string body) => _servers.ModuleRefusal = Option.Some((status, body));
 
         /// <summary>The phone is signed in to a new account, as by the player's first step online.</summary>
         public string PlayOnline()

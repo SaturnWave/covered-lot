@@ -66,8 +66,12 @@ namespace CoveredLotCloud.Check
 
         /// <summary>Calls one of the module's endpoints as the player.</summary>
         public Task<Reply> CallAsync(TestPlayer player, string endpoint, JObject parameters) =>
+            CallAsync(player, ModuleCall.ModuleName, endpoint, parameters);
+
+        /// <summary>Calls an endpoint of a module, which need not be there, as the player.</summary>
+        public Task<Reply> CallAsync(TestPlayer player, string module, string endpoint, JObject parameters) =>
             SendAsync(player, HttpMethod.Post,
-                "https://cloud-code.services.api.unity.com/v1/projects/" + _projectId + "/modules/" + ModuleCall.ModuleName + "/" + endpoint,
+                "https://cloud-code.services.api.unity.com/v1/projects/" + _projectId + "/modules/" + module + "/" + endpoint,
                 new JObject { ["params"] = parameters });
 
         /// <summary>The player's items of an access class a player reads: "" for Default, "protected/" or "public/".</summary>

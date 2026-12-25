@@ -50,6 +50,13 @@ namespace CoveredLot.Online
             set => _module.ServerClockRead = value;
         }
 
+        /// <summary>What to do when an answer says that the server no longer has what this version of the game asks for. Nothing by default.</summary>
+        public Action GameIsTooOld
+        {
+            get => _module.GameIsTooOld;
+            set => _module.GameIsTooOld = value;
+        }
+
         /// <summary>Whether this player is the one signed in, with a sign-in that still holds.</summary>
         public bool IsAuthorized
         {

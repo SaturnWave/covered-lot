@@ -10,6 +10,7 @@ using CoveredLot.Core.Insights;
 using CoveredLot.Core.Languages;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
+using CoveredLot.Core.Online;
 using CoveredLot.Core.Progress;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Settings;
@@ -226,6 +227,7 @@ namespace CoveredLot.Core.Navigation
                 Follow(accountDesk);
             }
 
+            _update = desks.Update;
             _progress = desks.Progress;
             if (_progress.TryGet(out ProgressDesk? progressDesk))
             {
@@ -269,6 +271,7 @@ namespace CoveredLot.Core.Navigation
             _tags = Option.None<TagDesk>();
             _languages = Option.None<LanguageDesk>();
             _account = Option.None<AccountDesk>();
+            _update = Option.None<UpdateDesk>();
             _progress = Option.None<ProgressDesk>();
             _connect = Option.None<ConnectDesk>();
             _install = Option.None<Install>();

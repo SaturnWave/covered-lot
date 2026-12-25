@@ -3,6 +3,7 @@ using CoveredLot.Core.Accounts;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Leagues;
+using CoveredLot.Core.Online;
 using CoveredLot.Core.Progress;
 using PuzzleCore;
 using SharedClient.Analytics;
@@ -19,8 +20,17 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The player's account online; None for a navigator made without one.</summary>
         private readonly Option<AccountDesk> _account;
 
+        /// <summary>What the phone knows of an update that the servers wait for; None for a navigator made without one.</summary>
+        private readonly Option<UpdateDesk> _update;
+
         /// <summary>The code of the player's account online; None while the servers hold nothing of them, when the settings have nothing to delete.</summary>
         public Option<PlayerCode> OnlineCode => _account.TryGet(out AccountDesk? desk) ? desk.Code : Option.None<PlayerCode>();
+
+        /// <summary>
+        /// Whether the servers no longer have what this version of the game asks for: every page that needs them then waits for
+        /// an update.
+        /// </summary>
+        public bool NeedsUpdate => _update.TryGet(out UpdateDesk? desk) && desk.IsNeeded;
 
         /// <summary>Whether a deletion of the player's online data is on its way.</summary>
         public bool IsDeletingOnlineData => _account.TryGet(out AccountDesk? desk) && desk.IsDeleting;

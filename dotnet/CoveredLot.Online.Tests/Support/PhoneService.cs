@@ -159,6 +159,7 @@ namespace CoveredLot.Core.Tests.Support
                 ModuleCall.DeleteMyDataFunction => isOwn ? PhoneAccounts.DeleteDataCall : PhoneAccounts.DeleteThereCall,
                 UnityWebRequest.kHttpVerbPOST => PhoneAccounts.LookThereCall,
                 UnityWebRequest.kHttpVerbDELETE when !isOwn => PhoneAccounts.DeleteThereCall,
+                string other when _servers.ModuleRefusal.HasValue => other,
                 string other => throw new XunitException("The link has no call for " + other + (isOwn ? " here." : " there.")),
             };
         }

@@ -13,6 +13,7 @@ using CoveredLot.Core.Layout;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Online;
 using CoveredLot.Core.Progress;
 using CoveredLot.Core.Saves;
 using CoveredLot.Core.Session;
@@ -267,6 +268,7 @@ namespace CoveredLot.Client
             var gate = new CallGate();
             var accountBooks = new FileAccountBooks(folder);
             var account = new AccountDesk(accountBooks, OfflineAccountServer.Instance, gate);
+            var update = new UpdateDesk();
             if (SaveFolderForTests is null)
             {
                 var player = new InstallationPlayer(routine => StartCoroutine(routine), gate, clock.ServerSaid);
@@ -277,12 +279,13 @@ namespace CoveredLot.Client
                 account = new AccountDesk(accountBooks, new CloudAccount(player), gate);
                 player.PlayerSignedIn = account.SignedIn;
                 player.NoAccountFound = account.FoundNone;
+                player.GameIsTooOld = update.GameIsTooOld;
             }
 
             var daily = new DailyDesk(new FileDailyBooks(folder), dailyServer, () => clock.Now, playData.Clock);
             var duels = new DuelDesk(new FileDuelBooks(folder), duelServer, () => clock.Now, PhoneClock.LocalOf, playData.Clock);
 
-            Desks desks = Desks.None.With(daily).With(new LeagueDesk(new FileLeagueBooks(folder), leagueServer, daily)).With(duels).With(account);
+            Desks desks = Desks.None.With(daily).With(new LeagueDesk(new FileLeagueBooks(folder), leagueServer, daily)).With(duels).With(account).With(update);
             return progressOver(daily, progressServer).TryGet(out ProgressDesk? progress) ? desks.With(progress) : desks;
         }
 

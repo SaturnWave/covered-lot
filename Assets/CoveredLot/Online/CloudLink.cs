@@ -77,7 +77,7 @@ namespace CoveredLot.Online
             }
         }
 
-        private static IEnumerator LookingHere(Action<Option<SeenAccount>> answered)
+        private IEnumerator LookingHere(Action<Option<SeenAccount>> answered)
         {
             Option<CloudPlayer> own = Option.None<CloudPlayer>();
             yield return OwnAccount(found => own = found);
@@ -100,6 +100,7 @@ namespace CoveredLot.Online
             Option<SeenAccount> seen = Option.None<SeenAccount>();
             if (_there.TryGet(out OtherCloudPlayer? player))
             {
+                player.GameIsTooOld = () => _installation.GameIsTooOld();
                 CloudOutcome<ProgressAnswer> kept = new CloudOutcome<ProgressAnswer>.Failed(Unended);
                 yield return player.GetProgress(ended => kept = ended);
                 seen = Seen(player.Code, kept);
@@ -108,7 +109,7 @@ namespace CoveredLot.Online
             answered(seen);
         }
 
-        private static IEnumerator BringingHere(ProgressCopy copy, Action<bool> answered)
+        private IEnumerator BringingHere(ProgressCopy copy, Action<bool> answered)
         {
             Option<CloudPlayer> own = Option.None<CloudPlayer>();
             yield return OwnAccount(found => own = found);
@@ -143,11 +144,17 @@ namespace CoveredLot.Online
         }
 
         /// <summary>The phone's own account, signed in; None when it has none or did not reach it. None is made.</summary>
-        private static IEnumerator OwnAccount(Action<Option<CloudPlayer>> report)
+        private IEnumerator OwnAccount(Action<Option<CloudPlayer>> report)
         {
             CloudOutcome<Option<CloudPlayer>> own = new CloudOutcome<Option<CloudPlayer>>.Failed(Unended);
             yield return CloudPlayer.SignInIfKnown(ended => own = ended);
-            report(ValueOf(own).TryGet(out Option<CloudPlayer> known) ? known : Option.None<CloudPlayer>());
+            Option<CloudPlayer> known = ValueOf(own).TryGet(out Option<CloudPlayer> found) ? found : Option.None<CloudPlayer>();
+            if (known.TryGet(out CloudPlayer? player))
+            {
+                _installation.Follow(player);
+            }
+
+            report(known);
         }
 
         private static Option<SeenAccount> Seen(PlayerCode code, CloudOutcome<ProgressAnswer> kept) =>
