@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Data;
+using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Tests.Support;
@@ -33,12 +34,15 @@ namespace CoveredLot.Core.Tests
 
         private static readonly RewardedAdCapState AdsOpen = new(FirstGame.Completed, new AdCount(0), new AdCount(0), new AdCount(0));
 
+        /// <summary>The prices where the store sells no gold.</summary>
+        private static readonly OfferPrices NotSold = new(_ => new RealMoneyLabel.GoldNotSold());
+
         [Fact]
         public void A_fail_screen_counts_toward_the_session_and_logs_each_option_shown_with_its_test_gold_price()
         {
             PlayData data = Begun();
 
-            PlayData shown = data.FailScreenShown(Screen(), new Gold(200), At(5));
+            PlayData shown = data.FailScreenShown(Screen(), NotSold, new Gold(200), At(5));
             JsonObject[] offers = Events(shown).Skip(1).ToArray();
 
             Assert.Equal(new OfferCount(1), shown.Counters.FailScreensThisSession);
@@ -52,11 +56,26 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void Where_gold_is_sold_an_offer_and_its_answer_say_what_each_price_is_in_money()
+        {
+            var sold = new OfferPrices(ShopSamples.Prices.InMoney);
+
+            PlayData shown = Begun().FailScreenShown(Screen(), sold, new Gold(200), At(5));
+            PlayData answered = shown.FailScreenAnswered(Screen(), sold, new Gold(200), new OfferCount(1), OfferAnswer.Declined, At(9));
+            JsonObject[] offers = Events(answered).Skip(1).ToArray();
+
+            Assert.Equal(6, offers.Length);
+            Assert.All(new[] { offers[0], offers[3] }, spare => Assert.Equal("\"USD 50\"", Field(spare, "real_money_label")));
+            Assert.All(new[] { offers[1], offers[4] }, rewind => Assert.Equal("\"USD 17\"", Field(rewind, "real_money_label")));
+            Assert.All(new[] { offers[2], offers[5] }, ad => Assert.Null(ad.Find("real_money_label")));
+        }
+
+        [Fact]
         public void An_answered_screen_logs_each_option_s_result_the_rewind_taken_with_its_length()
         {
-            PlayData shown = Begun().FailScreenShown(Screen(), new Gold(200), At(5));
+            PlayData shown = Begun().FailScreenShown(Screen(), NotSold, new Gold(200), At(5));
 
-            PlayData answered = shown.FailScreenAnswered(Screen(), new Gold(200), new OfferCount(1), OfferAnswer.Rewind(PaidOption.RewindForGold, new MoveCount(2)), At(9));
+            PlayData answered = shown.FailScreenAnswered(Screen(), NotSold, new Gold(200), new OfferCount(1), OfferAnswer.Rewind(PaidOption.RewindForGold, new MoveCount(2)), At(9));
             JsonObject[] results = Events(answered).Skip(4).ToArray();
 
             Assert.Equal(new[] { "offer_result", "offer_result", "offer_result" }, results.Select(Name));
@@ -69,10 +88,10 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void A_screen_answered_after_its_game_session_ended_keeps_the_screens_it_was_shown_with()
         {
-            PlayData shown = Begun().FailScreenShown(Screen(), new Gold(200), At(5));
+            PlayData shown = Begun().FailScreenShown(Screen(), NotSold, new Gold(200), At(5));
             PlayData later = shown.Backgrounded(At(10)).Foregrounded(At(10 + 3_600));
 
-            PlayData answered = later.FailScreenAnswered(Screen(), new Gold(200), shown.Counters.FailScreensThisSession, OfferAnswer.Declined, At(3_700));
+            PlayData answered = later.FailScreenAnswered(Screen(), NotSold, new Gold(200), shown.Counters.FailScreensThisSession, OfferAnswer.Declined, At(3_700));
             JsonObject result = Log(answered).Outbox.Batches[^1].Events[^1];
 
             Assert.Equal(new OfferCount(0), later.Counters.FailScreensThisSession);

@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
+using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
@@ -451,6 +453,48 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(new Gold(0), fixture.Navigator.Gold);
             Assert.Equal(FirstGame.InProgress, fixture.Saves.Read().TryGet(out TestSave? kept) ? kept.FirstGame : FirstGame.Completed);
             Assert.Empty(fixture.Book.Told);
+        }
+
+        [Theory]
+        [InlineData(false, "USD 50")]
+        [InlineData(true, "gold_not_sold")]
+        public void The_book_hears_what_the_prices_are_in_money_as_far_as_the_store_has_said(bool isSilent, string inMoney)
+        {
+            var book = new RecordingOfferBook();
+            Navigator navigator = LostWithAShop(new ScriptedStore { IsSilent = isSilent }, book);
+
+            navigator.FailCardShown();
+            navigator.Again();
+
+            Assert.Equal(new[] { inMoney, inMoney }, book.InMoney);
+        }
+
+        [Fact]
+        public void An_answer_has_the_prices_its_card_showed_even_when_the_store_has_said_more_since()
+        {
+            var store = new ScriptedStore { HoldsAnswers = true };
+            var book = new RecordingOfferBook();
+            Navigator navigator = LostWithAShop(store, book);
+
+            navigator.FailCardShown();
+            store.LetOneAnswerCome();
+            navigator.Again();
+
+            Assert.True(navigator.WorthOf(TestGold.SparePrice).HasValue);
+            Assert.Equal(new[] { "gold_not_sold", "gold_not_sold" }, book.InMoney);
+        }
+
+        /// <summary>The owner's navigator with a shop over this store, which was asked for its prices, as a level is lost.</summary>
+        private static Navigator LostWithAShop(IAppStore store, IOfferBook book)
+        {
+            var navigator = new Navigator(
+                new MemorySaves(TestSave.Of(new TestPlayer.Owner(TestForm.A), new LevelNumber(1))), new RecordingCatalogues().Load, TestOwner,
+                new ManualClock(0), new RecordingAttemptLog(), book, new FixedAnalyst(NearMissAndRewind),
+                Desks.None.With(new ShopDesk(new MemoryShopBooks(), store, () => DailySamples.Noon)));
+            navigator.ComesToTheFront();
+            navigator.Open(FirstPlainFrom(12));
+            Lose(Assert.IsType<AppScreen.Playing>(navigator.Screen));
+            return navigator;
         }
 
         /// <summary>The owner's navigator on form A with the save's gold, first game and free spares, the entry at this index open.</summary>

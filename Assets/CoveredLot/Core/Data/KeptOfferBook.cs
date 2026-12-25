@@ -41,10 +41,11 @@ namespace CoveredLot.Core.Data
 
         public RewardedAdCapState AdCap(FirstGame firstGame, AdCount thisAttempt) => _data().Counters.AdCap(_now(), firstGame, thisAttempt);
 
-        public void ScreenShown(FailChoices.Screen screen, Gold balance) => Happened(data => data.FailScreenShown(screen, balance, _now()));
+        public void ScreenShown(FailChoices.Screen screen, OfferPrices prices, Gold balance) =>
+            Happened(data => data.FailScreenShown(screen, prices, balance, _now()));
 
-        public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer) =>
-            Happened(data => data.FailScreenAnswered(screen, balance, screensThisSession, answer, _now()));
+        public void ScreenAnswered(FailChoices.Screen screen, OfferPrices prices, Gold balance, OfferCount screensThisSession, OfferAnswer answer) =>
+            Happened(data => data.FailScreenAnswered(screen, prices, balance, screensThisSession, answer, _now()));
 
         public void GoldChanged(GoldSource source, Gold amount, Gold balance) => Happened(data => data.GoldChanged(source, amount, balance, _now()));
 

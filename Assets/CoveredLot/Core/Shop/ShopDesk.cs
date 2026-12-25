@@ -108,6 +108,9 @@ namespace CoveredLot.Core.Shop
         public Option<string> WorthOf(Gold price) =>
             MoneyGoodsNow() is MoneyGoods.OnSale sale ? Option.Some(sale.Prices.WorthOf(price)) : Option.None<string>();
 
+        /// <summary>The same as an amount: GoldNotSold until the store has said what gold costs.</summary>
+        public RealMoneyLabel InMoney(Gold price) => MoneyGoodsNow() is MoneyGoods.OnSale sale ? sale.Prices.InMoney(price) : new RealMoneyLabel.GoldNotSold();
+
         /// <summary>The player has seen this page: a starter pack that lay there is not new any more.</summary>
         public void Seen(ShopPage page)
         {

@@ -83,6 +83,9 @@ namespace CoveredLot.Core.Tests.Support
 
         public List<string> Told { get; }
 
+        /// <summary>What the spare's price was in money at each screen shown and answered: "USD 50", or "gold_not_sold".</summary>
+        public List<string> InMoney { get; } = new();
+
         /// <summary>Whether the book logs play, as for a player who sends play data; it does unless the test says not.</summary>
         public bool LogsPlay { get; set; } = true;
 
@@ -98,14 +101,16 @@ namespace CoveredLot.Core.Tests.Support
 
         public RewardedAdCapState AdCap(FirstGame firstGame, AdCount thisAttempt) => new(firstGame, thisAttempt, AdsThisSession, AdsThisUtcDay);
 
-        public void ScreenShown(FailChoices.Screen screen, Gold balance)
+        public void ScreenShown(FailChoices.Screen screen, OfferPrices prices, Gold balance)
         {
             FailScreensThisSession = new OfferCount(FailScreensThisSession.Value + 1);
+            Note(prices);
             Told.Add("shown " + screen.Paid.Count + " at " + balance.Value);
         }
 
-        public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer)
+        public void ScreenAnswered(FailChoices.Screen screen, OfferPrices prices, Gold balance, OfferCount screensThisSession, OfferAnswer answer)
         {
+            Note(prices);
             string taken = answer.Taken.TryGet(out PaidOption option) ? option.ToString() : "none";
             string moves = answer.Rewound.Value > 0 ? " " + answer.Rewound.Value : string.Empty;
             Told.Add("answered " + taken + moves + " at " + balance.Value);
@@ -114,5 +119,13 @@ namespace CoveredLot.Core.Tests.Support
         public void GoldChanged(GoldSource source, Gold amount, Gold balance) => Told.Add("gold " + source + " " + amount.Value + " to " + balance.Value);
 
         public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt) => Told.Add("ad " + grant + " " + firstGame + " " + thisAttempt.Value);
+
+        private void Note(OfferPrices prices)
+        {
+            if (prices.Of(PaidOption.SpareForGold).TryGet(out GoldPrice? price))
+            {
+                InMoney.Add(EventWords.Of(price.Label));
+            }
+        }
     }
 }

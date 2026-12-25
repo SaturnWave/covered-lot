@@ -23,15 +23,15 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The rewarded ads' caps now: the first game's state, the attempt's ads, and the session's and the UTC day's.</summary>
         RewardedAdCapState AdCap(FirstGame firstGame, AdCount thisAttempt);
 
-        /// <summary>A fail screen shows: one more for the session, and offer_shown for each of its paid options, with the gold the player has.</summary>
-        void ScreenShown(FailChoices.Screen screen, Gold balance);
+        /// <summary>A fail screen shows: one more for the session, and offer_shown for each of its paid options, with its price and the gold the player has.</summary>
+        void ScreenShown(FailChoices.Screen screen, OfferPrices prices, Gold balance);
 
         /// <summary>
         /// The fail screen is answered: offer_result for each of its paid options, the one taken accepted, every other
-        /// declined, with the gold and the game session's screens as the screen showed them (a session can end while a
-        /// screen waits in the background).
+        /// declined, with the prices, the gold and the game session's screens as the screen showed them (a session can end
+        /// while a screen waits in the background).
         /// </summary>
-        void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer);
+        void ScreenAnswered(FailChoices.Screen screen, OfferPrices prices, Gold balance, OfferCount screensThisSession, OfferAnswer answer);
 
         /// <summary>The player's gold changed by <paramref name="amount"/>, from <paramref name="source"/>, to <paramref name="balance"/>.</summary>
         void GoldChanged(GoldSource source, Gold amount, Gold balance);
@@ -103,11 +103,11 @@ namespace CoveredLot.Core.Navigation
         public RewardedAdCapState AdCap(FirstGame firstGame, AdCount thisAttempt) =>
             new RewardedAdCapState(firstGame, thisAttempt, ThisSession: new AdCount(0), ThisUtcDay: new AdCount(0));
 
-        public void ScreenShown(FailChoices.Screen screen, Gold balance)
+        public void ScreenShown(FailChoices.Screen screen, OfferPrices prices, Gold balance)
         {
         }
 
-        public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer)
+        public void ScreenAnswered(FailChoices.Screen screen, OfferPrices prices, Gold balance, OfferCount screensThisSession, OfferAnswer answer)
         {
         }
 

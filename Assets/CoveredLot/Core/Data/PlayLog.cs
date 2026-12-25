@@ -180,15 +180,15 @@ namespace CoveredLot.Core.Data
             entry.Listing.HasValue ? WithOutbox(Outbox.WithEvent(AnalyticsEvents.Stall(at))) : this;
 
         /// <summary>
-        /// A fail screen shows (P12 item 5; §5): offer_shown for each paid option, in the screen's order, with its test-gold
-        /// price (no real money sells test gold), the gold the player has and the screen counted among the game session's.
+        /// A fail screen shows (P12 item 5; §5): offer_shown for each paid option, in the screen's order, with its price in gold
+        /// and what that is in money, the gold the player has and the screen counted among the game session's.
         /// </summary>
-        public PlayLog OfferShown(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, UtcInstant at)
+        public PlayLog OfferShown(FailChoices.Screen screen, OfferPrices prices, Gold balance, OfferCount screensThisSession, UtcInstant at)
         {
             Outbox outbox = Outbox;
             foreach (PaidOption option in screen.Paid)
             {
-                outbox = outbox.WithEvent(AnalyticsEvents.OfferShown(at, GameKind.Jam, option, PriceOf(option), balance, screensThisSession));
+                outbox = outbox.WithEvent(AnalyticsEvents.OfferShown(at, GameKind.Jam, option, prices.Of(option), balance, screensThisSession));
             }
 
             return WithOutbox(outbox);
@@ -198,12 +198,12 @@ namespace CoveredLot.Core.Data
         /// A fail screen is answered: offer_result for each paid option, with the fields its offer_shown had and what the
         /// player did with it, the one taken accepted (a rewind with its length) and every other declined.
         /// </summary>
-        public PlayLog OfferAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer, UtcInstant at)
+        public PlayLog OfferAnswered(FailChoices.Screen screen, OfferPrices prices, Gold balance, OfferCount screensThisSession, OfferAnswer answer, UtcInstant at)
         {
             Outbox outbox = Outbox;
             foreach (PaidOption option in screen.Paid)
             {
-                outbox = outbox.WithEvent(AnalyticsEvents.OfferResult(at, GameKind.Jam, option, PriceOf(option), balance, screensThisSession, answer.ChoiceFor(option)));
+                outbox = outbox.WithEvent(AnalyticsEvents.OfferResult(at, GameKind.Jam, option, prices.Of(option), balance, screensThisSession, answer.ChoiceFor(option)));
             }
 
             return WithOutbox(outbox);
@@ -223,15 +223,6 @@ namespace CoveredLot.Core.Data
 
         /// <summary>The log with the outbox the sink's work left, or the one a write started.</summary>
         public PlayLog WithOutbox(Outbox outbox) => new PlayLog(Header, _records, outbox, Attempts);
-
-        /// <summary>A paid option's price as offer events carry it: test gold, which no real money sells; none for an ad.</summary>
-        private static Option<GoldPrice> PriceOf(PaidOption option) => option switch
-        {
-            PaidOption.SpareForGold => Option.Some(new GoldPrice(TestGold.SparePrice, new RealMoneyLabel.GoldNotSold())),
-            PaidOption.RewindForGold => Option.Some(new GoldPrice(TestGold.RewindPrice, new RealMoneyLabel.GoldNotSold())),
-            PaidOption.AdForSpare or PaidOption.AdForRewind => Option.None<GoldPrice>(),
-            _ => throw new ArgumentOutOfRangeException(nameof(option), option, "Unknown paid option: the set is closed."),
-        };
 
         /// <summary>
         /// The session_end of the batch's game session at <paramref name="at"/>, with the test gold earned and spent in it, as

@@ -477,13 +477,13 @@ namespace CoveredLot.Tests.EditMode
             public RewardedAdCapState AdCap(FirstGame firstGame, AdCount thisAttempt) =>
                 new(firstGame, thisAttempt, ThisSession: new AdCount(0), ThisUtcDay: new AdCount(0));
 
-            public void ScreenShown(FailChoices.Screen screen, Gold balance)
+            public void ScreenShown(FailChoices.Screen screen, OfferPrices prices, Gold balance)
             {
                 FailScreensThisSession = new OfferCount(FailScreensThisSession.Value + 1);
                 _told.Add("shown");
             }
 
-            public void ScreenAnswered(FailChoices.Screen screen, Gold balance, OfferCount screensThisSession, OfferAnswer answer) =>
+            public void ScreenAnswered(FailChoices.Screen screen, OfferPrices prices, Gold balance, OfferCount screensThisSession, OfferAnswer answer) =>
                 _told.Add("answered " + (answer.Taken.TryGet(out PaidOption option) ? option.ToString() : "none"));
 
             public void GoldChanged(GoldSource source, Gold amount, Gold balance) => _told.Add("gold " + source);

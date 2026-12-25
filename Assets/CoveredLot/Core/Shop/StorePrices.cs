@@ -41,13 +41,12 @@ namespace CoveredLot.Core.Shop
         /// What the price in gold is in money, at the smallest pack's rate and rounded up, as the store writes its prices:
         /// "$6.97" for 2,100 gold (K24: every gold price shows it while gold is sold).
         /// </summary>
-        public string WorthOf(Gold price)
-        {
-            RealMoneyLabel label = RealMoney.For(price, ShopGold.Packs.Select(PackOf).ToList());
-            return label is RealMoneyLabel.Shown shown
-                ? _smallest.Written(shown.Equivalent)
-                : throw new InvalidOperationException("Gold is sold wherever the store gives its prices.");
-        }
+        public string WorthOf(Gold price) => InMoney(price) is RealMoneyLabel.Shown shown
+            ? _smallest.Written(shown.Equivalent)
+            : throw new InvalidOperationException("Gold is sold wherever the store gives its prices.");
+
+        /// <summary>The same as an amount: 6.97 USD.</summary>
+        public RealMoneyLabel InMoney(Gold price) => RealMoney.For(price, ShopGold.Packs.Select(PackOf).ToList());
 
         private GoldPack PackOf(StoreProduct product) => new(new ProductId(product.ToString()), ShopGold.In(product), _prices[product].Amount);
     }

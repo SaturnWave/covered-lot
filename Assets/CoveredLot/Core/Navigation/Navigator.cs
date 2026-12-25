@@ -289,6 +289,9 @@ namespace CoveredLot.Core.Navigation
         /// </summary>
         public Option<string> WorthOf(Gold price) => OpenShop.TryGet(out ShopDesk? desk) ? desk.WorthOf(price) : Option.None<string>();
 
+        /// <summary>What the fail screen's options cost now, in gold and in money, for the book.</summary>
+        private OfferPrices PricesNow() => new(price => OpenShop.TryGet(out ShopDesk? desk) ? desk.InMoney(price) : new RealMoneyLabel.GoldNotSold());
+
         /// <summary>
         /// Takes the spare bay the fail card offers, for what the card says: nothing (P10's onboarding, whose free spare the save
         /// counted when the card showed it) or test gold, which the player must have. The attempt goes on with one more bay; the
@@ -412,7 +415,8 @@ namespace CoveredLot.Core.Navigation
             {
                 case FailChoices.Screen screen:
                     fail.BalanceShown = _gold;
-                    _book.ScreenShown(screen, _gold);
+                    fail.PricesShown = PricesNow();
+                    _book.ScreenShown(screen, fail.PricesShown, _gold);
                     fail.ScreensShown = _book.FailScreensThisSession;
                     break;
                 case FailChoices.FreeSpare:
@@ -916,7 +920,7 @@ namespace CoveredLot.Core.Navigation
 
             if (fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && ScreenIn(choices).TryGet(out FailChoices.Screen? screen) && screen.Paid.Count > 0)
             {
-                _book.ScreenAnswered(screen, fail.BalanceShown, fail.ScreensShown, OfferAnswer.Declined);
+                _book.ScreenAnswered(screen, fail.PricesShown, fail.BalanceShown, fail.ScreensShown, OfferAnswer.Declined);
             }
 
             _attempts.Ended(fail.Session, endedBy);
@@ -960,7 +964,7 @@ namespace CoveredLot.Core.Navigation
                 Pay(taken);
             }
 
-            _book.ScreenAnswered(screen, balanceOnScreen, fail.ScreensShown, answer);
+            _book.ScreenAnswered(screen, fail.PricesShown, balanceOnScreen, fail.ScreensShown, answer);
             TellTheFault(fail);
         }
 
@@ -1169,6 +1173,9 @@ namespace CoveredLot.Core.Navigation
             public bool Shown { get; set; }
 
             public Gold BalanceShown { get; set; }
+
+            /// <summary>What the options cost when the card showed them. The store can say its prices while the card is open.</summary>
+            public OfferPrices PricesShown { get; set; } = new OfferPrices(_ => new RealMoneyLabel.GoldNotSold());
 
             /// <summary>The game session's fail screens once this fail's screen was counted.</summary>
             public OfferCount ScreensShown { get; set; } = new OfferCount(1);
