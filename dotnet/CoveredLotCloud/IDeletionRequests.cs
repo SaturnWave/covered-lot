@@ -9,6 +9,9 @@ namespace CoveredLotCloud
     /// </summary>
     public interface IDeletionRequests
     {
+        /// <summary>Leaves the request, in the place of the player's earlier one if that is still open.</summary>
+        Task AskAsync(DeletionRequest request);
+
         /// <summary>The first page of the open requests, 20 at most: the others come up once these are closed.</summary>
         Task<IReadOnlyList<DeletionRequest>> OpenAsync();
 

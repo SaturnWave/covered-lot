@@ -6,11 +6,11 @@ using System.Threading.Tasks;
 namespace CoveredLotCloud
 {
     /// <summary>
-    /// The deletions asked for on the website (docs/online-data.md), which Unity's Scheduler starts once an hour as a service
-    /// call with no player (<see cref="ScheduledCall"/>). It deletes the data of each player whose request has fallen due, the
-    /// longest due first, and then closes the request, so that a deletion that failed or was cut off is made again an hour
-    /// later. It starts none after <see cref="Budget"/>, so that the one under way ends within Cloud Code's 15 seconds a call;
-    /// what is left is still open at the next run.
+    /// The open requests' deletions (<see cref="DeletionRequest"/>, docs/online-data.md), which Unity's Scheduler starts once an
+    /// hour as a service call with no player (<see cref="ScheduledCall"/>). It deletes the data of each player whose request has
+    /// fallen due, the longest due first, and then closes the request, so that a deletion that failed or was cut off is made
+    /// again an hour later. It starts none after <see cref="Budget"/>, so that the one under way ends within Cloud Code's 15
+    /// seconds a call; what is left is still open at the next run.
     /// </summary>
     public sealed class RequestedDeletions
     {

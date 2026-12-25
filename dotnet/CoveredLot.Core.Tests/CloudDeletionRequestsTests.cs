@@ -14,14 +14,35 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The open deletion requests in Cloud Save (docs/online-data.md), as the store calls the SDK: a key each, the player's id,
-    /// in the Private custom item test-deletions, read a page at a time. An item no request was ever written to holds none,
-    /// and the close of a request that is gone is done; any other refusal fails the call with the SDK's exception.
+    /// in the Private custom item test-deletions, written over the player's earlier one and read a page at a time. An item no
+    /// request was ever written to holds none, and the close of a request that is gone is done; any other refusal fails the
+    /// call with the SDK's exception.
     /// </summary>
     public sealed class CloudDeletionRequestsTests
     {
         private const string Player = "player-1";
 
         private static readonly DateTimeOffset Due = new(2026, 12, 24, 12, 0, 0, TimeSpan.Zero);
+
+        [Fact]
+        public async Task A_request_is_written_under_the_player_s_id_whatever_is_there()
+        {
+            var written = new List<SetItemBody>();
+            var calls = new List<string>();
+            var cloudSave = new AnsweringCloudSave((method, arguments) =>
+            {
+                calls.Add(AnsweringCloudSave.Described(method, arguments));
+                written.AddRange(arguments.OfType<SetItemBody>());
+                return AnsweringCloudSave.Answered(new SetItemResponse("lock"));
+            });
+
+            await new CloudDeletionRequests(cloudSave.Client, cloudSave.Context).AskAsync(new DeletionRequest(Player, Due));
+
+            Assert.Equal(new[] { "SetPrivateCustomItemAsync test-deletions" }, calls);
+            SetItemBody body = Assert.Single(written);
+            Assert.Equal((Player, null), (body.Key, body.WriteLock));
+            Assert.Equal(new DeletionRequest(Player, Due), DeletionRequest.FromJson(body.Key, JToken.FromObject(body.Value)));
+        }
 
         [Fact]
         public async Task The_open_requests_are_read_with_the_players_ids_as_their_keys()
@@ -61,14 +82,16 @@ namespace CoveredLot.Core.Tests
             var cloudSave = new RefusingCloudSave(status);
             var requests = new CloudDeletionRequests(cloudSave.Client, cloudSave.Context);
 
+            Assert.Equal(status, (await Assert.ThrowsAsync<ApiException>(() => requests.AskAsync(new DeletionRequest(Player, Due)))).Response.StatusCode);
             Assert.Equal(status, (await Assert.ThrowsAsync<ApiException>(requests.OpenAsync)).Response.StatusCode);
             Assert.Equal(status, (await Assert.ThrowsAsync<ApiException>(() => requests.CloseAsync(Player))).Response.StatusCode);
         }
 
-        private static Item StoredRequest(string player)
-        {
-            var value = new JObject { ["v"] = 1, ["due"] = Due.ToUnixTimeSeconds() };
-            return new Item(player, MemoryDuelCloud.GivenBack(value), "lock", new ModifiedMetadata(Due.UtcDateTime), new ModifiedMetadata(Due.UtcDateTime));
-        }
+        private static Item StoredRequest(string player) => new(
+            player,
+            MemoryDuelCloud.GivenBack(new DeletionRequest(player, Due).ToJson()),
+            "lock",
+            new ModifiedMetadata(Due.UtcDateTime),
+            new ModifiedMetadata(Due.UtcDateTime));
     }
 }

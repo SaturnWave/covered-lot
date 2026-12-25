@@ -19,8 +19,9 @@ namespace CoveredLot.Core.Tests
     /// their league group, they leave their duels, and their duel record goes, before their own Cloud Save data goes in each
     /// access class. That data holds the league record, which names the groups, so it goes last: a call that failed on the way
     /// finds them again. What each part does is tested with the part; this holds the endpoints to running all of them, in this
-    /// order: DeleteMyData for the player of the call, and DeletePlayers, which refuses a player's call, for the player of a
-    /// request that has fallen due, between the read of the requests and the close of theirs.
+    /// order: DeleteMyData for the player of the call, with a request at the end that it be done once more in two hours, and
+    /// DeletePlayers, which refuses a player's call, for the player of a request that has fallen due, between the read of the
+    /// requests and the close of theirs.
     /// </summary>
     public sealed class DeleteMyDataTests
     {
@@ -50,9 +51,31 @@ namespace CoveredLot.Core.Tests
         };
 
         [Fact]
-        public async Task The_player_s_league_entry_their_duels_and_their_duel_record_go_before_their_own_data()
+        public async Task The_player_s_league_entry_their_duels_and_their_duel_record_go_before_their_own_data_and_a_request_stays()
         {
-            Assert.Equal(TheDeletion, await CallsOfAsync(module => module.DeleteMyData(new CallContext(Player))));
+            Assert.Equal(
+                TheDeletion.Append("SetPrivateCustomItemAsync test-deletions"),
+                await CallsOfAsync(module => module.DeleteMyData(new CallContext(Player))));
+        }
+
+        /// <summary>Another phone of theirs may be at play, and its token reaches the module for up to an hour after the account's deletion.</summary>
+        [Fact]
+        public async Task What_another_phone_may_write_yet_is_deleted_two_hours_later()
+        {
+            var written = new List<SetItemBody>();
+            var cloudSave = new AnsweringCloudSave((method, arguments) =>
+            {
+                written.AddRange(arguments.OfType<SetItemBody>());
+                return AnswerOf(method, arguments);
+            });
+            DateTimeOffset before = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+
+            await new CoveredLotCloudModule(cloudSave.Client).DeleteMyData(new CallContext(Player));
+
+            SetItemBody body = Assert.Single(written);
+            DeletionRequest request = DeletionRequest.FromJson(body.Key, JToken.FromObject(body.Value));
+            Assert.Equal(Player, request.Player);
+            Assert.InRange(request.DueAt, before.AddHours(2), DateTimeOffset.UtcNow.AddHours(2));
         }
 
         [Fact]
@@ -95,7 +118,7 @@ namespace CoveredLot.Core.Tests
                     var group = new LeagueGroup(LeaguePeriod.Of(LeagueKind.Weekly, DailyDayTests.Day("2026-12-14")), 3);
                     return ItemsOf((LeagueRecord.Key, LeagueRecord.None.Joining(group, Name).ToJson()));
                 case "GetPrivateCustomItemsAsync" when arguments.Contains(DeletionRequest.Item):
-                    return ItemsOf((Player, new JObject { ["v"] = 1, ["due"] = Noon.AddYears(-1).ToUnixTimeSeconds() }));
+                    return ItemsOf((Player, new DeletionRequest(Player, Noon.AddYears(-1)).ToJson()));
                 case "GetPrivateCustomItemsAsync" when arguments.Contains("test-duel-player-" + Player):
                     return ItemsOf(("record", DuelRecord.New.Opening(new OpenAttempt(Duel, DuelSeat.First)).ToJson()));
                 case "GetPrivateCustomItemsAsync":
@@ -105,6 +128,8 @@ namespace CoveredLot.Core.Tests
                     List<SetItemBody> written = arguments.OfType<SetItemBatchBody>().Single().Data;
                     return AnsweringCloudSave.Answered(
                         new SetItemBatchResponse(written.Select(item => new SetItemBatchResponseResultsInner(item.Key, "lock-of-" + item.Key)).ToList()));
+                case "SetPrivateCustomItemAsync" when arguments.Contains(DeletionRequest.Item):
+                    return AnsweringCloudSave.Answered(new SetItemResponse("lock"));
                 default:
                     return method.Name.StartsWith("Delete", StringComparison.Ordinal) ? AnsweringCloudSave.Done(method) : throw AnsweringCloudSave.Unexpected(method);
             }

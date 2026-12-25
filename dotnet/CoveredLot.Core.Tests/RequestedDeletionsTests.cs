@@ -5,17 +5,18 @@ using System.Linq;
 using System.Threading.Tasks;
 using CoveredLot.Core.Tests.Support;
 using CoveredLotCloud;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using Xunit;
 
 namespace CoveredLot.Core.Tests
 {
     /// <summary>
-    /// The deletions asked for on the website (Q115, docs/online-data.md): an hourly run deletes the data of each player whose
+    /// The deletions that players have asked for (Q115, docs/online-data.md): an hourly run deletes the data of each player whose
     /// request has fallen due, the longest due first, and only then closes the request; one that is not due yet waits, since a
     /// token of the deleted account may still reach the module. A deletion that fails leaves its request open for the next
-    /// run, and a run starts none once its 8 seconds are spent. A request is stored as tools/cloud-delete-player.sh writes it,
-    /// under the player's id in the item the script names, and any other shape is refused.
+    /// run, and a run starts none once its 8 seconds are spent. The module and tools/cloud-delete-player.sh write the same
+    /// request, under the player's id in the same item, with the same wait, and any other shape is refused.
     /// </summary>
     public sealed class RequestedDeletionsTests
     {
@@ -79,7 +80,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_module_reads_a_request_as_the_script_writes_it_in_the_item_the_script_names()
+        public void The_script_writes_a_request_as_the_module_does_in_the_same_item_and_with_the_same_wait()
         {
             string script = File.ReadAllText(RepositoryLayout.FullPath("tools/cloud-delete-player.sh"));
             const string ValueStart = "--value \"";
@@ -87,10 +88,11 @@ namespace CoveredLot.Core.Tests
             string value = script[start..script.IndexOf("}\"", start, StringComparison.Ordinal)] + "}";
             string written = value.Replace("\\\"", "\"", StringComparison.Ordinal).Replace("$due", "1798128000", StringComparison.Ordinal);
 
-            Assert.Equal(
-                new DeletionRequest("player-1", DateTimeOffset.FromUnixTimeSeconds(1_798_128_000)),
-                DeletionRequest.FromJson("player-1", JToken.Parse(written)));
+            var request = new DeletionRequest("player-1", DateTimeOffset.FromUnixTimeSeconds(1_798_128_000));
+            Assert.Equal(written, request.ToJson().ToString(Formatting.None));
+            Assert.Equal(request, DeletionRequest.FromJson("player-1", JToken.Parse(written)));
             Assert.Contains("\nreadonly REQUESTS_ITEM=" + DeletionRequest.Item + "\n", script, StringComparison.Ordinal);
+            Assert.Contains("\nreadonly WAIT_SECONDS=" + SampleCopies.Number((int)DeletionRequest.Wait.TotalSeconds) + "\n", script, StringComparison.Ordinal);
         }
 
         [Theory]
@@ -126,6 +128,8 @@ namespace CoveredLot.Core.Tests
             public string FailsOn { get; set; } = string.Empty;
 
             public Action OnEachDeletion { get; init; } = () => { };
+
+            public Task AskAsync(DeletionRequest request) => throw new NotSupportedException("A run asks for no deletion.");
 
             public Task<IReadOnlyList<DeletionRequest>> OpenAsync()
             {

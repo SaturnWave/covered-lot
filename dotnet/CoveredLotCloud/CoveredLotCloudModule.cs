@@ -17,7 +17,8 @@ namespace CoveredLotCloud
     /// record, their rating and results, a closed duel's replays, blocking an opponent, saying one of the ready-made lines to
     /// one, and the rating board; CleanDuels is their cleanup, the Scheduler's too. GetProgress and KeepProgress hold the copy
     /// of the caller's progress that their linked phones share (docs/play-games.md). DeletePlayers, the Scheduler's as well,
-    /// deletes the data of the players who asked for it on the website (docs/online-data.md).
+    /// deletes the data of the players who asked for it on the website, and what may have been written since for those who
+    /// asked in the app (docs/online-data.md).
     /// A player's call reaches their own data, their own entries in the league's groups, and,
     /// when it closes their group, the results of its members; and the duels they play, the duels that wait for an
     /// opponent, the duel of a code they were given, whether its first player blocked them, their opponent's duel record
@@ -57,16 +58,22 @@ namespace CoveredLotCloud
             }
         }
 
-        /// <summary>Deletes what the module keeps of the caller (<see cref="PlayerDeletion"/>). The phone deletes the account next.</summary>
+        /// <summary>
+        /// Deletes what the module keeps of the caller (<see cref="PlayerDeletion"/>), and asks for it once more, for what another
+        /// phone of theirs has the module write until its token runs out (<see cref="DeletionRequest"/>). The phone deletes the
+        /// account next.
+        /// </summary>
         [CloudCodeFunction(ModuleCall.DeleteMyDataFunction)]
-        public Task DeleteMyData(IExecutionContext context)
+        public async Task DeleteMyData(IExecutionContext context)
         {
             PlayerCall call = PlayerCall.Of(context);
-            return new PlayerDeletion(_client, call.Context, TimeProvider.System).RunAsync(call.PlayerId);
+            await new PlayerDeletion(_client, call.Context, TimeProvider.System).RunAsync(call.PlayerId);
+            await new CloudDeletionRequests(_client, call.Context)
+                .AskAsync(new DeletionRequest(call.PlayerId, TimeProvider.System.GetUtcNow() + DeletionRequest.Wait));
         }
 
         /// <summary>
-        /// The deletions asked for on the website (<see cref="RequestedDeletions"/>), which Unity's Scheduler calls through the
+        /// The deletions that have been asked for (<see cref="RequestedDeletions"/>), which Unity's Scheduler calls through the
         /// trigger of cloud/delete-players.tr, as a service with no player (<see cref="ScheduledCall"/>).
         /// </summary>
         [CloudCodeFunction(RequestedDeletions.FunctionName)]
