@@ -24,6 +24,8 @@
 #     with Q176's orientation rule in place, or cannot check it;
 #   - tools/check-sharing.sh, reading it the same way too, finds that it cannot lend the picture SHARE sends, which stops
 #     the game at its start, or that it lends more (Q199), or cannot check it;
+#   - tools/check-engine-reports.sh, reading the APK's engine library, finds the part of Unity's engine in it that reports to
+#     Unity by itself (Q112), or cannot check it;
 #   - the build changed what git sees (each file's status, the diff against HEAD and the untracked files' contents, as
 #     tools/check.sh compares them), because the CLI's guard would refuse the next build. A successful build changes
 #     files when Unity writes settings on a target's first build: review them, then commit or revert them. A failed
@@ -102,7 +104,8 @@ echo "build-android: BEE_CACHE_DIRECTORY=${BEE_CACHE_DIRECTORY:-<unset: the defa
 # alone, or, from its version 1.4.0 on, as a table with a heading: in both the folder is the last field of the last line.
 editor_version="$(sed -n 's/^m_EditorVersion: //p' ProjectSettings/ProjectVersion.txt | tr -d '\r')"
 editors="$(unity install-path 2> /dev/null | tr -d '\r' | awk -F '\t' 'NF { path = $NF } END { print path }' || true)"
-build_tools="$editors/$editor_version/Editor/Data/PlaybackEngines/AndroidPlayer/SDK/build-tools"
+android_player="$editors/$editor_version/Editor/Data/PlaybackEngines/AndroidPlayer"
+build_tools="$android_player/SDK/build-tools"
 
 # The editor wants absolute paths. Git Bash's pwd -W gives the Windows form; elsewhere pwd is the absolute path.
 repo_root="$(pwd -W 2>/dev/null || pwd)"
@@ -173,6 +176,16 @@ if [ -f "$apk" ]; then
     failures=1
   elif [ "$sharing_status" -ne 0 ]; then
     echo "build-android: the APK's provider for the shared picture went unchecked (Q199), with the aapt2 under $build_tools: $sharing_problem" >&2
+    failures=1
+  fi
+  # Q112: tools/check-engine-reports.sh, with the same meaning of its exit codes. It reads the APK's engine library.
+  reports_status=0
+  reports_problem="$(tools/check-engine-reports.sh "$android_player" "$apk")" || reports_status=$?
+  if [ "$reports_status" -eq 1 ]; then
+    echo "build-android: Unity's engine in the APK would report to Unity by itself (Q112): $reports_problem" >&2
+    failures=1
+  elif [ "$reports_status" -ne 0 ]; then
+    echo "build-android: whether Unity's engine in the APK reports by itself went unchecked (Q112): $reports_problem" >&2
     failures=1
   fi
 fi

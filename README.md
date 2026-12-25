@@ -568,6 +568,10 @@ Unity's cache. `ThirdPartyNoticesTests` fails when a package's version changes w
 release script refuses a bundle with an Android library that the notices do not name
 (`tools/check-notices.sh`, which reads the list Gradle keeps in the bundle).
 
+No build reports to Unity by itself. The engine has a part that sends notes on the phone and on each
+start of the game without a question, and Unity leaves it out of a build as long as nothing in the
+project uses it; `tools/check-engine-reports.sh` refuses an APK or a bundle that holds it.
+
 The version name is the build the play data is sent under. `tools/play-versions.txt` lists the
 bundles Play has had: the script refuses a bundle for Play whose version code is not higher than all
 of theirs, or whose name one of them has, before the build (P15 item 9). In the closed test the

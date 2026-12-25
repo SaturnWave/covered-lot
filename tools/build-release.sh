@@ -16,6 +16,7 @@
 #     own, INTERNET above all, which ReleaseBuild takes out (Q200), and, with --billing, but those of Google Play's
 #     billing;
 #   - tools/check-notices.sh: the notices it carries of others' software name every Android library in it (P15 item 10);
+#   - tools/check-engine-reports.sh: it leaves out the part of Unity's engine that reports to Unity by itself (Q112);
 #   - the bundle holds the native libraries' debug symbols (ReleaseBuild asks Unity for their symbol table), from which
 #     Play names the functions of a native crash or ANR in Android vitals;
 #   - the native libraries are for arm64-v8a alone, and each LOAD segment of each is aligned to 16 KB or more (Play's page
@@ -418,6 +419,14 @@ if [ "$notices_status" -eq 1 ]; then
   fail_check "the bundle does not carry the notices of all others' software in it: $notices_problem"
 elif [ "$notices_status" -ne 0 ]; then
   fail_check "the bundle's notices went unchecked: $notices_problem"
+fi
+# Q112: tools/check-engine-reports.sh, with the same meaning of its exit codes. It reads the bundle's engine library.
+reports_status=0
+reports_problem="$(tools/check-engine-reports.sh "$android_tools" "$unsigned")" || reports_status=$?
+if [ "$reports_status" -eq 1 ]; then
+  fail_check "Unity's engine in the bundle would report to Unity by itself (Q112): $reports_problem"
+elif [ "$reports_status" -ne 0 ]; then
+  fail_check "whether Unity's engine in the bundle reports by itself went unchecked (Q112): $reports_problem"
 fi
 bundle_files="$(unzip -Z1 "$unsigned")" || fail_check "unzip could not list the bundle's files"
 # The native libraries' debug symbols, which bundletool keeps in the bundle's metadata for Play alone: no phone gets them.
