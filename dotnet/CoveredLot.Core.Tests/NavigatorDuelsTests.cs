@@ -677,6 +677,21 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(2, SessionIn(startedAgain).MovesMade.Value);
         }
 
+        /// <summary>A crash gives no notice, so the game cannot wait for one.</summary>
+        [Fact]
+        public void The_try_goes_on_after_a_crash_from_the_last_move_the_lot_lay_still_after()
+        {
+            GameSession session = Begin();
+            LotPlays.PlayTheFirst(2, session);
+
+            _navigator.LotLiesStill();
+            Navigator startedAgain = Started();
+            startedAgain.ShowDuels();
+            startedAgain.StartDuel();
+
+            Assert.Equal(2, SessionIn(startedAgain).MovesMade.Value);
+        }
+
         private static TestSave Owner(int wonUpTo) => TestSave.Start(new TestPlayer.Owner(TestForm.A)).WithLevelWon(new LevelNumber(wonUpTo), StarRating.Three);
 
         private static DuelsPage TicketOf(Navigator navigator) => Some(Assert.IsType<AppScreen.Home>(navigator.Screen).DuelTicket);

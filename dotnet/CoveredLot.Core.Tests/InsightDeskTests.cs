@@ -54,6 +54,27 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_fail_on_a_covered_level_makes_the_teaching_due_until_it_is_done_also_with_the_game_started_again()
+        {
+            var desk = new InsightDesk(_books);
+            bool atFirst = desk.IsTeachingDue;
+
+            desk.FailedUnderCovers();
+            desk.FailedUnderCovers();
+            int kept = _books.Written.Count;
+            var startedAgain = new InsightDesk(_books);
+            bool stillDue = startedAgain.IsTeachingDue;
+            startedAgain.Taught();
+            startedAgain.FailedUnderCovers();
+
+            Assert.False(atFirst);
+            Assert.True(desk.IsTeachingDue && stillDue);
+            Assert.Equal(1, kept);
+            Assert.False(startedAgain.IsTeachingDue);
+            Assert.Equal(2, _books.Written.Count);
+        }
+
+        [Fact]
         public void Every_third_covered_level_won_earns_a_charge()
         {
             _books = MemoryInsightBooks.WithCharges(0);

@@ -32,6 +32,7 @@ namespace CoveredLot.Core.Tests
         [InlineData(Taught + "\"covers\":[{\"level\":\"campaign-jam-0011\"," + Board + "\"vehicle\":23,\"afterAWin\":true},{\"level\":\"greybox-jam-1-b-0011\"," + Board + "\"vehicle\":3}]}")]
         [InlineData(Taught + "\"covers\":[],\"told\":\"0021\"}")]
         [InlineData("\"covers\":[],\"told\":\"2\"}")]
+        [InlineData("\"teachingDue\":true,\"covers\":[]}")]
         public void A_kept_book_reads_back_to_the_same_text(string members)
         {
             InsightBook book = Assert.IsType<FileLoadResult<InsightBook>.Loaded>(InsightBookJson.Read(Head + members)).Value;
@@ -83,6 +84,9 @@ namespace CoveredLot.Core.Tests
         [InlineData(Head + Taught + "\"covers\":[{\"level\":\"b-0011\"," + Board + "\"vehicle\":3},{\"level\":\"b-0011\"," + Board + "\"vehicle\":4}]}", "$.covers")]
         [InlineData(Head + "\"covers\":[{\"level\":\"b-0011\"," + Board + "\"vehicle\":3}]}", "$.covers")]
         [InlineData(Head + "\"covers\":[],\"gold\":2100}", "$.gold")]
+        [InlineData(Head + "\"teachingDue\":false,\"covers\":[]}", "$.teachingDue")]
+        [InlineData(Head + "\"teachingDue\":1,\"covers\":[]}", "$.teachingDue")]
+        [InlineData(Head + "\"teachingDue\":true," + Taught + "\"covers\":[]}", "$.teachingDue")]
         [InlineData(Head + "\"covers\":[],\"told\":\"\"}", "$.told")]
         [InlineData(Head + "\"covers\":[],\"told\":\"0020\"}", "$.told")]
         [InlineData(Head + "\"covers\":[],\"told\":\"3\"}", "$.told")]

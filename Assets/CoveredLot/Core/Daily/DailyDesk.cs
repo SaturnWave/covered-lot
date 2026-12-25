@@ -158,7 +158,17 @@ namespace CoveredLot.Core.Daily
         {
             if (_inPlay.TryGet(out DailyPlay? play) && play.Counts && IsUnfinished(play.Session))
             {
+                play.MovesKept = play.Session.MovesMade;
                 Keep(_book.WithTry(new DailyTry.Open(play.Lot, play.Session.Kept)));
+            }
+        }
+
+        /// <summary>The same once a move was made since the try was last kept: so it goes on from there even after a crash (Q182).</summary>
+        public void KeepTheMoves()
+        {
+            if (_inPlay.TryGet(out DailyPlay? play) && play.Session.MovesMade != play.MovesKept)
+            {
+                KeepTheTry();
             }
         }
 

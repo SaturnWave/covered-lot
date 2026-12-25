@@ -85,6 +85,23 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
+        /// <summary>
+        /// The lot in play lies still, as the Client tells in each such frame: a try that counts is kept once a move was made, for
+        /// a crash gives no notice. A file takes its time on a phone, which nothing that moves is to wait for.
+        /// </summary>
+        public void LotLiesStill()
+        {
+            switch (Screen)
+            {
+                case AppScreen.PlayingDaily when _daily.TryGet(out DailyDesk? daily):
+                    daily.KeepTheMoves();
+                    break;
+                case AppScreen.PlayingDuel when _duels.TryGet(out DuelDesk? duels):
+                    duels.KeepTheMoves();
+                    break;
+            }
+        }
+
         /// <summary>The game goes to the background, where it may be stopped: a try in play that counts is kept as it stands, and the copy of the player's progress is sent.</summary>
         public void GoesToTheBackground()
         {

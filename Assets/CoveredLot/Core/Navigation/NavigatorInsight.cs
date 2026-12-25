@@ -31,9 +31,6 @@ namespace CoveredLot.Core.Navigation
         /// </summary>
         private readonly Dictionary<int, PieceId> _coversShown = new Dictionary<int, PieceId>();
 
-        /// <summary>Whether the player has failed on a covered level since the game started, which makes the teaching due.</summary>
-        private bool _failedUnderCovers;
-
         /// <summary>The player's Insight charges and covers, where they count: not for a tester (Q93).</summary>
         private Option<InsightDesk> OpenInsight => HasMoreThanLevels ? _insight : Option.None<InsightDesk>();
 
@@ -75,7 +72,7 @@ namespace CoveredLot.Core.Navigation
             && LevelNumberOf(playing.Index).TryGet(out LevelNumber level)
             && playing.Session.Outcome is Outcome.InPlay
             && AnyShownCovered(playing.Session)
-            && (_failedUnderCovers || playing.Session.IsStalled || level.Value >= InsightIsTaughtFrom.Value);
+            && (desk.IsTeachingDue || playing.Session.IsStalled || level.Value >= InsightIsTaughtFrom.Value);
 
         /// <summary>The player has been shown what Insight does: its first charges are theirs, once.</summary>
         public void InsightTaught()
@@ -164,7 +161,13 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>The attempt at the entry at this index has failed: on a covered level of the campaign, that makes the teaching due.</summary>
-        private void FailedOn(int index) => _failedUnderCovers |= LevelNumberOf(index).TryGet(out LevelNumber level) && Entries.HasCovers(level);
+        private void FailedOn(int index)
+        {
+            if (OpenInsight.TryGet(out InsightDesk? desk) && LevelNumberOf(index).TryGet(out LevelNumber level) && Entries.HasCovers(level))
+            {
+                desk.FailedUnderCovers();
+            }
+        }
 
         /// <summary>The player has won a level they had not won before: a covered one counts toward their next charge. Returns whether it earned one.</summary>
         private bool WonForTheFirstTime(CatalogueEntry entry) =>

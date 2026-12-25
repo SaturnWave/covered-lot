@@ -146,7 +146,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(("YOUR TRY IS IN", "3 BAYS", "Your friend sees it after their own try."), (page.TryHeading, DuelWords.Of(page.Try), page.FriendSeesIt));
             Assert.Equal(("Friend duels do not change your rating.", "SHARE", "COPY", "COPIED"), (page.RatingStays, page.SharePlate, page.CopyPlate, page.CopiedPlate));
             Assert.Equal("7KQ4 MXT9", page.ToCopy);
-            Assert.Equal("Duel me in Covered Lot! Open DUELS, tap ENTER A CODE and paste this: 7KQ4 MXT9", page.ToShare);
+            Assert.Equal("Duel me in Covered Lot. Open DUELS, tap ENTER A CODE and paste this: 7KQ4 MXT9", page.ToShare);
         }
 
         [Fact]

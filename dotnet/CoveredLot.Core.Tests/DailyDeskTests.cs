@@ -478,6 +478,35 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(0, Begun(desk, Today).Session.MovesMade.Value);
         }
 
+        /// <summary>The Client asks each frame that the lot lies still.</summary>
+        [Fact]
+        public void A_first_try_is_kept_once_after_each_move_and_a_later_one_is_not()
+        {
+            DailyDesk desk = Desk();
+            _ = AskForToday(desk);
+            GameSession first = Begun(desk, Today).Session;
+            int writes = _books.Writes;
+
+            desk.KeepTheMoves();
+            int beforeAMove = _books.Writes - writes;
+            LotPlays.PlayTheFirst(1, first);
+            desk.KeepTheMoves();
+            desk.KeepTheMoves();
+            int afterOne = _books.Writes - writes;
+            int movesKept = Begun(Desk(), Today).Session.MovesMade.Value;
+            GameSession goesOn = Begun(desk, Today).Session;
+            desk.KeepTheMoves();
+            int onceItGoesOn = _books.Writes - writes;
+            LotPlays.WinAtPar(goesOn);
+            writes = _books.Writes;
+            LotPlays.PlayTheFirst(1, Begun(desk, Today).Session);
+            desk.KeepTheMoves();
+
+            Assert.Equal((0, 1, 1), (beforeAMove, afterOne, onceItGoesOn));
+            Assert.Equal(1, movesKept);
+            Assert.Equal(writes, _books.Writes);
+        }
+
         [Fact]
         public void A_kept_try_that_its_lot_cannot_go_on_from_begins_again()
         {

@@ -2,6 +2,7 @@ using System;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Leagues;
 using CoveredLot.Core.Navigation;
+using CoveredLot.Core.Online;
 using PuzzleCore;
 
 namespace CoveredLot.Core.Pictures
@@ -21,7 +22,9 @@ namespace CoveredLot.Core.Pictures
             DayOfMonth = Copy.DailyNumber(date.DayOfMonth);
             Month = Copy.NameOf(date.Month);
             Face = DailyFacePicture.Of(page.Standing);
-            Shared = Face is DailyFacePicture.Solved solved ? Option.Some(new SharedDayPicture(date, solved.Win)) : Option.None<SharedDayPicture>();
+            Shared = page.Standing is DailyStanding.Played { Result: { End: DailyEnd.Won } } solved
+                ? Option.Some(new SharedDayPicture(date, new DailyWinPicture(solved.Result)))
+                : Option.None<SharedDayPicture>();
             Everyone = page.Standing is DailyStanding.Played played ? Option.Some(EveryonePicture.Of(played)) : Option.None<EveryonePicture>();
             Days = DailyDaysPicture.Of(page);
             League = LeaguePlatePicture.Of(league, page);
@@ -69,8 +72,8 @@ namespace CoveredLot.Core.Pictures
         public string Plate { get; }
 
         /// <summary>
-        /// What the plate that shares the day sends; None, and no such plate, unless the first try solved the lot and is still
-        /// the day's best.
+        /// What the plate that shares the day sends, which is what the first try came to, also once a later one has earned more
+        /// stars (Q227); None, and no such plate, unless that first try solved the lot.
         /// </summary>
         public Option<SharedDayPicture> Shared { get; }
 

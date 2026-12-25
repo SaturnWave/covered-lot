@@ -408,6 +408,21 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(2, SessionInPlay(startedAgain).MovesMade.Value);
         }
 
+        /// <summary>A crash gives no notice, so the game cannot wait for one.</summary>
+        [Fact]
+        public void The_try_goes_on_after_a_crash_from_the_last_move_the_lot_lay_still_after()
+        {
+            Navigator navigator = Started();
+            LotPlays.PlayTheFirst(2, Begun(navigator));
+
+            navigator.LotLiesStill();
+            Navigator startedAgain = Started();
+            startedAgain.ShowDaily();
+            startedAgain.PlayDaily();
+
+            Assert.Equal(2, SessionInPlay(startedAgain).MovesMade.Value);
+        }
+
         [Fact]
         public void Back_in_front_the_ticket_and_the_page_turn_over_to_a_new_day_and_stay_on_the_same_one()
         {

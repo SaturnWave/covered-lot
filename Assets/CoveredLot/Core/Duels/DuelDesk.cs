@@ -195,7 +195,17 @@ namespace CoveredLot.Core.Duels
         {
             if (_inPlay.TryGet(out DuelGame? game) && game.Session.Outcome is Outcome.InPlay && !game.Session.Conceded)
             {
+                game.MovesKept = game.Session.MovesMade;
                 Keep(_book.WithTry(new DuelTry.Open(game.Lot, game.Session.Kept)));
+            }
+        }
+
+        /// <summary>The same once a move was made since the try was last kept: so it goes on from there even after a crash (Q191).</summary>
+        public void KeepTheMoves()
+        {
+            if (_inPlay.TryGet(out DuelGame? game) && game.Session.MovesMade != game.MovesKept)
+            {
+                KeepTheTry();
             }
         }
 

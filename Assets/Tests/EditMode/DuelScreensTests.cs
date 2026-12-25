@@ -416,7 +416,7 @@ namespace CoveredLot.Tests.EditMode
         public void PASTE_types_the_code_that_the_player_copied()
         {
             var phone = new GameOnlySharing();
-            phone.Copy("Duel me in Covered Lot! Open DUELS, tap ENTER A CODE and paste this: 7KQ4 MXT8");
+            phone.Copy("Duel me in Covered Lot. Open DUELS, tap ENTER A CODE and paste this: 7KQ4 MXT8");
             ScreenHost host = Show(At(DuelSample.Typing), PaperWindow.Phone, phone);
 
             Press(host, KeyReading(host, "PASTE"));

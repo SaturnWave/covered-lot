@@ -399,7 +399,7 @@ namespace CoveredLot.Core
         internal static string Invitation(FriendCode code) => Filled(DuelMe, CodeInGroups(code));
 
         /// <summary>It quotes <see cref="DuelsPlate"/> and <see cref="EnterACode"/>; {0} is the code.</summary>
-        private static string DuelMe => Say("Duel me in Covered Lot! Open DUELS, tap ENTER A CODE and paste this: {0}");
+        private static string DuelMe => Say("Duel me in Covered Lot. Open DUELS, tap ENTER A CODE and paste this: {0}");
 
         /// <summary>The time of day on a 24-hour clock: "14:20", "09:05".</summary>
         private static string TimeOf(LocalMoment moment) => TwoDigits(moment.Hour) + ":" + TwoDigits(moment.Minute);

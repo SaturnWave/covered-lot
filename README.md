@@ -445,19 +445,19 @@ fold does not restart the game, and the Game category; then, with unzip, that th
 the activity's class, which Unity builds in only while the Java plug-in is enabled for Android. The
 two build scripts run it beside the backup check. Compare the template with Unity's at every editor upgrade.
 
-SHARE, on the page of a Daily Lot that the first try solved, sends a picture (Q199). `CardPrinter`
-draws the card (`SharedDayCard`) in a panel that is on no screen and packs it as a PNG of 1080 x
-1350 pixels, and `PhoneSharing` hands it to `Assets/Plugins/Android/SharedPicture.java`, a Java
-source plug-in like the activity. That class keeps the picture in the app's cache, each in the place
-of the one before, and opens Android's sheet with an address of its own provider, which lends that
-one folder, to the app the player picks alone. `Assets/Plugins/Android/SharedPicture.androidlib`, an
-Android library like the backup's, declares the provider and its folder. Android makes the provider
-when the app starts, so one that the manifest names wrongly would stop the game there:
-`AndroidSharingTests` hold the names in the library, the Java source and the client together,
-`SettingsGuardTests` pins the source's import for Android, and `tools/check-sharing.sh`, which the
-two build scripts run beside the two checks above, reads what a phone gets. The three checks share
-`tools/apk-xml.sh`. The editor has no such sheet: the picture is kept as a file there, which the
-console names.
+SHARE, on the page of a Daily Lot that the first try solved, sends a picture (Q199) of what that try
+came to, also once a later one has earned more stars (Q227). `CardPrinter` draws the card
+(`SharedDayCard`) in a panel that is on no screen and packs it as a PNG of 1080 x 1350 pixels, and
+`PhoneSharing` hands it to `Assets/Plugins/Android/SharedPicture.java`, a Java source plug-in like
+the activity. That class keeps the picture in the app's cache, each in the place of the one before,
+and opens Android's sheet with an address of its own provider, which lends that one folder, to the
+app the player picks alone. `Assets/Plugins/Android/SharedPicture.androidlib`, an Android library
+like the backup's, declares the provider and its folder. Android makes the provider when the app
+starts, so one that the manifest names wrongly would stop the game there: `AndroidSharingTests` hold
+the names in the library, the Java source and the client together, `SettingsGuardTests` pins the
+source's import for Android, and `tools/check-sharing.sh`, which the two build scripts run beside
+the two checks above, reads what a phone gets. The three checks share `tools/apk-xml.sh`. The editor
+has no such sheet: the picture is kept as a file there, which the console names.
 
 The app icon is Q177's L3 Lot, a corner of the lot seen from above: the concrete slab with its
 grid, three pieces packed as in a level, one of them under a tarp, and the red piece, the title's
@@ -900,13 +900,13 @@ the next. It keeps the level begun last by its id, not its number, which an upda
 
 The player learns what Insight does when it can first help them (Q105, Q124;
 `Navigator.IsInsightDue`), so far the development build's owner: over a covered level in play once
-they have stalled on it for 20 seconds or failed on a covered level before, and otherwise on the
-first covered level from Level 27 on. The game looks each frame (`PlayView.EachFrame`), and once the
-lot lies still with nothing open over it the card comes (`InsightCardPicture`, `InsightCardView`),
-never over the fail screen. It shows a piece half out from under its tarp (`HalfCoveredFigure`) and
-offers TRY IT and NOT NOW, which Android's Back does too. INSIGHT itself, lit over the dim, already
-counts the player's first three charges and does what TRY IT does. The card comes once, and the play
-clock stands still under it, as under the rules.
+they have stalled on it for 20 seconds or failed on a covered level before, which the phone keeps
+until then, and otherwise on the first covered level from Level 27 on. The game looks each frame
+(`PlayView.EachFrame`), and once the lot lies still with nothing open over it the card comes
+(`InsightCardPicture`, `InsightCardView`), never over the fail screen. It shows a piece half out
+from under its tarp (`HalfCoveredFigure`) and offers TRY IT and NOT NOW, which Android's Back does
+too. INSIGHT itself, lit over the dim, already counts the player's first three charges and does what
+TRY IT does. The card comes once, and the play clock stands still under it, as under the rules.
 
 A charge lifts one cover, once a level, and every new try at the level keeps that cover open. Every
 third covered level won for the first time earns a charge more, and so does the first solve of a
@@ -957,6 +957,13 @@ The settings keep their plates clear of an inner screen's fold: held upright, th
 row stand 24 units apart where it runs between them, and held sideways a heading lies on it. The
 ticket's long tear line lies on it in the first case. On a square or a wide window the ticket lies
 open across the page.
+
+### The tries that count
+
+A try that the server counts, the day's first at the Daily Lot and every one in a duel, goes on from
+where it was left. The phone keeps it when the player leaves it and when the game goes to the
+background, and, as a crash gives no notice, after each move once the lot lies still
+(`Navigator.LotLiesStill`), when nothing that moves has to wait for the file.
 
 ### The Daily Lot's grounds
 

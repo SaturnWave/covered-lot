@@ -1,4 +1,5 @@
 using CoveredLot.Core.Session;
+using PuzzleCore;
 
 namespace CoveredLot.Core.Daily
 {
@@ -10,6 +11,7 @@ namespace CoveredLot.Core.Daily
             Lot = lot;
             Session = session;
             Counts = counts;
+            MovesKept = session.MovesMade;
         }
 
         public DailyLot Lot { get; }
@@ -18,5 +20,8 @@ namespace CoveredLot.Core.Daily
 
         /// <summary>Whether it is the day's first try, whose end the server counts.</summary>
         public bool Counts { get; }
+
+        /// <summary>The moves made when the desk last kept the try, or began it.</summary>
+        internal MoveCount MovesKept { get; set; }
     }
 }

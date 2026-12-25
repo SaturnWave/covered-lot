@@ -103,6 +103,19 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(Number(Par + 1) + " BAYS PAR " + Number(Par), string.Join(" ", shared.Bays, shared.BaysWord, shared.ParWord, shared.Par));
         }
 
+        /// <summary>A later try's stars are the player's, but not the day's result (Q227): the page shows them, and SHARE goes on sending the first try.</summary>
+        [Fact]
+        public void What_can_be_shared_stays_the_first_try_s_once_a_later_one_has_earned_more_stars()
+        {
+            JObject figures = Figures(failed: 0, conceded: 0, 0, 1);
+
+            DailyPicture page = Picture(SolvedLater(Counted(Today, "4", Result(DailyEnd.Won, Par + 1), figures), Par));
+
+            SharedDayPicture shared = Held(page.Shared);
+            Assert.Equal(StarRating.Three, Assert.IsType<DailyFacePicture.SolvedLater>(page.Face).Win.Stars);
+            Assert.Equal((StarRating.Two, Number(Par + 1)), (shared.Stars, shared.Bays));
+        }
+
         /// <summary>The first try alone is the day's result: a later win earns its stars, and is not shown around as one.</summary>
         [Fact]
         public void No_day_but_one_the_first_try_solved_can_be_shared()
@@ -115,9 +128,6 @@ namespace CoveredLot.Core.Tests
             Assert.False(DailyPicture.Of(Assert.IsType<AppScreen.Daily>(open.Screen)).Shared.HasValue, "a day whose first try is open");
             Assert.False(Picture(Counted(Today, "1", Failed, figures)).Shared.HasValue, "a day not solved");
             Assert.False(Picture(SolvedLater(Counted(Today, "2", Failed, figures), Par)).Shared.HasValue, "a day solved later");
-            Assert.False(
-                Picture(SolvedLater(Counted(Today, "4", Result(DailyEnd.Won, Par + 1), figures), Par)).Shared.HasValue,
-                "a day the first try solved, and a later one with more stars");
         }
 
         [Fact]

@@ -683,7 +683,8 @@ namespace CoveredLot.Client
         /// <summary>
         /// Looks, in each of the game's frames while this screen shows, whether the lot has a card for the player, which comes once
         /// it lies still with nothing open over it: one for a kind of tag they do not know (Q234), looked for once a lot and again
-        /// after each such card, and the one that teaches Insight (Q105), whose time the passing time alone can bring.
+        /// after each such card, and the one that teaches Insight (Q105), whose time the passing time alone can bring. The
+        /// navigator hears that the lot lies still.
         /// </summary>
         internal void EachFrame()
         {
@@ -692,6 +693,7 @@ namespace CoveredLot.Client
                 return;
             }
 
+            _navigator.LotLiesStill();
             if (_looksForNewTags)
             {
                 _looksForNewTags = false;

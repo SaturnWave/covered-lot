@@ -97,6 +97,16 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void A_fail_on_a_covered_level_still_makes_it_due_once_the_game_was_closed()
+        {
+            LotPlays.Lose(InPlay(StartedOn(Covered[0])));
+
+            Navigator startedAgain = StartedOn(Covered[1]);
+
+            Assert.True(startedAgain.IsInsightDue);
+        }
+
+        [Fact]
         public void A_fail_that_a_spare_rescues_makes_it_due_in_the_same_attempt()
         {
             Navigator navigator = Covered.Select(FailedOn).First(failed => HasACoverDown(InPlay(failed)));

@@ -657,6 +657,27 @@ namespace CoveredLot.Core.Tests
             Assert.False(desk.Page.Open.HasValue);
         }
 
+        /// <summary>The Client asks each frame that the lot lies still.</summary>
+        [Fact]
+        public void The_try_in_play_is_kept_once_after_each_move()
+        {
+            DuelDesk desk = Desk();
+            GameSession session = Begun(desk).Session;
+            Option<string> opened = _books.Kept;
+
+            desk.KeepTheMoves();
+            Option<string> beforeAMove = _books.Kept;
+            LotPlays.PlayTheFirst(1, session);
+            desk.KeepTheMoves();
+            int movesKept = Some(Desk().Begin()).Session.MovesMade.Value;
+            _books.Kept = opened;
+            desk.KeepTheMoves();
+
+            Assert.Equal(opened, beforeAMove);
+            Assert.Equal(1, movesKept);
+            Assert.Equal(opened, _books.Kept);
+        }
+
         [Fact]
         public void Once_the_online_data_is_deleted_the_duels_begin_anew_on_the_page_the_player_knows()
         {

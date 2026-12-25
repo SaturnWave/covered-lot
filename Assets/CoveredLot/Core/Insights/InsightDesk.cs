@@ -33,6 +33,18 @@ namespace CoveredLot.Core.Insights
         /// <summary>The charges the player holds; None before they are taught Insight.</summary>
         public Option<int> Charges => _book.Stock.TryGet(out InsightStock? stock) ? Option.Some(stock.Charges) : Option.None<int>();
 
+        /// <summary>Whether a fail on a covered level has made the teaching due, in this game or before the player last closed it.</summary>
+        public bool IsTeachingDue => _book.IsTeachingDue;
+
+        /// <summary>The player has failed on a covered level: with that they are to be taught Insight. Once they have been, it changes nothing.</summary>
+        public void FailedUnderCovers()
+        {
+            if (!_book.Stock.HasValue && !_book.IsTeachingDue)
+            {
+                Keep(_book.WithTeachingDue());
+            }
+        }
+
         /// <summary>The player has been taught Insight: its first charges are theirs. Told again, it changes nothing.</summary>
         public void Taught()
         {

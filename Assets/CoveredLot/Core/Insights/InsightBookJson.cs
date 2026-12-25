@@ -17,7 +17,8 @@ namespace CoveredLot.Core.Insights
     ///   "told": "0021"
     /// }
     /// </code>
-    /// "stock" is there once the player has been taught Insight, and no cover is before that. The covers are in the ordinal
+    /// "stock" is there once the player has been taught Insight, and no cover is before that; "teachingDue" is there, as true,
+    /// from a fail on a covered level until then. The covers are in the ordinal
     /// order of their levels' ids, each with the fingerprint of the board it was lifted on; "afterAWin" is there, as true,
     /// where the player had won the level before. "told" is there once the player's phones have told each other of their wins, a
     /// digit for each of the campaign's slots: 1 for a level won with Insight's help, 2 for one won without, and 0 for the
@@ -28,6 +29,7 @@ namespace CoveredLot.Core.Insights
         public const string Format = "covered-lot-insight";
         public const int FormatVersion = 1;
 
+        private const string TeachingDueMember = "teachingDue";
         private const string StockMember = "stock";
         private const string ChargesMember = "charges";
         private const string WinsTowardNextMember = "winsTowardNext";
@@ -41,6 +43,7 @@ namespace CoveredLot.Core.Insights
         public static string Write(InsightBook book)
         {
             List<JsonMember> members = BookJson.Begin(Format, FormatVersion);
+            BookJson.AddMark(members, TeachingDueMember, book.IsTeachingDue);
             if (book.Stock.TryGet(out InsightStock? stock))
             {
                 members.Add(new JsonMember(StockMember, new JsonObject(new[]
@@ -76,11 +79,18 @@ namespace CoveredLot.Core.Insights
 
         private static InsightBook? BookOf(JsonFields root, List<FileProblem> problems)
         {
+            bool? isTeachingDue = AnswerFields.MarkIn(root, TeachingDueMember, "is there without being true");
             bool stockReads = StockIn(root, problems, out Option<InsightStock> stock);
             List<LiftedCover>? covers = AnswerFields.ObjectsOf(root, CoversMember, problems, CoverIn);
             Option<SlotDigits> told = ToldIn(root);
-            if (!stockReads || covers == null || !told.TryGet(out SlotDigits? wins))
+            if (isTeachingDue == null || !stockReads || covers == null || !told.TryGet(out SlotDigits? wins))
             {
+                return null;
+            }
+
+            if (isTeachingDue.Value && stock.HasValue)
+            {
+                root.Report(TeachingDueMember, "is due for a player who has been taught Insight");
                 return null;
             }
 
@@ -90,7 +100,7 @@ namespace CoveredLot.Core.Insights
                 return null;
             }
 
-            return new InsightBook(stock, ReadOnlyArray.CopyOf(covers), wins);
+            return new InsightBook(isTeachingDue.Value, stock, ReadOnlyArray.CopyOf(covers), wins);
         }
 
         /// <summary>What the phones told of the wins, nothing where it is left out; None after reporting why it does not read.</summary>

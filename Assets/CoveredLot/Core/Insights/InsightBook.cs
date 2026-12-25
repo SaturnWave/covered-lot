@@ -9,8 +9,8 @@ using PuzzleCore.Records;
 namespace CoveredLot.Core.Insights
 {
     /// <summary>
-    /// What the phone keeps of the player's Insight: the charges, once they are taught it, and the cover it lifted on each
-    /// level, at most one a level. The covers go by the levels' ids, as the attempts are counted, so those of another pack
+    /// What the phone keeps of the player's Insight: whether a fail has made its teaching due, the charges, once they are taught
+    /// it, and the cover it lifted on each level, at most one a level. The covers go by the levels' ids, as the attempts are counted, so those of another pack
     /// never show on this one's levels. Of a player whose phones are linked it also keeps what the others told of the wins.
     /// Immutable; the desk turns it over (<see cref="InsightDesk"/>), and <see cref="InsightBookJson"/> writes it.
     /// </summary>
@@ -22,15 +22,19 @@ namespace CoveredLot.Core.Insights
         /// <summary>The digit of a level won before Insight had any part in it.</summary>
         internal const int WonUnaided = 2;
 
-        internal InsightBook(Option<InsightStock> stock, ReadOnlyArray<LiftedCover> covers, SlotDigits told)
+        internal InsightBook(bool isTeachingDue, Option<InsightStock> stock, ReadOnlyArray<LiftedCover> covers, SlotDigits told)
         {
+            IsTeachingDue = isTeachingDue;
             Stock = stock;
             Covers = covers;
             Told = told;
         }
 
         /// <summary>The book of a player who has not been taught Insight.</summary>
-        public static InsightBook Empty { get; } = new(Option.None<InsightStock>(), ReadOnlyArray.Empty<LiftedCover>(), SlotDigits.None);
+        public static InsightBook Empty { get; } = new(isTeachingDue: false, Option.None<InsightStock>(), ReadOnlyArray.Empty<LiftedCover>(), SlotDigits.None);
+
+        /// <summary>Whether the player has failed on a covered level and has not been taught Insight since, which they are on the next one (Q105).</summary>
+        public bool IsTeachingDue { get; }
 
         /// <summary>The player's charges; None before they are taught Insight.</summary>
         public Option<InsightStock> Stock { get; }
@@ -70,7 +74,11 @@ namespace CoveredLot.Core.Insights
             return Option.None<LiftedCover>();
         }
 
-        internal InsightBook WithStock(InsightStock stock) => new(Option.Some(stock), Covers, Told);
+        /// <summary>The book of a player who failed on a covered level before they were taught Insight.</summary>
+        internal InsightBook WithTeachingDue() => new(isTeachingDue: true, Stock, Covers, Told);
+
+        /// <summary>The book with this stock, which only a player has who has been taught Insight.</summary>
+        internal InsightBook WithStock(InsightStock stock) => new(isTeachingDue: false, Option.Some(stock), Covers, Told);
 
         /// <summary>The book with how the player's phones together have won these levels; this one where it tells the same.</summary>
         internal InsightBook WithTold(LevelsReached levels)
@@ -83,7 +91,7 @@ namespace CoveredLot.Core.Insights
             }
 
             SlotDigits digits = SlotDigits.Of(told);
-            return string.Equals(digits.Text, Told.Text, StringComparison.Ordinal) ? this : new InsightBook(Stock, Covers, digits);
+            return string.Equals(digits.Text, Told.Text, StringComparison.Ordinal) ? this : new InsightBook(IsTeachingDue, Stock, Covers, digits);
         }
 
         /// <summary>The book with this cover too, in place of one lifted on an earlier board of its level.</summary>
@@ -100,7 +108,7 @@ namespace CoveredLot.Core.Insights
 
             int place = covers.FindIndex(cover => string.CompareOrdinal(cover.Level.Value, lifted.Level.Value) > 0);
             covers.Insert(place < 0 ? covers.Count : place, lifted);
-            return new InsightBook(Stock, ReadOnlyArray.CopyOf(covers), Told);
+            return new InsightBook(IsTeachingDue, Stock, ReadOnlyArray.CopyOf(covers), Told);
         }
 
         private int ToldOf(LevelId level) => level.SlotIn(ShippedPacks.IdOf(ShippedPack.Campaign)).TryGet(out LevelIndex slot) ? Told.At(slot.Value) : 0;
