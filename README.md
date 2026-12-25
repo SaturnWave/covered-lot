@@ -612,13 +612,15 @@ each game session have arrived, so that each goes once. When the player stops sh
 on the phone is deleted, and Unity is asked to delete what it holds under that id, again and again
 until it has taken that in. A later yes gets a new id, and nothing goes under it before that.
 
-Two things are logged that the greybox test did not have (P15 item 7). A purchase logs
+Three things are logged that the greybox test did not have (P15 item 7). A purchase logs
 `iap_purchase`, with the product's name at the store and its price in US dollars, from which a store
 makes the one of each country, and Remove Ads logs `remove_ads_purchased` as well; a restored
 purchase logs nothing. An exception that nothing caught logs `game_error` (Q113), with its type, the
 build and a hash of its stack trace. GameRoot hears of it from Unity's log, and the keeper logs it
 on the next frame. What an exception says is neither kept nor sent, as that may hold anything. Each
-one is logged once a game session, and five at most.
+one is logged once a game session, and five at most. And an attempt's `level_start` says which
+version of its pack the level is from (Q155), as an update may put another board under the same id;
+at Unity every event of the attempt says it.
 
 The navigator's sessions read the keeper's play clock
 (`FrontPlayClock`), which runs only while the game is in front and focused with the board in view.

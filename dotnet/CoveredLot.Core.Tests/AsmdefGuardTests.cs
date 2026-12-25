@@ -68,8 +68,8 @@ namespace CoveredLot.Core.Tests
         /// <summary>
         /// The only DLLs under Assets: the engine's five, which tools/sync-engine.sh stages and Assets/Generated's checksums
         /// pin. The game's assemblies name PuzzleCore and PuzzleCore.Jam; Core, the EditMode tests and the shared client
-        /// package also name PuzzleMeta; Core alone names PuzzleClient, whose rules say when an ad may come between levels; the
-        /// Bot alone names PuzzleCore.Bot, which its .meta keeps out of release builds.
+        /// package also name PuzzleMeta, and Core and the package PuzzleClient, whose rules say when an ad may come between
+        /// levels; the Bot names PuzzleMeta too, and it alone PuzzleCore.Bot, which its .meta keeps out of release builds.
         /// </summary>
         private static readonly string[] EngineDlls =
         {

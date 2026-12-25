@@ -77,7 +77,7 @@ namespace CoveredLot.Core.Tests
             return new[]
             {
                 AnalyticsEvents.SessionStart(At(0)),
-                AnalyticsEvents.LevelStart(At(1), GameKind.Jam, PlayMode.Campaign, level.Reference, new AttemptIndex(1), LevelSet.Clue, level.Grade),
+                AnalyticsEvents.LevelStart(At(1), GameKind.Jam, PlayMode.Campaign, level.Reference, level.PackVersion, new AttemptIndex(1), LevelSet.Clue, level.Grade),
                 AnalyticsEvents.LevelEnd(At(2), EndedBy.Won, new MoveCount(14), new ElapsedMs(9_000), new ParStars(3), SpareUse.Used, new Gold(25)),
                 AnalyticsEvents.FailDetail(At(3), new NearMiss.Yes(new MoveCount(2)), RewindReach.Winnable, FailKind.SlotsFull, Option.Some<FailCause>(new FailCause.Capacity(new MoveCount(1))), new PerMille(700)),
                 AnalyticsEvents.Stall(At(4)),

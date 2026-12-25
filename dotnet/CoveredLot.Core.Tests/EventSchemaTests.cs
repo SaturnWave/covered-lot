@@ -19,10 +19,10 @@ namespace CoveredLot.Core.Tests
         [InlineData("{'event':'session_start','client_time_s':1796000000}")]
         [InlineData("{'event':'session_end','client_time_s':1796000000,'gold_earned':40,'gold_spent':0}")]
         [InlineData("{'event':'level_start','client_time_s':1796000000,'game':'jam','mode':'campaign','level_id':'greybox-jam-1-b-0007',"
-            + "'seed':'18446744073709551615','attempt_index':1,'set':'clue','kind':'think',"
+            + "'pack_version':1,'seed':'18446744073709551615','attempt_index':1,'set':'clue','kind':'think',"
             + "'plan_grade':{'par':12,'dead_end_permille':350,'spare_need':0,'min_free_capacity':1,'peak_par':3},'deduction_grade':{'rung':'D2','steps':4}}")]
         [InlineData("{'event':'level_start','client_time_s':1796000000,'game':'jam','mode':'campaign','level_id':'greybox-jam-1-a-0002',"
-            + "'seed':'42','attempt_index':3,'set':'plain','kind':'plan',"
+            + "'pack_version':2,'seed':'42','attempt_index':3,'set':'plain','kind':'plan',"
             + "'plan_grade':{'par':9,'dead_end_permille':0,'spare_need':1,'min_free_capacity':0,'peak_par':2}}")]
         [InlineData("{'event':'level_end','client_time_s':1,'result':'win','ended_by':'won','moves':14,'time_ms':52000,'par_stars':3,'spare_used':false,'gold_earned':20}")]
         [InlineData("{'event':'level_end','client_time_s':1,'result':'fail','ended_by':'slots_full','moves':9,'time_ms':30000,'par_stars':0,'spare_used':true,'gold_earned':0}")]
@@ -62,18 +62,20 @@ namespace CoveredLot.Core.Tests
         [InlineData("{'event':'stall'}", "stall.client_time_s")]
         [InlineData("{'event':'session_end','client_time_s':1,'gold_earned':40,'gold_spent':null}", "session_end.gold_spent")]
         [InlineData("{'event':'session_end','client_time_s':1,'gold_earned':40,'gold_spent':0,'coins':1}", "session_end.coins")]
-        [InlineData("{'event':'level_start','client_time_s':1,'game':'sort','mode':'campaign','level_id':'a','seed':'1','attempt_index':1,'set':'clue',"
+        [InlineData("{'event':'level_start','client_time_s':1,'game':'sort','mode':'campaign','level_id':'a','pack_version':1,'seed':'1','attempt_index':1,'set':'clue',"
             + "'kind':'plan','plan_grade':{'par':1,'dead_end_permille':0,'spare_need':0,'min_free_capacity':0,'peak_par':1}}", "level_start.game")]
-        [InlineData("{'event':'level_start','client_time_s':1,'game':'jam','mode':'campaign','level_id':'a','seed':1,'attempt_index':1,'set':'clue',"
+        [InlineData("{'event':'level_start','client_time_s':1,'game':'jam','mode':'campaign','level_id':'a','pack_version':1,'seed':1,'attempt_index':1,'set':'clue',"
             + "'kind':'plan','plan_grade':{'par':1,'dead_end_permille':0,'spare_need':0,'min_free_capacity':0,'peak_par':1}}", "level_start.seed")]
-        [InlineData("{'event':'level_start','client_time_s':1,'game':'jam','mode':'campaign','level_id':'a','seed':'1','attempt_index':1,'set':'clue',"
+        [InlineData("{'event':'level_start','client_time_s':1,'game':'jam','mode':'campaign','level_id':'a','pack_version':1,'seed':'1','attempt_index':1,'set':'clue',"
             + "'kind':'plan','plan_grade':{'par':1,'dead_end_permille':0,'spare_need':0,'min_free_capacity':0}}", "level_start.plan_grade.peak_par")]
-        [InlineData("{'event':'level_start','client_time_s':1,'game':'jam','mode':'campaign','level_id':'a','seed':'1','attempt_index':1,'set':'clue',"
+        [InlineData("{'event':'level_start','client_time_s':1,'game':'jam','mode':'campaign','level_id':'a','pack_version':1,'seed':'1','attempt_index':1,'set':'clue',"
             + "'kind':'plan','plan_grade':{'par':1,'dead_end_permille':0,'spare_need':0,'min_free_capacity':0,'peak_par':1},"
             + "'deduction_grade':{'rung':'D1','steps':1}}", "level_start.deduction_grade")]
-        [InlineData("{'event':'level_start','client_time_s':1,'game':'jam','mode':'campaign','level_id':'a','seed':'1','attempt_index':1,'set':'plain',"
+        [InlineData("{'event':'level_start','client_time_s':1,'game':'jam','mode':'campaign','level_id':'a','pack_version':1,'seed':'1','attempt_index':1,'set':'plain',"
             + "'kind':'think','plan_grade':{'par':1,'dead_end_permille':0,'spare_need':0,'min_free_capacity':0,'peak_par':1},"
             + "'deduction_grade':{'rung':'D1','steps':1}}", "level_start.kind")]
+        [InlineData("{'event':'level_start','client_time_s':1,'game':'jam','mode':'campaign','level_id':'a','seed':'1','attempt_index':1,'set':'clue',"
+            + "'kind':'plan','plan_grade':{'par':1,'dead_end_permille':0,'spare_need':0,'min_free_capacity':0,'peak_par':1}}", "level_start.pack_version")]
         [InlineData("{'event':'level_end','client_time_s':1,'result':'win','ended_by':'won','moves':1,'time_ms':1,'par_stars':0,'spare_used':false,'gold_earned':0}",
             "level_end.par_stars")]
         [InlineData("{'event':'level_end','client_time_s':1,'result':'fail','ended_by':'retry','moves':1,'time_ms':1,'par_stars':0,'spare_used':false,'gold_earned':0}",

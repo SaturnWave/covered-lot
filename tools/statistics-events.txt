@@ -23,6 +23,7 @@ fail_detail
   losing_move_back int
   moves_from_win int
   near_miss string
+  pack_version int
   play_mode string
   rewind_reach string
 
@@ -44,6 +45,7 @@ insight_used
   attempt_index int
   count int
   level_id string
+  pack_version int
   play_mode string
 
 interstitial_shown
@@ -60,6 +62,7 @@ level_end
   gold_earned int
   level_id string
   moves int
+  pack_version int
   par_stars int
   play_mode string
   result string
@@ -73,6 +76,7 @@ level_start
   kind string
   level_id string
   level_set string
+  pack_version int
   plan_dead_end_permille int
   plan_min_free_capacity int
   plan_par int
@@ -88,6 +92,7 @@ offer_result
   level_id string
   offer_type string
   offers_shown_this_session int
+  pack_version int
   play_mode string
   price int
   real_money_label string
@@ -99,6 +104,7 @@ offer_shown
   level_id string
   offer_type string
   offers_shown_this_session int
+  pack_version int
   play_mode string
   price int
   real_money_label string
@@ -107,6 +113,7 @@ pencil_marks
   attempt_index int
   count int
   level_id string
+  pack_version int
   play_mode string
 
 remove_ads_purchased
@@ -116,6 +123,7 @@ self_blame
   answer string
   attempt_index int
   level_id string
+  pack_version int
   play_mode string
   survey_rate int
 
@@ -126,4 +134,5 @@ session_end
 stall
   attempt_index int
   level_id string
+  pack_version int
   play_mode string

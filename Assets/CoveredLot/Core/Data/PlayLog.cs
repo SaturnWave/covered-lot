@@ -120,7 +120,7 @@ namespace CoveredLot.Core.Data
 
             AttemptCounts attempts = Attempts.WithOneMore(listing.Reference.Level, out AttemptIndex index);
             LevelSet set = entry.HasCovers ? LevelSet.Clue : LevelSet.Plain;
-            AnalyticsEvent start = AnalyticsEvents.LevelStart(at, GameKind.Jam, PlayMode.Campaign, listing.Reference, index, set, listing.Grade);
+            AnalyticsEvent start = AnalyticsEvents.LevelStart(at, GameKind.Jam, PlayMode.Campaign, listing.Reference, listing.PackVersion, index, set, listing.Grade);
             return new PlayLog(Header, _records, Outbox.WithEvent(start), attempts);
         }
 

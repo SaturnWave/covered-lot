@@ -56,7 +56,7 @@ namespace CoveredLot.Core.Data
         }.Select(EventWords.Of).ToArray();
 
         /// <summary>The members of an event that say what level_start's attempt is.</summary>
-        private static readonly string[] AttemptMembers = { "level_id", "mode", "attempt_index" };
+        private static readonly string[] AttemptMembers = { "level_id", "pack_version", "mode", "attempt_index" };
 
         /// <summary>The members that are no parameter: the two that stand beside the parameters, and the game, as the project has only one.</summary>
         private static readonly string[] NoParameters = { AnalyticsEvent.NameMember, AnalyticsEvent.TimeMember, "game" };

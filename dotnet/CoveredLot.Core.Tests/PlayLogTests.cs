@@ -184,7 +184,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void A_think_level_start_gives_its_kind_its_grades_its_mode_and_its_packs_seed()
+        public void A_think_level_start_gives_its_kind_its_grades_its_mode_and_its_packs_version_and_seed()
         {
             ListedLevel think = ShippedCatalogue.Listed().First(level => level.Presentation.Grade.Kind == PuzzleCore.Search.LevelKind.Think);
             PlayLog log = NewLog().AttemptStarted(think.Entry, At(1));
@@ -194,6 +194,7 @@ namespace CoveredLot.Core.Tests
             Assert.Equal("\"campaign\"", Field(start, "mode"));
             Assert.Equal("\"jam\"", Field(start, "game"));
             Assert.Equal("\"clue\"", Field(start, "set"));
+            Assert.Equal("1", Field(start, "pack_version"));
             Assert.Equal("\"" + PuzzleCore.Randomness.Seed.ForPack(TestForms.PackOf(TestForm.A)).ToString() + "\"", Field(start, "seed"));
             Assert.StartsWith("{\"rung\":\"D", Field(start, "deduction_grade"), StringComparison.Ordinal);
             Assert.Contains("\"peak_par\":", Field(start, "plan_grade"), StringComparison.Ordinal);

@@ -79,7 +79,7 @@ namespace CoveredLot.Core.Tests
             JsonObject[] parameters = _statistics.LastEvents.Select(ParametersOf).ToArray();
 
             Assert.Empty(parameters[0].Members);
-            Assert.Equal(new[] { "attempt_index", "level_id", "play_mode" }, parameters[2].Members.Select(member => member.Name).Order(StringComparer.Ordinal));
+            Assert.Equal(new[] { "attempt_index", "level_id", "pack_version", "play_mode" }, parameters[2].Members.Select(member => member.Name).Order(StringComparer.Ordinal));
             Assert.Equal(TextIn(parameters[1], "level_id"), TextIn(parameters[2], "level_id"));
             Assert.Equal("{\"amount\":20,\"balance\":70,\"gold_source\":\"win\"}", JsonWriter.Canonical(parameters[3]));
         }
@@ -243,7 +243,7 @@ namespace CoveredLot.Core.Tests
         private static AnalyticsEvent StartOf(ListedLevel level, UtcInstant at)
         {
             Assert.True(level.Entry.Listing.TryGet(out var listing));
-            return AnalyticsEvents.LevelStart(at, GameKind.Jam, PlayMode.Campaign, listing.Reference, new AttemptIndex(2), LevelSet.Clue, listing.Grade);
+            return AnalyticsEvents.LevelStart(at, GameKind.Jam, PlayMode.Campaign, listing.Reference, listing.PackVersion, new AttemptIndex(2), LevelSet.Clue, listing.Grade);
         }
 
         /// <summary>The statistics as the game finds them after a start: only the book tells it what was sent before.</summary>

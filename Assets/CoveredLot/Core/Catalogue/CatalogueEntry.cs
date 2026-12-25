@@ -44,8 +44,8 @@ namespace CoveredLot.Core.Catalogue
         public Option<LevelRef> Reference { get; }
 
         /// <summary>
-        /// What the level's presentation entry gives a record and the analytics: the level's reference and grades. None for
-        /// the Example, and for a Daily Lot and a duel's lot, which no presentation entry lists.
+        /// What a record and the analytics say of the level: its reference, its pack's version and its grades. None for the
+        /// Example, and for a Daily Lot and a duel's lot, which no presentation entry lists.
         /// </summary>
         public Option<LevelListing> Listing { get; }
 

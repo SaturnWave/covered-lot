@@ -35,6 +35,7 @@ namespace CoveredLot.Core.Tests
                     && listing.Reference.Pack == pack.Pack
                     && listing.Reference.Level == level.Level
                     && listing.Reference.Fingerprint == level.Fingerprint
+                    && listing.PackVersion == pack.PackVersion
                     && listing.Grade == ShippedCampaign.Grades.Levels[place - 1].Grade
                     && entry.Slot == Option.Some(level.Slot)
                     && LotText.Write(entry.Level) == level.Text;
@@ -47,6 +48,14 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal(pack.Levels.Count + 1, entries.Count);
             Assert.Empty(wrong);
+        }
+
+        [Fact]
+        public void After_an_update_a_level_says_the_new_version_of_its_pack()
+        {
+            Assert.True(Entries(UpdatedCampaign.VersionTwo)[1].Listing.TryGet(out LevelListing? listing));
+
+            Assert.Equal((new PackVersion(2), ShippedCampaign.Pack.Levels[0].Fingerprint), (listing.PackVersion, listing.Reference.Fingerprint));
         }
 
         [Fact]

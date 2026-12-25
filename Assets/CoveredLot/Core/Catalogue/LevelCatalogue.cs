@@ -134,10 +134,17 @@ namespace CoveredLot.Core.Catalogue
             return LoadLevel(texts, new LevelTextName.Level(pack, listed.Level), source, level => ListedEntry(pack, listed, number, level, source));
         }
 
-        private static SourceResult ListedEntry(PackId pack, PresentationLevel listed, LevelNumber number, LotLevel level, LevelSource.Listed source) =>
-            listed.Grade.Plan.PeakPar.TryGet(out CapacityCount peakPar)
-                ? new SourceResult.Loaded(CatalogueEntry.ForListed(number, listed.Slot, level, new PeakPar(peakPar), new LevelListing(new LevelRef(pack, listed.Level, listed.Fingerprint), listed.Grade)))
-                : new SourceResult.Failed(new CatalogueProblem.PeakParMissing(source));
+        private static SourceResult ListedEntry(PackId pack, PresentationLevel listed, LevelNumber number, LotLevel level, LevelSource.Listed source)
+        {
+            if (!listed.Grade.Plan.PeakPar.TryGet(out CapacityCount peakPar))
+            {
+                return new SourceResult.Failed(new CatalogueProblem.PeakParMissing(source));
+            }
+
+            // A form of the greybox test stays at its first version: one that changes gets a new pack id (Q155).
+            var listing = new LevelListing(new LevelRef(pack, listed.Level, listed.Fingerprint), PackVersion.First, listed.Grade);
+            return new SourceResult.Loaded(CatalogueEntry.ForListed(number, listed.Slot, level, new PeakPar(peakPar), listing));
+        }
 
         /// <summary>
         /// Reads the named text, has the engine read and load it, and makes the source's entry from the level with

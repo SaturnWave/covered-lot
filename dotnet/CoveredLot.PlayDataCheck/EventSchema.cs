@@ -159,8 +159,9 @@ namespace CoveredLot.PlayDataCheck
         }
 
         /// <summary>
-        /// level_start: the game (the envelope's), the mode, the level's id, its pack seed in decimal digits, the attempt from 1,
-        /// the set and the kind, plan_grade, and deduction_grade on a think level only, which is never a plain one.
+        /// level_start: the game (the envelope's), the mode, the level's id, its pack's version from 1 and its pack's seed in
+        /// decimal digits, the attempt from 1, the set and the kind, plan_grade, and deduction_grade on a think level only, which
+        /// is never a plain one.
         /// </summary>
         private static void LevelStart(EventFields fields, string game)
         {
@@ -171,6 +172,7 @@ namespace CoveredLot.PlayDataCheck
 
             fields.Word("mode", Modes);
             fields.Text("level_id");
+            fields.Whole("pack_version", 1);
             fields.Digits("seed");
             fields.Whole("attempt_index", 1);
             Option<string> set = fields.Word("set", Sets);

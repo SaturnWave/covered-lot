@@ -67,7 +67,7 @@ namespace CoveredLot.Core.Catalogue
                 PackedLot lot = loaded.Pack.Levels[place];
                 PresentationLevel graded = grades.File.Levels[place];
                 var peakPar = new PeakPar(graded.Grade.Plan.PeakPar.TryGet(out CapacityCount par) ? par : throw Fault(part));
-                var listing = new LevelListing(new LevelRef(_index.Pack, graded.Level, graded.Fingerprint), graded.Grade);
+                var listing = new LevelListing(new LevelRef(_index.Pack, graded.Level, graded.Fingerprint), _index.Version, graded.Grade);
                 entries.Add(CatalogueEntry.ForListed(number, lot.Slot, lot.Lot, peakPar, listing));
             }
 
