@@ -10,7 +10,8 @@ namespace CoveredLot.Core.Tests
     /// so that 3 pixels make a unit on each axis. A safe area 63 pixels up from the bottom and 2247 high leaves 90 pixels
     /// above it, so it pads 30 units at the top and 21 at the bottom; a full safe area pads nothing. Pixels that make part
     /// of a unit take the whole unit, on each of the four sides; a safe area that a rounding takes a pixel past the
-    /// screen's edge pads nothing on that side; and a screen with no pixels pads nothing at all.
+    /// screen's edge pads nothing on that side; and a screen with no pixels pads nothing at all. A column in the middle of
+    /// a wide panel is padded at its sides only as far as the insets reach past the room beside it.
     /// </summary>
     public sealed class SafeInsetsTests
     {
@@ -57,6 +58,27 @@ namespace CoveredLot.Core.Tests
             SafeInsets insets = SafeInsets.ToPanel(Screen1080x2400, safeArea, Panel360x800);
 
             Assert.Equal("top 0, left 0, bottom 21, right 0", Insets(insets));
+        }
+
+        /// <summary>
+        /// A screen as wide as the panel, a pixel to the unit, with 230 at its left and 40 at its right outside the safe area:
+        /// beside a 360-unit column lie 220 units of the 800, 20 of the 400 and none of the 360 or of a narrower panel.
+        /// </summary>
+        [Theory]
+        [InlineData(800, "top 30, left 10, bottom 20, right 0")]
+        [InlineData(801, "top 30, left 10, bottom 20, right 0")]
+        [InlineData(900, "top 30, left 0, bottom 20, right 0")]
+        [InlineData(400, "top 30, left 210, bottom 20, right 20")]
+        [InlineData(360, "top 30, left 230, bottom 20, right 40")]
+        [InlineData(300, "top 30, left 230, bottom 20, right 40")]
+        public void A_column_in_the_middle_is_padded_only_as_far_as_the_side_insets_reach_into_it(int width, string expected)
+        {
+            var screen = new PixelSize(PixelsAcross(width), PixelsUp(800));
+            var safeArea = new PixelRect(PixelsAcross(230), PixelsUp(20), new PixelSize(PixelsAcross(width - 270), PixelsUp(750)));
+
+            SafeInsets insets = SafeInsets.ToPanel(screen, safeArea, new PanelSize(Across(width), Down(800)));
+
+            Assert.Equal(expected, Insets(insets.InColumn(Across(360))));
         }
 
         [Fact]

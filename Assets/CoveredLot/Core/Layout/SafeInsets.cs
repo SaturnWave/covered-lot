@@ -12,14 +12,27 @@ namespace CoveredLot.Core.Layout
     /// </summary>
     public readonly struct SafeInsets
     {
+        private readonly HorizontalPanelUnits _width;
+
         private SafeInsets(PixelSize screen, PixelRect safeArea, PanelSize panel)
         {
+            _width = panel.Width;
             var across = new Scale(screen.Width, panel.Width);
             var down = new Scale(screen.Height, panel.Height);
             Left = new HorizontalPanelUnits(across.UnitsFor(safeArea.X.Value));
             Right = new HorizontalPanelUnits(across.UnitsFor((long)screen.Width.Value - safeArea.X.Value - safeArea.Size.Width.Value));
             Bottom = new VerticalPanelUnits(down.UnitsFor(safeArea.Y.Value));
             Top = new VerticalPanelUnits(down.UnitsFor((long)screen.Height.Value - safeArea.Y.Value - safeArea.Size.Height.Value));
+        }
+
+        private SafeInsets(SafeInsets panel, HorizontalPanelUnits column)
+        {
+            int beside = Math.Max(0, (panel._width.Value - column.Value) / 2);
+            _width = column;
+            Left = new HorizontalPanelUnits(Math.Max(0, panel.Left.Value - beside));
+            Right = new HorizontalPanelUnits(Math.Max(0, panel.Right.Value - beside));
+            Bottom = panel.Bottom;
+            Top = panel.Top;
         }
 
         public VerticalPanelUnits Top { get; }
@@ -32,6 +45,12 @@ namespace CoveredLot.Core.Layout
 
         /// <summary>The padding for the safe area of the screen, in units of the panel the screens are laid out in.</summary>
         public static SafeInsets ToPanel(PixelSize screen, PixelRect safeArea, PanelSize panel) => new SafeInsets(screen, safeArea, panel);
+
+        /// <summary>
+        /// The padding of a column of this width in the middle of the panel, over its whole height. The insets at the sides
+        /// count only past the room beside the column, so on a wide panel they leave it as it is.
+        /// </summary>
+        public SafeInsets InColumn(HorizontalPanelUnits width) => new SafeInsets(this, width);
 
         /// <summary>How many of the panel's units along one axis a count of the screen's pixels along it takes.</summary>
         private readonly struct Scale

@@ -165,10 +165,14 @@ namespace CoveredLot.Client.Chrome
 
     /// <summary>
     /// The screens' columns and the safe area (design-v2 Unity plan, section 3): the prototype draws a 30-unit status bar and
-    /// leaves 22 units for the home indicator, and the device's insets stand in for them, at least as large.
+    /// leaves 22 units for the home indicator, and the device's insets stand in for them, at least as large. The column
+    /// stands in the middle of the screen, where an inset at a side reaches it only on a narrow one.
     /// </summary>
     public static class ScreenColumns
     {
+        /// <summary>The column's width, as the sheet's <c>.cl-column</c> has it.</summary>
+        public const int Width = 360;
+
         /// <summary>The prototype's status bar.</summary>
         public const int StatusBar = 30;
 
@@ -177,10 +181,11 @@ namespace CoveredLot.Client.Chrome
 
         public static void Pad(VisualElement column, SafeInsets insets)
         {
-            column.style.paddingTop = Mathf.Max(insets.Top.Value, StatusBar);
-            column.style.paddingBottom = Mathf.Max(insets.Bottom.Value, HomeIndicator);
-            column.style.paddingLeft = insets.Left.Value;
-            column.style.paddingRight = insets.Right.Value;
+            SafeInsets inside = insets.InColumn(new HorizontalPanelUnits(Width));
+            column.style.paddingTop = Mathf.Max(inside.Top.Value, StatusBar);
+            column.style.paddingBottom = Mathf.Max(inside.Bottom.Value, HomeIndicator);
+            column.style.paddingLeft = inside.Left.Value;
+            column.style.paddingRight = inside.Right.Value;
         }
     }
 }

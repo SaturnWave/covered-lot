@@ -293,8 +293,12 @@
 
 .cl-problems .cl-column {
     justify-content: center;
-    padding-left: 24px;
-    padding-right: 24px;
+}
+
+.cl-problems .cl-message,
+.cl-problem-line {
+    margin-left: 24px;
+    margin-right: 24px;
 }
 
 /* Plates: a chamfered face on its base; a tone gives the colours, a press class how far the face sinks. A plate's soft

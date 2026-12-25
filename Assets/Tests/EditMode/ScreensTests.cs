@@ -179,6 +179,20 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
+        public void The_problem_screen_s_words_keep_clear_of_its_sides()
+        {
+            ScreenHost host = Show(new Navigator(LevelCatalogue.Load(new NoLevelTexts(), TestForm.A)), BuildKind.Development);
+            host.Pad(default);
+            Settle(simulate, host);
+
+            Rect screen = host.worldBound;
+            IEnumerable<Rect> words = new[] { StyleNames.Message, StyleNames.ProblemLine }.SelectMany(name => ShownElements.WithClass(host, name)).Select(line => line.worldBound);
+
+            Assert.That(words.Count(), Is.EqualTo(3), "the premise: the sentence and a line for each problem");
+            Assert.That(words.Where(line => line.xMin < screen.xMin + 23.5f || line.xMax > screen.xMax - 23.5f), Is.Empty, "the lines less than 24 units from a side");
+        }
+
+        [Test]
         public void A_release_build_shows_no_development_line_no_culture_plate_and_no_problem_lines()
         {
             ScreenHost list = ShowShippedCatalogue(BuildKind.Release);

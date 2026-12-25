@@ -3,6 +3,7 @@ using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Layout;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Tests.Support;
@@ -20,7 +21,8 @@ namespace CoveredLot.Tests.EditMode
     /// code; and the deletion of the player's online data (Q115), whose slip asks, waits for the servers with every plate held,
     /// and says that all is gone or that no answer came. A player with nothing online has neither the deletion nor a code. The
     /// foot, the slips and the credits lie whole in every window, with nothing to press on a fold, and an inner screen's fold
-    /// runs along the credits' tear lines.
+    /// runs along the credits' tear lines. What the display takes at a side, as a camera hole does on a tablet held sideways,
+    /// narrows the settings and the rules only where it reaches their column.
     /// </summary>
     [HostileCulture]
     public sealed class SettingsFootTests : PaperScreensFixture
@@ -96,6 +98,29 @@ namespace CoveredLot.Tests.EditMode
             ScreenHost host = OpenTheSettings(PlayerOnline(), PaperWindow.Phone);
 
             CheckThatItOpens(host, "CREDITS", StyleNames.Credits);
+        }
+
+        [Test]
+        public void A_camera_hole_at_the_side_narrows_the_settings_and_the_rules_only_where_it_reaches_their_column()
+        {
+            const int hole = 52;
+            foreach ((PaperWindow window, float reachesIn) in new[] { (PaperWindow.TabletSide, 0f), (PaperWindow.InnerSide, 0f), (PaperWindow.Phone, hole) })
+            {
+                ScreenHost host = OpenTheSettings(PlayerOnline(), window);
+                host.Pad(WithAHoleAtTheLeft(window, hole));
+                Settle(simulate, host);
+                Rect settings = TheOne(TheOne(host, StyleNames.Settings), StyleNames.Column).contentRect;
+                PressInTheFoot(host, "HELP");
+                Rect rules = TheOne(TheOne(host, StyleNames.Rules), StyleNames.Column).contentRect;
+
+                foreach ((string page, Rect content) in new[] { ("the settings", settings), ("the rules", rules) })
+                {
+                    Assert.That(content.xMin, Is.EqualTo(reachesIn).Within(Rounding), "how far the hole reaches into the column of " + page + " in " + window);
+                    Assert.That(content.width, Is.EqualTo(ScreenColumns.Width - reachesIn).Within(Rounding), "how wide " + page + " are in " + window);
+                }
+
+                host.RemoveFromHierarchy();
+            }
         }
 
         [Test]
@@ -294,6 +319,17 @@ namespace CoveredLot.Tests.EditMode
                 "COVERED", "A GAME BY", "SATURNWAVE", "TYPE", "Archivo, by the", "Archivo Project Authors", "SIL Open Font License 1.1",
                 "ICONS", "Lucide", "ISC License", "MADE WITH UNITY", "1", "CREDITS",
             }));
+        }
+
+        /// <summary>What a display takes of the window when a camera hole lies at its left edge.</summary>
+        private static SafeInsets WithAHoleAtTheLeft(PaperWindow window, int hole)
+        {
+            var width = (int)window.Size.x;
+            var height = (int)window.Size.y;
+            return SafeInsets.ToPanel(
+                new PixelSize(new HorizontalPixels(width), new VerticalPixels(height)),
+                new PixelRect(new HorizontalPixels(hole), new VerticalPixels(0), new PixelSize(new HorizontalPixels(width - hole), new VerticalPixels(height))),
+                new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(height)));
         }
 
         private Navigator PlayerOnline() => PlayerOver(DailySamples.Save, Desks.None.With(AccountSamples.DeskOver(_servers)));
