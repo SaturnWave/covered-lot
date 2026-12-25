@@ -15,9 +15,10 @@ namespace CoveredLotCloud
     /// SubmitDuel, GetDuels, GetDuel, BlockOpponent, SayLine and GetRatingBoard are the duels' (docs/duel-server.md): the
     /// caller's attempt in a rated duel, in a friend duel of their own and in the one a friend's code leads to, an attempt's
     /// record, their rating and results, a closed duel's replays, blocking an opponent, saying one of the ready-made lines to
-    /// one, and the rating board; CleanDuels is their
-    /// cleanup, the Scheduler's too. DeletePlayers, the Scheduler's as well, deletes the data of the players who asked for it on
-    /// the website (docs/online-data.md). A player's call reaches their own data, their own entries in the league's groups, and,
+    /// one, and the rating board; CleanDuels is their cleanup, the Scheduler's too. GetProgress and KeepProgress hold the copy
+    /// of the caller's progress that their linked phones share (docs/play-games.md). DeletePlayers, the Scheduler's as well,
+    /// deletes the data of the players who asked for it on the website (docs/online-data.md).
+    /// A player's call reaches their own data, their own entries in the league's groups, and,
     /// when it closes their group, the results of its members; and the duels they play, the duels that wait for an
     /// opponent, the duel of a code they were given, whether its first player blocked them, their opponent's duel record
     /// when the call ends a duel, says a line or deletes their data, and the rating board's rows: the caller's id comes from
@@ -172,6 +173,17 @@ namespace CoveredLotCloud
         [CloudCodeFunction(ModuleCall.GetRatingBoardFunction)]
         public Task<GetRatingBoardAnswer> GetRatingBoard(IExecutionContext context) => RatingBoardOf(PlayerCall.Of(context)).GetAsync();
 
+        /// <summary>Answers the copy of the caller's progress that their linked phones share, if any, and their name and sign (Q114).</summary>
+        [CloudCodeFunction(ModuleCall.GetProgressFunction)]
+        public Task<ProgressCopyAnswer> GetProgress(IExecutionContext context) => CopiesOf(PlayerCall.Of(context)).GetAsync();
+
+        /// <summary>
+        /// Joins the copy of a phone's progress, in the text ProgressCopyJson writes, with the one kept for the caller, and answers
+        /// what the two come to (Q114). A text that is no copy changes nothing.
+        /// </summary>
+        [CloudCodeFunction(ModuleCall.KeepProgressFunction)]
+        public Task<ProgressCopyAnswer> KeepProgress(IExecutionContext context, string copy) => CopiesOf(PlayerCall.Of(context)).KeepAsync(copy);
+
         /// <summary>The Daily Lot for the caller, on the server's clock, with the figures' writes spread at random.</summary>
         private DailyLot DailyOf(IExecutionContext context) =>
             new(new CloudDailyStore(_client, PlayerCall.Of(context)), TimeProvider.System, RandomPartSpread.Shared);
@@ -193,6 +205,9 @@ namespace CoveredLotCloud
                 LeagueNames.Shared,
                 DuelIds.New,
                 FriendCodes.New);
+
+        /// <summary>The copy of the caller's progress.</summary>
+        private ProgressCopies CopiesOf(PlayerCall call) => new(new CloudProgressCopyStore(_client, call.Context), call.PlayerId);
 
         /// <summary>The rating board for the caller, on the server's clock.</summary>
         private RatingBoard RatingBoardOf(PlayerCall call) => new(new CloudDuelStore(_client, call.Context), call.PlayerId, TimeProvider.System);

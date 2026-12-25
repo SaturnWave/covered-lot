@@ -24,10 +24,10 @@ namespace CoveredLot.Core.Tests
     /// SubmitDaily's and SubmitDuel's bodies hold, under their one parameter, the record as RecordJson writes it, and the
     /// module accepts the record a won Level 1 sends; GetLeague's holds whether it asks for the month, and ChooseSign's the
     /// sign's name, or "none"; GetDuel's and BlockOpponent's hold the duel's id, SayLine's the duel's id and the line's name,
-    /// and JoinFriendDuel's the friend's code;
-    /// DeleteMyData's, GetDaily's, LeaveLeague's, StartDuel's, CreateFriendDuel's, GetDuels' and GetRatingBoard's hold no
-    /// parameter; each call goes to its function in the project's module. The module offers exactly these sixteen
-    /// functions, the league's CloseLeagues, the duels' CleanDuels, and DeletePlayers for the deletions asked for on the
+    /// and JoinFriendDuel's the friend's code; KeepProgress's holds the copy as ProgressCopyJson writes it (docs/play-games.md);
+    /// DeleteMyData's, GetDaily's, LeaveLeague's, StartDuel's, CreateFriendDuel's, GetDuels', GetRatingBoard's and
+    /// GetProgress's hold no parameter; each call goes to its function in the project's module. The module offers exactly these
+    /// eighteen functions, the league's CloseLeagues, the duels' CleanDuels, and DeletePlayers for the deletions asked for on the
     /// website, under these names and with these parameters, and its assembly and the deploy script's archive carry the
     /// module's name, which Cloud Code takes from the archive. The schedules' triggers call each of those three every hour,
     /// at minutes of its own, twelve minutes apart at the most in all, players are denied them, and the deploy script deploys
@@ -123,6 +123,18 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void KeepProgress_s_body_holds_the_copy_as_ProgressCopyJson_writes_it_and_GetProgress_s_no_parameter()
+        {
+            string copy = SampleCopies.Text(next: 2, stars: "32", unaided: "11");
+
+            JObject parameters = Assert.IsType<JObject>(JObject.Parse(ModuleCall.KeepProgress(SampleCopies.Read(copy)).Body)["params"]);
+
+            Assert.Equal(new[] { ModuleCall.CopyParameter }, parameters.Properties().Select(member => member.Name));
+            Assert.Equal(copy, parameters.Value<string>(ModuleCall.CopyParameter));
+            Assert.Equal("{\"params\":{}}", ModuleCall.GetProgress().Body);
+        }
+
+        [Fact]
         public void Each_call_goes_to_its_function_in_the_project_s_module()
         {
             Assert.Equal(ModuleAddress + "SubmitWin", ModuleCall.SubmitWin(WonLevelOneRecord()).AddressIn(ProjectId));
@@ -142,10 +154,12 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(ModuleAddress + "BlockOpponent", ModuleCall.BlockOpponent(duel).AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "SayLine", ModuleCall.SayLine(duel, DuelLine.Thanks).AddressIn(ProjectId));
             Assert.Equal(ModuleAddress + "GetRatingBoard", ModuleCall.GetRatingBoard().AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "GetProgress", ModuleCall.GetProgress().AddressIn(ProjectId));
+            Assert.Equal(ModuleAddress + "KeepProgress", ModuleCall.KeepProgress(SampleCopies.Read(SampleCopies.Text())).AddressIn(ProjectId));
         }
 
         [Fact]
-        public void The_module_offers_exactly_its_nineteen_functions_with_the_parameters_the_calls_fill()
+        public void The_module_offers_exactly_its_twenty_one_functions_with_the_parameters_the_calls_fill()
         {
             MethodInfo[] functions = typeof(CoveredLotCloudModule).GetMethods()
                 .Where(method => method.GetCustomAttribute<CloudCodeFunctionAttribute>() != null)
@@ -166,8 +180,10 @@ namespace CoveredLot.Core.Tests
                     ModuleCall.GetDuelFunction + "(IExecutionContext, String " + ModuleCall.DuelParameter + ")",
                     ModuleCall.GetDuelsFunction + "(IExecutionContext)",
                     ModuleCall.GetLeagueFunction + "(IExecutionContext, Boolean " + ModuleCall.MonthParameter + ")",
+                    ModuleCall.GetProgressFunction + "(IExecutionContext)",
                     ModuleCall.GetRatingBoardFunction + "(IExecutionContext)",
                     ModuleCall.JoinFriendDuelFunction + "(IExecutionContext, String " + ModuleCall.CodeParameter + ")",
+                    ModuleCall.KeepProgressFunction + "(IExecutionContext, String " + ModuleCall.CopyParameter + ")",
                     ModuleCall.LeaveLeagueFunction + "(IExecutionContext)",
                     ModuleCall.SayLineFunction + "(IExecutionContext, String " + ModuleCall.DuelParameter + ", String " + ModuleCall.LineParameter + ")",
                     ModuleCall.StartDuelFunction + "(IExecutionContext)",

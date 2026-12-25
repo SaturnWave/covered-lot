@@ -1,3 +1,4 @@
+using CoveredLot.Core.Progress;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Json;
@@ -6,11 +7,11 @@ using PuzzleCore.Records;
 namespace CoveredLot.Core.Online
 {
     /// <summary>
-    /// A call to the game's Cloud Code module (Q171, the Daily Lot's two, Q182, the league's three, docs/league-server.md, and
-    /// the duels', docs/duel-server.md)
-    /// as Cloud Code's public client API takes one: a POST to the function's address in the game's Unity Cloud project,
-    /// made with the signed-in player's token, whose body holds the function's parameters as <c>{"params":{…}}</c>. The
-    /// module's functions take these names and these parameters; the .NET tests hold the module to them.
+    /// A call to the game's Cloud Code module (Q171, the Daily Lot's two, Q182, the league's three, docs/league-server.md, the
+    /// duels', docs/duel-server.md, and the two of a player's linked phones, docs/play-games.md) as Cloud Code's public client
+    /// API takes one: a POST to the function's address in the game's Unity Cloud project, made with the signed-in player's
+    /// token, whose body holds the function's parameters as <c>{"params":{…}}</c>. The module's functions take these names and
+    /// these parameters; the .NET tests hold the module to them.
     /// </summary>
     public sealed class ModuleCall
     {
@@ -95,6 +96,15 @@ namespace CoveredLot.Core.Online
         /// <summary>GetDuel's, BlockOpponent's and SayLine's parameter: the duel's id, its 32 digits (<see cref="DuelId"/>).</summary>
         public const string DuelParameter = "duel";
 
+        /// <summary>The function that answers the copy of the caller's progress that their linked phones share, and their name (Q114).</summary>
+        public const string GetProgressFunction = "GetProgress";
+
+        /// <summary>The function that joins a phone's copy of the caller's progress with the one kept, and answers what they come to.</summary>
+        public const string KeepProgressFunction = "KeepProgress";
+
+        /// <summary>KeepProgress's parameter: the copy, as the text ProgressCopyJson writes.</summary>
+        public const string CopyParameter = ProgressAnswerJson.CopyMember;
+
         private const string ParametersMember = "params";
 
         private ModuleCall(string function, string body)
@@ -158,6 +168,13 @@ namespace CoveredLot.Core.Online
 
         /// <summary>GetRatingBoard, which takes no parameter.</summary>
         public static ModuleCall GetRatingBoard() => new(GetRatingBoardFunction, BodyOf());
+
+        /// <summary>GetProgress, which takes no parameter.</summary>
+        public static ModuleCall GetProgress() => new(GetProgressFunction, BodyOf());
+
+        /// <summary>KeepProgress with the phone's copy.</summary>
+        public static ModuleCall KeepProgress(ProgressCopy copy) =>
+            new(KeepProgressFunction, BodyOf(new JsonMember(CopyParameter, new JsonString(ProgressCopyJson.Write(copy)))));
 
         /// <summary>The function's address in the Unity Cloud project of the id: the game's own, Application.cloudProjectId.</summary>
         public string AddressIn(string cloudProjectId) =>
