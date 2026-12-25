@@ -44,8 +44,9 @@ namespace CoveredLot.Core.Tests
         /// <summary>
         /// The files that stay on the phone, in ordinal order. The account's code, the duels and the league belong to the
         /// player's account online, whose session no backup takes: a new phone has an account of its own. The notes for
-        /// the ads between levels are no progress. The others are the closed test's: its save, which holds the tester's
-        /// code, and its play data, which no backup may bring back once the player has had it deleted.
+        /// the ads between levels are no progress. The note of the play data that went to the statistics belongs to the
+        /// choice to share it, which each phone asks for anew. The others are the closed test's: its save, which holds the
+        /// tester's code, and its play data, which no backup may bring back once the player has had it deleted.
         /// </summary>
         private static readonly string[] StayOnThePhone =
         {
@@ -53,6 +54,7 @@ namespace CoveredLot.Core.Tests
             "covered-lot-ads.json",
             "covered-lot-duels.json",
             "covered-lot-league.json",
+            "covered-lot-statistics.json",
             "greybox-attempts.txt",
             "greybox-consent.txt",
             "greybox-counters.txt",

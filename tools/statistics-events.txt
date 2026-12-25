@@ -1,0 +1,109 @@
+# The game's own events that a build can send to Unity's statistics for a player who shares how they play (P15 item 7, Q112):
+# each one's name, and below it its parameters with their types, as Unity's dashboard calls them. Unity takes such an event
+# only once the dashboard has one of this name with these parameters, so a new line here is something to make there before a
+# build that sends it goes out. An event made there can't be deleted again, only switched off.
+# The shared schema's names are kept (shared-design.md section 5), but Unity keeps mode, set, source and grant for itself.
+# A parameter may be left out of an event, as moves_from_win is where a fail was no near miss.
+# Unity's own events newPlayer, gameStarted, clientDevice and ddnaForgetMe go beside these; the dashboard has them already.
+# StatisticsEventsTests holds this list against what the code sends.
+
+ad_rewarded
+  ad_grant string
+  ads_this_attempt int
+  ads_this_session int
+  ads_this_utc_day int
+  first_game string
+
+fail_detail
+  attempt_index int
+  cleared_permille int
+  fail_cause string
+  fail_kind string
+  level_id string
+  losing_move_back int
+  moves_from_win int
+  near_miss string
+  play_mode string
+  rewind_reach string
+
+gold_change
+  amount int
+  balance int
+  gold_source string
+
+insight_used
+  attempt_index int
+  count int
+  level_id string
+  play_mode string
+
+level_end
+  attempt_index int
+  ended_by string
+  gold_earned int
+  level_id string
+  moves int
+  par_stars int
+  play_mode string
+  result string
+  spare_used bool
+  time_ms int
+
+level_start
+  attempt_index int
+  deduction_rung string
+  deduction_steps int
+  kind string
+  level_id string
+  level_set string
+  plan_dead_end_permille int
+  plan_min_free_capacity int
+  plan_par int
+  plan_peak_par int
+  plan_spare_need int
+  play_mode string
+  seed string
+
+offer_result
+  accepted bool
+  attempt_index int
+  gold_balance int
+  level_id string
+  offer_type string
+  offers_shown_this_session int
+  play_mode string
+  price int
+  real_money_label string
+  rewind_moves int
+
+offer_shown
+  attempt_index int
+  gold_balance int
+  level_id string
+  offer_type string
+  offers_shown_this_session int
+  play_mode string
+  price int
+  real_money_label string
+
+pencil_marks
+  attempt_index int
+  count int
+  level_id string
+  play_mode string
+
+self_blame
+  answer string
+  attempt_index int
+  level_id string
+  play_mode string
+  survey_rate int
+
+session_end
+  gold_earned int
+  gold_spent int
+
+stall
+  attempt_index int
+  level_id string
+  play_mode string

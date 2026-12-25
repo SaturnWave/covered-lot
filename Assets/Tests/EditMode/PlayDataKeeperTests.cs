@@ -822,7 +822,7 @@ namespace CoveredLot.Tests.EditMode
             KeepTheSave();
             KeepTheChoiceToSend();
             string folder = Path.Combine(_folder, PlayDataKeeper.SinkFolderName);
-            var keeper = new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), new PhoneFolderSink(folder), () => new UtcInstant(_seconds), AnalyseAtOnce);
+            var keeper = new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), PlayDataRoute.OfTheTest(new PhoneFolderSink(folder)), () => new UtcInstant(_seconds), AnalyseAtOnce);
             keeper.Paused(true);
             int keptBefore = Directory.GetFiles(folder).Length;
 
@@ -837,7 +837,7 @@ namespace CoveredLot.Tests.EditMode
         {
             KeepTheSave();
             KeepTheChoiceToSend();
-            var keeper = new PlayDataKeeper(_folder, Option.None<BuildName>(), new FrontPlayClock(() => _steadyMs), _sink, () => new UtcInstant(_seconds), AnalyseAtOnce);
+            var keeper = new PlayDataKeeper(_folder, Option.None<BuildName>(), new FrontPlayClock(() => _steadyMs), PlayDataRoute.OfTheTest(_sink), () => new UtcInstant(_seconds), AnalyseAtOnce);
 
             keeper.Ended(Play(keeper), EndedBy.Quit);
 
@@ -931,14 +931,14 @@ namespace CoveredLot.Tests.EditMode
 
         /// <summary>A keeper of the test's folder, on the test's clocks and sink, under build 0.12.0, with the fail analysis given.</summary>
         private PlayDataKeeper Open(Func<FailedAttempt, Task<FailFacts>> analyse) =>
-            new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), _sink, () => new UtcInstant(_seconds), analyse);
+            new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), PlayDataRoute.OfTheTest(_sink), () => new UtcInstant(_seconds), analyse);
 
         /// <summary>
         /// A keeper of the test's folder, on the test's clocks and sink, under build 0.12.0, with the whole fail analysis
         /// given and the cause's analysis beside a fail screen's facts.
         /// </summary>
         private PlayDataKeeper Open(Func<FailedAttempt, Task<FailFacts>> analyse, Func<FailedAttempt, OfferFacts, Task<FailFacts>> analyseWith) =>
-            new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), _sink, () => new UtcInstant(_seconds), analyse, analyseWith);
+            new PlayDataKeeper(_folder, BuildName.Parse("0.12.0"), new FrontPlayClock(() => _steadyMs), PlayDataRoute.OfTheTest(_sink), () => new UtcInstant(_seconds), analyse, analyseWith);
 
         /// <summary>The fail screen's facts of the session's fail.</summary>
         private static OfferFacts OfferOf(GameSession session) =>

@@ -34,18 +34,21 @@ namespace CoveredLot.Client
     /// before its end. A garbage collection the worker sets off still pauses the main thread, which the reference phone's
     /// check of frame times across fails measures (P13). An analysis that throws leaves its detail unlogged and rethrows
     /// at the next frame, so no tap or button fails with the log.</description></item>
-    /// <item><description>The log begins once the player has chosen to send and the save names who plays: at the launch,
-    /// or at the first attempt after the code screen. Nothing is logged, kept or sent before; the counts are kept
-    /// whatever the player chose, as the fail offer reads them.</description></item>
-    /// <item><description>The outbox's batches go to the sink whenever the app goes to the background, the moment Android
-    /// may stop it: oldest first, one write at a time, until none is pending, the day's writes are spent or a write is
-    /// not done. A batch left pending waits for the next time; none is lost, as the outbox's file keeps it. The sink
-    /// reports on the main thread.</description></item>
+    /// <item><description>A tester's log begins once they have chosen to send and the save names who plays: at the launch,
+    /// or at the first attempt after the code screen. A player's begins as they choose to share how they play (Q112). Nothing
+    /// is logged, kept or sent before; the counts are kept whatever the player chose, as the fail offer reads
+    /// them.</description></item>
+    /// <item><description>The outbox's batches go to the build's destination (<see cref="PlayDataRoute"/>) whenever the app
+    /// goes to the background, the moment Android may stop it, and to one over the web while the game is in front too: oldest
+    /// first, one write at a time, until none is pending, the day's writes are spent or a write is not done. A batch left
+    /// pending waits for the next time; none is lost, as the outbox's file keeps it. The sink reports on the main
+    /// thread.</description></item>
     /// <item><description>The consent screen and Test data's withdrawal (<see cref="PlayDataView"/>) give it the player's
     /// answer (<see cref="IPlayDataChoice"/>, through <see cref="Answered"/>). A withdrawal is final on this install. It deletes the play data on the phone at
     /// once and asks the sink to delete everything it was sent, once no write is out. The erase is owed, in a file of its
     /// own, until the sink reports it done, and each launch asks for an erase still owed, so one stopped half-way or
-    /// refused is finished.</description></item>
+    /// refused is finished. A player who stops sharing has all of theirs deleted in the same way, and may share again: under a
+    /// new id, and only once the old one's play data is gone from the destination.</description></item>
     /// <item><description>A file that cannot be kept is logged as an error and the game goes on, so no tap or button
     /// fails with it.</description></item>
     /// </list>
@@ -73,7 +76,7 @@ namespace CoveredLot.Client
         /// <summary>The build the batches are sent under; None when the app's version names none, and then nothing is logged.</summary>
         private readonly Option<BuildName> _build;
 
-        private readonly IAnalyticsSink _sink;
+        private readonly PlayDataRoute _route;
 
         /// <summary>Reads the phone's clock, as a UTC moment.</summary>
         private readonly Func<UtcInstant> _now;
@@ -107,7 +110,7 @@ namespace CoveredLot.Client
         /// <summary>Whether a write was handed to the sink and is not reported yet, whatever log it belonged to.</summary>
         private bool _writeOut;
 
-        /// <summary>Whether an erase is owed: from a withdrawal until the sink reports its erase done.</summary>
+        /// <summary>Whether an erase is owed for a withdrawal, or for a player who stopped sharing: until the sink reports its erase done.</summary>
         private bool _eraseOwed;
 
         /// <summary>Whether an erase was handed to the sink and is not reported yet.</summary>
@@ -116,7 +119,7 @@ namespace CoveredLot.Client
         /// <param name="folder">The folder of the save, which keeps the play data's files beside it.</param>
         /// <param name="build">The build the batches are sent under; None logs nothing.</param>
         /// <param name="clock">The play clock the navigator's sessions read.</param>
-        /// <param name="sink">Where the outbox's batches go.</param>
+        /// <param name="route">The way the outbox's batches go.</param>
         /// <param name="now">Reads the phone's clock.</param>
         /// <param name="analyse">Starts the engine's whole fail analysis of a failed attempt whose card never showed its facts, which gives its facts when done.</param>
         /// <param name="analyseWith">
@@ -127,7 +130,7 @@ namespace CoveredLot.Client
             string folder,
             Option<BuildName> build,
             FrontPlayClock clock,
-            IAnalyticsSink sink,
+            PlayDataRoute route,
             Func<UtcInstant> now,
             Func<FailedAttempt, Task<FailFacts>> analyse,
             Func<FailedAttempt, OfferFacts, Task<FailFacts>>? analyseWith = null)
@@ -139,7 +142,7 @@ namespace CoveredLot.Client
             _erase = new KeptFile(folder, EraseFileName, "erase owed");
             _saves = new FileTestSaves(folder);
             _build = build;
-            _sink = sink;
+            _route = route;
             _now = now;
             _analyse = analyse;
             _analyseWith = analyseWith ?? AnalyseWithOnAWorker;
@@ -157,6 +160,7 @@ namespace CoveredLot.Client
             _eraseOwed = _erase.Exists;
             EraseWhenFree();
             BeginWhenAwaited(at);
+            SendInFront(at);
         }
 
         /// <summary>The play clock the navigator's sessions read: it runs only while the game is in front with the board in view.</summary>
@@ -173,7 +177,11 @@ namespace CoveredLot.Client
         /// names, on the phone's steady clock and its UTC clock, with the sink tied to no destination in
         /// <see cref="SinkFolderName"/>, and each fail analysed on a worker thread of the thread pool.
         /// </summary>
-        public static PlayDataKeeper Open(string folder, string version)
+        public static PlayDataKeeper Open(string folder, string version) =>
+            Open(folder, version, PlayDataRoute.OfTheTest(new PhoneFolderSink(System.IO.Path.Combine(folder, SinkFolderName))));
+
+        /// <summary>The same for a build whose play data goes another way.</summary>
+        public static PlayDataKeeper Open(string folder, string version, PlayDataRoute route)
         {
             Option<BuildName> build = BuildName.Parse(version);
             if (!build.HasValue)
@@ -183,7 +191,7 @@ namespace CoveredLot.Client
 
             var steady = System.Diagnostics.Stopwatch.StartNew();
             var clock = new FrontPlayClock(() => steady.ElapsedMilliseconds);
-            return new PlayDataKeeper(folder, build, clock, new PhoneFolderSink(System.IO.Path.Combine(folder, SinkFolderName)), PhoneClock.Now, AnalyseOnAWorker);
+            return new PlayDataKeeper(folder, build, clock, route, PhoneClock.Now, AnalyseOnAWorker);
         }
 
         /// <summary>
@@ -200,6 +208,7 @@ namespace CoveredLot.Client
             BeginWhenAwaited(at);
             _inPlay = session;
             Change(Data.AttemptStarted(session.Entry, at));
+            SendInFront(at);
         }
 
         /// <summary>The attempt won its level: it is logged, with the gold its win paid, after a fail in analysis, which it waits for.</summary>
@@ -268,7 +277,7 @@ namespace CoveredLot.Client
         /// <summary>
         /// The app went to the background, paused, or came back: the play clock stops or runs again, the counts follow,
         /// and going to the background sends the pending batches. Back in the foreground, no new write starts until the
-        /// next time, though a write still out is reported.
+        /// next time, though a write still out is reported; on a way that also goes in front, this is such a time.
         /// </summary>
         public void Paused(bool paused)
         {
@@ -284,6 +293,7 @@ namespace CoveredLot.Client
             {
                 _sending = false;
                 Change(Data.Foregrounded(at));
+                SendInFront(at);
             }
         }
 
@@ -296,23 +306,26 @@ namespace CoveredLot.Client
         /// the player took back. "Send my play data" begins the log at once when the save names who plays. Withdrawal is
         /// final on this install, and a later answer changes nothing: it ends the log, owes an erase (in its file first, so
         /// a launch finishes what this run cannot), deletes the outbox's and the attempt counts' files, and asks the sink to
-        /// delete everything it was sent: at once, or, while a write is out, once it is reported.
+        /// delete everything it was sent: at once, or, while a write is out, once it is reported. The same follows when a
+        /// player who shared stops, though they may share again.
         /// </summary>
         public void Answered(PlayDataConsent answer)
         {
-            if (Data.IsWithdrawn)
+            WaitForTheFailInAnalysis();
+            PlayData before = Data;
+            PlayData after = before.Answered(answer);
+            if (ReferenceEquals(after, before))
             {
                 return;
             }
 
-            WaitForTheFailInAnalysis();
             if (!_consent.Write(PlayDataConsentText.Write(answer)))
             {
                 _ = _consent.Delete();
             }
 
-            Data = Data.Answered(answer);
-            if (Data.IsWithdrawn)
+            Data = after;
+            if (after.IsWithdrawn || (before.SharedAs.HasValue && !after.IsCollected))
             {
                 _sending = false;
                 _eraseOwed = true;
@@ -322,7 +335,9 @@ namespace CoveredLot.Client
                 EraseWhenFree();
             }
 
-            BeginWhenAwaited(_now());
+            UtcInstant at = _now();
+            BeginWhenAwaited(at);
+            SendInFront(at);
         }
 
         /// <summary>"Send my play data", under the notice the consent screen shows, at the phone's moment.</summary>
@@ -333,6 +348,12 @@ namespace CoveredLot.Client
 
         /// <summary>"Stop and delete": the withdrawal, at the phone's moment.</summary>
         public void StopAndDelete() => Answered(new PlayDataConsent.Withdrawn(_now()));
+
+        /// <summary>The player shares how they play from now on (Q112), under an id made for this choice.</summary>
+        public void Share() => Answered(new PlayDataConsent.Sharing(_route.NewPlayer(), PlayDataConsent.SharingNotice, _now()));
+
+        /// <summary>The player does not share how they play, or no longer does.</summary>
+        public void DoNotShare() => Answered(new PlayDataConsent.NotSending(PlayDataConsent.SharingNotice, _now()));
 
         /// <summary>The engine's fail analysis of the attempt, on a worker thread of the thread pool.</summary>
         private static Task<FailFacts> AnalyseOnAWorker(FailedAttempt failed) => Task.Run(() => failed.Analyse());
@@ -363,7 +384,7 @@ namespace CoveredLot.Client
         private AttemptCounts KeptAttempts(Option<string> kept) => ParsedText(_attempts, kept, AttemptCounts.Read).Or(AttemptCounts.None);
 
         /// <summary>
-        /// The log begins when the player chose to send and has none yet, once the save names whose play it is. While the
+        /// The log begins when the player's play is to be logged and has none yet, once it is known whose it is. While the
         /// outbox's or the attempt counts' file is there but cannot be read, it waits for the next attempt, so a file
         /// held shut for a moment is never written over.
         /// </summary>
@@ -371,8 +392,7 @@ namespace CoveredLot.Client
         {
             if (!(Data.AwaitsLog
                 && _build.TryGet(out BuildName build)
-                && _saves.Read().TryGet(out TestSave? save)
-                && PlayData.TesterIdOf(save.Player).TryGet(out TesterId tester)))
+                && LoggedAs().TryGet(out TesterId tester)))
             {
                 return;
             }
@@ -386,6 +406,12 @@ namespace CoveredLot.Client
 
             Change(Data.Begun(build, tester, KeptOutbox(outbox), KeptAttempts(attempts), at));
         }
+
+        /// <summary>Whose play the log holds: that of the player who shares, under the id of that choice, or a tester's, whom the save names.</summary>
+        private Option<TesterId> LoggedAs() =>
+            Data.SharedAs.HasValue ? Data.SharedAs
+            : _saves.Read().TryGet(out TestSave? save) ? PlayData.TesterIdOf(save.Player)
+            : Option.None<TesterId>();
 
         /// <summary>The outbox the file's text holds: empty for no text, and for one that does not read, which is logged as a warning.</summary>
         private Outbox KeptOutbox(Option<string> kept)
@@ -526,21 +552,30 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
+        /// Whether the sink is still to delete play data: as a withdrawal or the end of a sharing left it owed, and whenever it
+        /// holds somebody's who does not share theirs now, so that nothing is forgotten though the note of it was lost.
+        /// </summary>
+        private bool IsEraseOwed => _eraseOwed || _route.HoldsAnyoneBut(Data.SharedAs);
+
+        /// <summary>
         /// Asks the sink to delete everything it was sent when an erase is owed and nothing is out: no write, whose report
         /// asks again, and no erase.
         /// </summary>
         private void EraseWhenFree()
         {
-            if (!_eraseOwed || _writeOut || _erasing)
+            if (!IsEraseOwed || _writeOut || _erasing)
             {
                 return;
             }
 
             _erasing = true;
-            _sink.DeleteEverything(Erased);
+            _route.Sink.DeleteEverything(Erased);
         }
 
-        /// <summary>The sink's report on an erase: done, no erase is owed any more; any other, the next launch asks again.</summary>
+        /// <summary>
+        /// The sink's report on an erase: done, no erase is owed any more, and what waited for it goes; any other, the next
+        /// launch asks again, and in front the next time that play data goes.
+        /// </summary>
         private void Erased(SinkResult result)
         {
             _erasing = false;
@@ -548,6 +583,7 @@ namespace CoveredLot.Client
             {
                 _eraseOwed = false;
                 _ = _erase.Delete();
+                WriteNext(_now());
             }
             else
             {
@@ -562,6 +598,16 @@ namespace CoveredLot.Client
             WriteNext(at);
         }
 
+        /// <summary>The same while the game is in front, on a way that goes then too, with an erase still owed ahead of it.</summary>
+        private void SendInFront(UtcInstant at)
+        {
+            if (_route.GoesInFront)
+            {
+                EraseWhenFree();
+                Send(at);
+            }
+        }
+
         /// <summary>
         /// While sending, with no write out and no erase owed, starts the next: the oldest pending batch, within the day's
         /// writes; with none to start, the sending stops. A sink that reports at once makes this recursive through
@@ -569,12 +615,12 @@ namespace CoveredLot.Client
         /// </summary>
         private void WriteNext(UtcInstant at)
         {
-            if (!_sending || _writeOut || _eraseOwed || !Data.Log.TryGet(out PlayLog? log) || log.Outbox.IsWriting)
+            if (!_sending || _writeOut || IsEraseOwed || !Data.Log.TryGet(out PlayLog? log) || log.Outbox.IsWriting)
             {
                 return;
             }
 
-            if (!log.Outbox.StartWrite(at, PlayData.WritesPerDay).TryGet(out StartedWrite? started))
+            if (!log.Outbox.StartWrite(at, _route.WritesPerDay).TryGet(out StartedWrite? started))
             {
                 _sending = false;
                 return;
@@ -582,7 +628,7 @@ namespace CoveredLot.Client
 
             Change(Data.WithOutbox(started.Outbox));
             _writeOut = true;
-            _sink.Write(started.Write, result => Reported(started.Write, result));
+            _route.Sink.Write(started.Write, result => Reported(started.Write, result));
         }
 
         /// <summary>
@@ -592,7 +638,7 @@ namespace CoveredLot.Client
         private void Reported(PendingWrite write, SinkResult result)
         {
             _writeOut = false;
-            if (_eraseOwed)
+            if (IsEraseOwed)
             {
                 EraseWhenFree();
                 return;

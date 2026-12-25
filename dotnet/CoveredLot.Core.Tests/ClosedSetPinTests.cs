@@ -5,6 +5,7 @@ using System.Linq;
 using System.Reflection;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Data;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Insights;
@@ -42,10 +43,11 @@ namespace CoveredLot.Core.Tests
     /// ReplayMoveState, LotSkin, StoreProduct, PurchaseState, StarterPackMark, StarterPackOffer, SkinHold,
     /// ShopNotice, Swatch, SlotKind, Language, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
     /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, NewTagSample, TagKind, ParPathFailure,
-    /// SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm, FailCardForm and
-    /// ScreenLayout too; the engine's result hierarchies by every type of its assembly that derives from them, a generic one
-    /// through its generic definition; Core's own hierarchies also by their private constructors, which keep any other assembly
-    /// from adding a case, and by the cases' constructors, none of them public, since only Core makes them.
+    /// SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm, FailCardForm,
+    /// ScreenLayout, StatisticsAnswer and AttemptRecords too; the engine's result hierarchies by every type of its assembly
+    /// that derives from them, a generic one through its generic definition; Core's own hierarchies also by their private
+    /// constructors, which keep any other assembly from adding a case, and by the cases' constructors, none of them public,
+    /// since only Core makes them.
     /// </summary>
     public sealed class ClosedSetPinTests
     {
@@ -653,6 +655,18 @@ namespace CoveredLot.Core.Tests
         public void StreakSwitch_has_exactly_the_values_Off_and_On()
         {
             AssertValues<StreakSwitch>("Off", "On");
+        }
+
+        [Fact]
+        public void StatisticsAnswer_has_exactly_the_values_Taken_NotUnderstood_Refused_and_NoAnswer()
+        {
+            AssertValues<StatisticsAnswer>("Taken", "NotUnderstood", "Refused", "NoAnswer");
+        }
+
+        [Fact]
+        public void AttemptRecords_has_exactly_the_values_Kept_and_LeftOut()
+        {
+            AssertValues<AttemptRecords>("Kept", "LeftOut");
         }
 
         [Fact]

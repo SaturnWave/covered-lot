@@ -15,10 +15,10 @@ namespace CoveredLot.Core.Data
     /// <summary>
     /// The play data the game keeps on the phone (P12 item 8): the game-session counts (shared §7, Q44), kept whatever the
     /// player chose, as the fail offer reads them; the player's answer on the consent screen, None until asked; and the
-    /// log, once the answer is "Send my play data" and the save names who plays (<see cref="Begun"/>). Each happening gives
-    /// the data after it. A new game session, after 30 minutes in the background, ends the last one in the log with its
-    /// session_end, at the moment play in it stopped, and starts the new one. The Client reads the clocks, keeps the files
-    /// and sends the outbox's batches. Immutable.
+    /// log, once the answer is a tester's "Send my play data" and the save names who plays, or a player shares how they play
+    /// (<see cref="Begun"/>). Each happening gives the data after it. A new game session, after 30 minutes in the background,
+    /// ends the last one in the log with its session_end, at the moment play in it stopped, and starts the new one. The
+    /// Client reads the clocks, keeps the files and sends the outbox's batches. Immutable.
     /// </summary>
     public sealed class PlayData
     {
@@ -35,6 +35,9 @@ namespace CoveredLot.Core.Data
 
         /// <summary>The most writes the outbox starts on a UTC day (Q91): 20, as the user approved.</summary>
         public static DailyWriteCap WritesPerDay => new DailyWriteCap(20);
+
+        /// <summary>The most writes started on a UTC day for a player who shares: about one for each attempt of a long day's play.</summary>
+        public static DailyWriteCap SharedWritesPerDay => new DailyWriteCap(100);
 
         public PlayCounters Counters { get; }
 
@@ -53,8 +56,16 @@ namespace CoveredLot.Core.Data
         /// <summary>Whether the player withdrew: the play data on the phone and at the destination is to be deleted.</summary>
         public bool IsWithdrawn => Consent.TryGet(out PlayDataConsent? consent) && consent is PlayDataConsent.Withdrawn;
 
-        /// <summary>Whether the player chose to send and no log has begun yet: one begins once the save names who plays.</summary>
-        public bool AwaitsLog => Consent.TryGet(out PlayDataConsent? consent) && consent is PlayDataConsent.Sending && !Log.HasValue;
+        /// <summary>The id under which the player shares how they play; None unless they do.</summary>
+        public Option<TesterId> SharedAs =>
+            Consent.TryGet(out PlayDataConsent? consent) && consent is PlayDataConsent.Sharing sharing ? Option.Some(sharing.Player) : Option.None<TesterId>();
+
+        /// <summary>Whether the player lets the game log their play and send it.</summary>
+        public bool IsCollected =>
+            Consent.TryGet(out PlayDataConsent? consent) && (consent is PlayDataConsent.Sending || consent is PlayDataConsent.Sharing);
+
+        /// <summary>Whether the player's play is to be logged and no log has begun yet: a tester's begins once the save names who plays.</summary>
+        public bool AwaitsLog => IsCollected && !Log.HasValue;
 
         /// <summary>
         /// The app's process started at <paramref name="at"/>, with the counts and the answer its files kept, each None
@@ -75,8 +86,8 @@ namespace CoveredLot.Core.Data
         }
 
         /// <summary>
-        /// The id the player's play is logged under: a tester's code, or <see cref="OwnerTesterId"/> for the owner's; None for
-        /// a player of the store's version, whose play this log, the greybox test's, never holds.
+        /// The id a tester's play is logged under: their code, or <see cref="OwnerTesterId"/> for the owner's; None for a player
+        /// of the store's version, who shares under an id of its own (<see cref="SharedAs"/>) or not at all.
         /// </summary>
         public static Option<TesterId> TesterIdOf(TestPlayer player) => player switch
         {
@@ -87,21 +98,26 @@ namespace CoveredLot.Core.Data
         };
 
         /// <summary>
-        /// The log begins, for a player who chose to send and has none yet (<see cref="AwaitsLog"/>; otherwise nothing
-        /// changes): under the build and the tester given, over the outbox and the attempt counts the files kept, in the
+        /// The log begins, for a player whose play is to be logged and has none yet (<see cref="AwaitsLog"/>; otherwise nothing
+        /// changes): under the build and the id given, over the outbox and the attempt counts the files kept, in the
         /// game session under way. An outbox past that session (it holds the session's batch closed, or a later session's)
         /// means the counts that kept the sessions were lost: a new game session then starts after the outbox's last, so
         /// no batch is ever reopened.
         /// </summary>
         public PlayData Begun(BuildName build, TesterId tester, Outbox outbox, AttemptCounts attempts, UtcInstant at)
         {
-            if (!(Consent.TryGet(out PlayDataConsent? consent) && consent is PlayDataConsent.Sending sending) || Log.HasValue || IsAtTheLastSessions(outbox))
+            if (!AwaitsLog || !Consent.TryGet(out PlayDataConsent? consent) || IsAtTheLastSessions(outbox))
             {
                 return this;
             }
 
             PlayCounters counters = PastTheOutbox(outbox, at);
-            PlayLog log = PlayLog.Begin(sending, build, tester, outbox, attempts, counters.Session, LastEnd, at);
+            PlayLog log = consent switch
+            {
+                PlayDataConsent.Sending sending => PlayLog.Begin(sending, build, tester, outbox, attempts, counters.Session, LastEnd, at),
+                PlayDataConsent.Sharing sharing => PlayLog.Begin(sharing, build, outbox, attempts, counters.Session, LastEnd, at),
+                _ => throw new InvalidOperationException("No log begins without a yes to it."),
+            };
             return new PlayData(counters, Consent, Option.Some(log), LastEnd);
         }
 
@@ -177,14 +193,19 @@ namespace CoveredLot.Core.Data
 
         /// <summary>
         /// The player's answer on the consent screen, or the withdrawal from its menu: the answer is kept. "Send my play
-        /// data" keeps a log or lets one begin (<see cref="Begun"/>); any other answer ends the log, if any. A withdrawal is
-        /// final on this install: a later answer changes nothing, so no data is ever sent again after it (sending again
-        /// takes a new install). Withdrawal's deletions, on the phone and at the destination, are the Client's.
+        /// data" keeps a log or lets one begin (<see cref="Begun"/>), and so does sharing; any other answer ends the log, if
+        /// any. A tester's withdrawal is final on this install: a later answer changes nothing, so no data is ever sent again
+        /// after it (sending again takes a new install). A player who stops sharing can share again, under another id; one who
+        /// shares already goes on under theirs. The deletions that follow the end of a log, on the phone and at the
+        /// destination, are the Client's.
         /// </summary>
-        public PlayData Answered(PlayDataConsent answer) =>
-            IsWithdrawn
-                ? this
-                : new PlayData(Counters, Option.Some(answer), answer is PlayDataConsent.Sending ? Log : Option.None<PlayLog>(), LastEnd);
+        public PlayData Answered(PlayDataConsent answer) => answer switch
+        {
+            _ when IsWithdrawn => this,
+            PlayDataConsent.Sharing when SharedAs.HasValue => this,
+            PlayDataConsent.Sending => new PlayData(Counters, Option.Some(answer), Log, LastEnd),
+            _ => new PlayData(Counters, Option.Some(answer), Option.None<PlayLog>(), LastEnd),
+        };
 
         /// <summary>The data with the log's outbox the sink's work left, or the one a write started; without a log, as it is.</summary>
         public PlayData WithOutbox(Outbox outbox) =>

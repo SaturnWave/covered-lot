@@ -4,6 +4,7 @@ using CoveredLot.Core.Accounts;
 using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Data;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Insights;
@@ -144,7 +145,7 @@ namespace CoveredLot.Client
             }
 
             string folder = SaveFolderForTests ?? Application.persistentDataPath;
-            PlayDataKeeper playData = PlayDataKeeper.Open(folder, Application.version);
+            PlayDataKeeper playData = PlayDataKeeper.Open(folder, Application.version, PlayDataRouteOf(build, folder));
             _playData = playData;
             var analyst = new FailAnalystOnAWorker();
             _analyst = analyst;
@@ -176,6 +177,23 @@ namespace CoveredLot.Client
                     Run(run);
                 }
             }
+        }
+
+        /// <summary>
+        /// The way that the play data goes: in a trial build to Unity's statistics, for a player who shares how they play
+        /// (Q112), and in a development build, whose players are testers, to a folder on the phone. So it does in a release
+        /// build, which asks nobody yet and sends nothing. Over a folder of the tests' or the bot's own the statistics never
+        /// answer.
+        /// </summary>
+        private PlayDataRoute PlayDataRouteOf(BuildKind build, string folder)
+        {
+            if (build != BuildKind.Trial)
+            {
+                return PlayDataRoute.OfTheTest(new PhoneFolderSink(System.IO.Path.Combine(folder, PlayDataKeeper.SinkFolderName)));
+            }
+
+            IStatisticsServer server = SaveFolderForTests is null ? new CloudStatistics(routine => StartCoroutine(routine)) : OfflineStatisticsServer.Instance;
+            return PlayDataRoute.ToTheStatistics(new StatisticsSink(server, new FileStatisticsBooks(folder), Application.version, PhoneClock.Now), CloudStatistics.NewPlayer);
         }
 
         /// <summary>A development build's navigator, the greybox test's, over the save in the folder.</summary>

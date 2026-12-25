@@ -599,7 +599,21 @@ The log begins once the player has chosen to send and the save names who plays: 
 or `owner` for the owner. Going to the background sends the pending batches, oldest first, one
 write at a time and at most 20 writes a UTC day; a batch not written waits in the outbox for the
 next time. A withdrawal is final on the install: it deletes the play data on the phone and asks the
-sink to delete everything it was sent. The navigator's sessions read the keeper's play clock
+sink to delete everything it was sent.
+
+The play data of a player who shares how they play (P15 item 7, Q112) goes another way
+(`PlayDataRoute`): to Unity's statistics over the web, without a sign-in, under an id made at random
+for that choice. That is a trial build's way, though no page asks the question yet; a release build
+sends nothing. The events alone go, no attempt's record, in the form `UnityEvents` gives them.
+`tools/statistics-events.txt` lists the game's own events with their parameters, since Unity takes
+an event only once its dashboard knows it. They go right after the choice, at a launch, as the game
+comes back to the front, as an attempt starts and as the app goes to the background, in at most 100
+writes a UTC day. `covered-lot-statistics.json`, beside the save, holds the id and how many events of
+each game session have arrived, so that each goes once. When the player stops sharing, the play data
+on the phone is deleted, and Unity is asked to delete what it holds under that id, again and again
+until it has taken that in. A later yes gets a new id, and nothing goes under it before that.
+
+The navigator's sessions read the keeper's play clock
 (`FrontPlayClock`), which runs only while the game is in front and focused with the board in view.
 A level in play left untouched for more than 20 seconds of that time logs one `stall` for each idle
 spell. Every touch of the play screen that is no move reaches the session in play
@@ -1471,6 +1485,15 @@ check:
   `level_end` (its moves, play time and stars), `pencil_marks` (marks placed, one taken off
   still counted), `insight_used` (the player's, not one carried over) and its record; a stall;
   and nothing for the Example;
+- the play data of a player who shares how they play (P15 item 7): the choice written and read back,
+  a stop that a later yes may follow, and a log of events alone under the id of the choice
+  (`PlayDataSharingTests`); what the phone notes of it, written and read back strictly
+  (`StatisticsBookTests`); the sink to Unity's statistics (`StatisticsSinkTests`), which sends each
+  event once, in order and at most 500 at a time, notes the player before the first one leaves, lets
+  go of what the statistics can't read, holds one player's play data at a time, and asks for its
+  deletion until that is taken in; the form of the events (`StatisticsEventsTests`), with the names
+  and types of all of the game's own held against `tools/statistics-events.txt`; and the address,
+  and what each status of an answer means (`StatisticsCallTests`);
 - the rest of P12's play data in Core: the game-session counts written in their lines and read
   back strictly, anything else read as none (`PlayCountersText`); `PlayData` at a launch, as the
   app goes to the background and back, and over the outbox the files kept, a new game session
@@ -1700,6 +1723,12 @@ tests check:
   withdrawal deletes the play data on the phone and asks the sink to delete everything, once no
   write is out and again at each launch while it is owed, and is final; and the sink tied to no
   destination keeps each batch under its key, a later write in place of the earlier;
+- the play data of a player who shares it (`SharedPlayDataTests`, P15 item 7), over statistics that
+  write down what they are sent: nothing goes before the yes; from then on it goes at once, as an
+  attempt starts and, after a time without a connection, at the next launch, each event once; a no
+  deletes it on the phone and asks the statistics to delete theirs, and nothing goes after; a later
+  yes goes under another id, once the first one's play data is deleted; and what nobody shares any
+  more is deleted there even when the phone has lost the answer;
 - the fail offer on the play screen (`FailOfferScreenTests`, P12 item 5): a plate for the spare and
   for the ad, the rewind's caption and a plate for each length, and the player's gold; a plate the
   gold does not pay for dimmed and taking no press; the spare closing the card with one more bay, a

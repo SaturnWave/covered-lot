@@ -15,12 +15,14 @@ namespace CoveredLot.Core.Tests
     public sealed class PlayDataConsentTests
     {
         private static readonly UtcInstant At = new UtcInstant(1_796_000_000);
+        private static readonly TesterId Player = TesterId.Parse("5a1f-7").TryGet(out TesterId player) ? player : throw new XunitException("no id");
         private static readonly NoticeVersion Greybox = NoticeVersion.Parse("greybox-1").TryGet(out NoticeVersion notice) ? notice : throw new XunitException("no notice");
 
         [Fact]
         public void Each_answer_is_written_as_two_lines_and_read_back()
         {
             AssertRoundTrip(new PlayDataConsent.Sending(Greybox, At), "covered-lot-greybox-consent 1\nsending greybox-1 1796000000\n");
+            AssertRoundTrip(new PlayDataConsent.Sharing(Player, Greybox, At), "covered-lot-greybox-consent 1\nsharing 5a1f-7 greybox-1 1796000000\n");
             AssertRoundTrip(new PlayDataConsent.NotSending(Greybox, At), "covered-lot-greybox-consent 1\nnot-sending greybox-1 1796000000\n");
             AssertRoundTrip(new PlayDataConsent.Withdrawn(new UtcInstant(0)), "covered-lot-greybox-consent 1\nwithdrawn 0\n");
         }
@@ -42,6 +44,9 @@ namespace CoveredLot.Core.Tests
         [InlineData("covered-lot-greybox-consent 1\nsending  greybox-1 1796000000\n")]
         [InlineData("covered-lot-greybox-consent 1\nwithdrawn greybox-1 1796000000\n")]
         [InlineData("covered-lot-greybox-consent 1\nwithdrawn\n")]
+        [InlineData("covered-lot-greybox-consent 1\nsharing greybox-1 1796000000\n")]
+        [InlineData("covered-lot-greybox-consent 1\nsharing 5a1f+7 greybox-1 1796000000\n")]
+        [InlineData("covered-lot-greybox-consent 1\nsending 5a1f-7 greybox-1 1796000000\n")]
         [InlineData("covered-lot-greybox-consent 1\nnot-asked\n")]
         public void Anything_else_reads_as_no_answer(string text)
         {

@@ -19,15 +19,18 @@ namespace CoveredLot.Core.Data
     /// The play data kept while the player sends it (P12 item 8, Q91): the outbox of events and records, under the header
     /// every batch is sent with, and the attempts started at each level. Each happening of the game gives the log after
     /// it, with the events the shared schema gives it (shared-design.md §5); the Client reads the clock and passes the
-    /// moments, keeps the log in its files and sends the outbox's batches through its sink. A log exists only for a player
-    /// who chose to send (<see cref="Begin"/>), and always has a game session's batch open, so no happening finds none. The
-    /// Example, which belongs to no pack, is never logged. Immutable.
+    /// moments, keeps the log in its files and sends the outbox's batches through its sink. A log exists only for a tester
+    /// who chose to send or a player who shares (<c>Begin</c>), and always has a game session's batch open, so no happening
+    /// finds none. The Example, which belongs to no pack, is never logged. Immutable.
     /// </summary>
     public sealed class PlayLog
     {
-        private PlayLog(EnvelopeHeader header, Outbox outbox, AttemptCounts attempts)
+        private readonly AttemptRecords _records;
+
+        private PlayLog(EnvelopeHeader header, AttemptRecords records, Outbox outbox, AttemptCounts attempts)
         {
             Header = header;
+            _records = records;
             Outbox = outbox;
             Attempts = attempts;
         }
@@ -51,7 +54,26 @@ namespace CoveredLot.Core.Data
             UtcInstant at)
         {
             var header = new EnvelopeHeader(GameKind.Jam, build, tester, consent.Notice, consent.At);
-            return new PlayLog(header, outbox, attempts).InSession(session, lastEnd, at);
+            return new PlayLog(header, AttemptRecords.Kept, outbox, attempts).InSession(session, lastEnd, at);
+        }
+
+        /// <summary>
+        /// The log of a player who shares how they play (<paramref name="consent"/>), under the id of that choice: as a
+        /// tester's, but without the attempts' records. An outbox that holds a batch of anybody else's is not gone on with, so
+        /// that none of theirs is ever sent as they no longer share it.
+        /// </summary>
+        public static PlayLog Begin(
+            PlayDataConsent.Sharing consent,
+            BuildName build,
+            Outbox outbox,
+            AttemptCounts attempts,
+            GameSessionNumber session,
+            Option<SessionEnd> lastEnd,
+            UtcInstant at)
+        {
+            var header = new EnvelopeHeader(GameKind.Jam, build, consent.Player, consent.Notice, consent.At);
+            Outbox own = outbox.Batches.All(batch => batch.Header.Tester == consent.Player) ? outbox : Outbox.Empty;
+            return new PlayLog(header, AttemptRecords.LeftOut, own, attempts).InSession(session, lastEnd, at);
         }
 
         public EnvelopeHeader Header { get; }
@@ -95,7 +117,7 @@ namespace CoveredLot.Core.Data
             AttemptCounts attempts = Attempts.WithOneMore(listing.Reference.Level, out AttemptIndex index);
             LevelSet set = entry.HasCovers ? LevelSet.Clue : LevelSet.Plain;
             AnalyticsEvent start = AnalyticsEvents.LevelStart(at, GameKind.Jam, PlayMode.Campaign, listing.Reference, index, set, listing.Grade);
-            return new PlayLog(Header, Outbox.WithEvent(start), attempts);
+            return new PlayLog(Header, _records, Outbox.WithEvent(start), attempts);
         }
 
         /// <summary>
@@ -118,8 +140,8 @@ namespace CoveredLot.Core.Data
 
         /// <summary>
         /// The log with the end of the session's attempt: level_end (its moves on the line, its play time, its stars, whether
-        /// it took its spare and the test gold it earned), then pencil_marks, insight_used and the attempt's record, the
-        /// exact text RecordJson writes.
+        /// it took its spare and the test gold it earned), then pencil_marks, insight_used and, in a log that keeps them, the
+        /// attempt's record, the exact text RecordJson writes.
         /// </summary>
         private PlayLog WithTheEnd(GameSession session, EndedBy endedBy, ParStars stars, Gold earned, UtcInstant at)
         {
@@ -132,9 +154,8 @@ namespace CoveredLot.Core.Data
             Outbox outbox = Outbox
                 .WithEvent(AnalyticsEvents.LevelEnd(at, endedBy, session.MovesMade, session.PlayTime, stars, spare, earned))
                 .WithEvent(AnalyticsEvents.PencilMarks(at, session.MarksPlaced))
-                .WithEvent(AnalyticsEvents.InsightUsed(at, session.InsightUsedByPlayer ? InsightUse.Used : InsightUse.NotUsed))
-                .WithRecord(RecordJson.Write(record, ExitJson.Instance));
-            return WithOutbox(outbox);
+                .WithEvent(AnalyticsEvents.InsightUsed(at, session.InsightUsedByPlayer ? InsightUse.Used : InsightUse.NotUsed));
+            return WithOutbox(_records == AttemptRecords.Kept ? outbox.WithRecord(RecordJson.Write(record, ExitJson.Instance)) : outbox);
         }
 
         /// <summary>
@@ -201,7 +222,7 @@ namespace CoveredLot.Core.Data
             WithOutbox(Outbox.WithEvent(AnalyticsEvents.SelfBlame(at, answer, surveyRate)));
 
         /// <summary>The log with the outbox the sink's work left, or the one a write started.</summary>
-        public PlayLog WithOutbox(Outbox outbox) => new PlayLog(Header, outbox, Attempts);
+        public PlayLog WithOutbox(Outbox outbox) => new PlayLog(Header, _records, outbox, Attempts);
 
         /// <summary>A paid option's price as offer events carry it: test gold, which no real money sells; none for an ad.</summary>
         private static Option<GoldPrice> PriceOf(PaidOption option) => option switch
