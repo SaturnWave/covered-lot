@@ -10,15 +10,15 @@ using CoveredLotCloud.Check;
 // docs/unity-cloud-lead-part.md section 5, docs/daily-lot-server.md sections 3 and 4, docs/league-server.md section 8,
 // docs/duel-server.md section 12). Each test player's id goes to the player file before the player is used, and the id
 // of each item its duels make to the item file. The live check runs the win's steps, the access probes, a player's call
-// to the website's deletions, the Daily Lot's steps, the league's steps, the duels' steps and the friend duel's steps,
-// or the last two alone; the bots' run plays today's test board with the number of bots given and joins them to the
-// league; the duel bots' run has the number of bots given play rated duels against each other, and the friend duels' run
-// two players the number of friend duels given; the week's close signs in again the bots a run kept for it. Then every
-// player's Cloud Save data is deleted, one player after another, the time each takes shown, even when a step failed,
-// broke off or ended the run with a defect, except after a bots' run that keeps its bots for their week's close, when
-// every expectation held, and after a week's close that did not sign in every kept bot again: the close file then holds
-// them. Afterwards the script looks that no item of the duels is left, and deletes the board scores and the accounts,
-// with the UGS tool.
+// to the website's deletions, the Daily Lot's steps, the league's steps, those for the copy of a player's progress, the
+// duels' steps and the friend duel's steps, or the last two alone; the bots' run plays today's test board with the
+// number of bots given and joins them to the league; the duel bots' run has the number of bots given play rated duels
+// against each other, and the friend duels' run two players the number of friend duels given; the week's close signs in
+// again the bots a run kept for it. Then every player's Cloud Save data is deleted, one player after another, the time
+// each takes shown, even when a step failed, broke off or ended the run with a defect, except after a bots' run that
+// keeps its bots for their week's close, when every expectation held, and after a week's close that did not sign in
+// every kept bot again: the close file then holds them. Afterwards the script looks that no item of the duels is left,
+// and deletes the board scores and the accounts, with the UGS tool.
 // Exit codes: 0 every expectation held; 1 one failed, a step broke off or no player was made, and no player's Cloud
 // Save data is left, but the kept bots' when a run keeps them; 2 wrong arguments; 3 a player's Cloud Save data may be
 // left, as it is after a week's close that did not sign in every kept bot again, which then deletes none of them.
@@ -129,6 +129,7 @@ async Task RunTheLiveCheckAsync()
     await RunStepAsync("the website's deletions", () => ScheduledFunctions.ExpectDeniedAsync(ugs, first, RequestedDeletions.FunctionName, report), brokeOff);
     await RunStepAsync("the Daily Lot's steps", () => new DailyCheck(ugs, players, report).RunAsync(first), brokeOff);
     await RunStepAsync("the league's steps", () => new LeagueCheck(ugs, players, report).RunAsync(first), brokeOff);
+    await RunStepAsync("the steps for the copy of a player's progress", () => new ProgressCheck(ugs, report).RunAsync(first), brokeOff);
     await RunTheDuelStepsAsync();
 }
 

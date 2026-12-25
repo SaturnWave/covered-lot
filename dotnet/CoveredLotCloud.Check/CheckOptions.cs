@@ -19,7 +19,8 @@ namespace CoveredLotCloud.Check
         /// <summary>
         /// The live check (docs/unity-cloud-lead-part.md section 5, docs/daily-lot-server.md section 4,
         /// docs/league-server.md section 8, docs/duel-server.md section 12): the win's steps, the access probes, the Daily
-        /// Lot's steps with two test players, the league's steps with two more, and the duels' steps.
+        /// Lot's steps with two test players, the league's steps with two more, those for the copy of a player's progress, and
+        /// the duels' steps.
         /// </summary>
         public sealed record Live : CheckRun;
 
