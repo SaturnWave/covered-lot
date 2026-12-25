@@ -37,7 +37,15 @@ namespace CoveredLot.Core.Session
                 return new(PerStar.Value * Math.Max(0, (int)stars - (int)before));
             }
 
-            return new((entry.HasCovers ? CoveredWin : PlainWin).Value + (PerStar.Value * (int)stars));
+            return ForTheFirstWin(entry.HasCovers, stars);
         }
+
+        /// <summary>
+        /// What the wins of a level have paid together once the best of them has these stars, whatever the others had. A slot
+        /// that has no level any more pays as a plain one.
+        /// </summary>
+        internal static Gold PaidInAll(SlotKind kind, StarRating best) => ForTheFirstWin(kind == SlotKind.Covered, best);
+
+        private static Gold ForTheFirstWin(bool hasCovers, StarRating stars) => new((hasCovers ? CoveredWin : PlainWin).Value + (PerStar.Value * (int)stars));
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text;
 using PuzzleCore;
 using SharedClient;
@@ -40,6 +41,9 @@ namespace CoveredLot.Core.Daily
 
         /// <summary>The last day played; None while none is.</summary>
         public Option<UtcDay> Last => IsEmpty ? Option.None<UtcDay>() : Option.Some(new UtcDay(_first.Number + _marks.Length - 1));
+
+        /// <summary>How many of the days are solved, whatever day it is.</summary>
+        internal int Solved => _marks.Count(DailyMarks.IsSolved);
 
         /// <summary>The marks as the kept text writes them: each day's digit, from the first day played.</summary>
         public string Digits
@@ -102,6 +106,26 @@ namespace CoveredLot.Core.Daily
             }
 
             marks[day.Number - first] = mark;
+            return new DailyDays(new UtcDay(first), marks);
+        }
+
+        /// <summary>The days of two phones together: of each day the higher mark.</summary>
+        internal DailyDays JoinedWith(DailyDays other)
+        {
+            if (IsEmpty || other.IsEmpty)
+            {
+                return IsEmpty ? other : this;
+            }
+
+            long first = Math.Min(_first.Number, other._first.Number);
+            long end = Math.Max(_first.Number + _marks.Length, other._first.Number + other._marks.Length);
+            var marks = new DailyMark[end - first];
+            for (int index = 0; index < marks.Length; index++)
+            {
+                var day = new UtcDay(first + index);
+                marks[index] = Of(day) > other.Of(day) ? Of(day) : other.Of(day);
+            }
+
             return new DailyDays(new UtcDay(first), marks);
         }
 

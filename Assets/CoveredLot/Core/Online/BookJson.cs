@@ -24,6 +24,15 @@ namespace CoveredLot.Core.Online
             new(FormatVersionMember, new JsonInteger(version)),
         };
 
+        /// <summary>Adds a mark that is there, as true, or not at all.</summary>
+        internal static void AddMark(List<JsonMember> members, string member, bool isSo)
+        {
+            if (isSo)
+            {
+                members.Add(new JsonMember(member, JsonBoolean.True));
+            }
+        }
+
         internal static JsonArray ArrayOf<T>(ReadOnlyArray<T> items, Func<T, JsonValue> jsonOf)
         {
             var values = new List<JsonValue>(items.Count);

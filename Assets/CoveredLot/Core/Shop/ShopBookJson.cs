@@ -48,27 +48,23 @@ namespace CoveredLot.Core.Shop
         private const string StarterPackMissingMember = "starterPackMissingSince";
         private const string RemoveAdsMissingMember = "removeAdsMissingSince";
 
-        private static readonly ReadOnlyArray<LotSkin> Skins = ReadOnlyArray.Of(
-            LotSkin.Concrete, LotSkin.Slate, LotSkin.Asphalt, LotSkin.Sandstone, LotSkin.Brick,
-            LotSkin.Cobble, LotSkin.Timber, LotSkin.Marble, LotSkin.Brass);
-
         private static readonly ReadOnlyArray<StarterPackMark> Marks = ReadOnlyArray.Of(StarterPackMark.NotSeen, StarterPackMark.Seen, StarterPackMark.Bought);
 
         public static string Write(ShopBook book)
         {
             List<JsonMember> members = BookJson.Begin(Format, FormatVersion);
-            members.Add(new JsonMember(SkinsMember, NamesOf(book.Bought)));
-            members.Add(new JsonMember(SkinInUseMember, new JsonString(NameOf(book.InUse))));
+            members.Add(new JsonMember(SkinsMember, SkinNames.JsonOf(book.Bought)));
+            members.Add(new JsonMember(SkinInUseMember, new JsonString(SkinNames.Of(book.InUse))));
             members.Add(new JsonMember(StarterPackMember, new JsonString(NameOf(book.StarterPack))));
             AddSpending(members, book.Spending);
             if (book.Earned.Count > 0)
             {
-                members.Add(new JsonMember(GroundsMember, NamesOf(book.Earned)));
+                members.Add(new JsonMember(GroundsMember, SkinNames.JsonOf(book.Earned)));
             }
 
             if (book.Prize.TryGet(out LotSkin prize))
             {
-                members.Add(new JsonMember(PrizeMember, new JsonString(NameOf(prize))));
+                members.Add(new JsonMember(PrizeMember, new JsonString(SkinNames.Of(prize))));
             }
 
             AddNotes(members, book.Notes);
@@ -78,16 +74,10 @@ namespace CoveredLot.Core.Shop
         /// <summary>The book the text holds, or every problem found, each with its path.</summary>
         public static FileLoadResult<ShopBook> Read(string text) => BookJson.Read<ShopBook>(text, Format, FormatVersion, BookOf);
 
-        private static JsonArray NamesOf(ReadOnlyArray<LotSkin> skins) => BookJson.ArrayOf(skins, skin => new JsonString(NameOf(skin)));
-
         private static void AddSpending(List<JsonMember> members, Spending spending)
         {
             members.Add(new JsonMember(AdsRemovedMember, spending.Ads == AdEntitlement.AdsRemoved ? JsonBoolean.True : JsonBoolean.False));
-            if (spending.Ads == AdEntitlement.AdsRemovedBySpend)
-            {
-                members.Add(new JsonMember(AdsRemovedBySpendMember, JsonBoolean.True));
-            }
-
+            BookJson.AddMark(members, AdsRemovedBySpendMember, spending.Ads == AdEntitlement.AdsRemovedBySpend);
             if (spending.Sum.MinorUnits > 0)
             {
                 members.Add(new JsonMember(SpentCentsMember, new JsonInteger(spending.Sum.MinorUnits)));
@@ -115,20 +105,6 @@ namespace CoveredLot.Core.Shop
             }
         }
 
-        private static string NameOf(LotSkin skin) => skin switch
-        {
-            LotSkin.Concrete => "concrete",
-            LotSkin.Slate => "slate",
-            LotSkin.Asphalt => "asphalt",
-            LotSkin.Sandstone => "sandstone",
-            LotSkin.Brick => "brick",
-            LotSkin.Cobble => "cobble",
-            LotSkin.Timber => "timber",
-            LotSkin.Marble => "marble",
-            LotSkin.Brass => "brass",
-            _ => throw new ArgumentOutOfRangeException(nameof(skin), skin, "The book has no name for this skin."),
-        };
-
         private static string NameOf(StarterPackMark mark) => mark switch
         {
             StarterPackMark.NotSeen => "not-seen",
@@ -139,12 +115,12 @@ namespace CoveredLot.Core.Shop
 
         private static ShopBook? BookOf(JsonFields root, List<FileProblem> problems)
         {
-            Option<ReadOnlyArray<LotSkin>> bought = SkinsIn(root, SkinsMember, ShopGold.IsForGold, "are not skins that gold buys, each once");
+            Option<ReadOnlyArray<LotSkin>> bought = SkinNames.In(root, SkinsMember, ShopGold.IsForGold, "are not skins that gold buys, each once");
             Option<ReadOnlyArray<LotSkin>> earned = root.Optional(GroundsMember) == null
                 ? Option.Some(ReadOnlyArray.Empty<LotSkin>())
-                : SkinsIn(root, GroundsMember, skin => DailyReward.Of(skin).HasValue, "are not grounds the Daily Lot gives, each once");
-            bool prizeRead = AnswerFields.OptionalNamedIn(root, PrizeMember, SkinNamed, "is no skin", out Option<LotSkin> prize);
-            Option<LotSkin> inUse = AnswerFields.NamedIn(root, SkinInUseMember, SkinNamed, "is no skin");
+                : SkinNames.In(root, GroundsMember, skin => DailyReward.Of(skin).HasValue, "are not grounds the Daily Lot gives, each once");
+            bool prizeRead = AnswerFields.OptionalNamedIn(root, PrizeMember, SkinNames.Named, "is no skin", out Option<LotSkin> prize);
+            Option<LotSkin> inUse = AnswerFields.NamedIn(root, SkinInUseMember, SkinNames.Named, "is no skin");
             Option<StarterPackMark> starterPack = AnswerFields.NamedIn(root, StarterPackMember, MarkNamed, "is no mark of the starter pack");
             Option<Spending> spending = SpendingIn(root);
             Option<StoreNotes> notes = NotesIn(root);
@@ -170,8 +146,6 @@ namespace CoveredLot.Core.Shop
 
             return book.WithInUse(skin);
         }
-
-        private static Option<LotSkin> SkinNamed(string name) => WireNames.Named(Skins, NameOf, name);
 
         private static Option<StarterPackMark> MarkNamed(string name) => WireNames.Named(Marks, NameOf, name);
 
@@ -249,30 +223,6 @@ namespace CoveredLot.Core.Shop
             }
 
             return packIsTheirs && adsAreTheirs;
-        }
-
-        /// <summary>The member's skins, each one of a kind and there once; None after reporting why they do not read.</summary>
-        private static Option<ReadOnlyArray<LotSkin>> SkinsIn(JsonFields root, string member, Func<LotSkin, bool> isOfTheKind, string problem)
-        {
-            JsonArray? names = root.RequiredArray(member);
-            if (names == null)
-            {
-                return Option.None<ReadOnlyArray<LotSkin>>();
-            }
-
-            var skins = new List<LotSkin>(names.Items.Count);
-            foreach (JsonValue item in names.Items)
-            {
-                if (!(item is JsonString name) || !SkinNamed(name.Value).TryGet(out LotSkin skin) || !isOfTheKind(skin) || skins.Contains(skin))
-                {
-                    root.Report(member, problem);
-                    return Option.None<ReadOnlyArray<LotSkin>>();
-                }
-
-                skins.Add(skin);
-            }
-
-            return Option.Some(ReadOnlyArray.CopyOf(skins));
         }
     }
 }

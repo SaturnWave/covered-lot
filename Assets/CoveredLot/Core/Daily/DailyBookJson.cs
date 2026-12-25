@@ -7,7 +7,6 @@ using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Json;
 using PuzzleCore.Records;
-using SharedClient;
 
 namespace CoveredLot.Core.Daily
 {
@@ -37,9 +36,6 @@ namespace CoveredLot.Core.Daily
 
         private const string PageSeenMember = "pageSeen";
         private const string StreakOffMember = "streakOff";
-        private const string DaysMember = "days";
-        private const string FirstMember = "first";
-        private const string MarksMember = "marks";
         private const string NewestMember = "newest";
         private const string LaterPeakMember = "laterPeak";
         private const string UnsentMember = "unsent";
@@ -57,15 +53,7 @@ namespace CoveredLot.Core.Daily
                 members.Add(new JsonMember(StreakOffMember, JsonBoolean.True));
             }
 
-            if (book.Days.First.TryGet(out UtcDay first))
-            {
-                members.Add(new JsonMember(DaysMember, new JsonObject(new[]
-                {
-                    new JsonMember(FirstMember, new JsonString(DailyLevel.KeyOf(first))),
-                    new JsonMember(MarksMember, new JsonString(book.Days.Digits)),
-                })));
-            }
-
+            DailyDaysJson.AddTo(members, book.Days);
             if (book.Newest.TryGet(out DailyTry? newest))
             {
                 members.Add(new JsonMember(NewestMember, JsonOf(newest)));
@@ -162,7 +150,7 @@ namespace CoveredLot.Core.Daily
         {
             bool? pageSeen = AnswerFields.BooleanIn(root, PageSeenMember);
             bool? streakOff = AnswerFields.MarkIn(root, StreakOffMember, "is there without being true");
-            DailyDays? days = DaysOf(root, problems);
+            DailyDays? days = DailyDaysJson.In(root, problems);
             DailyTry? newest = TryIn(root, NewestMember, problems);
             bool laterReads = LaterIn(root, newest, out Option<DailyResult> later);
             DailyTry? unsent = TryIn(root, UnsentMember, problems);
@@ -179,33 +167,6 @@ namespace CoveredLot.Core.Daily
 
         private static Option<T> OptionOf<T>(T? value)
             where T : class => value == null ? Option.None<T>() : Option.Some(value);
-
-        /// <summary>The days the book holds, none when it has no member for them; null after reporting why not.</summary>
-        private static DailyDays? DaysOf(JsonFields root, List<FileProblem> problems)
-        {
-            JsonValue? value = root.Optional(DaysMember);
-            if (value == null)
-            {
-                return DailyDays.None;
-            }
-
-            JsonFields? days = JsonFields.Of(value, root.PathOf(DaysMember), problems);
-            string? first = days?.RequiredString(FirstMember);
-            string? marks = days?.RequiredString(MarksMember);
-            if (days == null || first == null || marks == null)
-            {
-                return null;
-            }
-
-            days.RejectUnknownFields();
-            if (DailyLevel.DayOf(first).TryGet(out UtcDay day) && DailyDays.Kept(day, marks).TryGet(out DailyDays? kept))
-            {
-                return kept;
-            }
-
-            days.Report(MarksMember, "are not the marks of the days from a first day played");
-            return null;
-        }
 
         /// <summary>
         /// Whether the best later try at the newest lot reads: None where the book has none, and otherwise a win with more stars
