@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.IO;
 using CoveredLot.Client.Paper;
@@ -9,6 +10,7 @@ using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Testing;
 using PuzzleCore;
+using UnityEngine;
 using UnityEngine.UIElements;
 using static CoveredLot.Client.CaptureRun;
 
@@ -96,10 +98,24 @@ namespace CoveredLot.Client
             if (phone.SharedCard.TryGet(out SharedDayCard? card))
             {
                 string file = Path.Combine(folder, window.Name + SharedPictureName);
-                new CardPrinter(document).Print(card, picture => File.WriteAllBytes(file, picture));
+                bool isKept = false;
+                new CardPrinter(document).Print(card, picture =>
+                {
+                    File.WriteAllBytes(file, picture);
+                    isKept = true;
+                });
+                yield return Until(() => isKept);
             }
+        }
 
-            yield return Wait(0.5f);
+        /// <summary>Waits for what a few frames bring, however long each takes on a busy computer; ten seconds at most, for what never comes.</summary>
+        private static IEnumerator Until(Func<bool> isThere)
+        {
+            float started = Time.realtimeSinceStartup;
+            while (!isThere() && Time.realtimeSinceStartup - started < 10f)
+            {
+                yield return null;
+            }
         }
 
         private static IEnumerator DaysPage(UIDocument document, Navigator navigator, Window window)
