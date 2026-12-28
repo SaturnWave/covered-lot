@@ -142,6 +142,13 @@ namespace CoveredLot.Client
             Directory.CreateDirectory(own);
             var saves = new FileTestSaves(own);
             saves.Write(save);
+
+            return PlayerOver(saves, desks);
+        }
+
+        /// <summary>The same over these saves.</summary>
+        internal static Navigator PlayerOver(ITestSaves saves, Desks desks)
+        {
             var texts = new ResourcesLevelTexts();
             return new Navigator(
                 saves,

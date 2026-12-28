@@ -354,6 +354,12 @@ with the settings that lead to them; the settings' foot, the slips about the onl
 the credits (`AccountSamples`); the card of each ground that days at the Daily Lot give
 (`PrizeSamples`); the card of each fail that something can still save (`FailSamples`); and the card
 for each kind of tag (`NewTagSamples`).
+`store-captures` takes the pictures for the game's page in the store, under `store-captures`, as a
+player of the store's version sees the game (`StoreSamples`): a covered level in the middle of play,
+the day's lot solved, a duel won, the league, a level on another ground, a win, the home and a
+rival's try being watched. Each is there for phones (`phone`, 1080 x 1920), for tablets (`tablet`,
+2560 x 1440) and for the open screen of a folding phone (`fold`, 2076 x 2076), the shapes Google
+Play takes.
 
 That store, `TestStore`, takes no money. In a development and a trial build the shop sells through
 it: it has the design's prices, and where a phone's store would open its own window it shows a slip
@@ -1797,10 +1803,10 @@ answer, or stops the game there, and holds the log to telling no key and no code
   facts that come in after the concede changing nothing, and whether giving up opens the next
   level, which the leave card tells; and a retry after the spare starting afresh with the
   level's own bays and the gold still spent (`NavigatorFailOfferTests`);
-- the development runs a launch names (`DevRuns`): `par-paths`, `captures`, `ticket-captures`, `league-captures`,
-  `duel-captures`, `shop-captures`, `meta-captures` and `fail-timings` under the key `covered-lot-run`, and no run for any
-  other name;
-  on a command line, the argument after the first `-covered-lot-run`, and none when nothing follows it or the flag is
+- the development runs a launch names (`DevRuns`): `par-paths`, `captures`, `ticket-captures`,
+  `league-captures`, `duel-captures`, `shop-captures`, `meta-captures`, `store-captures` and
+  `fail-timings` under the key `covered-lot-run`, and no run for any other name; on a command line,
+  the argument after the first `-covered-lot-run`, and none when nothing follows it or the flag is
   missing;
 - the closed sets Core switches over or makes, pinned case by case: the values of the engine's
   `LotTextProblem`, `LoadProblem`, `FailKind`, `InvalidReason`, `Facing`, `AheadRelation` and

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
@@ -247,7 +248,17 @@ namespace CoveredLot.Client
                 yield break;
             }
 
-            foreach (PieceId piece in InsightSamples.WinningOrder(session))
+            yield return SlideOut(host, InsightSamples.WinningOrder(session));
+        }
+
+        /// <summary>
+        /// Slides these pieces out of the level on screen, one after the other and faster than the game shows it, and waits
+        /// until all lies still. It waits for the lot to have dropped in first, as no piece takes a press before.
+        /// </summary>
+        internal static IEnumerator SlideOut(ScreenHost host, IEnumerable<PieceId> pieces)
+        {
+            yield return PlayedOut(host);
+            foreach (PieceId piece in pieces)
             {
                 host.Play.Scene.ScriptSlide(piece);
                 yield return PlayedOut(host);

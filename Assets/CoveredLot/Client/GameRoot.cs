@@ -139,6 +139,9 @@ namespace CoveredLot.Client
                     case DevRun.MetaCaptures:
                         StartCoroutine(MetaCaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "meta-captures")));
                         return;
+                    case DevRun.StoreCaptures:
+                        StartCoroutine(StoreCaptureRun.Run(document, System.IO.Path.Combine(Application.persistentDataPath, "store-captures")));
+                        return;
                 }
             }
 
@@ -392,6 +395,7 @@ namespace CoveredLot.Client
                 case DevRun.DuelCaptures:
                 case DevRun.ShopCaptures:
                 case DevRun.MetaCaptures:
+                case DevRun.StoreCaptures:
                 case DevRun.Bot:
                     break;
                 case DevRun.ParPaths:

@@ -72,6 +72,13 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void The_name_store_captures_is_the_run_for_the_store_s_pictures_on_a_launch_and_on_a_command_line()
+        {
+            Assert.Equal(Option.Some(DevRun.StoreCaptures), DevRuns.Named("store-captures"));
+            Assert.Equal(Option.Some(DevRun.StoreCaptures), DevRuns.OnCommandLine(new[] { "Unity.exe", "-covered-lot-run", "store-captures" }));
+        }
+
+        [Fact]
         public void The_name_bot_is_the_game_bot_whose_settings_come_under_the_key_covered_lot_bot()
         {
             Assert.Equal("covered-lot-bot", DevRuns.BotKey);

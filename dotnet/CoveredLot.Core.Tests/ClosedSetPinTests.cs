@@ -868,9 +868,10 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void DevRun_has_exactly_these_nine_values_in_this_order()
+        public void DevRun_has_exactly_these_ten_values_in_this_order()
         {
-            AssertValues<DevRun>("ParPaths", "Captures", "FailTimings", "TicketCaptures", "LeagueCaptures", "DuelCaptures", "ShopCaptures", "MetaCaptures", "Bot");
+            AssertValues<DevRun>(
+                "ParPaths", "Captures", "FailTimings", "TicketCaptures", "LeagueCaptures", "DuelCaptures", "ShopCaptures", "MetaCaptures", "StoreCaptures", "Bot");
         }
 
         [Fact]
@@ -944,6 +945,12 @@ namespace CoveredLot.Core.Tests
         public void StatsSample_has_exactly_these_three_values()
         {
             AssertValues<StatsSample>("Player", "NewPlayer", "NoDaySolved");
+        }
+
+        [Fact]
+        public void StorePicture_has_exactly_these_eight_values_in_the_page_s_order()
+        {
+            AssertValues<StorePicture>("CoveredLevel", "DailyLot", "Duel", "League", "Ground", "Win", "Home", "Replay");
         }
 
         [Fact]
