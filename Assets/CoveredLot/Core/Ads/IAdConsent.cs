@@ -14,8 +14,8 @@ namespace CoveredLot.Core.Ads
         bool HasOptions { get; }
 
         /// <summary>
-        /// The game has started, and ads are near: the network asks its servers what this player must be asked, which Google wants
-        /// at each start, and loads its ads as soon as it may. Nothing shows, and the network hears nothing of the game before.
+        /// Ads are near: the network asks its servers what this player must be asked, which Google wants at each start of a game.
+        /// Nothing shows, and the network hears nothing of the game before. Told again, it asks again only if it had no answer.
         /// </summary>
         void Begin();
 

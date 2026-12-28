@@ -3,7 +3,6 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Languages;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Saves;
-using CoveredLot.Core.Session;
 using CoveredLot.Core.Tags;
 using CoveredLot.Core.Testing;
 using PuzzleCore;

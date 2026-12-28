@@ -28,6 +28,11 @@ namespace CoveredLot.Core.Development
         /// <summary>Whether an ad covers the game.</summary>
         public bool IsShowing => Showing.HasValue;
 
+        /// <summary>One is always loaded.</summary>
+        public void LoadOne()
+        {
+        }
+
         public void Show(Action opened, Action closed)
         {
             Cover(TestAd.BetweenLevels, _ => closed());

@@ -45,6 +45,11 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>How often the game had an ad shown.</summary>
         public int Shown { get; private set; }
 
+        /// <summary>How often the game asked for one ahead of time.</summary>
+        public int Wanted { get; private set; }
+
+        public void LoadOne() => Wanted++;
+
         public void Show(Action opened, Action closed)
         {
             Shown++;
@@ -72,6 +77,11 @@ namespace CoveredLot.Core.Tests.Support
 
         /// <summary>How often the game had an ad shown.</summary>
         public int Shown { get; private set; }
+
+        /// <summary>How often the game asked for one ahead of time.</summary>
+        public int Wanted { get; private set; }
+
+        public void LoadOne() => Wanted++;
 
         public void Show(Action<RewardedAdEnd> ended)
         {

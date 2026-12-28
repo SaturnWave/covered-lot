@@ -29,7 +29,6 @@ namespace CoveredLot.Core.Ads
         private readonly Func<UtcInstant> _now;
 
         private AdBook _book;
-        private bool _hasBegun;
         private bool _formHasCome;
 
         /// <summary>The desk of a game that starts now. Its first start on this phone is in the book at once.</summary>
@@ -63,13 +62,19 @@ namespace CoveredLot.Core.Ads
         /// <summary>Whether the settings offer the player the way back to what they answered the network.</summary>
         public bool HasOptions => _consent.HasOptions;
 
-        /// <summary>Ads are near: the network may ask what it must, and load. Told again in the same start of the game, this changes nothing.</summary>
-        public void Begin()
+        /// <summary>
+        /// Ads of any kind are near: the network may ask what it must (<see cref="IAdConsent.Begin"/>). And where one could follow
+        /// a win before long, it loads one ahead. For a player to whom none comes, as they have removed the ads, it loads none.
+        /// </summary>
+        /// <param name="onboarding">Whether the level that the player is at belongs to the onboarding.</param>
+        /// <param name="spending">What the player has spent.</param>
+        /// <param name="rewardedAdsToday">The rewarded ads watched so far this UTC day.</param>
+        public void LookAhead(OnboardingStage onboarding, Spending spending, AdCount rewardedAdsToday)
         {
-            if (!_hasBegun)
+            _consent.Begin();
+            if (IsNear(AfterAWin(onboarding, spending, rewardedAdsToday)))
             {
-                _hasBegun = true;
-                _consent.Begin();
+                _ads.LoadOne();
             }
         }
 
@@ -100,7 +105,15 @@ namespace CoveredLot.Core.Ads
         /// <param name="onboarding">Whether the level belonged to the onboarding, where no ad comes (Q124).</param>
         /// <param name="spending">What the player has spent, which may have removed the ads, or hold them back for some days.</param>
         /// <param name="rewardedAdsToday">The rewarded ads watched so far this UTC day.</param>
-        public bool MayFollowTheWin(OnboardingStage onboarding, Spending spending, AdCount rewardedAdsToday)
+        public bool MayFollowTheWin(OnboardingStage onboarding, Spending spending, AdCount rewardedAdsToday) =>
+            AfterAWin(onboarding, spending, rewardedAdsToday) is InterstitialSlot.Show;
+
+        /// <summary>Shows the ad that is loaded.</summary>
+        /// <param name="closed">Told once the game shows again, also when the ad did not open.</param>
+        public void Show(Action closed) => _ads.Show(opened: () => Keep(_book.WithAdAt(_now())), closed);
+
+        /// <summary>What the engine's rules say to an ad after a level of the campaign that is won now.</summary>
+        private InterstitialSlot AfterAWin(OnboardingStage onboarding, Spending spending, AdCount rewardedAdsToday)
         {
             UtcInstant now = _now();
 
@@ -117,12 +130,16 @@ namespace CoveredLot.Core.Ads
                 InterstitialsThisUtcDay: _book.AdsOn(now.Day),
                 RewardedAdsThisUtcDay: rewardedAdsToday);
 
-            return Interstitials.After(new LevelEndContext(PlayMode.Campaign, new Outcome.Won(), onboarding, spending.Ads, caps)) is InterstitialSlot.Show;
+            return Interstitials.After(new LevelEndContext(PlayMode.Campaign, new Outcome.Won(), onboarding, spending.Ads, caps));
         }
 
-        /// <summary>Shows the ad that is loaded.</summary>
-        /// <param name="closed">Told once the game shows again, also when the ad did not open.</param>
-        public void Show(Action closed) => _ads.Show(opened: () => Keep(_book.WithAdAt(_now())), closed);
+        /// <summary>Whether an ad may come now, or after a few minutes or wins. Every other rule holds one back for a day at least, or for good.</summary>
+        private static bool IsNear(InterstitialSlot slot) =>
+            slot is InterstitialSlot.Show
+            || (slot is InterstitialSlot.Skip skip
+                && skip.Reason is InterstitialSkipReason.RecentRewardedAd
+                    or InterstitialSkipReason.TooSoonAfterLastInterstitial
+                    or InterstitialSkipReason.TooFewWinsSinceLastInterstitial);
 
         private static Option<Duration> Since(Option<UtcInstant> moment, UtcInstant now) =>
             moment.TryGet(out UtcInstant then) ? Option.Some(Between(then, now)) : Option.None<Duration>();

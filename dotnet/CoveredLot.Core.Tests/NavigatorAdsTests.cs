@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
@@ -46,6 +47,8 @@ namespace CoveredLot.Core.Tests
         private readonly ScriptedAds _ads = new();
 
         private readonly SampleAdConsent _consent = new();
+
+        private readonly ScriptedRewardedAds _rewarded = new();
 
         /// <summary>The book of a phone the game started on long ago, with no ad since.</summary>
         private readonly MemoryAdBooks _books = MemoryAdBooks.Keeping("\"firstLaunch\":1700000000");
@@ -184,13 +187,15 @@ namespace CoveredLot.Core.Tests
             LotPlays.Lose(InPlay(navigator));
             navigator.FailCardShown();
 
-            bool wentOn = navigator.WatchTheAdToItsReward();
+            var wentOn = new List<bool>();
+            navigator.WatchTheAd(wentOn.Add);
+            _rewarded.End(RewardedAdEnd.Earned);
             navigator.BackToList();
             _now += (5 * Minute) - 1;
             bool tooSoon = WinAgain(navigator, 4);
             _now += 1;
 
-            Assert.True(wentOn);
+            Assert.Equal(new[] { true }, wentOn);
             Assert.Contains("ad Spare Completed 1", _offers.Told);
             Assert.Equal((false, true), (tooSoon, WinAgain(navigator, 4)));
         }
@@ -202,6 +207,7 @@ namespace CoveredLot.Core.Tests
             Navigator navigator = Started(OwnerPast(20), Desks.None.With(lives));
 
             navigator.WatchForALife(() => { });
+            _rewarded.End(RewardedAdEnd.Earned);
             bool atOnce = WinAgain(navigator, 4);
             _now += 5 * Minute;
 
@@ -247,30 +253,60 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void The_network_begins_with_the_win_that_brings_ads_near_and_once_a_start()
+        public void The_network_hears_nothing_of_the_game_until_Level_12_begins_and_then_loads_an_ad_to_choose()
         {
             Navigator navigator = Started(StorePlayerAt(11));
             navigator.ComesToTheFront();
-            int beforeTheWin = _consent.TimesBegun;
             navigator.Play();
-
             LotPlays.WinAtPar(InPlay(navigator));
-            int withTheWin = _consent.TimesBegun;
+            (bool HasBegun, int Chosen, int BetweenLevels) before = (_consent.HasBegun, _rewarded.Wanted, _ads.Wanted);
+
             _ = navigator.Next();
-            LotPlays.WinAtPar(InPlay(navigator));
-            navigator.ComesToTheFront();
 
-            Assert.Equal((0, 1, 1), (beforeTheWin, withTheWin, _consent.TimesBegun));
+            Assert.Equal((false, 0, 0), before);
+            Assert.Equal((true, 1, 0), (_consent.HasBegun, _rewarded.Wanted, _ads.Wanted));
         }
 
         [Fact]
         public void From_Level_12_on_and_for_the_owner_the_network_begins_as_the_game_starts()
         {
             Started(StorePlayerAt(12)).ComesToTheFront();
-            int forThePlayer = _consent.TimesBegun;
+            (bool HasBegun, int Chosen, int BetweenLevels) forThePlayer = (_consent.HasBegun, _rewarded.Wanted, _ads.Wanted);
             Started(OwnerPast(0)).ComesToTheFront();
 
-            Assert.Equal((1, 2), (forThePlayer, _consent.TimesBegun));
+            Assert.Equal((true, 1, 0), forThePlayer);
+            Assert.Equal((2, 0), (_rewarded.Wanted, _ads.Wanted));
+        }
+
+        [Fact]
+        public void One_between_levels_is_loaded_ahead_once_the_player_is_past_Level_20()
+        {
+            Navigator navigator = Started(OwnerPast(19));
+            navigator.ComesToTheFront();
+            navigator.Play();
+            LotPlays.WinAtPar(InPlay(navigator));
+            int withinTheOnboarding = _ads.Wanted;
+
+            _ = navigator.Next();
+
+            Assert.Equal((0, 1), (withinTheOnboarding, _ads.Wanted));
+        }
+
+        [Fact]
+        public void After_a_chosen_ad_the_next_one_is_loaded_and_one_that_is_never_to_come_is_not()
+        {
+            Navigator navigator = StartedWithTheShop();
+            BuyInTheShop(navigator, StoreProduct.RemoveAds);
+            navigator.Play();
+            LotPlays.Lose(InPlay(navigator));
+            navigator.FailCardShown();
+            int beforeTheAd = _rewarded.Wanted;
+
+            navigator.WatchTheAd(_ => { });
+            _rewarded.End(RewardedAdEnd.Earned);
+
+            Assert.Equal((1, 2), (beforeTheAd, _rewarded.Wanted));
+            Assert.Equal(0, _ads.Wanted);
         }
 
         [Fact]
@@ -329,7 +365,8 @@ namespace CoveredLot.Core.Tests
                 Assert.Equal((false, false), (navigator.AdFormComesNow, navigator.HasAdOptions));
             }
 
-            Assert.Equal((0, 0, 0), (_consent.TimesBegun, _consent.FormsShown, _consent.OptionsShown));
+            Assert.Equal((false, 0, 0), (_consent.HasBegun, _consent.FormsShown, _consent.OptionsShown));
+            Assert.Equal(0, _rewarded.Wanted);
         }
 
         [Fact]
@@ -366,7 +403,8 @@ namespace CoveredLot.Core.Tests
             new RecordingAttemptLog(),
             _offers,
             new FixedAnalyst(SpareCanStillWin),
-            others.With(new AdDesk(_books, _ads, _consent, Now)));
+            others.With(new AdDesk(_books, _ads, _consent, Now)),
+            Option.Some<IRewardedAds>(_rewarded));
 
         private Navigator StartedWithTheShop() =>
             Started(OwnerPast(20), Desks.None.With(new ShopDesk(new MemoryShopBooks(), new ScriptedStore(), Now)));

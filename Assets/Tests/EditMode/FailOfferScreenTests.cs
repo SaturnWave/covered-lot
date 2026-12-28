@@ -334,6 +334,10 @@ namespace CoveredLot.Tests.EditMode
         {
             public bool IsLoaded { get; private set; } = true;
 
+            public void LoadOne()
+            {
+            }
+
             public void Show(Action<RewardedAdEnd> ended)
             {
                 IsLoaded = false;

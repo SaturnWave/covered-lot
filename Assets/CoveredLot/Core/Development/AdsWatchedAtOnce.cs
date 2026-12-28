@@ -8,6 +8,10 @@ namespace CoveredLot.Core.Development
     {
         public bool IsLoaded => true;
 
+        public void LoadOne()
+        {
+        }
+
         public void Show(Action<RewardedAdEnd> ended) => ended(RewardedAdEnd.Earned);
     }
 }

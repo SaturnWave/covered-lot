@@ -385,6 +385,7 @@ namespace CoveredLot.Core.Navigation
                     TakeTheAdOffTheCard();
                 }
 
+                LookAheadForAds();
                 ended(goesOn);
             });
         }
@@ -858,7 +859,7 @@ namespace CoveredLot.Core.Navigation
             Option<StarRating> before = _stars.Of(level);
 
             // Level 20's own win still belongs to the onboarding (Q124): the stage is the one the level was played in.
-            OnboardingStage onboarding = IsPastLevel20 ? OnboardingStage.Completed : OnboardingStage.InProgress;
+            OnboardingStage onboarding = StageNow;
             Gold paid = TestGold.ForWin(session.Entry, rating, before);
             _gold = new Gold(_gold.Value + paid.Value);
             _stars = _stars.Won(level, rating);
@@ -1076,6 +1077,7 @@ namespace CoveredLot.Core.Navigation
                 _adsThisAttempt = 0;
                 AttemptBegins(playing.Index);
                 _attempts.Started(playing.Session);
+                LookAheadForAds();
             }
 
             if (next is AppScreen.Home && !(before is AppScreen.Home))

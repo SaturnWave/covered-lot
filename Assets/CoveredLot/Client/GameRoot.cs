@@ -16,7 +16,6 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Progress;
 using CoveredLot.Core.Saves;
-using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Sounds;
 using CoveredLot.Core.Surveys;

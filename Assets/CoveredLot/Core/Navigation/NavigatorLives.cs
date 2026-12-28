@@ -107,6 +107,7 @@ namespace CoveredLot.Core.Navigation
                     RewardedAdWatched(AdGrant.Life, AdsOfNoAttempt);
                 }
 
+                LookAheadForAds();
                 ended();
             });
         }

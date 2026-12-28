@@ -9,13 +9,13 @@ namespace CoveredLot.Core.Development
 
         public bool HasOptions { get; set; }
 
-        public int TimesBegun { get; private set; }
+        public bool HasBegun { get; private set; }
 
         public int FormsShown { get; private set; }
 
         public int OptionsShown { get; private set; }
 
-        public void Begin() => TimesBegun++;
+        public void Begin() => HasBegun = true;
 
         public void ShowForm() => FormsShown++;
 

@@ -44,8 +44,8 @@ namespace CoveredLot.Core.Tests
     /// DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook, ServersStub, LeagueKind, LeagueBand,
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelLine, LinesSwitch, DuelSide, DuelWay, DuelEndedAct,
     /// ReplayMoveState, LotSkin, StoreProduct, PurchaseState, StarterPackMark, StarterPackOffer, SkinHold,
-    /// ShopNotice, Swatch, SlotKind, Language, RewardedAdEnd, TestAd, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
-    /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, NewTagSample, TagKind, ParPathFailure,
+    /// ShopNotice, Swatch, SlotKind, Language, AdKind, RewardedAdEnd, TestAd, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample,
+    /// ShopSample, LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, NewTagSample, TagKind, ParPathFailure,
     /// SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm, FailCardForm,
     /// ScreenLayout, StatisticsAnswer, AttemptRecords, LinkState, LinkAnswer, PlayGamesLink and GameModule too; the engine's result
     /// hierarchies by every type of its assembly that derives from them, a generic one through its generic definition; Core's
@@ -503,6 +503,18 @@ namespace CoveredLot.Core.Tests
         public void TileMark_has_exactly_the_values_Plain_and_Blocker_in_this_order()
         {
             AssertValues<TileMark>("Plain", "Blocker");
+        }
+
+        [Fact]
+        public void AdKind_has_exactly_the_values_BetweenLevels_and_Rewarded_in_this_order()
+        {
+            AssertValues<AdKind>("BetweenLevels", "Rewarded");
+        }
+
+        [Fact]
+        public void GoogleAdsAnswer_is_closed_with_exactly_the_cases_Closed_Consent_Earned_Loaded_NoneLoaded_and_Opened()
+        {
+            AssertCoreCases(typeof(GoogleAdsAnswer), "Closed", "Consent", "Earned", "Loaded", "NoneLoaded", "Opened");
         }
 
         [Fact]

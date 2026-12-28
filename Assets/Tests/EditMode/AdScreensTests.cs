@@ -299,6 +299,10 @@ namespace CoveredLot.Tests.EditMode
         {
             public bool IsLoaded => false;
 
+            public void LoadOne()
+            {
+            }
+
             public void Show(Action opened, Action closed) => throw new AssertionException("No ad was loaded.");
         }
     }

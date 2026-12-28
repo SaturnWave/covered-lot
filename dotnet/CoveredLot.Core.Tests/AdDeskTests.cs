@@ -217,6 +217,33 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void One_is_loaded_ahead_where_it_may_come_now_or_after_a_few_minutes_or_wins()
+        {
+            AdDesk desk = StartedLongAgo();
+            bool mayCome = LoadsOneAhead(desk);
+            ShowOne(desk);
+            bool soonAfterOne = LoadsOneAhead(desk);
+            _now += 4 * Minute;
+            bool beforeThreeWins = LoadsOneAhead(desk);
+            AdDesk afterARewardedOne = StartedLongAgo();
+            afterARewardedOne.RewardedAdWatched();
+
+            Assert.Equal((true, true, true, true), (mayCome, soonAfterOne, beforeThreeWins, LoadsOneAhead(afterARewardedOne)));
+        }
+
+        [Fact]
+        public void None_is_loaded_ahead_for_a_player_to_whom_none_comes_today()
+        {
+            AdDesk desk = StartedLongAgo();
+
+            Assert.False(LoadsOneAhead(DeskOver(new MemoryAdBooks())), "on the first day");
+            Assert.False(LoadsOneAhead(desk, OnboardingStage.InProgress), "in the onboarding");
+            Assert.False(LoadsOneAhead(desk, spending: Option.Some(HavingBought(StoreProduct.RemoveAds))), "with Remove Ads");
+            Assert.False(LoadsOneAhead(desk, spending: Option.Some(HavingBought(StoreProduct.SmallGold))), "in the week after a purchase");
+            Assert.False(LoadsOneAhead(desk, rewardedAdsToday: Interstitials.RewardedAdDayLimit), "after the day's rewarded ads");
+        }
+
+        [Fact]
         public void A_clock_put_back_only_holds_an_ad_back()
         {
             AdDesk new72HoursAgo = DeskOver(new MemoryAdBooks());
@@ -256,6 +283,15 @@ namespace CoveredLot.Core.Tests
 
         /// <summary>Whether an ad may follow a win of a player past the onboarding who has bought nothing and watched no rewarded ad today.</summary>
         private static bool MayFollow(AdDesk desk) => desk.MayFollowTheWin(OnboardingStage.Completed, Spending.None, new AdCount(0));
+
+        /// <summary>Whether the desk has one loaded as it looks ahead, for a player past the onboarding who has bought nothing and watched no rewarded ad today.</summary>
+        private bool LoadsOneAhead(
+            AdDesk desk, OnboardingStage onboarding = OnboardingStage.Completed, Option<Spending> spending = default, int rewardedAdsToday = 0)
+        {
+            int before = _ads.Wanted;
+            desk.LookAhead(onboarding, spending.Or(Spending.None), new AdCount(rewardedAdsToday));
+            return _ads.Wanted > before;
+        }
 
         private void ShowOne(AdDesk desk)
         {

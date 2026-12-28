@@ -144,7 +144,7 @@ namespace CoveredLot.Core.Navigation
             }
 
             ComesToTheProgress();
-            BeginTheAds();
+            LookAheadForAds();
         }
 
         private void ComesToTheDaily(DailyDesk desk)

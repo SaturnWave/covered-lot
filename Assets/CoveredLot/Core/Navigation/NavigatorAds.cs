@@ -74,16 +74,30 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
+        /// <summary>The stage of the level that the player is at: the onboarding ends with Level 20 (Q124).</summary>
+        private OnboardingStage StageNow => IsPastLevel20 ? OnboardingStage.Completed : OnboardingStage.InProgress;
+
+        private Spending SpendingNow => OpenShop.TryGet(out ShopDesk? shop) ? shop.Spending : Spending.None;
+
+        private AdCount RewardedAdsToday => _book.AdCap(_firstGame, AdsOfNoAttempt).ThisUtcDay;
+
         /// <summary>
-        /// Has the ad network begin once ads are near: from Level 12 on, whose fail is the first thing that offers one. Until then
-        /// the game tells the network nothing, not even that it runs. For the owner, who may open any level, they always are.
+        /// Has the ad network begin once ads are near, and load ahead what may come before long. They are near from Level 12 on,
+        /// whose fail is the first thing that offers one: until then the game tells the network nothing, not even that it runs.
+        /// For the owner, who may open any level, they always are.
         /// </summary>
-        private void BeginTheAds()
+        private void LookAheadForAds()
         {
             bool areNear = !PlaysInOrder || _next.Value >= Onboarding.FirstOfferLevel.Value;
-            if (areNear && OpenAds.TryGet(out AdDesk? desk))
+            if (!areNear || !OpenAds.TryGet(out AdDesk? desk))
             {
-                desk.Begin();
+                return;
+            }
+
+            desk.LookAhead(StageNow, SpendingNow, RewardedAdsToday);
+            if (_rewardedAds.TryGet(out IRewardedAds? rewarded))
+            {
+                rewarded.LoadOne();
             }
         }
 
@@ -93,10 +107,8 @@ namespace CoveredLot.Core.Navigation
         {
             if (OpenAds.TryGet(out AdDesk? desk))
             {
-                Spending spending = OpenShop.TryGet(out ShopDesk? shop) ? shop.Spending : Spending.None;
                 desk.LevelWon();
-                _adMayFollowTheWin = desk.MayFollowTheWin(onboarding, spending, _book.AdCap(_firstGame, AdsOfNoAttempt).ThisUtcDay);
-                BeginTheAds();
+                _adMayFollowTheWin = desk.MayFollowTheWin(onboarding, SpendingNow, RewardedAdsToday);
             }
         }
 
