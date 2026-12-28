@@ -15,8 +15,8 @@ namespace CoveredLot.Core.Ads
     /// and shows the ad. The navigator tells it of each level won and of each rewarded ad watched. For every kind of ad it has
     /// the network ask the player what it must (<see cref="IAdConsent"/>).
     /// <list type="bullet">
-    /// <item><description>An ad counts from the moment it covers the game, so a game that the player closes over it has had
-    /// it all the same, and one that did not open has not.</description></item>
+    /// <item><description>An ad counts from the moment it is to cover the game, so a game that the player closes over it has had
+    /// it all the same. One that did not open is taken back.</description></item>
     /// <item><description>The time is the phone's own. A clock put back counts as no time passed, which can only hold an ad
     /// back.</description></item>
     /// </list>
@@ -110,7 +110,23 @@ namespace CoveredLot.Core.Ads
 
         /// <summary>Shows the ad that is loaded.</summary>
         /// <param name="closed">Told once the game shows again, also when the ad did not open.</param>
-        public void Show(Action closed) => _ads.Show(opened: () => Keep(_book.WithAdAt(_now())), closed);
+        public void Show(Action closed)
+        {
+            AdBook before = _book;
+            bool hasOpened = false;
+            Keep(_book.WithAdAt(_now()));
+            _ads.Show(
+                opened: () => hasOpened = true,
+                closed: () =>
+                {
+                    if (!hasOpened)
+                    {
+                        Keep(before);
+                    }
+
+                    closed();
+                });
+        }
 
         /// <summary>What the engine's rules say to an ad after a level of the campaign that is won now.</summary>
         private InterstitialSlot AfterAWin(OnboardingStage onboarding, Spending spending, AdCount rewardedAdsToday)

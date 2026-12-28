@@ -1,10 +1,6 @@
-using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Text;
-using System.Xml;
 using System.Xml.Linq;
 using UnityEditor.Android;
 using UnityEngine;
@@ -25,7 +21,6 @@ namespace CoveredLot.EditorTools
     internal sealed class ReleaseManifest : IPostGenerateGradleAndroidProject
     {
         private const string Internet = "android.permission.INTERNET";
-        private static readonly XNamespace Android = "http://schemas.android.com/apk/res/android";
 
         /// <summary>Whether the build being made is the release build: ReleaseBuild sets it for its run alone.</summary>
         internal static bool ForRelease { get; set; }
@@ -43,22 +38,22 @@ namespace CoveredLot.EditorTools
                 return;
             }
 
-            string manifestPath = Path.Combine(path, "src", "main", "AndroidManifest.xml");
-            XDocument manifest = XDocument.Load(manifestPath);
-            XElement root = manifest.Root ?? throw new InvalidOperationException("ReleaseManifest: the unity library's manifest is empty.");
-            List<XElement> internet = root.Elements("uses-permission").Where(permission => (string?)permission.Attribute(Android + "name") == Internet).ToList();
+            int takenOut = 0;
+            UnityLibraryManifest.Change(path, manifest => takenOut = TakeOutInternet(manifest));
+            Debug.Log("ReleaseManifest: the release build's manifest asks for no INTERNET permission (" + takenOut.ToString(CultureInfo.InvariantCulture) + " taken out).");
+        }
+
+        private static int TakeOutInternet(XElement manifest)
+        {
+            List<XElement> internet = manifest.Elements("uses-permission")
+                .Where(permission => (string?)permission.Attribute(UnityLibraryManifest.Android + "name") == Internet)
+                .ToList();
             foreach (XElement permission in internet)
             {
                 permission.Remove();
             }
 
-            var settings = new XmlWriterSettings { Encoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false), Indent = true };
-            using (XmlWriter writer = XmlWriter.Create(manifestPath, settings))
-            {
-                manifest.Save(writer);
-            }
-
-            Debug.Log("ReleaseManifest: the release build's manifest asks for no INTERNET permission (" + internet.Count.ToString(CultureInfo.InvariantCulture) + " taken out).");
+            return internet.Count;
         }
     }
 }

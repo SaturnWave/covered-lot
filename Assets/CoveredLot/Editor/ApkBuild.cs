@@ -10,11 +10,14 @@ namespace CoveredLot.EditorTools
     /// <summary>
     /// Makes an APK of the enabled scenes in the build (Main only, which ProjectSetup sets) at the path the CLI forwards as
     /// <c>-buildOutput</c>, signed with the debug keystore, in strict mode: without it a build that reports errors (a shader
-    /// that fails to compile, a missing script) can still end as Succeeded.
+    /// that fails to compile, a missing script) can still end as Succeeded. With <c>-ads yes</c> it holds Google's ads
+    /// (<see cref="GooglePartsInBuild"/>), by Google's ids for tests, which no APK has others than; it never holds Google
+    /// Play's billing, which sells only in the store's own version.
     /// </summary>
     internal static class ApkBuild
     {
         private const string BuildOutputArgument = "-buildOutput";
+        private const string AdsArgument = "-ads";
 
         /// <summary>Makes the APK and logs its summary. Returns why there is none; null when there is.</summary>
         /// <param name="builder">The build that is made, as the log names it.</param>
@@ -35,16 +38,18 @@ namespace CoveredLot.EditorTools
 
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
-            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            GoogleParts parts = ArgumentOf(AdsArgument) == "yes" ? GoogleParts.Ads : GoogleParts.None;
+            var player = new BuildPlayerOptions
             {
                 scenes = scenes,
                 locationPathName = path,
                 target = BuildTarget.Android,
                 targetGroup = BuildTargetGroup.Android,
                 options = options | BuildOptions.StrictMode,
-            });
+            };
+            BuildReport report = GooglePartsInBuild.Make(player, parts);
 
-            Debug.Log(builder + ": " + SummaryLine(report.summary));
+            Debug.Log(builder + ": " + SummaryLine(report.summary) + ", " + (parts == GoogleParts.Ads ? "with" : "without") + " Google's ads");
             return report.summary.result == BuildResult.Succeeded ? null : "the build did not succeed";
         }
 

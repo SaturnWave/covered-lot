@@ -3,7 +3,8 @@
 #   1. tools/check-repo.sh: the ignore, attribute, script and .editorconfig rules;
 #   2. tools/fill-blanks-self-test.sh: the release build's blanks step, tools/fill-blanks.sh, and the checks
 #      tools/build-release.sh makes of the version, the blanks file and the keystore before it starts Unity;
-#   3. tools/check-google-play.sh: the Android library that speaks with Google Play, compiled and played without a phone;
+#   3. tools/check-android-libraries.sh: the Android libraries that speak with Google Play and with Google's ads, compiled
+#      and played without a phone;
 #   4. tools/check-dotnet.sh: the .NET tests of the Unity-free Core and of the Online part, under tr-TR and under sv-SE;
 #   5. the Unity tests, EditMode and PlayMode, each under tr-TR and under sv-SE, through `unity test`, which waits for
 #      the editor and never passes -quit; the PlayMode runs name their test assembly, so the sign-in test, which makes a
@@ -26,8 +27,8 @@
 #   7. dotnet/CoveredLot.UnityChecks, under tr-TR and under sv-SE: the IL rules over Unity's build of the CoveredLot
 #      assemblies and the shared client package's, the sources their PDBs record, and the reports and logs of the four
 #      runs.
-# It needs the Unity CLI (`unity`), the .NET SDK that dotnet/global.json pins and Google's billing library in Gradle's
-# cache (step 3), and the Unity editor closed: it refuses to start while Temp/UnityLockfile exists, and while a release
+# It needs the Unity CLI (`unity`), the .NET SDK that dotnet/global.json pins and Google's libraries in Gradle's cache
+# (step 3), and the Unity editor closed: it refuses to start while Temp/UnityLockfile exists, and while a release
 # build's C# file of the user's details, Assets/CoveredLot/Core/PlayDataCopy.Filled.cs, or its .meta is left behind,
 # which every Unity run would compile. Once the project is imported, a full run takes a little over an hour, most of it
 # the four Unity runs; in a fresh clone the first run imports the whole project first, which can take half an hour on a
@@ -196,7 +197,7 @@ unity_checks() {
 
 step "tools/check-repo.sh" tools/check-repo.sh
 step "tools/fill-blanks-self-test.sh" tools/fill-blanks-self-test.sh
-step "tools/check-google-play.sh" tools/check-google-play.sh
+step "tools/check-android-libraries.sh" tools/check-android-libraries.sh
 step "tools/check-dotnet.sh" tools/check-dotnet.sh
 
 mkdir -p "$RUNS_DIR"

@@ -1,0 +1,29 @@
+// The Android library that speaks with Google for the game's ads (src/main/java; P15 item 5), through Google's ad library,
+// whose network is AdMob, and through its library that asks for the player's consent. It is in a build that is asked to hold
+// it alone (tools/build-android.sh --ads, tools/build-release.sh --ads): the editor leaves this folder out of every other
+// (GooglePartsInBuild), and names the app to Google in the manifest of one that has it (GoogleAdsManifest). Google's ad
+// library brings the permissions to read the phone's advertising id and to reach the network, and the activities its ads
+// show in (tools/check-permissions.sh names all it may ask for). Its next version wants a newer Kotlin than Unity's Gradle
+// project has. Unity's own Gradle properties give the SDK levels, so they follow the project's settings; a library needs no
+// target SDK of its own.
+apply plugin: 'com.android.library'
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-ads:25.5.0'
+    implementation 'com.google.android.ump:user-messaging-platform:4.0.0'
+}
+
+android {
+    namespace 'com.saturnwave.deduce.ads'
+    compileSdk getProperty('unity.compileSdkVersion') as int
+    buildToolsVersion = getProperty('unity.buildToolsVersion')
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        minSdk getProperty('unity.minSdkVersion') as int
+    }
+}

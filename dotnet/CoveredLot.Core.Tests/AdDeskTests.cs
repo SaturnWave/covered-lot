@@ -153,7 +153,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void An_ad_counts_from_the_moment_it_covers_the_game()
+        public void An_ad_counts_from_the_moment_it_is_to_cover_the_game()
         {
             MemoryAdBooks books = LongAgo();
             AdDesk desk = DeskOver(books);
@@ -168,7 +168,7 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void An_ad_that_does_not_open_does_not_count_and_the_game_goes_on()
+        public void An_ad_that_does_not_open_is_taken_back_and_the_game_goes_on()
         {
             MemoryAdBooks books = LongAgo();
             AdDesk desk = DeskOver(books);
@@ -178,7 +178,7 @@ namespace CoveredLot.Core.Tests
             desk.Show(() => closed++);
 
             Assert.Equal(1, closed);
-            Assert.Empty(books.Written);
+            Assert.False(books.Written[^1].Last.HasValue);
             Assert.True(MayFollow(desk));
         }
 

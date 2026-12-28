@@ -8,29 +8,40 @@
 # DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION, which AndroidX declares at the signature level and asks for itself, so that no
 # other app can reach the receivers it registers. A build with Google Play's billing (P15 item 6) must ask for the
 # permission to sell, com.android.vending.BILLING, and may ask for INTERNET and ACCESS_NETWORK_STATE: Google's billing
-# library brings all three, the last two to report to Google how its calls went. The development and the trial APK keep
-# INTERNET, for the pages that ask Unity Cloud and Unity's profiler, so tools/build-android.sh does not run this check.
+# library brings all three, the last two to report to Google how its calls went. One with Google's ads (P15 item 5) must ask
+# for the phone's advertising id, and may ask for those two, for the three of Android's own service for ads, which its ad
+# library brings along, and for WAKE_LOCK and FOREGROUND_SERVICE, which that library's own work in the background does. The
+# development and the trial APK keep INTERNET, for the pages that ask Unity Cloud and Unity's profiler, so
+# tools/build-android.sh does not run this check.
 #
-# Usage: tools/check-permissions.sh [--billing] <aapt2> <apk>
-#   --billing: the APK is to hold Google Play's billing.
-# Exit codes: 0 when the APK asks for no other permission, and with --billing for the one to sell; 1 when it does not hold
-# to that; 2 for a wrong argument, a missing aapt2 or APK, or an APK aapt2 cannot read. For 1 and 2 the one line on
+# Usage: tools/check-permissions.sh [--billing] [--ads] <aapt2> <apk>
+#   --billing: the APK is to hold Google Play's billing;
+#   --ads: the APK is to hold Google's ads.
+# Exit codes: 0 when the APK asks for no other permission, and for the one of each part it is to hold; 1 when it does not
+# hold to that; 2 for a wrong argument, a missing aapt2 or APK, or an APK aapt2 cannot read. For 1 and 2 the one line on
 # standard output says why, with the start of aapt2's own message when aapt2 failed.
 export LC_ALL=C LANG=C
 set -euo pipefail
 
 readonly PACKAGE=com.saturnwave.deduce
 readonly TO_SELL=com.android.vending.BILLING
+readonly AD_ID=com.google.android.gms.permission.AD_ID
+readonly NETWORK="android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE"
+readonly ANDROIDS_ADS="android.permission.ACCESS_ADSERVICES_AD_ID android.permission.ACCESS_ADSERVICES_ATTRIBUTION android.permission.ACCESS_ADSERVICES_TOPICS"
 allowed="$PACKAGE.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 
-billing=0
-if [ "${1:-}" = "--billing" ]; then
-  billing=1
-  allowed="$allowed $TO_SELL android.permission.INTERNET android.permission.ACCESS_NETWORK_STATE"
+# The permission by which each part shows that the APK holds it.
+needed=()
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --billing) needed+=("$TO_SELL"); allowed="$allowed $TO_SELL $NETWORK" ;;
+    --ads) needed+=("$AD_ID"); allowed="$allowed $AD_ID $ANDROIDS_ADS $NETWORK android.permission.WAKE_LOCK android.permission.FOREGROUND_SERVICE" ;;
+    *) break ;;
+  esac
   shift
-fi
+done
 if [ "$#" -ne 2 ]; then
-  echo "usage: tools/check-permissions.sh [--billing] <aapt2> <apk>"
+  echo "usage: tools/check-permissions.sh [--billing] [--ads] <aapt2> <apk>"
   exit 2
 fi
 aapt2="$1"
@@ -72,7 +83,9 @@ if [ -n "$unexpected" ]; then
   echo "it asks for $(tr '\n' ' ' <<< "$unexpected" | sed 's/ $//'), beyond $allowed"
   exit 1
 fi
-if [ "$billing" -eq 1 ] && ! grep -q -x -F "$TO_SELL" "$work/asked.txt"; then
-  echo "it does not ask for $TO_SELL, so it holds no billing of Google Play's"
-  exit 1
-fi
+for permission in ${needed[@]+"${needed[@]}"}; do
+  if ! grep -q -x -F "$permission" "$work/asked.txt"; then
+    echo "it does not ask for $permission, so it does not hold what it is to"
+    exit 1
+  fi
+done

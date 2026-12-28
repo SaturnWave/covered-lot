@@ -4,7 +4,7 @@
 # which puts the release's package and version in place for its own run only:
 #   unity build . --target Android --execute-method CoveredLot.EditorTools.ReleaseBuild.Android --android-export-type aab
 #     --output-path <work>/unsigned.aab --timeout 5400 --no-tail --log-file artifacts/local/build/release.log
-#     --args "-versionName <version> -versionCode <code> -bundleFor <play|check> -billing <yes|no>"
+#     --args "-versionName <version> -versionCode <code> -bundleFor <play|check> -billing <yes|no> -ads <yes|no>"
 # Then the script checks the bundle and signs it:
 #   - bundletool, which Unity ships, reads the manifest: the package, the version's name and code, and no debuggable
 #     flag;
@@ -13,8 +13,8 @@
 #     new phone nothing of the game's data (Q131); tools/check-orientation.sh reads it too: the game's own activity is
 #     the launcher, with Q176's orientation rule in place; tools/check-sharing.sh: it can lend the picture SHARE sends,
 #     and nothing else (Q199); and tools/check-permissions.sh: the bundle asks Android for no permission but AndroidX's
-#     own, INTERNET above all, which ReleaseBuild takes out (Q200), and, with --billing, but those of Google Play's
-#     billing;
+#     own, INTERNET above all, which ReleaseBuild takes out (Q200), and, with --billing or --ads, but those of Google
+#     Play's billing or of Google's ads;
 #   - tools/check-notices.sh: the notices it carries of others' software name every Android library in it (P15 item 10);
 #   - tools/check-engine-reports.sh: it leaves out the part of Unity's engine that reports to Unity by itself (Q112);
 #   - the bundle holds the native libraries' debug symbols (ReleaseBuild asks Unity for their symbol table), from which
@@ -30,7 +30,9 @@
 # inside a folder that the cloud drive's client syncs, as Windows names those in the environment (another sync client
 # goes unseen). With --check the bundle keeps the debug key's signature: a check of the pipeline, whose bundle Play
 # refuses. With --billing it holds the library that speaks with Google Play, and with that Google's billing library
-# (GooglePlayInBuild; P15 item 6), and Google Play's key of the app, which the blanks file gives; without, neither.
+# (GooglePartsInBuild; P15 item 6), and Google Play's key of the app, which the blanks file gives; without, neither. With
+# --ads it holds in the same way the library that speaks with Google for the ads (P15 item 5), and the game's ids at AdMob;
+# a check without those has Google's ids for tests, whose ads earn nothing.
 # The texts of the consent screen and Test data hold blanks for the user's details (P12 item 8; Copy.UnfilledBlanks),
 # whose values come from a blanks file kept beside the keystore, which the script refuses where it refuses the keystore
 # (--blanks; tools/release-blanks.template.txt shows its form). tools/fill-blanks.sh reads it first, so that a file that
@@ -50,7 +52,7 @@
 # reads a relative --blanks or --keystore path from that folder.
 #
 # Usage: tools/build-release.sh <version-name> <version-code>
-#          (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--billing]
+#          (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--billing] [--ads]
 #          [--allow-dirty-build]
 #   version-name: a letter or a digit, then at most 63 letters, digits and . _ + -, such as 0.12.1 (the play data's build);
 #   version-code: 1 to 2100000000; for Play, higher than that of every bundle it has had (tools/play-versions.txt).
@@ -78,7 +80,7 @@ readonly PAGE_ALIGNMENT=16384
 readonly GENERATED=Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
 # The bundles Play has had: a line of the version code and the version name for each.
 readonly PLAY_VERSIONS=tools/play-versions.txt
-readonly USAGE="usage: tools/build-release.sh <version-name> <version-code> (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--billing] [--allow-dirty-build]"
+readonly USAGE="usage: tools/build-release.sh <version-name> <version-code> (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--billing] [--ads] [--allow-dirty-build]"
 
 fail_usage() {
   echo "build-release: $1; $USAGE" >&2
@@ -183,8 +185,9 @@ keystore=""
 alias_name=""
 blanks=""
 billing=no
-# What tools/fill-blanks.sh and tools/check-permissions.sh are told of the billing.
-billing_option=()
+ads=no
+# What tools/fill-blanks.sh and tools/check-permissions.sh are told of the two.
+google_options=()
 cli_options=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
@@ -192,7 +195,8 @@ while [ "$#" -gt 0 ]; do
     --keystore) [ "$#" -ge 2 ] || fail_usage "--keystore needs a path"; keystore="$2"; shift ;;
     --alias) [ "$#" -ge 2 ] || fail_usage "--alias needs a name"; alias_name="$2"; shift ;;
     --blanks) [ "$#" -ge 2 ] || fail_usage "--blanks needs a path"; blanks="$2"; shift ;;
-    --billing) billing=yes; billing_option=(--billing) ;;
+    --billing) billing=yes; google_options+=(--billing) ;;
+    --ads) ads=yes; google_options+=(--ads) ;;
     --allow-dirty-build) cli_options+=(--allow-dirty-build) ;;
     *) fail_usage "unknown argument $1" ;;
   esac
@@ -218,7 +222,7 @@ blanks_status=0
 if [ -n "$blanks" ]; then
   [ -f "$blanks" ] || { echo "build-release: there is no blanks file at $blanks" >&2; exit 2; }
   refuse_where_others_reach "$blanks" "the blanks file"
-  tools/fill-blanks.sh ${billing_option[@]+"${billing_option[@]}"} "$blanks" || blanks_status=$?
+  tools/fill-blanks.sh ${google_options[@]+"${google_options[@]}"} "$blanks" || blanks_status=$?
   case "$blanks_status" in
     0) ;;
     1)
@@ -294,7 +298,7 @@ if [ -n "$blanks" ]; then
   # The same verdict as at the start, now with the C# file written. A blanks file changed in the meantime stops the
   # build, and so does a refusal, such as a C# file that cannot be written, whose reason fill-blanks.sh gives.
   fill_status=0
-  tools/fill-blanks.sh ${billing_option[@]+"${billing_option[@]}"} "$blanks" "$GENERATED" || fill_status=$?
+  tools/fill-blanks.sh ${google_options[@]+"${google_options[@]}"} "$blanks" "$GENERATED" || fill_status=$?
   case "$fill_status" in
     "$blanks_status") ;;
     0 | 1)
@@ -314,7 +318,7 @@ else
 fi
 unity build . --target Android --execute-method "$METHOD" --output-path "$repo_root/$unsigned" --android-export-type aab \
   --timeout "$TIMEOUT_SECONDS" --log-file "$repo_root/$LOG" --no-tail --no-banner \
-  --args "-versionName $version_name -versionCode $version_code -bundleFor $bundle_for -billing $billing" ${cli_options[@]+"${cli_options[@]}"} \
+  --args "-versionName $version_name -versionCode $version_code -bundleFor $bundle_for -billing $billing -ads $ads" ${cli_options[@]+"${cli_options[@]}"} \
   > "$CLI_OUTPUT" 2>&1 || status=$?
 echo "build-release: the CLI ended with exit code $status after $((SECONDS - started)) s"
 if [ -f "$LOG" ]; then
@@ -402,7 +406,7 @@ if MSYS_NO_PATHCONV=1 "$java" -jar "$bundletool" build-apks --mode=universal --b
   fi
   # Q200: tools/check-permissions.sh, with the same meaning of its exit codes.
   permissions_status=0
-  permissions_problem="$(tools/check-permissions.sh ${billing_option[@]+"${billing_option[@]}"} "$aapt2" "$WORK/universal/universal.apk")" || permissions_status=$?
+  permissions_problem="$(tools/check-permissions.sh ${google_options[@]+"${google_options[@]}"} "$aapt2" "$WORK/universal/universal.apk")" || permissions_status=$?
   if [ "$permissions_status" -eq 1 ]; then
     fail_check "the bundle does not ask Android for the permissions this release build is to hold, and no other (Q200): $permissions_problem"
   elif [ "$permissions_status" -ne 0 ]; then

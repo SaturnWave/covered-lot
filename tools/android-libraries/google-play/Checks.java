@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * Plays GooglePlay.java on this machine, which holds no Android: against a make-believe Google Play, with Google's own
- * classes for products and purchases and keys made for the run. tools/check-google-play.sh runs it.
+ * classes for products and purchases and keys made for the run. tools/check-android-libraries.sh runs it.
  */
 public final class Checks {
     private static final long PATIENCE = 30_000;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core;
 using CoveredLot.EditorTools;
 using CoveredLot.Tests.Support;
@@ -13,9 +14,9 @@ namespace CoveredLot.Tests.EditMode
     /// Unity. Anything missing or wrong in form is a problem: a path that is no .aab, a version name that does not start
     /// with a letter or a digit, is longer than 64 or holds other characters than letters, digits and . _ + -, a version
     /// code that is not plain digits from 1 to Play's highest, a bundle for neither Play nor a check, and one that says
-    /// neither yes nor no to Google Play's billing. A bundle for Play is refused while a text blank is still to be filled,
-    /// naming each, as the shipped texts' blanks are today, and with the billing and without its key; a check of the pipeline
-    /// is made.
+    /// neither yes nor no to Google Play's billing or to Google's ads. A bundle for Play is refused while a text blank is still
+    /// to be filled, naming each, as the shipped texts' blanks are today, with the billing and without its key, and with the ads
+    /// and without the game's own ids; a check of the pipeline is made.
     /// </summary>
     [HostileCulture]
     public sealed class ReleaseRequestTests
@@ -35,7 +36,7 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(valid.VersionName, Is.EqualTo("0.12.1"), "the version's name");
             Assert.That(valid.VersionCode, Is.EqualTo(ReleaseRequest.MostVersionCode), "the highest version code Play takes");
             Assert.That(valid.Bundle, Is.EqualTo(ReleaseBundle.ForPlay), "whom the bundle is for");
-            Assert.That(valid.HasBilling, Is.False, "whether it holds Google Play's billing");
+            Assert.That(valid.Parts, Is.EqualTo(GoogleParts.None), "what it holds of Google's");
         }
 
         [TestCase("-versionCode", "3")]
@@ -61,36 +62,39 @@ namespace CoveredLot.Tests.EditMode
         public void A_bundle_for_neither_Play_nor_a_check_is_a_problem(string bundleFor)
         {
             ReleaseRequest unknown = Of(ArgumentsFor(bundleFor, "-versionName", "0.12.1", "-versionCode", "3"), NoBlanks);
-            ReleaseRequest missing = Of(new[] { "Unity.exe", "-buildOutput", Bundle, "-versionName", "0.12.1", "-versionCode", "3", "-billing", "no" }, NoBlanks);
+            ReleaseRequest missing = Of(new[] { "Unity.exe", "-buildOutput", Bundle, "-versionName", "0.12.1", "-versionCode", "3", "-billing", "no", "-ads", "no" }, NoBlanks);
 
             Assert.That(unknown, Is.InstanceOf<ReleaseRequest.Problem>(), "a bundle for " + bundleFor);
             Assert.That(missing, Is.InstanceOf<ReleaseRequest.Problem>(), "a request that names no bundle");
         }
 
-        [TestCase("Yes")]
-        [TestCase("google")]
-        [TestCase("")]
-        public void A_bundle_that_says_neither_yes_nor_no_to_the_billing_is_a_problem(string billing)
+        [TestCase("-billing", "Yes")]
+        [TestCase("-billing", "google")]
+        [TestCase("-billing", "")]
+        [TestCase("-ads", "Yes")]
+        [TestCase("-ads", "")]
+        public void A_bundle_that_says_neither_yes_nor_no_to_a_part_of_Google_s_is_a_problem(string part, string answer)
         {
-            ReleaseRequest unknown = Of(ArgumentsFor("check", "-versionName", "0.12.1", "-versionCode", "3", "-billing", billing), NoBlanks);
-            ReleaseRequest missing = Of(new[] { "Unity.exe", "-buildOutput", Bundle, "-versionName", "0.12.1", "-versionCode", "3", "-bundleFor", "check" }, NoBlanks);
+            ReleaseRequest unknown = Of(ArgumentsFor("check", "-versionName", "0.12.1", "-versionCode", "3", part, answer), NoBlanks);
+            string[] withoutIt = ArgumentsFor("check", "-versionName", "0.12.1", "-versionCode", "3").Where(argument => argument != part).ToArray();
 
-            Assert.That(unknown, Is.InstanceOf<ReleaseRequest.Problem>(), "a bundle whose billing is " + billing);
-            Assert.That(missing, Is.InstanceOf<ReleaseRequest.Problem>(), "a request that does not speak of the billing");
+            Assert.That(ReasonOf(unknown), Does.StartWith(part + " must be yes"), "a bundle whose " + part + " is " + answer);
+            Assert.That(ReasonOf(Of(withoutIt, NoBlanks)), Does.StartWith(part + " must be yes"), "a request that does not speak of it");
         }
 
-        [Test]
-        public void A_bundle_for_Play_with_the_billing_needs_Google_Play_s_key_and_a_check_does_not()
+        [TestCase("-billing", GoogleParts.Billing, "Google Play's billing needs its key")]
+        [TestCase("-ads", GoogleParts.Ads, "Google's ads needs the game's own ids at AdMob")]
+        public void A_bundle_for_Play_needs_what_the_user_s_account_gives_a_part_of_Google_s_and_a_check_does_not(string argument, GoogleParts part, string refusal)
         {
-            string[] withBilling = { "-versionName", "0.12.1", "-versionCode", "3", "-billing", "yes" };
+            string[] withThePart = { "-versionName", "0.12.1", "-versionCode", "3", argument, "yes" };
 
-            ReleaseRequest withoutTheKey = ReleaseRequest.Of(ArgumentsFor("play", withBilling), NoBlanks, hasGooglePlaysKey: false);
-            ReleaseRequest withTheKey = ReleaseRequest.Of(ArgumentsFor("play", withBilling), NoBlanks, hasGooglePlaysKey: true);
-            ReleaseRequest check = ReleaseRequest.Of(ArgumentsFor("check", withBilling), NoBlanks, hasGooglePlaysKey: false);
+            ReleaseRequest unready = ReleaseRequest.Of(ArgumentsFor("play", withThePart), NoBlanks, (GoogleParts.Billing | GoogleParts.Ads) & ~part);
+            ReleaseRequest ready = ReleaseRequest.Of(ArgumentsFor("play", withThePart), NoBlanks, part);
+            ReleaseRequest check = ReleaseRequest.Of(ArgumentsFor("check", withThePart), NoBlanks, GoogleParts.None);
 
-            Assert.That(ReasonOf(withoutTheKey), Does.Contain("Google Play's billing needs its key"), "the refusal of a bundle for Play");
-            Assert.That(withTheKey is ReleaseRequest.Valid { HasBilling: true }, Is.True, "a bundle for Play with the key: " + ReasonOf(withTheKey));
-            Assert.That(check is ReleaseRequest.Valid { HasBilling: true }, Is.True, "a check without it: " + ReasonOf(check));
+            Assert.That(ReasonOf(unready), Does.Contain(refusal), "the refusal of a bundle for Play");
+            Assert.That(PartsOf(ready), Is.EqualTo(part), "a bundle for Play with it");
+            Assert.That(PartsOf(check), Is.EqualTo(part), "a check without it");
         }
 
         [Test]
@@ -117,7 +121,7 @@ namespace CoveredLot.Tests.EditMode
         {
             ReleaseRequest longName = Of(Arguments("-versionName", "a" + new string('1', 64), "-versionCode", "3"), NoBlanks);
             ReleaseRequest apk = Of(
-                new[] { "Unity.exe", "-buildOutput", "Builds/Android/CoveredLot.apk", "-versionName", "0.12.1", "-versionCode", "3", "-bundleFor", "play", "-billing", "no" },
+                new[] { "Unity.exe", "-buildOutput", "Builds/Android/CoveredLot.apk", "-versionName", "0.12.1", "-versionCode", "3", "-bundleFor", "play", "-billing", "no", "-ads", "no" },
                 NoBlanks);
             ReleaseRequest atTheLongest = Of(Arguments("-versionName", "a" + new string('1', 63), "-versionCode", "3"), NoBlanks);
 
@@ -126,28 +130,25 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(atTheLongest, Is.InstanceOf<ReleaseRequest.Valid>(), "a name of 64 characters");
         }
 
-        /// <summary>The request of a build that holds no key of Google Play's.</summary>
-        private static ReleaseRequest Of(string[] arguments, IReadOnlyList<string> unfilledBlanks) => ReleaseRequest.Of(arguments, unfilledBlanks, hasGooglePlaysKey: false);
+        /// <summary>The request of a build that has nothing from the user's accounts at Google.</summary>
+        private static ReleaseRequest Of(string[] arguments, IReadOnlyList<string> unfilledBlanks) => ReleaseRequest.Of(arguments, unfilledBlanks, GoogleParts.None);
+
+        /// <summary>What a request that is one asks the build to hold of Google's.</summary>
+        private static GoogleParts PartsOf(ReleaseRequest request) =>
+            request is ReleaseRequest.Valid valid ? valid.Parts : throw new AssertionException("No request: " + ReasonOf(request));
 
         /// <summary>The editor's command line for a bundle for Play, with the arguments given after the bundle's path.</summary>
         private static string[] Arguments(params string[] rest) => ArgumentsFor("play", rest);
 
         /// <summary>
         /// The editor's command line for a bundle for <paramref name="bundleFor"/>, with the arguments given after the bundle's path. It holds
-        /// no billing unless one of them speaks of it: of an argument given twice the first counts.
+        /// none of Google's parts unless one of them speaks of it: of an argument given twice the first counts.
         /// </summary>
         private static string[] ArgumentsFor(string bundleFor, params string[] rest)
         {
-            var arguments = new string[rest.Length + 7];
-            arguments[0] = "Unity.exe";
-            arguments[1] = "-buildOutput";
-            arguments[2] = Bundle;
-            Array.Copy(rest, 0, arguments, 3, rest.Length);
-            arguments[rest.Length + 3] = "-bundleFor";
-            arguments[rest.Length + 4] = bundleFor;
-            arguments[rest.Length + 5] = "-billing";
-            arguments[rest.Length + 6] = "no";
-            return arguments;
+            string[] before = { "Unity.exe", "-buildOutput", Bundle };
+            string[] after = { "-bundleFor", bundleFor, "-billing", "no", "-ads", "no" };
+            return before.Concat(rest).Concat(after).ToArray();
         }
 
         private static string ReasonOf(ReleaseRequest request) => request is ReleaseRequest.Problem problem ? problem.Reason : "a request";

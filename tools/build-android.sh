@@ -12,6 +12,9 @@
 # the development player. Its version is the number of commits it is built from, trial-<commits> and that as its code, so
 # that a later one installs over an earlier one and says which it is at the foot of SETTINGS.
 #
+# With --ads either of them holds Google's ads (P15 item 5; GooglePartsInBuild) in place of those that only say that one
+# would play. They are Google's ads for tests, by Google's own ids for that: no APK of this script has the game's.
+#
 # The script fails when:
 #   - the CLI ends with an exit code other than 0;
 #   - the APK is missing;
@@ -37,7 +40,7 @@
 # (piece 12 checked both by path), so the script prints both. It builds the repository it belongs to, from whatever
 # folder it is started.
 #
-# Usage: tools/build-android.sh [--trial] [--allow-dirty-build]
+# Usage: tools/build-android.sh [--trial] [--ads] [--allow-dirty-build]
 # Exit codes: 0 when the APK was built cleanly; 1 when the build or a check failed; 2 when Temp/UnityLockfile, the C#
 # file of the user's details or its .meta exists, or an argument is unknown.
 export LC_ALL=C LANG=C
@@ -67,6 +70,8 @@ repository_state() {
 
 apk=Builds/Android/CoveredLot-dev.apk
 method=CoveredLot.EditorTools.DevelopmentBuild.Android
+version=""
+ads=no
 cli_options=()
 for argument in "$@"; do
   case "$argument" in
@@ -75,10 +80,11 @@ for argument in "$@"; do
       apk=Builds/Android/CoveredLot-trial.apk
       method=CoveredLot.EditorTools.TrialBuild.Android
       commits="$(git rev-list --count HEAD)"
-      cli_options+=(--args "-versionName trial-$commits -versionCode $commits")
+      version="-versionName trial-$commits -versionCode $commits "
       ;;
+    --ads) ads=yes ;;
     *)
-      echo "build-android: unknown argument $argument; usage: tools/build-android.sh [--trial] [--allow-dirty-build]" >&2
+      echo "build-android: unknown argument $argument; usage: tools/build-android.sh [--trial] [--ads] [--allow-dirty-build]" >&2
       exit 2
       ;;
   esac
@@ -119,7 +125,7 @@ repository_state > "$state_before"
 started=$SECONDS
 status=0
 unity build . --target Android --execute-method "$method" --output-path "$repo_root/$apk" --android-export-type apk \
-  --timeout "$TIMEOUT_SECONDS" --log-file "$repo_root/$LOG" --no-tail --no-banner ${cli_options[@]+"${cli_options[@]}"} \
+  --timeout "$TIMEOUT_SECONDS" --log-file "$repo_root/$LOG" --no-tail --no-banner --args "$version-ads $ads" ${cli_options[@]+"${cli_options[@]}"} \
   > "$CLI_OUTPUT" 2>&1 || status=$?
 echo "build-android: the CLI ended with exit code $status after $((SECONDS - started)) s"
 

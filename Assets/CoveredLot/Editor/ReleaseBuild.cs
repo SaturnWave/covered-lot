@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using CoveredLot.Core;
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Shop;
 using UnityEditor;
 using UnityEditor.Build;
@@ -15,8 +16,8 @@ namespace CoveredLot.EditorTools
     /// package com.saturnwave.deduce, in strict mode and without the development player, signed with the debug key. Its
     /// manifest asks for no INTERNET permission (<see cref="ReleaseManifest"/>, Q200) and has Android back nothing up
     /// (<see cref="BackupInBuild"/>, Q131), and it holds the native libraries' symbol table for Play alone, from which Android
-    /// vitals names the functions of a native crash or ANR. When it is asked to, it holds Google Play's billing too
-    /// (<see cref="GooglePlayInBuild"/>), which brings INTERNET back.
+    /// vitals names the functions of a native crash or ANR. When it is asked to, it holds Google Play's billing and Google's
+    /// ads too (<see cref="GooglePartsInBuild"/>), which bring INTERNET back.
     /// tools/build-release.sh then takes that signature off and signs the bundle with the upload key through jarsigner,
     /// which asks the user for the passwords itself, so no key or password ever reaches the editor, its files or its log.
     /// The project keeps the development build's settings: this build puts the release's package and version in place for
@@ -41,7 +42,8 @@ namespace CoveredLot.EditorTools
         public static void Android()
         {
             ReleaseRequest.Valid request;
-            switch (ReleaseRequest.Of(Environment.GetCommandLineArgs(), Copy.UnfilledBlanks, GooglePlayKey.IsInThisBuild))
+            GoogleParts ready = ReadyForPlay();
+            switch (ReleaseRequest.Of(Environment.GetCommandLineArgs(), Copy.UnfilledBlanks, ready))
             {
                 case ReleaseRequest.Valid valid:
                     request = valid;
@@ -60,9 +62,15 @@ namespace CoveredLot.EditorTools
                     + "), which a bundle for Play refuses.");
             }
 
-            if (request.HasBilling && !GooglePlayKey.IsInThisBuild)
+            GoogleParts unready = request.Parts & ~ready;
+            if (unready.HasFlag(GoogleParts.Billing))
             {
                 Debug.LogWarning("ReleaseBuild: a check of the pipeline with Google Play's billing and without its key, so this build sells nothing; a bundle for Play refuses that.");
+            }
+
+            if (unready.HasFlag(GoogleParts.Ads))
+            {
+                Debug.LogWarning("ReleaseBuild: a check of the pipeline with Google's ads and its ids for tests, so this build shows ads that earn nothing; a bundle for Play refuses that.");
             }
 
             string? wrongSetting = WrongAndroidSetting();
@@ -92,19 +100,18 @@ namespace CoveredLot.EditorTools
                 UnityEditor.Android.UserBuildSettings.DebugSymbols.format = Unity.Android.Types.DebugSymbolFormat.IncludeInBundle;
                 ReleaseManifest.ForRelease = true;
                 BackupInBuild.KeepsAllOnThePhone = true;
-                GooglePlayInBuild.IsIn = request.HasBilling;
-                report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                var player = new BuildPlayerOptions
                 {
                     scenes = scenes,
                     locationPathName = request.Output,
                     target = BuildTarget.Android,
                     targetGroup = BuildTargetGroup.Android,
                     options = BuildOptions.StrictMode,
-                });
+                };
+                report = GooglePartsInBuild.Make(player, request.Parts);
             }
             finally
             {
-                GooglePlayInBuild.IsIn = false;
                 BackupInBuild.KeepsAllOnThePhone = false;
                 ReleaseManifest.ForRelease = false;
                 kept.PutBack();
@@ -112,13 +119,20 @@ namespace CoveredLot.EditorTools
             }
 
             Debug.Log("ReleaseBuild: " + SummaryLine(report.summary) + ", version " + request.VersionName + " ("
-                + request.VersionCode.ToString(CultureInfo.InvariantCulture) + "), " + (request.HasBilling ? "with" : "without")
-                + " Google Play's billing, signed with the debug key until the script signs it");
+                + request.VersionCode.ToString(CultureInfo.InvariantCulture) + "), " + WithOrWithout(request.Parts, GoogleParts.Billing)
+                + " Google Play's billing, " + WithOrWithout(request.Parts, GoogleParts.Ads)
+                + " Google's ads, signed with the debug key until the script signs it");
             if (report.summary.result != BuildResult.Succeeded)
             {
                 ExitWithFailure("the build did not succeed");
             }
         }
+
+        /// <summary>Those of Google's parts for which this build has what the user's accounts at Google give: Google Play's key, and the ads' own ids.</summary>
+        private static GoogleParts ReadyForPlay() =>
+            (GooglePlayKey.IsInThisBuild ? GoogleParts.Billing : GoogleParts.None) | (GoogleAdIds.OfThisBuild.AreForTests ? GoogleParts.None : GoogleParts.Ads);
+
+        private static string WithOrWithout(GoogleParts parts, GoogleParts part) => parts.HasFlag(part) ? "with" : "without";
 
         /// <summary>The first of the project's Android settings that is not the release's; null when all are.</summary>
         private static string? WrongAndroidSetting()

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nothing of this library's own: what the ads need in the app's manifest comes with Google's libraries, but for the app's id, which the editor writes. -->
+<manifest />

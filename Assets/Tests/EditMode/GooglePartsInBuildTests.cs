@@ -1,0 +1,49 @@
+using System.Xml.Linq;
+using CoveredLot.EditorTools;
+using CoveredLot.Tests.Support;
+using NUnit.Framework;
+using UnityEditor;
+
+namespace CoveredLot.Tests.EditMode
+{
+    /// <summary>
+    /// Google Play's billing and Google's ads are in the builds that are asked to hold them alone (P15 items 5 and 6), by what
+    /// Unity answers for the plugins as it gathers a build's; and one with the ads names the app to Google.
+    /// </summary>
+    [HostileCulture]
+    public sealed class GooglePartsInBuildTests
+    {
+        [TearDown]
+        public void NoBuildHoldsAny() => GooglePartsInBuild.Held = GoogleParts.None;
+
+        [TestCase(GooglePartsInBuild.BillingLibrary, GoogleParts.Billing, GoogleParts.Ads)]
+        [TestCase(GooglePartsInBuild.AdsLibrary, GoogleParts.Ads, GoogleParts.Billing)]
+        public void Each_part_of_Google_s_is_in_no_build_but_one_that_is_to_hold_it(string path, GoogleParts part, GoogleParts other)
+        {
+            GooglePartsInBuild.LeaveOutWhatIsNotHeld();
+            var library = AssetImporter.GetAtPath(path) as PluginImporter ?? throw new AssertionException("Unity takes the library for no plugin.");
+
+            Assert.That(library.GetCompatibleWithPlatform(BuildTarget.Android), Is.True, "a plugin of Android's");
+            Assert.That(library.ShouldIncludeInBuild(), Is.False, "in a build that is asked to hold none");
+            GooglePartsInBuild.Held = other;
+            Assert.That(library.ShouldIncludeInBuild(), Is.False, "in one that is to hold the other");
+            GooglePartsInBuild.Held = part;
+            Assert.That(library.ShouldIncludeInBuild(), Is.True, "in the one that is to hold it");
+            GooglePartsInBuild.Held = part | other;
+            Assert.That(library.ShouldIncludeInBuild(), Is.True, "in one that is to hold both");
+        }
+
+        [Test]
+        public void The_manifest_names_the_app_where_Google_s_library_reads_it()
+        {
+            XElement manifest = XElement.Parse("<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\"><application><activity /></application></manifest>");
+
+            GoogleAdsManifest.NameTheApp(manifest, "the app's id");
+
+            XNamespace android = "http://schemas.android.com/apk/res/android";
+            XElement named = manifest.Element("application")?.Element("meta-data") ?? throw new AssertionException("The application names nothing.");
+            Assert.That((string?)named.Attribute(android + "name"), Is.EqualTo("com.google.android.gms.ads.APPLICATION_ID"));
+            Assert.That((string?)named.Attribute(android + "value"), Is.EqualTo("the app's id"));
+        }
+    }
+}

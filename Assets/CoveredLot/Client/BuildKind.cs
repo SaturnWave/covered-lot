@@ -8,7 +8,7 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// The whole game as the store's players are to have it, in an APK the user hands to a few people before the store has
-        /// it all: the store it sells through takes no money, and its ads only say that one would play.
+        /// it all: the store it sells through takes no money, and its ads only say that one would play, or are Google's for tests.
         /// </summary>
         Trial,
 

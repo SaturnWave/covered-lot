@@ -33,6 +33,10 @@ fill_signature="${fill_signature%;}"
 key_signature="$(grep -E '^ +static partial void Fill\(' Assets/CoveredLot/Core/Shop/GooglePlayKey.cs || true)"
 key_signature="${key_signature%;}"
 [ -n "$key_signature" ] || fail "GooglePlayKey.cs declares no Fill"
+# The same of GoogleAdIds.cs, which gets the ids of the game's ads.
+ads_signature="$(grep -E '^ +static partial void Fill\(' Assets/CoveredLot/Core/Ads/GoogleAdIds.cs || true)"
+ads_signature="${ads_signature%;}"
+[ -n "$ads_signature" ] || fail "GoogleAdIds.cs declares no Fill"
 
 # The made-up details. The email is put together here, so that this file holds no address the push scan would flag.
 email="tester.desk""@""example.org"
@@ -45,7 +49,11 @@ deletion="30 days (\"thirty\"), a ${backslash} and an ${apostrophe} and ${backsl
 country="Atlantis"
 # A licence key of the right form, whose own 342 characters are made up.
 play_key="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA$(printf 'Made+/%.0s' {1..57})IDAQAB"
-values=("$email" "$address" "$deletion" "$country" "$play_key")
+# Ids at AdMob of the right form, of an account that is made up.
+ad_app="ca-app-pub-1234567890123456~1234567890"
+ad_between_levels="ca-app-pub-1234567890123456/2345678901"
+ad_rewarded="ca-app-pub-1234567890123456/3456789012"
+values=("$email" "$address" "$deletion" "$country" "$play_key" "$ad_app" "$ad_between_levels" "$ad_rewarded")
 
 # blanks_file <name> <line>...: writes a blanks file of these lines, each ended by LF, and prints its path.
 blanks_file() {
@@ -156,6 +164,24 @@ fill --billing "$complete" "$work/without-key.cs"
 expect "a blanks file without Google Play's key for a build with the billing" 1 "still to be filled: Google Play's key (the others are filled"
 [ "$(assigned "$work/without-key.cs" key)" = "(none)" ] || fail "a blanks file without Google Play's key: the C# file gives it a value"
 
+# The game's ids at AdMob, which only a build with Google's ads needs.
+with_all="$(blanks_file with-all "privacy_email=$email" "notice_url=$address" "deletion_time=$deletion" "developer_country=$country" \
+  "google_play_key=$play_key" "admob_app=$ad_app" "admob_between_levels=$ad_between_levels" "admob_rewarded=$ad_rewarded")"
+fill --billing --ads "$with_all" "$work/with-all.cs"
+expect "a complete blanks file for a build with the billing and the ads" 0 "every blank is filled"
+filled_as_given "a complete blanks file for a build with the billing and the ads" "$work/with-all.cs"
+[ "$(assigned "$work/with-all.cs" key)" = "$play_key" ] || fail "a build with the billing and the ads: Google Play's key does not decode back from the C# file"
+[ "$(assigned "$work/with-all.cs" app)" = "$ad_app" ] || fail "a build with the billing and the ads: the app's id does not decode back from the C# file"
+[ "$(assigned "$work/with-all.cs" betweenLevels)" = "$ad_between_levels" ] || fail "a build with the billing and the ads: the unit between levels does not decode back from the C# file"
+[ "$(assigned "$work/with-all.cs" rewarded)" = "$ad_rewarded" ] || fail "a build with the billing and the ads: the rewarded unit does not decode back from the C# file"
+grep -q -F -x -e "$ads_signature" "$work/with-all.cs" || fail "a build with the billing and the ads: the C# file does not implement Fill as GoogleAdIds.cs declares it"
+fill --billing "$with_all" "$work/without-ads.cs"
+expect "a blanks file with the game's ids at AdMob for a build without the ads" 0 "every blank is filled"
+[ "$(assigned "$work/without-ads.cs" app)" = "(none)" ] || fail "a build without the ads gets the app's id"
+fill --ads "$with_key" "$work/without-ids.cs"
+expect "a blanks file without the game's ids at AdMob for a build with the ads" 1 \
+  "still to be filled: the app's id at AdMob, AdMob's unit for the ads between levels, AdMob's unit for the rewarded ads (the others are filled"
+
 fill "$(blanks_file left "privacy_email=" "notice_url=$address" "deletion_time=[to be filled]" "developer_country=$country")" "$work/left.cs"
 expect "a blanks file with an empty value and one left as the mark" 1 "still to be filled: B3 privacy email, B9 deletion time"
 
@@ -199,6 +225,11 @@ refused scheme-alone "no https:// address" "notice_url=https://"
 refused short-key "no licence key" "google_play_key=${play_key:0:391}"
 refused changed-key "no licence key" "google_play_key=${play_key/IBCg/IBCh}"
 refused key-with-a-space "no licence key" "google_play_key=${play_key/Made/Ma e}"
+refused unit-for-the-app "no app id" "admob_app=$ad_between_levels"
+refused app-for-a-unit "no ad unit id" "admob_rewarded=$ad_app"
+refused short-unit "no ad unit id" "admob_between_levels=${ad_between_levels%1}"
+refused unit-for-tests "Google's own for trying ads out" "admob_rewarded=ca-app-pub-3940256099942544/5224354917"
+refused one-unit-for-both "name the same ad unit" "admob_between_levels=$ad_rewarded" "admob_rewarded=$ad_rewarded"
 
 fill "$work/none.txt" "$work/none.cs"
 expect "a missing blanks file" 2 "there is no blanks file at"
@@ -230,8 +261,8 @@ fill
 expect "no argument" 2 "usage:"
 fill "$complete" "$work/a.cs" "$work/b.cs"
 expect "three arguments" 2 "usage:"
-fill --billing
-expect "no argument but --billing" 2 "usage:"
+fill --billing --ads
+expect "no argument but the options" 2 "usage:"
 
 # build-release.sh judges the version before the blanks file, that before the keystore, and both before it asks for a
 # terminal. The version that passes is one past the newest that Play has had, by the list's last line.
@@ -275,6 +306,10 @@ expect "a bundle for Play with the billing and without Google Play's key" 2 "a b
 grep -q -F -e "still to be filled: Google Play's key" <<< "$output" || fail "a bundle for Play with the billing and without Google Play's key: the key is not named"
 build_release tools/build-release.sh "$new_name" "$new_code" --billing --keystore "$key" --alias upload --blanks "$with_key"
 expect "a bundle for Play with the billing whose blanks and keystore pass, with no terminal" 2 "run this in a terminal"
+build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$with_key" --billing --ads
+expect "a bundle for Play with the ads and without the game's ids" 2 "a bundle for Play needs every blank filled"
+build_release tools/build-release.sh "$new_name" "$new_code" --billing --ads --keystore "$key" --alias upload --blanks "$with_all"
+expect "a bundle for Play with the billing and the ads whose blanks and keystore pass, with no terminal" 2 "run this in a terminal"
 build_release tools/build-release.sh 0.12.1 1 --check --blanks "$unusable"
 expect "a check with an unusable blanks file" 2 "names no key of the blanks"
 build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$work/no-key" --alias upload --blanks "$complete"

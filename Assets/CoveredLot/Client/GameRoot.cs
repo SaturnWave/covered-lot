@@ -16,6 +16,7 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Online;
 using CoveredLot.Core.Progress;
 using CoveredLot.Core.Saves;
+using CoveredLot.Core.Settings;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Sounds;
 using CoveredLot.Core.Surveys;
@@ -58,12 +59,12 @@ namespace CoveredLot.Client
     /// (<see cref="FileShopBooks"/>), and sells through Google Play in a release build that has its billing
     /// (<see cref="PhonesStore"/>), and in every other through a store that takes no money (<see cref="TestStoreFor"/>).
     /// Their lives (Q102), which come back by the phone's own clock, and their Insight
-    /// (Q105) are kept beside the save too (<see cref="FileLivesBooks"/>, <see cref="FileInsightBooks"/>). Their ads only say
-    /// that one would play (P15 item 5, <see cref="TestAdsFor"/>): those they choose for a reward, and those between levels, as
-    /// often as the engine's rules let them by what the phone keeps (<see cref="FileAdBooks"/>). The screens sound through the phone's
-    /// speaker (P15 item 3, <see cref="PhoneSpeaker"/>), but over a folder of the tests' or the bot's own they are
-    /// silent. This object tells the navigator, too, when the app goes to the background and back, and when it has just
-    /// started, and the play data of each exception that nothing caught.
+    /// (Q105) are kept beside the save too (<see cref="FileLivesBooks"/>, <see cref="FileInsightBooks"/>). Their ads are those
+    /// they choose for a reward, and those between levels, as often as the engine's rules let them by what the phone keeps
+    /// (<see cref="FileAdBooks"/>): Google's in a build that holds them, and else ads that only say that one would play (P15
+    /// item 5, <see cref="AdsOf"/>). The screens sound through the phone's speaker (P15 item 3, <see cref="PhoneSpeaker"/>), but
+    /// over a folder of the tests' or the bot's own they are silent. This object tells the navigator, too, when the app goes
+    /// to the background and back, and when it has just started, and the play data of each exception that nothing caught.
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
@@ -155,14 +156,15 @@ namespace CoveredLot.Client
             _analyst = analyst;
             Option<TestStore> testStore = TestStoreFor(build);
             Option<TestAds> testAds = TestAdsFor(build);
+            Option<AdNetwork> ads = AdsOf(build, testAds);
             var languages = new LanguageDesk(new FileLanguageBooks(folder), WordsForTests ?? new ResourcesWordTables(), PhoneLanguage.Now());
             Copy.Speak(languages.Words);
             Navigator navigator = build switch
             {
                 BuildKind.Release => StoreStart.NavigatorIn(folder, playData, analyst, languages),
-                BuildKind.Trial => TrialNavigatorIn(folder, playData, analyst, testStore, testAds, languages),
+                BuildKind.Trial => TrialNavigatorIn(folder, playData, analyst, testStore, ads, languages),
                 BuildKind.Development => TestNavigatorIn(
-                    folder, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages, Option.None<CampaignSaves>()), RewardedOf(testAds)),
+                    folder, playData, analyst, EveryDeskIn(folder, playData, testStore, ads, languages, Option.None<CampaignSaves>()), RewardedOf(ads)),
                 _ => throw new ArgumentOutOfRangeException(nameof(build), "The game does not start in a build of this kind."),
             };
             _navigator = navigator;
@@ -203,11 +205,11 @@ namespace CoveredLot.Client
 
         /// <summary>A trial build's navigator: the store's players' game, with all that it has to open.</summary>
         private Navigator TrialNavigatorIn(
-            string folder, PlayDataKeeper playData, IFailAnalyst analyst, Option<TestStore> testStore, Option<TestAds> testAds, LanguageDesk languages)
+            string folder, PlayDataKeeper playData, IFailAnalyst analyst, Option<TestStore> testStore, Option<AdNetwork> ads, LanguageDesk languages)
         {
             CampaignSaves saves = StoreStart.SavesIn(folder);
             return StoreStart.NavigatorOver(
-                saves, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages, Option.Some(saves)), RewardedOf(testAds));
+                saves, playData, analyst, EveryDeskIn(folder, playData, testStore, ads, languages, Option.Some(saves)), RewardedOf(ads));
         }
 
         /// <summary>A development build's navigator, the greybox test's, over the save in the folder.</summary>
@@ -228,7 +230,7 @@ namespace CoveredLot.Client
             string folder,
             PlayDataKeeper playData,
             Option<TestStore> testStore,
-            Option<TestAds> testAds,
+            Option<AdNetwork> ads,
             LanguageDesk languages,
             Option<CampaignSaves> campaign)
         {
@@ -250,7 +252,9 @@ namespace CoveredLot.Client
                 .With(languages);
 
             // Over a folder of the tests' or the bot's own none comes between two levels, where they do not expect one.
-            return SaveFolderForTests is null && testAds.TryGet(out TestAds? ads) ? desks.With(new AdDesk(new FileAdBooks(folder), ads, new NoAdConsent(), PhoneClock.Now)) : desks;
+            return SaveFolderForTests is null && ads.TryGet(out AdNetwork? network)
+                ? desks.With(new AdDesk(new FileAdBooks(folder), network.BetweenLevels, network.Consent, PhoneClock.Now))
+                : desks;
         }
 
         /// <summary>
@@ -301,12 +305,30 @@ namespace CoveredLot.Client
         internal static Option<TestStore> TestStoreFor(BuildKind build) =>
             build != BuildKind.Release && SaveFolderForTests is null ? Option.Some(new TestStore(PhoneClock.Now())) : Option.None<TestStore>();
 
-        /// <summary>The ads that are tried until the game has an ad network's (P15 item 5): every build's but the release.</summary>
-        internal static Option<TestAds> TestAdsFor(BuildKind build) => build != BuildKind.Release ? Option.Some(new TestAds()) : Option.None<TestAds>();
+        /// <summary>
+        /// The ads that only say that one would play: those of every build but the release, and but one that holds Google's (P15
+        /// item 5). Over a folder of the tests' or the bot's own that one has them too, so that a run never reaches Google.
+        /// </summary>
+        internal static Option<TestAds> TestAdsFor(BuildKind build) =>
+            build != BuildKind.Release && !(PhoneGoogleAds.IsInThisBuild && SaveFolderForTests is null) ? Option.Some(new TestAds()) : Option.None<TestAds>();
 
-        /// <summary>Those of them that a player chooses to watch.</summary>
-        private static Option<IRewardedAds> RewardedOf(Option<TestAds> testAds) =>
-            testAds.TryGet(out TestAds? ads) ? Option.Some<IRewardedAds>(ads) : Option.None<IRewardedAds>();
+        /// <summary>The game's ads: the ones that only say that one would play, where the build has them, and else Google's. A release build has none yet.</summary>
+        private Option<AdNetwork> AdsOf(BuildKind build, Option<TestAds> testAds)
+        {
+            if (testAds.TryGet(out TestAds? ads))
+            {
+                return Option.Some(AdNetwork.Of(ads));
+            }
+
+            return build != BuildKind.Release ? Option.Some(AdNetwork.OfGoogle(IsSilent)) : Option.None<AdNetwork>();
+        }
+
+        /// <summary>Whether the player has switched the game's sounds off.</summary>
+        private bool IsSilent() => _navigator is not null && _navigator.Settings.Sound == SoundSwitch.Off;
+
+        /// <summary>Those that a player chooses to watch.</summary>
+        private static Option<IRewardedAds> RewardedOf(Option<AdNetwork> ads) =>
+            ads.TryGet(out AdNetwork? network) ? Option.Some(network.Rewarded) : Option.None<IRewardedAds>();
 
         /// <summary>The shop over the book in the folder. A store that forgets what it sold once the game ends is told by that book.</summary>
         private static ShopDesk ShopOver(Option<TestStore> testStore, string folder)

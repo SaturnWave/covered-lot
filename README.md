@@ -377,9 +377,9 @@ The phone's own store is Google Play (`GooglePlayStore`; Q236). A piece of Java 
 through Google's billing library (`GooglePlayBilling.androidlib`, in `Assets/Plugins/Android`), and
 so with nobody but Google; the game calls it through `PhoneGooglePlay`. It passes on what Google
 says, as lines of JSON (`GooglePlayAnswerJson`), but for a purchase that Google has not signed with
-the app's licence key. `tools/check-google-play.sh` plays it without a phone. Only a release build
-that is asked to hold it has it (below), and the shop itself opens in the store's version once the
-ads, the consent and the online pages are ready with it (P15 items 5 to 7).
+the app's licence key. `tools/check-android-libraries.sh` plays it without a phone. Only a release
+build that is asked to hold it has it (below), and the shop itself opens in the store's version once
+the ads, the consent and the online pages are ready with it (P15 items 5 to 7).
 
 ### On an Android phone
 
@@ -538,8 +538,8 @@ or where git cannot tell, or inside a folder that the cloud drive's client syncs
 those in the environment (another sync client goes unseen). `--check` builds and checks a bundle
 that keeps the debug key's signature, which Play refuses, to try the pipeline without the key:
 
-    tools/build-release.sh 0.2.0 2 --check [--blanks <file>] [--billing]
-    tools/build-release.sh 0.2.0 2 --keystore <path> --alias <alias> --blanks <file> [--billing]
+    tools/build-release.sh 0.2.0 2 --check [--blanks <file>] [--billing] [--ads]
+    tools/build-release.sh 0.2.0 2 --keystore <path> --alias <alias> --blanks <file> [--billing] [--ads]
 
 The play data's screens hold blanks for the user's details (below): the privacy email (B3), the
 notice's address (B6), the deletion time (B9) and the developer's country. Their values live in a
@@ -560,12 +560,19 @@ and the editor's warning names them. `tools/check-repo.sh` fails, `tools/check.s
 push scan refuses a commit that holds either. The script shows the release build's own lines from
 the editor's log, which hold no token.
 
-With `--billing` the bundle holds Google Play's billing (P15 item 6), which `GooglePlayInBuild`
+With `--billing` the bundle holds Google Play's billing (P15 item 6), which `GooglePartsInBuild`
 keeps out of every other build. Then a bundle for Play needs one more line of the blanks file
 filled: Google Play's licence key of the app (`google_play_key`), which the Play Console shows and
 the build gets as `GooglePlayKey`. Such a bundle asks for the permission to sell and, as Google's
 library does, for the network; `tools/check-permissions.sh` refuses both in any other. The Play
 Console lets the products be made only once a track has had a bundle with the billing.
+
+With `--ads` it holds Google's ads (P15 item 5), kept out of every other bundle in the same way. A
+bundle for Play then needs three more lines of the blanks file: the app's id at AdMob (`admob_app`)
+and those of its two ad units (`admob_between_levels` and `admob_rewarded`), which the build gets as
+`GoogleAdIds`. A check without them has Google's own ids for trying ads out, whose ads earn nothing.
+Such a bundle asks for the phone's advertising id and for what else Google's ad library brings
+along.
 
 Every build carries what the licences of others' software in it ask for, as files in
 `StreamingAssets/Licences`: the font's, the icons', and `Third-party-notices.txt` (P15 item 10) for
@@ -841,15 +848,27 @@ of a fail ("The fail offer and test gold") or for a life ("The lives").
 In Europe, the United Kingdom and Switzerland the ad network asks the player first, with a form of
 its own (K24, `IAdConsent`). The game tells the network nothing, not even that it runs, before ads
 are near: that is once the player's next level is Level 12, whose fail is the first thing that
-offers one, at the game's start or with the win that leads there. The form comes over the open home
+offers one, at the game's start or as that level begins. The form comes over the open home
 page and nowhere else, once a start at most, and until it is answered the network loads no ad.
 PRIVACY OPTIONS in the settings opens it again, where the network says that it must.
 
-The game has no ad network yet (P15 item 5). A development build and the trial have `TestAds`: where
-an ad would cover the game, a slip says so until it is closed. One that the player chose has earned
-its reward once it has shown for five seconds; closed sooner it brings nothing, as a real one. A
-release build has no ads at all, and a game over a folder of the tests' or the bot's own none
-between levels.
+The network is Google's (P15 item 5). A piece of Java speaks with its ad library and with the one
+that asks for consent (`GoogleAds.androidlib`, in `Assets/Plugins/Android`); the game calls it
+through `PhoneGoogleAds`, and hears what becomes of it as lines of JSON (`GoogleAdsAnswerJson`).
+`GoogleAds` decides what it is asked: no ad is loaded before the consent allows it; one of each kind
+waits at most, for a little less than the hour that Google gives it; and one that the player chose
+has earned its reward when Google says so, and brings it once it is closed. An ad between levels is
+loaded only where one may come before long, so none is for a player who has removed them. Google is
+asked for ads up to PG alone, and they are silent while the game's sounds are switched off.
+`tools/check-android-libraries.sh` plays the Java without a phone.
+
+Only a build that is asked to holds all this (`GooglePartsInBuild`): `tools/build-android.sh --ads`,
+with or without `--trial`, makes an APK that shows Google's ads for tests, and
+`tools/build-release.sh --ads` a bundle (above). Any other development or trial build has `TestAds`:
+where an ad would cover the game, a slip says so until it is closed. One that the player chose has
+earned its reward once it has shown for five seconds; closed sooner it brings nothing, as a real
+one. A game over a folder of the tests' or the bot's own has those too, and none between levels. A
+release build shows no ad yet, whatever it holds: they come with the shop and the online pages.
 
 ### The fail offer and test gold
 
@@ -1196,8 +1215,8 @@ Run these from the repository root in Git Bash:
 
 - `tools/check.sh` runs the repository, .NET and Unity checks, but not the push scan or its
   self-test (both below), and reports each step: `tools/check-repo.sh`,
-  `tools/fill-blanks-self-test.sh`, `tools/check-google-play.sh`, `tools/check-dotnet.sh`, the Unity
-  tests in EditMode and in PlayMode, each under tr-TR and under sv-SE, and then
+  `tools/fill-blanks-self-test.sh`, `tools/check-android-libraries.sh`, `tools/check-dotnet.sh`, the
+  Unity tests in EditMode and in PlayMode, each under tr-TR and under sv-SE, and then
   `dotnet/CoveredLot.UnityChecks` under both cultures. It needs the Unity CLI (`unity`) and the .NET
   SDK, and the Unity editor closed: it refuses to start while `Temp/UnityLockfile` exists, or while
   a release build's C# file of the user's details or its `.meta` is left behind. A run took an hour
@@ -1221,28 +1240,34 @@ Run these from the repository root in Git Bash:
   C# file of the user's details behind.
 - `tools/fill-blanks-self-test.sh` tries `tools/fill-blanks.sh` on blanks files of its own, with
   made-up details, in a fresh folder outside the repository: a complete file, one saved on Windows
-  (CRLF, a byte order mark, notes and spaces), a key left out, a value left empty or as `[to be
-  filled]` and the template (named, exit 1), and each value it refuses (an unknown or repeated key,
-  a line with no `=`, a letter beyond ASCII, a tab, quotes around a value, an email, an address or a
-  licence key out of form), a missing file, one it may not read (where `icacls` can deny it), an
-  output path that is a folder or lies in a missing one, and wrong arguments (exit 2, nothing
-  written). It decodes the values back from the C# file, one of them full of quotes, backslashes and
-  an apostrophe, and checks that the file implements `Fill` as `PlayDataCopy.cs` and
-  `GooglePlayKey.cs` declare it, that a build without Google Play's billing gets no licence key, and
-  that no message holds a value. It also runs `tools/build-release.sh` up to the point where it
-  would ask for a terminal: a bundle for Play with no blanks file, a missing one, one inside a git
-  repository, in one whose owner git doubts or in a synced folder, or one that leaves a blank
-  unfilled, and a keystore missing, inside a git repository or inside a synced folder, are each
-  refused, and a complete file with a keystore outside both, named by full paths or by paths
-  relative to the caller's folder, gets as far as asking for the terminal. It needs no Unity.
-- `tools/check-google-play.sh` checks the Android library that speaks with Google Play without a
-  phone: it compiles it as Gradle does, against Unity's Android SDK and Google's billing library, but
-  with every warning an error, and plays it against a make-believe Google Play
-  (`tools/google-play/Checks.java`): one connection, made again after a failure; prices as Google has
-  them; a purchase that Google has not signed, or signed for something else, left out; the window's
-  end; and silence once Google has taken half a minute. The stand-ins beside it play the few parts of
-  Android it uses; products and purchases are Google's own classes. It needs the editor's JDK and the
-  billing library in Gradle's cache, where the first build with `--billing` puts it.
+  (CRLF, a byte order mark, notes and spaces), a key left out, a value left empty or as
+  `[to be filled]` and the template (named, exit 1), and each value it refuses (an unknown or
+  repeated key, a line with no `=`, a letter beyond ASCII, a tab, quotes around a value, an email,
+  an address or a licence key out of form, and an id at AdMob that is out of form, Google's own for
+  tests or given to both kinds of ads), a missing file, one it may not read (where `icacls` can deny
+  it), an output path that is a folder or lies in a missing one, and wrong arguments (exit 2,
+  nothing written). It decodes the values back from the C# file, one of them full of quotes,
+  backslashes and an apostrophe, and checks that the file implements `Fill` as `PlayDataCopy.cs`,
+  `GooglePlayKey.cs` and `GoogleAdIds.cs` declare it, that a build without Google Play's billing
+  gets no licence key and one without Google's ads no id of theirs, and that no message holds a
+  value. It also runs `tools/build-release.sh` up to the point where it would ask for a terminal: a
+  bundle for Play with no blanks file, a missing one, one inside a git repository, in one whose
+  owner git doubts or in a synced folder, or one that leaves a blank unfilled, and a keystore
+  missing, inside a git repository or inside a synced folder, are each refused, and a complete file
+  with a keystore outside both, named by full paths or by paths relative to the caller's folder,
+  gets as far as asking for the terminal. It needs no Unity.
+- `tools/check-android-libraries.sh` checks the two Android libraries that speak with Google's own
+  without a phone: it compiles each as Gradle does, against Unity's Android SDK and Google's
+  libraries, but with every warning an error, and plays it against a make-believe Google (the
+  `Checks.java` of each, under `tools/android-libraries`). Of the one for Google Play: one
+  connection, made again after a failure; prices as Google has them; a purchase that Google has not
+  signed, or signed for something else, left out; the window's end; and silence once Google has
+  taken half a minute. Of the one for the ads: the consent form made ready, shown when the game says
+  so, and its answer told; Google's ad library started by the first question for an ad and not
+  before; an ad's course, its reward and its end, each told once; and an end for an ad that Android
+  ended without a word. Stand-ins play the few parts of Android they use; what Google only hands
+  over are its own classes. It needs the editor's JDK, and Google's libraries in Gradle's cache,
+  where the first build with `--billing` and `--ads` puts them.
 - Run `tools/scan-before-push.sh` before every push, with the branch you push checked out; no hook
   runs it for you. The repository is public, so it refuses the secrets it knows by their form
   (private keys, GitHub, Slack, AWS, Google and Stripe live keys or tokens, password assignments,
@@ -1925,7 +1950,8 @@ tests check:
   `tools/build-release.sh` passes to the editor, and no key or password; a path that is no
   `.aab`, a version name or code out of form, a bundle for neither, or one missing is a problem;
   and a bundle for Play is refused while a text blank is unfilled, naming each, as the shipped
-  texts' four are, while a check is made;
+  texts' four are, or while it is to hold Google Play's billing without its key or Google's ads
+  without the game's own ids, while a check is made;
 - the play data's screens (`PlayDataViewTests`), over a consent the tests keep: with no answer kept,
   the consent screen covers the owner's home and a tester's (Q179), with its text and its two
   answers of the same tone and no Back; each answer goes to the play data, and the screen under it
