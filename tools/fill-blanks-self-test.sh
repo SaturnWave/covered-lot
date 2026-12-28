@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Tries tools/fill-blanks.sh, and the blanks checks of tools/build-release.sh, on blanks files of its own with made-up
-# details (P12 item 8), and checks what each does: its exit code, the C# file it writes and the values that file decodes
-# back to, what it names, and that none of its messages holds a value. It also tries build-release.sh's check of the
-# version (P15 item 9). It needs no Unity and no terminal: build-release.sh judges the version, then the blanks file,
-# and then the keystore, before it looks for either, and no request here gets past them. Its files go to a fresh folder
+# Tries tools/fill-blanks.sh, and the blanks checks of tools/build-release.sh and tools/build-android.sh, on blanks files of
+# its own with made-up details (P12 item 8), and checks what each does: its exit code, the C# file it writes and the values
+# that file decodes back to, what it names, and that none of its messages holds a value. It also tries build-release.sh's
+# check of the version (P15 item 9). It needs no Unity and no terminal: build-release.sh judges the version, then the blanks
+# file, and then the keystore, before it looks for either, build-android.sh the blanks file before it looks for Unity, and
+# no request here gets past them. Its files go to a fresh folder
 # in the system's temp folder, outside every repository, which it deletes at the end; it writes nothing in the
 # repository, and fails if the C# file of filled blanks shows up there.
 #
@@ -37,6 +38,10 @@ key_signature="${key_signature%;}"
 ads_signature="$(grep -E '^ +static partial void Fill\(' Assets/CoveredLot/Core/Ads/GoogleAdIds.cs || true)"
 ads_signature="${ads_signature%;}"
 [ -n "$ads_signature" ] || fail "GoogleAdIds.cs declares no Fill"
+# The same of PlayGamesIds.cs, which gets the game's ids in Google Play Games.
+games_signature="$(grep -E '^ +static partial void Fill\(' Assets/CoveredLot/Core/Accounts/PlayGamesIds.cs || true)"
+games_signature="${games_signature%;}"
+[ -n "$games_signature" ] || fail "PlayGamesIds.cs declares no Fill"
 
 # The made-up details. The email is put together here, so that this file holds no address the push scan would flag.
 email="tester.desk""@""example.org"
@@ -53,7 +58,10 @@ play_key="MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA$(printf 'Made+/%.0s' {1..
 ad_app="ca-app-pub-1234567890123456~1234567890"
 ad_between_levels="ca-app-pub-1234567890123456/2345678901"
 ad_rewarded="ca-app-pub-1234567890123456/3456789012"
-values=("$email" "$address" "$deletion" "$country" "$play_key" "$ad_app" "$ad_between_levels" "$ad_rewarded")
+# Ids in Google Play Games of the right form, of a game that does not exist.
+games_app="734000000012"
+games_server="734000000012-made0up0client.apps.googleusercontent.com"
+values=("$email" "$address" "$deletion" "$country" "$play_key" "$ad_app" "$ad_between_levels" "$ad_rewarded" "$games_app" "$games_server")
 
 # blanks_file <name> <line>...: writes a blanks file of these lines, each ended by LF, and prints its path.
 blanks_file() {
@@ -69,9 +77,9 @@ fill() {
   output="$(tools/fill-blanks.sh "$@" 2>&1)" || status=$?
 }
 
-# build_release <argument>...: runs build-release.sh with no terminal, as fill does fill-blanks.sh. Its own environment
-# comes first, so that a test can name a synced folder of its own.
-build_release() {
+# run_build <argument>...: runs one of the two build scripts with no terminal, as fill does fill-blanks.sh. Its own
+# environment comes first, so that a test can name a synced folder of its own.
+run_build() {
   status=0
   output="$(env "$@" < /dev/null 2>&1)" || status=$?
 }
@@ -182,6 +190,26 @@ fill --ads "$with_key" "$work/without-ids.cs"
 expect "a blanks file without the game's ids at AdMob for a build with the ads" 1 \
   "still to be filled: the app's id at AdMob, AdMob's unit for the ads between levels, AdMob's unit for the rewarded ads (the others are filled"
 
+# The game's ids in Google Play Games, which only a build with that needs.
+with_games="$(blanks_file with-games "privacy_email=$email" "notice_url=$address" "deletion_time=$deletion" "developer_country=$country" \
+  "google_play_key=$play_key" "admob_app=$ad_app" "admob_between_levels=$ad_between_levels" "admob_rewarded=$ad_rewarded" \
+  "play_games_app=$games_app" "play_games_server=$games_server")"
+fill --billing --ads --play-games "$with_games" "$work/with-games.cs"
+expect "a complete blanks file for a build with all of Google's" 0 "every blank is filled"
+filled_as_given "a complete blanks file for a build with all of Google's" "$work/with-games.cs"
+[ "$(assigned "$work/with-games.cs" rewarded)" = "$ad_rewarded" ] || fail "a build with all of Google's: the rewarded unit does not decode back from the C# file"
+[ "$(assigned "$work/with-games.cs" server)" = "$games_server" ] || fail "a build with all of Google's: the sign-in service's client id does not decode back from the C# file"
+grep -q -F -x -e "$games_signature" "$work/with-games.cs" || fail "a build with all of Google's: the C# file does not implement Fill as PlayGamesIds.cs declares it"
+fill --play-games "$(blanks_file games-alone "play_games_app=$games_app" "play_games_server=$games_server")" "$work/games-alone.cs"
+expect "a blanks file with the ids in Google Play Games alone" 1 "still to be filled: B3 privacy email, B6 notice URL, B9 deletion time, developer's country (the others are filled"
+[ "$(assigned "$work/games-alone.cs" app)" = "$games_app" ] || fail "a blanks file with the ids in Google Play Games alone: the game's id does not decode back from the C# file"
+fill --billing --ads "$with_games" "$work/without-games.cs"
+expect "a blanks file with the ids in Google Play Games for a build without it" 0 "every blank is filled"
+[ "$(assigned "$work/without-games.cs" server)" = "(none)" ] || fail "a build without Google Play Games gets the sign-in service's client id"
+fill --play-games "$with_all" "$work/without-games-ids.cs"
+expect "a blanks file without the ids in Google Play Games for a build with it" 1 \
+  "still to be filled: the game's id in Google Play Games, the client id of the game's sign-in service (the others are filled"
+
 fill "$(blanks_file left "privacy_email=" "notice_url=$address" "deletion_time=[to be filled]" "developer_country=$country")" "$work/left.cs"
 expect "a blanks file with an empty value and one left as the mark" 1 "still to be filled: B3 privacy email, B9 deletion time"
 
@@ -230,6 +258,10 @@ refused app-for-a-unit "no ad unit id" "admob_rewarded=$ad_app"
 refused short-unit "no ad unit id" "admob_between_levels=${ad_between_levels%1}"
 refused unit-for-tests "Google's own for trying ads out" "admob_rewarded=ca-app-pub-3940256099942544/5224354917"
 refused one-unit-for-both "name the same ad unit" "admob_between_levels=$ad_rewarded" "admob_rewarded=$ad_rewarded"
+refused name-for-the-game "no game's id" "play_games_app=covered-lot"
+refused short-game "no game's id" "play_games_app=73400001"
+refused game-for-the-server "no client id" "play_games_server=$games_app"
+refused other-server "no client id" "play_games_server=${games_server/googleusercontent/example}"
 
 fill "$work/none.txt" "$work/none.cs"
 expect "a missing blanks file" 2 "there is no blanks file at"
@@ -284,48 +316,64 @@ cp "$complete" "$in_synced"
 # A synced folder of the test's own, under the name of the variable Windows sets, put together as build-release.sh does.
 synced="One""Drive=$work/synced"
 
-build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload
+run_build tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload
 expect "a bundle for Play without --blanks" 2 "a bundle for Play needs --blanks"
-build_release tools/build-release.sh "$new_name" "$used_code" --keystore "$key" --alias upload --blanks "$complete"
+run_build tools/build-release.sh "$new_name" "$used_code" --keystore "$key" --alias upload --blanks "$complete"
 expect "a bundle for Play whose version code it has had" 2 "Play has had version code $used_code ($used_name), so this bundle needs a higher one"
-build_release tools/build-release.sh "$used_name" "$new_code" --keystore "$key" --alias upload --blanks "$complete"
+run_build tools/build-release.sh "$used_name" "$new_code" --keystore "$key" --alias upload --blanks "$complete"
 expect "a bundle for Play whose version name it has had" 2 "Play has had a bundle named $used_name"
-build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$work/none.txt"
+run_build tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$work/none.txt"
 expect "a bundle for Play with a missing blanks file" 2 "there is no blanks file at"
-build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$in_repository"
+run_build tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$in_repository"
 expect "a blanks file inside a git repository" 2 "the blanks file lies inside a git repository, or git cannot tell"
-build_release GIT_TEST_ASSUME_DIFFERENT_OWNER=1 tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$in_repository"
+run_build GIT_TEST_ASSUME_DIFFERENT_OWNER=1 tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$in_repository"
 expect "a blanks file in a repository whose owner git doubts" 2 "the blanks file lies inside a git repository, or git cannot tell"
-build_release "$synced" tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$in_synced"
+run_build "$synced" tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$in_synced"
 expect "a blanks file inside a synced folder" 2 "the blanks file lies inside a synced folder"
-build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$partial"
+run_build tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$partial"
 expect "a bundle for Play with a blank unfilled" 2 "a bundle for Play needs every blank filled"
 grep -q -F -e "still to be filled: B6 notice URL" <<< "$output" || fail "a bundle for Play with a blank unfilled: the blank is not named"
-build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$complete" --billing
+run_build tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$complete" --billing
 expect "a bundle for Play with the billing and without Google Play's key" 2 "a bundle for Play needs every blank filled"
 grep -q -F -e "still to be filled: Google Play's key" <<< "$output" || fail "a bundle for Play with the billing and without Google Play's key: the key is not named"
-build_release tools/build-release.sh "$new_name" "$new_code" --billing --keystore "$key" --alias upload --blanks "$with_key"
+run_build tools/build-release.sh "$new_name" "$new_code" --billing --keystore "$key" --alias upload --blanks "$with_key"
 expect "a bundle for Play with the billing whose blanks and keystore pass, with no terminal" 2 "run this in a terminal"
-build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$with_key" --billing --ads
+run_build tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$with_key" --billing --ads
 expect "a bundle for Play with the ads and without the game's ids" 2 "a bundle for Play needs every blank filled"
-build_release tools/build-release.sh "$new_name" "$new_code" --billing --ads --keystore "$key" --alias upload --blanks "$with_all"
+run_build tools/build-release.sh "$new_name" "$new_code" --billing --ads --keystore "$key" --alias upload --blanks "$with_all"
 expect "a bundle for Play with the billing and the ads whose blanks and keystore pass, with no terminal" 2 "run this in a terminal"
-build_release tools/build-release.sh 0.12.1 1 --check --blanks "$unusable"
+run_build tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$with_all" --play-games
+expect "a bundle for Play with Google Play Games and without the game's ids there" 2 "a bundle for Play needs every blank filled"
+run_build tools/build-release.sh 0.12.1 1 --check --blanks "$unusable"
 expect "a check with an unusable blanks file" 2 "names no key of the blanks"
-build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$work/no-key" --alias upload --blanks "$complete"
+run_build tools/build-release.sh "$new_name" "$new_code" --keystore "$work/no-key" --alias upload --blanks "$complete"
 expect "a bundle for Play with a missing keystore" 2 "there is no keystore at"
 cp "$key" "$work/repository/upload-key"
-build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$work/repository/upload-key" --alias upload --blanks "$complete"
+run_build tools/build-release.sh "$new_name" "$new_code" --keystore "$work/repository/upload-key" --alias upload --blanks "$complete"
 expect "a keystore inside a git repository" 2 "the keystore lies inside a git repository, or git cannot tell"
 cp "$key" "$work/synced/upload-key"
-build_release "$synced" tools/build-release.sh "$new_name" "$new_code" --keystore "$work/synced/upload-key" --alias upload --blanks "$complete"
+run_build "$synced" tools/build-release.sh "$new_name" "$new_code" --keystore "$work/synced/upload-key" --alias upload --blanks "$complete"
 expect "a keystore inside a synced folder" 2 "the keystore lies inside a synced folder"
-build_release tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$complete"
+run_build tools/build-release.sh "$new_name" "$new_code" --keystore "$key" --alias upload --blanks "$complete"
 expect "a bundle for Play whose blanks and keystore pass, with no terminal" 2 "run this in a terminal"
 # The same, from the blanks file's folder by relative paths, which the script reads from the folder it was started in.
 status=0
 output="$(cd "$work" && "$repository/tools/build-release.sh" "$new_name" "$new_code" --keystore upload-key --alias upload --blanks complete.txt < /dev/null 2>&1)" || status=$?
 expect "a blanks file and a keystore named relative to the caller's folder" 2 "run this in a terminal"
+
+# build-android.sh takes a blanks file for a trial with Google Play Games alone, and judges it before anything else.
+run_build tools/build-android.sh --play-games --blanks "$with_games"
+expect "a development build with Google Play Games" 2 "--play-games is for the trial"
+run_build tools/build-android.sh --trial --play-games
+expect "a trial with Google Play Games and without a blanks file" 2 "--play-games needs --blanks"
+run_build tools/build-android.sh --trial --blanks "$with_games"
+expect "a trial with a blanks file and without Google Play Games" 2 "--blanks is for --play-games alone"
+run_build tools/build-android.sh --trial --play-games --blanks "$work/none.txt"
+expect "a trial with a missing blanks file" 2 "there is no blanks file at"
+run_build tools/build-android.sh --trial --play-games --blanks "$in_repository"
+expect "a trial with a blanks file inside a git repository" 2 "build-android: the blanks file lies inside a git repository, or git cannot tell"
+run_build "$synced" tools/build-android.sh --trial --play-games --blanks "$in_synced"
+expect "a trial with a blanks file inside a synced folder" 2 "build-android: the blanks file lies inside a synced folder"
 
 [ ! -e "$GENERATED" ] && [ ! -e "$GENERATED.meta" ] || fail "the C# file of filled blanks is in the repository"
 

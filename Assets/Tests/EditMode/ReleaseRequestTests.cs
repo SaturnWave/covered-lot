@@ -14,14 +14,16 @@ namespace CoveredLot.Tests.EditMode
     /// Unity. Anything missing or wrong in form is a problem: a path that is no .aab, a version name that does not start
     /// with a letter or a digit, is longer than 64 or holds other characters than letters, digits and . _ + -, a version
     /// code that is not plain digits from 1 to Play's highest, a bundle for neither Play nor a check, and one that says
-    /// neither yes nor no to Google Play's billing or to Google's ads. A bundle for Play is refused while a text blank is still
-    /// to be filled, naming each, as the shipped texts' blanks are today, with the billing and without its key, and with the ads
-    /// and without the game's own ids; a check of the pipeline is made.
+    /// neither yes nor no to a part of Google's: its billing, its ads or Google Play Games. A bundle for Play is refused while a
+    /// text blank is still to be filled, naming each, as the shipped texts' blanks are today, with the billing and without its
+    /// key, and with the ads or Google Play Games and without the game's own ids there; a check of the pipeline is made.
     /// </summary>
     [HostileCulture]
     public sealed class ReleaseRequestTests
     {
         private const string Bundle = "Builds/Android/CoveredLot-0.12.1.aab";
+
+        private const GoogleParts All = GoogleParts.Billing | GoogleParts.Ads | GoogleParts.PlayGames;
 
         /// <summary>No text blank still to be filled.</summary>
         private static readonly string[] NoBlanks = Array.Empty<string>();
@@ -62,7 +64,8 @@ namespace CoveredLot.Tests.EditMode
         public void A_bundle_for_neither_Play_nor_a_check_is_a_problem(string bundleFor)
         {
             ReleaseRequest unknown = Of(ArgumentsFor(bundleFor, "-versionName", "0.12.1", "-versionCode", "3"), NoBlanks);
-            ReleaseRequest missing = Of(new[] { "Unity.exe", "-buildOutput", Bundle, "-versionName", "0.12.1", "-versionCode", "3", "-billing", "no", "-ads", "no" }, NoBlanks);
+            ReleaseRequest missing = Of(
+                new[] { "Unity.exe", "-buildOutput", Bundle, "-versionName", "0.12.1", "-versionCode", "3", "-billing", "no", "-ads", "no", "-playGames", "no" }, NoBlanks);
 
             Assert.That(unknown, Is.InstanceOf<ReleaseRequest.Problem>(), "a bundle for " + bundleFor);
             Assert.That(missing, Is.InstanceOf<ReleaseRequest.Problem>(), "a request that names no bundle");
@@ -73,6 +76,7 @@ namespace CoveredLot.Tests.EditMode
         [TestCase("-billing", "")]
         [TestCase("-ads", "Yes")]
         [TestCase("-ads", "")]
+        [TestCase("-playGames", "on")]
         public void A_bundle_that_says_neither_yes_nor_no_to_a_part_of_Google_s_is_a_problem(string part, string answer)
         {
             ReleaseRequest unknown = Of(ArgumentsFor("check", "-versionName", "0.12.1", "-versionCode", "3", part, answer), NoBlanks);
@@ -84,11 +88,12 @@ namespace CoveredLot.Tests.EditMode
 
         [TestCase("-billing", GoogleParts.Billing, "Google Play's billing needs its key")]
         [TestCase("-ads", GoogleParts.Ads, "Google's ads needs the game's own ids at AdMob")]
+        [TestCase("-playGames", GoogleParts.PlayGames, "Google Play Games needs the game's ids there")]
         public void A_bundle_for_Play_needs_what_the_user_s_account_gives_a_part_of_Google_s_and_a_check_does_not(string argument, GoogleParts part, string refusal)
         {
             string[] withThePart = { "-versionName", "0.12.1", "-versionCode", "3", argument, "yes" };
 
-            ReleaseRequest unready = ReleaseRequest.Of(ArgumentsFor("play", withThePart), NoBlanks, (GoogleParts.Billing | GoogleParts.Ads) & ~part);
+            ReleaseRequest unready = ReleaseRequest.Of(ArgumentsFor("play", withThePart), NoBlanks, All & ~part);
             ReleaseRequest ready = ReleaseRequest.Of(ArgumentsFor("play", withThePart), NoBlanks, part);
             ReleaseRequest check = ReleaseRequest.Of(ArgumentsFor("check", withThePart), NoBlanks, GoogleParts.None);
 
@@ -121,7 +126,11 @@ namespace CoveredLot.Tests.EditMode
         {
             ReleaseRequest longName = Of(Arguments("-versionName", "a" + new string('1', 64), "-versionCode", "3"), NoBlanks);
             ReleaseRequest apk = Of(
-                new[] { "Unity.exe", "-buildOutput", "Builds/Android/CoveredLot.apk", "-versionName", "0.12.1", "-versionCode", "3", "-bundleFor", "play", "-billing", "no", "-ads", "no" },
+                new[]
+                {
+                    "Unity.exe", "-buildOutput", "Builds/Android/CoveredLot.apk", "-versionName", "0.12.1", "-versionCode", "3", "-bundleFor", "play",
+                    "-billing", "no", "-ads", "no", "-playGames", "no",
+                },
                 NoBlanks);
             ReleaseRequest atTheLongest = Of(Arguments("-versionName", "a" + new string('1', 63), "-versionCode", "3"), NoBlanks);
 
@@ -147,7 +156,7 @@ namespace CoveredLot.Tests.EditMode
         private static string[] ArgumentsFor(string bundleFor, params string[] rest)
         {
             string[] before = { "Unity.exe", "-buildOutput", Bundle };
-            string[] after = { "-bundleFor", bundleFor, "-billing", "no", "-ads", "no" };
+            string[] after = { "-bundleFor", bundleFor, "-billing", "no", "-ads", "no", "-playGames", "no" };
             return before.Concat(rest).Concat(after).ToArray();
         }
 

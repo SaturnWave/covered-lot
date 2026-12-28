@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks the Android libraries that speak with Google's own, without a phone: GooglePlayBilling.androidlib, with its billing
-# library, for the shop (P15 item 6), and GoogleAds.androidlib, with its ad library and the one that asks for consent, for
-# the ads (P15 item 5). Both are in Assets/Plugins/Android. It compiles each as Gradle does, against the Android SDK Unity
+# library, for the shop (P15 item 6), GoogleAds.androidlib, with its ad library and the one that asks for consent, for the
+# ads (P15 item 5), and GooglePlayGames.androidlib, with its library for that, for the link of the player's account (P15 item
+# 7). They are in Assets/Plugins/Android. It compiles each as Gradle does, against the Android SDK Unity
 # ships and Google's libraries, but with every warning an error; then it plays each against a make-believe Google
 # (Checks.java in the library's folder under tools/android-libraries), with stand-ins for the few parts of Android they use
 # and Google's own classes for whatever Google only hands over. Google's windows, its ads, its servers and its real
@@ -9,7 +10,7 @@
 #
 # It takes the JDK and the SDK from the editor ProjectVersion.txt names, and Google's libraries, in the versions that each
 # library's build.gradle names, from Gradle's cache, where the first build that holds them puts them
-# (tools/build-release.sh --billing --ads).
+# (tools/build-release.sh --billing --ads --play-games).
 #
 # Usage: tools/check-android-libraries.sh
 # Exit codes: 0 when every check held; 1 when a library or its checks do not compile, or a check failed; 2 when the JDK,
@@ -51,7 +52,7 @@ googles_classes() {
   [ "$artifact" != play-services-ads ] || artifact=play-services-ads-api
   archive="$(find "$gradle_cache/$group/$artifact/$version" -name "$artifact-$version.aar" 2> /dev/null | head -n 1 || true)"
   if [ -z "$version" ] || [ -z "$archive" ]; then
-    echo "check-android-libraries: Google's $2 '$version' is not in Gradle's cache; a check build with it puts it there: tools/build-release.sh <name> <code> --check --billing --ads" >&2
+    echo "check-android-libraries: Google's $2 '$version' is not in Gradle's cache; a check build with it puts it there: tools/build-release.sh <name> <code> --check --billing --ads --play-games" >&2
     exit 2
   fi
   unzip -q "$archive" classes.jar -d "$work/$artifact"
@@ -100,3 +101,4 @@ check() {
 
 check GooglePlayBilling google-play com.android.billingclient:billing
 check GoogleAds google-ads com.google.android.gms:play-services-ads com.google.android.ump:user-messaging-platform
+check GooglePlayGames google-play-games com.google.android.gms:play-services-games-v2 com.google.android.gms:play-services-basement com.google.android.gms:play-services-tasks

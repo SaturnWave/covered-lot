@@ -538,8 +538,11 @@ or where git cannot tell, or inside a folder that the cloud drive's client syncs
 those in the environment (another sync client goes unseen). `--check` builds and checks a bundle
 that keeps the debug key's signature, which Play refuses, to try the pipeline without the key:
 
-    tools/build-release.sh 0.2.0 2 --check [--blanks <file>] [--billing] [--ads]
-    tools/build-release.sh 0.2.0 2 --keystore <path> --alias <alias> --blanks <file> [--billing] [--ads]
+    tools/build-release.sh 0.2.0 2 --check [--blanks <file>] [<parts>]
+    tools/build-release.sh 0.2.0 2 --keystore <path> --alias <alias> --blanks <file> [<parts>]
+
+`<parts>` is any of `--billing`, `--ads` and `--play-games`: the parts of Google's that the bundle
+is to hold (below).
 
 The play data's screens hold blanks for the user's details (below): the privacy email (B3), the
 notice's address (B6), the deletion time (B9) and the developer's country. Their values live in a
@@ -581,14 +584,22 @@ own, and for what Unity's packages bring along. `tools/gather-notices.sh` writes
 `tools/notices/` and the packages in Unity's cache. `ThirdPartyNoticesTests` fails when a package's
 version changes without it, and the release script refuses a bundle with an Android library that the
 notices do not name (`tools/check-notices.sh`, which reads the list Gradle keeps in the bundle).
-Google's libraries, which only a build with `--billing` or `--ads` holds, bring software of others
-along; Gradle gathers what they say of it, at the versions that build has, into
+Google's libraries, which only a build with `--billing`, `--ads` or `--play-games` holds, bring
+software of others along; Gradle gathers what they say of it, at the versions that build has, into
 `Licences/Google-libraries.txt` beside those (`GoogleNotices.androidlib`). It is not kept here, and
 the script refuses a bundle that lacks it.
 
 No build reports to Unity by itself. The engine has a part that sends notes on the phone and on each
 start of the game without a question, and Unity leaves it out of a build as long as nothing in the
 project uses it; `tools/check-engine-reports.sh` refuses an APK or a bundle that holds it.
+
+With `--play-games` the bundle holds Google Play Games (P15 item 7), by which a player's phones can
+share one account. A bundle for Play then needs two more lines of the blanks file: the game's id
+there (`play_games_app`) and the client id of the game's sign-in service (`play_games_server`),
+which the build gets as `PlayGamesIds`. A check without them offers no link, as Google has no ids
+for trying it out. The bundle asks Android for nothing more, as Google's library speaks with
+Google's own app on the phone. Left to itself, that library would start with the game, sign the
+player in and greet them; `tools/check-play-games.sh` refuses a bundle in which it still does.
 
 The version name is the build the play data is sent under. `tools/play-versions.txt` lists the
 bundles Play has had: the script refuses a bundle for Play whose version code is not higher than all
@@ -1053,9 +1064,8 @@ and the lines with them, are in the owner's development build alone so far.
 
 A player who connects Google Play Games will have a copy of their progress kept online, which their
 phones share (Q114). The copy, how two are joined, the server's part and the phone's are here, and
-so is the way to the link, whichever accounts the player has, with its calls to Unity's services.
-The piece that asks Google who plays on the phone is not, and no page offers the link yet: no build
-has the desk that makes it (`Desks.With(ConnectDesk)`), so no phone sends anything.
+so is the way to the link, whichever accounts the player has, with its calls to Unity's services and
+to Google. No page offers the link yet, so no phone sends anything.
 
 `ProgressCopy` (`Core/Progress/`) holds what lasts: the place in the campaign, each level's best
 stars and whether it was won without Insight, the first steps, the days of the Daily Lot, the skins
@@ -1096,6 +1106,15 @@ a key that only the game's memory holds (`OtherCloudPlayer`, Core's `OtherAccoun
 the account has already counts as made, by a call whose answer got lost. After any other link that
 fails, the phone signs in anew before its next call, as the account may have been deleted elsewhere
 while its key still opened it.
+
+Google Play Games says who the player is. A piece of Java (`GooglePlayGames.androidlib`, in
+`Assets/Plugins/Android`) asks Google's library, and gives the game a code that is good for one
+sign-in (`PhonePlayGames`, `PlayGamesAnswerJson`). It asks for nothing else about the player, and
+Google's library starts only once the player asks for the link. `tools/check-android-libraries.sh`
+plays the piece without a phone. A build holds it only when it is asked to (`GooglePartsInBuild`),
+with the game's own ids from the file of the user's details: a trial by
+`tools/build-android.sh --trial --play-games --blanks <file>`, a bundle by
+`tools/build-release.sh --play-games` (above). No other build has the desk that makes the link.
 
 ### The game's servers
 
@@ -1255,15 +1274,16 @@ Run these from the repository root in Git Bash:
   it), an output path that is a folder or lies in a missing one, and wrong arguments (exit 2,
   nothing written). It decodes the values back from the C# file, one of them full of quotes,
   backslashes and an apostrophe, and checks that the file implements `Fill` as `PlayDataCopy.cs`,
-  `GooglePlayKey.cs` and `GoogleAdIds.cs` declare it, that a build without Google Play's billing
-  gets no licence key and one without Google's ads no id of theirs, and that no message holds a
-  value. It also runs `tools/build-release.sh` up to the point where it would ask for a terminal: a
-  bundle for Play with no blanks file, a missing one, one inside a git repository, in one whose
-  owner git doubts or in a synced folder, or one that leaves a blank unfilled, and a keystore
-  missing, inside a git repository or inside a synced folder, are each refused, and a complete file
-  with a keystore outside both, named by full paths or by paths relative to the caller's folder,
-  gets as far as asking for the terminal. It needs no Unity.
-- `tools/check-android-libraries.sh` checks the two Android libraries that speak with Google's own
+  `GooglePlayKey.cs`, `GoogleAdIds.cs` and `PlayGamesIds.cs` declare it, that a build without a part
+  of Google's gets no key and no id of that part's, and that no message holds a value. It also runs
+  `tools/build-release.sh` up to the point where it would ask for a terminal: a bundle for Play with
+  no blanks file, a missing one, one inside a git repository, in one whose owner git doubts or in a
+  synced folder, or one that leaves a blank unfilled, and a keystore missing, inside a git
+  repository or inside a synced folder, are each refused, and a complete file with a keystore
+  outside both, named by full paths or by paths relative to the caller's folder, gets as far as
+  asking for the terminal. `tools/build-android.sh` refuses a blanks file in the same places, and
+  one given for any build but a trial with Google Play Games. The self-test needs no Unity.
+- `tools/check-android-libraries.sh` checks the three Android libraries that speak with Google's own
   without a phone: it compiles each as Gradle does, against Unity's Android SDK and Google's
   libraries, but with every warning an error, and plays it against a make-believe Google (the
   `Checks.java` of each, under `tools/android-libraries`). Of the one for Google Play: one
@@ -1272,9 +1292,12 @@ Run these from the repository root in Git Bash:
   taken half a minute. Of the one for the ads: the consent form made ready, shown when the game says
   so, and its answer told; Google's ad library started by the first question for an ad and not
   before; an ad's course, its reward and its end, each told once; and an end for an ad that Android
-  ended without a word. Stand-ins play the few parts of Android they use; what Google only hands
-  over are its own classes. It needs the editor's JDK, and Google's libraries in Gradle's cache,
-  where the first build with `--billing` and `--ads` puts them.
+  ended without a word. Of the one for Google Play Games: Google's library started by the first
+  question and not before; a code for the game's service, and nothing asked for beside it; one
+  answer to each question, also when Google never gives one; and as much time in Google's window as
+  the player takes. Stand-ins play the few parts of Android they use; what Google only hands over
+  are its own classes. It needs the editor's JDK, and Google's libraries in Gradle's cache, where
+  the first build with `--billing`, `--ads` and `--play-games` puts them.
 - Run `tools/scan-before-push.sh` before every push, with the branch you push checked out; no hook
   runs it for you. The repository is public, so it refuses the secrets it knows by their form
   (private keys, GitHub, Slack, AWS, Google and Stripe live keys or tokens, password assignments,

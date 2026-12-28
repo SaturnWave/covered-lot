@@ -13,5 +13,8 @@ namespace CoveredLot.EditorTools
 
         /// <summary>Google's ads, with its library that asks for the player's consent (P15 item 5).</summary>
         Ads = 2,
+
+        /// <summary>Google Play Games, for the link of the player's account with it (P15 item 7, Q114).</summary>
+        PlayGames = 4,
     }
 }

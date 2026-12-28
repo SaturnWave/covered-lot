@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.Linq;
+using CoveredLot.Core.Accounts;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
@@ -11,13 +12,15 @@ namespace CoveredLot.EditorTools
     /// Makes an APK of the enabled scenes in the build (Main only, which ProjectSetup sets) at the path the CLI forwards as
     /// <c>-buildOutput</c>, signed with the debug keystore, in strict mode: without it a build that reports errors (a shader
     /// that fails to compile, a missing script) can still end as Succeeded. With <c>-ads yes</c> it holds Google's ads
-    /// (<see cref="GooglePartsInBuild"/>), by Google's ids for tests, which no APK has others than; it never holds Google
-    /// Play's billing, which sells only in the store's own version.
+    /// (<see cref="GooglePartsInBuild"/>), by Google's ids for tests, which no APK has others than, and with
+    /// <c>-playGames yes</c> Google Play Games, by the game's own ids, as Google has none for tests there. It never holds
+    /// Google Play's billing, which sells only in the store's own version.
     /// </summary>
     internal static class ApkBuild
     {
         private const string BuildOutputArgument = "-buildOutput";
         private const string AdsArgument = "-ads";
+        private const string PlayGamesArgument = "-playGames";
 
         /// <summary>Makes the APK and logs its summary. Returns why there is none; null when there is.</summary>
         /// <param name="builder">The build that is made, as the log names it.</param>
@@ -36,9 +39,14 @@ namespace CoveredLot.EditorTools
                 return "the build holds no enabled scene; run ProjectSetup.Apply";
             }
 
+            GoogleParts parts = PartOf(AdsArgument, GoogleParts.Ads) | PartOf(PlayGamesArgument, GoogleParts.PlayGames);
+            if (parts.HasFlag(GoogleParts.PlayGames) && PlayGamesIds.OfThisBuild is null)
+            {
+                return "an APK with Google Play Games needs the game's ids there; tools/build-android.sh takes them from the blanks file it is given with --blanks";
+            }
+
             EditorUserBuildSettings.buildAppBundle = false;
             EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
-            GoogleParts parts = ArgumentOf(AdsArgument) == "yes" ? GoogleParts.Ads : GoogleParts.None;
             var player = new BuildPlayerOptions
             {
                 scenes = scenes,
@@ -49,7 +57,7 @@ namespace CoveredLot.EditorTools
             };
             BuildReport report = GooglePartsInBuild.Make(player, parts);
 
-            Debug.Log(builder + ": " + SummaryLine(report.summary) + ", " + (parts == GoogleParts.Ads ? "with" : "without") + " Google's ads");
+            Debug.Log(builder + ": " + SummaryLine(report.summary) + ", of Google's: " + parts);
             return report.summary.result == BuildResult.Succeeded ? null : "the build did not succeed";
         }
 
@@ -62,6 +70,9 @@ namespace CoveredLot.EditorTools
                 EditorApplication.Exit(1);
             }
         }
+
+        /// <summary>The part when the argument says yes to it, and else none.</summary>
+        private static GoogleParts PartOf(string argument, GoogleParts part) => ArgumentOf(argument) == "yes" ? part : GoogleParts.None;
 
         /// <summary>The value that follows the argument on the editor's command line; null when the argument is missing or is the last one.</summary>
         public static string? ArgumentOf(string name)

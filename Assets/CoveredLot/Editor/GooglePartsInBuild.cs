@@ -9,6 +9,7 @@ namespace CoveredLot.EditorTools
     /// Makes a build with those of Google's parts that it is asked to hold, and keeps the others out of it. A part is an Android
     /// library of the game's own that speaks with one of Google's, which Gradle brings along with its permissions, to sell, to
     /// tell the phone's advertising id and to reach the network. No other build may ask for them (tools/check-permissions.sh).
+    /// Google Play Games asks for none, but its library would start with the app (tools/check-play-games.sh).
     /// </summary>
     public sealed class GooglePartsInBuild : IPreprocessBuildWithReport
     {
@@ -17,6 +18,9 @@ namespace CoveredLot.EditorTools
 
         /// <summary>The library that speaks with Google for the ads.</summary>
         public const string AdsLibrary = "Assets/Plugins/Android/GoogleAds.androidlib";
+
+        /// <summary>The library that asks Google Play Games who plays.</summary>
+        public const string PlayGamesLibrary = "Assets/Plugins/Android/GooglePlayGames.androidlib";
 
         /// <summary>The library that gives a build with any of the parts what Google's libraries say of the software of others in them (P15 item 10).</summary>
         public const string NoticesLibrary = "Assets/Plugins/Android/GoogleNotices.androidlib";
@@ -51,6 +55,7 @@ namespace CoveredLot.EditorTools
         {
             LeaveOutUnless(() => Held.HasFlag(GoogleParts.Billing), BillingLibrary);
             LeaveOutUnless(() => Held.HasFlag(GoogleParts.Ads), AdsLibrary);
+            LeaveOutUnless(() => Held.HasFlag(GoogleParts.PlayGames), PlayGamesLibrary);
             LeaveOutUnless(() => Held != GoogleParts.None, NoticesLibrary);
         }
 

@@ -31,6 +31,13 @@ public class Application extends Context {
         listeners.add(listener);
     }
 
+    /** Another window comes over the activity. */
+    public void cover(Activity activity) {
+        for (ActivityLifecycleCallbacks listener : listeners) {
+            listener.onActivityPaused(activity);
+        }
+    }
+
     /** The activity is in front again. */
     public void bringToTheFront(Activity activity) {
         for (ActivityLifecycleCallbacks listener : listeners) {

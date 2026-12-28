@@ -7,11 +7,12 @@ namespace CoveredLot.EditorTools
     /// <summary>
     /// What a release build was asked for (P12 item 9), read from the editor's command line: the App Bundle's path
     /// (-buildOutput, which the CLI forwards from --output-path), the version's name and code (-versionName,
-    /// -versionCode), whom the bundle is for (-bundleFor: play, or check), and whether it holds Google Play's billing and
-    /// Google's ads (-billing and -ads: yes, or no). No signing key or password reaches the editor: tools/build-release.sh signs
-    /// the bundle with the upload key after Unity has built it. A bundle for Play carries no text blank still to be filled (the
-    /// user's details, which tools/build-release.sh fills from a blanks file outside the repository, P12-8), so it is refused
-    /// while one is, and so is one with Google Play's billing and without its key, or with Google's ads and its ids for tests.
+    /// -versionCode), whom the bundle is for (-bundleFor: play, or check), and whether it holds Google Play's billing,
+    /// Google's ads and Google Play Games (-billing, -ads and -playGames: yes, or no). No signing key or password reaches the
+    /// editor: tools/build-release.sh signs the bundle with the upload key after Unity has built it. A bundle for Play carries
+    /// no text blank still to be filled (the user's details, which tools/build-release.sh fills from a blanks file outside the
+    /// repository, P12-8), so it is refused while one is, and so is one with Google Play's billing and without its key, with
+    /// Google's ads and its ids for tests, or with Google Play Games and without the game's ids there.
     /// Closed set: a request, or the problem that stopped it.
     /// </summary>
     public abstract class ReleaseRequest
@@ -22,6 +23,14 @@ namespace CoveredLot.EditorTools
         /// <summary>The longest version name: the play data's build name holds at most 64 characters.</summary>
         private const int MostNameLength = 64;
 
+        /// <summary>The argument that says yes or no to each part of Google's, and the part as a problem names it.</summary>
+        private static readonly (string Argument, GoogleParts Part, string What)[] PartArguments =
+        {
+            ("-billing", GoogleParts.Billing, "Google Play's billing"),
+            ("-ads", GoogleParts.Ads, "Google's ads"),
+            ("-playGames", GoogleParts.PlayGames, "Google Play Games"),
+        };
+
         private ReleaseRequest()
         {
         }
@@ -30,12 +39,15 @@ namespace CoveredLot.EditorTools
         /// The request the arguments make, or why they make none: a missing or empty argument, a path not ending in .aab,
         /// a version name that is not a letter or a digit followed by at most 63 letters, digits and . _ + -, a version code
         /// that is not plain digits from 1 to <see cref="MostVersionCode"/>, a bundle for neither Play nor a check, one that is
-        /// neither to hold Google Play's billing, or Google's ads, nor to go without, or a bundle for Play while
+        /// neither to hold a part of Google's nor to go without it, or a bundle for Play while
         /// <paramref name="unfilledBlanks"/> names a text blank still to be filled, or with a part that is not ready for it.
         /// </summary>
         /// <param name="arguments">The editor's command line.</param>
         /// <param name="unfilledBlanks">The texts' blanks still to be filled, by their names (Copy.UnfilledBlanks).</param>
-        /// <param name="readyForPlay">The parts of Google's for which the build has what a bundle for Play needs with them: Google Play's key, and the ads' own ids.</param>
+        /// <param name="readyForPlay">
+        /// The parts of Google's for which the build has what a bundle for Play needs with them: Google Play's key, the ads' own ids,
+        /// and the game's in Google Play Games.
+        /// </param>
         public static ReleaseRequest Of(string[] arguments, IReadOnlyList<string> unfilledBlanks, GoogleParts readyForPlay)
         {
             string? output = ValueOf(arguments, "-buildOutput");
@@ -69,19 +81,18 @@ namespace CoveredLot.EditorTools
                     return new Problem("-bundleFor must be play (the bundle Play gets) or check (a check of the pipeline); run tools/build-release.sh");
             }
 
-            string? billing = ValueOf(arguments, "-billing");
-            if (billing != "yes" && billing != "no")
+            GoogleParts parts = GoogleParts.None;
+            foreach ((string argument, GoogleParts part, string what) in PartArguments)
             {
-                return new Problem("-billing must be yes (the bundle holds Google Play's billing) or no; run tools/build-release.sh");
+                string? answer = ValueOf(arguments, argument);
+                if (answer != "yes" && answer != "no")
+                {
+                    return new Problem(argument + " must be yes (the bundle holds " + what + ") or no; run tools/build-release.sh");
+                }
+
+                parts |= answer == "yes" ? part : GoogleParts.None;
             }
 
-            string? ads = ValueOf(arguments, "-ads");
-            if (ads != "yes" && ads != "no")
-            {
-                return new Problem("-ads must be yes (the bundle holds Google's ads) or no; run tools/build-release.sh");
-            }
-
-            GoogleParts parts = (billing == "yes" ? GoogleParts.Billing : GoogleParts.None) | (ads == "yes" ? GoogleParts.Ads : GoogleParts.None);
             string? unready = bundle == ReleaseBundle.ForPlay ? WhyNotForPlay(unfilledBlanks, parts & ~readyForPlay) : null;
             return unready == null ? new Valid(output, name, versionCode, bundle, parts) : new Problem(unready);
         }
@@ -104,8 +115,14 @@ namespace CoveredLot.EditorTools
                     + " tools/build-release.sh takes it " + FromTheBlanksFile;
             }
 
-            return unready.HasFlag(GoogleParts.Ads)
-                ? "a bundle for Play with Google's ads needs the game's own ids at AdMob, or it would show ads for tests; tools/build-release.sh takes them " + FromTheBlanksFile
+            if (unready.HasFlag(GoogleParts.Ads))
+            {
+                return "a bundle for Play with Google's ads needs the game's own ids at AdMob, or it would show ads for tests;"
+                    + " tools/build-release.sh takes them " + FromTheBlanksFile;
+            }
+
+            return unready.HasFlag(GoogleParts.PlayGames)
+                ? "a bundle for Play with Google Play Games needs the game's ids there, or it would offer no link; tools/build-release.sh takes them " + FromTheBlanksFile
                 : null;
         }
 

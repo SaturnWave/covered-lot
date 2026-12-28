@@ -15,6 +15,15 @@
 # With --ads either of them holds Google's ads (P15 item 5; GooglePartsInBuild) in place of those that only say that one
 # would play. They are Google's ads for tests, by Google's own ids for that: no APK of this script has the game's.
 #
+# With --play-games the trial holds the library that asks Google Play Games who plays (P15 item 7), for the link of the
+# player's account with it. Google has no ids for trying that out, so the APK gets the game's own, from the blanks file with
+# the user's details, which tools/build-release.sh takes too (--blanks; tools/release-blanks.template.txt shows its form):
+# tools/fill-blanks.sh writes them, just before Unity starts, into Assets/CoveredLot/Core/PlayDataCopy.Filled.cs, which git
+# ignores, with whatever else of the user's details the texts have blanks for, and the script deletes that file and its .meta
+# when it ends, whatever the result. The editor refuses such a trial without the game's ids. The script refuses a blanks file
+# that lies inside a git repository, or where git cannot tell, or inside a synced folder (tools/user-files.sh), and reads a
+# relative path from the folder it is started in.
+#
 # The script fails when:
 #   - the CLI ends with an exit code other than 0;
 #   - the APK is missing;
@@ -29,22 +38,27 @@
 #     the game at its start, or that it lends more (Q199), or cannot check it;
 #   - tools/check-engine-reports.sh, reading the APK's engine library, finds the part of Unity's engine in it that reports to
 #     Unity by itself (Q112), or cannot check it;
+#   - with --play-games, tools/check-play-games.sh, in the same way, finds that Google Play Games starts with the game, or
+#     that it is not told which game it is (Q114), or cannot check it;
 #   - the build changed what git sees (each file's status, the diff against HEAD and the untracked files' contents, as
 #     tools/check.sh compares them), because the CLI's guard would refuse the next build. A successful build changes
 #     files when Unity writes settings on a target's first build: review them, then commit or revert them. A failed
 #     build can leave temporary entries, such as the Input System's preloaded actions asset in ProjectSettings.asset,
 #     which Unity removes only after a successful build: revert those.
-# It refuses to start while Temp/UnityLockfile exists, or while Assets/CoveredLot/Core/PlayDataCopy.Filled.cs, the
-# user's details that tools/build-release.sh writes for a release build alone, or its .meta is left behind. Unity's
+# It refuses to start while Temp/UnityLockfile exists, or when a build before it, killed outright, has left
+# Assets/CoveredLot/Core/PlayDataCopy.Filled.cs behind, which holds the user's details, or its .meta. Unity's
 # Gradle and Bee caches follow GRADLE_USER_HOME and BEE_CACHE_DIRECTORY in the environment the editor starts with
 # (piece 12 checked both by path), so the script prints both. It builds the repository it belongs to, from whatever
 # folder it is started.
 #
-# Usage: tools/build-android.sh [--trial] [--ads] [--allow-dirty-build]
+# Usage: tools/build-android.sh [--trial [--play-games --blanks <file>]] [--ads] [--allow-dirty-build]
 # Exit codes: 0 when the APK was built cleanly; 1 when the build or a check failed; 2 when Temp/UnityLockfile, the C#
-# file of the user's details or its .meta exists, or an argument is unknown.
+# file of the user's details or its .meta exists, for a wrong argument, or for a blanks file that is missing, lies where the
+# script refuses it, or that fill-blanks.sh refuses.
 export LC_ALL=C LANG=C
 set -euo pipefail
+
+source "$(dirname "${BASH_SOURCE[0]}")/user-files.sh"
 
 readonly BUILD_DIR=artifacts/local/build
 readonly LOG=$BUILD_DIR/android.log
@@ -55,8 +69,15 @@ readonly LOCK_FILE=Temp/UnityLockfile
 # timeout, then an hour, stopped as it shut down, after the APK was written. So the timeout is an hour and a half.
 readonly TIMEOUT_SECONDS=5400
 readonly GENERATED=Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
+readonly USAGE="usage: tools/build-android.sh [--trial [--play-games --blanks <file>]] [--ads] [--allow-dirty-build]"
+readonly STARTED_IN="$PWD"
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+fail_usage() {
+  echo "build-android: $1; $USAGE" >&2
+  exit 2
+}
 
 # repository_state: what git sees of the working tree, as tools/check.sh records it: every file's status, untracked
 # files included, the diff against HEAD, and the content hashes of the untracked files, which the diff leaves out.
@@ -68,27 +89,43 @@ repository_state() {
   git -c core.quotePath=false ls-files --others --exclude-standard | git hash-object --stdin-paths
 }
 
+trial=no
 apk=Builds/Android/CoveredLot-dev.apk
 method=CoveredLot.EditorTools.DevelopmentBuild.Android
 version=""
 ads=no
+play_games=no
+blanks=""
 cli_options=()
-for argument in "$@"; do
-  case "$argument" in
+while [ "$#" -gt 0 ]; do
+  case "$1" in
     --allow-dirty-build) cli_options+=(--allow-dirty-build) ;;
     --trial)
+      trial=yes
       apk=Builds/Android/CoveredLot-trial.apk
       method=CoveredLot.EditorTools.TrialBuild.Android
       commits="$(git rev-list --count HEAD)"
       version="-versionName trial-$commits -versionCode $commits "
       ;;
     --ads) ads=yes ;;
-    *)
-      echo "build-android: unknown argument $argument; usage: tools/build-android.sh [--trial] [--ads] [--allow-dirty-build]" >&2
-      exit 2
+    --play-games) play_games=yes ;;
+    --blanks)
+      [ "$#" -ge 2 ] || fail_usage "--blanks needs a path"
+      blanks="$(cd "$STARTED_IN" && absolute_path "$2")"
+      shift
       ;;
+    *) fail_usage "unknown argument $1" ;;
   esac
+  shift
 done
+if [ "$play_games" = yes ]; then
+  [ "$trial" = yes ] || fail_usage "--play-games is for the trial (--trial): the development build has a player of its own"
+  [ -n "$blanks" ] || fail_usage "--play-games needs --blanks, the file with the game's ids in Google Play Games"
+  [ -f "$blanks" ] || { echo "build-android: there is no blanks file at $blanks" >&2; exit 2; }
+  refuse_where_others_reach "$blanks" "the blanks file"
+elif [ -n "$blanks" ]; then
+  fail_usage "--blanks is for --play-games alone"
+fi
 
 if [ -e "$LOCK_FILE" ]; then
   echo "build-android: $LOCK_FILE exists, so a Unity editor may have this project open; close it and build again." >&2
@@ -97,10 +134,17 @@ if [ -e "$LOCK_FILE" ]; then
 fi
 for leftover in "$GENERATED" "$GENERATED.meta"; do
   if [ -e "$leftover" ]; then
-    echo "build-android: a release build left $leftover behind: delete $GENERATED, which holds the user's details, and its .meta." >&2
+    echo "build-android: a build left $leftover behind: delete $GENERATED, which holds the user's details, and its .meta." >&2
     exit 2
   fi
 done
+if [ "$play_games" = yes ]; then
+  trap 'rm -f "$GENERATED" "$GENERATED.meta"' EXIT
+  # Exit code 1 says that some details are still to be filled, which a trial does without, but for the ids: those the editor asks for.
+  fill_status=0
+  tools/fill-blanks.sh --play-games "$blanks" "$GENERATED" || fill_status=$?
+  [ "$fill_status" -le 1 ] || exit 2
+fi
 
 # No apostrophe may stand in these defaults: inside a double-quoted expansion, bash reads one as a quote.
 echo "build-android: GRADLE_USER_HOME=${GRADLE_USER_HOME:-<unset: the default Gradle home>}"
@@ -125,7 +169,7 @@ repository_state > "$state_before"
 started=$SECONDS
 status=0
 unity build . --target Android --execute-method "$method" --output-path "$repo_root/$apk" --android-export-type apk \
-  --timeout "$TIMEOUT_SECONDS" --log-file "$repo_root/$LOG" --no-tail --no-banner --args "$version-ads $ads" ${cli_options[@]+"${cli_options[@]}"} \
+  --timeout "$TIMEOUT_SECONDS" --log-file "$repo_root/$LOG" --no-tail --no-banner --args "$version-ads $ads -playGames $play_games" ${cli_options[@]+"${cli_options[@]}"} \
   > "$CLI_OUTPUT" 2>&1 || status=$?
 echo "build-android: the CLI ended with exit code $status after $((SECONDS - started)) s"
 
@@ -193,6 +237,18 @@ if [ -f "$apk" ]; then
   elif [ "$reports_status" -ne 0 ]; then
     echo "build-android: whether Unity's engine in the APK reports by itself went unchecked (Q112): $reports_problem" >&2
     failures=1
+  fi
+  # Q114: tools/check-play-games.sh, in the same way as the three before.
+  if [ "$play_games" = yes ]; then
+    play_games_status=0
+    play_games_problem="$(tools/check-play-games.sh "$aapt2" "$apk")" || play_games_status=$?
+    if [ "$play_games_status" -eq 1 ]; then
+      echo "build-android: Google Play Games in the APK does not wait for the player, or does not know the game (Q114): $play_games_problem" >&2
+      failures=1
+    elif [ "$play_games_status" -ne 0 ]; then
+      echo "build-android: Google Play Games in the APK went unchecked (Q114), with the aapt2 under $build_tools: $play_games_problem" >&2
+      failures=1
+    fi
   fi
 fi
 

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Google's library for Google Play Games starts with the app, signs the player in by itself and greets them. Here the link is the player's choice (Q114), so
+     what starts it is taken out, and the game starts it when the player presses CONNECT (src/main/java). A player who has no profile there is not asked to make
+     one until then either. The game's id there the editor writes (PlayGamesManifest). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <application>
+        <provider
+            android:name="com.google.android.gms.games.provider.PlayGamesInitProvider"
+            tools:node="remove" />
+        <meta-data
+            android:name="com.google.android.gms.games.SUPPRESS_GAME_PROFILE_CREATION"
+            android:value="true" />
+    </application>
+</manifest>

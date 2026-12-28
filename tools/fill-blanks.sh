@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # Fills the text blanks of the play data's screens (P12 item 8; consent.md's P12-8) for one release build, and gives one
-# with Google Play's billing its key (P15 item 6) and one with Google's ads its ids (P15 item 5). The user's details come
-# from a blanks file kept outside every repository and every synced folder, beside the upload keystore;
-# tools/release-blanks.template.txt shows its form. Given a second path, the script writes them there as a C# file that
-# implements the partial methods Fill of Copy, of GooglePlayKey and of GoogleAdIds: tools/build-release.sh has it write
-# Assets/CoveredLot/Core/PlayDataCopy.Filled.cs, which git ignores, just before Unity builds, and deletes that file, and
-# the .meta Unity gives it, when the build ends. Given none, it only reads the blanks file and names the blanks it leaves
-# unfilled.
+# with Google Play's billing its key (P15 item 6), one with Google's ads its ids (P15 item 5) and one with Google Play
+# Games the game's ids there (P15 item 7). The user's details come from a blanks file kept outside every repository and
+# every synced folder, beside the upload keystore; tools/release-blanks.template.txt shows its form. Given a second path,
+# the script writes them there as a C# file that implements the partial methods Fill of Copy, of GooglePlayKey, of
+# GoogleAdIds and of PlayGamesIds: tools/build-release.sh, and tools/build-android.sh for a trial with Google Play Games,
+# have it write Assets/CoveredLot/Core/PlayDataCopy.Filled.cs, which git ignores, just before Unity builds, and delete that
+# file, and the .meta Unity gives it, when the build ends. Given none, it only reads the blanks file and names the blanks it
+# leaves unfilled.
 #
 # The blanks file holds one key=value pair per line, with LF or CRLF line ends and an optional UTF-8 byte order mark;
 # blank lines and lines that start with # are skipped, and the white space around a key or a value is trimmed. The
@@ -21,7 +22,12 @@
 #   admob_app, admob_between_levels, admob_rewarded
 #                      the app's id at AdMob, and the ids of its ad units for the ads between levels and for those the
 #                      player chooses to watch, as AdMob shows them. They are blanks with --ads alone, as the key is with
-#                      --billing. Google's own ids for trying ads out are refused: a bundle with them earns nothing.
+#                      --billing. Google's own ids for trying ads out are refused: a bundle with them earns nothing;
+#   play_games_app, play_games_server
+#                      the game's id in Google Play Games, a number, as the Play Console shows it, and the client id that
+#                      Google's console gives the game's sign-in service (a credential of the kind "Web application"). They
+#                      are blanks with --play-games alone. That client's secret is no business of this file's: only Unity's
+#                      dashboard gets it, from the user.
 # Each value is printable ASCII, as every text of the game is (Core's TextRules: the font holds no more), and written
 # bare: a value in quotes is refused, while quotes inside one are kept. A key left out, left empty or left as
 # [to be filled] stays a blank. The tests hold every text of the game to the banned words of Core's TextRules; the
@@ -30,9 +36,10 @@
 # The values are the user's details, so no message of this script holds one, nor a line of the blanks file, and the C#
 # file holds each character of a value as a \u escape, which makes any value a valid string literal.
 #
-# Usage: tools/fill-blanks.sh [--billing] [--ads] <blanks-file> [<generated-file>]
+# Usage: tools/fill-blanks.sh [--billing] [--ads] [--play-games] <blanks-file> [<generated-file>]
 #   --billing: for a build with Google Play's billing;
-#   --ads: for a build with Google's ads.
+#   --ads: for a build with Google's ads;
+#   --play-games: for a build with Google Play Games.
 # Exit codes: 0 when every blank is filled; 1 when some stay blanks, which it names (a check of the pipeline builds so,
 # with a warning; a bundle for Play refuses it); 2 for a wrong argument, a blanks file that is missing, cannot be read
 # or breaks a rule above, a C# file that cannot be written, or any other failure, and then nothing is written.
@@ -43,7 +50,7 @@ set -Eeuo pipefail
 written=0
 trap 'unexpected_failure "$LINENO"' ERR
 
-readonly USAGE="usage: tools/fill-blanks.sh [--billing] [--ads] <blanks-file> [<generated-file>]"
+readonly USAGE="usage: tools/fill-blanks.sh [--billing] [--ads] [--play-games] <blanks-file> [<generated-file>]"
 readonly TO_BE_FILLED="[to be filled]"
 # Printable ASCII, spelled as a range: Git Bash counts the bytes of other letters as printable even under LC_ALL=C.
 readonly ASCII_RE='^[ -~]+$'
@@ -57,6 +64,8 @@ readonly AD_APP_RE='^ca-app-pub-[0-9]{16}~[0-9]{10}$'
 readonly AD_UNIT_RE='^ca-app-pub-[0-9]{16}/[0-9]{10}$'
 # How the ids begin that Google has for trying ads out.
 readonly ADS_FOR_TESTS='ca-app-pub-3940256099942544'
+readonly PLAY_GAMES_APP_RE='^[1-9][0-9]{8,14}$'
+readonly PLAY_GAMES_SERVER_RE='^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$'
 # Each blank of the texts: its key in the blanks file, its name in Copy.UnfilledBlanks, and its parameter of Copy's Fill.
 readonly BLANKS=(
   "privacy_email|B3 privacy email|privacyEmail"
@@ -70,13 +79,20 @@ readonly AD_IDS=(
   "admob_between_levels|AdMob's unit for the ads between levels|betweenLevels"
   "admob_rewarded|AdMob's unit for the rewarded ads|rewarded"
 )
+# And of the game's in Google Play Games, for PlayGamesIds' Fill.
+readonly PLAY_GAMES_IDS=(
+  "play_games_app|the game's id in Google Play Games|app"
+  "play_games_server|the client id of the game's sign-in service|server"
+)
 
 billing=0
 ads=0
+play_games=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --billing) billing=1 ;;
     --ads) ads=1 ;;
+    --play-games) play_games=1 ;;
     *) break ;;
   esac
   shift
@@ -136,6 +152,8 @@ google_play_key=""
 admob_app=""
 admob_between_levels=""
 admob_rewarded=""
+play_games_app=""
+play_games_server=""
 seen=" "
 byte_order_mark="$(printf '\357\273\277')"
 line_number=0
@@ -156,8 +174,8 @@ while IFS= read -r line || [ -n "$line" ]; do
   trim "${line#*=}"
   value="$trimmed"
   case "$key" in
-    privacy_email | notice_url | deletion_time | developer_country | google_play_key | admob_app | admob_between_levels | admob_rewarded) ;;
-    *) refuse "line $line_number of the blanks file names no key of the blanks (privacy_email, notice_url, deletion_time, developer_country, google_play_key, admob_app, admob_between_levels, admob_rewarded)" ;;
+    privacy_email | notice_url | deletion_time | developer_country | google_play_key | admob_app | admob_between_levels | admob_rewarded | play_games_app | play_games_server) ;;
+    *) refuse "line $line_number of the blanks file names no key of the blanks (privacy_email, notice_url, deletion_time, developer_country, google_play_key, admob_app, admob_between_levels, admob_rewarded, play_games_app, play_games_server)" ;;
   esac
   case "$seen" in
     *" $key "*) refuse "line $line_number of the blanks file gives $key again" ;;
@@ -174,6 +192,8 @@ while IFS= read -r line || [ -n "$line" ]; do
       google_play_key) [[ "$value" =~ $PLAY_KEY_RE ]] || refuse "the value of google_play_key is no licence key as the Play Console shows it: 392 letters, digits, + and / in one line" ;;
       admob_app) [[ "$value" =~ $AD_APP_RE ]] || refuse "the value of admob_app is no app id as AdMob shows it: ca-app-pub-, 16 digits, ~ and 10 digits" ;;
       admob_between_levels | admob_rewarded) [[ "$value" =~ $AD_UNIT_RE ]] || refuse "the value of $key is no ad unit id as AdMob shows it: ca-app-pub-, 16 digits, / and 10 digits" ;;
+      play_games_app) [[ "$value" =~ $PLAY_GAMES_APP_RE ]] || refuse "the value of play_games_app is no game's id as the Play Console shows it: a number of 9 to 15 digits" ;;
+      play_games_server) [[ "$value" =~ $PLAY_GAMES_SERVER_RE ]] || refuse "the value of play_games_server is no client id as Google's console shows it: digits, a -, letters and digits, and .apps.googleusercontent.com" ;;
     esac
     case "$value" in
       "$ADS_FOR_TESTS"*) refuse "the value of $key is Google's own for trying ads out, with which the game would earn nothing" ;;
@@ -222,6 +242,11 @@ if [ "$ads" -eq 1 ]; then
   assign_each "${AD_IDS[@]}"
   ad_assignments="$assignments"
 fi
+play_games_assignments=""
+if [ "$play_games" -eq 1 ]; then
+  assign_each "${PLAY_GAMES_IDS[@]}"
+  play_games_assignments="$assignments"
+fi
 
 # class_with_fill <namespace> <class, as its own file declares it> <Fill's parameters> <assignments>
 class_with_fill() {
@@ -240,8 +265,8 @@ class_with_fill() {
 # write_generated: the C# file that puts the filled values in place of their blanks.
 write_generated() {
   {
-    echo "// Written by tools/fill-blanks.sh from the blanks file outside the repository, for one release build alone. Git"
-    echo "// ignores this file and tools/build-release.sh deletes it when the build ends: never commit it."
+    echo "// Written by tools/fill-blanks.sh from the blanks file outside the repository, for one build alone. Git ignores this"
+    echo "// file, and the script that makes the build deletes it when that ends: never commit it."
     class_with_fill CoveredLot.Core "static partial class Copy" \
       "ref string privacyEmail, ref string noticeUrl, ref string deletionTime, ref string developerCountry" "$text_assignments"
     if [ -n "$key_assignment" ]; then
@@ -251,6 +276,10 @@ write_generated() {
     if [ -n "$ad_assignments" ]; then
       echo
       class_with_fill CoveredLot.Core.Ads "sealed partial class GoogleAdIds" "ref string app, ref string betweenLevels, ref string rewarded" "$ad_assignments"
+    fi
+    if [ -n "$play_games_assignments" ]; then
+      echo
+      class_with_fill CoveredLot.Core.Accounts "sealed partial class PlayGamesIds" "ref string app, ref string server" "$play_games_assignments"
     fi
   } > "$generated"
 }
@@ -267,7 +296,7 @@ if [ -z "$unfilled" ]; then
   exit 0
 fi
 where_filled=""
-if [ -n "$generated" ] && [ -n "$text_assignments$key_assignment$ad_assignments" ]; then
+if [ -n "$generated" ] && [ -n "$text_assignments$key_assignment$ad_assignments$play_games_assignments" ]; then
   where_filled=" (the others are filled, in $generated)"
 elif [ -n "$generated" ]; then
   where_filled=" (none is filled: $generated fills nothing)"

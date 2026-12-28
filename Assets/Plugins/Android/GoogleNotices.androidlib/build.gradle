@@ -1,6 +1,6 @@
 // What Google's libraries say of the software of others in them, as a file that the game carries (P15 item 10). It is in a
-// build that holds Google Play's billing or Google's ads alone (the editor's GooglePartsInBuild). Each of Google's libraries
-// brings those texts along, but nothing puts them into an app by itself: this takes them out of every one that the two
+// build that holds a part of Google's alone (the editor's GooglePartsInBuild). Each of Google's libraries
+// brings those texts along, but nothing puts them into an app by itself: this takes them out of every one that the
 // parts bring in, at the versions the app has, and writes each distinct text once, word for word, under the names of what it
 // is for, into the app's assets as Licences/Google-libraries.txt. They are gathered as a build runs, and not kept in this
 // repository, so that they always go with what the build holds; tools/check-notices.sh sees that a bundle has them. The
@@ -10,8 +10,8 @@ import java.nio.charset.StandardCharsets
 
 apply plugin: 'com.android.library'
 
-// The two parts, those of them that the build holds.
-def parts = ['GooglePlayBilling', 'GoogleAds'].collect { rootProject.findProject(":unityLibrary:${it}.androidlib") }.findAll()
+// The parts, those of them that the build holds.
+def parts = ['GooglePlayBilling', 'GoogleAds', 'GooglePlayGames'].collect { rootProject.findProject(":unityLibrary:${it}.androidlib") }.findAll()
 
 dependencies {
     parts.each { implementation it }
@@ -47,7 +47,7 @@ androidComponents {
     }
 }
 
-/** What the two parts ask for and Gradle did not find. */
+/** What the parts ask for and Gradle did not find. */
 static List<String> missingUnder(ResolvedComponentResult root) {
     def seen = [root] as LinkedHashSet
     def next = [root]

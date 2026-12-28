@@ -262,7 +262,7 @@ namespace CoveredLot.Client
         /// copy of their progress, if they have one, over the player's books in the save's folder. They ask the game's module on
         /// Unity Cloud as one player, whose account the player can have deleted, and its answers' clock corrects the phone's for the
         /// day they read; over a folder of the tests' or the bot's own they ask servers that never answer, so that they never reach
-        /// Unity Cloud.
+        /// Unity Cloud. In a build that holds Google Play Games there is the desk of the account's link with it too.
         /// </summary>
         /// <param name="progressOver">The desk of the copy over the Daily Lot's and the server.</param>
         private Desks OnlineDesksIn(string folder, PlayDataKeeper playData, Func<DailyDesk, IProgressServer, Option<ProgressDesk>> progressOver)
@@ -275,6 +275,7 @@ namespace CoveredLot.Client
             var gate = new CallGate();
             var accountBooks = new FileAccountBooks(folder);
             var account = new AccountDesk(accountBooks, OfflineAccountServer.Instance, gate);
+            var connect = Option.None<ConnectDesk>();
             var update = new UpdateDesk();
             if (SaveFolderForTests is null)
             {
@@ -288,6 +289,10 @@ namespace CoveredLot.Client
                 player.NoAccountFound = account.FoundNone;
                 player.HasAccount = () => account.Code.HasValue;
                 player.GameIsTooOld = update.GameIsTooOld;
+                if (PlayGamesIds.OfThisBuild is PlayGamesIds ids)
+                {
+                    connect = Option.Some(new ConnectDesk(new PhonePlayGames(ids), new CloudLink(player), account, gate));
+                }
             }
 
             account.SharingEnds = playData.EndSharing;
@@ -295,6 +300,7 @@ namespace CoveredLot.Client
             var duels = new DuelDesk(new FileDuelBooks(folder), duelServer, () => clock.Now, PhoneClock.LocalOf, playData.Clock);
 
             Desks desks = Desks.None.With(daily).With(new LeagueDesk(new FileLeagueBooks(folder), leagueServer, daily)).With(duels).With(account).With(update);
+            desks = connect.TryGet(out ConnectDesk? link) ? desks.With(link) : desks;
             return progressOver(daily, progressServer).TryGet(out ProgressDesk? progress) ? desks.With(progress) : desks;
         }
 

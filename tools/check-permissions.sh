@@ -10,13 +10,15 @@
 # permission to sell, com.android.vending.BILLING, and may ask for INTERNET and ACCESS_NETWORK_STATE: Google's billing
 # library brings all three, the last two to report to Google how its calls went. One with Google's ads (P15 item 5) must ask
 # for the phone's advertising id, and may ask for those two, for the three of Android's own service for ads, which its ad
-# library brings along, and for WAKE_LOCK and FOREGROUND_SERVICE, which that library's own work in the background does. The
+# library brings along, and for WAKE_LOCK and FOREGROUND_SERVICE, which that library's own work in the background does.
+# Google Play Games (P15 item 7) speaks with Google's own app on the phone, and so asks for nothing. The
 # development and the trial APK keep INTERNET, for the pages that ask Unity Cloud and Unity's profiler, so
 # tools/build-android.sh does not run this check.
 #
-# Usage: tools/check-permissions.sh [--billing] [--ads] <aapt2> <apk>
+# Usage: tools/check-permissions.sh [--billing] [--ads] [--play-games] <aapt2> <apk>
 #   --billing: the APK is to hold Google Play's billing;
-#   --ads: the APK is to hold Google's ads.
+#   --ads: the APK is to hold Google's ads;
+#   --play-games: the APK is to hold Google Play Games.
 # Exit codes: 0 when the APK asks for no other permission, and for the one of each part it is to hold; 1 when it does not
 # hold to that; 2 for a wrong argument, a missing aapt2 or APK, or an APK aapt2 cannot read. For 1 and 2 the one line on
 # standard output says why, with the start of aapt2's own message when aapt2 failed.
@@ -36,12 +38,13 @@ while [ "$#" -gt 0 ]; do
   case "$1" in
     --billing) needed+=("$TO_SELL"); allowed="$allowed $TO_SELL $NETWORK" ;;
     --ads) needed+=("$AD_ID"); allowed="$allowed $AD_ID $ANDROIDS_ADS $NETWORK android.permission.WAKE_LOCK android.permission.FOREGROUND_SERVICE" ;;
+    --play-games) ;;
     *) break ;;
   esac
   shift
 done
 if [ "$#" -ne 2 ]; then
-  echo "usage: tools/check-permissions.sh [--billing] [--ads] <aapt2> <apk>"
+  echo "usage: tools/check-permissions.sh [--billing] [--ads] [--play-games] <aapt2> <apk>"
   exit 2
 fi
 aapt2="$1"

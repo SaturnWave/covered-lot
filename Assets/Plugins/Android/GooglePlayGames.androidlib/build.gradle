@@ -1,0 +1,38 @@
+// The Android library that asks Google Play Games who plays on the phone (src/main/java; P15 item 7, Q114), through Google's
+// library for it. It is in a build that is asked to hold it alone (tools/build-android.sh --trial --play-games,
+// tools/build-release.sh --play-games): the editor leaves this folder out of every other (GooglePartsInBuild), and names the
+// game to Google in the manifest of one that has it (PlayGamesManifest). Google's library asks Android for no permission, as
+// it speaks with Google's own app on the phone. Unity's own Gradle properties give the SDK levels, so they follow the
+// project's settings; a library needs no target SDK of its own.
+apply plugin: 'com.android.library'
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-games-v2:22.1.0'
+
+    // Google's library asks for older ones of AndroidX's than the game has beside it, from Unity and from Google's other parts.
+    // Named here, they are the same in every build, and this library's own code is compiled against what the package holds. The
+    // two of Google's are as its library asks for them: tools/check-android-libraries.sh plays this library with them.
+    constraints {
+        implementation 'androidx.activity:activity:1.6.0'
+        implementation 'androidx.annotation:annotation:1.3.0'
+        implementation 'androidx.core:core:1.9.0'
+        implementation 'androidx.fragment:fragment:1.3.6'
+        implementation 'com.google.android.gms:play-services-basement:18.9.0'
+        implementation 'com.google.android.gms:play-services-tasks:18.2.0'
+    }
+}
+
+android {
+    namespace 'com.saturnwave.deduce.games'
+    compileSdk getProperty('unity.compileSdkVersion') as int
+    buildToolsVersion = getProperty('unity.buildToolsVersion')
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    defaultConfig {
+        minSdk getProperty('unity.minSdkVersion') as int
+    }
+}

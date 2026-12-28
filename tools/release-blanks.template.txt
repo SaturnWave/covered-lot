@@ -1,10 +1,11 @@
 # The user's details for the blanks of the game's privacy texts (P12 item 8), which a release build fills in. The closed
 # test's release build (Q200) shows notice_url alone: the PRIVACY POLICY plate of its settings opens it. The consent
 # screen and Test data, which show the next two and the country, are off in it, but a bundle for Play still needs all four
-# filled. The last four only a build that holds what they are for needs: google_play_key one with Google Play's billing, and
-# the three of AdMob's one with Google's ads.
+# filled. The last six only a build that holds what they are for needs: google_play_key one with Google Play's billing, the
+# three of AdMob's one with Google's ads, and the last two one with Google Play Games.
 # Copy this template outside every repository and every synced folder, beside the upload keystore, fill in the copy,
-# and give it to tools/build-release.sh with --blanks. Never put a filled copy in a repository.
+# and give it to tools/build-release.sh with --blanks, or to tools/build-android.sh for a trial with Google Play Games. Never
+# put a filled copy in a repository.
 #
 # One key=value pair per line; lines that start with # are notes. Write each value bare, with no quotes around it, in
 # printable ASCII: the game's font has no other letters. A value left as [to be filled] stays a blank: a check of the
@@ -34,3 +35,10 @@ google_play_key=[to be filled]
 admob_app=[to be filled]
 admob_between_levels=[to be filled]
 admob_rewarded=[to be filled]
+
+# The game's ids in Google Play Games, which --play-games builds in (P15 item 7): the game's own, a number, as the Play
+# Console shows it under Play Games Services, Setup and management, Configuration; and the client id of the credential for
+# the game's sign-in service there (of the type "Game server", in Google's console a client of the type "Web application"),
+# which ends in .apps.googleusercontent.com. That client's secret does not belong here: it goes into Unity's dashboard alone.
+play_games_app=[to be filled]
+play_games_server=[to be filled]

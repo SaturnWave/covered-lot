@@ -4,7 +4,8 @@
 # which puts the release's package and version in place for its own run only:
 #   unity build . --target Android --execute-method CoveredLot.EditorTools.ReleaseBuild.Android --android-export-type aab
 #     --output-path <work>/unsigned.aab --timeout 5400 --no-tail --log-file artifacts/local/build/release.log
-#     --args "-versionName <version> -versionCode <code> -bundleFor <play|check> -billing <yes|no> -ads <yes|no>"
+#     --args "-versionName <version> -versionCode <code> -bundleFor <play|check> -billing <yes|no> -ads <yes|no>
+#       -playGames <yes|no>"
 # Then the script checks the bundle and signs it:
 #   - bundletool, which Unity ships, reads the manifest: the package, the version's name and code, and no debuggable
 #     flag;
@@ -14,7 +15,8 @@
 #     the launcher, with Q176's orientation rule in place; tools/check-sharing.sh: it can lend the picture SHARE sends,
 #     and nothing else (Q199); and tools/check-permissions.sh: the bundle asks Android for no permission but AndroidX's
 #     own, INTERNET above all, which ReleaseBuild takes out (Q200), and, with --billing or --ads, but those of Google
-#     Play's billing or of Google's ads;
+#     Play's billing or of Google's ads; with --play-games, tools/check-play-games.sh: Google Play Games does not start with
+#     the game, and gets its name (Q114);
 #   - tools/check-notices.sh: the notices it carries of others' software name every Android library in it (P15 item 10);
 #   - tools/check-engine-reports.sh: it leaves out the part of Unity's engine that reports to Unity by itself (Q112);
 #   - the bundle holds the native libraries' debug symbols (ReleaseBuild asks Unity for their symbol table), from which
@@ -32,7 +34,8 @@
 # refuses. With --billing it holds the library that speaks with Google Play, and with that Google's billing library
 # (GooglePartsInBuild; P15 item 6), and Google Play's key of the app, which the blanks file gives; without, neither. With
 # --ads it holds in the same way the library that speaks with Google for the ads (P15 item 5), and the game's ids at AdMob;
-# a check without those has Google's ids for tests, whose ads earn nothing.
+# a check without those has Google's ids for tests, whose ads earn nothing. With --play-games it holds the one that asks
+# Google Play Games who plays (P15 item 7), and the game's ids there; a check without those offers no link.
 # The texts of the consent screen and Test data hold blanks for the user's details (P12 item 8; Copy.UnfilledBlanks),
 # whose values come from a blanks file kept beside the keystore, which the script refuses where it refuses the keystore
 # (--blanks; tools/release-blanks.template.txt shows its form). tools/fill-blanks.sh reads it first, so that a file that
@@ -53,7 +56,7 @@
 #
 # Usage: tools/build-release.sh <version-name> <version-code>
 #          (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--billing] [--ads]
-#          [--allow-dirty-build]
+#          [--play-games] [--allow-dirty-build]
 #   version-name: a letter or a digit, then at most 63 letters, digits and . _ + -, such as 0.12.1 (the play data's build);
 #   version-code: 1 to 2100000000; for Play, higher than that of every bundle it has had (tools/play-versions.txt).
 # Exit codes: 0 when the bundle was built, checked and signed; 1 when the build, a check or the signing failed; 2 for a
@@ -62,6 +65,8 @@
 # jarsigner's questions; a missing tool or Temp/UnityLockfile.
 export LC_ALL=C LANG=C
 set -euo pipefail
+
+source "$(dirname "${BASH_SOURCE[0]}")/user-files.sh"
 
 readonly BUILD_DIR=artifacts/local/build
 readonly LOG=$BUILD_DIR/release.log
@@ -80,7 +85,7 @@ readonly PAGE_ALIGNMENT=16384
 readonly GENERATED=Assets/CoveredLot/Core/PlayDataCopy.Filled.cs
 # The bundles Play has had: a line of the version code and the version name for each.
 readonly PLAY_VERSIONS=tools/play-versions.txt
-readonly USAGE="usage: tools/build-release.sh <version-name> <version-code> (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--billing] [--ads] [--allow-dirty-build]"
+readonly USAGE="usage: tools/build-release.sh <version-name> <version-code> (--check [--blanks <file>] | --keystore <path> --alias <alias> --blanks <file>) [--billing] [--ads] [--play-games] [--allow-dirty-build]"
 
 fail_usage() {
   echo "build-release: $1; $USAGE" >&2
@@ -94,61 +99,6 @@ repository_state() {
   git diff HEAD --binary || return 1
   echo "--- untracked contents"
   git -c core.quotePath=false ls-files --others --exclude-standard | git hash-object --stdin-paths
-}
-
-# windows_path <path>: the path as the editor and the JDK, which are Windows programs, read it.
-windows_path() {
-  cygpath -m "$1" 2>/dev/null || echo "$1"
-}
-
-# absolute_path <path>: the path made absolute against the current folder, in the form windows_path gives.
-absolute_path() {
-  if cygpath -m -a "$1" 2> /dev/null; then
-    return
-  fi
-  case "$1" in
-    /*) printf '%s\n' "$1" ;;
-    *) printf '%s\n' "$PWD/$1" ;;
-  esac
-}
-
-# lower_case <text>
-lower_case() {
-  printf '%s' "$1" | tr '[:upper:]' '[:lower:]'
-}
-
-# synced_folders: the folders the cloud drive's client keeps in sync, one per line, lower case, as Windows names them in
-# the environment. The variables' names are put together here, so that this file does not trip the push scan's
-# pattern for that client.
-synced_folders() {
-  local name
-  for name in "One""Drive" "One""DriveConsumer" "One""DriveCommercial"; do
-    if [ -n "${!name:-}" ]; then
-      lower_case "$(windows_path "${!name}")"
-      echo
-    fi
-  done
-}
-
-# refuse_where_others_reach <path> <what>: stops the script when the file lies inside a git repository, where a commit
-# would publish it, or where git cannot tell (a repository whose owner git doubts, or no git at all), or inside a synced
-# folder, which copies it to the cloud as it is (Q86). Git's own words decide, as it ends with 128 both outside every
-# repository and in one it will not read.
-refuse_where_others_reach() {
-  local verdict file folder
-  verdict="$(git -C "$(dirname "$1")" rev-parse --is-inside-work-tree 2>&1 || true)"
-  if [[ "$verdict" != *"not a git repository"* ]]; then
-    echo "build-release: $2 lies inside a git repository, or git cannot tell whether it does; keep it outside every repo (Q86)" >&2
-    exit 2
-  fi
-  file="$(lower_case "$(cygpath -m -a "$1" 2> /dev/null || echo "$1")")"
-  while IFS= read -r folder; do
-    folder="${folder%/}"
-    if [ -n "$folder" ] && [[ "$file" == "$folder/"* ]]; then
-      echo "build-release: $2 lies inside a synced folder, which copies it to the cloud; keep it outside (Q86)" >&2
-      exit 2
-    fi
-  done < <(synced_folders)
 }
 
 # refuse_a_used_version <version-name> <version-code>: stops the script for a bundle whose code is not higher than those
@@ -186,7 +136,8 @@ alias_name=""
 blanks=""
 billing=no
 ads=no
-# What tools/fill-blanks.sh and tools/check-permissions.sh are told of the two.
+play_games=no
+# What tools/fill-blanks.sh and tools/check-permissions.sh are told of the three.
 google_options=()
 cli_options=()
 while [ "$#" -gt 0 ]; do
@@ -197,6 +148,7 @@ while [ "$#" -gt 0 ]; do
     --blanks) [ "$#" -ge 2 ] || fail_usage "--blanks needs a path"; blanks="$2"; shift ;;
     --billing) billing=yes; google_options+=(--billing) ;;
     --ads) ads=yes; google_options+=(--ads) ;;
+    --play-games) play_games=yes; google_options+=(--play-games) ;;
     --allow-dirty-build) cli_options+=(--allow-dirty-build) ;;
     *) fail_usage "unknown argument $1" ;;
   esac
@@ -318,7 +270,7 @@ else
 fi
 unity build . --target Android --execute-method "$METHOD" --output-path "$repo_root/$unsigned" --android-export-type aab \
   --timeout "$TIMEOUT_SECONDS" --log-file "$repo_root/$LOG" --no-tail --no-banner \
-  --args "-versionName $version_name -versionCode $version_code -bundleFor $bundle_for -billing $billing -ads $ads" ${cli_options[@]+"${cli_options[@]}"} \
+  --args "-versionName $version_name -versionCode $version_code -bundleFor $bundle_for -billing $billing -ads $ads -playGames $play_games" ${cli_options[@]+"${cli_options[@]}"} \
   > "$CLI_OUTPUT" 2>&1 || status=$?
 echo "build-release: the CLI ended with exit code $status after $((SECONDS - started)) s"
 if [ -f "$LOG" ]; then
@@ -412,8 +364,20 @@ if MSYS_NO_PATHCONV=1 "$java" -jar "$bundletool" build-apks --mode=universal --b
   elif [ "$permissions_status" -ne 0 ]; then
     fail_check "the bundle's permissions went unchecked (Q200): $permissions_problem"
   fi
+  # Q114: tools/check-play-games.sh, with the same meaning of its exit codes. The editor has said when it had no ids.
+  if [ "$play_games" = yes ]; then
+    play_games_options=()
+    ! grep -a -q "^ReleaseBuild: .* without the game's ids there" "$LOG" || play_games_options=(--without-ids)
+    play_games_status=0
+    play_games_problem="$(tools/check-play-games.sh ${play_games_options[@]+"${play_games_options[@]}"} "$aapt2" "$WORK/universal/universal.apk")" || play_games_status=$?
+    if [ "$play_games_status" -eq 1 ]; then
+      fail_check "Google Play Games in the bundle does not wait for the player, or does not know the game (Q114): $play_games_problem"
+    elif [ "$play_games_status" -ne 0 ]; then
+      fail_check "Google Play Games in the bundle went unchecked (Q114): $play_games_problem"
+    fi
+  fi
 else
-  fail_check "bundletool built no universal APK, so the backup, the orientation, the shared picture and the permissions went unchecked (Q131, Q176, Q199, Q200): $(grep -a -v '^INFO: ' "$WORK/build-apks.txt" | tr -d '\r' | head -n 2 | tr '\n' ' ')"
+  fail_check "bundletool built no universal APK, so the backup, the orientation, the shared picture, the permissions and Google Play Games went unchecked (Q131, Q176, Q199, Q200, Q114): $(grep -a -v '^INFO: ' "$WORK/build-apks.txt" | tr -d '\r' | head -n 2 | tr '\n' ' ')"
 fi
 # P15 item 10: tools/check-notices.sh, with the same meaning of its exit codes. It reads the bundle itself, whose metadata
 # names its libraries.
