@@ -32,11 +32,12 @@ namespace CoveredLot.Client
         private static readonly (ShopSample Sample, string Name)[] Pages =
         {
             (ShopSample.Page, "shop"), (ShopSample.BeforeTheStarterPack, "shop-early"), (ShopSample.PackBought, "shop-pack-bought"),
-            (ShopSample.AdsRemoved, "shop-ads-removed"), (ShopSample.Owned, "shop-owned"),
+            (ShopSample.AdsRemoved, "shop-ads-removed"), (ShopSample.Owned, "shop-owned"), (ShopSample.LongPrices, "shop-long-prices"),
             (ShopSample.Asking, "shop-asking"), (ShopSample.NoAnswer, "shop-offline"), (ShopSample.AtTheStore, "shop-at-the-store"),
             (ShopSample.Restored, "shop-restored"), (ShopSample.NothingMissing, "shop-nothing-missing"), (ShopSample.StoreSilent, "shop-store-silent"),
             (ShopSample.PaidLater, "shop-paid-later"),
-            (ShopSample.Skin, "shop-skin"), (ShopSample.SkinInReach, "shop-skin-reach"), (ShopSample.SkinGot, "shop-skin-got"),
+            (ShopSample.Skin, "shop-skin"), (ShopSample.SkinInReach, "shop-skin-reach"), (ShopSample.SkinAtLongPrices, "shop-skin-long-price"),
+            (ShopSample.SkinGot, "shop-skin-got"),
             (ShopSample.Ground, "shop-ground"), (ShopSample.GroundOfAHundred, "shop-ground-marble"), (ShopSample.GroundOfAYear, "shop-ground-brass"),
             (ShopSample.GroundEarned, "shop-earned"), (ShopSample.GroundOfAMonthEarned, "shop-earned-timber"), (ShopSample.GroundOfAYearEarned, "shop-earned-brass"),
             (ShopSample.GroundInUse, "shop-ground-in-use"),

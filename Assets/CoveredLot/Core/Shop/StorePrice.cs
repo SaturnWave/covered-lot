@@ -7,8 +7,8 @@ using PuzzleMeta;
 namespace CoveredLot.Core.Shop
 {
     /// <summary>
-    /// What a product costs the player: the price in the store's own words, which are shown as they came, and the same as an
-    /// amount, from which the worth of a gold price follows (K24).
+    /// What a product costs the player: the price in the store's own words, as far as the game can show them
+    /// (<see cref="FromTheStore"/>), and the same as an amount, from which the worth of a gold price follows (K24).
     /// </summary>
     public sealed class StorePrice
     {
@@ -17,6 +17,9 @@ namespace CoveredLot.Core.Shop
 
         /// <summary>A phone's store counts in millionths of a unit, whatever the currency.</summary>
         private const int StoreDecimals = 6;
+
+        /// <summary>From this many units on, a price does without decimals that are zeros.</summary>
+        private const long LargePrice = 1000;
 
         /// <summary>How many letters a currency's code has: "USD".</summary>
         private const int CodeLength = 3;
@@ -55,8 +58,10 @@ namespace CoveredLot.Core.Shop
         public int Decimals { get; }
 
         /// <summary>
-        /// The price as a phone's store gives it. An amount finer than the currency's smallest part is rounded up. None for what
-        /// is no price: no words or nothing to pay, no currency's code, or more decimals than any currency has.
+        /// The price as a phone's store gives it. One with a sign that the game's fonts lack (<see cref="PriceSigns"/>) has its
+        /// currency's code before the amount instead, "THB 69.00", and a large one leaves out decimals that are zeros,
+        /// "IDR 29,000" for "IDR 29,000.00". An amount finer than the currency's smallest part is rounded up. None for what is
+        /// no price: no words or nothing to pay, no currency's code, or more decimals than any currency has.
         /// </summary>
         /// <param name="text">The price as the store writes it for this player.</param>
         /// <param name="millionths">The amount in millionths of the currency's unit: 1,990,000 for $1.99.</param>
@@ -66,9 +71,15 @@ namespace CoveredLot.Core.Shop
         {
             bool isAPrice = !string.IsNullOrWhiteSpace(text) && millionths > 0 && decimals >= 0 && decimals <= MostDecimals
                 && currency.Length == CodeLength && currency.All(letter => letter >= 'A' && letter <= 'Z');
-            return isAPrice
-                ? Option.Some(new StorePrice(text, new Money(new CurrencyCode(currency), Quotient(millionths, TenToThe(StoreDecimals - decimals))), decimals))
-                : Option.None<StorePrice>();
+            if (!isAPrice)
+            {
+                return Option.None<StorePrice>();
+            }
+
+            var amount = new Money(new CurrencyCode(currency), Quotient(millionths, TenToThe(StoreDecimals - decimals)));
+            string shown = PriceSigns.HaveAllOf(text) ? text : WithTheCode(amount, decimals, apart: ",");
+
+            return Option.Some(new StorePrice(shown, amount, decimals).WithoutEmptyDecimals());
         }
 
         /// <summary>
@@ -83,19 +94,43 @@ namespace CoveredLot.Core.Shop
                 throw new ArgumentException("Only an amount of the price's own currency can be written as the price is.", nameof(other));
             }
 
-            int start = Text.IndexOfAny(Digits);
-            string figure = start < 0 ? string.Empty : Text.Substring(start, Text.LastIndexOfAny(Digits) - start + 1);
+            return Written(other, mostDecimals: Decimals);
+        }
+
+        /// <summary>The same with no more decimals than these.</summary>
+        private string Written(Money other, int mostDecimals)
+        {
+            string figure = Figure();
             if (!DecimalsShownIn(figure).TryGet(out int shown))
             {
-                return other.Currency.Iso4217 + " " + FigureOf(other.MinorUnits, Decimals, point: ".", apart: string.Empty);
+                return WithTheCode(other, Decimals, apart: string.Empty);
             }
 
             bool hasPoint = shown > 0;
             string point = hasPoint ? figure.Substring(figure.Length - shown - 1, 1) : string.Empty;
             string whole = hasPoint ? figure.Substring(0, figure.Length - shown - 1) : figure;
             string apart = new string(whole.Where(character => !IsDigit(character)).Take(1).ToArray());
-            long parts = Quotient(other.MinorUnits, TenToThe(Decimals - shown));
-            return Text.Substring(0, start) + FigureOf(parts, shown, point, apart) + Text.Substring(start + figure.Length);
+            int kept = Math.Min(shown, mostDecimals);
+            long parts = Quotient(other.MinorUnits, TenToThe(Decimals - kept));
+            int start = Text.IndexOfAny(Digits);
+
+            return Text.Substring(0, start) + FigureOf(parts, kept, point, apart) + Text.Substring(start + figure.Length);
+        }
+
+        /// <summary>The same price without the decimals of a large amount that are zeros, which make it longer and say nothing.</summary>
+        private StorePrice WithoutEmptyDecimals()
+        {
+            long unit = TenToThe(Decimals);
+            bool areEmpty = Amount.MinorUnits % unit == 0 && Amount.MinorUnits / unit >= LargePrice;
+
+            return areEmpty && DecimalsShownIn(Figure()).HasValue ? new StorePrice(Written(Amount, mostDecimals: 0), Amount, Decimals) : this;
+        }
+
+        /// <summary>The words from their first digit to their last; empty where they have none.</summary>
+        private string Figure()
+        {
+            int start = Text.IndexOfAny(Digits);
+            return start < 0 ? string.Empty : Text.Substring(start, Text.LastIndexOfAny(Digits) - start + 1);
         }
 
         /// <summary>
@@ -118,6 +153,10 @@ namespace CoveredLot.Core.Shop
 
             return Option.None<int>();
         }
+
+        /// <summary>The amount after its currency's code: "USD 6.97".</summary>
+        private static string WithTheCode(Money amount, int decimals, string apart) =>
+            amount.Currency.Iso4217 + " " + FigureOf(amount.MinorUnits, decimals, point: ".", apart);
 
         /// <summary>So many parts of a unit as a figure, its decimals after the point and its thousands apart by the mark, if there is one.</summary>
         private static string FigureOf(long parts, int decimals, string point, string apart)

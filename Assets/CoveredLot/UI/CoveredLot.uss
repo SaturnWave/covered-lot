@@ -1491,6 +1491,7 @@
 }
 
 .cl-rescue-price {
+    max-width: 100%;
     flex-shrink: 0;
     align-items: center;
     margin-top: 8px;
@@ -16708,6 +16709,19 @@ Label.cl-code-cell {
     -unity-text-align: middle-left;
 }
 
+/* What a skin is worth in money, four in a row on these windows: a currency with long amounts is drawn smaller. */
+.cl-paper-phone .cl-skin-in-money {
+    max-width: 79px;
+}
+
+.cl-paper-split .cl-skin-in-money {
+    max-width: 88px;
+}
+
+.cl-paper-tall .cl-skin-in-money {
+    max-width: 108px;
+}
+
 .cl-skin-term.cl-skin-in-use {
     color: #f3f2f2;
     -unity-text-outline-color: #f3f2f2;
@@ -19166,11 +19180,6 @@ Label.cl-code-cell {
 
 /* The most bays used and the par stand between INSIGHT and MARK. */
 .cl-translated .cl-boosters .cl-peak-line {
-    max-width: 100%;
-}
-
-/* What a rewind costs stays on its own tile. */
-.cl-translated .cl-rescue-price {
     max-width: 100%;
 }
 

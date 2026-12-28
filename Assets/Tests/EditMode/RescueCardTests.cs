@@ -27,6 +27,9 @@ namespace CoveredLot.Tests.EditMode
     [HostileCulture]
     public sealed class RescueCardTests : PaperScreensFixture
     {
+        /// <summary>How far print may reach over its choice's side: layouts round to whole pixels.</summary>
+        private const float Rounding = 0.5f;
+
         [Test]
         [LongerInSwedish]
         public void The_card_lies_whole_in_every_window_clear_of_the_bays([Values] FailSample sample)
@@ -36,6 +39,23 @@ namespace CoveredLot.Tests.EditMode
             {
                 ScreenHost host = LostAt(sample, window);
                 faults.AddRange(FaultsAt(host, window));
+                host.RemoveFromHierarchy();
+            }
+
+            Assert.That(faults, Is.Empty);
+        }
+
+        /// <summary>What gold is worth is as long as the player's currency makes it: drawn smaller, it stays on its own choice.</summary>
+        [Test]
+        public void Where_prices_are_long_the_card_lies_whole_and_its_print_stays_on_each_choice()
+        {
+            var faults = new List<string>();
+            foreach (PaperWindow window in PaperWindow.Every)
+            {
+                ScreenHost host = LostAt(FailSample.EveryRescue, window, ShopSample.LongPrices);
+                Assert.That(ShownElements.LabelTexts(CardOver(host)), Has.Member("WORTH IDR\u00A07,250"), "the premise: what one more bay is worth");
+                faults.AddRange(FaultsAt(host, window));
+                faults.AddRange(ChoicesOn(host).SelectMany(PrintOver).Select(words => "at " + window + " runs over its choice: " + words));
                 host.RemoveFromHierarchy();
             }
 
@@ -58,7 +78,7 @@ namespace CoveredLot.Tests.EditMode
         public void The_choices_are_of_one_size_with_the_free_retry_first_and_alone_in_red(PaperWindow window)
         {
             ScreenHost host = LostAt(FailSample.EveryRescue, window);
-            VisualElement[] choices = ShownElements.WithClass(CardOver(host), StyleNames.RescueRow).SelectMany(row => row.Children()).ToArray();
+            VisualElement[] choices = ChoicesOn(host);
 
             Assert.That(choices.Length, Is.EqualTo(4), "the choices");
             Assert.That(choices[0].ClassListContains(StyleNames.RescueAgain), Is.True, "whether the free retry comes first");
@@ -158,10 +178,41 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        /// <summary>The design's player with the sample's fail on the screen and its card come in; where an ad brings the rewind, with that ad played.</summary>
-        private ScreenHost LostAt(FailSample sample, PaperWindow window)
+        /// <summary>The free retry and the rescues.</summary>
+        private static VisualElement[] ChoicesOn(ScreenHost host) =>
+            ShownElements.WithClass(CardOver(host), StyleNames.RescueRow).SelectMany(row => row.Children()).ToArray();
+
+        /// <summary>The print on the choice that reaches over one of its sides.</summary>
+        private static IEnumerable<string> PrintOver(VisualElement choice)
         {
-            Navigator navigator = PlayerOver(FailSamples.SaveOf(sample), Desks.None.With(ShopSamples.DeskOf(ShopSample.Page)));
+            Rect bounds = choice.worldBound;
+            return ShownElements.OfType<Label>(choice).Where(label =>
+            {
+                (float left, float right) = EndsOf(label);
+                return left < bounds.xMin - Rounding || right > bounds.xMax + Rounding;
+            }).Select(label => label.text);
+        }
+
+        /// <summary>
+        /// Where a label's words begin and end as they are drawn, set from its left or about its middle. Its box can't tell: a word in
+        /// a drawing has a box with more room than its letters need.
+        /// </summary>
+        private static (float Left, float Right) EndsOf(Label label)
+        {
+            Rect box = label.hierarchy.parent.LocalToWorld(label.layout);
+            float words = WidthAsDrawn(label);
+            float left = label.resolvedStyle.unityTextAlign == TextAnchor.MiddleCenter ? box.center.x - (words / 2f) : box.xMin;
+
+            return (left, left + words);
+        }
+
+        /// <summary>
+        /// The design's player with the sample's fail on the screen and its card come in; where an ad brings the rewind, with that ad
+        /// played. The store asks what the shop's sample says.
+        /// </summary>
+        private ScreenHost LostAt(FailSample sample, PaperWindow window, ShopSample shop = ShopSample.Page)
+        {
+            Navigator navigator = PlayerOver(FailSamples.SaveOf(sample), Desks.None.With(ShopSamples.DeskOf(shop)));
             PieceId last = FailSamples.PlayUpToTheLastMove(sample, navigator);
             ScreenHost host = Show(navigator, window);
             host.Play.Scene.ScriptSlide(last);

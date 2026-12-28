@@ -39,7 +39,9 @@ namespace CoveredLot.Client.Shop
                     print.Add(PaperText.Print(StyleNames.SkinTerm, gold.Price));
                     if (gold.Worth.TryGet(out string? worth))
                     {
-                        print.Add(PaperText.Print(StyleNames.SkinTerm, worth));
+                        Label inMoney = PaperText.Money(StyleNames.SkinTerm, worth);
+                        inMoney.AddToClassList(StyleNames.SkinInMoney);
+                        print.Add(inMoney);
                     }
 
                     break;

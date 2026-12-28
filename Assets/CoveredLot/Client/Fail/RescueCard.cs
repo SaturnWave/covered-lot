@@ -241,7 +241,7 @@ namespace CoveredLot.Client.Fail
                 case RescueTerms.ForGold forGold:
                     Label price = PaperText.Print(StyleNames.RescueCost, forGold.Price);
 
-                    return forGold.Worth.TryGet(out string? worth) ? new[] { price, PaperText.Print(StyleNames.RescueWorth, worth) } : new[] { price };
+                    return forGold.Worth.TryGet(out string? worth) ? new[] { price, PaperText.Money(StyleNames.RescueWorth, worth) } : new[] { price };
                 default:
                     throw new ArgumentOutOfRangeException(nameof(terms), "The fail card has no print for this kind of terms.");
             }

@@ -133,7 +133,8 @@ such as 1080x2424 (the Pixel 9 Pro Fold's cover screen), and press Play. Every s
 user's design, Covered Lot v2: each is a column 360 units wide, laid out from the design's 360 x
 800 phone and drawn with UI Toolkit's vector API (plates, pieces, tarps, the slab, the bays) in
 the Archivo font (OFL, `Assets/CoveredLot/UI/Fonts`, static cuts of the design's variable font,
-whose licence text every build carries as a file of its own,
+each with a dozen signs of currencies added after its glyphs from the family's file for further
+Latin letters, whose licence text every build carries as a file of its own,
 `StreamingAssets/Licences/Archivo-OFL.txt`); its colours live in `CoveredLot.uss` alone. The panel's
 units follow its window (`PanelScale`): every window holds that 360 x 800 phone whole, and has at
 least the room of the one its shape was drawn in, so a narrower tablet or foldable shows the same
@@ -359,6 +360,13 @@ That store, `TestStore`, takes no money. In a development and a trial build the 
 it: it has the design's prices, and where a phone's store would open its own window it shows a slip
 with BUY and BACK. A release build never has it, so that no player of the store's version gets for
 nothing what costs money.
+
+A price is shown as the store writes it for the player (`StorePrice.FromTheStore`), but for two
+things. One with a sign that the game's fonts lack, such as the baht's or the hryvnia's, has its
+currency's code instead: "THB 69.00". And one of a thousand units or more leaves out decimals that
+are zeros: "IDR 29,000". `PriceSigns` holds the signs the fonts have, and `FontAssetTests` asks each
+font for every one of them. Where a price, or what gold is worth in money, is longer than its place,
+it is drawn smaller there; the shop's samples `LongPrices` and `SkinAtLongPrices` show the longest.
 
 The shop's desk (`ShopDesk`) hands out what a player paid for once, notes that, and only then tells
 the store (`IAppStore`), so a payment that comes late, or that the phone stopped at, is never lost;

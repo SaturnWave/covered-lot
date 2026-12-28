@@ -6,8 +6,9 @@ using UnityEngine.UIElements;
 namespace CoveredLot.Client.Chrome
 {
     /// <summary>
-    /// A line of print in a language other than English, the one the screens are drawn for (docs/localisation.md): where its
-    /// box is narrower than its words, they are drawn as much smaller. In a row its box gives way to what stands beside it, so
+    /// A line of print in a language other than English, the one the screens are drawn for (docs/localisation.md), or one with
+    /// an amount of the player's money in it, which is as long as their currency makes it: where its box is narrower than its
+    /// words, they are drawn as much smaller. In a row its box gives way to what stands beside it, so
     /// that a longer line takes no more than the row has left; a box around it that is to give way as well does so in the
     /// sheet (.cl-translated). A figure alone, or a colour's letter, is as long in every language, and takes its room in a row as
     /// the sheet gives it.

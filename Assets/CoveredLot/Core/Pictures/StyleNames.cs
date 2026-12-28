@@ -1446,6 +1446,7 @@ namespace CoveredLot.Core.Pictures
         public const string SkinPrint = "cl-skin-print";
         public const string SkinName = "cl-skin-name";
         public const string SkinTerm = "cl-skin-term";
+        public const string SkinInMoney = "cl-skin-in-money";
         public const string SkinInUse = "cl-skin-in-use";
         public const string SkinUse = "cl-skin-use";
         public const string SkinUseWord = "cl-skin-use-word";

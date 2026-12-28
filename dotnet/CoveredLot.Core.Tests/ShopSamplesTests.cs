@@ -26,6 +26,7 @@ namespace CoveredLot.Core.Tests
     public sealed class ShopSamplesTests
     {
         private const string Gold = "600 $1.99 (3) | 1,700 $4.99 (5 3) | 3,600 $9.99 (7 5 3) | 7,800 $19.99 (9 8 6 4)";
+        private const string LargeAmounts = "600 IDR\u00A029,000 (3) | 1,700 IDR\u00A079,000 (5 3) | 3,600 IDR\u00A0159,000 (7 5 3) | 7,800 IDR\u00A0329,000 (9 8 6 4)";
         private const string StarterPack = "STARTER PACK, 1,200 GOLD AND THE SLATE SKIN, ONCE PER PLAYER, ";
         private const string RemoveAds = "REMOVE ADS, No more ads between levels. $4.99";
 
@@ -35,6 +36,9 @@ namespace CoveredLot.Core.Tests
         [InlineData(ShopSample.PackBought, "no starter pack | " + Gold + " | " + RemoveAds + " | RESTORE PURCHASES")]
         [InlineData(ShopSample.AdsRemoved, StarterPack + "seen, $1.99 (9 7 4) | " + Gold + " | ADS REMOVED | RESTORE PURCHASES")]
         [InlineData(ShopSample.Owned, "no starter pack | " + Gold + " | ADS REMOVED | RESTORE PURCHASES")]
+        [InlineData(
+            ShopSample.LongPrices,
+            StarterPack + "NEW, IDR\u00A029,000 (9 7 4) | " + LargeAmounts + " | REMOVE ADS, No more ads between levels. IDR\u00A079,000 | RESTORE PURCHASES")]
         [InlineData(ShopSample.Asking, "awaited: ONE MOMENT")]
         [InlineData(ShopSample.NoAnswer, "missing: TRY AGAIN")]
         public void The_goods_for_money_are_the_design_s(ShopSample sample, string says)
@@ -45,6 +49,10 @@ namespace CoveredLot.Core.Tests
         [Theory]
         [InlineData(ShopSample.Page, "1,250", "CONCRETE IN USE | ASPHALT 2,100 GOLD WORTH $6.97 | SANDSTONE 2,100 GOLD WORTH $6.97 | BRICK 2,100 GOLD WORTH $6.97")]
         [InlineData(ShopSample.Owned, "2,450", "CONCRETE IN USE | SLATE [USE] | ASPHALT 2,100 GOLD WORTH $6.97 | SANDSTONE 2,100 GOLD WORTH $6.97 | BRICK 2,100 GOLD WORTH $6.97")]
+        [InlineData(
+            ShopSample.LongPrices,
+            "1,250",
+            "CONCRETE IN USE | ASPHALT 2,100 GOLD WORTH IDR\u00A0101,500 | SANDSTONE 2,100 GOLD WORTH IDR\u00A0101,500 | BRICK 2,100 GOLD WORTH IDR\u00A0101,500")]
         [InlineData(ShopSample.Asking, "1,250", "CONCRETE IN USE | ASPHALT 2,100 GOLD | SANDSTONE 2,100 GOLD | BRICK 2,100 GOLD")]
         [InlineData(ShopSample.NoAnswer, "1,250", "CONCRETE IN USE | ASPHALT 2,100 GOLD | SANDSTONE 2,100 GOLD | BRICK 2,100 GOLD")]
         public void The_skins_and_the_player_s_gold_are_the_design_s(ShopSample sample, string gold, string skins)
@@ -116,6 +124,7 @@ namespace CoveredLot.Core.Tests
         [Theory]
         [InlineData(ShopSample.Skin, "1,250", "2,100 GOLD WORTH $6.97", "You have 1,250. 850 more to go.", false)]
         [InlineData(ShopSample.SkinInReach, "2,450", "2,100 GOLD WORTH $6.97", "You have 2,450. You keep 350.", true)]
+        [InlineData(ShopSample.SkinAtLongPrices, "1,250", "2,100 GOLD WORTH IDR\u00A0101,500", "You have 1,250. 850 more to go.", false)]
         [InlineData(ShopSample.SkinGot, "350", "got", "You have 350.", false)]
         public void A_skin_that_is_looked_at_says_what_the_design_s_says(ShopSample sample, string gold, string terms, string have, bool canGet)
         {
@@ -175,13 +184,15 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(("1,250", string.Empty), PlateOn(SamplePlayers.InTheShop(ShopSample.BeforeTheStarterPack)));
         }
 
+        /// <summary>The space at which no line breaks, between a currency's code and its amount, is the store's own: the rules are for the game's words.</summary>
         [Fact]
         public void Every_string_of_the_samples_pages_keeps_the_copy_rules()
         {
             IReadOnlyList<string> strings = PictureStrings.Of(Enum.GetValues<ShopSample>().Select(sample => PictureOf(PlayerOn(sample).Screen)).ToArray());
 
             Assert.True(strings.Count > 300, "The walk found only " + DuelWords.Number(strings.Count) + " strings.");
-            Assert.Empty(strings.Distinct().SelectMany(text => CopyRules.BrokenBy(text).Select(rule => "'" + text + "' " + rule)));
+            Assert.Empty(strings.Select(text => text.Replace("IDR\u00A0", "IDR ", StringComparison.Ordinal)).Distinct()
+                .SelectMany(text => CopyRules.BrokenBy(text).Select(rule => "'" + text + "' " + rule)));
         }
 
         private static (string Gold, string Badge) PlateOn(Navigator player)

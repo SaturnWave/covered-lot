@@ -59,7 +59,8 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void What_a_player_presses_keeps_clear_of_the_fold_and_of_the_rest([Values(ShopSample.Page, ShopSample.Owned, ShopSample.NoAnswer)] ShopSample sample)
+        public void What_a_player_presses_keeps_clear_of_the_fold_and_of_the_rest(
+            [Values(ShopSample.Page, ShopSample.Owned, ShopSample.LongPrices, ShopSample.NoAnswer)] ShopSample sample)
         {
             var faults = new List<string>();
             foreach (PaperWindow window in PaperWindow.Every)

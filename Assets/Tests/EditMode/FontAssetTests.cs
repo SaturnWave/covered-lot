@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using CoveredLot.Core.Pictures;
+using CoveredLot.Core.Shop;
 using CoveredLot.EditorTools;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
@@ -24,7 +25,8 @@ namespace CoveredLot.Tests.EditMode
     /// font file has its font asset, the theme names the assets and no font file, every pair an asset holds is free of
     /// lookup flags, an asset holds every pair its font gives, and it fetches none when glyphs are added to it. Each is
     /// saved as the editor leaves a dynamic font asset when it quits, so no Unity run writes it again. The fonts of the
-    /// largest print have a second asset (Q199), whose larger glyphs lie on few atlases.
+    /// largest print have a second asset (Q199), whose larger glyphs lie on few atlases. Every font has the currencies' signs that
+    /// prices are shown with.
     /// </summary>
     [HostileCulture]
     public sealed class FontAssetTests : UITestFixture
@@ -68,6 +70,30 @@ namespace CoveredLot.Tests.EditMode
             {
                 Destroy(fresh);
             }
+        }
+
+        /// <summary>A store writes a price with the sign of the player's currency; one that is not among these is written with the currency's code.</summary>
+        [Test]
+        public void Each_font_has_every_sign_that_a_price_is_shown_with()
+        {
+            var lacking = new List<string>();
+            foreach (string path in FontAssets.FontFiles())
+            {
+                FontAsset fresh = FontAssets.Create(AssetDatabase.LoadAssetAtPath<Font>(path), GlyphSampling.Usual);
+                try
+                {
+                    if (!fresh.TryAddCharacters(PriceSigns.All, out string missing))
+                    {
+                        lacking.Add(path + " lacks " + string.Join(" ", missing.Select(sign => ((int)sign).ToString("X4", CultureInfo.InvariantCulture))));
+                    }
+                }
+                finally
+                {
+                    Destroy(fresh);
+                }
+            }
+
+            Assert.That(lacking, Is.Empty);
         }
 
         [Test]

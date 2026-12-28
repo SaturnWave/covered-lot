@@ -871,11 +871,11 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
-        public void ShopSample_has_exactly_these_twenty_two_values()
+        public void ShopSample_has_exactly_these_twenty_four_values()
         {
             AssertValues<ShopSample>(
-                "Page", "BeforeTheStarterPack", "PackBought", "AdsRemoved", "Owned", "Asking", "NoAnswer", "AtTheStore",
-                "Restored", "NothingMissing", "StoreSilent", "PaidLater", "Skin", "SkinInReach", "SkinGot", "Ground", "GroundOfAHundred",
+                "Page", "BeforeTheStarterPack", "PackBought", "AdsRemoved", "Owned", "LongPrices", "Asking", "NoAnswer", "AtTheStore",
+                "Restored", "NothingMissing", "StoreSilent", "PaidLater", "Skin", "SkinInReach", "SkinAtLongPrices", "SkinGot", "Ground", "GroundOfAHundred",
                 "GroundOfAYear", "GroundEarned", "GroundOfAMonthEarned", "GroundOfAYearEarned", "GroundInUse");
         }
 

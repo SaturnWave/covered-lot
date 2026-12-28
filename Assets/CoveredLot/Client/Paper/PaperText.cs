@@ -23,6 +23,17 @@ namespace CoveredLot.Client.Paper
             return label;
         }
 
+        /// <summary>
+        /// One line of print with an amount of the player's money in it, which is as long as their currency makes it: where its
+        /// box is narrower it is drawn as much smaller, as a line in another language is, and in English too.
+        /// </summary>
+        public static Label Money(string className, string text)
+        {
+            var label = new TranslatedLabel { text = text, pickingMode = PickingMode.Ignore };
+            label.AddToClassList(className);
+            return label;
+        }
+
         /// <summary>A line that is drawn smaller when what stands beside it leaves it less room than it needs.</summary>
         public static VisualElement Fitted(string className, string line)
         {

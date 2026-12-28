@@ -28,6 +28,9 @@ namespace CoveredLot.Core.Tests
         /// <summary>The words of the players' names, which every phone looks up by their numbers.</summary>
         private static readonly HashSet<string> OfNames = new(NameWords.First.Concat(NameWords.Second), StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>The code of the currency in the shop's samples with long prices, which the store writes, whatever the language.</summary>
+        private const string CurrencyOfTheStore = "IDR";
+
         private static readonly Regex PlainWord = new("[A-Za-z]{2,}", RegexOptions.CultureInvariant);
 
         [Fact]
@@ -49,8 +52,9 @@ namespace CoveredLot.Core.Tests
             .Distinct()
             .ToArray();
 
-        /// <summary>Whether a word of two plain letters or more stands in it that is neither of a player's name nor of a code.</summary>
-        private static bool HasAPlainWord(string text) => PlainWord.Matches(text).Any(word => !OfNames.Contains(word.Value) && !IsOfACode(word.Value));
+        /// <summary>Whether a word of two plain letters or more stands in it that is neither of a player's name nor of a code or a price.</summary>
+        private static bool HasAPlainWord(string text) => PlainWord.Matches(text)
+            .Any(word => !OfNames.Contains(word.Value) && !IsOfACode(word.Value) && word.Value != CurrencyOfTheStore);
 
         private static bool IsOfACode(string word) => word.All(letter => FriendCode.Alphabet.Contains(letter, StringComparison.Ordinal));
 

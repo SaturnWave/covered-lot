@@ -38,6 +38,20 @@ namespace CoveredLot.Core.Development
             [StoreProduct.RemoveAds] = Dollars("$4.99", 499),
         });
 
+        /// <summary>
+        /// What a store asks where a unit of money is worth little and the phone's language has no sign for it, so that the
+        /// currency's code stands before the amount: rupiah on an English phone. No price in the shop gets longer.
+        /// </summary>
+        public static StorePrices LongPrices { get; } = new(new Dictionary<StoreProduct, StorePrice>
+        {
+            [StoreProduct.StarterPack] = Rupiah("IDR\u00A029,000.00", 29_000),
+            [StoreProduct.SmallGold] = Rupiah("IDR\u00A029,000.00", 29_000),
+            [StoreProduct.MediumGold] = Rupiah("IDR\u00A079,000.00", 79_000),
+            [StoreProduct.LargeGold] = Rupiah("IDR\u00A0159,000.00", 159_000),
+            [StoreProduct.HugeGold] = Rupiah("IDR\u00A0329,000.00", 329_000),
+            [StoreProduct.RemoveAds] = Rupiah("IDR\u00A079,000.00", 79_000),
+        });
+
         /// <summary>The save of the design's player with the sample's gold, and before level 20's win where the sample has no starter pack yet.</summary>
         public static TestSave SaveOf(ShopSample sample) =>
             (sample == ShopSample.BeforeTheStarterPack ? DailySamples.SaveUpTo(LevelBeforeTheStarterPack) : DailySamples.Save).WithGold(GoldIn(sample));
@@ -75,7 +89,7 @@ namespace CoveredLot.Core.Development
                 case ShopSample.Restored or ShopSample.NothingMissing or ShopSample.StoreSilent:
                     navigator.RestorePurchases();
                     break;
-                case ShopSample.Skin or ShopSample.SkinInReach:
+                case ShopSample.Skin or ShopSample.SkinInReach or ShopSample.SkinAtLongPrices:
                     navigator.ChooseSkin(Looked);
                     break;
                 case ShopSample.SkinGot:
@@ -111,6 +125,13 @@ namespace CoveredLot.Core.Development
 
         private static StorePrice Dollars(string text, long cents) => new(text, new Money(new CurrencyCode("USD"), cents), decimals: 2);
 
+        /// <summary>A price as Google gives it: its words, and its amount in millionths.</summary>
+        private static StorePrice Rupiah(string text, long units) => StorePrice.FromTheStore(text, units * 1_000_000, "IDR", decimals: 2)
+            .TryGet(out StorePrice? price) ? price : throw new InvalidOperationException("The sample's price is none: " + text);
+
+        /// <summary>What the sample's store asks.</summary>
+        private static StorePrices PricesIn(ShopSample sample) => sample is ShopSample.LongPrices or ShopSample.SkinAtLongPrices ? LongPrices : Prices;
+
         private static ShopBook BookOf(ShopSample sample) => sample switch
         {
             ShopSample.Owned => ShopBook.Empty.WithStarterPack(StarterPackMark.Bought).WithSpending(OnRemoveAds),
@@ -143,7 +164,7 @@ namespace CoveredLot.Core.Development
             {
                 if (_sample != ShopSample.Asking)
                 {
-                    answered(_sample == ShopSample.NoAnswer ? Option.None<StorePrices>() : Option.Some(Prices));
+                    answered(_sample == ShopSample.NoAnswer ? Option.None<StorePrices>() : Option.Some(PricesIn(_sample)));
                 }
             }
 

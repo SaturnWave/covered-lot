@@ -58,7 +58,7 @@ namespace CoveredLot.Client
                 VisualElement cost = Classed.Box(StyleNames.SkinCost, PaperText.Print(StyleNames.SkinPrice, terms.Price));
                 if (terms.Worth.TryGet(out string? worth))
                 {
-                    cost.Add(PaperText.Print(StyleNames.SkinWorth, worth));
+                    cost.Add(PaperText.Money(StyleNames.SkinWorth, worth));
                 }
 
                 words.Add(cost);

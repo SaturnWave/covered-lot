@@ -18,6 +18,9 @@ namespace CoveredLot.Core.Development
         /// <summary>Both bought: the gold stands first, over five skins.</summary>
         Owned,
 
+        /// <summary>The shop as it first opens where money has large numbers and no sign: prices as long as they get.</summary>
+        LongPrices,
+
         /// <summary>The store is asked for its prices.</summary>
         Asking,
 
@@ -44,6 +47,9 @@ namespace CoveredLot.Core.Development
 
         /// <summary>The same with more gold than it costs.</summary>
         SkinInReach,
+
+        /// <summary>A skin looked at where prices are as long as they get.</summary>
+        SkinAtLongPrices,
 
         /// <summary>The skin just got: the player's lots have it.</summary>
         SkinGot,
