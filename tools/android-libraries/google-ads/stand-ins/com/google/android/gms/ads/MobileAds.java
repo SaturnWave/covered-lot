@@ -46,6 +46,16 @@ public final class MobileAds {
         asked.countDown();
     }
 
+    /** Google's own number for a player within the maker's apps: the real library, too, takes the choice only once it has started. */
+    public static boolean putPublisherFirstPartyIdEnabled(boolean isEnabled) {
+        if (!CALLS.contains("started")) {
+            throw new IllegalStateException("The library has not started yet.");
+        }
+
+        CALLS.add(isEnabled ? "with Google's own number" : "without Google's own number");
+        return true;
+    }
+
     public static void setAppMuted(boolean isMuted) {
         CALLS.add(isMuted ? "without sound" : "with sound");
     }

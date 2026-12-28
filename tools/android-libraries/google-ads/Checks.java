@@ -119,7 +119,7 @@ public final class Checks {
         asked("content up to PG");
         MobileAds.start();
         MainThread.letGoBy(0);
-        asked("content up to PG", "started", "with sound", "load the chosen ones", "with sound", "load those between");
+        asked("content up to PG", "started", "without Google's own number", "with sound", "load the chosen ones", "with sound", "load those between");
         ads.load("rewarded", false);
         MainThread.letGoBy(0);
         check("it starts once", MobileAds.CALLS.stream().filter("started"::equals).count() == 1);

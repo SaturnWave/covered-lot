@@ -863,8 +863,10 @@ through `PhoneGoogleAds`, and hears what becomes of it as lines of JSON (`Google
 waits at most, for a little less than the hour that Google gives it; and one that the player chose
 has earned its reward when Google says so, and brings it once it is closed. An ad between levels is
 loaded only where one may come before long, so none is for a player who has removed them. Google is
-asked for ads up to PG alone, and they are silent while the game's sounds are switched off.
-`tools/check-android-libraries.sh` plays the Java without a phone.
+asked for ads up to PG alone, and they are silent while the game's sounds are switched off. The
+library's own number for a player within one maker's apps, which it makes unless told otherwise, is
+switched off as soon as it has started. `tools/check-android-libraries.sh` plays the Java without a
+phone.
 
 Only a build that is asked to holds all this (`GooglePartsInBuild`): `tools/build-android.sh --ads`,
 with or without `--trial`, makes an APK that shows Google's ads for tests, and

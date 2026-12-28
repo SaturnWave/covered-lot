@@ -36,7 +36,8 @@ import java.util.Map;
  * Speaks with Google for the game's ads (P15 item 5): with its library for consent, which asks the player what the law
  * wants, and with its ad library, for one ad of each kind at a time. It decides nothing. What becomes of what the game asks
  * it passes on as a line of JSON, which the game reads (Core's GoogleAdsAnswerJson lists them all). Google's ad library
- * starts with the first ad the game asks for, never before, and content above PG is kept out of all it brings (K24).
+ * starts with the first ad the game asks for, never before, content above PG is kept out of all it brings (K24), and the
+ * number it would make to know a player by within the maker's apps is off.
  *
  * <p>All of it runs on Android's main thread, whichever thread asks or answers, so nothing here is shared between two. The
  * game's own thread only hands its questions over.
@@ -213,7 +214,12 @@ public final class GoogleAds {
         }
     }
 
+    /**
+     * Google's library has started. Before it is asked for an ad, its own number for the player is off, which is on unless a
+     * game says so. The library writes the choice down; it hears it again at every start, in case it once could not.
+     */
     private void started() {
+        MobileAds.putPublisherFirstPartyIdEnabled(false);
         hasStarted = true;
         List<Runnable> all = new ArrayList<>(waiting);
         waiting.clear();
