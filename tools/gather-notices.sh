@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
 # Writes Assets/StreamingAssets/Licences/Third-party-notices.txt, which every build carries: what the licences of the
-# software of others in the game ask each copy to hold (P15 item 10). It has three parts:
-#   1. the Android libraries, from tools/notices/android.txt, all of them under the Apache License 2.0;
+# software of others in the game ask each copy to hold (P15 item 10). It has five parts:
+#   1. the Android libraries under the Apache License 2.0, from tools/notices/android.txt;
 #   2. that licence, from tools/notices/apache-2.0.txt;
-#   3. Unity's packages: each that Packages/packages-lock.json names, but for the engine's own modules, with its version,
+#   3. the one Android library under the MIT License, with that licence as its makers give it, from
+#      tools/notices/checker-qual.txt;
+#   4. Google's own libraries, from tools/notices/google.txt. What they say of the software of others in them the build
+#      gathers itself (Assets/Plugins/Android/GoogleNotices.androidlib);
+#   5. Unity's packages: each that Packages/packages-lock.json names, but for the engine's own modules, with its version,
 #      and then the list of others' software that some of them bring along ("Third Party Notices.md"), word for word.
 # The licences of the font and the icons are files of their own beside it. Run this when a package's version changes, or
-# the list of the Android libraries: ThirdPartyNoticesTests holds the file against both, and tools/check-notices.sh
-# against the libraries that a release bundle says it holds.
+# one of the lists: ThirdPartyNoticesTests holds the file against them, and tools/check-notices.sh against the libraries
+# that a release bundle says it holds.
 #
 # Usage: tools/gather-notices.sh [<package-cache>]
 #   package-cache: where Unity keeps the packages, Library/PackageCache unless another checkout's is given.
@@ -40,6 +44,11 @@ while read -r name version; do
   fi
 done < "$work/packages.txt" > "$work/brought.txt"
 
+# libraries_of <list>: its libraries, under those who hold their copyright.
+libraries_of() {
+  awk '/^#/ { next } /^\[/ { print "\n" substr($0, 2, length($0) - 2) ":"; next } { print "  " $0 }' "$1"
+}
+
 {
   cat <<'END'
 Covered Lot: the software of others in this game
@@ -52,10 +61,31 @@ The font and the icons have files of their own beside this one, Archivo-OFL.txt 
 The game's package for Android holds these libraries as their makers publish them. They are under the Apache License,
 Version 2.0, whose text is part 2.
 END
-  awk '/^#/ { next } /^\[/ { print "\n" substr($0, 2, length($0) - 2) ":"; next } { print "  " $0 }' tools/notices/android.txt
+  libraries_of tools/notices/android.txt
   printf '\n\n2. THE APACHE LICENSE, VERSION 2.0\n\n'
   cat tools/notices/apache-2.0.txt
-  printf "\n\n3. UNITY'S PACKAGES\n\nThe game is made with Unity. Its project uses these packages of Unity's, some of them only to build and test it:\n\n"
+  cat <<'END'
+
+
+3. THE CHECKER FRAMEWORK'S ANNOTATIONS
+
+A package with Google's ads holds this library too. It is under the MIT License, whose text follows.
+
+  org.checkerframework:checker-qual
+
+END
+  cat tools/notices/checker-qual.txt
+  cat <<'END'
+
+
+4. GOOGLE'S LIBRARIES
+
+A package with Google Play's billing or with Google's ads holds these too. They are under the Android Software Development
+Kit License, which is at https://developer.android.com/studio/terms.html. What they say of the software of others in them
+is in Google-libraries.txt beside this file.
+END
+  libraries_of tools/notices/google.txt
+  printf "\n\n5. UNITY'S PACKAGES\n\nThe game is made with Unity. Its project uses these packages of Unity's, some of them only to build and test it:\n\n"
   sed 's/^/  /' "$work/packages.txt"
   printf '\nSome of them bring software of others along. What they say of it follows, word for word.\n'
   cat "$work/brought.txt"

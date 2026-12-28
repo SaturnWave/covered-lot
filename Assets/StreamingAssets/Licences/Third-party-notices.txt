@@ -62,6 +62,41 @@ Kotlin, its coroutines and its annotations. Copyright JetBrains s.r.o. and contr
   org.jetbrains.kotlinx:kotlinx-coroutines-core
   org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm
 
+In a package with Google's ads or Google Play's billing alone: more of AndroidX. Copyright The Android Open Source Project:
+  androidx.annotation:annotation-jvm
+  androidx.browser:browser
+  androidx.collection:collection-jvm
+  androidx.datastore:datastore
+  androidx.datastore:datastore-core
+  androidx.lifecycle:lifecycle-service
+  androidx.privacysandbox.ads:ads-adservices
+  androidx.privacysandbox.ads:ads-adservices-java
+  androidx.profileinstaller:profileinstaller
+  androidx.room:room-common
+  androidx.room:room-runtime
+  androidx.sqlite:sqlite
+  androidx.sqlite:sqlite-framework
+  androidx.webkit:webkit
+  androidx.work:work-runtime
+
+In such a package alone: Google's data transport and Firebase's encoders. Copyright Google LLC:
+  com.google.android.datatransport:transport-api
+  com.google.android.datatransport:transport-backend-cct
+  com.google.android.datatransport:transport-runtime
+  com.google.firebase:firebase-encoders
+  com.google.firebase:firebase-encoders-json
+  com.google.firebase:firebase-encoders-proto
+
+In such a package alone: Guava. Copyright The Guava Authors:
+  com.google.guava:failureaccess
+  com.google.guava:guava
+
+In such a package alone: annotations. Copyright The Error Prone Authors, Google Inc. for J2ObjC's, the JSR-305 and the JSR-330 Expert Groups:
+  com.google.code.findbugs:jsr305
+  com.google.errorprone:error_prone_annotations
+  com.google.j2objc:j2objc-annotations
+  javax.inject:javax.inject
+
 
 2. THE APACHE LICENSE, VERSION 2.0
 
@@ -268,7 +303,60 @@ Kotlin, its coroutines and its annotations. Copyright JetBrains s.r.o. and contr
    limitations under the License.
 
 
-3. UNITY'S PACKAGES
+3. THE CHECKER FRAMEWORK'S ANNOTATIONS
+
+A package with Google's ads holds this library too. It is under the MIT License, whose text follows.
+
+  org.checkerframework:checker-qual
+
+Checker Framework qualifiers
+Copyright 2004-present by the Checker Framework developers
+
+MIT License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+4. GOOGLE'S LIBRARIES
+
+A package with Google Play's billing or with Google's ads holds these too. They are under the Android Software Development
+Kit License, which is at https://developer.android.com/studio/terms.html. What they say of the software of others in them
+is in Google-libraries.txt beside this file.
+
+Google Play's billing, Google's ads with their consent form, and Google Play services. Copyright Google LLC:
+  com.android.billingclient:billing
+  com.google.android.gms:play-services-ads
+  com.google.android.gms:play-services-ads-api
+  com.google.android.gms:play-services-ads-identifier
+  com.google.android.gms:play-services-appset
+  com.google.android.gms:play-services-base
+  com.google.android.gms:play-services-basement
+  com.google.android.gms:play-services-location
+  com.google.android.gms:play-services-measurement-base
+  com.google.android.gms:play-services-measurement-sdk-api
+  com.google.android.gms:play-services-places-placereport
+  com.google.android.gms:play-services-tasks
+  com.google.android.play:hsdp
+  com.google.android.ump:user-messaging-platform
+
+
+5. UNITY'S PACKAGES
 
 The game is made with Unity. Its project uses these packages of Unity's, some of them only to build and test it:
 

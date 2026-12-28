@@ -8,6 +8,15 @@ apply plugin: 'com.android.library'
 
 dependencies {
     implementation 'com.android.billingclient:billing:9.0.0'
+
+    // Google's library asks for older ones of these than the game has beside it, from Unity and from the ads. Named here, they
+    // are the same in every build, and this library's own code is compiled against what the package holds.
+    constraints {
+        implementation 'androidx.activity:activity:1.6.0'
+        implementation 'androidx.fragment:fragment:1.3.6'
+        implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.1.0'
+        implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.0'
+    }
 }
 
 android {

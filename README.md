@@ -576,11 +576,15 @@ along.
 
 Every build carries what the licences of others' software in it ask for, as files in
 `StreamingAssets/Licences`: the font's, the icons', and `Third-party-notices.txt` (P15 item 10) for
-the Android libraries, which are all under the Apache License 2.0, and for what Unity's packages
-bring along. `tools/gather-notices.sh` writes that file from `tools/notices/` and the packages in
-Unity's cache. `ThirdPartyNoticesTests` fails when a package's version changes without it, and the
-release script refuses a bundle with an Android library that the notices do not name
-(`tools/check-notices.sh`, which reads the list Gradle keeps in the bundle).
+the Android libraries, those under the Apache License 2.0, one under the MIT License and Google's
+own, and for what Unity's packages bring along. `tools/gather-notices.sh` writes that file from
+`tools/notices/` and the packages in Unity's cache. `ThirdPartyNoticesTests` fails when a package's
+version changes without it, and the release script refuses a bundle with an Android library that the
+notices do not name (`tools/check-notices.sh`, which reads the list Gradle keeps in the bundle).
+Google's libraries, which only a build with `--billing` or `--ads` holds, bring software of others
+along; Gradle gathers what they say of it, at the versions that build has, into
+`Licences/Google-libraries.txt` beside those (`GoogleNotices.androidlib`). It is not kept here, and
+the script refuses a bundle that lacks it.
 
 No build reports to Unity by itself. The engine has a part that sends notes on the phone and on each
 start of the game without a question, and Unity leaves it out of a build as long as nothing in the

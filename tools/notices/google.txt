@@ -1,0 +1,21 @@
+# Google's own libraries in the game's package, a line each as <group>:<artifact>. Only a build with Google Play's billing or
+# with Google's ads holds any (tools/build-release.sh --billing, --ads). They are under the Android Software Development Kit
+# License. Each brings software of others along, and what it says of that the build gathers itself
+# (Assets/Plugins/Android/GoogleNotices.androidlib).
+# tools/gather-notices.sh writes them into the notices that every build carries, and tools/check-notices.sh finds the ones
+# that a release bundle holds and no list here names.
+[Google Play's billing, Google's ads with their consent form, and Google Play services. Copyright Google LLC]
+com.android.billingclient:billing
+com.google.android.gms:play-services-ads
+com.google.android.gms:play-services-ads-api
+com.google.android.gms:play-services-ads-identifier
+com.google.android.gms:play-services-appset
+com.google.android.gms:play-services-base
+com.google.android.gms:play-services-basement
+com.google.android.gms:play-services-location
+com.google.android.gms:play-services-measurement-base
+com.google.android.gms:play-services-measurement-sdk-api
+com.google.android.gms:play-services-places-placereport
+com.google.android.gms:play-services-tasks
+com.google.android.play:hsdp
+com.google.android.ump:user-messaging-platform

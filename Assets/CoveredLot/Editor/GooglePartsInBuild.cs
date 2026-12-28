@@ -18,6 +18,9 @@ namespace CoveredLot.EditorTools
         /// <summary>The library that speaks with Google for the ads.</summary>
         public const string AdsLibrary = "Assets/Plugins/Android/GoogleAds.androidlib";
 
+        /// <summary>The library that gives a build with any of the parts what Google's libraries say of the software of others in them (P15 item 10).</summary>
+        public const string NoticesLibrary = "Assets/Plugins/Android/GoogleNotices.androidlib";
+
         /// <summary>The symbol by which the game's code knows that its build holds Google's ads (Client's PhoneGoogleAds).</summary>
         public const string AdsSymbol = "COVEREDLOT_GOOGLE_ADS";
 
@@ -46,18 +49,19 @@ namespace CoveredLot.EditorTools
         /// <summary>Has Unity ask <see cref="Held"/> for each library each time it gathers a build's plugins.</summary>
         public static void LeaveOutWhatIsNotHeld()
         {
-            LeaveOutUnlessHeld(BillingLibrary, GoogleParts.Billing);
-            LeaveOutUnlessHeld(AdsLibrary, GoogleParts.Ads);
+            LeaveOutUnless(() => Held.HasFlag(GoogleParts.Billing), BillingLibrary);
+            LeaveOutUnless(() => Held.HasFlag(GoogleParts.Ads), AdsLibrary);
+            LeaveOutUnless(() => Held != GoogleParts.None, NoticesLibrary);
         }
 
-        private static void LeaveOutUnlessHeld(string path, GoogleParts part)
+        private static void LeaveOutUnless(Func<bool> isHeld, string path)
         {
             if (!(AssetImporter.GetAtPath(path) is PluginImporter library))
             {
                 throw new BuildFailedException("GooglePartsInBuild: Unity does not take " + path + " for a plugin, so nothing would keep it out of a build.");
             }
 
-            library.SetIncludeInBuildDelegate(_ => Held.HasFlag(part));
+            library.SetIncludeInBuildDelegate(_ => isHeld());
         }
     }
 }

@@ -1,0 +1,159 @@
+// What Google's libraries say of the software of others in them, as a file that the game carries (P15 item 10). It is in a
+// build that holds Google Play's billing or Google's ads alone (the editor's GooglePartsInBuild). Each of Google's libraries
+// brings those texts along, but nothing puts them into an app by itself: this takes them out of every one that the two
+// parts bring in, at the versions the app has, and writes each distinct text once, word for word, under the names of what it
+// is for, into the app's assets as Licences/Google-libraries.txt. They are gathered as a build runs, and not kept in this
+// repository, so that they always go with what the build holds; tools/check-notices.sh sees that a bundle has them. The
+// licences of Google's libraries themselves are in Third-party-notices.txt beside it (tools/gather-notices.sh).
+import groovy.json.JsonSlurper
+import java.nio.charset.StandardCharsets
+
+apply plugin: 'com.android.library'
+
+// The two parts, those of them that the build holds.
+def parts = ['GooglePlayBilling', 'GoogleAds'].collect { rootProject.findProject(":unityLibrary:${it}.androidlib") }.findAll()
+
+dependencies {
+    parts.each { implementation it }
+}
+
+android {
+    namespace 'com.saturnwave.deduce.notices'
+    compileSdk getProperty('unity.compileSdkVersion') as int
+    buildToolsVersion = getProperty('unity.buildToolsVersion')
+
+    defaultConfig {
+        minSdk getProperty('unity.minSdkVersion') as int
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def resolved = variant.runtimeConfiguration.incoming
+        def libraries = resolved.artifactView { view ->
+            view.componentFilter { it instanceof ModuleComponentIdentifier }
+            view.attributes { it.attribute(Attribute.of('artifactType', String), 'aar') }
+            // The jars among them, which are no such files, are left out rather than an error.
+            view.lenient(true)
+        }.artifacts
+        def gather = tasks.register("gather${variant.name.capitalize()}Notices", GatherNotices) {
+            missing.set(resolved.resolutionResult.rootComponent.map { root -> missingUnder(root) })
+            archives.from(libraries.artifactFiles)
+            names.set(libraries.resolvedArtifacts.map { found ->
+                found.collectEntries { [(it.file.name): "${it.id.componentIdentifier.group}:${it.id.componentIdentifier.module}".toString()] }
+            })
+        }
+        variant.sources.assets.addGeneratedSourceDirectory(gather) { it.assets }
+    }
+}
+
+/** What the two parts ask for and Gradle did not find. */
+static List<String> missingUnder(ResolvedComponentResult root) {
+    def seen = [root] as LinkedHashSet
+    def next = [root]
+    def missing = new TreeSet<String>()
+    while (!next.isEmpty()) {
+        next.removeLast().dependencies.each { found ->
+            if (found instanceof UnresolvedDependencyResult) {
+                missing.add(found.attempted.displayName)
+            } else if (seen.add(found.selected)) {
+                next.add(found.selected)
+            }
+        }
+    }
+    return missing.toList()
+}
+
+abstract class GatherNotices extends DefaultTask {
+    /** The libraries that were not found: with one, its texts would be left out without a word. */
+    @Input
+    abstract ListProperty<String> getMissing()
+
+    /** The libraries as their makers publish them. */
+    @InputFiles
+    @PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract ConfigurableFileCollection getArchives()
+
+    /** Each one's group and artifact, by the name of its file. */
+    @Input
+    abstract MapProperty<String, String> getNames()
+
+    /** The assets that this library brings into the app. */
+    @OutputDirectory
+    abstract DirectoryProperty getAssets()
+
+    @TaskAction
+    void gather() {
+        if (!missing.get().isEmpty()) {
+            throw new GradleException("GoogleNotices: these libraries were not found: ${missing.get().join(', ')}.")
+        }
+
+        def libraries = new TreeSet<String>()
+        Map<String, Set<String>> namesByText = [:]
+        archives.files.sort { it.name }.each { archive ->
+            def texts = textsIn(archive)
+            if (!texts.isEmpty()) {
+                libraries.add(names.get().get(archive.name))
+            }
+            texts.each { name, text -> namesByText.computeIfAbsent(text) { new TreeSet<String>() }.add(name) }
+        }
+        if (libraries.isEmpty()) {
+            throw new GradleException("GoogleNotices: none of Google's libraries brings what it says of the software of others in it.")
+        }
+
+        def file = assets.file('Licences/Google-libraries.txt').get().asFile
+        file.parentFile.mkdirs()
+        file.withWriter(StandardCharsets.UTF_8.name()) { out ->
+            out << "Covered Lot: the software of others in Google's libraries\n\n"
+            out << 'These libraries of Google\'s in the game bring software of others along. What they say of it follows, word for\n'
+            out << 'word, each text once, under the names of what it is for.\n\n'
+            libraries.each { out << '  ' << it << '\n' }
+            namesByText.each { text, named -> out << '\n\n---------------- ' << named.join(', ') << ' ----------------\n\n' << text << '\n' }
+        }
+    }
+
+    /**
+     * What a library says of the software of others in it, by the names it gives that software. Its file holds one text after
+     * the other, each after a line with its name and a colon, and an empty line; an index beside it has the names. The index
+     * says too where each text begins, but not always rightly, so the text is looked for by its name's line. A file laid out
+     * otherwise counts as one text. It is not private, as Gradle runs a class of its own made from this one, whose closures
+     * find no private method here.
+     */
+    static Map<String, String> textsIn(File archive) {
+        def zip = new java.util.zip.ZipFile(archive)
+        try {
+            def index = zip.getEntry('third_party_licenses.json')
+            def all = zip.getEntry('third_party_licenses.txt')
+            if (index == null || all == null || all.size == 0) {
+                return [:]
+            }
+
+            def named = new JsonSlurper().parse(zip.getInputStream(index)) as Map
+            def inOrder = named.keySet().sort { named[it].start }
+            def whole = new String(zip.getInputStream(all).bytes, StandardCharsets.UTF_8)
+            return split(whole, inOrder) ?: [(archive.name): whole]
+        } finally {
+            zip.close()
+        }
+    }
+
+    /** The texts by these names, which come in this order; none when one of the names has no line of its own there. */
+    static Map<String, String> split(String whole, List<String> names) {
+        // With a line's end before the first name too, each of them is looked for alike.
+        def all = '\n' + whole
+        def headings = []
+        int from = 0
+        for (name in names) {
+            def line = "\n${name}:\n\n".toString()
+            int begin = all.indexOf(line, from)
+            if (begin < 0) {
+                return [:]
+            }
+            from = begin + line.length()
+            headings << [begin: begin, end: from]
+        }
+
+        def ends = headings.drop(1)*.begin + all.length()
+        return (0..<names.size()).collectEntries { i -> [(names[i]): all.substring(headings[i].end, ends[i]).stripTrailing()] }
+    }
+}

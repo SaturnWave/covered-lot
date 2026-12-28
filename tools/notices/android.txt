@@ -1,7 +1,9 @@
 # The Android libraries in the game's package, a line each as <group>:<artifact>, under those who hold their copyright.
-# Every one of them is under the Apache License, Version 2.0, and none brings a notice of its own.
+# Every one of them is under the Apache License, Version 2.0, and none brings a notice of its own. The last ones are only in
+# a build with Google Play's billing or with Google's ads, as Google's own libraries are (google.txt) and the one under the
+# MIT License (checker-qual.txt).
 # tools/gather-notices.sh writes them into the notices that every build carries, and tools/check-notices.sh finds the ones
-# that a release bundle holds and this list does not name.
+# that a release bundle holds and none of the three names.
 [AndroidX, with the Android Game Development Kit. Copyright The Android Open Source Project]
 androidx.activity:activity
 androidx.annotation:annotation
@@ -53,3 +55,34 @@ org.jetbrains.kotlinx:kotlinx-coroutines-android
 org.jetbrains.kotlinx:kotlinx-coroutines-bom
 org.jetbrains.kotlinx:kotlinx-coroutines-core
 org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm
+[In a package with Google's ads or Google Play's billing alone: more of AndroidX. Copyright The Android Open Source Project]
+androidx.annotation:annotation-jvm
+androidx.browser:browser
+androidx.collection:collection-jvm
+androidx.datastore:datastore
+androidx.datastore:datastore-core
+androidx.lifecycle:lifecycle-service
+androidx.privacysandbox.ads:ads-adservices
+androidx.privacysandbox.ads:ads-adservices-java
+androidx.profileinstaller:profileinstaller
+androidx.room:room-common
+androidx.room:room-runtime
+androidx.sqlite:sqlite
+androidx.sqlite:sqlite-framework
+androidx.webkit:webkit
+androidx.work:work-runtime
+[In such a package alone: Google's data transport and Firebase's encoders. Copyright Google LLC]
+com.google.android.datatransport:transport-api
+com.google.android.datatransport:transport-backend-cct
+com.google.android.datatransport:transport-runtime
+com.google.firebase:firebase-encoders
+com.google.firebase:firebase-encoders-json
+com.google.firebase:firebase-encoders-proto
+[In such a package alone: Guava. Copyright The Guava Authors]
+com.google.guava:failureaccess
+com.google.guava:guava
+[In such a package alone: annotations. Copyright The Error Prone Authors, Google Inc. for J2ObjC's, the JSR-305 and the JSR-330 Expert Groups]
+com.google.code.findbugs:jsr305
+com.google.errorprone:error_prone_annotations
+com.google.j2objc:j2objc-annotations
+javax.inject:javax.inject

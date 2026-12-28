@@ -20,8 +20,7 @@ namespace CoveredLot.Tests.EditMode
         [TestCase(GooglePartsInBuild.AdsLibrary, GoogleParts.Ads, GoogleParts.Billing)]
         public void Each_part_of_Google_s_is_in_no_build_but_one_that_is_to_hold_it(string path, GoogleParts part, GoogleParts other)
         {
-            GooglePartsInBuild.LeaveOutWhatIsNotHeld();
-            var library = AssetImporter.GetAtPath(path) as PluginImporter ?? throw new AssertionException("Unity takes the library for no plugin.");
+            PluginImporter library = LeftOutUnlessHeld(path);
 
             Assert.That(library.GetCompatibleWithPlatform(BuildTarget.Android), Is.True, "a plugin of Android's");
             Assert.That(library.ShouldIncludeInBuild(), Is.False, "in a build that is asked to hold none");
@@ -31,6 +30,19 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(library.ShouldIncludeInBuild(), Is.True, "in the one that is to hold it");
             GooglePartsInBuild.Held = part | other;
             Assert.That(library.ShouldIncludeInBuild(), Is.True, "in one that is to hold both");
+        }
+
+        [Test]
+        public void A_build_with_either_part_carries_what_Google_s_libraries_say_of_the_software_of_others()
+        {
+            PluginImporter library = LeftOutUnlessHeld(GooglePartsInBuild.NoticesLibrary);
+
+            Assert.That(library.ShouldIncludeInBuild(), Is.False, "in a build that is asked to hold none");
+            foreach (GoogleParts parts in new[] { GoogleParts.Billing, GoogleParts.Ads, GoogleParts.Billing | GoogleParts.Ads })
+            {
+                GooglePartsInBuild.Held = parts;
+                Assert.That(library.ShouldIncludeInBuild(), Is.True, "in one with " + parts);
+            }
         }
 
         [Test]
@@ -44,6 +56,13 @@ namespace CoveredLot.Tests.EditMode
             XElement named = manifest.Element("application")?.Element("meta-data") ?? throw new AssertionException("The application names nothing.");
             Assert.That((string?)named.Attribute(android + "name"), Is.EqualTo("com.google.android.gms.ads.APPLICATION_ID"));
             Assert.That((string?)named.Attribute(android + "value"), Is.EqualTo("the app's id"));
+        }
+
+        /// <summary>The library at the path, once the editor has been told what to leave out.</summary>
+        private static PluginImporter LeftOutUnlessHeld(string path)
+        {
+            GooglePartsInBuild.LeaveOutWhatIsNotHeld();
+            return AssetImporter.GetAtPath(path) as PluginImporter ?? throw new AssertionException("Unity takes the library for no plugin.");
         }
     }
 }
