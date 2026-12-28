@@ -186,6 +186,29 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
+        [Test]
+        public void The_network_s_form_comes_over_the_home_page_once_nothing_lies_over_it()
+        {
+            var consent = new SampleAdConsent();
+            Navigator navigator = PlayerOver(DailySamples.Save, Desks.None.With(AdSamples.DeskAsking(consent)));
+            ScreenHost host = ShowOnAPhone(navigator);
+            host.EachFrame();
+            int beforeItIsDue = consent.FormsShown;
+            Click(simulate, host, host.Home, StyleNames.HomeSettings);
+            consent.FormIsDue = true;
+            host.EachFrame();
+            int overTheSettings = consent.FormsShown;
+            host.Back();
+            Settle(simulate, host);
+
+            host.EachFrame();
+            host.EachFrame();
+
+            Assert.That(beforeItIsDue, Is.EqualTo(0), "the forms shown before one was due");
+            Assert.That(overTheSettings, Is.EqualTo(0), "those shown while the settings were open");
+            Assert.That(consent.FormsShown, Is.EqualTo(1), "those shown over the open home page");
+        }
+
         /// <summary>The version the store gives everyone never says that an ad would play: only the owner's build and the trial's have the ads that are none.</summary>
         [Test]
         public void A_release_build_has_no_test_ads()
@@ -206,7 +229,7 @@ namespace CoveredLot.Tests.EditMode
         private static Navigator PlayerWith(IAdsBetweenLevels ads, UtcInstant firstLaunch)
         {
             TestSave save = TestSave.Start(new TestPlayer.Owner(TestForm.A)).WithLevelWon(new LevelNumber(20), StarRating.Three);
-            Navigator navigator = PlayerOver(save, Desks.None.With(new AdDesk(new BookFrom(firstLaunch), ads, () => DailySamples.Noon)));
+            Navigator navigator = PlayerOver(save, Desks.None.With(new AdDesk(new BookFrom(firstLaunch), ads, new NoAdConsent(), () => DailySamples.Noon)));
             navigator.Open(1);
 
             return navigator;

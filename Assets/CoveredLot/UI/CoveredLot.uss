@@ -3163,8 +3163,17 @@ Label.cl-code-cell {
     flex-shrink: 0;
 }
 
-.cl-settings-single {
+.cl-settings-single, .cl-settings-double {
     flex-shrink: 0;
+}
+
+/* The ad network's options beside the privacy policy: each has a half of the column, for which its words are printed smaller. */
+.cl-settings-double .cl-button-label {
+    font-size: 11px;
+}
+
+/* The way to those options, by which the runs and the tests find it: it looks like the policy's. */
+.cl-settings-options {
 }
 
 /* On an inner screen held upright a plate as wide as the column would lie on the fold, so there each has a half. */
@@ -3179,17 +3188,21 @@ Label.cl-code-cell {
     width: 176px;
 }
 
-.cl-fold-down .cl-settings-single > .cl-setting-head {
+.cl-fold-down .cl-settings-double {
+    width: 352px;
+}
+
+.cl-fold-down .cl-settings-singles .cl-setting-head {
     margin-left: 12px;
     margin-right: 0;
 }
 
-.cl-fold-down .cl-settings-single > .cl-setting-row {
+.cl-fold-down .cl-settings-singles .cl-setting-row {
     margin-left: 0;
     margin-right: 0;
 }
 
-.cl-fold-down .cl-settings-single .cl-setting-choice {
+.cl-fold-down .cl-settings-singles .cl-setting-choice {
     margin-left: 12px;
     margin-right: 12px;
 }
@@ -19136,6 +19149,42 @@ Label.cl-code-cell {
 .cl-translated .cl-settings-account,
 .cl-translated .cl-tag-run {
     flex-shrink: 1;
+}
+
+/* The two plates about privacy have long words in other languages, so there they stand one under the other, each as wide as the
+   column, but on an inner screen held upright, where each keeps its half beside the fold. */
+.cl-translated .cl-settings-double .cl-setting-row {
+    flex-direction: column;
+}
+
+.cl-translated .cl-settings-double .cl-setting-choice {
+    flex-basis: auto;
+    flex-grow: 0;
+}
+
+.cl-translated .cl-settings-double .cl-settings-policy {
+    margin-top: 8px;
+}
+
+.cl-translated .cl-settings-double .cl-button-label {
+    font-size: 13px;
+}
+
+.cl-translated .cl-fold-down .cl-settings-double .cl-setting-row {
+    flex-direction: row;
+}
+
+.cl-translated .cl-fold-down .cl-settings-double .cl-setting-choice {
+    flex-basis: 0;
+    flex-grow: 1;
+}
+
+.cl-translated .cl-fold-down .cl-settings-double .cl-settings-policy {
+    margin-top: 0;
+}
+
+.cl-translated .cl-fold-down .cl-settings-double .cl-button-label {
+    font-size: 11px;
 }
 
 /* A colour in a tag keeps its room beside the words, its letter being the same in every language. */

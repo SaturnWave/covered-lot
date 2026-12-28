@@ -12,7 +12,8 @@ namespace CoveredLot.Core.Ads
     /// <summary>
     /// The ads between levels on the phone (K8, K24, Q32 to Q35). The engine's rules decide whether one may come
     /// (<see cref="Interstitials"/>); the desk keeps the times and the counts they ask for in its book (<see cref="AdBook"/>)
-    /// and shows the ad. The navigator tells it of each level won and of each rewarded ad watched.
+    /// and shows the ad. The navigator tells it of each level won and of each rewarded ad watched. For every kind of ad it has
+    /// the network ask the player what it must (<see cref="IAdConsent"/>).
     /// <list type="bullet">
     /// <item><description>An ad counts from the moment it covers the game, so a game that the player closes over it has had
     /// it all the same, and one that did not open has not.</description></item>
@@ -24,18 +25,23 @@ namespace CoveredLot.Core.Ads
     {
         private readonly IAdBooks _books;
         private readonly IAdsBetweenLevels _ads;
+        private readonly IAdConsent _consent;
         private readonly Func<UtcInstant> _now;
 
         private AdBook _book;
+        private bool _hasBegun;
+        private bool _formHasCome;
 
         /// <summary>The desk of a game that starts now. Its first start on this phone is in the book at once.</summary>
         /// <param name="books">Where the book is kept.</param>
         /// <param name="ads">Where the ads come from.</param>
+        /// <param name="consent">What the network of all the game's ads asks of the player.</param>
         /// <param name="now">The phone's clock.</param>
-        public AdDesk(IAdBooks books, IAdsBetweenLevels ads, Func<UtcInstant> now)
+        public AdDesk(IAdBooks books, IAdsBetweenLevels ads, IAdConsent consent, Func<UtcInstant> now)
         {
             _books = books;
             _ads = ads;
+            _consent = consent;
             _now = now;
             if (books.Read().TryGet(out AdBook? kept))
             {
@@ -50,6 +56,32 @@ namespace CoveredLot.Core.Ads
 
         /// <summary>Whether an ad is loaded, so that it can show at once.</summary>
         public bool IsLoaded => _ads.IsLoaded;
+
+        /// <summary>Whether the network's form waits for the player. It comes once a start of the game at most, so one that did not open waits for the next.</summary>
+        public bool FormIsDue => !_formHasCome && _consent.FormIsDue;
+
+        /// <summary>Whether the settings offer the player the way back to what they answered the network.</summary>
+        public bool HasOptions => _consent.HasOptions;
+
+        /// <summary>Ads are near: the network may ask what it must, and load. Told again in the same start of the game, this changes nothing.</summary>
+        public void Begin()
+        {
+            if (!_hasBegun)
+            {
+                _hasBegun = true;
+                _consent.Begin();
+            }
+        }
+
+        /// <summary>Shows the network's form that is due.</summary>
+        public void ShowForm()
+        {
+            _formHasCome = true;
+            _consent.ShowForm();
+        }
+
+        /// <summary>Shows the network's form anew, for the player to change their answer.</summary>
+        public void ShowOptions() => _consent.ShowOptions();
 
         /// <summary>The player has won a level of the campaign, a new one or one they had passed: it counts toward the next ad.</summary>
         public void LevelWon()

@@ -176,7 +176,7 @@ namespace CoveredLot.Client
 
         private PlaySettings Current => _navigator.Settings;
 
-        private SettingsFootPicture FootNow => SettingsFootPicture.Of(_version, _navigator.OnlineCode, _navigator.Languages);
+        private SettingsFootPicture FootNow => SettingsFootPicture.Of(_version, _navigator.OnlineCode, _navigator.Languages, _navigator.HasAdOptions);
 
         public void Pad(SafeInsets insets)
         {

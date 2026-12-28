@@ -21,7 +21,7 @@ namespace CoveredLot.Core.Tests
         public void The_book_of_a_first_start_holds_its_time_and_nothing_else()
         {
             var books = new MemoryAdBooks();
-            _ = new AdDesk(books, new ScriptedAds(), () => new UtcInstant(1_798_027_200));
+            _ = new AdDesk(books, new ScriptedAds(), new NoAdConsent(), () => new UtcInstant(1_798_027_200));
 
             Assert.Equal(Sorted(Head + "\"firstLaunch\":1798027200}"), Sorted(AdBookJson.Write(Assert.Single(books.Written))));
         }

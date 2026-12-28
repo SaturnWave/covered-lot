@@ -10,18 +10,25 @@ namespace CoveredLot.Core.Pictures
     /// </summary>
     public sealed class SettingsFootPicture
     {
-        private SettingsFootPicture(string version, Option<string> code, Option<LanguagesPicture> languages)
+        private SettingsFootPicture(string version, Option<string> code, Option<LanguagesPicture> languages, bool hasAdOptions)
         {
             Version = version;
             Code = code;
             Languages = languages;
+            HasAdOptions = hasAdOptions;
         }
 
         /// <summary>The languages, whose heading and spoken one stand on the way to their page; None while the game speaks one alone.</summary>
         public Option<LanguagesPicture> Languages { get; }
 
-        /// <summary>"PRIVACY", over the way to the privacy policy.</summary>
+        /// <summary>"PRIVACY", over the ways to the ad network's options and to the privacy policy.</summary>
         public string PrivacyHead { get; } = Copy.PrivacyHead;
+
+        /// <summary>"PRIVACY OPTIONS", on a plate that is there only while there are some (<see cref="HasAdOptions"/>).</summary>
+        public string OptionsPlate { get; } = Copy.PrivacyOptions;
+
+        /// <summary>Whether the player has answered a form of the ad network's, and so may change the answer (K24).</summary>
+        public bool HasAdOptions { get; }
 
         /// <summary>"PRIVACY POLICY"</summary>
         public string PolicyPlate { get; } = Copy.Caps(Copy.PrivacyPolicy);
@@ -53,7 +60,8 @@ namespace CoveredLot.Core.Pictures
         /// <param name="version">The game's version, as the build has it.</param>
         /// <param name="account">The code of the player's account online, if they have one.</param>
         /// <param name="languages">The languages the game speaks, if there is more than one.</param>
-        public static SettingsFootPicture Of(string version, Option<PlayerCode> account, Option<LanguagesPicture> languages) =>
-            new(Copy.VersionLine(version), account.TryGet(out PlayerCode? code) ? Option.Some(code.Shown) : Option.None<string>(), languages);
+        /// <param name="hasAdOptions">Whether the ad network has a form for the player to open anew.</param>
+        public static SettingsFootPicture Of(string version, Option<PlayerCode> account, Option<LanguagesPicture> languages, bool hasAdOptions) =>
+            new(Copy.VersionLine(version), account.TryGet(out PlayerCode? code) ? Option.Some(code.Shown) : Option.None<string>(), languages, hasAdOptions);
     }
 }

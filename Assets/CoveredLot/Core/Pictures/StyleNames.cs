@@ -378,6 +378,8 @@ namespace CoveredLot.Core.Pictures
         public const string SettingsFoot = "cl-settings-foot";
         public const string SettingsSingles = "cl-settings-singles";
         public const string SettingsSingle = "cl-settings-single";
+        public const string SettingsDouble = "cl-settings-double";
+        public const string SettingsOptions = "cl-settings-options";
         public const string SettingsPolicy = "cl-settings-policy";
         public const string SettingsDelete = "cl-settings-delete";
         public const string SettingsCredits = "cl-settings-credits";

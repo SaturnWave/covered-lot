@@ -15,16 +15,16 @@ namespace CoveredLot.Core.Tests
     {
         private static readonly PlayerCode Code = PlayerCode.Of("player-of-the-test");
 
-        private static SettingsFootPicture WithAnAccount { get; } = SettingsFootPicture.Of("1.0.0", Option.Some(Code), Option.None<LanguagesPicture>());
+        private static SettingsFootPicture WithAnAccount { get; } = SettingsFootPicture.Of("1.0.0", Option.Some(Code), Option.None<LanguagesPicture>(), hasAdOptions: true);
 
-        private static SettingsFootPicture WithoutOne { get; } = SettingsFootPicture.Of("0.2.0", Option.None<PlayerCode>(), Option.None<LanguagesPicture>());
+        private static SettingsFootPicture WithoutOne { get; } = SettingsFootPicture.Of("0.2.0", Option.None<PlayerCode>(), Option.None<LanguagesPicture>(), hasAdOptions: false);
 
         [Fact]
         public void Its_headings_and_plates_say_what_they_open()
         {
             SettingsFootPicture foot = WithAnAccount;
 
-            Assert.Equal(("PRIVACY", "PRIVACY POLICY"), (foot.PrivacyHead, foot.PolicyPlate));
+            Assert.Equal(("PRIVACY", "PRIVACY OPTIONS", "PRIVACY POLICY"), (foot.PrivacyHead, foot.OptionsPlate, foot.PolicyPlate));
             Assert.Equal(("YOUR ONLINE DATA", "DELETE IT"), (foot.OnlineDataHead, foot.DeletePlate));
             Assert.Equal(("ABOUT", "HELP", "CREDITS"), (foot.AboutHead, foot.HelpPlate, foot.CreditsPlate));
         }
@@ -42,12 +42,16 @@ namespace CoveredLot.Core.Tests
         public void Once_the_game_speaks_more_than_one_language_it_has_their_page_s_heading_and_the_one_spoken()
         {
             LanguagesPicture languages = LanguagesPicture.Of(LanguageRules.All, Language.Spanish);
-            SettingsFootPicture foot = SettingsFootPicture.Of("1.0.0", Option.None<PlayerCode>(), Option.Some(languages));
+            SettingsFootPicture foot = SettingsFootPicture.Of("1.0.0", Option.None<PlayerCode>(), Option.Some(languages), hasAdOptions: false);
 
             Assert.Equal(Option.Some(languages), foot.Languages);
             Assert.Equal(("LANGUAGE", "ESPA\u00D1OL"), (languages.Heading, languages.Spoken));
             Assert.False(WithAnAccount.Languages.HasValue);
         }
+
+        [Fact]
+        public void It_has_the_ad_network_s_options_only_where_there_are_some() =>
+            Assert.Equal((true, false), (WithAnAccount.HasAdOptions, WithoutOne.HasAdOptions));
 
         [Fact]
         public void Without_an_account_online_it_has_no_code()

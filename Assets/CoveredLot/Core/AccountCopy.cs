@@ -14,6 +14,9 @@ namespace CoveredLot.Core
 
         internal static string PrivacyHead => Say("PRIVACY");
 
+        /// <summary>On the plate that opens the ad network's form anew (K24).</summary>
+        internal static string PrivacyOptions => Say("PRIVACY OPTIONS");
+
         internal static string OnlineDataHead => Say("YOUR ONLINE DATA");
 
         internal static string AboutHead => Say("ABOUT");

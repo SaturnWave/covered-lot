@@ -270,6 +270,7 @@ namespace CoveredLot.Client
                 languages: ShowLanguages,
                 help: ShowRules,
                 credits: ShowCredits,
+                adOptions: navigator.ShowTheAdOptions,
                 testData: showTestData,
                 privacyPolicy: privacyNotice.TryGet(out string? address) ? Option.Some<Action>(() => open(address)) : Option.None<Action>());
             _settings = new SettingsView(navigator, _ink, HideSettings, ApplySettings, ways, identity, UnityEngine.Application.version);
@@ -713,6 +714,10 @@ namespace CoveredLot.Client
             if (_shown == _play)
             {
                 _play.EachFrame();
+            }
+            else if (_shown == _home && _navigator.AdFormComesNow)
+            {
+                _navigator.ShowTheAdForm();
             }
 
             if (_failReader.TryGet(out DevFailReader? reader))

@@ -121,13 +121,14 @@ namespace CoveredLot.Client
         }
 
         /// <summary>
-        /// The settings' foot as a release build has it, whose privacy policy has an address; the slips over it, as they come when
+        /// The settings' foot as a release build has it in Europe, whose privacy policy has an address; the slips over it, as they come when
         /// a deletion is asked for, finds no answer, is tried again and is done; the credits; and the languages.
         /// </summary>
         private static IEnumerator FootOfTheSettings(UIDocument document, Shooter shot, string folder, Window window)
         {
             var servers = new SampleAccountServer();
-            Navigator navigator = PlayerOver(StatsSamples.SaveOf(StatsSample.Player), DesksOfThePlayer().With(AccountSamples.DeskOver(servers)).With(LanguageSamples.Desk()), folder);
+            Desks desks = DesksOfThePlayer().With(AccountSamples.DeskOver(servers)).With(LanguageSamples.Desk()).With(AdSamples.DeskAsking(new SampleAdConsent { HasOptions = true }));
+            Navigator navigator = PlayerOver(StatsSamples.SaveOf(StatsSample.Player), desks, folder);
             ScreenHost host = ReleaseHost(document, navigator, window);
             yield return Settled(host);
             PressAll(host.Home, StyleNames.HomeSettings, 0);

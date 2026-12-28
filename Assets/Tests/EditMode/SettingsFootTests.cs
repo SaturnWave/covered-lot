@@ -17,7 +17,8 @@ namespace CoveredLot.Tests.EditMode
 {
     /// <summary>
     /// The settings' foot (Q234), for a player with an account online (<see cref="AccountSamples"/>) in a build whose privacy
-    /// policy has an address: what its plates open, and the way back from there; the last line with the version and the player's
+    /// policy has an address: what its plates open, among them the ad network's form where it has one for the player (K24), and
+    /// the way back from there; the last line with the version and the player's
     /// code; and the deletion of the player's online data (Q115), whose slip asks, waits for the servers with every plate held,
     /// and says that all is gone or that no answer came. A player with nothing online has neither the deletion nor a code. The
     /// foot, the slips and the credits lie whole in every window, with nothing to press on a fold, and an inner screen's fold
@@ -43,12 +44,14 @@ namespace CoveredLot.Tests.EditMode
 
         private readonly List<string> _opened = new();
         private SampleAccountServer _servers = new();
+        private SampleAdConsent _adConsent = new();
 
         [SetUp]
         public void StartWithNothingAsked()
         {
             _opened.Clear();
             _servers = new SampleAccountServer();
+            _adConsent = new SampleAdConsent();
         }
 
         [Test]
@@ -72,6 +75,24 @@ namespace CoveredLot.Tests.EditMode
             {
                 "PRIVACY", "PRIVACY POLICY", "ABOUT", "HELP", "CREDITS", "VERSION " + Application.version,
             }));
+        }
+
+        [Test]
+        public void PRIVACY_OPTIONS_opens_the_ad_network_s_form_and_is_there_only_while_there_is_one()
+        {
+            ScreenHost host = OpenTheSettings(PlayerOnline(), PaperWindow.Phone);
+            List<string> withoutAny = PlatesAboutPrivacy(host);
+            host.Back();
+            Settle(simulate, host);
+            _adConsent.HasOptions = true;
+            Click(simulate, host, host.Home, StyleNames.HomeSettings);
+
+            PressInTheFoot(host, "PRIVACY OPTIONS");
+
+            Assert.That(withoutAny, Is.EqualTo(new[] { "PRIVACY POLICY" }), "the plates while the network has none");
+            Assert.That(PlatesAboutPrivacy(host), Is.EqualTo(new[] { "PRIVACY OPTIONS", "PRIVACY POLICY" }), "the plates once it has");
+            Assert.That(_adConsent.OptionsShown, Is.EqualTo(1), "how often its form was opened");
+            Assert.That(_opened, Is.Empty, "the addresses opened");
         }
 
         [Test]
@@ -123,10 +144,12 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
-        [Test]
+        [TestCase(false)]
+        [TestCase(true)]
         [LongerInSwedish]
-        public void The_foot_lies_whole_in_every_window_once_scrolled_to()
+        public void The_foot_lies_whole_in_every_window_once_scrolled_to(bool hasAdOptions)
         {
+            _adConsent.HasOptions = hasAdOptions;
             var faults = new List<string>();
             foreach (PaperWindow window in Windows)
             {
@@ -332,7 +355,8 @@ namespace CoveredLot.Tests.EditMode
                 new PanelSize(new HorizontalPanelUnits(width), new VerticalPanelUnits(height)));
         }
 
-        private Navigator PlayerOnline() => PlayerOver(DailySamples.Save, Desks.None.With(AccountSamples.DeskOver(_servers)));
+        private Navigator PlayerOnline() =>
+            PlayerOver(DailySamples.Save, Desks.None.With(AccountSamples.DeskOver(_servers)).With(AdSamples.DeskAsking(_adConsent)));
 
         private ScreenHost OpenTheSettings(Navigator navigator, PaperWindow window)
         {
@@ -423,6 +447,11 @@ namespace CoveredLot.Tests.EditMode
             host.SettingsView.Q(className: StyleNames.SettingsFoot) ?? throw new AssertionException("The settings have no foot.");
 
         private static VisualElement CardOver(ScreenHost host) => TheOne(host.SettingsView, StyleNames.DataCard);
+
+        /// <summary>The words of the plates about privacy, from the left.</summary>
+        private static List<string> PlatesAboutPrivacy(ScreenHost host) =>
+            ShownElements.OfType<PlateButton>(FootOf(host)).Where(plate => plate.ClassListContains(StyleNames.SettingsOptions) || plate.ClassListContains(StyleNames.SettingsPolicy))
+                .SelectMany(ShownElements.LabelTexts).ToList();
 
         private static bool ShowsASlip(ScreenHost host) => Shows(host.SettingsView, StyleNames.DataSlip);
 

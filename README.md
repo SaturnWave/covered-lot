@@ -720,13 +720,14 @@ picked one. The play screen offers no way to the settings. The words are plain o
 shows is printable ASCII; P15 settles them.
 
 Under all that, and apart from it, lies what opens something else (`SettingsFoot`, Q234): LANGUAGE,
-once the game speaks more than one (below), on a plate with the one it speaks; PRIVACY POLICY, once
-the policy has an address (Q200); DELETE IT, under YOUR ONLINE DATA, while the player has an account
-online; HELP, which opens the rules, and CREDITS (`CreditsView`): who made the game, and whose type
-and icons it has, whose licences lie in `Assets/StreamingAssets/Licences`. The last line has the
-version and the player's code, by which an account is found whose player asks for its deletion
-outside the game (Q115). On an inner screen held upright those with one plate stand two by two, one
-in each half, so that none lies on the fold.
+once the game speaks more than one (below), on a plate with the one it speaks; PRIVACY OPTIONS,
+while the ad network has a form of the player's to open again ("The ads"), and beside it PRIVACY
+POLICY, once the policy has an address (Q200); DELETE IT, under YOUR ONLINE DATA, while the player
+has an account online; HELP, which opens the rules, and CREDITS (`CreditsView`): who made the game,
+and whose type and icons it has, whose licences lie in `Assets/StreamingAssets/Licences`. The last
+line has the version and the player's code, by which an account is found whose player asks for its
+deletion outside the game (Q115). On an inner screen held upright those with one plate stand two by
+two, one in each half, so that none lies on the fold.
 
 DELETE IT opens a slip (`OnlineDataSlipView`), a ticket whose one stub has what the servers hold of
 the player, the league, the duels and the days, and the other what stays on the phone. It asks
@@ -836,6 +837,13 @@ back counts as no time passed, which can only hold an ad back.
 
 The other ads are those a player chooses to watch for what they bring (`IRewardedAds`), on the card
 of a fail ("The fail offer and test gold") or for a life ("The lives").
+
+In Europe, the United Kingdom and Switzerland the ad network asks the player first, with a form of
+its own (K24, `IAdConsent`). The game tells the network nothing, not even that it runs, before ads
+are near: that is once the player's next level is Level 12, whose fail is the first thing that
+offers one, at the game's start or with the win that leads there. The form comes over the open home
+page and nowhere else, once a start at most, and until it is answered the network loads no ad.
+PRIVACY OPTIONS in the settings opens it again, where the network says that it must.
 
 The game has no ad network yet (P15 item 5). A development build and the trial have `TestAds`: where
 an ad would cover the game, a slip says so until it is closed. One that the player chose has earned

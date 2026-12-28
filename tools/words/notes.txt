@@ -455,7 +455,8 @@ StreakHeading: Over the switch that shows how many days in a row the player has 
 LeagueHeading: Over the switch for taking part in the league.
 LinesHeading: Over the switch for the ready-made lines that players can say to each other after a duel.
 LanguageHead: Over the plate that opens the list of the languages, and that page's name.
-PrivacyHead: Over the plate that opens the privacy policy.
+PrivacyHead: Over the plate that opens the privacy policy, and in Europe the one that opens Google's form about ads.
+PrivacyOptions: On the plate that opens Google's form about ads once more, so that the player can change their answer. If Google has a name for it in your language, use that one.
 PrivacyPolicy: On that plate. The usual legal term.
 OnlineDataHead: Over the plate that deletes what the game's server holds of the player.
 DeleteIt: On that plate. "It" is the data.

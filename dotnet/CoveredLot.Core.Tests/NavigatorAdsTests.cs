@@ -2,6 +2,7 @@ using System;
 using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Development;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
@@ -22,7 +23,7 @@ namespace CoveredLot.Core.Tests
     /// The ads between levels through the navigator (K8, K24, Q32 to Q35, Q124), in the test build for the owner alone. One may
     /// come between a win and its card, from the level after level 20 on, a level won again included, once a win and only while
     /// the level is on screen. None follows a fail, a level given up, the Example, the Daily Lot or a duel, and a rewarded ad
-    /// or a purchase holds them back.
+    /// or a purchase holds them back. The ad network begins once ads are near, and its form comes on the home page alone.
     /// </summary>
     public sealed class NavigatorAdsTests
     {
@@ -43,6 +44,8 @@ namespace CoveredLot.Core.Tests
         private readonly RecordingOfferBook _offers = new();
 
         private readonly ScriptedAds _ads = new();
+
+        private readonly SampleAdConsent _consent = new();
 
         /// <summary>The book of a phone the game started on long ago, with no ad since.</summary>
         private readonly MemoryAdBooks _books = MemoryAdBooks.Keeping("\"firstLaunch\":1700000000");
@@ -244,6 +247,92 @@ namespace CoveredLot.Core.Tests
         }
 
         [Fact]
+        public void The_network_begins_with_the_win_that_brings_ads_near_and_once_a_start()
+        {
+            Navigator navigator = Started(StorePlayerAt(11));
+            navigator.ComesToTheFront();
+            int beforeTheWin = _consent.TimesBegun;
+            navigator.Play();
+
+            LotPlays.WinAtPar(InPlay(navigator));
+            int withTheWin = _consent.TimesBegun;
+            _ = navigator.Next();
+            LotPlays.WinAtPar(InPlay(navigator));
+            navigator.ComesToTheFront();
+
+            Assert.Equal((0, 1, 1), (beforeTheWin, withTheWin, _consent.TimesBegun));
+        }
+
+        [Fact]
+        public void From_Level_12_on_and_for_the_owner_the_network_begins_as_the_game_starts()
+        {
+            Started(StorePlayerAt(12)).ComesToTheFront();
+            int forThePlayer = _consent.TimesBegun;
+            Started(OwnerPast(0)).ComesToTheFront();
+
+            Assert.Equal((1, 2), (forThePlayer, _consent.TimesBegun));
+        }
+
+        [Fact]
+        public void The_network_s_form_comes_on_the_home_page_alone_and_once_a_start()
+        {
+            Navigator navigator = Started(OwnerPast(20), Desks.None.With(new LivesDesk(MemoryLivesBooks.Keeping("\"held\":0,\"nextAt\":1798029000"), Now)));
+            bool beforeItIsDue = navigator.AdFormComesNow;
+            _consent.FormIsDue = true;
+            bool atHome = navigator.AdFormComesNow;
+            navigator.Play();
+            bool underTheLivesCard = navigator.AdFormComesNow;
+            navigator.ShowTheAdForm();
+            int shownUnderIt = _consent.FormsShown;
+            navigator.PutTheLivesCardAway();
+            navigator.Play(new LevelNumber(4));
+            bool inALevel = navigator.AdFormComesNow;
+            navigator.BackToList();
+
+            navigator.ShowTheAdForm();
+            navigator.ShowTheAdForm();
+
+            Assert.Equal((false, true, false, 0, false), (beforeItIsDue, atHome, underTheLivesCard, shownUnderIt, inALevel));
+            Assert.IsType<AppScreen.Home>(navigator.Screen);
+            Assert.Equal(1, _consent.FormsShown);
+            Assert.False(navigator.AdFormComesNow);
+        }
+
+        [Fact]
+        public void The_network_s_options_open_while_it_has_some()
+        {
+            Navigator navigator = Started(OwnerPast(20));
+            navigator.ShowTheAdOptions();
+            (bool HasSome, int Shown) without = (navigator.HasAdOptions, _consent.OptionsShown);
+            _consent.HasOptions = true;
+
+            navigator.ShowTheAdOptions();
+
+            Assert.Equal((false, 0), without);
+            Assert.Equal((true, 1), (navigator.HasAdOptions, _consent.OptionsShown));
+        }
+
+        [Fact]
+        public void A_tester_and_a_game_without_the_desk_are_asked_nothing()
+        {
+            _consent.FormIsDue = true;
+            _consent.HasOptions = true;
+            Navigator tester = Started(TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(21)).WithFirstGameOver());
+            var withoutTheDesk = new Navigator(new MemorySaves(OwnerPast(20)), new RecordingCatalogues().Load, TestOwner);
+
+            foreach (Navigator navigator in new[] { tester, withoutTheDesk })
+            {
+                navigator.ComesToTheFront();
+                navigator.ShowTheAdForm();
+                navigator.ShowTheAdOptions();
+
+                Assert.Equal((false, false), (navigator.AdFormComesNow, navigator.HasAdOptions));
+            }
+
+            Assert.Equal((0, 0, 0), (_consent.TimesBegun, _consent.FormsShown, _consent.OptionsShown));
+        }
+
+        [Fact]
         public void A_tester_and_a_game_without_the_desk_have_no_ads()
         {
             TestSave testersSave = TestSave.Of(new TestPlayer.Tester(FormBCode), new LevelNumber(21)).WithFirstGameOver().WithLevelWon(new LevelNumber(20), StarRating.Three);
@@ -277,10 +366,12 @@ namespace CoveredLot.Core.Tests
             new RecordingAttemptLog(),
             _offers,
             new FixedAnalyst(SpareCanStillWin),
-            others.With(new AdDesk(_books, _ads, Now)));
+            others.With(new AdDesk(_books, _ads, _consent, Now)));
 
         private Navigator StartedWithTheShop() =>
             Started(OwnerPast(20), Desks.None.With(new ShopDesk(new MemoryShopBooks(), new ScriptedStore(), Now)));
+
+        private static TestSave StorePlayerAt(int next) => TestSave.Of(new TestPlayer.StorePlayer(), new LevelNumber(next)).WithFirstGameOver();
 
         /// <summary>The owner's save on form A with the levels up to this one won, 200 gold and the first game over.</summary>
         private static TestSave OwnerPast(int level)

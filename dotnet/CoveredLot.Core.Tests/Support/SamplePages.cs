@@ -138,7 +138,7 @@ namespace CoveredLot.Core.Tests.Support
 
         private static IEnumerable<(string Sample, object Picture)> OfTheSettings() => new (string, object)[]
         {
-            ("with an account", SettingsFootPicture.Of("1.0.0", Option.Some(PlayerCode.Of("player-of-the-test")), Option.Some(LanguagesPicture.Of(LanguageRules.All, Copy.Language)))),
+            ("with an account", SettingsFootPicture.Of("1.0.0", Option.Some(PlayerCode.Of("player-of-the-test")), Option.Some(LanguagesPicture.Of(LanguageRules.All, Copy.Language)), hasAdOptions: true)),
             ("asks", OnlineDataSlipPicture.Asks),
             ("deleted", OnlineDataSlipPicture.Deleted),
             ("not deleted", OnlineDataSlipPicture.NotDeleted),

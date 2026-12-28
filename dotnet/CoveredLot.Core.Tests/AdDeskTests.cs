@@ -245,7 +245,7 @@ namespace CoveredLot.Core.Tests
             Assert.All(onceItIsRight, Assert.True);
         }
 
-        private AdDesk DeskOver(MemoryAdBooks books) => new(books, _ads, Now);
+        private AdDesk DeskOver(MemoryAdBooks books) => new(books, _ads, new NoAdConsent(), Now);
 
         /// <summary>The desk of a phone the game started on long ago, with no ad since.</summary>
         private AdDesk StartedLongAgo() => DeskOver(LongAgo());

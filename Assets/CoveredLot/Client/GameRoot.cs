@@ -251,7 +251,7 @@ namespace CoveredLot.Client
                 .With(languages);
 
             // Over a folder of the tests' or the bot's own none comes between two levels, where they do not expect one.
-            return SaveFolderForTests is null && testAds.TryGet(out TestAds? ads) ? desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now)) : desks;
+            return SaveFolderForTests is null && testAds.TryGet(out TestAds? ads) ? desks.With(new AdDesk(new FileAdBooks(folder), ads, new NoAdConsent(), PhoneClock.Now)) : desks;
         }
 
         /// <summary>
