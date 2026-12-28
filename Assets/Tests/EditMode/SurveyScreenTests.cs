@@ -14,10 +14,13 @@ using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using CoveredLot.Tests.Support;
 using NUnit.Framework;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Play;
+using PuzzleCore.Records;
 using PuzzleCore.Rules;
 using PuzzleMeta;
+using SharedClient;
 using SharedClient.Analytics;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -504,6 +507,8 @@ namespace CoveredLot.Tests.EditMode
             public void Purchased(StoreProduct product) => _told.Add("bought " + product);
 
             public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt) => _told.Add("ad " + grant);
+
+            public void AdShownAfter(LevelId won, InterstitialCapState caps, UtcInstant at) => _told.Add("ad between levels");
 
             public void FaultTold(SelfBlameAnswer answer, PerMille surveyRate) => _told.Add("fault " + EventWords.Of(answer));
         }

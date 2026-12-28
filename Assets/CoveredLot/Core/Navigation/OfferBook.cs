@@ -1,10 +1,12 @@
 using System;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Play;
 using PuzzleCore.Records;
 using PuzzleMeta;
+using SharedClient;
 using SharedClient.Analytics;
 
 namespace CoveredLot.Core.Navigation
@@ -42,6 +44,12 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>A rewarded ad has paid out its grant: one more ad for the session and the UTC day, and ad_rewarded with the caps, this ad counted.</summary>
         void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt);
+
+        /// <summary>
+        /// An ad has covered the game since <paramref name="at"/>, after this level of the campaign was won: interstitial_shown
+        /// (P15 item 7), with the counts that the rules let it come with. The game may hear of it only once it shows again.
+        /// </summary>
+        void AdShownAfter(LevelId won, InterstitialCapState caps, UtcInstant at);
 
         /// <summary>Whether the book logs play, as it does for a player who sends play data: only then is the player asked whose fault a fail was (Q121).</summary>
         bool LogsPlay { get; }
@@ -124,6 +132,10 @@ namespace CoveredLot.Core.Navigation
         }
 
         public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt)
+        {
+        }
+
+        public void AdShownAfter(LevelId won, InterstitialCapState caps, UtcInstant at)
         {
         }
 

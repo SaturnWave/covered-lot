@@ -68,8 +68,8 @@ namespace CoveredLot.Core.Tests
         /// <summary>
         /// The only DLLs under Assets: the engine's five, which tools/sync-engine.sh stages and Assets/Generated's checksums
         /// pin. The game's assemblies name PuzzleCore and PuzzleCore.Jam; Core, the EditMode tests and the shared client
-        /// package also name PuzzleMeta, and Core and the package PuzzleClient, whose rules say when an ad may come between
-        /// levels; the Bot names PuzzleMeta too, and it alone PuzzleCore.Bot, which its .meta keeps out of release builds.
+        /// package also name PuzzleMeta and PuzzleClient, whose rules say when an ad may come between levels; the Bot names
+        /// PuzzleMeta too, and it alone PuzzleCore.Bot, which its .meta keeps out of release builds.
         /// </summary>
         private static readonly string[] EngineDlls =
         {
@@ -218,8 +218,9 @@ namespace CoveredLot.Core.Tests
         };
 
         /// <summary>
-        /// The EditMode tests: editor only, with the three CoveredLot assemblies, the engine DLLs for the Core checks and the
-        /// offer book's gold (PuzzleMeta), and the shared client package for the play data's (P12 item 8).
+        /// The EditMode tests: editor only, with the three CoveredLot assemblies, the engine DLLs for the Core checks, the
+        /// offer book's gold (PuzzleMeta) and what it is told of an ad between levels (PuzzleClient), and the shared client
+        /// package for the play data's (P12 item 8).
         /// </summary>
         private static readonly IReadOnlyDictionary<string, string> ExpectedEditModeAsmdef = new Dictionary<string, string>(StringComparer.Ordinal)
         {
@@ -231,7 +232,7 @@ namespace CoveredLot.Core.Tests
             ["excludePlatforms"] = "[]",
             ["allowUnsafeCode"] = "false",
             ["overrideReferences"] = "true",
-            ["precompiledReferences"] = "[\"nunit.framework.dll\",\"PuzzleCore.dll\",\"PuzzleCore.Jam.dll\",\"PuzzleMeta.dll\"]",
+            ["precompiledReferences"] = "[\"nunit.framework.dll\",\"PuzzleCore.dll\",\"PuzzleCore.Jam.dll\",\"PuzzleMeta.dll\",\"PuzzleClient.dll\"]",
             ["autoReferenced"] = "false",
             ["defineConstraints"] = "[\"UNITY_INCLUDE_TESTS\"]",
             ["versionDefines"] = "[]",

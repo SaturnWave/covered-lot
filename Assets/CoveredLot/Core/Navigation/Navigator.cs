@@ -876,7 +876,7 @@ namespace CoveredLot.Core.Navigation
             }
 
             bool earnsACharge = !before.HasValue && WonForTheFirstTime(session.Entry);
-            CountTheWinForAds(onboarding);
+            CountTheWinForAds(session.Entry, onboarding);
             return new WonAttempt(session, paid, earnsACharge);
         }
 
@@ -1035,7 +1035,7 @@ namespace CoveredLot.Core.Navigation
         {
             AppScreen before = Screen;
             Screen = next;
-            _adMayFollowTheWin = false;
+            _adAfterTheWin = default;
             if (!(next is AppScreen.Home))
             {
                 PutTheLivesCardAway();

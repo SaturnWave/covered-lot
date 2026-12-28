@@ -4,6 +4,7 @@ using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Json;
@@ -220,6 +221,10 @@ namespace CoveredLot.Core.Data
         /// <summary>A rewarded ad paid out its grant: ad_rewarded with the caps, this ad counted.</summary>
         public PlayLog AdRewarded(AdGrant grant, RewardedAdCapState caps, UtcInstant at) =>
             WithOutbox(Outbox.WithEvent(AnalyticsEvents.AdRewarded(at, grant, caps)));
+
+        /// <summary>An ad covered the game after this level was won: interstitial_shown, with the counts that the rules let it come with.</summary>
+        public PlayLog AdShownAfter(LevelId won, InterstitialCapState caps, UtcInstant at) =>
+            WithOutbox(Outbox.WithEvent(AnalyticsEvents.InterstitialShown(at, PlayMode.Campaign, won, caps)));
 
         /// <summary>
         /// The player paid for a product (P15 item 7; §5): iap_purchase, with the product's name at the store and what it costs in

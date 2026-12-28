@@ -4,9 +4,12 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Play;
+using PuzzleCore.Records;
 using PuzzleMeta;
+using SharedClient;
 using SharedClient.Analytics;
 
 namespace CoveredLot.Core.Tests.Support
@@ -90,6 +93,9 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>What the player paid for, in order.</summary>
         public List<StoreProduct> Bought { get; } = new();
 
+        /// <summary>The ads between two levels that covered the game, in order.</summary>
+        public List<(LevelId Won, InterstitialCapState Caps, UtcInstant At)> AdsBetweenLevels { get; } = new();
+
         /// <summary>The fail screens it heard an answer of, in order.</summary>
         public List<FailChoices.Screen> Answered { get; } = new();
 
@@ -129,6 +135,8 @@ namespace CoveredLot.Core.Tests.Support
         public void Purchased(StoreProduct product) => Bought.Add(product);
 
         public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt) => Told.Add("ad " + grant + " " + firstGame + " " + thisAttempt.Value);
+
+        public void AdShownAfter(LevelId won, InterstitialCapState caps, UtcInstant at) => AdsBetweenLevels.Add((won, caps, at));
 
         private void Note(OfferPrices prices)
         {

@@ -72,7 +72,7 @@ namespace CoveredLot.Core.Ads
         public void LookAhead(OnboardingStage onboarding, Spending spending, AdCount rewardedAdsToday)
         {
             _consent.Begin();
-            if (IsNear(AfterAWin(onboarding, spending, rewardedAdsToday)))
+            if (IsNear(SlotAfterAWin(onboarding, spending, CapsNow(spending, rewardedAdsToday))))
             {
                 _ads.LoadOne();
             }
@@ -101,22 +101,34 @@ namespace CoveredLot.Core.Ads
         /// <summary>The player has watched a rewarded ad to its end: no ad comes between levels for a while.</summary>
         public void RewardedAdWatched() => Keep(_book.WithRewardedAdAt(_now()));
 
-        /// <summary>Whether the rules let an ad follow the level the player has just won, which has been counted (<see cref="LevelWon"/>).</summary>
+        /// <summary>
+        /// The counts with which the rules let an ad follow the level that the player has just won, which has been counted
+        /// (<see cref="LevelWon"/>). None when they let none.
+        /// </summary>
         /// <param name="onboarding">Whether the level belonged to the onboarding, where no ad comes (Q124).</param>
         /// <param name="spending">What the player has spent, which may have removed the ads, or hold them back for some days.</param>
         /// <param name="rewardedAdsToday">The rewarded ads watched so far this UTC day.</param>
-        public bool MayFollowTheWin(OnboardingStage onboarding, Spending spending, AdCount rewardedAdsToday) =>
-            AfterAWin(onboarding, spending, rewardedAdsToday) is InterstitialSlot.Show;
+        public Option<InterstitialCapState> AfterTheWin(OnboardingStage onboarding, Spending spending, AdCount rewardedAdsToday)
+        {
+            InterstitialCapState caps = CapsNow(spending, rewardedAdsToday);
+            return SlotAfterAWin(onboarding, spending, caps) is InterstitialSlot.Show ? Option.Some(caps) : Option.None<InterstitialCapState>();
+        }
 
         /// <summary>Shows the ad that is loaded.</summary>
+        /// <param name="opened">Told that the ad covers the game, and since when. That may be told only once the game shows again.</param>
         /// <param name="closed">Told once the game shows again, also when the ad did not open.</param>
-        public void Show(Action closed)
+        public void Show(Action<UtcInstant> opened, Action closed)
         {
             AdBook before = _book;
+            UtcInstant at = _now();
             bool hasOpened = false;
-            Keep(_book.WithAdAt(_now()));
+            Keep(_book.WithAdAt(at));
             _ads.Show(
-                opened: () => hasOpened = true,
+                opened: () =>
+                {
+                    hasOpened = true;
+                    opened(at);
+                },
                 closed: () =>
                 {
                     if (!hasOpened)
@@ -128,14 +140,17 @@ namespace CoveredLot.Core.Ads
                 });
         }
 
-        /// <summary>What the engine's rules say to an ad after a level of the campaign that is won now.</summary>
-        private InterstitialSlot AfterAWin(OnboardingStage onboarding, Spending spending, AdCount rewardedAdsToday)
+        /// <summary>What the engine's rules say, with these counts, to an ad after a level of the campaign that is won now.</summary>
+        private static InterstitialSlot SlotAfterAWin(OnboardingStage onboarding, Spending spending, InterstitialCapState caps) =>
+            Interstitials.After(new LevelEndContext(PlayMode.Campaign, new Outcome.Won(), onboarding, spending.Ads, caps));
+
+        private InterstitialCapState CapsNow(Spending spending, AdCount rewardedAdsToday)
         {
             UtcInstant now = _now();
 
             // The first days begin at the game's first start on this phone (Q122). An account that Google Play Games brings from
             // an earlier phone is older, but its age takes a call of its own, so its player has the first days here once more.
-            var caps = new InterstitialCapState(
+            return new InterstitialCapState(
                 SinceAccountCreated: Option.None<Duration>(),
                 SinceFirstLaunch: Between(_book.FirstLaunch, now),
                 LastInterstitial: _book.Last.TryGet(out LastAd? last)
@@ -145,8 +160,6 @@ namespace CoveredLot.Core.Ads
                 SinceLastRewardedAd: Since(_book.LastRewarded, now),
                 InterstitialsThisUtcDay: _book.AdsOn(now.Day),
                 RewardedAdsThisUtcDay: rewardedAdsToday);
-
-            return Interstitials.After(new LevelEndContext(PlayMode.Campaign, new Outcome.Won(), onboarding, spending.Ads, caps));
         }
 
         /// <summary>Whether an ad may come now, or after a few minutes or wins. Every other rule holds one back for a day at least, or for good.</summary>

@@ -844,7 +844,8 @@ and none comes once the player has Remove Ads or has spent its price on other th
 
 `AdDesk` keeps what those rules ask for in `covered-lot-ads.json` beside the save: the game's first
 start on the phone, the last ad, the wins since and the day's count. The clock is the phone's; one put
-back counts as no time passed, which can only hold an ad back.
+back counts as no time passed, which can only hold an ad back. An ad that did cover the game is told
+to the play data as `interstitial_shown`, with the level it followed and those counts.
 
 The other ads are those a player chooses to watch for what they bring (`IRewardedAds`), on the card
 of a fail ("The fail offer and test gold") or for a life ("The lives").

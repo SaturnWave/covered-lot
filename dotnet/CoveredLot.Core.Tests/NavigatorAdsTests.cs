@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
@@ -10,6 +11,7 @@ using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
 using CoveredLot.Core.Tests.Support;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Play;
 using PuzzleCore.Records;
@@ -86,6 +88,37 @@ namespace CoveredLot.Core.Tests
 
             Assert.Equal((0, false, 11), (overMeanwhile, another, over));
             Assert.Equal(1, _ads.Shown);
+        }
+
+        [Fact]
+        public void The_play_data_hears_of_each_ad_the_level_it_followed_and_the_counts_that_let_it_come()
+        {
+            Navigator navigator = Started(OwnerPast(20));
+            ShowOneAfterAWin(navigator);
+            _now += 60 * Minute;
+            _ = (WinAgain(navigator, 5), WinAgain(navigator, 6));
+            navigator.Play(new LevelNumber(12));
+            LotPlays.WinAtPar(InPlay(navigator));
+            _now += 2;
+            navigator.ShowTheAd(() => { });
+
+            Assert.Equal(new[] { IdOf(4), IdOf(12) }, _offers.AdsBetweenLevels.Select(ad => ad.Won));
+            Assert.Equal(new[] { Noon, Noon + (60 * Minute) + 2 }, _offers.AdsBetweenLevels.Select(ad => ad.At.UnixSeconds));
+            Assert.Equal(new[] { 0, 1 }, _offers.AdsBetweenLevels.Select(ad => ad.Caps.InterstitialsThisUtcDay.Value));
+            Assert.False(_offers.AdsBetweenLevels[0].Caps.LastInterstitial.HasValue);
+            Assert.Equal(Option.Some(new SinceLastInterstitial(new Duration(60 * Minute), new WonLevelCount(3))), _offers.AdsBetweenLevels[1].Caps.LastInterstitial);
+        }
+
+        [Fact]
+        public void The_play_data_hears_nothing_of_an_ad_that_does_not_open()
+        {
+            Navigator navigator = Started(OwnerPast(20));
+            _ads.Opens = false;
+
+            ShowOneAfterAWin(navigator);
+
+            Assert.Equal(1, _ads.Shown);
+            Assert.Empty(_offers.AdsBetweenLevels);
         }
 
         [Fact]
@@ -448,6 +481,9 @@ namespace CoveredLot.Core.Tests
             navigator.Buy(product);
             navigator.LeaveShop();
         }
+
+        /// <summary>The id of the level of form A at this number.</summary>
+        private static LevelId IdOf(int level) => ShippedCatalogue.Listed()[level - 1].Presentation.Level;
 
         private static GameSession InPlay(Navigator navigator) => Assert.IsType<AppScreen.Playing>(navigator.Screen).Session;
 

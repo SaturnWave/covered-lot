@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Core.Ads;
 using CoveredLot.Core.Shop;
@@ -61,7 +62,7 @@ namespace CoveredLot.Core.Tests
         [InlineData(OnboardingStage.InProgress, false)]
         [InlineData(OnboardingStage.Completed, true)]
         public void None_comes_in_the_onboarding(OnboardingStage onboarding, bool mayCome) =>
-            Assert.Equal(mayCome, StartedLongAgo().MayFollowTheWin(onboarding, Spending.None, new AdCount(0)));
+            Assert.Equal(mayCome, StartedLongAgo().AfterTheWin(onboarding, Spending.None, new AdCount(0)).HasValue);
 
         [Theory]
         [InlineData(0, false)]
@@ -74,7 +75,7 @@ namespace CoveredLot.Core.Tests
 
             _now += later;
 
-            Assert.Equal(mayCome, desk.MayFollowTheWin(OnboardingStage.Completed, spending, new AdCount(0)));
+            Assert.Equal(mayCome, desk.AfterTheWin(OnboardingStage.Completed, spending, new AdCount(0)).HasValue);
         }
 
         [Theory]
@@ -88,7 +89,7 @@ namespace CoveredLot.Core.Tests
 
             _now += 100 * Day;
 
-            Assert.False(desk.MayFollowTheWin(OnboardingStage.Completed, spending, new AdCount(0)));
+            Assert.False(desk.AfterTheWin(OnboardingStage.Completed, spending, new AdCount(0)).HasValue);
         }
 
         [Theory]
@@ -110,7 +111,7 @@ namespace CoveredLot.Core.Tests
         [InlineData(2, true)]
         [InlineData(3, false)]
         public void The_third_rewarded_ad_of_a_day_ends_the_ads_between_levels_for_it(int watched, bool mayCome) =>
-            Assert.Equal(mayCome, StartedLongAgo().MayFollowTheWin(OnboardingStage.Completed, Spending.None, new AdCount(watched)));
+            Assert.Equal(mayCome, StartedLongAgo().AfterTheWin(OnboardingStage.Completed, Spending.None, new AdCount(watched)).HasValue);
 
         [Theory]
         [InlineData(4 * Minute, 3, true)]
@@ -157,13 +158,15 @@ namespace CoveredLot.Core.Tests
         {
             MemoryAdBooks books = LongAgo();
             AdDesk desk = DeskOver(books);
+            var openedAt = new List<UtcInstant>();
             int closed = 0;
 
-            desk.Show(() => closed++);
+            desk.Show(openedAt.Add, () => closed++);
             (int written, int closedMeanwhile) = (books.Written.Count, closed);
             _ads.Close();
 
             Assert.Equal((1, 0, 1), (written, closedMeanwhile, closed));
+            Assert.Equal(new[] { new UtcInstant(Noon) }, openedAt);
             Assert.Equal((new UtcInstant(Noon), 0, 1), (LastIn(books).OpenedAt, LastIn(books).LevelsWonSince.Value, LastIn(books).ThatDay.Value));
         }
 
@@ -173,11 +176,13 @@ namespace CoveredLot.Core.Tests
             MemoryAdBooks books = LongAgo();
             AdDesk desk = DeskOver(books);
             _ads.Opens = false;
+            var openedAt = new List<UtcInstant>();
             int closed = 0;
 
-            desk.Show(() => closed++);
+            desk.Show(openedAt.Add, () => closed++);
 
             Assert.Equal(1, closed);
+            Assert.Empty(openedAt);
             Assert.False(books.Written[^1].Last.HasValue);
             Assert.True(MayFollow(desk));
         }
@@ -259,13 +264,13 @@ namespace CoveredLot.Core.Tests
             bool[] whileItIsWrong =
             {
                 MayFollow(new72HoursAgo), MayFollow(afterAnAd), MayFollow(afterARewardedOne),
-                StartedLongAgo().MayFollowTheWin(OnboardingStage.Completed, spending, new AdCount(0)),
+                StartedLongAgo().AfterTheWin(OnboardingStage.Completed, spending, new AdCount(0)).HasValue,
             };
             _now += 38 * Day;
             bool[] onceItIsRight =
             {
                 MayFollow(new72HoursAgo), MayFollow(afterAnAd), MayFollow(afterARewardedOne),
-                StartedLongAgo().MayFollowTheWin(OnboardingStage.Completed, spending, new AdCount(0)),
+                StartedLongAgo().AfterTheWin(OnboardingStage.Completed, spending, new AdCount(0)).HasValue,
             };
 
             Assert.All(whileItIsWrong, Assert.False);
@@ -282,7 +287,7 @@ namespace CoveredLot.Core.Tests
         private UtcInstant Now() => new(_now);
 
         /// <summary>Whether an ad may follow a win of a player past the onboarding who has bought nothing and watched no rewarded ad today.</summary>
-        private static bool MayFollow(AdDesk desk) => desk.MayFollowTheWin(OnboardingStage.Completed, Spending.None, new AdCount(0));
+        private static bool MayFollow(AdDesk desk) => desk.AfterTheWin(OnboardingStage.Completed, Spending.None, new AdCount(0)).HasValue;
 
         /// <summary>Whether the desk has one loaded as it looks ahead, for a player past the onboarding who has bought nothing and watched no rewarded ad today.</summary>
         private bool LoadsOneAhead(
@@ -295,7 +300,7 @@ namespace CoveredLot.Core.Tests
 
         private void ShowOne(AdDesk desk)
         {
-            desk.Show(() => { });
+            desk.Show(_ => { }, () => { });
             _ads.Close();
         }
 

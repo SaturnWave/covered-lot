@@ -4,6 +4,7 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
 using CoveredLot.Core.Testing;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Play;
 using PuzzleCore.Records;
@@ -180,8 +181,13 @@ namespace CoveredLot.Core.Data
         public PlayData Purchased(StoreProduct product, UtcInstant at) => Played(at, log => log.Purchased(product, at));
 
         /// <summary>The game met an exception that nothing caught (Q113), in the log. That is no happening of play, so the counts stay as they are.</summary>
-        public PlayData Erred(UncaughtError error, UtcInstant at) =>
-            Log.TryGet(out PlayLog? log) ? new PlayData(Counters, Consent, Option.Some(log.Erred(error, at)), LastEnd) : this;
+        public PlayData Erred(UncaughtError error, UtcInstant at) => WithLogged(log => log.Erred(error, at));
+
+        /// <summary>
+        /// An ad covered the game after the level (P15 item 5), in the log. The game was in front as it began, and the ad may be
+        /// over by now, so the counts stay as they are.
+        /// </summary>
+        public PlayData AdShownAfter(LevelId won, InterstitialCapState caps, UtcInstant at) => WithLogged(log => log.AdShownAfter(won, caps, at));
 
         /// <summary>The player said whose fault the fail was (P12 item 8), in the log.</summary>
         public PlayData FaultTold(SelfBlameAnswer answer, PerMille surveyRate, UtcInstant at) =>
@@ -216,8 +222,7 @@ namespace CoveredLot.Core.Data
         };
 
         /// <summary>The data with the log's outbox the sink's work left, or the one a write started; without a log, as it is.</summary>
-        public PlayData WithOutbox(Outbox outbox) =>
-            Log.TryGet(out PlayLog? log) ? new PlayData(Counters, Consent, Option.Some(log.WithOutbox(outbox)), LastEnd) : this;
+        public PlayData WithOutbox(Outbox outbox) => WithLogged(log => log.WithOutbox(outbox));
 
         /// <summary>When play in the counts' session stopped: when the app went to the background, or else its last event.</summary>
         private static SessionEnd EndOf(PlayCounters counters) => new SessionEnd(counters.Session, counters.BackgroundSince.Or(counters.LastEventAt));
@@ -232,6 +237,10 @@ namespace CoveredLot.Core.Data
             Option<PlayLog> log = Log.TryGet(out PlayLog? kept) ? Option.Some(logged(kept)) : Log;
             return new PlayData(counters, Consent, log, LastEnd);
         }
+
+        /// <summary>The data after something that only the log hears of; without a log, as it is.</summary>
+        private PlayData WithLogged(Func<PlayLog, PlayLog> logged) =>
+            Log.TryGet(out PlayLog? log) ? new PlayData(Counters, Consent, Option.Some(logged(log)), LastEnd) : this;
 
         /// <summary>
         /// Whether the outbox's last batch is of a session so late that no two more could follow it, which only a damaged

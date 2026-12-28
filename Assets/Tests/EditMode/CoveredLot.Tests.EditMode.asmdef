@@ -21,7 +21,8 @@
         "nunit.framework.dll",
         "PuzzleCore.dll",
         "PuzzleCore.Jam.dll",
-        "PuzzleMeta.dll"
+        "PuzzleMeta.dll",
+        "PuzzleClient.dll"
     ],
     "autoReferenced": false,
     "defineConstraints": [

@@ -1,10 +1,12 @@
 using System;
 using CoveredLot.Core.Ads;
+using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
 using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Play;
+using PuzzleCore.Records;
 using SharedClient.Analytics;
 
 namespace CoveredLot.Core.Navigation
@@ -21,24 +23,27 @@ namespace CoveredLot.Core.Navigation
         /// <summary>The ads between levels; None for a navigator made without them.</summary>
         private readonly Option<AdDesk> _adDesk;
 
-        /// <summary>Whether the rules let an ad follow the win on screen, until it comes or the player leaves the level.</summary>
-        private bool _adMayFollowTheWin;
+        /// <summary>
+        /// The ad that the rules let follow the win on screen, until it comes or the player leaves the level: the level won, and
+        /// the counts with which they let it.
+        /// </summary>
+        private Option<(LevelId Won, InterstitialCapState Caps)> _adAfterTheWin;
 
         /// <summary>The ads between levels: a tester has none, as they have no shop, whose Remove Ads ends them.</summary>
         private Option<AdDesk> OpenAds => HasMoreThanLevels ? _adDesk : Option.None<AdDesk>();
 
         /// <summary>Whether an ad comes now, between the win on screen and its card: the rules let one come, and one is loaded.</summary>
-        public bool AdComesNext => _adMayFollowTheWin && OpenAds.TryGet(out AdDesk? desk) && desk.IsLoaded;
+        public bool AdComesNext => _adAfterTheWin.HasValue && OpenAds.TryGet(out AdDesk? desk) && desk.IsLoaded;
 
         /// <summary>Shows the ad that comes after the win on screen (<see cref="AdComesNext"/>), once a win. Without one it only tells that the game shows.</summary>
         /// <param name="closed">Told once the game shows again.</param>
         public void ShowTheAd(Action closed)
         {
-            bool comes = AdComesNext;
-            _adMayFollowTheWin = false;
-            if (comes && OpenAds.TryGet(out AdDesk? desk))
+            Option<(LevelId Won, InterstitialCapState Caps)> next = AdComesNext ? _adAfterTheWin : default;
+            _adAfterTheWin = default;
+            if (next.TryGet(out (LevelId Won, InterstitialCapState Caps) ad) && OpenAds.TryGet(out AdDesk? desk))
             {
-                desk.Show(closed);
+                desk.Show(opened: at => _book.AdShownAfter(ad.Won, ad.Caps, at), closed: closed);
             }
             else
             {
@@ -102,14 +107,19 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>A level of the campaign is won, and the save has it: it counts toward the next ad, and the rules say whether one may follow it.</summary>
-        /// <param name="onboarding">Whether the level belonged to the onboarding.</param>
-        private void CountTheWinForAds(OnboardingStage onboarding)
+        /// <param name="won">The level.</param>
+        /// <param name="onboarding">Whether it belonged to the onboarding.</param>
+        private void CountTheWinForAds(CatalogueEntry won, OnboardingStage onboarding)
         {
-            if (OpenAds.TryGet(out AdDesk? desk))
+            if (!OpenAds.TryGet(out AdDesk? desk) || !won.Listing.TryGet(out LevelListing? listing))
             {
-                desk.LevelWon();
-                _adMayFollowTheWin = desk.MayFollowTheWin(onboarding, SpendingNow, RewardedAdsToday);
+                return;
             }
+
+            desk.LevelWon();
+            _adAfterTheWin = desk.AfterTheWin(onboarding, SpendingNow, RewardedAdsToday).TryGet(out InterstitialCapState? caps)
+                ? Option.Some((listing.Reference.Level, caps))
+                : default;
         }
 
         /// <summary>The player has watched a rewarded ad for as long as its reward asks: the book counts it, and for a while no ad comes between levels.</summary>

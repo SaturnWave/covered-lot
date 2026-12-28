@@ -6,6 +6,7 @@ using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Tests.Support;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Jam;
 using PuzzleCore.Json;
@@ -23,8 +24,9 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The fail offer in the play data (P12 item 5, shared §5): a fail screen counts toward the game session and logs
-    /// offer_shown for each paid option, its answer offer_result for each; test gold changes log gold_change and a rewarded
-    /// ad ad_rewarded with its caps, this ad counted; a session's end adds up the gold its batch moved; an attempt's end
+    /// offer_shown for each paid option, its answer offer_result for each; test gold changes log gold_change, a rewarded ad
+    /// ad_rewarded with its caps, this ad counted, and an ad between two levels interstitial_shown (P15 item 7); a session's
+    /// end adds up the gold its batch moved; an attempt's end
     /// tells its test gold and whether it took the spare; and the answer to whose fault a fail was logs self_blame with the
     /// survey's rate (P12 item 8).
     /// </summary>
@@ -112,6 +114,26 @@ namespace CoveredLot.Core.Tests
             Assert.Equal(word, Field(ad, "grant"));
             Assert.Equal(thisAttempt.ToString(CultureInfo.InvariantCulture), Field(ad, "ads_this_attempt"));
             Assert.Equal(new[] { "1", "1" }, new[] { Field(ad, "ads_this_session"), Field(ad, "ads_this_utc_day") });
+        }
+
+        [Fact]
+        public void An_ad_between_two_levels_logs_the_level_and_how_often_such_ads_come_and_leaves_the_counts()
+        {
+            var caps = new InterstitialCapState(
+                SinceAccountCreated: Option.None<Duration>(), SinceFirstLaunch: Duration.FromDays(9),
+                LastInterstitial: Option.Some(new SinceLastInterstitial(new Duration(301), new WonLevelCount(4))),
+                SinceLastPurchase: Option.None<Duration>(), SinceLastRewardedAd: Option.None<Duration>(),
+                InterstitialsThisUtcDay: new InterstitialCount(1), RewardedAdsThisUtcDay: new AdCount(2));
+            PlayData before = Begun();
+
+            PlayData shown = before.AdShownAfter(Parsed(LevelId.Parse("campaign-jam-0021")), caps, At(7));
+
+            JsonObject told = NewestBatch(shown).Events[1];
+            Assert.Equal(
+                new[] { "\"interstitial_shown\"", "\"campaign\"", "\"campaign-jam-0021\"", "2", "2", "301", "4" },
+                new[] { "event", "mode", "level_id", "interstitials_this_utc_day", "rewarded_ads_this_utc_day", "seconds_since_last", "won_levels_since_last" }
+                    .Select(field => Field(told, field)));
+            Assert.Same(before.Counters, shown.Counters);
         }
 
         [Fact]

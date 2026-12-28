@@ -2,6 +2,7 @@ using System;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
+using PuzzleClient;
 using PuzzleCore;
 using PuzzleCore.Play;
 using PuzzleCore.Records;
@@ -54,6 +55,8 @@ namespace CoveredLot.Core.Data
 
         public void AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt) =>
             Happened(data => data.AdWatched(grant, firstGame, thisAttempt, _now()));
+
+        public void AdShownAfter(LevelId won, InterstitialCapState caps, UtcInstant at) => Happened(data => data.AdShownAfter(won, caps, at));
 
         public bool LogsPlay => _data().Log.HasValue;
 
