@@ -166,13 +166,24 @@ namespace CoveredLot.Tests.EditMode
             host.ShowAdsOf(ads);
 
             ads.Show(opened: () => { }, closed: () => { });
-            Settle(simulate, host);
-            VisualElement slip = AdSlipOf(host);
-            PlateButton plate = ShownElements.OfType<PlateButton>(slip).Single();
+            AssertTheAdLiesWhole(host, window, TestAd.BetweenLevels);
+            ads.Close();
+            ads.Show(ended: _ => { });
+            AssertTheAdLiesWhole(host, window, TestAd.BeforeItsReward);
+            ads.RewardIsDue();
+            AssertTheAdLiesWhole(host, window, TestAd.RewardDue);
 
-            Assert.That(window.HoldsClear(BoundOf(slip, StyleNames.SlipSheet)), Is.True, "whether its paper lies whole in the window");
-            Assert.That(window.HoldsClear(plate.worldBound) && !window.FoldsThrough(plate.worldBound), Is.True, "whether its plate lies clear in the window");
-            Assert.That(SqueezedLabels(slip), Is.Empty, "its words with less room than they need");
+            void AssertTheAdLiesWhole(ScreenHost shown, PaperWindow within, TestAd ad)
+            {
+                LayTheAdOut(simulate);
+                VisualElement slip = AdSlipOf(shown);
+                PlateButton plate = ShownElements.OfType<PlateButton>(slip).Single();
+
+                Assert.That(ads.Showing, Is.EqualTo(Option.Some(ad)), "the premise: the ad that covers the game");
+                Assert.That(within.HoldsClear(BoundOf(slip, StyleNames.SlipSheet)), Is.True, ad + ": whether its paper lies whole in the window");
+                Assert.That(within.HoldsClear(plate.worldBound) && !within.FoldsThrough(plate.worldBound), Is.True, ad + ": whether its plate lies clear in the window");
+                Assert.That(SqueezedLabels(slip), Is.Empty, ad + ": its words with less room than they need");
+            }
         }
 
         /// <summary>The version the store gives everyone never says that an ad would play: only the owner's build and the trial's have the ads that are none.</summary>

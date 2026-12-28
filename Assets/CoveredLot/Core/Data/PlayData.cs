@@ -188,7 +188,7 @@ namespace CoveredLot.Core.Data
             Played(at, log => log.FaultTold(answer, surveyRate, at));
 
         /// <summary>
-        /// A simulated rewarded ad paid out (P12 item 5): one more ad for the game session and the UTC day, and ad_rewarded in
+        /// A rewarded ad paid out (P12 item 5): one more ad for the game session and the UTC day, and ad_rewarded in
         /// the log with the caps as they then stand, this ad counted.
         /// </summary>
         public PlayData AdWatched(AdGrant grant, FirstGame firstGame, AdCount thisAttempt, UtcInstant at)

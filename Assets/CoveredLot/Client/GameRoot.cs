@@ -59,9 +59,9 @@ namespace CoveredLot.Client
     /// (<see cref="FileShopBooks"/>), and sells through Google Play in a release build that has its billing
     /// (<see cref="PhonesStore"/>), and in every other through a store that takes no money (<see cref="TestStoreFor"/>).
     /// Their lives (Q102), which come back by the phone's own clock, and their Insight
-    /// (Q105) are kept beside the save too (<see cref="FileLivesBooks"/>, <see cref="FileInsightBooks"/>). They have ads
-    /// between levels, which only say that one would play (P15 item 5, <see cref="TestAdsFor"/>), as often as the
-    /// engine's rules let them by what the phone keeps (<see cref="FileAdBooks"/>). The screens sound through the phone's
+    /// (Q105) are kept beside the save too (<see cref="FileLivesBooks"/>, <see cref="FileInsightBooks"/>). Their ads only say
+    /// that one would play (P15 item 5, <see cref="TestAdsFor"/>): those they choose for a reward, and those between levels, as
+    /// often as the engine's rules let them by what the phone keeps (<see cref="FileAdBooks"/>). The screens sound through the phone's
     /// speaker (P15 item 3, <see cref="PhoneSpeaker"/>), but over a folder of the tests' or the bot's own they are
     /// silent. This object tells the navigator, too, when the app goes to the background and back, and when it has just
     /// started, and the play data of each exception that nothing caught.
@@ -163,7 +163,7 @@ namespace CoveredLot.Client
                 BuildKind.Release => StoreStart.NavigatorIn(folder, playData, analyst, languages),
                 BuildKind.Trial => TrialNavigatorIn(folder, playData, analyst, testStore, testAds, languages),
                 BuildKind.Development => TestNavigatorIn(
-                    folder, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages, Option.None<CampaignSaves>())),
+                    folder, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages, Option.None<CampaignSaves>()), RewardedOf(testAds)),
                 _ => throw new ArgumentOutOfRangeException(nameof(build), "The game does not start in a build of this kind."),
             };
             _navigator = navigator;
@@ -208,11 +208,11 @@ namespace CoveredLot.Client
         {
             CampaignSaves saves = StoreStart.SavesIn(folder);
             return StoreStart.NavigatorOver(
-                saves, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages, Option.Some(saves)), RewardedAds.Simulated);
+                saves, playData, analyst, EveryDeskIn(folder, playData, testStore, testAds, languages, Option.Some(saves)), RewardedOf(testAds));
         }
 
         /// <summary>A development build's navigator, the greybox test's, over the save in the folder.</summary>
-        private static Navigator TestNavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, Desks desks) => new(
+        private static Navigator TestNavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, Desks desks, Option<IRewardedAds> rewardedAds) => new(
             new FileTestSaves(folder),
             pack => LevelCatalogue.Load(new ResourcesLevelTexts(), pack),
             OwnerCode.Shipped,
@@ -221,7 +221,7 @@ namespace CoveredLot.Client
             playData.Offers,
             analyst,
             desks,
-            RewardedAds.Simulated);
+            rewardedAds);
 
         /// <summary>All the game has to open, over the books in the folder.</summary>
         /// <param name="campaign">The saves of a player of the campaign, whose progress a copy may be kept of; None for the greybox test's.</param>
@@ -249,7 +249,9 @@ namespace CoveredLot.Client
                 .With(tags)
                 .With(new SurveyDesk(new FileSurveyBooks(folder), PhoneClock.Now))
                 .With(languages);
-            return testAds.TryGet(out TestAds? ads) ? desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now)) : desks;
+
+            // Over a folder of the tests' or the bot's own none comes between two levels, where they do not expect one.
+            return SaveFolderForTests is null && testAds.TryGet(out TestAds? ads) ? desks.With(new AdDesk(new FileAdBooks(folder), ads, PhoneClock.Now)) : desks;
         }
 
         /// <summary>
@@ -300,12 +302,12 @@ namespace CoveredLot.Client
         internal static Option<TestStore> TestStoreFor(BuildKind build) =>
             build != BuildKind.Release && SaveFolderForTests is null ? Option.Some(new TestStore(PhoneClock.Now())) : Option.None<TestStore>();
 
-        /// <summary>
-        /// The ads between levels that are tried until the game has an ad network's (P15 item 5): every build's but the
-        /// release, and none over a folder of the tests' or the bot's own.
-        /// </summary>
-        internal static Option<TestAds> TestAdsFor(BuildKind build) =>
-            build != BuildKind.Release && SaveFolderForTests is null ? Option.Some(new TestAds()) : Option.None<TestAds>();
+        /// <summary>The ads that are tried until the game has an ad network's (P15 item 5): every build's but the release.</summary>
+        internal static Option<TestAds> TestAdsFor(BuildKind build) => build != BuildKind.Release ? Option.Some(new TestAds()) : Option.None<TestAds>();
+
+        /// <summary>Those of them that a player chooses to watch.</summary>
+        private static Option<IRewardedAds> RewardedOf(Option<TestAds> testAds) =>
+            testAds.TryGet(out TestAds? ads) ? Option.Some<IRewardedAds>(ads) : Option.None<IRewardedAds>();
 
         /// <summary>The shop over the book in the folder. A store that forgets what it sold once the game ends is told by that book.</summary>
         private static ShopDesk ShopOver(Option<TestStore> testStore, string folder)

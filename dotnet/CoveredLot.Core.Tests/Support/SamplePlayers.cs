@@ -1,5 +1,6 @@
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
+using CoveredLot.Core.Lives;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Shop;
@@ -59,7 +60,9 @@ namespace CoveredLot.Core.Tests.Support
             AnalystOnTheSpot.Instance,
             desks);
 
-        public static Navigator WithLives(LivesSample sample) => new(
+        public static Navigator WithLives(LivesSample sample) => WithLives(LivesSamples.DeskOf(sample));
+
+        public static Navigator WithLives(LivesDesk lives) => new(
             new MemorySaves(LivesSamples.Save),
             new RecordingCatalogues().Load,
             OwnerCode.Shipped,
@@ -67,7 +70,7 @@ namespace CoveredLot.Core.Tests.Support
             NoAttemptLog.Instance,
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
-            Desks.None.With(LivesSamples.DeskOf(sample)));
+            Desks.None.With(lives));
 
         public static Navigator WithInsight(InsightSample sample) => new(
             new MemorySaves(InsightSamples.Save),

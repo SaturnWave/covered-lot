@@ -27,12 +27,15 @@ namespace CoveredLot.Core.Tests
         public void Back_over_the_test_store_s_window_buys_nothing() =>
             Assert.All(Enum.GetValues<StoreProduct>(), product => Assert.Equal(SlipAct.Back, SlipPicture.OfTheTestStore(product).WayBack));
 
-        [Fact]
-        public void The_test_ad_says_that_one_would_play_and_closes_by_its_plate_or_by_Back()
+        [Theory]
+        [InlineData(TestAd.BetweenLevels, "A test build has no real ads.")]
+        [InlineData(TestAd.BeforeItsReward, "Its reward comes after 5 seconds.")]
+        [InlineData(TestAd.RewardDue, "The reward is yours.")]
+        public void The_test_ad_says_that_one_would_play_and_closes_by_its_plate_or_by_Back(TestAd ad, string line)
         {
-            SlipPicture slip = SlipPicture.OfTheTestAd;
+            SlipPicture slip = SlipPicture.Of(ad);
 
-            Assert.Equal(("TEST AD/An ad would+play here./A test build has no real ads.", "Back Main CLOSE"), (DuelWords.Of(slip), DuelWords.PlatesOf(slip)));
+            Assert.Equal(("TEST AD/An ad would+play here./" + line, "Back Main CLOSE"), (DuelWords.Of(slip), DuelWords.PlatesOf(slip)));
             Assert.Empty(PictureStrings.Of(slip).SelectMany(text => CopyRules.BrokenBy(text)));
             Assert.Equal(SlipAct.Back, slip.WayBack);
         }

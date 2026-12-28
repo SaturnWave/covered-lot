@@ -133,7 +133,6 @@ namespace CoveredLot.Client
 
         /// <summary>The card of a fail that something can still save (Q234), filled only for one.</summary>
         private readonly RescueCard _rescueCard;
-        private readonly RewardedAdCard _adCard = new();
         private readonly PlateButton _leaveCard = new(chamfer: 12, depth: 0, null);
         private readonly Paragraph _leaveLine = new(Copy.GiveUpLine);
         private readonly Label _leaveHomeLabel;
@@ -213,7 +212,7 @@ namespace CoveredLot.Client
 
         /// <summary>
         /// Whether the leave card shows now (P12 item 6): until it goes, the dim takes every press above the bays. It
-        /// never shows while the simulated ad plays (<see cref="FailCardStage.AdPlaying"/>).
+        /// never shows while an ad plays (<see cref="FailCardStage.AdPlaying"/>).
         /// </summary>
         private bool _leaving;
 
@@ -339,7 +338,6 @@ namespace CoveredLot.Client
             _failCard.Face.Add(failButtons);
             _cardLane.Add(_failCard);
 
-            _cardLane.Add(_adCard);
             _navigator.FailDecided = TryShowFailCard;
 
             _leaveCard.SetTone(PlateTone.Panel);
@@ -488,13 +486,13 @@ namespace CoveredLot.Client
         /// <summary>The fail's card: the one with the rescues while something can still win, and else the plain one.</summary>
         private PlateButton FailCard => _rescueCard.HasRescues ? _rescueCard : _failCard;
 
-        /// <summary>Whether the fail card has come for this fail: it shows, or the leave card, the survey or the ad's card hides it a while.</summary>
+        /// <summary>Whether the fail card has come for this fail: it shows, or the leave card, the survey or an ad hides it a while.</summary>
         private bool FailCardCame => _failStage is FailCardStage.Shown or FailCardStage.Surveying or FailCardStage.AdPlaying;
 
         /// <summary>
-        /// Whether the survey asks or an ad plays, the simulated one in the fail card's place or one between a win and its
-        /// card: the top bar's Home, Restart and Rules, Android's Back and the fail card's choices wait for them, as an ad
-        /// takes the whole screen.
+        /// Whether the survey asks or an ad plays, the one the fail card offered or one between a win and its card: the top
+        /// bar's Home, Restart and Rules, Android's Back and the fail card's choices wait for them, as an ad takes the whole
+        /// screen.
         /// </summary>
         private bool SurveyAsksOrAdPlays => _adComes || _failStage is FailCardStage.Surveying or FailCardStage.AdPlaying;
 
@@ -1180,7 +1178,6 @@ namespace CoveredLot.Client
             PlayOverlays overlays = PlayOverlays.For(_shape.Layout, lot, bays, screen);
             _toast.style.top = overlays.ToastTop.Value;
             _failCard.style.top = overlays.FailCardTop.Value;
-            _adCard.style.top = overlays.FailCardTop.Value;
             _leaveCard.style.top = overlays.FailCardTop.Value;
             _surveyCard.style.top = overlays.FailCardTop.Value;
             _insightCard.StandBeside(_column, _insight, lot);
@@ -1781,7 +1778,6 @@ namespace CoveredLot.Client
 
         private void HideOverlays()
         {
-            ShowIf(_adCard, false);
             ShowIf(_failCard, false);
             ShowIf(_rescueCard, false);
             _rescueCard.Empty();
@@ -1864,24 +1860,21 @@ namespace CoveredLot.Client
         void IFailCardChoices.LeaveTheLevel() => Leave();
 
         /// <summary>
-        /// The simulated rewarded ad (no ads SDK in the greybox): the fail card makes way for the ad's card, which counts down
-        /// its seconds. With the bay it brings the attempt goes on; for a rewind the card comes again, for the player to say
-        /// how far back.
+        /// The ad that the fail card offers, which covers the game: the card makes way for it. With the bay it brings the
+        /// attempt goes on. Else the card comes again: for a rewind, that the player says how far back, and when the ad brought
+        /// nothing, with what the fail still offers.
         /// </summary>
         private void PlayAd()
         {
             _failStage = FailCardStage.AdPlaying;
             ShowIf(FailCard, false);
-            ShowIf(_adCard, true);
-            _ui.Start(AdRoutine());
+            _navigator.WatchTheAd(AdEnded);
         }
 
-        private IEnumerator<Cue> AdRoutine()
+        private void AdEnded(bool goesOn)
         {
-            yield return _ui.Start(_adCard.CountDown(_ui));
             _failStage = FailCardStage.Shown;
-            ShowIf(_adCard, false);
-            if (_navigator.RewardedAdPlayed())
+            if (goesOn)
             {
                 GoOn();
             }
@@ -1909,7 +1902,6 @@ namespace CoveredLot.Client
             _failStage = FailCardStage.None;
             ShowIf(FailCard, false);
             _rescueCard.Empty();
-            ShowIf(_adCard, false);
             _dim.style.opacity = 0f;
             if (_session is not null && _laidLot.TryGet(out PanelRect lot) && _laidBays.TryGet(out PanelRect bays))
             {
@@ -2200,10 +2192,7 @@ namespace CoveredLot.Client
             /// </summary>
             Surveying,
 
-            /// <summary>
-            /// The simulated ad's card shows in the fail card's place: it stands for a real ad, which takes the whole screen,
-            /// so the top bar's Home, Restart and Rules wait for it to end.
-            /// </summary>
+            /// <summary>The ad that the fail card offered covers the game: the top bar's Home, Restart and Rules wait for it to end.</summary>
             AdPlaying,
         }
 

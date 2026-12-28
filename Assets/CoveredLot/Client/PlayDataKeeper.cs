@@ -20,7 +20,7 @@ namespace CoveredLot.Client
     /// <list type="bullet">
     /// <item><description>It gives the navigator its play clock, which stands still while the game is not in front, and is
     /// its attempt log and, through <see cref="Offers"/>, its offer book (P12 item 5): the fail offer reads the game
-    /// session's counts here and moves them on, and the offers, the test gold and the simulated ads are logged here.
+    /// session's counts here and moves them on, and the offers, the test gold and the rewarded ads are logged here.
     /// GameRoot tells it when the app goes to the background and back (<see cref="Paused"/>, <see cref="Focused"/>) and
     /// calls it every frame (<see cref="EachFrame"/>).</description></item>
     /// <item><description>Each fail the log tells of has its fail_detail logged at the fail (shared §2, Q23), whether the

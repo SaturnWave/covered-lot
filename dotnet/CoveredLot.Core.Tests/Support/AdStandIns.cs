@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using CoveredLot.Core.Ads;
+using CoveredLot.Core.Development;
+using CoveredLot.Core.Navigation;
 using PuzzleCore;
 using PuzzleCore.Json;
 using Xunit;
@@ -59,5 +61,37 @@ namespace CoveredLot.Core.Tests.Support
 
         /// <summary>The player closes the ad that covers the game.</summary>
         public void Close() => _closed();
+    }
+
+    /// <summary>The ads that a player chooses to watch, as a test sets them: whether one is loaded, and how and when it ends.</summary>
+    internal sealed class ScriptedRewardedAds : IRewardedAds
+    {
+        private Action<RewardedAdEnd> _ended = _ => { };
+
+        public bool IsLoaded { get; set; } = true;
+
+        /// <summary>How often the game had an ad shown.</summary>
+        public int Shown { get; private set; }
+
+        public void Show(Action<RewardedAdEnd> ended)
+        {
+            Shown++;
+            _ended = ended;
+        }
+
+        /// <summary>The ad that covers the game ends so.</summary>
+        public void End(RewardedAdEnd how) => _ended(how);
+    }
+
+    /// <summary>The fail card's ad for a navigator whose ads are watched to their reward as they begin (<see cref="AdsWatchedAtOnce"/>).</summary>
+    internal static class AdsOnTheFailCard
+    {
+        /// <summary>Presses the card's ad. Returns whether the attempt goes on.</summary>
+        public static bool WatchTheAdToItsReward(this Navigator navigator)
+        {
+            var told = new List<bool>();
+            navigator.WatchTheAd(told.Add);
+            return Assert.Single(told);
+        }
     }
 }

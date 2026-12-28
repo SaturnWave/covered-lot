@@ -5,6 +5,7 @@ using CoveredLot.Core.Accounts;
 using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
+using CoveredLot.Core.Development;
 using CoveredLot.Core.Duels;
 using CoveredLot.Core.Insights;
 using CoveredLot.Core.Languages;
@@ -58,7 +59,7 @@ namespace CoveredLot.Core.Navigation
     /// pencil marks are gone, the peak starts at no bays and the last tap at None. Leaving a level discards its attempt.
     /// A fail shows its choices once the engine's two solves are in (P12 item 5, <see cref="FailShown"/>): the free retry
     /// and leaving, and on Levels 5 to 11 the onboarding's free spare, or from Level 12 the fail screen's paid options, for
-    /// test gold or a simulated rewarded ad. The screen counts, and the free spare is had, once the play screen shows the
+    /// test gold or a rewarded ad. The screen counts, and the free spare is had, once the play screen shows the
     /// card (<see cref="FailCardShown"/>). Taking an option lets the attempt go on, and the attempt ends as the fail when
     /// the player retries or leaves. A player whose play is logged may be asked whose fault the fail was as they choose on its
     /// card (P12 item 8, Q98, Q121, <see cref="AsksWhoseFault"/>), once, and may skip the question; the book hears an
@@ -116,8 +117,8 @@ namespace CoveredLot.Core.Navigation
         /// <summary>Who works out a fail screen's facts (P12 item 5).</summary>
         private readonly IFailAnalyst _analyst;
 
-        /// <summary>Whether a fail screen may offer a rewarded ad: simulated, or none in a release build (Q200).</summary>
-        private readonly RewardedAds _ads;
+        /// <summary>The ads a player may choose to watch, on the fail screen and for a life; None for a build without them (Q200).</summary>
+        private readonly Option<IRewardedAds> _rewardedAds;
 
         /// <summary>The player's test gold, from the save (P12 item 5); a navigator made over a catalogue starts with none and keeps it in memory.</summary>
         private Gold _gold = new(0);
@@ -161,10 +162,10 @@ namespace CoveredLot.Core.Navigation
         {
         }
 
-        /// <summary>The game's navigator, whose fail screens offer the simulated rewarded ads.</summary>
+        /// <summary>The game's navigator, whose rewarded ads are watched as soon as they begin.</summary>
         public Navigator(
             ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst, Desks desks)
-            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, desks, RewardedAds.Simulated)
+            : this(saves, catalogueOf, owner, clock, attempts, book, analyst, desks, Option.Some<IRewardedAds>(new AdsWatchedAtOnce()))
         {
         }
 
@@ -175,18 +176,18 @@ namespace CoveredLot.Core.Navigation
         /// offers, has <paramref name="analyst"/> work out each fail's facts, and offers the player what
         /// <paramref name="desks"/> hold, the Daily Lot with the league on it, the duels, the shop, the lives, Insight, the ads
         /// between levels, the cards for new kinds of tags and the languages, once each is open to them. The copy of the player's
-        /// progress is kept up by theirs too, and the survey's draws which fails they are asked about. Its fail screens offer the
-        /// rewarded ads <paramref name="ads"/> says (Q200).
+        /// progress is kept up by theirs too, and the survey's draws which fails they are asked about. The ads they may choose to
+        /// watch come from <paramref name="rewardedAds"/>; a build with None offers none (Q200).
         /// </summary>
         public Navigator(
             ITestSaves saves, Func<ShippedPack, CatalogueResult> catalogueOf, OwnerCode owner, IPlayClock clock, IAttemptLog attempts, IOfferBook book, IFailAnalyst analyst,
-            Desks desks, RewardedAds ads)
+            Desks desks, Option<IRewardedAds> rewardedAds)
         {
             _clock = clock;
             _attempts = attempts;
             _book = book;
             _analyst = analyst;
-            _ads = ads;
+            _rewardedAds = rewardedAds;
             _daily = desks.Daily;
             if (_daily.TryGet(out DailyDesk? desk))
             {
@@ -256,7 +257,7 @@ namespace CoveredLot.Core.Navigation
             _attempts = NoAttemptLog.Instance;
             _book = NoOfferBook.Instance;
             _analyst = AnalystOnTheSpot.Instance;
-            _ads = RewardedAds.Simulated;
+            _rewardedAds = Option.Some<IRewardedAds>(new AdsWatchedAtOnce());
             _daily = Option.None<DailyDesk>();
             _league = Option.None<LeagueDesk>();
             _duels = Option.None<DuelDesk>();
@@ -327,7 +328,7 @@ namespace CoveredLot.Core.Navigation
                     TellTheFault(card.Fail);
                     return true;
                 case FailChoices.Screen screen when Sells(screen, PaidOption.SpareForGold) && card.Fail.Session.TakeSpare():
-                    GoOnWith(card.Fail, screen, OfferAnswer.Spare(PaidOption.SpareForGold));
+                    GoOnWith(card.Fail, OfferAnswer.Spare(PaidOption.SpareForGold));
                     return true;
                 default:
                     return false;
@@ -336,7 +337,7 @@ namespace CoveredLot.Core.Navigation
 
         /// <summary>
         /// Takes the rewind the fail card offers, this many moves back, for what the card says: test gold, which the player must
-        /// have, or nothing once an ad has brought it (<see cref="RewardedAdPlayed"/>). The attempt goes on; the gold and the
+        /// have, or nothing once an ad has brought it (<see cref="WatchTheAd"/>). The attempt goes on; the gold and the
         /// offer's answer are told to the book. A card without a rewind, gold short of its price, a length past the card's
         /// longest and no card shown change nothing. Returns whether it was taken.
         /// </summary>
@@ -350,10 +351,10 @@ namespace CoveredLot.Core.Navigation
             switch (card.Choices)
             {
                 case FailChoices.Screen screen when Sells(screen, PaidOption.RewindForGold) && GoesBack(card.Fail, screen, moves):
-                    GoOnWith(card.Fail, screen, OfferAnswer.Rewind(PaidOption.RewindForGold, moves));
+                    GoOnWith(card.Fail, OfferAnswer.Rewind(PaidOption.RewindForGold, moves));
                     return true;
                 case FailChoices.EarnedRewind earned when GoesBack(card.Fail, earned.Offer, moves):
-                    GoOnWith(card.Fail, earned.Offer, OfferAnswer.Rewind(PaidOption.AdForRewind, moves));
+                    GoOnWith(card.Fail, OfferAnswer.Rewind(PaidOption.AdForRewind, moves));
                     return true;
                 default:
                     return false;
@@ -361,12 +362,52 @@ namespace CoveredLot.Core.Navigation
         }
 
         /// <summary>
-        /// The ad the fail card offers has played to its end, and is counted. When it brings the spare bay, the attempt goes on
-        /// with it. When it brings a rewind, the card shows again with that rewind alone beside the free retry, as the player
-        /// still says how far back (<see cref="TakeRewind"/>). With no such ad on the card it changes nothing. Returns whether
-        /// the attempt goes on.
+        /// Shows the ad that the fail card offers. Watched for as long as its reward asks, it is counted. When it brings the
+        /// spare bay, the attempt goes on with it; when it brings a rewind, the card shows again with that rewind alone beside
+        /// the free retry, as the player still says how far back (<see cref="TakeRewind"/>). An ad that they closed sooner, or
+        /// that did not open, brings nothing and counts for nothing: the card shows again, with an ad only while another one is
+        /// loaded. With no ad on the card nothing shows.
         /// </summary>
-        public bool RewardedAdPlayed()
+        /// <param name="ended">Told once the game shows again, with whether the attempt goes on.</param>
+        public void WatchTheAd(Action<bool> ended)
+        {
+            if (!OfferOnScreen.TryGet(out FailChoices.Screen? screen) || !screen.OffersAnAd || !_rewardedAds.TryGet(out IRewardedAds? ads))
+            {
+                ended(false);
+                return;
+            }
+
+            ads.Show(end =>
+            {
+                bool goesOn = end == RewardedAdEnd.Earned && TakeTheAdsReward();
+                if (end == RewardedAdEnd.NotEarned && !RewardedAdIsLoaded)
+                {
+                    TakeTheAdOffTheCard();
+                }
+
+                ended(goesOn);
+            });
+        }
+
+        /// <summary>Whether an ad that the player may choose to watch is loaded.</summary>
+        private bool RewardedAdIsLoaded => _rewardedAds.TryGet(out IRewardedAds? ads) && ads.IsLoaded;
+
+        /// <summary>The fail screen on the card in view; None while the card shows none, or no card shows.</summary>
+        private Option<FailChoices.Screen> OfferOnScreen =>
+            CardOnScreen.TryGet(out (FailInPlay Fail, FailChoices Choices) card) && card.Choices is FailChoices.Screen screen
+                ? Option.Some(screen)
+                : Option.None<FailChoices.Screen>();
+
+        private void TakeTheAdOffTheCard()
+        {
+            if (OfferOnScreen.TryGet(out FailChoices.Screen? screen) && _fail.TryGet(out FailInPlay? fail))
+            {
+                fail.Choices = Option.Some<FailChoices>(screen.WithoutItsAd());
+            }
+        }
+
+        /// <summary>The ad that the fail card offers has earned its reward, and is counted. Returns whether the attempt goes on (<see cref="WatchTheAd"/>).</summary>
+        private bool TakeTheAdsReward()
         {
             if (!CardOnScreen.TryGet(out (FailInPlay Fail, FailChoices Choices) card) || !(card.Choices is FailChoices.Screen screen))
             {
@@ -376,7 +417,7 @@ namespace CoveredLot.Core.Navigation
             if (screen.Paid.Contains(PaidOption.AdForSpare) && card.Fail.Session.TakeSpare())
             {
                 CountTheRewardedAd(AdGrant.Spare);
-                GoOnWith(card.Fail, screen, OfferAnswer.Spare(PaidOption.AdForSpare));
+                GoOnWith(card.Fail, OfferAnswer.Spare(PaidOption.AdForSpare));
                 return true;
             }
 
@@ -409,6 +450,7 @@ namespace CoveredLot.Core.Navigation
             switch (choices)
             {
                 case FailChoices.Screen screen:
+                    fail.OfferShown = Option.Some(screen);
                     fail.BalanceShown = _gold;
                     fail.PricesShown = PricesNow();
                     _book.ScreenShown(screen, fail.PricesShown, _gold);
@@ -891,7 +933,7 @@ namespace CoveredLot.Core.Navigation
 
             fail.Facts = Option.Some(found);
             RewardedAdCapState adCap = _book.AdCap(_firstGame, new AdCount(_adsThisAttempt));
-            Decide(fail, FailChoices.For(fail.Level, found, _freeSpares, fail.Session.SpareUsed, _book.FailScreensThisSession, adCap, _ads));
+            Decide(fail, FailChoices.For(fail.Level, found, _freeSpares, fail.Session.SpareUsed, _book.FailScreensThisSession, adCap, RewardedAdIsLoaded));
         }
 
         /// <summary>
@@ -916,7 +958,7 @@ namespace CoveredLot.Core.Navigation
                 return;
             }
 
-            if (fail.Shown && fail.Choices.TryGet(out FailChoices? choices) && ScreenIn(choices).TryGet(out FailChoices.Screen? screen) && screen.Paid.Count > 0)
+            if (fail.OfferShown.TryGet(out FailChoices.Screen? screen) && screen.Paid.Count > 0)
             {
                 _book.ScreenAnswered(screen, fail.PricesShown, fail.BalanceShown, fail.ScreensShown, OfferAnswer.Declined);
             }
@@ -935,15 +977,6 @@ namespace CoveredLot.Core.Navigation
                 ? Option.Some((fail, choices))
                 : Option.None<(FailInPlay Fail, FailChoices Choices)>();
 
-        /// <summary>The fail screen among a fail's choices, also once its ad has brought a rewind; None where nothing is sold.</summary>
-        private static Option<FailChoices.Screen> ScreenIn(FailChoices choices) => choices switch
-        {
-            FailChoices.Screen screen => Option.Some(screen),
-            FailChoices.EarnedRewind earned => Option.Some(earned.Offer),
-            FailChoices.RetryOnly or FailChoices.FreeSpare => Option.None<FailChoices.Screen>(),
-            _ => throw new ArgumentOutOfRangeException(nameof(choices), "The navigator does not know this kind of fail choices."),
-        };
-
         private bool Sells(FailChoices.Screen screen, PaidOption option) => screen.Paid.Contains(option) && CanAfford(option);
 
         private static bool GoesBack(FailInPlay fail, FailChoices.Screen screen, MoveCount moves) =>
@@ -953,7 +986,7 @@ namespace CoveredLot.Core.Navigation
         /// The attempt goes on from its fail with what the player took of the fail screen: they pay its price, and the book
         /// hears the answer, with the gold they had, and then whose fault they said the fail was.
         /// </summary>
-        private void GoOnWith(FailInPlay fail, FailChoices.Screen screen, OfferAnswer answer)
+        private void GoOnWith(FailInPlay fail, OfferAnswer answer)
         {
             _fail = Option.None<FailInPlay>();
             Gold balanceOnScreen = _gold;
@@ -962,7 +995,11 @@ namespace CoveredLot.Core.Navigation
                 Pay(taken);
             }
 
-            _book.ScreenAnswered(screen, fail.PricesShown, balanceOnScreen, fail.ScreensShown, answer);
+            if (fail.OfferShown.TryGet(out FailChoices.Screen? shown))
+            {
+                _book.ScreenAnswered(shown, fail.PricesShown, balanceOnScreen, fail.ScreensShown, answer);
+            }
+
             TellTheFault(fail);
         }
 
@@ -1155,6 +1192,12 @@ namespace CoveredLot.Core.Navigation
 
             /// <summary>Whether the play screen has shown the fail's card.</summary>
             public bool Shown { get; set; }
+
+            /// <summary>
+            /// The fail screen as its card came, of which the book hears the answer, whatever has gone off the card since; None
+            /// until the card shows, and for a card that sells nothing.
+            /// </summary>
+            public Option<FailChoices.Screen> OfferShown { get; set; }
 
             public Gold BalanceShown { get; set; }
 

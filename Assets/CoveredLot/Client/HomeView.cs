@@ -634,7 +634,6 @@ namespace CoveredLot.Client
             _scene.StopAll();
             _strip.Stop();
             _clock.StopAll();
-            _livesCard.StopTheAd();
             _lotPlate.style.translate = new Translate(0, 0);
             _columnPlay.style.scale = new Scale(Vector2.one);
             _menuPlay.style.scale = new Scale(Vector2.one);
@@ -815,7 +814,7 @@ namespace CoveredLot.Client
             switch (act)
             {
                 case SlipAct.WatchForALife:
-                    _clock.Start(WatchForALife());
+                    _navigator.WatchForALife(_screenChanged);
                     return;
                 case SlipAct.GoToTheDailyLot:
                     ShowDaily();
@@ -831,14 +830,6 @@ namespace CoveredLot.Client
                 default:
                     throw new ArgumentOutOfRangeException(nameof(act), act, "The card of the lives has no such plate.");
             }
-        }
-
-        /// <summary>The ad for a life, and the life it brings, with which the card says that the level can be played.</summary>
-        private IEnumerator<Cue> WatchForALife()
-        {
-            yield return _clock.Start(_livesCard.PlayTheAd(_clock));
-            _navigator.LifeAdWatched();
-            _screenChanged();
         }
 
         private void Play()

@@ -61,7 +61,7 @@ namespace CoveredLot.Core.Tests
             navigator.FailCardShown();
             if (sample == FailSample.EarnedRewind)
             {
-                _ = navigator.RewardedAdPlayed();
+                _ = navigator.WatchTheAdToItsReward();
             }
 
             return navigator;

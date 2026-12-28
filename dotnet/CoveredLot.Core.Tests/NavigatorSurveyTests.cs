@@ -167,7 +167,7 @@ namespace CoveredLot.Core.Tests
             fixture.Navigator.FailCardShown();
 
             fixture.Navigator.FaultTold(SelfBlameAnswer.Unfair);
-            bool taken = fixture.Navigator.RewardedAdPlayed();
+            bool taken = fixture.Navigator.WatchTheAdToItsReward();
 
             Assert.True(taken);
             Assert.Equal(new[] { "ad Spare Completed 1", "answered AdForSpare at 0", "fault unfair at 1000" }, From(fixture.Told, "ad "));
@@ -183,7 +183,7 @@ namespace CoveredLot.Core.Tests
             fixture.Navigator.FailCardShown();
 
             fixture.Navigator.FaultTold(SelfBlameAnswer.Unfair);
-            _ = fixture.Navigator.RewardedAdPlayed();
+            _ = fixture.Navigator.WatchTheAdToItsReward();
             bool asksAgain = fixture.Navigator.AsksWhoseFault;
             bool taken = fixture.Navigator.TakeRewind(new MoveCount(1));
 
@@ -367,7 +367,7 @@ namespace CoveredLot.Core.Tests
             int toldOnTheCard = fixture.Told.Count;
 
             fixture.Navigator.SurveySkipped();
-            bool taken = fixture.Navigator.RewardedAdPlayed();
+            bool taken = fixture.Navigator.WatchTheAdToItsReward();
 
             Assert.True(taken);
             Assert.Equal(new[] { "ad Spare Completed 1", "answered AdForSpare at 0" }, fixture.Told.Skip(toldOnTheCard));

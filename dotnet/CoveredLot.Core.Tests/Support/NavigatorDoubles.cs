@@ -90,6 +90,9 @@ namespace CoveredLot.Core.Tests.Support
         /// <summary>What the player paid for, in order.</summary>
         public List<StoreProduct> Bought { get; } = new();
 
+        /// <summary>The fail screens it heard an answer of, in order.</summary>
+        public List<FailChoices.Screen> Answered { get; } = new();
+
         /// <summary>Whether the book logs play, as for a player who sends play data; it does unless the test says not.</summary>
         public bool LogsPlay { get; set; } = true;
 
@@ -118,6 +121,7 @@ namespace CoveredLot.Core.Tests.Support
             string taken = answer.Taken.TryGet(out PaidOption option) ? option.ToString() : "none";
             string moves = answer.Rewound.Value > 0 ? " " + answer.Rewound.Value : string.Empty;
             Told.Add("answered " + taken + moves + " at " + balance.Value);
+            Answered.Add(screen);
         }
 
         public void GoldChanged(GoldSource source, Gold amount, Gold balance) => Told.Add("gold " + source + " " + amount.Value + " to " + balance.Value);

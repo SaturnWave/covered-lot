@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
@@ -167,7 +168,7 @@ namespace CoveredLot.Core.Tests
             Lose(fixture.Playing);
             fixture.Navigator.FailCardShown();
 
-            bool taken = fixture.Navigator.RewardedAdPlayed();
+            bool taken = fixture.Navigator.WatchTheAdToItsReward();
 
             Assert.True(taken);
             Assert.Equal(new Gold(0), fixture.Navigator.Gold);
@@ -180,16 +181,16 @@ namespace CoveredLot.Core.Tests
         {
             Fixture fixture = OwnerAt(FirstPlainFrom(12), new Gold(60), FirstGame.Completed, new FixedAnalyst(OnlyARewind));
             Lose(fixture.Playing);
-            bool beforeTheCard = fixture.Navigator.RewardedAdPlayed();
+            bool beforeTheCard = fixture.Navigator.WatchTheAdToItsReward();
             fixture.Navigator.FailCardShown();
             FailChoices offered = Shown(fixture.Navigator);
             int movesAtTheFail = fixture.Playing.Session.MovesMade.Value;
 
-            bool wentOn = fixture.Navigator.RewardedAdPlayed();
+            bool wentOn = fixture.Navigator.WatchTheAdToItsReward();
             FailChoices earned = Shown(fixture.Navigator);
             fixture.Navigator.FailCardShown();
             bool asASpare = fixture.Navigator.TakeSpare();
-            bool withASecondAd = fixture.Navigator.RewardedAdPlayed();
+            bool withASecondAd = fixture.Navigator.WatchTheAdToItsReward();
             bool beyondTheLimit = fixture.Navigator.TakeRewind(new MoveCount(3));
             string[] toldBeforeTheLength = fixture.Book.Told.ToArray();
             bool taken = fixture.Navigator.TakeRewind(new MoveCount(2));
@@ -211,7 +212,7 @@ namespace CoveredLot.Core.Tests
             GameSession failed = fixture.Playing.Session;
             Lose(fixture.Playing);
             fixture.Navigator.FailCardShown();
-            _ = fixture.Navigator.RewardedAdPlayed();
+            _ = fixture.Navigator.WatchTheAdToItsReward();
 
             fixture.Navigator.Again();
 
@@ -232,11 +233,70 @@ namespace CoveredLot.Core.Tests
                 fixture.Navigator.FailCardShown();
                 FailChoices before = Shown(fixture.Navigator);
 
-                Assert.False(fixture.Navigator.RewardedAdPlayed());
+                Assert.False(fixture.Navigator.WatchTheAdToItsReward());
                 Assert.False(fixture.Navigator.TakeRewind(new MoveCount(1)));
                 Assert.Same(before, Shown(fixture.Navigator));
                 Assert.DoesNotContain(fixture.Book.Told, line => line.StartsWith("ad", StringComparison.Ordinal));
             }
+        }
+
+        [Fact]
+        public void An_ad_closed_before_its_reward_brings_nothing_counts_for_nothing_and_can_be_watched_again()
+        {
+            var ads = new ScriptedRewardedAds();
+            Fixture fixture = OwnerWith(ads);
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+            FailChoices offered = Shown(fixture.Navigator);
+            var told = new List<bool>();
+
+            fixture.Navigator.WatchTheAd(told.Add);
+            int toldWhileItShows = told.Count;
+            ads.End(RewardedAdEnd.NotEarned);
+            FailChoices afterwards = Shown(fixture.Navigator);
+            fixture.Navigator.WatchTheAd(told.Add);
+            ads.End(RewardedAdEnd.Earned);
+
+            Assert.Equal(0, toldWhileItShows);
+            Assert.Same(offered, afterwards);
+            Assert.Equal(new[] { false, true }, told);
+            Assert.Equal(2, ads.Shown);
+            Assert.Equal(new[] { "shown 3 at 0", "ad Spare Completed 1", "answered AdForSpare at 0" }, fixture.Book.Told);
+        }
+
+        [Fact]
+        public void An_ad_that_brought_nothing_leaves_the_card_once_no_other_is_loaded_and_the_book_hears_of_all_that_was_shown()
+        {
+            var ads = new ScriptedRewardedAds();
+            Fixture fixture = OwnerWith(ads);
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+            FailChoices offered = Shown(fixture.Navigator);
+            var told = new List<bool>();
+
+            fixture.Navigator.WatchTheAd(told.Add);
+            ads.IsLoaded = false;
+            ads.End(RewardedAdEnd.NotEarned);
+            var left = Assert.IsType<FailChoices.Screen>(Shown(fixture.Navigator));
+            fixture.Navigator.WatchTheAd(told.Add);
+            fixture.Navigator.Again();
+
+            Assert.Equal(new[] { PaidOption.SpareForGold, PaidOption.RewindForGold }, left.Paid);
+            Assert.Equal(new MoveCount(2), left.RewindLimit);
+            Assert.Equal(new[] { false, false }, told);
+            Assert.Equal(1, ads.Shown);
+            Assert.Same(offered, Assert.Single(fixture.Book.Answered));
+        }
+
+        [Fact]
+        public void A_card_offers_no_ad_while_none_is_loaded()
+        {
+            Fixture fixture = OwnerWith(new ScriptedRewardedAds { IsLoaded = false });
+
+            Lose(fixture.Playing);
+            fixture.Navigator.FailCardShown();
+
+            Assert.Equal(new[] { PaidOption.SpareForGold, PaidOption.RewindForGold }, Assert.IsType<FailChoices.Screen>(Shown(fixture.Navigator)).Paid);
         }
 
         [Fact]
@@ -291,7 +351,7 @@ namespace CoveredLot.Core.Tests
             var screen = Assert.IsType<FailChoices.Screen>(Shown(fixture.Navigator));
 
             Assert.Equal(new[] { PaidOption.SpareForGold, PaidOption.RewindForGold }, screen.Paid);
-            Assert.False(fixture.Navigator.RewardedAdPlayed());
+            Assert.False(fixture.Navigator.WatchTheAdToItsReward());
         }
 
         [Fact]
@@ -498,12 +558,20 @@ namespace CoveredLot.Core.Tests
         }
 
         /// <summary>The owner's navigator on form A with the save's gold, first game and free spares, the entry at this index open.</summary>
-        private static Fixture OwnerAt(int index, Gold gold, FirstGame firstGame, IFailAnalyst analyst, int freeSpares = 0)
+        private static Fixture OwnerAt(int index, Gold gold, FirstGame firstGame, IFailAnalyst analyst, int freeSpares = 0) =>
+            OwnerAt(index, gold, firstGame, analyst, freeSpares, new AdsWatchedAtOnce());
+
+        /// <summary>The owner without gold on the first plain level from Level 12, whose fail a spare and a rewind can win, and these ads.</summary>
+        private static Fixture OwnerWith(IRewardedAds ads) =>
+            OwnerAt(FirstPlainFrom(12), new Gold(0), FirstGame.Completed, new FixedAnalyst(NearMissAndRewind), freeSpares: 0, ads);
+
+        private static Fixture OwnerAt(int index, Gold gold, FirstGame firstGame, IFailAnalyst analyst, int freeSpares, IRewardedAds ads)
         {
             var saves = new MemorySaves(new TestSave(new TestPlayer.Owner(TestForm.A), TestForms.PackOf(TestForm.A), new LevelNumber(1), gold, firstGame, freeSpares));
             var log = new RecordingAttemptLog();
             var book = new RecordingOfferBook();
-            var navigator = new Navigator(saves, new RecordingCatalogues().Load, TestOwner, new ManualClock(0), log, book, analyst);
+            var navigator = new Navigator(
+                saves, new RecordingCatalogues().Load, TestOwner, new ManualClock(0), log, book, analyst, Desks.None, Option.Some(ads));
             navigator.Open(index);
             return new Fixture(navigator, saves, log, book, Assert.IsType<AppScreen.Playing>(navigator.Screen));
         }

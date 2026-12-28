@@ -303,18 +303,17 @@ device's own culture, with which an owner's switches wrap onto a second line on 
 the problem screen, a line for each problem. A release build shows none of these.
 
 Above the development line, while a level is in play, a development build shows the debug overlay
-(P12 item 10), plain lines built as the development line is: the level's grade (`plan`, or
-`think` with its rung, then the move par, the dead ends in percent, the spare need and the least
-free capacity; `no grade` for the Example), its PeakPar and its slack, the bays it has beyond its
+(P12 item 10), plain lines built as the development line is: the level's grade (`plan`, or `think`
+with its rung, then the move par, the dead ends in percent, the spare need and the least free
+capacity; `no grade` for the Example), its PeakPar and its slack, the bays it has beyond its
 PeakPar; and once a fail shows its choices, the reading of that fail, which a worker thread works
-out again by the steps and budgets of the game's own analysis: the near miss and the rewind
-reach, then the fail cause, in the analytics schema's words, each with the solves it ran and the
-nodes they visited. Each frame the game takes the reading in once it is done, and the reading
-goes with its fail. It shows while the fail has its choices, so also while the simulated ad plays
-and under the leave card and the rules, and it can come in before the fail card drops in: the
-overlay is a debug tool, not a screen. As a development build reads every fail a second time,
-measure play's frame times on a release build (the `fail-timings` run goes before the first
-screen, so no reading slows it).
+out again by the steps and budgets of the game's own analysis: the near miss and the rewind reach,
+then the fail cause, in the analytics schema's words, each with the solves it ran and the nodes they
+visited. Each frame the game takes the reading in once it is done, and the reading goes with its
+fail. It shows while the fail has its choices, so also while an ad plays and under the leave card
+and the rules, and it can come in before the fail card drops in: the overlay is a debug tool, not a
+screen. As a development build reads every fail a second time, measure play's frame times on a
+release build (the `fail-timings` run goes before the first screen, so no reading slows it).
 
 A development build also has the design's captures run (`captures`): it drives the screens through
 the states the design's prototype shows (the first launch, the home screen, the owner's home and the
@@ -821,7 +820,7 @@ With `--store <folder>` a workbook also has a page with what the game's page in 
 `dotnet/CoveredLot.Words`) and writes the table of its language. Both need Python 3 with openpyxl,
 and `make` Pillow too.
 
-### The ads between levels
+### The ads
 
 After a won level of the campaign an ad may come, before the win's card (K24, Q32): the lot stands
 still for a second in which no press does anything, the ad covers the game, and once it is closed the
@@ -835,9 +834,14 @@ and none comes once the player has Remove Ads or has spent its price on other th
 start on the phone, the last ad, the wins since and the day's count. The clock is the phone's; one put
 back counts as no time passed, which can only hold an ad back.
 
-The game has no ad network yet (P15 item 5). In a development build the owner has `TestAds`: where an
-ad would cover the game, a slip says so until it is closed. A release build has no ads at all, nor has
-a game over a folder of the tests' or the bot's own.
+The other ads are those a player chooses to watch for what they bring (`IRewardedAds`), on the card
+of a fail ("The fail offer and test gold") or for a life ("The lives").
+
+The game has no ad network yet (P15 item 5). A development build and the trial have `TestAds`: where
+an ad would cover the game, a slip says so until it is closed. One that the player chose has earned
+its reward once it has shown for five seconds; closed sooner it brings nothing, as a real one. A
+release build has no ads at all, and a game over a folder of the tests' or the bot's own none
+between levels.
 
 ### The fail offer and test gold
 
@@ -868,18 +872,20 @@ at most, N always among them: 1, 2 and 3 of three, 1, 2 and 4 of four, 1, 3 and 
 that the player's gold does not reach stands there dull, by itself, and takes no press.
 `FailCardPlace` stands the card clear of the bays that ended the level, which alone stay lit, and of
 a fold, in a form for each shape of window; in design A's column INSIGHT and MARK are away under it.
-Any other fail keeps the plain card with its sentence. The ad is simulated: its card counts down
-five seconds and then brings the bay, or else a rewind, for which the card comes once more, free, to
-be told how far back. `FailSamples` has the fails the design draws, for the captures and the tests.
-Taking an option closes the card and the level goes on, the lot laid out again with one more bay or
-the vehicles a rewind took back, and it may fail again to a screen of its own. A win after a rewind
-earns the stars of the attempt's peak, the moves the rewind took back counted (Q123). RETRY or
-leaving declines every option, and only then does the attempt end as the fail; even a fail nothing
-can let go on waits for that choice, as giving the level up ends it as a concede (below). The fail
-cause, the third solve, is worked out on a worker while the player chooses and logged with the end,
-after the screen has answered (TC9). The play log has `offer_shown` and `offer_result` for each paid
-option, `gold_change` and `ad_rewarded`; `level_end` tells the win's gold and whether the spare was
-taken, and `session_end` adds up the gold its session moved.
+Any other fail keeps the plain card with its sentence. The ad covers the game (`IRewardedAds`).
+Watched for as long as its reward asks, it brings the bay, or else a rewind, for which the card
+comes once more, free, to be told how far back; closed sooner it brings nothing and counts for
+nothing, and the card comes again. The card offers one only while an ad is loaded. `FailSamples` has
+the fails the design draws, for the captures and the tests. Taking an option closes the card and the
+level goes on, the lot laid out again with one more bay or the vehicles a rewind took back, and it
+may fail again to a screen of its own. A win after a rewind earns the stars of the attempt's peak,
+the moves the rewind took back counted (Q123). RETRY or leaving declines every option, and only then
+does the attempt end as the fail; even a fail nothing can let go on waits for that choice, as giving
+the level up ends it as a concede (below). The fail cause, the third solve, is worked out on a
+worker while the player chooses and logged with the end, after the screen has answered (TC9). The
+play log has `offer_shown` and `offer_result` for each paid option, `gold_change` and `ad_rewarded`;
+`level_end` tells the win's gold and whether the spare was taken, and `session_end` adds up the gold
+its session moved.
 
 The Daily Lot pays 10 gold for each star of the day's best try, a later one included, and never a
 star twice (`DailyGold`, Q227); the day's book keeps the best later try beside the first for it.
@@ -898,11 +904,11 @@ level they began last stays free to go back to, and the owner's own list opens e
 The card says how many minutes the next life takes and keeps up with the clock; once a life is back
 it says so and offers PLAY. Its ways on are an ad for a life, three a UTC day within the caps every
 rewarded ad shares (Q104), the Daily Lot, and BACK, which Android's Back does too. Lives are never
-sold, and nothing outside the game tells of them. The ad is the fail card's simulated one
-(`RewardedAdCard`). The phone keeps the lives beside the save, in `covered-lot-lives.json`
-(`LivesBookJson`, format `covered-lot-lives` 1), by its own clock: one put forward brings them
-early, which harms no other player, and one put back makes nobody wait longer than 30 minutes for
-the next. It keeps the level begun last by its id, not its number, which an update may move.
+sold, and nothing outside the game tells of them. The ad is one of those the fail card offers. The
+phone keeps the lives beside the save, in `covered-lot-lives.json` (`LivesBookJson`, format
+`covered-lot-lives` 1), by its own clock: one put forward brings them early, which harms no other
+player, and one put back makes nobody wait longer than 30 minutes for the next. It keeps the level
+begun last by its id, not its number, which an update may move.
 
 ### Insight
 
@@ -1094,7 +1100,7 @@ fail, the fail screen's options are declined, a free spare its card gave stays h
 log's `level_end` (`abandoned`) follows the fail's `fail_detail`, logged at the fail. BACK returns
 to the level as it was, under its fail card again, which shows then if the fail played out or its
 choices came in under the card, and HOME leaves the level as it stands. A won level has no leave
-card, and while the simulated ad plays Home, Restart and Rules do nothing. RETRY and Restart start
+card, and while an ad plays Home, Restart and Rules do nothing. RETRY and Restart start
 the level afresh: the spare's bay, the rewinds and the marks stay with the attempt before, and only
 the level's Insight carries over (Q42).
 
@@ -1873,7 +1879,7 @@ tests check:
 - the fail offer on the play screen (`FailOfferScreenTests`, P12 item 5): a plate for the spare and
   for the ad, the rewind's caption and a plate for each length, and the player's gold; a plate the
   gold does not pay for dimmed and taking no press; the spare closing the card with one more bay, a
-  rewind's length taking that many vehicles back, the ad's card counting down before it grants;
+  rewind's length taking that many vehicles back, the ad granting once it has played and is closed;
   the card waiting for the fail's facts, a broken analysis showing it with the free retry alone,
   and an option taken as the card comes in leaving no dim over the level; and no offer on the
   Example's fail; the leave card (`LeaveCardScreenTests`, P12 item 6): its heading, the line

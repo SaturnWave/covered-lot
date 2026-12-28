@@ -429,8 +429,8 @@ namespace CoveredLot.Client
         /// <summary>From now on the screens sound, and the music plays, through this speaker (P15 item 3); until then they are silent.</summary>
         internal void SoundThrough(ISpeaker speaker) => _sounds.GiveSpeaker(speaker);
 
-        /// <summary>From now on the screens show the test ads between levels (P15 item 5), as they show the test store.</summary>
-        internal void ShowAdsOf(TestAds ads) => LayOver(new TestAdSlip(ads, _ink).View);
+        /// <summary>From now on the screens show the test ads (P15 item 5), as they show the test store.</summary>
+        internal void ShowAdsOf(TestAds ads) => LayOver(new TestAdSlip(ads, _ink, _screenClock).View);
 
         void IHearsPresses.Pressed() => _sounds.Pressed();
 

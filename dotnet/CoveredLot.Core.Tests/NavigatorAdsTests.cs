@@ -181,7 +181,7 @@ namespace CoveredLot.Core.Tests
             LotPlays.Lose(InPlay(navigator));
             navigator.FailCardShown();
 
-            bool wentOn = navigator.RewardedAdPlayed();
+            bool wentOn = navigator.WatchTheAdToItsReward();
             navigator.BackToList();
             _now += (5 * Minute) - 1;
             bool tooSoon = WinAgain(navigator, 4);
@@ -198,7 +198,7 @@ namespace CoveredLot.Core.Tests
             var lives = new LivesDesk(MemoryLivesBooks.Keeping("\"held\":0,\"nextAt\":1798029000,\"begun\":\"greybox-jam-1-a-0020\""), Now);
             Navigator navigator = Started(OwnerPast(20), Desks.None.With(lives));
 
-            navigator.LifeAdWatched();
+            navigator.WatchForALife(() => { });
             bool atOnce = WinAgain(navigator, 4);
             _now += 5 * Minute;
 

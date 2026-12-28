@@ -35,6 +35,18 @@ namespace CoveredLot.Tests.EditMode
             }
         }
 
+        /// <summary>
+        /// Lets the slip of a test ad come to its place: its sentence breaks into its lines only once it is laid out, which moves
+        /// its plate. The seconds to the ad's reward are longer.
+        /// </summary>
+        public static void LayTheAdOut(PanelSimulator simulate)
+        {
+            for (int frame = 0; frame < 3; frame++)
+            {
+                simulate.FrameUpdate();
+            }
+        }
+
         /// <summary>Slides the piece out toward its nose, as far as a slide arms, and lets it go.</summary>
         public static void Slide(PanelSimulator simulate, ScreenHost host, int piece)
         {

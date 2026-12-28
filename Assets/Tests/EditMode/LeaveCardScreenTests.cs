@@ -3,7 +3,9 @@ using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Core;
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -31,7 +33,7 @@ namespace CoveredLot.Tests.EditMode
     /// level as it was, under its fail card again on a fail, or under the fail card of a fail whose motion played, or whose
     /// choices came in, under the card, the dim staying laid; HOME leaves the level as it stands. While the card shows,
     /// the dim takes the presses above the bays and the play clock stands still, to run again as the card goes. Over a
-    /// level won Home leaves at once; while the simulated ad plays it does nothing, nor do Restart and Rules beside it, and
+    /// level won Home leaves at once; while an ad plays it does nothing, nor do Restart and Rules beside it, and
     /// once the ad has played it shows the card again.
     /// </summary>
     [HostileCulture]
@@ -342,16 +344,18 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void While_the_ad_plays_Home_shows_no_leave_card()
         {
-            (ScreenHost host, Navigator navigator) = OwnerLostWithNoGold();
+            var ads = new TestAds();
+            (ScreenHost host, Navigator navigator) = OwnerLostWithNoGold(ads);
             simulate.Click(Plates(host.Play, StyleNames.RescueAd)[0]);
-            host.Advance(1500f);
-            simulate.FrameUpdate();
+            bool adPlays = ads.IsShowing;
 
             simulate.Click(Plates(TopBar(host), StyleNames.Press4)[0]);
             simulate.FrameUpdate();
             bool cardOverTheAd = Shows(host.Play, StyleNames.LeaveCard);
+            WatchToTheEnd(ads);
             Settle(simulate, host);
 
+            Assert.That(adPlays, Is.True, "the premise: the ad plays");
             Assert.That(cardOverTheAd, Is.False, "whether the leave card came over the ad");
             Assert.That(Shows(host.Play, StyleNames.LeaveCard), Is.False, "whether the leave card shows once the ad is over");
             Assert.That(Playing(navigator).Session.SpareUsed, Is.True, "whether the ad granted the spare");
@@ -375,11 +379,11 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void While_the_ad_plays_Restart_and_Rules_do_nothing_as_Home_does()
         {
-            (ScreenHost host, Navigator navigator) = OwnerLostWithNoGold();
+            var ads = new TestAds();
+            (ScreenHost host, Navigator navigator) = OwnerLostWithNoGold(ads);
             GameSession lost = Playing(navigator).Session;
             simulate.Click(Plates(host.Play, StyleNames.RescueAd)[0]);
-            host.Advance(1500f);
-            simulate.FrameUpdate();
+            bool adPlays = ads.IsShowing;
 
             simulate.Click(Plates(TopBar(host), StyleNames.Press4)[2]);
             simulate.FrameUpdate();
@@ -387,8 +391,10 @@ namespace CoveredLot.Tests.EditMode
             simulate.FrameUpdate();
             GameSession duringTheAd = Playing(navigator).Session;
             bool rulesOverTheAd = Shows(host, StyleNames.Rules);
+            WatchToTheEnd(ads);
             Settle(simulate, host);
 
+            Assert.That(adPlays, Is.True, "the premise: the ad plays");
             Assert.That(duringTheAd, Is.SameAs(lost), "the attempt once Restart was pressed during the ad");
             Assert.That(rulesOverTheAd, Is.False, "whether Rules showed the rules over the ad");
             Assert.That(lost.SpareUsed, Is.True, "whether the ad granted the spare");
@@ -520,19 +526,32 @@ namespace CoveredLot.Tests.EditMode
         /// <summary>Form A's first plain level from Level 12, lost by the owner with no gold and the first game over, the fail's facts given.</summary>
         private (ScreenHost Host, Navigator Navigator) OwnerLostWithNoGold() => OwnerLostWithNoGold(new FixedAnalyst(NearMissAndRewind));
 
+        /// <summary>The same with these ads to choose for a reward. No slip covers the game while one plays, as in the moment before a real one does.</summary>
+        private (ScreenHost Host, Navigator Navigator) OwnerLostWithNoGold(IRewardedAds ads) => OwnerLostWithNoGold(new FixedAnalyst(NearMissAndRewind), ads);
+
+        /// <summary>The same with the fail's facts worked out by the analyst.</summary>
+        private (ScreenHost Host, Navigator Navigator) OwnerLostWithNoGold(IFailAnalyst analyst) => OwnerLostWithNoGold(analyst, new AdsWatchedAtOnce());
+
         /// <summary>Form A's first plain level from Level 12, lost by the owner with no gold and the first game over, its fail analysed by this analyst.</summary>
-        private (ScreenHost Host, Navigator Navigator) OwnerLostWithNoGold(IFailAnalyst analyst)
+        private (ScreenHost Host, Navigator Navigator) OwnerLostWithNoGold(IFailAnalyst analyst, IRewardedAds ads)
         {
             ReadOnlyArray<CatalogueEntry> entries = Catalogue(ShippedPack.FormA) is CatalogueResult.Ready ready ? ready.Entries : throw new AssertionException("Form A did not load.");
             int index = Enumerable.Range(12, entries.Count - 12).First(at => !entries[at].Level.Vehicles.Any(vehicle => vehicle.StartsCovered));
             string text = "covered-lot-greybox-save 2\nowner A\npack greybox-jam-1-a\nnext 1\ngold 0\nfirst-game completed\nfree-spares 0\n";
             var saves = new MemorySaves(TestSaveText.Read(text).TryGet(out TestSave? save) ? save : throw new AssertionException("The save's text does not read."));
-            var navigator = new Navigator(saves, Catalogue, TestOwner, StoppedClock.Instance, NoAttemptLog.Instance, NoOfferBook.Instance, analyst);
+            var navigator = new Navigator(
+                saves, Catalogue, TestOwner, StoppedClock.Instance, NoAttemptLog.Instance, NoOfferBook.Instance, analyst, Desks.None, Option.Some(ads));
             navigator.Open(index);
             ScreenHost host = Shown(navigator);
             SlideAll(simulate, host, LosingTaps.For(entries[index]));
             Assert.That(Playing(navigator).Session.Outcome, Is.InstanceOf<Outcome.Failed>(), "the premise: the level is lost");
             return (host, navigator);
+        }
+
+        private static void WatchToTheEnd(TestAds ads)
+        {
+            ads.RewardIsDue();
+            ads.Close();
         }
 
         private ScreenHost Shown(Navigator navigator)

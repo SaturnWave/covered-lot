@@ -6,6 +6,7 @@ using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Tests.Support;
 using PuzzleCore;
+using SharedClient;
 using Xunit;
 using Xunit.Sdk;
 
@@ -50,8 +51,10 @@ namespace CoveredLot.Core.Tests
         [Fact]
         public void More_lives_than_one_are_counted_as_lives()
         {
-            Navigator navigator = Opened(LivesSample.OneBack);
-            navigator.LifeAdWatched();
+            UtcInstant now = DailySamples.Noon;
+            Navigator navigator = SamplePlayers.WithLives(LivesSamples.DeskOf(LivesSample.NoneHeld, () => now));
+            navigator.Play();
+            now = new UtcInstant(DailySamples.Noon.UnixSeconds + 3_600);
 
             Assert.Equal("YOU HAVE 2 LIVES, 2 held: Only a failed new level takes one.", WordsOf(CardOf(navigator)));
         }

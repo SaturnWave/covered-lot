@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Development;
@@ -51,7 +52,10 @@ namespace CoveredLot.Tests.EditMode
             PlayerOver(DailySamples.Save, Desks.None.With(daily).With(league).With(duels));
 
         /// <summary>The same for the player with this save.</summary>
-        protected static Navigator PlayerOver(TestSave save, Desks desks) => new(
+        protected static Navigator PlayerOver(TestSave save, Desks desks) => PlayerOver(save, desks, new AdsWatchedAtOnce());
+
+        /// <summary>The same, with these ads to choose for a reward.</summary>
+        protected static Navigator PlayerOver(TestSave save, Desks desks, IRewardedAds rewardedAds) => new(
             new MemorySaves(save),
             Catalogue,
             TestOwner,
@@ -59,7 +63,8 @@ namespace CoveredLot.Tests.EditMode
             NoAttemptLog.Instance,
             NoOfferBook.Instance,
             AnalystOnTheSpot.Instance,
-            desks);
+            desks,
+            Option.Some(rewardedAds));
 
         /// <summary>The home of the design's player with the day standing so.</summary>
         protected static Navigator PlayerWith(DailySample sample)

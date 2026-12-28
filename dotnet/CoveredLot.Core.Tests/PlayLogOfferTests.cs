@@ -23,7 +23,7 @@ namespace CoveredLot.Core.Tests
 {
     /// <summary>
     /// The fail offer in the play data (P12 item 5, shared §5): a fail screen counts toward the game session and logs
-    /// offer_shown for each paid option, its answer offer_result for each; test gold changes log gold_change and a simulated
+    /// offer_shown for each paid option, its answer offer_result for each; test gold changes log gold_change and a rewarded
     /// ad ad_rewarded with its caps, this ad counted; a session's end adds up the gold its batch moved; an attempt's end
     /// tells its test gold and whether it took the spare; and the answer to whose fault a fail was logs self_blame with the
     /// survey's rate (P12 item 8).
@@ -102,7 +102,7 @@ namespace CoveredLot.Core.Tests
         [Theory]
         [InlineData(AdGrant.Spare, 1, "\"spare\"")]
         [InlineData(AdGrant.Life, 0, "\"life\"")]
-        public void A_simulated_ad_counts_toward_the_session_and_the_day_and_logs_its_grant_and_caps(AdGrant grant, int thisAttempt, string word)
+        public void A_rewarded_ad_counts_toward_the_session_and_the_day_and_logs_its_grant_and_caps(AdGrant grant, int thisAttempt, string word)
         {
             PlayData watched = Begun().AdWatched(grant, FirstGame.Completed, new AdCount(thisAttempt), At(7));
             JsonObject ad = Events(watched)[1];
@@ -174,7 +174,7 @@ namespace CoveredLot.Core.Tests
             Assert.IsType<PeakParResult.Found>(LotSolver.PeakPar(entry.Level, entry.Level.Bays.AsCapacity, new NodeBudget(500_000))).Path;
 
         private static FailChoices.Screen Screen() =>
-            Assert.IsType<FailChoices.Screen>(FailChoices.For(Option.Some(new LevelNumber(12)), NearMissAndRewind, 2, spareUsed: false, new OfferCount(0), AdsOpen, RewardedAds.Simulated));
+            Assert.IsType<FailChoices.Screen>(FailChoices.For(Option.Some(new LevelNumber(12)), NearMissAndRewind, 2, spareUsed: false, new OfferCount(0), AdsOpen, adIsLoaded: true));
 
         private static PlayLog Log(PlayData data) => data.Log.TryGet(out PlayLog? log) ? log : throw new XunitException("No log.");
 

@@ -1,3 +1,4 @@
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Languages;
 using CoveredLot.Core.Navigation;
@@ -5,6 +6,7 @@ using CoveredLot.Core.Saves;
 using CoveredLot.Core.Session;
 using CoveredLot.Core.Tags;
 using CoveredLot.Core.Testing;
+using PuzzleCore;
 
 namespace CoveredLot.Client
 {
@@ -25,15 +27,15 @@ namespace CoveredLot.Client
         /// <summary>A release build's navigator over the save in the folder, on the player's home screen: at Level 1 for a new player, and where the closed test's player was for theirs.</summary>
         /// <param name="languages">The languages the game speaks, which every build has.</param>
         public static Navigator NavigatorIn(string folder, PlayDataKeeper playData, IFailAnalyst analyst, LanguageDesk languages) =>
-            NavigatorOver(SavesIn(folder), playData, analyst, Desks.None.With(new TagDesk(new FileTagBooks(folder))).With(languages), RewardedAds.None);
+            NavigatorOver(SavesIn(folder), playData, analyst, Desks.None.With(new TagDesk(new FileTagBooks(folder))).With(languages), Option.None<IRewardedAds>());
 
         /// <summary>The campaign's saves in the folder. The desk that keeps up the copy of the player's progress works over the same ones as the navigator.</summary>
         public static CampaignSaves SavesIn(string folder) =>
             new(new FileCampaignSave(folder), new ResourcesLevelTexts(), new FileTestSaves(folder).Read);
 
         /// <summary>The navigator over these saves, with the desks of a build that has more to open.</summary>
-        /// <param name="ads">Whether the build has rewarded ads, which only say so far that one would play.</param>
-        public static Navigator NavigatorOver(CampaignSaves saves, PlayDataKeeper playData, IFailAnalyst analyst, Desks desks, RewardedAds ads)
+        /// <param name="rewardedAds">The ads that a player may choose to watch; None for a build without them.</param>
+        public static Navigator NavigatorOver(CampaignSaves saves, PlayDataKeeper playData, IFailAnalyst analyst, Desks desks, Option<IRewardedAds> rewardedAds)
         {
             var texts = new ResourcesLevelTexts();
             return new Navigator(
@@ -45,7 +47,7 @@ namespace CoveredLot.Client
                 playData.Offers,
                 analyst,
                 desks,
-                ads);
+                rewardedAds);
         }
     }
 }

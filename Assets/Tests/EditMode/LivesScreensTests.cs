@@ -175,20 +175,29 @@ namespace CoveredLot.Tests.EditMode
             Assert.That(navigator.Screen, Is.InstanceOf<AppScreen.Playing>());
         }
 
-        [Test]
-        public void The_ad_stands_in_the_card_s_place_and_back_does_not_end_it()
+        [TestCase(1, "0")]
+        [TestCase(TestAds.SecondsToTheReward + 1, "1")]
+        public void An_ad_that_covers_the_game_brings_its_life_once_it_is_closed_after_its_seconds_and_no_sooner(int secondsWatched, string livesAfterwards)
         {
-            ScreenHost host = ShowOnAPhone(AtHome(LivesSample.NoneHeld));
+            var ads = new TestAds();
+            Navigator navigator = PlayerOver(LivesSamples.Save, DesksWith(LivesSamples.DeskOf(LivesSample.NoneHeld)), ads);
+            navigator.Play();
+            ScreenHost host = ShowOnAPhone(navigator);
+            host.ShowAdsOf(ads);
 
             simulate.Click(PlateReading(CardOver(host), WatchAnAd));
-            Pass(host, seconds: 1);
+            Pass(host, secondsWatched);
+            bool covers = ads.IsShowing;
+            string livesUnderIt = CountOf(host);
             bool taken = host.Back();
-            Pass(host, seconds: 1);
+            Settle(simulate, host);
 
-            Assert.That(taken, Is.True, "whether Back was taken from the game");
-            Assert.That(Shows(host, StyleNames.AdCard), Is.True, "whether the ad plays on");
-            Assert.That(Shows(host, StyleNames.LivesPart), Is.False, "whether the card shows behind it");
-            Assert.That(CountOf(host), Is.EqualTo("0"), "the lives before the ad has ended");
+            Assert.That(covers, Is.True, "whether the ad covered the game until it was closed");
+            Assert.That(livesUnderIt, Is.EqualTo("0"), "the lives while it did");
+            Assert.That(taken, Is.True, "whether Back closed it");
+            Assert.That(ads.IsShowing, Is.False, "whether an ad still shows");
+            Assert.That(CountOf(host), Is.EqualTo(livesAfterwards), "the lives afterwards");
+            Assert.That(Shows(host, StyleNames.LivesCard), Is.True, "whether the card stands over the home");
         }
 
         [Test]

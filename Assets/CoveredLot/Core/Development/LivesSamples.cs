@@ -38,7 +38,7 @@ namespace CoveredLot.Core.Development
             navigator.Play();
             if (sample == LivesSample.OneBack)
             {
-                navigator.LifeAdWatched();
+                navigator.WatchForALife(() => { });
             }
         }
 

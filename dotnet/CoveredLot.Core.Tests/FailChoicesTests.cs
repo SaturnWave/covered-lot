@@ -49,16 +49,18 @@ namespace CoveredLot.Core.Tests
             var screen = Assert.IsType<FailChoices.Screen>(Choose(Option.Some(new LevelNumber(12)), NearMissAndRewind, freeSparesHad: 2, spareUsed: false, screens: 0));
 
             Assert.Equal(new[] { PaidOption.SpareForGold, PaidOption.RewindForGold, PaidOption.AdForSpare }, screen.Paid);
+            Assert.True(screen.OffersAnAd);
             Assert.Equal(4, screen.RewindLimit.Value);
         }
 
         [Fact]
-        public void A_build_with_no_rewarded_ads_offers_the_same_screen_without_its_ad()
+        public void While_no_ad_is_loaded_the_same_screen_comes_without_one()
         {
             var screen = Assert.IsType<FailChoices.Screen>(
-                FailChoices.For(Option.Some(new LevelNumber(12)), NearMissAndRewind, 2, spareUsed: false, new OfferCount(0), AdsOpen, RewardedAds.None));
+                FailChoices.For(Option.Some(new LevelNumber(12)), NearMissAndRewind, 2, spareUsed: false, new OfferCount(0), AdsOpen, adIsLoaded: false));
 
             Assert.Equal(new[] { PaidOption.SpareForGold, PaidOption.RewindForGold }, screen.Paid);
+            Assert.False(screen.OffersAnAd);
             Assert.Equal(4, screen.RewindLimit.Value);
         }
 
@@ -75,6 +77,6 @@ namespace CoveredLot.Core.Tests
             Assert.IsType<FailChoices.RetryOnly>(Choose(Option.Some(new LevelNumber(12)), NearMissAndRewind, freeSparesHad: 0, spareUsed: false, screens: FailOffer.ScreensPerSession));
 
         private static FailChoices Choose(Option<LevelNumber> level, OfferFacts facts, int freeSparesHad, bool spareUsed, int screens) =>
-            FailChoices.For(level, facts, freeSparesHad, spareUsed, new OfferCount(screens), AdsOpen, RewardedAds.Simulated);
+            FailChoices.For(level, facts, freeSparesHad, spareUsed, new OfferCount(screens), AdsOpen, adIsLoaded: true);
     }
 }

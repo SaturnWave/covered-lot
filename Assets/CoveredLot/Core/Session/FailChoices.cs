@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Linq;
 using CoveredLot.Core.Catalogue;
 using PuzzleCore;
 using PuzzleCore.Play;
@@ -66,8 +66,14 @@ namespace CoveredLot.Core.Session
 
             public ReadOnlyArray<PaidOption> Paid { get; }
 
+            /// <summary>Whether an ad is among them.</summary>
+            public bool OffersAnAd => Paid.Any(IsAnAd);
+
             /// <summary>The longest rewind the attempt allows at the fail: no length on the card goes past it, and its sentence names it.</summary>
             public MoveCount RewindLimit { get; }
+
+            /// <summary>The same screen while no ad is loaded.</summary>
+            internal Screen WithoutItsAd() => new(WithoutAds(Paid), RewindLimit);
         }
 
         /// <summary>
@@ -87,8 +93,8 @@ namespace CoveredLot.Core.Session
         /// spares the player has had, whether the attempt's spare is taken, the fail screens of this game session and the
         /// rewarded ads' caps: before Level 5 none; on Levels 5 to 11 the free spare, on a near miss while the attempt's
         /// spare is unused, until the player has had two; from Level 12 the fail offer, in Campaign, for a fail that has
-        /// shown no screen yet (the caller decides each fail once), with no rewarded ad where <paramref name="ads"/> is
-        /// None (Q200).
+        /// shown no screen yet (the caller decides each fail once), with a rewarded ad only while one is loaded, which in a
+        /// build without them none ever is (Q200).
         /// </summary>
         public static FailChoices For(
             Option<LevelNumber> level,
@@ -97,7 +103,7 @@ namespace CoveredLot.Core.Session
             bool spareUsed,
             OfferCount screensThisSession,
             RewardedAdCapState adCap,
-            RewardedAds ads)
+            bool adIsLoaded)
         {
             if (!level.TryGet(out LevelNumber number) || number.Value < Onboarding.FirstFreeSpareLevel.Value)
             {
@@ -121,31 +127,14 @@ namespace CoveredLot.Core.Session
             return FailOffer.Eligible(context) switch
             {
                 OfferSet.RetryOnly => new RetryOnly(),
-                OfferSet.Screen screen => new Screen(Offered(screen.Paid, ads), facts.RewindLimit),
+                OfferSet.Screen screen => new Screen(adIsLoaded ? screen.Paid : WithoutAds(screen.Paid), facts.RewindLimit),
                 var other => throw new UnknownEngineCaseException(other),
             };
         }
 
-        /// <summary>The engine's paid options, in its order, less the rewarded ads where the build offers none.</summary>
-        private static ReadOnlyArray<PaidOption> Offered(ReadOnlyArray<PaidOption> paid, RewardedAds ads) => ads switch
-        {
-            RewardedAds.Simulated => paid,
-            RewardedAds.None => WithoutAds(paid),
-            _ => throw new ArgumentOutOfRangeException(nameof(ads), ads, "The fail offer knows no such kind of rewarded ads."),
-        };
+        /// <summary>These options, in their order, less the rewarded ads.</summary>
+        private static ReadOnlyArray<PaidOption> WithoutAds(ReadOnlyArray<PaidOption> paid) => ReadOnlyArray.CopyOf(paid.Where(option => !IsAnAd(option)));
 
-        private static ReadOnlyArray<PaidOption> WithoutAds(ReadOnlyArray<PaidOption> paid)
-        {
-            var offered = new List<PaidOption>();
-            foreach (PaidOption option in paid)
-            {
-                if (option is not (PaidOption.AdForSpare or PaidOption.AdForRewind))
-                {
-                    offered.Add(option);
-                }
-            }
-
-            return ReadOnlyArray.CopyOf(offered);
-        }
+        private static bool IsAnAd(PaidOption option) => option is PaidOption.AdForSpare or PaidOption.AdForRewind;
     }
 }

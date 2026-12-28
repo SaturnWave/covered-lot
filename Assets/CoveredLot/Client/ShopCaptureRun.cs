@@ -115,7 +115,7 @@ namespace CoveredLot.Client
             return navigator;
         }
 
-        /// <summary>A development build's ad between two levels, on its slip over a level.</summary>
+        /// <summary>A development build's ad between two levels, on its slip over a level, and then one that the player chose, once its reward is due.</summary>
         private static IEnumerator AtTheTestAd(UIDocument document, Shooter shot, string folder, Window window)
         {
             var ads = new TestAds();
@@ -127,6 +127,11 @@ namespace CoveredLot.Client
             ads.Show(opened: () => { }, closed: () => { });
             yield return Settled(host);
             yield return shot.Take(window.Name + "-test-ad");
+
+            ads.Close();
+            ads.Show(ended: _ => { });
+            yield return Settled(host);
+            yield return shot.Take(window.Name + "-test-ad-rewarded");
         }
 
         /// <summary>The navigator of the design's player with the day, their duels and their shop standing so, at their home.</summary>

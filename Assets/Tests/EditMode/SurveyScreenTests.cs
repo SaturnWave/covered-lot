@@ -4,7 +4,9 @@ using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
 using CoveredLot.Core;
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -159,15 +161,17 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void SKIP_plays_the_ad_chosen_asks_no_more_and_tells_only_the_ad_s_events()
         {
-            (ScreenHost host, Navigator navigator, List<string> told) = LostFromLevel12(gold: 0);
+            var ads = new TestAds();
+            (ScreenHost host, Navigator navigator, List<string> told) = LostFrom(new LevelNumber(12), gold: 0, logsPlay: true, ads);
             GameSession failed = Playing(navigator).Session;
             int toldOnTheCard = told.Count;
             Click(simulate, host, host.Play, StyleNames.RescueAd);
 
-            simulate.Click(PlateReading(host.Play, "SKIP"));
-            simulate.FrameUpdate();
-            bool adPlays = Shows(host.Play, StyleNames.AdCard);
+            ClickReading(simulate, host, host.Play, "SKIP");
+            bool adPlays = ads.IsShowing;
             bool askedWhileTheAdPlays = navigator.AsksWhoseFault;
+            ads.RewardIsDue();
+            ads.Close();
             Settle(simulate, host);
 
             Assert.That(adPlays, Is.True, "whether the ad played after SKIP");
@@ -297,14 +301,19 @@ namespace CoveredLot.Tests.EditMode
         [Test]
         public void RETRY_let_go_in_the_frame_the_ad_began_makes_no_choice()
         {
-            (ScreenHost host, Navigator navigator, _) = LostFromLevel12(gold: 0, logsPlay: false);
+            var ads = new TestAds();
+            (ScreenHost host, Navigator navigator, _) = LostFrom(new LevelNumber(12), gold: 0, logsPlay: false, ads);
             GameSession failed = Playing(navigator).Session;
             PlateButton retry = PlateReading(host.Play, "RETRY");
 
             simulate.Click(Plates(host.Play, StyleNames.RescueAd)[0]);
+            bool adPlays = ads.IsShowing;
             retry.ScriptPress(); // a second finger's release: the plate fires though the ad has hidden its card
+            ads.RewardIsDue();
+            ads.Close();
             Settle(simulate, host);
 
+            Assert.That(adPlays, Is.True, "the premise: the ad plays");
             Assert.That(Playing(navigator).Session, Is.SameAs(failed), "the session in play once the ad has played: the lost one, gone on");
             Assert.That(failed.SpareUsed, Is.True, "whether the ad granted the spare");
             Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether a card shows over the level in play");
@@ -371,11 +380,14 @@ namespace CoveredLot.Tests.EditMode
         /// Form A's first plain level from this one, lost by the owner with this gold and the first game over, the fail's facts
         /// given; the book logs play unless told otherwise, and it and the attempt log write into one list.
         /// </summary>
-        private (ScreenHost Host, Navigator Navigator, List<string> Told) LostFrom(LevelNumber level, int gold, bool logsPlay = true)
+        private (ScreenHost Host, Navigator Navigator, List<string> Told) LostFrom(LevelNumber level, int gold, bool logsPlay = true) =>
+            LostFrom(level, gold, logsPlay, new AdsWatchedAtOnce());
+
+        private (ScreenHost Host, Navigator Navigator, List<string> Told) LostFrom(LevelNumber level, int gold, bool logsPlay, IRewardedAds ads)
         {
             (CatalogueEntry entry, int index) = FirstPlainFrom(level);
             var told = new List<string>();
-            var navigator = new Navigator(Saves(gold), Catalogue, TestOwner, StoppedClock.Instance, new TellingLog(told), new TellingBook(told, logsPlay), new FixedAnalyst(NearMissAndRewind));
+            var navigator = new Navigator(Saves(gold), Catalogue, TestOwner, StoppedClock.Instance, new TellingLog(told), new TellingBook(told, logsPlay), new FixedAnalyst(NearMissAndRewind), Desks.None, Option.Some(ads));
             navigator.Open(index);
             ScreenHost host = Shown(navigator);
             SlideAll(simulate, host, LosingTaps.For(entry));

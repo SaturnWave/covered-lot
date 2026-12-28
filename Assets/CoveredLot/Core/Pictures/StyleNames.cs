@@ -215,8 +215,6 @@ namespace CoveredLot.Core.Pictures
         public const string RescueEndBeside = "cl-rescue-end-beside";
         public const string RescueEndUnder = "cl-rescue-end-under";
         public const string RescueWayOut = "cl-rescue-way-out";
-        public const string AdCard = "cl-ad-card";
-        public const string AdCountdown = "cl-ad-countdown";
         public const string LeaveCard = "cl-leave-card";
         public const string SurveyCard = "cl-survey-card";
         public const string SurveySkip = "cl-survey-skip";

@@ -6,6 +6,9 @@ namespace CoveredLot.Bot
     /// </summary>
     internal enum ShownScreen
     {
+        /// <summary>A test ad, over every other screen.</summary>
+        TestAd,
+
         /// <summary>The first launch's code screen.</summary>
         FirstLaunch,
 
@@ -32,9 +35,6 @@ namespace CoveredLot.Bot
 
         WinCard,
         FailCard,
-
-        /// <summary>The simulated rewarded ad, over the fail card or in the place of the card of the lives.</summary>
-        AdCard,
 
         /// <summary>The card that teaches Insight, over the lot.</summary>
         InsightCard,

@@ -224,11 +224,17 @@ namespace CoveredLot.Core.Pictures
             ReadOnlyArray.Of(Copy.TestStoreTakesNothing),
             ReadOnlyArray.Of(new SlipPlate(SlipAct.Buy, SlipPlateLook.Main, Copy.BuyWord), Back));
 
-        /// <summary>What stands for an ad between two levels until the game has an ad network's, until the player closes it.</summary>
-        public static SlipPicture OfTheTestAd => new(
+        /// <summary>What stands for an ad until the game has an ad network's, until the player closes it.</summary>
+        public static SlipPicture Of(TestAd ad) => new(
             Copy.TestAdHeading,
             ReadOnlyArray.Of(Copy.TestAdStart, Copy.TestAdEnd),
-            ReadOnlyArray.Of(Copy.TestAdWhy),
+            ReadOnlyArray.Of(ad switch
+            {
+                TestAd.BetweenLevels => Copy.TestAdWhy,
+                TestAd.BeforeItsReward => Copy.TestAdBeforeTheReward,
+                TestAd.RewardDue => Copy.TestAdReward,
+                _ => throw new ArgumentOutOfRangeException(nameof(ad), ad, "There is no slip for such an ad."),
+            }),
             ReadOnlyArray.Of(new SlipPlate(SlipAct.Back, SlipPlateLook.Main, Copy.CloseWord)));
 
         /// <summary>What a page of the duels says over itself about the duel the player asked for; None while it says nothing, or that it asks, which its plate tells.</summary>

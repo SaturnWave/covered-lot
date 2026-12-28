@@ -29,8 +29,6 @@ namespace CoveredLot.Core.Tests
         /// </summary>
         private static readonly string[] NotTranslated =
         {
-            "AdHeading",
-            "AdLine",
             "BuyWord",
             "CloseWord",
             "DailyLabel",
@@ -66,8 +64,10 @@ namespace CoveredLot.Core.Tests
             "StopSendingAndDelete",
             "TagSeparator",
             "TagSeparatorText",
+            "TestAdBeforeTheReward",
             "TestAdEnd",
             "TestAdHeading",
+            "TestAdReward",
             "TestAdStart",
             "TestAdWhy",
             "TestData",

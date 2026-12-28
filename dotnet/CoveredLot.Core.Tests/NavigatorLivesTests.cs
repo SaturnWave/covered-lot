@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Development;
 using CoveredLot.Core.Lives;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
@@ -346,7 +348,7 @@ namespace CoveredLot.Core.Tests
 
             bool offered = navigator.CanWatchForALife();
             navigator.Play();
-            navigator.LifeAdWatched();
+            navigator.WatchForALife(() => { });
             bool offeredAgain = navigator.CanWatchForALife();
             string card = CardOver(navigator);
             navigator.PlayTheLevelThatWaited();
@@ -396,11 +398,50 @@ namespace CoveredLot.Core.Tests
         {
             _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
 
-            Assert.False(Started(OwnerPast(21), RewardedAds.None).CanWatchForALife());
+            Assert.False(Started(OwnerPast(21), Option.None<IRewardedAds>()).CanWatchForALife());
+            Assert.False(Started(OwnerPast(21), Option.Some<IRewardedAds>(new ScriptedRewardedAds { IsLoaded = false })).CanWatchForALife());
         }
 
+        [Fact]
+        public void An_ad_closed_before_its_reward_gives_no_life_and_counts_for_nothing()
+        {
+            _books = MemoryLivesBooks.Keeping(NoLifeAndTwentyOneBegun);
+            var ads = new ScriptedRewardedAds();
+            Navigator navigator = Started(OwnerPast(21), Option.Some<IRewardedAds>(ads));
+            var lives = new List<int>();
+            navigator.Play();
+
+            navigator.WatchForALife(() => lives.Add(HeldBy(navigator)));
+            int toldWhileItShows = lives.Count;
+            ads.End(RewardedAdEnd.NotEarned);
+            string card = CardOver(navigator);
+            navigator.WatchForALife(() => lives.Add(HeldBy(navigator)));
+            ads.End(RewardedAdEnd.Earned);
+
+            Assert.Equal(0, toldWhileItShows);
+            Assert.Equal("none, 30 minutes, an ad", card);
+            Assert.Equal(new[] { 0, 1 }, lives);
+            Assert.Equal(new[] { "ad Life Completed 0" }, _offers.Told);
+        }
+
+        [Fact]
+        public void No_ad_shows_for_a_life_that_may_not_be_watched_for()
+        {
+            var ads = new ScriptedRewardedAds();
+            Navigator navigator = Started(OwnerPast(21), Option.Some<IRewardedAds>(ads));
+            int ended = 0;
+
+            navigator.WatchForALife(() => ended++);
+
+            Assert.False(navigator.CanWatchForALife());
+            Assert.Equal((0, 1), (ads.Shown, ended));
+            Assert.Empty(_offers.Told);
+        }
+
+        private Navigator Started(TestSave save) => Started(save, Option.Some<IRewardedAds>(new AdsWatchedAtOnce()));
+
         /// <summary>The navigator over this save and the phone's book of lives, whose every fail a spare can still win.</summary>
-        private Navigator Started(TestSave save, RewardedAds ads = RewardedAds.Simulated) => new(
+        private Navigator Started(TestSave save, Option<IRewardedAds> ads) => new(
             new MemorySaves(save),
             new RecordingCatalogues().Load,
             TestOwner,

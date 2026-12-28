@@ -9,13 +9,7 @@ namespace CoveredLot.Core
     /// </summary>
     public static partial class Copy
     {
-        /// <summary>What the simulated ad's card shows above its countdown.</summary>
-        public const string AdHeading = "Ad";
-
-        /// <summary>The simulated ad's line: the greybox plays no ad (no ads SDK), only this card for a few seconds.</summary>
-        public const string AdLine = "A rewarded ad would play here.";
-
-        /// <summary>The slip that stands for an ad between two levels until the game has an ad network's (TestAds), and its plate.</summary>
+        /// <summary>The slip that stands for an ad until the game has an ad network's (TestAds), and its plate.</summary>
         public const string TestAdHeading = "TEST AD";
 
         public const string TestAdStart = "An ad would";
@@ -23,6 +17,11 @@ namespace CoveredLot.Core
         public const string TestAdEnd = "play here.";
 
         public const string TestAdWhy = "A test build has no real ads.";
+
+        /// <summary>What it says of an ad that the player chose for its reward, and what once the ad has played that long.</summary>
+        public const string TestAdBeforeTheReward = "Its reward comes after 5 seconds.";
+
+        public const string TestAdReward = "The reward is yours.";
 
         public const string CloseWord = "CLOSE";
 
@@ -52,9 +51,6 @@ namespace CoveredLot.Core
         internal static string BayOrRewindWins => Say("One more bay or a rewind can still win.");
 
         internal static string BayWins => Say("One more bay can still win.");
-
-        /// <summary>The seconds the simulated ad's card counts down: "5".</summary>
-        public static string AdCountdown(int seconds) => Number(seconds);
 
         /// <summary>
         /// Why the rewind stands on the card alone: "A rewind of up to 3 moves can still win.", the longest the attempt allows at

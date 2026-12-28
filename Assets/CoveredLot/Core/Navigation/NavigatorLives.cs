@@ -1,6 +1,7 @@
+using System;
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Lives;
-using CoveredLot.Core.Session;
 using PuzzleCore;
 using PuzzleCore.Play;
 using SharedClient.Analytics;
@@ -79,22 +80,35 @@ namespace CoveredLot.Core.Navigation
         /// caps of every rewarded ad: none in the first game, two a game session and five a UTC day.
         /// </summary>
         public bool CanWatchForALife() =>
-            _ads != RewardedAds.None
+            RewardedAdIsLoaded
             && OpenLives.TryGet(out LivesDesk? desk)
             && desk.MayGiveOneForAnAd()
             && _book.AdCap(_firstGame, AdsOfNoAttempt).AllowsOneMore;
 
         /// <summary>
-        /// The ad for a life that the Client offered (<see cref="CanWatchForALife"/>) has played to its end: the life is the
-        /// player's, and the book counts the ad for the game session and the UTC day.
+        /// Shows the ad for a life that the card of the lives offers (<see cref="CanWatchForALife"/>). Watched for as long as its
+        /// reward asks, it brings the life, and the book counts it for the game session and the UTC day; an ad that the player
+        /// closed sooner, or that did not open, changes nothing. While none may be offered, nothing shows.
         /// </summary>
-        public void LifeAdWatched()
+        /// <param name="ended">Told once the game shows again.</param>
+        public void WatchForALife(Action ended)
         {
-            if (OpenLives.TryGet(out LivesDesk? desk))
+            if (!CanWatchForALife() || !_rewardedAds.TryGet(out IRewardedAds? ads))
             {
-                desk.GiveOneForAnAd();
-                RewardedAdWatched(AdGrant.Life, AdsOfNoAttempt);
+                ended();
+                return;
             }
+
+            ads.Show(end =>
+            {
+                if (end == RewardedAdEnd.Earned && OpenLives.TryGet(out LivesDesk? desk))
+                {
+                    desk.GiveOneForAnAd();
+                    RewardedAdWatched(AdGrant.Life, AdsOfNoAttempt);
+                }
+
+                ended();
+            });
         }
 
         /// <summary>Plays the level the player asked for on the home screen, or opens the card that says it waits for a life.</summary>

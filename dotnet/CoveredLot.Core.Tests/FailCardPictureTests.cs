@@ -101,7 +101,7 @@ namespace CoveredLot.Core.Tests
         {
             Navigator navigator = Lost(OnlyARewindCanWin, gold: 0);
 
-            Assert.False(navigator.RewardedAdPlayed());
+            Assert.False(navigator.WatchTheAdToItsReward());
             FailCardPicture card = CardOf(navigator);
 
             var rewind = Assert.IsType<RescuePicture.Rewind>(Assert.Single(card.Rescues));
@@ -170,7 +170,7 @@ namespace CoveredLot.Core.Tests
         public void Every_word_of_the_card_keeps_the_rules_for_the_game_s_words()
         {
             Navigator earned = Lost(OnlyARewindCanWin, gold: 0);
-            _ = earned.RewardedAdPlayed();
+            _ = earned.WatchTheAdToItsReward();
             IEnumerable<string> strings = PictureStrings.Of(CardOf(Lost(BothCanWin, gold: 230)), CardOf(Lost(OnlyARewindCanWin, gold: 40)), CardOf(earned));
 
             Assert.Empty(strings.Distinct().SelectMany(text => CopyRules.BrokenBy(text).Select(rule => "'" + text + "' " + rule)));
@@ -206,7 +206,7 @@ namespace CoveredLot.Core.Tests
         private static FailChoices ChoicesOf(int level, NearMiss nearMiss, RewindReach reach, int limit) =>
             FailChoices.For(
                 Option.Some(new LevelNumber(level)), new OfferFacts(nearMiss, reach, new MoveCount(limit)), freeSparesHad: 0, spareUsed: false, new OfferCount(0),
-                new RewardedAdCapState(FirstGame.Completed, new AdCount(0), new AdCount(0), new AdCount(0)), RewardedAds.Simulated);
+                new RewardedAdCapState(FirstGame.Completed, new AdCount(0), new AdCount(0), new AdCount(0)), adIsLoaded: true);
 
         private static GameSession LostSession(int level)
         {

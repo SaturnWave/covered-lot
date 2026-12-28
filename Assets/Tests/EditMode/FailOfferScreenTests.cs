@@ -1,8 +1,12 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Paper;
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
+using CoveredLot.Core.Development;
 using CoveredLot.Core.Navigation;
 using CoveredLot.Core.Pictures;
 using CoveredLot.Core.Session;
@@ -26,9 +30,9 @@ namespace CoveredLot.Tests.EditMode
     /// Level 12 is lost along a losing order. Beside the free retry the card has one more bay, a plate for each length of a
     /// rewind and the ad, and the player's gold; what the gold does not pay for is dull and takes no press; taking an option
     /// closes the card and the level goes on, with one more bay or the vehicles a rewind took back, and no dim over it, even
-    /// when taken as the card comes in; the ad shows its card counting down before it grants, and one that brings a rewind
-    /// has the card come again for its length. The card waits for the fail's facts, and a broken analysis shows the plain
-    /// card with the free retry alone, as the Example's fail does.
+    /// when taken as the card comes in; the ad covers the game and grants once it has played long enough and is closed, and
+    /// closed sooner it brings the card back; one that brings a rewind has the card come again for its length. The card waits
+    /// for the fail's facts, and a broken analysis shows the plain card with the free retry alone, as the Example's fail does.
     /// </summary>
     [HostileCulture]
     public sealed class FailOfferScreenTests : UITestFixture
@@ -86,24 +90,61 @@ namespace CoveredLot.Tests.EditMode
         }
 
         [Test]
-        public void The_ad_shows_its_card_counting_down_then_grants_the_spare()
+        public void The_ad_covers_the_game_and_grants_the_spare_once_it_has_played_long_enough_and_is_closed()
         {
-            (ScreenHost host, Navigator navigator, MemorySaves saves) = LostFromLevel12(gold: 0);
+            var ads = new TestAds();
+            (ScreenHost host, Navigator navigator, MemorySaves saves) = LostFromLevel12(gold: 0, ads);
+            host.ShowAdsOf(ads);
 
             simulate.Click(Plates(host.Play, StyleNames.RescueAd)[0]);
-            host.Advance(1500f);
-            simulate.FrameUpdate();
-            bool adShown = Shows(host.Play, StyleNames.AdCard);
-            bool cardShown = Shows(host.Play, StyleNames.RescueCard);
-            string countdown = Texts(host.Play, StyleNames.AdCountdown)[0];
+            string atFirst = WordsOfTheAd(host);
+            bool offersUnderIt = Shows(host.Play, StyleNames.RescueCard);
             Settle(simulate, host);
+            string onceItHasPlayed = WordsOfTheAd(host);
+            bool grantedBeforeTheClose = Playing(navigator).Session.SpareUsed;
+            ClickReading(simulate, host, AdOver(host), "CLOSE");
 
-            Assert.That(adShown, Is.True, "whether the ad's card showed");
-            Assert.That(cardShown, Is.False, "whether the offers showed under the ad");
-            Assert.That(countdown, Is.EqualTo("4"), "the ad's seconds left after one and a half");
-            Assert.That(Shows(host.Play, StyleNames.AdCard), Is.False, "whether the ad's card still shows");
+            Assert.That(atFirst, Is.EqualTo("TEST AD An ad would play here. Its reward comes after 5 seconds. CLOSE"), "the ad at first");
+            Assert.That(offersUnderIt, Is.False, "whether the offers showed under the ad");
+            Assert.That(onceItHasPlayed, Is.EqualTo("TEST AD An ad would play here. The reward is yours. CLOSE"), "the ad once it has played long enough");
+            Assert.That(grantedBeforeTheClose, Is.False, "whether the spare came before the ad was closed");
+            Assert.That(WordsOfTheAd(host), Is.Empty, "what still shows of the ad");
+            Assert.That(Shows(host.Play, StyleNames.FailCard), Is.False, "whether the fail card still shows");
             Assert.That(Playing(navigator).Session.SpareUsed, Is.True, "whether the ad granted the spare");
             Assert.That(saves.Written, Is.Empty, "the saves written: an ad costs no gold");
+        }
+
+        [Test]
+        public void An_ad_closed_sooner_brings_nothing_and_the_card_comes_again()
+        {
+            var ads = new TestAds();
+            (ScreenHost host, Navigator navigator, _) = LostFromLevel12(gold: 0, ads);
+            host.ShowAdsOf(ads);
+            List<string> offered = ShownElements.LabelTexts(host.Play.Q(className: StyleNames.RescueCard));
+
+            simulate.Click(Plates(host.Play, StyleNames.RescueAd)[0]);
+            LayTheAdOut(simulate);
+            simulate.Click(PlateReading(AdOver(host), "CLOSE"));
+            Settle(simulate, host);
+
+            Assert.That(ads.IsShowing, Is.False, "whether an ad shows, also after the seconds of the one that was closed");
+            Assert.That(Shows(host.Play, StyleNames.RescueCard), Is.True, "whether the card shows again");
+            Assert.That(ShownElements.LabelTexts(host.Play.Q(className: StyleNames.RescueCard)), Is.EqualTo(offered), "what it offers");
+            Assert.That(Playing(navigator).Session.SpareUsed, Is.False, "whether the ad granted the spare");
+        }
+
+        [Test]
+        public void An_ad_closed_sooner_leaves_the_card_when_no_other_is_loaded()
+        {
+            (ScreenHost host, _, _) = LostFromLevel12(gold: 200, new OneAdClosedAtOnce());
+            bool offeredOne = Shows(host.Play, StyleNames.RescueAd);
+
+            Click(simulate, host, host.Play, StyleNames.RescueAd);
+
+            Assert.That(offeredOne, Is.True, "the premise: whether the card offered an ad");
+            Assert.That(Shows(host.Play, StyleNames.RescueCard), Is.True, "whether the card shows again");
+            Assert.That(Shows(host.Play, StyleNames.RescueAd), Is.False, "whether it still offers an ad");
+            Assert.That(Shows(host.Play, StyleNames.RescueBay) && Shows(host.Play, StyleNames.RescueRewind), Is.True, "whether the rest stands on it");
         }
 
         [Test]
@@ -203,12 +244,20 @@ namespace CoveredLot.Tests.EditMode
         private (ScreenHost Host, Navigator Navigator, MemorySaves Saves) LostFromLevel12(int gold) =>
             LostFromLevel12(gold, new FixedAnalyst(NearMissAndRewind));
 
-        /// <summary>Form A's first plain level from Level 12, lost by the owner with this gold and the first game over, its fail's facts worked out by the analyst.</summary>
-        private (ScreenHost Host, Navigator Navigator, MemorySaves Saves) LostFromLevel12(int gold, IFailAnalyst analyst)
+        /// <summary>The same with these ads to choose for a reward.</summary>
+        private (ScreenHost Host, Navigator Navigator, MemorySaves Saves) LostFromLevel12(int gold, IRewardedAds ads) =>
+            LostFromLevel12(gold, new FixedAnalyst(NearMissAndRewind), ads);
+
+        /// <summary>The same with the fail's facts worked out by the analyst.</summary>
+        private (ScreenHost Host, Navigator Navigator, MemorySaves Saves) LostFromLevel12(int gold, IFailAnalyst analyst) =>
+            LostFromLevel12(gold, analyst, new AdsWatchedAtOnce());
+
+        private (ScreenHost Host, Navigator Navigator, MemorySaves Saves) LostFromLevel12(int gold, IFailAnalyst analyst, IRewardedAds ads)
         {
             (CatalogueEntry entry, int index) = FirstPlainFromLevel12();
             MemorySaves saves = Saves(gold);
-            var navigator = new Navigator(saves, Catalogue, TestOwner, StoppedClock.Instance, NoAttemptLog.Instance, NoOfferBook.Instance, analyst);
+            var navigator = new Navigator(
+                saves, Catalogue, TestOwner, StoppedClock.Instance, NoAttemptLog.Instance, NoOfferBook.Instance, analyst, Desks.None, Option.Some(ads));
             navigator.Open(index);
             ScreenHost host = Shown(navigator);
             SlideAll(simulate, host, LosingTaps.For(entry));
@@ -247,6 +296,11 @@ namespace CoveredLot.Tests.EditMode
             return (entries[index], index);
         }
 
+        private static SlipView AdOver(ScreenHost host) => host.Children().OfType<SlipView>().Single();
+
+        /// <summary>What the test ad over the game says; nothing while none covers it.</summary>
+        private static string WordsOfTheAd(ScreenHost host) => string.Join(" ", ShownElements.LabelTexts(AdOver(host)));
+
         private ScreenHost Shown(Navigator navigator)
         {
             var host = new ScreenHost(navigator, BuildKind.Development);
@@ -274,5 +328,17 @@ namespace CoveredLot.Tests.EditMode
 
         private static AppScreen.Playing Playing(Navigator navigator) =>
             navigator.Screen as AppScreen.Playing ?? throw new AssertionException("No level is in play.");
+
+        /// <summary>A single ad, which the player closes before its reward is due.</summary>
+        private sealed class OneAdClosedAtOnce : IRewardedAds
+        {
+            public bool IsLoaded { get; private set; } = true;
+
+            public void Show(Action<RewardedAdEnd> ended)
+            {
+                IsLoaded = false;
+                ended(RewardedAdEnd.NotEarned);
+            }
+        }
     }
 }

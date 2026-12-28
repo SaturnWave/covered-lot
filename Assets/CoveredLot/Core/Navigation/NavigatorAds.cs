@@ -56,7 +56,7 @@ namespace CoveredLot.Core.Navigation
             }
         }
 
-        /// <summary>The player has watched a rewarded ad to its end: the book counts it, and for a while no ad comes between levels.</summary>
+        /// <summary>The player has watched a rewarded ad for as long as its reward asks: the book counts it, and for a while no ad comes between levels.</summary>
         private void RewardedAdWatched(AdGrant grant, AdCount thisAttempt)
         {
             _book.AdWatched(grant, _firstGame, thisAttempt);

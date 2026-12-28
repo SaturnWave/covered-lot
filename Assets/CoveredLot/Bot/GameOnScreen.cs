@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CoveredLot.Client;
 using CoveredLot.Client.Chrome;
+using CoveredLot.Client.Paper;
 using CoveredLot.Core;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Navigation;
@@ -25,10 +26,9 @@ namespace CoveredLot.Bot
         /// <summary>The play screen's top bar holds four plates: Home, the level's plate, the rules' and Restart.</summary>
         private const int TopBarPlateCount = 4;
 
-        /// <summary>The play screen's cards, the one on top first: the ad over the fail card; the survey, the leave card, Insight's and a tag's over the lot.</summary>
+        /// <summary>The play screen's cards, the one on top first: the survey, the leave card, Insight's and a tag's over the lot.</summary>
         private static readonly (string ClassName, ShownScreen Screen)[] Cards =
         {
-            (StyleNames.AdCard, ShownScreen.AdCard),
             (StyleNames.SurveyCard, ShownScreen.SurveyCard),
             (StyleNames.LeaveCard, ShownScreen.LeaveCard),
             (StyleNames.InsightCard, ShownScreen.InsightCard),
@@ -50,11 +50,8 @@ namespace CoveredLot.Bot
 
         public Navigator Navigator => Host.Navigator;
 
-        /// <summary>
-        /// Whether every motion of the screens has played out. The home's own motions never end and so do not count, but for
-        /// an ad for a life, which leaves nothing to press while it plays.
-        /// </summary>
-        public bool IsIdle => Host.IsIdle && !(Navigator.Screen is AppScreen.Home && AnAdPlaysOverTheHome);
+        /// <summary>Whether every motion of the screens has played out, a test ad's wait for its reward among them. The home's own motions never end and so do not count.</summary>
+        public bool IsIdle => Host.IsIdle;
 
         public IPanel Panel => Host.panel ?? throw new InvalidOperationException("The game's screens are in no panel.");
 
@@ -70,8 +67,19 @@ namespace CoveredLot.Bot
             return root.Q<ScreenHost>() is { } host ? Option.Some(new GameOnScreen(document, host)) : Option.None<GameOnScreen>();
         }
 
+        /// <summary>The words of the test ad that covers the game; none while none does.</summary>
+        public string WordsOfTheAd => string.Join(" ", AdsOverTheGame.Select(Elements.WordsOf));
+
+        /// <summary>The slips laid over every screen that show now: in a bot's game, which has no test store, the test ad's alone.</summary>
+        private IEnumerable<SlipView> AdsOverTheGame => Host.Children().OfType<SlipView>().Where(Elements.IsShown);
+
         public ShownScreen Shown()
         {
+            if (AdsOverTheGame.Any())
+            {
+                return ShownScreen.TestAd;
+            }
+
             if (Host.Q<RulesView>() is { } rules && Elements.IsShown(rules))
             {
                 return ShownScreen.Rules;
@@ -287,17 +295,8 @@ namespace CoveredLot.Bot
             return plates.Count == 1 ? Option.Some(plates[0]) : Option.None<PlateButton>();
         }
 
-        private bool AnAdPlaysOverTheHome => Elements.ShownWithClass(Host.Home, StyleNames.AdCard).Count > 0;
-
-        private ShownScreen CardOverTheHome()
-        {
-            if (AnAdPlaysOverTheHome)
-            {
-                return ShownScreen.AdCard;
-            }
-
-            return Elements.ShownWithClass(Host.Home, StyleNames.LivesCard).Count > 0 ? ShownScreen.LivesCard : ShownScreen.Home;
-        }
+        private ShownScreen CardOverTheHome() =>
+            Elements.ShownWithClass(Host.Home, StyleNames.LivesCard).Count > 0 ? ShownScreen.LivesCard : ShownScreen.Home;
 
         private ShownScreen CardOverTheLot()
         {

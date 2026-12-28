@@ -217,7 +217,7 @@ namespace CoveredLot.Core.Data
         public PlayLog GoldChanged(GoldSource source, Gold amount, Gold balance, UtcInstant at) =>
             WithOutbox(Outbox.WithEvent(AnalyticsEvents.GoldChange(at, source, amount: amount, balance: balance)));
 
-        /// <summary>A simulated rewarded ad paid out its grant: ad_rewarded with the caps, this ad counted.</summary>
+        /// <summary>A rewarded ad paid out its grant: ad_rewarded with the caps, this ad counted.</summary>
         public PlayLog AdRewarded(AdGrant grant, RewardedAdCapState caps, UtcInstant at) =>
             WithOutbox(Outbox.WithEvent(AnalyticsEvents.AdRewarded(at, grant, caps)));
 

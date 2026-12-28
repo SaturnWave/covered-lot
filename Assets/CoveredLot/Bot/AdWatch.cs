@@ -1,52 +1,32 @@
+using System;
 using System.Collections;
-using System.Collections.Generic;
-using System.Linq;
-using CoveredLot.Client.Chrome;
-using CoveredLot.Core.Pictures;
+using CoveredLot.Core;
 
 namespace CoveredLot.Bot
 {
     /// <summary>
-    /// The simulated rewarded ad, watched to its end as a player does, on the fail card or on the card of the lives: a press
-    /// on its plate, then its card, which must count the ad's seconds down.
+    /// A rewarded ad watched to its reward as a player does, from the fail card or from the card of the lives: a press on its
+    /// plate, the test ad over the whole game until it says that the reward is theirs, and CLOSE.
     /// </summary>
     internal static class AdWatch
     {
-        /// <summary>The seconds the ad counts down, as its card shows them, one a second.</summary>
-        private static readonly string[] Countdown = { "5", "4", "3", "2", "1" };
-
         /// <summary>Presses the one shown plate of these words, and watches the ad it plays.</summary>
         public static IEnumerator Watch(BotPlayer bot, string words)
         {
-            if (bot.Stopped)
+            yield return bot.Press(words);
+            if (!bot.Expect(ShownScreen.TestAd))
             {
                 yield break;
             }
 
-            if (!bot.Game.PlateReading(words).TryGet(out PlateButton? plate))
+            string says = bot.Game.WordsOfTheAd;
+            if (!says.Contains(Copy.TestAdReward, StringComparison.Ordinal))
             {
-                bot.Fail("press", "no one plate reads \"" + words + "\"; the plates shown read: " + string.Join(" | ", bot.Game.PlateWords()));
+                bot.Fail("ad", "the ad has played and says: " + says);
                 yield break;
             }
 
-            yield return Watch(bot, plate);
-        }
-
-        /// <summary>Presses the plate, and watches the ad it plays.</summary>
-        public static IEnumerator Watch(BotPlayer bot, PlateButton plate)
-        {
-            var counted = new List<string>();
-            yield return bot.PressWatching(plate, () =>
-            {
-                if (bot.Game.TextShown(StyleNames.AdCountdown).TryGet(out string? shown) && (counted.Count == 0 || counted[counted.Count - 1] != shown))
-                {
-                    counted.Add(shown);
-                }
-            });
-            if (!bot.Stopped && !counted.SequenceEqual(Countdown))
-            {
-                bot.Fail("ad", "the ad's card counted " + string.Join(" ", counted) + ", not " + string.Join(" ", Countdown));
-            }
+            yield return bot.Press(Copy.CloseWord);
         }
     }
 }

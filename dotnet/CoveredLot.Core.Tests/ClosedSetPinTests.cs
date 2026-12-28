@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Reflection;
 using CoveredLot.Core.Accounts;
+using CoveredLot.Core.Ads;
 using CoveredLot.Core.Catalogue;
 using CoveredLot.Core.Daily;
 using CoveredLot.Core.Data;
@@ -43,7 +44,7 @@ namespace CoveredLot.Core.Tests
     /// DailyNotice, StreakSwitch, LeavingTheTry, RowDayPlace, DayHole, SlipAct, SlipPlateLook, ServersStub, LeagueKind, LeagueBand,
     /// LeagueMembership, LeagueSwitch, LeagueWayBack, DuelNotice, OpponentBlock, DuelLine, LinesSwitch, DuelSide, DuelWay, DuelEndedAct,
     /// ReplayMoveState, LotSkin, StoreProduct, PurchaseState, StarterPackMark, StarterPackOffer, SkinHold,
-    /// ShopNotice, Swatch, SlotKind, Language, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
+    /// ShopNotice, Swatch, SlotKind, Language, RewardedAdEnd, TestAd, DevCulture, SmokeFailure, DevRun, DailySample, LeagueSample, DuelSample, ShopSample,
     /// LivesSample, InsightStanding, InsightSample, StatsSample, PrizeSample, FailSample, NewTagSample, TagKind, ParPathFailure,
     /// SlideBy, Motion, SoundSwitch, MusicSwitch, MusicLevel, WindowForm, WindowOrientation, TicketForm, FailCardForm,
     /// ScreenLayout, StatisticsAnswer, AttemptRecords, LinkState, LinkAnswer, PlayGamesLink and GameModule too; the engine's result
@@ -502,6 +503,18 @@ namespace CoveredLot.Core.Tests
         public void TileMark_has_exactly_the_values_Plain_and_Blocker_in_this_order()
         {
             AssertValues<TileMark>("Plain", "Blocker");
+        }
+
+        [Fact]
+        public void RewardedAdEnd_has_exactly_the_values_Earned_and_NotEarned_in_this_order()
+        {
+            AssertValues<RewardedAdEnd>("Earned", "NotEarned");
+        }
+
+        [Fact]
+        public void TestAd_has_exactly_the_values_BetweenLevels_BeforeItsReward_and_RewardDue_in_this_order()
+        {
+            AssertValues<TestAd>("BetweenLevels", "BeforeItsReward", "RewardDue");
         }
 
         [Fact]

@@ -1696,21 +1696,6 @@
     -unity-text-outline-color: rgba(243, 242, 242, 0.75);
 }
 
-/* The simulated rewarded ad (no ads SDK in the greybox): the fail card's plate, its words and the seconds counting down
-   centred. */
-.cl-ad-card > .cl-plate-face {
-    align-items: center;
-}
-
-.cl-ad-countdown {
-    margin-top: 16px;
-    font-size: 40px;
-    -unity-text-align: middle-center;
-    color: #f3f2f2;
-    -unity-text-outline-color: #f3f2f2;
-    -unity-font-definition: url("Fonts/Archivo-900-Tabular.asset");
-}
-
 /* The leave card (P12 item 6), which Home shows over a level the player can still give up. The design shows no such
    card, so it is the fail card's plate, built plainly from the design's parts (Q128): the heading, a tester's line,
    GIVE UP, then BACK and HOME (LEVELS for the owner), its rows closer together than the fail card's. */
@@ -6351,15 +6336,6 @@ Label.cl-code-cell {
     flex-grow: 1;
     margin-top: 0;
     margin-left: 10px;
-}
-
-/* The test build's ad for a life, in the card's place. */
-.cl-lives-card > .cl-plate.cl-ad-card {
-    position: relative;
-    left: 0;
-    right: 0;
-    width: 328px;
-    flex-shrink: 0;
 }
 
 .cl-paper-tall .cl-lives-part {

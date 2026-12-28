@@ -14,8 +14,7 @@ namespace CoveredLot.Client.Paper
     /// The card over the home screen for a player who asked for a level while they held no life (Q102, Q104, Q229;
     /// docs/design-q198/pick/home.css, "Lives"): a slip with a giant figure, the strip of their lives across its paper, what a
     /// life is for, and its plates on the ticket's foot. It covers the home and takes every press while it shows. A minute that
-    /// passes changes the figure alone, and when a life comes back the card says so where it stands. In a test build the ad that
-    /// brings a life is a card too, which stands in this one's place while it counts its seconds down.
+    /// passes changes the figure alone, and when a life comes back the card says so where it stands.
     /// </summary>
     internal sealed class LivesCardView : VisualElement
     {
@@ -27,9 +26,7 @@ namespace CoveredLot.Client.Paper
         private readonly VisualElement _amount = Classed.Element(StyleNames.LivesAmount, PickingMode.Ignore);
         private readonly Label _figure = Classed.Label(StyleNames.LivesFigure, PickingMode.Ignore);
         private readonly Label _unit = Classed.Label(StyleNames.LivesUnit, PickingMode.Ignore);
-        private readonly RewardedAdCard _ad = new();
         private Option<LivesCard> _shown;
-        private bool _adPlays;
         private WindowShape _shape = WindowShape.PhoneUpright;
 
         /// <summary>Whether the window is large, square or wide, where the plates stand beside each other and so do the sentences.</summary>
@@ -46,9 +43,7 @@ namespace CoveredLot.Client.Paper
             PaperSize.SetOn(this, _shape.Ticket);
             Add(new Dim());
             Add(_card);
-            Add(_ad);
             Display(this, false);
-            LetTheAdStand(false);
         }
 
         /// <summary>Shows this card, or none.</summary>
@@ -77,21 +72,7 @@ namespace CoveredLot.Client.Paper
             Print(figureAlone: false);
         }
 
-        /// <summary>Plays the test build's ad in the card's place, on this clock.</summary>
-        public IEnumerator<Cue> PlayTheAd(MotionClock clock)
-        {
-            LetTheAdStand(true);
-            yield return clock.Start(_ad.CountDown(clock));
-            LetTheAdStand(false);
-        }
-
-        /// <summary>Takes an ad that was playing off, as the home is left, whose clock then stops.</summary>
-        public void StopTheAd() => LetTheAdStand(false);
-
-        /// <summary>
-        /// Android's Back over the home: what the card's BACK does, and nothing while the ad plays. Returns whether the card shows,
-        /// which then has taken it.
-        /// </summary>
+        /// <summary>Android's Back over the home: what the card's BACK does. Returns whether the card shows, which then has taken it.</summary>
         internal bool Back()
         {
             if (!_shown.HasValue)
@@ -99,23 +80,12 @@ namespace CoveredLot.Client.Paper
                 return false;
             }
 
-            if (!_adPlays)
-            {
-                _pressed(SlipAct.Back);
-            }
-
+            _pressed(SlipAct.Back);
             return true;
         }
 
         private static bool DiffersInItsMinutesAlone(LivesCard one, LivesCard other) =>
             one is LivesCard.NoneHeld before && other is LivesCard.NoneHeld now && before.OffersAnAd == now.OffersAnAd;
-
-        private void LetTheAdStand(bool stands)
-        {
-            _adPlays = stands;
-            Display(_ad, stands);
-            Display(_card, !stands);
-        }
 
         private static void Display(VisualElement element, bool shown) => element.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
 

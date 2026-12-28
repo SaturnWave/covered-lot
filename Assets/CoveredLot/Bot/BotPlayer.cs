@@ -159,13 +159,7 @@ namespace CoveredLot.Bot
         }
 
         /// <summary>Waits until the screens are still, then makes the checks that hold after any step.</summary>
-        public IEnumerator UntilStill() => UntilStillWatching(() => { });
-
-        /// <summary>
-        /// Waits until the screens are still, with a look at them each frame, then makes the checks that hold after any step:
-        /// what plays out meanwhile, as the simulated ad's countdown, is read while it plays.
-        /// </summary>
-        public IEnumerator UntilStillWatching(Action eachFrame)
+        public IEnumerator UntilStill()
         {
             if (Stopped)
             {
@@ -177,7 +171,6 @@ namespace CoveredLot.Bot
             while (still < StillFrames)
             {
                 yield return null;
-                eachFrame();
                 waited += Time.unscaledDeltaTime;
                 still = Game.IsIdle ? still + 1 : 0;
                 if (waited > LongestWait)
@@ -290,15 +283,11 @@ namespace CoveredLot.Bot
             yield return PressAtItsCentre(play);
         }
 
-        /// <summary>Presses the element at its centre, which a press there must reach, and waits until the screens are still.</summary>
-        public IEnumerator PressAtItsCentre(VisualElement element) => PressWatching(element, () => { });
-
         /// <summary>
-        /// Presses the element at its centre, which a press there must reach, and waits until the screens are still, with a
-        /// look at the screens each frame of the wait (<see cref="UntilStillWatching"/>). When the press opened a level, its
-        /// frames are timed as the level's open.
+        /// Presses the element at its centre, which a press there must reach, and waits until the screens are still. When the
+        /// press opened a level, its frames are timed as the level's open.
         /// </summary>
-        public IEnumerator PressWatching(VisualElement element, Action eachFrame)
+        public IEnumerator PressAtItsCentre(VisualElement element)
         {
             if (Stopped)
             {
@@ -308,7 +297,7 @@ namespace CoveredLot.Bot
             Option<GameSession> before = SessionInPlay();
             _clock.Mark();
             yield return Tap(element, new PanelPoint(element.worldBound.center));
-            yield return UntilStillWatching(eachFrame);
+            yield return UntilStill();
             if (!Stopped && Game.Navigator.Screen is AppScreen.Playing playing && !(before.TryGet(out GameSession? earlier) && ReferenceEquals(earlier, playing.Session)))
             {
                 KeepTheFrames(FrameMoment.LevelOpen, playing.Index);
